@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "idea-radar",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Normalize external opportunity-signal observations into the canonical evidence lifecycle",
+        "source": "golden"
+      },
+      {
+        "prompt": "Route bounded validation for founder and customer opportunity signals via idea-radar",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Fix why Playwright tests are timing out in CI",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

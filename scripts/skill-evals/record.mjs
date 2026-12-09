@@ -17,6 +17,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { collectCatalogVisibleSkills } from '../skill-catalog.mjs';
+import { loadWaivers, WAIVERS_PATH } from './inventory.mjs';
 import { CASE_SCHEMA, CASES_DIR } from './route.mjs';
 
 const SECRETISH =
@@ -26,7 +28,7 @@ const SECRETISH =
  * Add one failure-sourced case; returns false when it was already there.
  * @param {{ root?: string, skill: string, kind: 'should' | 'shouldNot' | 'task',
  *   prompt: string, ref: string, expect?: Array<Record<string, any>>,
- *   today?: string }} options
+ *   today?: string, skipCatalogCheck?: boolean }} options
  */
 export function recordCase({
   root = process.cwd(),
@@ -36,9 +38,24 @@ export function recordCase({
   ref,
   expect = [],
   today = new Date().toISOString().slice(0, 10),
+  skipCatalogCheck = false,
 }) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(skill ?? '')) {
     throw new Error('--skill must be a skill name');
+  }
+  if (!skipCatalogCheck) {
+    const catalog = new Set(
+      collectCatalogVisibleSkills({ root }).map(entry => entry.name)
+    );
+    if (!catalog.has(skill)) {
+      throw new Error(`--skill "${skill}" is not a catalog-visible skill`);
+    }
+  }
+  const loaded = loadWaivers({ root });
+  if (loaded.data?.waivers?.[skill]) {
+    console.warn(
+      `[skill-evals] warning: "${skill}" is listed in ${WAIVERS_PATH}; remove the waiver when adding routing eval coverage`
+    );
   }
   if (!prompt?.trim()) throw new Error('a prompt is required');
   if (!ref?.trim()) throw new Error('--ref is required: the issue or PR');

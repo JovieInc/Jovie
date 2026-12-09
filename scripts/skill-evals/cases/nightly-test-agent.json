@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "nightly-test-agent",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Audit Jovie and Ops nightly to improve test effectiveness and persist testing memory",
+        "source": "golden"
+      },
+      {
+        "prompt": "Run the nightly-test-agent audit for test effectiveness",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Draft a creator brand deal pitch email",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

@@ -51,6 +51,7 @@ import {
 // Design CI judge router itself is TypeScript under apps/web/scripts and
 // runs via `pnpm design-ci:judge-matrix`, not from this plain-node process.
 
+import { validateSkillEvalInventory } from '../skill-evals/inventory.mjs';
 import {
   readInvariantRegistry,
   validateInvariantRegistry,
@@ -143,6 +144,18 @@ const designCiJudgeRouterErrors = evaluateDesignCiJudgeRouterContract();
 // JOV-6475 composes the writing-surface coverage registry the same way: it
 // validates that every named delivery surface maps to a contract and owner.
 const writingErrors = validateWritingSurfaces(readWritingSurfacesRegistry());
+const skillEvalInventory = validateSkillEvalInventory({
+  changedPaths: changedPathsFromBase(),
+});
+for (const warning of skillEvalInventory.warnings) {
+  process.stdout.write(`invariant-warning: skill-eval-inventory: ${warning}\n`);
+  if (process.env.GITHUB_ACTIONS) {
+    process.stdout.write(`::warning title=skill eval inventory::${warning}\n`);
+  }
+}
+process.stdout.write(
+  `skill-eval-inventory: ${JSON.stringify(skillEvalInventory.report.summary)}\n`
+);
 const errors = [
   ...result.errors,
   ...harnessErrors.map(error => `harness-contract: ${error}`),
@@ -160,6 +173,7 @@ const errors = [
   ...overlayLayerErrors.map(error => `overlay-layer-contract: ${error}`),
   ...designCiJudgeRouterErrors.map(error => `design-ci-judge-router: ${error}`),
   ...writingErrors.map(error => `writing-surfaces: ${error}`),
+  ...skillEvalInventory.errors.map(error => `skill-eval-inventory: ${error}`),
 ];
 
 // H-06 ships in shadow under ENGINEERING.md; findings never join gate errors.

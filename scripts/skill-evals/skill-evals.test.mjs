@@ -225,7 +225,13 @@ test('planRuns counts two runs per task and refuses past the cap', () => {
 
 test('recordCase adds a failure case once and refuses secrets', () => {
   const root = fixture({});
-  const base = { root, skill: 'a', ref: 'JOV-1', today: '2026-11-29' };
+  const base = {
+    root,
+    skill: 'a',
+    ref: 'JOV-1',
+    today: '2026-11-29',
+    skipCatalogCheck: true,
+  };
   assert.equal(recordCase({ ...base, kind: 'should', prompt: 'do a' }), true);
   assert.equal(recordCase({ ...base, kind: 'should', prompt: 'do a' }), false);
   assert.equal(

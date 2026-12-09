@@ -1,0 +1,23 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "setup-gbrain",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Setup gbrain on this machine: install the CLI, initialize PGLite, and register MCP",
+        "source": "golden"
+      },
+      {
+        "prompt": "Connect and configure gbrain for this coding agent",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Audit the pricing page headline copy",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

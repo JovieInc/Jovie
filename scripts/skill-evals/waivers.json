@@ -1,0 +1,302 @@
+{
+  "schema": "jovie-skill-eval-waivers/v1",
+  "waivers": {
+    "ai-sdk": {
+      "category": "vendored-upstream",
+      "pack": "ai-sdk",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "benchmark": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "canary": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "careful": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "codex": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "connect-chrome": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "cso": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "design-consultation": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "design-html": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "design-review": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "design-shotgun": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "document-release": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "eve": {
+      "category": "vendored-upstream",
+      "pack": "eve",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "freeze": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "gstack": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "gstack-upgrade": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "guard": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "investigate": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "land-and-deploy": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "lavish": {
+      "category": "vendored-upstream",
+      "pack": "lavish",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "learn": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "office-hours": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "plan-ceo-review": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "plan-design-review": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "plan-eng-review": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "qa-only": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "retro": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "review": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "setup-deploy": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "ship": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "unfreeze": {
+      "category": "vendored-upstream",
+      "pack": "gstack",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "vercel-composition-patterns": {
+      "category": "vendored-upstream",
+      "pack": "vercel-composition-patterns",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    },
+    "vercel-react-best-practices": {
+      "category": "vendored-upstream",
+      "pack": "vercel-react-best-practices",
+      "reason": "Byte-identical vendored upstream skill; routing surface owned by upstream gstack/agent-skills packs. Jovie inventory waives local routing eval until upstream publishes routable descriptions or Jovie overrides the skill.",
+      "reviewedBy": "Chloe audit gap #4 / Tim",
+      "reviewedAt": "2026-12-08",
+      "reviewBy": "2027-03-08",
+      "ref": "JOV-16999"
+    }
+  }
+}
