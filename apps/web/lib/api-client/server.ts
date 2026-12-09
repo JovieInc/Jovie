@@ -1,5 +1,8 @@
 import 'server-only';
 
+// api-budget: github-user-core 0/hr - factory wrappers only; outbound spend on HUD callers
+// api-budget: linear-requests 0/hr - factory wrappers only; outbound spend on HUD callers
+
 import {
   type ApiClient,
   type ApiClientOptions,

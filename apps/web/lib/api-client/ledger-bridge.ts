@@ -1,5 +1,7 @@
 import 'server-only';
 
+// api-budget: github-user-core 0/hr - ledger persistence only; no outbound provider HTTP here
+
 import { randomUUID } from 'node:crypto';
 import {
   defaultStateRoot,
