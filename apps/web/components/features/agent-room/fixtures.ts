@@ -3,6 +3,7 @@ import {
   type AgentRoomEvent,
   type AgentRoomView,
   projectAgentRoom,
+  roomExcerpt,
 } from '@jovie/agent-transport-contracts/agent-room';
 import { OVIE_FLEET_ROSTER } from '@/lib/ovie/fleet-room';
 
@@ -23,6 +24,28 @@ const base = {
   roomId: OVIE_FLEET_ROSTER.roomId,
   source: 'linear',
 } as const;
+
+/** A comment whose body carries markdown and an embeddable image (JOV-16947). */
+const PROOF_BODY = [
+  'Route receipts as of 20:05Z, with the signed proof sheet attached.',
+  '',
+  '![Signed route receipt proof sheet](https://placehold.co/960x540/0f172a/E5E7EB?text=Route+receipt+proof)',
+  '',
+  'Lola to Duet is proven with a signed nonce; Linear to Duet still needs the webhook secret rotated.',
+].join('\n');
+
+export const PROOF_EVENT: AgentRoomEvent = {
+  ...base,
+  id: 'linear-comment:5b7f2a1c',
+  at: '2026-11-11T20:05:00.000Z',
+  agentId: 'lola',
+  speakerLabel: 'Lola',
+  to: 'chloe',
+  kind: 'message',
+  excerpt: roomExcerpt(PROOF_BODY),
+  body: PROOF_BODY,
+  thread: FLEET_THREAD,
+};
 
 export const FLEET_ROOM_FIXTURE_EVENTS: readonly AgentRoomEvent[] = [
   {
@@ -97,6 +120,7 @@ export const FLEET_ROOM_FIXTURE_EVENTS: readonly AgentRoomEvent[] = [
       'One bottleneck today: reach. Admitted the artist finder packet; parked the rest.',
     thread: FLEET_THREAD,
   },
+  PROOF_EVENT,
 ];
 
 export const FLEET_ROOM_FIXTURE_NOW = new Date('2026-11-11T20:12:00.000Z');
