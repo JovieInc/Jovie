@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import issue_filing_slices as slices  # noqa: E402
 import linear_sync as ls  # noqa: E402
+from atomic_state import atomic_write_text  # noqa: E402
 
 SCHEMA = "jovie-blocked-by-hygiene/v1"
 COMMENT_MARKER = "<!-- blocked-by-hygiene:"
@@ -101,7 +102,7 @@ def apply(state: Path, linear, report: dict, *, dry_run: bool = False) -> dict:
     receipt = {**report, "cleared": cleared, "errors": errors, "commentKey": comment_key, "dryRun": dry_run}
     path = state / "linear" / REPORT_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(receipt, indent=1) + "\n")
+    atomic_write_text(path, json.dumps(receipt, indent=1) + "\n")
     return receipt
 
 
