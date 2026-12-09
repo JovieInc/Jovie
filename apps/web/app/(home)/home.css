@@ -310,11 +310,10 @@ body:has(.home-viewport)::-webkit-scrollbar {
 .homepage-hero-eyebrow {
   margin: 0 auto 0.75rem;
   font-size: 12px;
-  font-weight: 400;
-  line-height: 0.9;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgb(97, 153, 246);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ds-marketing-eyebrow-color);
 }
 
 .homepage-hero-headline {
@@ -708,8 +707,7 @@ body:has(.home-viewport)::-webkit-scrollbar {
 .homepage-overview-kicker {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
   color: rgb(255 255 255 / 0.28);
 }
 
@@ -1605,12 +1603,11 @@ body:has(.home-viewport)::-webkit-scrollbar {
   padding: 0;
   border: 0;
   background: transparent;
-  color: rgb(97, 153, 246);
-  font-size: 12px;
-  font-weight: 620;
-  line-height: 1;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  color: var(--ds-marketing-eyebrow-color);
+  font-size: var(--ds-marketing-eyebrow-size);
+  font-weight: var(--ds-marketing-eyebrow-weight);
+  line-height: var(--ds-marketing-eyebrow-leading);
+  letter-spacing: var(--ds-marketing-eyebrow-tracking);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -2561,12 +2558,11 @@ body:has(.home-viewport)::-webkit-scrollbar {
 
 .homepage-certified-section__eyebrow {
   margin: 0 0 var(--space-4);
-  color: var(--color-text-tertiary-token);
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  line-height: 1;
-  text-transform: uppercase;
+  color: var(--ds-marketing-eyebrow-color);
+  font-size: var(--ds-marketing-eyebrow-size);
+  font-weight: var(--ds-marketing-eyebrow-weight);
+  letter-spacing: var(--ds-marketing-eyebrow-tracking);
+  line-height: var(--ds-marketing-eyebrow-leading);
 }
 
 .homepage-certified-section--connected .homepage-certified-section__headline,
@@ -3832,9 +3828,9 @@ body:has(.home-viewport)::-webkit-scrollbar {
   --frame-hairline: rgba(255, 255, 255, 0.06);
   --frame-hairline-strong: rgba(255, 255, 255, 0.12);
   /* Type */
-  --frame-eyebrow-size: 0.6875rem; /* 11px */
-  --frame-eyebrow-tracking: 0.18em;
-  --frame-eyebrow-weight: 500;
+  --frame-eyebrow-size: var(--ds-marketing-eyebrow-size);
+  --frame-eyebrow-tracking: var(--ds-marketing-eyebrow-tracking);
+  --frame-eyebrow-weight: var(--ds-marketing-eyebrow-weight);
   --frame-caption-size: 0.8125rem; /* 13px */
   --frame-body-size: 1rem;
   --frame-body-leading: 1.62;
@@ -3919,34 +3915,19 @@ body:has(.home-viewport)::-webkit-scrollbar {
   border-top: 1px solid var(--frame-hairline);
 }
 
-/* Editorial eyebrow — neutral base. Per project design guidance, marketing
-   pages must NOT use all-caps labels or tracked-caps as default styling, so
-   the base class only sets neutral typography (size + line-height). The
-   caps/tracking/weight treatment is opt-in via the `.frame-eyebrow--caps`
-   modifier or by living inside `.frame-skin` (which scopes the cinematic
-   editorial design layer to /artist-profiles). */
+/* Editorial eyebrow — quiet Title Case. Marketing must not use all-caps or
+   tracked-caps eyebrows; the base class and .frame-skin both inherit the
+   shared marketing eyebrow tokens. */
 .frame-eyebrow {
   display: inline-block;
-  font-size: 0.6875rem; /* 11px */
-  line-height: 1;
+  font-size: var(--ds-marketing-eyebrow-size);
+  font-weight: var(--ds-marketing-eyebrow-weight);
+  line-height: var(--ds-marketing-eyebrow-leading);
+  letter-spacing: var(--ds-marketing-eyebrow-tracking);
+  color: var(--ds-marketing-eyebrow-color);
 }
 
-/* Opt-in editorial caps treatment. Use this modifier when a surface
-   explicitly wants the tracked-caps eyebrow without inheriting the full
-   .frame-skin design layer. */
-.frame-eyebrow--caps {
-  text-transform: uppercase;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-}
-
-/* Inside the cinematic design layer, eyebrows always render as tracked caps
-   in the off-white tertiary token. */
 .frame-skin .frame-eyebrow {
-  text-transform: uppercase;
-  font-size: var(--frame-eyebrow-size);
-  font-weight: var(--frame-eyebrow-weight);
-  letter-spacing: var(--frame-eyebrow-tracking);
   color: var(--frame-text-tertiary);
 }
 
