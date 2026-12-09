@@ -24,7 +24,7 @@ describe('LibraryShareDropCreator', () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        shareUrl: 'https://jov.ie/drop/multi-token',
+        shareUrl: 'https://jov.ie/launch/multi-token',
       }),
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -98,7 +98,7 @@ describe('LibraryShareDropCreator', () => {
         'fetch',
         vi.fn().mockResolvedValue({
           ok: true,
-          json: async () => ({ shareUrl: 'https://jov.ie/drop/ready-token' }),
+          json: async () => ({ shareUrl: 'https://jov.ie/launch/ready-token' }),
         })
       );
       vi.stubGlobal(
@@ -124,11 +124,11 @@ describe('LibraryShareDropCreator', () => {
         expect(toast.error).toHaveBeenCalledWith('Could not copy link')
       );
       expect(screen.getByTestId('library-share-created-url')).toHaveTextContent(
-        'https://jov.ie/drop/ready-token'
+        'https://jov.ie/launch/ready-token'
       );
       expect(
         screen.getByRole('link', { name: 'Open Share Link In New Tab' })
-      ).toHaveAttribute('href', 'https://jov.ie/drop/ready-token');
+      ).toHaveAttribute('href', 'https://jov.ie/launch/ready-token');
       expect(screen.getByTestId('library-share-copy-button')).toHaveTextContent(
         'Copy'
       );
@@ -174,7 +174,7 @@ describe('LibraryShareDropCreator', () => {
       });
       finishCreate({
         ok: true,
-        json: async () => ({ shareUrl: 'https://jov.ie/drop/access-token' }),
+        json: async () => ({ shareUrl: 'https://jov.ie/launch/access-token' }),
       });
 
       const result = await screen.findByTestId('library-share-created-panel');
@@ -234,7 +234,7 @@ describe('LibraryShareDropCreator', () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        shareUrl: 'https://jov.ie/drop/single-token',
+        shareUrl: 'https://jov.ie/launch/single-token',
       }),
     });
     vi.stubGlobal('fetch', fetchMock);

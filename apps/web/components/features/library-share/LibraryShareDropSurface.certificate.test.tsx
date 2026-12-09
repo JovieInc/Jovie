@@ -32,7 +32,7 @@ describe('LibraryShareDropSurface certificate', () => {
     const field = screen.getByLabelText('Passphrase');
     await user.type(field, 'open sesame');
     expect(field).toHaveValue('open sesame');
-    await user.click(screen.getByRole('button', { name: 'Unlock drop' }));
+    await user.click(screen.getByRole('button', { name: 'Unlock launch' }));
 
     await waitFor(() =>
       expect(screen.getByTestId('library-share-drop-surface')).toBeVisible()
@@ -59,7 +59,7 @@ describe('LibraryShareDropSurface certificate', () => {
     );
 
     await user.type(screen.getByLabelText('Passphrase'), 'wrong');
-    await user.click(screen.getByRole('button', { name: 'Unlock drop' }));
+    await user.click(screen.getByRole('button', { name: 'Unlock launch' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Incorrect passphrase. Try again.'

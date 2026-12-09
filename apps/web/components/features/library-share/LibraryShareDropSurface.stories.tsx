@@ -47,12 +47,12 @@ const meta = {
     docs: {
       description: {
         component:
-          'Deterministic source-backed unlocked state for web-171-drop--[token]. The story mounts the exact LibraryShareDropSurface with a checked-in founder demo release. The token is the existing test-only drop-token fixture; token lookup, passphrase access, metadata, and deployed drop data remain server-route-owned.',
+          'Deterministic source-backed unlocked state for web-171-launch--[token]. The story mounts the exact LibraryShareDropSurface with a checked-in founder demo release. The token is the existing test-only drop-token fixture; token lookup, passphrase access, metadata, and deployed launch data remain server-route-owned.',
       },
     },
     pen: {
-      registryId: 'web-171-drop--[token]',
-      route: '/drop/[token]',
+      registryId: 'web-171-launch--[token]',
+      route: '/launch/[token]',
       source:
         'apps/web/components/features/library-share/LibraryShareDropSurface.tsx',
       sourceExport: 'LibraryShareDropSurface',
@@ -70,5 +70,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Web171UnlockedDrop: Story = {
-  name: 'web-171 /drop/[token] — unlocked',
+  name: 'web-171 /launch/[token] — unlocked',
 };

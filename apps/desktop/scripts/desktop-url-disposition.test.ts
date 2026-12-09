@@ -153,7 +153,7 @@ test('desktop disposition opens public redirect and claim routes externally', ()
     'https://jov.ie/artists',
     'https://jov.ie/p/token_123',
     'https://jov.ie/a/somehandle',
-    'https://jov.ie/drop/token_123',
+    'https://jov.ie/launch/token_123',
   ]);
   assertDisposition(localPolicy, 'external', [
     'http://127.0.0.1:3112/r/my-release',

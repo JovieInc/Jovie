@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : 'Failed to create share drop';
+      error instanceof Error ? error.message : 'Failed to create launch link';
 
     if (message.includes('not available')) {
       return NextResponse.json(
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
 
     void captureError('Failed to create library share drop', error);
     return NextResponse.json(
-      { error: 'Failed to create share drop' },
+      { error: 'Failed to create launch link' },
       { status: 500, headers: NO_STORE_HEADERS }
     );
   }

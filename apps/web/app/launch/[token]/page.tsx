@@ -20,7 +20,7 @@ export async function generateMetadata({
 
   if (!view) {
     return {
-      title: 'Drop not found · Jovie',
+      title: 'Launch link not found · Jovie',
       robots: { index: false, follow: false },
     };
   }
@@ -67,7 +67,7 @@ export default async function LibraryShareDropPage({ params }: DropPageProps) {
     <PublicPageShell
       headerVariant='landing'
       logoSize='xs'
-      mainClassName='bg-(--linear-bg-page)'
+      mainClassName='bg-surface-page'
     >
       <LibraryShareDropSurface view={view} initialUnlocked={initialUnlocked} />
     </PublicPageShell>

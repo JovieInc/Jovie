@@ -648,7 +648,7 @@ export const EXCLUDED_ROUTES: Record<string, string> = {
   '/auth/native-complete': 'Native auth completion page',
   '/auth/native-return': 'Native auth return bounce page',
   '/demo/founder-video': 'Internal demo',
-  '/drop/:token': 'Token-gated share drop (dynamic)',
+  '/launch/:token': 'Token-gated launch link (dynamic)',
   '/engineering/preview': 'Noindex preview',
   '/engineering/preview/:slug': 'Noindex preview',
   '/hud-tv': 'Legacy redirect to /hud',

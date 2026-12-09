@@ -9,8 +9,8 @@
 // identity) instead of passing as reviewed.
 
 export const ACCEPTED_UNCOVERED = Object.freeze({
-  '/drop/[token]':
-    'private share-drop link: the token is minted per drop and only its recipients hold it; no page links to one',
+  '/launch/[token]':
+    'private launch link: the token is minted per share and only its recipients hold it; no page links to one',
   '/p/[token]':
     'secret asset share link: the token is the access grant itself; no page links to one',
   '/v/[token]':

@@ -7562,10 +7562,10 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/drop/[token]/page.tsx",
-      "kind": "page",
+      "source": "apps/web/app/drop/[token]/route.ts",
+      "kind": "handler",
       "route": "/drop/[token]",
-      "methods": [],
+      "methods": ["GET"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -7717,6 +7717,14 @@
       "source": "apps/web/app/l/[code]/page.tsx",
       "kind": "page",
       "route": "/l/[code]",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/launch/[token]/page.tsx",
+      "kind": "page",
+      "route": "/launch/[token]",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

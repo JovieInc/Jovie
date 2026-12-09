@@ -123,6 +123,7 @@ web.tour-dates|web|tour-dates|apps/web/app/app/(shell)/tour-dates/page.tsx|deskt
 web.chats|web|chats|apps/web/app/app/(shell)/chats/page.tsx|desktop,mobile
 web.insights|web|insights|apps/web/app/app/(shell)/insights/page.tsx,apps/web/app/app/(shell)/insights/loading.tsx|desktop,mobile
 web.library-private-share|web|library-asset-share|apps/web/app/p/[token]/|desktop,mobile
+web.library-launch|web|library|apps/web/app/drop/[token]/,apps/web/app/launch/[token]/|desktop,mobile
 web.dashboards|web|dashboards|apps/web/app/app/(shell)/dashboards/page.tsx|desktop,mobile
 web.shared-view|web|shared-view|apps/web/app/v/[token]/|desktop,mobile
 web.settings-admin-redirect|web|settings-admin-redirect|apps/web/app/app/(shell)/settings/admin/page.tsx|desktop,mobile

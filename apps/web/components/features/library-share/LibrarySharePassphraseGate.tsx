@@ -43,7 +43,7 @@ export function LibrarySharePassphraseGate({
         {title}
       </h1>
       <p className='mt-2 text-sm text-secondary-token'>
-        Shared by {artistName}. Enter the passphrase to view this drop.
+        Shared by {artistName}. Enter the passphrase to view this launch.
       </p>
       <form className='mt-8 w-full space-y-3' onSubmit={handleSubmit}>
         <label className='sr-only' htmlFor='library-share-passphrase'>
@@ -69,7 +69,7 @@ export function LibrarySharePassphraseGate({
           disabled={loading || passphrase.length === 0}
           className='w-full rounded-xl border border-(--linear-btn-primary-border) bg-btn-primary px-4 py-3 text-sm font-medium text-btn-primary-foreground shadow-button-inset transition-colors hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover disabled:opacity-50'
         >
-          {loading ? 'Unlocking…' : 'Unlock drop'}
+          {loading ? 'Unlocking…' : 'Unlock launch'}
         </button>
       </form>
     </div>

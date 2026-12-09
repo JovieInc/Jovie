@@ -15,7 +15,7 @@ const meta = {
     const previous = target.__jovieApiMock;
     target.__jovieApiMock = request =>
       request.url.pathname === '/api/library/share-drops'
-        ? Response.json({ shareUrl: 'https://jov.ie/drop/story-share' })
+        ? Response.json({ shareUrl: 'https://jov.ie/launch/story-share' })
         : previous?.(request);
     return () => {
       target.__jovieApiMock = previous;
@@ -35,7 +35,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   args: {
     releaseIds: ['release-story-1', 'release-story-2'],
-    defaultTitle: 'Story drop',
+    defaultTitle: 'Story launch',
   },
 };
 

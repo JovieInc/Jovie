@@ -1,7 +1,6 @@
 import { getTableName } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BASE_URL } from '@/constants/app';
-import { LIBRARY_SHARE_DROP_ROUTE_PREFIX } from '@/lib/library-share/constants';
 import { verifyLibrarySharePassphrase } from '@/lib/library-share/passphrase';
 
 // All DB calls are mocked — no real Postgres connection required. Table
@@ -174,7 +173,7 @@ describe('createLibraryShareDrop', () => {
     expect(result).toEqual({
       id: 'drop-id-42',
       token,
-      shareUrl: `${BASE_URL}${LIBRARY_SHARE_DROP_ROUTE_PREFIX}/${token}`,
+      shareUrl: `${BASE_URL}/launch/${token}`,
     });
 
     // Items are deduped (2 unique ids, not 3) and positioned by first occurrence.

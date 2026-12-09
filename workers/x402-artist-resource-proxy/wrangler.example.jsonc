@@ -12,7 +12,7 @@
     "ORIGIN_URL": "https://staging.jov.ie",
     "PROTECTED_PATTERNS": [
       {
-        "pattern": "/drop/*/assets/*",
+        "pattern": "/launch/*/assets/*",
         "price": "$0.01",
         "description": "Press-kit asset download (Library share drop)"
       },
