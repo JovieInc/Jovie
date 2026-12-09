@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Button,
   Sheet,
   SheetClose,
   SheetContent,
@@ -94,11 +95,16 @@ export function ReleaseMomentDrawer({
 
           <FanNotificationPreview moment={moment} />
 
-          <SheetClose
-            data-testid='release-moment-drawer-close'
-            className='self-end'
-          >
-            Close
+          <SheetClose asChild>
+            <Button
+              type='button'
+              variant='secondary'
+              size='sm'
+              data-testid='release-moment-drawer-close'
+              className='self-end'
+            >
+              Close
+            </Button>
           </SheetClose>
         </SheetContent>
       )}

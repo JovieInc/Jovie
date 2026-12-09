@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type React from 'react';
+import { useState } from 'react';
 import { fn } from 'storybook/test';
 import {
   DEMO_MOMENTS,
@@ -52,4 +53,25 @@ export const PermissionReadOnly: Story = {
 /** Right-to-left layout mirrors the drawer chrome. */
 export const RtlOverflow: Story = {
   decorators: [RtlFrame],
+};
+
+/**
+ * Escape closes the drawer for real (the other stories hold `onClose` as a
+ * spy, so the controlled sheet cannot change state).
+ */
+export const EscapeCloses: Story = {
+  render: function EscapeClosesStory(args) {
+    const [moment, setMoment] = useState<DemoMoment | null>(
+      args.moment ?? null
+    );
+    return (
+      <ReleaseMomentDrawer
+        moment={moment}
+        onClose={() => {
+          args.onClose();
+          setMoment(null);
+        }}
+      />
+    );
+  },
 };
