@@ -2002,27 +2002,35 @@ describe('unit-test runner capacity', () => {
     );
     expect(unitJob).not.toContain('&& 5 || 3');
     // fileParallelism: !isCI in the fast config clamps maxWorkers to 1 unless
-    // the shard opts back in; forks track nproc (4 hosted, 2 self-hosted).
+    // the shard opts back in; workers come from ci-vitest-max-workers (RAM cap).
     const runUnits = getStepRunScript(getStepBlock(unitJob, 'Run unit tests'));
     const flags = runUnits.match(/^ *VITEST_CI_FLAGS=.*$/m)?.[0];
     expect(flags, 'missing worker options').toBeDefined();
-    for (const cpus of ['2', '7']) {
-      const shell = [
-        'nproc() { echo "$CPUS"; }',
-        flags!,
-        'printf "%s\\n" "${VITEST_CI_FLAGS[@]}"',
-      ].join('\n');
-      const result = spawnSync('bash', ['-ec', shell], {
-        encoding: 'utf8',
-        env: { ...process.env, CPUS: cpus },
-      });
-      expect(result.status, result.stderr).toBe(0);
-      expect(result.stdout.trim().split('\n')).toEqual([
-        '--pool=forks',
-        '--maxWorkers=' + cpus,
-        '--fileParallelism',
-      ]);
-    }
+    const vitestWorkersLine = runUnits.match(/^ *VITEST_MAX_WORKERS=.*$/m)?.[0];
+    expect(vitestWorkersLine, 'missing ci-vitest-max-workers').toMatch(
+      /ci-vitest-max-workers\.mjs/
+    );
+    const shell = [
+      vitestWorkersLine!,
+      flags!,
+      'printf "%s\\n" "${VITEST_CI_FLAGS[@]}"',
+    ].join('\n');
+    const result = spawnSync('bash', ['-ec', shell], {
+      encoding: 'utf8',
+      cwd: repoRoot,
+    });
+    expect(result.status, result.stderr).toBe(0);
+    const hostedWorkers = spawnSync(
+      'node',
+      ['scripts/ci-vitest-max-workers.mjs'],
+      { encoding: 'utf8', cwd: repoRoot }
+    );
+    expect(hostedWorkers.status).toBe(0);
+    expect(result.stdout.trim().split('\n')).toEqual([
+      '--pool=forks',
+      '--maxWorkers=' + hostedWorkers.stdout.trim(),
+      '--fileParallelism',
+    ]);
     // Each isolated fork re-parses the DOM environment and other externals;
     // the shared V8 compile cache lets later forks load bytecode instead.
     const compileCacheEnv =
