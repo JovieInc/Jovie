@@ -1,5 +1,6 @@
 import { HOMEPAGE_INVITE_ANCHOR } from '@/data/homepageEditorialCopy';
 import { CLAIM_PROFILE_STARTER_PROMPT } from '@/data/marketingCtaIntents';
+import { publicEnv } from '@/lib/env-public';
 import { expect, test } from './setup';
 import { expectNoDocumentOverflow } from './utils/mobile-overflow';
 import { installRuntimeAutomationBypass } from './utils/runtime-automation-bypass';
@@ -121,6 +122,7 @@ test.describe('Golden Path entry handoff and release smartlink overflow', () => 
       page,
     }, testInfo) => {
       await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme: 'dark' });
       await interceptAnalytics(page);
       const response = await page.goto(SMARTLINK_FIXTURE_ROUTE, {
         waitUntil: 'domcontentloaded',
@@ -139,6 +141,29 @@ test.describe('Golden Path entry handoff and release smartlink overflow', () => 
         testInfo,
         `smartlink-release-${label}`
       );
+      const publicImageUrl = new URL(
+        `${SMARTLINK_FIXTURE_ROUTE}/opengraph-image`,
+        publicEnv.NEXT_PUBLIC_PROFILE_URL
+      ).href;
+      const releaseImageAlt = /release share card.*artwork.*title.*artist/i;
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        publicImageUrl
+      );
+      await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+        'content',
+        publicImageUrl
+      );
+      await expect(
+        page.locator('meta[property="og:image:alt"]')
+      ).toHaveAttribute('content', releaseImageAlt);
+      await expect(
+        page.locator('meta[name="twitter:image:alt"]')
+      ).toHaveAttribute('content', releaseImageAlt);
+      await testInfo.attach(`smartlink-release-${label}-dark`, {
+        body: await page.screenshot({ animations: 'disabled' }),
+        contentType: 'image/png',
+      });
     });
   }
 });
