@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { type CapacityHorizon, capacityHorizonSchema } from './capacity';
 import {
   DELIVERY_MERGE_REPOS,
+  type DeliveryLanes,
   type DeliverySummary,
   emptyDeliverySummary,
   LANE_BRANCH_PREFIXES,
@@ -347,8 +348,12 @@ export function parseDeliverySummary(value: unknown): DeliverySummary {
     const parsed = schema.safeParse(raw);
     return parsed.success ? parsed.data : fallback;
   };
+  const parseDeliveryLanes = (raw: unknown): DeliveryLanes => {
+    const parsed = deliveryLanesSchema.safeParse(raw);
+    return parsed.success ? (parsed.data as DeliveryLanes) : empty.lanes;
+  };
   return {
-    lanes: block(deliveryLanesSchema, record.lanes, empty.lanes),
+    lanes: parseDeliveryLanes(record.lanes),
     merges: block(deliveryMergesSchema, record.merges, empty.merges),
     mergeQueueDepth: block(
       countMeasurementSchema,

@@ -77,4 +77,14 @@ export const OVIE_DATA_FILES = [
   // Customer Voice persists messages and signs the JSON handoff to Summer.
   'apps/web/lib/customer-voice/capture.server.ts',
   'apps/web/lib/customer-voice/signature.ts',
+  // JOV-16429: shipping/SLO projection adapters return tile data for
+  // OvieHomeCanvas; unit tests prove trust gating. Canvas/stories own pixels.
+  'apps/web/lib/ovie/home/flow-home.ts',
+  'apps/web/lib/ovie/home/flow-home.test.ts',
+  'apps/web/lib/ovie/home/shipping-home.ts',
+  'apps/web/lib/ovie/home/slo-measurement-trust.ts',
+  'apps/web/lib/ovie/home/stage-label.ts',
+  'apps/web/lib/ovie/home/stage-latency-home.ts',
+  'apps/web/lib/ovie/home/stage-latency-home.test.ts',
+  'apps/web/lib/ovie/shipping-state/stage-summary-types.ts',
 ];
