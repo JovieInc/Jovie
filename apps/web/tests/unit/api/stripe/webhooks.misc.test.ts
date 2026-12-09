@@ -53,7 +53,15 @@ describe('/api/stripe/webhooks - Event Recording', () => {
     await (await getPost())(request);
 
     // Ledger insert (via ingress) records stripe_event_id + payload for the delivery.
-    expect(mockDbInsert).toHaveBeenCalled();
+    const valuesFn = mockDbInsert.mock.results[0]?.value?.values;
+    expect(valuesFn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stripeEventId: 'evt_record_test',
+        stripeObjectId: 'cs_record',
+        type: 'checkout.session.completed',
+        payload: expect.objectContaining({ id: 'evt_record_test' }),
+      })
+    );
   });
 });
 
@@ -105,8 +113,13 @@ describe('/api/stripe/webhooks - Backwards Compatibility', () => {
     expect(data.received).toBe(true);
 
     expect(mockConstructEvent).toHaveBeenCalled();
-    // Webhook event was inserted via db.insert
-    expect(mockDbInsert).toHaveBeenCalled();
+    const valuesFn = mockDbInsert.mock.results[0]?.value?.values;
+    expect(valuesFn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stripeEventId: 'evt_1',
+        stripeObjectId: 'cs_test',
+      })
+    );
   });
 
   it('returns 500 when handler indicates processing failed (legacy behavior)', async () => {
@@ -153,6 +166,12 @@ describe('/api/stripe/webhooks - Backwards Compatibility', () => {
     expect(data.error).toBe('Webhook processing failed');
 
     expect(mockConstructEvent).toHaveBeenCalled();
-    expect(mockDbInsert).toHaveBeenCalled();
+    const valuesFn = mockDbInsert.mock.results[0]?.value?.values;
+    expect(valuesFn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stripeEventId: 'evt_unknown',
+        stripeObjectId: 'cs_unknown',
+      })
+    );
   });
 });
