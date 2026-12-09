@@ -228,6 +228,12 @@ const deliveryLanesSchema = z.object({
       at: z.string(),
       stagesTotal: z.number().int().nonnegative().nullable(),
       stagesWithData: z.number().int().nonnegative().nullable(),
+      liveTotal: z.number().int().nonnegative().nullable().optional(),
+      liveWithData: z.number().int().nonnegative().nullable().optional(),
+      collectionStatus: z
+        .enum(['complete', 'partial', 'failed', 'core-only'])
+        .nullable()
+        .optional(),
       regressions: z.array(z.string().max(120)).max(10),
       slowestP95: z
         .array(

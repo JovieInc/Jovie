@@ -7,6 +7,7 @@
  */
 
 import type { CapacityHorizon } from './capacity';
+import type { StageSummary } from './stage-summary-types';
 
 export const SHIPPING_STATE_SCHEMA = 'ovie.shipping-state.v1' as const;
 export const SHIPPING_STATE_PRODUCER_ID = 'ubuntu-operational-truth' as const;
