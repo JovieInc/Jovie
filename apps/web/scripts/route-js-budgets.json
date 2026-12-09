@@ -7,7 +7,7 @@
     "/app/admin/chat": 1124,
     "/app/dashboard/releases": 1017,
     "/app/library": 1012,
-    "/app/admin/ops": 913,
+    "/app/admin/ops": 1003,
     "/app/settings/profile": 904,
     "/app/admin/system": 892,
     "/app/admin/presence": 873,
@@ -16,7 +16,7 @@
     "/app/admin/feature-registry": 841,
     "/app/admin/outbound": 839,
     "/app/contacts": 838,
-    "/app/admin/inbox": 837,
+    "/app/admin/inbox": 958,
     "/app/admin/design-review": 840,
     "/app/dashboard/releases/[releaseId]/downloads": 834,
     "/app/admin/shipping": 831,
@@ -121,6 +121,30 @@
     "/app/book-preview": 535
   },
   "raises": {
+    "routes./app/admin/ops": {
+      "owner": "@jovie",
+      "reason": "Operator Inbox portfolio bodies render through ChatMarkdown/streamdown on shared admin shell chunks (JOV-16947).",
+      "issue": "JOV-16947",
+      "removalCondition": "After lazy-loading inbox markdown or splitting streamdown from the shared admin initial chunk, remeasure /app/admin/ops and lower this baseline.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48202331228/job/147957534620 — Exact-head Coverage: /app/admin/ops 983 KB gzip (+70 KB over prior 913 KB baseline).",
+      "expiresOn": "2027-06-08"
+    },
+    "routes./app/admin/inbox": {
+      "owner": "@jovie",
+      "reason": "Operator Inbox markdown + inline Linear images on the dedicated inbox route (JOV-16947).",
+      "issue": "JOV-16947",
+      "removalCondition": "Lazy-load streamdown for inbox detail only, then remeasure and lower routes./app/admin/inbox.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48202331228/job/147957534620 — Exact-head Coverage: /app/admin/inbox 939 KB gzip (+102 KB over prior 837 KB baseline).",
+      "expiresOn": "2027-06-08"
+    },
+    "firstLoad.baselines./hud": {
+      "owner": "@jovie",
+      "reason": "Shared operator shell chunk pulls inbox markdown renderer used on /hud-linked surfaces (JOV-16947).",
+      "issue": "JOV-16947",
+      "removalCondition": "Split streamdown to an async inbox detail chunk and remeasure /hud first-load JS.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48202331228/job/147957534620 — Exact-head Coverage: /hud 778 KB gzip (+57 KB over prior 721 KB baseline).",
+      "expiresOn": "2027-06-08"
+    },
     "routes./app/admin/room": {
       "owner": "@jovie",
       "reason": "IconButton fade contract (Drift T2.1 / #26158) adds parent|visible class wiring into the shared shell chunk; Exact-head Coverage measured /app/admin/room at 688 KB gzip (+1 KB over 687).",
@@ -181,7 +205,7 @@
       "/[username]/[...slug]": 751,
       "/renders": 737,
       "/renders/surfaces/[surface]": 737,
-      "/hud": 721,
+      "/hud": 794,
       "/renders/[state]": 718,
       "/[username]/[slug]/[trackSlug]": 704,
       "/[username]/[slug]/sounds": 701,
