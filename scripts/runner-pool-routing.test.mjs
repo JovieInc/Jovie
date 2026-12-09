@@ -75,11 +75,11 @@ test('PR Ready has an independent override and retains the hosted default', () =
 });
 
 for (const [file, id] of [['pr-targets-main', 'pr-targets-main']]) {
-  test(`${file}: fixed merge-group routing retains precedence over the control-plane override`, () => {
+  test(`${file}: merge-group fixed pool; PR events stay on pinned hosted custody`, () => {
     const expression = workflow(file).jobs[id]['runs-on'];
-    assert.equal(select(expression), 'ubuntu-latest');
+    assert.equal(select(expression), 'ubuntu-24.04');
     assert.equal(
-      select(expression, { RUNNER_CONTROL_PLANE: '"ubuntu-24.04"' }),
+      select(expression, { RUNNER_CONTROL_PLANE: JSON.stringify(pool) }),
       'ubuntu-24.04'
     );
     assert.deepEqual(
@@ -95,32 +95,27 @@ for (const [file, id] of [['pr-targets-main', 'pr-targets-main']]) {
 
 // PR Fleet Rules reads only the source PR, so it no longer runs on merge_group
 // (.github/MERGE_QUEUE.md "Queue parity") and has no merge-gate pool route.
-test('pr-fleet-rules: routes through the control-plane override and never runs on merge_group', () => {
+test('pr-fleet-rules: pinned hosted custody; never runs on merge_group', () => {
   const fleet = workflow('pr-fleet-rules');
   assert.equal(Object.hasOwn(fleet.on, 'merge_group'), false);
-  const expression = fleet.jobs.fleet['runs-on'];
-  assert.equal(select(expression), 'ubuntu-latest');
+  assert.equal(fleet.jobs.fleet['runs-on'], 'ubuntu-24.04');
+});
+
+test('Fleet Rules stays on pinned hosted runner for fork PRs', () => {
   assert.equal(
-    select(expression, { RUNNER_CONTROL_PLANE: '"ubuntu-24.04"' }),
+    workflow('pr-fleet-rules').jobs.fleet['runs-on'],
     'ubuntu-24.04'
   );
-  assert.doesNotMatch(expression, /MERGE_GATE_POOL/);
 });
 
-test('Fleet Rules never executes fork checkout code on the persistent pool', () => {
-  assert.equal(
-    select(
-      workflow('pr-fleet-rules').jobs.fleet['runs-on'],
-      {
-        RUNNER_CONTROL_PLANE: JSON.stringify(pool),
-      },
-      { fork: true }
-    ),
-    'ubuntu-latest'
-  );
+test('lane-fix-relay: custody jobs pin ubuntu-24.04 (relay path never waits on Gem)', () => {
+  const jobs = workflow('lane-fix-relay').jobs;
+  for (const id of ['rerun-unacquired', 'relay', 'clear-settled-red']) {
+    assert.equal(jobs[id]['runs-on'], 'ubuntu-24.04', id);
+  }
 });
 
-for (const file of ['lane-fix-relay', 'merge-queue-green-enroll']) {
+for (const file of ['merge-queue-green-enroll']) {
   const jobs = Object.values(workflow(file).jobs).filter(job =>
     job['runs-on']?.includes('RUNNER_CONTROL_PLANE')
   );
