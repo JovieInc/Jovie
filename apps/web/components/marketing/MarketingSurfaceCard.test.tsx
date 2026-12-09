@@ -44,3 +44,16 @@ describe('MarketingSurfaceCard', () => {
     ).toBe(screen.getByTestId('card'));
   });
 });
+
+describe('MarketingSurfaceCard glow', () => {
+  it('paints its glow from an accent token rather than a palette hue', () => {
+    const { container } = render(
+      <MarketingSurfaceCard variant='panel' glowTone='violet' />
+    );
+
+    const glow = container.firstElementChild?.querySelector(
+      '[aria-hidden="true"]'
+    ) as HTMLElement | null;
+    expect(glow?.style.backgroundImage).toContain('--color-accent-purple');
+  });
+});
