@@ -2,6 +2,7 @@
 // @coverage-via apps/web/components/features/admin/hud/OvieInbox.markdown.test.tsx
 
 import { Button, LoadingSkeleton, Textarea } from '@jovie/ui';
+import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
 import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/FounderReviewRecorder';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
@@ -21,7 +22,6 @@ import {
   DecisionCard,
   type DecisionCardStatus,
 } from '../decision-card/DecisionCard';
-import { OvieInboxBody } from './OvieInboxBody';
 import { OvieInboxMarkdownImage } from './OvieInboxMarkdownImage';
 import { useNowMinute } from './useNowMinute';
 import {
@@ -30,6 +30,20 @@ import {
   type OvieInboxFailure,
   useOvieInboxDecisions,
 } from './useOvieInboxDecisions';
+
+const OvieInboxBody = dynamic(
+  () =>
+    import('./OvieInboxBody').then(module => ({
+      default: module.OvieInboxBody,
+    })),
+  {
+    loading: () => (
+      <div className='mt-2' data-testid='ovie-inbox-body-loading'>
+        <LoadingSkeleton />
+      </div>
+    ),
+  }
+);
 
 const FOUNDER_NOTE_TARGET = {
   type: 'founder-note',

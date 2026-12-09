@@ -77,4 +77,8 @@ export const OVIE_DATA_FILES = [
   // Customer Voice persists messages and signs the JSON handoff to Summer.
   'apps/web/lib/customer-voice/capture.server.ts',
   'apps/web/lib/customer-voice/signature.ts',
+  // JOV-16947: founder-operator Linear upload proxy returns image bytes; the
+  // route suite and Operator Inbox stories carry rendered evidence.
+  'apps/web/app/api/admin/hud/linear-upload/[...path]/route.ts',
+  'apps/web/lib/ovie/linear-upload-proxy.server.ts',
 ];

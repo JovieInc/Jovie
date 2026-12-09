@@ -9,6 +9,14 @@ import { OvieInbox } from './OvieInbox';
 import { OvieInboxBody } from './OvieInboxBody';
 import { OvieInboxMarkdownImage } from './OvieInboxMarkdownImage';
 
+vi.mock('next/dynamic', async () => {
+  const { OvieInboxBody } =
+    await vi.importActual<typeof import('./OvieInboxBody')>('./OvieInboxBody');
+  return {
+    default: () => OvieInboxBody,
+  };
+});
+
 vi.mock('next/image', () => ({
   default: (props: { alt?: string; src: string }) => (
     <img alt={props.alt} src={props.src} />
