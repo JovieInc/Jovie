@@ -1050,7 +1050,7 @@ describe('merge_group workflow contract', () => {
     expect(aggregate).toContain('ci-build-layout');
     expect(aggregate).toContain('ci-build-ovie');
     expect(aggregate).toContain('ci-typecheck-ovie');
-    // Wave 1: Storybook + MG Lighthouse off MG PR Ready fan-in.
+    // Wave 1: Storybook off MG PR Ready fan-in; dashboard Lighthouse is main-only (JOV-17045).
     expect(aggregate).not.toContain('ci-storybook-surfaces');
     expect(aggregate).not.toContain('ci-lighthouse-dashboard-pr');
     expect(aggregate).not.toContain('ci-lighthouse-onboarding-pr');

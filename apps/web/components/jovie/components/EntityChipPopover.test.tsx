@@ -404,6 +404,12 @@ describe('EntityChipPopover', () => {
     const card = await screen.findByTestId('entity-chip-popover-card');
     expect(card.tagName).toBe('DIV');
     expect(screen.queryByText('Unknown Track')).toBeNull();
+    const chip = screen.getByTestId('entity-chip');
+    expect(chip).toHaveAttribute('data-entity-state', 'unavailable');
+    expect(chip.style.getPropertyValue('--jovie-entity-accent')).toBe(
+      'var(--system-b-entity-neutral-accent)'
+    );
+    expect(screen.getByTestId('entity-chip-kind-icon')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Unavailable reference' })
     ).toBeInTheDocument();
