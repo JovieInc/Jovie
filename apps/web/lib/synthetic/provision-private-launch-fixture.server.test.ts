@@ -108,7 +108,11 @@ describe('private launch fixture', () => {
       ],
       {
         encoding: 'utf8',
-        env: { PATH: process.env.PATH, DATABASE_URL: 'not-a-db' },
+        env: {
+          PATH: process.env.PATH,
+          DATABASE_URL: 'not-a-db',
+          NODE_ENV: 'test',
+        },
         timeout: 10000,
       }
     );
