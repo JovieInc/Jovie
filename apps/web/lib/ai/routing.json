@@ -213,6 +213,6 @@
     "flagTo": "Tim",
     "activation": "inactive-until-tim-confirms-and-event-consumer-is-approved",
     "trigger": "authenticated model-catalog-change or provider-deprecation event only; no cron; no polling",
-    "policyModule": "apps/web/lib/ai/successor-policy.ts"
+    "policyModule": "ops/models/successor-policy.ts"
   }
 }

@@ -1,5 +1,3 @@
-import { computeRatePercent } from '@/lib/analytics/metrics';
-
 export const SUCCESSOR_POLICY = {
   status: 'draft-pending-tim-confirmation',
   coveredModelFamilies: ['zai:glm-flash', 'deepseek:flash'],
@@ -104,7 +102,7 @@ export function evaluateSuccessor(proposal: SuccessorProposal) {
   const proposed = blendedCost(successor.pricing, outputWeight);
   const maximumCost =
     current * (1 + SUCCESSOR_POLICY.maxBlendedDeltaPercent / 100);
-  const deltaPercent = computeRatePercent(proposed - current, current, 12);
+  const deltaPercent = ((proposed - current) / current) * 100;
   if (
     !Number.isFinite(deltaPercent) ||
     !Number.isFinite(current) ||

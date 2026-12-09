@@ -505,7 +505,7 @@
     "status": "draft-pending-tim-confirmation",
     "coveredModelFamilies": ["zai:glm-flash", "deepseek:flash"],
     "modelFamilyMap": "ops/registry/capacity.json#modelFamilies.families",
-    "policyPath": "apps/web/lib/ai/successor-policy.ts",
+    "policyPath": "ops/models/successor-policy.ts",
     "routingConfigPath": "apps/web/lib/ai/routing.json",
     "thresholdStatus": "PENDING TIM CONFIRMATION",
     "trigger": "event-driven only; no cron; no polling"
