@@ -219,10 +219,7 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
         readFileSync(resolve(ROOT, '.github/workflows/golden-path.yml'), 'utf8')
       )
     );
-    expect(Object.keys(goldenPath.on).sort()).toEqual([
-      'push',
-      'workflow_dispatch',
-    ]);
+    expect(Object.keys(goldenPath.on).sort()).toEqual(['workflow_dispatch']);
     expect(CI.jobs['main-release-ready'].if ?? '').not.toContain(
       "'merge_group'"
     );
