@@ -8,6 +8,11 @@
  */
 // api-budget: github-actions-token 120/hr - REST artifact zip reads during shipping-slo stage collect (report priority, ARTIFACT_CAP sampling).
 
+/**
+ * @typedef {import('../../packages/api-client/gh.ts').RunGhOptions} RunGhOptions
+ * @typedef {Pick<RunGhOptions, 'priority' | 'env'>} StageArtifactGhOpts
+ */
+
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -170,11 +175,11 @@ export function extractArtifactEntry(
 /**
  * Default byte-preserving REST artifact downloader backed by `packages/api-client/gh.ts`.
  * Keeps repo/credential scope, read-bucket accounting, and bounded deferral handling.
+ * @param {readonly string[]} args
+ * @param {StageArtifactGhOpts} [options]
  */
-async function defaultFetchArchiveBytes(
-  args,
-  { priority = 'report', env } = {}
-) {
+async function defaultFetchArchiveBytes(args, options = {}) {
+  const { priority = 'report', env } = options;
   const { runGh, ghStdoutBytes } = await import(
     '../../packages/api-client/gh.ts'
   );
@@ -190,6 +195,12 @@ async function defaultFetchArchiveBytes(
 /**
  * Create a stage artifact reader bound to numeric artifact ID, run ID, and
  * run attempt. Preserves provenance on every successful read.
+ * @param {object} [config]
+ * @param {(args: readonly string[], options: StageArtifactGhOpts) => Promise<Buffer>} [config.fetchArchiveBytes]
+ * @param {typeof execFileSync} [config.exec]
+ * @param {number} [config.maxBytes]
+ * @param {RunGhOptions['priority']} [config.priority]
+ * @param {RunGhOptions['env']} [config.env]
  */
 export function createStageArtifactReader({
   fetchArchiveBytes = defaultFetchArchiveBytes,
