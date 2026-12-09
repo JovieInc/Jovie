@@ -1,6 +1,7 @@
-import { type ResourceOptions, resolveMusic } from './client.js';
+import type { ResourceOptions } from './client.js';
 import type { CommandSpec, FlagSpec } from './commands.js';
 import { CliOutcome, createLink } from './link.js';
+import { resolveMusic } from './music.js';
 import { UsageError } from './usage-error.js';
 
 /** Flags for `--batch`; CLI-only, so MCP tool schemas never advertise them. */
