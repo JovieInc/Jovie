@@ -116,12 +116,10 @@ function ensureSyntheticSpotifyCredentials(): void {
 async function resetProviderTokenCache(): Promise<void> {
   try {
     const { spotifyClient } = await import('@/lib/spotify/client');
-    const holder = spotifyClient as unknown as {
-      invalidateToken?: () => void;
-      clearTokenCache?: () => void;
-    };
-    holder.invalidateToken?.();
-    holder.clearTokenCache?.();
+    for (const method of ['invalidateToken', 'clearTokenCache'] as const) {
+      const fn = Reflect.get(spotifyClient, method);
+      if (typeof fn === 'function') Reflect.apply(fn, spotifyClient, []);
+    }
   } catch {
     // A missing client only costs one extra cassette hit.
   }
@@ -135,17 +133,19 @@ async function loadPipeline(): Promise<PipelineModules> {
     import('@/lib/music-resolver/public-projection'),
   ]);
   return {
-    musicResolveQuery: publicRead.musicResolveQuery as unknown as (
-      input: ResolveInput
-    ) => unknown,
-    resolveInHouse: inHouse.resolveInHouse as unknown as (
-      query: unknown
-    ) => Promise<unknown>,
-    createDefaultInHouseSources:
-      sources.createDefaultInHouseSources as unknown as () => unknown,
-    projectPublicMusic: projection.projectPublicMusic as unknown as (
-      resolution: unknown
-    ) => Record<string, unknown>,
+    musicResolveQuery: input =>
+      publicRead.musicResolveQuery(
+        input as Parameters<typeof publicRead.musicResolveQuery>[0]
+      ),
+    resolveInHouse: query =>
+      inHouse.resolveInHouse(
+        query as Parameters<typeof inHouse.resolveInHouse>[0]
+      ),
+    createDefaultInHouseSources: () => sources.createDefaultInHouseSources(),
+    projectPublicMusic: resolution =>
+      projection.projectPublicMusic(
+        resolution as Parameters<typeof projection.projectPublicMusic>[0]
+      ),
   };
 }
 
