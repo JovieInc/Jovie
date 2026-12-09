@@ -58,26 +58,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** The error shape `--json` prints, reused per line without a stack or cause. */
 export function serializeBatchError(error: unknown): BatchError {
   if (!isRecord(error)) return { code: 'CLI_ERROR', message: String(error) };
-  const out: Record<string, unknown> = {
+  return {
     code: typeof error.code === 'string' ? error.code : 'CLI_ERROR',
     message: typeof error.message === 'string' ? error.message : String(error),
+    ...(typeof error.status === 'number' ? { status: error.status } : {}),
+    ...(typeof error.apiCode === 'string' ? { apiCode: error.apiCode } : {}),
+    ...(typeof error.retryable === 'boolean'
+      ? { retryable: error.retryable }
+      : {}),
+    ...(typeof error.retryAfterSeconds === 'number'
+      ? { retryAfterSeconds: error.retryAfterSeconds }
+      : {}),
+    ...(typeof error.responseBody === 'string'
+      ? { responseBody: error.responseBody }
+      : {}),
   };
-  for (const key of [
-    'status',
-    'apiCode',
-    'retryable',
-    'retryAfterSeconds',
-    'responseBody',
-  ] as const) {
-    const value = error[key];
-    if (
-      typeof value === 'string' ||
-      typeof value === 'number' ||
-      typeof value === 'boolean'
-    )
-      out[key] = value;
-  }
-  return out as unknown as BatchError;
 }
 
 /** How long the batch must pause for this error, or undefined to surface it. */
