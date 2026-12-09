@@ -1692,14 +1692,13 @@ class DatabaseObservationTests(unittest.TestCase):
                 self.assertEqual(result["dependencies"]["database"]["status"], "unknown")
                 self.assertFalse(any(url.endswith("/api/health/db") for url in calls))
 
-    def test_scoped_admission_retains_independent_screenshot_and_freshness_holds(self):
+    def test_scoped_admission_keeps_database_and_freshness_holds_with_advisory_screenshots(self):
         from scoped_admission import build_scoped_admission
         now = MODULE.utc_now()
         request = {"consumer": "deployment", "surface": "production-web", "repository": "JovieInc/Jovie",
                    "revision": "a" * 40, "mutation": "promote-staged-web-release", "riskLane": "high"}
-        for db_healthy, screenshot_failed, expected in ((None, True, {"database", "check:Generate Screenshots"}),
-                                                      (True, True, {"check:Generate Screenshots"}),
-                                                      (None, False, {"database"}), (True, False, set())):
+        for db_healthy, screenshot_failed in ((None, True), (True, True), (None, False), (True, False)):
+            expected = {"database"} if db_healthy is None else set()
             production, _ = self.observe({"healthy": db_healthy, "timestamp": MODULE.isoformat(now)})
             receipt = {"observedAt": MODULE.isoformat(now), "signals": {
                 "production": production, "main": {"status": "green", "checks": [
@@ -1710,11 +1709,21 @@ class DatabaseObservationTests(unittest.TestCase):
             admission = build_scoped_admission(receipt, request, now)
             self.assertEqual({row["signal"] for row in admission["relevantBlockers"]}, expected)
             self.assertEqual(admission["allowed"], not expected)
+            self.assertEqual(
+                any(row["signal"] == "check:Generate Screenshots" and row["status"] == "unhealthy"
+                    for row in admission["unrelatedDegradations"]),
+                screenshot_failed,
+            )
             # Appending healthy evidence cannot erase the original unknown.
             extra = {**request, "healthSignals": [{"signal": "database", "status": "green", "proof": "untrusted"}]}
             self.assertEqual(build_scoped_admission(receipt, extra, now)["allowed"], not expected)
             stale = {**receipt, "observedAt": MODULE.isoformat(now - MODULE.timedelta(minutes=11))}
-            self.assertFalse(build_scoped_admission(stale, request, now)["allowed"])
+            stale_admission = build_scoped_admission(stale, request, now)
+            self.assertFalse(stale_admission["allowed"])
+            self.assertEqual(
+                {row["signal"] for row in stale_admission["relevantBlockers"]},
+                expected | {"receipt-freshness"},
+            )
 
 
 MAIN_SHA = "a3eeefdd4dc681d1c9b5b4385720d661f5129137"
