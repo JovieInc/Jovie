@@ -8,7 +8,10 @@ Last audited: 2026-10-24. Owner of the audit: the golden-path blocking stream (l
 
 Pre-MVP, the complete end-to-end Golden Path is report-only while it has no
 accepted working production baseline. Record failed and unavailable runs and
-use them to drive repairs. Independently required correctness, auth, billing,
+use them to drive repairs. When the release range calls for journey evidence,
+unreadable artifacts appear in the promotion decision as an uncommissioned
+qualification. Release identity must still be
+bound to the deployed and candidate SHAs. Independently required correctness, auth, billing,
 security, migration, and runtime checks still block releases.
 
 The complete Golden Path starts blocking relevant production promotions once

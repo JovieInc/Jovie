@@ -8,6 +8,8 @@ import {
   validateOverride,
 } from '../promotion-journey-evidence.mjs';
 import { gradeReleaseRange } from '../release-range-risk.mjs';
+import { uncommissioned } from './fixtures/golden-path-commissioning.mjs';
+import { runJourneyGate } from './fixtures/promotion-gate-cli.mjs';
 
 const SHA = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
@@ -403,5 +405,46 @@ describe('auth and billing journeys block only releases that can reach them', ()
       required: true,
       decision: 'blocked',
     });
+  });
+});
+
+const root = resolve(import.meta.dirname, '../../..');
+describe('production journey admission with unreadable artifacts', () => {
+  it('reports unreadable evidence before commissioning without certifying an older pass', () => {
+    const docs = [...set(), '{"truncated":'];
+    const r = runJourneyGate(
+      root,
+      range({ auth: true }),
+      docs,
+      NOW,
+      uncommissioned
+    );
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.out)).toMatchObject({
+      decision: 'uncommissioned',
+      required: false,
+      reasons: ['unreadable journey evidence artifacts: 1'],
+    });
+  });
+  it('blocks on unreadable evidence after commissioning', () => {
+    const r = runJourneyGate(
+      root,
+      range({ auth: true }),
+      [...set(), '{"truncated":'],
+      NOW
+    );
+    expect(r.status).toBe(1);
+    expect(JSON.parse(r.out)).toMatchObject({
+      decision: 'blocked',
+      required: true,
+      reasons: ['unreadable journey evidence artifacts: 1'],
+    });
+  });
+  it('still blocks on missing release identity before commissioning', () => {
+    const r = runJourneyGate(root, {}, ['{"truncated":'], NOW, uncommissioned);
+    expect(r.status).toBe(1);
+    expect(JSON.parse(r.out).reasons).toContain(
+      'release range is not bound to an exact deployed and candidate SHA'
+    );
   });
 });
