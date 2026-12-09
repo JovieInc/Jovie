@@ -349,3 +349,11 @@ test('compiler heap exhaustion is an infrastructure failure even after diagnosti
   assert.match(result.stderr, /FATAL ERROR: .*JavaScript heap out of memory/);
   assert.ok(result.stderr.split('\n').includes(WEB_TEST_TYPECHECK_OOM));
 });
+
+test('compiler heap exhaustion on exit 1 without SIGABRT is infrastructure', t => {
+  const oom =
+    'FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory\n';
+  const result = fixture(t).run({ status: 1, output: oom });
+  assert.equal(result.status, 75);
+  assert.ok(result.stderr.split('\n').includes(WEB_TEST_TYPECHECK_OOM));
+});
