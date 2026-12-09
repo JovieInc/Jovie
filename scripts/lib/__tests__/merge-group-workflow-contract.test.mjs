@@ -4944,6 +4944,7 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     expect(hold).toContain('permission-pull-requests: write');
     expect(hold).toContain('permission-statuses: write');
     expect(hold).not.toContain('permission-merge-queues:');
+    expect(ENROLL).not.toMatch(/permission-merge-queues:/);
     expect(hold).not.toContain('permission-administration:');
     expect(hold).toContain('Resource not accessible by integration');
     expect(hold).toContain('not in queue');
