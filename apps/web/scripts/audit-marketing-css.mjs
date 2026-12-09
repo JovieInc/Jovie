@@ -23,6 +23,16 @@ const FADE_TOKEN = '--mf-fade-rule';
 const FOOTER_RULE =
   'Fade marketing footer separators at both ends instead of drawing a solid hairline';
 
+export function isCanonicalFooterSeam(file, declaration) {
+  return (
+    file === 'components/site/MarketingFooter.css' &&
+    declaration.parent.selector === '.marketing-footer-premium' &&
+    declaration.prop === FADE_TOKEN &&
+    declaration.value.replace(/\s+/g, '') ===
+      'linear-gradient(toright,transparent,var(--mf-hairline),transparent)'
+  );
+}
+
 function declaredSize(value) {
   const match = FONT_SIZE.exec(value);
   return match
