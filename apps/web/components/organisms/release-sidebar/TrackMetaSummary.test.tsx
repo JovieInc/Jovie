@@ -79,4 +79,27 @@ describe('TrackMetaSummary', () => {
     expect(screen.getByTestId('artwork')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+
+  it('stacks editable rows in a plain container so the row keeps one interactive element', async () => {
+    const { container } = render(
+      <TrackMetaSummary
+        title='Midnight Drive'
+        trackNumber={3}
+        discNumber={1}
+        durationMs={214000}
+        isrc='USRC17607839'
+        editor={{
+          tags: { bpm: { value: 124, source: 'measured' } },
+          commit: () => undefined,
+        }}
+      />
+    );
+
+    const rows = container.querySelectorAll('[role="button"]');
+    expect(rows.length).toBeGreaterThan(0);
+    // A definition list cannot wrap an interactive row: no dt/dd inside it.
+    expect(container.querySelector('dt')).toBeNull();
+    expect(container.querySelector('dd')).toBeNull();
+    await expectNoA11yViolations(container);
+  });
 });
