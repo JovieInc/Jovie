@@ -1,0 +1,19 @@
+---
+description: JOV-16948 generator rules — build-from-start patterns before new UI
+globs:
+  - apps/web/components/**/*.tsx
+  - apps/web/app/**/*.tsx
+  - packages/ui/**/*.tsx
+---
+
+# Generator rules (UI edits)
+
+Before adding a **new shared component**, **new variant key**, or **new primitive** in scoped paths:
+
+1. Read [`docs/agents/design-system.md`](../../docs/agents/design-system.md).
+2. Read the applicable rows in [`docs/design-system/generator-rules/index.md`](../../docs/design-system/generator-rules/index.md) (16 rules; rule 16 = component governance).
+3. Check [`docs/design-system/component-inventory.md`](../../docs/design-system/component-inventory.md) and refresh with `pnpm design:component-inventory:snapshot` when inventory is stale.
+
+Do not add `packages/ui` atoms/molecules or new CVA variant keys without inventory check, PR justification, and a design note under `docs/design-system/component-notes/` (or the PR body section required by rule 16). Prefer extend/compose existing components.
+
+Enforcement: vitest ratchets in `apps/web/tests/unit/design-system/` (parity guard + component governance baseline).

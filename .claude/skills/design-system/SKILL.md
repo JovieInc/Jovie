@@ -36,7 +36,7 @@ Written precedence and stale-pattern checks: `DESIGN.md`, `.claude/rules/ui.md`,
 |---|---|
 | New or changed look, layout, motion, copy on any surface; design review; variants; "make it feel better"; Pen page proposal (art-direction loop) | [guides/art-direction.md](guides/art-direction.md) |
 | Add, rename, change or retire a token; color, type, radius, spacing, motion, shadow | [guides/tokens.md](guides/tokens.md) |
-| Build or change a shared component; ownership; variants; right rail, status, menu, table | [guides/components.md](guides/components.md) |
+| Build or change a shared component; ownership; variants; right rail, status, menu, table | [guides/components.md](guides/components.md) + [generator rules](../../docs/design-system/generator-rules/index.md) (rule 16 governance) |
 | Column layout, subgrid bands, baseline rhythm, ink-aligned display type, grid overlay and how to measure them | [guides/grid.md](guides/grid.md) |
 | Anything that touches a `.pen` file, the `pen` CLI or `mcp__pencil__*` | [guides/pen-operations.md](guides/pen-operations.md) |
 | Make code match Pen, or Pen match code; drift ledger; conformance gate; Storybook evidence | [guides/code-parity.md](guides/code-parity.md) |

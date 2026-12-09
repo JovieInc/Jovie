@@ -36,5 +36,6 @@ dogfooders, `early_access` cohort, then everyone.
 | Smart links + `/l/{code}` canaries | [smart-links](docs/agents/smart-links.md) |
 | Shared agent-context index | [agent-context README](docs/agent-context/README.md) |
 | Vercel ecosystem router | [.claude/skills/vercel-ecosystem/SKILL.md](.claude/skills/vercel-ecosystem/SKILL.md) |
+| UI / design system + generator rules | [design-system](docs/agents/design-system.md), [INV→code](docs/design-system/INVARIANTS_TO_CODE.md), [generator-rules](docs/design-system/generator-rules/index.md), [DESIGN](DESIGN.md), [ui](.claude/rules/ui.md) |
 
 Company canon: JovieInc/ci canon/COMPANY.md.
