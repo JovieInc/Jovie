@@ -67,6 +67,7 @@ export function configurationPaths(tracked, root) {
       ? [
           ...WORKSPACE_IMPORTS,
           `${root}/tests/node-environment-files.json`,
+          `${root}/tests/happy-dom-environment-files.json`,
           `${root}/.env.test`,
         ]
       : [];

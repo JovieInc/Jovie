@@ -28,6 +28,7 @@ describe('Stryker TypeScript instrumentation', () => {
         'vitest.config.fast.mts',
         'scripts/vitest-duration-sequencer.mjs',
         'tests/node-environment-files.json',
+        'tests/happy-dom-environment-files.json',
       ]) {
         mkdirSync(dirname(join(sandbox, file)), { recursive: true });
         copyFileSync(join(appRoot, file), join(sandbox, file));
