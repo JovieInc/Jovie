@@ -57,6 +57,7 @@ import { buildWebVitestFastArgs } from '../ci-web-vitest-fast-args.mjs';
 import { defineStorybookBrowserSelectionTests } from './ci-storybook-browser-selection.cases.mjs';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 import { assertProfileClaimProof } from './profile-claim-proof.support.mjs';
+import { assertMqStorybookMatrixWiring } from './storybook-matrix-workflow-contract.support.mjs';
 import '../workflow-contract-pack-filter.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
@@ -778,14 +779,12 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(remaining).toContain(
       'specs+=(tests/e2e/storybook-desktop-update-control.spec.ts)'
     );
-    const surfaces = jobBlock(
-      'ci-storybook-surfaces',
-      'ci-cross-product-integration'
-    );
-    expect(surfaces).toContain(
+    assertMqStorybookMatrixWiring(
+      jobBlock,
       'tests/e2e/storybook-desktop-update-modal.spec.ts'
     );
-    expect(surfaces).toContain(
+    assertMqStorybookMatrixWiring(
+      jobBlock,
       'tests/e2e/storybook-desktop-update-control.spec.ts'
     );
   });
@@ -937,17 +936,7 @@ describe('ci-fast bounded parallel workflow', () => {
       expect(remaining).toContain(
         'RUN_DSP: ${{ steps.storybook-browser.outputs.dsp }}'
       );
-      const surfaces = jobBlock(
-        'ci-storybook-surfaces',
-        'ci-cross-product-integration'
-      );
-      const invocation = surfaces.match(
-        /pnpm exec playwright test ([\s\S]*?)--config=playwright\.config\.storybook\.ts/
-      );
-      expect(invocation).not.toBeNull();
-      expect(
-        invocation[1].match(/tests\/e2e\/storybook-dsp-details\.spec\.ts/g)
-      ).toHaveLength(1);
+      assertMqStorybookMatrixWiring(jobBlock, spec);
       expect(existsSync(resolve(REPO_ROOT, 'apps/web', spec))).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -1040,9 +1029,10 @@ describe('ci-fast bounded parallel workflow', () => {
       expect(chosen.stdout.trim()).toBe(
         'tests/e2e/storybook-ovie-privacy-boundary.spec.ts'
       );
-      expect(
-        jobBlock('ci-storybook-surfaces', 'ci-cross-product-integration')
-      ).toContain('tests/e2e/storybook-ovie-privacy-boundary.spec.ts');
+      assertMqStorybookMatrixWiring(
+        jobBlock,
+        'tests/e2e/storybook-ovie-privacy-boundary.spec.ts'
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -1052,41 +1042,14 @@ describe('ci-fast bounded parallel workflow', () => {
     'tests/e2e/storybook-onboarding-recovery.spec.ts',
     'tests/e2e/storybook-onboarding-dsp-strip-clearance.spec.ts',
   ])('selects %s through the guarded Storybook matrix', spec => {
-    const surfaces = jobBlock(
-      'ci-storybook-surfaces',
-      'ci-cross-product-integration'
-    );
-    const invocation = surfaces.match(
-      /pnpm exec playwright test ([\s\S]*?)--config=playwright\.config\.storybook\.ts/
-    );
-    expect(
-      invocation,
-      'dedicated Storybook invocation must remain present'
-    ).not.toBeNull();
-    const selected =
-      invocation[1].match(/tests\/e2e\/storybook-[a-z0-9-]+\.spec\.ts/g) ?? [];
-    expect(selected.filter(path => path === spec)).toHaveLength(1);
+    assertMqStorybookMatrixWiring(jobBlock, spec);
     expect(existsSync(resolve(REPO_ROOT, 'apps/web', spec))).toBe(true);
-    expect(surfaces).toContain('guard-playwright-artifacts.mjs" --run --');
-    expect(surfaces).toContain('--project=chromium --reporter=line');
-    expect(surfaces).toContain('--workers=2');
   });
 
   it('runs destructive Button contrast proof through the guarded Storybook matrix', () => {
-    const surfaces = jobBlock(
-      'ci-storybook-surfaces',
-      'ci-cross-product-integration'
-    );
-    const invocation = surfaces.match(
-      /pnpm exec playwright test ([\s\S]*?)--config=playwright\.config\.storybook\.ts/
-    );
-    expect(invocation).not.toBeNull();
-    const selected =
-      invocation[1].match(/tests\/e2e\/storybook-[a-z0-9-]+\.spec\.ts/g) ?? [];
     const contrast = 'tests/e2e/storybook-destructive-button.spec.ts';
-    expect(selected.filter(path => path === contrast)).toHaveLength(1);
+    assertMqStorybookMatrixWiring(jobBlock, contrast);
     expect(existsSync(resolve(REPO_ROOT, 'apps/web', contrast))).toBe(true);
-    expect(surfaces).toContain('guard-playwright-artifacts.mjs" --run --');
   });
 
   it('runs existing Kbd and Spotify Storybook specs through the scanned evidence path', () => {

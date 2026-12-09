@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
+import { assertMqStorybookMatrixWiring } from './storybook-matrix-workflow-contract.support.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 
@@ -183,19 +184,7 @@ export function defineStorybookBrowserSelectionTests(jobBlock) {
       expect(remaining).toContain(
         'RUN_SMART_LINK: ${{ steps.storybook-browser.outputs.smart_link }}'
       );
-      const surfaces = jobBlock(
-        'ci-storybook-surfaces',
-        'ci-cross-product-integration'
-      );
-      const invocation = surfaces.match(
-        /pnpm exec playwright test ([\s\S]*?)--config=playwright\.config\.storybook\.ts/
-      );
-      expect(invocation).not.toBeNull();
-      expect(
-        invocation[1].match(
-          /tests\/e2e\/storybook-smart-link-reachability\.spec\.ts/g
-        )
-      ).toHaveLength(1);
+      assertMqStorybookMatrixWiring(jobBlock, spec);
       expect(existsSync(resolve(REPO_ROOT, 'apps/web', spec))).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -307,9 +296,10 @@ export function defineStorybookBrowserSelectionTests(jobBlock) {
       expect(chosen.stdout.trim().split('\n')).toEqual([
         'tests/e2e/storybook-task-row-geometry.spec.ts',
       ]);
-      expect(
-        jobBlock('ci-storybook-surfaces', 'ci-cross-product-integration')
-      ).toContain('tests/e2e/storybook-task-row-geometry.spec.ts');
+      assertMqStorybookMatrixWiring(
+        jobBlock,
+        'tests/e2e/storybook-task-row-geometry.spec.ts'
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import { expect } from 'vitest';
 import { classifyProductLanes } from '../product-lane-classifier.mjs';
+import { STORYBOOK_SURFACE_MATRIX_SOURCE } from './storybook-matrix-workflow-contract.support.mjs';
 
 /**
  * @typedef {{jobs: {'ci-storybook-surfaces': {if: string,
@@ -20,12 +21,10 @@ export function assertProfileClaimProof() {
   const runner = surfaces.steps.find(
     step => step.name === 'Run surface elevation matrix (Storybook)'
   );
-  const invocation = runner.run.match(
-    /pnpm exec playwright test ([\s\S]*?)--config=playwright\.config\.storybook\.ts/
-  );
-  expect(invocation).not.toBeNull();
-  expect(invocation[1].split(/\s+/).filter(path => path === spec)).toHaveLength(
-    1
+  expect(runner.run).toContain('node scripts/ci/storybook-surface-matrix.mjs');
+  expect(STORYBOOK_SURFACE_MATRIX_SOURCE).toContain(spec);
+  expect(STORYBOOK_SURFACE_MATRIX_SOURCE).toContain(
+    'guard-playwright-artifacts.mjs'
   );
   expect(existsSync(resolve(root, 'apps/web', spec))).toBe(true);
   for (const path of [
