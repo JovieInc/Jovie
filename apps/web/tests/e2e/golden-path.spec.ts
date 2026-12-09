@@ -540,11 +540,7 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
       })
     ).toBeVisible();
 
-    const automaticStartNavigationPromise = page.waitForURL(
-      url => url.pathname === '/start' && !url.searchParams.has('handle'),
-      { waitUntil: 'domcontentloaded', timeout: 30_000 }
-    );
-    void automaticStartNavigationPromise.catch(() => undefined);
+    // The claim hands off to checkout; a handle-free /start is not observable.
     const claimResponsePromise = page.waitForResponse(
       response =>
         response.request().method() === 'POST' &&
@@ -553,9 +549,12 @@ async function createFreshUserOnce(page: Page, lockedHandle: string) {
     );
     void claimResponsePromise.catch(() => undefined);
     const { betterAuthUserId } = await preparedAuth.submit();
-    await automaticStartNavigationPromise;
     const claimResponse = await claimResponsePromise;
     expect(claimResponse.status()).toBe(200);
+    await expect(page).toHaveURL(
+      url => url.pathname === APP_ROUTES.ONBOARDING_CHECKOUT,
+      { timeout: 30_000 }
+    );
     const claimPayload = (await claimResponse.json()) as {
       claimed?: number;
       conversationId?: string;
