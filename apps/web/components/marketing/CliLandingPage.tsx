@@ -7,6 +7,7 @@ import {
 } from '@/components/marketing';
 import { MarketingFooterCta } from '@/components/site/MarketingFooterCta';
 import { APP_ROUTES } from '@/constants/routes';
+import { CLI_WORKFLOWS_INTRO } from '@/data/marketing/cliLandingCopy';
 
 export const CLI_HEADLINE = 'Jovie, for your agents.';
 export const CLI_SUBTITLE =
@@ -183,8 +184,7 @@ export function CliLandingPage() {
                 What You Can Do
               </h2>
               <p className='text-pretty mt-4 text-base leading-relaxed text-secondary-token'>
-                Common jobs for agents and automations. Exact commands and flags
-                are in the reference below.
+                {CLI_WORKFLOWS_INTRO}
               </p>
               <ul className='mt-6 space-y-6'>
                 {CLI_JOBS.map(item => (
@@ -200,11 +200,7 @@ export function CliLandingPage() {
               </ul>
             </section>
 
-            <section
-              id='reference'
-              aria-labelledby='reference-heading'
-              aria-label='CLI Reference'
-            >
+            <section id='reference' aria-labelledby='reference-heading'>
               <h2
                 id='reference-heading'
                 className='text-2xl font-semibold tracking-tight text-primary-token line-clamp-2'
