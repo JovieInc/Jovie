@@ -93,7 +93,7 @@ describe('AlertsSettingsView', () => {
           : name === 'Events'
             ? 'Upcoming events and tickets.'
             : name === 'Merch'
-              ? 'Drops, restocks, and low-stock updates.'
+              ? 'Launches, restocks, and low-stock updates.'
               : 'Occasional artist updates.'
       );
     }
