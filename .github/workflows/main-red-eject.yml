@@ -20,8 +20,12 @@ name: Main Red Eject
 
 on:
   workflow_run:
-    workflows: ['CI', 'Main Health']
+    workflows: ['Main Health', 'CI']
     types: [completed]
+    # Main Health only completes on main; merge-group CI only completes on
+    # gh-readonly-queue/** refs. Feature-branch and main push CI completions
+    # were all-skipped bookkeeping (~40k+ runs/mo, JOV-17168).
+    branches: [main, 'gh-readonly-queue/**']
   # Queue-head dwell is time-based and can expire without a workflow completion.
   repository_dispatch:
     types: [clock_main_red_eject]

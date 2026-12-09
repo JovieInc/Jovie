@@ -23,6 +23,7 @@ on:
   workflow_run:
     workflows: [Production Controller, Sentry Autofix Recurrence]
     types: [completed]
+    branches: [main]
   repository_dispatch:
     types: [linear_validation_receipt]
   workflow_dispatch:

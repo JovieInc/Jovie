@@ -22,6 +22,7 @@ on:
   workflow_run:
     workflows: ['Eve Pilot']
     types: [completed]
+    branches-ignore: [main, 'gh-readonly-queue/**']
 
 permissions: {}
 
