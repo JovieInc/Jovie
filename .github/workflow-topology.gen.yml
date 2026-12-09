@@ -2196,10 +2196,10 @@ edges:
   - from: Mac CI
     to: Mac Lane Route
     type: workflow_call
-  - from: CI
+  - from: Main Health
     to: Main Red Eject
     type: workflow_run
-  - from: Main Health
+  - from: CI
     to: Main Red Eject
     type: workflow_run
   - from: Source Validation
