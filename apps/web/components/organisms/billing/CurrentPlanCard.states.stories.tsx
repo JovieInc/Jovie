@@ -28,7 +28,7 @@ function QueryProvider({ children }: { readonly children: ReactNode }) {
 function Frame({
   children,
   rtl = false,
-  width = 'w-[32rem]',
+  width = 'max-w-lg',
 }: {
   readonly children: ReactNode;
   readonly rtl?: boolean;
@@ -82,7 +82,7 @@ export const EmptyNoBilling: Story = {
 /** Long content: the card is narrower than its plan copy. */
 export const LongContentNarrowCard: Story = {
   render: args => (
-    <Frame width='w-56'>
+    <Frame width='max-w-xs'>
       <CurrentPlanCard {...args} />
     </Frame>
   ),

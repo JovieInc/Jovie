@@ -103,7 +103,7 @@ export function PlaylistDetailContent({
             href={spotifyUrl}
             target='_blank'
             rel='noopener noreferrer'
-            className='mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-surface-1 px-6 py-3 text-mid font-[510] text-primary-token transition-colors hover:bg-surface-1/90'
+            className='mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-surface-1 px-6 py-3 text-mid font-[510] text-primary-token transition-colors hover:bg-surface-2'
           >
             <SocialIcon
               platform='spotify'
