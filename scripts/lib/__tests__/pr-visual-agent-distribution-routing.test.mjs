@@ -37,3 +37,28 @@ test('CLI skill discovery JSON and Markdown do not require visual capture', () =
     { file: unknownPage, reason: 'unsupported-surface' },
   ]);
 });
+
+test('capability contracts and the compatibility compiler are non-rendering', () => {
+  const files = [
+    'apps/web/lib/agent-acquisition/api.ts',
+    'apps/web/lib/agent-acquisition/draft-tool-descriptors.ts',
+    'apps/web/lib/agent-distribution/capability-candidate.ts',
+    'apps/web/lib/agent-distribution/capability-compatibility.ts',
+    'apps/web/lib/agent-distribution/capability-contract.ts',
+    'apps/web/lib/agent-distribution/distribution-io.ts',
+    'apps/web/lib/agent-distribution/generated/capability-compatibility.json',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const panel = 'apps/web/lib/agent-distribution/distribution-panel.tsx';
+  const mixed = routeChangedFiles([...files, panel]);
+  assert.equal(mixed.shouldReview, true);
+  assert.deepEqual(mixed.missingCoverage, [
+    { file: panel, reason: 'unsupported-surface' },
+  ]);
+});
