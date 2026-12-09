@@ -60,7 +60,9 @@ export function assertOriginalJobMutationRejection(workflow, baseline) {
       );
     },
     copy => {
-      copy.jobs.unit.strategy.matrix.shard.pop();
+      const matrix = copy.jobs.unit.strategy.matrix;
+      if (matrix.include) matrix.include.pop();
+      else matrix.shard.pop();
     },
     ...['stories-scripts', 'cli', 'control-contracts'].map(lane => copy => {
       copy.jobs.deterministic.strategy.matrix.lane =

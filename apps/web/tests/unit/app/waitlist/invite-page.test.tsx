@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   redeem: vi.fn(),
   opened: vi.fn(),
   redeemed: vi.fn(),
+  signupClosed: vi.fn(),
 }));
 vi.mock('next/headers', () => ({ headers: mocks.headers }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
@@ -31,18 +32,22 @@ vi.mock('@/lib/waitlist/invite-funnel', () => ({
   recordInviteOpened: mocks.opened,
   recordInviteRedeemed: mocks.redeemed,
 }));
+vi.mock('@/lib/waitlist/public-signup-gate', () => ({
+  isPublicSignupClosed: mocks.signupClosed,
+}));
 vi.mock('@/lib/waitlist/redeem', () => ({
   redeemWaitlistInviteToken: mocks.redeem,
 }));
 
 import WaitlistInvitePage from '@/app/waitlist/invite/page';
 
-const page = (token?: string) =>
+const page = (token?: string | string[]) =>
   WaitlistInvitePage({ searchParams: Promise.resolve({ token }) });
 
 describe('WaitlistInvitePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.signupClosed.mockReturnValue(false);
     mocks.opened.mockResolvedValue(undefined);
     mocks.redeemed.mockResolvedValue(undefined);
     mocks.auth.mockResolvedValue({ userId: 'app-user-id' });
@@ -58,7 +63,18 @@ describe('WaitlistInvitePage', () => {
     });
   });
 
-  it('rejects a missing token before reading identity or redeeming', async () => {
+  it.each([undefined, '', ' ', ['one', 'two']].map(token => ({ token })))(
+    'hands off to Pro claim without a usable invite token ($token)',
+    async ({ token }) => {
+      await expect(page(token)).rejects.toThrow('REDIRECT:/claim?plan=pro');
+      expect(mocks.auth).not.toHaveBeenCalled();
+      expect(mocks.opened).not.toHaveBeenCalled();
+      expect(mocks.redeem).not.toHaveBeenCalled();
+    }
+  );
+
+  it('shows invite recovery for a missing token when signup is closed', async () => {
+    mocks.signupClosed.mockReturnValue(true);
     expect(renderToStaticMarkup(await page())).toContain('Invite link missing');
     expect(mocks.auth).not.toHaveBeenCalled();
     expect(mocks.opened).not.toHaveBeenCalled();

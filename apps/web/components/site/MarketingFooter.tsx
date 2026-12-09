@@ -254,11 +254,8 @@ export function MarketingFooter({
         {shouldShowCta ? <MarketingFooterCta /> : null}
 
         {isMinimal ? null : (
-          <div className='grid gap-12 mf-columns md:gap-x-16 md:gap-y-14 lg:gap-x-24'>
-            <div className='min-w-0'>
-              <FooterBrandMark />
-            </div>
-
+          <div className='flex flex-col gap-10 md:gap-12'>
+            <FooterBrandMark />
             <FooterColumnsNav columns={footerColumns} hasCta={shouldShowCta} />
           </div>
         )}
