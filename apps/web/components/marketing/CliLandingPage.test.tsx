@@ -7,6 +7,7 @@ import {
   CLI_DOCUMENTED_COMMANDS,
   CLI_FAQ_ITEMS,
   CLI_HEADLINE,
+  CLI_LINK_COMMAND,
   CLI_PRIMARY_CTA_LABEL,
   CliLandingPage,
 } from './CliLandingPage';
@@ -27,9 +28,15 @@ describe('CliLandingPage certificate', () => {
     expect(
       screen.getAllByRole('link', { name: CLI_PRIMARY_CTA_LABEL })[0]
     ).toHaveAttribute('href', '#install');
+    expect(screen.getAllByText(CLI_LINK_COMMAND).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('cli-link-demo-player')).toBeInTheDocument();
+    expect(screen.getByTestId('cli-copy-link-command')).toBeInTheDocument();
     for (const { command } of CLI_DOCUMENTED_COMMANDS) {
       expect(screen.getAllByText(command)).toHaveLength(1);
     }
+    expect(
+      screen.getByRole('region', { name: 'Make A Smart Link Command' })
+    ).toBeInTheDocument();
     const reference = screen.getByRole('region', { name: 'CLI Reference' });
     expect(
       within(reference).getByRole('heading', {

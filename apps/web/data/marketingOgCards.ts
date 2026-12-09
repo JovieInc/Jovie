@@ -4,6 +4,7 @@ import { linktreeAlternative } from '@/content/alternatives/linktree';
 import { linkfireComparison } from '@/content/comparisons/linkfire';
 import { linktreeComparison } from '@/content/comparisons/linktree';
 import { ABOUT_COPY } from '@/data/aboutCopy';
+import { CLI_HEADLINE } from '@/data/cliLandingCopy';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
 
 /**
@@ -65,7 +66,7 @@ export const MARKETING_OG_CARDS = [
   {
     id: 'cli',
     file: 'cli.png',
-    title: 'Jovie, for your agents.',
+    title: CLI_HEADLINE,
   },
   {
     id: 'developers',

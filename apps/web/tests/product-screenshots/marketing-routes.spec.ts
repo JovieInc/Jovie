@@ -23,7 +23,7 @@ import { resolveScreenshotSourceGitSha } from './source-provenance';
 
 const MOBILE_CODE_EXAMPLES: Readonly<Record<string, RegExp>> = {
   '/developers': /RateLimit-Policy: "public-artist"/,
-  '/cli': /import \{ fetchArtist \}/,
+  '/cli': /npx -y @jovie\/cli link USRC17607839/,
 };
 
 const sourceGitSha = resolveScreenshotSourceGitSha();
@@ -82,9 +82,10 @@ test.describe('Exact marketing route screenshots', () => {
         await assertRegisteredQualityChecks(page, coverageEntry);
         const codeExample = MOBILE_CODE_EXAMPLES[target.url];
         if (viewport === 'mobile' && codeExample) {
-          const codeBlock = page
-            .locator('pre')
-            .filter({ hasText: codeExample });
+          const codeBlock =
+            target.url === '/cli'
+              ? page.getByTestId('cli-hero-command')
+              : page.locator('pre').filter({ hasText: codeExample });
           expect(
             await codeBlock.evaluate(
               block => block.scrollWidth <= block.clientWidth

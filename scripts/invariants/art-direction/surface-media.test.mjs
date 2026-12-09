@@ -124,6 +124,7 @@ describe('surface media', () => {
         'scroll-reveal',
         'marketing-glass-flyout',
         'route-view-transitions',
+        'cli-link-demo',
       ]
     );
     assert.equal(scopeIdFor(ZOOM), 'marketing-hero-zoom');

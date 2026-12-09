@@ -151,7 +151,7 @@ describe('design exception-registry contract (JOV-5447)', () => {
         {
           [FAMILY]: {
             ...family,
-            counts: { ...family.counts, button: family.counts.button + 1 },
+            counts: { ...family.counts, palette: family.counts.palette + 1 },
           },
         },
       ],
