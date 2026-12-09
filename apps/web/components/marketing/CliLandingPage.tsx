@@ -10,6 +10,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import {
   CLI_HEADLINE,
   CLI_LINK_COMMAND,
+  CLI_LINK_COMMAND_LABEL,
   CLI_PRIMARY_CTA_LABEL,
   CLI_SUBTITLE,
 } from '@/data/cliLandingCopy';
@@ -166,13 +167,11 @@ export function CliLandingPage() {
       <MarketingContainer width='page' className='pb-4'>
         <div className='flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center'>
           <section
-            className='min-w-0 flex-1 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-            aria-label='Make A Smart Link Command'
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: long commands scroll sideways on narrow screens and need a keyboard entry point
-            tabIndex={0}
+            className='min-w-0 flex-1 rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token'
+            aria-label={CLI_LINK_COMMAND_LABEL}
             data-testid='cli-hero-command'
           >
-            <pre>
+            <pre className='whitespace-pre-wrap break-all'>
               <code>{CLI_LINK_COMMAND}</code>
             </pre>
           </section>

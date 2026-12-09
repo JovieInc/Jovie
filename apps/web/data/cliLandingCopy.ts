@@ -6,3 +6,4 @@ export const CLI_LINK_COMMAND = `npx -y @jovie/cli link ${CLI_LINK_DEMO_INPUT}`;
 export const CLI_PRIMARY_CTA_LABEL = 'Install the CLI';
 export const CLI_LINK_DEMO_PLAY_LABEL = 'Watch the demo';
 export const CLI_LINK_DEMO_VIDEO_LABEL = 'Jovie Link Terminal Demo';
+export const CLI_LINK_COMMAND_LABEL = 'Make A Smart Link Command';
