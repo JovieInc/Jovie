@@ -42,26 +42,23 @@ describe('Lighthouse identity admission', () => {
     onboarding: 'Run authenticated onboarding Lighthouse',
   } as const;
 
-  it('dashboard: uses a prepared workspace only after merge-group DB certification', () => {
+  it('dashboard: runs post-merge on main, not on the merge-group path (JOV-17045)', () => {
     const job = workflow.jobs['ci-lighthouse-dashboard-pr'];
     expect(job.needs).toEqual([
       'ci-path-changes',
       'neon-db',
       'ci-build-public',
     ]);
+    expect(String(job.if)).not.toContain("github.event_name == 'merge_group'");
+    expect(String(job.if)).toContain("github.ref == 'refs/heads/main'");
     const setup = job.steps.find(
       step => step.uses === './.github/actions/setup-node-pnpm'
     );
-    expect(setup?.with?.prefer_prepared_workspace).toBe(
-      "${{ github.event_name == 'merge_group' && needs.neon-db.result == 'success' }}"
-    );
-    expect(
-      Object.values(workflow.jobs).filter(candidate =>
-        candidate.steps?.some(
-          step => step.with?.prefer_prepared_workspace !== undefined
-        )
-      )
-    ).toEqual([job]);
+    expect(setup?.with?.prefer_prepared_workspace).toBeUndefined();
+    expect(workflow.jobs['lighthouse-dashboard-main-advisory']).toBeDefined();
+    expect(workflow.jobs['lighthouse-dashboard-main-advisory'].needs).toEqual([
+      'ci-lighthouse-dashboard-pr',
+    ]);
   });
 
   it('dashboard: runs without an identity secret and blocks on the shell nav click-through', () => {
@@ -165,9 +162,7 @@ describe('Lighthouse identity admission', () => {
     expect(baseline.run).toBe(
       'bash .github/scripts/lighthouse-build-baseline.sh build'
     );
-    expect(baseline.env.BASE_SHA).toBe(
-      '${{ github.event.merge_group.base_sha }}'
-    );
+    expect(baseline.env.BASE_SHA).toBe('${{ github.event.before }}');
     // The restore is blocking and runs whether or not the base build worked.
     expect(restore['continue-on-error']).toBeUndefined();
     // Not the workspace path: after the base checkout that file is the base
