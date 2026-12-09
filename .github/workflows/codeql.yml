@@ -18,6 +18,13 @@ on:
   # Hygiene (#10463): keep pull_request off — JS matrix budget is 360 min.
   push:
     branches: ['main']
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'scripts/**'
+      - '.github/**'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
   workflow_dispatch:
 
 permissions: {}

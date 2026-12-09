@@ -59,6 +59,10 @@ jobs:
           base=$(git rev-parse --verify 'HEAD^1^{commit}')
           TURBO_SCM_BASE="$base" node scripts/schedule-trigger-guard.mjs
           node --test scripts/schedule-trigger-guard.test.mjs
+      - name: Guard heavy push-to-main workflows
+        run: |
+          node scripts/lib/heavy-push-workflow-guard.mjs
+          node --test scripts/lib/heavy-push-workflow-guard.test.mjs
       # The policy self-test depends only on the checked-out scripts, which a
       # label or body edit cannot change (a script change arrives as opened or
       # synchronize). Label and edit events still run the verdict step below.

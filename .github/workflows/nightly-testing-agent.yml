@@ -3,16 +3,10 @@ name: Nightly Testing Agent
 # github-token-budget: 11 calls/run - one prior-run list plus up to 10 skill-delta artifact downloads for consume-before-select
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.agents/skills/nightly-test-agent/**'
-      - '.github/workflows/nightly-testing-agent.yml'
-      - 'apps/web/**/*.test.*'
-      - 'apps/web/**/*.spec.*'
-      - 'apps/web/scripts/nightly-test-agent.ts'
-      - 'apps/web/package.json'
-      - 'pnpm-lock.yaml'
+  # Fires from the Gem lanes clock (scripts/lanes/continuity_clock.py). Push
+  # on every test edit burned ~64k Linux min/mo without compounding skill delta.
+  repository_dispatch:
+    types: [clock_nightly_testing_agent]
   workflow_dispatch:
     inputs:
       run_unit:
@@ -30,7 +24,7 @@ permissions:
 
 concurrency:
   group: nightly-testing-agent-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   context:

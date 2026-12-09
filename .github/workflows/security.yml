@@ -31,6 +31,9 @@ permissions:
 jobs:
   gitleaks:
     name: Gitleaks Secret Scanning
+    # PR/merge-group scans live in ci.yml. Post-merge diff scans are weekly or
+    # manual; push-to-main duplicated full-history work on every merge (JOV-17166).
+    if: github.event_name != 'push'
     # Secret scanning requires an authoritative Git object store. Persistent
     # self-hosted workspaces can retain shallow/promisor state that survives
     # checkout cleanup and makes intermediate PR commits unreadable.
@@ -117,6 +120,7 @@ jobs:
 
   osv:
     name: osv-scanner
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -196,6 +200,7 @@ jobs:
 
   semgrep:
     name: Semgrep CE
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -227,6 +232,7 @@ jobs:
 
   trufflehog:
     name: TruffleHog Secret Scanning
+    if: github.event_name != 'push'
     # TruffleHog clones the checkout internally, so it must start from a clean
     # hosted object store rather than a reused partial-clone workspace.
     runs-on: ubuntu-latest
@@ -324,6 +330,7 @@ jobs:
 
   trivy:
     name: Trivy Vulnerability Scanning
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Heavy full-tree scan stays off the PR path (post-merge on main + nightly).
@@ -386,8 +393,9 @@ jobs:
 
   scorecard:
     name: OSSF Scorecard Supply Chain Security
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    # Scorecard only runs on main branch push and schedule to avoid token issues on PRs.
+    # Scorecard runs on schedule/dispatch to avoid token issues on PRs.
     # 50 minutes stays under the one-hour installation token. Scorecard sleeps
     # until x-ratelimit-reset, then retries the same request. That retry adds a
     # second Authorization header and GitHub answers 401 while the token is
@@ -514,6 +522,7 @@ jobs:
 
   workflow-execution-posture:
     name: Workflow Execution Trust-Boundary Audit
+    if: github.event_name != 'push'
     # Keep this report post-merge/nightly and advisory so it cannot slow source
     # PRs or the queue. Configure GitHub Actions policy in Evaluate mode before enforcement.
     continue-on-error: true

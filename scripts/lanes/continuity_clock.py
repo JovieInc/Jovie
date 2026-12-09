@@ -92,6 +92,13 @@ CLOCKS = (
     Clock("nightlyTests", "nightly-tests.yml", "clock_nightly_tests", 86400,
           "nightly-tests-clock.json", github_cron=False,
           ignored_events=frozenset({"push"})),
+    # Storybook a11y + component-certificate evidence (JOV-17166): daily catch-up
+    # for render closures that no longer match the narrowed push filter.
+    Clock("visualA11y", "visual-a11y.yml", "clock_visual_a11y", 86400,
+          "visual-a11y-clock.json", github_cron=False,
+          ignored_events=frozenset({"push"})),
+    Clock("nightlyTestingAgent", "nightly-testing-agent.yml", "clock_nightly_testing_agent",
+          86400, "nightly-testing-agent-clock.json", github_cron=False),
     Clock("e2eFullMatrix", "e2e-full-matrix.yml", "clock_e2e_full_matrix", 86400,
           "e2e-full-matrix-clock.json", github_cron=False,
           ignored_events=frozenset({"push"})),
