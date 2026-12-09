@@ -126,6 +126,9 @@ describe('LeadTable', () => {
 
     expect(screen.getByText('Test Artist')).toBeInTheDocument();
     expect(screen.getByText('Northern Lights')).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(table).toHaveAttribute('data-table-row-mode', 'compact');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(
       screen.getByRole('button', { name: 'Qualified (38)' })
     ).toHaveAttribute('aria-pressed', 'false');
