@@ -238,6 +238,7 @@ try {
       const url = expected.toString();
       const persona = captureFixturePersona(route);
       const requiresFixtureAuth = persona !== null;
+      const navigationTimeout = eyes && !storyId ? 120_000 : CAPTURE_TIMEOUT_MS;
       if (persona) {
         actions.push(`bootstrap-${persona}-session`);
         const authEntryUrl = new URL(
@@ -246,7 +247,7 @@ try {
         );
         const authResponse = await context.request.get(
           authEntryUrl.toString(),
-          { maxRedirects: 0, timeout: CAPTURE_TIMEOUT_MS }
+          { maxRedirects: 0, timeout: navigationTimeout }
         );
         if (authResponse.status() !== 303)
           throw new Error(
@@ -264,10 +265,11 @@ try {
           );
       }
       actions.push(`navigate:${route}`);
-      const publicWaitUntil = storyId ? 'domcontentloaded' : 'networkidle';
+      const publicWaitUntil =
+        eyes || storyId ? 'domcontentloaded' : 'networkidle';
       const response = await page.goto(url, {
         waitUntil: requiresFixtureAuth ? 'domcontentloaded' : publicWaitUntil,
-        timeout: CAPTURE_TIMEOUT_MS,
+        timeout: navigationTimeout,
       });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
