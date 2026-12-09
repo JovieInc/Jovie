@@ -6,6 +6,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { shipIntent } from './lib/auto-ready-provenance.mjs';
+import {
+  finalizeStackChildPr,
+  prepareStackPublication,
+} from './lib/pr-open-stack.mjs';
 import { scrubPrText } from './lib/pr-prose.mjs';
 import {
   armShipping,
@@ -382,6 +386,10 @@ function parse(argv) {
     else if (f === '--no-repair-reserve') a.noRepairReserve = true;
     else if (f.startsWith('--no-repair-reserve='))
       a.priorityError = '--no-repair-reserve takes no value';
+    else if (f === '--stack-on') a.stackOn = Number(v());
+    else if (f === '--stack-integrator') a.stackIntegrator = v();
+    else if (f === '--stack-deadline') a.stackDeadline = v();
+    else if (f === '--force-stack-land') a.forceStackLand = true;
     else if (!f.startsWith('--')) a.number = f;
   }
   return a;
@@ -600,7 +608,7 @@ export async function main(
   };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --stack-on N for draft child stacks; --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -618,6 +626,7 @@ export async function main(
     return 2;
   }
   try {
+    prepareStackPublication(github, a.repo, a);
     if (
       a.expectedHead &&
       git(['rev-parse', 'HEAD']).stdout.trim() !== a.expectedHead
@@ -851,6 +860,14 @@ export async function main(
       );
       log((made.stdout || made.stderr).trim());
       const url = made.stdout.trim().split('\n').pop();
+      if (made.status === 0 && a.stackOn && url) {
+        const stackStatus = finalizeStackChildPr(github, a.repo, a, {
+          body,
+          bodyFile,
+          url,
+        });
+        if (stackStatus !== 0) return stackStatus;
+      }
       if (made.status === 0 && body.includes(PR_URL_PLACEHOLDER)) {
         writeFileSync(bodyFile, body.replaceAll(PR_URL_PLACEHOLDER, url));
         const edited = github(a.repo, [

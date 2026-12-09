@@ -17,6 +17,7 @@ Never fix a problem with only a guardrail at one layer. Fix code that generates 
 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
+- **Stacked PRs:** root with `pnpm pr:open open` on `main`; each child with `pnpm pr:open open --stack-on <parent-pr>` (stays draft until parent lands). Restack with `pnpm pr:stack restack`; after parent merge use `pnpm pr:stack unstack --child <pr>` or wait for unstack automation. Details: [pr-stacking](.claude/rules/pr-stacking.md).
 - Before publication follow `docs/PR_FLOW.md`: coherent draft ([workflow](docs/agents/workflow.md)).
 - Launch/core ships live (OS §1.16); routine GitHub/Linear writes are pre-approved ([FLEET](canon/FLEET.md#routine-writes)).
 

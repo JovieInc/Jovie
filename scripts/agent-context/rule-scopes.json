@@ -158,7 +158,7 @@
   {
     "file": ".claude/rules/pr-stacking.md",
     "paths": [".github/**", "scripts/*pr*", "docs/PR_FLOW.md"],
-    "bodySha256": "43c5a50289369ce1152ca8716058e858fac5375a1701ab536b977bcd425840d5"
+    "bodySha256": "76497bf354c1db04f5c9c4d39437a45aa625722de5d9af9a4eb43b8446b1dc23"
   },
   {
     "file": ".claude/rules/rate-limits.md",

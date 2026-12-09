@@ -9,6 +9,7 @@ export function seedAgentContextSplit(dir) {
   for (const rel of [
     'canon/OPERATING_SYSTEM.md',
     'canon/FLEET.md',
+    '.claude/rules/pr-stacking.md',
     '.claude/skills/vercel-ecosystem/SKILL.md',
   ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
@@ -36,5 +37,7 @@ export function seedAgentContextSplit(dir) {
 
 export function paddedAgentsOverBudget() {
   const base = readFileSync(join(REPO_ROOT, 'AGENTS.md'), 'utf8');
-  return base + ' '.repeat(6081 - Buffer.byteLength(base, 'utf8'));
+  const target = Math.max(6081, Buffer.byteLength(base, 'utf8') + 1);
+  const pad = target - Buffer.byteLength(base, 'utf8');
+  return base + ' '.repeat(Math.max(0, pad));
 }

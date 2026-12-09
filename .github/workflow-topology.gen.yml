@@ -566,6 +566,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:bind
     jobCount: 1
+  - name: Draft stack policy
+    path: .github/workflows/draft-stack-policy.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+    terminalReceipt: job:draft-stack-policy
+    jobCount: 1
   - name: E2E Full Browser Matrix
     path: .github/workflows/e2e-full-matrix.yml
     active: true
