@@ -850,6 +850,7 @@
   "tests/unit/design-system/computed-contrast.test.ts",
   "tests/unit/design-system/concentric-radius-contract.test.ts",
   "tests/unit/design-system/contrast-baseline-schema.test.ts",
+  "tests/unit/design-system/count-filter-authority-policy.test.ts",
   "tests/unit/design-system/cta-label-weight.test.ts",
   "tests/unit/design-system/deprecated-button-alias-ratchet.test.ts",
   "tests/unit/design-system/design-tokens-source.test.ts",

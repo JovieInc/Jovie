@@ -6,6 +6,7 @@ import {
   getPlatformIconMetadata,
   SocialIcon,
 } from '@/components/atoms/SocialIcon';
+import { SocialIconRowMark } from '@/components/atoms/SocialIconRowMark';
 import { Avatar } from '@/components/molecules/Avatar';
 import {
   getPresenceEntityName,
@@ -15,6 +16,7 @@ import {
   identityPhotoSourceLabel,
   type PresenceIdentitySubject,
 } from '@/lib/profile-surfaces/presence-identity';
+import { shouldUseSocialIconRowMark } from '@/lib/social-icons/row-mark';
 import { cn } from '@/lib/utils';
 
 interface PresenceIdentityPhotoProps {
@@ -35,6 +37,9 @@ export function PresencePlatformGlyph({
   label,
   className,
 }: Readonly<{ platform: string; label: string; className?: string }>) {
+  if (shouldUseSocialIconRowMark(platform)) {
+    return <SocialIconRowMark platform={platform} className={className} />;
+  }
   if (getPlatformIconMetadata(platform)) {
     return <SocialIcon platform={platform} className={className} aria-hidden />;
   }
@@ -106,7 +111,7 @@ function CompactPlatformGlyph({
     <PresencePlatformGlyph
       platform={subject.platform}
       label={getPresencePlatformLabel(subject)}
-      className='h-3 w-3'
+      className='h-full w-full'
     />
   );
 }
