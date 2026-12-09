@@ -1,7 +1,7 @@
 # Model successor routing
 
 JOV-13153 defines a draft policy for successors to GLM 5.3 Flash and DeepSeek
-V4.1 Flash in [`successor-policy.ts`](../apps/web/lib/ai/successor-policy.ts).
+V4.1 Flash in [`successor-policy.ts`](../ops/models/successor-policy.ts).
 The default rule and **5% threshold are PENDING TIM CONFIRMATION**. The policy
 is inactive: nothing reads it to change a live route.
 

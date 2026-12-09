@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { evaluateSuccessor, SUCCESSOR_POLICY } from './successor-policy';
+import {
+  evaluateSuccessor,
+  SUCCESSOR_POLICY,
+} from '../../../../ops/models/successor-policy';
 
 const currentPricing = {
   inputUsdPerMillion: 0.2,
