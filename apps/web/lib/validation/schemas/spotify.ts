@@ -251,52 +251,51 @@ export interface ValidationResult<T> {
 }
 
 /**
- * Create a validation function from a Zod schema.
- * Eliminates duplication by providing a generic wrapper for safeParse.
- *
- * @param schema - Zod schema to validate against
- * @returns Validation function that returns a standardized result object
+ * Validate a Spotify artist ID.
  */
-function createValidator<T>(schema: z.ZodSchema<T>) {
-  return (value: unknown): ValidationResult<T> => {
-    const result = schema.safeParse(value);
-    if (result.success) {
-      return { success: true, data: result.data };
-    }
-    return { success: false, error: result.error.issues[0]?.message };
-  };
+export function validateSpotifyArtistId(
+  value: unknown
+): ValidationResult<SpotifyArtistId> {
+  const result = spotifyArtistIdSchema.safeParse(value);
+  if (result.success) {
+    return { success: true, data: result.data };
+  }
+  return { success: false, error: result.error.issues[0]?.message };
 }
 
 /**
- * Validate a Spotify artist ID.
- *
- * @param id - The ID to validate
- * @returns Object with success status and error message if invalid
- */
-export const validateSpotifyArtistId = createValidator(spotifyArtistIdSchema);
-
-/**
  * Validate an artist search query.
- *
- * @param query - The query to validate
- * @returns Object with success status and error message if invalid
  */
-export const validateArtistSearchQuery = createValidator(
-  artistSearchQuerySchema
-);
+export function validateArtistSearchQuery(
+  value: unknown
+): ValidationResult<string> {
+  const result = artistSearchQuerySchema.safeParse(value);
+  if (result.success) {
+    return { success: true, data: result.data };
+  }
+  return { success: false, error: result.error.issues[0]?.message };
+}
 
 /**
  * Validate a handle.
- *
- * @param handle - The handle to validate
- * @returns Object with success status and error message if invalid
  */
-export const validateHandle = createValidator(handleSchema);
+export function validateHandle(value: unknown): ValidationResult<string> {
+  const result = handleSchema.safeParse(value);
+  if (result.success) {
+    return { success: true, data: result.data };
+  }
+  return { success: false, error: result.error.issues[0]?.message };
+}
 
 /**
  * Validate a Spotify playlist ID or URL.
- *
- * @param value - The playlist ID or URL to validate
- * @returns Object with success status and extracted playlist ID
  */
-export const validatePlaylistInput = createValidator(playlistExtractionSchema);
+export function validatePlaylistInput(
+  value: unknown
+): ValidationResult<PlaylistExtractionInput> {
+  const result = playlistExtractionSchema.safeParse(value);
+  if (result.success) {
+    return { success: true, data: result.data };
+  }
+  return { success: false, error: result.error.issues[0]?.message };
+}

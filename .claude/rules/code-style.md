@@ -33,6 +33,8 @@ TypeScript, React/Next.js, server/client boundaries, canonical imports, ESLint r
 - Use `/ship` which includes typecheck as part of its validation.
 - The CI pipeline will block merges on type errors, but catching them locally is faster.
 
+**Typecheck cost (JOV-INV-049):** In validation and API hot paths, export module-scoped Zod schemas and thin per-schema `safeParse` wrappers with explicit return types. Do not introduce generic `createValidator(schema: z.ZodSchema<T>)` helpers or other `z.ZodSchema<T>` factories — they showed >1s cold-check cost in `spotify.ts` from variance comparison alone. When a type feels heavy, run `tsc --extendedDiagnostics` and `@typescript/analyze-trace` on `apps/web` before landing.
+
 **Null Safety for String Methods:**
 - Always guard against null/undefined before calling string methods.
 - Common offenders: `.replaceAll()`, `.toLowerCase()`, `.split()`, `.trim()`.

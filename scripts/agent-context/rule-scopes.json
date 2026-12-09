@@ -17,7 +17,7 @@
   {
     "file": ".claude/rules/code-style.md",
     "paths": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs"],
-    "bodySha256": "ddc6fa20c94cee33cee2dc0715b93c74b3e4402e3dfaba5ac75937090b901ffd"
+    "bodySha256": "6d17467a4f80d0e3f25f06e9a1089aa1f0d023f3f44eb159524f7af914f9d303"
   },
   {
     "file": ".claude/rules/db.md",
