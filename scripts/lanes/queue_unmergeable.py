@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 GRACE_S, MAX_PER_TICK, SEEN_FILE, LOG_FILE = 600, 3, "queue-unmergeable.json", "queue-unmergeable.jsonl"
+HEAD_STALL_LIMIT_S = 45 * 60  # canon/MERGE_QUEUE_STEWARD.md
 QUERY = ("query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:\"main\"){entries(first:50)"
          "{nodes{state position pullRequest{id number headRefOid}}}}}}")
 WORKFLOW = "merge-queue-green-enroll.yml"
@@ -92,6 +93,11 @@ def _sweep_locked(state, run, now: float | None, repo: str) -> dict:
         current[key] = first_seen.get(key, {"firstSeen": now})
         age = now - current[key]["firstSeen"]
         out["seen"].append({"pr": pr["number"], "position": entry.get("position"), "ageS": round(age)})
+        if entry.get("position") == 1 and age > HEAD_STALL_LIMIT_S and "requestedAt" in current[key]:
+            out["errors"].append(
+                f"#{pr['number']} still UNMERGEABLE at queue head after {int(age // 60)} min "
+                f"observed (limit {HEAD_STALL_LIMIT_S // 60} min); check the hosted drain"
+            )
         if age < GRACE_S or "requestedAt" in current[key] or requests >= MAX_PER_TICK:
             continue
         current[key]["requestedAt"] = now
