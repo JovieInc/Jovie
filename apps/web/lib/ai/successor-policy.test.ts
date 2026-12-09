@@ -9,7 +9,8 @@ const currentPricing = {
 };
 const usage = { inputTokens: 20_000, outputTokens: 1_000 };
 const proposal = {
-  currentModelId: 'zai/glm-5.3-flash',
+  currentModelFamily: 'zai:glm-flash',
+  currentModelId: 'current-model',
   currentPricing,
   usage,
   pricingCheck: 'passed' as const,
@@ -72,7 +73,7 @@ describe('evaluateSuccessor', () => {
 
   it('ignores models outside the policy and proposals without a successor', () => {
     expect(
-      evaluateSuccessor({ ...proposal, currentModelId: 'zai/glm-5.3' })
+      evaluateSuccessor({ ...proposal, currentModelFamily: 'zai:glm' })
     ).toEqual({ action: 'ignore' });
     expect(evaluateSuccessor({ ...proposal, successor: null })).toEqual({
       action: 'ignore',
@@ -91,6 +92,9 @@ describe('evaluateSuccessor', () => {
     );
     expect(routing.successorPolicy.status).toBe(SUCCESSOR_POLICY.status);
     expect(routing.successorPolicy.maxBlendedDeltaPercent).toBe(5);
+    expect(routing.successorPolicy.coveredModelFamilies).toEqual(
+      SUCCESSOR_POLICY.coveredModelFamilies
+    );
     expect(routing.successorPolicy.rule).toContain('PENDING TIM CONFIRMATION');
     expect(routing.successorPolicy.trigger).toMatch(/event only/u);
     expect(routing.successorPolicy.trigger).toMatch(/no cron; no polling/u);

@@ -15,6 +15,10 @@ the successor's blended price is at most the current price plus the configured
 returns `refuse-and-flag`; the result includes the blended delta when it can be
 computed. Never silently change a route.
 
+The covered families are `zai:glm-flash` and `deepseek:flash`; concrete model
+IDs are resolved from `ops/registry/capacity.json#modelFamilies.families` rather
+than duplicated in routing policy.
+
 ## Event trigger design
 
 The future consumer is triggered only by an authenticated model-catalog change
