@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
+import { resolveShellSidebarPrimaryNavigation } from '@/lib/app-shell/sidebar-ia';
 import {
   buildCommands,
   COMMANDS,
   commandsForSurface,
   type NavCommand,
 } from './registry';
+
+const PRIMARY_RAIL_CMDK_NAV_IDS = [
+  ['home', 'go-home'],
+  ['presence', 'go-presence'],
+  ['library', 'go-work'],
+  ['audience', 'go-audience'],
+] as const;
 
 function navCommands(commands: readonly { kind: string }[]): NavCommand[] {
   return commands.filter(
@@ -40,6 +48,42 @@ describe('command registry navigation', () => {
     expect(byId.has('go-jovie-work')).toBe(false);
     expect(byId.has('go-calendar')).toBe(true);
     expect(byId.has('go-tasks')).toBe(true);
+    expect(byId.has('go-contacts')).toBe(false);
+  });
+
+  it('keeps primary rail labels and Cmd+K nav labels in lockstep', () => {
+    const cmdkNavById = new Map(
+      navCommands(commandsForSurface('cmdk')).map(command => [
+        command.id,
+        command,
+      ])
+    );
+
+    for (const [railId, cmdkId] of PRIMARY_RAIL_CMDK_NAV_IDS) {
+      const rail = resolveShellSidebarPrimaryNavigation('customer').find(
+        item => item.id === railId
+      );
+      const cmdk = cmdkNavById.get(cmdkId);
+      expect(rail, `missing rail slot ${railId}`).toBeDefined();
+      expect(cmdk, `missing cmdk nav ${cmdkId}`).toBeDefined();
+      expect(cmdk?.label).toBe(rail?.name);
+      expect(cmdk?.href).toBe(rail?.href);
+    }
+  });
+
+  it('exposes Contacts only as an Audience search alias', () => {
+    const audience = navCommands(commandsForSurface('cmdk')).find(
+      command => command.id === 'go-audience'
+    );
+    expect(audience).toMatchObject({
+      label: 'Audience',
+      href: APP_ROUTES.CONTACTS_AUDIENCE,
+      searchKeywords: ['Contacts'],
+    });
+    const labels = navCommands(commandsForSurface('cmdk')).map(
+      command => command.label
+    );
+    expect(labels.filter(label => label === 'Contacts')).toHaveLength(0);
   });
 
   it('keeps workspace navigation out of the slash picker even when enabled', () => {
