@@ -49,6 +49,14 @@
       "removalCondition": "Remove after the compare hub prerender shrinks (dedupe RSC payload or slim sections) and the route entry is re-baselined at or below the prior 52520-byte budget on main.",
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48141349343/job/147743539860 measured /compare prerender HTML at 62323 bytes versus the recorded 52520 on main.",
       "expiresOn": "2026-12-31"
+    },
+    "/cli": {
+      "owner": "@jovie-marketing",
+      "reason": "JOV-16541 adds split-screenshot hero layout, terminal demo chrome, and install copy on /cli; static prerender HTML grows about 6.8 KB versus the prior CLI landing shell.",
+      "issue": "JOV-16541",
+      "removalCondition": "Shrink /cli prerender payload or re-baseline with route-render-modes --write once HTML is at or below the pre-launch byte budget.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48249250301/job/148115267350 measured /cli prerender at 94065 bytes versus 87296 recorded on main.",
+      "expiresOn": "2026-12-31"
     }
   },
   "routes": {
