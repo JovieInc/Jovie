@@ -733,6 +733,7 @@ describe('@critical CheckoutSessionHandler', () => {
       mockUpdateUserBillingStatus.mockResolvedValue({
         success: false,
         error: 'injected billing write failure',
+        appUserId: 'user_billing_fail',
       });
       const context: WebhookContext = {
         event: {
@@ -751,7 +752,9 @@ describe('@critical CheckoutSessionHandler', () => {
         stripeEventId: 'evt_billing_fail',
         stripeEventTimestamp: new Date(),
       };
-      await expect(handler.handle(context)).rejects.toThrow();
+      await expect(handler.handle(context)).rejects.toThrow(
+        'Failed to update billing status: injected billing write failure'
+      );
     });
 
     it('fails closed when paid_converted write throws so Stripe retries', async () => {

@@ -603,7 +603,6 @@ describe('POST /api/stripe/checkout', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Cookie: 'jv_claim_flow=1',
         },
         body: JSON.stringify({
           priceId: 'price_123',
