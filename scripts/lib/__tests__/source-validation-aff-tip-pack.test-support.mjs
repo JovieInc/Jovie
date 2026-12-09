@@ -15,10 +15,10 @@ export const AFF_POST_RESTORE_FETCH =
 
 /** CI-104 guard-unit + CI-108 typecheck tip-pack / restore-first. */
 const AFF_TIP_LEAN =
-  "(matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')";
+  "(matrix.role == 'guard-unit' || matrix.role == 'source-contracts' || matrix.parity_group == 'typecheck')";
 const AFF_TIP_FILTER =
-  "${{ matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck' && 'blob:none' || '' }}";
-const AFF_PRE_FETCH_IF = `${NOT_REUSED} && matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck'`;
+  "${{ matrix.role != 'guard-unit' && matrix.role != 'source-contracts' && matrix.parity_group != 'typecheck' && 'blob:none' || '' }}";
+const AFF_PRE_FETCH_IF = `${NOT_REUSED} && matrix.role != 'guard-unit' && matrix.role != 'source-contracts' && matrix.parity_group != 'typecheck'`;
 const AFF_POST_FETCH_IF = `${NOT_REUSED} && ${AFF_TIP_LEAN}`;
 const AFF_EARLY_SETUP_IF = `${NOT_REUSED} && ${AFF_TIP_LEAN}`;
 const AFF_LATE_SETUP_IF = `${NOT_REUSED} && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
@@ -139,7 +139,7 @@ export function assertAffTipPackAdmissionStep(step, gate) {
   if (step.name === FETCH_HEAD) {
     assert.equal(
       step.if,
-      `${gate} && matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck'`
+      `${gate} && matrix.role != 'guard-unit' && matrix.role != 'source-contracts' && matrix.parity_group != 'typecheck'`
     );
     return true;
   }

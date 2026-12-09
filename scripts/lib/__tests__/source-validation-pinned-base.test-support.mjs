@@ -3,9 +3,9 @@ import {
   BASE_PROOF,
   DISK_READ_GUARD,
   FETCH_HEAD,
-  GUARD_ROLE,
   MQ_PARITY_TOOLS,
   PREPARE_MERGED,
+  SOURCE_CONTRACT_ROLE,
 } from './source-validation-migration-constants.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
 /** One immutable live base is an owned migration; require its full resolver
@@ -160,7 +160,7 @@ test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       );
       assert.equal(
         step.if,
-        `${GUARD_ROLE} && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == needs.source-base.outputs.sha))`
+        `${SOURCE_CONTRACT_ROLE} && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == needs.source-base.outputs.sha))`
       );
       step.name = BASE_PROOF;
       step.env.TRUSTED_BASE = '${{ github.event.pull_request.base.sha }}';

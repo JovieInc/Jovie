@@ -5,14 +5,18 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { load } from 'js-yaml';
 import {
+  effectiveSourceShardCount,
   planSourceShard,
+  runArgsWithoutChanged,
   sourceShardArgs,
   sourceShardConfigText,
+  workerVirtualShardIndices,
 } from '../../../apps/web/scripts/vitest-source-shard.mjs';
 import {
   literalTestGlob,
   sourceRelativePath,
   sourceShardConfig,
+  VITEST_SOURCE_MAX_FILES_PER_SHARD,
 } from '../../../apps/web/scripts/vitest-source-shard-config.mjs';
 import { assertOriginalJobsRetained } from './source-validation-original-jobs.test-support.mjs';
 
@@ -247,16 +251,27 @@ test('project narrowing preserves all settings and keeps literal paths and empty
   }
 });
 
+test('caps changed-only prepartition fan-out and separates disk-read contracts from unit shards', () => {
+  assert.equal(effectiveSourceShardCount(400, 8, 150), 8);
+  assert.equal(effectiveSourceShardCount(1201, 8, 150), 9);
+  assert.deepEqual(workerVirtualShardIndices(1, 8, 16), [1, 9]);
+  assert.deepEqual(
+    runArgsWithoutChanged(['run', '--changed', BASE, '--passWithNoTests']),
+    ['run', '--passWithNoTests']
+  );
+});
+
 test('only the eight required source unit workers opt into candidate prepartitioning', () => {
   const workflow =
     /** @type {import('./source-validation-migration-constants.test-support.mjs').Workflow} */ (
       load(readFileSync('.github/workflows/source-validation.yml', 'utf8'))
     );
   const unit = workflow.jobs.unit;
-  assert.deepEqual(
-    unit.strategy.matrix.shard,
-    Array.from({ length: 8 }, (_, index) => `${index + 1}/8`)
+  const guardShards = unit.strategy.matrix.include.filter(
+    entry => entry.role === 'guard-unit'
   );
+  assert.equal(guardShards.length, 8);
+  assert.equal(VITEST_SOURCE_MAX_FILES_PER_SHARD, 150);
   const steps = unit.steps.filter(
     step => step.env?.VITEST_SOURCE_PREPARTITION !== undefined
   );

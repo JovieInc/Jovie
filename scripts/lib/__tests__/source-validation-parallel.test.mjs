@@ -222,9 +222,33 @@ test('hosted control selection cannot narrow nested source-contract regressions'
 });
 
 test('required source-guard workers cover the complete contract on current and legacy trusted bases', () => {
+  const unitShards = workflow.jobs.unit.strategy.matrix.include.filter(
+    entry => entry.role === 'guard-unit'
+  );
+  assert.deepEqual(
+    unitShards.map(entry => entry.shard).sort(),
+    Array.from({ length: 8 }, (_, index) => `${index + 1}/8`)
+  );
+  assert.equal(
+    workflow.jobs.unit.strategy.matrix.include.filter(
+      entry => entry.role === 'source-contracts'
+    ).length,
+    8
+  );
   const step = workflow.jobs.unit.steps.find(
     step =>
       step.name === 'Validate disk-read source contracts from trusted base'
+  );
+  assert.equal(
+    step.if,
+    "matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'"
+  );
+  const unitRun = workflow.jobs.unit.steps.find(
+    step => step.name === 'Run web unit tests related to the exact PR diff'
+  );
+  assert.equal(
+    unitRun.if,
+    "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'"
   );
   const program = step.run.match(
     /<<'SOURCE_GUARDS'\n([\s\S]+?)\n\s*SOURCE_GUARDS/u
@@ -261,9 +285,11 @@ test('required source-guard workers cover the complete contract on current and l
         ...result.stdout.matchAll(/^\[source-guards\] ([\w-]+): exit 0;/gmu),
       ].map(match => match[1]);
     };
-    const shards = workflow.jobs.unit.strategy.matrix.shard;
+    const shards = workflow.jobs.unit.strategy.matrix.include
+      .filter(entry => entry.role === 'source-contracts')
+      .map(entry => entry.shard);
     assert.deepEqual(
-      shards,
+      shards.sort(),
       Array.from({ length: 8 }, (_, i) => `${i + 1}/8`)
     );
     const internallySharded = [
@@ -312,7 +338,7 @@ test('required source-guard workers cover the complete contract on current and l
 
 test('proof reuse requires every unique successful guard shard at the same base', () => {
   const jobs = Array.from({ length: 8 }, (_, index) => ({
-    name: `Affected Unit Tests (${index + 1}/8)`,
+    name: `Affected Source Contracts (${index + 1}/8)`,
     conclusion: 'success',
     steps: [
       {

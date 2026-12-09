@@ -814,11 +814,15 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           ) {
             assert.equal(
               step.if,
-              `matrix.role == 'guard-unit' && ${gate}`,
+              `matrix.role == 'source-contracts' && ${gate}`,
               step.name
             );
           } else {
-            assert.match(step.if, /matrix\.role == 'guard-unit'/, step.name);
+            assert.match(
+              step.if,
+              /matrix\.role == 'source-contracts'/,
+              step.name
+            );
           }
           continue; // Executable matrix/cleanup coverage lives in the generation suite.
         }
@@ -833,13 +837,12 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           );
           continue;
         }
-        if (step.name === 'Setup Playwright warm path after units') {
-          // Aff/guard-unit warms after jsdom units when web=true (JOV-16231).
-          // Scripts-only Aff (web=false) skips Chromium+LFS; browser contracts
-          // still ride apps/web / .github paths that set web=true.
+        if (
+          step.name === 'Setup Playwright warm path before source contracts'
+        ) {
           assert.equal(
             step.if,
-            "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'"
+            "steps.reuse.outputs.reuse != 'true' && matrix.role == 'source-contracts'"
           );
           continue;
         }
@@ -947,9 +950,14 @@ test('affected unit tests gate PR Ready and select only unit-affecting diffs (JO
   // enqueue instead of ejecting the PR from the merge queue.
   assert.ok(workflow.jobs.ready.needs.includes('unit'));
   assert.equal(workflow.on.pull_request.types.includes('synchronize'), true);
-  assert.deepEqual(
-    job.strategy.matrix.shard,
-    Array.from({ length: 8 }, (_, i) => `${i + 1}/8`)
+  assert.equal(
+    job.strategy.matrix.include.filter(row => row.role === 'guard-unit').length,
+    8
+  );
+  assert.equal(
+    job.strategy.matrix.include.filter(row => row.role === 'source-contracts')
+      .length,
+    8
   );
   const names = job.steps.map(step => step.name);
   for (const name of [

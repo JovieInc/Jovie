@@ -8,6 +8,8 @@ export const SETUP_NODE = 'Setup Node.js and pnpm';
 export const SETUP_PLAYWRIGHT = 'Setup Playwright warm path';
 export const SETUP_PLAYWRIGHT_AFTER_UNITS =
   'Setup Playwright warm path after units';
+export const SETUP_PLAYWRIGHT_BEFORE_CONTRACTS =
+  'Setup Playwright warm path before source contracts';
 export const CHECKOUT_UNIT =
   'Checkout exact source head for unit and merged guard proofs';
 export const FETCH_HEAD = 'Fetch head and base history only';
@@ -54,3 +56,4 @@ export const SOURCE_LANES = [
 export const SOURCE_CONTRACT = 'Run deterministic source contract';
 export const NOT_REUSED = "steps.reuse.outputs.reuse != 'true'";
 export const GUARD_ROLE = "matrix.role == 'guard-unit'";
+export const SOURCE_CONTRACT_ROLE = "matrix.role == 'source-contracts'";

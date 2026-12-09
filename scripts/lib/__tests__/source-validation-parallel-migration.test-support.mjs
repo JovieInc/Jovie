@@ -24,6 +24,7 @@ import {
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
   SOURCE_CONTRACT,
+  SOURCE_CONTRACT_ROLE,
   SOURCE_LANES,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
@@ -214,7 +215,14 @@ export function normalizeParallelMigration(workflow, options = {}) {
   );
 
   const unit = result.jobs.unit;
-  if (unit.strategy?.matrix?.role === undefined) return result;
+  if (
+    !unit.strategy?.matrix?.include?.some(
+      row => row.role === 'guard-unit' || row.role === 'source-contracts'
+    ) &&
+    unit.strategy?.matrix?.role === undefined
+  ) {
+    return result;
+  }
   // CI-104: collapse Aff tip-pack / restore-first forms before Setup if rewrite.
   normalizeAffTipPackSetup(unit, {
     requireAffTipPack: Boolean(options.requireAffTipPack),
@@ -222,9 +230,15 @@ export function normalizeParallelMigration(workflow, options = {}) {
   assert.deepEqual(unit.strategy, {
     'fail-fast': true,
     matrix: {
-      shard: Array.from({ length: 8 }, (_, index) => `${index + 1}/8`),
-      role: ['guard-unit'],
       include: [
+        ...Array.from({ length: 8 }, (_, index) => ({
+          shard: `${index + 1}/8`,
+          role: 'guard-unit',
+        })),
+        ...Array.from({ length: 8 }, (_, index) => ({
+          shard: `${index + 1}/8`,
+          role: 'source-contracts',
+        })),
         ...['typecheck', 'remaining'].flatMap(group =>
           ['1/3', '2/3', '3/3'].map(shard => ({
             shard: `${group}-${shard}`,
@@ -246,8 +260,6 @@ export function normalizeParallelMigration(workflow, options = {}) {
   };
   const oldGuard = "matrix.shard == '4/4'";
   const guardSteps = new Set([
-    SETUP_NODE,
-    SETUP_PLAYWRIGHT,
     PREPARE_MERGED,
     PRESERVE_MERGED,
     SETUP_MERGED_DEPS,
@@ -269,7 +281,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
     if (step.name === SETUP_NODE) {
       // CI-104/CI-108: tip-lean early setup collapsed by normalizeAffTipPackSetup
       // into legacyCombined before this rewrite; accept live early/late too.
-      const earlyTipLean = `${NOT_REUSED} && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')`;
+      const earlyTipLean = `${NOT_REUSED} && (matrix.role == 'guard-unit' || matrix.role == 'source-contracts' || matrix.parity_group == 'typecheck')`;
       const earlyGuard = `${NOT_REUSED} && ${GUARD_ROLE}`;
       const lateRemainingContracts = `${NOT_REUSED} && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
       const lateParity = `${NOT_REUSED} && ((matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
@@ -321,8 +333,8 @@ export function normalizeParallelMigration(workflow, options = {}) {
       }
     }
     if (guardSteps.has(step.name)) {
-      assert.ok(step.if?.includes(GUARD_ROLE), step.name);
-      step.if = step.if.replace(GUARD_ROLE, oldGuard);
+      assert.ok(step.if?.includes(SOURCE_CONTRACT_ROLE), step.name);
+      step.if = step.if.replace(SOURCE_CONTRACT_ROLE, oldGuard);
     } else if (
       [UNIT_WEB, UNIT_FLAKY_UPLOAD, UNIT_QUARANTINE].includes(step.name)
     ) {
@@ -415,7 +427,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
       );
       step.env.REQUIRE_LIVE_BASE =
         "${{ github.job == 'unit' && contains(toJSON(matrix), '\"4/4\"') }}";
-      const proof = String.raw`[.jobs[] | select(.name | test("^Affected Unit Tests \\([1-8]/8\\)$"))] as $guards
+      const proof = String.raw`[.jobs[] | select(.name | test("^Affected Source Contracts \\([1-8]/8\\)$"))] as $guards
       | ($guards | length == 8)
       and ([$guards[].name] | unique | length == 8)
       and all($guards[]; .conclusion == "success"
