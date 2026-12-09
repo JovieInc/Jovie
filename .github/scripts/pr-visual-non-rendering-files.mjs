@@ -18,6 +18,9 @@ import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // Sentry initialization and build policy contain no rendered UI.
+  'apps/web/lib/sentry/build-config.cjs',
+  'apps/web/lib/sentry/config.ts',
   ...AI_BACKEND_FILES,
   ...AUTH_DATA_FILES,
   ...COMMAND_PALETTE_DATA_FILES,

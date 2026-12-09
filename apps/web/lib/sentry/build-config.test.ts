@@ -34,7 +34,7 @@ describe('resolveSentryEnvironment', () => {
     [{ VERCEL_ENV: 'production' }, 'development'],
     [{ VERCEL_ENV: 'preview', VERCEL: '0' }, 'development'],
   ] as const)('tags %j as %s', (env, expected) => {
-    expect(resolveSentryEnvironment(env)).toBe(expected);
+    expect(resolveSentryEnvironment(env as NodeJS.ProcessEnv)).toBe(expected);
   });
 });
 

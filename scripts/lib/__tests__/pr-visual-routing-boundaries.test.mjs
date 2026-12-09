@@ -55,6 +55,8 @@ test('signup entry changes require the actual /start surface', () => {
   }
 });
 const NON_RENDERING_REGRESSION = [
+  'apps/web/lib/sentry/build-config.cjs', // JOV-16055
+  'apps/web/lib/sentry/config.ts',
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
