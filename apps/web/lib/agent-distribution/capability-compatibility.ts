@@ -51,6 +51,7 @@ type Reason =
   | 'capability_digest_mismatch'
   | 'internal_disclosure_only'
   | 'product_access_unavailable'
+  | 'product_entitlement_binding_unavailable'
   | 'effect_unsupported'
   | 'confirmation_unsupported'
   | 'requirement_unsupported'
@@ -65,7 +66,7 @@ export interface CapabilityCompatibility {
   readonly status:
     | 'compatible'
     | 'incompatible'
-    | 'transformation_required'
+    | 'compatible_after_transformation'
     | 'certification_required'
     | 'blocked';
   readonly reasons: readonly Reason[];
@@ -157,7 +158,10 @@ export function compileCapabilityCompatibility(
   ) {
     blocked.push('capability_digest_mismatch');
   }
-  if (declaration.disclosure !== 'channel_candidate')
+  if (
+    declaration.disclosure !== 'channel_candidate' ||
+    capability.productPolicy.publication === 'internal_only'
+  )
     deny.push('internal_disclosure_only');
   if (
     capability.productPolicy.access === 'unavailable' ||
@@ -165,6 +169,11 @@ export function compileCapabilityCompatibility(
   ) {
     deny.push('product_access_unavailable');
   }
+  if (
+    capability.productPolicy.access === 'enrolled' ||
+    capability.productPolicy.entitlementKeys.length
+  )
+    blocked.push('product_entitlement_binding_unavailable');
 
   const now = at.getTime();
   function policyValue<K extends PolicyName, T>(
@@ -273,7 +282,7 @@ export function compileCapabilityCompatibility(
   if (transformationRequired)
     return {
       ...qualified,
-      status: 'transformation_required',
+      status: 'compatible_after_transformation',
       reasons: ['lossless_result_adapter_required'],
     };
   if (requiredCertifications.length || base.requiredDogfoodMissions.length)

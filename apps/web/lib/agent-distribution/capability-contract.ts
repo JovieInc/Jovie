@@ -194,7 +194,7 @@ export function resolveCapabilityContract(
       access,
       publication,
       maturity,
-      entitlementKeys: capability.entitlementKeys,
+      entitlementKeys: [...capability.entitlementKeys],
     },
   };
   return freezeSnapshot({ ...snapshot, ...digestCapabilityContract(snapshot) });

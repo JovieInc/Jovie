@@ -260,6 +260,7 @@ export const PRODUCT_CAPABILITIES = {
       routes: [],
     },
     distribution: {
+      version: 1,
       execution: { kind: 'action', id: 'release.create', version: 1 },
       userJob: 'Create a manual release draft in an authorized workspace.',
       dataClasses: ['workspace-release-draft'],
@@ -301,6 +302,7 @@ export const PRODUCT_CAPABILITIES = {
     entitlementKeys: [],
     evidence: { captureScenarios: [], routes: [] },
     distribution: {
+      version: 1,
       execution: { kind: 'public_read', id: 'music.resolve', version: 1 },
       userJob:
         'Resolve public catalog identities across providers and return source links.',
