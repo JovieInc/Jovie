@@ -14,7 +14,7 @@ import {
   PUBLIC_ARTIST_API_RATE_LIMIT_POLICY_VALUE,
   PUBLIC_ARTIST_API_RATE_LIMIT_WINDOW_SECONDS,
 } from '@/lib/api/v1/contract';
-import { getDeveloperChangelogEntriesSync } from '@/lib/changelog-source';
+import { getDeveloperChangelogEntries } from '@/lib/changelog-source';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import { formatCustomerChangelogDate } from '@/lib/customer-changelog';
 import { documentTitle } from '@/lib/seo/document-title';
@@ -109,8 +109,8 @@ const RESOURCE_LINKS = [
   },
 ] as const;
 
-export default function DevelopersPage() {
-  const developerUpdates = getDeveloperChangelogEntriesSync();
+export default async function DevelopersPage() {
+  const developerUpdates = await getDeveloperChangelogEntries();
 
   return (
     <>

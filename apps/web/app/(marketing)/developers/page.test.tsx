@@ -12,8 +12,8 @@ function readWebSource(relativePath: string): string {
 }
 
 describe('DevelopersPage', () => {
-  it('renders the public artist API quickstart and machine-readable resources', () => {
-    render(<DevelopersPage />);
+  it('renders the public artist API quickstart and machine-readable resources', async () => {
+    render(await DevelopersPage());
 
     expect(
       screen.getByRole('heading', {
@@ -40,8 +40,8 @@ describe('DevelopersPage', () => {
     );
   });
 
-  it('states the public API boundary without promising writes or credentials', () => {
-    render(<DevelopersPage />);
+  it('states the public API boundary without promising writes or credentials', async () => {
+    render(await DevelopersPage());
 
     expect(
       screen.getByText(
@@ -53,8 +53,8 @@ describe('DevelopersPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('links the CLI, marketplace listings, and API versioning policy', () => {
-    render(<DevelopersPage />);
+  it('links the CLI, marketplace listings, and API versioning policy', async () => {
+    render(await DevelopersPage());
 
     expect(
       screen.getByRole('link', { name: /jovie cli and mcp server/i })
@@ -69,8 +69,8 @@ describe('DevelopersPage', () => {
     ).toHaveAttribute('href', '/api-versioning');
   });
 
-  it('exposes direct auth, rate limit, hosted MCP, and SDK discovery', () => {
-    render(<DevelopersPage />);
+  it('exposes direct auth, rate limit, hosted MCP, and SDK discovery', async () => {
+    render(await DevelopersPage());
 
     expect(
       screen.getByRole('heading', { name: 'API Authentication', level: 3 })
@@ -90,8 +90,8 @@ describe('DevelopersPage', () => {
     ).toHaveAttribute('href', '/cli#javascript-client');
   });
 
-  it('renders an agent quickstart that only names verified public jobs', () => {
-    render(<DevelopersPage />);
+  it('renders an agent quickstart that only names verified public jobs', async () => {
+    render(await DevelopersPage());
 
     expect(
       screen.getByRole('heading', { name: 'Agent quickstart' })
@@ -112,8 +112,8 @@ describe('DevelopersPage', () => {
     );
   });
 
-  it('renders developer-audience changelog updates on /developers instead of /changelog', () => {
-    render(<DevelopersPage />);
+  it('renders developer-audience changelog updates on /developers instead of /changelog', async () => {
+    render(await DevelopersPage());
 
     expect(
       screen.getByRole('heading', { level: 2, name: 'API and tool updates' })

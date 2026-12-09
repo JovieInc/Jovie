@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { access, readFile } from 'node:fs/promises';
 import { unstable_cache } from 'next/cache';
 import {
@@ -15,16 +14,13 @@ import {
 } from './customer-changelog';
 import { resolveAppPath, resolveMonorepoPath } from './filesystem-paths';
 
-function changelogCandidatePaths(): readonly string[] {
+async function resolveChangelogPath(): Promise<string | null> {
   // Deployed functions read the build-time copy in runtime-data/.
-  return [
+  const candidates = [
     resolveAppPath('runtime-data', 'CHANGELOG.md'),
     resolveMonorepoPath('CHANGELOG.md'),
   ];
-}
-
-async function resolveChangelogPath(): Promise<string | null> {
-  for (const candidate of changelogCandidatePaths()) {
+  for (const candidate of candidates) {
     try {
       await access(/* turbopackIgnore: true */ candidate);
       return candidate;
@@ -35,25 +31,18 @@ async function resolveChangelogPath(): Promise<string | null> {
   return null;
 }
 
-function resolveChangelogPathSync(): string | null {
-  for (const candidate of changelogCandidatePaths()) {
-    if (existsSync(/* turbopackIgnore: true */ candidate)) {
-      return candidate;
-    }
+async function readChangelogMarkdownDirect(): Promise<string> {
+  const changelogPath = await resolveChangelogPath();
+  if (!changelogPath) return '';
+  try {
+    return await readFile(/* turbopackIgnore: true */ changelogPath, 'utf8');
+  } catch {
+    return '';
   }
-  return null;
 }
 
-const getChangelogMarkdown = unstable_cache(
-  async (): Promise<string> => {
-    const changelogPath = await resolveChangelogPath();
-    if (!changelogPath) return '';
-    try {
-      return await readFile(/* turbopackIgnore: true */ changelogPath, 'utf8');
-    } catch {
-      return '';
-    }
-  },
+const getCachedChangelogMarkdown = unstable_cache(
+  readChangelogMarkdownDirect,
   // The Data Cache survives deployments. Never bind a new build to the
   // previous release's bytes under a permanent shared key.
   [
@@ -65,6 +54,14 @@ const getChangelogMarkdown = unstable_cache(
   ],
   { revalidate: false, tags: ['changelog'] }
 );
+
+async function getChangelogMarkdown(): Promise<string> {
+  try {
+    return await getCachedChangelogMarkdown();
+  } catch {
+    return await readChangelogMarkdownDirect();
+  }
+}
 
 let memoizedMarkdown: string | null = null;
 let memoizedSnapshot: ChangelogParseResult | null = null;
@@ -139,23 +136,4 @@ export async function getDeveloperChangelogEntries(): Promise<
   readonly CustomerChangelogEntry[]
 > {
   return getMemoizedProjections(await getChangelogMarkdown()).developerEntries;
-}
-
-/**
- * Synchronous memoized developer changelog reader for static Server Components
- * such as /developers. Fails closed to an empty list when CHANGELOG.md is absent.
- */
-export function getDeveloperChangelogEntriesSync(): readonly CustomerChangelogEntry[] {
-  if (memoizedDeveloperEntries) return memoizedDeveloperEntries;
-  const changelogPath = resolveChangelogPathSync();
-  if (!changelogPath) return [];
-  try {
-    const markdown = readFileSync(
-      /* turbopackIgnore: true */ changelogPath,
-      'utf8'
-    );
-    return getMemoizedProjections(markdown).developerEntries;
-  } catch {
-    return [];
-  }
 }
