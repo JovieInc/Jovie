@@ -128,15 +128,16 @@ test('--latest moves every pin consumer and carries fingerprints forward', async
 
 test('a security release can bump without a matching Docker Hub runtime tag', async () => {
   const root = fixture();
+  const unavailableDocker = {
+    ...lookups,
+    dockerDigest: async () => {
+      throw new Error('Docker Hub manifest: HTTP 404');
+    },
+  };
   const { to, changed } = await bump({
     root,
     latest: true,
-    lookups: {
-      ...lookups,
-      dockerDigest: async () => {
-        throw new Error('Docker Hub manifest: HTTP 404');
-      },
-    },
+    lookups: unavailableDocker,
   });
   assert.equal(to, '24.23.1');
   assert.ok(changed.includes('.github/workflows/pr-conflict-handler.yml'));

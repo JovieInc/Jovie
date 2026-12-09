@@ -32,7 +32,7 @@ test('gstack updates retained prose without overwriting Jovie-owned sections or 
   const specialist = 'review/specialists/red-team.md';
   const local = 'Jovie still uses this checklist.\n';
   const manifest = JSON.parse(
-    readFileSync(new URL('./packs.json', import.meta.url))
+    readFileSync(new URL('./packs.json', import.meta.url), 'utf8')
   );
   const { scope } = manifest.packs.find(pack => pack.name === 'gstack');
   const checklist = (timing, data) =>
