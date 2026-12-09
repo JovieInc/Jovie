@@ -53,6 +53,24 @@ async function sampleSrgb(page: Page, color: string): Promise<Rgba> {
   }, color);
 }
 
+/** Effective paint of `over` composited onto an opaque `under`. */
+function composite(over: Rgba, under: Rgba): Rgba {
+  const alpha = over.a / 255;
+  return {
+    r: Math.round(over.r * alpha + under.r * (1 - alpha)),
+    g: Math.round(over.g * alpha + under.g * (1 - alpha)),
+    b: Math.round(over.b * alpha + under.b * (1 - alpha)),
+    a: 255,
+  };
+}
+
+async function canvasColor(page: Page): Promise<Rgba> {
+  const color = await page.evaluate(
+    () => getComputedStyle(document.body).backgroundColor
+  );
+  return sampleSrgb(page, color);
+}
+
 async function resolveToken(page: Page, token: string): Promise<Rgba> {
   const color = await page.evaluate(name => {
     const probe = document.createElement('div');
@@ -150,6 +168,13 @@ for (const theme of ['light', 'dark'] as const) {
     expect({ ...cta.background, a: 255 }).toEqual(surface);
     expect(cta.background.a).toBe(REST_ALPHA[theme]);
 
+    // Effective pixels: the translucent dark surface must composite over the
+    // real canvas exactly as the token at that alpha does.
+    const canvas = await canvasColor(page);
+    expect(composite(cta.background, canvas)).toEqual(
+      composite({ ...surface, a: REST_ALPHA[theme] }, canvas)
+    );
+
     // Hue: never the provider colour on the surface or the label.
     expect(cta.background).not.toEqual(brand);
     expect(cta.color).not.toEqual(brand);
@@ -193,6 +218,17 @@ for (const theme of ['light', 'dark'] as const) {
     expect(after.opacity).toBe('1');
     expect(after.background).toEqual(before.background);
     expect(after.color).toEqual(before.color);
+
+    // Byte-identical hover paint is the measured shipped behaviour (recorded
+    // as a separate product observation): the resting and hovered effective
+    // pixels must both composite to the token at the shipped alpha.
+    const canvas = await canvasColor(page);
+    const surface = await resolveToken(page, '--color-bg-surface-1');
+    for (const sample of [before.background, after.background]) {
+      expect(composite(sample, canvas)).toEqual(
+        composite({ ...surface, a: REST_ALPHA[theme] }, canvas)
+      );
+    }
   });
 
   test(`shows a visible keyboard focus ring [${theme}]`, async ({ page }) => {

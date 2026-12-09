@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
 import {
+  canvasPaint,
+  composite,
   paintOf,
   resolveToken,
   SPOTIFY_CTA_SELECTOR,
@@ -81,6 +83,17 @@ async function assertPaintedPill(
   expect(pill.height).toBeGreaterThanOrEqual(44);
   expect(pill.height).toBeLessThanOrEqual(64);
   expect(pill.width).toBeGreaterThan(0);
+
+  // Effective pixels: the translucent dark surface must composite over the
+  // real canvas exactly as the token at that alpha does.
+  expect(
+    composite(pill.background, canvasPaint(canvasElement.ownerDocument))
+  ).toEqual(
+    composite(
+      { ...surface, a: alpha },
+      canvasPaint(canvasElement.ownerDocument)
+    )
+  );
 
   // Hover is asserted with real browser input in the Playwright spec; here the
   // resting paint is measured in a real browser for both themes.
