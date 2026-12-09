@@ -50,7 +50,7 @@ function withBilling(respond: () => Response | Promise<Response>): Decorator {
 
 const withShellFrame: Decorator = function ShellFrameDecorator(Story) {
   return (
-    <div className='h-[38rem] min-h-0 bg-(--app-shell-content-surface)'>
+    <div className='h-152 min-h-0 bg-(--app-shell-content-surface)'>
       <TableMetaProvider>
         <HeaderActionsProvider>
           <RightPanelProvider>

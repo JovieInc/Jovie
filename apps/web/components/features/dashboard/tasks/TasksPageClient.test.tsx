@@ -1,35 +1,24 @@
 import { TooltipProvider } from '@jovie/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
-import type { TaskView } from '@/lib/tasks/types';
+import type { TaskListResult, TaskView } from '@/lib/tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
-const { mockTasksQuery, mockCreateTask } = vi.hoisted(() => ({
-  mockTasksQuery: { tasks: [] as TaskView[], isLoading: false, isError: false },
-  mockCreateTask: vi.fn(),
+const { mockGetTasks } = vi.hoisted(() => ({
+  mockGetTasks: vi.fn(
+    async (): Promise<TaskListResult> => ({ tasks: [], nextCursor: null })
+  ),
 }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/app/dashboard/tasks',
   useSearchParams: () => new URLSearchParams(),
-}));
-
-vi.mock('sonner', () => ({
-  toast: Object.assign(vi.fn(), {
-    success: vi.fn(),
-    error: vi.fn(),
-    info: vi.fn(),
-    warning: vi.fn(),
-    message: vi.fn(),
-    loading: vi.fn(),
-    promise: vi.fn(),
-    custom: vi.fn(),
-    dismiss: vi.fn(),
-  }),
 }));
 
 vi.mock('@/components/feedback', () => ({
@@ -41,8 +30,32 @@ vi.mock('@/components/feedback', () => ({
   }),
 }));
 
-vi.mock('@/lib/chat/open-chat-with-prompt', () => ({
-  openChatWithPrompt: vi.fn(),
+vi.mock('@/app/app/(shell)/dashboard/tasks/task-actions', () => ({
+  getTasks: mockGetTasks,
+  getTask: vi.fn(async () => null),
+  getTaskBoard: vi.fn(async () => ({ columns: [], totalCount: 0 })),
+  getTaskStats: vi.fn(async () => ({})),
+  createTask: vi.fn(async () => ({ ok: true })),
+  deleteTask: vi.fn(async () => ({ ok: true })),
+  updateTask: vi.fn(async () => ({ ok: true })),
+  moveTask: vi.fn(async () => ({ ok: true })),
+}));
+
+vi.mock('@/hooks/useRegisterRightPanel', () => ({
+  useRegisterRightPanel: vi.fn(),
+}));
+
+vi.mock('@/hooks/useBreakpoint', () => ({ useBreakpoint: () => true }));
+
+vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
+
+vi.mock('@/components/organisms/table/utils/useViewMode', () => ({
+  useViewMode: () => ({
+    viewMode: 'list',
+    setViewMode: vi.fn(),
+    availableModes: ['board', 'list'],
+    isHydrated: true,
+  }),
 }));
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
@@ -61,78 +74,9 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   }),
 }));
 
-vi.mock('@/hooks/useRegisterRightPanel', () => ({
-  useRegisterRightPanel: vi.fn(),
-}));
-vi.mock('@/lib/flags/client', () => ({ useAppFlag: () => false }));
-vi.mock('@/hooks/useBreakpoint', () => ({ useBreakpoint: () => true }));
-vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
-vi.mock('@/components/organisms/table/utils/useViewMode', () => ({
-  useViewMode: () => ({
-    viewMode: 'list',
-    setViewMode: vi.fn(),
-    availableModes: ['board', 'list'],
-    isHydrated: true,
-  }),
-}));
-
-vi.mock('@/lib/queries/useReleaseEntityQuery', () => ({
-  useReleaseEntityQuery: () => ({
-    data: null,
-    isError: false,
-    isLoading: false,
-    refetch: vi.fn(),
-  }),
-}));
-
-vi.mock('@/lib/queries/useTasksQuery', () => ({
-  useTasksQuery: () => ({
-    data: { tasks: mockTasksQuery.tasks, nextCursor: null },
-    isLoading: mockTasksQuery.isLoading,
-    isError: mockTasksQuery.isError,
-    refetch: vi.fn(),
-  }),
-  useTaskBoardQuery: () => ({
-    data: null,
-    isLoading: false,
-    isError: false,
-    refetch: vi.fn(),
-  }),
-  useTaskQuery: () => ({ data: null }),
-}));
-
-vi.mock('@/lib/queries/useTaskMutations', () => ({
-  useCreateTaskMutation: () => ({
-    mutateAsync: mockCreateTask,
-    isPending: false,
-  }),
-  useDeleteTaskMutation: () => ({
-    mutate: vi.fn(),
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-  useUpdateTaskMutation: () => ({
-    mutate: vi.fn(),
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
-  useMoveTaskMutation: () => ({ mutate: vi.fn(), isPending: false }),
-}));
-
-vi.mock('@/components/molecules/drawer/EntitySidebarShell', () => ({
-  EntitySidebarShell: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='entity-sidebar-shell'>{children}</div>
-  ),
-}));
-
-vi.mock('@/components/organisms/release-sidebar', () => ({
-  ReleaseSidebar: () => null,
-  TrackSidebar: () => null,
-}));
-
 const { TasksPageClient } = await import('./TasksPageClient');
 
-function makeTask(id = 'task-1'): TaskView {
+function makeTask(id: string): TaskView {
   return {
     id,
     taskNumber: 412,
@@ -165,37 +109,47 @@ function makeTask(id = 'task-1'): TaskView {
 }
 
 function renderTasksPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
-    <TooltipProvider>
-      <HeaderActionsProvider>
-        <TasksPageClient />
-      </HeaderActionsProvider>
-    </TooltipProvider>
+    <NuqsTestingAdapter hasMemory>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <HeaderActionsProvider>
+            <TasksPageClient />
+          </HeaderActionsProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </NuqsTestingAdapter>
   );
 }
 
 describe('TasksPageClient certificate', () => {
-  it('opens the create-task header mode from the toolbar', async () => {
-    mockTasksQuery.tasks = [makeTask()];
+  it('lists the workspace tasks and stays axe-clean', async () => {
+    mockGetTasks.mockResolvedValue({
+      tasks: [makeTask('1'), makeTask('2')],
+      nextCursor: null,
+    });
     const { container } = renderTasksPage();
-    const user = userEvent.setup();
 
-    const create = await screen.findByRole('button', { name: /new task/i });
-    await user.click(create);
-
-    expect(await screen.findByLabelText('New Task Name')).toBeInTheDocument();
+    expect(await screen.findByText('Task 1')).toBeInTheDocument();
+    expect(screen.getByText('Task 2')).toBeInTheDocument();
     await expectNoA11yViolations(container, {
       rules: { 'heading-order': { enabled: false } },
     });
   });
 
-  it('keeps the empty workspace axe-clean', async () => {
-    mockTasksQuery.tasks = [];
-    const { container } = renderTasksPage();
-
-    expect(await screen.findByTestId('tasks-workspace')).toBeVisible();
-    await expectNoA11yViolations(container, {
-      rules: { 'heading-order': { enabled: false } },
+  it('opens the task composer from the toolbar', async () => {
+    mockGetTasks.mockResolvedValue({
+      tasks: [makeTask('1')],
+      nextCursor: null,
     });
+    renderTasksPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: /new task/i }));
+
+    expect(await screen.findByLabelText('New Task Name')).toBeInTheDocument();
   });
 });

@@ -21,6 +21,10 @@ export function LibrarySharePassphraseGate({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (passphrase.trim().length === 0) {
+      setError('Enter the passphrase to unlock this share.');
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -34,7 +38,7 @@ export function LibrarySharePassphraseGate({
       // A rejected unlock (offline, expired link) must not leave the gate
       // spinning with no way to retry.
       setError(
-        'We could not unlock this drop. Check your connection and try again.'
+        'We could not unlock this. Check your connection and try again.'
       );
       setLoading(false);
     }
@@ -73,11 +77,7 @@ export function LibrarySharePassphraseGate({
             {error}
           </p>
         ) : null}
-        <Button
-          type='submit'
-          className='w-full'
-          disabled={loading || passphrase.length === 0}
-        >
+        <Button type='submit' className='w-full' disabled={loading}>
           {loading ? 'Unlocking…' : 'Unlock drop'}
         </Button>
       </form>

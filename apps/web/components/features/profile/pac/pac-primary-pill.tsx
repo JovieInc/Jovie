@@ -38,7 +38,7 @@ export function PrimaryPill({
   const className = isCard
     ? CARD_PILL_HIT_CLASS_NAME
     : cn(
-        'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-2xs font-[590] leading-none transition-opacity duration-subtle hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70 disabled:opacity-60',
+        'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-2xs font-semibold leading-none transition-opacity duration-subtle hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70 disabled:opacity-60',
         tone === 'glass'
           ? 'profile-glass-pill'
           : 'bg-btn-primary text-btn-primary-foreground shadow-sm'

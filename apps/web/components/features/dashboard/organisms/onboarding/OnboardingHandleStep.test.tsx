@@ -61,7 +61,7 @@ describe('OnboardingHandleStep keyboard focus', () => {
     expect(onSubmit).toHaveBeenCalledOnce();
   });
 
-  it('keeps the field focus target when invalid and skips the disabled submit', async () => {
+  it('keeps the field focus target when invalid and blocks submit with its reason', async () => {
     const { onSubmit } = renderStep({
       stateError: 'That handle is unavailable',
       ctaDisabledReason: 'Choose another handle',
@@ -76,10 +76,11 @@ describe('OnboardingHandleStep keyboard focus', () => {
       'That handle is unavailable'
     );
     const submit = screen.getByRole('button', { name: 'Continue' });
-    expect(submit).toBeDisabled();
+    // The CTA stays live so the reason is reachable; the submit itself is
+    // blocked and the reason is announced instead of greying the button.
+    expect(submit).toBeEnabled();
     expect(submit).toHaveAccessibleDescription('Choose another handle');
-    await user.tab();
-    expect(submit).not.toHaveFocus();
+    await user.click(submit);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

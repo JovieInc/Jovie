@@ -69,7 +69,7 @@ export function OnboardingExperienceShell({
       className={cn(
         ROOT_CLASSNAME[mode],
         visualVariant === 'v1' &&
-          'bg-(--color-bg-base) bg-[radial-gradient(circle_at_52%_12%,color-mix(in_oklab,var(--color-accent-blue)_10%,transparent),transparent_32%)]',
+          'bg-(--color-bg-base) bg-(image:--profile-stage-ambient-glow)',
         className
       )}
       data-testid={testId}

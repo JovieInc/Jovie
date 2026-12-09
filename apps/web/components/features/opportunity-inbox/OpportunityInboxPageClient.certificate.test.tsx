@@ -61,15 +61,6 @@ vi.mock('@/lib/founder-review/client', async () =>
   ).founderReviewClientMock()
 );
 
-vi.mock('@/lib/chat/transcriber', () => ({
-  createWebSpeechTranscriber: () => ({
-    isSupported: false,
-    start: vi.fn(),
-    stop: vi.fn(),
-    dispose: vi.fn(),
-  }),
-}));
-
 vi.mock('@/features/dashboard/organisms/PreviewDataHydrator', () => ({
   PreviewDataHydrator: ({
     initialLinks,

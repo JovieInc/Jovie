@@ -18,10 +18,18 @@ function renderGate(onUnlock = vi.fn(async () => true)) {
 }
 
 describe('LibrarySharePassphraseGate certificate', () => {
-  it('renders the empty gate axe-clean with the unlock action disabled', async () => {
-    const { container } = renderGate();
+  it('keeps the unlock action live on an empty field and asks for it on submit', async () => {
+    const user = userEvent.setup();
+    const { container, onUnlock } = renderGate();
 
-    expect(screen.getByRole('button', { name: 'Unlock drop' })).toBeDisabled();
+    const unlock = screen.getByRole('button', { name: 'Unlock drop' });
+    expect(unlock).toBeEnabled();
+    await user.click(unlock);
+
+    expect(onUnlock).not.toHaveBeenCalled();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Enter the passphrase to unlock this share.'
+    );
     await expectNoA11yViolations(container);
   });
 
@@ -55,7 +63,7 @@ describe('LibrarySharePassphraseGate certificate', () => {
     await user.click(screen.getByRole('button', { name: 'Unlock drop' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'We could not unlock this drop.'
+      'We could not unlock this.'
     );
     expect(screen.getByRole('button', { name: 'Unlock drop' })).toBeEnabled();
     await expectNoA11yViolations(container);

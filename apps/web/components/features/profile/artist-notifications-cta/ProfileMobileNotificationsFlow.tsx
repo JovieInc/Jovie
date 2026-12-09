@@ -626,7 +626,7 @@ export function ProfileMobileNotificationsFlow({
         >
           <div className='flex min-h-28 items-center justify-center'>
             <div
-              className='flex h-20 w-20 items-center justify-center rounded-full border border-on-media/10 bg-on-media/[0.045] shadow-[0_20px_44px_color-mix(in_srgb,var(--color-ink-on-media)_28%,transparent)]'
+              className='flex h-20 w-20 items-center justify-center rounded-full border border-on-media/10 bg-on-media/[0.045] shadow-xl'
               style={
                 {
                   boxShadow: `0 20px 44px color-mix(in srgb, var(--color-ink-on-media) 28%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)`,
@@ -864,7 +864,7 @@ export function ProfileMobileNotificationsFlow({
       >
         <div className='flex h-full items-center justify-center'>
           <div
-            className='flex h-24 w-24 items-center justify-center rounded-full border border-on-media/10 bg-on-media/[0.045] shadow-[0_20px_44px_color-mix(in_srgb,var(--color-ink-on-media)_28%,transparent)]'
+            className='flex h-24 w-24 items-center justify-center rounded-full border border-on-media/10 bg-on-media/[0.045] shadow-xl'
             style={
               {
                 boxShadow: `0 20px 44px color-mix(in srgb, var(--color-ink-on-media) 28%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)`,
@@ -890,7 +890,7 @@ export function ProfileMobileNotificationsFlow({
   const contentBody = (
     <>
       {presentation === 'inline' ? null : (
-        <div className='absolute inset-0 bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--color-on-media)_5.5%,transparent),transparent_42%)]' />
+        <div className='absolute inset-0 bg-(image:--profile-stage-ambient-glow)' />
       )}
 
       <div
@@ -978,7 +978,7 @@ export function ProfileMobileNotificationsFlow({
         tabIndex={-1}
         style={contentStyle}
       >
-        <div className='relative flex h-[min(760px,calc(100dvh-48px))] w-full max-w-110 flex-col overflow-hidden rounded-(--profile-card-radius) border border-on-media/10 bg-[color:var(--profile-stage-bg)] shadow-[0_34px_96px_color-mix(in_srgb,var(--color-ink-on-media)_48%,transparent)] min-[1180px]:max-w-160'>
+        <div className='relative flex h-[min(760px,calc(100dvh-48px))] w-full max-w-110 flex-col overflow-hidden rounded-(--profile-card-radius) border border-on-media/10 bg-[color:var(--profile-stage-bg)] shadow-xl min-[1180px]:max-w-160'>
           {contentBody}
         </div>
       </div>

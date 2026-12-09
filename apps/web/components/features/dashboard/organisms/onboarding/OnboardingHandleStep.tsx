@@ -86,7 +86,16 @@ export function OnboardingHandleStep({
     isSubmitting || (isPendingSubmit && handleValidation.checking);
   const hasError = Boolean(stateError || handleValidation.error);
 
-  const canSubmit = !ctaDisabledReason && !isTransitioning && !isLoading;
+  // The CTA never greys out on field validity: an empty or unclaimed handle is
+  // caught on submit, so the button stays live and the reason is announced.
+  const isBusy = isTransitioning || isLoading;
+  const handleFormSubmit = (event: FormEvent) => {
+    if (ctaDisabledReason) {
+      event.preventDefault();
+      return;
+    }
+    onSubmit(event);
+  };
 
   return (
     <div className='mx-auto flex w-full max-w-2xl flex-col gap-6'>
@@ -101,7 +110,7 @@ export function OnboardingHandleStep({
         ) : null}
       </div>
 
-      <form onSubmit={onSubmit} className='space-y-4'>
+      <form onSubmit={handleFormSubmit} className='space-y-4'>
         <fieldset disabled={!isHydrated} className='min-w-0 space-y-4'>
           {/* Inline input with claim button. CompositeField owns the focus
               ring so it wraps the prefix, the input and the button as one
@@ -143,7 +152,7 @@ export function OnboardingHandleStep({
               type='submit'
               variant='primary'
               size='icon-lg'
-              disabled={!canSubmit}
+              disabled={isBusy}
               aria-describedby={
                 ctaDisabledReason ? disabledReasonId : undefined
               }

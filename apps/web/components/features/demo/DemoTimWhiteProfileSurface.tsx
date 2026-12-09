@@ -408,7 +408,7 @@ function ShowcaseBoardCard({
   children: React.ReactNode;
 }>) {
   return (
-    <article className='rounded-3xl border border-on-media/8 bg-on-media/[0.03] p-4 shadow-[0_28px_84px_color-mix(in_srgb,var(--color-ink-on-media)_32%,transparent)]'>
+    <article className='rounded-3xl border border-on-media/8 bg-on-media/[0.03] p-4 shadow-xl'>
       <div className='mb-4'>
         <h2 className='text-lg font-[620] tracking-[-0.04em] text-on-media dark:text-on-media'>
           {title}
@@ -722,7 +722,7 @@ export function DemoTimWhiteProfileSurface() {
         <div data-testid='demo-showcase-tim-white-profile'>
           <div className='flex min-h-screen items-center justify-center bg-surface-0 px-5 py-10'>
             <div
-              className='w-full max-w-90 rounded-3xl border border-on-media/8 bg-surface-1 p-4 shadow-[0_32px_100px_color-mix(in_srgb,var(--color-ink-on-media)_46%,transparent)]'
+              className='w-full max-w-90 rounded-3xl border border-on-media/8 bg-surface-1 p-4 shadow-xl'
               data-testid='demo-press-assets-capture'
             >
               <div className='rounded-3xl border border-on-media/8 bg-on-media/[0.04] p-4'>
@@ -735,7 +735,7 @@ export function DemoTimWhiteProfileSurface() {
                       Share Press Photos
                     </h2>
                   </div>
-                  <div className='rounded-2xl bg-surface-0 p-2 shadow-[0_12px_40px_color-mix(in_srgb,var(--color-ink-on-media)_35%,transparent)]'>
+                  <div className='rounded-2xl bg-surface-0 p-2 shadow-card-elevated'>
                     <div className='rounded-xl bg-on-media/[0.04] px-3 py-2 text-xs font-semibold text-on-media dark:text-on-media'>
                       Download press photos
                     </div>

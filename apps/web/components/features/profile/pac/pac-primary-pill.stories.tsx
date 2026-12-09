@@ -14,8 +14,10 @@ type Story = StoryObj<typeof meta>;
 /** Loading: the action is disabled while its request is in flight. */
 export const LoadingDisabled: Story = { args: { disabled: true } };
 
-/** Empty: the glass tone with no label copy yet. */
-export const EmptyGlass: Story = { args: { children: '', tone: 'glass' } };
+/** Empty: the glass tone before its copy lands, labelled by its action name. */
+export const EmptyGlass: Story = {
+  args: { children: '', tone: 'glass', ariaLabel: 'Send a tip' },
+};
 
 /** Error: a disabled card pill after a failed action. */
 export const ErrorDisabledCard: Story = {
