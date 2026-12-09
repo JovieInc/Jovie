@@ -137,6 +137,65 @@ test('closing a table filter restores its trigger without changing selection', a
   await expect(page.getByRole('checkbox', { name: /^Active/ })).toBeChecked();
 });
 
+test('Audience persists two keyboard segment picks across the route prop round-trip', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.route(
+    url => !['localhost', '127.0.0.1'].includes(url.hostname),
+    route => route.abort()
+  );
+  await page.goto(
+    '/iframe.html?id=dashboard-organisms-dashboardaudienceclient--keyboard-segments&viewMode=story'
+  );
+  const filter = page.getByRole('button', { name: 'Filter', exact: true });
+  await expect(filter).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Filter Audience' });
+  const segments = dialog.getByRole('button', { name: /^Segments/ });
+  const search = dialog.getByRole('textbox', { name: 'Search segments...' });
+  async function openSegments() {
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await tabTo(page, segments);
+    await page.keyboard.press('Enter');
+    await expect(search).toBeFocused();
+  }
+
+  await tabTo(page, filter);
+  await openSegments();
+  const highIntent = dialog.getByRole('checkbox', { name: 'High Intent' });
+  const returning = dialog.getByRole('checkbox', { name: 'Returning' });
+  await page.keyboard.type('high');
+  await page.keyboard.press('ArrowDown');
+  await expect(highIntent).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(highIntent).toBeChecked();
+  await page.keyboard.press('ArrowUp');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(search).toHaveValue('');
+  await page.keyboard.type('return');
+  await page.keyboard.press('ArrowDown');
+  await expect(returning).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(returning).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(filter).toBeFocused();
+  await openSegments();
+  await expect(highIntent).toBeChecked();
+  await expect(returning).toBeChecked();
+  await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(filter).toBeFocused();
+  await page.keyboard.press('Enter');
+  await tabTo(page, dialog.getByRole('button', { name: 'Clear All Filters' }));
+  await page.keyboard.press('Enter');
+  await expect(filter).toBeFocused();
+  await expect(filter).toHaveAttribute('aria-pressed', 'false');
+  await openSegments();
+  await expect(dialog.getByRole('checkbox', { checked: true })).toHaveCount(0);
+});
+
 test.describe('narrow viewport with reduced motion', () => {
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 
