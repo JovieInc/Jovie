@@ -52,6 +52,7 @@ export const PIN_FILES = [
   'apps/web/tests/unit/ci/node-runtime-contract.test.ts',
   'apps/web/tests/unit/ci/runner-setup-action.test.ts',
   'apps/web/tests/unit/marketing/cli-landing.test.tsx',
+  'apps/web/components/marketing/CliLandingPage.test.tsx',
   'apps/web/lib/music-resolver/parity/runtime.test.ts',
   'apps/web/components/marketing/CliLandingPage.tsx',
   'packages/jovie-cli/scripts/npm-publish-workflow.test.ts',
