@@ -16,6 +16,7 @@ import {
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { DrawerActionRow } from '@/components/molecules/drawer/DrawerActionRow';
 import {
   ActionDial,
   type ActionDialOption,
@@ -23,14 +24,11 @@ import {
 import { SmartLinkPoweredByFooter } from '@/features/release/SmartLinkPagePrimitives';
 import {
   SMART_LINK_HERO_TITLE_CLASS,
-  SMART_LINK_MENU_ICON_CLASS,
-  SMART_LINK_MENU_ITEM_CLASS,
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import type { BookFormat, BookStoreKey } from '@/lib/book-discovery/types';
 import { buildReleaseShareContext } from '@/lib/share/context';
 import { postJsonBeacon } from '@/lib/tracking/json-beacon';
-import { cn } from '@/lib/utils';
 import {
   appendUTMParamsToUrl,
   type PartialUTMParams,
@@ -243,7 +241,7 @@ export function BookLandingPage({
         <div className='min-w-0 text-center' data-testid='book-landing-meta'>
           <h1 className={SMART_LINK_HERO_TITLE_CLASS}>{book.title}</h1>
           {book.subtitle ? (
-            <p className='mx-auto mt-1 max-w-sm text-sm font-book leading-5 text-white/56 text-balance'>
+            <p className='mx-auto mt-1 max-w-sm text-sm font-book leading-5 text-on-media/56 text-balance'>
               {book.subtitle}
             </p>
           ) : null}
@@ -254,16 +252,16 @@ export function BookLandingPage({
             {author.handle ? (
               <Link
                 href={`/${author.handle}`}
-                className='text-white/70 transition-colors duration-subtle hover:text-white/90'
+                className='text-on-media/70 transition-colors duration-subtle hover:text-on-media/90'
               >
                 {author.name}
               </Link>
             ) : (
-              <span className='text-white/70'>{author.name}</span>
+              <span className='text-on-media/70'>{author.name}</span>
             )}
           </p>
           {metaLine ? (
-            <p className='mt-1 text-xs font-book leading-4 tabular-nums text-white/60'>
+            <p className='mt-1 text-xs font-book leading-4 tabular-nums text-on-media/60'>
               {metaLine}
             </p>
           ) : null}
@@ -284,7 +282,7 @@ export function BookLandingPage({
               hint='Swipe to switch. Always remembered.'
             />
           ) : (
-            <div className='rounded-2xl bg-surface-1 p-5 text-center ring-1 ring-inset ring-white/[0.08]'>
+            <div className='rounded-2xl bg-surface-1 p-5 text-center ring-1 ring-inset ring-subtle'>
               <BookOpen
                 className='text-muted-foreground mx-auto h-8 w-8'
                 strokeWidth={1.5}
@@ -310,18 +308,15 @@ export function BookLandingPage({
           dataTestId='book-landing-menu-drawer'
         >
           <div className='flex flex-col gap-0.5'>
-            <button
-              type='button'
-              className={cn(SMART_LINK_MENU_ITEM_CLASS, 'press')}
+            <DrawerActionRow
+              icon={<Share2 className='h-4 w-4' aria-hidden='true' />}
+              label='Share'
               onClick={() => {
                 setMenuOpen(false);
                 setShareRequested(true);
                 setShareOpen(true);
               }}
-            >
-              <Share2 className={SMART_LINK_MENU_ICON_CLASS} />
-              Share
-            </button>
+            />
           </div>
         </ProfileDrawerShell>
       ) : null}

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { BookLandingPage, formatBookMetaLine } from './BookLandingPage';
 import { DEMO_BOOK_LANDING } from './demo-book';
 
@@ -50,7 +51,7 @@ describe('BookLandingPage', () => {
 
     expect(
       screen.getByText('Northlight · 2025 · Hardcover, Ebook, Audiobook')
-    ).toHaveClass('text-white/60');
+    ).toHaveClass('text-on-media/60');
   });
 
   it('shows an empty state when no store has the book', () => {
@@ -92,5 +93,10 @@ describe('BookLandingPage', () => {
         formats: ['ebook'],
       })
     ).toBe('2025 · Ebook');
+  });
+
+  it('has no a11y violations on the book smart link', async () => {
+    const { container } = render(<BookLandingPage {...DEMO_BOOK_LANDING} />);
+    await expectNoA11yViolations(container);
   });
 });

@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DESIGN_REVIEW_INBOX_CATALOG } from '@/lib/ovie/design-review-inbox/catalog';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { DesignReviewInboxWorkbench } from './DesignReviewInboxWorkbench';
 
 function Wrapper({ children }: { children: React.ReactNode }) {
@@ -23,6 +25,32 @@ describe('DesignReviewInboxWorkbench', () => {
         })
       )
     );
+  });
+
+  it('selects another capture from the table and switches the canvas', async () => {
+    const user = userEvent.setup();
+    render(<DesignReviewInboxWorkbench />, { wrapper: Wrapper });
+    await screen.findByTestId('design-review-inbox-workbench');
+
+    expect(screen.getByTestId('review-canvas')).toHaveAccessibleName(
+      /PR Visual Review · desktop/
+    );
+
+    await user.click(screen.getByText('mobile'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('review-canvas')).toHaveAccessibleName(
+        /PR Visual Review · phone/
+      )
+    );
+  });
+
+  it('has no a11y violations once the catalog loads', async () => {
+    const { container } = render(<DesignReviewInboxWorkbench />, {
+      wrapper: Wrapper,
+    });
+    await screen.findByTestId('design-review-inbox-workbench');
+    await expectNoA11yViolations(container);
   });
 
   it('loads the design review catalog and canvas for the selected capture', async () => {

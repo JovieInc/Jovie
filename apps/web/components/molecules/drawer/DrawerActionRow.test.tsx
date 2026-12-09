@@ -36,6 +36,22 @@ describe('DrawerActionRow', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('exposes single selection with aria-pressed and the selected surface', async () => {
+    const { container, rerender } = render(
+      <DrawerActionRow label='Revision 2' selected />
+    );
+
+    const row = screen.getByRole('button', { name: 'Revision 2' });
+    expect(row).toHaveAttribute('aria-pressed', 'true');
+    expect(row).toHaveAttribute('data-selected', 'true');
+
+    rerender(<DrawerActionRow label='Revision 2' />);
+    const unselected = screen.getByRole('button', { name: 'Revision 2' });
+    expect(unselected).not.toHaveAttribute('aria-pressed');
+    expect(unselected).not.toHaveAttribute('data-selected');
+    await expectNoA11yViolations(container);
+  });
+
   it('keeps long right-to-left labels accessible', async () => {
     const label = 'افتح الملف الشخصي وراجع تفاصيل الإصدار المتاحة';
     const { container } = render(

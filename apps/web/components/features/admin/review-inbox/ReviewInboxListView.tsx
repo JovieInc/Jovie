@@ -1,8 +1,8 @@
 'use client';
 
 import Image from 'next/image';
+import { DrawerActionRow } from '@/components/molecules/drawer/DrawerActionRow';
 import type { ReviewInboxPilotCase } from '@/lib/ovie/review-inbox/contract';
-import { cn } from '@/lib/utils';
 
 interface ReviewInboxListViewProps {
   readonly pilotCase: ReviewInboxPilotCase;
@@ -65,32 +65,28 @@ function RevisionList({
   onSelect: (revision: string) => void;
 }>) {
   return (
-    <ul className='min-w-0 space-y-1' aria-label='Revision List'>
-      {candidates.map(row => {
-        const selected = row.revision === selectedRevision;
-        return (
-          <li key={row.revision}>
-            <button
-              type='button'
-              className={cn(
-                'flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus',
-                selected && 'bg-surface-1'
-              )}
-              aria-pressed={selected}
-              onClick={() => onSelect(row.revision)}
-            >
-              <span className='font-medium'>{row.label}</span>
-              <span className='text-secondary-token'>
-                {row.revision === activeRevision ? 'Active' : 'Archive'}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-      <p className='mt-3 text-xs text-tertiary-token md:hidden'>
+    <div className='min-w-0 space-y-1'>
+      <ul className='min-w-0 space-y-1' aria-label='Revision List'>
+        {candidates.map(row => {
+          const selected = row.revision === selectedRevision;
+          return (
+            <li key={row.revision}>
+              <DrawerActionRow
+                label={row.label}
+                selected={selected}
+                trailing={
+                  row.revision === activeRevision ? 'Active' : 'Archive'
+                }
+                onClick={() => onSelect(row.revision)}
+              />
+            </li>
+          );
+        })}
+      </ul>
+      <p className='text-pretty text-xs text-tertiary-token md:hidden'>
         Tap a row to preview. Swipe actions use the editorial view on small
         screens.
       </p>
-    </ul>
+    </div>
   );
 }

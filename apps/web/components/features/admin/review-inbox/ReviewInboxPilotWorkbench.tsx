@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@jovie/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { AppSegmentControl } from '@/components/atoms/AppSegmentControl';
@@ -14,7 +15,6 @@ import {
 } from '@/lib/ovie/review-inbox/contract';
 import { isMarkStale } from '@/lib/ovie/review-inbox/marks';
 import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
-import { cn } from '@/lib/utils';
 import { ReviewCanvas, type ReviewCanvasDraft } from './ReviewCanvas';
 import { ReviewInboxComparisonArtboard } from './ReviewInboxComparisonArtboard';
 import { ReviewInboxEditorialView } from './ReviewInboxEditorialView';
@@ -196,23 +196,25 @@ export function ReviewInboxPilotWorkbench() {
         </p>
       ) : null}
       <div className='flex flex-wrap gap-2 md:hidden'>
-        <button
+        <Button
           type='button'
-          className='rounded-lg border border-subtle px-3 py-2 text-sm'
+          size='sm'
+          variant='tertiary'
           onClick={() => setArtboardOpen(true)}
         >
-          Open compare
-        </button>
-        <button
+          Open Compare
+        </Button>
+        <Button
           type='button'
-          className='rounded-lg border border-subtle px-3 py-2 text-sm'
+          size='sm'
+          variant='tertiary'
           disabled={mutation.isPending}
           onClick={() =>
             void decide('accept_version', { acceptRevision: 'v2' })
           }
         >
-          Accept v2
-        </button>
+          Accept V2
+        </Button>
       </div>
       <ReviewInboxComparisonArtboard
         candidates={pilotCase.candidates}
@@ -263,23 +265,19 @@ function ReviewInboxCanvasView({
 
   return (
     <div className='space-y-3' data-testid='review-inbox-canvas-view'>
-      <div className='flex flex-wrap gap-1'>
-        {pilotCase.candidates.map(candidate => (
-          <button
-            key={candidate.revision}
-            type='button'
-            aria-pressed={candidate.revision === asset.revision}
-            className={cn(
-              'rounded-md border border-subtle px-2 py-1 text-xs',
-              candidate.revision === asset.revision && 'bg-surface-1'
-            )}
-            onClick={() => onSelectRevision(candidate.revision)}
-          >
-            {candidate.revision}
-            {candidate.revision === pilotCase.activeRevision ? ' · active' : ''}
-          </button>
-        ))}
-      </div>
+      <AppSegmentControl<string>
+        value={asset.revision}
+        onValueChange={onSelectRevision}
+        semantics='radio'
+        aria-label='Revision'
+        options={pilotCase.candidates.map(candidate => ({
+          value: candidate.revision,
+          label:
+            candidate.revision === pilotCase.activeRevision
+              ? `${candidate.revision} · active`
+              : candidate.revision,
+        }))}
+      />
       <ReviewCanvas
         key={`${asset.contentDigest}:${asset.revision}`}
         asset={asset}
@@ -308,14 +306,15 @@ function ReviewInboxCanvasView({
           {pilotCase.privateLibraryReceipt}
         </p>
       ) : pilotCase.lifecycle === 'changes_requested' ? (
-        <button
+        <Button
           type='button'
+          size='sm'
+          variant='tertiary'
           disabled={busy}
-          className='rounded-lg border border-subtle px-3 py-2 text-sm disabled:opacity-40'
           onClick={onAcceptV2}
         >
-          Accept v2
-        </button>
+          Accept V2
+        </Button>
       ) : null}
     </div>
   );

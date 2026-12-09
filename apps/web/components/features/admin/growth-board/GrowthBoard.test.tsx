@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { GrowthBoard } from './GrowthBoard';
 
 describe('GrowthBoard', () => {
@@ -52,5 +53,17 @@ describe('GrowthBoard', () => {
     expect(
       screen.getByText('No growth channels available.')
     ).toBeInTheDocument();
+  });
+
+  it('has no a11y violations with measured and unknown cells', async () => {
+    const { container } = render(
+      <GrowthBoard
+        rows={[
+          { id: 'footer', name: 'Via Jovie footer', rung: 1, paid: 8 },
+          { id: 'ads', name: 'Prospecting ads', decision: { label: 'Locked' } },
+        ]}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });

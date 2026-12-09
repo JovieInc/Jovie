@@ -6,6 +6,7 @@ import {
   createPilotReviewCase,
   PILOT_V1_DIGEST,
 } from '@/lib/ovie/review-inbox/pilot-fixture';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReviewCanvas } from './ReviewCanvas';
 
 const asset = createPilotReviewCase().candidates[0]!;
@@ -48,7 +49,7 @@ describe('ReviewCanvas', () => {
 
     drag();
     await userEvent.click(
-      screen.getByRole('button', { name: 'Request changes' })
+      screen.getByRole('button', { name: 'Request Changes' })
     );
 
     expect(onSave).toHaveBeenCalledOnce();
@@ -85,7 +86,7 @@ describe('ReviewCanvas', () => {
     expect(pins[0]).toHaveStyle({ left: '54%', top: '50%' });
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Request changes' })
+      screen.getByRole('button', { name: 'Request Changes' })
     );
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(/Not saved/)
@@ -149,7 +150,28 @@ describe('ReviewCanvas', () => {
     expect(strokes[0]).toHaveAttribute('stroke-dasharray', '6 6');
     expect(screen.getByTestId('review-canvas-surface')).toBeDisabled();
     expect(
-      screen.queryByRole('button', { name: 'Request changes' })
+      screen.queryByRole('button', { name: 'Request Changes' })
     ).not.toBeInTheDocument();
+  });
+
+  it('has no a11y violations while editable', async () => {
+    const { container } = render(
+      <ReviewCanvas asset={asset} marks={empty} onSave={vi.fn()} />
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('keeps a typed pin note and its focus across a parent re-render', async () => {
+    const { rerender } = render(
+      <ReviewCanvas asset={asset} marks={empty} onSave={vi.fn()} />
+    );
+    const note = screen.getByLabelText('Pin note');
+    await userEvent.type(note, 'Tighten crop');
+    note.focus();
+
+    rerender(<ReviewCanvas asset={asset} marks={empty} onSave={vi.fn()} />);
+
+    expect(screen.getByLabelText('Pin note')).toHaveValue('Tighten crop');
+    expect(screen.getByLabelText('Pin note')).toHaveFocus();
   });
 });

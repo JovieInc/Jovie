@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { CAPABILITY_EVIDENCE_FIXTURE } from '@/lib/admin/capability-evidence-fixtures';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProductEvidenceContent } from './ProductEvidenceContent';
 
 it('renders observed evidence and links to releases after flag retirement', () => {
@@ -15,4 +16,11 @@ it('renders observed evidence and links to releases after flag retirement', () =
   expect(
     screen.queryByRole('link', { name: 'Inspect feature state →' })
   ).not.toBeInTheDocument();
+});
+
+it('has no a11y violations with the observed record', async () => {
+  const { container } = render(
+    <ProductEvidenceContent capabilityEvidence={CAPABILITY_EVIDENCE_FIXTURE} />
+  );
+  await expectNoA11yViolations(container);
 });
