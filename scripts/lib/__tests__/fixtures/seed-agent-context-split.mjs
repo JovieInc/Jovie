@@ -9,10 +9,16 @@ export function seedAgentContextSplit(dir) {
   for (const rel of [
     'canon/OPERATING_SYSTEM.md',
     'canon/FLEET.md',
+    'canon/ENGINEERING.md',
+    '.claude/rules/engineering-standard.md',
     '.claude/skills/vercel-ecosystem/SKILL.md',
   ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
-    writeFileSync(join(dir, rel), '# Valid\n');
+    if (rel.endsWith('engineering-standard.md')) {
+      cpSync(join(REPO_ROOT, rel), join(dir, rel));
+    } else {
+      writeFileSync(join(dir, rel), '# Valid\n');
+    }
   }
   for (const rel of [
     'scripts/agent-context/agents-split-manifest.json',

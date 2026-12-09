@@ -25,7 +25,10 @@ const SHARED_PATH =
 const ADDED_ESCAPE =
   /^\+.*@ts-(?:expect-error|nocheck)\b|^\+.*\/\/\s*eslint-disable(?:-next-line)?\b|^\+.*\/\/\s*biome-ignore\b|^\+.*\/\*\s*eslint-disable/m;
 
+const TEST_FILE = /\.test\.(?:mjs|cjs|js|ts|tsx)$/u;
+
 export function isSharedTechDebtPath(path) {
+  if (TEST_FILE.test(path)) return false;
   return SHARED_PATH.test(path);
 }
 
