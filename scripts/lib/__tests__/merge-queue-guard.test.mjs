@@ -503,16 +503,17 @@ describe('aggregate required checks', () => {
       ciWorkflowYaml,
       'ci-storybook-surfaces'
     );
+    const matrixSource = readFileSync(
+      resolve(REPO_ROOT, 'scripts/ci/storybook-surface-matrix.mjs'),
+      'utf8'
+    );
 
-    expect(combinedLayoutBlock).toMatch(
-      /tests\/e2e\/storybook-marketing-faq\.spec\.ts/
+    expect(combinedLayoutBlock).toContain(
+      'node scripts/ci/storybook-surface-matrix.mjs'
     );
-    expect(combinedLayoutBlock).toMatch(
-      /tests\/e2e\/storybook-skeleton\.spec\.ts/
-    );
-    expect(combinedLayoutBlock).toMatch(
-      /--config=playwright\.config\.storybook\.ts/
-    );
+    expect(matrixSource).toMatch(/tests\/e2e\/storybook-marketing-faq\.spec\.ts/);
+    expect(matrixSource).toMatch(/tests\/e2e\/storybook-skeleton\.spec\.ts/);
+    expect(matrixSource).toMatch(/--config=playwright\.config\.storybook\.ts/);
   });
 
   it('retires custom source admission and its automatic wake paths', () => {

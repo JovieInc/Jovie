@@ -78,6 +78,10 @@ on:
         description: 'Follow-up attempt after a required-green head stayed BLOCKED (0-4)'
         required: false
         default: '0'
+      compounding_jump:
+        description: 'Main-red path: dequeue if needed and admit with bounded jump: true'
+        required: false
+        default: 'false'
 
 permissions: {}
 
@@ -235,6 +239,7 @@ jobs:
             scripts/lib/merge-queue-guard-hold.mjs
             scripts/lib/native-queue-policy-evidence.mjs
             scripts/lib/manual-queue-jumps.mjs
+            scripts/lib/compounding-queue-jump.mjs
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
@@ -247,6 +252,8 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-statuses: write
+          # Bounded compounding jump dequeues then re-enqueues with jump: true.
+          permission-merge-queues: write
           # A head that edits .github/workflows cannot be enqueued without it
           # ("`workflows` scope may be required"); the installation grants it.
           permission-workflows: write
@@ -281,6 +288,7 @@ jobs:
           MERGE_STATE_RETRY_MS: '3000'
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
           ADMISSION_RECOVERY_RECEIPT: ${{ needs.hold-failed-revision.outputs.admission_recovery_receipt || '' }}
+          COMPOUNDING_JUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.compounding_jump == 'true' && 'true' || 'false' }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
@@ -294,6 +302,9 @@ jobs:
             const { checkFailures, time } = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/native-queue-policy-evidence.mjs`
             ));
+            const jumpPolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/compounding-queue-jump.mjs`
+            ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
             // deletes a stale lane-fix-red; this token cannot remove labels.
@@ -306,8 +317,45 @@ jobs:
               ...holdLabels.machineBlockLabels,
             ]);
             const BREAKER_LABEL = 'queue-breaker';
-            const MARKETING_LABEL = 'priority:marketing';
+            const MARKETING_LABEL = jumpPolicy.MARKETING_LABEL;
+            const forceCompoundingJump = process.env.COMPOUNDING_JUMP === 'true';
             if (BLOCKING.size < 2) throw new Error('admission hold labels are unreadable');
+            const readQueueEntries = async () => {
+              const { repository } = await github.graphql(`
+                query($owner:String!,$repo:String!){
+                  repository(owner:$owner,name:$repo){
+                    mergeQueue(branch:"main"){
+                      entries(first:50){
+                        nodes{
+                          id position state enqueuedAt
+                          pullRequest{number labels(first:30){nodes{name}}}
+                        }
+                      }
+                    }
+                  }
+                }`, { owner, repo });
+              return (repository?.mergeQueue?.entries?.nodes ?? []).map(node => ({
+                mergeQueueEntryId: node.id,
+                number: node.pullRequest.number,
+                position: node.position,
+                state: node.state,
+                enqueuedAt: node.enqueuedAt,
+                compounding: node.pullRequest.labels.nodes.some(
+                  label => label.name.toLowerCase() === jumpPolicy.COMPOUNDING_LABEL
+                ),
+              }));
+            };
+            const readJumpBudget = async () => {
+              const mainSha = await readMainSha();
+              const statuses = await github.paginate(
+                github.rest.repos.listCommitStatusesForRef,
+                { owner, repo, ref: mainSha, per_page: 100 }
+              );
+              const status = statuses.find(
+                item => item.context === jumpPolicy.JUMP_BUDGET_CONTEXT
+              );
+              return { mainSha, budget: jumpPolicy.readJumpBudgetFromStatus(status ?? {}) };
+            };
             // Required checks green and no conflicts. UNSTABLE only adds a
             // non-required pending/red context (e.g. lane execution receipts).
             const ADMISSIBLE = new Set(['CLEAN', 'HAS_HOOKS', 'UNSTABLE']);
@@ -550,10 +598,7 @@ jobs:
               }
             };
             if (sweep) {
-              prs = prs.filter(ownCandidate).sort((a, b) =>
-                Number(!a.labels.some(l => l.name.toLowerCase() === MARKETING_LABEL)) -
-                Number(!b.labels.some(l => l.name.toLowerCase() === MARKETING_LABEL)) ||
-                String(a.updated_at ?? '').localeCompare(String(b.updated_at ?? '')) || a.number - b.number);
+              prs = prs.filter(ownCandidate).sort(jumpPolicy.compareIntakeCandidates);
             }
             const prefetched = new Map();
             if (sweep && prs.length > 1) {
@@ -663,12 +708,18 @@ jobs:
                 continue;
               }
               // Native membership owns accepted order. Labels and repeated events
-              // never dequeue or replay an entry whose combined checks may be running.
+              // never dequeue or replay an entry whose combined checks may be running,
+              // except the bounded compounding_jump dispatch from main-red-eject.
+              const compoundingRejump = Boolean(
+                forceCompoundingJump && pr?.isInMergeQueue && jumpPolicy.isCompoundingPr(pr)
+              );
               if (pr?.isInMergeQueue) {
-                receipt(pr, 'skip', 'already-enqueued:position-preserved');
-                continue;
+                if (!compoundingRejump) {
+                  receipt(pr, 'skip', 'already-enqueued:position-preserved');
+                  continue;
+                }
               }
-              if (!eligible(pr)) {
+              if (!compoundingRejump && !eligible(pr)) {
                 if (pr && pr.state === 'OPEN' && !pr.isDraft && !pr.isInMergeQueue) {
                   // Name the real cause: a blocking label or a moved head is not a merge
                   // state, and a CLEAN reason beside a skip hid the stale lane-fix-red.
@@ -975,18 +1026,57 @@ jobs:
                   receipt(pr, 'skip', confidence.reason);
                   continue;
                 }
-                // Append through native exact-head admission. Even an empty queue
-                // snapshot can race a build start, so automatic admission never jumps.
+                const compoundingAdmission = jumpPolicy.isCompoundingPr(pr) || forceCompoundingJump;
+                const queueEntries = compoundingAdmission ? await readQueueEntries() : [];
+                const jumpBudget = compoundingAdmission
+                  ? await readJumpBudget()
+                  : { mainSha: null, budget: { count: 0, windowStartMs: Date.now() } };
+                const jumpDecision = compoundingAdmission
+                  ? jumpPolicy.compoundingJumpEligible({
+                      pr,
+                      queueEntries,
+                      jumpBudget: jumpBudget.budget,
+                      forceJump: forceCompoundingJump,
+                    })
+                  : { eligible: false, reason: 'not-compounding' };
+                const reenqueue = pr?.isInMergeQueue
+                  ? jumpPolicy.planCompoundingReenqueue(queueEntries, pr.number)
+                  : null;
+                const withJump = jumpDecision.eligible &&
+                  !(reenqueue && reenqueue.step === 'already-head');
+                if (reenqueue?.step === 'dequeue-then-enqueue-with-jump') {
+                  const entry = queueEntries.find(item => item.number === pr.number);
+                  if (!entry?.mergeQueueEntryId) throw new Error(`#${pr.number} missing merge queue entry id`);
+                  await github.graphql(
+                    `mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}`,
+                    { id: entry.mergeQueueEntryId }
+                  );
+                  core.notice(`DEQUEUED #${pr.number} before compounding jump (stale position ${reenqueue.staleAt})`);
+                }
                 enqueueAttempted = true;
+                const jumpInput = withJump ? ', jump: true' : '';
                 const r = await github.graphql(`
                   mutation($id: ID!, $oid: GitObjectID!) {
-                    enqueuePullRequest(input: { pullRequestId: $id, expectedHeadOid: $oid }) {
+                    enqueuePullRequest(input: { pullRequestId: $id, expectedHeadOid: $oid${jumpInput} }) {
                       mergeQueueEntry { position }
                     }
                   }`, { id: pr.id, oid: pr.headRefOid });
+                if (withJump) {
+                  const nextBudget = jumpPolicy.nextJumpBudget(jumpBudget.budget, true);
+                  await github.rest.repos.createCommitStatus({
+                    owner, repo, sha: jumpBudget.mainSha, state: 'success',
+                    context: jumpPolicy.JUMP_BUDGET_CONTEXT,
+                    description: jumpPolicy.jumpBudgetDescription(
+                      nextBudget.count, nextBudget.windowStartMs
+                    ),
+                  });
+                  core.notice(`COMPOUNDING_JUMP #${pr.number} (${jumpDecision.reason}; budget=${nextBudget.count}/${jumpPolicy.MAX_JUMPED})`);
+                } else if (jumpPolicy.isCompoundingPr(pr)) {
+                  core.info(`#${pr.number} compounding tail-admit: ${jumpDecision.reason}`);
+                }
                 enqueued += 1;
                 core.notice(`ENQUEUED #${pr.number} at position ${r.enqueuePullRequest.mergeQueueEntry.position}`);
-                receipt(pr, 'enqueued', `position=${r.enqueuePullRequest.mergeQueueEntry.position};basis=${failure.reason}`);
+                receipt(pr, 'enqueued', `position=${r.enqueuePullRequest.mergeQueueEntry.position};basis=${failure.reason};jump=${withJump ? jumpDecision.reason : 'none'}`);
                 if (breakerMarked && !breakerRestore) {
                   await github.rest.issues.removeLabel({
                     owner, repo, issue_number: pr.number, name: BREAKER_LABEL,

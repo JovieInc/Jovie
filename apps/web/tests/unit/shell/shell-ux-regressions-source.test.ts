@@ -39,7 +39,7 @@ describe('shell UX regressions source contracts (JOV-3958/3959/3960)', () => {
     );
 
     expect(sidebar).toMatch(
-      /group peer relative max-lg:hidden h-full min-h-0 shrink-0/
+      /group peer relative max-lg:hidden h-full min-h-0 min-w-0 shrink-0 overflow-x-clip/
     );
     expect(frame).toMatch(
       /data-testid='app-shell-sidebar-mount'[\s\S]*?h-full min-h-0/

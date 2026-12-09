@@ -64,6 +64,24 @@
   color: rgb(var(--sidebar-rail-glyph));
 }
 
+[data-pen-sidebar] .sidebar-pen-header-home a.sidebar-pen-header-home-link {
+  display: inline-flex;
+  height: var(--sidebar-action-height);
+  align-items: center;
+  padding-inline: var(--space-2);
+  border-radius: var(--app-shell-control-radius);
+  color: rgb(var(--sidebar-rail-ink));
+  font-size: var(--text-app);
+  font-weight: var(--font-weight-nav);
+  letter-spacing: -0.01em;
+}
+
+[data-pen-sidebar]
+  .sidebar-pen-header-home
+  a.sidebar-pen-header-home-link:hover {
+  background: rgb(var(--sidebar-rail-hover));
+}
+
 [data-pen-sidebar]
   :is(.sidebar-pen-header-toggle button, .sidebar-pen-header-bell a):hover {
   color: rgb(var(--sidebar-rail-ink));
@@ -82,9 +100,8 @@
 }
 
 [data-pen-sidebar]
-  .sidebar-pen-chat:is(
+  .sidebar-pen-chat:not([aria-current="page"]):is(
     :hover,
-    [aria-current="page"],
     [aria-busy="true"],
     [aria-expanded="true"]
   ) {
