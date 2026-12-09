@@ -10,6 +10,11 @@
  * on the hover owner and `MUTED_UNTIL_HOVER_CLASS` on each colored
  * descendant. The filter animates on the shared `fast` motion token and is
  * instant under reduced motion.
+ *
+ * Never put this class on an element whose subtree renders text: `opacity-70`
+ * composites the label below the WCAG AA 4.5:1 floor (4.02:1 at 10px on the
+ * dark canvas, JOV-15001). Mute the decorative mark only; the Storybook axe
+ * lane catches the regression.
  */
 export const MUTED_AT_REST_SATURATION = 0.3;
 export const MUTED_AT_REST_OPACITY = 0.7;

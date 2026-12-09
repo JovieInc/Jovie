@@ -58,22 +58,35 @@ const HOVER_CLOSE_DELAY_MS = 200;
 
 const visibleCap = (maxVisible: number) => Math.max(1, maxVisible);
 
-const markClasses = (item: StackableBadgeItem, muted: boolean) =>
+const entryClasses = (item: StackableBadgeItem) =>
   cn(
     badgeVariants({ size: 'sm', tone: item.tone ?? 'neutral' }),
     'relative h-5 shrink-0 justify-start gap-0 whitespace-nowrap border-2 border-surface-0 px-0.5 text-start',
     'transition-muted-mark duration-fast ease-interactive motion-reduce:transition-none',
     'group-hover/badge-stack:bg-surface-2 group-focus-within/badge-stack:bg-surface-2',
-    muted && MUTED_UNTIL_HOVER_CLASS,
     item.selected && 'ring-1 ring-accent/40',
     item.disabled && 'text-tertiary-token'
   );
 
-function BadgeMark({ item }: { readonly item: StackableBadgeItem }) {
+/**
+ * The decorative brand mark is the only muted part of an entry. Muting the
+ * entry itself composites the visible label under `opacity-70`, which measured
+ * 4.02:1 at 10px on the dark canvas in the Storybook axe lane (JOV-15001).
+ */
+function BadgeMark({
+  item,
+  muted,
+}: {
+  readonly item: StackableBadgeItem;
+  readonly muted: boolean;
+}) {
   return (
     <span
       aria-hidden='true'
-      className='grid size-3.5 shrink-0 place-items-center'
+      className={cn(
+        'grid size-3.5 shrink-0 place-items-center',
+        muted && MUTED_UNTIL_HOVER_CLASS
+      )}
     >
       {item.icon ?? <span className='size-1.5 rounded-full bg-current' />}
     </span>
@@ -104,7 +117,7 @@ function StackEntry({
   return (
     <span
       className={cn(
-        markClasses(item, muted),
+        entryClasses(item),
         index > 0 && '-ms-1.5',
         expanded ? 'z-10 min-w-0 shrink' : 'shrink-0',
         density === 'standard' && 'h-6 px-1'
@@ -116,7 +129,7 @@ function StackEntry({
       data-stack-entry={item.id}
       onPointerEnter={() => onActivate(item.id)}
     >
-      <BadgeMark item={item} />
+      <BadgeMark item={item} muted={muted} />
       <span
         className={cn(
           'min-w-0 truncate transition-inline-reveal duration-fast ease-interactive motion-reduce:transition-none',
@@ -257,7 +270,7 @@ function OverflowDisclosure({
                     item.disabled && 'text-tertiary-token'
                   )}
                 >
-                  <BadgeMark item={item} />
+                  <BadgeMark item={item} muted={false} />
                   <span className='min-w-0 truncate'>{item.label}</span>
                   {item.description && (
                     <span className='ms-auto shrink-0 text-tertiary-token'>
