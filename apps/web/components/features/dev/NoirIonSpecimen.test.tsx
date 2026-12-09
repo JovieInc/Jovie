@@ -134,8 +134,8 @@ describe('NoirIonSpecimen interaction and a11y', () => {
 describe('NoirIonSpecimen prop contract', () => {
   it('takes exactly two optional presentational props and no data model', () => {
     expectTypeOf<NoirIonSpecimenProps>().toEqualTypeOf<{
-      longTokenNames?: boolean;
-      dir?: 'ltr' | 'rtl';
+      readonly longTokenNames?: boolean;
+      readonly dir?: 'ltr' | 'rtl';
     }>();
   });
 
