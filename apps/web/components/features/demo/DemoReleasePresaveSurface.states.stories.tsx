@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import type React from 'react';
 import { DemoReleasePresaveSurface } from './DemoReleasePresaveSurface';
 
 /** Rendered states of the Deep End smart link demo. */
