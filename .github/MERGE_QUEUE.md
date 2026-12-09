@@ -111,6 +111,29 @@ candidates (~3/10 groups in the Nov 19 sample), against the workflow-scoped
 `actions/workflows/source-validation.yml/runs` endpoint (`per_page=100`) so
 other PR workflows cannot hide the green proof.
 
+### Exact-input proof comparison (TIM-184)
+
+`MERGE_GROUP_LOCKFILE_PROOF_COMPARE=true` enables comparison only. The
+`Lockfile Specifier Preflight` always executes, and its existing name and
+dependencies remain required. Source Validation records a proof marker only
+after its actual `types` contract passes. The queue uses the admitted PR
+number and head, the latest matching first-attempt same-repository source
+run, and the marker from the executed `types` job. A skip, missing marker,
+lookup error, or different key never counts as a match.
+
+The key binds the checker bytes, Node runtime, workspace declaration,
+lockfile and ordered workspace manifests. The checker computes its key and
+verdict from the same in-memory inputs. The `merge-group-lockfile-proof`
+artifact reports comparison latency and result; matching keys with different
+verdicts fail the product receipt. Opting in also requires the comparison
+runtime and its artifact upload to succeed. A missing artifact is not a match.
+
+This pilot does not accelerate the queue. Do not extrapolate lockfile hits to
+affected Turbo tasks, structural suites, or other base-sensitive checks.
+Before proposing a live switch, review the producer trust boundary, shadow
+false positives, missingness, and required-path replay. Reuse activation
+requires Tim's approval and a separate change.
+
 ## Queue parity: the queue is a re-check, not a first check
 
 The queue exists to catch one thing: two green PRs that break each other. So:

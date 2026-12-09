@@ -405,6 +405,9 @@ jobs:
     name: Lockfile Specifier Preflight
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      lockfile_key: ${{ steps.lockfile-specifiers.outputs.lockfile_key }}
+      lockfile_result: ${{ steps.lockfile-specifiers.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -424,7 +427,8 @@ jobs:
       - name: Verify artifact lineage comparison semantics
         run: node scripts/lineage-comparison-guard.mjs
       - name: Compare workspace manifest and lockfile specifiers
-        run: node scripts/lockfile-specifier-preflight.mjs
+        id: lockfile-specifiers
+        run: node scripts/lockfile-specifier-preflight.mjs --github-proof
 
   # ── Centralized deterministic path-change detection ────────────────────
   # Source and combined heads compute their own exact diff. The former
@@ -4004,7 +4008,7 @@ jobs:
     # conclusion → main-queue-provenance → Main Release Ready fallback
     # (ci-storybook-surfaces must not use continue-on-error).
     needs:
-      [ci-path-changes, ci-merge-group-admission, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-cross-product-integration]
+      [ci-path-changes, ci-merge-group-admission, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-cross-product-integration, ci-lockfile-preflight]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -4049,6 +4053,36 @@ jobs:
           RISK_BLOCKS: ${{ needs.ci-risk-classifier.outputs.blocks_unattended_auto_merge }}
           RISK_RULES: ${{ needs.ci-risk-classifier.outputs.matched_rule_ids }}
         run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/join-product-lane-results.sh"
+      - name: Prime lockfile proof runtime
+        if: &compare-lockfile-proof ${{ !cancelled() && github.event_name == 'merge_group' && vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Set up lockfile proof runtime
+        if: *compare-lockfile-proof
+        id: lockfile-proof-runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+      # github-token-budget: 2 calls/run - opt-in exact-source lockfile shadow
+      - name: Compare exact-source lockfile proof with combined execution
+        id: lockfile-proof-compare
+        if: ${{ !cancelled() && github.event_name == 'merge_group' && vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true' && steps.lockfile-proof-runtime.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-admission.outputs.source_head_sha }}
+          SOURCE_PR_NUMBER: ${{ needs.ci-merge-group-admission.outputs.pr_number }}
+          COMBINED_LOCKFILE_KEY: ${{ needs.ci-lockfile-preflight.outputs.lockfile_key }}
+          COMBINED_LOCKFILE_RESULT: ${{ needs.ci-lockfile-preflight.outputs.lockfile_result }}
+          PROOF_STAGE_EVENTS: ${{ runner.temp }}/lockfile-proof-stage-events.ndjson
+        run: node scripts/lib/merge-group-lockfile-proof.mjs
+      - name: Preserve lockfile proof comparison
+        if: ${{ !cancelled() && steps.lockfile-proof-compare.outcome != 'skipped' && steps.lockfile-proof-compare.outcome != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: merge-group-lockfile-proof
+          path: ${{ runner.temp }}/lockfile-proof-stage-events.ndjson
+          retention-days: 28
+          if-no-files-found: error
       - name: Preserve final product-lane receipt
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

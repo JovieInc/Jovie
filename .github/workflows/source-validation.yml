@@ -705,6 +705,7 @@ jobs:
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', 'apps/web/tsconfig.json', 'apps/web/tsconfig.typecheck.json', 'apps/web/tsconfig.test.json', 'apps/web/tsconfig.stories.json') }}-
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-
       - name: Run deterministic source contract
+        id: deterministic-contract
         if: steps.reuse.outputs.reuse != 'true'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -737,7 +738,7 @@ jobs:
             node scripts/workflow-expression-budget.mjs --ref HEAD --merge-with "origin/${{ github.base_ref }}"
             node scripts/workflow-token-scope.mjs
             node --test scripts/workflow-token-scope.test.mjs
-            node scripts/lockfile-specifier-preflight.mjs
+            node scripts/lockfile-specifier-preflight.mjs --github-proof
             node scripts/ci-release-incident-contract.mjs
             node apps/web/scripts/a11y-wcag-standard-check.cjs
             pnpm ci:harness:check
@@ -785,6 +786,11 @@ jobs:
             done
             node "$guard_dir/ci-test-hermeticity.mjs" --base "$SOURCE_EVENT_BASE"
           fi
+      - name: Lockfile source proof ${{ steps.deterministic-contract.outputs.lockfile_key }}
+        if: matrix.lane == 'types' && steps.deterministic-contract.outcome == 'success' && steps.deterministic-contract.outputs.lockfile_key != ''
+        env:
+          LOCKFILE_KEY: ${{ steps.deterministic-contract.outputs.lockfile_key }}
+        run: '[[ "$LOCKFILE_KEY" =~ ^[0-9a-f]{64}$ ]]'
       # A PR that removes a data-pen-contract node a required layout spec still
       # locates only failed in the merge group (#23332: FAQ removed from /about,
       # three ejections). Fail it on its own PR instead.
