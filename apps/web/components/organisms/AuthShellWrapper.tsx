@@ -5,7 +5,14 @@ import { TooltipProvider } from '@jovie/ui';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { PreviewPanelProvider } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { ComposerFocusProvider } from '@/components/features/chat/Composer';
 import { ErrorBoundary } from '@/components/providers/ErrorBoundary';
@@ -100,7 +107,17 @@ function AuthShellWrapperInner({
 }>) {
   const config = useAuthRouteConfig(mode);
   const pathname = usePathname();
-  useAppShellPrimaryFocus({ enabled: !framePlaceholder });
+  // Warm client navigation can stream `framePlaceholder` again while essential
+  // shell data refetches. Keep the live `data-app-shell-frame` landmark once
+  // the resolved shell has painted (MDF-004 / shell-route-health).
+  const [shellFrameLive, setShellFrameLive] = useState(!framePlaceholder);
+  useLayoutEffect(() => {
+    if (!framePlaceholder) {
+      setShellFrameLive(true);
+    }
+  }, [framePlaceholder]);
+  const effectiveFramePlaceholder = framePlaceholder && !shellFrameLive;
+  useAppShellPrimaryFocus({ enabled: !effectiveFramePlaceholder });
   const headerActions = useHeaderActions();
   const [pendingShellRoute, setPendingShellRoute] =
     useState<PendingShellRoute>(null);
@@ -290,7 +307,7 @@ function AuthShellWrapperInner({
                 isChatRoute={config.isChatRoute}
                 onSidebarOpenChange={handleSidebarOpenChange}
                 sidebarDefaultOpen={sidebarDefaultOpen}
-                framePlaceholder={framePlaceholder}
+                framePlaceholder={effectiveFramePlaceholder}
               >
                 {shellChildren}
               </AuthShell>
