@@ -73,13 +73,16 @@ export async function observeVercelProductionErrorStreak(
     return { ok: false, reason: 'vercel-deployments-transport' };
   }
 
+  /** @type {{ deployments?: Array<Record<string, unknown>> }} */
   let body;
   try {
-    body = response.json();
+    body = /** @type {{ deployments?: Array<Record<string, unknown>> }} */ (
+      response.json()
+    );
   } catch {
     return { ok: false, reason: 'vercel-deployments-json' };
   }
-  const deployments = Array.isArray(body?.deployments) ? body.deployments : [];
+  const deployments = Array.isArray(body.deployments) ? body.deployments : [];
   if (!deployments.length) {
     return {
       ok: true,

@@ -70,10 +70,13 @@ jobs:
           done
       - name: Strip invalid Upstash env (preview)
         run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/strip-preview-upstash-env.sh"
-      - uses: ./.github/actions/lfs-pull
+      # Product screenshots are Git LFS under apps/web/public; materialize-vercel-static
+      # refuses to deploy pointers.
+      - name: Pull product screenshots (Git LFS)
+        uses: ./.github/actions/lfs-pull
         with:
           include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
-          cache: 'restore'
+          cache: 'true'
       - name: Build and measure function sizes
         working-directory: apps/web
         timeout-minutes: 15
@@ -181,11 +184,12 @@ jobs:
       - name: Strip invalid Upstash env (preview)
         if: steps.surfaces.outputs.applicable == 'true'
         run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/strip-preview-upstash-env.sh"
-      - uses: ./.github/actions/lfs-pull
+      - name: Pull product screenshots (Git LFS)
         if: steps.surfaces.outputs.applicable == 'true'
+        uses: ./.github/actions/lfs-pull
         with:
           include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
-          cache: 'restore'
+          cache: 'true'
       - name: Build and measure function sizes
         if: steps.surfaces.outputs.applicable == 'true'
         working-directory: apps/web
