@@ -10,6 +10,7 @@ import {
   isAdminPeopleView,
 } from '@/constants/admin-navigation';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
+import { resolveAppShellSetupMode } from '@/lib/app-shell/setup-mode-registry';
 import { getBreadcrumbLabel } from '@/lib/constants/breadcrumb-labels';
 import type { AppShellMode, AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
@@ -23,6 +24,7 @@ export interface AuthRouteConfig {
   isChatRoute: boolean;
   isDemoRoute: boolean;
   isLyricsRoute: boolean;
+  isSetupShellRoute: boolean;
 }
 
 function isChatThreadPath(parts: readonly string[]): boolean {
@@ -57,6 +59,11 @@ export function useAuthRouteConfig(
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isDemoRoute = isDemoRoutePath(pathname);
+  const setupMode = useMemo(
+    () => resolveAppShellSetupMode(pathname),
+    [pathname]
+  );
+  const isSetupShellRoute = setupMode !== null;
 
   // Detect section based on pathname
   const section = useMemo<AppShellSection>(() => {
@@ -74,6 +81,15 @@ export function useAuthRouteConfig(
 
   // Generate breadcrumbs from pathname
   const breadcrumbs = useMemo<DashboardBreadcrumbItem[]>(() => {
+    if (setupMode) {
+      return [
+        {
+          label: setupMode.breadcrumbLabel,
+          href: APP_ROUTES.SETUP,
+        },
+      ];
+    }
+
     if (isDemoRoute) {
       const label = getBreadcrumbLabel(getDemoBreadcrumbSegment(pathname));
 
@@ -148,10 +164,10 @@ export function useAuthRouteConfig(
         href: pathname,
       },
     ];
-  }, [isDemoRoute, pathname, searchParams]);
+  }, [isDemoRoute, pathname, searchParams, setupMode]);
 
   // Customer navigation never leaks into the dedicated OV shell.
-  const showMobileTabs = mode === 'customer';
+  const showMobileTabs = mode === 'customer' && !isSetupShellRoute;
 
   // Table routes that need different overflow behavior.
   // Memoized so downstream consumers don't re-render when navigating
@@ -205,5 +221,6 @@ export function useAuthRouteConfig(
     isChatRoute,
     isDemoRoute,
     isLyricsRoute,
+    isSetupShellRoute,
   };
 }

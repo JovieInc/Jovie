@@ -196,6 +196,7 @@
     "/app/settings/referral": "dynamic",
     "/app/settings/touring": "dynamic",
     "/app/settings/usage": "dynamic",
+    "/app/setup": "dynamic",
     "/app/tasks": "dynamic",
     "/app/threads": "dynamic",
     "/app/tipping": "dynamic",

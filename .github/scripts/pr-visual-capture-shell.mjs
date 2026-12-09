@@ -1,4 +1,5 @@
 import { ACCOUNT_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
+import { SETUP_CAPTURE_ROUTE } from './pr-visual-setup-capture.mjs';
 
 const AUTHENTICATED_SHELL_WAIT_MS = 30_000;
 const NEW_CHAT_EMPTY_WAIT_MS = 15_000;
@@ -35,6 +36,7 @@ function authenticatedShell(page, route) {
     // A legitimate producer dialog can aria-hide its background. DOM markers
     // still prove painted chrome; CSS-hidden or detached navigation cannot.
     navigation: visible(desktop.or(mobile).or(operatorMobile)),
+    setupCanvas: visible(frame.getByTestId('setup-shell-canvas')),
     greeting: visible(
       frame.locator('h2[data-testid="chat-empty-state-greeting-text"]')
     ),
@@ -55,6 +57,12 @@ function isChatRoute(route) {
   return route === '/app/chat' || route.startsWith('/app/chat/');
 }
 
+function isSetupRoute(route) {
+  return (
+    route === SETUP_CAPTURE_ROUTE || route.startsWith(`${SETUP_CAPTURE_ROUTE}/`)
+  );
+}
+
 /** Wait for loaded chrome, never the initial streaming skeleton. */
 export async function waitForAuthenticatedShell(page, route) {
   if (!route.startsWith('/app/')) return;
@@ -63,6 +71,13 @@ export async function waitForAuthenticatedShell(page, route) {
     .first()
     .waitFor({ state: 'visible', timeout: AUTHENTICATED_SHELL_WAIT_MS });
   await rejectDashboardError(page);
+  if (isSetupRoute(route)) {
+    await shell.setupCanvas.first().waitFor({
+      state: 'visible',
+      timeout: AUTHENTICATED_SHELL_WAIT_MS,
+    });
+    return;
+  }
   await shell.navigation.first().waitFor({
     state: 'visible',
     timeout: AUTHENTICATED_SHELL_WAIT_MS,
@@ -89,6 +104,12 @@ export async function assertAuthenticatedShell(page, route) {
       .first()
       .waitFor({ state: 'visible', timeout: NEW_CHAT_EMPTY_WAIT_MS });
     await rejectDashboardError(page);
+  }
+  if (isSetupRoute(route)) {
+    if ((await shell.setupCanvas.count()) === 0) {
+      throw new Error('Captured app route did not render setup shell canvas');
+    }
+    return;
   }
   if ((await shell.navigation.count()) === 0) {
     throw new Error('Captured app route did not render authenticated shell');

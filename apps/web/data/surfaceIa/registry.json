@@ -29,6 +29,21 @@
       }
     ]
   },
+  "setupMode": {
+    "_comment": "Guided onboarding canvas inside AuthShell (DSC-1). Resolver: lib/app-shell/setup-mode-registry.ts.",
+    "routes": [
+      {
+        "path": "/app/setup",
+        "match": "prefix"
+      }
+    ],
+    "flags": {
+      "hidePrimaryNavigation": true,
+      "hideHeaderSearch": true,
+      "hideProfileCompletionWidget": true,
+      "breadcrumbLabel": "Set up"
+    }
+  },
   "northStar": {
     "source": "https://linear.app/jovie/issue/JOV-9748",
     "statement": "The main content area is a living canvas. Chrome recedes; one motion grammar (circle, composer, voice) carries presence.",
@@ -140,7 +155,8 @@
         "/app/library",
         "/app/contacts",
         "/app/releases",
-        "/app/settings/account"
+        "/app/settings/account",
+        "/app/setup"
       ]
     },
     {

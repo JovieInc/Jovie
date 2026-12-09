@@ -41,8 +41,6 @@ import {
   buildCaptureArtifactPaths,
   CRITICAL_JOURNEY_CAPTURE_SCHEMA,
   MAX_CAPTURE_WORKERS,
-  prepareContactsCapture,
-  prepareLinksCapture,
   resolveCaptureJourneyId,
   resolveCaptureWorkerCount,
   runCapturePool,
@@ -61,6 +59,7 @@ import {
   watchCaptureStory,
 } from './pr-visual-story-capture.mjs';
 import { assertWaitlistCapture } from './pr-visual-waitlist-capture.mjs';
+import { applyWorkspaceRouteCapture } from './pr-visual-workspace-route-capture.mjs';
 
 const baseUrl = process.env.BASE_URL ?? 'http://127.0.0.1:3100';
 const routes = JSON.parse(process.env.PR_VISUAL_ROUTES ?? '[]');
@@ -337,20 +336,7 @@ try {
       await assertAuthCapture(page, route, CAPTURE_TIMEOUT_MS, actions, result);
       await waitForAuthenticatedShell(page, route);
       await assertSharedViewCapture(page, route, CAPTURE_TIMEOUT_MS);
-      if (route === '/app/contacts') {
-        observed.requiredState = 'contacts-selected-detail';
-        actions.push('await-populated-contacts-and-select-detail');
-        Object.assign(observed, await prepareContactsCapture(page));
-        result.assertion.expectedOutcome =
-          'Populated Contacts table and selected contact detail rail render together.';
-      }
-      if (route === '/app/links') {
-        observed.requiredState = 'links-inspector-tabs';
-        actions.push('await-populated-links-and-open-inspector');
-        Object.assign(observed, await prepareLinksCapture(page));
-        result.assertion.expectedOutcome =
-          'Populated Links table and selected link inspector tabs (Page / Destinations / Where To Share) render together.';
-      }
+      await applyWorkspaceRouteCapture(route, page, observed, actions, result);
       const launchState = await prepareLaunchCapture(page, route);
       if (launchState) {
         actions.push('assert-populated-launch-presentation');

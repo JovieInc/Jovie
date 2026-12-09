@@ -322,6 +322,28 @@ describe('AuthShell', () => {
     expect(mocks.headerRenders).toBe(rendersAfterMount);
   });
 
+  it('omits header search when hideHeaderSearch is set', () => {
+    render(<Shell />);
+    expect(screen.getByTestId('header-search-field')).toBeInTheDocument();
+
+    cleanup();
+    render(
+      <TooltipProvider>
+        <HeaderActionsProvider>
+          <AuthShell
+            section='dashboard'
+            breadcrumbs={[{ label: 'Set up' }]}
+            hideHeaderSearch
+            showMobileTabs
+          >
+            <p>Setup shell content</p>
+          </AuthShell>
+        </HeaderActionsProvider>
+      </TooltipProvider>
+    );
+    expect(screen.queryByTestId('header-search-field')).not.toBeInTheDocument();
+  });
+
   it('renders the customer header, content and mobile tabs', async () => {
     const { container } = render(<Shell />);
 

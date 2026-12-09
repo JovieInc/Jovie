@@ -324,6 +324,7 @@ export const APP_SCREEN_SOURCES = [
   'apps/web/app/app/(shell)/settings/referral/page.tsx',
   'apps/web/app/app/(shell)/settings/touring/page.tsx',
   'apps/web/app/app/(shell)/settings/usage/page.tsx',
+  'apps/web/app/app/(shell)/setup/page.tsx',
   'apps/web/app/app/(shell)/tasks/page.tsx',
   'apps/web/app/app/(shell)/threads/page.tsx',
   'apps/web/app/app/(shell)/tipping/page.tsx',

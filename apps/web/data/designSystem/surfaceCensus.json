@@ -337,11 +337,12 @@
       "remainingScope": "Onboarding/loading/error/checkout state certification outstanding.",
       "evidence": {
         "kind": "source-audit",
-        "at": "2026-10-15T04:36:00Z",
-        "ref": "48075f7f958"
+        "at": "2026-12-08T20:50:00Z",
+        "ref": "cursor/onboarding-app-shell-slice-1-c8a9: DSC-1 slice 1 adds /app/setup canvas in AuthShell; census entry only, visual cert deferred to slice 5."
       },
       "sources": [
         "apps/web/app/(dynamic)/start/page.tsx",
+        "apps/web/app/app/(shell)/setup/page.tsx",
         "apps/web/app/artist-selection/page.tsx",
         "apps/web/app/onboarding/checkout/page.tsx",
         "apps/web/app/onboarding/page.tsx",
@@ -940,6 +941,13 @@
       "to": "migrating",
       "at": "2026-12-07T23:59:00Z",
       "evidence": "JOV-16981 Ovie design review inbox (code-rendered captures, annotate → Linear/PR); admin group migrating; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/app/(shell)/setup/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-08T20:50:00Z",
+      "evidence": "DSC-1 slice 1: /app/setup guided onboarding canvas inside AuthShell; onboarding holdout source registration only, not rendered certification."
     }
   ]
 }

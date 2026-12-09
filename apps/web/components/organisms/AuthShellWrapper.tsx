@@ -321,6 +321,7 @@ function AuthShellWrapperInner({
                 isTableRoute={config.isTableRoute}
                 isLyricsRoute={config.isLyricsRoute}
                 isChatRoute={config.isChatRoute}
+                hideHeaderSearch={config.isSetupShellRoute}
                 onSidebarOpenChange={handleSidebarOpenChange}
                 sidebarDefaultOpen={sidebarDefaultOpen}
                 framePlaceholder={effectiveFramePlaceholder}

@@ -52,6 +52,8 @@ export interface AuthShellProps {
    * cannot collide with the resolved shell (JOV-14936).
    */
   readonly framePlaceholder?: boolean;
+  /** Setup-mode routes hide centered header search (DSC-1). */
+  readonly hideHeaderSearch?: boolean;
   readonly children: ReactNode;
 }
 
@@ -89,6 +91,7 @@ function AuthShellInner({
   isLyricsRoute = false,
   isChatRoute = false,
   framePlaceholder = false,
+  hideHeaderSearch = false,
   children,
 }: Readonly<Omit<AuthShellProps, 'children'> & { children: ReactNode }>) {
   const {
@@ -265,7 +268,11 @@ function AuthShellInner({
           breadcrumbSuffix={headerBadge}
           action={headerAction}
           commandPaletteHeader={commandPaletteHeader}
-          searchSurface={section === 'admin' ? null : <HeaderSearchFieldLazy />}
+          searchSurface={
+            section === 'admin' || hideHeaderSearch ? null : (
+              <HeaderSearchFieldLazy />
+            )
+          }
           mobileProfileSlot={
             // The rail toggle opens the same profile panel; render the
             // mobile fallback only when no rail toggle exists.
@@ -290,6 +297,7 @@ function AuthShellInner({
       isTableRoute,
       railToggle,
       section,
+      hideHeaderSearch,
       sidebarTrigger,
       togglePreviewPanel,
       usesMobileContextRail,
