@@ -49,10 +49,8 @@ export const RtlSignupClosed: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(canvas.getByTestId('waitlist-public-landing')).toBeVisible();
     await expect(canvas.getByTestId('waitlist-role-form')).toBeVisible();
-    await expect(canvas.getByRole('link', { name: 'Log in' })).toHaveAttribute(
-      'href',
-      '/signin'
-    );
+    await expect(canvas.getByText('Or join the waitlist')).toBeVisible();
   },
 };
