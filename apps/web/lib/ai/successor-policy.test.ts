@@ -83,7 +83,7 @@ describe('evaluateSuccessor', () => {
     });
   });
 
-  it('keeps the runtime config and task registry marked pending and event-only', () => {
+  it('records the confirmed threshold and keeps the policy event-only', () => {
     const routing = JSON.parse(
       readFileSync(resolve(process.cwd(), 'lib/ai/routing.json'), 'utf8')
     );
@@ -94,16 +94,21 @@ describe('evaluateSuccessor', () => {
       )
     );
     expect(routing.successorPolicy.status).toBe(SUCCESSOR_POLICY.status);
+    expect(routing.successorPolicy.confirmedAt).toBe('2026-12-09');
+    expect(routing.successorPolicy.confirmation).toContain(
+      'Tim approved the +5% blended per-token cost cap on 2026-12-09'
+    );
     expect(routing.successorPolicy.maxBlendedDeltaPercent).toBe(5);
     expect(routing.successorPolicy.coveredModelFamilies).toEqual(
       SUCCESSOR_POLICY.coveredModelFamilies
     );
-    expect(routing.successorPolicy.rule).toContain('PENDING TIM CONFIRMATION');
     expect(routing.successorPolicy.trigger).toMatch(/event only/u);
     expect(routing.successorPolicy.trigger).toMatch(/no cron; no polling/u);
     expect(routing.successorPolicy.activation).toContain('inactive');
+    expect(registry.successorPolicy.status).toBe(SUCCESSOR_POLICY.status);
+    expect(registry.successorPolicy.confirmedAt).toBe('2026-12-09');
     expect(registry.successorPolicy.thresholdStatus).toBe(
-      'PENDING TIM CONFIRMATION'
+      'confirmed-by-tim-2026-12-09'
     );
     expect(registry.successorPolicy.trigger).toMatch(/no cron; no polling/u);
   });

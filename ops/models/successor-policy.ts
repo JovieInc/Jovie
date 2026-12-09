@@ -1,5 +1,6 @@
 export const SUCCESSOR_POLICY = {
-  status: 'draft-pending-tim-confirmation',
+  status: 'confirmed-design-only',
+  confirmedAt: '2026-12-09',
   coveredModelFamilies: ['zai:glm-flash', 'deepseek:flash'],
   modelFamilyMap: 'ops/registry/capacity.json#modelFamilies.families',
   maxBlendedDeltaPercent: 5,

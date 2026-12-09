@@ -502,12 +502,13 @@
     }
   ],
   "successorPolicy": {
-    "status": "draft-pending-tim-confirmation",
+    "status": "confirmed-design-only",
+    "confirmedAt": "2026-12-09",
     "coveredModelFamilies": ["zai:glm-flash", "deepseek:flash"],
     "modelFamilyMap": "ops/registry/capacity.json#modelFamilies.families",
     "policyPath": "ops/models/successor-policy.ts",
     "routingConfigPath": "apps/web/lib/ai/routing.json",
-    "thresholdStatus": "PENDING TIM CONFIRMATION",
+    "thresholdStatus": "confirmed-by-tim-2026-12-09",
     "trigger": "event-driven only; no cron; no polling"
   }
 }
