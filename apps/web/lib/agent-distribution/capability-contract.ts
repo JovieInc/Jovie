@@ -164,7 +164,6 @@ export function resolveCapabilityContract(
     access,
     publication,
     maturity,
-    entitlementKeys,
   } = DistributableCapabilitySchema.parse({ id: capabilityId, ...capability });
 
   const execution = resolveCapabilityExecution(declaration.execution);
@@ -191,7 +190,12 @@ export function resolveCapabilityContract(
     capabilityId,
     declaration,
     execution,
-    productPolicy: { access, publication, maturity, entitlementKeys },
+    productPolicy: {
+      access,
+      publication,
+      maturity,
+      entitlementKeys: capability.entitlementKeys,
+    },
   };
   return freezeSnapshot({ ...snapshot, ...digestCapabilityContract(snapshot) });
 }
