@@ -14,8 +14,7 @@ export async function observeMergeQueueProgress(
   const [owner, name] = String(receipt.repo).split('/');
   const branch = receipt.branch ?? 'main';
   const query = `query($owner:String!,$name:String!,$branch:String!){repository(owner:$owner,name:$name){mergeQueue(branch:$branch){entries(first:100){totalCount nodes{enqueuedAt}}} pullRequests(baseRefName:$branch,states:MERGED,first:10,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt}}}}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
   let body;
   try {
     const response = await fetchImpl(`${apiUrl}/graphql`, {
@@ -29,7 +28,7 @@ export async function observeMergeQueueProgress(
         query,
         variables: { owner, name, branch },
       }),
-      signal: controller.signal,
+      signal,
     });
     if (response.status !== 200)
       return { ok: false, reason: `merge-queue-http-${response.status}` };
@@ -38,12 +37,10 @@ export async function observeMergeQueueProgress(
     return {
       ok: false,
       reason:
-        error?.name === 'AbortError'
+        error?.name === 'AbortError' || error?.name === 'TimeoutError'
           ? 'merge-queue-timeout'
           : 'merge-queue-transport',
     };
-  } finally {
-    clearTimeout(timer);
   }
   const repo = body?.data?.repository;
   const entries = repo?.mergeQueue?.entries;

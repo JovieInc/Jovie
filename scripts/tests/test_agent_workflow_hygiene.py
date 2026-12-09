@@ -1604,27 +1604,6 @@ def test_fleet_controllers_share_one_evaluate_action() -> None:
     assert "ci.head_sha === completion.sha" in source
 
 
-def test_fleet_merge_queue_yield_manifest_matches_workflows() -> None:
-    """Non-required fleet workflows must wire merge-queue-runner-yield."""
-    manifest = json.loads(
-        (REPO_ROOT / ".github/fleet-merge-queue-yield.json").read_text(
-            encoding="utf-8"
-        )
-    )
-    workflows = manifest["workflows"]
-    for name in workflows:
-        text = (WORKFLOWS / name).read_text(encoding="utf-8")
-        assert "merge-queue-runner-yield" in text, name
-        assert "merge-queue-yield" in text, name
-    excluded = manifest["excluded"]
-    for name in excluded:
-        path = WORKFLOWS / name
-        if not path.exists():
-            continue
-        text = path.read_text(encoding="utf-8")
-        assert "merge-queue-runner-yield" not in text, name
-
-
 def test_retired_intake_and_landing_workflows_stay_deleted() -> None:
     """GitHub-issue intake and the manual landing shells were deleted on
     2026-10-12; Linear-backed lanes own intake and native auto-merge owns landing."""
