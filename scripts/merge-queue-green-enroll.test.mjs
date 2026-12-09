@@ -2364,13 +2364,14 @@ const stableQueueEntry = (
   secondsAgo = 60,
   labels = []
 ) => ({
+  id: `MQE_${number}`,
   state,
   position,
   enqueuedAt: new Date(Date.now() - secondsAgo * 1000).toISOString(),
   pullRequest: { number, labels: { nodes: labels.map(name => ({ name })) } },
 });
 
-for (const priorityLabel of ['compounding', 'priority:marketing']) {
+for (const priorityLabel of ['priority:marketing']) {
   const labels = {
     pageInfo: { hasNextPage: false },
     nodes: [{ name: priorityLabel }],
@@ -2382,7 +2383,7 @@ for (const priorityLabel of ['compounding', 'priority:marketing']) {
         queueEntries: [stableQueueEntry(31, 1, 'AWAITING_CHECKS', age)],
       });
       assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
-      assert.ok(!result.warnings.some(w => /JUMP RESET/.test(w)));
+      assert.ok(!result.mutations.some(m => m.jump));
     }
   });
 
@@ -2450,6 +2451,49 @@ for (const priorityLabel of ['compounding', 'priority:marketing']) {
   });
 }
 
+test('bounded compounding jump uses jump:true on an empty queue', async () => {
+  const labels = {
+    pageInfo: { hasNextPage: false },
+    nodes: [{ name: 'compounding' }],
+  };
+  const result = await fixture({
+    overrides: { 1: { labels } },
+    queueEntries: [],
+  });
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha, jump: true }]);
+});
+
+test('compounding defers jump across young building groups and tail-admits', async () => {
+  const labels = {
+    pageInfo: { hasNextPage: false },
+    nodes: [{ name: 'compounding' }],
+  };
+  const result = await fixture({
+    overrides: { 1: { labels } },
+    queueEntries: [stableQueueEntry(31, 1, 'AWAITING_CHECKS', 60)],
+  });
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+});
+
+test('main-red compounding_jump re-enrolls an already-queued compounding PR', async () => {
+  const labels = {
+    pageInfo: { hasNextPage: false },
+    nodes: [{ name: 'compounding' }, { name: 'main-red-revert' }],
+  };
+  const result = await fixture({
+    overrides: { 1: { labels, isInMergeQueue: true } },
+    queueEntries: [
+      stableQueueEntry(31, 1, 'AWAITING_CHECKS', 1200),
+      stableQueueEntry(1, 2, 'QUEUED', 30, ['compounding', 'main-red-revert']),
+    ],
+    env: { COMPOUNDING_JUMP: 'true' },
+  });
+  assert.deepEqual(result.mutations, [
+    { id: 'MQE_1', dequeue: true },
+    { id: 'PR_1', oid: sha, jump: true },
+  ]);
+});
+
 test('stable queue: mixed priorities and infrastructure paths make independent progress without jumps', async () => {
   const marketing = {
     pageInfo: { hasNextPage: false },
@@ -2469,10 +2513,11 @@ test('stable queue: mixed priorities and infrastructure paths make independent p
     queueEntries: [stableQueueEntry(31, 1)],
     files: [{ filename: 'scripts/lanes/autoscale.py' }],
   });
-  assert.deepEqual(
-    result.mutations,
-    [3, 1, 2].map(number => ({ id: `PR_${number}`, oid: sha }))
-  );
+  assert.deepEqual(result.mutations, [
+    { id: 'PR_2', oid: sha },
+    { id: 'PR_3', oid: sha },
+    { id: 'PR_1', oid: sha },
+  ]);
 });
 
 test('stable queue: priority cannot admit stale heads or exact-head failure holds', async () => {

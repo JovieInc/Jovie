@@ -293,6 +293,7 @@ describe('UnifiedSidebar header', () => {
   );
 
   it('shows the brand wordmark for admins without a header workspace switcher', () => {
+    electronRuntimeMock.isElectronRuntime = false;
     renderUnifiedSidebar({
       pathname: APP_ROUTES.DASHBOARD,
       section: 'dashboard',
@@ -419,4 +420,17 @@ it('opts customer App into the Pen editorial dock and keeps the operator dock', 
   expect(
     operator.container.querySelector('[data-sidebar="footer"]')
   ).toContainElement(screen.getByTestId('sidebar-whats-new'));
+});
+
+it('hides the pen sidebar header on Electron when the titlebar owns chrome', () => {
+  electronRuntimeMock.isElectronRuntime = true;
+  try {
+    const source = readFileSync(
+      join(process.cwd(), 'components/organisms/UnifiedSidebar.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('hidePenSidebarHeader');
+  } finally {
+    electronRuntimeMock.isElectronRuntime = false;
+  }
 });

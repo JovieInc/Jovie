@@ -146,14 +146,10 @@ export async function OpportunityInboxRoute({
             </div>
           ) : null}
           {showPmfSurvey ? (
-            <div className='shrink-0 px-6 pt-3'>
-              <div className='max-w-xl'>
-                <PmfSurveyCard
-                  onDismiss={dismissPmfSurvey}
-                  onSubmit={submitPmfSurveyAnswer}
-                />
-              </div>
-            </div>
+            <PmfSurveyCard
+              onDismiss={dismissPmfSurvey}
+              onSubmit={submitPmfSurveyAnswer}
+            />
           ) : null}
         </>
       }
