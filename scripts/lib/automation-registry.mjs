@@ -16,10 +16,9 @@
  * - evaluateLiveness: compares each entry's last-run receipt to its max
  *   staleness. Silence is an alert: a missing or unreadable receipt is red,
  *   never green (dead-man semantics).
- * - runStageEvents (re-exported from ./liveness-stage-events.mjs, split for
- *   the shrink-only size-500 budget): run receipts in the jovie-stage-event/v1
- *   shape (one started -> finished pair per run), so every run's start and end
- *   land in the stage-timing pipeline.
+ * Run receipts (runStageEvents in ./liveness-stage-events.mjs) are imported
+ * directly by the hosted liveness job — not re-exported here, so sparse-checkout
+ * jobs can import registry evaluation without the stage-events dependency tree.
  *
  * Network reads live in the hosted liveness job (scripts/automation-liveness.mjs).
  */
@@ -33,8 +32,6 @@ const CRON_RE = /^\s*-\s*cron:/m;
 export function hasCronSchedule(source = '') {
   return CRON_RE.test(String(source));
 }
-
-export { runStageEvents } from './liveness-stage-events.mjs';
 
 export const REGISTRY_SCHEMA = 'jovie-automation-registry/v1';
 export const REGISTRY_PATH = 'canon/automation-registry.jsonl';

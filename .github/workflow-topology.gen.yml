@@ -480,7 +480,7 @@ nodes:
     triggeringStateTransition:
       - workflow_run
     terminalReceipt: job:report-outcome
-    jobCount: 3
+    jobCount: 4
   - name: Deprecation Intake (Linear devin lane)
     path: .github/workflows/deprecation-intake.yml
     active: true
@@ -614,7 +614,7 @@ nodes:
     triggeringStateTransition:
       - workflow_run
     terminalReceipt: job:retry-infra
-    jobCount: 2
+    jobCount: 3
   - name: Fleet Gate Refresh
     path: .github/workflows/fleet-gate-refresh.yml
     active: true
@@ -651,7 +651,7 @@ nodes:
     triggeringStateTransition:
       - workflow_run
     terminalReceipt: job:recover
-    jobCount: 2
+    jobCount: 3
   - name: Fork PR Gate
     path: .github/workflows/fork-pr-gate.yml
     active: true
@@ -857,7 +857,7 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:wake-red
-    jobCount: 6
+    jobCount: 7
   - name: Legacy Human Hold Scrub
     path: .github/workflows/legacy-human-hold-scrub.yml
     active: true
@@ -1025,6 +1025,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 2
+  - name: Merge Queue Stall Guard
+    path: .github/workflows/merge-queue-stall-guard.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+      - workflow_run
+    terminalReceipt: job:guard
+    jobCount: 1
   - name: Mutation Diff
     path: .github/workflows/mutation-diff.yml
     active: true
@@ -1402,6 +1414,7 @@ nodes:
     authoritativeFor: []
     allowedConsumers:
       - Automation Liveness
+      - Merge Queue Stall Guard
       - Prod deploy paused skip
     triggeringStateTransition:
       - push
@@ -2210,6 +2223,9 @@ edges:
     type: workflow_run
   - from: PR Size Guard
     to: Merge Queue Green Enroll
+    type: workflow_run
+  - from: Production Continuity Guard
+    to: Merge Queue Stall Guard
     type: workflow_run
   - from: CI
     to: Mutation Diff

@@ -38,7 +38,6 @@ import {
   livenessDecisions,
   livenessFingerprint,
   loadRegistry,
-  runStageEvents,
   validateRegistry,
 } from './lib/automation-registry.mjs';
 import {
@@ -65,7 +64,11 @@ import {
 import { projectJsonHeartbeat } from './lib/json-heartbeat-receipt.mjs';
 import { lostStatePrevious } from './lib/liveness-lost-state.mjs';
 import { cacheLivenessRunLists } from './lib/liveness-run-list-cache.mjs';
+import { runStageEvents } from './lib/liveness-stage-events.mjs';
+import { observeMergeQueueProgress } from './lib/observe-merge-queue-progress.mjs';
 import * as redGate from './lib/red-monitor-owner-gate.mjs';
+
+export { observeMergeQueueProgress };
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TIMEOUT_MS = 10_000;
@@ -546,78 +549,6 @@ export async function observeProductionFreshness(receipt, context) {
  * of the last merged PR and the oldest entry's enqueue time, so a
  * non-empty queue that stops merging goes silent. Unreadable is silence.
  */
-export async function observeMergeQueueProgress(
-  receipt,
-  { fetchImpl, token, nowMs, apiUrl = GITHUB_API }
-) {
-  if (!token) return { ok: false, reason: 'merge-queue-token-missing' };
-  const [owner, name] = String(receipt.repo).split('/');
-  const branch = receipt.branch ?? 'main';
-  // Merge time comes from PR mergedAt: a queue-merged commit keeps the
-  // timestamp of its merge group, not of the merge itself.
-  const query = `query($owner:String!,$name:String!,$branch:String!){repository(owner:$owner,name:$name){mergeQueue(branch:$branch){entries(first:100){totalCount nodes{enqueuedAt}}} pullRequests(baseRefName:$branch,states:MERGED,first:10,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt}}}}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let body;
-  try {
-    const response = await fetchImpl(`${apiUrl}/graphql`, {
-      method: 'POST',
-      headers: {
-        ...githubHeaders(token),
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        query,
-        variables: { owner, name, branch },
-      }),
-      signal: controller.signal,
-    });
-    if (response.status !== 200)
-      return { ok: false, reason: `merge-queue-http-${response.status}` };
-    body = await response.json();
-  } catch (error) {
-    return {
-      ok: false,
-      reason:
-        error?.name === 'AbortError'
-          ? 'merge-queue-timeout'
-          : 'merge-queue-transport',
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-  const repo = body?.data?.repository;
-  const entries = repo?.mergeQueue?.entries;
-  if (!repo || body?.errors?.length || !entries)
-    return { ok: false, reason: 'merge-queue-unreadable' };
-  if (Number(entries.totalCount) === 0)
-    return {
-      ok: true,
-      lastProofAt: new Date(nowMs).toISOString(),
-      reason: 'merge-queue-empty',
-    };
-  const merges = (repo.pullRequests?.nodes ?? [])
-    .map(node => Date.parse(node?.mergedAt ?? ''))
-    .filter(Number.isFinite);
-  const lastMerge = merges.length ? Math.max(...merges) : Number.NaN;
-  const enqueued = (entries.nodes ?? [])
-    .map(node => Date.parse(node?.enqueuedAt ?? ''))
-    .filter(Number.isFinite);
-  const waitingSince = enqueued.length ? Math.min(...enqueued) : Number.NaN;
-  const proof = Math.max(
-    Number.isFinite(lastMerge) ? lastMerge : -Infinity,
-    Number.isFinite(waitingSince) ? waitingSince : -Infinity
-  );
-  if (!Number.isFinite(proof))
-    return { ok: false, reason: 'merge-queue-times-unreadable' };
-  return {
-    ok: true,
-    lastProofAt: new Date(proof).toISOString(),
-    reason: `${entries.totalCount}-queued`,
-  };
-}
-
 /**
  * Triage dwell (Tim 2026-10-21: an issue that hits Triage is sorted right
  * away, not on a tick). The proof is an empty Triage, else the oldest Triage
@@ -802,7 +733,15 @@ export async function runLiveness({
 }) {
   const startedAt = new Date(nowMs).toISOString();
   const observations = new Map();
-  const context = { fetchImpl, token, nowMs, githubClient, linear, lsRemote };
+  const context = {
+    fetchImpl,
+    token,
+    nowMs,
+    githubClient,
+    linear,
+    lsRemote,
+    apiUrl: GITHUB_API,
+  };
   for (const entry of registry.entries ?? []) {
     if (entry?.status !== 'live') continue;
     const observed = await observeEntry(entry, context);
@@ -1052,12 +991,29 @@ export async function main({
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   main()
     .then(full => {
+      if (!('results' in full) || !Array.isArray(full.results)) return;
+      const criticalStale = full.results.filter(
+        row =>
+          row.critical && row.status === 'stale' && !isQuotaDeferredRow(row)
+      );
+      if (criticalStale.length) {
+        for (const row of criticalStale) {
+          process.stderr.write(
+            `::error title=Critical automation stale::${row.id} (${row.reason})\n`
+          );
+        }
+        process.exitCode = 1;
+      }
       if (redGate.enforcedRed(full))
         process.exitCode = 1; // enforcing gate
       // A quota-deferred run is infrastructure, not a verdict (JOV-9993):
       // exit 75 like every other github-quota-deferred lane, so a blind
       // bucket stays visible instead of silently green.
-      else if ('quotaDeferred' in full && full.quotaDeferred?.length)
+      else if (
+        process.exitCode !== 1 &&
+        'quotaDeferred' in full &&
+        full.quotaDeferred?.length
+      )
         process.exitCode = EX_TEMPFAIL;
     })
     .catch(error => {

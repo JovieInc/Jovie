@@ -1,0 +1,69 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: A hosted dead-man reads the native merge queue and latest merged PR timestamps outside merge_group CI, so a queue stall that emits no workflow_run wake still surfaces as a visible red check.
+# removal-trigger: Remove when GitHub exposes a required merge-queue throughput check with the same 60-minute non-empty queue budget, and ruleset parity pins it for 30 consecutive days.
+# Visible red check when main stops landing with a non-empty merge queue (JOV-17135).
+name: Merge Queue Stall Guard
+
+on:
+  workflow_run:
+    workflows: ['Production Continuity Guard']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Merge Queue Stall Guard
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       contains(fromJSON('["success","failure","timed_out"]'), github.event.workflow_run.conclusion))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            canon/automation-registry.jsonl
+            scripts/merge-queue-stall-guard.mjs
+            scripts/lib/observe-merge-queue-progress.mjs
+            scripts/lib/automation-registry.mjs
+            scripts/lib/github-json-read.mjs
+            scripts/lib/github-rate-limit.mjs
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # github-token-budget: 1 calls/run - GraphQL merge queue + merged PR read
+      - name: Assert main merge-queue throughput
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/merge-queue-stall-guard.mjs
+
+      - name: Report outcome
+        if: ${{ always() && github.event_name != 'workflow_dispatch' }}
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ job.status }}
+          setup-node: 'false'
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

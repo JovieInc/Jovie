@@ -34,9 +34,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  merge-queue-yield:
+    name: Merge queue runner yield
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      defer: ${{ steps.yield.outputs.defer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            package.json
+            .github/actions/merge-queue-runner-yield/action.yml
+            .github/actions/prime-node-toolcache
+            packages/api-client
+          sparse-checkout-cone-mode: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - id: yield
+        uses: ./.github/actions/merge-queue-runner-yield
+        with:
+          github-token: ${{ github.token }}
+
   prepare:
     name: Sync pins without write credentials
+    needs: merge-queue-yield
     if: >-
+      needs.merge-queue-yield.outputs.defer != 'true' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.actor.login == 'dependabot[bot]' &&
       startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/') &&

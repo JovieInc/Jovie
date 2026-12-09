@@ -90,6 +90,7 @@
     "merge-group-proof-shadow.yml": {"runsPerMergedPr":3.4,"triggers":["merge_group:checks_requested"]},
     "merge-queue-green-enroll.yml": {"runsPerMergedPr":23,"triggers":["pull_request_target:converted_to_draft","pull_request_target:labeled","pull_request_target:ready_for_review","pull_request_target:reopened","pull_request_target:unlabeled","push","workflow_dispatch","workflow_run:CI","workflow_run:PR Size Guard","workflow_run:Source Validation"]},
     "merge-queue-ruleset-verify.yml": {"runsPerMergedPr":0,"triggers":["push","schedule","workflow_dispatch"]},
+    "merge-queue-stall-guard.yml": {"runsPerMergedPr":2.3,"triggers":["workflow_dispatch","workflow_run:Production Continuity Guard"]},
     "mutation-diff.yml": {"runsPerMergedPr":1.3,"triggers":["push","workflow_dispatch","workflow_run:CI"]},
     "neon-scheduled-cleanup.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "next-build-cache-warm.yml": {"runsPerMergedPr":0.9,"triggers":["push","workflow_dispatch"]},
