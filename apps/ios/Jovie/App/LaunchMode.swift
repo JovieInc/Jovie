@@ -84,6 +84,7 @@ enum LaunchMode: Equatable, CaseIterable {
       || self == .uiTestingWhatsNew
   }
 
+#if os(iOS)
   /// When set, `RootView` seeds `ChatRepository` with a deterministic
   /// fixture timeline for this launch mode instead of hitting the network or
   /// cache. `nil` for launch modes that don't need seeded chat content.
@@ -119,6 +120,8 @@ enum LaunchMode: Equatable, CaseIterable {
     usesLiveAuth || opensChatOnLaunch || chatEntityFixture != nil
   }
 
+#endif
+
   var opensAudienceOnLaunch: Bool {
     self == .uiTestingAudience
   }
@@ -127,6 +130,7 @@ enum LaunchMode: Equatable, CaseIterable {
     self == .uiTestingVenueMode
   }
 
+#if os(iOS)
   // Chat is the permanent home for live sessions. UI-testing modes that assert
   // Profile-tab content (QR code, Copy URL, venue-mode fullscreen) keep
   // .profile as their default so existing test assertions don't navigate first.
@@ -149,6 +153,8 @@ enum LaunchMode: Equatable, CaseIterable {
       return .chat
     }
   }
+
+#endif
 
   /// Empty-library fixture for CI. Other deterministic ready modes keep
   /// `LibraryFeed.previewAssets` until a dedicated mobile library API ships.

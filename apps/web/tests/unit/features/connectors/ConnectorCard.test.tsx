@@ -112,6 +112,7 @@ describe('ConnectorCard', () => {
         provider='youtube'
         status='connected'
         scopes={['https://www.googleapis.com/auth/youtube.readonly']}
+        lastSyncAt='invalid-timestamp'
         onConnect={vi.fn()}
         onDisconnect={vi.fn()}
       />

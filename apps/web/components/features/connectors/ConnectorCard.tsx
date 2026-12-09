@@ -20,6 +20,7 @@ import {
   getConnectorDefinition,
 } from '@/lib/connectors/registry';
 import { cn } from '@/lib/utils';
+import { formatReadableTimestampUTC } from '@/lib/utils/date-formatting';
 
 export type {
   ConnectorProviderId as ConnectorProvider,
@@ -148,13 +149,12 @@ export function ConnectorCard({
       definition.capabilities.filter(
         capability => capability.availability === 'available'
       ).length;
-  const syncedAt = lastSyncAt ? new Date(lastSyncAt) : null;
-  const syncLabel =
-    syncedAt && Number.isFinite(syncedAt.getTime())
-      ? `Last synced ${syncedAt.toLocaleString('en-US', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' })} UTC`
-      : definition.syncRunner
-        ? 'No sync completed yet'
-        : 'Sync runs when used';
+  const syncedAt = formatReadableTimestampUTC(lastSyncAt);
+  const syncLabel = syncedAt
+    ? `Last synced ${syncedAt}`
+    : definition.syncRunner
+      ? 'No sync completed yet'
+      : 'Sync runs when used';
 
   return (
     <div

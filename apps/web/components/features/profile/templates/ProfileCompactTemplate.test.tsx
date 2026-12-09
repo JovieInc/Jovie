@@ -179,6 +179,22 @@ describe('ProfileCompactTemplate states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps the public source marker in desktop navigation hrefs', async () => {
+    window.history.replaceState(null, '', '/timwhite?source=qr');
+    try {
+      renderTemplate();
+      const desktop = await screen.findByTestId('profile-desktop-surface');
+      const home = within(desktop).getByTestId('profile-primary-tab-profile');
+      const about = within(desktop).getByTestId('profile-primary-tab-about');
+      await waitFor(() =>
+        expect(home).toHaveAttribute('href', '/timwhite?source=qr')
+      );
+      expect(about).toHaveAttribute('href', '/timwhite?mode=about&source=qr');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('has no Release credits pill in the desktop top chrome', async () => {
     renderTemplate({});
 

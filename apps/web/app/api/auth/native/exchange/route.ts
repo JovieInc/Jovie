@@ -67,7 +67,7 @@ type NativeExchangePayload =
     };
 
 function isNativeClient(client: unknown): client is NativeAuthClient {
-  return isAuthClient(client) && (client === 'ios' || client === 'electron');
+  return isAuthClient(client) && client !== 'web';
 }
 
 function createCodeChallenge(verifier: string): string {
@@ -214,8 +214,8 @@ export async function POST(request: Request) {
     }
 
     let exchangePayload: NativeExchangePayload;
-    if (client === 'ios') {
-      const iosExchange = await createIosNativeExchangePayload(
+    if (client === 'ios' || client === 'macos') {
+      const iosExchange = await createNativeBearerExchangePayload(
         result.ott,
         result.userId,
         request
@@ -314,7 +314,7 @@ type IosNativeExchangeResult =
       readonly reason: 'ott_user_mismatch' | 'ott_invalid';
     };
 
-async function createIosNativeExchangePayload(
+async function createNativeBearerExchangePayload(
   ott: string,
   expectedUserId: string,
   request: Request

@@ -125,6 +125,7 @@ export function PublicPageShell({
       />
       <main
         id='main-content'
+        tabIndex={skipToContent ? -1 : undefined}
         className={cn(
           'flex flex-1 flex-col',
           mainOffset

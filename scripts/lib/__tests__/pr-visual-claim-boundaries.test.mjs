@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { assertWaitlistCapture } from '../../../.github/scripts/pr-visual-waitlist-capture.mjs';
 
 test('claim payment state is non-rendering without exempting neighboring UI', () => {
   const file = 'apps/web/lib/claim/claim-verification.ts';
@@ -18,11 +19,57 @@ test('claim payment state is non-rendering without exempting neighboring UI', ()
 
 // JOV-13165: the Ovie OAuth issuer is server-only token code (moved here so the
 // routing-boundaries file stays under the 500-line size limit).
-test('the Ovie OAuth issuer is non-rendering', () => {
-  assert.deepEqual(routeChangedFiles(['apps/web/lib/ovie/mcp/oauth.ts']), {
+test('OAuth signing and startup configuration checks are non-rendering', () => {
+  const files = [
+    'apps/web/lib/ovie/mcp/oauth.ts',
+    'apps/web/lib/env-validation-rules.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
     shouldReview: false,
     routes: [],
     reason: 'no-ui-change',
     review_status: 'skipped',
   });
+  const neighbor = 'apps/web/lib/ovie/mcp/SignInPanel.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
 });
+
+const origin = 'http://127.0.0.1:3100';
+
+for (const route of ['/waitlist', '/waitlist/invite']) {
+  test(`routes ${route} through its actual public URL for capture`, () => {
+    const plan = routeChangedFiles([`apps/web/app${route}/page.tsx`]);
+    assert.deepEqual(plan.routes, [route]);
+    assert.deepEqual(plan.missingCoverage, undefined);
+  });
+
+  test(`requires ${route} to reach and render Pro claim`, async () => {
+    let rendered = false;
+    const page = {
+      url: () => `${origin}/claim?plan=pro`,
+      getByTestId: id => ({
+        waitFor: async options => {
+          assert.equal(id, 'claim-page');
+          assert.equal(options.state, 'visible');
+          rendered = true;
+        },
+      }),
+    };
+    const assertion = { expectedOutcome: '' };
+    await assertWaitlistCapture(page, route, origin, assertion);
+    assert.match(assertion.expectedOutcome, /Pro claim/);
+    assert.equal(rendered, true);
+
+    await assert.rejects(
+      assertWaitlistCapture(
+        { ...page, url: () => `${origin}/claim` },
+        route,
+        origin,
+        assertion
+      ),
+      /did not redirect/
+    );
+  });
+}

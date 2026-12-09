@@ -5,7 +5,10 @@ vi.mock('server-only', () => ({}));
 
 const state = vi.hoisted(() => ({
   row: null as null | { id: string; context: Record<string, unknown> },
+  approval: null as null | Record<string, unknown>,
   stages: [] as string[],
+  consume: vi.fn(),
+  submit: vi.fn(),
   send: vi.fn(),
 }));
 
@@ -19,21 +22,64 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 vi.mock('@/lib/email/gateway', () => ({ sendStreamEmail: state.send }));
+vi.mock('@/lib/ovie/mcp/postgres-backend', () => ({
+  postgresRecordBackend: () => ({ setIfAbsent: state.consume }),
+}));
+vi.mock('@/lib/ovie/summer-cards.server', () => ({
+  getSummerCardApprovalEvidence: vi.fn(async () => state.approval),
+  submitSummerCard: state.submit,
+}));
 vi.mock('./capture.server', () => ({
   recordCustomerVoiceStage: vi.fn(async (_id: string, stage: string) => {
     state.stages.push(stage);
   }),
 }));
 
-const { sendApprovedCustomerReply } = await import('./reply.server');
+const {
+  customerVoiceReplyApprovalKey,
+  prepareCustomerReply,
+  sendApprovedCustomerReply,
+} = await import('./reply.server');
 
 const ID = '11111111-2222-4333-8444-555555555555';
 const TEXT = 'Hi,\n\nFair point. Want a quick call?\n\nTim';
-const input = (text = TEXT) => ({
-  text,
-  draftSha256: createHash('sha256').update(TEXT).digest('hex'),
-  approvedAt: '2026-10-31T16:01:00.000Z',
-  approvalKey: 'photon-admission-key',
+const APPROVED_AT = '2026-10-31T16:01:00.000Z';
+const EXPIRES_AT = '2026-11-01T16:00:00.000Z';
+const NOW = new Date('2026-10-31T16:02:00.000Z');
+const SHA = createHash('sha256').update(TEXT).digest('hex');
+const APPROVAL_KEY = customerVoiceReplyApprovalKey(ID, SHA);
+const cardId = (key: string) =>
+  `sc_${createHash('sha256')
+    .update(`summer-card:${key}`)
+    .digest('hex')
+    .slice(0, 32)}`;
+const input = (
+  overrides: Partial<{
+    text: string;
+    draftSha256: string;
+    approvedAt: string;
+    approvalKey: string;
+  }> = {}
+) => ({
+  text: TEXT,
+  draftSha256: SHA,
+  approvedAt: APPROVED_AT,
+  approvalKey: APPROVAL_KEY,
+  ...overrides,
+});
+const approval = (overrides: Record<string, unknown> = {}) => ({
+  id: cardId(APPROVAL_KEY),
+  idempotencyKey: APPROVAL_KEY,
+  kind: 'outbound',
+  product: 'jov',
+  body: TEXT,
+  recipient: 'canary+customer-voice@jov.ie',
+  status: 'approved',
+  decidedAt: APPROVED_AT,
+  decideBy: EXPIRES_AT,
+  decidedBy: 'tim@jov.ie',
+  resolution: 'founder',
+  ...overrides,
 });
 const voice = (over: Record<string, unknown> = {}) => ({
   customerVoice: {
@@ -52,13 +98,54 @@ const voice = (over: Record<string, unknown> = {}) => ({
 describe('sendApprovedCustomerReply', () => {
   beforeEach(() => {
     state.row = { id: ID, context: voice() };
+    state.approval = approval();
     state.stages = [];
+    state.submit.mockReset().mockResolvedValue({ outcome: 'created' });
+    state.consume.mockReset().mockResolvedValue(true);
     state.send.mockReset().mockResolvedValue({ status: 'sent' });
   });
 
+  it('records a pending Ovie card for the original recipient without sending', async () => {
+    state.approval = null;
+    await expect(prepareCustomerReply(ID, TEXT, NOW)).resolves.toEqual({
+      status: 'approval_required',
+      httpStatus: 202,
+    });
+    expect(state.submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipient: 'canary+customer-voice@jov.ie',
+        idempotencyKey: APPROVAL_KEY,
+        body: TEXT,
+        kind: 'outbound',
+      }),
+      NOW
+    );
+    expect(state.consume).not.toHaveBeenCalled();
+    expect(state.send).not.toHaveBeenCalled();
+  });
+
+  it('returns exact approval evidence without sending', async () => {
+    await expect(prepareCustomerReply(ID, TEXT, NOW)).resolves.toMatchObject({
+      status: 'approved',
+      approvalKey: APPROVAL_KEY,
+      approvedAt: APPROVED_AT,
+    });
+    expect(state.submit).not.toHaveBeenCalled();
+    expect(state.send).not.toHaveBeenCalled();
+  });
+
   it('sends the approved text to the original sender only, threaded, once', async () => {
-    const result = await sendApprovedCustomerReply(ID, input());
+    const result = await sendApprovedCustomerReply(ID, input(), NOW);
     expect(result.status).toBe('sent');
+    expect(state.consume).toHaveBeenCalledWith(
+      `customer-voice-reply-approval:${cardId(APPROVAL_KEY)}`,
+      expect.objectContaining({
+        approvalId: cardId(APPROVAL_KEY),
+        feedbackItemId: ID,
+        draftSha256: SHA,
+      }),
+      86_280
+    );
     expect(state.send).toHaveBeenCalledTimes(1);
     expect(state.send.mock.calls[0]![0]).toMatchObject({
       stream: 'founder',
@@ -74,8 +161,61 @@ describe('sendApprovedCustomerReply', () => {
   });
 
   it('refuses text that differs from the approved draft', async () => {
-    const result = await sendApprovedCustomerReply(ID, input(`${TEXT} PS`));
+    const result = await sendApprovedCustomerReply(
+      ID,
+      input({ text: `${TEXT} PS` }),
+      NOW
+    );
     expect(result).toMatchObject({ status: 'refused', code: 'draft_mismatch' });
+    expect(state.send).not.toHaveBeenCalled();
+  });
+
+  it('refuses caller-hashed text without an exact stored approval', async () => {
+    const text = `${TEXT} PS`;
+    const draftSha256 = createHash('sha256').update(text).digest('hex');
+    const approvalKey = customerVoiceReplyApprovalKey(ID, draftSha256);
+    const result = await sendApprovedCustomerReply(
+      ID,
+      input({ text, draftSha256, approvalKey }),
+      NOW
+    );
+    expect(result).toMatchObject({
+      status: 'refused',
+      code: 'approval_invalid',
+    });
+    expect(state.consume).not.toHaveBeenCalled();
+    expect(state.send).not.toHaveBeenCalled();
+  });
+
+  it('refuses missing, mismatched, or Summer-relayed approvals', async () => {
+    state.approval = null;
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
+      code: 'approval_invalid',
+    });
+    state.approval = approval({
+      recipient: 'other@example.com',
+    });
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
+      code: 'approval_invalid',
+    });
+    state.approval = approval({ decidedBy: 'founder:imessage' });
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
+      code: 'approval_invalid',
+    });
+    expect(state.consume).not.toHaveBeenCalled();
+    expect(state.send).not.toHaveBeenCalled();
+  });
+
+  it('refuses expired and atomically reused approvals', async () => {
+    state.approval = approval({ decideBy: NOW.toISOString() });
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
+      code: 'approval_expired',
+    });
+    state.approval = approval();
+    state.consume.mockResolvedValue(false);
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
+      code: 'approval_consumed',
+    });
     expect(state.send).not.toHaveBeenCalled();
   });
 
@@ -84,20 +224,20 @@ describe('sendApprovedCustomerReply', () => {
       id: ID,
       context: voice({ stages: { sent: '2026-10-31T16:02:00.000Z' } }),
     };
-    expect(await sendApprovedCustomerReply(ID, input())).toMatchObject({
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
       code: 'already_sent',
       httpStatus: 409,
     });
     state.row = { id: ID, context: voice({ replyTo: null }) };
-    expect(await sendApprovedCustomerReply(ID, input())).toMatchObject({
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
       code: 'no_reply_address',
     });
     state.row = { id: ID, context: {} };
-    expect(await sendApprovedCustomerReply(ID, input())).toMatchObject({
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
       code: 'not_customer_voice',
     });
     state.row = null;
-    expect(await sendApprovedCustomerReply(ID, input())).toMatchObject({
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
       code: 'not_found',
       httpStatus: 404,
     });
@@ -106,7 +246,7 @@ describe('sendApprovedCustomerReply', () => {
 
   it('does not record sent when the gateway skips or fails', async () => {
     state.send.mockResolvedValue({ status: 'skipped', code: 'stream-paused' });
-    expect(await sendApprovedCustomerReply(ID, input())).toMatchObject({
+    expect(await sendApprovedCustomerReply(ID, input(), NOW)).toMatchObject({
       code: 'send_failed',
     });
     expect(state.stages).toEqual(['approved']);

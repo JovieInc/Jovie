@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// JOV-INV-027: continuous quality ratchet. canon/invariants.jsonl stays the
-// sole authority ledger; canon/quality-contracts.jsonl is the versioned
-// QualityContract registry it governs. This pure validator enforces the
-// contract shape and the company responsiveness defaults inside the existing
-// invariant validation process. It adds no service, polling loop, LLM judge,
-// API call, workflow, required context, or CI job.
+// JOV-INV-027 governs canon/quality-contracts.jsonl from canon/invariants.jsonl.
+// This validator runs inside the existing invariant check.
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  documentLimits,
+  validateDocumentMetric,
+} from './quality-document-contract.mjs';
 import {
   evaluateOperationEvidence,
   validateObserved,
@@ -430,9 +430,10 @@ function validateContract(contract, policy, now, errors) {
     }
   }
   if (
-    !hasText(contract?.lastKnownGood?.baseline) ||
-    !hasText(contract?.lastKnownGood?.certifiedAt) ||
-    !hasText(contract?.lastKnownGood?.evidence)
+    !documentLimits.has(id) &&
+    (!hasText(contract?.lastKnownGood?.baseline) ||
+      !hasText(contract?.lastKnownGood?.certifiedAt) ||
+      !hasText(contract?.lastKnownGood?.evidence))
   ) {
     errors.push(
       `${id}: lastKnownGood requires baseline, certifiedAt, evidence`
@@ -503,9 +504,15 @@ export function validateQualityContracts(
     }
     seen.add(contract?.id);
     validateContract(contract, policy, now, errors);
+    const limits = documentLimits.get(contract?.id);
+    if (limits) validateDocumentMetric(contract, limits, errors);
     if (contract?.dimensions?.responsiveness?.defaultKey !== undefined) {
       boundDefaults.add(contract.dimensions.responsiveness.defaultKey);
     }
+  }
+  for (const id of documentLimits.keys()) {
+    if (!seen.has(id))
+      errors.push(`${id}: required document metric is missing`);
   }
   // Every numeric company responsiveness default must be owned by at least
   // one registered contract; an unowned default is an ungoverned floor.

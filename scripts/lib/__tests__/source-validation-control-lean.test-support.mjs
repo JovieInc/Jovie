@@ -130,3 +130,19 @@ export function consumeControlSourceDispatchPreamble(lines, lanes) {
     'git fetch --no-tags origin "${{ github.base_ref }}"',
   ];
 }
+
+/** Model the exact event-base migration on the older workflow. @param {Step} step */
+export function normalizeFirstAttemptEventBase(step) {
+  if (step.name !== 'Agent first-attempt invariants (advisory)') return step;
+  const oldRun = [
+    'git fetch --no-tags origin "${{ github.base_ref }}"',
+    'base="$(git rev-parse \'origin/${{ github.base_ref }}^{commit}\')"',
+    'GITHUB_BASE_SHA="$base" GITHUB_HEAD_SHA="$EXPECTED_HEAD" node --run agent-context:first-attempt',
+  ].join('\n');
+  const pinnedRun = [
+    '# The control checkout already fetched the event base. Keep origin/base',
+    '# pinned for the required contract that runs after this advisory step.',
+    'node --run agent-context:first-attempt',
+  ].join('\n');
+  return { ...step, run: step.run?.replace(oldRun, pinnedRun) };
+}

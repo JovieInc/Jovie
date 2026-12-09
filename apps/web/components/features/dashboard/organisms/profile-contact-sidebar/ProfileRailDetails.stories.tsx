@@ -13,6 +13,27 @@ const previewData: PreviewPanelData = {
   activeSinceYear: 2019,
   links: [
     {
+      id: 'yt',
+      title: 'YouTube',
+      url: 'https://youtube.com/@alexrivera',
+      platform: 'youtube',
+      isVisible: true,
+    },
+    {
+      id: 'sc',
+      title: 'SoundCloud',
+      url: 'https://soundcloud.com',
+      platform: 'soundcloud',
+      isVisible: true,
+    },
+    {
+      id: 'venmo',
+      title: 'Venmo',
+      url: 'https://venmo.com',
+      platform: 'venmo',
+      isVisible: true,
+    },
+    {
       id: 'ig',
       title: 'Instagram',
       url: 'https://instagram.com/alexrivera',

@@ -1,5 +1,9 @@
 import { lintCopy } from '@jovie/copy';
 import { z } from 'zod';
+import {
+  PAGE_SPEC_ROUTE_MAP,
+  PAGE_SPEC_SEED_DEFAULTS,
+} from '@/data/marketing/pageSpecSeeds';
 import type { ContentKindDefinition } from './kind';
 import { hrefViolation, sentenceCaseViolation } from './site-chrome';
 
@@ -119,6 +123,8 @@ const FeatureItem = z
     body: prose(220, 20),
     /** A bare glyph, never a tile. */
     icon: z.enum(SECTION_ICONS).optional(),
+    /** Optional same-site navigation for index-style lists (e.g. compare hub). */
+    href: z.string().trim().min(1).max(200).optional(),
   })
   .strict();
 
@@ -214,8 +220,10 @@ export type PageSpec = z.infer<typeof PageSpecSchema>;
  * joins this map in the PR that migrates it, together with its seeded
  * default in `PAGE_SPEC_DEFAULTS`. Empty until the first migration.
  */
-export const PAGE_SPEC_ROUTES: Readonly<Record<string, string>> = {};
-export const PAGE_SPEC_DEFAULTS: Readonly<Record<string, PageSpec>> = {};
+export const PAGE_SPEC_ROUTES: Readonly<Record<string, string>> =
+  PAGE_SPEC_ROUTE_MAP;
+export const PAGE_SPEC_DEFAULTS: Readonly<Record<string, PageSpec>> =
+  PAGE_SPEC_SEED_DEFAULTS;
 
 const STEP_PATTERN =
   /\bstep\s*(?:\d+|one|two|three|four|five)\b|^\s*\d+[.):]\s|\b(?:first|second|third|fourth) step\b/i;
@@ -329,6 +337,10 @@ function sectionViolations(section: PageSpecSection): string[] {
       ids.add(item.id);
       if (NUMERIC_ONLY.test(item.title) || /^\d/.test(item.title)) {
         errors.push(`${at}.${item.id}.title: stat cards are not allowed`);
+      }
+      if (item.href) {
+        const bad = hrefViolation(item.href);
+        if (bad) errors.push(`${at}.${item.id}.href: ${bad}`);
       }
     }
   }

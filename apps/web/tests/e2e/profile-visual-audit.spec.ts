@@ -453,20 +453,18 @@ test.describe('profile publication gate', () => {
     expect(await unknown.text()).not.toContain('profile-compact-shell');
   });
 
-  // JOV-12153: exactly ONE noindex robots meta on the 404 — Next's automatic
-  // NonIndex; explicit robots on 404 metadata used to emit a second tag.
-  test('unknown-handle 404 serves exactly one noindex robots meta', async ({
-    page,
+  test('unknown-handle 404 serves only noindex in the initial HTML', async ({
+    request,
   }) => {
-    const unknown = await page.request.get('/zz-no-such-artist-e2e-gate');
+    const unknown = await request.get('/zz-no-such-artist-e2e-gate');
     expect(unknown.status()).toBe(404);
     const html = await unknown.text();
-    const robotsMetas = [...html.matchAll(/<meta\s+name="robots"[^>]*>/gi)].map(
-      match => match[0]
+    const indexingMetas = html.match(
+      /<meta\s+name="(?:robots|googlebot)"[^>]*>/gi
     );
-    expect(
-      robotsMetas.filter(meta => /content="[^"]*noindex/.test(meta))
-    ).toHaveLength(1);
+    expect(indexingMetas).toEqual([
+      expect.stringMatching(/^<meta name="robots" content="noindex"\s*\/?>$/),
+    ]);
   });
 
   for (const path of [

@@ -2,8 +2,16 @@
 // return redirects, JSON or ledger writes and render no markup. Split from
 // pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const CONNECTOR_BILLING_FILES = [
+  // Backend paths for production analytics and public acquisition APIs.
+  'apps/web/app/api/acquisition/route.ts',
+  'apps/web/lib/rate-limit/public-anonymous-config.ts',
+  'apps/web/lib/rate-limit/public-anonymous-limiters.ts',
+  'apps/web/lib/tracking/fire-subscribe-event.ts',
+  'apps/web/lib/tracking/forwarding/index.ts',
   // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
   'apps/web/lib/ovie/mcp/oauth.ts',
+  // Server startup checks validate deployment configuration before any render.
+  'apps/web/lib/env-validation-rules.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
   'apps/web/app/api/connectors/google/authorize/route.ts',

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 
@@ -11,6 +11,7 @@ const {
   lazyAudienceMock,
   dashboardUserIdMock,
   captureErrorMock,
+  prefetchQueryMock,
 } = vi.hoisted(() => ({
   loadRouteContextMock: vi.fn(),
   contactsPageClientMock: vi.fn(),
@@ -19,9 +20,28 @@ const {
   lazyAudienceMock: vi.fn(),
   dashboardUserIdMock: vi.fn(),
   captureErrorMock: vi.fn(),
+  prefetchQueryMock: vi.fn(),
 }));
 
+// Keep ≤8 vi.mock calls (test-hygiene MOCK_BUDGET). Prefetch queryFn is never
+// invoked because getQueryClient.prefetchQuery is mocked.
 vi.mock('@/lib/error-tracking', () => ({ captureError: captureErrorMock }));
+
+vi.mock('@/lib/queries/server', () => ({
+  getDehydratedState: vi.fn(),
+  getQueryClient: () => ({
+    prefetchQuery: prefetchQueryMock,
+  }),
+}));
+
+vi.mock('@/lib/queries/HydrateClient', () => ({
+  HydrateClient: ({
+    children,
+  }: {
+    readonly children: ReactNode;
+    readonly state?: unknown;
+  }) => <div data-testid='hydrate-client'>{children}</div>,
+}));
 
 vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
   loadAppShellRouteContext: loadRouteContextMock,
@@ -72,6 +92,7 @@ describe('canonical contacts page', () => {
     audienceServerDataMock.mockReset();
     tourDatesMock.mockReset();
     lazyAudienceMock.mockReset();
+    prefetchQueryMock.mockReset().mockResolvedValue(undefined);
     dashboardUserIdMock.mockReset().mockReturnValue('user_1');
     captureErrorMock.mockReset().mockResolvedValue(undefined);
     tourDatesMock.mockResolvedValue([]);
@@ -82,7 +103,7 @@ describe('canonical contacts page', () => {
     });
   });
 
-  it('renders without blocking on the contacts query', async () => {
+  it('prefetches contacts and renders the hydrated workspace', async () => {
     render(await ContactsPage());
 
     expect(loadRouteContextMock).toHaveBeenCalledWith({
@@ -91,11 +112,16 @@ describe('canonical contacts page', () => {
       dashboardErrorMessage:
         'Failed to load contacts. Please refresh the page.',
     });
+    expect(prefetchQueryMock).toHaveBeenCalledWith({
+      queryKey: ['contacts', 'list', profile.id],
+      queryFn: expect.any(Function),
+    });
     expect(contactsPageClientMock).toHaveBeenCalledWith({
       profileId: profile.id,
       artistName: profile.displayName,
       artistHandle: profile.usernameNormalized,
     });
+    expect(screen.getByTestId('hydrate-client')).toBeInTheDocument();
     expect(screen.getByText('Contacts workspace')).toBeInTheDocument();
   });
 

@@ -11,13 +11,15 @@ describe('HomeSetupComplete', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Plan Your Next Release' })
     ).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       '/app/chat'
     );
-    expect(
-      screen.getByRole('link', { name: 'View Completed Work' })
-    ).toHaveAttribute('href', '/app?view=done');
+    const completedWork = screen.getByRole('link', {
+      name: 'View Completed Work',
+    });
+    expect(completedWork).toHaveAttribute('href', '/app?view=done');
+    expect(completedWork).toHaveAttribute('data-variant', 'link');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -37,7 +39,7 @@ describe('HomeSetupComplete', () => {
     render(<HomeSetupComplete />);
 
     await user.tab();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveFocus();
     await user.tab();
     expect(
       screen.getByRole('link', { name: 'View Completed Work' })

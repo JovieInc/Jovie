@@ -1,3 +1,5 @@
+import type { ToolSet } from 'ai';
+
 /**
  * Canonical inventory of tool ids the main authenticated chat route may
  * expose (free + paid + plan-locked stubs).
@@ -74,6 +76,43 @@ export type ChatRouteToolId = (typeof CHAT_ROUTE_TOOL_IDS)[number];
 export const CHAT_ROUTE_TOOL_ID_SET: ReadonlySet<string> = new Set(
   CHAT_ROUTE_TOOL_IDS
 );
+
+/**
+ * Tools that remain available while untrusted attachment content is present
+ * in the model context. Every entry is limited to reading existing state,
+ * deterministic text transformation, or returning a client confirmation
+ * proposal; none commits a workspace mutation or starts a generator/outbound
+ * action. New tools fail closed until they receive an explicit security review.
+ */
+export const ATTACHMENT_CONTEXT_SAFE_TOOL_IDS = [
+  'proposeAvatarUpload',
+  'proposeSocialLink',
+  'proposeSocialLinkRemoval',
+  'useSkill',
+  'showAccountStatus',
+  'showUsage',
+  'showTopInsights',
+  'proposeProfileEdit',
+  'checkCanvasStatus',
+  'formatLyrics',
+  'findMerchSources',
+  'showMerchSales',
+  'showArtistPayouts',
+  'proposeVideoRecording',
+] as const satisfies readonly ChatRouteToolId[];
+
+const ATTACHMENT_CONTEXT_SAFE_TOOL_ID_SET: ReadonlySet<string> = new Set(
+  ATTACHMENT_CONTEXT_SAFE_TOOL_IDS
+);
+
+/** Fail closed to the reviewed read/proposal palette for attachment context. */
+export function restrictToolsForAttachmentContext(tools: ToolSet): ToolSet {
+  return Object.fromEntries(
+    Object.entries(tools).filter(([name]) =>
+      ATTACHMENT_CONTEXT_SAFE_TOOL_ID_SET.has(name)
+    )
+  );
+}
 
 /**
  * Assert every assembled chat tool id is in the inventory.

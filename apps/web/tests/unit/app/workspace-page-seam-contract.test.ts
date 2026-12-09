@@ -207,22 +207,26 @@ describe('workspace page optical seam contract', () => {
     expect(css).not.toContain('--linear-app-workspace-seam-x');
   });
 
-  it('keeps the dashboard title on the workspace seam ahead of the visual rail-control order', () => {
+  it('keeps the dashboard title ahead of the rail slot and centers top-bar search in the header row', () => {
     const header = read(
       'components/features/dashboard/organisms/DashboardHeader.tsx'
     );
     expect(header).toContain("data-testid='dashboard-header-title-slot'");
-    expect(header).toContain("className='order-first flex min-w-0 flex-1");
-    expect(header).toContain(
-      "className='order-last flex h-7 w-7 shrink-0 items-center justify-center'"
-    );
+    expect(header).toContain("data-search-centered-top='true'");
+    expect(header).toContain('left-1/2');
+    expect(header).toContain('-translate-x-1/2');
+    expect(header).toContain("data-testid='dashboard-header-rail-slot'");
 
     const titleSlot = header.indexOf(
       "data-testid='dashboard-header-title-slot'"
     );
     const railSlot = header.indexOf("data-testid='dashboard-header-rail-slot'");
+    const searchSlot = header.indexOf(
+      "data-testid='dashboard-header-search-slot'"
+    );
 
     expect(titleSlot).toBeGreaterThan(-1);
+    expect(searchSlot).toBeGreaterThan(-1);
     expect(railSlot).toBeGreaterThan(titleSlot);
   });
 });
@@ -234,7 +238,7 @@ describe('page content sits on the 12px seam', () => {
   it.each([
     [
       'components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx',
-      "className='py-1.5 space-y-px'",
+      "className='divide-y divide-subtle'",
     ],
     [
       'components/features/dashboard/tasks/TaskDataTable.tsx',

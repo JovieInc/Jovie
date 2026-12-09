@@ -50,10 +50,20 @@
   </dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>Jovie uses the microphone while you talk so it can send your message when you tap Send and record teleprompter videos with on-device voice following.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Jovie uses the local network to find nearby collaborators when you invite or join a vlog.</string>
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_jovie-vlog._tcp</string>
+  </array>
   <key>NSCameraUsageDescription</key>
   <string>Jovie uses the camera so you can record teleprompter videos. Recordings stay on your device until you choose to share them.</string>
+  <key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+  <true/>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>Jovie picks and edits your best recent photos for you to approve. Nothing is posted without you.</string>
   <key>NSFaceIDUsageDescription</key>
-  <string>Jovie uses Face ID to protect your creator account when you open the app.</string>
+  <string>Jovie uses Face ID to protect access to your creator account and its approval key.</string>
   <key>NSSpeechRecognitionUsageDescription</key>
   <string>Jovie transcribes your voice on-device when available (Apple Speech may use a network path only if on-device is unavailable) and sends it when you tap Send. Jovie does not store the recording.</string>
   <key>UIBackgroundModes</key>

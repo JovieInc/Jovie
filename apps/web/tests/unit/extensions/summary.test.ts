@@ -85,7 +85,7 @@ describe('extension summary', () => {
     process.env.EXTENSION_DISABLED_DOMAINS = 'distrokid.com';
 
     try {
-      const flags = getExtensionFlags(true);
+      const flags = getExtensionFlags('user_123');
       const dk = flags.domains.find(d => d.host === 'distrokid.com');
       expect(dk?.mode).toBe('off');
       expect(getMatchingDomainFlag('app.distrokid.com')?.mode).toBe('off');
@@ -99,7 +99,7 @@ describe('extension summary', () => {
   });
 
   it('includes AWAL and Kosign domains', () => {
-    const flags = getExtensionFlags(true);
+    const flags = getExtensionFlags('user_123');
     const awal = flags.domains.find(d => d.host === 'workstation.awal.com');
     const kosign = flags.domains.find(d => d.host === 'app.kosignmusic.com');
     expect(awal).toEqual({
@@ -114,13 +114,26 @@ describe('extension summary', () => {
     });
   });
 
+  it('binds signed-in flags to the authenticated subject', () => {
+    expect(getExtensionFlags('user_123')).toMatchObject({
+      signedIn: true,
+      subject: 'user_123',
+    });
+    expect(getExtensionFlags(null)).toMatchObject({
+      signedIn: false,
+      subject: null,
+    });
+  });
+
   it('treats unsupported pages as unsupported', async () => {
     const summary = await buildExtensionSummary({
+      subject: 'user_123',
       pageUrl: 'https://mail.google.com/mail/u/0/#inbox',
       pageTitle: 'Home',
     });
 
     expect(summary).toMatchObject({
+      subject: 'user_123',
       status: 'unsupported',
       context: {
         pageKind: 'unsupported',
@@ -151,6 +164,7 @@ describe('extension summary', () => {
     ]);
 
     const summary = await buildExtensionSummary({
+      subject: 'user_123',
       pageUrl: 'https://distrokid.com/new',
       pageTitle: 'Upload Music',
     });
@@ -190,6 +204,7 @@ describe('extension summary', () => {
     ]);
 
     const summary = await buildExtensionSummary({
+      subject: 'user_123',
       pageUrl: 'https://workstation.awal.com/project/new-create',
       pageTitle: 'Create New Project',
     });
@@ -213,6 +228,7 @@ describe('extension summary', () => {
     ]);
 
     const summary = await buildExtensionSummary({
+      subject: 'user_123',
       pageUrl: 'https://app.kosignmusic.com/catalog/work-submission/1',
       pageTitle: 'Work Submission',
     });

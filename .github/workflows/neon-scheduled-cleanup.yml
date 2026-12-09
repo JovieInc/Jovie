@@ -30,6 +30,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Validate cleanup inputs
+        id: cleanup-inputs
+        shell: bash
+        env:
+          CLEANUP_THRESHOLD: ${{ inputs.cleanup_threshold || '5' }}
+          MINIMUM_BRANCH_AGE_MINUTES: ${{ inputs.minimum_branch_age_minutes || '45' }}
+        run: |
+          # Bound the decimal inputs so the cleanup action's minute-to-second conversion cannot overflow.
+          if [[ ! "$CLEANUP_THRESHOLD" =~ ^[0-9]{1,16}$ || ! "$MINIMUM_BRANCH_AGE_MINUTES" =~ ^[0-9]{1,16}$ ]]; then
+            echo "::error::Cleanup threshold and minimum branch age must be nonnegative decimal integers with at most 16 digits."
+            exit 1
+          fi
+          {
+            printf 'threshold=%s\n' "$((10#$CLEANUP_THRESHOLD))"
+            printf 'minimum-age=%s\n' "$((10#$MINIMUM_BRANCH_AGE_MINUTES))"
+          } >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
@@ -41,11 +58,11 @@ jobs:
           neon_project_id: ${{ vars.NEON_PROJECT_ID }}
           branch_limit: '10'
           protected_branches: 'main,production,prod,development,preview,br-main,br-production'
-          cleanup_threshold: ${{ github.event.inputs.cleanup_threshold || '5' }}
-          minimum_branch_age_minutes: ${{ github.event.inputs.minimum_branch_age_minutes || '45' }}
+          cleanup_threshold: ${{ steps.cleanup-inputs.outputs.threshold }}
+          minimum_branch_age_minutes: ${{ steps.cleanup-inputs.outputs.minimum-age }}
 
       - name: Emit preview-env cleanup receipt
-        if: always()
+        if: ${{ always() && steps.cleanup-inputs.outcome == 'success' }}
         run: |
           set -euo pipefail
           node scripts/ci/preview-env-admission.mjs emit-cleanup \
@@ -57,13 +74,16 @@ jobs:
             --out "$RUNNER_TEMP/preview-env-cleanup-neon-scheduled.json"
 
       - name: Report cleanup summary
-        if: always()
+        if: ${{ always() && steps.cleanup-inputs.outcome == 'success' }}
+        env:
+          CLEANUP_THRESHOLD: ${{ steps.cleanup-inputs.outputs.threshold }}
+          MINIMUM_BRANCH_AGE_MINUTES: ${{ steps.cleanup-inputs.outputs.minimum-age }}
         run: |
           {
             echo "## Neon Branch Cleanup Summary"
             echo ""
             echo "- Manual cleanup completed"
-            echo "- Threshold: ${{ github.event.inputs.cleanup_threshold || '5' }} branches"
-            echo "- Minimum branch age: ${{ github.event.inputs.minimum_branch_age_minutes || '45' }} minutes"
+            echo "- Threshold: $CLEANUP_THRESHOLD branches"
+            echo "- Minimum branch age: $MINIMUM_BRANCH_AGE_MINUTES minutes"
             echo "- Run at: $(date -u +'%Y-%m-%d %H:%M:%S UTC')"
           } >> "$GITHUB_STEP_SUMMARY"

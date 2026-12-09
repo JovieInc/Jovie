@@ -16,7 +16,8 @@ describe('TitleMenuTrigger', () => {
   it('truncates a long title inside its header and keeps the focus ring inset', () => {
     render(<TitleMenuTrigger label={'Tour Budget '.repeat(20)} />);
     const trigger = screen.getByRole('button');
-    expect(trigger.className).toContain('max-w-full');
+    expect(trigger).toHaveClass('max-w-full', 'pe-3');
+    expect(trigger).not.toHaveClass('px-1.5');
     expect(trigger.className).toContain('focus-visible:ring-inset');
     expect(trigger.className).not.toMatch(/(^|\s)-m[xl]-/);
     expect(

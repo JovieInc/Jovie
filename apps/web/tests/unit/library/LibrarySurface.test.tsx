@@ -366,7 +366,7 @@ describe('LibrarySurface', () => {
     // Details keeps its semantic accent helper.
     expect(source).toContain('LibraryStatusGlyph');
     expect(source).toContain('libraryApprovalStatusDotClasses');
-    expect(source).toContain('PageToolbarTabButton');
+    expect(source).toContain('<AppSegmentControl');
     expect(source).toContain("variant={active ? 'secondary' : 'tertiary'}");
     expect(source).toContain('system-b-library-card--selected');
     expect(source).toContain('system-b-library-table-row-selected');
@@ -2369,7 +2369,7 @@ describe('LibrarySurface', () => {
     expect(screen.getByText('Never Say A Word')).toBeInTheDocument();
   });
 
-  it('moves focus and selection through the lifecycle tabs with the keyboard', () => {
+  it('moves focus and selection through the lifecycle tabs with the keyboard', async () => {
     renderLibrary([buildAsset()]);
 
     const allTab = screen.getByRole('tab', { name: 'All' });
@@ -2377,9 +2377,9 @@ describe('LibrarySurface', () => {
     const panel = screen.getByRole('tabpanel');
 
     allTab.focus();
-    fireEvent.keyDown(allTab, { key: 'ArrowRight' });
+    await userEvent.keyboard('{ArrowRight}');
 
-    expect(ideasTab).toHaveFocus();
+    await waitFor(() => expect(ideasTab).toHaveFocus());
     expect(ideasTab).toHaveAttribute('aria-selected', 'true');
     expect(ideasTab).not.toHaveAttribute('aria-pressed');
     expect(panel).toHaveAttribute('aria-labelledby', ideasTab.id);

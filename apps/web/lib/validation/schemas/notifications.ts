@@ -232,10 +232,11 @@ export type UpdateSubscriberBirthdayInput = z.infer<
 
 /**
  * Schema for unsubscribe requests.
- * Requires either email, phone, or token for identification.
+ * Requires a contact identifier. Authorization is verified by the domain with
+ * either the request token or the mailbox-verification cookie.
  *
  * Validation rules:
- * - At least one of email, phone, or token must be provided
+ * - At least one of email or phone must be provided
  * - Error path is determined by the channel type
  */
 export const unsubscribeSchema = z
@@ -244,15 +245,14 @@ export const unsubscribeSchema = z
     channel: notificationChannelSchema.optional(),
     email: z.string().email().optional(),
     phone: z.string().min(1).max(64).optional(),
-    token: z.string().optional(),
+    token: z.string().min(1).optional(),
     method: unsubscribeMethodSchema.default('api'),
   })
   .superRefine((data, ctx) => {
-    const hasToken = Boolean(data.token);
     const hasEmail = Boolean(data.email);
     const hasPhone = Boolean(data.phone);
 
-    if (hasToken || hasEmail || hasPhone) return;
+    if (hasEmail || hasPhone) return;
 
     const path = (() => {
       if (data.channel === 'sms') return ['phone'];
@@ -262,7 +262,7 @@ export const unsubscribeSchema = z
 
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'Either email, phone, or token must be provided.',
+      message: 'Either email or phone must be provided.',
       path,
     });
   });

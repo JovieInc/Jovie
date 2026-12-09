@@ -72,6 +72,16 @@
   container-type: inline-size;
 }
 @container (max-width: 639px) {
+  .identityContainer .table {
+    /* Match the 44px person row and its two-line cell budget. */
+    --table-row-height: 2.75rem !important;
+    --table-cell-content-height: 2.25rem !important;
+    table-layout: auto;
+  }
+  .identityContainer .table :global(.system-b-table-row-height) {
+    /* The loading row also carries an inline desktop height. */
+    height: var(--table-row-height) !important;
+  }
   .identityContainer .identityNameColumn {
     width: auto !important;
   }
@@ -96,6 +106,10 @@
     width: auto;
     font-size: var(--text-app);
     line-height: 1rem;
+  }
+
+  .identityContainer :global(.system-b-table-header-cell) {
+    padding-inline: 0.75rem;
   }
   .identityContainer .identityLabel > [data-testid="presence-page-identity"] {
     max-width: 5rem;

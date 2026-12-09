@@ -8,7 +8,9 @@ import { pathToFileURL } from 'node:url';
 import { shipIntent } from './lib/auto-ready-provenance.mjs';
 import { scrubPrText } from './lib/pr-prose.mjs';
 import {
+  armShipping,
   runGithub as gh,
+  keepPublicationDraft,
   publicationPriority,
   publishHead,
   recordPublication,
@@ -598,7 +600,7 @@ export async function main(
   };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (--ready, --auto-merge arm shipping after green gates); --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -826,6 +828,7 @@ export async function main(
       const published = publishHead(git, a);
       if ('status' in published) return published.status;
       const { branch } = published;
+      const keepDraft = keepPublicationDraft({ body, branch, title, labels });
       const made = github(
         a.repo,
         [
@@ -841,7 +844,7 @@ export async function main(
           title,
           '--body-file',
           bodyFile,
-          ...(a.draft ? ['--draft'] : []),
+          ...(a.draft || keepDraft ? ['--draft'] : []),
           ...labels.flatMap(l => ['--label', l]),
         ],
         { once: true, priority: capacityPriority }
@@ -861,7 +864,17 @@ export async function main(
         ]);
         if (edited.status !== 0) return edited.status ?? 1;
       }
-      if (made.status === 0 && armShipping(github, a, url, log)) return 1;
+      if (
+        made.status === 0 &&
+        !keepDraft &&
+        armShipping(
+          github,
+          { ...a, ready: a.draft || a.ready, autoMerge: true },
+          url,
+          log
+        )
+      )
+        return 1;
       return made.status ?? 1;
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -870,24 +883,6 @@ export async function main(
     log(`FAIL  ${error.message}`);
     return 1;
   }
-}
-
-/** `--ready` marks the draft ready, `--auto-merge` arms squash auto-merge; both run only after every gate passes. */
-function armShipping(github, a, target, log) {
-  const steps = [];
-  if (a.ready) steps.push(['pr', 'ready', target]);
-  if (a.autoMerge) steps.push(['pr', 'merge', target, '--auto', '--squash']);
-  for (const step of steps) {
-    const r = github(a.repo, [...step, '--repo', REPOSITORY]);
-    if (r.status !== 0) {
-      log(
-        `FAIL  ${step[1]}: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
-      );
-      return 1;
-    }
-    log(`armed ${step[1]} for ${target}`);
-  }
-  return 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

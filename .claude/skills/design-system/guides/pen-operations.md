@@ -23,7 +23,7 @@ Reading `.pen` with Read/Grep is forbidden (encrypted). Reading another file thr
 
 ## Rules added 2026-10-25
 - FOUNDER LOCKED / TIM-FINAL / CANONICAL in a name is provenance. The art director may change those masters for cohesion; keep the name in sync with status and note the change in the PR or design learning ledger. The CI notion of `founder-locked` in the conformance manifest is being relaxed by the Phase 2 program; until then do not weaken that gate yourself, raise it in the PR.
-- The review copy, `canonical.lib.pen`, the Marketing Workspace and the App candidate files are all sources for consolidation; only the locked canonical pair is writable, and only by the one writer.
+- The review copy, `jovie-homepage-live.pen` (writable), and superseded `canonical.lib.pen` / `Marketing Workspace.pen` (read-only evidence) are consolidation sources; only `jovie-canonical` is writable, and only by the one writer.
 - Every Pen write batch ends with: `GetVariables`/component readback for what changed, `save()` on the attached canvas, mtime gate, then the registry audit when the registry changed.
 - Measure: log batch start/end, node counts changed and, for agent-mode runs, the `--usage` JSON, keyed by PR or job id.
 - Never keep per-task copies of the canonical file; scratch copies are deleted when the job ends.

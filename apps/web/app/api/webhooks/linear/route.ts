@@ -35,14 +35,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { ServerFetchTimeoutError, serverFetch } from '@/lib/http/server-fetch';
-import { scheduleFleetRoomWebhook } from '@/lib/ovie/fleet-room.server';
-import { scheduleLinearIssueSnapshotRefresh } from '@/lib/ovie/linear-issue-snapshot.server';
+import {
+  isFleetRoomWebhookCandidate,
+  scheduleFleetRoomWebhook,
+} from '@/lib/ovie/fleet-room.server';
+import {
+  isLinearIssueSnapshotRefreshCandidate,
+  scheduleLinearIssueSnapshotRefresh,
+} from '@/lib/ovie/linear-issue-snapshot.server';
 import { logger } from '@/lib/utils/logger';
 import { verifyLinearSignature } from '@/lib/webhooks/linear-signature';
 import {
   acquireRecentDispatch,
   clearRecentDispatch,
 } from '@/lib/webhooks/recent-dispatch';
+import { providerTimestamp, staleProviderEvent } from './provider-timing';
 
 export const runtime = 'nodejs';
 
@@ -52,7 +59,6 @@ const DISPATCH_TIMEOUT_MS = 4500;
 const LINEAR_ISSUE_READ_TIMEOUT_MS = 4500;
 const LINEAR_ISSUE_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_PROVIDER_EVENT_AGE_MS = 6 * 60 * 60 * 1000;
 const JOV_TEAM_ID = 'bdc09edc-f91c-4a06-b308-74b4fcf093f8';
 const JOV_TRIAGE_STATE_ID = '9844cfe6-6cf4-4347-842c-893a68f349b8';
 const JOV_BACKLOG_STATE_ID = '1551ed21-7743-4573-82d8-8949410d3b8d';
@@ -431,26 +437,6 @@ function getAutomationContract(
   return parseAutomationContract(commentData?.body ?? '');
 }
 
-function providerTimestamp(payload: LinearWebhookPayload): string | null {
-  if (payload.webhookTimestamp === undefined) return null;
-  const numeric = Number(payload.webhookTimestamp);
-  const parsed = Number.isFinite(numeric)
-    ? numeric < 10_000_000_000
-      ? numeric * 1000
-      : numeric
-    : Date.parse(String(payload.webhookTimestamp));
-  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null;
-}
-
-function staleProviderEvent(
-  timestamp: string | null,
-  now = Date.now()
-): boolean {
-  if (!timestamp) return false;
-  const observed = Date.parse(timestamp);
-  return observed > now + 60_000 || now - observed > MAX_PROVIDER_EVENT_AGE_MS;
-}
-
 export async function POST(request: NextRequest) {
   const webhookSecret = env.LINEAR_WEBHOOK_SECRET;
   const dispatchToken = env.GH_DISPATCH_TOKEN;
@@ -487,64 +473,21 @@ export async function POST(request: NextRequest) {
     }
 
     const payload = JSON.parse(body) as LinearWebhookPayload;
-    scheduleFleetRoomWebhook(payload); // Ovie fleet room, after the response
-    scheduleLinearIssueSnapshotRefresh(payload); // Shipping page issue rows
+    const validationReceiptCandidate = isValidationReceiptCandidate(payload);
+    const fleetRoomCandidate = isFleetRoomWebhookCandidate(payload);
+    const snapshotRefreshCandidate =
+      isLinearIssueSnapshotRefreshCandidate(payload);
+    let eventKind = classifyLinearEvent(payload);
 
-    // Check freshness before an authoritative read. Lookup failures are reads,
-    // never an ambiguous GitHub dispatch, and must leave the event retryable.
-    if (isValidationReceiptCandidate(payload)) {
-      const timestamp = providerTimestamp(payload);
-      if (payload.webhookTimestamp !== undefined && !timestamp) {
-        return NextResponse.json(
-          { error: 'Invalid provider timestamp' },
-          { status: 400, headers: NO_STORE_HEADERS }
-        );
-      }
-      if (staleProviderEvent(timestamp)) {
-        return NextResponse.json(
-          { received: true, ignored: true, reason: 'stale-provider-event' },
-          { headers: NO_STORE_HEADERS }
-        );
-      }
-      try {
-        if (!(await hydrateValidationReceiptIssue(payload))) {
-          return NextResponse.json(
-            { received: true, ignored: true },
-            { headers: NO_STORE_HEADERS }
-          );
-        }
-      } catch (error) {
-        await captureCriticalError(
-          'Linear webhook receipt issue read failed',
-          error,
-          {
-            route: '/api/webhooks/linear',
-          }
-        );
-        return NextResponse.json(
-          { error: 'Receipt issue lookup unavailable' },
-          { status: 503, headers: NO_STORE_HEADERS }
-        );
-      }
-    }
-
-    const eventKind = classifyLinearEvent(payload);
-    const isPlanReadyEvent = eventKind === 'plan';
-    const isTriageEvent = eventKind === 'triage-assess';
-
-    if (!eventKind) {
+    if (
+      !eventKind &&
+      !validationReceiptCandidate &&
+      !fleetRoomCandidate &&
+      !snapshotRefreshCandidate
+    ) {
       return NextResponse.json(
         { received: true, ignored: true },
         { headers: NO_STORE_HEADERS }
-      );
-    }
-
-    const issueData = getIssueData(payload);
-    const issueId = issueData?.id;
-    if (!issueId) {
-      return NextResponse.json(
-        { error: 'Missing issue id in payload' },
-        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -562,13 +505,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // The signature authenticates the body, not Linear-Delivery. A replay with
-    // a changed header must remain the same event; distinct signed revisions
-    // get independent keys. The keyed digest does not expose issue content.
+    // The signature authenticates the body, not Linear-Delivery. Claim the
+    // signed body before provider reads, downstream writes, or scheduled tasks.
+    // Native receipt candidates use their eventual kind without hydrating.
     const authenticatedDeliveryId = createHmac('sha256', webhookSecret)
       .update(body)
       .digest('hex');
-    const dedupeKey = `${authenticatedDeliveryId}:${eventKind}`;
+    const dedupeKind =
+      eventKind ??
+      (validationReceiptCandidate ? 'validation-receipt' : 'background');
+    const dedupeKey = `${authenticatedDeliveryId}:${dedupeKind}`;
     dedupeKeyForRetry = dedupeKey;
     const dedupeResult = await acquireRecentDispatch(
       'linear',
@@ -581,7 +527,10 @@ export async function POST(request: NextRequest) {
       await captureCriticalError(
         'Linear webhook dedupe backend unavailable',
         new Error('Redis unavailable for webhook dedupe'),
-        { route: '/api/webhooks/linear', issueId }
+        {
+          route: '/api/webhooks/linear',
+          issueId: getIssueData(payload)?.id,
+        }
       );
       return NextResponse.json(
         { error: 'Webhook dedupe unavailable' },
@@ -593,6 +542,57 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { received: true, deduplicated: true, eventId: dedupeKey },
         { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    // Lookup failures are reads, never an ambiguous GitHub dispatch, and must
+    // release the claim so Linear can retry the same authenticated delivery.
+    if (validationReceiptCandidate) {
+      try {
+        if (!(await hydrateValidationReceiptIssue(payload))) {
+          if (fleetRoomCandidate) scheduleFleetRoomWebhook(payload);
+          return NextResponse.json(
+            { received: true, ignored: true },
+            { headers: NO_STORE_HEADERS }
+          );
+        }
+      } catch (error) {
+        await clearRecentDispatch('linear', dedupeKey);
+        dedupeAcquired = false;
+        dedupeKeyForRetry = null;
+        await captureCriticalError(
+          'Linear webhook receipt issue read failed',
+          error,
+          {
+            route: '/api/webhooks/linear',
+          }
+        );
+        return NextResponse.json(
+          { error: 'Receipt issue lookup unavailable' },
+          { status: 503, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
+
+    eventKind = classifyLinearEvent(payload);
+    const isPlanReadyEvent = eventKind === 'plan';
+    const isTriageEvent = eventKind === 'triage-assess';
+
+    if (!eventKind) {
+      if (fleetRoomCandidate) scheduleFleetRoomWebhook(payload);
+      if (snapshotRefreshCandidate) scheduleLinearIssueSnapshotRefresh(payload);
+      return NextResponse.json(
+        { received: true, ignored: true },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const issueData = getIssueData(payload);
+    const issueId = issueData?.id;
+    if (!issueId) {
+      return NextResponse.json(
+        { error: 'Missing issue id in payload' },
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -652,6 +652,9 @@ export async function POST(request: NextRequest) {
         { status: 502, headers: NO_STORE_HEADERS }
       );
     }
+
+    if (fleetRoomCandidate) scheduleFleetRoomWebhook(payload);
+    if (snapshotRefreshCandidate) scheduleLinearIssueSnapshotRefresh(payload);
 
     return NextResponse.json(
       { received: true, dispatched: true, eventId: dedupeKey },

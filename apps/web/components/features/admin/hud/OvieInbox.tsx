@@ -13,6 +13,7 @@ import {
   summarizeSourceIssues,
 } from '@/lib/ovie/home/operator-copy';
 import type { OvieInboxCase } from '@/lib/ovie/inbox';
+import { operatorInboxCount } from '@/lib/ovie/operator-inbox-preview';
 import { CertificationReviewCard } from '../certifications/CertificationReviewCard';
 import {
   DecisionCard,
@@ -20,6 +21,7 @@ import {
 } from '../decision-card/DecisionCard';
 import { useNowMinute } from './useNowMinute';
 import {
+  isOvieInboxAccessDenied,
   isSwipeDecision,
   type OvieInboxFailure,
   useOvieInboxDecisions,
@@ -42,7 +44,7 @@ export function OvieInbox({
   readonly showHeading?: boolean;
   readonly showQueue?: boolean;
 }) {
-  const [selection, setSelection] = useState<string | null>();
+  const [selection, setSelection] = useState<string>();
   const [captureOpen, setCaptureOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const decisionNoteId = useId();
@@ -59,15 +61,23 @@ export function OvieInbox({
     setRefreshing(true);
     void query.refetch().finally(() => setRefreshing(false));
   }
-  const cases = query.data?.cases ?? [];
+  const snapshot = isOvieInboxAccessDenied(query.error)
+    ? undefined
+    : query.data;
+  const cases = snapshot?.cases ?? [];
+  const count = operatorInboxCount(snapshot, query.isRefetchError);
   const selectedId = selection === undefined ? caseId : selection;
-  // A requested case stays bound to the current response, even if it disappears.
+  // An explicit deep link remains bound to its case. The ordinary inbox can
+  // advance when the selected case leaves the queue.
   const selectedIndex = cases.findIndex(entry => entry.id === selectedId);
   const item =
-    !showQueue && selectedId === undefined ? cases[0] : cases[selectedIndex];
+    selectedIndex === -1 &&
+    (selectedId === undefined || selection !== undefined)
+      ? cases[0]
+      : cases[selectedIndex];
   function skip() {
-    const nextIndex = (selectedIndex + 1) % cases.length;
-    setSelection(cases.length > 1 ? (cases[nextIndex]?.id ?? null) : null);
+    const index = cases.findIndex(entry => entry.id === item?.id);
+    setSelection(cases[(index + 1) % cases.length]?.id);
   }
   const designDecision = item?.decisionTarget?.kind === 'design';
   const notes = item ? (drafts[item.id] ?? '') : '';
@@ -96,9 +106,9 @@ export function OvieInbox({
               Inbox
             </h2>
           ) : null}
-          {showQueue && query.isSuccess ? (
+          {showQueue && count ? (
             <p role='status' className='text-app text-secondary-token'>
-              {cases.length} open {cases.length === 1 ? 'case' : 'cases'}
+              {count.label}
             </p>
           ) : null}
           <DrawerButton
@@ -112,42 +122,13 @@ export function OvieInbox({
           </DrawerButton>
         </div>
         <div
-          className={
-            showQueue
-              ? 'mt-3 grid gap-x-4 md:grid-cols-2'
-              : 'mt-3 min-h-0 flex-1 overflow-y-auto'
-          }
+          className={showQueue ? 'mt-3' : 'mt-3 min-h-0 flex-1 overflow-y-auto'}
         >
-          {showQueue && query.isSuccess && cases.length > 0 ? (
-            <ul
-              aria-label='Open Cases'
-              className='min-w-0 divide-y divide-subtle'
-            >
-              {cases.map(entry => (
-                <li key={entry.id} className='py-2'>
-                  <Button
-                    type='button'
-                    variant={entry.id === item?.id ? 'secondary' : 'ghost'}
-                    aria-current={entry.id === item?.id ? 'true' : undefined}
-                    className='w-full justify-start text-left'
-                    disabled={busy}
-                    onClick={() => setSelection(entry.id)}
-                  >
-                    <span className='min-w-0 break-words'>{entry.title}</span>
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
           <div
-            className={
-              showQueue && (!query.isSuccess || cases.length === 0)
-                ? 'min-w-0 space-y-3 md:col-span-2'
-                : 'min-w-0 space-y-3'
-            }
+            className='min-w-0 space-y-3'
             aria-busy={query.isPending || submitting}
           >
-            {showQueue && item && query.isSuccess ? (
+            {showQueue && item && cases.length > 1 ? (
               <DrawerButton
                 type='button'
                 tone='secondary'
@@ -173,7 +154,7 @@ export function OvieInbox({
                   width='w-24'
                 />
               </div>
-            ) : query.isError ? (
+            ) : query.isError && !snapshot ? (
               <div role='alert'>
                 <p>{query.error.message}</p>
                 <DrawerButton type='button' tone='secondary' onClick={refresh}>
@@ -366,12 +347,38 @@ export function OvieInbox({
                 {error}
               </p>
             ) : null}
-            {query.data?.issues.length ? (
-              <SourceIssues issues={query.data.issues} />
+            {snapshot?.issues.length ? (
+              <SourceIssues issues={snapshot.issues} />
             ) : null}
           </div>
+          {showQueue && cases.length > (item ? 1 : 0) ? (
+            <details className='mt-4 border-t border-subtle pt-3'>
+              <summary className='cursor-pointer text-xs text-secondary-token'>
+                Browse open cases
+              </summary>
+              <ul
+                aria-label='Open Cases'
+                className='mt-2 divide-y divide-subtle'
+              >
+                {cases.map(entry => (
+                  <li key={entry.id} className='py-2'>
+                    <Button
+                      type='button'
+                      variant={entry.id === item?.id ? 'secondary' : 'ghost'}
+                      aria-current={entry.id === item?.id ? 'true' : undefined}
+                      className='w-full justify-start text-left'
+                      disabled={busy}
+                      onClick={() => setSelection(entry.id)}
+                    >
+                      <span className='min-w-0 break-words'>{entry.title}</span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
           <details
-            className='mt-4 border-t border-subtle pt-3 md:col-span-2'
+            className='mt-4 border-t border-subtle pt-3'
             onToggle={event => setCaptureOpen(event.currentTarget.open)}
           >
             <summary className='cursor-pointer text-xs text-secondary-token'>

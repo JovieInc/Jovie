@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  SCREEN_CERT_CONTACTS_FIXTURE,
+  SCREEN_CERT_CONTACTS_SELECTED_ID,
+} from '@/app/api/dashboard/contacts/_lib/screen-cert-fixture';
+import { SCREEN_CERT_APP_SHELL_PROFILE_ID } from '@/lib/screen-cert/app-shell-fixture-gate';
 import { getProfileContactsForOwner } from './actions';
 
 const mock = vi.hoisted(() => ({
@@ -7,6 +12,7 @@ const mock = vi.hoisted(() => ({
   reads: vi.fn(),
   ownership: vi.fn(),
   cache: new Map<string, unknown>(),
+  screenCertProfile: false,
 }));
 
 vi.mock('@/lib/auth/cached', () => ({
@@ -41,6 +47,20 @@ vi.mock('@/lib/cache/profile', () => ({ invalidateProfileCache: vi.fn() }));
 vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: vi.fn(),
 }));
+vi.mock('@/lib/screen-cert/app-shell-fixture-gate', async importOriginal => {
+  const actual =
+    await importOriginal<
+      typeof import('@/lib/screen-cert/app-shell-fixture-gate')
+    >();
+  return {
+    ...actual,
+    isScreenCertAppShellFixtureProfile: (
+      profileId: string | null | undefined
+    ) =>
+      mock.screenCertProfile &&
+      profileId === actual.SCREEN_CERT_APP_SHELL_PROFILE_ID,
+  };
+});
 vi.mock('next/cache', () => ({
   unstable_noStore: vi.fn(),
   revalidateTag: vi.fn(),
@@ -60,6 +80,7 @@ describe('contacts persistent cache authorization', () => {
     mock.userId = 'user-1';
     mock.owner = true;
     mock.cache.clear();
+    mock.screenCertProfile = false;
     mock.reads.mockResolvedValue([{ id: 'private-contact' }]);
   });
 
@@ -87,6 +108,20 @@ describe('contacts persistent cache authorization', () => {
     await expect(getProfileContactsForOwner('profile-1')).rejects.toThrow(
       'Unauthorized'
     );
+    expect(mock.ownership).not.toHaveBeenCalled();
+    expect(mock.reads).not.toHaveBeenCalled();
+  });
+
+  it('returns the screen-cert fixture before auth or DB work', async () => {
+    mock.screenCertProfile = true;
+    mock.userId = null;
+
+    const contacts = await getProfileContactsForOwner(
+      SCREEN_CERT_APP_SHELL_PROFILE_ID
+    );
+
+    expect(contacts).toEqual([...SCREEN_CERT_CONTACTS_FIXTURE]);
+    expect(contacts[0]?.id).toBe(SCREEN_CERT_CONTACTS_SELECTED_ID);
     expect(mock.ownership).not.toHaveBeenCalled();
     expect(mock.reads).not.toHaveBeenCalled();
   });

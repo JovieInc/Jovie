@@ -1,0 +1,16 @@
+.safeArea {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* In a Mac window the native traffic lights sit inside the web viewport.
+ * Fullscreen hides them and can use the platform safe area directly. */
+:global(
+    html[data-electron-platform="darwin"]:not([data-electron-fullscreen="true"])
+  )
+  .safeArea {
+  padding-top: max(
+    env(safe-area-inset-top),
+    calc(var(--app-shell-gap) + var(--electron-titlebar-height))
+  );
+}

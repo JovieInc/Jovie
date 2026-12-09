@@ -4,6 +4,7 @@ import {
   buildDesktopAuthLoopbackUrl,
   buildElectronAuthCompleteUrl,
   buildIosAuthCompleteUrl,
+  buildMacosAuthCompleteUrl,
   type ElectronAuthCompleteProtocol,
   getElectronAuthCompleteProtocolForOrigin,
   isValidNativeAttempt,
@@ -41,6 +42,10 @@ function resolveNativeReturnClient(
   pathname: string | null,
   queryClient: string | null
 ): NativeAuthClient | null {
+  if (pathname === NATIVE_HANDBACK_BOUNCE_PATHS.macos) {
+    return queryClient === null || queryClient === 'macos' ? 'macos' : null;
+  }
+  if (queryClient === 'macos') return null;
   if (queryClient === 'ios' || pathname === NATIVE_HANDBACK_BOUNCE_PATHS.ios) {
     return 'ios';
   }
@@ -105,6 +110,9 @@ function NativeReturnContent() {
     if (!nativeReturnParams || !client) return null;
     if (client === 'ios') {
       return buildIosAuthCompleteUrl(nativeReturnParams);
+    }
+    if (client === 'macos') {
+      return buildMacosAuthCompleteUrl(nativeReturnParams);
     }
     if (!protocol) return null;
 

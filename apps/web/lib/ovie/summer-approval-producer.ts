@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
 import type { ApprovalRisk } from '@/lib/approvals/contract';
 import type { ProducedApproval, QueuedApproval } from '@/lib/approvals/queue';
 import { summerCardDefault, summerCardFacts } from './inbox';
+import { summerCardRevision } from './summer-card-digest';
 import type { SummerCard } from './summer-cards';
 
 /** Same words the Inbox showed before the queue when Summer can't be read. */
@@ -13,14 +13,6 @@ export function summerCardRisk(card: Pick<SummerCard, 'kind'>): ApprovalRisk {
   if (card.kind === 'spend') return 'spend';
   if (card.kind === 'outbound') return 'outbound';
   return 'low';
-}
-
-/** Any change to the stored card (feedback, deadline) is a new revision. */
-export function summerCardRevision(card: SummerCard): string {
-  return createHash('sha256')
-    .update(JSON.stringify(card))
-    .digest('hex')
-    .slice(0, 32);
 }
 
 /** A pending Summer card as a queue ask; the card itself is the payload. */

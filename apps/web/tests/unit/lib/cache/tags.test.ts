@@ -10,9 +10,7 @@ import {
   CACHE_TTL,
   type CacheTag,
   type CacheTTL,
-  createAvatarTag,
   createProfileTag,
-  createSocialLinksTag,
 } from '@/lib/cache/tags';
 
 describe('Cache Tags', () => {
@@ -25,20 +23,12 @@ describe('Cache Tags', () => {
       expect(CACHE_TAGS.DASHBOARD_DATA).toBe('dashboard-data');
     });
 
-    it('should have FEATURED_CREATORS tag', () => {
-      expect(CACHE_TAGS.FEATURED_CREATORS).toBe('featured-creators');
-    });
-
-    it('should have BILLING_DATA tag', () => {
-      expect(CACHE_TAGS.BILLING_DATA).toBe('billing-data');
-    });
-
     it('should have all expected tags', () => {
       const expectedTags = [
         'PUBLIC_PROFILE',
         'DASHBOARD_DATA',
-        'FEATURED_CREATORS',
-        'BILLING_DATA',
+        'SITEMAP_CATALOG',
+        'AUDIENCE_DATA',
       ];
 
       for (const tag of expectedTags) {
@@ -128,47 +118,6 @@ describe('Cache Tags', () => {
     });
   });
 
-  describe('createSocialLinksTag', () => {
-    it('should create tag with profile ID', () => {
-      const tag = createSocialLinksTag('profile-123');
-      expect(tag).toBe('social-links:profile-123');
-    });
-
-    it('should handle UUID format', () => {
-      const tag = createSocialLinksTag('550e8400-e29b-41d4-a716-446655440000');
-      expect(tag).toBe('social-links:550e8400-e29b-41d4-a716-446655440000');
-    });
-
-    it('should create unique tags for different profile IDs', () => {
-      const tag1 = createSocialLinksTag('id1');
-      const tag2 = createSocialLinksTag('id2');
-      expect(tag1).not.toBe(tag2);
-    });
-  });
-
-  describe('createAvatarTag', () => {
-    it('should create tag with user ID', () => {
-      const tag = createAvatarTag('user-123');
-      expect(tag).toBe('avatar:user-123');
-    });
-
-    it('should handle clerk ID format', () => {
-      const tag = createAvatarTag('user_2NNEqL2nrIRdJ194ndJqAHwEfxC');
-      expect(tag).toBe('avatar:user_2NNEqL2nrIRdJ194ndJqAHwEfxC');
-    });
-
-    it('should handle UUID format', () => {
-      const tag = createAvatarTag('550e8400-e29b-41d4-a716-446655440000');
-      expect(tag).toBe('avatar:550e8400-e29b-41d4-a716-446655440000');
-    });
-
-    it('should create unique tags for different user IDs', () => {
-      const tag1 = createAvatarTag('user1');
-      const tag2 = createAvatarTag('user2');
-      expect(tag1).not.toBe(tag2);
-    });
-  });
-
   describe('type safety', () => {
     it('should allow CacheTag type for tag values', () => {
       // Type-level test - these should compile without errors
@@ -192,14 +141,10 @@ describe('Cache Tags', () => {
   describe('tag format consistency', () => {
     it('should use colon as separator in parameterized tags', () => {
       expect(createProfileTag('test')).toContain(':');
-      expect(createSocialLinksTag('test')).toContain(':');
-      expect(createAvatarTag('test')).toContain(':');
     });
 
     it('should have consistent prefix format', () => {
       expect(createProfileTag('x')).toMatch(/^profile:/);
-      expect(createSocialLinksTag('x')).toMatch(/^social-links:/);
-      expect(createAvatarTag('x')).toMatch(/^avatar:/);
     });
   });
 });

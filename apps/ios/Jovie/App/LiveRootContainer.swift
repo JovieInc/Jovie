@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LiveRootContainer: View {
   @Bindable var appState: AppState
-  @ObservedObject var authCoordinator: MobileAuthCoordinator
+  let authCoordinator: MobileAuthCoordinator
   @State private var didHydrateNativeSession = false
   @State private var canRenderRoot = false
   @State private var biometricLockState: BiometricLockState = .resolvingSession

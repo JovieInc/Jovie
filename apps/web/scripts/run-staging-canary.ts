@@ -9,6 +9,8 @@ import {
   parseDatabaseHost,
 } from '../lib/startup/db-host-guard';
 
+class StagingCanaryBindingError extends Error {}
+
 function requireStagingTarget(env: GuardEnv): void {
   const exactPreview =
     /^https:\/\/jovie-[a-z0-9-]+-jovie\.vercel\.app$/.test(
@@ -23,7 +25,9 @@ function requireStagingTarget(env: GuardEnv): void {
     env.EXPECTED_VERCEL_ENVIRONMENT !== 'preview' ||
     !/^[0-9a-f]{40}$/.test(env.EXPECTED_COMMIT_SHA ?? '')
   ) {
-    throw new Error('Paid canary requires an exact staging preview target.');
+    throw new StagingCanaryBindingError(
+      'Paid canary requires an exact staging preview target.'
+    );
   }
 }
 
@@ -72,7 +76,9 @@ export function verifyStagingCanaryEnvironment(
   };
   const verdict = evaluateStagingDbHostGuard({ env: child });
   if (!verdict.active || !verdict.checked || !verdict.ok) {
-    throw new Error('Paid canary staging database isolation is unverified.');
+    throw new StagingCanaryBindingError(
+      'Paid canary staging database isolation is unverified.'
+    );
   }
   for (const name of [
     'DOPPLER_TOKEN',
@@ -147,6 +153,6 @@ if (
     console.error(
       error instanceof Error ? error.message : 'Paid canary failed.'
     );
-    process.exit(1);
+    process.exit(error instanceof StagingCanaryBindingError ? 78 : 1);
   }
 }

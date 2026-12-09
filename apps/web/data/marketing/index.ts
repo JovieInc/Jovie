@@ -276,6 +276,16 @@ export {
   LANDING_PAGE_ROUTE_TYPES,
 } from './landingPageGrammar';
 export type {
+  MarketingAssemblerBinding,
+  MarketingAssemblerKind,
+} from './marketingAssembler';
+export {
+  isCanonicalMarketingAssembler,
+  MARKETING_ASSEMBLER_KINDS,
+  MARKETING_CANONICAL_ASSEMBLER_GLOBS,
+  marketingAssemblerBindingForGlob,
+} from './marketingAssembler';
+export type {
   MarketingMediaExportApprovalEvidence,
   MarketingMediaExportApprovalResult,
   MarketingMediaExportExecutionInput,
@@ -368,6 +378,10 @@ export {
   MARKETING_PAGE_CONTRACTS,
   normalizeMarketingPathname,
 } from './pageContracts';
+export {
+  PAGE_SPEC_ROUTE_MAP,
+  PAGE_SPEC_SEED_DEFAULTS,
+} from './pageSpecSeeds';
 export type { MarketingPenContractId } from './penContracts';
 export {
   MARKETING_CONTAINER_PEN_CONTRACT_BY_WIDTH,

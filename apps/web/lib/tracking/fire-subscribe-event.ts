@@ -8,10 +8,8 @@
 
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
-import { users } from '@/lib/db/schema/auth';
 import { creatorPixels } from '@/lib/db/schema/pixels';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
-import { checkBoolean } from '@/lib/entitlements/registry';
+import { getCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
 import { logger } from '@/lib/utils/logger';
 import { decryptPII } from '@/lib/utils/pii-encryption';
@@ -75,32 +73,30 @@ export async function fireSubscribeCAPIEvent(
     // Collect all pixel configs to forward to
     const pixelConfigs: Array<{ config: PlatformConfig; label: string }> = [];
 
-    // 1. Creator's own Facebook pixel (only if plan grants canAccessAdPixels)
-    const [creatorResult] = await db
-      .select({ pixels: creatorPixels, plan: users.plan })
-      .from(creatorPixels)
-      .innerJoin(
-        creatorProfiles,
-        eq(creatorProfiles.id, creatorPixels.profileId)
-      )
-      .innerJoin(users, eq(users.id, creatorProfiles.userId))
-      .where(eq(creatorPixels.profileId, opts.creatorProfileId))
-      .limit(1);
+    // 1. Creator's own Facebook pixel (only if effective entitlements allow it)
+    const { entitlements } = await getCreatorEntitlements(
+      opts.creatorProfileId
+    );
+    const [creatorPixelsConfig] = entitlements.booleans.canAccessAdPixels
+      ? await db
+          .select()
+          .from(creatorPixels)
+          .where(eq(creatorPixels.profileId, opts.creatorProfileId))
+          .limit(1)
+      : [];
 
     if (
-      creatorResult &&
-      checkBoolean(creatorResult.plan, 'canAccessAdPixels') &&
-      creatorResult.pixels.facebookPixelId &&
-      creatorResult.pixels.facebookAccessToken &&
-      creatorResult.pixels.facebookEnabled
+      creatorPixelsConfig?.facebookPixelId &&
+      creatorPixelsConfig.facebookAccessToken &&
+      creatorPixelsConfig.facebookEnabled
     ) {
       const decryptedToken = decryptPII(
-        creatorResult.pixels.facebookAccessToken
+        creatorPixelsConfig.facebookAccessToken
       );
       if (decryptedToken) {
         pixelConfigs.push({
           config: {
-            pixelId: creatorResult.pixels.facebookPixelId,
+            pixelId: creatorPixelsConfig.facebookPixelId,
             accessToken: decryptedToken,
             enabled: true,
           },

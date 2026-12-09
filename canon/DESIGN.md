@@ -58,6 +58,11 @@ Design work is justified when evidence shows one of these is limiting throughput
 - Conversion-critical paths outrank decorative polish.
 - Polish is required when lack of polish blocks trust or activation.
 - Layout stability is part of correctness.
+- When reviewing an art-directed viewport, check that the final crop and
+  placement preserve the perspective established at capture. See the
+  [composed-frame rule](./TRUTH.md#how-we-look) for the full lensing requirement.
+- Apply the [motion rule](./TRUTH.md#how-we-look) in taste lint. Fail jittery
+  or attention-grabbing motion when a recording or timestamped frames show it.
 - Taste matters, but customer behavior is stronger evidence.
 - For Jovie-owned intentionally art-directed or generated brand imagery, the
   camera must find the palette: controllable high-salience color is designed
@@ -76,6 +81,13 @@ for voice. Chrome recedes; one motion grammar (circle, composer, voice) carries
 presence. Every surface (app, Ovie, public, marketing) uses one shell and IA:
 [`docs/design-system/shell-ia.md`](../docs/design-system/shell-ia.md), enforced by
 `JOV-INV-047`.
+
+**No floating chat widgets.** Across Jovie and Ovie, at every breakpoint, do not
+put chat behind a floating support launcher or render its composer or
+transcript in a detached corner pop-up. Use workspace Chat for conversations,
+a docked composer for persistent input, or in-place Living UI for an action
+that belongs to the current surface. Compact voice controls remain part of
+the shell, not a launcher for a floating chat window.
 
 ---
 

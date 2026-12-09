@@ -585,7 +585,8 @@ test('open fills its new self URL after ordinary publication', async () => {
         createOptions = options;
         return okText('https://github.com/JovieInc/Jovie/pull/42');
       }
-      edited = readFileSync(args[args.indexOf('--body-file') + 1], 'utf8');
+      if (args[1] === 'edit')
+        edited = readFileSync(args[args.indexOf('--body-file') + 1], 'utf8');
       return okText('');
     };
     assert.equal(
@@ -799,6 +800,7 @@ require('node:fs').appendFileSync(process.env.FIXTURE_PUSHES, 'push\\n');
 const fs = require('node:fs');
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.FIXTURE_GH_CALLS, JSON.stringify(args) + '\\n');
+if (args[0] === 'pr' && ['ready', 'merge'].includes(args[1])) process.exit(0);
 if (args[0] !== 'pr' || args[1] !== 'create') process.exit(2);
 if (!args.includes('--head')) {
   console.error('aborted: you must first push the current branch to a remote, or use the --head flag'); process.exit(1);
@@ -808,8 +810,7 @@ console.log('https://github.com/JovieInc/Jovie/pull/42');
 `
     );
     chmodSync(path.join(bin, 'gh'), 0o755);
-    // Keep the CLI's pre-existing homedir metrics writer inside this fixture,
-    // without changing HOME or any production path/authorization behavior.
+    // Keep the CLI's homedir metrics inside this fixture without changing HOME.
     const preload = path.join(root, 'isolated-metrics.mjs');
     writeFileSync(
       preload,
@@ -910,9 +911,8 @@ function assertPublishedHead(mode) {
     assert.match(f.guards, /coverage/);
     assert.equal(f.result.status, 0, f.result.stdout + f.result.stderr);
     assert.deepEqual(
-      f.calls.map(args => args[args.indexOf('--head') + 1]),
-      ['feature/publication'],
-      'create once with the intended branch after the single successful push'
+      f.calls.map(args => args[1]),
+      ['create', 'ready', 'merge']
     );
   } finally {
     f.cleanup();

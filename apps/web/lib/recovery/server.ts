@@ -80,7 +80,7 @@ export function buildServerRunnerDeps(
         stream: 'lifecycle',
         purpose: 'signup-recovery',
         consent: { basis: 'account-relationship' },
-        ...(approvalKey && { approval: { cardId: summerCardId(approvalKey) } }),
+        approval: { cardId: summerCardId(approvalKey) },
         to,
         subject: email.subject,
         text: email.text,

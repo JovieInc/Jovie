@@ -1,6 +1,8 @@
 // Exact failed inputs from PR26970, run45953109499 (JOV-15384).
 export const CHAT_REGRESSION = [
   'apps/web/app/api/chat/confirm-edit/route.ts',
+  'apps/web/app/api/chat/files/confirm/route.ts',
+  'apps/web/lib/chat/video-playback.ts',
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.test.tsx',
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
   'apps/web/lib/ai/tools/bio-text.test.ts',

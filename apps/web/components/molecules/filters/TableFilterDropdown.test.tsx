@@ -1,90 +1,16 @@
 'use client';
 
 import { TooltipProvider } from '@jovie/ui';
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-
-vi.mock('@jovie/ui', async () => {
-  const actual = await vi.importActual<typeof import('@jovie/ui')>('@jovie/ui');
-
-  return {
-    ...actual,
-    DropdownMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
-    DropdownMenuTrigger: ({ children }: { children: ReactNode }) => (
-      <>{children}</>
-    ),
-    DropdownMenuContent: ({
-      children,
-      className,
-      onCloseAutoFocus: _onCloseAutoFocus,
-      sideOffset: _sideOffset,
-      ...props
-    }: HTMLAttributes<HTMLDivElement> & {
-      className?: string;
-      onCloseAutoFocus?: unknown;
-      sideOffset?: unknown;
-    }) => (
-      <div role='menu' className={className} {...props}>
-        {children}
-      </div>
-    ),
-    DropdownMenuSub: ({ children }: { children: ReactNode }) => <>{children}</>,
-    DropdownMenuSubTrigger: ({
-      children,
-      className,
-      inset: _inset,
-      ...props
-    }: ButtonHTMLAttributes<HTMLButtonElement> & {
-      className?: string;
-      inset?: unknown;
-    }) => (
-      <button type='button' className={className} {...props}>
-        {children}
-      </button>
-    ),
-    DropdownMenuSubContent: ({
-      children,
-      className,
-      sideOffset: _sideOffset,
-      ...props
-    }: HTMLAttributes<HTMLDivElement> & {
-      className?: string;
-      sideOffset?: unknown;
-    }) => (
-      <div role='menu' className={className} {...props}>
-        {children}
-      </div>
-    ),
-    DropdownMenuItem: ({
-      children,
-      disabled,
-    }: {
-      children: ReactNode;
-      disabled?: boolean;
-    }) => (
-      <div
-        role='menuitem'
-        tabIndex={-1}
-        aria-disabled={disabled ? 'true' : undefined}
-      >
-        {children}
-      </div>
-    ),
-    DropdownMenuSeparator: (props: HTMLAttributes<HTMLHRElement>) => (
-      <hr {...props} />
-    ),
-    TooltipShortcut: ({ children }: { children: ReactNode }) => children,
-    Button: ({
-      children,
-      ...props
-    }: ButtonHTMLAttributes<HTMLButtonElement>) => (
-      <button type='button' {...props}>
-        {children}
-      </button>
-    ),
-  };
-});
 
 import { TableFilterDropdown } from './TableFilterDropdown';
 
@@ -113,7 +39,8 @@ describe('TableFilterDropdown', () => {
     );
   });
 
-  it('renders the shared menu header contract inside submenu search panels', () => {
+  it('renders the shared menu header contract inside submenu search panels', async () => {
+    const user = userEvent.setup();
     render(
       <TooltipProvider>
         <TableFilterDropdown
@@ -133,6 +60,8 @@ describe('TableFilterDropdown', () => {
       </TooltipProvider>
     );
 
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Status/ }));
     const surfaces = document.querySelectorAll('[data-menu-surface="toolbar"]');
     const submenuSurface = surfaces.item(surfaces.length - 1);
 
@@ -148,7 +77,8 @@ describe('TableFilterDropdown', () => {
     ).toBeTruthy();
   });
 
-  it("shows 'No options found' when the search filters options down to zero", () => {
+  it("shows 'No options found' when the search filters options down to zero", async () => {
+    const user = userEvent.setup();
     render(
       <TooltipProvider>
         <TableFilterDropdown
@@ -166,6 +96,8 @@ describe('TableFilterDropdown', () => {
       </TooltipProvider>
     );
 
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    await user.click(screen.getByRole('menuitem', { name: /^Status/ }));
     fireEvent.change(screen.getByPlaceholderText('Search Status'), {
       target: { value: 'zzz-no-match' },
     });
@@ -176,12 +108,14 @@ describe('TableFilterDropdown', () => {
 });
 
 describe('TableFilterDropdown a11y (JOV-8873)', () => {
-  it('renders the empty state as a disabled menu item', () => {
+  it('renders the empty state as a disabled menu item', async () => {
+    const user = userEvent.setup();
     render(
       <TooltipProvider>
         <TableFilterDropdown categories={[]} emptyMessage='No filters yet' />
       </TooltipProvider>
     );
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
     const item = screen.getByRole('menuitem');
     expect(item).toHaveAttribute('aria-disabled', 'true');
     expect(item).toHaveTextContent('No filters yet');
@@ -196,5 +130,56 @@ describe('TableFilterDropdown a11y (JOV-8873)', () => {
     expect(screen.getByRole('button', { name: 'Filter' })).not.toHaveAttribute(
       'inert'
     );
+  });
+});
+
+function InteractiveFilters() {
+  const [selected, setSelected] = useState(true);
+  return (
+    <TooltipProvider>
+      <TableFilterDropdown
+        categories={[
+          {
+            id: 'status',
+            label: 'Status',
+            iconName: 'Hash',
+            options: [{ id: 'active', label: 'Active' }],
+            selectedIds: selected ? ['active'] : [],
+            onToggle: () => setSelected(current => !current),
+          },
+        ]}
+        onClearAll={() => setSelected(false)}
+      />
+    </TooltipProvider>
+  );
+}
+
+describe('TableFilterDropdown keyboard focus', () => {
+  it('restores focus after Escape without changing selection', async () => {
+    const user = userEvent.setup();
+    render(<InteractiveFilters />);
+    const trigger = screen.getByRole('button', { name: 'Filter' });
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('closes and restores focus when Clear All removes its own menu item', async () => {
+    const user = userEvent.setup();
+    render(<InteractiveFilters />);
+    const trigger = screen.getByRole('button', { name: 'Filter' });
+    trigger.focus();
+    await user.keyboard('{Enter}{End}');
+    expect(
+      screen.getByRole('menuitem', { name: 'Clear All Filters' })
+    ).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-pressed', 'false');
   });
 });

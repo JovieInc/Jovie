@@ -211,7 +211,7 @@ export const COOKIE_REGISTRY = [
     match: 'exact',
     category: 'essential',
     purpose:
-      'Proves mailbox control after notification email verification so only the subscriber can enable notification categories.',
+      'Proves mailbox control after notification email verification so only the subscriber can manage email notifications.',
     duration: '1 hour',
     ttlSeconds: 60 * 60,
     preConsent: true,

@@ -23,7 +23,7 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **design-shotgun**: .agents/skills/gstack/design-shotgun/SKILL.md
 - **design-system**: .claude/skills/design-system/SKILL.md
 - **document-release**: .agents/skills/gstack/document-release/SKILL.md
-- **eve**: .claude/skills/eve/SKILL.md
+- **eve**: .claude/skills/eve/SKILL.md | .agents/skills/eve/SKILL.md
 - **find-skills**: .claude/skills/find-skills/SKILL.md | .agents/skills/find-skills/SKILL.md
 - **freeze**: .agents/skills/gstack/freeze/SKILL.md
 - **gstack**: .agents/skills/gstack/SKILL.md
@@ -59,5 +59,6 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **tool-discovery**: .claude/skills/tool-discovery/SKILL.md
 - **unfreeze**: .agents/skills/gstack/unfreeze/SKILL.md
 - **vercel-composition-patterns**: .claude/skills/vercel-composition-patterns/SKILL.md | .agents/skills/vercel-composition-patterns/SKILL.md
+- **vercel-ecosystem**: .claude/skills/vercel-ecosystem/SKILL.md | .agents/skills/vercel-ecosystem/SKILL.md
 - **vercel-react-best-practices**: .claude/skills/vercel-react-best-practices/SKILL.md | .agents/skills/vercel-react-best-practices/SKILL.md
 - **youtube-thumbnail-growth**: .agents/skills/youtube-thumbnail-growth/SKILL.md

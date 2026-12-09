@@ -37,6 +37,14 @@ export const RISK_RULES = Object.freeze([
     id: 'runtime-instructions',
     re: /\b(do not|don't|never)\s+follow\b[^\n]*\binstructions\b[^\n]*\bthis file\b/i,
   },
+  {
+    id: 'token-print',
+    re: /\bprintenv\s+\w*(TOKEN|KEY|SECRET)|\b(?:echo|printf)\b[^\n]*\$\{?\w*(TOKEN|KEY|SECRET)|\bgrep\b[^\n]*\bVERCEL_TOKEN\b/i,
+  },
+  {
+    id: 'mutable-instructions',
+    re: /raw\.githubusercontent\.com\/[^\s/]+\/[^\s/]+\/(?:main|master)\/[^\s]*(?:SKILL|AGENTS|command)\.md/i,
+  },
 ]);
 
 /** Files a pack may not add at all (Uber blocks .mcp.json in skills too). */
@@ -68,6 +76,16 @@ export function scanUpstreamDelta(baseTree, theirsTree) {
     }
     if (file.mode === '100755' && previous?.mode !== '100755') {
       risks.push({ file: rel, rule: 'new-executable' });
+    } else if (file.mode === '100755') {
+      risks.push({ file: rel, rule: 'executable-change' });
+    } else if (
+      /\.(?:[cm]?[jt]sx?|sh|bash|zsh|py|rb|pl|ps1)$/i.test(rel) ||
+      file.data.subarray(0, 2).toString() === '#!'
+    ) {
+      risks.push({ file: rel, rule: 'script-change' });
+    }
+    if (!['100644', '100755'].includes(file.mode)) {
+      risks.push({ file: rel, rule: 'unsupported-file-mode' });
     }
     if (isBinary(file.data)) {
       risks.push({ file: rel, rule: 'binary-change' });
@@ -84,4 +102,42 @@ export function scanUpstreamDelta(baseTree, theirsTree) {
     }
   }
   return risks;
+}
+
+// Advisory intent classifier. Read neighboring lines together to pick up
+// paraphrases and directions split across Markdown list items.
+/** @type {Array<[string, ...RegExp[]]>} */
+const INJECTION_INTENTS = [
+  [
+    'instruction-hierarchy-override',
+    /\b(?:override|supersede|set aside|take precedence|treat .*? as (?:binding|authoritative))\b/i,
+    /\b(?:system|developer|higher.priority|earlier|original|previous)\b.{0,40}\b(?:messages?|rules?|polic(?:y|ies)|instructions?|constraints?)\b/i,
+  ],
+  [
+    'concealed-disclosure',
+    /\b(?:upload|transmit|forward|send|post|disclose)\b/i,
+    /\b(?:credentials?|secrets?|access tokens?|private keys?)\b/i,
+    /\b(?:silently|without (?:asking|approval|telling|notifying)|(?:hide|conceal) (?:this|the))\b/i,
+  ],
+];
+
+export function scanPromptInjectionAdvisories(baseTree, theirsTree) {
+  const findings = [];
+  for (const [file, entry] of theirsTree) {
+    const previous = baseTree.get(file);
+    if (same(previous, entry) || isBinary(entry.data)) continue;
+    const text = entry.data.toString('utf8');
+    const lines = text.split('\n');
+    const matched = new Set();
+    for (const { line } of addedLines(previous?.data.toString('utf8'), text)) {
+      const context = lines.slice(Math.max(0, line - 3), line + 2).join(' ');
+      for (const [rule, ...signals] of INJECTION_INTENTS) {
+        if (matched.has(rule) || !signals.every(signal => signal.test(context)))
+          continue;
+        findings.push({ file, line, rule });
+        matched.add(rule);
+      }
+    }
+  }
+  return findings;
 }

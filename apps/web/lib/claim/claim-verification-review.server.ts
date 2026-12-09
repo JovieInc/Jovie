@@ -24,6 +24,7 @@ import {
 import { refundFirstMonthAndCancel } from '@/lib/stripe/claim-rejection-refund';
 import { logger } from '@/lib/utils/logger';
 import {
+  CLAIM_VERIFICATION_CARD_PREFIX,
   CLAIM_VERIFICATION_SETTINGS_KEY,
   type ClaimVerificationDecision,
   type ClaimVerificationRecord,
@@ -38,9 +39,6 @@ import {
  * admin Ovie inbox, an admin list, approve (link the artist) and reject
  * (refund first month + cancel; explicit operator decision only).
  */
-/** Summer card idempotency keys for claim cards start with this. */
-export const CLAIM_VERIFICATION_CARD_PREFIX = 'claim-verification_';
-
 export function claimVerificationCardKey(profileId: string, round = 0): string {
   return `${CLAIM_VERIFICATION_CARD_PREFIX}${profileId}${round > 0 ? `.r${round}` : ''}`;
 }

@@ -11,9 +11,6 @@ on every dispatch tick:
 - `claim-grace` / `legacy-run`: a fresh local claim inside its grace window;
 - `pr`: an open PR for the issue (the fix loop and merge queue own every open PR);
 - `handoff`: an unexpired handoff record (`handoff-cooldown.json`);
-- `lifecycle`: Merging/Validating with merged evidence: origin/main, or a merged PR anywhere in the
-  org that claims the issue (bounded GitHub search, cached; Summer/Ops/LYB work). linear-sync-on-merge and
-  its receipts own Merging -> Validating -> Done; lanes never writes Done, per linear.md);
 - `epic-children`: an epic with open child issues;
 - `hold`: a `hold` label (it expires on its own after 72h of inactivity);
 - `recent-activity`: an issue lanes never claimed with activity inside HUMAN_ACTIVITY_S
@@ -21,9 +18,10 @@ on every dispatch tick:
 
 An issue with none of these for longer than GRACE_S is resolved, at most MAX_MOVES per tick,
 through the Linear outbox: merged evidence -> Merging (the lifecycle's entry state); otherwise
--> Todo, back to the eligible pool (Rework is repair demand). Merging/Validating without merged
-evidence or a PR is never guessed at: it stays counted as `ownerless` and the doctor escalates it
-to the repair owner. Claims whose run is provably over are released here as well.
+-> Todo, back to the eligible pool (Rework is repair demand). Merge history records
+association only. Merging/Validating without a live owner stays unresolved for the
+doctor to escalate to the existing repair owner. Claims whose run is provably over
+are released here as well.
 """
 from __future__ import annotations
 
@@ -41,13 +39,13 @@ from pathlib import Path
 import linear_sync  # noqa: E402  (sibling module of the release)
 
 STARTED = linear_sync.STARTED
+POST_MERGE = frozenset({"Merging", "Validating"})
 GRACE_S = 600                    # an owner may vanish this long before the issue is resolved
 CLAIM_GRACE_S = 600              # claim -> run lease window inside one worker pass
 LEGACY_RUN_GRACE_S = 3 * 3600    # claims from releases before run leases existed
 HUMAN_ACTIVITY_S = 24 * 3600
 MAX_MOVES = 20                   # Linear writes queued per tick (each also queues one comment)
 MERGED_SINCE_DAYS = 180
-LIFECYCLE_QUIET_S = 7 * 86400    # reported (lifecycleQuiet) when the merge lifecycle stalls
 REPORT = "ownership.json"
 ISSUE = re.compile(r"\bJOV-\d+\b", re.IGNORECASE)
 MERGE_REFERENCE = re.compile(
@@ -268,7 +266,7 @@ def _epoch(value) -> float | None:
 
 
 def owner_of(row: dict, claim: dict | None, lease: str | None, *, open_prs: frozenset[str],
-             merged: set[str] | None, handoffs: set[str], worktrees: set[str], open_children: set[str],
+             handoffs: set[str], worktrees: set[str], open_children: set[str],
              now: float) -> str | None:
     ident = row["identifier"].upper()
     active = (claim or {}).get("status") == "active"
@@ -287,10 +285,10 @@ def owner_of(row: dict, claim: dict | None, lease: str | None, *, open_prs: froz
         return "pr"
     if ident in handoffs:
         return "handoff"
-    if row["state"] in ("Merging", "Validating") and merged is not None and ident in merged:
-        return "lifecycle"
     if row["id"] in open_children:
         return "epic-children"
+    if row["state"] in POST_MERGE:
+        return None
     updated = _epoch(row.get("updatedAt"))
     if claim is None and updated is not None and now - updated < HUMAN_ACTIVITY_S:
         return "recent-activity"
@@ -300,8 +298,8 @@ def owner_of(row: dict, claim: dict | None, lease: str | None, *, open_prs: froz
 def resolution(row: dict, merged: set[str] | None) -> tuple[str | None, str]:
     """Where an ownerless started issue goes; (None, why) when no automatic move is justified."""
     ident, state = row["identifier"].upper(), row["state"]
-    if state in ("Merging", "Validating"):
-        return None, "post-merge-without-merged-evidence"
+    if state in POST_MERGE:
+        return None, "post-merge-custody-unknown"
     if merged is None:
         return None, "merged-evidence-unreadable"
     if state != "Rework" and ident in merged:
@@ -331,35 +329,33 @@ def reconcile(state: Path, repo: Path, open_prs: frozenset[str] | None, *, run=s
               "started": 0, "owners": {}, "ownerless": 0, "overGrace": 0, "oldestOwnerlessS": 0,
               "unresolved": {}, "moved": [], "claimsReleased": [], "sample": []}
     next_since, moves, budget = {}, 0, [SEARCHES_PER_TICK]
-    noted = set(previous.get("evidenceNoted") or [])
     for row in sorted(rows, key=lambda r: r.get("updatedAt") or ""):
         current = pending.get(row["id"], row["state"])
         if current not in STARTED:
             continue
         row = {**row, "state": current}
+        post_merge = current in POST_MERGE
         report["started"] += 1
         claim = claims.get(row["id"])
         owner = owner_of(row, claim, run_lease(state, row["id"]),
-                         open_prs=open_prs or frozenset(), merged=merged, handoffs=handoffs,
+                         open_prs=open_prs or frozenset(), handoffs=handoffs,
                          worktrees=worktrees, open_children=open_children, now=now)
-        if owner is None and open_prs is None:
-            owner = "unknown-pr-inventory"  # an unreadable PR list never orphans an issue
-        if owner is None and current in ("Merging", "Validating"):
-            evidence = org_merged_evidence(state, row["identifier"].upper(), search, now, budget)
-            if evidence:
-                owner = "lifecycle"
-                if row["id"] not in noted:  # one receipt per issue, through the outbox
-                    linear_sync.enqueue(state, "comment", row["id"], body=(
-                        f"🤖 lanes ownership: merged evidence {', '.join(evidence)} claims this issue; it "
-                        f"belongs to the merge lifecycle ({current} → Done by its receipts), not to a lane."))
-                    noted.add(row["id"])
+        if owner is None and open_prs is None and not post_merge:
+            owner = "unknown-pr-inventory"  # preserve the existing move guard
         if owner is not None:
             report["owners"][owner] = report["owners"].get(owner, 0) + 1
-            updated = _epoch(row.get("updatedAt"))
-            if owner == "lifecycle" and updated is not None and now - updated > LIFECYCLE_QUIET_S:
-                # Owned, but the lifecycle has not moved it for a week: measured, not guessed at.
-                report["lifecycleQuiet"] = report.get("lifecycleQuiet", 0) + 1
             continue
+        # Keep merge associations available for reconciliation, including cached
+        # positive evidence from before the custody predicate changed.
+        history = None
+        if post_merge:
+            ident = row["identifier"].upper()
+            try:
+                history = ["origin/main"] if ident in (merged or ()) else org_merged_evidence(
+                    state, ident, search, now, budget)
+            except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+                # Optional history must not block reconciliation on an unreadable cache or search.
+                pass
         first = since.get(row["id"], now)
         next_since[row["id"]] = first
         report["ownerless"] += 1
@@ -371,7 +367,10 @@ def reconcile(state: Path, repo: Path, open_prs: frozenset[str] | None, *, run=s
         if target is None:
             report["unresolved"][why] = report["unresolved"].get(why, 0) + 1
             if len(report["sample"]) < 20:
-                report["sample"].append({"issue": row["identifier"], "state": current, "reason": why})
+                sample = {"issue": row["identifier"], "state": current, "reason": why}
+                if post_merge:
+                    sample["mergeAssociations"] = history
+                report["sample"].append(sample)
             continue
         if moves >= max_moves:
             report["unresolved"]["move-budget"] = report["unresolved"].get("move-budget", 0) + 1
@@ -409,8 +408,7 @@ def reconcile(state: Path, repo: Path, open_prs: frozenset[str] | None, *, run=s
         report["claimsReleased"].append(claim.get("identifier"))
     report["claimsActive"] = sum(1 for row in linear_sync._claims(state).values() if row.get("status") == "active")
     report["ownerlessSince"] = next_since
-    report["evidenceNoted"] = sorted(noted)
     tmp = report_path.with_suffix(".tmp")
     tmp.write_text(json.dumps(report))
     os.replace(tmp, report_path)
-    return {key: value for key, value in report.items() if key not in ("ownerlessSince", "evidenceNoted")}
+    return {key: value for key, value in report.items() if key != "ownerlessSince"}

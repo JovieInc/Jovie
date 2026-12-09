@@ -19,6 +19,16 @@ describe('MobileProfileDrawer', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('names the context panel when it opens the shell fallback', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    render(<MobileProfileDrawer onOpen={onOpen} label='Open Context Panel' />);
+    await user.click(
+      screen.getByRole('button', { name: 'Open Context Panel' })
+    );
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
   it('opens from the keyboard', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();

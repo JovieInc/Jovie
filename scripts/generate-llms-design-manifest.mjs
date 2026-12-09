@@ -449,7 +449,7 @@ export function buildLlmsDesignManifest({
     '## Source of Truth',
     '',
     '- **Authority guard:** `DESIGN.md`, `.claude/rules/ui.md`, `scripts/design-authority-guard.mjs`',
-    '- **Pen:** master design canvas. Locked frames = approved bindings in `docs/design-system/pen-bindings.json`; load stills with `pnpm design:pen-refs` before UI work; color projects ZiaWI (`apps/web/design/ziawi-color-sot.json`, `ziawi-color-sot-v1`)',
+    '- **Pen (optional):** design reps + parity when locked. Bindings in `docs/design-system/pen-bindings.json`; `pnpm design:pen-refs` (use `--require-lock` for parity-only). Ship path: `docs/design-system/INVARIANTS_TO_CODE.md`. Color: ZiaWI (`apps/web/design/ziawi-color-sot.json`, `ziawi-color-sot-v1`)',
     '- **Code:** tokens + behavior — `apps/web/styles/design-system.css`, `design.tokens.json` write path',
     '- **Figma:** supporting only (token variables export, Code Connect); never a gate or implementation reference',
     '- **Token docs:** `docs/DESIGN_TOKENS.md`',

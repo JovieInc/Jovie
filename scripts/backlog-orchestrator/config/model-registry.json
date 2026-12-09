@@ -807,6 +807,14 @@
             "modalities": ["image"]
           },
           {
+            "id": "bfl/flux-3.1-image",
+            "family": "bfl",
+            "channel": "gateway",
+            "pool": "vercel-gateway",
+            "quality": 74,
+            "modalities": ["image"]
+          },
+          {
             "id": "recraft/recraft-v3",
             "family": "recraft",
             "channel": "gateway",

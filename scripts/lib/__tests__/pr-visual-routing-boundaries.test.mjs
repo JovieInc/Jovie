@@ -58,14 +58,16 @@ test('signup entry changes require the actual /start surface', () => {
     );
   }
 });
-
-// Non-rendering contracts, including regressions from PR #26973 (run 45972255704).
 const NON_RENDERING_REGRESSION = [
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
+  'apps/web/app/api/dashboard/approvals/[id]/route.ts', // JOV-16672
   'apps/web/app/api/mobile/v1/approvals/route.ts', // JOV-16860
+  'apps/web/app/api/mobile/v1/approvals/[id]/decision/route.ts', // JOV-16908
+  'apps/web/lib/mobile/session-auth.ts', // JOV-16860, PR28051
   'apps/web/app/api/onboarding/welcome-chat/route.ts', // JOV-16282
+  'apps/web/app/api/track/route.ts', // JOV-17052
   'apps/web/lib/youtube-library/classify.ts', // PR27328
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',

@@ -14,11 +14,45 @@ from pathlib import Path
 import lifecycle
 from atomic_state import atomic_write_text
 
+DISPATCH_CRITICAL_PCT = 5.0
+# Keep a cleanup window above admission, plus the disk cost of one fresh slot.
+WORKTREE_RETENTION_RESERVE_GIB = 1
+WORKTREE_FILL_RESERVE_GIB = 7
+GIB = 2**30
 HEADROOM_WARN_PCT = 70
 HEADROOM_CRIT_PCT = 85
 REPORT_INTERVAL_S = 86400
 STRIP_ONLY_STAMP = "strip-only.json"
 STRIP_ONLY_THROTTLE_S = 120
+
+
+def dispatch_free_pct(total: int, free: int) -> float | None:
+    return round(100 * free / total, 1) if total else None
+
+
+def existing_parent(path: Path) -> Path:
+    path = path.absolute()
+    while not path.exists():
+        path = path.parent
+    return path
+
+
+def pool_disk_usage(path: Path):
+    try:
+        usage = shutil.disk_usage(existing_parent(path))
+    except OSError:
+        return None
+    return usage if usage.total else None
+
+
+def pool_has_headroom(path: Path, minimum_gib: float, *, refill: bool = False) -> bool | None:
+    """Use the actual pool filesystem and the dispatcher's exact admission predicate."""
+    usage = pool_disk_usage(path)
+    if usage is None:
+        return None
+    free = usage.free - (WORKTREE_FILL_RESERVE_GIB * GIB if refill else 0)
+    dispatch_pct = dispatch_free_pct(usage.total, free - WORKTREE_RETENTION_RESERVE_GIB * GIB)
+    return dispatch_pct is not None and dispatch_pct > DISPATCH_CRITICAL_PCT and free >= minimum_gib * GIB
 
 
 def tree_kib(path: Path, run) -> int | None:

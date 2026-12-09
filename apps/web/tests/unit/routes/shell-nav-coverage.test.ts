@@ -62,6 +62,8 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
     'Operator HUD workspace reached from the default /hud rewrite into the OV app shell',
   '/app/ov/inbox':
     'Guarded founder Inbox reached by direct Ovie links that open a requested pending case (JOV-6795)',
+  '/app/ov/design-review':
+    'Founder design review queue for PR visual captures; linked from Operator Inbox (JOV-16981)',
   '/app/ov/chat-playground':
     'Internal chat visual QA workspace reached by direct product and design review links',
   '/app/ov/wiki':
@@ -82,14 +84,10 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
     'Internal system diagnostics retained for direct admin access outside founder navigation',
   '/app/ov/agent-runs/[id]':
     'Dynamic operator debug route reached from an agent run action',
-  '/app/dashboard/releases/[releaseId]/tasks':
-    'Dynamic workflow route reached from releases actions',
   '/app/releases/[releaseId]/tasks':
     'Canonical dynamic workflow route reached from release actions',
   '/app/dashboard/releases/[releaseId]/downloads':
     'Internal release workflow (manual entry)',
-  '/app/dashboard/releases':
-    'Intentional legacy matrix owner. The customer door is /app/releases, which redirects to the library releases view',
   '/app/dashboard/tasks': 'Legacy tasks workspace retained for old bookmarks',
   '/app/settings/connectors':
     'Settings Connections page loads shared shell route context directly (data-backed since JOV-4799)',
@@ -287,39 +285,13 @@ describe('shell route coverage', () => {
     expect(expired).toEqual([]);
   });
 
-  it('keeps release task implementation owned by the canonical shell route', () => {
-    const canonicalPage = pageByRoute.get('/app/releases/[releaseId]/tasks');
-    const legacyPage = pageByRoute.get(
-      '/app/dashboard/releases/[releaseId]/tasks'
-    );
-
-    expect(canonicalPage?.source).toContain(
-      "import { ReleaseTasksRoute } from './ReleaseTasksRoute';"
-    );
-    expect(legacyPage?.source).toContain(
-      '@/app/app/(shell)/releases/[releaseId]/tasks/ReleaseTasksRoute'
-    );
-  });
-
-  it('keeps release list routes aliased to Library while legacy dashboard keeps matrix ownership', () => {
-    const canonicalPage = pageByRoute.get('/app/releases');
-    const legacyPage = pageByRoute.get('/app/dashboard/releases');
-    const canonicalRoutePath = path.join(
-      SHELL_ROOT,
-      'releases/ReleasesRoute.tsx'
-    );
-    const canonicalRouteSource = fs.readFileSync(canonicalRoutePath, 'utf8');
-
-    expect(canonicalPage?.source).toContain('redirect(');
-    expect(canonicalPage?.source).toContain('view=releases');
-    expect(legacyPage?.source).toContain(
-      "import { ReleasesRoute } from '../../releases/ReleasesRoute';"
-    );
-    expect(canonicalRouteSource).toContain(
+  it('keeps the Library as the only owner of the release matrix route', () => {
+    expect(pageByRoute.get('/app/dashboard/releases')).toBeUndefined();
+    expect(
+      pageByRoute.get('/app/dashboard/releases/[releaseId]/tasks')
+    ).toBeUndefined();
+    expect(pageByRoute.get('/app/library')?.source).toContain(
       '@/lib/releases/release-matrix-loader'
-    );
-    expect(canonicalRouteSource).not.toContain(
-      'dashboard/releases/release-matrix-loader'
     );
   });
 });

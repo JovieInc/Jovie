@@ -4,7 +4,6 @@ import { PlainButton } from '@jovie/ui';
 import { useEffect } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { useHeaderActions } from '@/contexts/HeaderActionsContext';
-import { SHORTCUTS } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
 import {
   getSidebarNavIconClassName,
@@ -113,7 +112,7 @@ export function HeaderSearchSurfaceFromContext({
     </PlainButton>
   );
   return compact ? (
-    <Tooltip label='Search Jovie' shortcut={SHORTCUTS.search} side='bottom'>
+    <Tooltip label='Search Jovie' side='bottom'>
       {trigger}
     </Tooltip>
   ) : (

@@ -146,6 +146,7 @@ export const PLATFORMS: Record<string, PlatformInfo> = {
   discord: createPlatformInfo('discord', 'https://discord.gg/inviteCode'),
   patreon: createPlatformInfo('patreon', 'https://patreon.com/username'),
   onlyfans: createPlatformInfo('onlyfans', 'https://onlyfans.com/username'),
+  subs: createPlatformInfo('subs', 'https://subs.com/username'),
   substack: createPlatformInfo('substack', 'https://username.substack.com'),
   medium: createPlatformInfo('medium', 'https://medium.com/@username'),
   github: createPlatformInfo('github', 'https://github.com/username'),

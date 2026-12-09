@@ -74,12 +74,19 @@ export { baseRefCandidates, changedFiles, resolveBaseRef };
 
 import { dateChecks } from './lib/preflight-date-checks.mjs';
 import { checkPrerequisites } from './lib/preflight-prerequisites.mjs';
+import {
+  hostSlotted,
+  typecheckCommand,
+  typecheckTargets,
+} from './lib/preflight-typecheck.mjs';
+import { resolvePreflightPhaseConcurrency } from './lib/preflight-typecheck-budget.mjs';
+
+export { hostSlotted, typecheckTargets };
+
 import { remoteHint } from './lib/remote-hint.mjs';
 
 const SELF = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HEAP_MB = process.env.JOVIE_PREFLIGHT_HEAP_MB || '4096';
-// The web program needs more than the default (4096 OOMs); CI uses 8192.
-const WEB_HEAP_MB = process.env.JOVIE_PREFLIGHT_WEB_HEAP_MB || '8192';
 const CONCURRENCY = Number(process.env.JOVIE_PREFLIGHT_JOBS || 3);
 
 /** Guards too slow for a local pass; CI still runs them (use --thorough). */
@@ -150,6 +157,17 @@ export const HOST_RED_TESTS = new Set([
 ]);
 
 export function downgradeHostRed(check, result, platform = process.platform) {
+  if (
+    check.id === 'guard:capacity-forecast' &&
+    result.code &&
+    /ensurepip is not available|python3-venv/.test(String(result.out))
+  ) {
+    return {
+      ...result,
+      code: 0,
+      skip: 'capacity-forecast needs a Python venv; CI runs it on hosted Linux',
+    };
+  }
   if (platform === 'linux' || !result.code || !/^guard:/.test(check.id))
     return result;
   const failed = [
@@ -411,9 +429,18 @@ export async function privateDataCheck(cwd, env, mergeBase) {
   const wfPath = path.join(cwd, '.github/workflows/private-data-guard.yml');
   if (!existsSync(wfPath)) return { skip: 'no private-data-guard workflow' };
   const wf = /** @type {any} */ (yamlLoad(readFileSync(wfPath, 'utf8')));
-  const job = Object.values(wf.jobs ?? {})[0] ?? {};
-  const m = String(job.uses ?? '').match(/^JovieInc\/ci\/(.+)@([0-9a-f]{40})$/);
-  if (!m) return { skip: 'guard is not a pinned JovieInc/ci workflow' };
+  const job = wf?.jobs?.guard;
+  const guardPath = '.github/workflows/private-data-guard.yml';
+  const pin =
+    /^JovieInc\/ci\/\.github\/workflows\/private-data-guard\.yml@([0-9a-f]{40})$/.exec(
+      job?.uses ?? ''
+    )?.[1];
+  if (!pin)
+    return {
+      code: 1,
+      out: 'private-data-guard: guard job must pin the shared private-data-guard workflow',
+      ms: 0,
+    };
   const cacheRoot =
     env.XDG_CACHE_HOME && path.isAbsolute(env.XDG_CACHE_HOME)
       ? env.XDG_CACHE_HOME
@@ -421,11 +448,11 @@ export async function privateDataCheck(cwd, env, mergeBase) {
   const cache = path.join(cacheRoot, 'jovie-preflight');
   mkdirSync(cache, { recursive: true });
   // Earlier keys can contain the base-fetch block instead of a scanner.
-  const file = path.join(cache, `private-data-scan-v2-${m[2]}.py`);
+  const file = path.join(cache, `private-data-scan-v2-${pin}.py`);
   if (!existsSync(file)) {
     const r = ghClient(cwd, [
       'api',
-      `repos/JovieInc/ci/contents/${m[1]}?ref=${m[2]}`,
+      `repos/JovieInc/ci/contents/${guardPath}?ref=${pin}`,
       '--jq',
       '.content',
     ]);
@@ -444,9 +471,9 @@ export async function privateDataCheck(cwd, env, mergeBase) {
     }
     if (picked.fail) return { code: 1, out: picked.fail, ms: 0 };
     const { writeFileSync } = await import('node:fs');
-    writeFileSync(file, guardScanCache(picked.script, m[2]));
+    writeFileSync(file, guardScanCache(picked.script, pin));
   }
-  const cached = readGuardScanCache(readFileSync(file, 'utf8'), m[2]);
+  const cached = readGuardScanCache(readFileSync(file, 'utf8'), pin);
   if (cached.fail) return { code: 1, out: cached.fail, ms: 0 };
   const w = job.with ?? {};
   const head = git(cwd, ['rev-parse', 'HEAD']);
@@ -493,66 +520,6 @@ export function formatChangedFiles(cwd, base, env) {
     `pnpm exec biome check --write --no-errors-on-unmatched -- ${targets}`,
     { cwd, env }
   );
-}
-
-/** Workspace packages whose typecheck the diff touches. */
-export function typecheckTargets(files, cwd) {
-  const out = new Set();
-  for (const f of files) {
-    // scripts/ is checkJs (typecheck:scripts), so .mjs/.js count there.
-    const ext = /^scripts\//.test(f.filename)
-      ? /\.(?:tsx?|mts|cts|mjs|js)$/
-      : /\.(?:tsx?|mts|cts)$/;
-    if (f.status === 'removed' || !ext.test(f.filename)) continue;
-    const isTest = /\.(?:test|spec)\.[^/]+$|\/tests?\//.test(f.filename);
-    const web = f.filename.startsWith('apps/web/');
-    if (web) {
-      out.add(isTest ? 'web-tests' : 'web');
-      if (!isTest) {
-        // App, test and story projects have separate includes. Prop changes
-        // can break stories even when both the app and test projects compile.
-        out.add('web-tests');
-        out.add('web-stories');
-        out.add('pkg:@jovie/ovie');
-      }
-    } else if (/^scripts\//.test(f.filename)) out.add('scripts');
-    else {
-      let dir = path.dirname(f.filename);
-      while (dir && dir !== '.') {
-        const pj = path.join(cwd, dir, 'package.json');
-        if (existsSync(pj)) {
-          const pkg = JSON.parse(readFileSync(pj, 'utf8'));
-          if (pkg.scripts?.typecheck && pkg.name) out.add(`pkg:${pkg.name}`);
-          break;
-        }
-        dir = path.dirname(dir);
-      }
-    }
-  }
-  return [...out];
-}
-
-/**
- * Gem's host semaphore (scripts/typecheck-slot.mjs, GEM_TYPECHECK_SLOTS from environment.d) for
- * preflight's heavy checks. Unset off Gem, so CI and laptops run the command untouched.
- * 2026-11-02: every agent's pre-push preflight ran tsc and vitest outside the slot (only
- * apps/web's own `typecheck` script used it), load reached 25-40 on 16 cores and autoscale
- * halved the Codex lanes.
- */
-export function hostSlotted(command) {
-  return `node scripts/typecheck-slot.mjs -- bash -c '${command.replace(/'/g, `'\\''`)}'`;
-}
-
-function typecheckCommand(target, cwd) {
-  const cap = `NODE_OPTIONS=--max-old-space-size=${target.startsWith('web') ? WEB_HEAP_MB : HEAP_MB}`;
-  if (target === 'web')
-    return `cd apps/web && ${cap} pnpm exec node ../../scripts/typecheck-singleflight.mjs -- tsc -p tsconfig.typecheck.json --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo`;
-  if (target === 'web-tests')
-    return `cd apps/web && ${cap} node ../../scripts/typecheck-singleflight.mjs -- node ../../scripts/typecheck-web-tests.mjs`;
-  if (target === 'web-stories')
-    return `cd apps/web && ${cap} node ../../scripts/typecheck-singleflight.mjs -- node ../../scripts/typecheck-web-stories.mjs`;
-  if (target === 'scripts') return `${cap} pnpm typecheck:scripts`;
-  return `${cap} pnpm --filter ${target.slice(4)} run typecheck`;
 }
 
 export async function main({
@@ -670,7 +637,9 @@ export async function main({
     cmd(
       `guard:${guard.id}`,
       `source guard ${guard.id}${narrow ? ` [${narrow.note}]` : ''}`,
-      narrow ? narrow.command : guard.command
+      narrow ? narrow.command : guard.command,
+      1,
+      narrow?.timeoutMs
     );
   }
 
@@ -814,12 +783,12 @@ export async function main({
 
   // Typecheck affected packages only, heap capped.
   if (args.typecheck)
-    for (const t of typecheckTargets(files, cwd))
+    for (const t of typecheckTargets(files, cwd, { thorough: args.thorough }))
       add(
         `tsc:${t}`,
         `typecheck ${t}`,
         async () => {
-          const r = await sh(hostSlotted(typecheckCommand(t, cwd)), {
+          const r = await sh(hostSlotted(typecheckCommand(t)), {
             cwd,
             env: childEnv,
             timeoutMs: 900_000,
@@ -875,7 +844,8 @@ export async function main({
         results.push({ ...c, ...r, status });
       }
     };
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+    const workers = resolvePreflightPhaseConcurrency(phase, queue, CONCURRENCY);
+    await Promise.all(Array.from({ length: workers }, worker));
     if (phase === 0 && args.write) {
       // Recompute after generators so newly written outputs are included too.
       await formatChangedFiles(cwd, baseRef, childEnv);
