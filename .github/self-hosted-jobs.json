@@ -19,6 +19,11 @@
     },
     {
       "workflow": "ci.yml",
+      "job": "ci-unit-tests",
+      "reason": "merge_group unit shards may route to jovie-runner when ci-unit-runner-route heartbeat and warm-canary gates are open, reducing hosted ubuntu-24.04 queue wait; hosted remains the fail-closed default (Phase 1, JOV-17131)"
+    },
+    {
+      "workflow": "ci.yml",
       "job": "runner-image-canary",
       "reason": "workflow_dispatch-only canary that validates the gem runner image's warm paths; meaningless on hosted"
     },
