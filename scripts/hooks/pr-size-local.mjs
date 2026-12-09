@@ -14,7 +14,8 @@
  * same range CI checks. Stacked branches: set JOVIE_PR_BASE=<parent branch>
  * or open the child PR against its parent first.
  *
- * Labels: read from the open PR when gh is available. Before a PR exists, a
+ * Labels: read from the exact-head pull_request event in detached Actions
+ * checkouts, or from the open PR when gh is available. Before a PR exists, a
  * planned approved codemod can declare JOVIE_PR_SIZE_LABEL=big-pr|codemod; the
  * hook then passes and warns that CI still requires the real label.
  *
@@ -57,6 +58,43 @@ export function readOpenPr(cwd, run = spawnSync) {
       labels: (pr.labels ?? []).map(l => l.name),
       body: pr.body ?? '',
       author: pr.author?.login ?? '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function readDetachedPr(root, env) {
+  if (
+    env.GITHUB_ACTIONS !== 'true' ||
+    env.GITHUB_EVENT_NAME !== 'pull_request' ||
+    !env.GITHUB_EVENT_PATH
+  ) {
+    return null;
+  }
+  try {
+    const { pull_request: pr, repository } = JSON.parse(
+      readFileSync(env.GITHUB_EVENT_PATH, 'utf8')
+    );
+    const head = git(['rev-parse', '--verify', 'HEAD'], root);
+    if (
+      !head ||
+      pr?.head?.sha !== head ||
+      !repository?.full_name ||
+      repository.full_name !== env.GITHUB_REPOSITORY ||
+      typeof pr.base?.ref !== 'string' ||
+      !pr.base.ref ||
+      !Array.isArray(pr.labels) ||
+      pr.labels.some(label => typeof label?.name !== 'string')
+    ) {
+      return null;
+    }
+    return {
+      base: pr.base.ref,
+      labels: pr.labels.map(label => label.name),
+      body: typeof pr.body === 'string' ? pr.body : '',
+      author: pr.user?.login ?? '',
+      branch: pr.head.ref ?? '',
     };
   } catch {
     return null;
@@ -163,7 +201,7 @@ export function main({ cwd = process.cwd(), env = process.env } = {}) {
   const root = git(['rev-parse', '--show-toplevel'], cwd);
   if (!root) return 0;
   const branch = git(['branch', '--show-current'], root) ?? '';
-  const pr = readOpenPr(root);
+  const pr = branch ? readOpenPr(root) : readDetachedPr(root, env);
   const baseName = pr?.base ?? env.JOVIE_PR_BASE ?? 'main';
   const baseRef =
     git(
@@ -194,7 +232,7 @@ export function main({ cwd = process.cwd(), env = process.env } = {}) {
     rows,
     labels: pr?.labels ?? [],
     body: pr?.body ?? '',
-    branch,
+    branch: pr?.branch ?? branch,
     author: pr?.author ?? '',
     declared: env.JOVIE_PR_SIZE_LABEL || '',
   });

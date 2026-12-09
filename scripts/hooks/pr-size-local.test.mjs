@@ -113,7 +113,7 @@ test('CI-exempt branches and authors are exempt locally', () => {
   assert.equal(decide({ ...base, rows, author: 'dependabot[bot]' }).code, 0);
 });
 
-test('end to end: stacked branch counts only against its parent when JOVIE_PR_BASE is set', () => {
+function withSizeFixture(check) {
   const dir = mkdtempSync(join(tmpdir(), 'pr-size-local-'));
   const env = {
     ...process.env,
@@ -159,6 +159,14 @@ test('end to end: stacked branch counts only against its parent when JOVIE_PR_BA
         env: { ...env, ...extra },
         encoding: 'utf8',
       });
+    check({ dir, git, run });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('end to end: stacked branch counts only against its parent when JOVIE_PR_BASE is set', () => {
+  withSizeFixture(({ run }) => {
     const vsMain = run({});
     assert.equal(vsMain.status, 1, vsMain.stderr);
     assert.match(vsMain.stderr, /set JOVIE_PR_BASE=<parent>/);
@@ -168,7 +176,40 @@ test('end to end: stacked branch counts only against its parent when JOVIE_PR_BA
     const killSwitch = run({ JOVIE_PR_SIZE_LOCAL: '0' });
     assert.equal(killSwitch.status, 1, killSwitch.stderr);
     assert.match(killSwitch.stderr, /no longer skips/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
+});
+
+test('detached Actions checkout honors only its exact-head PR event labels', () => {
+  withSizeFixture(({ dir, git, run }) => {
+    git('checkout', '--detach', 'HEAD');
+    const sha = git('rev-parse', 'HEAD').toString().trim();
+    const eventPath = join(dir, 'event.json');
+    const repository = 'JovieInc/Jovie';
+    const env = {
+      GITHUB_ACTIONS: 'true',
+      GITHUB_EVENT_NAME: 'pull_request',
+      GITHUB_EVENT_PATH: eventPath,
+      GITHUB_REPOSITORY: repository,
+      JOVIE_PR_BASE: 'main',
+      JOVIE_PR_SIZE_LABEL: '',
+    };
+    const pr = {
+      head: { sha, ref: 'child' },
+      base: { ref: 'main' },
+      labels: [{ name: 'codemod' }],
+    };
+    const verify = (pull_request, code, evidence) => {
+      writeFileSync(
+        eventPath,
+        JSON.stringify({ pull_request, repository: { full_name: repository } })
+      );
+      const result = run(env);
+      assert.equal(result.status, code, result.stderr);
+      assert.match(result.stderr, evidence);
+    };
+    verify(pr, 0, /opt-out label present/);
+    verify({ ...pr, labels: [] }, 1, /BLOCKED/);
+    verify({ ...pr, head: { sha: 'a'.repeat(40) } }, 1, /BLOCKED/);
+    verify({ ...pr, labels: 'codemod' }, 1, /BLOCKED/);
+  });
 });
