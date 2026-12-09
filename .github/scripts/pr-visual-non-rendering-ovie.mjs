@@ -104,6 +104,10 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
   // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
   'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
+  // JOV-16947: founder-operator Linear upload proxy returns image bytes; the
+  // route suite and Operator Inbox stories carry rendered evidence.
+  'apps/web/app/api/admin/hud/linear-upload/[...path]/route.ts',
+  'apps/web/lib/ovie/linear-upload-proxy.server.ts',
 ];
 
 export const OVIE_HOME_DATA_FILES = [

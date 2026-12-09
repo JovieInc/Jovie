@@ -1,3 +1,5 @@
+// @coverage-via apps/web/components/features/admin/hud/OvieInbox.markdown.test.tsx
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -7,6 +9,13 @@ import type { OvieInboxCase } from '@/lib/ovie/inbox';
 import { projectOvieInbox } from '@/lib/ovie/inbox';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OvieInbox } from './OvieInbox';
+
+vi.mock('next/dynamic', async () => {
+  const { OvieInboxBody } =
+    await vi.importActual<typeof import('./OvieInboxBody')>('./OvieInboxBody');
+  // Production lazy-loads the body chunk; tests resolve it synchronously (JOV-16947).
+  return { default: () => OvieInboxBody };
+});
 
 vi.mock(
   '@/components/features/opportunity-inbox/FounderReviewRecorder',
@@ -479,20 +488,5 @@ describe('Ovie Inbox', () => {
       'href',
       expect.stringContaining('discuss=summer%3Aone')
     );
-  });
-
-  it('mounts the markdown detail body for linear portfolio asks', async () => {
-    mount(
-      response([
-        {
-          ...item,
-          id: 'linear:body',
-          kind: 'portfolio',
-          body: 'Body copy',
-          decisionTarget: { kind: 'linear', id: 'body' },
-        },
-      ])
-    );
-    expect(await screen.findByTestId('ovie-inbox-body')).toBeInTheDocument();
   });
 });
