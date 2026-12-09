@@ -1,5 +1,6 @@
 'use client';
 
+import { Button, Input } from '@jovie/ui';
 import { Lock } from 'lucide-react';
 import { useState } from 'react';
 
@@ -23,11 +24,19 @@ export function LibrarySharePassphraseGate({
     setLoading(true);
     setError(null);
 
-    const ok = await onUnlock(passphrase);
-    if (!ok) {
-      setError('Incorrect passphrase. Try again.');
+    try {
+      const ok = await onUnlock(passphrase);
+      if (!ok) {
+        setError('Incorrect passphrase. Try again.');
+        setLoading(false);
+      }
+    } catch {
+      // A rejected unlock (offline, expired link) must not leave the gate
+      // spinning with no way to retry.
+      setError(
+        'We could not unlock this drop. Check your connection and try again.'
+      );
       setLoading(false);
-      return;
     }
   }
 
@@ -49,14 +58,14 @@ export function LibrarySharePassphraseGate({
         <label className='sr-only' htmlFor='library-share-passphrase'>
           Passphrase
         </label>
-        <input
+        <Input
           id='library-share-passphrase'
           type='password'
           autoComplete='current-password'
           value={passphrase}
           onChange={event => setPassphrase(event.target.value)}
           placeholder='Passphrase'
-          className='w-full rounded-xl border border-subtle bg-surface-0 px-4 py-3 text-sm text-primary-token outline-none transition-colors focus-visible:border-(--linear-border-focus)'
+          variant={error ? 'error' : 'default'}
           disabled={loading}
         />
         {error ? (
@@ -64,13 +73,13 @@ export function LibrarySharePassphraseGate({
             {error}
           </p>
         ) : null}
-        <button
+        <Button
           type='submit'
+          className='w-full'
           disabled={loading || passphrase.length === 0}
-          className='w-full rounded-xl border border-(--linear-btn-primary-border) bg-btn-primary px-4 py-3 text-sm font-medium text-btn-primary-foreground shadow-button-inset transition-colors hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover disabled:opacity-50'
         >
           {loading ? 'Unlocking…' : 'Unlock drop'}
-        </button>
+        </Button>
       </form>
     </div>
   );

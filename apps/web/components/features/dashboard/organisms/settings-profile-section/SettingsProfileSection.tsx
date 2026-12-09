@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, HostDrawnInput, Input } from '@jovie/ui';
+import { Button, HostDrawnInput, Input, Textarea } from '@jovie/ui';
 import { AlertCircle } from 'lucide-react';
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { toast } from '@/components/feedback';
@@ -337,7 +337,7 @@ export function SettingsProfileSection({
             </p>
           </div>
           <div className={`relative ${PROFILE_FIELD_COLUMN_CLASS}`}>
-            <textarea
+            <Textarea
               name='careerHighlights'
               id='careerHighlights'
               value={formData.careerHighlights}
@@ -348,7 +348,7 @@ export function SettingsProfileSection({
               placeholder='E.g. 500K+ monthly listeners on Spotify, featured on New Music Friday twice, recent radio play...' // ui-casing-allow: example placeholder with E.g.
               rows={4}
               maxLength={2000}
-              className={`w-full resize-y ${PROFILE_INPUT_CLASS}`}
+              className='w-full'
             />
             <span className='absolute bottom-2 right-3 text-2xs text-tertiary-token'>
               {formData.careerHighlights.length}/2000

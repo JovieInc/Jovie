@@ -2,7 +2,13 @@
 
 // @coverage-via apps/web/tests/unit/components/dashboard/organisms/onboarding-dsp-step.test.tsx
 
-import { Button, Spinner as LoadingSpinner } from '@jovie/ui';
+import {
+  Button,
+  CompositeField,
+  HostDrawnInput,
+  Spinner as LoadingSpinner,
+  PlainButton,
+} from '@jovie/ui';
 import { Search } from 'lucide-react';
 import Image from 'next/image';
 import { useCallback, useReducer, useRef } from 'react';
@@ -78,9 +84,11 @@ export function OnboardingDspStep({
   const {
     results,
     state: searchState,
+    error: searchError,
     search,
     clear: searchClear,
   } = useArtistSearchQuery();
+  const errorMessage = state.error ?? searchError;
 
   const { extractSpotifyArtistId, connectFromUrl, handleArtistSelect } =
     useSpotifyConnect({
@@ -128,17 +136,20 @@ export function OnboardingDspStep({
         <ContentSurfaceCard className='p-4 sm:p-5'>
           <div className={cn(FORM_LAYOUT.formInner, 'space-y-2.5')}>
             <div className='relative'>
-              <div
+              <CompositeField
+                shape='pill'
+                size='md'
+                surface='field'
                 className={cn(
                   AUTH_SURFACE.fieldShell,
-                  state.error && AUTH_SURFACE.fieldShellError
+                  errorMessage && AUTH_SURFACE.fieldShellError
                 )}
               >
                 <Search
                   className='h-4 w-4 shrink-0 text-tertiary-token'
                   aria-hidden='true'
                 />
-                <input
+                <HostDrawnInput
                   ref={inputRef}
                   type='text'
                   data-testid='spotify-link-input'
@@ -150,16 +161,16 @@ export function OnboardingDspStep({
                   autoCorrect='off'
                   spellCheck={false}
                   aria-label='Search For Your Artist Or Paste A Spotify Link'
-                  aria-invalid={Boolean(state.error)}
+                  aria-invalid={Boolean(errorMessage)}
                   aria-describedby={
-                    state.error ? 'onboarding-dsp-search-error' : undefined
+                    errorMessage ? 'onboarding-dsp-search-error' : undefined
                   }
                   className={AUTH_SURFACE.fieldInput}
                 />
                 {searchState === 'loading' && (
                   <LoadingSpinner size='sm' className='text-tertiary-token' />
                 )}
-              </div>
+              </CompositeField>
 
               {state.showResults && results.length > 0 && (
                 <ContentSurfaceCard
@@ -168,8 +179,8 @@ export function OnboardingDspStep({
                 >
                   {results.map((artist, index) => (
                     <li key={artist.id}>
-                      <button
-                        type='button'
+                      <PlainButton
+                        data-testid={`onboarding-dsp-result-${artist.id}`}
                         onClick={() => handleSelect(artist)}
                         onMouseEnter={() =>
                           dispatch({
@@ -214,20 +225,20 @@ export function OnboardingDspStep({
                             {presentUnmanagedListing().label}
                           </span>
                         )}
-                      </button>
+                      </PlainButton>
                     </li>
                   ))}
                 </ContentSurfaceCard>
               )}
             </div>
 
-            {state.error && (
+            {errorMessage && (
               <p
                 id='onboarding-dsp-search-error'
                 role='alert'
                 className='text-error text-app text-center'
               >
-                {state.error}
+                {errorMessage}
               </p>
             )}
 

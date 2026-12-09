@@ -43,6 +43,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/** Empty: no URL pasted and no artist connected yet. */
+export const Empty: Story = {
+  args: { value: '', connectedInfo: undefined, onSearch: undefined },
+};
+
 export const Partial: Story = {
   args: {
     value: 'https://open.spotify.com/artist/story',
