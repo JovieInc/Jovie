@@ -4,7 +4,7 @@ import { Input, PlainButton } from '@jovie/ui';
 import { ArrowLeft, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useId, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { captureError } from '@/lib/error-tracking';
 import {
@@ -18,6 +18,13 @@ import {
 import { useSubscribeNotificationsMutation } from '@/lib/queries/useNotificationStatusQuery';
 import type { Artist } from '@/types/db';
 import type { NotificationChannel } from '@/types/notifications';
+
+import {
+  getInputValidationError,
+  type SubmitState,
+  US_COUNTRY_CODE,
+  useAlertGrowthValidation,
+} from './useAlertGrowthValidation';
 
 interface AlertGrowthLandingProps {
   readonly artist: Artist;
@@ -34,14 +41,6 @@ interface AlertGrowthLandingProps {
   readonly exitHref?: string;
 }
 
-type SubmitState =
-  | { kind: 'idle' }
-  | { kind: 'pending' }
-  | { kind: 'pending_confirmation'; channel: NotificationChannel }
-  | { kind: 'subscribed'; channel: NotificationChannel }
-  | { kind: 'error'; message: string };
-
-const US_COUNTRY_CODE = 'US';
 // Source-link codes come from a public query string; sanitize at the boundary
 // to a tight charset so analytics/funnel parsers stay honest, no matter what
 // a bot or paste accident sends.
@@ -106,16 +105,6 @@ function sanitizeSourceCode(raw: string | undefined): string | undefined {
   return cleaned || undefined;
 }
 
-function getInputValidationError(
-  isSms: boolean,
-  phoneE164: string | null,
-  email: string | null
-): string | null {
-  if (isSms && !phoneE164) return 'Please enter a valid US phone number.';
-  if (!isSms && !email) return 'Please enter a valid email address.';
-  return null;
-}
-
 export function AlertGrowthLanding({
   artist,
   sourceCode: sourceCodeProp,
@@ -127,13 +116,18 @@ export function AlertGrowthLanding({
   const [submitState, setSubmitState] = useState<SubmitState>({ kind: 'idle' });
 
   const subscribeMutation = useSubscribeNotificationsMutation();
-  const phoneInputId = useId();
-  const emailInputId = useId();
-  const consentId = useId();
+  const {
+    phoneInputId,
+    emailInputId,
+    consentId,
+    errorId,
+    phoneInputRef,
+    emailInputRef,
+    isFieldInvalid,
+    descriptionIds,
+  } = useAlertGrowthValidation(submitState, channel);
 
-  // Read `?s=<code>` from the live URL so the parent page can render
-  // statically (using searchParams in the page would force dynamic SSR).
-  // Server-provided `sourceCode` (tests, future programmatic mounts) wins.
+  // Read the URL client-side to keep the parent static; explicit sourceCode wins.
   const searchParams = useSearchParams();
   const queryCode = searchParams?.get('s') ?? undefined;
   const sourceCode = sanitizeSourceCode(sourceCodeProp ?? queryCode);
@@ -169,7 +163,11 @@ export function AlertGrowthLanding({
 
       const validationError = getInputValidationError(isSms, phoneE164, email);
       if (validationError) {
-        setSubmitState({ kind: 'error', message: validationError });
+        setSubmitState({
+          kind: 'error',
+          message: validationError,
+          invalidChannel: channel,
+        });
         return;
       }
 
@@ -306,14 +304,20 @@ export function AlertGrowthLanding({
                   </label>
                   <Input
                     id={phoneInputId}
+                    ref={phoneInputRef}
                     name='phone'
                     type='tel'
                     inputMode='tel'
                     autoComplete='tel-national'
                     placeholder='(555) 555-1234'
-                    aria-describedby={consentId}
+                    spellCheck={false}
+                    aria-invalid={isFieldInvalid || undefined}
+                    aria-describedby={descriptionIds}
                     value={phoneInput}
-                    onChange={e => setPhoneInput(e.target.value)}
+                    onChange={e => {
+                      setPhoneInput(e.target.value);
+                      if (isFieldInvalid) setSubmitState({ kind: 'idle' });
+                    }}
                     disabled={isPending}
                   />
                 </>
@@ -324,15 +328,21 @@ export function AlertGrowthLanding({
                   </label>
                   <Input
                     id={emailInputId}
+                    ref={emailInputRef}
                     name='email'
                     type='email'
                     inputMode='email'
                     autoComplete='email'
                     // eslint-disable-next-line @jovie/canonical-ui-label-casing
                     placeholder='you@example.com'
-                    aria-describedby={consentId}
+                    spellCheck={false}
+                    aria-invalid={isFieldInvalid || undefined}
+                    aria-describedby={descriptionIds}
                     value={emailInput}
-                    onChange={e => setEmailInput(e.target.value)}
+                    onChange={e => {
+                      setEmailInput(e.target.value);
+                      if (isFieldInvalid) setSubmitState({ kind: 'idle' });
+                    }}
                     disabled={isPending}
                   />
                 </>
@@ -349,6 +359,7 @@ export function AlertGrowthLanding({
 
             {submitState.kind === 'error' ? (
               <p
+                id={errorId}
                 role='alert'
                 className='text-error-token text-sm'
                 data-testid='alerts-landing-error'
