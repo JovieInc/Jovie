@@ -254,7 +254,7 @@ jobs:
             # Earlier runs lack the marker, so they rerun the guard.
             if jobs="$(node .source-validation-client/packages/api-client/cli.ts gh --priority default -- api "repos/$REPOSITORY/actions/runs/$proof/jobs?per_page=100" 2>/dev/null)" &&
               jq -e --arg marker "Bind merged guard proof to base $BASE_SHA" '
-                [.jobs[] | select(.name | test("^Affected Unit Tests \\([1-8]/8\\)$"))] as $guards
+                [.jobs[] | select(.name | test("^Affected Source Contracts \\([1-8]/8\\)$"))] as $guards
                 | ($guards | length == 8)
                 and ([$guards[].name] | unique | length == 8)
                 and all($guards[]; .conclusion == "success"
@@ -1238,7 +1238,7 @@ jobs:
   # merge-group Unit Tests job stays: it validates the combined head, which
   # differed from the PR head for 92 of 103 sampled merges.
   unit:
-    name: Affected Unit Tests (${{ matrix.shard }})
+    name: ${{ matrix.role == 'source-contracts' && format('Affected Source Contracts ({0})', matrix.shard) || format('Affected Unit Tests ({0})', matrix.shard) }}
     needs: source-base
     env:
       SOURCE_REUSE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
@@ -1252,9 +1252,23 @@ jobs:
       # Every shard is a required source proof; the first red one suffices.
       fail-fast: true
       matrix:
-        shard: ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8']
-        role: [guard-unit]
         include:
+          - {shard: '1/8', role: guard-unit}
+          - {shard: '2/8', role: guard-unit}
+          - {shard: '3/8', role: guard-unit}
+          - {shard: '4/8', role: guard-unit}
+          - {shard: '5/8', role: guard-unit}
+          - {shard: '6/8', role: guard-unit}
+          - {shard: '7/8', role: guard-unit}
+          - {shard: '8/8', role: guard-unit}
+          - {shard: '1/8', role: source-contracts}
+          - {shard: '2/8', role: source-contracts}
+          - {shard: '3/8', role: source-contracts}
+          - {shard: '4/8', role: source-contracts}
+          - {shard: '5/8', role: source-contracts}
+          - {shard: '6/8', role: source-contracts}
+          - {shard: '7/8', role: source-contracts}
+          - {shard: '8/8', role: source-contracts}
           - {shard: 'typecheck-1/3', role: parity, parity_group: typecheck, parity_shard: '1/3'}
           - {shard: 'typecheck-2/3', role: parity, parity_group: typecheck, parity_shard: '2/3'}
           - {shard: 'typecheck-3/3', role: parity, parity_group: typecheck, parity_shard: '3/3'}
@@ -1281,13 +1295,13 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 1
-          filter: ${{ matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck' && 'blob:none' || '' }}
+          filter: ${{ matrix.role != 'guard-unit' && matrix.role != 'source-contracts' && matrix.parity_group != 'typecheck' && 'blob:none' || '' }}
           persist-credentials: false
       # CI-104/CI-108: Aff guard-unit + typecheck skip this pre-setup unshallow so
       # node_modules restore starts immediately after tip-pack checkout.
       # Remaining/contracts still need history before scope decides setup.
       - name: Fetch head and base history only
-        if: steps.reuse.outputs.reuse != 'true' && matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role != 'guard-unit' && matrix.role != 'source-contracts' && matrix.parity_group != 'typecheck'
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -1303,7 +1317,7 @@ jobs:
       # MQ tools still need BASE_SHA after this early setup — post-restore fetch
       # below supplies the same contract as the pre-setup fetch on other roles.
       - name: Setup Node.js and pnpm
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')
+        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.role == 'source-contracts' || matrix.parity_group == 'typecheck')
         uses: ./.github/actions/setup-node-pnpm
         with:
           # Aff multi-shard PRs restore for decision path only; do not save the
@@ -1315,7 +1329,7 @@ jobs:
           # Hosted #27458 scripts-only Aff 7/8 still paid browser install.
           skip_browser_download: 'true'
       - name: Fetch Aff tip and base history after restore
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')
+        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.role == 'source-contracts' || matrix.parity_group == 'typecheck')
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -1516,28 +1530,23 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ovie == 'true' && matrix.shard == '2/8'
         run: pnpm --filter @jovie/ovie test
       - name: Restore pinned validation tool releases
-        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'source-contracts'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/jovie-validation-releases
           key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
           restore-keys: |
             validation-releases-${{ runner.os }}-${{ runner.arch }}-
-      # Aff/guard-unit Chromium warm after exact-head units (jsdom). Gate on
-      # web=true: scripts-only Aff PRs (ci=true, web=false) selected no
-      # browser contracts on #27393 but still paid ~15s Playwright+LFS warm
-      # before disk-read. Browser-needing script-contracts ride web path
-      # changes (apps/web) or .github/tooling that still set web=true.
-      # Kept before the merged-guard transaction; dependency_changed still
-      # re-warms browsers below.
-      - name: Setup Playwright warm path after units
-        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
+      # Disk-read source contracts (script-contracts) may launch Chromium.
+      # Warm before the merged-guard transaction on the dedicated contract lane
+      # only; Aff unit workers stay jsdom-only.
+      - name: Setup Playwright warm path before source contracts
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'source-contracts'
         uses: ./.github/actions/setup-playwright
-      # Every guard shard first verifies its exact-head unit partition, then owns
-      # its merged checkout. The installed dependency generation
-      # must follow the merged tree and then be restored.
+      # Every contract shard owns its merged checkout proof. The installed
+      # dependency generation must follow the merged tree and then be restored.
       - name: Prepare merged source guard generation
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'
         id: source_guard_merge
         shell: bash
         env:
@@ -1584,19 +1593,19 @@ jobs:
       # Local post actions reload their metadata after source restoration.
       # Retain only this generation's action closure until job cleanup.
       - name: Preserve merged action generation
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_guard_actions
         run: node scripts/lib/source-guard-action-snapshot.mjs
       - name: Setup merged source dependencies
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_merge_dependencies
         uses: ./tmp/source-guard-actions/setup-node-pnpm
       - name: Setup merged source browsers
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_merge_browsers
         uses: ./tmp/source-guard-actions/setup-playwright
       - name: Validate disk-read source contracts from trusted base
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'
         shell: bash
         env:
           PINNED_RELEASE_CACHE_DIR: /tmp/jovie-validation-releases
@@ -1689,7 +1698,7 @@ jobs:
           )"
           node --input-type=module -e "$source_guard_program"
       - name: Restore exact source head after merged guards
-        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.restore_head == 'true')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.restore_head == 'true')
         id: source_guard_restore
         shell: bash
         env:
@@ -1702,15 +1711,15 @@ jobs:
           echo 'restored=true' >> "$GITHUB_OUTPUT"
           [ "$SOURCE_DEPENDENCY_CHANGED" != true ] || echo 'PLAYWRIGHT_BROWSERS_PATH=' >> "$GITHUB_ENV"
       - name: Restore source head dependencies
-        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true')
         id: source_head_dependencies
         uses: ./.github/actions/setup-node-pnpm
       - name: Restore source head browsers
-        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_head_dependencies.outcome == 'success')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_head_dependencies.outcome == 'success')
         id: source_head_browsers
         uses: ./.github/actions/setup-playwright
       - name: Restore exact source dependency proof
-        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.helper_root != '')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.helper_root != '')
         id: source_guard_proof
         shell: bash
         env:
@@ -1731,7 +1740,7 @@ jobs:
             node "$SOURCE_DEPENDENCY_HELPER" validate
           fi
       - name: Bind merged guard proof to base ${{ needs.source-base.outputs.sha }}
-        if: matrix.role == 'guard-unit' && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == needs.source-base.outputs.sha))
+        if: matrix.role == 'source-contracts' && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == needs.source-base.outputs.sha))
         env:
           TRUSTED_BASE: ${{ needs.source-base.outputs.sha }}
         run: |
