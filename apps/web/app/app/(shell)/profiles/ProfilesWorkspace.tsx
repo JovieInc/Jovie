@@ -37,7 +37,6 @@ import type { ProfileSuggestion } from '@/app/api/suggestions/route';
 import { EmptyCell } from '@/components/atoms/EmptyCell';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
-import { DashboardHeaderActionButton } from '@/components/features/dashboard/atoms/DashboardHeaderActionButton';
 import {
   PRESENCE_BUTTON_DESKTOP_DENSITY,
   PresenceSignalList,
@@ -70,6 +69,7 @@ import {
   convertContextMenuItems,
   convertToCommonDropdownItems,
   PageToolbar,
+  PageToolbarActionButton,
   TableEmptyState,
   TableRowOverflowTrigger,
   UnifiedTable,
@@ -1566,7 +1566,7 @@ function ProfilesWorkspaceContent({
           id: 'status',
           header: 'Status',
           size: 120,
-          meta: { className: cn('px-2', styles.statusColumn) },
+          meta: { className: cn('px-3', styles.statusColumn) },
           cell: context => (
             <StatusCell
               row={context.row.original}
@@ -1842,9 +1842,9 @@ function ProfilesWorkspaceContent({
       toolbar={
         <PageToolbar
           data-testid='connections-workspace-toolbar'
-          className='flex-wrap max-sm:flex-col max-sm:items-stretch'
-          startClassName='flex-none'
-          endClassName='max-w-full flex-wrap max-sm:ml-0 max-sm:justify-start'
+          className='max-sm:flex-wrap'
+          startClassName='flex-none max-sm:basis-full'
+          endClassName='max-sm:ml-auto'
           start={
             <span className='text-app tabular-nums text-secondary-token'>
               {savedProfileCount === 1
@@ -1853,40 +1853,37 @@ function ProfilesWorkspaceContent({
             </span>
           }
           end={
-            <>
+            <div className='flex min-w-0 items-center gap-1'>
               {identityReviewRows.length > 0 ? (
-                <Button
-                  variant='ghost'
-                  size='sm'
+                <PageToolbarActionButton
+                  label={`Review Identities (${identityReviewRows.length})`}
                   onClick={handleReviewIdentities}
-                >
-                  Review Identities ({identityReviewRows.length})
-                </Button>
+                />
               ) : null}
-              <Button
-                variant='ghost'
-                size='sm'
-                className='min-w-40'
+              <PageToolbarActionButton
+                label={
+                  showSuggestions
+                    ? 'Close Suggestions'
+                    : suggestedCount === null
+                      ? 'Review Suggestions'
+                      : `Review Suggestions (${suggestedCount})`
+                }
+                active={showSuggestions}
                 aria-expanded={showSuggestions}
                 aria-controls='profile-suggestions'
                 onClick={() => setShowSuggestions(value => !value)}
-              >
-                {showSuggestions
-                  ? 'Close Suggestions'
-                  : suggestedCount === null
-                    ? 'Review Suggestions'
-                    : `Review Suggestions (${suggestedCount})`}
-              </Button>
+                className='max-sm:min-w-0'
+              />
               {/* JOV-8964: moved out of the floating shell-header slot into
                   the page toolbar where the table it targets lives. */}
-              <DashboardHeaderActionButton
+              <PageToolbarActionButton
                 ariaLabel='Add Profile Or Site'
-                onClick={handleAddConnection}
-                icon={<Plus className='h-3.5 w-3.5' />}
                 label='Add Profile'
-                hideLabelOnMobile
+                icon={<Plus className='h-3.5 w-3.5' />}
+                onClick={handleAddConnection}
+                className='[&>span]:max-sm:sr-only'
               />
-            </>
+            </div>
           }
         />
       }

@@ -3,8 +3,13 @@ import Network
 import SwiftUI
 
 #if DEBUG
+enum MacApprovalNavigationButton: Hashable {
+  case previous
+  case next
+}
+
 extension EnvironmentValues {
-  @Entry var observeMacApprovalNextFrame: ((CGRect) -> Void)? = nil
+  @Entry var observeMacApprovalNavigationFrame: ((MacApprovalNavigationButton, CGRect) -> Void)? = nil
   @Entry var observeMacApprovalCardHeight: ((CGFloat) -> Void)? = nil
 }
 
@@ -97,7 +102,7 @@ private struct MacApprovalPresentation: View {
   private let readEvidence: @MainActor (MacApprovalEvidenceKey) async throws -> Data
   private let submitDecision: MacApprovalSubmitDecision?
   #if DEBUG
-  @Environment(\.observeMacApprovalNextFrame) private var observeNextFrame
+  @Environment(\.observeMacApprovalNavigationFrame) private var observeNavigationFrame
   @Environment(\.observeMacApprovalCardHeight) private var observeCardHeight
   private var showsFixtureControls = false
   #endif
@@ -323,12 +328,17 @@ private struct MacApprovalPresentation: View {
       Button("Previous approval", systemImage: "chevron.left") { state.move(by: -1) }
         .labelStyle(.iconOnly)
         .disabled(!state.canMovePrevious)
+      #if DEBUG
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+          observeNavigationFrame?(.previous, frame)
+        }
+      #endif
       Button("Next approval", systemImage: "chevron.right") { state.move(by: 1) }
         .labelStyle(.iconOnly)
         .disabled(!state.canMoveNext)
       #if DEBUG
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-          observeNextFrame?(frame)
+          observeNavigationFrame?(.next, frame)
         }
       #endif
       Text("\((state.selectedIndex ?? 0) + 1) of \(state.cards.count)")

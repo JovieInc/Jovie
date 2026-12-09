@@ -233,6 +233,7 @@ jobs:
             scripts/version-fanout-guard.mjs
             scripts/lib/admission-hold-labels.json
             scripts/lib/merge-queue-guard-hold.mjs
+            scripts/lib/native-queue-policy-evidence.mjs
             scripts/lib/manual-queue-jumps.mjs
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
@@ -289,6 +290,9 @@ jobs:
             ));
             const guardPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-guard-hold.mjs`
+            ));
+            const { checkFailures, time } = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/native-queue-policy-evidence.mjs`
             ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -436,11 +440,11 @@ jobs:
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
                       id number state isDraft baseRefName headRefOid mergeStateStatus
-                      isInMergeQueue isCrossRepository
+                      isInMergeQueue isCrossRepository mergeable
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
                       commits(last: 1) {
-                        nodes { commit { committedDate statusCheckRollup { state } } }
+                        nodes { commit { committedDate } }
                       }
                       timelineItems(last: 1, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                         nodes { ... on RemovedFromMergeQueueEvent { createdAt reason actor { __typename login } } }
@@ -458,6 +462,81 @@ jobs:
                     }
                   }
                 }`, { owner, repo, number })).repository.pullRequest;
+            // Only a per-PR BLOCKED candidate needs this evidence. Use active
+            // branch rules and check contexts from the immutable source commit.
+            const requiredChecksGreen = async headSha => {
+              try {
+                const rules = await github.paginate('GET /repos/{owner}/{repo}/rules/branches/{branch}', {
+                  owner, repo, branch: 'main', per_page: 100,
+                });
+                const required = rules.filter(rule => rule.type === 'required_status_checks')
+                  .flatMap(rule => rule.parameters.required_status_checks);
+                if (!required.length || required.some(check =>
+                  !check?.context || typeof check.context !== 'string' ||
+                  (check.integration_id != null && check.integration_id !== -1 &&
+                    (!Number.isSafeInteger(check.integration_id) || check.integration_id <= 0))
+                )) return false;
+                const reader = guardPolicy.guardReader({ github, token: process.env.RECHECK_TOKEN });
+                const { repository } = await reader.graphql(`
+                  query BlockedSourceChecks($owner: String!, $repo: String!, $headSha: GitObjectID!) {
+                    repository(owner: $owner, name: $repo) {
+                      ref(qualifiedName: "refs/heads/main") { branchProtectionRule { id } }
+                      object(oid: $headSha) {
+                        ... on Commit {
+                          oid
+                          statusCheckRollup { contexts(first: 100) {
+                            totalCount pageInfo { hasNextPage }
+                            nodes {
+                              __typename
+                              ... on CheckRun {
+                                databaseId name status conclusion startedAt completedAt
+                                checkSuite { app { databaseId } }
+                              }
+                              ... on StatusContext { id context state createdAt updatedAt }
+                            }
+                          } }
+                        }
+                      }
+                    }
+                  }`, { owner, repo, headSha });
+                // Classic branch protection is outside the branch-rules response.
+                if (repository?.ref?.branchProtectionRule !== null || repository.object?.oid !== headSha) return false;
+                const contexts = repository.object.statusCheckRollup?.contexts;
+                if (contexts?.pageInfo?.hasNextPage !== false || !Array.isArray(contexts.nodes) ||
+                    contexts.totalCount !== contexts.nodes.length) return false;
+                const checks = contexts.nodes.map(node => ({
+                  kind: node.__typename,
+                  name: node.name ?? node.context,
+                  sha: headSha,
+                  appId: node.checkSuite?.app?.databaseId,
+                  id: node.databaseId ?? node.id,
+                  state: (node.__typename === 'CheckRun' && node.status !== 'COMPLETED'
+                    ? node.status
+                    : node.conclusion ?? node.state)?.toLowerCase(),
+                  startedAt: node.startedAt ?? node.createdAt,
+                  completedAt: node.completedAt ?? node.updatedAt,
+                }));
+                if (checks.some(check => !check.name ||
+                  !['CheckRun', 'StatusContext'].includes(check.kind)
+                )) return false;
+                return required.every(requirement => {
+                  const integrationId = requirement.integration_id > 0 ? requirement.integration_id : undefined;
+                  const named = checks.filter(check => check.name === requirement.context);
+                  if (integrationId && named.some(check => check.kind === 'CheckRun' && !check.appId)) return false;
+                  const matching = named.filter(check => !integrationId || check.appId === integrationId);
+                  if (!matching.length || matching.some(check => !time(check.startedAt))) return false;
+                  // A required name may be shared by a check run and a commit status.
+                  return ['CheckRun', 'StatusContext'].every(kind => {
+                    const results = matching.filter(check => check.kind === kind);
+                    return !results.length ||
+                      checkFailures(results, [{ context: requirement.context }], headSha).length === 0;
+                  });
+                });
+              } catch (error) {
+                core.warning(`Required-check evidence unavailable for ${headSha}: ${error.message}`);
+                return false;
+              }
+            };
             const readPr = async number => {
               try {
                 return await queryPr(number);
@@ -515,12 +594,9 @@ jobs:
               };
               // UNKNOWN means GitHub has not recomputed mergeability since main
               // moved; the read itself starts that, so two short re-reads settle it.
-              // BLOCKED with a green rollup is the same lag lasting minutes
-              // (JOV-8788). Re-read it on the per-PR path only. A head that is
-              // still BLOCKED is not enrolled; one GITHUB_TOKEN dispatch looks
-              // again. Sweeps never sleep or dispatch for it.
-              const requiredChecksGreen = currentPr =>
-                currentPr?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state === 'SUCCESS';
+              // A required-green BLOCKED head can lag for minutes (JOV-8788).
+              // Re-read it on the per-PR path only. A head that is still
+              // BLOCKED gets one bounded dispatch and cannot enter the queue.
               const admissibleExceptState = currentPr => {
                 if (!currentPr || currentPr.state !== 'OPEN' || currentPr.baseRefName !== 'main') return false;
                 if (currentPr.isDraft || currentPr.isInMergeQueue || currentPr.isCrossRepository) return false;
@@ -534,14 +610,14 @@ jobs:
                 await sleep(retryMs * attempt);
                 pr = await readCurrent();
               }
-              const blockedWhileGreen = () =>
-                !sweep && pr?.mergeStateStatus === 'BLOCKED' &&
-                requiredChecksGreen(pr) && admissibleExceptState(pr);
-              for (let attempt = 1; blockedWhileGreen() && attempt <= 2; attempt += 1) {
+              const blockedWhileGreen = async () =>
+                !sweep && pr?.mergeStateStatus === 'BLOCKED' && pr.mergeable === 'MERGEABLE' &&
+                admissibleExceptState(pr) && await requiredChecksGreen(pr.headRefOid);
+              for (let attempt = 1; attempt <= 2 && await blockedWhileGreen(); attempt += 1) {
                 await sleep(retryMs * attempt);
                 pr = await readCurrent();
               }
-              if (blockedWhileGreen()) {
+              if (await blockedWhileGreen()) {
                 const prNumber = String(candidate.number);
                 const next = blockedRecheck + 1;
                 if (blockedRecheck >= 4) {
