@@ -59,11 +59,10 @@ describe('admin ops shell normalization', () => {
     const hudShell = readSource(HUD_SHELL_PAGE);
     expect(hudShell).toContain('redirect(APP_ROUTES.OV)');
     expect(hudShell).not.toContain('<AdminPage');
-    expect(ops).toContain("from '@/app/hud/page'");
-    expect(ops).toContain("export const dynamic = 'force-dynamic'");
+    expect(ops).toContain('ADMIN_LEGACY_REDIRECT_MAP');
+    expect(ops).toContain('redirect(');
+    expect(ops).not.toContain("from '@/app/hud/page'");
     expect(ops).toContain("export const runtime = 'nodejs'");
-    expect(ops).not.toMatch(/export\s*\{[^}]*\bdynamic\b/);
-    expect(ops).not.toMatch(/export\s*\{[^}]*\bruntime\b/);
     expect(ops).toContain(
       "import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';"
     );

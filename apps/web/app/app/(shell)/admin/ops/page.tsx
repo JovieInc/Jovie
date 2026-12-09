@@ -1,22 +1,17 @@
-import HudPage, { metadata } from '@/app/hud/page';
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { ADMIN_LEGACY_REDIRECT_MAP } from '@/constants/admin-navigation';
+import { APP_ROUTES } from '@/constants/routes';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 
-export { metadata };
+export const metadata: Metadata = {
+  title: 'Ops',
+};
 
-// Next.js route-segment config must be a local literal.
-export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-/**
- * /app/ov/ops — the full operations dashboard (cash, funnel, health,
- * deployments, developer controls). Home at /app/ov is the daily surface;
- * this is its drill-down. Kiosk and `?fs=1` stay on the isolated /hud page.
- */
-export default async function AdminOpsPage({
-  searchParams,
-}: Readonly<{
-  readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
-}>) {
+/** Legacy full HUD; survivor is Ovie Home plus Fleet and Costs workspaces. */
+export default async function AdminOpsRedirectPage() {
   await requireCurrentAdminPageAccess();
-  return HudPage({ searchParams });
+  redirect(ADMIN_LEGACY_REDIRECT_MAP[APP_ROUTES.ADMIN_OPS].href);
 }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_LEGACY_REDIRECT_MAP } from '@/constants/admin-navigation';
 import { APP_ROUTES } from '@/constants/routes';
+import { metadata } from './page';
 
 const redirectMock = vi.hoisted(() => vi.fn());
 
@@ -12,6 +13,10 @@ vi.mock('@/lib/admin/page-access', () => ({
 describe('YcMetricsPage', () => {
   beforeEach(() => {
     redirectMock.mockReset();
+  });
+
+  it('keeps a stable page title for the retired route', () => {
+    expect(metadata).toMatchObject({ title: 'YC Command Center' });
   });
 
   it('redirects to the destination the legacy redirect map declares', async () => {

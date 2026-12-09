@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { FeatureFlagsRetirement } from '@/components/features/admin/FeatureFlagsRetirement';
-import { AdminPage } from '@/components/features/admin/layout/AdminPage';
+import { redirect } from 'next/navigation';
+import { ADMIN_LEGACY_REDIRECT_MAP } from '@/constants/admin-navigation';
+import { APP_ROUTES } from '@/constants/routes';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 
 export const metadata: Metadata = {
@@ -9,12 +10,8 @@ export const metadata: Metadata = {
 
 export const runtime = 'nodejs';
 
-export default async function AdminFeaturesPage() {
+/** Runtime flag toggles moved to the canonical feature registry workspace. */
+export default async function AdminFeaturesRedirectPage() {
   await requireCurrentAdminPageAccess();
-
-  return (
-    <AdminPage title='Feature Flags Retired' testId='admin-features-page'>
-      <FeatureFlagsRetirement />
-    </AdminPage>
-  );
+  redirect(ADMIN_LEGACY_REDIRECT_MAP[APP_ROUTES.ADMIN_FEATURES].href);
 }

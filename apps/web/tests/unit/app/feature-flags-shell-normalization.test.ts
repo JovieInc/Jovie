@@ -39,12 +39,11 @@ describe('feature flags shell normalization', () => {
     expect(source).not.toContain('getCurrentUserEntitlements');
   });
 
-  it('keeps the canonical route as a retirement notice', () => {
+  it('redirects the legacy admin features path to the feature registry', () => {
     const source = readFileSync(ADMIN_FEATURES_PAGE, 'utf8');
 
+    expect(source).toContain('ADMIN_LEGACY_REDIRECT_MAP');
+    expect(source).toContain('redirect(');
     expect(source).not.toContain('AdminFeaturesTable');
-    expect(source).not.toContain('FeatureFlagAuditSection');
-    expect(source).toContain("testId='admin-features-page'");
-    expect(source).toContain("title='Feature Flags Retired'");
   });
 });

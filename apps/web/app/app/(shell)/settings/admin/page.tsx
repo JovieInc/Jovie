@@ -20,5 +20,5 @@ export default async function SettingsAdminPage() {
     redirect(APP_ROUTES.SETTINGS_PROFILE);
   }
 
-  redirect(APP_ROUTES.ADMIN_OPS);
+  redirect(APP_ROUTES.ADMIN_NOW);
 }

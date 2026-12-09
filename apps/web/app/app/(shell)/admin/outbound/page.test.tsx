@@ -1,27 +1,28 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ADMIN_LEGACY_REDIRECT_MAP } from '@/constants/admin-navigation';
+import { APP_ROUTES } from '@/constants/routes';
 
-const { mockRequireAccess } = vi.hoisted(() => ({
-  mockRequireAccess: vi.fn(),
-}));
+const redirectMock = vi.hoisted(() => vi.fn());
 
+vi.mock('next/navigation', () => ({ redirect: redirectMock }));
 vi.mock('@/lib/admin/page-access', () => ({
-  requireCurrentAdminPageAccess: mockRequireAccess,
+  requireCurrentAdminPageAccess: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('@/components/features/admin/outbound/OutboundWorkspace', () => ({
-  OutboundWorkspace: () => null,
-}));
-
-import { OutboundWorkspace } from '@/components/features/admin/outbound/OutboundWorkspace';
-import AdminOutboundPage, { metadata } from './page';
 
 describe('/app/ov/outbound', () => {
-  it('requires founder admin access before rendering the workspace', async () => {
-    const element = await AdminOutboundPage();
-    expect(mockRequireAccess).toHaveBeenCalledOnce();
-    expect(element.type).toBe(OutboundWorkspace);
+  beforeEach(() => {
+    redirectMock.mockReset();
   });
 
-  it('is never indexed', () => {
+  it('redirects to growth outreach per the legacy redirect map', async () => {
+    const { default: AdminOutboundRedirectPage, metadata } = await import(
+      './page'
+    );
+    await AdminOutboundRedirectPage({ searchParams: Promise.resolve({}) });
+
+    expect(redirectMock).toHaveBeenCalledWith(
+      ADMIN_LEGACY_REDIRECT_MAP[APP_ROUTES.ADMIN_OUTBOUND].href
+    );
     expect(metadata.robots).toMatchObject({ index: false });
   });
 });
