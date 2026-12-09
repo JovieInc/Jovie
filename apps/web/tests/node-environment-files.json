@@ -870,6 +870,7 @@
   "tests/unit/design-system/linear-token-retire-jov-5465.test.ts",
   "tests/unit/design-system/linear-token-retire-jov-5466.test.ts",
   "tests/unit/design-system/mac-header-feature-flag-audit.test.ts",
+  "tests/unit/design-system/marketing-css-audit.test.ts",
   "tests/unit/design-system/native-spacing-scale-ratchet.test.ts",
   "tests/unit/design-system/no-uppercase-ratchet.test.ts",
   "tests/unit/design-system/one-chrome-layer-v1.test.ts",
