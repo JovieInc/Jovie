@@ -1,6 +1,7 @@
 // @coverage-via apps/web/tests/unit/design-system/linear-token-retire-jov-5465.test.ts
 'use client';
 
+import { Button, IconButton } from '@jovie/ui';
 import { X } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { useEffect, useState } from 'react';
@@ -82,8 +83,7 @@ export function ConsentBanner({ className }: ConsentBannerProps) {
   }
 
   return (
-    <dialog
-      open
+    <section
       className={cn(
         'fixed bottom-0 left-0 right-0 z-50',
         'backdrop-blur-sm',
@@ -128,36 +128,35 @@ export function ConsentBanner({ className }: ConsentBannerProps) {
           className='flex items-center shrink-0'
           style={{ gap: 'var(--space-2)' }}
         >
-          <button
+          <Button
             type='button'
+            variant='tertiary'
+            size='sm'
             onClick={handleReject}
-            className='transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent'
             style={secondaryButtonStyle}
           >
             Decline
-          </button>
-          <button
+          </Button>
+          <Button
             type='button'
+            variant='primary'
+            size='sm'
             onClick={handleAccept}
-            className='transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent'
             style={primaryButtonStyle}
           >
             Accept
-          </button>
-          <button
-            type='button'
+          </Button>
+          <IconButton
+            variant='ghost'
+            size='sm'
             onClick={handleReject}
-            className='h-8 w-8 sm:hidden flex items-center justify-center transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent'
-            style={{
-              color: 'var(--linear-text-secondary)',
-              borderRadius: 'var(--radius-sm)',
-            }}
-            aria-label='Close'
+            className='sm:hidden'
+            ariaLabel='Close'
           >
             <X className='h-4 w-4' />
-          </button>
+          </IconButton>
         </div>
       </div>
-    </dialog>
+    </section>
   );
 }
