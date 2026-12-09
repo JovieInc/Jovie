@@ -1,9 +1,11 @@
 import 'server-only';
 
+// api-budget: linear-requests 120/hr - HUD tim-action inbox reads and founder responses
+import { LinearGraphQLError } from '@jovie/api-client';
+
+import { createWebLinearClient } from '@/lib/api-client/server';
 import { env } from '@/lib/env-server';
 import { logger } from '@/lib/utils/logger';
-
-const LINEAR_GRAPHQL_URL = 'https://api.linear.app/graphql';
 
 // Label ID for tim-action-required (created 2026-05-08)
 const TIM_ACTION_REQUIRED_LABEL_ID = '518b8d3f-30b4-46ad-85e7-b5cd2546a85f';
@@ -53,13 +55,10 @@ interface LinearIssueNode {
 }
 
 interface LinearGraphQLResponse {
-  data?: {
-    issues?: {
-      nodes: LinearIssueNode[];
-      pageInfo: { hasNextPage: boolean; endCursor: string | null };
-    };
+  issues?: {
+    nodes: LinearIssueNode[];
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
   };
-  errors?: Array<{ message: string }>;
 }
 
 // Backlog counts: agents file tim-action-required asks (Pen drafts for
@@ -76,6 +75,25 @@ function computeDaysOld(createdAt: string): number {
   const created = new Date(createdAt).getTime();
   const now = Date.now();
   return Math.floor((now - created) / (1000 * 60 * 60 * 24));
+}
+
+function hudLinearClient() {
+  const apiKey = env.LINEAR_API_KEY;
+  if (!apiKey) {
+    throw new Error('LINEAR_API_KEY is not configured');
+  }
+  return createWebLinearClient({
+    identity: apiKey,
+    authorization: () => apiKey,
+  });
+}
+
+function linearUnavailableMessage(error: unknown): string {
+  if (error instanceof LinearGraphQLError) {
+    const first = error.errors[0] as { message?: string } | undefined;
+    return first?.message ?? error.message;
+  }
+  return error instanceof Error ? error.message : 'Linear request failed';
 }
 
 /**
@@ -131,61 +149,23 @@ export async function fetchTimActionIssues(): Promise<TimActionsResponse> {
   `;
 
   try {
+    const linear = hudLinearClient();
     const nodes = new Map<string, LinearIssueNode>();
     const cursors = new Set<string>();
     const signal = AbortSignal.timeout(10000);
     let after: string | null = null;
     for (;;) {
-      const response = await fetch(LINEAR_GRAPHQL_URL, {
-        method: 'POST',
-        headers: {
-          Authorization: apiKey,
-          'Content-Type': 'application/json',
-          'User-Agent': 'Jovie-HUD/1.0',
-        },
-        body: JSON.stringify({
-          query,
-          variables: { labelId: TIM_ACTION_REQUIRED_LABEL_ID, after },
-        }),
-        signal,
-      });
+      const page: LinearGraphQLResponse = await linear.graphql(
+        query,
+        { labelId: TIM_ACTION_REQUIRED_LABEL_ID, after },
+        { priority: 'poll', signal, coalesce: true }
+      );
 
-      if (!response.ok) {
-        logger.error(
-          '[hud/linear-actions] Linear API error',
-          response.status,
-          response.statusText
-        );
-        return {
-          issues: [],
-          fetchedAt,
-          available: true,
-          observation: 'unavailable',
-          errorMessage: `Linear API error (${response.status})`,
-        };
-      }
-
-      const payload = (await response.json()) as LinearGraphQLResponse;
-
-      if (payload.errors && payload.errors.length > 0) {
-        logger.error(
-          '[hud/linear-actions] Linear GraphQL errors',
-          payload.errors[0]?.message
-        );
-        return {
-          issues: [],
-          fetchedAt,
-          available: true,
-          observation: 'unavailable',
-          errorMessage: payload.errors[0]?.message ?? 'Linear GraphQL error',
-        };
-      }
-
-      const connection = payload.data?.issues;
+      const connection = page.issues;
       if (!connection) throw new Error('Linear issue page missing.');
       for (const node of connection.nodes) nodes.set(node.id, node);
       if (!connection.pageInfo.hasNextPage) break;
-      const cursor = connection.pageInfo.endCursor;
+      const cursor: string | null = connection.pageInfo.endCursor;
       if (!cursor || cursors.has(cursor)) {
         throw new Error('Linear returned an invalid issue page cursor.');
       }
@@ -238,8 +218,7 @@ export async function fetchTimActionIssues(): Promise<TimActionsResponse> {
       fetchedAt,
       available: true,
       observation: 'unavailable',
-      errorMessage:
-        error instanceof Error ? error.message : 'Linear request failed',
+      errorMessage: linearUnavailableMessage(error),
     };
   }
 }
@@ -258,8 +237,6 @@ export async function closeLinearIssue(issueId: string): Promise<boolean> {
     return false;
   }
 
-  // Step 1: find a "completed" state to transition to.
-  // We use the issue's team to find the right completed state.
   const findStateQuery = `
     query FindCompletedState($issueId: String!) {
       issue(id: $issueId) {
@@ -277,40 +254,24 @@ export async function closeLinearIssue(issueId: string): Promise<boolean> {
   `;
 
   interface FindStateResponse {
-    data?: {
-      issue?: {
-        team?: {
-          states?: {
-            nodes: Array<{ id: string; type: string; name: string }>;
-          };
+    issue?: {
+      team?: {
+        states?: {
+          nodes: Array<{ id: string; type: string; name: string }>;
         };
       };
     };
-    errors?: Array<{ message: string }>;
   }
 
   try {
-    const stateRes = await fetch(LINEAR_GRAPHQL_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: apiKey,
-        'Content-Type': 'application/json',
-        'User-Agent': 'Jovie-HUD/1.0',
-      },
-      body: JSON.stringify({ query: findStateQuery, variables: { issueId } }),
-      signal: AbortSignal.timeout(10000),
-    });
-
-    if (!stateRes.ok) {
-      logger.error(
-        '[hud/linear-actions] Failed to find completed state',
-        stateRes.status
-      );
-      return false;
-    }
-
-    const statePayload = (await stateRes.json()) as FindStateResponse;
-    const states = statePayload.data?.issue?.team?.states?.nodes ?? [];
+    const linear = hudLinearClient();
+    const signal = AbortSignal.timeout(10000);
+    const statePayload = await linear.graphql<FindStateResponse>(
+      findStateQuery,
+      { issueId },
+      { priority: 'default', signal }
+    );
+    const states = statePayload.issue?.team?.states?.nodes ?? [];
     const completedState = states.find(s => s.type === 'completed');
 
     if (!completedState) {
@@ -321,7 +282,6 @@ export async function closeLinearIssue(issueId: string): Promise<boolean> {
       return false;
     }
 
-    // Step 2: update the issue to the completed state
     const updateMutation = `
       mutation CloseIssue($issueId: String!, $stateId: String!) {
         issueUpdate(id: $issueId, input: { stateId: $stateId }) {
@@ -331,43 +291,16 @@ export async function closeLinearIssue(issueId: string): Promise<boolean> {
     `;
 
     interface UpdateResponse {
-      data?: { issueUpdate?: { success: boolean } };
-      errors?: Array<{ message: string }>;
+      issueUpdate?: { success: boolean };
     }
 
-    const updateRes = await fetch(LINEAR_GRAPHQL_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: apiKey,
-        'Content-Type': 'application/json',
-        'User-Agent': 'Jovie-HUD/1.0',
-      },
-      body: JSON.stringify({
-        query: updateMutation,
-        variables: { issueId, stateId: completedState.id },
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
+    const updatePayload = await linear.graphql<UpdateResponse>(
+      updateMutation,
+      { issueId, stateId: completedState.id },
+      { priority: 'default', signal, write: true }
+    );
 
-    if (!updateRes.ok) {
-      logger.error(
-        '[hud/linear-actions] Failed to update issue',
-        updateRes.status
-      );
-      return false;
-    }
-
-    const updatePayload = (await updateRes.json()) as UpdateResponse;
-
-    if (updatePayload.errors && updatePayload.errors.length > 0) {
-      logger.error(
-        '[hud/linear-actions] GraphQL error closing issue',
-        updatePayload.errors[0]?.message
-      );
-      return false;
-    }
-
-    const success = updatePayload.data?.issueUpdate?.success ?? false;
+    const success = updatePayload.issueUpdate?.success ?? false;
     if (!success) {
       logger.error(
         '[hud/linear-actions] issueUpdate returned success=false for',
@@ -407,32 +340,19 @@ export async function commentOnLinearIssue(
     }
   `;
   try {
-    const response = await fetch(LINEAR_GRAPHQL_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: apiKey,
-        'Content-Type': 'application/json',
-        'User-Agent': 'Jovie-HUD/1.0',
-      },
-      body: JSON.stringify({ query: mutation, variables: { issueId, body } }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) {
-      logger.error('[hud/linear-actions] Failed to comment', response.status);
-      return false;
-    }
-    const payload = (await response.json()) as {
-      data?: { commentCreate?: { success: boolean } };
-      errors?: Array<{ message: string }>;
-    };
-    if (payload.errors?.length) {
-      logger.error(
-        '[hud/linear-actions] GraphQL error commenting',
-        payload.errors[0]?.message
-      );
-      return false;
-    }
-    return payload.data?.commentCreate?.success ?? false;
+    const linear = hudLinearClient();
+    const payload = await linear.graphql<{
+      commentCreate?: { success: boolean };
+    }>(
+      mutation,
+      { issueId, body },
+      {
+        priority: 'default',
+        signal: AbortSignal.timeout(10000),
+        write: true,
+      }
+    );
+    return payload.commentCreate?.success ?? false;
   } catch (error) {
     logger.error('[hud/linear-actions] Comment request failed', error);
     return false;
