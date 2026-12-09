@@ -7,6 +7,11 @@
   margin-top: 2.5rem;
 }
 
+.hv3-claim__offer {
+  margin-top: 1rem;
+  text-align: center;
+}
+
 .hv3-form form {
   gap: 1rem;
 }

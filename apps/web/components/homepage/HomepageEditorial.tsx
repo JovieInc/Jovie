@@ -18,6 +18,7 @@ import {
   CLAIM_PROFILE_STARTER_PROMPT,
   getClaimProfileIntent,
 } from '@/data/marketingCtaIntents';
+import { getHomepageOfferLine } from '@/lib/billing/offer-truth';
 import { RealCapture } from './v3/RealCapture';
 import './v3/stage.css';
 import './v3/product-ui.css';
@@ -158,7 +159,9 @@ export function HomepageStoryHero({
           </div>
           {primary.showInviteNote ? (
             <p className='hv3-mono hv3-hero__note'>{COPY.hero.note}</p>
-          ) : null}
+          ) : (
+            <OfferLine className='hv3-hero__note' />
+          )}
         </div>
       </div>
       {/* Product mockups under the 3D camera: their boxes overlap by projection,
@@ -389,9 +392,18 @@ function ClaimCloseBody({ number }: Readonly<{ number: string }>) {
             </Button>
           </form>
         </div>
+        <OfferLine className='hv3-claim__offer' />
         <Steps steps={claim.steps} />
       </div>
     </>
+  );
+}
+
+function OfferLine({ className }: Readonly<{ className: string }>) {
+  return (
+    <p className={`hv3-mono ${className}`} data-testid='homepage-offer-line'>
+      {getHomepageOfferLine()}
+    </p>
   );
 }
 

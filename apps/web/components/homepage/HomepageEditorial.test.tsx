@@ -8,6 +8,7 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { getHomepageOfferLine } from '@/lib/billing/offer-truth';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 // Per-chapter rendered-state and accessibility coverage. The page-level copy,
@@ -250,6 +251,27 @@ describe('HomepageEditorial chapters', () => {
       expect(steps).toHaveLength(COPY.invite.steps.length);
       expect(steps[0]).toHaveTextContent(`01${COPY.invite.steps[0].title}`);
       await expectNoA11yViolations(container);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('states the offer under the hero actions and the claim close while signup is open', () => {
+    render(<HomepageStoryHero />);
+    render(<HomepageInviteClose />);
+    const offers = screen.getAllByTestId('homepage-offer-line');
+    expect(offers).toHaveLength(2);
+    for (const offer of offers) {
+      expect(offer).toHaveTextContent(getHomepageOfferLine());
+    }
+  });
+
+  it('drops the offer line while public signup is closed', () => {
+    vi.stubEnv('FEATURE_PUBLIC_SIGNUP_CLOSED', 'true');
+    try {
+      render(<HomepageStoryHero />);
+      render(<HomepageInviteClose />);
+      expect(screen.queryByTestId('homepage-offer-line')).toBeNull();
     } finally {
       vi.unstubAllEnvs();
     }

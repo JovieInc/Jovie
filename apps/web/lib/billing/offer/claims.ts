@@ -13,6 +13,7 @@ export type ClaimId =
   | 'price.free'
   | 'price.pro'
   | 'currency'
+  | 'signup.no_card'
   | 'trial.summary'
   | 'trial.no_card'
   | 'trial.ends_to_free'
@@ -55,6 +56,12 @@ const DEFS: readonly ClaimDef[] = [
     id: 'currency',
     appliesTo: () => true,
     render: o => `Prices are in ${o.currency.toUpperCase()}.`,
+  },
+  {
+    id: 'signup.no_card',
+    // The free plan never takes a card, so starting is card-free unless a trial does.
+    appliesTo: o => !o.trial.enabled || !o.trial.requiresCard,
+    render: () => 'No credit card needed.',
   },
   {
     id: 'trial.summary',
