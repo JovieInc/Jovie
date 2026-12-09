@@ -1380,6 +1380,16 @@ if (p.endsWith('/zip')) {
       workflow,
       /tests\/product-screenshots\/onboarding-checkout-screen-proof\.spec\.ts/
     );
+    for (const viewport of gated().find(
+      screen => screen.id === 'web.onboarding-checkout'
+    ).viewports) {
+      assert.ok(
+        workflow.includes(
+          `screen-browser-proof-onboarding-checkout/screenshots/${viewport}.png`
+        ),
+        `workflow must upload the checkout ${viewport} capture`
+      );
+    }
     // The status assertion names the route. Runs 38885464809 and 38887532509
     // both failed this line with 404 and no path.
     assert.match(

@@ -116,11 +116,22 @@ test('captures the Swift Mac handback while keeping the exchange API non-renderi
 
 test('captures the actual onboarding checkout offer and requires rendered state proof', () => {
   const route = '/onboarding/checkout';
-  const result = routeChangedFiles([
+  for (const file of [
+    'apps/web/app/onboarding/checkout/page.tsx',
     'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx',
-  ]);
-  assert.deepEqual(result.routes, [route]);
-  assert.equal(result.missingCoverage, undefined);
+    'apps/web/app/onboarding/checkout/OnboardingCheckoutFrame.tsx',
+    'apps/web/app/onboarding/checkout/checkout-copy.ts',
+    'apps/web/tests/product-screenshots/checkout-rendered-assertion.ts',
+    'apps/web/tests/product-screenshots/onboarding-checkout-screen-proof.spec.ts',
+  ]) {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual(result.routes, [route], file);
+    assert.equal(result.missingCoverage, undefined);
+  }
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/app/onboarding/checkout/page.test.ts']).routes,
+    []
+  );
   assert.equal(hasOnboardingCaptureState(route, undefined), false);
   assert.equal(
     hasOnboardingCaptureState(route, {

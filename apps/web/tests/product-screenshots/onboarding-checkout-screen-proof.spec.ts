@@ -3,8 +3,17 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { wcag22AaAxeOptions } from '@/lib/a11y-gates/wcag-standard.cjs';
+import { getPaidPlanAdditionNames } from '@/lib/billing/public-pricing-features';
+import {
+  PLAN_PRICES,
+  PRO_PLAN_DISPLAY_NAME,
+  toCents,
+} from '@/lib/config/plan-prices';
+import { FAN_SEND_TERMS } from '@/lib/entitlements/registry';
+import { formatAmount } from '@/lib/utils/format-number';
 import { waitForHydration } from '../e2e/utils/smoke-test-utils';
 import { collectBrowserErrors } from '../visual-qa/route-quality';
+import { assertRenderedCheckout } from './checkout-rendered-assertion';
 
 type ScreenProofWindow = Window & {
   __screenProofCls?: number;
@@ -18,7 +27,7 @@ type ViewportMeasurement = {
   rendered: true;
   axe: { violations: number };
   overflow: { maxHorizontalPx: number };
-  interaction: { passed: true };
+  interaction: Awaited<ReturnType<typeof assertRenderedCheckout>>;
   cls: { value: number };
   contrast: { passed: boolean };
   runtime: {
@@ -39,8 +48,21 @@ const enterUrl = `/api/dev/test-auth/enter?persona=creator&redirect=${encodeURIC
 
 const viewports = [
   { id: 'desktop', width: 1440, height: 900 },
-  { id: 'mobile', width: 390, height: 900 },
+  { id: 'mobile', width: 390, height: 844 },
+  { id: 'mobile-large', width: 430, height: 932 },
 ] as const;
+
+const expectedCheckout = {
+  artist: 'Test Artist',
+  handle: 'testartist',
+  plan: PRO_PLAN_DISPLAY_NAME,
+  price: `${formatAmount(toCents(PLAN_PRICES.pro.monthly))}/mo`,
+  lifecycle: 'live',
+  skipAction: 'Keep My Free Profile',
+  primaryAboveFold: true,
+  paidAdditions: getPaidPlanAdditionNames(),
+  separateFanSendsTerms: FAN_SEND_TERMS,
+} as const;
 
 const outputRoot = path.resolve(
   process.env.SCREEN_PROOF_OUTPUT_DIR ||
@@ -53,6 +75,7 @@ const measurementsPath = path.resolve(
 
 test('emits exact-head onboarding checkout evidence', async ({ page }) => {
   await rm(outputRoot, { recursive: true, force: true });
+  await rm(measurementsPath, { force: true });
   await mkdir(path.join(outputRoot, 'screenshots'), { recursive: true });
   await mkdir(path.dirname(measurementsPath), { recursive: true });
   await page.addInitScript(() => {
@@ -73,6 +96,7 @@ test('emits exact-head onboarding checkout evidence', async ({ page }) => {
   });
 
   const measured: ViewportMeasurement[] = [];
+  let visibleActions: string[] = [];
   const browserErrors = collectBrowserErrors(page, true);
   for (const viewport of viewports) {
     await page.setViewportSize({
@@ -100,6 +124,11 @@ test('emits exact-head onboarding checkout evidence', async ({ page }) => {
         requestAnimationFrame(() => resolve())
       );
     });
+
+    const interaction =
+      await test.step(`Verify rendered checkout on ${viewport.id}`, () =>
+        assertRenderedCheckout(page, expectedCheckout));
+    visibleActions = interaction.visibleActions;
 
     const accessibility = await new AxeBuilder({ page })
       .options(wcag22AaAxeOptions())
@@ -140,7 +169,7 @@ test('emits exact-head onboarding checkout evidence', async ({ page }) => {
       rendered: true,
       axe: { violations: accessibility.violations.length },
       overflow: { maxHorizontalPx: browserMetrics.horizontalOverflow },
-      interaction: { passed: true },
+      interaction,
       cls: { value: browserMetrics.cls },
       contrast: {
         passed: !accessibility.violations.some(
@@ -171,10 +200,84 @@ test('emits exact-head onboarding checkout evidence', async ({ page }) => {
           separate: true,
           path: 'docs/VISUAL_TESTING_POLICY.md',
         },
-        visibleActions: ['Navigate'],
+        visibleActions,
       },
       null,
       2
     )}\n`
+  );
+});
+
+test('rejects clipped, overlaid, or misleading checkout renders', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 430, height: 932 });
+  const expected = {
+    ...expectedCheckout,
+    primaryAboveFold: false,
+  };
+  const markup = `
+    <style>
+      body { margin: 0 }
+      main { height: 100vh; overflow-y: auto }
+      button { display: block; margin: 20px 0 }
+    </style>
+    <main>
+      <h1>Upgrade To ${expected.plan}</h1>
+      <p>Your profile is live at jov.ie/${expected.handle}.</p>
+      <p>${expected.artist}</p>
+      <p>@${expected.handle}</p>
+      <div data-testid="onboarding-checkout-offer-card">
+        <ul>${expected.paidAdditions.map(label => `<li>${label}</li>`).join('')}</ul>
+        <p>${expected.separateFanSendsTerms}</p>
+      </div>
+      <div style="height: 1000px"></div>
+      <p>${expected.price}</p>
+      <button>Upgrade to ${expected.plan}</button>
+      <button>${expected.skipAction}</button>
+    </main>`;
+
+  await page.setContent(markup);
+  await expect(
+    assertRenderedCheckout(page, { ...expected, primaryAboveFold: true })
+  ).rejects.toThrow('fully in the initial viewport');
+
+  await page.addStyleTag({ content: 'main { overflow-y: hidden }' });
+  await expect(assertRenderedCheckout(page, expected)).rejects.toThrow(
+    'fully in view after user scroll'
+  );
+
+  await page.setContent(markup);
+  const interaction = await assertRenderedCheckout(page, expected);
+  expect(interaction.initialCtaBounds.y).toBeGreaterThan(
+    interaction.viewport.height
+  );
+  expect(interaction.reachableCtaBounds.y).toBeLessThan(
+    interaction.viewport.height
+  );
+
+  await page.setContent(markup.replace('height: 1000px', 'height: 200px'));
+  await page.evaluate(() => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:1';
+    document.body.append(overlay);
+  });
+  await expect(assertRenderedCheckout(page, expected)).rejects.toThrow(
+    'intercepts pointer events'
+  );
+
+  await page.setContent(markup.replace('</main>', '<p>Artist Name</p></main>'));
+  await expect(assertRenderedCheckout(page, expected)).rejects.toThrow(
+    'must not contain placeholder copy'
+  );
+
+  await page.setContent(
+    markup.replace(
+      '</main>',
+      '<p>Your page goes live once verified.</p></main>'
+    )
+  );
+  await expect(assertRenderedCheckout(page, expected)).rejects.toThrow(
+    'must not describe a contradictory profile state'
   );
 });

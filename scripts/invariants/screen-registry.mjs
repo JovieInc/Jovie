@@ -175,7 +175,7 @@ web.settings-billing|web|screen.settings.billing|apps/web/app/app/(shell)/settin
 web.settings-data-privacy|web|screen.settings.data-privacy|apps/web/app/app/(shell)/settings/data-privacy/page.tsx|desktop,mobile
 web.settings-connectors|web|settings-connectors|apps/web/app/app/(shell)/settings/connectors/|desktop,mobile
 web.settings|web|screen.settings|apps/web/app/app/(shell)/settings/layout.tsx|desktop,mobile
-web.onboarding-checkout|web|onboarding-checkout|apps/web/app/onboarding/checkout/page.tsx,apps/web/app/onboarding/checkout/loading.tsx|desktop,mobile
+web.onboarding-checkout|web|onboarding-checkout|apps/web/app/onboarding/checkout/page.tsx,apps/web/app/onboarding/checkout/loading.tsx,apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx,apps/web/app/onboarding/checkout/OnboardingCheckoutColumn.tsx,apps/web/app/onboarding/checkout/OnboardingCheckoutFrame.tsx,apps/web/app/onboarding/checkout/checkout-copy.ts|desktop,mobile,mobile-large
 web.billing-success|web|billing-success|apps/web/app/billing/success/page.tsx,apps/web/app/billing/success/loading.tsx|desktop,mobile
 web.billing-cancel|web|billing-cancel|apps/web/app/billing/cancel/page.tsx,apps/web/app/billing/cancel/loading.tsx|desktop,mobile
 web.billing-youtube-thumbnails|web|billing-youtube-thumbnails|apps/web/app/billing/youtube-thumbnails/page.tsx|desktop,mobile

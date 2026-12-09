@@ -6,14 +6,15 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs are also covered in pr-visual-routing-boundaries.test.mjs.
 
-test('captures public pricing when either feature copy source changes', () => {
+test('captures public pricing and checkout when shared offer sources change', () => {
   for (const file of [
     'apps/web/lib/billing/public-pricing-features.ts',
+    'apps/web/lib/config/plan-prices.ts',
     'apps/web/lib/entitlements/registry.ts',
   ]) {
     assert.deepEqual(routeChangedFiles([file]), {
       shouldReview: true,
-      routes: ['/pricing'],
+      routes: ['/onboarding/checkout', '/pricing'],
       reason: 'ui-change',
       review_status: 'advisory',
     });

@@ -5,7 +5,6 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 test('checkout funnel measurement modules are non-rendering', () => {
   assert.deepEqual(
     routeChangedFiles([
-      'apps/web/app/onboarding/checkout/page.tsx',
       'apps/web/lib/analytics/billing-funnel.server.ts',
       'apps/web/lib/analytics/billing-funnel.ts',
       'apps/web/lib/onboarding/upgrade-offer.ts',
@@ -22,6 +21,15 @@ test('checkout funnel measurement modules are non-rendering', () => {
       review_status: 'skipped',
     }
   );
+});
+
+test('checkout page changes require checkout evidence even with a measurement change', () => {
+  const result = routeChangedFiles([
+    'apps/web/app/onboarding/checkout/page.tsx',
+    'apps/web/lib/analytics/billing-funnel.server.ts',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, ['/onboarding/checkout']);
 });
 
 test('reverse trial analytics only classify the verified backend files', () => {

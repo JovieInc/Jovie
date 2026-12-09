@@ -23,6 +23,7 @@ import {
   screenProducer,
   specificJudgeFindings,
 } from './screen-audit.mjs';
+import { SCREEN_REGISTRY } from './screen-registry.mjs';
 
 const registry = [
   {
@@ -534,9 +535,13 @@ fi
       kind: 'proof-route',
       route: '/onboarding/checkout',
     });
+    const checkout = SCREEN_REGISTRY.find(
+      screen => screen.id === 'web.onboarding-checkout'
+    );
+    assert.deepEqual(checkout.viewports, ['desktop', 'mobile', 'mobile-large']);
     const passingProof = {
       screenId: 'web.onboarding-checkout',
-      viewports: ['desktop', 'mobile'].map(id => ({
+      viewports: checkout.viewports.map(id => ({
         id,
         rendered: true,
         axe: { violations: 0 },
@@ -548,20 +553,19 @@ fi
       })),
     };
     const ledger = auditScreens({
-      registry: [
-        {
-          id: 'web.onboarding-checkout',
-          platform: 'web',
-          owner: 'onboarding-checkout',
-          sources: ['apps/web/app/onboarding/checkout/page.tsx'],
-          viewports: ['desktop', 'mobile'],
-        },
-      ],
+      registry: [checkout],
       proofs: new Map([['web.onboarding-checkout', passingProof]]),
       headSha: 'c5cf1c76aa2b7be30d283a46de914c5b23de0140',
     });
     assert.equal(ledger.schema, 'screen-audit/v1');
     assert.equal(ledger.screens[0].verdict, 'green');
     assert.equal(ledger.screens[0].producer, 'proof-route');
+    assert.deepEqual(
+      proofMeasurementFindings(
+        { ...passingProof, viewports: passingProof.viewports.slice(0, 2) },
+        checkout.viewports
+      ),
+      ['viewport mobile-large: unmeasured']
+    );
   });
 });

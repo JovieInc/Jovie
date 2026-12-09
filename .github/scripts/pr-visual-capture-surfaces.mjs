@@ -11,7 +11,10 @@ import {
 import { AUTH_CAPTURE_ROUTES } from './pr-visual-auth-capture.mjs';
 import { BILLING_CAPTURE_ROUTES } from './pr-visual-billing-routes.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
-import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
+import {
+  CHECKOUT_PROOF_FILES,
+  onboardingCaptureRoutes,
+} from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
@@ -338,6 +341,7 @@ export function routeChangedFiles(files) {
       !UNIT_TEST_FILE.test(file) &&
       !NON_RENDERING_FILES.has(file) &&
       (UI_FILE.test(file) ||
+        CHECKOUT_PROOF_FILES.has(file) ||
         EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
         NATIVE_UI_FILE.test(file) ||
         nativeVisualSurfacesForFile(file).length > 0 ||
