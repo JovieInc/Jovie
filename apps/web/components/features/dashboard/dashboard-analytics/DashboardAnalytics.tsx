@@ -26,6 +26,7 @@ import {
 import { usePlanGate } from '@/lib/queries';
 import { captureException } from '@/lib/sentry/client-lite';
 import { cn } from '@/lib/utils';
+import type { DashboardAnalyticsResponse } from '@/types/analytics';
 import { ANALYTICS_PAGE_RANGES } from './types';
 import { useDashboardAnalyticsState } from './useDashboardAnalytics';
 
@@ -35,6 +36,33 @@ const LOADING_SKELETON_KEYS = Array.from(
   { length: LOADING_SKELETON_COUNT },
   (_, i) => `loading-${i}`
 );
+
+function observedMetric(
+  data: DashboardAnalyticsResponse | undefined,
+  key: DashboardMetricKey
+): number | undefined {
+  const receipt = data?.evidence?.metrics.find(metric => metric.metric === key);
+  if (receipt) {
+    if (
+      (receipt.availability !== 'measured' &&
+        receipt.availability !== 'measured_zero') ||
+      (key === 'capture_rate' &&
+        !(typeof receipt.denominator === 'number' && receipt.denominator > 0))
+    ) {
+      return undefined;
+    }
+    return Number.isFinite(receipt.value) && receipt.value >= 0
+      ? receipt.value
+      : undefined;
+  }
+  const value = data?.[key];
+  return key !== 'capture_rate' &&
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value > 0
+    ? value
+    : undefined;
+}
 
 function formatLinkType(linkType: string): string {
   const typeMap: Record<string, string> = {
@@ -124,12 +152,14 @@ function ListSection({
   loading,
   items,
   emptyMessage,
+  available,
 }: {
   readonly title: string;
   readonly icon: ComponentType<SVGProps<SVGSVGElement>>;
   readonly loading: boolean;
   readonly items: readonly ListItem[];
   readonly emptyMessage: string;
+  readonly available: boolean;
 }) {
   return (
     <ContentSurfaceCard>
@@ -175,7 +205,7 @@ function ListSection({
         )}
         {!loading && items.length === 0 && (
           <p className='py-4 text-center text-app text-tertiary-token'>
-            {emptyMessage}
+            {available ? emptyMessage : 'Not measured'}
           </p>
         )}
       </div>
@@ -196,7 +226,7 @@ export function DashboardAnalytics() {
     rangeTabsBaseId,
     rangePanelId,
     activeRangeTabId,
-    data,
+    data: response,
     error,
     loading,
     refresh,
@@ -211,33 +241,51 @@ export function DashboardAnalytics() {
     );
   }
 
+  const data = !error && !loading ? response : undefined;
   const fmt = numberFormatter;
-  const showTipLinkVisits = (data?.tip_link_visits ?? 0) > 0;
+  const metrics = {
+    profile_views: observedMetric(data, 'profile_views'),
+    unique_users: observedMetric(data, 'unique_users'),
+    subscribers: observedMetric(data, 'subscribers'),
+    listen_clicks: observedMetric(data, 'listen_clicks'),
+    total_clicks: observedMetric(data, 'total_clicks'),
+    identified_users: observedMetric(data, 'identified_users'),
+    capture_rate: observedMetric(data, 'capture_rate'),
+    tip_link_visits: observedMetric(data, 'tip_link_visits'),
+  };
+  const showTipLinkVisits = (metrics.tip_link_visits ?? 0) > 0;
+  const { profile_views: views, unique_users: visitors } = metrics;
+  const contradictory = getContradictoryMetrics({
+    ...metrics,
+    unique_users: views === undefined ? undefined : visitors,
+    subscribers: visitors === undefined ? undefined : metrics.subscribers,
+    identified_users:
+      visitors === undefined ? undefined : metrics.identified_users,
+    listen_clicks:
+      metrics.total_clicks === undefined ? undefined : metrics.listen_clicks,
+  });
+  const outcome = error
+    ? 'failed'
+    : loading
+      ? 'loading'
+      : views !== undefined &&
+          views > 0 &&
+          visitors !== undefined &&
+          metrics.subscribers !== undefined &&
+          !contradictory.has('unique_users') &&
+          !contradictory.has('subscribers')
+        ? 'populated'
+        : views === 0 && visitors === 0 && metrics.subscribers === 0
+          ? 'empty'
+          : 'unavailable';
 
-  // Identify contradictory metric values so we can hide them safely.
-  const contradictory: ReadonlySet<string> = loading
-    ? new Set<DashboardMetricKey>()
-    : getContradictoryMetrics({
-        profile_views: data?.profile_views,
-        unique_users: data?.unique_users,
-        subscribers: data?.subscribers,
-        listen_clicks: data?.listen_clicks,
-        total_clicks: data?.total_clicks,
-        identified_users: data?.identified_users,
-        capture_rate: data?.capture_rate,
-      });
-
-  // Resolve display value: explicit empty label, or formatted number.
-  // Returns '—' when data hasn't loaded yet (error/pre-fetch).
-  function displayValue(
-    key: Parameters<typeof isMetricEmpty>[0],
-    rawValue: number | undefined
-  ): string {
-    if (!loading && data === undefined) return '—';
-    if (!loading && isMetricEmpty(key, data ?? {})) {
-      return METRIC_EMPTY_LABELS[key];
-    }
-    return fmt.format(rawValue ?? 0);
+  function displayValue(key: DashboardMetricKey): string {
+    const value = metrics[key];
+    if (error) return '—';
+    if (value === undefined) return 'Not measured';
+    if (key === 'capture_rate') return `${fmt.format(value)}%`;
+    if (isMetricEmpty(key, metrics)) return METRIC_EMPTY_LABELS[key];
+    return fmt.format(value);
   }
 
   return (
@@ -273,6 +321,7 @@ export function DashboardAnalytics() {
         id={rangePanelId}
         role='tabpanel'
         aria-labelledby={activeRangeTabId}
+        data-analytics-outcome={outcome}
         className='space-y-6'
       >
         {/* Primary metrics — conversion funnel */}
@@ -280,19 +329,20 @@ export function DashboardAnalytics() {
           <DashboardAnalyticsMetricCard
             label={METRIC_DEFINITIONS.profile_views.label}
             definition={METRIC_DEFINITIONS.profile_views.definition}
-            value={displayValue('profile_views', data?.profile_views)}
+            value={displayValue('profile_views')}
             loading={loading}
             data-testid='stat-profile-views'
           />
           <DashboardAnalyticsMetricCard
             label={METRIC_DEFINITIONS.unique_users.label}
             definition={METRIC_DEFINITIONS.unique_users.definition}
-            value={displayValue('unique_users', data?.unique_users)}
+            value={displayValue('unique_users')}
             meta={
-              !loading &&
-              (data?.profile_views ?? 0) > 0 &&
+              views !== undefined &&
+              views > 0 &&
+              visitors !== undefined &&
               !contradictory.has('unique_users')
-                ? `${Math.round(((data?.unique_users ?? 0) / (data?.profile_views ?? 1)) * 100)}% of views`
+                ? `${Math.round((visitors / views) * 100)}% of views`
                 : undefined
             }
             loading={loading}
@@ -302,14 +352,7 @@ export function DashboardAnalytics() {
           <DashboardAnalyticsMetricCard
             label={METRIC_DEFINITIONS.subscribers.label}
             definition={METRIC_DEFINITIONS.subscribers.definition}
-            value={displayValue('subscribers', data?.subscribers)}
-            meta={
-              !loading &&
-              (data?.unique_users ?? 0) > 0 &&
-              !contradictory.has('subscribers')
-                ? `${Math.round(((data?.subscribers ?? 0) / (data?.unique_users ?? 1)) * 100)}% conversion`
-                : undefined
-            }
+            value={displayValue('subscribers')}
             loading={loading}
             suspect={contradictory.has('subscribers')}
             data-testid='stat-subscribers'
@@ -329,39 +372,35 @@ export function DashboardAnalytics() {
               <DashboardAnalyticsMetricCard
                 label={METRIC_DEFINITIONS.capture_rate.label}
                 definition={METRIC_DEFINITIONS.capture_rate.definition}
-                value={
-                  isMetricEmpty('capture_rate', data)
-                    ? METRIC_EMPTY_LABELS.capture_rate
-                    : `${data.capture_rate ?? 0}%`
-                }
+                value={displayValue('capture_rate')}
                 suspect={contradictory.has('capture_rate')}
                 data-testid='stat-capture-rate'
               />
               <DashboardAnalyticsMetricCard
                 label={METRIC_DEFINITIONS.listen_clicks.label}
                 definition={METRIC_DEFINITIONS.listen_clicks.definition}
-                value={displayValue('listen_clicks', data.listen_clicks)}
+                value={displayValue('listen_clicks')}
                 suspect={contradictory.has('listen_clicks')}
                 data-testid='stat-listen-clicks'
               />
               <DashboardAnalyticsMetricCard
                 label={METRIC_DEFINITIONS.identified_users.label}
                 definition={METRIC_DEFINITIONS.identified_users.definition}
-                value={displayValue('identified_users', data.identified_users)}
+                value={displayValue('identified_users')}
                 suspect={contradictory.has('identified_users')}
                 data-testid='stat-identified-users'
               />
               <DashboardAnalyticsMetricCard
                 label={METRIC_DEFINITIONS.total_clicks.label}
                 definition={METRIC_DEFINITIONS.total_clicks.definition}
-                value={displayValue('total_clicks', data.total_clicks)}
+                value={displayValue('total_clicks')}
                 data-testid='stat-total-clicks'
               />
               {showTipLinkVisits ? (
                 <DashboardAnalyticsMetricCard
                   label={METRIC_DEFINITIONS.tip_link_visits.label}
                   definition={METRIC_DEFINITIONS.tip_link_visits.definition}
-                  value={displayValue('tip_link_visits', data.tip_link_visits)}
+                  value={displayValue('tip_link_visits')}
                   data-testid='stat-tip-link-visits'
                 />
               ) : null}
@@ -370,59 +409,68 @@ export function DashboardAnalytics() {
 
         {error && (
           <ContentSurfaceCard>
-            <p className='px-4 py-3 text-center text-app text-destructive'>
+            <p
+              role='alert'
+              className='px-4 py-3 text-center text-app text-destructive'
+            >
               {error}
             </p>
           </ContentSurfaceCard>
         )}
 
         {/* Lists */}
-        <div className='grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4'>
-          <ListSection
-            title='Top Cities'
-            icon={MapPin}
-            loading={loading}
-            items={(data?.top_cities ?? []).map(c => ({
-              key: c.city,
-              label: c.city,
-              value: fmt.format(c.count),
-            }))}
-            emptyMessage='No city data yet'
-          />
-          <ListSection
-            title='Traffic Sources'
-            icon={Globe}
-            loading={loading}
-            items={(data?.top_referrers ?? []).map(r => ({
-              key: r.referrer || 'direct',
-              label: r.referrer || 'Direct',
-              value: fmt.format(r.count),
-            }))}
-            emptyMessage='No referrer data yet'
-          />
-          <ListSection
-            title='Top Links'
-            icon={Link2}
-            loading={loading}
-            items={(data?.top_links ?? []).map(link => ({
-              key: link.id,
-              label: formatLinkType(link.url),
-              value: fmt.format(link.clicks),
-            }))}
-            emptyMessage='No link data yet'
-          />
-          <ListSection
-            title='Clicks by operating system'
-            icon={Monitor}
-            loading={loading}
-            items={(data?.top_operating_systems ?? []).map(row => ({
-              key: row.os,
-              label: row.os,
-              value: fmt.format(row.count),
-            }))}
-            emptyMessage='No operating system data yet'
-          />
-        </div>
+        {!error && (
+          <div className='grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4'>
+            <ListSection
+              title='Top Cities'
+              icon={MapPin}
+              loading={loading}
+              items={(data?.top_cities ?? []).map(c => ({
+                key: c.city,
+                label: c.city,
+                value: fmt.format(c.count),
+              }))}
+              emptyMessage='No city data yet'
+              available={Array.isArray(data?.top_cities)}
+            />
+            <ListSection
+              title='Traffic Sources'
+              icon={Globe}
+              loading={loading}
+              items={(data?.top_referrers ?? []).map(r => ({
+                key: r.referrer || 'direct',
+                label: r.referrer || 'Direct',
+                value: fmt.format(r.count),
+              }))}
+              emptyMessage='No referrer data yet'
+              available={Array.isArray(data?.top_referrers)}
+            />
+            <ListSection
+              title='Top Links'
+              icon={Link2}
+              loading={loading}
+              items={(data?.top_links ?? []).map(link => ({
+                key: link.id,
+                label: formatLinkType(link.url),
+                value: fmt.format(link.clicks),
+              }))}
+              emptyMessage='No link data yet'
+              available={Array.isArray(data?.top_links)}
+            />
+            <ListSection
+              title='Clicks by operating system'
+              icon={Monitor}
+              loading={loading}
+              items={(data?.top_operating_systems ?? []).map(row => ({
+                key: row.os,
+                label: row.os,
+                value: fmt.format(row.count),
+              }))}
+              emptyMessage='No operating system data yet'
+              available={Array.isArray(data?.top_operating_systems)}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

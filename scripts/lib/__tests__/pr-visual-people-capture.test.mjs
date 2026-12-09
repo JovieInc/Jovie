@@ -3,12 +3,63 @@ import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { prepareContactsCapture } from '../../../.github/scripts/pr-visual-contacts-capture.mjs';
 import {
+  CONTACTS_INSIGHTS_CAPTURE_ROUTE,
+  prepareContactsInsightsCapture,
+} from '../../../.github/scripts/pr-visual-contacts-insights-capture.mjs';
+import {
   hasPeopleCaptureState,
   PEOPLE_CAPTURE_ROUTES,
   preparePeopleCapture,
 } from '../../../.github/scripts/pr-visual-people-capture.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { createContactsCapturePage as pageFixture } from './fixtures/contacts-capture-page.mjs';
+
+function insightsCapturePage(outcome) {
+  const workspace = {
+    waitFor: async () => {},
+    locator: selector => {
+      assert.match(selector, /:not\(\[data-analytics-outcome="loading"\]\)/);
+      return { waitFor: async () => {}, getAttribute: async () => outcome };
+    },
+  };
+  return {
+    getByTestId: () => ({ filter: () => ({ first: () => workspace }) }),
+  };
+}
+
+for (const outcome of ['failed', 'empty', 'unavailable']) {
+  test(`populated Insights capture rejects a ${outcome} result`, async () => {
+    await assert.rejects(
+      prepareContactsInsightsCapture(insightsCapturePage(outcome)),
+      new RegExp(`expected populated.*${outcome}`, 'i')
+    );
+  });
+}
+
+test('Insights capture and manifest require a populated outcome', async () => {
+  const observed = await prepareContactsInsightsCapture(
+    insightsCapturePage('populated')
+  );
+  assert.equal(
+    hasPeopleCaptureState(CONTACTS_INSIGHTS_CAPTURE_ROUTE, observed),
+    true
+  );
+  assert.equal(
+    hasPeopleCaptureState(CONTACTS_INSIGHTS_CAPTURE_ROUTE, {
+      state: 'contacts-insights-analytics',
+    }),
+    false
+  );
+});
+
+test('DashboardAnalytics changes exercise the Contacts Insights route', () => {
+  const routing = routeChangedFiles([
+    'apps/web/components/features/dashboard/dashboard-analytics/DashboardAnalytics.tsx',
+    'apps/web/components/features/dashboard/dashboard-analytics/DashboardAnalytics.stories.tsx',
+  ]);
+  assert.ok(routing.routes.includes(CONTACTS_INSIGHTS_CAPTURE_ROUTE));
+  assert.equal(routing.missingCoverage?.length ?? 0, 0);
+});
 
 const modes = [
   ['audience', 'audience-primary-loaded'],
