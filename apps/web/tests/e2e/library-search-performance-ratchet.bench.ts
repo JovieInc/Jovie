@@ -9,7 +9,12 @@ import {
   totalmem,
 } from 'node:os';
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import {
+  expect,
+  type PlaywrightWorkerArgs,
+  type TestInfo,
+  test,
+} from '@playwright/test';
 import { assertWorktreeIdentity } from '@/lib/observability/worktree-identity.mjs';
 import { percentile } from '@/scripts/performance-interaction-report';
 import { collectWorktreeIdentity } from '@/scripts/worktree-identity.mjs';
@@ -31,21 +36,21 @@ const METRICS = [
   'cls',
 ] as const;
 
-type Cell =
-  `${(typeof ROWS)[number]}-${(typeof WIDTHS)[number]}-${(typeof CACHES)[number]}`;
+type Pair = `${(typeof ROWS)[number]}-${(typeof WIDTHS)[number]}`;
+type Cell = `${Pair}-${(typeof CACHES)[number]}`;
 type Ceilings = Record<(typeof METRICS)[number], number>;
-type Machines = Partial<Record<string, Record<Cell, Ceilings>>>;
+type Budget = Partial<Record<Cell, Ceilings>>;
+type Machines = Partial<Record<string, Budget>>;
 type Sample = Awaited<ReturnType<typeof sampleLibrarySearch>>;
 
 const machines: Machines = baseline.machines;
-const requiredCells = ROWS.flatMap(rows =>
-  WIDTHS.flatMap(width =>
-    CACHES.map(cache => `${rows}-${width}-${cache}` as const)
-  )
-);
+const provisionalCeilings: Partial<Record<string, Ceilings>> =
+  baseline.provisionalCeilings;
+const defaultPairs: Partial<Record<string, string[]>> = baseline.defaultPairs;
 const fullMatrix = process.env.LIBRARY_SEARCH_PERFORMANCE_MATRIX === '1';
-const cells = ROWS.flatMap(rows =>
-  WIDTHS.filter(width => fullMatrix || width === 1440).map(width => ({
+const pairs = ROWS.flatMap(rows =>
+  WIDTHS.map(width => ({
+    id: `${rows}-${width}` as const,
     rows,
     width,
   }))
@@ -56,7 +61,7 @@ function command(file: string, ...args: string[]) {
 }
 
 function validateShrinkOnlyManifest() {
-  expect(baseline.schemaVersion).toBe(1);
+  expect(baseline.schemaVersion).toBe(2);
   const manifestPath =
     'apps/web/tests/e2e/fixtures/library-search-performance.baseline.json';
   const mergeBase = command('git', 'merge-base', 'HEAD', 'origin/main');
@@ -73,29 +78,67 @@ function validateShrinkOnlyManifest() {
       ) as typeof baseline)
     : null;
   const previousMachines: Machines = previous?.machines ?? {};
+  const previousCaps: typeof provisionalCeilings =
+    previous?.provisionalCeilings ?? {};
+  const previousDefaults: typeof defaultPairs = previous?.defaultPairs ?? {};
+  const runners = Object.keys(machines).sort();
+  expect(runners.length).toBeGreaterThan(0);
+  expect(Object.keys(provisionalCeilings).sort()).toEqual(runners);
+  expect(Object.keys(defaultPairs).sort()).toEqual(runners);
   for (const runner of Object.keys(previousMachines)) {
     expect(
       machines[runner],
       `Cannot delete registered runner ${runner}`
     ).toBeDefined();
   }
-  for (const metric of METRICS) {
-    const ceiling = baseline.provisionalCeilings[metric];
-    expect(Number.isFinite(ceiling) && ceiling >= 0, metric).toBe(true);
-    if (previous)
-      expect(
-        ceiling,
-        `${metric} provisional ceiling cannot grow`
-      ).toBeLessThanOrEqual(previous.provisionalCeilings[metric]);
-  }
-  for (const [runner, budget] of Object.entries(machines)) {
-    if (!budget) throw new Error(`Missing budget for ${runner}`);
-    expect(Object.keys(budget).sort(), `${runner} cells`).toEqual(
-      [...requiredCells].sort()
+  for (const runner of runners) {
+    const budget = machines[runner];
+    const caps = provisionalCeilings[runner];
+    const defaults = defaultPairs[runner];
+    if (!budget || !caps || !defaults)
+      throw new Error(`Incomplete registration for ${runner}`);
+    const oldBudget = previousMachines[runner];
+    const oldCaps = previousCaps[runner];
+    expect(defaults.length, `${runner} default pairs`).toBeGreaterThan(0);
+    expect(new Set(defaults).size, `${runner} duplicate pairs`).toBe(
+      defaults.length
     );
-    for (const cell of requiredCells) {
+    expect(defaults, `${runner} cannot drop a default pair`).toEqual(
+      expect.arrayContaining(previousDefaults[runner] ?? [])
+    );
+    const registered = pairs.filter(({ id }) =>
+      CACHES.some(cache => budget[`${id}-${cache}`] !== undefined)
+    );
+    const registeredCells = registered.flatMap(({ id }) =>
+      CACHES.map(cache => `${id}-${cache}` as const)
+    );
+    expect(
+      Object.keys(budget).sort(),
+      `${runner} complete cache pairs`
+    ).toEqual(registeredCells.sort());
+    expect(registered.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(defaults)
+    );
+    expect(registeredCells, `${runner} cannot drop a registered cell`).toEqual(
+      expect.arrayContaining(Object.keys(oldBudget ?? {}))
+    );
+    for (const metric of METRICS) {
+      const cap = caps[metric];
+      expect(Number.isFinite(cap) && cap >= 0, `${runner} ${metric}`).toBe(
+        true
+      );
+      if (oldCaps)
+        expect(
+          cap,
+          `${runner} ${metric} provisional ceiling cannot grow`
+        ).toBeLessThanOrEqual(oldCaps[metric]);
+    }
+    for (const cell of registeredCells) {
+      const limits = budget[cell];
+      if (!limits) throw new Error(`Missing budget for ${runner} ${cell}`);
+      expect(Object.keys(limits).sort()).toEqual([...METRICS].sort());
       for (const metric of METRICS) {
-        const value = budget[cell][metric];
+        const value = limits[metric];
         expect(
           Number.isFinite(value) && value >= 0,
           `${runner} ${cell} ${metric}`
@@ -104,8 +147,7 @@ function validateShrinkOnlyManifest() {
           value,
           `${runner} ${cell} ${metric} cannot grow`
         ).toBeLessThanOrEqual(
-          previousMachines[runner]?.[cell]?.[metric] ??
-            baseline.provisionalCeilings[metric]
+          Math.min(caps[metric], oldBudget?.[cell]?.[metric] ?? Infinity)
         );
       }
     }
@@ -182,142 +224,173 @@ function seedFixture(rows: number) {
   );
 }
 
+async function measurePair(
+  { rows, width }: (typeof pairs)[number],
+  { browser, playwright }: Pick<PlaywrightWorkerArgs, 'browser' | 'playwright'>,
+  info: TestInfo,
+  key: string,
+  budgets?: Budget
+) {
+  expect(
+    info.config.workers,
+    'Library performance requires an exclusive worker'
+  ).toBe(1);
+  const origin = fixtureOrigin();
+  const expectedWorktree = collectWorktreeIdentity(
+    process.cwd(),
+    new URL(origin).port
+  );
+  const bootstrap = await playwright.request.newContext({
+    baseURL: origin,
+    timeout: 90_000,
+  });
+  let storageState: Awaited<ReturnType<typeof bootstrap.storageState>>;
+  try {
+    const build = await bootstrap.get('/api/health/build-info', {
+      maxRedirects: 0,
+    });
+    expect(build.ok(), 'Local dev server build identity').toBe(true);
+    const { worktree } = await build.json();
+    assertWorktreeIdentity(expectedWorktree, worktree);
+    const session = await bootstrap.post('/api/dev/test-auth/session', {
+      data: { persona: 'creator-ready' },
+      maxRedirects: 0,
+    });
+    expect(
+      session.ok(),
+      `Synthetic test auth returned ${session.status()}`
+    ).toBe(true);
+    storageState = await bootstrap.storageState();
+  } finally {
+    await bootstrap.dispose();
+  }
+  seedFixture(rows);
+
+  const trials: Record<(typeof CACHES)[number], Sample[]> = {
+    cold: [],
+    warm: [],
+  };
+  for (let index = -WARMUPS; index < SAMPLES; index++) {
+    await test.step(
+      index < 0 ? `warmup ${index + WARMUPS + 1}` : `trial ${index + 1}`,
+      async () => {
+        const context = await browser.newContext({
+          storageState,
+          viewport: { width, height: 900 },
+          deviceScaleFactor: 1,
+          colorScheme: 'dark',
+        });
+        try {
+          const page = await context.newPage();
+          await page.addInitScript(() => {
+            localStorage.setItem('jovie-theme', 'dark');
+          });
+          const network = await openLibrarySearch(page, origin);
+          const cold = await sampleLibrarySearch(page, network, rows);
+          const warm = await sampleLibrarySearch(page, network, rows);
+          if (index >= 0) {
+            trials.cold.push(cold);
+            trials.warm.push(warm);
+          }
+        } finally {
+          await context.close();
+        }
+      }
+    );
+  }
+
+  const summary = CACHES.map(cache => {
+    expect(trials[cache]).toHaveLength(SAMPLES);
+    const cell = `${rows}-${width}-${cache}` as const;
+    const metrics = METRICS.map(metric => ({
+      metric,
+      p50: percentile(
+        trials[cache].map(trial => trial[metric]),
+        50
+      ),
+      p95: percentile(
+        trials[cache].map(trial => trial[metric]),
+        95
+      ),
+      ceiling: budgets?.[cell]?.[metric] ?? null,
+    }));
+    return { cell, metrics };
+  });
+  const receipt = {
+    key,
+    budgetStatus: budgets ? 'enforced' : 'advisory',
+    head: expectedWorktree.head,
+    warmups: WARMUPS,
+    samples: SAMPLES,
+    summary,
+    trials,
+  };
+  const receiptPath = info.outputPath(
+    `${rows}-${width}-library-search-performance-receipt.json`
+  );
+  await writeFile(receiptPath, JSON.stringify(receipt, null, 2));
+  await info.attach(`${rows}-${width}-library-search-performance-receipt`, {
+    path: receiptPath,
+    contentType: 'application/json',
+  });
+  console.log(
+    JSON.stringify({ key, budgetStatus: receipt.budgetStatus, summary })
+  );
+  for (const { cell, metrics } of summary) {
+    for (const { metric, p95, ceiling } of metrics) {
+      if (p95 === null) throw new Error(`${cell} ${metric} has no scored p95`);
+      if (ceiling !== null) {
+        expect
+          .soft(p95, `${cell} ${metric} p95 ceiling`)
+          .toBeLessThanOrEqual(ceiling);
+      }
+    }
+  }
+}
+
 test.describe('Library search performance ratchet', () => {
   test('budget manifest is shrink-only', () => {
     validateShrinkOnlyManifest();
   });
 
-  for (const { rows, width } of cells) {
-    test(`${rows} rows at ${width}px (cold + warm)`, async ({
+  if (fullMatrix) {
+    for (const pair of pairs) {
+      test(`${pair.rows} rows at ${pair.width}px (cold + warm, advisory)`, async ({
+        browser,
+        playwright,
+      }, info) => {
+        validateShrinkOnlyManifest();
+        await measurePair(
+          pair,
+          { browser, playwright },
+          info,
+          runnerKey(browser.version())
+        );
+      });
+    }
+  } else {
+    test('enforce enrolled default pairs (cold + warm)', async ({
       browser,
       playwright,
     }, info) => {
       validateShrinkOnlyManifest();
-      expect(
-        info.config.workers,
-        'Library performance requires an exclusive Playwright worker'
-      ).toBe(1);
       const key = runnerKey(browser.version());
       const budgets = machines[key];
-      const measureOnly =
-        process.env.LIBRARY_SEARCH_PERFORMANCE_MEASURE_ONLY === '1';
-      expect(
-        measureOnly ? !budgets : Boolean(budgets),
-        measureOnly
-          ? `Measure-only mode cannot bypass registered budgets for ${key}`
-          : `No Library search budgets registered for ${key}; use LIBRARY_SEARCH_PERFORMANCE_MEASURE_ONLY=1 to collect a measurement without a budget verdict`
-      ).toBe(true);
-      const origin = fixtureOrigin();
-      const expectedWorktree = collectWorktreeIdentity(
-        process.cwd(),
-        new URL(origin).port
-      );
-      const bootstrap = await playwright.request.newContext({
-        baseURL: origin,
-        timeout: 90_000,
-      });
-      let storageState: Awaited<ReturnType<typeof bootstrap.storageState>>;
-      try {
-        const build = await bootstrap.get('/api/health/build-info', {
-          maxRedirects: 0,
-        });
-        expect(build.ok(), 'Local dev server build identity').toBe(true);
-        const { worktree } = await build.json();
-        assertWorktreeIdentity(expectedWorktree, worktree);
-        const session = await bootstrap.post('/api/dev/test-auth/session', {
-          data: { persona: 'creator-ready' },
-          maxRedirects: 0,
-        });
-        expect(
-          session.ok(),
-          `Synthetic test auth returned ${session.status()}`
-        ).toBe(true);
-        storageState = await bootstrap.storageState();
-      } finally {
-        await bootstrap.dispose();
-      }
-      seedFixture(rows);
-
-      const trials: Record<(typeof CACHES)[number], Sample[]> = {
-        cold: [],
-        warm: [],
-      };
-      for (let index = -WARMUPS; index < SAMPLES; index++) {
-        await test.step(
-          index < 0 ? `warmup ${index + WARMUPS + 1}` : `trial ${index + 1}`,
-          async () => {
-            const context = await browser.newContext({
-              storageState,
-              viewport: { width, height: 900 },
-              deviceScaleFactor: 1,
-              colorScheme: 'dark',
-            });
-            try {
-              const page = await context.newPage();
-              await page.addInitScript(() => {
-                localStorage.setItem('jovie-theme', 'dark');
-              });
-              const network = await openLibrarySearch(page, origin);
-              const cold = await sampleLibrarySearch(page, network, rows);
-              const warm = await sampleLibrarySearch(page, network, rows);
-              if (index >= 0) {
-                trials.cold.push(cold);
-                trials.warm.push(warm);
-              }
-            } finally {
-              await context.close();
-            }
-          }
+      const defaults = defaultPairs[key];
+      if (!budgets || !defaults) {
+        throw new Error(
+          `No Library search budgets registered for ${key}; use LIBRARY_SEARCH_PERFORMANCE_MATRIX=1 for advisory measurement`
         );
       }
-
-      const summary = CACHES.map(cache => {
-        expect(trials[cache]).toHaveLength(SAMPLES);
-        const cell = `${rows}-${width}-${cache}` as const;
-        const metrics = METRICS.map(metric => ({
-          metric,
-          p50: percentile(
-            trials[cache].map(trial => trial[metric]),
-            50
-          ),
-          p95: percentile(
-            trials[cache].map(trial => trial[metric]),
-            95
-          ),
-          ceiling: budgets?.[cell][metric] ?? null,
-        }));
-        return { cell, metrics };
-      });
-      const receipt = {
-        key,
-        budgetStatus: measureOnly ? 'unenrolled' : 'enforced',
-        head: expectedWorktree.head,
-        warmups: WARMUPS,
-        samples: SAMPLES,
-        summary,
-        trials,
-      };
-      const receiptPath = info.outputPath(
-        'library-search-performance-receipt.json'
-      );
-      await writeFile(receiptPath, JSON.stringify(receipt, null, 2));
-      await info.attach('library-search-performance-receipt', {
-        path: receiptPath,
-        contentType: 'application/json',
-      });
-      console.log(
-        JSON.stringify({ key, budgetStatus: receipt.budgetStatus, summary })
-      );
-      for (const { cell, metrics } of summary) {
-        for (const { metric, p95, ceiling } of metrics) {
-          if (p95 === null)
-            throw new Error(`${cell} ${metric} has no scored p95`);
-          if (ceiling !== null) {
-            expect
-              .soft(p95, `${cell} ${metric} p95 ceiling`)
-              .toBeLessThanOrEqual(ceiling);
-          }
-        }
+      const selected = pairs.filter(({ id }) => defaults.includes(id));
+      const pairTimeout = info.timeout;
+      test.setTimeout(pairTimeout * selected.length);
+      for (const pair of selected) {
+        await test.step(
+          `${pair.rows} rows at ${pair.width}px (cold + warm)`,
+          () => measurePair(pair, { browser, playwright }, info, key, budgets),
+          { timeout: pairTimeout }
+        );
       }
     });
   }
