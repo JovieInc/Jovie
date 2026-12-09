@@ -125,7 +125,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'agent-context',
     name: 'agent-context size and contracts',
     command: 'node --run agent-context:check',
-    when: /^(?:CLAUDE\.md|AGENTS\.md|\.claude\/|docs\/agent-context|canon\/)/,
+    when: /^(?:(?:AGENTS|CLAUDE|GEMINI)\.md$|\.claude\/|\.cursor\/(?:rules\/[^/]+\.mdc?|mcp\.json)$|\.mcp\.json$|docs\/(?:agent-context|agents\/[^/]+\.md$)|canon\/|scripts\/agent-context\/)/,
     covers: ['agent-context:check'],
   },
   {
