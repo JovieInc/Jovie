@@ -1,5 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  providerDeliveryFixture,
+  providerDeliveryReadAt,
+} from '@/lib/ovie/cost-ledger/provider-delivery.fixture';
 import AdminCostsPage from './page';
 
 const mocks = vi.hoisted(() => ({
@@ -70,5 +74,32 @@ describe('Ovie Costs', () => {
       new Error('Ledger unavailable'),
       { route: 'admin/costs' }
     );
+  });
+
+  it('renders provider-only unit costs from the same restricted record without exposing receipt IDs', async () => {
+    vi.setSystemTime(new Date(providerDeliveryReadAt));
+    mocks.read.mockResolvedValue({ providerDelivery: providerDeliveryFixture });
+    try {
+      render(await AdminCostsPage());
+      expect(
+        screen.getByRole('heading', { name: 'Cost To Deliver' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Finalized invoice verified against Neon.', {
+          exact: false,
+        })
+      ).toBeInTheDocument();
+      expect(screen.getByText('$12.00')).toBeInTheDocument();
+      expect(screen.getByText('$4.00')).toBeInTheDocument();
+      expect(
+        screen.getByText('Cash paid (independently verified)')
+          .nextElementSibling
+      ).toHaveTextContent('Unknown');
+      expect(
+        screen.queryByText('fixture-invoice', { exact: false })
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
