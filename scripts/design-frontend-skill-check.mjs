@@ -21,6 +21,7 @@
  *
  *   node scripts/design-frontend-skill-check.mjs --diff-base origin/main
  *   node scripts/design-frontend-skill-check.mjs --files a.tsx b.css
+ *   node scripts/design-frontend-skill-check.mjs --marketing-css [--json]
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -322,12 +323,17 @@ function readSource(file) {
  * @param {string[]} argv
  */
 function parseArgs(argv) {
-  /** @type {{ diffBase: string, files: string[], json: boolean }} */
-  const args = { diffBase: 'origin/main', files: [], json: false };
+  const args = {
+    diffBase: 'origin/main',
+    files: /** @type {string[]} */ ([]),
+    json: false,
+    marketingCss: false,
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--diff-base') args.diffBase = argv[++index];
     else if (arg === '--json') args.json = true;
+    else if (arg === '--marketing-css') args.marketingCss = true;
     else if (arg === '--files') args.files = argv.slice(index + 1);
     if (arg === '--files') break;
   }
@@ -338,8 +344,37 @@ function parseArgs(argv) {
  * @param {string[]} argv
  * @returns {number}
  */
-export function main(argv) {
+export async function main(argv) {
   const args = parseArgs(argv);
+  if (args.marketingCss) {
+    let result;
+    try {
+      const { auditMarketingCss } = await import(
+        './lib/design-rules/marketing-css.mjs'
+      );
+      result = auditMarketingCss(process.cwd());
+    } catch (error) {
+      process.stderr.write(
+        `[frontend-skill] marketing scan failed: ${error}\n`
+      );
+      return 2;
+    }
+    if (args.json) {
+      process.stdout.write(
+        `${JSON.stringify({ schema: 'jovie.frontend-skill-check/v1', ...result }, null, 2)}\n`
+      );
+    } else {
+      for (const { id, file, line, rule, text } of result.findings) {
+        process.stdout.write(
+          `ERROR ${id} ${file}:${line} ${rule}\n    ${text}\n`
+        );
+      }
+      process.stdout.write(
+        `[frontend-skill] ${result.findings.length} finding(s) in ${result.scannedFiles} marketing stylesheets\n`
+      );
+    }
+    return result.findings.length > 0 ? 1 : 0;
+  }
   /** @type {Map<string, Array<[number, string]>>} */
   let lines;
   /** @type {string[]} */
@@ -385,5 +420,5 @@ export function main(argv) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }

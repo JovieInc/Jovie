@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, matchesGlob } from 'node:path';
 import test from 'node:test';
 import { stripVTControlCharacters } from 'node:util';
+import { load as parseYaml } from 'js-yaml';
 import { BRAND_NAME_COVERAGE_COMMAND } from './brand-name.mjs';
 import {
   checkDashboardColor,
@@ -19,6 +20,32 @@ import {
   validateRegistry,
 } from './lib.mjs';
 import { runMatchers, runValidate } from './run.mjs';
+
+test('re-audit watches registered check implementations after landing, never on PRs', () => {
+  const workflow = parseYaml(
+    readFileSync(
+      join(REPO_ROOT, '.github/workflows/taste-guardrail-reaudit.yml'),
+      'utf8'
+    )
+  );
+  assert.deepEqual(Object.keys(workflow.on), ['push']);
+  assert.deepEqual(workflow.on.push.branches, ['main']);
+  assert.deepEqual(workflow.permissions, { contents: 'read' });
+  const watches = path =>
+    workflow.on.push.paths.some(pattern => matchesGlob(path, pattern));
+  assert.ok(watches('docs/design-system/DESIGN_LEARNING_LEDGER.md'));
+  assert.ok(watches('docs/design-system/anti-slop-rules.json'));
+  for (const rule of loadRegistry().rules) {
+    const files = rule.enforcement.check.matchAll(
+      /(?:^|\s)((?:apps|packages|scripts)\/[\w./-]+\.(?:[cm]?js|tsx?))\b/gu
+    );
+    for (const [, file] of files)
+      assert.ok(
+        watches(file),
+        `${rule.id}: ${file} does not trigger a re-audit`
+      );
+  }
+});
 
 const put = (root, rel, text) => {
   mkdirSync(dirname(join(root, rel)), { recursive: true });

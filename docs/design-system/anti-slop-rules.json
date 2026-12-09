@@ -140,14 +140,18 @@
         "kind": "static",
         "status": "enforced",
         "check": "scripts/design-frontend-skill-check.mjs#FS-005",
-        "evidence": ["scripts/design-frontend-skill-check.mjs"],
+        "evidence": [
+          "scripts/design-frontend-skill-check.mjs",
+          "scripts/lib/design-rules/marketing-css.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
         "wiredIn": [
           {
             "file": ".github/workflows/source-validation.yml",
             "token": "design-frontend-skill-check.mjs"
           }
         ],
-        "coverageNote": "Diff mode only; apps/web/{app,components,styles} and packages/ui tsx/jsx/css. Not run on data/, content/, HTML artifacts or Pen."
+        "coverageNote": "FS-005 remains enforced on changed UI lines. The separate post-main --marketing-css scan shadows literal px/rem declarations (including shorthand, assuming a 16px root) across marketing stylesheets. Neither measures rendered text."
       }
     },
     {
@@ -1452,11 +1456,16 @@
       },
       "scope": ["marketing", "pen"],
       "severity": "warn",
-      "tier": "principle",
+      "tier": "lint",
       "enforcement": {
-        "kind": "human",
-        "status": "planned",
-        "check": "planned static: full-width border-top/border-bottom separators on marketing sections must use the shared fade rule token"
+        "kind": "static",
+        "status": "shadow",
+        "check": "scripts/design-frontend-skill-check.mjs --marketing-css",
+        "evidence": [
+          "scripts/lib/design-rules/marketing-css.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
+        "coverageNote": "Source-only: hard 1px horizontal borders on the shared footer and baseband selectors and their fade token. Other section lines, Pen and the final rendered falloff remain judgment calls."
       }
     },
     {
