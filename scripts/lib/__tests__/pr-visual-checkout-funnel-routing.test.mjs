@@ -32,6 +32,36 @@ test('checkout page changes require checkout evidence even with a measurement ch
   assert.deepEqual(result.routes, ['/onboarding/checkout']);
 });
 
+test('captures the release matrix, notices and contextual upgrade states', () => {
+  const root =
+    'apps/web/components/features/dashboard/organisms/release-provider-matrix/';
+  for (const [filename, story] of [
+    ['ReleaseProviderMatrix.tsx', 'releaseprovidermatrix--dense'],
+    [
+      'ReleaseProviderMatrixNotices.tsx',
+      'connectedreleaseemptystate-states--partial-import-progress',
+    ],
+    [
+      'ReleaseProviderMatrixNotices.states.stories.tsx',
+      'connectedreleaseemptystate-states--partial-import-progress',
+    ],
+    [
+      'SmartLinkGateBanner.tsx',
+      'smartlinkgatebanner-states--permission-denied-unreleased-on-free-plan',
+    ],
+    [
+      'SmartLinkGateBanner.states.stories.tsx',
+      'smartlinkgatebanner-states--permission-denied-unreleased-on-free-plan',
+    ],
+  ]) {
+    const result = routeChangedFiles([root + filename]);
+    assert.equal(result.missingCoverage, undefined);
+    assert.ok(
+      result.routes.some(route => route.includes(`${story}&viewMode=story`))
+    );
+  }
+});
+
 test('reverse trial analytics only classify the verified backend files', () => {
   const backend = [
     'apps/web/app/api/cron/daily-maintenance/route.ts',

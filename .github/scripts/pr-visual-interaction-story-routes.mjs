@@ -11,6 +11,31 @@ const trackDetailRoute =
   '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story';
 
 export const interactionStoryRoutes = [
+  ...[
+    [
+      'ReleaseProviderMatrix.tsx',
+      'dashboard-releases-releaseprovidermatrix--dense',
+    ],
+    [
+      'ReleaseProviderMatrixNotices.tsx',
+      'dashboard-releases-connectedreleaseemptystate-states--partial-import-progress',
+    ],
+    [
+      'ReleaseProviderMatrixNotices.states.stories.tsx',
+      'dashboard-releases-connectedreleaseemptystate-states--partial-import-progress',
+    ],
+    [
+      'SmartLinkGateBanner.tsx',
+      'dashboard-organisms-releaseprovidermatrix-smartlinkgatebanner-states--permission-denied-unreleased-on-free-plan',
+    ],
+    [
+      'SmartLinkGateBanner.states.stories.tsx',
+      'dashboard-organisms-releaseprovidermatrix-smartlinkgatebanner-states--permission-denied-unreleased-on-free-plan',
+    ],
+  ].map(([file, id]) => [
+    `apps/web/components/features/dashboard/organisms/release-provider-matrix/${file}`,
+    `/iframe.html?id=${id}&viewMode=story`,
+  ]),
   [
     'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
     '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',
