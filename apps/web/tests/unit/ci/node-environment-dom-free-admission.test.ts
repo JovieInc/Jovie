@@ -25,7 +25,7 @@ describe('DOM-free *.test.ts admission (shrink-only baseline)', () => {
     const offenders = domFreeTestFilesNotInNodeList(webRoot, nodeEntries);
     const baselineSet = new Set(baseline);
     const unexpected = offenders.filter(path => !baselineSet.has(path));
-    expect(unexpected).toEqual([]);
+    expect(unexpected, unexpected.join('\n')).toEqual([]);
   });
 
   it('shrinks the baseline when DOM-free files move to the node project', () => {

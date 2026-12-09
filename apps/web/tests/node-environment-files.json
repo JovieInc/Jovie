@@ -721,6 +721,7 @@
   "lib/server-analytics.test.ts",
   "lib/services/",
   "lib/share/context.test.ts",
+  "lib/sidebar-whats-new-card.test.ts",
   "lib/smart-link-mvp/artist-credits.server.test.ts",
   "lib/smart-link-mvp/create-link.test.ts",
   "lib/smart-link-mvp/create-read-reuse.test.ts",
