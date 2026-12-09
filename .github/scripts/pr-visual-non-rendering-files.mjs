@@ -148,6 +148,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/fleet/worker-identity.ts',
   'apps/web/lib/actions/owner/dispatcher.ts',
   'apps/web/lib/actions/owner/http.ts',
+  // Outbound fetch wrappers (timeout, Retry-After retries); bounded-fetch tests prove behavior.
+  'apps/web/lib/http/bounded-fetch.ts',
+  'apps/web/lib/http/server-fetch.ts',
   'apps/web/lib/actions/owner/model.ts',
   'apps/web/lib/actions/owner/retention.ts',
   'apps/web/lib/actions/owner/tasks.ts',
