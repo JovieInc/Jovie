@@ -1841,6 +1841,38 @@ jobs:
           path: ${{ runner.temp }}/ci-fast-lanes.json
           retention-days: 7
           if-no-files-found: warn
+      - name: Restore typecheck telemetry trend
+        if: ${{ !cancelled() }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .context/ci-typecheck-telemetry/trend.jsonl
+          key: ci-typecheck-telemetry-trend-${{ runner.os }}-v1
+          restore-keys: |
+            ci-typecheck-telemetry-trend-${{ runner.os }}-v1
+      - name: Record typecheck CI telemetry
+        if: ${{ !cancelled() }}
+        env:
+          CI: true
+          CI_FAST_LANES_OUT: ${{ runner.temp }}/ci-fast-lanes.json
+          CI_TYPECHECK_TELEMETRY_OUT: .context/ci-typecheck-telemetry/latest.json
+          CI_TYPECHECK_TELEMETRY_TREND: .context/ci-typecheck-telemetry/trend.jsonl
+        run: node scripts/ci-typecheck-ci-telemetry.mjs record --enforce --lanes "$CI_FAST_LANES_OUT"
+      - name: Save typecheck telemetry trend
+        if: success()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .context/ci-typecheck-telemetry/trend.jsonl
+          key: ci-typecheck-telemetry-trend-${{ runner.os }}-v1
+      - name: Upload typecheck CI telemetry
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-typecheck-telemetry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .context/ci-typecheck-telemetry/latest.json
+            .context/ci-typecheck-telemetry/trend.jsonl
+          retention-days: 30
+          if-no-files-found: warn
 
   ci-fast-remaining:
     name: ci-fast (remaining)
@@ -7283,6 +7315,27 @@ jobs:
     runs-on: ${{ vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-latest' }}
     timeout-minutes: 2
     steps:
+      - name: Reset workspace git state (self-hosted)
+        if: runner.environment != 'github-hosted'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -d .git ]]; then exit 0; fi
+          git sparse-checkout disable 2>/dev/null || true
+          git config --local --unset-all core.sparseCheckout 2>/dev/null || true
+          git config --local --unset-all core.sparseCheckoutCone 2>/dev/null || true
+          rm -f .git/info/sparse-checkout
+          git config --local --unset-all extensions.partialClone 2>/dev/null || true
+          git config --local --unset-all remote.origin.promisorRemote 2>/dev/null || true
+          git reset --hard HEAD 2>/dev/null || true
+          git clean -ffdx 2>/dev/null || true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Fail loud on runner OOM or SIGTERM
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-runner-kill-guard.mjs --repo ${{ github.repository }} --run ${{ github.run_id }} --attempt ${{ github.run_attempt }}
       - name: Evaluate combined-head checks
         shell: bash
         run: |
@@ -7517,6 +7570,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            scripts/ci-runner-kill-guard.mjs
+            scripts/lib/ci-typecheck-telemetry.mjs
+            scripts/lib/ci-fast-annotations.mjs
+            packages/api-client
+            .github/actions/setup-node-pnpm
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Fail loud on runner OOM or SIGTERM
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-runner-kill-guard.mjs --repo ${{ github.repository }} --run ${{ github.run_id }} --attempt ${{ github.run_attempt }}
       - name: Evaluate deterministic source PR checks
         shell: bash
         run: |

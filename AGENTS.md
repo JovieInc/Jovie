@@ -13,6 +13,8 @@ Before the first generated line, load this core and every shard the task needs; 
 
 Never fix a problem with only a guardrail at one layer. Fix code that generates the behavior, architecture that permits it, process/review that let it ship, and the invariant/check that should have caught it. [JOV-16988](https://linear.app/jovie/issue/JOV-16988).
 
+CI web typecheck on `ci-fast (typecheck)` must record wall time, peak RSS, and extended diagnostics every run, enforce `.github/ci-harness/ci-typecheck-ci-ratchet.json`, and fail loud on runner exit **137**/**143** (see `.claude/rules/ci-typecheck-telemetry.md`, `JOV-INV-048`).
+
 ## Task essentials
 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).

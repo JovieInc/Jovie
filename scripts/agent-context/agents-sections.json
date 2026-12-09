@@ -6,7 +6,7 @@
   },
   {
     "heading": "## Every-layer fixes",
-    "sha256": "f86a55fc5cc708f6ec70fc8b8869526b815b043aec2de15e0d8d903bfd615f63",
+    "sha256": "5e3553480f769c0011a3556e9c5efc8a4b2e9168b69f5610ebec9886893e4e8b",
     "shard": "AGENTS.md"
   },
   {
@@ -21,7 +21,7 @@
   },
   {
     "heading": "## Load context on demand",
-    "sha256": "33da95c813b6504e3c165d2d66ad89d200eae3abc71f3d417e8c2a1da19b5b14",
+    "sha256": "8f470b7ec650ba9d9e7d0806652c34ccbd7a35ea32802ef9e9102ac70ce137f1",
     "shard": "docs/agents/project-context.md"
   },
   {

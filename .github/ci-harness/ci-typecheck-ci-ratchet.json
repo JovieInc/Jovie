@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Hard CI ratchets for web typecheck telemetry on ci-fast (typecheck). Baselines from typecheck-performance ci scenario (2026-10) and peak RSS observation JOV-17105 (~5.4 GiB). marginFraction tightens automatically when --write-shrink lowers baseline fields.",
+  "marginFraction": 0.1,
+  "baseline": {
+    "wallTimeMs": 190000,
+    "peakRssKb": 5662310,
+    "instantiations": 4800000,
+    "checkMs": 135000
+  }
+}

@@ -42,7 +42,11 @@ const defaultResults: Record<string, string> = {
 
 function runReady(jobId: string, scenario: Scenario = {}) {
   const job = ci.jobs[jobId];
-  const script = (job?.steps ?? []).map(step => step.run ?? '').join('\n');
+  const evaluate = (job?.steps ?? []).find(step =>
+    String(step.name ?? '').includes('Evaluate')
+  );
+  const script =
+    evaluate?.run ?? (job?.steps ?? []).map(step => step.run ?? '').join('\n');
   const rendered = script.replace(
     /\$\{\{\s*([^}]+?)\s*\}\}/g,
     (_match, expression: string) => {
