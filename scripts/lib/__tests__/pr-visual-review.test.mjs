@@ -51,12 +51,12 @@ describe('bounded PR visual review contract', () => {
     expect(classifyReviewOutcome({ shouldReview: true })).toBe('advisory');
   });
 
-  it('routes chat and shell changes through the seeded authenticated surface', () => {
+  it('pairs shared shell captures while preserving chat-only coverage', () => {
     expect(
       routeChangedFiles(['apps/web/components/organisms/AppShellFrame.tsx'])
     ).toEqual({
       shouldReview: true,
-      routes: ['/app/chat'],
+      routes: ['/app/chat', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     });

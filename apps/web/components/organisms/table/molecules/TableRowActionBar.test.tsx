@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TableRowActionBar } from './TableRowActionBar';
 
 describe('TableRowActionBar', () => {
@@ -73,5 +74,20 @@ describe('TableRowActionBar', () => {
     expect(
       screen.getByRole('button', { name: 'More actions' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('TableRowActionBar accessibility', () => {
+  it('has no axe violations with primary and overflow actions', async () => {
+    const { container } = render(
+      <TableRowActionBar
+        actions={[
+          { id: 'edit', label: 'Edit', icon: Pencil, priority: 10 },
+          { id: 'copy', label: 'Copy', icon: Copy, priority: 20 },
+          { id: 'delete', label: 'Delete', icon: Trash2, priority: 30 },
+        ]}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });
