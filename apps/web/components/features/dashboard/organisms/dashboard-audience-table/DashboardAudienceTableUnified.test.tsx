@@ -310,7 +310,7 @@ describe('DashboardAudienceTableUnified', () => {
     await expectNoA11yViolations(populated.container);
   });
 
-  it('renders and virtualizes members on the 44px primary row with a face', () => {
+  it('renders and virtualizes members on the 40px primary row with a face', () => {
     const virtualization = vi.spyOn(
       tableVirtualization,
       'useTableVirtualization'
@@ -356,13 +356,13 @@ describe('DashboardAudienceTableUnified', () => {
     );
 
     const table = document.querySelector('table');
-    expect(table).toHaveAttribute('data-table-row-mode', 'list');
-    expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+    expect(table).toHaveAttribute('data-table-row-mode', 'compact');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(table?.style.getPropertyValue('--table-cell-content-height')).toBe(
-      '36px'
+      '32px'
     );
     expect(virtualization).toHaveBeenCalledWith(
-      expect.objectContaining({ estimatedRowHeight: 44, enabled: true })
+      expect.objectContaining({ estimatedRowHeight: 40, enabled: true })
     );
     const person = document.querySelector('table [data-table-person-cell]');
     expect(person).toHaveTextContent('Maya Okaformaya@example.com');

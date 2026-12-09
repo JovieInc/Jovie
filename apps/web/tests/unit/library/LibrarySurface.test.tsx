@@ -21,6 +21,7 @@ import {
 import { LIBRARY_VIEW_MODE_STORAGE_KEY } from '@/app/app/(shell)/library/library-grid-preferences';
 import { LIBRARY_SAVED_VIEW_STORAGE_KEY } from '@/app/app/(shell)/library/library-saved-views';
 import { buildLibraryTakeAssets } from '@/app/app/(shell)/library/library-take-assets';
+import { layoutStability } from '@/components/organisms/table/table.styles';
 import { APP_ROUTES } from '@/constants/routes';
 import { RightPanelProvider } from '@/contexts/RightPanelContext';
 import {
@@ -548,7 +549,7 @@ describe('LibrarySurface', () => {
     const row = screen.getByTestId('library-catalog-row-release-1');
     expect(
       row.closest('table')?.style.getPropertyValue('--table-row-height')
-    ).toBe('32px');
+    ).toBe(layoutStability.rowHeight);
     expect(screen.queryByTestId('library-grid-density-toggle')).toBeNull();
     expect(
       screen.getByTestId('library-status-glyph-release-1')
@@ -2100,14 +2101,16 @@ describe('LibrarySurface', () => {
     expect(next).toHaveFocus();
   });
 
-  it('keeps list rows on the canonical dense 32px budget', () => {
+  it('keeps list rows on the canonical row budget', () => {
     renderLibrary([buildAsset()]);
     fireEvent.click(screen.getByRole('radio', { name: 'List View' }));
 
     const table = screen
       .getByTestId('library-release-row-release-1')
       .closest('table');
-    expect(table?.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe(
+      layoutStability.rowHeight
+    );
   });
 
   it('gives each tile one meta line: type then year, or type then price', () => {

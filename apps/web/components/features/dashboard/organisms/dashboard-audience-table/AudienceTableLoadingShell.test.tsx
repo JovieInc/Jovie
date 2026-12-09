@@ -44,16 +44,16 @@ describe('AudienceTableLoadingShell', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('matches the 44px primary rows during loading', () => {
+  it('matches the 40px primary rows during loading', () => {
     const { container } = render(<AudienceTableLoadingShell />);
     const table = container.querySelector('table');
-    expect(table).toHaveAttribute('data-table-row-mode', 'list');
-    expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+    expect(table).toHaveAttribute('data-table-row-mode', 'compact');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('40px');
     const rows = table?.querySelectorAll('tbody tr') ?? [];
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(row).toHaveClass('system-b-table-row-height');
-      expect(row).toHaveStyle({ height: '44px' });
+      expect(row).toHaveStyle({ height: '40px' });
     }
   });
 });

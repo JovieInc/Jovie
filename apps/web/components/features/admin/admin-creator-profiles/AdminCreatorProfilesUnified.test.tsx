@@ -118,7 +118,7 @@ describe('creator people rows', () => {
 
     expect(await screen.findByText('Ari Lane')).toBeVisible();
     expect(
-      document.querySelector('table[data-table-row-mode="dense"]')
+      document.querySelector('table[data-table-row-mode="compact"]')
     ).not.toBeNull();
     const person = screen
       .getByText('Ari Lane')

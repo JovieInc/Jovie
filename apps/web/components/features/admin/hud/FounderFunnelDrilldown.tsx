@@ -82,7 +82,7 @@ function FounderFunnelDrilldownTable({
     <AdminDataTable
       data={rows}
       columns={FOUNDER_FUNNEL_COLUMNS}
-      rowMode='dense'
+      rowMode='compact'
       enableVirtualization={false}
       getRowId={row => row.id}
       minWidth='0'

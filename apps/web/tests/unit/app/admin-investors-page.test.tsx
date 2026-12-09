@@ -97,7 +97,7 @@ describe('admin investor pipeline page', () => {
     const { container } = render(tableBoundary?.props.fallback);
 
     expect(
-      container.querySelector('[data-table-row-mode="dense"]')
+      container.querySelector('[data-table-row-mode="compact"]')
     ).not.toBeNull();
   });
 
