@@ -13,32 +13,72 @@ import {
 } from '../../../.github/scripts/pr-visual-people-capture.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { createContactsCapturePage as pageFixture } from './fixtures/contacts-capture-page.mjs';
-
-function insightsCapturePage(outcome) {
-  const workspace = {
-    waitFor: async () => {},
-    locator: selector => {
-      assert.match(selector, /:not\(\[data-analytics-outcome="loading"\]\)/);
-      return { waitFor: async () => {}, getAttribute: async () => outcome };
-    },
-  };
-  return {
-    getByTestId: () => ({ filter: () => ({ first: () => workspace }) }),
-  };
-}
+import {
+  analyticsUrl,
+  insightsCapturePage,
+  insightsOptions,
+  installFixture,
+  otherAnalyticsUrls,
+  otherInsightsTargets,
+} from './fixtures/contacts-insights-capture-page.mjs';
 
 for (const outcome of ['failed', 'empty', 'unavailable']) {
   test(`populated Insights capture rejects a ${outcome} result`, async () => {
     await assert.rejects(
-      prepareContactsInsightsCapture(insightsCapturePage(outcome)),
+      prepareContactsInsightsCapture(insightsCapturePage(outcome).page),
       new RegExp(`expected populated.*${outcome}`, 'i')
     );
   });
 }
 
 test('Insights capture and manifest require a populated outcome', async () => {
-  const observed = await prepareContactsInsightsCapture(
-    insightsCapturePage('populated')
+  const { page } = insightsCapturePage('populated');
+  await assert.rejects(
+    prepareContactsInsightsCapture(page),
+    /missing its synthetic analytics response/i
+  );
+  assert.equal(
+    hasPeopleCaptureState(CONTACTS_INSIGHTS_CAPTURE_ROUTE, {
+      state: 'contacts-insights-analytics',
+    }),
+    false
+  );
+});
+
+test('populated Insights capture verifies the synthetic window, counts, rankings and provenance', async () => {
+  const { page, visible } = insightsCapturePage('populated');
+  let payload;
+  page.route = async (matches, handler) => {
+    assert.equal(matches(new URL(`${analyticsUrl}?range=7d&view=full`)), true);
+    await handler({
+      request: () => ({ method: () => 'GET' }),
+      fulfill: async ({ json }) => {
+        payload = json;
+      },
+    });
+  };
+  await installFixture(page, insightsOptions);
+  const observed = await prepareContactsInsightsCapture(page);
+  assert.deepEqual(visible, [
+    'Last 7 days',
+    '120',
+    '48',
+    '0',
+    '11',
+    '9',
+    '5',
+    '5',
+  ]);
+  assert.equal(payload.profile_views, 120);
+  assert.equal(payload.subscribers, 0);
+  assert.deepEqual(payload.evidence.window, observed.analyticsFixture.window);
+  assert.equal(
+    observed.analyticsFixture.metrics[2].availability,
+    'measured_zero'
+  );
+  assert.equal(
+    observed.analyticsFixture.fixtureRevision,
+    insightsOptions.sourceSha
   );
   assert.equal(
     hasPeopleCaptureState(CONTACTS_INSIGHTS_CAPTURE_ROUTE, observed),
@@ -46,9 +86,59 @@ test('Insights capture and manifest require a populated outcome', async () => {
   );
   assert.equal(
     hasPeopleCaptureState(CONTACTS_INSIGHTS_CAPTURE_ROUTE, {
-      state: 'contacts-insights-analytics',
+      ...observed,
+      analyticsFixture: {
+        ...observed.analyticsFixture,
+        fixtureRevision: 'b'.repeat(40),
+      },
     }),
     false
+  );
+});
+
+test('populated Insights capture rejects a wrong rendered number even when marked populated', async () => {
+  const { page } = insightsCapturePage('populated', { missingText: '120' });
+  page.route = async (_matches, handler) =>
+    handler({
+      request: () => ({ method: () => 'GET' }),
+      fulfill: async () => {},
+    });
+  await installFixture(page, insightsOptions);
+  await assert.rejects(
+    prepareContactsInsightsCapture(page),
+    /Expected visible text: 120/
+  );
+});
+
+test('Insights fixture installs only for the declared loopback route and capture mode', async () => {
+  for (const override of otherInsightsTargets) {
+    await installFixture(
+      { route: () => assert.fail('fixture installed outside declared scope') },
+      { ...insightsOptions, ...override }
+    );
+  }
+  await installFixture(
+    {
+      route: async (matches, handler) => {
+        assert.equal(
+          matches(new URL(`${analyticsUrl}?view=full&range=7d`)),
+          true
+        );
+        for (const url of otherAnalyticsUrls) {
+          assert.equal(matches(new URL(url)), false, url);
+        }
+        let continued = false;
+        await handler({
+          request: () => ({ method: () => 'POST' }),
+          fulfill: () => assert.fail('POST received the fixture'),
+          fallback: async () => {
+            continued = true;
+          },
+        });
+        assert.equal(continued, true);
+      },
+    },
+    insightsOptions
   );
 });
 

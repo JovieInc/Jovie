@@ -32,6 +32,7 @@ import {
   NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
   ONBOARDING_ENTRY_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
+import { seedInsights } from './pr-visual-contacts-insights-capture.mjs';
 import {
   applyPeopleCaptureOutcome,
   preparePeopleCapture,
@@ -269,6 +270,7 @@ try {
           throw new Error(
             `Test-auth redirect target ${destination.pathname} did not match requested route ${expected.pathname}.`
           );
+        await seedInsights(page, expected, persona, exactHead);
       }
       actions.push(`navigate:${route}`);
       const publicWaitUntil = storyId ? 'domcontentloaded' : 'networkidle';

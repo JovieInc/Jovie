@@ -5,6 +5,7 @@ import {
 import {
   CONTACTS_INSIGHTS_CAPTURE_FILES,
   CONTACTS_INSIGHTS_CAPTURE_ROUTE,
+  hasContactsInsightsCaptureState,
   prepareContactsInsightsCapture,
 } from './pr-visual-contacts-insights-capture.mjs';
 
@@ -100,10 +101,7 @@ export function peopleCaptureRoutes(file) {
 
 export function hasPeopleCaptureState(route, observed, viewport) {
   if (route === CONTACTS_INSIGHTS_CAPTURE_ROUTE) {
-    return (
-      observed?.state === 'contacts-insights-analytics' &&
-      observed.analyticsOutcome === 'populated'
-    );
+    return hasContactsInsightsCaptureState(observed);
   }
   const state = STATES.get(route);
   if (!state) return true;
@@ -233,6 +231,6 @@ export function applyPeopleCaptureOutcome(
   );
   Object.assign(observed, peopleState, { requiredState: peopleState.state });
   result.assertion.expectedOutcome = insights
-    ? 'Contacts Insights tab renders populated audience analytics.'
+    ? 'Contacts Insights shows the measured analytics and rankings from its isolated, synthetic seven-day fixture.'
     : 'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
 }
