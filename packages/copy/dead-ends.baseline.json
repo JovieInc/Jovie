@@ -1,7 +1,7 @@
 {
   "schema": "jovie.dead-ends/v1",
   "invariant": "JOV-INV-046",
-  "totalFindings": 119,
+  "totalFindings": 118,
   "files": {
     "apps/desktop/src/build-identity.ts": {
       "copy:dead-end-not-available:development (build time unavailable)": 1
@@ -21,9 +21,6 @@
     },
     "apps/web/app/a/[handle]/[slug]/page.tsx": {
       "copy:dead-end-coming-soon:Coming soon · ${pending.artistName} · Jovie": 1
-    },
-    "apps/web/app/app/(shell)/admin/features/page.tsx": {
-      "copy:dead-end-not-available:Feature flag values could not be read. Changes are unavailable until the current values ca": 1
     },
     "apps/web/app/app/(shell)/admin/platform-connections/page.tsx": {
       "copy:dead-end-not-available:Publisher connection and playlist settings could not be read. Their status is unknown; cha": 1
