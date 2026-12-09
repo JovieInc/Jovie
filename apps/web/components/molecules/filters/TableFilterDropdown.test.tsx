@@ -61,7 +61,7 @@ describe('TableFilterDropdown', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Filter' }));
-    await user.click(screen.getByRole('menuitem', { name: /^Status/ }));
+    await user.click(screen.getByRole('button', { name: /^Status/ }));
     const surfaces = document.querySelectorAll('[data-menu-surface="toolbar"]');
     const submenuSurface = surfaces.item(surfaces.length - 1);
 
@@ -97,7 +97,7 @@ describe('TableFilterDropdown', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Filter' }));
-    await user.click(screen.getByRole('menuitem', { name: /^Status/ }));
+    await user.click(screen.getByRole('button', { name: /^Status/ }));
     fireEvent.change(screen.getByPlaceholderText('Search Status'), {
       target: { value: 'zzz-no-match' },
     });
@@ -108,7 +108,7 @@ describe('TableFilterDropdown', () => {
 });
 
 describe('TableFilterDropdown a11y (JOV-8873)', () => {
-  it('renders the empty state as a disabled menu item', async () => {
+  it('renders an empty message without a focusable option', async () => {
     const user = userEvent.setup();
     render(
       <TooltipProvider>
@@ -116,9 +116,9 @@ describe('TableFilterDropdown a11y (JOV-8873)', () => {
       </TooltipProvider>
     );
     await user.click(screen.getByRole('button', { name: 'Filter' }));
-    const item = screen.getByRole('menuitem');
-    expect(item).toHaveAttribute('aria-disabled', 'true');
-    expect(item).toHaveTextContent('No filters yet');
+    const dialog = screen.getByRole('dialog', { name: 'Filter' });
+    expect(dialog).toHaveTextContent('No filters yet');
+    expect(within(dialog).queryByRole('button')).toBeNull();
   });
 
   it('keeps the trigger interactive while the menu is closed', () => {
@@ -161,24 +161,25 @@ describe('TableFilterDropdown keyboard focus', () => {
     const trigger = screen.getByRole('button', { name: 'Filter' });
     trigger.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('closes and restores focus when Clear All removes its own menu item', async () => {
+  it('closes and restores focus when Clear All removes its own button', async () => {
     const user = userEvent.setup();
     render(<InteractiveFilters />);
     const trigger = screen.getByRole('button', { name: 'Filter' });
     trigger.focus();
-    await user.keyboard('{Enter}{End}');
+    await user.keyboard('{Enter}');
+    await user.tab();
     expect(
-      screen.getByRole('menuitem', { name: 'Clear All Filters' })
+      screen.getByRole('button', { name: 'Clear All Filters' })
     ).toHaveFocus();
     await user.keyboard('{Enter}');
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAttribute('aria-pressed', 'false');
   });

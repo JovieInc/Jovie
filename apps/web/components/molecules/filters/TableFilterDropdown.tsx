@@ -2,17 +2,21 @@
 
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
+  IconButton,
+  PlainButton,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   TooltipShortcut,
 } from '@jovie/ui';
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { DropdownEmptyRow } from '@/components/molecules/DropdownEmptyRow';
 import {
@@ -20,8 +24,6 @@ import {
   TOOLBAR_MENU_HEADER_BADGE_CLASS,
   TOOLBAR_MENU_HEADER_CLASS,
   TOOLBAR_MENU_ITEM_CLASS,
-  TOOLBAR_MENU_SEPARATOR_CLASS,
-  TOOLBAR_MENU_SUB_TRIGGER_CLASS,
   ToolbarMenuRow,
 } from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import {
@@ -63,26 +65,21 @@ export interface TableFilterDropdownProps<T extends string = string> {
   readonly align?: 'start' | 'end';
   readonly headerLabel?: string;
   readonly shortcutHint?: string;
-  /**
-   * Radix menu modality. Default `true` (production behavior). Stories that
-   * hold the menu open pass `false`, because a modal menu ARIA-hides the page
-   * behind its portaled content (axe aria-hidden-focus on the trigger).
-   */
+  /** Defaults to the modal treatment used in Tasks and Audience. */
   readonly modal?: boolean;
 }
 
 function TableFilterSection<T extends string>({
   category,
-  headerLabel,
-  shortcutHint,
+  search,
+  searchRef,
+  setSearch,
 }: Readonly<{
   category: TableFilterDropdownCategory<T>;
-  headerLabel?: string;
-  shortcutHint?: string;
+  search: string;
+  searchRef: RefObject<HTMLInputElement | null>;
+  setSearch: (value: string) => void;
 }>) {
-  const [search, setSearch] = useState('');
-  const searchRef = useRef<HTMLInputElement>(null);
-
   const filteredOptions = useMemo(() => {
     if (!search.trim()) return category.options;
     const query = search.toLowerCase();
@@ -92,35 +89,21 @@ function TableFilterSection<T extends string>({
   }, [category.options, search]);
 
   return (
-    <div className='flex max-h-80 min-w-65 flex-col overflow-hidden'>
-      <div
-        data-menu-header
-        className='border-b border-[color-mix(in_oklab,var(--app-shell-frame-seam)_44%,transparent)]'
-      >
-        <div className={cn(TOOLBAR_MENU_HEADER_CLASS, 'border-b-0 pb-1.25')}>
-          <span className='truncate text-2xs font-[600] text-secondary-token'>
-            {headerLabel ?? category.label}
-          </span>
-          {shortcutHint ? (
-            <span className={TOOLBAR_MENU_HEADER_BADGE_CLASS}>
-              {shortcutHint}
-            </span>
-          ) : null}
-        </div>
-        <div className='px-2.5 pb-2 pt-0.5'>
-          <FilterSearchInput
-            value={search}
-            onChange={setSearch}
-            onClear={() => setSearch('')}
-            placeholder={
-              category.searchPlaceholder ?? `Search ${category.label}`
-            }
-            inputRef={searchRef}
-          />
-        </div>
+    <div className='flex max-h-80 min-h-0 min-w-0 flex-col'>
+      <div className='px-2.5 pb-2 pt-0.5'>
+        <FilterSearchInput
+          value={search}
+          onChange={setSearch}
+          onClear={() => {
+            setSearch('');
+            searchRef.current?.focus();
+          }}
+          placeholder={category.searchPlaceholder ?? `Search ${category.label}`}
+          inputRef={searchRef}
+        />
       </div>
-
-      <div className='flex-1 overflow-y-auto px-1 pb-1'>
+      <fieldset className='min-w-0 flex-1 overflow-y-auto px-1 pb-1'>
+        <legend className='sr-only'>{category.label}</legend>
         {filteredOptions.length === 0 ? (
           <DropdownEmptyRow message='No options found' />
         ) : (
@@ -141,61 +124,53 @@ function TableFilterSection<T extends string>({
                 ) : undefined)
               }
               count={option.count}
+              withinMenu={false}
               checked={category.selectedIds.includes(option.id)}
               onCheckedChange={() => category.onToggle(option.id)}
               searchInputRef={searchRef}
             />
           ))
         )}
-      </div>
+      </fieldset>
     </div>
   );
 }
 
-function TableFilterSubmenu<T extends string>({
+function TableFilterCategoryButton<T extends string>({
   category,
-  headerLabel,
-  shortcutHint,
+  buttonRef,
+  onOpen,
 }: Readonly<{
   category: TableFilterDropdownCategory<T>;
-  headerLabel?: string;
-  shortcutHint?: string;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+  onOpen: () => void;
 }>) {
   return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger
-        inset={false}
-        className={TOOLBAR_MENU_SUB_TRIGGER_CLASS}
-      >
-        <ToolbarMenuRow
-          leadingVisual={
-            <Icon
-              name={category.iconName}
-              className='h-3.5 w-3.5 text-secondary-token'
-            />
-          }
-          label={category.label}
-          trailingVisual={
-            category.selectedIds.length > 0 ? (
+    <PlainButton
+      ref={buttonRef}
+      className={cn(TOOLBAR_MENU_ITEM_CLASS, 'w-full')}
+      onClick={onOpen}
+    >
+      <ToolbarMenuRow
+        leadingVisual={
+          <Icon
+            name={category.iconName}
+            className='h-3.5 w-3.5 text-secondary-token'
+          />
+        }
+        label={category.label}
+        trailingVisual={
+          <span className='flex items-center gap-1'>
+            {category.selectedIds.length > 0 ? (
               <span className='inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-[color-mix(in_oklab,var(--app-shell-frame-seam)_44%,transparent)] bg-[color-mix(in_oklab,var(--linear-bg-surface-1)_30%,transparent)] px-1 text-3xs tabular-nums text-tertiary-token'>
                 {category.selectedIds.length}
               </span>
-            ) : null
-          }
-        />
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent
-        sideOffset={4}
-        data-menu-surface='toolbar'
-        className={cn(TOOLBAR_MENU_CONTENT_CLASS, 'p-0')}
-      >
-        <TableFilterSection
-          category={category}
-          headerLabel={headerLabel}
-          shortcutHint={shortcutHint}
-        />
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
+            ) : null}
+            <Icon name='ChevronRight' className='h-3.5 w-3.5 rtl:rotate-180' />
+          </span>
+        }
+      />
+    </PlainButton>
   );
 }
 
@@ -211,16 +186,34 @@ export function TableFilterDropdown<T extends string = string>({
   modal = true,
 }: Readonly<TableFilterDropdownProps<T>>) {
   const [isOpen, setIsOpen] = useState(false);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [returnCategoryId, setReturnCategoryId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const categoryButtonRef = useRef<HTMLButtonElement>(null);
+  const category = categories.find(item => item.id === categoryId);
+  const activeCategoryId = category?.id;
+  const dialogLabel = headerLabel ?? 'Filter';
   const hasAnyFilter = categories.some(category => category.selectedIds.length);
 
-  const handleOpenChange = useCallback((open: boolean) => {
+  function handleOpenChange(open: boolean) {
     setIsOpen(open);
-  }, []);
+    if (!open) {
+      setCategoryId(null);
+      setReturnCategoryId(null);
+      setSearch('');
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (activeCategoryId) searchRef.current?.focus();
+    else if (returnCategoryId) categoryButtonRef.current?.focus();
+  }, [activeCategoryId, returnCategoryId]);
 
   return (
-    <DropdownMenu open={isOpen} onOpenChange={handleOpenChange} modal={modal}>
+    <Popover open={isOpen} onOpenChange={handleOpenChange} modal={modal}>
       <TooltipShortcut label='Filter' side='bottom'>
-        <DropdownMenuTrigger asChild>
+        <PopoverTrigger asChild>
           <Button
             variant='ghost'
             size='sm'
@@ -243,51 +236,103 @@ export function TableFilterDropdown<T extends string = string>({
               Filter
             </span>
           </Button>
-        </DropdownMenuTrigger>
+        </PopoverTrigger>
       </TooltipShortcut>
 
-      <DropdownMenuContent
+      <PopoverContent
         align={align}
+        size='bare'
         sideOffset={4}
+        aria-label={dialogLabel}
+        aria-modal={modal || undefined}
+        data-filter-options-scope=''
         data-menu-surface='toolbar'
-        className={cn(
-          TOOLBAR_MENU_CONTENT_CLASS,
-          'flex min-w-60 max-w-[calc(100vw-16px)] flex-col'
-        )}
+        onEscapeKeyDown={event => {
+          if (event.target === searchRef.current && search) {
+            event.preventDefault();
+            setSearch('');
+          }
+        }}
+        className={cn(TOOLBAR_MENU_CONTENT_CLASS, 'flex w-64 flex-col p-0')}
       >
-        {categories.length === 0 ? (
-          // dead-end-ok: empty-state announcement row, not a user control
-          <DropdownMenuItem disabled>
-            <DropdownEmptyRow message={emptyMessage} />
-          </DropdownMenuItem>
-        ) : (
-          categories.map(category => (
-            <TableFilterSubmenu
-              key={category.id}
-              category={category}
-              headerLabel={headerLabel}
-              shortcutHint={shortcutHint}
-            />
-          ))
-        )}
-
-        {hasAnyFilter && onClearAll ? (
-          <>
-            <DropdownMenuSeparator className={TOOLBAR_MENU_SEPARATOR_CLASS} />
-            <DropdownMenuItem
-              className={TOOLBAR_MENU_ITEM_CLASS}
-              onSelect={onClearAll}
+        <div
+          data-menu-header
+          className={cn(
+            TOOLBAR_MENU_HEADER_CLASS,
+            'flex items-center gap-2 px-2.5 py-1.5'
+          )}
+        >
+          {category ? (
+            <IconButton
+              variant='inline'
+              size='xs'
+              ariaLabel='Back'
+              onClick={() => {
+                setReturnCategoryId(category.id);
+                setCategoryId(null);
+                setSearch('');
+              }}
             >
-              <ToolbarMenuRow
-                leadingVisual={
-                  <Icon name='X' className='h-3.5 w-3.5' strokeWidth={2} />
-                }
-                label='Clear All Filters'
+              <Icon
+                name='ChevronRight'
+                className='h-3.5 w-3.5 rotate-180 rtl:rotate-0'
               />
-            </DropdownMenuItem>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+            </IconButton>
+          ) : null}
+          <span className='min-w-0 flex-1 truncate text-2xs font-semibold text-secondary-token'>
+            {category ? (headerLabel ?? category.label) : dialogLabel}
+          </span>
+          {shortcutHint ? (
+            <span className={TOOLBAR_MENU_HEADER_BADGE_CLASS}>
+              {shortcutHint}
+            </span>
+          ) : null}
+        </div>
+        {category ? (
+          <TableFilterSection
+            category={category}
+            search={search}
+            searchRef={searchRef}
+            setSearch={setSearch}
+          />
+        ) : (
+          <div className='min-h-0 overflow-y-auto px-1 pb-1'>
+            {categories.length === 0 ? (
+              <DropdownEmptyRow message={emptyMessage} />
+            ) : (
+              categories.map(item => (
+                <TableFilterCategoryButton
+                  key={item.id}
+                  category={item}
+                  buttonRef={
+                    returnCategoryId === item.id ? categoryButtonRef : undefined
+                  }
+                  onOpen={() => {
+                    setReturnCategoryId(null);
+                    setCategoryId(item.id);
+                  }}
+                />
+              ))
+            )}
+            {hasAnyFilter && onClearAll ? (
+              <PlainButton
+                className={cn(TOOLBAR_MENU_ITEM_CLASS, 'w-full')}
+                onClick={() => {
+                  onClearAll();
+                  handleOpenChange(false);
+                }}
+              >
+                <ToolbarMenuRow
+                  leadingVisual={
+                    <Icon name='X' className='h-3.5 w-3.5' strokeWidth={2} />
+                  }
+                  label='Clear All Filters'
+                />
+              </PlainButton>
+            ) : null}
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
