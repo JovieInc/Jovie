@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { SearchParams } from 'nuqs/server';
 import { Suspense } from 'react';
+import { AudienceInsightsView } from '@/components/features/dashboard/audience/AudienceInsightsView';
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -90,7 +91,7 @@ export default async function ContactsPage({
   // Prefetch contacts into the shared QueryClient so cold /app/contacts paints
   // hydrated rows instead of a 20-row skeleton→10-row fixture swap (CLS 0.625
   // in contacts-screen-proof; tasks/settings already do this).
-  if (activeTab !== 'audience') {
+  if (activeTab === 'contacts') {
     const queryClient = getQueryClient();
     try {
       await queryClient.prefetchQuery({
@@ -112,7 +113,9 @@ export default async function ContactsPage({
       data-testid='contacts-workspace'
     >
       <div className='min-h-0 flex-1'>
-        {activeTab === 'audience' ? (
+        {activeTab === 'insights' ? (
+          <AudienceInsightsView />
+        ) : activeTab === 'audience' ? (
           <Suspense fallback={<AudienceTableLoadingShell />}>
             <ContactsAudienceWorkspaceContent
               routeContext={routeContext}

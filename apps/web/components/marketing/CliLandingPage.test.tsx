@@ -32,7 +32,7 @@ describe('CliLandingPage certificate', () => {
     expect(screen.getByTestId('cli-link-demo-player')).toBeInTheDocument();
     expect(screen.getByTestId('cli-copy-link-command')).toBeInTheDocument();
     for (const { command } of CLI_DOCUMENTED_COMMANDS) {
-      expect(screen.getAllByText(command).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(command)).toHaveLength(1);
     }
     expect(
       screen.getByRole('region', { name: 'Make a smart link command' })
