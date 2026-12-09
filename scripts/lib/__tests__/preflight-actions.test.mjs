@@ -1,13 +1,27 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { FakeClock } from '../../../packages/api-client/fake-provider.ts';
 import {
   createGitHubActionsClient,
   githubRemote,
 } from '../../../packages/api-client/github-actions.ts';
 import { MemoryLedgerStore } from '../../../packages/api-client/store.ts';
-import { verifyHostedPreflight } from '../preflight-actions.mjs';
+import {
+  pushScratchRef,
+  verifyHostedPreflight,
+} from '../preflight-actions.mjs';
+import { prepushDisposition } from '../prepush-offload.mjs';
 
 const sha = 'expected-sha';
 const tree = 'expected-tree';
@@ -18,6 +32,43 @@ const fixture = Buffer.from(
   'UEsDBBQAAAAAAAAAIQD0qMuxNAAAADQAAAANAAAAZXZpZGVuY2UuanNvbnsic2hhIjoiZXhwZWN0ZWQtc2hhIiwidHJlZSI6ImV4cGVjdGVkLXRyZWUiLCJyYyI6MH1QSwECFAMUAAAAAAAAACEA9KjLsTQAAAA0AAAADQAAAAAAAAAAAAAAgAEAAAAAZXZpZGVuY2UuanNvblBLBQYAAAAAAQABADsAAABfAAAAAAA=',
   'base64'
 );
+
+test('scratch retries with no ref changes do not recurse, but real refs still run the gate', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'pre-push-scratch-'));
+  const hook = fileURLToPath(
+    new URL('../../../.husky/pre-push', import.meta.url)
+  );
+  try {
+    mkdirSync(path.join(root, 'scripts/hooks'), { recursive: true });
+    const lfs = path.join(root, 'git-lfs');
+    writeFileSync(lfs, '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    writeFileSync(
+      path.join(root, 'scripts/hooks/pre-push-gate.sh'),
+      'exit 9\n'
+    );
+    const invoke = input =>
+      spawnSync('sh', [hook], {
+        cwd: root,
+        input,
+        env: {
+          ...process.env,
+          PATH: `${root}${path.delimiter}${process.env.PATH}`,
+          JOVIE_PREFLIGHT_SCRATCH_PUSH: '1',
+        },
+      }).status;
+    assert.equal(invoke(''), 0);
+    assert.equal(invoke('HEAD sha refs/preflight/sha zero\n'), 0);
+    assert.equal(invoke('HEAD sha refs/heads/feature zero\n'), 9);
+    assert.equal(
+      invoke(
+        'HEAD sha refs/preflight/sha zero\nHEAD sha refs/heads/feature zero\n'
+      ),
+      9
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 /** @param {{ maxWaitMs?: number, wantTree?: string }} [options] */
 function fakeGitHub(respond, options = {}) {
@@ -129,6 +180,98 @@ test('primary 403 waits for the later of quota reset and Retry-After, then reads
   );
   assert.equal(second.at - first.at, 17_000);
   assert.equal(calls.filter(call => call.method === 'POST').length, 1);
+});
+
+test('explicit quota denial before dispatch waits and retries with the same inputs', async () => {
+  const { calls, verify } = fakeGitHub((call, count) => {
+    if (call.method !== 'POST' || count !== 1) return;
+    return Response.json(
+      { message: 'API rate limit exceeded for installation ID 1' },
+      {
+        status: 403,
+        headers: {
+          'x-ratelimit-remaining': '0',
+          'x-ratelimit-reset': String(call.at / 1000 + 3),
+        },
+      }
+    );
+  });
+  assert.equal(await verify(), 0);
+  const [first, second] = calls.filter(call => call.method === 'POST');
+  assert.equal(second.at - first.at, 3000);
+  assert.equal(second.body, first.body);
+});
+
+test('a 502 dispatch response is reconciled by run discovery, not a second POST', async () => {
+  const { calls, verify } = fakeGitHub(call => {
+    if (call.method === 'POST') return new Response(null, { status: 502 });
+    if (call.path.endsWith('/runs'))
+      return Response.json({
+        workflow_runs: [
+          { id, display_title: `preflight ${sha}`, status: 'in_progress' },
+        ],
+      });
+  });
+  assert.equal(await verify(), 0);
+  assert.equal(calls.filter(call => call.method === 'POST').length, 1);
+  assert.equal(calls.filter(call => call.path === 'runs/42').length, 1);
+});
+
+test('receipt read retries a transient 503 without losing the successful run', async () => {
+  const { calls, verify } = fakeGitHub((call, count) => {
+    if (call.path.endsWith('/artifacts') && count === 1)
+      return new Response(null, { status: 503 });
+  });
+  assert.equal(await verify(), 0);
+  assert.equal(calls.filter(call => call.method === 'POST').length, 1);
+  assert.equal(
+    calls.filter(call => call.path.endsWith('/artifacts')).length,
+    2
+  );
+});
+
+test('scratch push reconciles an ambiguous 502 against the exact ref before replay', async () => {
+  const calls = [];
+  const sleeps = [];
+  const ref = `refs/preflight/${sha}`;
+  const result = await pushScratchRef({
+    sha,
+    env: {},
+    sleep: async ms => {
+      sleeps.push(ms);
+    },
+    git: args => {
+      calls.push(args[0]);
+      if (calls.length === 1) return { status: 2 };
+      if (calls.length === 2)
+        return { status: 128, stderr: 'The requested URL returned error: 502' };
+      return { status: 0, stdout: `${sha}\t${ref}\n` };
+    },
+  });
+  assert.equal(result, 0);
+  assert.deepEqual(calls, ['ls-remote', 'push', 'ls-remote']);
+  assert.deepEqual(sleeps, [2000]);
+});
+
+test('exhausted hosted retries are infrastructure deferrals, not fallback triggers or red', async () => {
+  const { log, verify } = fakeGitHub(call => {
+    if (call.method === 'POST') return new Response(null, { status: 503 });
+    if (call.path.endsWith('/runs'))
+      return Response.json({ workflow_runs: [] });
+  });
+  const code = await verify();
+  assert.equal(code, 76);
+  assert.equal(
+    prepushDisposition('actions', { code }),
+    'github-transport-deferred'
+  );
+  assert.equal(
+    prepushDisposition('actions', { code: 75 }),
+    'github-quota-deferred'
+  );
+  assert.equal(prepushDisposition('gem', { code: 75 }), 'unavailable');
+  assert.equal(prepushDisposition('actions', { code: 1 }), 'red');
+  assert.match(log.at(-1), /github-transport-deferred.*not a code verdict/);
 });
 
 test('429 on ZIP download honors HTTP-date Retry-After without dispatching again', async () => {

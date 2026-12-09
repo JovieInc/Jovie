@@ -88,7 +88,7 @@ export function createGitHubActionsClient({
       {
         priority: 'merge',
         conditional,
-        idempotent: false,
+        idempotent: !body,
         maxWaitMs: remainingWaitMs,
         headers: body ? { 'content-type': 'application/json' } : undefined,
       }

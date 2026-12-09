@@ -2,19 +2,26 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { EX_TEMPFAIL } from '../../packages/api-client/client.ts';
+import { ApiError, EX_TEMPFAIL } from '../../packages/api-client/client.ts';
 import {
   createGitHubActionsClient,
   githubCliToken,
   githubRemote,
   isActionsQuotaDeferred,
 } from '../../packages/api-client/github-actions.ts';
-import { evidenceMatches } from './prepush-offload.mjs';
+import {
+  ACTIONS_TRANSPORT_DEFERRED_EXIT,
+  evidenceMatches,
+} from './prepush-offload.mjs';
 
 const WORKFLOW = 'workflows/preflight-remote.yml';
 const ARTIFACT = 'preflight-evidence';
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const validId = id => Number.isSafeInteger(id) && id > 0;
+const isApiTransportFailure = error =>
+  error instanceof ApiError && error.failure === 'transient';
+const gitTransportFailure =
+  /\b(?:(?:HTTP |returned error: )(?:502|503|504)|could not resolve host|connection (?:timed out|reset|refused)|unexpected disconnect|remote end hung up unexpectedly)\b/i;
 
 export function scratchRef(sha) {
   return `refs/preflight/${sha}`;
@@ -62,6 +69,37 @@ async function discoverRun({ client, sha, dispatchedAt, now, sleep }) {
   return null;
 }
 
+export async function pushScratchRef({ git, sha, env, sleep = wait }) {
+  const ref = scratchRef(sha);
+  for (const delay of [0, 2000, 5000]) {
+    if (delay) await sleep(delay);
+    const read = git(['ls-remote', '--exit-code', '--refs', 'origin', ref], {
+      timeout: 20_000,
+    });
+    if (read.status === 0)
+      return read.stdout.trim() === `${sha}\t${ref}` ? 0 : 1;
+    if (read.status !== 2) {
+      if (
+        read.error?.code === 'ETIMEDOUT' ||
+        gitTransportFailure.test(read.stderr)
+      )
+        continue;
+      return 1;
+    }
+    const pushed = git(['push', '--quiet', 'origin', `${sha}:${ref}`], {
+      env,
+      timeout: 30_000,
+    });
+    if (pushed.status === 0) return 0;
+    if (
+      pushed.error?.code !== 'ETIMEDOUT' &&
+      !gitTransportFailure.test(pushed.stderr)
+    )
+      return 1;
+  }
+  return ACTIONS_TRANSPORT_DEFERRED_EXIT;
+}
+
 export async function verifyHostedPreflight({
   client,
   sha,
@@ -75,17 +113,29 @@ export async function verifyHostedPreflight({
     log(`[preflight:actions] FAIL: ${reason}${id ? ` (run ${id})` : ''}`);
     return 1;
   };
+  const transportDeferred = () => {
+    log(
+      `[preflight:actions] github-transport-deferred: could not verify the hosted gate${id ? ` (run ${id})` : ''}; not a code verdict`
+    );
+    return ACTIONS_TRANSPORT_DEFERRED_EXIT;
+  };
   try {
     const dispatchedAt = now();
-    const dispatch = await client.request(`${WORKFLOW}/dispatches`, {
-      body: { ref: 'main', inputs: { sha, tree }, return_run_details: true },
-    });
+    let dispatch;
+    try {
+      dispatch = await client.request(`${WORKFLOW}/dispatches`, {
+        body: { ref: 'main', inputs: { sha, tree }, return_run_details: true },
+      });
+    } catch (error) {
+      if (!isApiTransportFailure(error)) throw error;
+    }
     let run;
-    if (dispatch.status === 200) {
+    if (dispatch?.status === 200) {
       id = dispatch.json()?.workflow_run_id;
-    } else if (dispatch.status === 204) {
+    } else if (!dispatch || dispatch.status === 204) {
       run = await discoverRun({ client, sha, dispatchedAt, now, sleep });
       id = run?.id;
+      if (!dispatch && !id) return transportDeferred();
     } else {
       return fail(`hosted dispatch refused (HTTP ${dispatch.status})`);
     }
@@ -140,6 +190,7 @@ export async function verifyHostedPreflight({
       );
       return EX_TEMPFAIL;
     }
+    if (isApiTransportFailure(error)) return transportDeferred();
     return fail('hosted response or receipt could not be verified');
   }
 }
@@ -169,17 +220,22 @@ export async function runActions({ repo, sha, tree, log = console.error }) {
   });
   const ref = scratchRef(sha);
   const env = { ...process.env, JOVIE_PREFLIGHT_SCRATCH_PUSH: '1' };
-  const push = git(['push', '--quiet', 'origin', `${sha}:${ref}`], {
-    env,
-    stdio: 'inherit',
-  });
-  if (push.status !== 0) {
-    log('[preflight:actions] scratch ref push failed');
-    return 127;
+  const push = await pushScratchRef({ git, sha, env });
+  if (push !== 0) {
+    log(
+      push === ACTIONS_TRANSPORT_DEFERRED_EXIT
+        ? '[preflight:actions] github-transport-deferred: scratch ref transport unavailable after retries; not a code verdict'
+        : '[preflight:actions] FAIL: could not publish the exact scratch ref'
+    );
+    return push;
   }
   try {
     return await verifyHostedPreflight({ client, sha, tree, log });
   } finally {
-    git(['push', '--quiet', 'origin', `:${ref}`], { env, stdio: 'ignore' });
+    git(['push', '--quiet', 'origin', `:${ref}`], {
+      env,
+      stdio: 'ignore',
+      timeout: 20_000,
+    });
   }
 }
