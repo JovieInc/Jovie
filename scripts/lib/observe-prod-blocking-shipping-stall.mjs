@@ -1,7 +1,8 @@
 /**
  * Dead-man for prod-blocking PRs that stay ready but off the merge queue.
  */
-
+// api-budget: github-app-graphql 6/hr - one open-PR roster GraphQL read per twenty-minute prod-blocking stall observer
+import { createGitHubClient } from '../../packages/api-client/github.ts';
 import { PROD_BLOCKING_LABEL } from './prod-blocking-shipping-handoff.mjs';
 
 const MERGEABLE_GREEN = new Set(['CLEAN', 'UNSTABLE', 'HAS_HOOKS']);
@@ -60,19 +61,28 @@ export async function observeProdBlockingShippingStall(receipt, context = {}) {
   const repo = String(receipt.repo ?? 'JovieInc/Jovie');
   const [owner, name] = repo.split('/');
   const query = `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:30,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{number isDraft isInMergeQueue mergeStateStatus updatedAt labels(first:20){nodes{name}}}}}}`;
-  const response = await fetchImpl('https://api.github.com/graphql', {
-    method: 'POST',
-    headers: {
-      Authorization: token ? `Bearer ${token}` : '',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ query, variables: { owner, name } }),
-  });
-  if (!response.ok) {
-    return { ok: false, reason: `prod-blocking-stall-http-${response.status}` };
+  if (!token) {
+    return { ok: false, reason: 'prod-blocking-stall-token-missing' };
   }
-  const body = await response.json();
-  const prs = body?.data?.repository?.pullRequests?.nodes ?? [];
+  const github = createGitHubClient({
+    token,
+    fetch: (url, options) => fetchImpl(url, options),
+  });
+  let body;
+  try {
+    body = await github.graphql(
+      query,
+      { owner, name },
+      {
+        priority: 'repair',
+        timeoutMs: 15_000,
+        maxAttempts: 2,
+      }
+    );
+  } catch {
+    return { ok: false, reason: 'prod-blocking-stall-github-unreadable' };
+  }
+  const prs = body?.repository?.pullRequests?.nodes ?? [];
   const stalls = findProdBlockingEnrollStalls(prs, { nowMs, stallMinutes });
   if (!stalls.length) {
     return {
