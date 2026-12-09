@@ -91,6 +91,7 @@ export function buildCapabilityCandidate(
       channelId: compatibility.channelId,
       protocol: profile.protocol,
       capabilityId,
+      capabilityVersion: declaration.version,
       capabilityRevisionDigest: compatibility.capabilityRevisionDigest,
       executionContractDigest: compatibility.executionContractDigest,
       profileRevisionDigest: compatibility.profileRevisionDigest,

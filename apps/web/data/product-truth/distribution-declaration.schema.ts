@@ -22,6 +22,7 @@ export const CapabilityExecutionReferenceSchema = z
 
 export const CapabilityDistributionDeclarationSchema = z
   .strictObject({
+    version,
     execution: CapabilityExecutionReferenceSchema,
     userJob: z.string().trim().min(1),
     dataClasses: references,
