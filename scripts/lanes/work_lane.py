@@ -135,7 +135,8 @@ ACTIVATION, REMEDIATION, SMALL, INFRA, MARKETING, DESIGN, PRODUCT = (
 )
 SUB_LANES = tuple(RULES["subLanes"])
 assert SUB_LANES == (ACTIVATION, REMEDIATION, SMALL, INFRA, MARKETING, DESIGN, PRODUCT)
-SUB_LANE_LABELS = frozenset(f"lane:{sub}" for sub in SUB_LANES)
+# Non-code lanes keep `lane:<name>` (e.g. lane:design); do not treat those as code-sub-lane routing.
+SUB_LANE_LABELS = frozenset(f"lane:{sub}" for sub in SUB_LANES if sub not in NON_CODE_LANES)
 # Todo depth each sub-lane holds. Product also takes whatever room the binding's own code target (two per
 # seat, or its floor) leaves once the other sub-lanes are counted, so a team with only product work keeps
 # its old depth.

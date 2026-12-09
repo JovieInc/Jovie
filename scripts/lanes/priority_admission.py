@@ -358,7 +358,9 @@ def run(lane, host, team: str, client, now: float | None = None, floor: int = 0,
     goal = binding_refill.target(state, floor)
     by_sub = work_lane.by_sub_lane(todo)
     depths = work_lane.sub_lane_depths(goal, by_sub, state)
-    holders = claim_admission.active_holders(all_todo, now=now, claims=linear_sync._claims(state))
+    claims = linear_sync._claims(state)
+    claim_holder_rows = {row["id"]: row for row in (*all_todo, *linear_sync.active(state, team))}
+    holders = claim_admission.active_holders(list(claim_holder_rows.values()), now=now, claims=claims)
     receipt.update(todo=len(todo), target=goal, ceiling=sum(map(work_lane.sub_lane_ceiling, depths.values())),
                    nonCodeTodo={lane: len(rows) for lane, rows in work_lane.by_lane(non_code_todo).items()},
                    codeSubLanes={sub: {"todo": len(by_sub[sub]), "target": depths[sub]} for sub in work_lane.SUB_LANES})
