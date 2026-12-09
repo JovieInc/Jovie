@@ -717,8 +717,7 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: false,
   }),
   Object.freeze({
-    // JOV-INV-045. Trusted-base copy scans the pull request diff and fails
-    // when the diff loosens a blocking gate. Pull requests only.
+    // JOV-INV-045 (+ JOV-17157 deliberate-tech-debt inside gate-weakening-detector).
     id: 'gate-weakening-detector',
     command: `node ${shellQuote(
       fileURLToPath(
@@ -1171,6 +1170,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/invariants/screen-audit-filing.test.mjs',
   'scripts/invariants/screen-audit.test.mjs',
   'scripts/invariants/oasdiff-breaking-change.test.mjs',
+  'scripts/deliberate-tech-debt-gate.test.mjs apps/web/scripts/serverless-function-size-guard.test.mjs',
   'scripts/invariants/ui-escape-holdout.test.mjs',
   'scripts/invariants/virtual-models.test.mjs',
   'scripts/invariants/writing-surfaces.test.mjs',

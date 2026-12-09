@@ -310,6 +310,7 @@ describe('manual matched Next build benchmark', () => {
       'pnpm turbo build --filter=@jovie/web',
       'node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next',
       'node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next',
+      'node apps/web/scripts/serverless-function-size-guard.mjs --next-dir apps/web/.next',
       `pnpm --filter @jovie/web seo:certify --sha ${head} --run-ref benchmark-42-1-standard`,
     ];
     for (const failure of ['', ...commands]) {

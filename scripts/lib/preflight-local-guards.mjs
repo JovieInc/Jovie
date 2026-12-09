@@ -27,7 +27,7 @@ const BUILD_INPUT =
   /^(?:apps\/web\/(?!scripts\/|tests\/|e2e\/|docs\/).+\.(?:[cm]?[jt]sx?|css|json)$|packages\/[^/]+\/.+\.(?:[cm]?[jt]sx?|css|json)$|apps\/web\/(?:next\.config\.[cm]?[jt]s|package\.json)$|pnpm-lock\.yaml$)/;
 
 const ROUTE_JS_INPUT =
-  /^apps\/web\/scripts\/(?:route-js-(?:budget(?:-policy)?|ratchet)\.mjs|route-js-budgets\.json|route-render-modes(?:-policy)?\.mjs|route-render-modes\.json)$/;
+  /^apps\/web\/scripts\/(?:route-js-(?:budget(?:-policy)?|ratchet)\.mjs|route-js-budgets\.json|route-render-modes(?:-policy)?\.mjs|route-render-modes\.json|serverless-function-size(?:-guard|-baseline\.json)?)$/;
 
 const BUILD_ENV = [
   'CI=true',
@@ -104,7 +104,7 @@ export const LOCAL_GUARDS = Object.freeze([
   {
     id: 'route-js-budget',
     name: 'route JS budgets and render modes on a production build (apps/web/scripts/route-js-budgets.json, route-render-modes.json)',
-    command: `${BUILD_ENV} pnpm turbo build --filter=@jovie/web && node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next && node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next`,
+    command: `${BUILD_ENV} pnpm turbo build --filter=@jovie/web && node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next && node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next && node apps/web/scripts/serverless-function-size-guard.mjs --next-dir apps/web/.next`,
     when: p =>
       ROUTE_JS_INPUT.test(p) ||
       (BUILD_INPUT.test(p) && !WEB_TEST_OR_STORY.test(p)),

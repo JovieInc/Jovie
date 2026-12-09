@@ -1224,6 +1224,9 @@ jobs:
       - name: Enforce route render modes and HTML weight
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         run: node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next
+      - name: Enforce serverless function uncompressed size
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        run: node apps/web/scripts/serverless-function-size-guard.mjs --next-dir apps/web/.next
       - name: Certify marketing SEO against prerendered HTML
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         env:

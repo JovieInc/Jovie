@@ -22,10 +22,13 @@ const workflow = (name: string) =>
 
 const BUDGET_STEP = 'Enforce authed route initial JS budgets';
 const RENDER_STEP = 'Enforce route render modes and HTML weight';
+const SERVERLESS_STEP = 'Enforce serverless function uncompressed size';
 const BUDGET_RUN =
   'node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next';
 const RENDER_RUN =
   'node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next';
+const SERVERLESS_RUN =
+  'node apps/web/scripts/serverless-function-size-guard.mjs --next-dir apps/web/.next';
 
 /** The two jobs that build the web app with the secret-free mock env. */
 const JOBS = [
@@ -43,11 +46,12 @@ const JOBS = [
 
 describe('build-output performance ratchets are wired as blocking steps', () => {
   it.each(JOBS)(
-    '$label runs both ratchets after its build',
+    '$label runs build-output ratchets after its build',
     ({ steps, build }) => {
       const names = steps.map(step => step.name);
       const budget = steps.find(step => step.name === BUDGET_STEP);
       const render = steps.find(step => step.name === RENDER_STEP);
+      const serverless = steps.find(step => step.name === SERVERLESS_STEP);
       expect(budget?.run).toBe(BUDGET_RUN);
       const retention = steps.find(
         step => step.name === 'Retain route JS attribution'
@@ -91,13 +95,18 @@ describe('build-output performance ratchets are wired as blocking steps', () => 
         names.indexOf(BUDGET_STEP)
       );
       expect(render?.run).toBe(RENDER_RUN);
+      expect(serverless?.run).toBe(SERVERLESS_RUN);
       expect(names.indexOf(BUDGET_STEP)).toBeGreaterThan(names.indexOf(build));
       expect(names.indexOf(RENDER_STEP)).toBeGreaterThan(
         names.indexOf(BUDGET_STEP)
       );
+      expect(names.indexOf(SERVERLESS_STEP)).toBeGreaterThan(
+        names.indexOf(RENDER_STEP)
+      );
       // Same condition as the budget step, so a build that ran is always read.
       expect(render?.if).toBe(budget?.if);
-      for (const step of [budget, render]) {
+      expect(serverless?.if).toBe(budget?.if);
+      for (const step of [budget, render, serverless]) {
         expect(step?.['continue-on-error']).toBeUndefined();
         expect(step?.run).not.toMatch(/\|\|\s*true|--write|--init/);
         // Build output only: no secrets, no deployment, no network.
@@ -128,6 +137,8 @@ describe('build-output performance ratchets are wired as blocking steps', () => 
       'apps/web/scripts/route-js-budgets.json',
       'apps/web/scripts/route-render-modes.mjs',
       'apps/web/scripts/route-render-modes.json',
+      'apps/web/scripts/serverless-function-size-guard.mjs',
+      'apps/web/scripts/serverless-function-size-baseline.json',
     ])
       expect(existsSync(resolve(REPO_ROOT, file)), file).toBe(true);
   });
