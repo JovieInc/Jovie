@@ -16,6 +16,7 @@ interface FilterCheckboxItemProps {
   readonly count?: number;
   readonly checked: boolean;
   readonly onCheckedChange: () => void;
+  readonly withinMenu?: boolean;
   /** Ref to the search input to return focus on ArrowUp from first item */
   readonly searchInputRef?: React.RefObject<HTMLInputElement | null>;
 }
@@ -26,6 +27,7 @@ export function FilterCheckboxItem({
   count,
   checked,
   onCheckedChange,
+  withinMenu = true,
   searchInputRef,
 }: FilterCheckboxItemProps) {
   const handleKeyDown = useCallback(
@@ -47,7 +49,7 @@ export function FilterCheckboxItem({
           // At first item, go back to search input
           searchInputRef?.current?.focus();
         }
-      } else if (e.key === 'Escape') {
+      } else if (e.key === 'Escape' && withinMenu) {
         e.preventDefault();
         e.stopPropagation();
         // Return focus to search input on Escape
@@ -57,7 +59,7 @@ export function FilterCheckboxItem({
         onCheckedChange();
       }
     },
-    [onCheckedChange, searchInputRef]
+    [onCheckedChange, searchInputRef, withinMenu]
   );
   const trailingVisual =
     count !== undefined || checked ? (
@@ -78,7 +80,7 @@ export function FilterCheckboxItem({
       data-filter-item
       data-menu-row
       data-selected={checked ? 'true' : undefined}
-      role='menuitemcheckbox'
+      role={withinMenu ? 'menuitemcheckbox' : 'checkbox'}
       onClick={e => {
         e.preventDefault();
         e.stopPropagation();

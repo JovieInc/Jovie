@@ -43,7 +43,7 @@ export function FilterSearchInput({
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         const container = (e.target as HTMLElement).closest(
-          '[data-radix-menu-content]'
+          '[data-radix-menu-content], [data-filter-options-scope]'
         );
         const firstItem = container?.querySelector(
           'button[data-filter-item]'

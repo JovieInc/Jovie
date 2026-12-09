@@ -64,6 +64,31 @@ describe('FilterCheckboxItem', () => {
     expect(onCheckedChange).toHaveBeenCalledTimes(1);
   });
 
+  it('exposes a labeled form checkbox and leaves Escape to its dialog', async () => {
+    const user = userEvent.setup();
+    const onKeyDown = vi.fn();
+    const onCheckedChange = vi.fn();
+    render(
+      <dialog open aria-label='Filter' onKeyDown={onKeyDown}>
+        <FilterCheckboxItem
+          label='Todo'
+          checked
+          withinMenu={false}
+          onCheckedChange={onCheckedChange}
+        />
+      </dialog>
+    );
+    const row = screen.getByRole('checkbox', { name: 'Todo' });
+    expect(row).toBeChecked();
+    await user.tab();
+    expect(row).toHaveFocus();
+    await user.keyboard(' {Escape}');
+    expect(onCheckedChange).toHaveBeenCalledOnce();
+    expect(onKeyDown.mock.calls.some(([event]) => event.key === 'Escape')).toBe(
+      true
+    );
+  });
+
   it('preserves click and keyboard focus navigation', async () => {
     const user = userEvent.setup();
     const onCheckedChange = vi.fn();

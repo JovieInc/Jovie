@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
+import { userEvent, within } from 'storybook/test';
 import type {
   TableFilterDropdownCategory,
   TableFilterDropdownProps,
@@ -54,16 +55,8 @@ function RtlFrame(Story: () => ReactNode) {
 }
 
 const openMenu: Story['play'] = async ({ canvasElement }) => {
-  const trigger = canvasElement.querySelector<HTMLButtonElement>(
-    'button[aria-pressed]'
-  );
-  trigger?.dispatchEvent(
-    new PointerEvent('pointerdown', {
-      bubbles: true,
-      button: 0,
-      ctrlKey: false,
-      pointerType: 'mouse',
-    })
+  await userEvent.click(
+    within(canvasElement).getByRole('button', { name: 'Filter' })
   );
 };
 

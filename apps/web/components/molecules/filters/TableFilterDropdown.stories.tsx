@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
+import { userEvent, within } from 'storybook/test';
 import type {
   TableFilterDropdownCategory,
   TableFilterDropdownProps,
@@ -56,8 +57,6 @@ const meta = {
   args: {
     categories,
     headerLabel: 'Filter Releases',
-    // The stories hold the menu open for capture; a modal Radix menu
-    // ARIA-hides the canvas behind it (axe aria-hidden-focus).
     modal: false,
   },
 } satisfies Meta<typeof TypedTableFilterDropdown>;
@@ -65,19 +64,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The trigger is a controlled Radix DropdownMenu with no defaultOpen API;
-// open it with a real pointer interaction so menu content is visible.
 const openMenu: Story['play'] = async ({ canvasElement }) => {
-  const trigger = canvasElement.querySelector<HTMLButtonElement>(
-    'button[aria-pressed]'
-  );
-  trigger?.dispatchEvent(
-    new PointerEvent('pointerdown', {
-      bubbles: true,
-      button: 0,
-      ctrlKey: false,
-      pointerType: 'mouse',
-    })
+  await userEvent.click(
+    within(canvasElement).getByRole('button', { name: 'Filter' })
   );
 };
 
