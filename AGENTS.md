@@ -13,6 +13,10 @@ Before the first generated line, load this core and every shard the task needs; 
 
 Never fix a problem with only a guardrail at one layer. Fix code that generates the behavior, architecture that permits it, process/review that let it ship, and the invariant/check that should have caught it. [JOV-16988](https://linear.app/jovie/issue/JOV-16988).
 
+## Engineering standard (JOV-17157)
+
+Before generating code, load [`.claude/rules/engineering-standard.md`](.claude/rules/engineering-standard.md): deliberate debt policy (never invisible), shared-code bar, first-attempt compliance, ratchet discipline, and the critical-path paydown loop. Human canon: [`canon/ENGINEERING.md`](canon/ENGINEERING.md).
+
 ## Task essentials
 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).

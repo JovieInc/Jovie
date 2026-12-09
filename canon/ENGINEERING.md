@@ -6,6 +6,8 @@ Last updated: 2026-07-17
 
 Engineering exists to increase company throughput by making the product correct, shippable, reliable, and easy to change.
 
+Agent-facing standard (pre-generation constraints, debt disclosure, ratchet index): [`.claude/rules/engineering-standard.md`](../.claude/rules/engineering-standard.md) (JOV-17157).
+
 ---
 
 ## Engineering Optimization Order
