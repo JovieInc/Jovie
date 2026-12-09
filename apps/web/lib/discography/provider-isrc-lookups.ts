@@ -14,11 +14,9 @@ import { buildSpotifyTrackUrl } from '@/lib/spotify';
 import { isSpotifyAvailable, spotifyClient } from '@/lib/spotify/client';
 
 /**
- * ISRC lookups against the catalog providers the resolver fans out to.
- *
- * Every leg is bounded, cancellable, budgeted and classified, so a rate limit
- * or an outage stays distinguishable from "no such track". The legacy `null`
- * wrappers keep the single-answer shape.
+ * ISRC lookups against the catalog providers the resolver fans out to. Every
+ * leg is bounded, cancellable, budgeted and classified, so a rate limit or an
+ * outage stays distinguishable from "no such track".
  */
 
 const DEFAULT_APPLE_STOREFRONT = 'us';

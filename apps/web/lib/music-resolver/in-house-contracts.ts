@@ -36,10 +36,7 @@ export interface InHouseResolution {
   readonly confidence: number;
   readonly provenance: Readonly<Record<string, string>>;
   readonly candidateCount: number;
-  /**
-   * Per-provider answer for this resolution. Present when the sources expose a
-   * health ledger; a degraded entry means absence was never actually proven.
-   */
+  /** A degraded entry means that provider never proved absence. */
   readonly providerStatus?: Readonly<Record<string, ProviderStatus>>;
   readonly artistMetadata?: ResolvedArtistMetadata;
 }
@@ -144,10 +141,7 @@ export interface ArtistCandidate {
 }
 
 export interface InHouseSources {
-  /**
-   * Optional per-resolution ledger. Sources that talk to providers record what
-   * each one answered so a failed leg can never be read as verified absence.
-   */
+  /** Optional ledger: what each provider actually answered this resolution. */
   readonly health?: ProviderHealth;
   trackByIsrc(
     isrc: string,

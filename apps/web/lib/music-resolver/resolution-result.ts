@@ -8,9 +8,9 @@ import type {
 import type { ProviderHealth } from './provider-outcome';
 
 /**
- * How a resolution's status is decided. `finish` collapses links to one per
- * provider; `withProviderStatus` is the honesty gate, because `no_match` is a
- * claim about the world and is only earned when every provider answered.
+ * `finish` collapses links to one per provider. `withProviderStatus` is the
+ * honesty gate: `no_match` is a claim about the world, earned only when every
+ * provider answered.
  */
 
 export function empty(

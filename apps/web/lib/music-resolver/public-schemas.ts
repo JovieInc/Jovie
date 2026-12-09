@@ -55,11 +55,7 @@ export const musicResolveOutputSchema = z
     ),
     confidence: z.number().min(0).max(1),
     provenance: z.record(z.string(), z.string()),
-    /**
-     * Per-provider answer for this resolution. `rate_limited`,
-     * `upstream_error`, or `timeout` means the provider never proved absence,
-     * so a `no_match` is reported as `upstream_error` instead.
-     */
+    /** A degraded entry means absence was never proven by that provider. */
     providerStatus: z
       .record(
         z.string(),
