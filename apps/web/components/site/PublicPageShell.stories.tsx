@@ -167,3 +167,24 @@ export const RtlArabicPage: Story = {
     </div>
   ),
 };
+
+/** Marketing layout product-update strip sits in preFooter, outside main. */
+export const PreFooterProductUpdates: Story = {
+  args: { children: null },
+  render: () => (
+    <PublicPageShell
+      canonicalMarketingHeader
+      footerVariant='expanded'
+      mainOffset={false}
+      preFooter={
+        <div className='public-container border-t border-subtle py-8'>
+          <p className='text-sm text-secondary-token'>Product updates signup</p>
+        </div>
+      }
+    >
+      <section className='bg-base px-6 py-16 text-primary-token'>
+        <h1 className='text-3xl font-semibold'>Marketing page</h1>
+      </section>
+    </PublicPageShell>
+  ),
+};
