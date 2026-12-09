@@ -45,7 +45,6 @@ function fixture() {
     ),
     'package.json': '{"engines":{"node":">=24.22.2 <25"}}\n',
     '.github/runner-image/Dockerfile': `ARG NODE_VERSION=24.22.2\nARG NODE_LINUX_X64_SHA256=${OLD_TAR}\n`,
-    '.github/workflows/pr-conflict-handler.yml': `image: 'node:24.22.2-bookworm@sha256:${'d'.repeat(64)}'\n`,
     'apps/web/tests/unit/ci/runner-setup-action.test.ts': `expect(x).toMatch(/v24\\.22\\.2/);\nexpect(y).toContain('${OLD_TAR}');\n`,
     '.claude/rules/environment.md': rule,
     'scripts/agent-context/rule-scopes.json': `{"bodySha256":"${sha('Use Node 24.22.2.\n')}"}\n`,
@@ -103,10 +102,6 @@ test('--latest moves every pin consumer and carries fingerprints forward', async
   assert.equal(
     read(root, '.github/runner-image/Dockerfile'),
     `ARG NODE_VERSION=24.23.1\nARG NODE_LINUX_X64_SHA256=${NEW_TAR}\n`
-  );
-  assert.equal(
-    read(root, '.github/workflows/pr-conflict-handler.yml'),
-    `image: 'node:24.23.1-bookworm@${DIGEST}'\n`
   );
   const contract = read(
     root,

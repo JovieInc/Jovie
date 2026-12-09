@@ -258,8 +258,6 @@ nodes:
       - Main Red Eject
       - Merge Queue Green Enroll
       - Mutation Diff
-      - PR Conflict Handler
-      - Rolling CI Dispatch
       - Staging Controller
       - Test Flakiness Report
     triggeringStateTransition:
@@ -424,17 +422,6 @@ nodes:
       - repository_dispatch
       - workflow_run
     terminalReceipt: job:receipt
-    jobCount: 1
-  - name: Dependabot Auto-Merge
-    path: .github/workflows/dependabot-auto-merge.yml
-    active: true
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - pull_request_target
-    terminalReceipt: job:auto-merge
     jobCount: 1
   - name: Dependabot Pin Sync
     path: .github/workflows/dependabot-pin-sync.yml
@@ -1167,20 +1154,6 @@ nodes:
       - workflow_run
     terminalReceipt: job:notify-failure
     jobCount: 16
-  - name: PR Conflict Handler
-    path: .github/workflows/pr-conflict-handler.yml
-    active: false
-    category: remediation-dispatch
-    authoritativeProducer: Lane Fix Relay
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - pull_request_target
-      - push
-      - workflow_dispatch
-      - workflow_run
-    terminalReceipt: job:report-outcome
-    jobCount: 6
   - name: PR Fleet Rules
     path: .github/workflows/pr-fleet-rules.yml
     active: true
@@ -1204,18 +1177,6 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:prepare
     jobCount: 2
-  - name: PR Remediation Swarm
-    path: .github/workflows/pr-remediation-swarm.yml
-    active: true
-    category: remediation-dispatch
-    authoritativeProducer: Lane Fix Relay
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - repository_dispatch
-      - workflow_dispatch
-    terminalReceipt: job:report-outcome
-    jobCount: 4
   - name: PR Size Guard Label Override
     path: .github/workflows/pr-size-guard-label-override.yml
     active: true
@@ -1472,17 +1433,6 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:parity
     jobCount: 1
-  - name: Rolling CI Dispatch
-    path: .github/workflows/rolling-ci-dispatch.yml
-    active: false
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - workflow_run
-    terminalReceipt: job:report-outcome
-    jobCount: 7
   - name: Runner Autoscaler Canary
     path: .github/workflows/runner-autoscaler-canary.yml
     active: true

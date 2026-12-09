@@ -43,7 +43,6 @@ export const PIN_FILES = [
   '.github/workflows/ci.yml',
   '.github/workflows/controller-quota-replay.yml',
   '.github/workflows/npm-publish.yml',
-  '.github/workflows/pr-conflict-handler.yml',
   '.github/workflows/production-controller.yml',
   '.github/workflows/staging-controller.yml',
   '.github/scripts/staging-lane-carryover.test.mjs',
