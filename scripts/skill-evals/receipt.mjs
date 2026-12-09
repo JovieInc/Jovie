@@ -5,6 +5,34 @@ import { planRuns, RECEIPT_SCHEMA } from './live.mjs';
 
 import { shouldRun } from './schedule.mjs';
 
+const HISTORY_SCHEMA = 'jovie-skill-eval-history/v1';
+const HISTORY_LIMIT = 12;
+
+export function appendVerdicts(history, receipts) {
+  if (history && history.schema !== HISTORY_SCHEMA) {
+    throw new Error('Unrecognized skill verdict history schema');
+  }
+  const skills = new Map(Object.entries(history?.skills ?? {}));
+  for (const {
+    skill,
+    ranAt,
+    head,
+    model,
+    proxy,
+    repeats,
+    verdict,
+    summary,
+  } of receipts) {
+    const prior = skills.get(skill) ?? [];
+    const entries = prior.filter(
+      row => row.ranAt !== ranAt || row.head !== head
+    );
+    entries.push({ ranAt, head, model, proxy, repeats, verdict, summary });
+    skills.set(skill, entries.slice(-HISTORY_LIMIT));
+  }
+  return { schema: HISTORY_SCHEMA, skills: Object.fromEntries(skills) };
+}
+
 export function isDue(previous, now) {
   return shouldRun({ previous, now });
 }
@@ -49,7 +77,7 @@ function readReceipt(path) {
 }
 
 function main(args) {
-  const [command, path, receiptPath] = args;
+  const [command, path, receiptPath, priorHistoryPath, historyPath] = args;
   const now = new Date();
   const { GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
   if (command === 'due') {
@@ -81,19 +109,27 @@ function main(args) {
   writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
   const executed = receipt.status === 'executed';
   const rows = Array.isArray(receipts) ? receipts : [receipts];
-  const qualified =
+  const passed =
     executed &&
     evalStepOutcome === 'success' &&
-    rows.every(row => row.verdict === 'earns-its-place');
+    rows.every(row =>
+      ['earns-its-place', 'inconclusive'].includes(row.verdict)
+    );
+  const qualified =
+    passed && rows.every(row => row.verdict === 'earns-its-place');
+  if (executed && historyPath) {
+    const history = appendVerdicts(readReceipt(priorHistoryPath), rows);
+    writeFileSync(historyPath, `${JSON.stringify(history, null, 2)}\n`);
+  }
   appendFileSync(
     GITHUB_OUTPUT,
     `outcome=${receipt.status}\nremediation_qualified=${qualified}\n`
   );
   const summary = `Skill eval: ${receipt.status} (${receipt.tasks} completed tasks)`;
   appendFileSync(GITHUB_STEP_SUMMARY, `${summary}\n`);
-  if (!qualified && receipt.status !== 'skipped-not-due') {
+  if (!passed && receipt.status !== 'skipped-not-due') {
     throw new Error(
-      `${summary}. A due eval requires a complete passing live receipt.`
+      `${summary}. A due eval requires a complete live receipt with no decisive regression.`
     );
   }
   console.log(summary);

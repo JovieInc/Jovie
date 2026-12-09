@@ -248,7 +248,18 @@ jobs:
           ref: main
           persist-credentials: false
           sparse-checkout: |
-            scripts/workflow-expression-budget.mjs
+            /.agents/skills/
+            /.claude/skills/
+            /.github/actions/prime-node-toolcache
+            /.nvmrc
+            /package.json
+            /scripts/lib/child-process.mjs
+            /scripts/skill-catalog.mjs
+            /scripts/skill-evals/
+            /scripts/skill-lint.baseline.json
+            /scripts/skill-lint.mjs
+            /scripts/skill-packs/packs.json
+            /scripts/workflow-expression-budget.mjs
           sparse-checkout-cone-mode: false
 
       - name: Require combined-head workflows to load
@@ -285,6 +296,31 @@ jobs:
             status=0
           fi
           exit "$status"
+
+      - name: Switch to the synthetic merge-group head for skill checks
+        env:
+          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$GROUP_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          # Reuse the fetch from the trusted guard when it succeeded.
+          git cat-file -e "$GROUP_HEAD^{commit}" || git fetch --no-tags --depth=2 origin "$GROUP_HEAD"
+          git switch --detach "$GROUP_HEAD"
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Lint Agent Skills against the merge-group base
+        env:
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$GROUP_BASE" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git cat-file -e "$GROUP_BASE^{commit}" || git fetch --no-tags --depth=1 origin "$GROUP_BASE"
+          node scripts/skill-lint.mjs --base "$GROUP_BASE"
+      - name: Run Agent Skill routing tripwire
+        run: node scripts/skill-evals/route.mjs
 
   size:
     name: ${{ github.event_name == 'merge_group' && 'PR Size Guard (source inactive)' || 'PR Size Guard' }}
