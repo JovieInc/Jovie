@@ -13,6 +13,7 @@ on:
       - 'canon/design-rule-candidates.jsonl'
       - 'DESIGN.md'
       - 'design.tokens.json'
+      - 'apps/web/styles/design-system.css'
       - 'LESSONS.md'
       - 'LESSONS.guards.json'
       - '.claude/rules/ui.md'
@@ -35,6 +36,7 @@ on:
       - 'docs/design-system/taste-labels/**'
       - 'docs/design-system/REVIEW_FINDINGS_ENCODING.md'
       - 'docs/design-system/CERTIFICATION_OPERATING_LOOP.md'
+      - 'docs/design-system/CERTIFICATION_V2_DOGFOOD.md'
       - 'scripts/anti-slop/**'
       - 'scripts/design-frontend-skill-check*.mjs'
       - 'apps/web/scripts/audit-marketing-css.mjs'
@@ -42,6 +44,7 @@ on:
       - 'scripts/invariants/**'
       - 'scripts/output-quality/**'
       - 'scripts/vision/taste-*.mjs'
+      - 'scripts/vision/art-evaluator.mjs'
       - 'scripts/design/pen-marketing-lint.js'
 
 permissions:

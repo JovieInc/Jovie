@@ -38,6 +38,8 @@ test('re-audit watches registered check implementations after landing, never on 
     workflow.on.push.paths.some(pattern => matchesGlob(path, pattern));
   assert.ok(watches('docs/design-system/DESIGN_LEARNING_LEDGER.md'));
   assert.ok(watches('docs/design-system/anti-slop-rules.json'));
+  assert.ok(watches('apps/web/styles/design-system.css'));
+  assert.ok(watches('scripts/vision/art-evaluator.mjs'));
   for (const rule of loadRegistry().rules) {
     const files = rule.enforcement.check.matchAll(
       /(?:^|\s)((?:apps|packages|scripts)\/[\w./-]+\.(?:[cm]?js|tsx?))\b/gu
