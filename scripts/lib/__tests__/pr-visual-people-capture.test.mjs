@@ -47,13 +47,14 @@ test('Insights capture and manifest require a populated outcome', async () => {
 
 test('populated Insights capture verifies the synthetic window, counts, rankings and provenance', async () => {
   const { page, visible } = insightsCapturePage('populated');
-  let payload;
+  /** @type {{ profile_views: number, subscribers: number, evidence: { window: unknown } }[]} */
+  const responses = [];
   page.route = async (matches, handler) => {
     assert.equal(matches(new URL(`${analyticsUrl}?range=7d&view=full`)), true);
     await handler({
       request: () => ({ method: () => 'GET' }),
       fulfill: async ({ json }) => {
-        payload = json;
+        responses.push(json);
       },
     });
   };
@@ -69,6 +70,9 @@ test('populated Insights capture verifies the synthetic window, counts, rankings
     '5',
     '5',
   ]);
+  assert.equal(responses.length, 1);
+  const [payload] = responses;
+  assert.ok(payload);
   assert.equal(payload.profile_views, 120);
   assert.equal(payload.subscribers, 0);
   assert.deepEqual(payload.evidence.window, observed.analyticsFixture.window);

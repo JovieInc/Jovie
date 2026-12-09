@@ -20,6 +20,7 @@ export function installFixture(
   return seedInsights(page, new URL(route, baseUrl), persona, sourceSha, mode);
 }
 
+/** @param {string} outcome @param {{ missingText?: string }} [options] */
 export function insightsCapturePage(outcome, { missingText } = {}) {
   const visible = [];
   const expectText = (text, { exact }) => {
