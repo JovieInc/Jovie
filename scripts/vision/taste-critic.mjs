@@ -7,10 +7,18 @@
  * is never a keep.
  *
  * Runs on the subscription CLIs only (subscriptionVisionTransport): no
- * gateway, no raw API key.
+ * gateway, no raw API key. When the Claude CLI call fails (usage out, not
+ * signed in), it retries once on the art evaluator's OpenAI route through
+ * Codex and says so in `fallbackFrom`, so the critic keeps working when one
+ * vendor's usage runs out.
+ *
+ * An agent that is itself a vision model (a Codex or Claude task with no
+ * nested CLI) judges in two steps: `--print-prompt` prints the full request,
+ * the agent looks at the listed images and writes its JSON answer to a file,
+ * then `--answer <file>` checks it fail-closed against the same retrieval.
  *
  *   node scripts/vision/taste-critic.mjs review --image <file> --text "<surface and context>" \
- *     [--mode retrieval|rules] [--model <family/name>] [--dry-run]
+ *     [--mode retrieval|rules] [--model <family/name>] [--dry-run | --print-prompt | --answer <file>]
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
@@ -32,12 +40,16 @@ import {
  * Same model and subscription lane as the art evaluator, resolved from the
  * repo model map (ops/models/task-registry.json), so model moves update both.
  */
-export const CRITIC_MODEL = JSON.parse(
+const ART_EVALUATOR = JSON.parse(
   readFileSync(
     new URL('../../ops/models/task-registry.json', import.meta.url),
     'utf8'
   )
-).tasks.find(t => t.id === 'art-evaluator').currentModel;
+).tasks.find(t => t.id === 'art-evaluator');
+export const CRITIC_MODEL = ART_EVALUATOR.currentModel;
+/** Second route when the first fails: the registry's OpenAI route, on Codex. */
+export const CRITIC_FALLBACK_MODEL =
+  (ART_EVALUATOR.alsoRoutes ?? []).find(m => m.startsWith('openai/')) ?? null;
 export const CRITIC_SCHEMA = 'jovie-taste-critic/v1';
 export const CRITIC_VERDICTS = Object.freeze(['keep', 'kill', 'fix']);
 const BIBLE = 'docs/marketing/ART_DIRECTION_BIBLE.md';
@@ -174,7 +186,7 @@ export function parseCritic(text, { callIds = [], asrIds = [] } = {}) {
  * Review one image. mode "retrieval" adds Tim's nearest calls; mode "rules"
  * is the rules-only baseline for the agreement test.
  *
- * @param {{ root?: string, image: string, text?: string, id?: string, mode?: string, k?: number, rows?: Array<Record<string, any>>, vectors?: Record<string, any>, transport?: (request: Record<string, any>) => Promise<string>, model?: string, dryRun?: boolean }} options
+ * @param {{ root?: string, image: string, text?: string, id?: string, mode?: string, k?: number, rows?: Array<Record<string, any>>, vectors?: Record<string, any>, transport?: (request: Record<string, any>) => Promise<string>, model?: string, fallbackModel?: string | null, dryRun?: boolean }} options
  * @returns {Promise<Record<string, any>>}
  */
 export async function reviewImage({
@@ -187,9 +199,11 @@ export async function reviewImage({
   rows = readAllTasteLabels(root),
   vectors,
   transport = subscriptionVisionTransport(),
-  model = CRITIC_MODEL,
+  model: requestedModel,
+  fallbackModel = requestedModel === undefined ? CRITIC_FALLBACK_MODEL : null,
   dryRun = false,
 }) {
+  const model = requestedModel ?? CRITIC_MODEL;
   const imagePath = abs(root, image);
   if (!existsSync(imagePath))
     return { ok: false, mode, error: `image missing ${image}` };
@@ -210,16 +224,48 @@ export async function reviewImage({
   const neighbors = calls.map(c => c.row.id);
   if (dryRun) return { ok: true, mode, dryRun: true, neighbors, request };
   let answer;
+  let used = model;
+  let fallbackFrom;
   try {
     answer = await transport({ model, ...request });
   } catch (error) {
-    return { ok: false, mode, neighbors, error: error.message };
+    if (!fallbackModel || fallbackModel === model)
+      return { ok: false, mode, neighbors, error: error.message };
+    fallbackFrom = { model, error: error.message };
+    used = fallbackModel;
+    try {
+      answer = await transport({ model: fallbackModel, ...request });
+    } catch (second) {
+      return {
+        ok: false,
+        mode,
+        neighbors,
+        fallbackFrom,
+        error: second.message,
+      };
+    }
   }
   const parsed = parseCritic(answer, {
     callIds: neighbors,
     asrIds: asrRules(root).map(r => r.id),
   });
-  return { ...parsed, mode, model, neighbors };
+  return {
+    ...parsed,
+    mode,
+    model: used,
+    neighbors,
+    ...(fallbackFrom ? { fallbackFrom } : {}),
+  };
+}
+
+/** Full request as plain text, for an agent that judges the images itself. */
+export function printablePrompt({ system, prompt, images }) {
+  return [
+    system,
+    prompt,
+    '## Image files (open each one; numbered as above)',
+    images.map((path, i) => `${i + 1}. ${path}`).join('\n'),
+  ].join('\n\n');
 }
 
 async function cli(argv) {
@@ -228,9 +274,21 @@ async function cli(argv) {
     const i = rest.indexOf(`--${name}`);
     return i === -1 ? undefined : rest[i + 1];
   };
-  if (cmd !== 'review' || !flag('image')) {
+  const dryRun = rest.includes('--dry-run');
+  const printPrompt = rest.includes('--print-prompt');
+  const hasAnswer = rest.includes('--answer');
+  const answerFile = flag('answer');
+  const hasModel = rest.includes('--model');
+  const model = flag('model');
+  if (
+    cmd !== 'review' ||
+    !flag('image') ||
+    [dryRun, printPrompt, hasAnswer].filter(Boolean).length > 1 ||
+    (hasAnswer && (!answerFile || answerFile.startsWith('--') || hasModel)) ||
+    (hasModel && (!model || model.startsWith('--')))
+  ) {
     process.stderr.write(
-      'usage: review --image <file> --text "<context>" [--mode retrieval|rules] [--dry-run]\n'
+      'usage: review --image <file> --text "<context>" [--mode retrieval|rules] [--dry-run | --print-prompt | --answer <file>]\n'
     );
     return 2;
   }
@@ -238,9 +296,19 @@ async function cli(argv) {
     image: resolve(flag('image')),
     text: flag('text') ?? '',
     mode: flag('mode') ?? 'retrieval',
-    model: flag('model') ?? CRITIC_MODEL,
-    dryRun: rest.includes('--dry-run'),
+    model: answerFile ? 'self/agent' : model,
+    ...(answerFile
+      ? {
+          transport: async () =>
+            readFileSync(answerFile === '-' ? 0 : answerFile, 'utf8'),
+        }
+      : {}),
+    dryRun: dryRun || printPrompt,
   });
+  if (printPrompt && result.request) {
+    process.stdout.write(`${printablePrompt(result.request)}\n`);
+    return 0;
+  }
   const shown = result.dryRun
     ? {
         ...result,

@@ -52,6 +52,17 @@ rules and Tim's 6–12 nearest calls (at least two keeps and two kills or
 fixes, never held-out rows). It answers keep, kill or fix with the rule or
 call it leaned on, and fails closed on anything else.
 
+When the default Claude transport fails, the critic retries once on the art
+evaluator's OpenAI route through Codex. The model registry's `alsoRoutes`
+entry supplies the fallback, and the result records the first failure in
+`fallbackFrom`. Pass `--model` to pin a single route.
+
+In a Codex cloud task without a nested CLI, run the review with
+`--print-prompt`, inspect the listed images, and save the JSON verdict. Run
+the same review with `--answer <file>` in place of `--print-prompt` to check
+the verdict and citations against the same retrieval. Run the critic before
+shipping marketing imagery or a hero frame.
+
 ## Agreement test (Dec 19, 2026)
 
 `scripts/vision/taste-eval.mjs run --write` (on the Mac, with the private
