@@ -57,6 +57,11 @@ function listedTool(command: CommandSpec, context: McpContext): boolean {
   return true;
 }
 
+/** MCP never reads stdin, so CLI-only flags stay out of the tool schema. */
+function mcpFlags(command: CommandSpec) {
+  return (command.flags ?? []).filter(flag => !flag.cliOnly);
+}
+
 function toolDefinition(command: CommandSpec) {
   const properties: Record<string, unknown> = {};
   if (command.arg) {
@@ -68,12 +73,13 @@ function toolDefinition(command: CommandSpec) {
   if (command.acceptsFull) {
     properties.full = { type: 'boolean', description: 'Fetch the full guide' };
   }
-  for (const flag of command.flags ?? []) {
+  const flags = mcpFlags(command);
+  for (const flag of flags) {
     properties[flag.name] = { type: 'string', description: flag.description };
   }
   const required = [
     ...(command.arg ? [command.arg.name] : []),
-    ...(command.flags ?? []).filter(flag => flag.required).map(f => f.name),
+    ...flags.filter(flag => flag.required).map(f => f.name),
   ];
   return {
     name: command.tool,
@@ -134,7 +140,7 @@ async function callTool(
     const allowed = new Set([
       ...(command.arg ? [command.arg.name] : []),
       ...(command.acceptsFull ? ['full'] : []),
-      ...(command.flags ?? []).map(flag => flag.name),
+      ...mcpFlags(command).map(flag => flag.name),
     ]);
     const unknown = Object.keys(args).find(key => !allowed.has(key));
     if (unknown !== undefined)
@@ -144,7 +150,7 @@ async function callTool(
     for (const name of allowed) {
       const required =
         command.arg?.name === name ||
-        command.flags?.some(flag => flag.name === name && flag.required);
+        mcpFlags(command).some(flag => flag.name === name && flag.required);
       if (args[name] === undefined && !required) continue;
       if (
         name === 'full'
@@ -162,7 +168,7 @@ async function callTool(
         arg: command.arg ? (args[command.arg.name] as string) : undefined,
         full: args.full === true,
         flags: Object.fromEntries(
-          (command.flags ?? []).map(flag => [
+          mcpFlags(command).map(flag => [
             flag.name,
             typeof args[flag.name] === 'string'
               ? (args[flag.name] as string)

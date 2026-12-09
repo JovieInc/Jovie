@@ -1,4 +1,4 @@
-import { auditSummary, auditWho, formatSummary, formatWho } from './audit.js';
+import { BATCH_FLAGS } from './batch-cli.js';
 import {
   createProfile,
   fetchArtist,
@@ -11,20 +11,8 @@ import {
   reportIssue,
   resolveMusic,
 } from './client.js';
-import { invokeFleetAction } from './fleet-client.js';
 import { FLEET_COMMANDS } from './fleet-contract.generated.js';
-import {
-  answerOnboardingQuestion,
-  buildProfile,
-  claimHandle,
-  draftRef,
-  getQualification,
-  publishProfile,
-  shareProfile,
-  startUpgrade,
-} from './golden-path.js';
 import { CliOutcome, createLink, formatLinkResult } from './link.js';
-import { publishView } from './views-client.js';
 
 export interface CommandInput {
   readonly arg?: string;
@@ -40,6 +28,10 @@ export interface FlagSpec {
   readonly name: string;
   readonly description: string;
   readonly required?: boolean;
+  /** Value-less switch, parsed as a boolean. */
+  readonly boolean?: boolean;
+  /** CLI-only flag: never advertised to MCP tools. */
+  readonly cliOnly?: boolean;
 }
 
 /** One definition drives CLI dispatch, `--help`, and MCP tools. */
@@ -53,6 +45,8 @@ export interface CommandSpec {
   readonly acceptsFull?: boolean;
   readonly flags?: readonly FlagSpec[];
   readonly readOnly: boolean;
+  /** Accepts `--batch` / `--input <file>` (newline-delimited JSONL mode). */
+  readonly batch?: boolean;
   readonly internal?: boolean;
   /** Talks to an operator service (e.g. the fleet audit Worker), not the published jov.ie contract. */
   readonly operator?: boolean;
@@ -65,6 +59,12 @@ export interface CommandSpec {
 function required(input: CommandInput): string {
   return input.arg ?? '';
 }
+
+/** Draft/operator/child commands load their handlers only when invoked. */
+const goldenPath = () => import('./golden-path.js');
+const audit = () => import('./audit.js');
+const fleetClient = () => import('./fleet-client.js');
+const views = () => import('./views-client.js');
 
 const REPORT_FLAGS: readonly FlagSpec[] = [
   { name: 'title', description: 'One-line summary', required: true },
@@ -130,7 +130,9 @@ export const COMMANDS: readonly CommandSpec[] = [
         name: 'kind',
         description: 'track or artist, when a name could mean either',
       },
+      ...BATCH_FLAGS,
     ],
+    batch: true,
     readOnly: false,
     run: async (input, options) => {
       const result = await createLink(
@@ -168,7 +170,9 @@ export const COMMANDS: readonly CommandSpec[] = [
         name: 'territory',
         description: 'Two-letter country code for catalog lookup',
       },
+      ...BATCH_FLAGS,
     ],
+    batch: true,
     readOnly: true,
     run: (input, options) =>
       resolveMusic(
@@ -200,6 +204,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     readOnly: true,
     run: async (input, options) => {
+      const { auditWho, formatWho } = await audit();
       const result = await auditWho(
         {
           target: required(input),
@@ -221,6 +226,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       'Fleet audit summary: storage budget, dangerous actions and unattributed GitHub changes from the last 7d. Needs FLEET_AUDIT_READ_TOKEN.',
     readOnly: true,
     run: async (input, options) => {
+      const { auditSummary, formatSummary } = await audit();
       const result = await auditSummary(options);
       return input.meta?.channel === 'cli' && !input.json
         ? formatSummary(result)
@@ -250,8 +256,9 @@ export const COMMANDS: readonly CommandSpec[] = [
         required: true,
       },
     ],
-    run: (input: CommandInput, options: ResourceOptions) =>
-      invokeFleetAction(
+    run: async (input: CommandInput, options: ResourceOptions) => {
+      const { invokeFleetAction } = await fleetClient();
+      return invokeFleetAction(
         command.id,
         {
           profile: input.flags?.profile ?? '',
@@ -261,7 +268,8 @@ export const COMMANDS: readonly CommandSpec[] = [
           version: input.meta?.version ?? '0.0.0',
         },
         options
-      ),
+      );
+    },
   })),
   {
     path: ['profile', 'create'],
@@ -342,8 +350,10 @@ export const COMMANDS: readonly CommandSpec[] = [
     },
     flags: DRAFT_FLAGS,
     readOnly: false,
-    run: (input, options) =>
-      claimHandle(required(input), draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { claimHandle, draftRef } = await goldenPath();
+      return claimHandle(required(input), draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['onboarding', 'answer'],
@@ -360,13 +370,15 @@ export const COMMANDS: readonly CommandSpec[] = [
       { name: 'answer', description: "The artist's answer", required: true },
     ],
     readOnly: false,
-    run: (input, options) =>
-      answerOnboardingQuestion(
+    run: async (input, options) => {
+      const { answerOnboardingQuestion, draftRef } = await goldenPath();
+      return answerOnboardingQuestion(
         input.flags?.question ?? '',
         input.flags?.answer ?? '',
         draftRef(input.flags ?? {}),
         options
-      ),
+      );
+    },
   },
   {
     path: ['onboarding', 'qualify'],
@@ -375,8 +387,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       'Run the shared qualification for the draft artist. Returns qualified or queued with a reason; queued carries the locked waitlist line.',
     flags: DRAFT_FLAGS,
     readOnly: true,
-    run: (input, options) =>
-      getQualification(draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { draftRef, getQualification } = await goldenPath();
+      return getQualification(draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['onboarding', 'setup'],
@@ -385,7 +399,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       "Build the draft profile from the artist's public data, including the real catalog preview when available. Nothing is published.",
     flags: DRAFT_FLAGS,
     readOnly: false,
-    run: (input, options) => buildProfile(draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { buildProfile, draftRef } = await import('./golden-path.js');
+      return buildProfile(draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['onboarding', 'publish'],
@@ -394,8 +411,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       'Publish step. The CLI never publishes: show claim_url so the artist signs in on Jovie and publishes from their dashboard.',
     flags: DRAFT_FLAGS,
     readOnly: false,
-    run: (input, options) =>
-      publishProfile(draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { draftRef, publishProfile } = await goldenPath();
+      return publishProfile(draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['profile', 'share'],
@@ -404,7 +423,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       'Return the public jov.ie profile URL plus a factual share line for an already-public profile.',
     arg: { name: 'username', description: 'Jovie username to share' },
     readOnly: true,
-    run: (input, options) => shareProfile(required(input), options),
+    run: async (input, options) => {
+      const { shareProfile } = await goldenPath();
+      return shareProfile(required(input), options);
+    },
   },
   {
     path: ['profile', 'upgrade'],
@@ -413,7 +435,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       'Return the existing Jovie checkout entry for the draft artist. Plans and prices are shown on Jovie from offer truth; never state a price yourself.',
     flags: DRAFT_FLAGS,
     readOnly: true,
-    run: (input, options) => startUpgrade(draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { draftRef, startUpgrade } = await goldenPath();
+      return startUpgrade(draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['view', 'publish'],
@@ -428,6 +453,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     readOnly: false,
     operator: true,
     run: async (input, options) => {
+      const { publishView } = await views();
       const published = await publishView(
         {
           file: input.flags?.file,
