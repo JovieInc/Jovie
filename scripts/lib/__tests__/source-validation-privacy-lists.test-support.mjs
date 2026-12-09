@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 
 const PRIVACY_LIST_STEPS = [
-  'Mint private privacy-list read token',
-  'Checkout private privacy lists',
+  'Mint shared-bot Ops fallback token',
+  'Checkout private privacy lists (Origin-first)',
 ];
 
 // Fork PRs get no app secrets, so the private word lists load only on

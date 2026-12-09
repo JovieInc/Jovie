@@ -65,8 +65,9 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
-      - name: Mint private privacy-list read token
+      - name: Mint shared-bot Ops fallback token
         id: lists-token
+        if: secrets.CURSOR_ORIGIN_CI_TOKEN == '' && secrets.JOVIE_OPS_READ_PRIVATE_KEY == ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
@@ -75,14 +76,15 @@ jobs:
           repositories: Ops
           permission-contents: read
 
-      - name: Checkout private privacy lists
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout private privacy lists (Origin-first)
+        uses: ./.github/actions/checkout-ops-private
         with:
-          repository: JovieInc/Ops
-          token: ${{ steps.lists-token.outputs.token }}
           path: ops-private
           sparse-checkout: jovie-private/privacy
-          persist-credentials: false
+          origin-token: ${{ secrets.CURSOR_ORIGIN_CI_TOKEN }}
+          ops-read-app-id: ${{ vars.JOVIE_OPS_READ_APP_ID }}
+          ops-read-private-key: ${{ secrets.JOVIE_OPS_READ_PRIVATE_KEY }}
+          legacy-github-token: ${{ steps.lists-token.outputs.token }}
 
       - name: Unit tests
         run: node --test scripts/privacy/privacy-audit.test.mjs scripts/privacy/privacy-lint.test.mjs
