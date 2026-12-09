@@ -234,8 +234,11 @@ const EXACT_CAPTURE_ROUTES = [
     '/artist-profiles',
   ],
   [
-    // The demo Work list renders in the releases showcase surface (the same
-    // shell the hero capture route uses; /dev/hero-shell is development-only).
+    new Set(['apps/web/components/features/demo/demo-surface-fixtures.ts']),
+    '/demo/showcase/earnings',
+  ],
+  [
+    // The releases showcase serves the same shell as the development-only hero.
     DEMO_RELEASES_CAPTURE_FILES,
     DEMO_RELEASES_CAPTURE_ROUTE,
   ],

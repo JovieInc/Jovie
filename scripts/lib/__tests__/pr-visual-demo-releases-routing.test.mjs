@@ -17,6 +17,15 @@ describe('demo Work list surface route', () => {
   });
 });
 
+it('reviews the earnings showcase when demo contact fixtures change', () => {
+  const result = routeChangedFiles([
+    'apps/web/components/features/demo/demo-surface-fixtures.ts',
+  ]);
+  expect(result.shouldReview).toBe(true);
+  expect(result.routes).toEqual(['/demo/showcase/earnings']);
+  expect(result).not.toHaveProperty('missingCoverage');
+});
+
 describe('dashboard nav surface route', () => {
   it.each([
     'apps/web/components/features/dashboard/dashboard-nav/config.ts',
