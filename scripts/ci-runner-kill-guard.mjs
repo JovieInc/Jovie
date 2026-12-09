@@ -1,13 +1,14 @@
 #!/usr/bin/env node
+// api-budget: github-actions-token 900/hr - PR Ready: one jobs page plus one log fetch per failed job (bounded per run).
 /**
  * Fail loud when any job in the current workflow run ended with exit 137 or 143.
  *
  * Usage:
  *   GH_TOKEN=... node scripts/ci-runner-kill-guard.mjs --repo JovieInc/Jovie --run <id> [--attempt <n>]
  */
-import { execFileSync } from 'node:child_process';
 import process from 'node:process';
 
+import { runGh } from '../packages/api-client/gh.ts';
 import {
   annotateRunnerKillFailures,
   logIndicatesRunnerKill,
@@ -18,17 +19,20 @@ function argValue(argv, flag) {
   return index === -1 ? undefined : argv[index + 1];
 }
 
-function ghJson(path, token) {
-  const out = execFileSync('gh', ['api', path], {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
+async function ghJson(path, token) {
+  const result = await runGh(['api', path], {
     env: { ...process.env, GH_TOKEN: token },
   });
-  return JSON.parse(out);
+  if (result.code !== 0) {
+    throw new Error(
+      result.stderr || `GitHub REST ${path} failed (${result.code})`
+    );
+  }
+  return JSON.parse(result.stdout);
 }
 
 async function fetchFailedJobLogs(repo, runId, attempt, token) {
-  const jobs = ghJson(
+  const jobs = await ghJson(
     `repos/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`,
     token
   );
@@ -37,21 +41,12 @@ async function fetchFailedJobLogs(repo, runId, attempt, token) {
   /** @type {{ jobName: string, snippet: string }[]} */
   const hits = [];
   for (const job of failed) {
-    let log = '';
-    try {
-      log = execFileSync(
-        'gh',
-        ['api', `repos/${repo}/actions/jobs/${job.id}/logs`],
-        {
-          encoding: 'utf8',
-          maxBuffer: 8 * 1024 * 1024,
-          env: { ...process.env, GH_TOKEN: token },
-        }
-      );
-    } catch {
-      continue;
-    }
-    const tail = log.split('\n').slice(-80).join('\n');
+    const result = await runGh(
+      ['api', `repos/${repo}/actions/jobs/${job.id}/logs`],
+      { env: { ...process.env, GH_TOKEN: token } }
+    );
+    if (result.code !== 0) continue;
+    const tail = result.stdout.split('\n').slice(-80).join('\n');
     if (logIndicatesRunnerKill(tail)) {
       hits.push({ jobName: job.name ?? String(job.id), snippet: tail });
     }

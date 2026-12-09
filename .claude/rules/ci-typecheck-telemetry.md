@@ -16,7 +16,7 @@ On each typecheck job:
 - **peakRssKb** — `/usr/bin/time` peak RSS on `@jovie/web` `tsc` when needed (`scripts/ci-typecheck-ci-telemetry.mjs`)
 - **instantiations** / **checkMs** — `WEB_TEST_TYPECHECK_DIAGNOSTICS=1` extended diagnostics on the web-tests lane
 
-Artifacts: `.context/ci-typecheck-telemetry/latest.json` plus appended `trend.jsonl`.
+Artifacts: GitHub Actions artifact `ci-typecheck-telemetry-*` (latest JSON + append-only trend).
 
 ## Ratchet harness
 

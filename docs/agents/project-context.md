@@ -29,4 +29,4 @@ Other: ci-branching, event-driven, infra, linear, motion,
 pr-stacking, swarm, anti-slop, rate-limits, investor-deck, hermetic-ci.
 Domain canon: [index](../../canon/README.md). API/cron/webhook:
 [AI_AGENT_GUIDE](../../docs/AI_AGENT_GUIDE.md). Codex: [CODEX](../../CODEX.md).
-<!-- doc-freshness:scoped-rules-count:27 -->
+<!-- doc-freshness:scoped-rules-count:28 -->

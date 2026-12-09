@@ -23,7 +23,7 @@
       "scripts/ci-runner-kill-guard.mjs",
       "scripts/lib/ci-typecheck-telemetry.mjs"
     ],
-    "bodySha256": "d83dde6198ef3ab5609bb61c01ec639ba96fbb0501e53700191c0eed6f009124"
+    "bodySha256": "b9223b51b149dc9f155576a0c07af2e98505815bfa743762c339414ec3b3a20c"
   },
   {
     "file": ".claude/rules/code-style.md",

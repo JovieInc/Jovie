@@ -151,6 +151,14 @@ const LEDGER = {
     kind: 'off',
     greenGroupCalls: 0,
   },
+  'ci-pr-ready/Fail loud on runner OOM or SIGTERM': {
+    kind: 'off',
+    greenGroupCalls: 0,
+  },
+  'ci-merge-group-ready/Fail loud on runner OOM or SIGTERM': {
+    kind: 'runner-kill-scan',
+    greenGroupCalls: 5,
+  },
 };
 const MAX_GREEN_GROUP_CALLS = 5;
 

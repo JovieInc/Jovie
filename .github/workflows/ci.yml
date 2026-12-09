@@ -7316,12 +7316,6 @@ jobs:
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: |
-            scripts/ci-runner-kill-guard.mjs
-            scripts/lib/ci-typecheck-telemetry.mjs
-            scripts/lib/ci-fast-annotations.mjs
-          sparse-checkout-cone-mode: false
       - uses: ./.github/actions/setup-node-pnpm
       - name: Fail loud on runner OOM or SIGTERM
         env:
@@ -7567,6 +7561,8 @@ jobs:
             scripts/ci-runner-kill-guard.mjs
             scripts/lib/ci-typecheck-telemetry.mjs
             scripts/lib/ci-fast-annotations.mjs
+            packages/api-client
+            .github/actions/setup-node-pnpm
           sparse-checkout-cone-mode: false
       - uses: ./.github/actions/setup-node-pnpm
       - name: Fail loud on runner OOM or SIGTERM

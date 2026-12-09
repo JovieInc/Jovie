@@ -1,5 +1,4 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, expect, it } from 'vitest';
 
 import {
   evaluateCiTypecheckRatchet,
@@ -11,21 +10,19 @@ import {
 
 describe('ci-typecheck-telemetry', () => {
   it('detects runner kill exit codes', () => {
-    assert.equal(isRunnerKillExitCode(137), true);
-    assert.equal(isRunnerKillExitCode(143), true);
-    assert.equal(isRunnerKillExitCode(1), false);
+    expect(isRunnerKillExitCode(137)).toBe(true);
+    expect(isRunnerKillExitCode(143)).toBe(true);
+    expect(isRunnerKillExitCode(1)).toBe(false);
   });
 
   it('detects runner kill log patterns', () => {
-    assert.equal(
-      logIndicatesRunnerKill('Process completed with exit code 137.'),
-      true
-    );
-    assert.equal(
-      logIndicatesRunnerKill('runner has received a shutdown signal'),
-      true
-    );
-    assert.equal(logIndicatesRunnerKill('ordinary type error'), false);
+    expect(
+      logIndicatesRunnerKill('Process completed with exit code 137.')
+    ).toBe(true);
+    expect(
+      logIndicatesRunnerKill('runner has received a shutdown signal')
+    ).toBe(true);
+    expect(logIndicatesRunnerKill('ordinary type error')).toBe(false);
   });
 
   it('resolves ceilings with margin', () => {
@@ -38,8 +35,8 @@ describe('ci-typecheck-telemetry', () => {
         checkMs: 50000,
       },
     });
-    assert.equal(ceilings.wallTimeMs, Math.ceil(100000 * 1.1));
-    assert.equal(ceilings.instantiations, Math.ceil(100 * 1.1));
+    expect(ceilings.wallTimeMs).toBe(Math.ceil(100000 * 1.1));
+    expect(ceilings.instantiations).toBe(Math.ceil(100 * 1.1));
   });
 
   it('passes ratchet under ceiling', () => {
@@ -61,7 +58,7 @@ describe('ci-typecheck-telemetry', () => {
       },
       config
     );
-    assert.equal(result.status, 'pass');
+    expect(result.status).toBe('pass');
   });
 
   it('fails ratchet above ceiling', () => {
@@ -78,8 +75,8 @@ describe('ci-typecheck-telemetry', () => {
       { wallTimeMs: 101, peakRssKb: null, instantiations: null, checkMs: null },
       config
     );
-    assert.equal(result.status, 'fail');
-    assert.equal(result.breaches[0].key, 'wallTimeMs');
+    expect(result.status).toBe('fail');
+    expect(result.breaches[0].key).toBe('wallTimeMs');
   });
 
   it('observes when no metrics present', () => {
@@ -101,7 +98,7 @@ describe('ci-typecheck-telemetry', () => {
       },
       config
     );
-    assert.equal(result.status, 'observe');
+    expect(result.status).toBe('observe');
   });
 
   it('builds metrics from lane results', () => {
@@ -117,8 +114,8 @@ describe('ci-typecheck-telemetry', () => {
         },
       ],
     });
-    assert.equal(metrics.wallTimeMs, 120000);
-    assert.equal(metrics.instantiations, 42);
-    assert.equal(metrics.checkMs, 9000);
+    expect(metrics.wallTimeMs).toBe(120000);
+    expect(metrics.instantiations).toBe(42);
+    expect(metrics.checkMs).toBe(9000);
   });
 });
