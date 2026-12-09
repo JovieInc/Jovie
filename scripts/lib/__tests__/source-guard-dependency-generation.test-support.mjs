@@ -292,7 +292,7 @@ export function transaction(f, options = {}) {
   const context = {
     matrix: {
       shard: options.shard ?? '1/8',
-      role: options.role ?? 'guard-unit',
+      role: options.role ?? 'source-contracts',
     },
     steps: state,
     needs: {
@@ -436,65 +436,4 @@ export function restored(f) {
     [],
     'trusted helper directories are cleaned'
   );
-}
-
-/** @param {{ name: string, row: {role: string, shard: string, parity_group?: string}, reuse: string, web: string, ci: string, typecheck: string, remaining: string }} input */
-export function unitStepEnabledOnReuse({
-  name,
-  row,
-  reuse,
-  web,
-  ci,
-  typecheck,
-  remaining,
-}) {
-  if (reuse === 'true') return false;
-  if (name === guardName || name === 'Prepare merged source guard generation')
-    return row.role === 'guard-unit';
-  if (name === 'Fetch head and base history only')
-    // CI-104/CI-108: tip-lean roles skip pre-setup unshallow (restore-first).
-    return row.role !== 'guard-unit' && row.parity_group !== 'typecheck';
-  if (name === 'Fetch Aff tip and base history after restore')
-    return row.role === 'guard-unit' || row.parity_group === 'typecheck';
-  if (name === 'Setup Node.js and pnpm')
-    // Early tip-lean setup is ungated on mq-parity; late remaining/contracts stay gated.
-    return (
-      row.role === 'guard-unit' ||
-      row.parity_group === 'typecheck' ||
-      (row.parity_group === 'remaining' && remaining === 'true') ||
-      (row.shard === 'contracts' && ci === 'true')
-    );
-  if (name === 'Setup Playwright warm path')
-    // Remaining web parity still warms early.
-    return row.parity_group === 'remaining' && web === 'true';
-  if (name === 'Setup Playwright warm path after units')
-    // Aff/guard-unit Chromium warm after jsdom units when web=true
-    // (scripts-only Aff skips; JOV-16231 #27393).
-    return row.role === 'guard-unit' && web === 'true';
-  return true;
-}
-
-export function proveAllGuardWorkers(t) {
-  const f = fixture(t);
-  const eventBase = f.git('rev-parse', `${f.base}^`);
-  f.git('switch', '-q', 'main');
-  f.write('base-only.txt', 'a later base must not change this flight\n');
-  f.git('add', 'base-only.txt');
-  f.git('commit', '-qm', 'advance after resolved snapshot');
-  f.git('update-ref', 'refs/remotes/origin/main', f.git('rev-parse', 'HEAD'));
-  f.git('checkout', '-q', '--detach', f.head);
-  for (let index = 1; index <= 8; index += 1) {
-    const result = transaction(f, { shard: `${index}/8`, eventBase });
-    assert.equal(result.failed, false, result.text);
-    restored(f);
-  }
-  assert.deepEqual(
-    f.guards().map(row => row.shard),
-    Array.from({ length: 8 }, (_, index) => `${index + 1}/8`)
-  );
-  for (const row of f.guards()) {
-    assert.equal(row.trustedBase, f.base);
-    assert.equal(row.baseSource, 'new main source\n');
-    assert.equal(row.dependencyInputDigest, f.headDigest);
-  }
 }

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { Combobox } from './Combobox';
 
 vi.unmock('@headlessui/react');
@@ -87,5 +88,31 @@ describe('Combobox', () => {
     await user.keyboard('{Enter}');
 
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('Combobox accessibility', () => {
+  it('has no axe violations in its idle and error states', async () => {
+    const idle = render(
+      <Combobox
+        options={options}
+        value={null}
+        onChange={vi.fn()}
+        onInputChange={vi.fn()}
+      />
+    );
+    await expectNoA11yViolations(idle.container);
+    idle.unmount();
+
+    const failed = render(
+      <Combobox
+        options={options}
+        value={null}
+        onChange={vi.fn()}
+        onInputChange={vi.fn()}
+        error='Artist search is unavailable right now.'
+      />
+    );
+    await expectNoA11yViolations(failed.container);
   });
 });

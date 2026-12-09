@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PaySelector } from './PaySelector';
 
 describe('PaySelector', () => {
@@ -156,5 +157,26 @@ describe('PaySelector focus ring', () => {
       'focus-visible:ring-focus'
     );
     expect(toggle.className).not.toContain('var(--focus-ring)');
+  });
+});
+
+describe('PaySelector accessibility', () => {
+  it('has no axe violations in default and drawer presentation', async () => {
+    const standard = render(
+      <PaySelector amounts={[5, 10, 20]} onContinue={vi.fn()} />
+    );
+    await expectNoA11yViolations(standard.container);
+    standard.unmount();
+
+    const drawer = render(
+      <PaySelector
+        amounts={[5, 10, 20]}
+        onContinue={vi.fn()}
+        presentation='drawer'
+        paymentLabel='Venmo'
+        showOtherPaymentOptions
+      />
+    );
+    await expectNoA11yViolations(drawer.container);
   });
 });
