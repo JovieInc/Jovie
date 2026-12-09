@@ -18,6 +18,9 @@
  *    function invocation on every request.
  *  - workflow-prod-target: a CI workflow aimed at https://jov.ie loads production on every run
  *    (2026-11-21: ~25K production requests per release from the release browser battery).
+ *  - image-version-clock: a clock-derived image cache-bust key re-bills one optimizer transform
+ *    per render, because next/image forwards `?v=` as the source key
+ *    (2026-12-08: /artists was force-dynamic and versioned every avatar per render).
  * Plus two hard invariants that never ratchet up: no Vercel cron runs more often than every
  * 30 minutes, total cron runs per day stay at or under the recorded ceiling, and next/image keeps a
  * cache TTL of at least one day.
@@ -55,6 +58,8 @@ const REFETCH_INTERVAL =
   /\brefetchInterval\s*:\s*(?!\s)(?!false\b|undefined\b)/gu;
 const FORCE_DYNAMIC =
   /export\s+const\s+(?:dynamic\s*=\s*['"]force-dynamic['"]|revalidate\s*=\s*0\b)/gu;
+const IMAGE_URL_LAYER = /(?:^|\/)lib\/images\/[^/]+$/u;
+const CLOCK = /\bDate\.now\s*\(|new\s+Date\s*\(\s*\)/gu;
 const WORKFLOW_PROD_TARGET =
   /(?:base[-_]?url|--url|target[-_]?url|canary[-_]?target)[^\n]*https:\/\/(?:www\.)?jov\.ie\b/giu;
 
@@ -96,6 +101,11 @@ export function rulesFor(file, text) {
     (fetches ? count(code, SET_INTERVAL) : 0) + count(code, REFETCH_INTERVAL)
   );
   add('force-dynamic', count(code, FORCE_DYNAMIC));
+  // Image cache busting must key off content, never the clock: the `?v=` it sets is the
+  // next/image source key, so a clock-derived version makes every render a fresh billed
+  // optimizer transform (Vercel bills image optimization per source image).
+  if (IMAGE_URL_LAYER.test(file))
+    add('image-version-clock', count(code, CLOCK));
   return out;
 }
 
@@ -247,6 +257,8 @@ const ADVICE = {
     'Cache the page (revalidate or tags) and move per-user parts to a client fetch or a dynamic hole.',
   'workflow-prod-target':
     'Run the check against the exact build in CI, not production; production gets only the budgeted smoke requests (JOV-16090).',
+  'image-version-clock':
+    'Derive the image `?v=` from the URL or a content version, never the clock: next/image forwards it as the optimizer source key, so a clock-derived version re-bills a transform on every render.',
 };
 
 function root() {
