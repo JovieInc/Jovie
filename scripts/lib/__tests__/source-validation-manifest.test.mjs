@@ -33,6 +33,24 @@ describe('Source Validation manifest parity', () => {
     expect(ids).toEqual([...new Set(ids)]);
   });
 
+  it.each([
+    'GEMINI.md',
+    '.cursor/rules/auth.mdc',
+    '.cursor/rules/example.md',
+    'docs/agents/workflow.md',
+    '.mcp.json',
+    '.cursor/mcp.json',
+    'scripts/agent-context/retired-mcp-guard.mjs',
+  ])(
+    'checks agent instruction contracts before pushing changes to %s',
+    file => {
+      const guard = selectManifestGuards([file]).find(
+        g => g.id === 'agent-context'
+      );
+      expect(guard?.command).toBe('node --run agent-context:check');
+    }
+  );
+
   it('checks offer prose when a new billing helper has no direct guard import', () => {
     const guard = selectManifestGuards([
       'apps/web/lib/billing/price-versions.ts',
