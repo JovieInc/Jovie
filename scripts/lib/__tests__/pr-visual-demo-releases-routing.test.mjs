@@ -17,10 +17,11 @@ describe('demo Work list surface route', () => {
   });
 });
 
-it('reviews the earnings showcase when demo contact fixtures change', () => {
-  const result = routeChangedFiles([
-    'apps/web/components/features/demo/demo-surface-fixtures.ts',
-  ]);
+it.each([
+  'apps/web/components/features/demo/demo-surface-fixtures.ts',
+  'apps/web/components/features/dashboard/organisms/shopify/ShopifyStoreCard.tsx',
+])('reviews the earnings showcase for %s', file => {
+  const result = routeChangedFiles([file]);
   expect(result.shouldReview).toBe(true);
   expect(result.routes).toEqual(['/demo/showcase/earnings']);
   expect(result).not.toHaveProperty('missingCoverage');
