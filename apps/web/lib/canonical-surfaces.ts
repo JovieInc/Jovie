@@ -146,9 +146,9 @@ export const CANONICAL_SURFACES = [
       },
     },
     label: 'Dashboard Releases',
-    liveRoutes: [APP_ROUTES.RELEASES, APP_ROUTES.DASHBOARD_RELEASES],
+    liveRoutes: [APP_ROUTES.LIBRARY],
     reviewRoute: '/demo',
-    sourceRoute: APP_ROUTES.RELEASES,
+    sourceRoute: `${APP_ROUTES.LIBRARY}?view=releases`,
     sourceComponent:
       'features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView',
     demoRoute: '/demo',
@@ -159,8 +159,7 @@ export const CANONICAL_SURFACES = [
       'dashboard-release-sidebar-detail-desktop',
       'dashboard-release-sidebar-platforms-desktop',
     ],
-    routeOwner:
-      'app/app/(shell)/dashboard/releases/page.tsx -> ReleasesPageClient',
+    routeOwner: 'app/app/(shell)/library/page.tsx -> ReleaseCatalogPageClient',
     componentFamily: 'features/dashboard/organisms/release-provider-matrix',
     description:
       'Canonical authenticated releases workspace and current dashboard review/capture surface.',

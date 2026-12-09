@@ -22,11 +22,11 @@ describe('AudienceAlertsCell certificate', () => {
     );
 
     expect(
-      screen.getByRole('status', { name: 'Alerts on: SMS, Email, Web push' })
+      screen.getByRole('group', { name: 'Alerts on: SMS, Email, Web push' })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: 'Web push alerts active' })
-    ).toHaveTextContent('W');
+      screen.getByRole('button', { name: 'Show 1 more' })
+    ).toHaveTextContent('+1');
     await expectNoA11yViolations(container);
   });
 
@@ -35,7 +35,7 @@ describe('AudienceAlertsCell certificate', () => {
       <AudienceAlertsCell member={member([], false)} />
     );
     expect(screen.getByText('No alerts')).toHaveClass('sr-only');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('group')).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -51,7 +51,7 @@ describe('AudienceAlertsCell certificate', () => {
       </div>
     );
     expect(
-      screen.getByRole('img', { name: 'Email alerts active' })
+      screen.getByRole('group', { name: 'Alerts on: Email' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

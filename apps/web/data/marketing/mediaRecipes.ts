@@ -12,6 +12,19 @@
  * Bloom lock: gbrain:design/jovie-newer-hero-bloom-b-founder-locked-2026-09-17
  */
 
+import { JOVIE_IMAGE_COLOR_POLICY } from './imageColorPolicy';
+import type {
+  MarketingMediaRecipeDecision,
+  MarketingMediaRecipeFinding,
+  MarketingMediaRecipeFindingCode,
+} from './mediaRecipeValidationTypes';
+
+export type {
+  MarketingMediaRecipeDecision,
+  MarketingMediaRecipeFinding,
+  MarketingMediaRecipeFindingCode,
+} from './mediaRecipeValidationTypes';
+
 export const JOVIE_MARKETING_MEDIA_RECIPE_SCHEMA =
   'jovie-marketing-media-recipe/v2';
 export const JOVIE_MARKETING_MEDIA_RECIPE_VERSION = 'approved-chrome-v2';
@@ -27,48 +40,6 @@ export type MarketingMediaRecipeId =
   (typeof MARKETING_MEDIA_RECIPE_IDS)[number];
 
 export type MarketingMediaRecipeKind = 'surface' | 'background';
-
-export type MarketingMediaRecipeFindingCode =
-  | 'unknown-media-recipe'
-  | 'invented-media-taste'
-  | 'unapproved-export-recipe'
-  | 'dark-glass-geometry-drift'
-  | 'dark-glass-material-drift'
-  | 'compact-glass-material-drift'
-  | 'editorial-background-drift'
-  | 'flowing-accent-seam-drift'
-  | 'flowing-accent-bloom-drift'
-  | 'unsupported-recipe-source-combination'
-  | 'unapproved-media-source-input'
-  | 'missing-media-source-revision'
-  | 'noncanonical-media-accent'
-  | 'missing-safe-area-policy'
-  | 'missing-motion-fallback-policy'
-  | 'unsupported-output-profile';
-
-export interface MarketingMediaRecipeFinding {
-  readonly code: MarketingMediaRecipeFindingCode;
-  readonly stage: 'asset-generation' | 'adversarial-review';
-  readonly subject: string;
-  readonly message: string;
-}
-
-export interface MarketingMediaRecipeDecision {
-  readonly recipeId: string;
-  readonly inventedTaste?: boolean;
-  readonly pillHeightPx?: number;
-  readonly ctaHeightPx?: number;
-  readonly chromeMarkPx?: number;
-  readonly blurPx?: number;
-  readonly saturatePercent?: number;
-  readonly shellMixPercent?: number;
-  readonly scrolledShellMixPercent?: number;
-  readonly seamPath?: string;
-  readonly seamViewBox?: string;
-  readonly bloomBlurPx?: number;
-  readonly bloomOpacity?: number;
-  readonly bloomBackgroundToken?: string;
-}
 
 /**
  * Discriminated source union (JOV-6246). A recipe input must be one of
@@ -747,3 +718,29 @@ export function formatMarketingMediaRecipesForPrompt(): string {
     `Never: invent a fifth recipe, a new glass mix, or a different bloom.`,
   ].join('\n');
 }
+
+/** Generation brief for Chloe's faceless editorial lifestyle stills. */
+export const CHLOE_CINEMATIC_STILLS = {
+  recipeId: 'soft-editorial-background',
+  candidatesPerSlot: 8,
+  shortlistSize: 3,
+  draftAspectRatio: '16:9',
+  cropRatio: [12, 5],
+  palette: JOVIE_IMAGE_COLOR_POLICY.scenePalette.map(
+    ({ role, sceneReference }) => ({
+      role,
+      hex: sceneReference.hex,
+    })
+  ),
+  quietZone: { position: 'left edge', size: 'left third' },
+  styleReferenceUse:
+    'Use the supplied style references for camera position, lighting and material texture. Keep the recipe palette and exclude any faces, text, artwork or logos visible in the references.',
+  brief:
+    'Aspirational over-the-shoulder editorial photography of a DJ who vlogs. Frame one intimate action as the focal point. Keep essential details inside the central 2.40:1 crop. Show only hands or a rear-facing adult silhouette. Reject any visible face, profile, reflection of a face, or album artwork with a face. Use restrained neutral materials and one dominant scene accent sourced from a practical light. Keep wardrobe freshly steamed with natural drape.',
+  slots: {
+    rehearsal:
+      'Hands cueing a track on a DJ controller in a quiet rehearsal room, seen from behind one shoulder.',
+    'before-the-set':
+      'A DJ adjusts a compact vlog camera beside the decks in the last quiet moment before a set, seen from behind.',
+  },
+} as const;

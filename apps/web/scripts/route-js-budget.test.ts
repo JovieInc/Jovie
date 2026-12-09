@@ -254,7 +254,6 @@ const MEASURED_BASELINES = {
   '/[username]': 846,
   '/[username]/profile-mode-render/[profileMode]/[marker]': 846,
   '/demo/audience': 844,
-  '/exp/page-builder': 817,
   '/demo': 792,
   '/start': 789,
   // Without the intercepted @auth sign-in and sign-up modals (was 657).

@@ -1,0 +1,13 @@
+{
+  "(marketing)/ai/page.tsx::MarketingFooterCta": 1,
+  "(marketing)/alternatives/[slug]/page.tsx::FaqSection": 1,
+  "(marketing)/alternatives/[slug]/page.tsx::MarketingHero": 1,
+  "(marketing)/alternatives/[slug]/page.tsx::data-marketing-variant": 1,
+  "(marketing)/alternatives/page.tsx::MarketingHero": 1,
+  "(marketing)/api-versioning/page.tsx::MarketingHero": 1,
+  "(marketing)/changelog/[version]/page.tsx::MarketingHero": 1,
+  "(marketing)/developers/page.tsx::MarketingHero": 1,
+  "(marketing)/download/page.tsx::FaqSection": 1,
+  "(marketing)/download/page.tsx::MarketingFooterCta": 1,
+  "(marketing)/download/page.tsx::data-marketing-variant": 1
+}

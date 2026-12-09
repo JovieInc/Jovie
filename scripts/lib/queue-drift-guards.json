@@ -17,6 +17,13 @@
       "tighten": "TIGHTEN_BASELINES=1 pnpm --filter @jovie/web exec vitest run --config vitest.config.fast.mts tests/unit/marketing/marketing-route-source-invariants.test.ts"
     },
     {
+      "id": "marketing-assembler-bespoke",
+      "baseline": "apps/web/tests/unit/marketing/marketing-assembler-bespoke.baseline.json",
+      "semantic": "shrink-only",
+      "check": "pnpm --filter @jovie/web exec vitest run --config vitest.config.fast.mts tests/unit/marketing/marketing-assembler-registry.test.ts",
+      "tighten": "TIGHTEN_BASELINES=1 pnpm --filter @jovie/web exec vitest run --config vitest.config.fast.mts tests/unit/marketing/marketing-assembler-registry.test.ts"
+    },
+    {
       "id": "offer-claims",
       "baseline": "scripts/invariants/offer-claims/baseline.json",
       "semantic": "shrink-only",
@@ -96,6 +103,7 @@
       "scripts/invariants/native-spacing-scale.baseline.json",
       "scripts/invariants/shell-ia.baseline.json",
       "scripts/invariants/shell-geometry.baseline.json",
+      "scripts/invariants/table-chip-ratchet.baseline.json",
       "scripts/invariants/type-safety-ratchet.baseline.json",
       "scripts/shared-ui-visual-arbitrary.baseline.json"
     ]

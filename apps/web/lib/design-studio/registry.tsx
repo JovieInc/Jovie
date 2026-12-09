@@ -45,19 +45,6 @@ export interface DesignStudioItem {
   readonly marketingPrompt: string;
 }
 
-export const DESIGN_STUDIO_CATEGORY_LABELS: Record<
-  DesignStudioCategory,
-  string
-> = {
-  pages: 'Pages',
-  sections: 'Sections',
-  'music-ai': 'Music AI',
-  'public-profile': 'Public Profile',
-  'shell-views': 'Shell Views',
-  components: 'Components',
-  screenshots: 'Screenshots',
-};
-
 const COMMAND_ROWS = [
   {
     icon: UserCircle,
@@ -169,31 +156,6 @@ function PublicProfileIphonePreview() {
             />
           </div>
         ))}
-      </div>
-    </StudioFrame>
-  );
-}
-
-function PublicProfileMerchFixturePreview() {
-  return (
-    <StudioFrame className='flex items-center justify-center bg-base p-6'>
-      <div className='w-full max-w-[390px] rounded-[28px] border border-white/10 bg-black dark:bg-black p-4'>
-        <div className='relative overflow-hidden rounded-[22px] border border-white/10 bg-white/[0.035]'>
-          <div className='grid min-h-[112px] grid-cols-[88px_minmax(0,1fr)] gap-3 p-3'>
-            <div className='aspect-square overflow-hidden rounded-[16px] bg-[linear-gradient(135deg,rgba(255,255,255,0.22),rgba(255,255,255,0.04))]'>
-              <div className='h-full w-full bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.38),transparent_28%),linear-gradient(145deg,#20242c_0%,#11141a_52%,#050608_100%)]' />
-            </div>
-            <div className='min-w-0 py-1'>
-              <p className='text-xs font-semibold text-white/62'>Merch Drop</p>
-              <p className='mt-1 text-base font-[650] leading-5 tracking-[-0.03em] text-white dark:text-white [overflow-wrap:anywhere]'>
-                Tour Tee
-              </p>
-              <p className='mt-1 text-xs leading-5 text-white/55'>
-                Studio-only fixture. Production needs real product data first.
-              </p>
-            </div>
-          </div>
-        </div>
       </div>
     </StudioFrame>
   );
@@ -536,19 +498,6 @@ const PRODUCT_SHOWCASE_ITEMS: readonly DesignStudioItem[] = [
       'Use these public profile iPhone states to review the real artist-facing profile shell: portrait hero, compact action card, alerts fallback, events, and menu.',
   },
   {
-    id: 'public-profile-merch-fixture',
-    label: 'Public Profile Merch Fixture',
-    category: 'public-profile',
-    description:
-      'Studio-only compact merch-card direction for when real latest-product data exists.',
-    preview: PublicProfileMerchFixturePreview,
-    demoRoute: '/exp/page-builder?mode=product',
-    componentPaths: ['apps/web/lib/design-studio/registry.tsx'],
-    screenshotScenarioIds: [],
-    marketingPrompt:
-      'Use this only as a visual fixture for future merch-product data. Do not imply production currently has latest merch item data.',
-  },
-  {
     id: 'music-ai-command-surface',
     label: 'Music AI Command Surface',
     category: 'music-ai',
@@ -667,37 +616,19 @@ const SECTION_SHOWCASE_ITEMS: readonly DesignStudioItem[] =
     marketingPrompt: sectionPrompt(variant),
   }));
 
-export const DESIGN_STUDIO_ITEMS: readonly DesignStudioItem[] = [
+export const designStudioItems: readonly DesignStudioItem[] = [
   ...PRODUCT_SHOWCASE_ITEMS,
   ...SECTION_SHOWCASE_ITEMS,
 ];
 
-export const DESIGN_STUDIO_SCREENSHOT_IDS = new Set(
-  DESIGN_STUDIO_ITEMS.flatMap(item => item.screenshotScenarioIds)
+export const designStudioScreenshotIds = new Set(
+  designStudioItems.flatMap(item => item.screenshotScenarioIds)
 );
 
-export const DESIGN_STUDIO_SCREENSHOT_SCENARIOS = SCREENSHOT_SCENARIOS.filter(
-  scenario => DESIGN_STUDIO_SCREENSHOT_IDS.has(scenario.id)
+export const designStudioScreenshotScenarios = SCREENSHOT_SCENARIOS.filter(
+  scenario => designStudioScreenshotIds.has(scenario.id)
 );
 
 export function getDesignStudioItem(id: string): DesignStudioItem | undefined {
-  return DESIGN_STUDIO_ITEMS.find(item => item.id === id);
-}
-
-export function getDesignStudioItemsByCategory(
-  category: DesignStudioCategory
-): readonly DesignStudioItem[] {
-  return DESIGN_STUDIO_ITEMS.filter(item => item.category === category);
-}
-
-export function getDesignStudioScreenshotUrl(scenarioId: string): string {
-  return `/api/admin/screenshots/${encodeURIComponent(scenarioId)}`;
-}
-
-export function getDesignStudioPublicScreenshotUrl(
-  scenarioId: string
-): string | null {
-  const scenario = SCREENSHOT_SCENARIOS.find(item => item.id === scenarioId);
-  if (!scenario?.publicExportPath) return null;
-  return `/product-screenshots/${scenario.publicExportPath}`;
+  return designStudioItems.find(item => item.id === id);
 }

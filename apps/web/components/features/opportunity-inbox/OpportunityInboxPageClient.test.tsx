@@ -210,10 +210,10 @@ describe('OpportunityInboxPageClient', () => {
       'true'
     );
     expect(
-      screen.queryByRole('link', { name: 'Start A Chat' })
+      screen.queryByRole('link', { name: 'Start Chat' })
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Needs You' }));
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toBeVisible();
   });
 
   it('restores the route-selected view when navigating back or opening a deep link', () => {
@@ -399,7 +399,7 @@ describe('OpportunityInboxPageClient', () => {
     );
     expect(screen.getByRole('toolbar', { name: 'Home View' })).toBeVisible();
     expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Add Notes' })
     ).not.toBeInTheDocument();
@@ -600,7 +600,7 @@ describe('OpportunityInboxPageClient', () => {
               title: 'Connect Spotify',
               body: 'Link your catalog so Jovie can spot releases.',
               actionLabel: 'Connect Spotify',
-              href: '/app/dashboard/releases?connect=spotify',
+              href: '/app/library?view=releases&connect=spotify',
             },
           ],
         }}
@@ -617,7 +617,7 @@ describe('OpportunityInboxPageClient', () => {
       screen.queryByRole('link', { name: 'Connect Spotify' })
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Connect Spotify')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       '/app/chat'
     );
@@ -956,7 +956,7 @@ describe('OpportunityInboxPageClient', () => {
         .focus();
       await user.keyboard('{ArrowRight}');
 
-      expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveFocus();
+      expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveFocus();
       expect(screen.queryByTestId('runtime-update-pill') !== null).toBe(
         hasUpdate
       );
@@ -1015,7 +1015,7 @@ describe('OpportunityInboxPageClient', () => {
     expect(
       screen.getByTestId('opportunity-inbox-empty-state')
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveFocus();
   });
 
   it('does not restore stack focus after a failed report next step', async () => {
@@ -1157,7 +1157,7 @@ describe('OpportunityInboxPageClient', () => {
 
     screen.getByRole('button', { name: 'Review Current Opportunity' }).focus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveFocus();
 
     act(() => {
       rejectAction?.();
@@ -1293,6 +1293,6 @@ describe('creator-only empty home', () => {
       />
     );
     expect(screen.queryByText('Start A Brain Dump')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toBeVisible();
   });
 });

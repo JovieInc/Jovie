@@ -18,24 +18,29 @@ function renderSubheader(ui: ReactNode) {
 }
 
 describe('ReleaseTableSubheader', () => {
-  it('renders the release view segment control when a view handler is set', () => {
+  it('keeps the release view controls available alongside active filters', async () => {
     renderSubheader(
       <ReleaseTableSubheader
         releases={[]}
         allReleases={[]}
         selectedIds={new Set()}
-        filters={DEFAULT_RELEASE_FILTERS}
+        filters={{ ...DEFAULT_RELEASE_FILTERS, labels: ['Independent label'] }}
         onFiltersChange={vi.fn()}
         releaseView='releases'
         onReleaseViewChange={vi.fn()}
       />
     );
 
-    expect(screen.getByText('Tracks')).toBeInTheDocument();
-    expect(screen.getByText('Releases')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Clear Label filter' })
+    ).toBeEnabled();
+    expect(screen.getByRole('tab', { name: 'Tracks' })).toBeEnabled();
+    expect(
+      screen.getByRole('tab', { name: 'Releases', selected: true })
+    ).toBeEnabled();
   });
 
-  it('keeps toolbar glyphs at the shared 14px size', () => {
+  it('keeps the filter and preview glyphs at the shared 14px size', async () => {
     renderSubheader(
       <ReleaseTableSubheader
         releases={[]}
@@ -48,7 +53,13 @@ describe('ReleaseTableSubheader', () => {
 
     // PAGE_TOOLBAR_ACTION_BUTTON_CLASS sizes glyphs at 14px; a local 12px
     // override makes these buttons lighter than every other page toolbar.
-    for (const button of screen.getAllByRole('button')) {
+    const filter = await screen.findByRole('button', {
+      name: 'Filter Releases',
+    });
+    const preview = screen.getByRole('button', {
+      name: 'Toggle release preview',
+    });
+    for (const button of [filter, preview]) {
       expect(button.className).not.toMatch(/\[&_svg\]:[hw]-3(?![.\d])/);
     }
   });
@@ -77,7 +88,9 @@ describe('ReleaseTableSubheader control heights (JOV-12567)', () => {
       'utf8'
     );
 
-    expect(source).toContain('className={LINEAR_SURFACE.toolbar}');
+    expect(source).toContain(
+      "className={cn(LINEAR_SURFACE.toolbar, 'flex-wrap')}"
+    );
     expect(source).not.toContain("'min-h-8'");
   });
 });

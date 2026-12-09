@@ -301,7 +301,7 @@ nodes:
       - push
       - workflow_dispatch
     terminalReceipt: job:main-release-ready
-    jobCount: 73
+    jobCount: 74
   - name: Claim Checkout Dogfood
     path: .github/workflows/claim-checkout-dogfood.yml
     active: true
@@ -1755,6 +1755,7 @@ nodes:
       - Merge Queue Green Enroll
       - Rendered UI Comment
       - PR Visual Review
+      - Summer PR No-Stall
     triggeringStateTransition:
       - pull_request
     terminalReceipt: job:ready
@@ -1848,6 +1849,7 @@ nodes:
     triggeringStateTransition:
       - push
       - workflow_dispatch
+      - workflow_run
     terminalReceipt: job:reclaim
     jobCount: 1
   - name: Surface Recertify
@@ -2279,6 +2281,9 @@ edges:
   - from: Summer Eve identity check
     to: Prod deploy paused skip
     type: workflow_call
+  - from: Source Validation
+    to: Summer PR No-Stall
+    type: workflow_run
   - from: Production Synthetic Monitoring
     to: Prod deploy paused skip
     type: workflow_call

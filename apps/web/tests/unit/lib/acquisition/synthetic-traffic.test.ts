@@ -19,7 +19,10 @@ vi.mock('@/lib/db', () => ({
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 
-import { getArtistOfferFunnelReport } from '@/lib/acquisition/artist-offer-funnel.server';
+import {
+  getArtistOfferFunnelReport,
+  getOfferLeaderboard,
+} from '@/lib/acquisition/artist-offer-funnel.server';
 import {
   isSyntheticTraffic,
   SYNTHETIC_TRAFFIC_HEADER,
@@ -107,5 +110,35 @@ describe('funnel excludes synthetic traffic', () => {
     expect(visit?.journeys).toBe(1);
     expect(pricing?.journeys).toBe(1);
     expect(report.diagnostics.stageEventsInWindow.pricing).toBe(1);
+  });
+
+  it('counts only eligible tagged journeys and in-window paid stages', async () => {
+    const end = new Date(now.getTime() + 3_600_000);
+    const cases = [
+      { offerVersion: 'profile-v1', paidAt: now },
+      { offerVersion: 'profile-v1', paidAt: end },
+      { offerVersion: 'profile-v1', paidAt: new Date(now.getTime() - 1000) },
+      { offerVersion: 'profile-v1', paidAt: now, synthetic: true },
+      { offerVersion: 'profile-v1', paidAt: now, revoked: true },
+      { paidAt: now },
+    ];
+    for (const [index, { paidAt, revoked, ...firstTouch }] of cases.entries()) {
+      const id = `dddddddd-dddd-4ddd-8ddd-ddddddddddd${index}`;
+      await journey(id, { landingPath: '/start', ...firstTouch });
+      await db().execute(drizzleSql`
+        INSERT INTO acquisition_journey_stages (acquisition_id, stage, occurred_at)
+        VALUES (${id}::uuid, 'paid', ${paidAt})
+      `);
+      if (revoked) {
+        await db().execute(drizzleSql`
+          UPDATE acquisition_journeys SET consent_revoked_at = ${now}
+          WHERE id = ${id}::uuid
+        `);
+      }
+    }
+
+    expect(await getOfferLeaderboard(end)).toEqual([
+      { offerVersion: 'profile-v1', visits: 3, paid: 1, paidRate: null },
+    ]);
   });
 });
