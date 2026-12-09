@@ -299,6 +299,13 @@ describe('SidebarDockBridge accessibility', () => {
   });
 });
 
+it('still renders the footer account when penRail serves the operator shell', () => {
+  render(
+    <SidebarDockBridge {...props} penRail variant='ov' canSwitchWorkspaces />
+  );
+  expect(screen.getByRole('button', { name: 'Open user menu' })).toBeVisible();
+});
+
 it('keeps Settings out of the editorial feed even during an actionable update', () => {
   installDesktopUpdateBridge({ state: 'ready', version: '26.9.15' });
   const { container } = render(
