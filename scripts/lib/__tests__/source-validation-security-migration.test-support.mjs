@@ -29,6 +29,8 @@ function normalizePrivacyOpsCheckoutOrigin(current) {
 /** @param {Workflow} current @param {Workflow} baseline */
 export function normalizeSecurityMigration(current, baseline) {
   current = structuredClone(current);
+  normalizePrivacyOpsCheckoutOrigin(current);
+  normalizePrivacyOpsCheckoutOrigin(baseline);
   const actualHistory = current.jobs.security.steps.find(
     step => step.name === 'Fetch full-blob source ancestry'
   );
@@ -113,7 +115,6 @@ fi
     'Checkout private privacy lists',
     'Privacy lint (added lines)',
   ];
-  normalizePrivacyOpsCheckoutOrigin(current);
   const security = current.jobs.security;
   const lint = security.steps.find(step => step.name === privacySteps[2]);
   if (
