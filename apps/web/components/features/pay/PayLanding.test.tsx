@@ -36,6 +36,11 @@ describe('PayLanding', () => {
     ).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Claim' })).toHaveLength(2);
     expect(screen.getByRole('img')).toHaveAttribute('alt');
+    const eyebrows = container.querySelectorAll('.homepage-section-eyebrow');
+    expect(eyebrows.length).toBeGreaterThan(0);
+    for (const eyebrow of eyebrows) {
+      expect(eyebrow.className).not.toMatch(/\buppercase\b/);
+    }
     await expectNoA11yViolations(container);
   });
 

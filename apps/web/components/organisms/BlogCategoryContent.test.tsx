@@ -38,6 +38,9 @@ describe('BlogCategoryContent', () => {
     expect(
       screen.getByText(BLOG_CATEGORY_STORY_CATEGORY.description)
     ).toBeVisible();
+    const blogEyebrow = screen.getByText('Blog');
+    expect(blogEyebrow).toHaveClass('homepage-section-eyebrow');
+    expect(blogEyebrow.className).not.toMatch(/\buppercase\b/);
     expect(
       screen.getByRole('heading', { level: 2, name: 'The Contact Problem' })
     ).toBeVisible();
@@ -109,7 +112,7 @@ describe('BlogCategoryContent', () => {
     expect(routeSource).toContain('buildBreadcrumbSchema');
     expect(routeSource).toContain('<BlogCategoryContent');
     expect(routeSource).toContain('<BlogCard key={post.slug}');
-    expect(routeSource).not.toContain('marketing-kicker mb-0');
+    expect(routeSource).toContain('homepage-section-eyebrow mb-0');
     expect(storySource).toContain('component: BlogCategoryContent');
     expect(storySource).toContain(
       "from '@/app/(marketing)/blog/components/BlogCard'"
