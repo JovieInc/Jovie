@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Gauge, RefreshCw } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { fn, userEvent, within } from 'storybook/test';
 import { CmdKPalette } from './CmdKPalette';
@@ -80,6 +81,8 @@ const additionalSectionsAfter = [
         action: {
           id: 'op-1',
           label: 'Rebuild the certification shard',
+          description: 'Re-run the shard against the current head.',
+          icon: RefreshCw,
           onSelect: () => undefined,
         },
       },
@@ -88,6 +91,8 @@ const additionalSectionsAfter = [
         action: {
           id: 'op-2',
           label: 'Refresh the design ledger',
+          description: 'Regenerate the drift ledger from the working tree.',
+          icon: Gauge,
           onSelect: () => undefined,
         },
       },
