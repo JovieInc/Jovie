@@ -400,38 +400,41 @@ function ArtistSearchDialogBody({
           <div className='flex-1 h-px bg-subtle' />
         </div>
         <div className='flex items-center gap-2'>
-          <CompositeField
-            shape='md'
-            size='sm'
-            surface='field'
-            className='min-w-0 flex-1 text-xs text-primary-token'
-          >
-            <HostDrawnInput
-              type='url'
-              value={manualUrl}
-              onChange={e => setManualUrl(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleManualSubmit();
-                }
-              }}
-              placeholder={config.manualPlaceholder}
-              aria-label={`${config.label} artist link`}
-              data-testid='artist-search-manual-input'
-              className='min-w-0 flex-1'
-            />
-          </CompositeField>
-          <Button
-            type='button'
-            size='sm'
-            onClick={handleManualSubmit}
-            disabled={!manualUrl.trim()}
-            data-testid='artist-search-manual-submit'
-            className='shrink-0'
-          >
-            Connect
-          </Button>
+          <div className='min-w-0 flex-1 text-xs text-primary-token'>
+            <CompositeField
+              shape='md'
+              size='sm'
+              surface='field'
+              className='w-full'
+            >
+              <HostDrawnInput
+                type='url'
+                value={manualUrl}
+                onChange={e => setManualUrl(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleManualSubmit();
+                  }
+                }}
+                placeholder={config.manualPlaceholder}
+                aria-label={`${config.label} artist link`}
+                data-testid='artist-search-manual-input'
+                className='min-w-0 flex-1'
+              />
+            </CompositeField>
+          </div>
+          <span className='shrink-0'>
+            <Button
+              type='button'
+              size='sm'
+              onClick={handleManualSubmit}
+              disabled={!manualUrl.trim()}
+              data-testid='artist-search-manual-submit'
+            >
+              Connect
+            </Button>
+          </span>
         </div>
       </div>
     </Command>
