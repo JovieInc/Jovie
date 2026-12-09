@@ -267,6 +267,6 @@ describe('chat attachment ownership', () => {
       join(dirname(fileURLToPath(import.meta.url)), 'JovieChat.tsx'),
       'utf8'
     );
-    expect(source).toContain("alignAbove='bottom'");
+    expect(source).toContain("alignAbove='composer'");
   });
 });

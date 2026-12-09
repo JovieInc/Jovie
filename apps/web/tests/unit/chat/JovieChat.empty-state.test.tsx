@@ -318,6 +318,9 @@ describe('JovieChat empty state', () => {
     ).closest('[data-empty-chat-suggestions]');
     expect(greetingGroup?.className).toContain('mt-auto');
     expect(greetingGroup?.className).not.toContain('my-auto');
+    // MDF-020: `min-h-full` would stretch the group over the canvas, leaving
+    // the greeting at the canvas top instead of just above the dock.
+    expect(greetingGroup?.className).not.toContain('min-h-full');
     expect(getByTestId('chat-message-scroll').className).toContain('pt-0');
     expect(getByTestId('chat-message-scroll').className).toContain(
       'max-lg:pb-2'

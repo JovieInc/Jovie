@@ -11,7 +11,11 @@ function read(rel: string): string {
 describe('MDF-020 chat empty-state regression', () => {
   it('pins the greeting just above the docked composer instead of centering in the void', () => {
     const chat = read('components/jovie/JovieChat.tsx');
-    expect(chat).toContain("alignAbove='bottom'");
+    // `composer` keeps the greeting at intrinsic height and bottoms it above
+    // the dock. `bottom` is the editorial-canvas mode: on a full-bleed region it
+    // also applies `min-h-full`, which stretches the group and strands the
+    // greeting at the top of the canvas — the exact regression JOV-7192 caught.
+    expect(chat).toContain("alignAbove='composer'");
     expect(chat).not.toContain("alignAbove='center'");
   });
 
