@@ -9,7 +9,10 @@ import meta, {
 } from './OpportunityInboxPageClient.stories';
 
 const inbox = PartialSuggestionRead.args?.inbox;
-if (!inbox) throw new Error('Tour-date recovery requires the Inbox fixture');
+const tourDates = inbox?.tourDates;
+if (!inbox || !tourDates) {
+  throw new Error('Tour-date recovery requires the Inbox fixture with dates');
+}
 
 const recoveryMeta = {
   ...meta,
@@ -44,6 +47,21 @@ type Story = StoryObj<typeof recoveryMeta>;
 export const Pending: Story = {};
 
 export const RestoreFailure: Story = {
+  args: {
+    inbox: {
+      ...recoveryMeta.args.inbox,
+      tourDates: {
+        ...tourDates,
+        pending: tourDates.pending.map(item => ({
+          ...item,
+          title:
+            'أمسية موسيقية في الجولة العالمية للاحتفال بإطلاق الألبوم الجديد بمشاركة ضيوف مميزين من مدن مختلفة في الحفل الختامي',
+          venueName:
+            'مسرح المدينة للفنون والموسيقى والعروض الحية في المركز الثقافي الدولي',
+        })),
+      },
+    },
+  },
   beforeEach: () => {
     const cleanup = recoveryMeta.beforeEach();
     undoRejectEvent.mockRejectedValueOnce(new Error('Fixture restore failed'));
