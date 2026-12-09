@@ -23,6 +23,9 @@ describe('dashboard nav surface route', () => {
     'apps/web/lib/app-shell/HeaderSearchFieldLazy.tsx',
     'apps/web/lib/app-shell/ConnectedTasksNavCount.tsx',
     'apps/web/lib/app-shell/withTasksCount.tsx',
+    'apps/web/lib/app-shell/focus-primary-target.ts',
+    'apps/web/lib/app-shell/primary-focus-registry.ts',
+    'apps/web/lib/app-shell/useAppShellPrimaryFocus.ts',
     'apps/web/components/features/dashboard/dashboard-nav/NavSectionLabel.stories.tsx',
     'apps/web/components/features/dashboard/dashboard-nav/TasksNavCount.states.stories.tsx',
   ])('captures the loaded shell for %s', file => {
@@ -81,5 +84,30 @@ describe('discography visual routing', () => {
     expect(
       routeChangedFiles([...catalogFiles, 'apps/web/app/(home)/page.tsx'])
     ).toMatchObject({ shouldReview: true, routes: ['/'] });
+  });
+});
+
+describe('release rights visual routing', () => {
+  const files = [
+    'apps/web/lib/release-rights/plan.ts',
+    'apps/web/lib/release-rights/plan.test.ts',
+  ];
+
+  it('recognizes the release rights planner as non-rendering', () => {
+    expect(routeChangedFiles(files)).toEqual({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    });
+  });
+
+  it('fails closed for unregistered UI beside the planner', () => {
+    const file = 'apps/web/lib/release-rights/Preview.tsx';
+    expect(routeChangedFiles([...files, file])).toMatchObject({
+      shouldReview: true,
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
   });
 });

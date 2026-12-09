@@ -3,7 +3,12 @@ import {
   hasAppFixtureCaptureState,
   prepareAppFixtureCapture,
 } from '../../../.github/scripts/pr-visual-capture-app-fixtures.mjs';
-import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
+import {
+  hasLaunchCaptureState,
+  prepareLaunchCapture,
+} from '../../../.github/scripts/pr-visual-capture-launch.mjs';
+
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
@@ -47,7 +52,30 @@ function pageFixture({
 }
 
 describe('app render fixture producers', () => {
-  it('requires the populated tool card and its chart', async () => {
+  it('requires a visible seeded row to certify the Releases showcase', async () => {
+    const route = '/demo/showcase/releases';
+    const title = "I'm Not Alone Remixes";
+    const observed = await prepareLaunchCapture(pageFixture(), route);
+    expect(observed).toEqual({
+      state: 'releases-populated',
+      releaseTitle: title,
+      presentationOnly: true,
+    });
+    expect(hasLaunchCaptureState(route, observed)).toBe(true);
+    expect(
+      hasLaunchCaptureState(route, { ...observed, releaseTitle: null })
+    ).toBe(false);
+    await expect(
+      prepareLaunchCapture(
+        pageFixture({
+          missing: `shell-releases-view/[data-shell-release-row]/${title}`,
+        }),
+        route
+      )
+    ).rejects.toThrow('Missing shell-releases-view');
+  });
+
+  it('requires the Markdoc mention and the populated tool card with its chart', async () => {
     const route = '/renders/surfaces/chat-tool-result';
     const observed = await prepareAppFixtureCapture(pageFixture(), route);
     expect(hasLaunchCaptureState(route, observed)).toBe(true);
@@ -58,6 +86,12 @@ describe('app render fixture producers', () => {
         route
       )
     ).rejects.toThrow('Missing chat-ops-data-card-chart');
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'entity-mention-span/Northstar Records' }),
+        route
+      )
+    ).rejects.toThrow('Missing entity-mention-span');
     await expect(
       prepareAppFixtureCapture(pageFixture({ cardKind: 'shipping' }), route)
     ).rejects.toThrow('Expected a revenue tool card');
@@ -420,5 +454,38 @@ describe('Home survey capture evidence', () => {
     },
   ])('rejects incomplete or wrong-viewport proof', evidence => {
     expect(hasAppFixtureCaptureState(HOME_SURVEY_ROUTE, evidence)).toBe(false);
+  });
+});
+
+const faceApprovalsRoute =
+  '/iframe.html?id=dashboard-release-tasks-releasefaceapprovals--release-workflow&viewMode=story';
+const editor =
+  'apps/web/components/features/dashboard/release-tasks/ReleaseFaceApprovals.tsx';
+const inspector =
+  'apps/web/components/features/library/WorkInspectorActions.tsx';
+
+describe('face approvals visual evidence', () => {
+  it('keeps both captures when the shared release workspace changes', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/components/features/dashboard/release-tasks/ReleaseTaskPage.tsx',
+      ]).routes
+    ).toEqual([
+      '/iframe.html?id=dashboard-release-tasks-releasefaceapprovals--release-workflow&viewMode=story',
+      '/iframe.html?id=dashboard-release-tasks-releasetaskpage--artwork-face-review&viewMode=story',
+    ]);
+  });
+
+  it('captures the roster and its Library link while retaining standalone inspector coverage', () => {
+    expect(routeChangedFiles([editor, inspector])).toMatchObject({
+      routes: [faceApprovalsRoute],
+      review_status: 'advisory',
+    });
+    expect(routeChangedFiles([inspector])).toMatchObject({
+      review_status: 'unavailable',
+      missingCoverage: [
+        { file: inspector, requiredState: 'work-inspector-overview' },
+      ],
+    });
   });
 });

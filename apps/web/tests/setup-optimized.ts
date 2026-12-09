@@ -338,6 +338,7 @@ vi.mock('motion/react', async () => {
     motion: motionProxy,
     m: motionProxy,
     useReducedMotion: () => false,
+    useIsPresent: () => true,
     // Motion-value hooks return inert stand-ins; the proxied `motion.*`
     // components above never read them.
     useMotionValue: createInertMotionValue,

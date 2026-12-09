@@ -1,8 +1,59 @@
 export const NATIVE_UI_FILE =
   /^apps\/(?:ios|mac|macos)\/.*\.(?:swift|xib|storyboard)$/;
 
+// These files compose or feed the two Mac approval views.
+const MAC_APPROVAL_FILES = [
+  'apps/ios/Jovie/App/AppState+FirstValueLanding.swift',
+  'apps/ios/Jovie/App/AppState.swift',
+  'apps/ios/Jovie/App/Configuration.swift',
+  'apps/ios/Jovie/App/LaunchMode.swift',
+  'apps/ios/Jovie/App/MobileAuthReturn.swift',
+  'apps/ios/Jovie/App/MobileBrowserAuthURLBuilder.swift',
+  'apps/ios/Jovie/Core/AuthTokenExchange.swift',
+  'apps/ios/Jovie/Core/MobileAuthFinalization.swift',
+  'apps/ios/Jovie/Core/NativeSessionRevoker.swift',
+  'apps/ios/Jovie/Core/ScreenBrightnessManager.swift',
+  'apps/ios/Jovie/Features/Auth/MobileAuthCoordinator.swift',
+  'apps/ios/JovieMac/JovieMacApp.swift',
+  'apps/ios/JovieMac/MacApprovalEvidence.swift',
+  'apps/ios/JovieMac/MacApprovalPreview.swift',
+  'apps/ios/JovieMac/MacApprovalState.swift',
+  'apps/ios/JovieMac/MacApprovalsClient.swift',
+  'apps/ios/JovieMac/MacLiveApprovalRoot.swift',
+  'apps/ios/JovieMac/MacDevelopmentContent.swift',
+  'apps/web/app/api/mobile/v1/approvals/[id]/evidence/route.ts',
+];
+const MAC_APPROVAL_VISUAL_TEST =
+  'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
+
 // Each entry names the XCTest and attachment that prove this screen rendered.
 export const nativeVisualSurfaces = {
+  'mac-approval-home': {
+    platform: 'macos',
+    files: MAC_APPROVAL_FILES,
+    test: MAC_APPROVAL_VISUAL_TEST,
+    attachment: 'Home ultrawide',
+  },
+  'mac-approval-inbox': {
+    platform: 'macos',
+    files: MAC_APPROVAL_FILES,
+    test: MAC_APPROVAL_VISUAL_TEST,
+    attachment: 'Inbox seven sample approvals',
+  },
+  'ios-auth': {
+    files: [
+      'App/JovieApp.swift',
+      'App/LiveRootContainer.swift',
+      'Auth/AuthScreen.swift',
+      'App/MobileAuthReturn.swift',
+      'App/MobileBrowserAuthURLBuilder.swift',
+      'Core/AuthTokenExchange.swift',
+      'Core/NativeSessionRevoker.swift',
+      'Features/Auth/MobileAuthCoordinator.swift',
+    ],
+    test: 'JovieUITests/testSignedOutLaunchShowsAuthScreen',
+    attachment: 'signed-out',
+  },
   'ios-calendar': {
     files: ['Calendar/CalendarSurfaceView.swift'],
     test: 'JovieUITests/testCalendarLaunchShowsSurface',
@@ -13,14 +64,27 @@ export const nativeVisualSurfaces = {
     test: 'JovieUITests/testLibraryLaunchShowsPopulatedAssets',
     attachment: 'library-populated',
   },
+  'ios-library-recording-day': {
+    files: [
+      'App/AppRouteManifest.swift',
+      'Library/LibraryCollectionControls.swift',
+    ],
+    test: 'PRVisualUITests/testLibraryRecordingDay',
+    attachment: 'pr-visual-library-recording-day',
+  },
   'ios-library-photos': {
     files: [
-      'Library/PhotoDeckRenderer.swift',
-      'Library/PhotoSwipeLedger.swift',
-      'Library/PhotoSwipeView.swift',
+      'Photos/PhotoDeckRenderer.swift',
+      'Photos/PhotoSwipeLedger.swift',
+      'Photos/PhotoSwipeView.swift',
     ],
     test: 'PRVisualUITests/testLibraryPhotos',
     attachment: 'pr-visual-library-photos',
+  },
+  'ios-vlog-collaboration': {
+    files: ['AppShell/VlogCollaborationSheet.swift'],
+    test: 'VlogCollaborationUITests/testVlogCollaborationOpensWithInviteAndJoinActions',
+    attachment: 'pr-visual-vlog-collaboration',
   },
   'ios-shell': {
     files: ['AppShell/AppShellTabBar.swift', 'AppShell/AppShellView.swift'],
@@ -29,14 +93,23 @@ export const nativeVisualSurfaces = {
   },
 };
 
-export function nativeVisualSurfaceForFile(file) {
-  // Changes to the producer exercise the shell fixture through the regular gate.
-  if (file === '.github/scripts/pr-visual-native-capture.mjs')
-    return 'ios-shell';
-  const prefix = 'apps/ios/Jovie/Features/';
-  if (!file.startsWith(prefix)) return undefined;
-  const relative = file.slice(prefix.length);
-  return Object.keys(nativeVisualSurfaces).find(screen =>
-    nativeVisualSurfaces[screen].files.includes(relative)
-  );
+export function nativeVisualSurfacesForFile(file) {
+  const iosPrefix = 'apps/ios/Jovie/';
+  const featurePrefix = 'Features/';
+  const iosPath = file.startsWith(iosPrefix)
+    ? file.slice(iosPrefix.length)
+    : null;
+  const legacyFeaturePath = iosPath?.startsWith(featurePrefix)
+    ? iosPath.slice(featurePrefix.length)
+    : null;
+  return Object.keys(nativeVisualSurfaces).filter(screen => {
+    const surface = nativeVisualSurfaces[screen];
+    if (file === '.github/scripts/pr-visual-native-capture.mjs')
+      return screen === 'ios-shell' || surface.platform === 'macos';
+    if (surface.platform === 'macos') return surface.files.includes(file);
+    return (
+      surface.files.includes(iosPath) ||
+      surface.files.includes(legacyFeaturePath)
+    );
+  });
 }

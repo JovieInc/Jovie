@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TrackForDetail } from './TrackDetailPanel';
 import { TrackDetailPanel } from './TrackDetailPanel';
@@ -11,6 +11,11 @@ vi.mock('next/link', () => ({
     readonly children: React.ReactNode;
     readonly href: string;
   }) => <a href={href}>{children}</a>,
+}));
+
+const { saveTrackTag } = vi.hoisted(() => ({ saveTrackTag: vi.fn() }));
+vi.mock('@/app/app/(shell)/dashboard/releases/track-tag-actions', () => ({
+  saveTrackTag,
 }));
 
 const track: TrackForDetail = {
@@ -38,6 +43,35 @@ describe('TrackDetailPanel', () => {
 
     expect(screen.getByText('Summer Lights')).toBeInTheDocument();
     expect(screen.getByText('Summer Lights (Radio Edit)')).toBeInTheDocument();
+  });
+
+  it('saves a measured BPM correction and shows the new source', async () => {
+    saveTrackTag.mockResolvedValue({ value: 126, source: 'user' });
+    render(
+      <TrackDetailPanel
+        track={{
+          ...track,
+          profileId: 'profile-1',
+          recordingId: 'recording-1',
+          tags: { bpm: { value: 124, source: 'measured' } },
+        }}
+        releaseTitle='Summer Lights'
+        onBack={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByTitle('Measured'));
+    const input = screen.getByRole('textbox', { name: 'Edit BPM' });
+    fireEvent.change(input, { target: { value: '126' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(await screen.findByTitle('Edited by you')).toHaveTextContent('126');
+    expect(saveTrackTag).toHaveBeenCalledExactlyOnceWith({
+      profileId: 'profile-1',
+      recordingId: 'recording-1',
+      field: 'bpm',
+      draft: '126',
+    });
   });
 
   it('shows the Copy ISRC action only when the track has an ISRC', () => {

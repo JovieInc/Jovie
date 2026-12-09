@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/PublicPageShell.tsx",
-  "sha256": "7177cda0ffe8dfacf36acc92947205755ce08aa8a9d578240982d6bb3b9ce58a",
-  "at": "2026-11-29T01:27:37.530Z",
-  "ref": "One public frame: canonical shell footer defaults (no CTA band, expanded), brand on the shared column, artist-profile cyan/teal on Ion/Mint accent pack tokens, dead marketing 404 CSS removed. Verified by vitest (PublicPageShell, public-shell-inheritance, 404 suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
+  "sha256": "30f3b9d4d195fe81f39a9e509f572a7252b0cbe89294ed8ca142b9428c5bf7c5",
+  "at": "2026-12-07T21:44:32.669Z",
+  "ref": "JOV-16930: rendered Chromium on /pricing at 390px and 1440px. First Tab focused the unobscured skip link, Enter focused main, and Tab moved within main."
 }

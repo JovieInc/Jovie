@@ -3,7 +3,17 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  IN_FLIGHT_RUN_STATUSES,
+  SUPERSEDE_DEFER_REASONS,
+} from './assert-live-production-bind-constants.mjs';
+import {
+  prodDeployPausedSkipFromEnv,
+  writeProdDeployPausedSkipBindResult,
+} from './prod-deploy-paused-env.mjs';
 import { command } from './staging-release-source.mjs';
+
+export { IN_FLIGHT_RUN_STATUSES, SUPERSEDE_DEFER_REASONS };
 
 export const PRODUCTION_BUILD_INFO_URL = 'https://jov.ie/api/health/build-info';
 export const SHA_PATTERN = /^[0-9a-f]{40}$/;
@@ -15,21 +25,6 @@ export const LIVE_BIND_REASONS = Object.freeze({
   invalidMainSha: 'invalid_main_sha',
   invalidLiveSha: 'invalid_live_sha',
   liveBuildInfoUnreadable: 'live_build_info_unreadable',
-});
-
-export const IN_FLIGHT_RUN_STATUSES = Object.freeze([
-  'queued',
-  'in_progress',
-  'waiting',
-  'requested',
-  'pending',
-]);
-
-export const SUPERSEDE_DEFER_REASONS = Object.freeze({
-  supersedingRunInFlight: 'superseding_run_in_flight',
-  noSupersedingRunInFlight: 'no_superseding_run_in_flight',
-  inFlightCheckUnavailable: 'in_flight_check_unavailable',
-  inFlightCheckFailed: 'in_flight_check_failed',
 });
 
 function exactSha(value) {
@@ -447,6 +442,11 @@ function failUnbound(result) {
 }
 
 async function main() {
+  if (prodDeployPausedSkipFromEnv(process.env)) {
+    console.log('Prod deploy pause skip; live jov.ie build-info HTTP omitted.');
+    writeProdDeployPausedSkipBindResult();
+    return;
+  }
   const args = parseArgs(process.argv.slice(2));
   const fromFixture = args.fixture ? loadFixture(args.fixture) : null;
   const result = await assertLiveProductionBind({

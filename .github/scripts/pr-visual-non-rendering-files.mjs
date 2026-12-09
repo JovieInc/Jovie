@@ -1,13 +1,17 @@
 // Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
-
+import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
+import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
+import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { INGESTION_BACKEND_FILES } from './pr-visual-non-rendering-ingestion.mjs';
+import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
+import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
@@ -15,10 +19,13 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
+  ...AUTH_DATA_FILES,
+  ...COMMAND_PALETTE_DATA_FILES,
+  ...CONTACT_ACCESS_FILES,
+  ...DISCOGRAPHY_DATA_FILES,
   ...INGESTION_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
-  // The private document APIs, persistence and data contracts emit no markup.
-  // The Library editor and release panel have dedicated rendered stories.
+  // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
   'apps/web/app/api/library/documents/route.ts',
   'apps/web/lib/creator-documents/domain.ts',
@@ -26,8 +33,13 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
   'apps/web/lib/db/schema/creator-documents.ts',
-  // JOV-16788: launch event mapping returns revision data without rendering.
+  ...MARKETING_ASSEMBLER_FILES,
+  // JOV-16822: revision operations only manipulate typed board data.
+  'apps/web/lib/artboards/homepage-hero.ts',
+  // Release policy, revision events, and rights planning return data without markup.
+  'apps/web/lib/render-rights/publish-policy.ts',
   'apps/web/lib/release-planning/plan-events.ts',
+  'apps/web/lib/release-rights/plan.ts',
   // JOV-16684: intent resolution, tool results and router dispatch emit no
   // markup. The voice-gateway unit suite verifies their behavior.
   'apps/web/lib/voice-gateway/navigation-request.ts',
@@ -39,6 +51,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
+  // GitHub App installation permission helpers return token payloads, not UI.
+  'apps/web/lib/github/hud-token.server.ts',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
@@ -69,6 +83,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  // JOV-16672: the dashboard approval endpoint returns JSON. Transactional
+  // decision behavior is covered by profile-approval-queue.test.ts.
+  'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
@@ -79,6 +96,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/dsp-coverage/distributor-stores.json',
   'apps/web/app/api/link/[id]/route.ts',
   'apps/web/app/api/profile/pac-event/route.ts',
+  // JOV-17052: click ingestion returns JSON and writes analytics only.
+  'apps/web/app/api/track/route.ts',
   'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
   'apps/web/app/api/webhooks/sms/route.ts',
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
@@ -107,6 +126,9 @@ export const NON_RENDERING_FILES = new Set([
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
+  // JOV-16647: pathname predicate for the no-profile redirect; returns a
+  // boolean, no markup. ProfileCompletionRedirect carries the capture.
+  'apps/web/app/app/(shell)/account-level-settings-routes.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
@@ -142,14 +164,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
   'apps/web/lib/api/v1/openapi.ts',
-  'apps/web/lib/auth/agent-api-key.ts',
-  'apps/web/lib/auth/api-key-plugin.ts',
-  'apps/web/lib/auth/better-auth.ts',
-  'apps/web/lib/auth/profile-access.ts',
-  'apps/web/lib/auth/rate-limit-rules.ts',
   // Post-auth navigation bookkeeping (window.location); no markup. Its
   // callers in components/features/auth/ are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
+  'apps/web/lib/mobile/session-auth.ts',
   // ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact
   // AuthShell + EmailCodeAuthForm callers are captured on /signin and /start.
   'apps/web/lib/auth/onboarding-auth-cta-bridge.ts',
@@ -202,7 +220,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/hud/page.tsx',
   // Ovie Home ready timing records an analytics sample; it emits no markup.
   'apps/web/lib/ovie/home/home-ready-timing.ts',
-  // Local-dev session reset: a JSON route that clears cookies, no markup.
   'apps/web/app/api/dev/clear-session/route.ts',
   // The local dev toolbar and its admin toggle are unmounted and deleted. They
   // only ever painted under `next dev`, never in a capture build, and leave no
@@ -238,6 +255,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
   ...CONNECTOR_BILLING_FILES,
+  ...PUBLIC_METADATA_CACHE_FILES,
   ...OVIE_DATA_FILES,
   // Lead intake and batch qualification parse and score data on the server.
   'apps/web/lib/leads/buyer-signals.ts',
@@ -276,14 +294,6 @@ export const NON_RENDERING_FILES = new Set([
   // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
   'apps/web/lib/agent-distribution/readiness.ts',
   'apps/web/lib/agent-distribution/trust-surface-visual.ts',
-  // Provider catalog import and release SQL writes (JOV-14403).
-  'apps/web/lib/discography/apple-music-catalog.ts',
-  'apps/web/lib/discography/apple-music-import.ts',
-  'apps/web/lib/discography/spotify-import.ts',
-  'apps/web/lib/discography/spotify-release-identity.server.ts',
-  // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
-  'apps/web/lib/discography/provider-links.ts',
-  'apps/web/lib/discography/queries.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.
@@ -293,6 +303,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
   'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
   // Repository guidance; no rendered route or application import consumes it.
+  'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',
   'apps/web/lib/rate-limit/agent-profile-config.ts',
   'apps/web/lib/rate-limit/agent-profile-limiters.ts',
@@ -397,18 +408,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/content-universe/today-email.ts',
   // Smart link catalog sources: data only (JOV-16519).
   'apps/web/lib/music-resolver/in-house-sources.ts',
-  // Release emails to fans: cron scheduling and sending, the monthly cap and
-  // its counter table, the test sink, and server-event and privacy registries.
-  // Only the crons and the email template consume them; no page renders them.
-  'apps/web/app/api/cron/schedule-release-notifications/route.ts',
-  'apps/web/app/api/cron/send-release-notifications/route.ts',
-  'apps/web/lib/db/schema/sender.ts',
-  'apps/web/lib/notifications/providers/recording-sink.ts',
-  'apps/web/lib/notifications/quota.ts',
-  'apps/web/lib/notifications/release-eligibility.ts',
-  'apps/web/lib/notifications/release-email-cap.ts',
-  'apps/web/lib/notifications/release-events.ts',
-  'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The
@@ -455,6 +454,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/library/version-stacks.ts',
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
+  'apps/web/app/api/webhooks/resend/event-effects.ts',
+  'apps/web/app/api/webhooks/resend/route.ts',
   'apps/web/lib/youtube-library/classify.ts',
   // Audio upload matching and ISRC/query parsing (JOV-16718) compute data
   // before any UI receives it. The matcher and parser unit suites cover them.
@@ -479,9 +480,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/works/collaboration-policy.ts',
   'apps/web/lib/works/shared-works.server.ts',
   'apps/web/lib/works/work-identity.server.ts',
-  // Spotify outage resilience: the sign-up import retry and the claim reach
-  // hold. Queue jobs, the drain cron and server actions whose only UI-facing
-  // change is the message returned in the existing verification-pending state.
   'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
   'apps/web/app/onboarding/actions/connect-spotify.ts',
@@ -496,4 +494,5 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ingestion/processor.ts',
   'apps/web/lib/ingestion/scheduler.ts',
   'apps/web/lib/onboarding/spotify-import-retry.ts',
+  ...EXTENSION_BACKEND_FILES,
 ]);

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { createHash } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import {
@@ -20,6 +20,7 @@ export interface RegisterIosPushDeviceInput {
   readonly token: string;
   readonly environment: IosPushEnvironment;
   readonly timezone: string;
+  readonly approvalPublicKey?: string;
 }
 
 function hashDeviceToken(token: string): string {
@@ -92,6 +93,7 @@ export async function registerIosPushDevice(
       userId: input.userId,
       tokenHash: hashDeviceToken(input.token),
       encryptedToken,
+      approvalPublicKey: input.approvalPublicKey ?? null,
       environment: input.environment,
       lastRegisteredAt: now,
       disabledAt: null,
@@ -102,6 +104,11 @@ export async function registerIosPushDevice(
       set: {
         userId: input.userId,
         encryptedToken,
+        // Older clients omit the key. Preserve it only for the same owner.
+        approvalPublicKey:
+          input.approvalPublicKey ??
+          drizzleSql`case when ${iosPushDevices.userId} = excluded.user_id
+            then ${iosPushDevices.approvalPublicKey} else null end`,
         environment: input.environment,
         lastRegisteredAt: now,
         disabledAt: null,

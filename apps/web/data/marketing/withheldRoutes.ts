@@ -57,12 +57,6 @@ export const WITHHELD_MARKETING_ROUTES: readonly WithheldMarketingRoute[] = [
     note: 'Restore the developers link and sitemap entry with real content.',
   },
   {
-    route: '/compare',
-    reason: 'Hub page is close to empty.',
-    returnsWhen: 'The hub lists published comparisons with real content.',
-    note: 'Leaf pages under /compare/* stay published; only the hub is withheld.',
-  },
-  {
     route: '/alternatives',
     reason: 'Hub page is close to empty.',
     returnsWhen: 'The hub lists published alternatives with real content.',

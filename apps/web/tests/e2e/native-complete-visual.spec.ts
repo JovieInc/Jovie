@@ -1,4 +1,6 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { APP_ROUTES } from '@/constants/routes';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -7,11 +9,14 @@ for (const width of [390, 1200]) {
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 850 });
-    await page.goto('/auth/native-complete', {
+    await page.goto(APP_ROUTES.AUTH_NATIVE_COMPLETE, {
       waitUntil: 'domcontentloaded',
     });
+    await expect(page.locator('main')).toHaveCount(1);
     await expect(
-      page.getByRole('heading', { name: 'Sign-in did not complete' })
+      page
+        .getByRole('main')
+        .getByRole('heading', { name: 'Sign-in did not complete' })
     ).toBeInViewport();
     await expect(
       page.getByText(/close this window and start sign-in/i)
@@ -62,7 +67,7 @@ for (const width of [390, 1200]) {
     );
 
     try {
-      await page.goto('/auth/native-complete', {
+      await page.goto(APP_ROUTES.AUTH_NATIVE_COMPLETE, {
         waitUntil: 'domcontentloaded',
       });
       const loading = page.getByRole('heading', { name: 'Completing sign-in' });
@@ -94,5 +99,64 @@ for (const width of [390, 1200]) {
     } finally {
       releaseExchange();
     }
+  });
+}
+
+const handoffRoutes = [
+  {
+    route: APP_ROUTES.AUTH_RETURN,
+    heading: 'Return to Jovie',
+    action: 'Return to Jovie',
+  },
+  {
+    route: APP_ROUTES.AUTH_NATIVE_RETURN,
+    heading: 'Return to Jovie',
+    action: null,
+  },
+  {
+    route: APP_ROUTES.AUTH_IOS_COMPLETE,
+    heading: 'Return to Jovie',
+    action: null,
+  },
+  {
+    route: APP_ROUTES.MOBILE_AUTH_RETURN,
+    heading: 'Start Again In The App',
+    action: 'Open downloads',
+  },
+] as const;
+
+for (const { route, heading, action } of handoffRoutes) {
+  test(`${route} has one landmark and fits a compact screen`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+
+    const main = page.getByRole('main');
+    await expect(page.locator('main')).toHaveCount(1);
+    await expect(main.getByRole('heading', { name: heading })).toBeInViewport();
+
+    if (action) {
+      await expect(main.getByRole('link', { name: action })).toBeInViewport();
+    } else {
+      await expect(
+        main.getByText(/missing required information/i)
+      ).toBeInViewport();
+      await expect(main.getByRole('link')).toHaveCount(0);
+    }
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    const accessibility = await new AxeBuilder({ page })
+      .include('main')
+      .withRules(['color-contrast'])
+      .analyze();
+    expect(accessibility.violations).toEqual([]);
+    await testInfo.attach('native-handoff-compact', {
+      body: await page.screenshot({ animations: 'disabled' }),
+      contentType: 'image/png',
+    });
   });
 }

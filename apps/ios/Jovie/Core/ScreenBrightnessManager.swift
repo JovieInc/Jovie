@@ -1,9 +1,15 @@
-import UIKit
-
 protocol BrightnessControlling: Sendable {
   func setMaxBrightness() async
   func restoreBrightness() async
 }
+
+#if os(macOS)
+struct MacScreenBrightnessManager: BrightnessControlling {
+  func setMaxBrightness() async {}
+  func restoreBrightness() async {}
+}
+#else
+import UIKit
 
 protocol ScreenBrightnessProviding: Sendable {
   var currentBrightness: CGFloat { get set }
@@ -44,3 +50,4 @@ final class ScreenBrightnessManager: BrightnessControlling, @unchecked Sendable 
     }
   }
 }
+#endif

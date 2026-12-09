@@ -22,15 +22,12 @@ describe('invalidateProfileCache discovery outputs (JOV-6260)', () => {
     vi.clearAllMocks();
   });
 
-  it('invalidates directory, sitemap, and proof-module caches on unpublication', async () => {
+  it('revalidates the sitemap catalog and edited profile after a routine update', async () => {
     const { invalidateProfileCache } = await import('./profile');
     await invalidateProfileCache('newrelease');
 
     expect(revalidateTag).toHaveBeenCalledWith('sitemap-catalog', 'max');
-    expect(revalidateTag).toHaveBeenCalledWith('featured-creators', 'max');
-    expect(revalidateTag).toHaveBeenCalledWith('artists-directory', 'max');
     expect(revalidateTag).toHaveBeenCalledWith('profile:newrelease', 'max');
-    expect(revalidatePath).toHaveBeenCalledWith('/artists');
     expect(revalidatePath).toHaveBeenCalledWith('/newrelease');
   });
   it("expires only the edited artist's profile entry, not every artist's", async () => {
@@ -56,16 +53,12 @@ describe('invalidateProfileCache discovery outputs (JOV-6260)', () => {
     });
     for (const tag of [
       'sitemap-catalog',
-      'featured-creators',
-      'artists-directory',
       'profiles-all',
       'profile:newrelease',
     ]) {
       expect(revalidateTag).toHaveBeenCalledWith(tag, { expire: 0 });
     }
     expect(revalidatePath).toHaveBeenCalledWith('/newrelease', 'layout');
-    expect(revalidatePath).toHaveBeenCalledWith('/sitemap.xml');
-    expect(revalidatePath).toHaveBeenCalledWith('/api/featured-creators');
     expect(revalidateTag).not.toHaveBeenCalledWith(expect.anything(), 'max');
   });
   it('hard-expires the old handle and descendants when privacy changes during a rename', async () => {

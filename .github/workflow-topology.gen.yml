@@ -6,7 +6,7 @@ measuredBaseline:
   checkRecords: 487
 budgets:
   blockingPrChecks: 12
-  normalPrCheckRecords: 28
+  normalPrCheckRecords: 29
   normalPrExternalAllowance: 8
   mainShaWorkflowRuns: 72
 authoritativeOwners:
@@ -56,7 +56,7 @@ inactiveWorkflows:
   - Rolling CI Dispatch
   - Stuck Draft Auto-Close
 generatedAt: deterministic
-normalPrCheckRecords: 28
+normalPrCheckRecords: 29
 nodes:
   - name: Workflow Lint
     path: .github/workflows/actionlint.yml
@@ -301,7 +301,7 @@ nodes:
       - push
       - workflow_dispatch
     terminalReceipt: job:main-release-ready
-    jobCount: 73
+    jobCount: 74
   - name: Claim Checkout Dogfood
     path: .github/workflows/claim-checkout-dogfood.yml
     active: true
@@ -310,11 +310,9 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - pull_request
-      - workflow_dispatch
       - workflow_run
     terminalReceipt: job:layout-budget
-    jobCount: 3
+    jobCount: 2
   - name: CLI Chaos Nightly
     path: .github/workflows/cli-chaos-nightly.yml
     active: true
@@ -456,6 +454,7 @@ nodes:
       - telemetry-aggregation
     allowedConsumers: []
     triggeringStateTransition:
+      - pull_request_target
       - repository_dispatch
       - workflow_run
     terminalReceipt: job:receipt
@@ -700,11 +699,12 @@ nodes:
     authoritativeProducer: Lane Fix Relay
     authoritativeFor: []
     allowedConsumers:
+      - Prod deploy paused skip
       - Lane Fix Relay
     triggeringStateTransition:
       - workflow_dispatch
     terminalReceipt: job:probe-and-autofix
-    jobCount: 1
+    jobCount: 2
   - name: Golden Path
     path: .github/workflows/golden-path.yml
     active: true
@@ -892,13 +892,14 @@ nodes:
     category: production-verification
     authoritativeProducer: Production Controller
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - schedule
       - workflow_call
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 2
+    jobCount: 3
   - name: Mac Lane Route
     path: .github/workflows/mac-lane-route.yml
     active: true
@@ -1143,12 +1144,13 @@ nodes:
     category: production-verification
     authoritativeProducer: Production Controller
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:canary
-    jobCount: 1
+    jobCount: 2
   - name: Pen draft accept
     path: .github/workflows/pen-draft-accept.yml
     active: true
@@ -1229,13 +1231,14 @@ nodes:
     category: release-orchestration
     authoritativeProducer: Production Controller
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - repository_dispatch
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:notify-failure
-    jobCount: 15
+    jobCount: 16
   - name: PR Conflict Handler
     path: .github/workflows/pr-conflict-handler.yml
     active: false
@@ -1308,6 +1311,7 @@ nodes:
     triggeringStateTransition:
       - merge_group
       - pull_request
+      - pull_request_review
     terminalReceipt: job:size
     jobCount: 4
   - name: PR targets main
@@ -1369,6 +1373,17 @@ nodes:
       - push
     terminalReceipt: job:guard
     jobCount: 1
+  - name: Prod deploy paused skip
+    path: .github/workflows/prod-deploy-paused-skip.yml
+    active: true
+    category: release-orchestration
+    authoritativeProducer: Production Controller
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_call
+    terminalReceipt: job:gate
+    jobCount: 1
   - name: Product crawl
     path: .github/workflows/product-crawl.yml
     active: true
@@ -1388,6 +1403,7 @@ nodes:
     authoritativeFor: []
     allowedConsumers:
       - Automation Liveness
+      - Prod deploy paused skip
     triggeringStateTransition:
       - push
       - repository_dispatch
@@ -1395,19 +1411,20 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:observe-drift
-    jobCount: 6
+    jobCount: 7
   - name: Production Controller Health
     path: .github/workflows/production-controller-health.yml
     active: true
     category: telemetry-aggregation
     authoritativeProducer: Delivery Control Receipts
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:recover
-    jobCount: 1
+    jobCount: 2
   - name: Production Controller
     path: .github/workflows/production-controller.yml
     active: true
@@ -1738,6 +1755,7 @@ nodes:
       - Merge Queue Green Enroll
       - Rendered UI Comment
       - PR Visual Review
+      - Summer PR No-Stall
     triggeringStateTransition:
       - pull_request
     terminalReceipt: job:ready
@@ -1813,13 +1831,14 @@ nodes:
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - pull_request
       - schedule
       - workflow_dispatch
     terminalReceipt: job:check
-    jobCount: 2
+    jobCount: 3
   - name: Summer PR No-Stall
     path: .github/workflows/summer-pr-no-stall.yml
     active: true
@@ -1830,6 +1849,7 @@ nodes:
     triggeringStateTransition:
       - push
       - workflow_dispatch
+      - workflow_run
     terminalReceipt: job:reclaim
     jobCount: 1
   - name: Surface Recertify
@@ -1861,12 +1881,12 @@ nodes:
     category: telemetry-aggregation
     authoritativeProducer: Delivery Control Receipts
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
-      - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 9
+    jobCount: 10
   - name: Teleprompter Prod Smoke
     path: .github/workflows/teleprompter-prod-smoke.yml
     active: true
@@ -2108,6 +2128,9 @@ edges:
   - from: Fleet Rules Evidence
     to: Fleet Rules Ready Re-run
     type: workflow_run
+  - from: Golden Path Prod Autofix
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: iOS CI
     to: Mac Lane Route
     type: workflow_call
@@ -2159,6 +2182,9 @@ edges:
   - from: Sentry Autofix Recurrence
     to: Linear Sync on Merge
     type: workflow_run
+  - from: M2 Revenue-Path Canary
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: Mac Lane
     to: iOS CI
     type: workflow_call
@@ -2195,18 +2221,30 @@ edges:
   - from: Publish @jovie/cli to npm
     to: CLI Chaos
     type: workflow_call
+  - from: Ovie Summer Canary
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: Pen draft missing frames
     to: Pen draft pictures to Linear
     type: workflow_run
   - from: Production Controller
     to: Post-Deploy Probes
     type: workflow_run
+  - from: Post-Deploy Probes
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: Staging Controller
     to: Production Continuity Guard
     type: workflow_run
   - from: Production Controller
     to: Production Continuity Guard
     type: workflow_run
+  - from: Production Continuity Guard
+    to: Prod deploy paused skip
+    type: workflow_call
+  - from: Production Controller Health
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: Staging Controller
     to: Production Controller
     type: workflow_run
@@ -2240,6 +2278,15 @@ edges:
   - from: Staging Controller
     to: Staging profile mirror
     type: workflow_run
+  - from: Summer Eve identity check
+    to: Prod deploy paused skip
+    type: workflow_call
+  - from: Source Validation
+    to: Summer PR No-Stall
+    type: workflow_run
+  - from: Production Synthetic Monitoring
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: CI
     to: Test Flakiness Report
     type: workflow_run

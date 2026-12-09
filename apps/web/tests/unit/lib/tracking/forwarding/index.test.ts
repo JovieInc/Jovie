@@ -30,13 +30,6 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
-vi.mock('@/lib/db/schema/pixels', async importOriginal => {
-  const orig = await importOriginal<typeof import('@/lib/db/schema/pixels')>();
-  return {
-    ...orig,
-  };
-});
-
 vi.mock('@/lib/db/schema/auth', () => ({
   users: { plan: 'plan', id: 'id', isPro: 'isPro' },
 }));
@@ -45,16 +38,26 @@ vi.mock('@/lib/db/schema/profiles', () => ({
   creatorProfiles: { id: 'id', userId: 'userId' },
 }));
 
-vi.mock('@/lib/entitlements/registry', () => ({
-  checkBoolean: vi.fn().mockReturnValue(true),
+const mockGetCreatorEntitlements = vi.fn();
+const mockGetBatchCreatorEntitlements = vi.fn();
+vi.mock('@/lib/entitlements/creator-plan', () => ({
+  getCreatorEntitlements: (...args: unknown[]) =>
+    mockGetCreatorEntitlements(...args),
+  getBatchCreatorEntitlements: (...args: unknown[]) =>
+    mockGetBatchCreatorEntitlements(...args),
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 
+const mockDecryptPII = vi.fn((val: string) => val);
 vi.mock('@/lib/utils/pii-encryption', () => ({
-  decryptPII: vi.fn((val: string) => val),
+  decryptPII: (...args: [string]) => mockDecryptPII(...args),
+}));
+
+vi.mock('@/lib/tracking/forwarding/young-audience-suppress', () => ({
+  profileHasYoungAudienceSuppress: vi.fn().mockResolvedValue(false),
 }));
 
 const mockForwardToFacebook = vi.fn().mockResolvedValue({
@@ -99,7 +102,10 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 // Import after mocks are set up
-import { forwardEvent } from '@/lib/tracking/forwarding/index';
+import {
+  forwardEvent,
+  processPendingEvents,
+} from '@/lib/tracking/forwarding/index';
 
 function makePixelEvent(overrides: Partial<PixelEvent> = {}): PixelEvent {
   return {
@@ -122,9 +128,51 @@ function makePixelEvent(overrides: Partial<PixelEvent> = {}): PixelEvent {
   };
 }
 
+function makeCreatorConfig(): CreatorPixel {
+  return {
+    id: 'px-1',
+    profileId: 'prof-456',
+    facebookPixelId: 'creator-fb-pixel',
+    facebookAccessToken: 'creator-fb-token',
+    googleMeasurementId: null,
+    googleApiSecret: null,
+    tiktokPixelId: null,
+    tiktokAccessToken: null,
+    enabled: true,
+    facebookEnabled: true,
+    googleEnabled: true,
+    tiktokEnabled: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+}
+
+function installPendingEvents(events: PixelEvent[]): void {
+  mockSelect.mockReturnValueOnce({
+    from: vi.fn().mockReturnValue({
+      where: vi.fn().mockReturnValue({
+        limit: vi.fn().mockResolvedValue(events),
+      }),
+    }),
+  });
+}
+
+function installCreatorConfigs(configs: CreatorPixel[]): void {
+  mockSelect.mockReturnValueOnce({
+    from: vi.fn().mockReturnValue({
+      where: vi.fn().mockResolvedValue(configs),
+    }),
+  });
+}
+
 describe('forwardEvent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetCreatorEntitlements.mockResolvedValue({
+      plan: 'trial',
+      entitlements: { booleans: { canAccessAdPixels: true } },
+    });
+    mockGetBatchCreatorEntitlements.mockResolvedValue(new Map());
     // Reset the mock chain for update
     mockUpdate.mockReturnValue({
       set: vi.fn().mockReturnValue({
@@ -160,22 +208,7 @@ describe('forwardEvent', () => {
   });
 
   it('forwards to creator pixels when configured and entitled', async () => {
-    const creatorConfig: CreatorPixel = {
-      id: 'px-1',
-      profileId: 'prof-456',
-      facebookPixelId: 'creator-fb-pixel',
-      facebookAccessToken: 'creator-fb-token',
-      googleMeasurementId: null,
-      googleApiSecret: null,
-      tiktokPixelId: null,
-      tiktokAccessToken: null,
-      enabled: true,
-      facebookEnabled: true,
-      googleEnabled: true,
-      tiktokEnabled: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    const creatorConfig = makeCreatorConfig();
 
     const configMap = new Map<string, CreatorPixel>([
       ['prof-456', creatorConfig],
@@ -187,6 +220,83 @@ describe('forwardEvent', () => {
     // The total calls = 3 (Jovie: fb, google, tiktok) + 1 (creator: fb)
     expect(mockForwardToFacebook).toHaveBeenCalledTimes(2);
     expect(results.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('forwards inline creator pixels for an active trial entitlement', async () => {
+    const creatorConfig = makeCreatorConfig();
+    mockSelect.mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          limit: vi.fn().mockResolvedValue([creatorConfig]),
+        }),
+      }),
+    });
+
+    await forwardEvent(makePixelEvent());
+
+    expect(mockGetCreatorEntitlements).toHaveBeenCalledWith('prof-456');
+    expect(mockDecryptPII).toHaveBeenCalledWith('creator-fb-token');
+    expect(mockForwardToFacebook).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not load inline creator credentials for an expired trial entitlement', async () => {
+    mockGetCreatorEntitlements.mockResolvedValueOnce({
+      plan: 'free',
+      entitlements: { booleans: { canAccessAdPixels: false } },
+    });
+
+    await forwardEvent(makePixelEvent());
+
+    expect(mockGetCreatorEntitlements).toHaveBeenCalledWith('prof-456');
+    expect(mockSelect).not.toHaveBeenCalled();
+    expect(mockDecryptPII).not.toHaveBeenCalled();
+    expect(mockForwardToFacebook).toHaveBeenCalledTimes(1);
+  });
+
+  it('batch forwards creator pixels for active trial entitlements', async () => {
+    const event = makePixelEvent();
+    const creatorConfig = makeCreatorConfig();
+    installPendingEvents([event]);
+    installCreatorConfigs([creatorConfig]);
+    mockGetBatchCreatorEntitlements.mockResolvedValueOnce(
+      new Map([
+        [
+          'prof-456',
+          {
+            plan: 'trial',
+            entitlements: { booleans: { canAccessAdPixels: true } },
+          },
+        ],
+      ])
+    );
+
+    await processPendingEvents(1);
+
+    expect(mockGetBatchCreatorEntitlements).toHaveBeenCalledWith(['prof-456']);
+    expect(mockDecryptPII).toHaveBeenCalledWith('creator-fb-token');
+    expect(mockForwardToFacebook).toHaveBeenCalledTimes(2);
+  });
+
+  it('batch skips creator credentials for expired trial entitlements', async () => {
+    installPendingEvents([makePixelEvent()]);
+    mockGetBatchCreatorEntitlements.mockResolvedValueOnce(
+      new Map([
+        [
+          'prof-456',
+          {
+            plan: 'free',
+            entitlements: { booleans: { canAccessAdPixels: false } },
+          },
+        ],
+      ])
+    );
+
+    await processPendingEvents(1);
+
+    expect(mockGetBatchCreatorEntitlements).toHaveBeenCalledWith(['prof-456']);
+    expect(mockSelect).toHaveBeenCalledTimes(1);
+    expect(mockDecryptPII).not.toHaveBeenCalled();
+    expect(mockForwardToFacebook).toHaveBeenCalledTimes(1);
   });
 
   it('does not forward creator pixels when creator config not in map', async () => {
@@ -229,20 +339,8 @@ describe('forwardEvent', () => {
 
   it('does not forward to creator when config is disabled', async () => {
     const creatorConfig: CreatorPixel = {
-      id: 'px-1',
-      profileId: 'prof-456',
-      facebookPixelId: 'creator-fb-pixel',
-      facebookAccessToken: 'creator-fb-token',
-      googleMeasurementId: null,
-      googleApiSecret: null,
-      tiktokPixelId: null,
-      tiktokAccessToken: null,
-      enabled: false, // disabled
-      facebookEnabled: true,
-      googleEnabled: true,
-      tiktokEnabled: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      ...makeCreatorConfig(),
+      enabled: false,
     };
 
     const configMap = new Map<string, CreatorPixel>([

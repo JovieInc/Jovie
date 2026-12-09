@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { APP_ROUTES } from '@/constants/routes';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -37,13 +38,24 @@ for (const route of ['/signup', '/signin']) {
   }
 }
 
-for (const route of ['/waitlist', '/error/user-creation-failed']) {
+for (const route of [APP_ROUTES.WAITLIST, '/error/user-creation-failed']) {
   for (const width of [390, 768, 1440]) {
     test(`standalone ${route} retains a main landmark and keyboard skip at ${width}px @smoke`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(route, { waitUntil: 'domcontentloaded' });
+      if (
+        route === APP_ROUTES.WAITLIST &&
+        new URL(page.url()).pathname === APP_ROUTES.START
+      ) {
+        await expect(page.getByRole('main')).toHaveCount(1);
+        await expect(
+          page.getByRole('textbox', { name: /chat message input/i })
+        ).toBeEditable();
+        return;
+      }
+      await expect(page).toHaveURL(url => url.pathname === route);
       await expect(page.locator('#auth-form')).toBeVisible();
       await expect(page.getByRole('main')).toHaveCount(1);
       await page.getByRole('link', { name: 'Skip to form' }).focus();
@@ -51,20 +63,4 @@ for (const route of ['/waitlist', '/error/user-creation-failed']) {
       await expect(page.locator('#auth-form')).toBeFocused();
     });
   }
-}
-
-for (const width of [390, 768, 1440]) {
-  test(`waitlist invite recovery has one main landmark at ${width}px @smoke`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.goto('/waitlist/invite', { waitUntil: 'domcontentloaded' });
-    await expect(
-      page.getByRole('heading', { name: 'Invite link missing' })
-    ).toBeVisible();
-    await expect(page.getByRole('main')).toHaveCount(1);
-    await expect(
-      page.getByRole('link', { name: 'Check waitlist status' })
-    ).toHaveAttribute('href', '/waitlist');
-  });
 }

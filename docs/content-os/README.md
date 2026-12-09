@@ -53,6 +53,20 @@ snapshot. Inspect older JSONL entries for earlier lock states. To export Markdow
 pnpm --silent jovie script show ./my-episode > ./my-episode/package.md
 ```
 
+To export the original history for a private Library import without another
+model call:
+
+```sh
+pnpm --silent jovie script export ./my-episode > ./episode-history.jsonl
+```
+
+Export checks the entire history before writing any output. The
+`prepareContentImport` helper rechecks the history at the receiving boundary and
+returns the original JSONL, verified head revision digest and full snapshot.
+The snapshot retains the canon digest, stable spoken IDs, claim references and
+lock state. Use the head digest as part of the document-scoped deduplication
+key when persisting a Library revision.
+
 Existing projects are never overwritten. Concurrent generation detects a changed
 head before appending. Invalid model output gets one bounded correction attempt;
 provider failures or repeated validation failures leave the prior revision intact.
@@ -103,3 +117,26 @@ The deterministic content tests also run in the existing CI script-contract lane
 They cover staged research, revisable thesis, transcript input, lock/unlock,
 repeated regeneration, exact bytes, source/citation failures, history integrity,
 stale writes and provider failure recovery. Live generation is separate evidence.
+
+## Plan a storyboard from an approved script
+
+After reviewing the script, select its exact revision and supply references from
+the approved Blender sets and Tim White wardrobe collection.
+
+```sh
+pnpm jovie script storyboard ./my-episode --approved-revision 3 \
+  --set "$APPROVED_SET_REF" --outfit "$APPROVED_OUTFIT_REF"
+```
+
+Set references use `set:<slug>`. Outfit references use
+`character:tim-white/wardrobe/<slug>`. The command validates their format and
+the script's Tim White canon. Use the approved inventory when choosing the
+references.
+
+The command writes a private `storyboard-<id>.json` next to the script history
+and prints its path. Add `--json` to print the board instead. The first pass uses
+one medium shot per spoken block, preserving the block ID and spoken line with
+one set and outfit for the sequence. Each shot carries one 2.40:1 frame request.
+Running the same command again returns the same board and frame keys, even if
+new script revisions have been added. The command performs local planning with
+zero model calls.

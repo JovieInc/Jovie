@@ -17,7 +17,7 @@ export const COMPONENT_REGISTRY_PATH =
   'apps/web/data/designSystem/componentRegistry.ts';
 
 const SCHEMA = 'jovie.design-conformance/v1';
-const PROFILE = 'jovie-founder-design-studio';
+const PROFILE = 'jovie-canonical';
 const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 const PEN_ROOT_PATTERN = /^[A-Za-z0-9_-]+$/;
 const ALLOWED_STATES = Object.freeze([

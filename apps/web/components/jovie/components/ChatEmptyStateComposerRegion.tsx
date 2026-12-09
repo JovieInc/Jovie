@@ -144,7 +144,9 @@ export function ChatEmptyStateComposerRegion({
         className={cn(
           fullBleed ? 'w-full' : CHAT_CONTENT_SHELL_CLASSNAME,
           'relative flex min-h-full flex-col px-1',
-          ownsTopSpacing ? 'pt-0 pb-4 sm:pb-5' : 'py-4 sm:py-5'
+          ownsTopSpacing
+            ? 'pt-0 pb-3 max-lg:pb-2 sm:pb-4 lg:pb-5'
+            : 'py-4 sm:py-5'
         )}
         data-grid-anchor={DESKTOP_CONTENT_GRID_ANCHOR}
         data-testid='chat-empty-state-composer-region'

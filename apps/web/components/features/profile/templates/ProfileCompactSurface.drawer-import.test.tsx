@@ -112,12 +112,11 @@ describe('ProfileCompactSurface drawer import', () => {
       'utf8'
     );
     // Mount-time import keeps the module a separate chunk — a static import
-    // here would pull the drawer bytes into shared graph routes (e.g. the
-    // /exp page builder's first-load JS budget).
+    // here would pull the drawer bytes into the first-load JS of shared routes.
     expect(hook).toContain("import('@/features/profile/ProfileUnifiedDrawer')");
     // The module-level import of the drawer symbol must stay type-only
     // (erased at runtime) so the drawer bytes never join shared-graph
-    // routes' first-load JS (e.g. the /exp page builder budget).
+    // routes' first-load JS.
     expect(hook).toMatch(
       /import type \{ ProfileUnifiedDrawer \} from '@\/features\/profile\/ProfileUnifiedDrawer';/
     );

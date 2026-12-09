@@ -2,9 +2,17 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ArtworkFaceReviewPanel } from '@/app/app/(shell)/releases/[releaseId]/tasks/ArtworkFaceReviewPanel';
+import { saveArtworkFaceReview } from '@/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
+vi.mock(
+  '@/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action',
+  () => ({
+    saveArtworkFaceReview: vi.fn(),
+  })
+);
 const mocks = vi.hoisted(() => ({
   toggle: vi.fn(),
   tasksQuery: vi.fn(),
@@ -115,6 +123,16 @@ describe('ReleaseTaskPage certificate', () => {
     });
   });
 
+  it('renders face approvals inside the release workspace', () => {
+    renderPage({ faceApprovals: <section aria-label='Face Approvals' /> });
+
+    expect(
+      within(screen.getByTestId('release-task-page')).getByRole('region', {
+        name: 'Face Approvals',
+      })
+    ).toBeVisible();
+  });
+
   it('lists the next tasks and toggles one through the real row checkbox', async () => {
     const user = userEvent.setup();
     const { container } = renderPage();
@@ -145,6 +163,64 @@ describe('ReleaseTaskPage certificate', () => {
       })
     );
     expect(mocks.toggle).toHaveBeenCalledWith({ taskId: 'task_2', done: true });
+  });
+
+  it('retains the face list after a failed save and shows when Canvas is blocked', async () => {
+    const user = userEvent.setup();
+    const artworkUrl = 'https://i.scdn.co/image/artwork';
+    const assessment = {
+      kind: 'faces',
+      faces: [{ label: 'Left foreground', decision: 'swap' }],
+    } as const;
+    vi.mocked(saveArtworkFaceReview)
+      .mockRejectedValueOnce(new Error('Connection lost'))
+      .mockResolvedValueOnce({
+        review: {
+          artworkUrl,
+          assessment: { ...assessment, faces: [...assessment.faces] },
+          reviewedAt: '2026-12-08T12:00:00.000Z',
+        },
+      });
+
+    renderPage({
+      artworkFaceReview: (
+        <ArtworkFaceReviewPanel
+          releaseId='release_1'
+          artworkUrl={artworkUrl}
+          savedReview={null}
+          saveReview={saveArtworkFaceReview}
+        />
+      ),
+    });
+
+    const panel = within(
+      screen.getByRole('region', { name: 'Artwork Face Review' })
+    );
+    const description = panel.getByRole('textbox', {
+      name: 'Face Description',
+    });
+    await user.type(description, 'Left foreground');
+    await user.selectOptions(
+      panel.getByRole('combobox', { name: 'Decision' }),
+      'swap'
+    );
+    await user.click(panel.getByRole('button', { name: 'Save Review' }));
+    expect(
+      await panel.findByText('Unable to save the review. Try again.')
+    ).toBeInTheDocument();
+    expect(description).toHaveValue('Left foreground');
+
+    await user.click(panel.getByRole('button', { name: 'Save Review' }));
+    expect(
+      await panel.findByText(
+        'Artwork review saved. Unresolved faces block Canvas.'
+      )
+    ).toBeInTheDocument();
+    expect(saveArtworkFaceReview).toHaveBeenLastCalledWith('release_1', {
+      artworkUrl,
+      assessment,
+    });
+    expect(screen.getByTestId('release-task-checklist')).toBeInTheDocument();
   });
 
   it('shows the metadata agent panel only when asked', async () => {
