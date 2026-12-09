@@ -460,6 +460,7 @@ describe('story capture for pages and fan-facing templates', () => {
       'apps/web/components/features/admin/contacts-table/AdminContactsTable.stories.tsx',
       'apps/web/components/features/admin/contacts-table/AdminContactsTable.tsx',
       'apps/web/components/features/admin/contacts-table/admin-contact-table-shared.stories.tsx',
+      'apps/web/components/features/admin/contacts/AdminContactStageMark.stories.tsx',
       'apps/web/components/features/admin/contacts-table/admin-contact-table-shared.tsx',
       'apps/web/lib/admin/canonical-contact-source-rows.ts',
       'apps/web/lib/admin/contacts.ts',

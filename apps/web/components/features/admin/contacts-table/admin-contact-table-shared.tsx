@@ -1,11 +1,7 @@
 'use client';
 
-import { Badge } from '@jovie/ui';
+import { AdminContactStageMark } from '@/components/features/admin/contacts/AdminContactStageMark';
 import { PersonCell } from '@/components/organisms/table/atoms/PersonCell';
-import {
-  type ContactLifecycleStage,
-  getContactLifecycleStageLabel,
-} from '@/lib/contacts/lifecycle';
 import { personDisplayName } from '@/lib/contacts/person-display-name';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import type { AdminContactRow } from './AdminContactsTable';
@@ -22,33 +18,7 @@ export function formatAdminContactDate(iso: string | null): string {
   return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date);
 }
 
-const STAGE_BADGE_VARIANT: Record<
-  ContactLifecycleStage,
-  'secondary' | 'primary' | 'success' | 'warning' | 'error'
-> = {
-  suggested: 'secondary',
-  approved: 'secondary',
-  outreach: 'secondary',
-  profile_created: 'secondary',
-  certified: 'primary',
-  signed_up: 'secondary',
-  claimed: 'secondary',
-  activated: 'success',
-  paying: 'success',
-  churned: 'warning',
-};
-
-export function AdminContactStageBadge({
-  stage,
-}: {
-  readonly stage: ContactLifecycleStage;
-}) {
-  return (
-    <Badge size='sm' variant={STAGE_BADGE_VARIANT[stage]}>
-      {getContactLifecycleStageLabel(stage)}
-    </Badge>
-  );
-}
+export { AdminContactStageMark as AdminContactStageBadge } from '@/components/features/admin/contacts/AdminContactStageMark';
 
 const adminContactColumn = createColumnHelper<AdminContactRow>();
 
@@ -83,7 +53,7 @@ export const ADMIN_CONTACT_COLUMNS = [
   }),
   adminContactColumn.accessor('stage', {
     header: 'Stage',
-    cell: ({ getValue }) => <AdminContactStageBadge stage={getValue()} />,
+    cell: ({ getValue }) => <AdminContactStageMark stage={getValue()} />,
     size: 120,
   }),
   adminContactColumn.accessor('sources', {

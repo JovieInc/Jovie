@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { AdminContactStageBadge } from './admin-contact-table-shared';
+import { AdminContactStageMark } from '../contacts/AdminContactStageMark';
 
 describe('admin-contact-table-shared', () => {
   it('renders lifecycle stage labels', () => {
-    render(<AdminContactStageBadge stage='suggested' />);
+    render(<AdminContactStageMark stage='suggested' />);
     expect(screen.getByText('Suggested')).toBeVisible();
   });
 });

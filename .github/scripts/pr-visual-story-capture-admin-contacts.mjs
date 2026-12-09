@@ -8,6 +8,7 @@ export function registerAdminContactsStoryRoutes(storyRoutes) {
     'apps/web/components/features/admin/contacts-table/AdminContactsTable.states.stories.tsx',
     'apps/web/components/features/admin/contacts-table/admin-contact-table-shared.tsx',
     'apps/web/components/features/admin/contacts-table/admin-contact-table-shared.stories.tsx',
+    'apps/web/components/features/admin/contacts/AdminContactStageMark.stories.tsx',
   ]) {
     storyRoutes.set(file, adminContactsRoute);
   }
