@@ -12,10 +12,17 @@ vi.mock('@/lib/extensions/summary', () => ({ buildExtensionSummary: summary }));
 
 const flagsRequest = () =>
   new Request('https://example.com/api/extension/flags');
-const summaryRequest = () =>
-  new Request(
-    'https://example.com/api/extension/summary?url=https%3A%2F%2Fdistrokid.com&title=Release&subject=other-user'
-  );
+const summaryRequest = (pageUrl?: string) => {
+  const tab = new URL('https://distrokid.com/new?session=private#draft');
+  tab.username = 'fixture-user';
+  tab.password = 'fixture-password';
+  const params = new URLSearchParams({
+    url: pageUrl ?? tab.href,
+    title: 'Release',
+    subject: 'other-user',
+  });
+  return new Request(`https://example.com/api/extension/summary?${params}`);
+};
 
 describe('extension API account binding', () => {
   beforeEach(() => {
@@ -41,6 +48,7 @@ describe('extension API account binding', () => {
     });
     const response = await getSummary(summaryRequest());
     expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'Unauthorized' });
     expect(response.headers.get('cache-control')).toContain('no-store');
     expect(summary).not.toHaveBeenCalled();
   });
@@ -54,8 +62,39 @@ describe('extension API account binding', () => {
     expect(await response.json()).toEqual({ subject: 'session-account' });
     expect(summary).toHaveBeenCalledWith({
       subject: 'session-account',
-      pageUrl: 'https://distrokid.com',
+      pageUrl: new URL('https://distrokid.com/new'),
       pageTitle: 'Release',
+    });
+    expect(summary.mock.calls[0]?.[0]?.pageUrl.href).toBe(
+      'https://distrokid.com/new'
+    );
+  });
+
+  it.each(['javascript:alert(1)', 'chrome://settings', 'https://'])(
+    'rejects an invalid tab URL (%s) before building a summary',
+    async pageUrl => {
+      const response = await getSummary(summaryRequest(pageUrl));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: 'Invalid page URL' });
+      expect(summary).not.toHaveBeenCalled();
+    }
+  );
+
+  it('keeps the missing URL validation distinct from malformed URLs', async () => {
+    const response = await getSummary(summaryRequest(''));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'Missing page URL' });
+    expect(summary).not.toHaveBeenCalled();
+  });
+
+  it('returns a non-cacheable JSON error when flags cannot resolve auth', async () => {
+    auth.mockRejectedValueOnce(new Error('internal detail'));
+    const response = await getFlags(flagsRequest());
+    expect(response.status).toBe(500);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('vary')).toBe('Origin');
+    expect(await response.json()).toEqual({
+      error: 'Unable to load extension flags.',
     });
   });
 });
