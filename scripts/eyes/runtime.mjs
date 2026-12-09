@@ -99,8 +99,13 @@ function localPort() {
     const server = createServer();
     server.once('error', reject);
     server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      server.close(error => (error ? reject(error) : resolve(port)));
+      const address = server.address();
+      server.close(error => {
+        if (error) reject(error);
+        else if (!address || typeof address === 'string')
+          reject(new Error('Expected a TCP fixture server address'));
+        else resolve(address.port);
+      });
     });
   });
 }
