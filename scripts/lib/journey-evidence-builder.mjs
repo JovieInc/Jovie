@@ -52,7 +52,7 @@ export function countJourneyTests(report, specFile = JOURNEY_SPEC) {
 
 /**
  * @param {{report: any, candidateSha: string, runId: string, runUrl: string,
- *   stepOutcome: string, stripeMode: string, completedAt?: Date}} input
+ *   stepOutcome: string, stripeMode: string, completedAt?: Date, providerFixtures?: string[]}} input
  * @returns {object[]} one evidence document per required journey
  */
 export function buildJourneyEvidence({
@@ -63,6 +63,7 @@ export function buildJourneyEvidence({
   stepOutcome,
   stripeMode,
   completedAt = new Date(),
+  providerFixtures = [],
 }) {
   const { tests, startedAt } = countJourneyTests(report);
   const conclusion =
@@ -86,7 +87,8 @@ export function buildJourneyEvidence({
     spec: JOURNEY_SPEC,
     stepOutcome,
     tests,
-    mocked: false,
+    mocked: false, // Describes auth/Stripe; auxiliary fixtures are listed separately.
+    providerFixtures,
     quarantinedExclusions: [],
   };
   return [

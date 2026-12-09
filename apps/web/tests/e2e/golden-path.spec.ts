@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { issueGoldenPathInvitation } from '@/lib/testing/golden-path-invitation-fixture';
+import { installProviderFixtureImages } from '../fixtures/provider-images';
 import {
   ensureSignedInUser,
   fillControlledInputUntilEnabled,
@@ -87,6 +88,11 @@ const IS_LOCAL_AUTH_BYPASS =
   process.env.NEXT_PUBLIC_AUTH_MOCK === '1' ||
   process.env.NEXT_PUBLIC_AUTH_PROXY_DISABLED === '1';
 const IS_REQUIRED_GOLDEN_PATH = process.env.GOLDEN_PATH_REQUIRED === '1';
+
+test.beforeEach(async ({ page }) => {
+  if (process.env.JOURNEY_PROVIDER_FIXTURES === 'spotify,musicfetch')
+    await installProviderFixtureImages(page);
+});
 
 /**
  * Auth is real from this journey; the Insight response below is a fixture.

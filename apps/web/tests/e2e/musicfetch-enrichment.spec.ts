@@ -16,7 +16,6 @@
  *
  * Most tests skip gracefully when:
  *   - E2E_ONBOARDING_FULL is not set (skips golden-path-level tests)
- *   - MUSICFETCH_API_TOKEN is not set (skips live API tests)
  *   - Clerk credentials are not configured (skips authenticated tests)
  *
  * @tag @musicfetch @enrichment @green
@@ -279,7 +278,7 @@ test.describe('MusicFetch error handling — chaos', () => {
       timeout: 90_000,
     });
     await waitForHydration(page);
-    await page.waitForTimeout(2_000);
+    await expect(page.locator('main')).toBeVisible();
 
     const body = await page.evaluate(() =>
       document.body.innerText.toLowerCase()
@@ -327,7 +326,7 @@ test.describe('MusicFetch error handling — chaos', () => {
       timeout: 90_000,
     });
     await waitForHydration(page);
-    await page.waitForTimeout(2_000);
+    await expect(page.locator('main')).toBeVisible();
 
     // Should not show a hard error — user should be able to continue even without enrichment
     const body = await page.evaluate(() =>

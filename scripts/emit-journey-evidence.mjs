@@ -22,6 +22,9 @@ try {
 }
 const docs = buildJourneyEvidence({
   report,
+  providerFixtures: (process.env.JOURNEY_PROVIDER_FIXTURES ?? '')
+    .split(',')
+    .filter(Boolean),
   candidateSha: o.sha,
   runId: o['run-id'],
   runUrl: o['run-url'],

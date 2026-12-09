@@ -54,6 +54,7 @@ jobs:
       visual_review_mode: ${{ steps.visual_review.outputs.mode }}
       visual_review_confirmed: ${{ steps.visual_review.outputs.confirmed_count }}
     env:
+      JOURNEY_PROVIDER_FIXTURES: spotify,musicfetch
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       # Retried-and-passed tests (start-entry-continuity retries twice) and any
       # failed attempt leave Playwright's error-context.md. Without this the
@@ -192,6 +193,7 @@ jobs:
           # Real Better Auth signup: no test-auth bypass is permitted here.
           export DATABASE_URL="${{ env.DATABASE_URL }}"
           export NODE_ENV=test
+          export NODE_OPTIONS="--import=${GITHUB_WORKSPACE}/apps/web/tests/fixtures/provider-preload.mjs"
           export CI=true
           export VERCEL_ENV=development
           # Enables Better Auth's deterministic OTP only for the golden path's
@@ -219,9 +221,6 @@ jobs:
           # Assign and export separately so a failed openssl is not masked (SC2155).
           URL_ENCRYPTION_KEY="$(openssl rand -base64 32)"
           export URL_ENCRYPTION_KEY
-          export SPOTIFY_CLIENT_ID="${{ secrets.SPOTIFY_CLIENT_ID }}"
-          export SPOTIFY_CLIENT_SECRET="${{ secrets.SPOTIFY_CLIENT_SECRET }}"
-          export MUSICFETCH_API_TOKEN="${{ secrets.MUSICFETCH_API_TOKEN }}"
           # In-memory rate limiter and cache (NODE_ENV=test / E2E_TEST_MODE / CI /
           # VERCEL_ENV=development). Do not export UPSTASH_REDIS_REST_*.
           # The loopback-IP shared-bucket OTP race is handled app-side instead —
@@ -288,9 +287,6 @@ jobs:
           NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3250
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           FLAGS_SECRET: ${{ secrets.FLAGS_SECRET }}
-          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
-          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
-          MUSICFETCH_API_TOKEN: ${{ secrets.MUSICFETCH_API_TOKEN }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
