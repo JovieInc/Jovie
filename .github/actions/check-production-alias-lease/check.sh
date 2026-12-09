@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# api-budget: github-app-core 48/hr - download exact-attempt receipts and verify cross-run provenance at release boundaries
 set -euo pipefail
 
 run="${PRODUCTION_ALIAS_LEASE_SOURCE_RUN_ID:-$GITHUB_RUN_ID}"

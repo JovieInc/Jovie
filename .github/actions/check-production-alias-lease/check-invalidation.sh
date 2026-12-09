@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# api-budget: github-app-core 48/hr - read one exact revocation name per release boundary and confirm its writer on a hit
 set -euo pipefail
 run="$1"
 attempt="$2"
