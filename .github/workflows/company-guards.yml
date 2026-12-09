@@ -9,10 +9,6 @@
 # .company-guards/ rule. The baseline is committed under scripts/company-guards/
 # and this job copies it to the path guards/size.mjs reads.
 name: Company Guards
-# controller-hop-exception: jovie-controller-hop/v1
-# accountable-writer: Gem
-# necessary-trust-boundary: repository_dispatch to JovieInc/ci uses the jovie-bot installation token because GITHUB_TOKEN on consumer PRs cannot write the ci repo.
-# revisit-trigger: Remove when ci pin-drift-alert is the only bump trigger and consumers no longer dispatch.
 # Required check: it must also report on merge_group, or queue entries wait
 # forever. The size guard compares the checked-out tree with the committed
 # baseline. size-500 is diff-scoped on pull_request and merge_group (only files
@@ -104,20 +100,10 @@ jobs:
 
           echo "drift_status=$drift_status" >> "$GITHUB_OUTPUT"
           exit "$guards_status"
-      - name: Mint short-lived jovie-bot token for pin bump dispatch
-        id: pin_bot
-        if: vars.JOVIE_BOT_APP_ID != ''
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
-          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
-          owner: JovieInc
-          repositories: ci
-      # Pin age warns and requests a bump; unrelated PRs fail only on stale red bump bots.
+      # Pin age warns; bump dispatch runs from JovieInc/ci (pin-bump + pin-drift-alert). Fail only on stale red bump bots.
       - name: Pin drift
         env:
           DRIFT_STATUS: ${{ steps.guards.outputs.drift_status }}
           CI_PIN: ${{ steps.pin.outputs.sha }}
-          GH_TOKEN: ${{ steps.pin_bot.outputs.token }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/company-guards/pin-drift-gate.mjs

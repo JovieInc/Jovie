@@ -5,8 +5,15 @@ import { fileURLToPath } from 'node:url';
 
 export const STALE_RED_MS = 24 * 3_600_000;
 
+/**
+ * @typedef {{ head?: { ref?: string, sha?: string }, number?: number }} OpenPullRequest
+ * @typedef {{ status?: string, conclusion?: string, completed_at?: string }} GitHubCheckRun
+ * @typedef {{ check_runs?: GitHubCheckRun[] }} CheckRunsResponse
+ */
+
 const isSha = sha => typeof sha === 'string' && /^[0-9a-f]{40}$/.test(sha);
 
+/** @returns {Promise<unknown>} */
 async function githubRest(token, method, path, body) {
   const { createGitHubClient } = await import(
     '../../packages/api-client/github.ts'
@@ -37,12 +44,13 @@ export async function evaluateBumpPrHealth(
 ) {
   if (!token) throw new Error('GITHUB_TOKEN required for bump PR health');
   const [owner, repo] = ownerRepo.split('/');
-  const bumps = await githubRest(
+  const bumpsRaw = await githubRest(
     token,
     'GET',
     `/repos/${owner}/${repo}/pulls?state=open&per_page=30&head=${owner}:compounding/ci-pin-`
   );
-  const openBumps = (Array.isArray(bumps) ? bumps : []).filter(p =>
+  /** @type {OpenPullRequest[]} */
+  const openBumps = (Array.isArray(bumpsRaw) ? bumpsRaw : []).filter(p =>
     p.head?.ref?.startsWith('compounding/ci-pin-')
   );
   if (!openBumps.length) {
@@ -50,11 +58,13 @@ export async function evaluateBumpPrHealth(
   }
 
   for (const pr of openBumps) {
-    const rollup = await githubRest(
+    const rollupRaw = await githubRest(
       token,
       'GET',
       `/repos/${owner}/${repo}/commits/${pr.head.sha}/check-runs?per_page=100`
     );
+    /** @type {CheckRunsResponse} */
+    const rollup = /** @type {CheckRunsResponse} */ (rollupRaw ?? {});
     const runs = rollup.check_runs ?? [];
     const failing = runs.filter(
       c => c.status === 'completed' && c.conclusion === 'failure'
