@@ -26,6 +26,7 @@ import {
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
 import type { BillingAuditEventType } from '@/lib/stripe/customer-sync/types';
+import { withStripeRetry } from '@/lib/stripe/retry';
 import { logger } from '@/lib/utils/logger';
 
 import type {
@@ -43,6 +44,7 @@ import {
   isFullyRefundedCharge,
   isLatestSubscriptionInvoice,
 } from '../utils';
+import { isStripeSubscriptionAlreadyCanceledError } from './charge-subscription-cancel';
 
 const CANCELABLE_STATUSES = new Set<Stripe.Subscription.Status>([
   'active',
@@ -227,7 +229,9 @@ export class ChargeHandler implements WebhookHandler {
     // still remove the commission from payable earnings.
     await reverseReferralCommission(invoice.id);
 
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    const subscription = await withStripeRetry('subscriptions.retrieve', () =>
+      stripe.subscriptions.retrieve(subscriptionId)
+    );
 
     if (
       requireLatestInvoice &&
@@ -403,7 +407,9 @@ export class ChargeHandler implements WebhookHandler {
     const paymentIntent =
       typeof charge.payment_intent === 'object' && charge.payment_intent
         ? charge.payment_intent
-        : await stripe.paymentIntents.retrieve(paymentIntentId);
+        : await withStripeRetry('paymentIntents.retrieve', () =>
+            stripe.paymentIntents.retrieve(paymentIntentId)
+          );
 
     const fromPaymentIntent = await this.coerceInvoice(
       Reflect.get(paymentIntent, 'invoice')
@@ -412,10 +418,12 @@ export class ChargeHandler implements WebhookHandler {
       return fromPaymentIntent;
     }
 
-    const payments = await stripe.invoicePayments.list({
-      payment: { type: 'payment_intent', payment_intent: paymentIntentId },
-      limit: 1,
-    });
+    const payments = await withStripeRetry('invoicePayments.list', () =>
+      stripe.invoicePayments.list({
+        payment: { type: 'payment_intent', payment_intent: paymentIntentId },
+        limit: 1,
+      })
+    );
     return this.coerceInvoice(payments.data[0]?.invoice);
   }
 
@@ -442,7 +450,9 @@ export class ChargeHandler implements WebhookHandler {
       return null;
     }
 
-    return stripe.invoices.retrieve(invoiceId);
+    return withStripeRetry('invoices.retrieve', () =>
+      stripe.invoices.retrieve(invoiceId)
+    );
   }
 
   private async extractUserId(
@@ -487,9 +497,11 @@ export class ChargeHandler implements WebhookHandler {
     }
 
     try {
-      await stripe.subscriptions.cancel(subscription.id);
+      await withStripeRetry('subscriptions.cancel', () =>
+        stripe.subscriptions.cancel(subscription.id)
+      );
     } catch (error) {
-      if (isAlreadyCanceledError(error)) {
+      if (isStripeSubscriptionAlreadyCanceledError(error)) {
         return;
       }
       throw error instanceof Error
@@ -497,29 +509,6 @@ export class ChargeHandler implements WebhookHandler {
         : new Error('Failed to cancel refunded subscription');
     }
   }
-}
-
-const ALREADY_CANCELED_ERROR_CODES = new Set([
-  'resource_missing',
-  'subscription_already_canceled',
-]);
-
-function isAlreadyCanceledError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') {
-    return false;
-  }
-
-  const code =
-    'code' in error && typeof error.code === 'string' ? error.code : '';
-  const message =
-    'message' in error && typeof error.message === 'string'
-      ? error.message
-      : '';
-
-  return (
-    ALREADY_CANCELED_ERROR_CODES.has(code) ||
-    /already (?:been )?cancel+ed|no such subscription/i.test(message)
-  );
 }
 
 /**
