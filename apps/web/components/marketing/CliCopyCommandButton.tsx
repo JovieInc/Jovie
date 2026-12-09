@@ -1,6 +1,6 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import { useCallback, useState } from 'react';
 
 export function CliCopyCommandButton({
@@ -33,13 +33,14 @@ export function CliCopyCommandButton({
         : label;
 
   return (
-    <PlainButton
+    <Button
       type='button'
-      className='focus-ring-themed rounded-full border border-subtle bg-surface-0 px-4 py-2 text-sm font-medium text-primary-token'
+      variant='frosted-outline'
+      size='marketing'
       data-testid={testId}
       onClick={() => void handleCopy()}
     >
       {visibleLabel}
-    </PlainButton>
+    </Button>
   );
 }

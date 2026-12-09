@@ -1,6 +1,6 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import { Play } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -63,15 +63,16 @@ export function CliLinkDemoPlayer({
       </video>
       {!hasStarted && !prefersReducedMotion ? (
         <div className='absolute inset-0 z-20 flex items-center justify-center'>
-          <PlainButton
+          <Button
             type='button'
-            className='focus-ring-themed inline-flex items-center gap-2 rounded-full border border-subtle bg-surface-1/90 px-5 py-2.5 text-sm font-medium text-primary-token backdrop-blur-sm'
+            variant='frosted'
+            size='marketing'
             data-testid='cli-link-demo-play'
             onClick={handlePlay}
           >
             <Play aria-hidden className='size-4' />
             {CLI_LINK_DEMO_PLAY_LABEL}
-          </PlainButton>
+          </Button>
         </div>
       ) : null}
     </div>

@@ -170,7 +170,10 @@ export function CliLandingPage() {
       />
       <MarketingContainer width='page' className='pb-4'>
         <div className='flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center'>
-          <pre className='min-w-0 flex-1 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token'>
+          <pre
+            className='min-w-0 flex-1 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token'
+            data-testid='cli-hero-command'
+          >
             <code>{CLI_LINK_COMMAND}</code>
           </pre>
           <CliCopyCommandButton command={CLI_LINK_COMMAND} />
