@@ -338,6 +338,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
   'apps/web/lib/synthetic/crawl-content-fixture.ts',
   'apps/web/lib/synthetic/staging-release-fixture.ts',
+  // Provisioning is invoked only by the private launch operator CLI.
+  'apps/web/lib/synthetic/provision-private-launch-fixture.server.ts',
   // Used by the standalone /you seed CLI and its tests.
   'apps/web/lib/synthetic/you-proof-db-store.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
