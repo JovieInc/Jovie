@@ -386,6 +386,8 @@ test('book smart link files capture the demo book page', () => {
 });
 
 test('routes signed-in Settings and Tasks layout changes to their live captures', () => {
+  const tasksToolbarStoryRoute =
+    '/iframe.html?id=features-dashboard-tasks-taskspageworkspacetoolbar--default&viewMode=story';
   for (const [file, expected] of [
     [
       'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
@@ -393,7 +395,7 @@ test('routes signed-in Settings and Tasks layout changes to their live captures'
     ],
     [
       'apps/web/components/features/dashboard/tasks/TasksPageWorkspaceToolbar.tsx',
-      TASKS_CAPTURE_ROUTE,
+      tasksToolbarStoryRoute,
     ],
     [
       'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
