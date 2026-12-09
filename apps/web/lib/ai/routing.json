@@ -200,5 +200,21 @@
   ],
   "gatewayUsdPerDayMax": {
     "oidc:jovie-eve-shadow": 0.9
+  },
+  "successorPolicy": {
+    "status": "draft-pending-tim-confirmation",
+    "rule": "Switch only to a clear successor with blended input/output cost at or below the current cost plus the configured maximum delta. The rule and 5% threshold are PENDING TIM CONFIRMATION.",
+    "coveredModels": [
+      "zai/glm-5.3-flash",
+      "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+    ],
+    "maxBlendedDeltaPercent": 5,
+    "pricingCheckRequired": true,
+    "missingOrFailedPricingAction": "refuse-and-flag",
+    "overLimitAction": "refuse-and-flag",
+    "flagTo": "Tim",
+    "activation": "inactive-until-tim-confirms-and-event-consumer-is-approved",
+    "trigger": "authenticated model-catalog-change or provider-deprecation event only; no cron; no polling",
+    "policyModule": "apps/web/lib/ai/successor-policy.ts"
   }
 }
