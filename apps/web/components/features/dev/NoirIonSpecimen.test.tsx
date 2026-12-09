@@ -158,3 +158,262 @@ describe('NoirIonSpecimen prop contract', () => {
     expect(screen.getByText('Canvas --noir-ion-canvas')).toBeInTheDocument();
   });
 });
+
+// The specimen's job is to show the palette, so the palette itself is the
+// behaviour under test. Expected tokens are written out here as canon rather
+// than read from the component's own tables: a regression in the tables must
+// fail these assertions, not move with them.
+const styleOf = (element: Element | null | undefined): string =>
+  (element?.getAttribute('style') ?? '')
+    .split(';')
+    .map(declaration => declaration.trim())
+    .filter(Boolean)
+    .map(declaration => declaration.replace(/\s*:\s*/, ':'))
+    .join(';');
+
+/** Compares declared style against canon without depending on spacing. */
+const expectStyle = (
+  element: Element | null | undefined,
+  expected: string
+): void => {
+  expect(styleOf(element)).toBe(expected.replace(/;\s+/g, ';'));
+};
+
+const SURFACE_CANON = [
+  ['Canvas', '--noir-ion-canvas'],
+  ['Shell', '--noir-ion-shell'],
+  ['Card', '--noir-ion-card'],
+  ['Elevated', '--noir-ion-elevated'],
+  ['Floating', '--noir-ion-floating'],
+] as const;
+
+const TEXT_CANON = [
+  '--noir-ion-text-strong',
+  '--noir-ion-text-primary',
+  '--noir-ion-text-secondary',
+  '--noir-ion-text-muted',
+  '--noir-ion-text-tertiary',
+  '--noir-ion-text-disabled',
+] as const;
+
+const ACCENT_CANON = [
+  {
+    name: 'Ion',
+    swatch: '--noir-ion-ion',
+    soft: '--noir-ion-ion-soft',
+    label: '--noir-ion-ion',
+  },
+  {
+    name: 'Ultra',
+    swatch: '--noir-ion-ultra',
+    soft: '--noir-ion-ultra-soft',
+    label: '--color-accent-purple-text',
+  },
+  {
+    name: 'Pulse',
+    swatch: '--noir-ion-pulse',
+    soft: '--noir-ion-pulse-soft',
+    label: '--noir-ion-pulse',
+  },
+  {
+    name: 'Mint',
+    swatch: '--noir-ion-mint',
+    soft: '--noir-ion-mint-soft',
+    label: '--noir-ion-mint',
+  },
+  {
+    name: 'Orange',
+    swatch: '--noir-ion-orange',
+    soft: '--noir-ion-gold-soft',
+    label: '--noir-ion-orange',
+  },
+  {
+    name: 'Red',
+    swatch: '--noir-ion-red',
+    soft: '--noir-ion-flare-soft',
+    label: '--color-error-text',
+  },
+] as const;
+
+const section = (container: HTMLElement, id: string): Element => {
+  const heading = container.querySelector(`#${id}`);
+  expect(heading).not.toBeNull();
+  return heading?.parentElement as Element;
+};
+
+describe('NoirIonSpecimen token paint', () => {
+  it('paints the root, the shell and every heading from the canvas and text tokens', () => {
+    const { container } = render(<NoirIonSpecimen />);
+    const root = screen.getByTestId('noir-ion-specimen');
+
+    expectStyle(
+      root,
+      'background:var(--noir-ion-canvas); color:var(--noir-ion-text-primary); font-family:var(--font-sans, Inter, system-ui, sans-serif)'
+    );
+    expectStyle(
+      root.firstElementChild,
+      'background:var(--noir-ion-card); border-color:var(--noir-ion-border-default)'
+    );
+
+    const header = root.querySelector('header');
+    expectStyle(
+      header?.children[0]?.children[0],
+      'color:var(--noir-ion-text-muted)'
+    );
+    expectStyle(
+      header?.querySelector('h1'),
+      'color:var(--noir-ion-text-strong)'
+    );
+    expectStyle(
+      header?.children[0]?.children[2],
+      'color:var(--noir-ion-text-secondary)'
+    );
+
+    for (const id of [
+      'noir-surfaces',
+      'noir-text',
+      'noir-accents',
+      'noir-states',
+      'noir-link',
+    ]) {
+      expectStyle(
+        container.querySelector(`#${id}`),
+        'color:var(--noir-ion-text-secondary)'
+      );
+    }
+  });
+
+  it('paints each surface card and its swatch with that surface token', () => {
+    const { container } = render(<NoirIonSpecimen />);
+    const cards = section(container, 'noir-surfaces').lastElementChild
+      ?.children as HTMLCollection;
+
+    expect(cards).toHaveLength(SURFACE_CANON.length);
+
+    SURFACE_CANON.forEach(([name, token], index) => {
+      const card = cards[index];
+      expect(card.children[1]?.textContent?.trim() ?? '').toBe(name);
+      expectStyle(card, `background:var(${token})`);
+      expectStyle(
+        card.firstElementChild,
+        `background:var(${token}); border-color:var(--noir-ion-border-default)`
+      );
+      expectStyle(card.lastElementChild, 'color:var(--noir-ion-text-tertiary)');
+    });
+  });
+
+  it('paints every text role with its own hierarchy token', () => {
+    const { container } = render(<NoirIonSpecimen />);
+    const rows = section(container, 'noir-text').querySelectorAll('p');
+
+    expect(rows).toHaveLength(TEXT_CANON.length);
+    TEXT_CANON.forEach((token, index) => {
+      expectStyle(rows[index], `color:var(${token})`);
+    });
+  });
+
+  it('paints the accent swatches, labels and the alias families', () => {
+    const { container } = render(<NoirIonSpecimen />);
+    const cards = section(container, 'noir-accents').lastElementChild
+      ?.children as HTMLCollection;
+
+    expect(cards).toHaveLength(ACCENT_CANON.length);
+
+    ACCENT_CANON.forEach((accent, index) => {
+      const card = cards[index];
+      expectStyle(
+        card,
+        `background:var(${accent.soft}); border-color:var(--noir-ion-border-subtle)`
+      );
+      const swatch = card.querySelector('span');
+      expectStyle(swatch, `background:var(${accent.swatch})`);
+      expectStyle(swatch?.nextElementSibling, `color:var(${accent.label})`);
+      expectStyle(card.querySelector('p'), 'color:var(--noir-ion-text-muted)');
+    });
+  });
+
+  it('paints the row-state matrix from its row tokens', () => {
+    const { container } = render(<NoirIonSpecimen />);
+    const shell = container.querySelector('table')?.parentElement;
+    expectStyle(
+      shell,
+      'background:var(--noir-ion-card); border-color:var(--noir-ion-border-default)'
+    );
+    expectStyle(
+      container.querySelector('thead tr'),
+      'border-bottom:1px solid var(--noir-ion-border-subtle); color:var(--noir-ion-text-muted)'
+    );
+
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(6);
+    expectStyle(
+      rows[0],
+      'border-bottom:1px solid var(--noir-ion-border-subtle)'
+    );
+    expectStyle(
+      rows[1],
+      'background:var(--linear-row-hover); border-bottom:1px solid var(--noir-ion-border-subtle)'
+    );
+    expectStyle(
+      rows[2],
+      'background:var(--noir-ion-selected); border-bottom:1px solid var(--noir-ion-border-subtle)'
+    );
+    expectStyle(
+      rows[3],
+      'background:var(--noir-ion-selected-strong); border-bottom:1px solid var(--noir-ion-border-subtle)'
+    );
+    expectStyle(rows[0].children[1], 'color:var(--noir-ion-text-secondary)');
+    expectStyle(rows[4].children[1], 'color:var(--noir-ion-ion)');
+  });
+
+  it('paints the focus ring and the three status chips', () => {
+    const { container } = render(<NoirIonSpecimen />);
+    const rows = container.querySelectorAll('tbody tr');
+
+    expectStyle(
+      rows[4],
+      'outline:2px solid var(--noir-ion-focus-ring); outline-offset:-2px'
+    );
+    expectStyle(rows[5], '');
+
+    const chip = (row: Element) => row.lastElementChild?.firstElementChild;
+    expectStyle(
+      chip(rows[0]),
+      'background:var(--noir-ion-mint-soft); color:var(--noir-ion-mint)'
+    );
+    expectStyle(
+      chip(rows[0])?.firstElementChild,
+      'background:var(--noir-ion-mint)'
+    );
+    expectStyle(
+      chip(rows[4]),
+      'background:var(--noir-ion-gold-soft); color:var(--noir-ion-gold)'
+    );
+    expectStyle(
+      chip(rows[4])?.firstElementChild,
+      'background:var(--noir-ion-gold)'
+    );
+    expectStyle(
+      chip(rows[5]),
+      'background:var(--noir-ion-flare-soft); color:var(--noir-ion-flare)'
+    );
+    expectStyle(
+      chip(rows[5])?.firstElementChild,
+      'background:var(--noir-ion-flare)'
+    );
+  });
+
+  it('paints the link token and the interactive border chip', () => {
+    const { container } = render(<NoirIonSpecimen />);
+    const linkSection = section(container, 'noir-link');
+
+    expectStyle(
+      linkSection.querySelector('a'),
+      'color:var(--color-link-default)'
+    );
+    expectStyle(
+      linkSection.querySelector('span[style]'),
+      'color:var(--noir-ion-ion); border-color:var(--noir-ion-border-interactive); background:var(--noir-ion-ion-soft)'
+    );
+  });
+});
