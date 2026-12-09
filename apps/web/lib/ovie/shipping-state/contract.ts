@@ -376,11 +376,13 @@ export type DeliveryLane = {
   readonly slots: number;
 };
 
-export type {
+import type {
   PipelineTiming,
   StageSummary,
   StageTiming,
 } from './stage-summary-types';
+
+export type { PipelineTiming, StageSummary, StageTiming };
 
 /**
  * Flow health from the lanes feed (`prs`, `slo`, `admission`, `ownership`).
