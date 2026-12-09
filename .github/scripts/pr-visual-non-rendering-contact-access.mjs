@@ -1,4 +1,4 @@
-// Subscriber delivery, consent, and share ownership contracts have no markup.
+// Subscriber delivery, consent, and share ownership have no browser surface.
 export const CONTACT_ACCESS_FILES = [
   'apps/web/app/api/notifications/unsubscribe/route.ts',
   'apps/web/lib/cookies/registry.ts',
@@ -22,4 +22,12 @@ export const CONTACT_ACCESS_FILES = [
   'apps/web/lib/notifications/release-email-cap.ts',
   'apps/web/lib/notifications/release-events.ts',
   'apps/web/lib/notifications/service.ts',
+  // Claim and recovery messages render for email clients. Template and
+  // approval behavior are covered by the email and recovery unit suites.
+  'apps/web/lib/email/templates/claim-invite-followup.ts',
+  'apps/web/lib/email/templates/claim-invite.ts',
+  'apps/web/lib/recovery/ledger.ts',
+  'apps/web/lib/recovery/registry.ts',
+  'apps/web/lib/recovery/runner.ts',
+  'apps/web/lib/recovery/server.ts',
 ];

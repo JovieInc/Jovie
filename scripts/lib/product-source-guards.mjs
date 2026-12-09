@@ -9,6 +9,13 @@ const shellQuote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
  */
 export const PRODUCT_SOURCE_GUARDS = Object.freeze([
   Object.freeze({
+    id: 'launch-core-flag-ratchet',
+    command: 'node scripts/company-guards/launch-core-flag-check.mjs --ratchet',
+    inputs:
+      /^(?:apps\/web\/|scripts\/(?:company-guards\/launch-core-flag-check|lib\/product-source-guards)\.mjs$)/u,
+    prOnly: true,
+  }),
+  Object.freeze({
     id: 'shared-shell-client-imports',
     command:
       'node apps/web/scripts/shared-shell-client-imports.mjs && pnpm --filter @jovie/web exec vitest run --config=vitest.config.fast.mts scripts/shared-shell-client-imports.test.mjs',

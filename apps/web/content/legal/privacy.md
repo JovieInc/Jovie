@@ -249,6 +249,8 @@ We build in control throughout the experience:
 
 ## Your Privacy Choices
 
+We won’t load advertising pixels on sign-in, sign-up, or release-alert signup pages.
+
 You can opt out of the Meta pixel and any other sale or sharing of your personal information for advertising:
 
 - **Cookie bar:** choose Reject, or Manage and turn Marketing off.

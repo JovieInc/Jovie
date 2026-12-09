@@ -42,7 +42,7 @@ describe('buildMobileInbox', () => {
           title: 'Connect Spotify',
           body: 'Link your catalog so Jovie can spot releases.',
           actionLabel: 'Connect Spotify',
-          href: '/app/dashboard/releases?connect=spotify',
+          href: '/app/library?view=releases&connect=spotify',
         },
       ],
     });
@@ -66,7 +66,7 @@ describe('buildMobileInbox', () => {
           title: 'Connect Spotify',
           body: 'Link your catalog so Jovie can spot releases.',
           actionLabel: 'Connect Spotify',
-          continueOnWebPath: '/app/dashboard/releases?connect=spotify',
+          continueOnWebPath: '/app/library?view=releases&connect=spotify',
         },
       ],
       chatPrompt:

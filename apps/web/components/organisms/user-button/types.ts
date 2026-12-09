@@ -4,6 +4,7 @@ import type { Artist } from '@/types/db';
 
 export interface UserButtonProps {
   readonly calm?: boolean;
+  readonly canSwitchWorkspaces?: boolean;
   readonly dockStatus?: SidebarDockStatus;
   readonly footerStatus?: SidebarFooterAccountStatus;
   readonly artist?: Artist | null;

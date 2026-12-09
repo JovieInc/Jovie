@@ -8,6 +8,7 @@ import {
   type ArtistOfferFunnelReport,
   type ArtistOfferJourneyTimeline,
   buildArtistOfferFunnelReport,
+  GOLDEN_PATH_MIN_SAMPLE,
   isRecordedArtistOfferStage,
   OFFER_LANDING_PATHS,
   type RecordedArtistOfferStage,
@@ -86,6 +87,53 @@ function rowsOf<T>(result: unknown): T[] {
   if (Array.isArray(result)) return result as T[];
   const rows = (result as { rows?: unknown } | null)?.rows;
   return Array.isArray(rows) ? (rows as T[]) : [];
+}
+
+interface OfferLeaderboardCounts {
+  readonly offerVersion: string;
+  readonly visits: number;
+  readonly paid: number;
+}
+
+export interface OfferLeaderboardRow extends OfferLeaderboardCounts {
+  /** Observed rate after reaching the funnel's minimum sample size. */
+  readonly paidRate: number | null;
+}
+
+export async function getOfferLeaderboard(
+  end: Date = new Date()
+): Promise<OfferLeaderboardRow[]> {
+  const start = new Date(end.getTime() - DEFAULT_WINDOW_MS);
+  const result = await db.execute(drizzleSql`
+    SELECT j.first_touch ->> 'offerVersion' AS "offerVersion",
+           count(*)::int AS visits,
+           count(paid.acquisition_id)::int AS paid
+    FROM acquisition_journeys j
+    LEFT JOIN acquisition_journey_stages paid
+      ON paid.acquisition_id = j.id
+      AND paid.stage = 'paid'
+      AND paid.occurred_at >= j.captured_at
+      AND paid.occurred_at < ${end}
+    WHERE j.captured_at >= ${start} AND j.captured_at < ${end}
+      AND j.consent_state = 'analytics_allowed'
+      AND j.consent_revoked_at IS NULL
+      AND ${realJourneyJ()}
+      AND j.first_touch ->> 'offerVersion' ~ '^[a-z0-9][a-z0-9_-]{0,127}$'
+    GROUP BY j.first_touch ->> 'offerVersion'
+  `);
+
+  return rowsOf<OfferLeaderboardCounts>(result)
+    .map(row => ({
+      ...row,
+      paidRate:
+        row.visits >= GOLDEN_PATH_MIN_SAMPLE ? row.paid / row.visits : null,
+    }))
+    .sort(
+      (a, b) =>
+        (b.paidRate ?? -1) - (a.paidRate ?? -1) ||
+        b.visits - a.visits ||
+        a.offerVersion.localeCompare(b.offerVersion)
+    );
 }
 
 /**

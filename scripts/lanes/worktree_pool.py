@@ -38,6 +38,7 @@ from contextlib import contextmanager
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lifecycle  # noqa: E402
+import checkout_capacity  # noqa: E402
 from disk_headroom import GIB, existing_parent, pool_disk_usage, pool_has_headroom  # noqa: E402
 from worktree_pool_bootstrap import install_pool_dependencies  # noqa: E402
 
@@ -77,7 +78,7 @@ CLAIM_GRACE_S = 15 * 60
 
 def enabled() -> bool:
     """Tests of callers (the lanes harness) must never consume a developer's real pool."""
-    return os.environ.get("LANES_EXECUTION_BACKEND") != "local-test" and \
+    return not checkout_capacity.enabled() and os.environ.get("LANES_EXECUTION_BACKEND") != "local-test" and \
         os.environ.get("JOVIE_WORKTREE_POOL", "1") != "0"
 
 
@@ -210,6 +211,7 @@ def take(repo: Path, dest: Path, branch: str | None, base: str = "origin/main", 
     Returns "pool" when a pre-installed slot was used, else "fresh". `sh(args, cwd=, log=)`
     lets the lanes harness record (and its tests intercept) the fresh-path git call."""
     repo, dest = Path(repo), Path(dest)
+    checkout_capacity.reserve(repo, dest)
     # An existing branch fails `worktree add -b` too; don't burn a slot to find out.
     try:
         pool = pool_dir(repo, root) if enabled() and not (branch and branch_exists(repo, branch)) else None

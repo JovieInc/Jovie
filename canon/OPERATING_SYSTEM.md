@@ -181,11 +181,44 @@ this constitution and every canon, rule, or skill below it.
 
 > "There shouldn't be any reason that anything gets held by a human. Holds for humans are only for taste gates, and even then they should still ship behind a flag, with any modifications going in a follow-up. Waiting for anything on a human is too slow." "I should have one place to approve and certify things, and that's Ovie: one inbox I can swipe on."
 
-1. **No human hold exists.** `tim-hold`, `tim:hold`, `hold:tim`, `do-not-merge`, `needs-human`, `needs-human-decision`, `human-review-required` and `no-auto` are retired. They block no admission, repair, merge or queue path, and the Legacy Human Hold Scrub deletes any that is applied. The remaining stop labels (`hold`, `gated`, `incident`, `queue-deferred`) are machine holds: a receipt names an owner and a machine-checkable release (`jovie-hold/v1`).
+1. **No human hold exists for the work pipeline.** `tim-hold`, `tim:hold`, `hold:tim`, `do-not-merge`, `needs-human`, `needs-human-decision`, `human-review-required` and `no-auto` are retired. They block no admission, repair, merge or queue path, and the Legacy Human Hold Scrub deletes any that is applied. The remaining stop labels (`hold`, `gated`, `incident`, `queue-deferred`) are machine holds: a receipt names an owner and a machine-checkable release (`jovie-hold/v1`).
 2. **Taste ships behind a flag** (or the default ships). Tim's feedback is a follow-up PR that arrives through one Ovie inbox card (swipe or tap), never a wait before landing. On launch/core surfaces the flag path is unavailable: taste ships live or the change stays a draft (§1.16 above).
-3. **Reserved decisions** (new spend, credentials, legal, outbound to real people, live price changes) become one non-blocking Ovie card with a default and a deadline (`docs/operations/DECISION_DEFAULT_CONTRACT.md`). The change ships disabled behind its flag (launch/core: ships live or stays a draft, §1.16 above); the card never blocks unrelated work. Spend and outbound defaults are "no action".
+3. **Reserved decisions** (new spend, credentials, legal, customer- and stranger-facing outbound, live price changes) become one non-blocking Ovie card with a default and a deadline (`docs/operations/DECISION_DEFAULT_CONTRACT.md`). The change ships disabled behind its flag (launch/core: ships live or stays a draft, §1.16 above); the card never blocks unrelated work. Spend and outbound defaults are "no action". Tim’s 2026-11-22 instruction makes the outbound send or publication the sole exception to the no-human-hold rule. It requires Tim’s explicit yes in Ovie. If the ask expires without his yes, the proposed action expires with it. Every Ovie ask carries a default and a deadline. [Ownership](./OWNERSHIP.md#scope-the-yes-gate-to-customer--and-stranger-facing-outbound-only) defines the scope and how other work proceeds.
 4. **Machines stay fully blocking:** CI, Migration Guard, security and secret scans, boundary tests, correctness and an LLM review gate. Review is a machine gate, not a label or a CODEOWNERS approval from a person.
 5. **Lanes park nothing for a human.** A remediation `needs-human-decision` is a `decisionAsk` row (`escalation.json`, `jovie.lanes-decision-ask/v1`) with `blocking: false`, a default and a `decideBy`; the PR continues through the ordinary machine ladder.
+
+### Start now; wait only on a real dependency (EVENT 2026-12-07, Tim)
+
+This is the company-wide default for humans and agents, from the first idea or
+mission through planning, branch work, tests, CI and conflict repair, merge
+admission, deployment, and verification. Start every independently runnable,
+authorized action now. An early idea can get bounded research or a reversible
+draft before a decision; publishing, spending, and other reserved actions still
+need their existing authority. Keep required checks and protections intact.
+
+- **Prove the hold.** Record the exact blocked action and dependency evidence,
+  current owner, and observable unblock condition in the existing work record.
+  A true upstream branch dependency, a conflicting active writer, a required
+  check, or a measured shared quota or reserve can block the affected action.
+  An unrelated surface, batch, slot label, or prior merge cannot. Unknown
+  dependency or capacity is a diagnosis to run now, not a reason to stop
+  unaffected work. Prepare and repair independently; admit each PR as its own
+  required checks and dependencies clear.
+- **Resolve custody.** The sender owns the next move until the recipient
+  explicitly accepts or an authoritative record proves pickup. A sent note,
+  assignment without pickup, or failed worker startup is not acceptance. Drive
+  transitions from events; use only the existing background check for
+  outstanding dependencies or missed events. At the first such check after an
+  unacknowledged handoff, reconcile the exact work and worker record. Confirm
+  the incumbent, reclaim or route through existing authority, or retain named
+  custody and record the exact obstacle and unlock. Never create a second
+  conflicting writer. See [stalled delegation and commitment closure](./FLEET.md#reconcile-a-stalled-portfolio-delegation).
+- **Report what changed.** Give a shipped result, a measured finding (including
+  a verified negative), or an exact action only the recipient can take. For a
+  reserved decision, state the decision and where to make it, with the
+  applicable safe default; keep all independent work moving. An attempted
+  handoff, repeated status, or green check without its claimed outcome is not a
+  shipped result.
 
 ---
 
@@ -302,6 +335,7 @@ When operating-principles or a `.claude/rules/*` file gives concrete implementat
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-12-07 | Company-wide execution contract: start independent work, prove waits, resolve unacknowledged handoffs, and report outcomes. | Tim White |
 | 2026-11-19 | Contract v2 §1.16: no flags, dark merges or default-off toggles on launch/core until Linear records a completed golden task by a real external person. | Tim White |
 | 2026-10-20 | Law 2 hard rule: new pipelines and features must emit stage timestamps and a metric to be done. | Tim White |
 | 2026-08-17 | Point at `FLEET.md` as the closed-loop / default-alive operating contract. | Tim White interview |

@@ -715,6 +715,19 @@ files share that root. The host-wide slot covers checkout, dependency installati
 and checks. An unavailable volume or insufficient reserve returns the existing
 backend-handoff result, so the same checks can run on another backend.
 
+Gem shares ten checkout permits across lane, binding, maintenance and SSH
+preflight jobs. An idle lane keeps no installed checkout. When a worker exits,
+published work is removed and unpublished source is first verified in private
+recovery on `/srv/cache`. A failed removal keeps the permit occupied. The
+dispatcher reconciles interrupted permits. Old directories count toward the
+cap and are drained through approved operator manifests. Query current checkout
+directory pressure without creating anything with
+`python3 ~/.local/state/jovie-lanes/current/checkout_capacity.py observe`.
+For release proof, Gem can restore the pinned compiler packages under
+`/srv/cache/<runner>/jovie-release-dependencies/<pnpm-lock-sha256>` using an
+immutable Git export and a frozen pnpm install. The updater checks the owner,
+path, both lockfiles, tool versions and package pins before using this cache.
+
 The Linux wake service shares the main service's declarative environment and
 resource drop-ins through ordered `50-main-*.conf` links. Subscription pool and
 Claude-disabled policies therefore follow the same source files. The installer

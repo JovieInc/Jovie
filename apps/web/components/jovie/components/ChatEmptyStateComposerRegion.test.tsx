@@ -259,6 +259,16 @@ describe('ChatEmptyStateComposerRegion', () => {
     ).toHaveAttribute('data-dock', 'bottom');
   });
 
+  it('uses tighter mobile bottom padding when the shell owns top spacing (MDF-020)', () => {
+    render(
+      <ChatEmptyStateComposerRegion stableDocked>
+        <div>Composer</div>
+      </ChatEmptyStateComposerRegion>
+    );
+    const region = screen.getByTestId('chat-empty-state-composer-region');
+    expect(region.className).toContain('max-lg:pb-2');
+  });
+
   it('keeps a stable dock while an empty-state affordance is temporarily hidden', () => {
     render(
       <ChatEmptyStateComposerRegion stableDocked>

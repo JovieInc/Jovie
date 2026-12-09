@@ -125,6 +125,7 @@ describe('page families', () => {
     expect(geoFamilyFor('/product', 'feature')).toBe('product');
     expect(geoFamilyFor('/compare/linktree', 'comparison')).toBe('comparison');
     expect(geoFamilyFor('/compare', undefined)).toBe('hub');
+    expect(geoFamilyFor('/compare', 'comparison')).toBe('hub');
     expect(geoFamilyFor('/compare/x', undefined)).toBe('comparison');
     expect(geoFamilyFor('/blog/the-contact-problem', undefined)).toBe(
       'article'

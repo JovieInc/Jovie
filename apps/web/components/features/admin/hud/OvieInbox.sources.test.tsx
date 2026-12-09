@@ -136,6 +136,6 @@ it('keeps source-backed cases current and lets the operator skip without a write
   expect(
     await screen.findByText(/Design decisions could not be loaded/)
   ).toBeVisible();
-  expect(screen.getByText('2 open cases')).toBeVisible();
+  expect(screen.getByText('At least 2 open cases')).toBeVisible();
   expect(fetcher.mock.calls).toHaveLength(9);
 });

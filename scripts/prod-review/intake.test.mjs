@@ -144,3 +144,52 @@ test('intake: the kill switch makes it a dry run and a missing Linear key fails 
     process.env = saved;
   }
 });
+
+test('intake: retries both close lookups after a transport error', async t => {
+  const titleSearch = 'FindIssueToClose';
+  const labelSearch = 'FindOpenIssueByRemediationLabel';
+  for (const failedQuery of [titleSearch, labelSearch]) {
+    await t.test(failedQuery, async t => {
+      const apiKey = process.env.LINEAR_API_KEY;
+      const disabled = process.env.REMEDIATION_TRIGGERS_DISABLED;
+      process.env.LINEAR_API_KEY = 'prod-review-test-key';
+      delete process.env.REMEDIATION_TRIGGERS_DISABLED;
+      t.after(() => {
+        if (apiKey === undefined) delete process.env.LINEAR_API_KEY;
+        else process.env.LINEAR_API_KEY = apiKey;
+        if (disabled !== undefined)
+          process.env.REMEDIATION_TRIGGERS_DISABLED = disabled;
+      });
+      const queries = [];
+      const plan = planIntake(report([green('prod-review-one-footer')]));
+      const result = await applyIntake(plan, report([]), {
+        fetchImpl: async (_url, options) => {
+          const { query } = JSON.parse(String(options.body));
+          const name = /query (\w+)/.exec(query)?.[1];
+          queries.push(name);
+          if (
+            name === failedQuery &&
+            queries.indexOf(name) === queries.length - 1
+          )
+            throw new TypeError('fetch failed');
+          return Response.json({
+            data: {
+              team: { states: { nodes: [] }, labels: { nodes: [] } },
+              issues: { nodes: [] },
+            },
+          });
+        },
+      });
+      assert.equal(result.ok, true);
+      assert.deepEqual(result.results, [
+        { ok: true, action: 'noop', reason: 'none_open' },
+      ]);
+      assert.deepEqual(
+        queries,
+        failedQuery === titleSearch
+          ? [titleSearch, titleSearch, labelSearch]
+          : [titleSearch, labelSearch, titleSearch, labelSearch]
+      );
+    });
+  }
+});

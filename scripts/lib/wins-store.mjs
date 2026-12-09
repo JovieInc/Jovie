@@ -20,20 +20,45 @@ function configured(env) {
   return Boolean(env.SUMMER_STORE_URL && env.SUMMER_STORE_TOKEN);
 }
 
-export async function putWinToStore(win, env = process.env, fetchImpl = fetch) {
+export class WinsStoreUnavailableError extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = 'WinsStoreUnavailableError';
+    this.code = 'wins-store-unavailable';
+  }
+}
+
+/** Strict create-only write for retryable merge-event delivery. */
+export async function createWinInStore(
+  win,
+  env = process.env,
+  fetchImpl = fetch
+) {
   if (!configured(env))
-    return 'store not configured; win stays in the merged PR body';
-  const res = await fetchImpl(
-    objectUrl(env, `${PREFIX}${win.id}.json`, 'create'),
-    {
+    throw new WinsStoreUnavailableError('wins store not configured');
+
+  let res;
+  try {
+    res = await fetchImpl(objectUrl(env, `${PREFIX}${win.id}.json`, 'create'), {
       method: 'PUT',
       body: JSON.stringify(win),
       headers: authHeaders(env),
-    }
-  );
+    });
+  } catch (cause) {
+    throw new WinsStoreUnavailableError('wins store write failed', { cause });
+  }
   if (res.status === 409) return 'already recorded';
-  if (!res.ok) throw new Error(`wins store write failed: ${res.status}`);
+  if (!res.ok)
+    throw new WinsStoreUnavailableError(
+      `wins store write failed: ${res.status}`
+    );
   return 'recorded in store';
+}
+
+export async function putWinToStore(win, env = process.env, fetchImpl = fetch) {
+  if (!configured(env))
+    return 'store not configured; win stays in the merged PR body';
+  return createWinInStore(win, env, fetchImpl);
 }
 
 /** Overwrite a win record (receipts / measure updates). Data stays out of git. */

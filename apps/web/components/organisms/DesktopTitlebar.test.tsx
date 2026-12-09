@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,7 +7,20 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SidebarProvider } from '@/components/organisms/sidebar/context';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { DesktopReleaseIdentity, DesktopTitlebar } from './DesktopTitlebar';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/app',
+}));
+
+vi.mock('@/contexts/ShellSidebarOverrideContext', () => ({
+  useShellSidebarOverride: () => null,
+}));
+
+vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
+  useDashboardData: () => ({
+    inboxNavigation: { state: 'empty', pendingCount: 0 },
+  }),
+}));
 
 vi.mock('../../../../packages/ui/atoms/tooltip-shortcut', () => ({
   TooltipShortcut: ({ children }: { children: ReactNode }) => children,
@@ -33,6 +48,8 @@ vi.mock('@/lib/desktop/electron-bridge', async importOriginal => ({
     goForward: nav.goForward,
   }),
 }));
+
+import { DesktopReleaseIdentity, DesktopTitlebar } from './DesktopTitlebar';
 
 function renderTitlebar() {
   return render(
@@ -96,5 +113,13 @@ describe('DesktopTitlebar', () => {
     expect(screen.queryByRole('button', { name: 'Go Back' })).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
     await expectNoA11yViolations(container);
+  });
+
+  it('declares the Pen-rail inbox bell in the titlebar row', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'components/organisms/DesktopTitlebar.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('electron-titlebar-inbox-bell');
   });
 });

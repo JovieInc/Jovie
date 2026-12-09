@@ -23,6 +23,10 @@ describe('AppSearchField', () => {
     expect(container.firstElementChild?.className).not.toContain(
       'focus-within:ring-'
     );
+    const input = screen.getByRole('searchbox', { name: 'Search library' });
+    expect(input).toHaveAttribute('data-host-drawn');
+    expect(input.className).not.toMatch(/\bborder\b/);
+    expect(input.className).not.toMatch(/focus-visible:ring-/);
   });
 
   it.each(['pointer', 'keyboard'])(

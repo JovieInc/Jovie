@@ -3,7 +3,6 @@ import type { ImgHTMLAttributes } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
 import { ARTIST_PROFILE_SECTION_TEST_IDS } from '@/data/artistProfilePageOrder';
-import { ARTIST_PROFILE_FLAGS } from '@/lib/featureFlags';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   ArtistProfileAnnotatedTruth,
@@ -99,29 +98,10 @@ describe('ArtistProfileAnnotatedTruth', () => {
 });
 
 describe('ArtistProfileLandingPage', () => {
-  it('renders only the hero when the full page is off', async () => {
-    const { container } = render(
-      <ArtistProfileLandingPage
-        copy={ARTIST_PROFILE_COPY}
-        flags={{ ...ARTIST_PROFILE_FLAGS, FULL_PAGE: false }}
-        logoPlacement={{ page: '/artist-profiles' }}
-      />
-    );
-
-    expect(
-      screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.hero)
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.specWall)
-    ).not.toBeInTheDocument();
-    await expectNoA11yViolations(container);
-  });
-
   it('ships the six homepage-system sections without cut mid-page chapters', async () => {
     const { container } = render(
       <ArtistProfileLandingPage
         copy={ARTIST_PROFILE_COPY}
-        flags={ARTIST_PROFILE_FLAGS}
         logoPlacement={{ page: '/artist-profiles' }}
       />
     );

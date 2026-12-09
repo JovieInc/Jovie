@@ -2,7 +2,6 @@
  * Shared product-voice copy and accessible names for the chat composer.
  * Keep loading skeleton, ChatInput defaults, and live surface in lockstep.
  */
-
 /** Ovie door placeholder — founder talk door, not artist empty-chat copy. */
 export const CHAT_COMPOSER_OVIE_EMPTY_PLACEHOLDER = 'Ask Ovie...';
 
@@ -21,6 +20,11 @@ export const CHAT_COMPOSER_FORM_ARIA_LABEL =
 
 /** Textarea accessible name (Title Case product UI). */
 export const CHAT_COMPOSER_INPUT_ARIA_LABEL = 'Chat Message Input';
+
+/** Shell primary-focus registration for the composer textarea (JOV-16975). */
+export const CHAT_COMPOSER_PRIMARY_FOCUS_PROPS = {
+  'data-primary-focus-target': 'chat-composer-input',
+} as const;
 
 /** Primary send control accessible name. */
 export const CHAT_COMPOSER_SEND_ARIA_LABEL = 'Send message';

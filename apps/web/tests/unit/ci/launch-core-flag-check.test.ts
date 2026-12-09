@@ -364,7 +364,7 @@ describe('launch-core-flag-check (JOV-13132)', () => {
       expect(
         isScannableFile('apps/web/components/homepage/Hero.stories.tsx')
       ).toBe(false);
-      expect(isScannableFile('apps/web/lib/billing/stripe.ts')).toBe(false);
+      expect(isScannableFile('apps/web/lib/admin/stripe.ts')).toBe(false);
     });
   });
 
@@ -407,5 +407,23 @@ describe('launch-core-flag-check (JOV-13132)', () => {
         )
       ).toHaveLength(0);
     });
+  });
+});
+
+describe('prelaunch ratchet', () => {
+  it.each([
+    "const enabled = await getAppFlagValue('BILLING_UPGRADE_DIRECT');",
+    "const enabled = useAppFlag('BILLING_UPGRADE_DIRECT');",
+    "const enabled = isCodeFlagEnabled('AUTH_OFFER_SUMMARY');",
+    'const enabled = process.env.NEXT_PUBLIC_FEATURE_NEW_CHECKOUT;',
+  ])('blocks new checkout flag usage: %s', line => {
+    const { findings } = scanDiff(
+      [
+        '+++ b/apps/web/app/app/(shell)/settings/billing/page.tsx',
+        '@@ -4,0 +5 @@',
+        `+${line}`,
+      ].join('\n')
+    );
+    expect(findings).toMatchObject([{ class: 'added', line: 5 }]);
   });
 });

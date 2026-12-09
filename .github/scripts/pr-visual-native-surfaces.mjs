@@ -21,6 +21,7 @@ const MAC_APPROVAL_FILES = [
   'apps/ios/JovieMac/MacApprovalsClient.swift',
   'apps/ios/JovieMac/MacLiveApprovalRoot.swift',
   'apps/ios/JovieMac/MacDevelopmentContent.swift',
+  'apps/web/app/api/mobile/v1/approvals/[id]/evidence/route.ts',
 ];
 const MAC_APPROVAL_VISUAL_TEST =
   'MacApprovalPreviewTests/testNativeViewsRenderAtWideSizesAcrossQueueStates';
@@ -63,14 +64,27 @@ export const nativeVisualSurfaces = {
     test: 'JovieUITests/testLibraryLaunchShowsPopulatedAssets',
     attachment: 'library-populated',
   },
+  'ios-library-recording-day': {
+    files: [
+      'App/AppRouteManifest.swift',
+      'Library/LibraryCollectionControls.swift',
+    ],
+    test: 'PRVisualUITests/testLibraryRecordingDay',
+    attachment: 'pr-visual-library-recording-day',
+  },
   'ios-library-photos': {
     files: [
-      'Library/PhotoDeckRenderer.swift',
-      'Library/PhotoSwipeLedger.swift',
-      'Library/PhotoSwipeView.swift',
+      'Photos/PhotoDeckRenderer.swift',
+      'Photos/PhotoSwipeLedger.swift',
+      'Photos/PhotoSwipeView.swift',
     ],
     test: 'PRVisualUITests/testLibraryPhotos',
     attachment: 'pr-visual-library-photos',
+  },
+  'ios-vlog-collaboration': {
+    files: ['AppShell/VlogCollaborationSheet.swift'],
+    test: 'VlogCollaborationUITests/testVlogCollaborationOpensWithInviteAndJoinActions',
+    attachment: 'pr-visual-vlog-collaboration',
   },
   'ios-shell': {
     files: ['AppShell/AppShellTabBar.swift', 'AppShell/AppShellView.swift'],

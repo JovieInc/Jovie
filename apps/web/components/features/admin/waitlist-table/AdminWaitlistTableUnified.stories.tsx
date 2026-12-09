@@ -12,9 +12,9 @@ const entries: WaitlistEntryRow[] = [
     primarySocialUrl: 'https://instagram.com/ari',
     primarySocialPlatform: 'instagram',
     primarySocialUrlNormalized: 'https://instagram.com/ari',
-    spotifyUrl: null,
-    spotifyUrlNormalized: null,
-    spotifyArtistName: null,
+    spotifyUrl: 'https://open.spotify.com/artist/ari',
+    spotifyUrlNormalized: 'https://open.spotify.com/artist/ari',
+    spotifyArtistName: 'Ari Lane',
     heardAbout: null,
     status: 'new',
     primarySocialFollowerCount: null,
@@ -43,6 +43,20 @@ export const Default: Story = {
     hasNextPage: false,
     isFetchingNextPage: false,
     onLoadMore: () => undefined,
+  },
+};
+
+export const IdentityLinks: Story = {
+  ...Default,
+  play: async ({ canvas }) => {
+    const socialLink = await canvas.findByRole('link', {
+      name: 'Instagram: @ari',
+    });
+    const spotifyLink = await canvas.findByRole('link', {
+      name: 'Spotify: Ari Lane',
+    });
+    socialLink.scrollIntoView({ block: 'nearest', inline: 'start' });
+    spotifyLink.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   },
 };
 

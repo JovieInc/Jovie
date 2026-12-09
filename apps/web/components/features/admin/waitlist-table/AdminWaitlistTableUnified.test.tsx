@@ -199,13 +199,13 @@ describe('AdminWaitlistTableUnified', () => {
     expect(mocks.resendInvite).toHaveBeenCalledWith({ id: 'waitlist_1' });
   });
 
-  it('opens the primary social profile from its pill', async () => {
-    const user = userEvent.setup();
-    const open = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+  it('links to the primary social profile in a new tab without an opener', () => {
     renderTable();
-    await user.click(screen.getByRole('button', { name: /Instagram/ }));
-    expect(open).toHaveBeenCalledWith('https://instagram.com/ari', '_blank');
-    open.mockRestore();
+
+    const link = screen.getByRole('link', { name: 'Instagram: @ari' });
+    expect(link).toHaveAttribute('href', 'https://instagram.com/ari');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('groups rows under status labels when grouping is on', () => {
@@ -242,7 +242,7 @@ describe('AdminWaitlistTableUnified', () => {
     );
     expect(screen.getByText(LONG_NAME)).toBeInTheDocument();
     expect(screen.getByText('Streams')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Spotify/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Spotify/ })).toBeInTheDocument();
     expect(
       screen.getByText(/A friend at the label showcase mentioned it/)
     ).toBeInTheDocument();

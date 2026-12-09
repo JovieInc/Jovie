@@ -40,7 +40,7 @@ function readOptionalString(value: unknown): string {
   return readString(value) ?? '';
 }
 
-/** Public `GET /runtime/v1/identity` body. Extra fields are ignored. */
+/** Parse the source-bound runtime identity response. */
 export function readSummerRuntimeIdentity(
   body: unknown
 ): SummerRuntimeIdentity | null {

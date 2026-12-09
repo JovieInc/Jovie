@@ -30,7 +30,11 @@ describe('SkipToContent', () => {
 
     const link = screen.getByRole('link', { name: 'Skip to content' });
     expect(link).toHaveAttribute('href', '#main-content');
-    expect(link).toHaveClass('sr-only', 'focus:not-sr-only');
+    expect(link).toHaveClass(
+      'sr-only',
+      'focus:not-sr-only',
+      'focus:z-skip-link'
+    );
     await expectNoA11yViolations(container);
 
     await user.tab();

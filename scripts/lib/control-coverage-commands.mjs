@@ -332,3 +332,5 @@ export function buildControlCoverageCommands({
     ],
   ];
 }
+
+export { CI_CONTROL_PROD_DEPLOY_PAUSED_TESTS } from './ci-control-prod-pause-tests.mjs';

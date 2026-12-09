@@ -25,7 +25,7 @@ test.describe('OV shell access boundary @smoke', () => {
     expect(new URL(page.url()).pathname).toBe(APP_ROUTES.ADMIN_FEATURES);
     expect(html).toContain('ov-mode');
     expect(html).not.toContain('>Jovie<');
-    expect(html).toContain('Runtime feature flags');
+    expect(html).toContain('Feature flags are retired.');
   });
 
   test('non-admin OV HTML contains only the trusted OV fallback and server redirect', async ({
@@ -47,7 +47,7 @@ test.describe('OV shell access boundary @smoke', () => {
     expect(response.status()).toBe(200);
     expect(html).toContain('ov-mode');
     expect(html).not.toContain('>Jovie<');
-    expect(html).not.toContain('Runtime feature flags');
+    expect(html).not.toContain('Feature flags are retired.');
     expect(html).toContain('NEXT_REDIRECT');
     expect(html).toContain('replace;/app;307');
   });

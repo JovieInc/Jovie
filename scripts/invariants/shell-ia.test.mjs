@@ -101,8 +101,26 @@ function fixture(
     'apps/web/app/app/page.tsx',
     `export default function P() { return <div>${pageChrome}</div>; }\n`
   );
+  write(
+    root,
+    'apps/web/tests/fixtures/shell-ia-primary-focus-owner.ts',
+    'export const x = { "data-primary-focus-target": "fixture-primary" };\n'
+  );
+  write(
+    root,
+    'apps/web/lib/app-shell/primary-focus-registry.ts',
+    'export const APP_SHELL_PRIMARY_FOCUS_TARGETS = { fixturePrimary: "fixture-primary" } as const;\n'
+  );
   const registry = {
     appShells,
+    primaryFocus: {
+      targets: {
+        'fixture-primary': {
+          owner: 'apps/web/tests/fixtures/shell-ia-primary-focus-owner.ts',
+        },
+      },
+      routes: [{ path: '/app', primaryFocusTarget: 'fixture-primary' }],
+    },
     primitives: {
       appShell: { source: 'components/organisms/Shell.tsx', export: 'Shell' },
       pageHeader: {
