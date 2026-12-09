@@ -429,6 +429,8 @@ async function enqueueWithJump(number) {
       'merge-queue-green-enroll.yml',
       '-f',
       `pr_number=${number}`,
+      '-f',
+      'compounding_jump=true',
     ],
     'merge'
   );
