@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { load as loadYaml } from 'js-yaml';
 import {
   ACKNOWLEDGED_MISMATCHES,
   extractCalls,
@@ -387,10 +388,11 @@ test('the live repo warns only on dequeue mismatches and grants every enqueue ca
   const result = scanWorkflowTokenScopes(repoRoot);
   assert.deepEqual(
     ACKNOWLEDGED_MISMATCHES.map(item => item.call),
-    ['dequeuePullRequest', 'dequeuePullRequest']
+    ['dequeuePullRequest', 'dequeuePullRequest', 'dequeuePullRequest']
   );
   assert.deepEqual(result.warnings.map(warning => warning.job).sort(), [
     'dequeue-held',
+    'enroll',
     'hold-failed-revision',
   ]);
   for (const warning of result.warnings) {
@@ -403,14 +405,14 @@ test('the live repo warns only on dequeue mismatches and grants every enqueue ca
     reportWorkflowTokenScopes(result, line => lines.push(line)),
     0
   );
-  assert.equal(lines.filter(line => line.startsWith('::warning ')).length, 2);
+  assert.equal(lines.filter(line => line.startsWith('::warning ')).length, 3);
   assert.equal(
     lines.some(line => line.startsWith('::error ')),
     false
   );
 });
 
-test('the cli reports only the two acknowledged dequeue mismatches and exits 0', () => {
+test('the cli reports only the acknowledged dequeue mismatches and exits 0', () => {
   const result = spawnSync(
     process.execPath,
     ['scripts/workflow-token-scope.mjs'],
@@ -418,7 +420,60 @@ test('the cli reports only the two acknowledged dequeue mismatches and exits 0',
   );
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stderr, /2 acknowledged, 0 mismatches/);
-  assert.equal(result.stderr.split('::warning ').length - 1, 2);
+  assert.match(result.stderr, /3 acknowledged, 0 mismatches/);
+  assert.equal(result.stderr.split('::warning ').length - 1, 3);
   assert.doesNotMatch(result.stderr, /::error /);
+});
+
+/**
+ * Scopes the jovie-bot GitHub App installation does not grant. One ungranted
+ * scope fails the whole mint with 422 "The permissions requested are not
+ * granted to this installation", so the job dies before its first step and
+ * every run of it is red (#28413, 2026-12-09T01:44Z).
+ */
+const UNGRANTED_INSTALLATION_SCOPES = new Set(['merge-queues']);
+
+/** @param {string} dir */
+function actionFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) return actionFiles(abs);
+    return /^action\.ya?ml$/.test(entry.name) ? [abs] : [];
+  });
+}
+
+test('no workflow asks the jovie-bot installation for a scope it does not grant', () => {
+  const workflows = fs
+    .readdirSync(path.join(repoRoot, '.github', 'workflows'))
+    .filter(file => /\.ya?ml$/.test(file))
+    .map(file => path.join(repoRoot, '.github', 'workflows', file));
+  const files = [
+    ...workflows,
+    ...actionFiles(path.join(repoRoot, '.github', 'actions')),
+  ];
+  const offenders = [];
+  for (const file of files) {
+    /** @type {any} */
+    const doc = loadYaml(fs.readFileSync(file, 'utf8'));
+    const steps = Array.isArray(doc?.runs?.steps)
+      ? doc.runs.steps
+      : Object.values(doc?.jobs ?? {}).flatMap(job => job?.steps ?? []);
+    for (const step of steps) {
+      if (!String(step?.uses ?? '').includes('create-github-app-token'))
+        continue;
+      for (const [key, value] of Object.entries(step.with ?? {})) {
+        if (!key.startsWith('permission-') || typeof value !== 'string')
+          continue;
+        const scope = key.slice('permission-'.length).replaceAll('_', '-');
+        if (UNGRANTED_INSTALLATION_SCOPES.has(scope))
+          offenders.push(`${path.relative(repoRoot, file)}: ${key}: ${value}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    'requesting an ungranted scope fails token mint (422) for the whole job'
+  );
 });

@@ -252,8 +252,13 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-statuses: write
-          # Bounded compounding jump dequeues then re-enqueues with jump: true.
-          permission-merge-queues: write
+          # Never request merge_queues here. The jovie-bot installation does not
+          # grant it, and one ungranted scope fails the whole mint with 422
+          # "The permissions requested are not granted to this installation"
+          # before any step runs (#28413, 2026-12-09 01:44Z: every enroll run
+          # red for ~25 min). Compounding jumps stay dark until the installation
+          # is granted Merge queues: write and vars.MERGE_QUEUE_JUMP_ENABLED is
+          # 'true'; the jump path reads that variable below.
           # A head that edits .github/workflows cannot be enqueued without it
           # ("`workflows` scope may be required"); the installation grants it.
           permission-workflows: write
@@ -289,6 +294,10 @@ jobs:
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
           ADMISSION_RECOVERY_RECEIPT: ${{ needs.hold-failed-revision.outputs.admission_recovery_receipt || '' }}
           COMPOUNDING_JUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.compounding_jump == 'true' && 'true' || 'false' }}
+          # Installation capability, not preference: the jovie-bot app token has
+          # no merge_queues scope, so dequeue-before-jump is denied. 'false'
+          # (the default) admits compounding heads at the tail instead.
+          MERGE_QUEUE_JUMP_ENABLED: ${{ vars.MERGE_QUEUE_JUMP_ENABLED == 'true' && 'true' || 'false' }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
@@ -318,7 +327,9 @@ jobs:
             ]);
             const BREAKER_LABEL = 'queue-breaker';
             const MARKETING_LABEL = jumpPolicy.MARKETING_LABEL;
-            const forceCompoundingJump = process.env.COMPOUNDING_JUMP === 'true';
+            const jumpScopeGranted = process.env.MERGE_QUEUE_JUMP_ENABLED !== 'false';
+            const forceCompoundingJump =
+              process.env.COMPOUNDING_JUMP === 'true' && jumpScopeGranted;
             if (BLOCKING.size < 2) throw new Error('admission hold labels are unreadable');
             const readQueueEntries = async () => {
               const { repository } = await github.graphql(`
@@ -1002,14 +1013,17 @@ jobs:
                 const jumpBudget = compoundingAdmission
                   ? await readJumpBudget()
                   : { mainSha: null, budget: { count: 0, windowStartMs: Date.now() } };
-                const jumpDecision = compoundingAdmission
+                const jumpDecision = compoundingAdmission && jumpScopeGranted
                   ? jumpPolicy.compoundingJumpEligible({
                       pr,
                       queueEntries,
                       jumpBudget: jumpBudget.budget,
                       forceJump: forceCompoundingJump,
                     })
-                  : { eligible: false, reason: 'not-compounding' };
+                  : {
+                      eligible: false,
+                      reason: jumpScopeGranted ? 'not-compounding' : 'merge-queues-scope-not-granted',
+                    };
                 const reenqueue = pr?.isInMergeQueue
                   ? jumpPolicy.planCompoundingReenqueue(queueEntries, pr.number)
                   : null;

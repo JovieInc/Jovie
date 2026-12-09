@@ -258,7 +258,11 @@ Green Enroll appends entries through native admission. Ordinary product PRs stay
 FIFO. Verified `compounding` PRs sort ahead on roster sweeps and may use bounded
 `jump: true` through the single enroll mutation site (`scripts/lib/compounding-queue-jump.mjs`:
 `MAX_JUMPED` 2 per `JUMP_BATCH_S` 3600s, anti-starvation for a young non-compounding
-head, main-red revert exempt from the cap). Green Enroll warns and saves a
+head, main-red revert exempt from the cap). The jump is dark in production: the
+jovie-bot installation does not grant `Merge queues: write`, and requesting that
+scope fails the whole token mint with 422, so it is off until the installation is
+granted it and repo variable `MERGE_QUEUE_JUMP_ENABLED` is `true`. Until then
+compounding heads tail-admit like any other priority. Green Enroll warns and saves a
 receipt when a newer entry from another actor is ahead of an older entry.
 Shipping SLO deduplicates those receipts by native entry ID and reports
 `manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.

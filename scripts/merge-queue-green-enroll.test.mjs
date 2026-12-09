@@ -2587,3 +2587,43 @@ test('marketing retains intake order while existing entries keep their positions
     ['PR_2', 'PR_1']
   );
 });
+
+test('the enroll app token never requests the ungranted merge-queues scope', () => {
+  // #28413 asked for permission-merge-queues on this installation; every mint
+  // failed with 422 before the job ran (2026-12-09 01:44Z).
+  const token = workflow.jobs.enroll.steps.find(
+    step => step.id === 'app-token'
+  );
+  assert.equal(token.with['permission-merge-queues'], undefined);
+  assert.equal(token.with['permission-workflows'], 'write');
+});
+
+test('compounding heads tail-admit and never dequeue without the merge-queues scope', async () => {
+  const labels = {
+    pageInfo: { hasNextPage: false },
+    nodes: [{ name: 'compounding' }],
+  };
+  const tail = await fixture({
+    overrides: { 1: { labels } },
+    queueEntries: [],
+    env: { MERGE_QUEUE_JUMP_ENABLED: 'false' },
+  });
+  assert.deepEqual(tail.mutations, [{ id: 'PR_1', oid: sha }]);
+  const forced = await fixture({
+    overrides: {
+      1: {
+        labels: {
+          pageInfo: { hasNextPage: false },
+          nodes: [{ name: 'compounding' }, { name: 'main-red-revert' }],
+        },
+        isInMergeQueue: true,
+      },
+    },
+    queueEntries: [
+      stableQueueEntry(31, 1, 'AWAITING_CHECKS', 1200),
+      stableQueueEntry(1, 2, 'QUEUED', 30, ['compounding', 'main-red-revert']),
+    ],
+    env: { COMPOUNDING_JUMP: 'true', MERGE_QUEUE_JUMP_ENABLED: 'false' },
+  });
+  assert.deepEqual(forced.mutations, []);
+});

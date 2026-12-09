@@ -5,5 +5,14 @@
   "graphql": {
     "enqueuePullRequest": { "all": { "contents": "write" } }
   },
-  "acknowledgements": []
+  "acknowledgements": [
+    {
+      "id": "enroll-compounding-jump-without-merge-queues",
+      "workflow": ".github/workflows/merge-queue-green-enroll.yml",
+      "job": "enroll",
+      "call": "dequeuePullRequest",
+      "missing": ["merge-queues:write"],
+      "message": "enroll's compounding jump dequeues only when vars.MERGE_QUEUE_JUMP_ENABLED is 'true', because the jovie-bot installation does not grant merge_queues: write and requesting it fails token mint with 422 (#28413, 2026-12-09). While the variable is unset the jump path is skipped and compounding heads tail-admit. Grant the App Merge queues: write, then enable the variable; this check does not change scopes."
+    }
+  ]
 }
