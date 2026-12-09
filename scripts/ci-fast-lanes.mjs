@@ -1055,7 +1055,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/installation-budget-sentinel.test.mjs',
   'scripts/layout-guard-pen-contracts.test.mjs',
   'scripts/invariants/shell-ia.test.mjs', // JOV-INV-047 shell+IA registry.
-  'scripts/ci-rounds-report.test.mjs',
+  'scripts/ci-rounds-report.test.mjs scripts/ci-minutes-budget.test.mjs',
   'scripts/preflight-changed.test.mjs',
   'scripts/preflight-process-timeout.test.mjs',
   'scripts/lib/preflight-failure-summary.test.mjs',
@@ -1076,7 +1076,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/web-source-read-tests.test.mjs',
   '.claude/hooks/post-task-validate.test.mjs',
   '.claude/hooks/prod-db-session-guard.test.mjs .claude/hooks/session-budget.test.mjs scripts/agent/codex-context-event.test.mjs',
-  'scripts/agent-context/agents-split-gate.test.mjs scripts/agent-context/check.test.mjs scripts/agent-context/first-attempt-invariants.test.mjs',
+  'scripts/agent-context/agents-split-gate.test.mjs scripts/agent-context/check.test.mjs scripts/agent-context/retired-mcp-guard.test.mjs scripts/agent-context/first-attempt-invariants.test.mjs',
   'scripts/agent-context/memory.test.mjs scripts/agent/fix-claim.test.mjs',
   'scripts/agent/pen-native-semantic-manifest-contract.test.mjs',
   'scripts/agent/pen-registry-audit.test.mjs scripts/agent/pen-workspace-profiles.test.mjs scripts/agent/pen-workspace-authority-alignment.test.mjs',
@@ -1251,7 +1251,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/docs-proof-materialize.test.mjs',
   'scripts/vercel-source-contract.test.mjs',
   'scripts/verify-workflow-references.test.mjs',
-  'scripts/vision/art-evaluator.test.mjs scripts/vision/media-score.test.mjs',
+  'scripts/vision/art-evaluator.test.mjs scripts/vision/media-score.test.mjs scripts/eyes/check.test.mjs',
   'scripts/screenshot-publish-cadence.test.mjs',
   'scripts/visual-baseline-adopt.test.mjs',
   'scripts/gbrain-compounding/gbrain-compounding.test.mjs',
@@ -1647,7 +1647,7 @@ const LANES = [
     id: 'design-governance-enforcement',
     name: 'Design governance enforcement',
     nextLocalCommand:
-      'pnpm design:authority:check && pnpm design:tokens:export:check && pnpm design:tokens-export:check && pnpm design:governance:audit && pnpm --filter @jovie/web run lint:touch-target && pnpm --filter @jovie/web run lint:ui-feel && pnpm --filter @jovie/web run lint:composite-field && pnpm --filter @jovie/web run lint:design-noise && pnpm --filter @jovie/web run lint:native-title',
+      'pnpm design:authority:check && pnpm design:tokens:export:check && pnpm design:tokens-export:check && pnpm design:governance:audit && pnpm --filter @jovie/web run lint:touch-target && pnpm --filter @jovie/web run lint:ui-feel && pnpm --filter @jovie/web run lint:composite-field && pnpm --filter @jovie/web run lint:design-noise && pnpm --filter @jovie/web run lint:native-title && pnpm --filter @jovie/web run lint:layout-skeleton',
     run: runDesignGovernanceEnforcement,
   },
   {

@@ -89,6 +89,7 @@ Sources
 | jovie-motion           | covered | [Motion]                                             | Motion earns its place through state change, focus, arrival or data updates. Blur-and-rise headline entrances belong to marketing.                 |
 | jovie-count-filter-authority | covered | count-filter-authority policy test               | Toolbar counts must use the same selector as the list they describe; filtered totals need a filter chip or an explicit hidden-set note (JOV-9022).   |
 | jovie-native-title     | covered | lint:native-title                                    | Do not use native `title=` for control hints — use `Tooltip` or `aria-label`. Truncation `title` on inert text is still design-review debt; the ratchet only shrinks. |
+| jovie-layout-skeleton  | covered | `lint:layout-skeleton`                               | Reserve space for async content above painted siblings; match skeleton geometry to the final shell; Storybook FAQ CLS must stay at zero.           |
 
 ## Static enforcement
 
