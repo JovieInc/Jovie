@@ -7,9 +7,9 @@ const meta = {
   component: InlineEditRow,
   decorators: [
     Story => (
-      <dl className='w-72'>
+      <div className='w-72'>
         <Story />
-      </dl>
+      </div>
     ),
   ],
   args: {

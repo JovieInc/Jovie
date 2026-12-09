@@ -179,7 +179,7 @@ export function TrackTagRows({
   readonly isExplicit: boolean;
 }) {
   return (
-    <dl>
+    <div className='flex flex-col'>
       {TRACK_TAG_FIELDS.filter(field => field !== 'title').map(field => (
         <TrackTagEditRow
           key={field}
@@ -190,6 +190,6 @@ export function TrackTagRows({
           }
         />
       ))}
-    </dl>
+    </div>
   );
 }

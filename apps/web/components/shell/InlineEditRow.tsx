@@ -1,6 +1,6 @@
 'use client';
 
-import { CompositeField, HostDrawnInput } from '@jovie/ui';
+import { CompositeField, HostDrawnInput, IconButton } from '@jovie/ui';
 import { Pencil } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -53,14 +53,19 @@ const TONE_CLASS: Record<InlineEditRowValueTone, string> = {
  * Read-only rows (no `onCommit`) drop the pencil and hover surface so
  * the row never advertises an edit affordance that does nothing.
  *
+ * The row is one pressable control, so its label and value are plain text
+ * inside it: a definition list cannot wrap the interactive element without
+ * breaking its own term/description structure. Callers stack rows in a plain
+ * container.
+ *
  * @example
  * ```tsx
- * <dl className='flex flex-col gap-0'>
+ * <div className='flex flex-col gap-0'>
  *   <InlineEditRow label='Title' value={track.title} onCommit={renameTitle} />
  *   <InlineEditRow label='Key' value={track.key} valueTone='mono' onCommit={updateKey} />
  *   <InlineEditRow label='BPM' value={String(track.bpm)} valueTone='tabular' onCommit={updateBpm} />
  *   <InlineEditRow label='ID' value={track.id} valueTone='tabular' />
- * </dl>
+ * </div>
  * ```
  */
 export function InlineEditRow({
@@ -133,8 +138,6 @@ export function InlineEditRow({
   const labelClass = hideLabel
     ? 'sr-only'
     : 'w-22 shrink-0 text-2xs text-quaternary-token';
-  const FieldName = hideLabel ? 'span' : 'dt';
-  const Value = hideLabel ? 'span' : 'dd';
 
   if (editing) {
     return (
@@ -145,7 +148,7 @@ export function InlineEditRow({
         className={className}
       >
         <div className='flex min-w-0 flex-1 items-center gap-3 px-2'>
-          <FieldName className={labelClass}>{label}</FieldName>
+          <span className={labelClass}>{label}</span>
           <div className={valueClass}>
             <HostDrawnInput
               ref={inputRef}
@@ -167,49 +170,55 @@ export function InlineEditRow({
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: role is conditionally 'button' — static analysis can't resolve the ternary
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: same — handlers route to enterEdit only when non-readOnly
-    <div
-      ref={rowRef}
-      className={cn(
-        'group/row flex items-center gap-3 h-app-control-sm px-2 rounded-lg transition-colors duration-subtle ease-subtle',
-        readOnly
-          ? 'hover:bg-transparent'
-          : 'cursor-pointer hover:bg-surface-1/40',
-        className
-      )}
-      onClick={readOnly ? undefined : enterEdit}
-      onDoubleClick={readOnly ? undefined : enterEdit}
-      onKeyDown={
-        readOnly
-          ? undefined
-          : e => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                enterEdit();
+    // The pencil is a sibling of the pressable row, not a child: a button
+    // nested inside the row's role='button' is invalid and confusing to
+    // screen readers. The row stays the single keyboard control; the pencil
+    // is the pointer affordance that sits over its trailing edge.
+    <div className='group group/row relative'>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: role is conditionally 'button' — static analysis can't resolve the ternary */}
+      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: same — handlers route to enterEdit only when non-readOnly */}
+      <div
+        ref={rowRef}
+        className={cn(
+          'flex items-center gap-3 h-app-control-sm px-2 rounded-lg transition-colors duration-subtle ease-subtle',
+          readOnly
+            ? 'hover:bg-transparent'
+            : 'cursor-pointer pe-8 hover:bg-surface-1/40',
+          className
+        )}
+        onClick={readOnly ? undefined : enterEdit}
+        onDoubleClick={readOnly ? undefined : enterEdit}
+        onKeyDown={
+          readOnly
+            ? undefined
+            : e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  enterEdit();
+                }
               }
-            }
-      }
-      role={readOnly ? undefined : 'button'}
-      tabIndex={readOnly ? undefined : 0}
-      title={sourceLabel ?? (readOnly ? undefined : 'Click to edit')}
-    >
-      <FieldName className={labelClass}>{label}</FieldName>
-      <Value className={valueClass}>{value || '—'}</Value>
-      {sourceLabel && <span className='sr-only'>{sourceLabel}</span>}
+        }
+        role={readOnly ? undefined : 'button'}
+        tabIndex={readOnly ? undefined : 0}
+        title={sourceLabel ?? (readOnly ? undefined : 'Click to edit')}
+      >
+        <span className={labelClass}>{label}</span>
+        <span className={valueClass}>{value || '—'}</span>
+        {sourceLabel && <span className='sr-only'>{sourceLabel}</span>}
+      </div>
       {!readOnly && (
-        <button
+        <IconButton
           type='button'
+          size='xs'
+          variant='ghost'
+          fade='parent'
           tabIndex={-1}
-          onClick={e => {
-            e.stopPropagation();
-            enterEdit();
-          }}
+          onClick={enterEdit}
           aria-label={`Edit ${label}`}
-          className='shrink-0 inline-flex items-center justify-center h-5 w-5 rounded text-quaternary-token hover:text-primary-token hover:bg-surface-1/60 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--linear-bg-page) transition-opacity duration-subtle ease-subtle'
+          className='absolute end-2 top-1/2 -translate-y-1/2'
         >
-          <Pencil className='h-3 w-3' strokeWidth={2.25} />
-        </button>
+          <Pencil strokeWidth={2.25} />
+        </IconButton>
       )}
     </div>
   );

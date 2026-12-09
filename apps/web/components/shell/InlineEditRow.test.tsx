@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { InlineEditRow } from './InlineEditRow';
 
 describe('InlineEditRow', () => {
@@ -71,7 +72,7 @@ describe('InlineEditRow', () => {
     const user = userEvent.setup();
     const saveTitle = vi.fn();
     render(
-      <dl>
+      <div className='flex flex-col'>
         <InlineEditRow
           label='Title'
           value='Old'
@@ -79,7 +80,7 @@ describe('InlineEditRow', () => {
           sourceLabel='From file tags'
         />
         <InlineEditRow label='Genre' value='House' onCommit={vi.fn()} />
-      </dl>
+      </div>
     );
 
     await user.tab();
@@ -127,5 +128,23 @@ describe('InlineEditRow', () => {
       />
     );
     expect(screen.getByText('128').className).toContain('tabular-nums');
+  });
+});
+
+describe('InlineEditRow accessibility', () => {
+  it('has no axe violations for editable and read-only rows', async () => {
+    const editable = render(
+      <div className='flex w-72 flex-col'>
+        <InlineEditRow label='BPM' value='124' onCommit={vi.fn()} />
+      </div>
+    );
+    await expectNoA11yViolations(editable.container);
+    editable.unmount();
+    const readOnly = render(
+      <div className='flex w-72 flex-col'>
+        <InlineEditRow label='ISRC' value='' />
+      </div>
+    );
+    await expectNoA11yViolations(readOnly.container);
   });
 });

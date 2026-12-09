@@ -1,0 +1,211 @@
+{
+  "gates": {
+    "apps/web/components/organisms/UnifiedSidebar.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/organisms/ValuesPageContent.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/organisms/table/molecules/ViewModeSlider.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/organisms/user-button/user-button-dropdown-items.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/DrawerHero.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/HeaderSearchField.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/HeaderSearchSurface.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/InlineEditRow.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/JovieOverlay.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/LyricRow.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/PillSearch.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/RowWaveform.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/ShellDropdown.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/ShellLoader.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/SidebarONowPlayingMark.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/SidebarOPresence.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/shell/ThreadAudioCard.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/ui/contribution-graph.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/ui/transition-panel.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ]
+  },
+  "waivers": {
+    "apps/web/components/organisms/ValuesPageContent.tsx": {
+      "empty": "The route body renders fixed marketing copy from VALUES_COPY with no data source, so there is no empty state. The detector matched `.map(` and the word items in the items-center class.",
+      "long-content": "Every string is the reviewed constant in VALUES_COPY, not caller content, so no value can overflow the layout. The detector matched text and title in the copy keys and class names."
+    },
+    "apps/web/components/organisms/table/molecules/ViewModeSlider.tsx": {
+      "empty": "The control takes a required, caller-supplied list of view modes and renders one radio per mode; an empty segmented control is not a product state. The detector matched `.map(` and the word items in the items-center class.",
+      "permission-denied": "The slider has no permission or entitlement branch; every viewer sees the same modes. The detector matched the word role in the doc comment describing native radio-group semantics."
+    },
+    "apps/web/components/shell/HeaderSearchField.tsx": {
+      "long-content": "The trigger renders one fixed label, Search, plus a CSS-generated shortcut glyph, so no variable content can overflow. The detector matched label in aria-label and text in the text-2xs class."
+    },
+    "apps/web/components/shell/HeaderSearchSurface.tsx": {
+      "offline": "The surface has no connectivity branch: a disconnected remote search fails and the same status row reports Search unavailable, which the Error story covers. The detector matched loading and isFetching in the query wiring.",
+      "permission-denied": "Search is available to every signed-in shell user; there is no gated or entitlement branch. The detector matched role in the listbox and option roles."
+    },
+    "apps/web/components/shell/InlineEditRow.tsx": {
+      "permission-denied": "The row has no permission branch: the presence of onCommit alone decides editable versus read-only, and the read-only row is the Partial story. The detector matched role in role=button and its doc comments."
+    },
+    "apps/web/components/shell/JovieOverlay.tsx": {
+      "empty": "The overlay renders fixed copy (Listening, the example phrases, the shortcut) and always paints its 32-bar waveform; there is no collection to be empty. The detector matched items in the items-center class.",
+      "long-content": "Every visible string is a fixed literal in the component and no caller content reaches it, so nothing can overflow. The detector matched text on the subtitle."
+    },
+    "apps/web/components/shell/PillSearch.tsx": {
+      "permission-denied": "Filtering is available to everyone who can see the list it filters; there is no gated or entitlement branch. The detector matched role in the combobox, listbox and option wiring."
+    },
+    "apps/web/components/shell/RowWaveform.tsx": {
+      "permission-denied": "The waveform is always scrubable for the viewer; there is no locked or permission branch. The detector matched role in role=slider."
+    },
+    "apps/web/components/shell/ShellDropdown.tsx": {
+      "permission-denied": "Rows render from caller props, not from a permission check; a disabled item is a prop, not a gated state. The detector matched role in the menu and dialog roles."
+    },
+    "apps/web/components/ui/contribution-graph.tsx": {
+      "permission-denied": "The graph is a read-only summary with no action to gate. The detector matched role in role=img."
+    }
+  }
+}
