@@ -45,6 +45,7 @@ const BASELINE_RUNNER_GROUPS = [
       'ci-merge-suite-scope',
       'ci-slop-guard',
       'ci-smoke-required',
+      'ci-merge-group-live-ref',
     ],
   },
   {
@@ -125,6 +126,7 @@ const BASELINE_AGGREGATOR_NEEDS = {
   'ci-fast': [
     'ci-path-changes',
     'ci-merge-group-admission',
+    'ci-merge-group-live-ref',
     'ci-fast-typecheck',
     'ci-fast-remaining',
     'ci-profile-admission-browser',
@@ -151,6 +153,7 @@ const BASELINE_AGGREGATOR_NEEDS = {
   'ci-merge-group-ready': [
     'ci-path-changes',
     'ci-merge-group-admission',
+    'ci-merge-group-live-ref',
     'ci-risk-classifier',
     'ci-fast',
     'ci-blog-content',

@@ -31,6 +31,7 @@ type Scenario = {
 const defaultOutputs: Record<string, string> = {
   'ci-merge-group-admission.admitted': 'true',
   'ci-merge-group-admission.obsolete': 'false',
+  'ci-merge-group-live-ref.live': 'true',
   'ci-path-changes.is_noop_merge_group': 'false',
   'ci-path-changes.blog_content_only': 'false',
   'ci-path-changes.selected_lanes': 'ios,mac,web,operations,cross-product',
@@ -228,6 +229,14 @@ describe('ci-merge-group-ready combined head', () => {
       results: { 'ci-fast': 'cancelled' },
     });
     expect(obsolete.status, obsolete.stdout).toBe(0);
+    const superseded = runReady('ci-merge-group-ready', {
+      outputs: {
+        'ci-merge-group-live-ref.live': 'false',
+        'ci-merge-group-live-ref.reason': 'queue_ref_moved',
+      },
+      results: { 'ci-unit-tests': 'cancelled' },
+    });
+    expect(superseded.status, superseded.stdout).toBe(0);
     const undecided = runReady('ci-merge-group-ready', {
       outputs: {
         'ci-merge-group-admission.admitted': 'false',

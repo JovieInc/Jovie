@@ -756,7 +756,6 @@ describe('merge_group workflow contract', () => {
       'ci-ios',
       'ci-macos',
       'ci-cross-product-integration',
-      'ci-product-lane-receipt',
       'ci-promptfoo-evals',
       'ci-golden-eval-set',
     ]) {
@@ -3812,6 +3811,8 @@ ${
         'POST repos/JovieInc/Jovie/actions/runs/801/cancel',
       ]);
       expect(r.stdout).toContain('Run 802 keeps running');
+      expect(r.stdout).not.toContain('Cancelling run 950');
+      expect(r.stdout).not.toContain(`Cancelling run ${OWN_ID}`);
       expect(r.git).toBe(
         `ls-remote https://github.com/JovieInc/Jovie refs/heads/gh-readonly-queue/main/pr-${PR}-*\n`
       );
