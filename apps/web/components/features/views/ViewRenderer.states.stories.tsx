@@ -14,6 +14,17 @@ const CanvasFrame: Decorator = function CanvasFrame(Story) {
   );
 };
 
+/** The sample spec's table block, narrowed once instead of asserted inline. */
+const sampleTableBlock = (() => {
+  const block = SAMPLE_VIEW_SPEC.blocks.find(
+    candidate => candidate.type === 'table'
+  );
+  if (!block) {
+    throw new Error('SAMPLE_VIEW_SPEC needs a table block for this story');
+  }
+  return block;
+})();
+
 const RtlFrame: Decorator = function RtlFrame(Story) {
   return (
     <div dir='rtl' lang='ar' className='bg-page p-6'>
@@ -76,7 +87,7 @@ export const LongContentBlocks: Story = {
           type: 'text',
           body: 'Plain text notes render as text, never HTML. A long note keeps its line breaks and wraps inside the block without pushing the grid wider than the page.',
         },
-        SAMPLE_VIEW_SPEC.blocks.find(block => block.type === 'table')!,
+        sampleTableBlock,
       ],
     },
   },
