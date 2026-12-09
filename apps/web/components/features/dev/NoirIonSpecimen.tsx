@@ -3,6 +3,8 @@
  * Not mounted in production routes — reference surface only.
  */
 
+import { Button } from '@jovie/ui';
+
 const SURFACES = [
   { name: 'Canvas', token: 'var(--noir-ion-canvas)', role: 'App page' },
   { name: 'Shell', token: 'var(--noir-ion-shell)', role: 'Sidebar / chrome' },
@@ -88,9 +90,23 @@ const ROW_STATES = [
   },
 ] as const;
 
-export function NoirIonSpecimen() {
+export interface NoirIonSpecimenProps {
+  /** Label each swatch with the production token name, not just the role. */
+  readonly longTokenNames?: boolean;
+  /** Render pass direction; the specimen must mirror without physical alignment. */
+  readonly dir?: 'ltr' | 'rtl';
+}
+
+const tokenName = (declaration: string) =>
+  declaration.replace(/^var\(|\)$/g, '');
+
+export function NoirIonSpecimen({
+  longTokenNames = false,
+  dir = 'ltr',
+}: NoirIonSpecimenProps = {}) {
   return (
     <div
+      dir={dir}
       className='dark min-h-dvh p-6 text-primary-token'
       style={{
         background: 'var(--noir-ion-canvas)',
@@ -128,16 +144,7 @@ export function NoirIonSpecimen() {
               One section, one dominant action.
             </p>
           </div>
-          <button
-            type='button'
-            className='inline-flex h-9 items-center rounded-full px-4 text-sm font-medium'
-            style={{
-              background: 'var(--color-btn-primary-bg)',
-              color: 'var(--color-btn-primary-fg)',
-            }}
-          >
-            Primary Action
-          </button>
+          <Button size='sm'>Primary Action</Button>
         </header>
 
         <section aria-labelledby='noir-surfaces'>
@@ -152,11 +159,9 @@ export function NoirIonSpecimen() {
             {SURFACES.map(surface => (
               <div
                 key={surface.name}
-                className='flex flex-col gap-2 rounded-lg border p-3'
-                style={{
-                  background: surface.token,
-                  borderColor: 'var(--noir-ion-border-subtle)',
-                }}
+                data-surface-card=''
+                className='flex flex-col gap-2 rounded-lg p-3'
+                style={{ background: surface.token }}
               >
                 <div
                   className='h-10 rounded-md border'
@@ -165,9 +170,13 @@ export function NoirIonSpecimen() {
                     borderColor: 'var(--noir-ion-border-default)',
                   }}
                 />
-                <div className='text-xs font-medium'>{surface.name}</div>
+                <div className='text-xs font-medium break-words'>
+                  {longTokenNames
+                    ? `${surface.name} ${tokenName(surface.token)}`
+                    : surface.name}
+                </div>
                 <div
-                  className='text-[11px]'
+                  className='text-[11px] break-words'
                   style={{ color: 'var(--noir-ion-text-tertiary)' }}
                 >
                   {surface.role}
@@ -223,10 +232,12 @@ export function NoirIonSpecimen() {
                     aria-hidden
                   />
                   <span
-                    className='text-sm font-medium'
+                    className='text-sm font-medium break-words'
                     style={{ color: accent.textColor ?? accent.color }}
                   >
-                    {accent.name}
+                    {longTokenNames
+                      ? `${accent.name} ${tokenName(accent.color)}`
+                      : accent.name}
                   </span>
                 </div>
                 <p
@@ -255,7 +266,7 @@ export function NoirIonSpecimen() {
               borderColor: 'var(--noir-ion-border-default)',
             }}
           >
-            <table className='w-full text-left text-sm'>
+            <table className='w-full text-start text-sm'>
               <thead>
                 <tr
                   style={{
@@ -391,18 +402,9 @@ export function NoirIonSpecimen() {
             >
               Ion link
             </a>
-            <button
-              type='button'
-              disabled
-              className='rounded-full border px-3 py-1.5 text-sm'
-              style={{
-                color: 'var(--noir-ion-text-disabled)',
-                borderColor: 'var(--noir-ion-border-subtle)',
-                opacity: 'var(--state-disabled-opacity)',
-              }}
-            >
+            <Button variant='secondary' size='sm' disabled>
               Disabled
-            </button>
+            </Button>
             <span
               className='rounded-full border px-3 py-1.5 text-sm'
               style={{

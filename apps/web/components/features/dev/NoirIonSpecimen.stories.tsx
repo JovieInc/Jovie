@@ -39,3 +39,9 @@ type Story = StoryObj<typeof meta>;
 
 /** Full elevation, accent, table/selection, and primary-action reference. */
 export const Default: Story = {};
+
+/** Production-length token names beside each swatch role. */
+export const LongContent: Story = { args: { longTokenNames: true } };
+
+/** Right-to-left pass: labels and table mirror without physical alignment. */
+export const Rtl: Story = { args: { dir: 'rtl' } };

@@ -1,0 +1,21 @@
+{
+  "gates": {
+    "apps/web/components/features/dev/NoirIonSpecimen.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ]
+  },
+  "waivers": {
+    "apps/web/components/features/dev/NoirIonSpecimen.tsx": {
+      "empty": "The specimen maps four module constants declared in the same file (SURFACES, TEXT_ROLES, ACCENTS, ROW_STATES) and takes no data props, so no collection can be empty; the detector matched .map( over those literals.",
+      "error": "It renders a fixed palette reference: the word error appears only as a colour-role name ('Danger / error (flare aliases red)') and as the Error row of the state table. There is no request, handler or failure path to draw, and Default renders that row.",
+      "partial": "The detector matched the two style props (longTokenNames, dir) plus the label text. The specimen reads no data that could arrive partially; LongContent renders the longest labels it supports.",
+      "permission-denied": "Nothing is gated: the detector matched the role field of each surface swatch ('App page', 'Sidebar / chrome'), which names a layout role, not an account role. The disabled control in the Links · Disabled row is a palette sample, not an entitlement."
+    }
+  }
+}
