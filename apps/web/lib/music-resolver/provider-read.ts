@@ -114,16 +114,13 @@ export function readThroughProviderCache<T>(options: {
   return readThroughCache(options.key, options.signal, Date.now, options.load);
 }
 
-/** The slice of a platform limiter this layer needs, so tests can substitute. */
-export interface EgressDecision {
-  readonly success: boolean;
-  readonly reset?: Date;
-  readonly degraded?: boolean;
-  readonly unavailable?: boolean;
-}
-
 export interface EgressLimiter {
-  limit(identifier: string): Promise<EgressDecision>;
+  limit(identifier: string): Promise<{
+    readonly success: boolean;
+    readonly reset?: Date;
+    readonly degraded?: boolean;
+    readonly unavailable?: boolean;
+  }>;
 }
 
 export interface GuardedReadOptions {
@@ -169,7 +166,7 @@ async function acquireEgress(
   clock: Clock
 ): Promise<ProviderOutcome<never> | null> {
   if (!limiter) return null;
-  let decision: EgressDecision;
+  let decision: Awaited<ReturnType<EgressLimiter['limit']>>;
   try {
     decision = await limiter.limit(key);
   } catch {
@@ -292,8 +289,6 @@ export function createProviderReader(options: {
     readGuardedProviderJson({
       provider: providerForUrl(url),
       url,
-      signal: options.signal,
-      health: options.health,
-      timeoutMs: options.timeoutMs,
+      ...options,
     });
 }
