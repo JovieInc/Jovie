@@ -190,7 +190,7 @@ def refill(lane, host, binding, linear, floor: int = 0, now: float | None = None
     pending = lane.linear_sync._pending_moves(state)  # promotions still in the outbox count as Todo
     depth, goal = len(todo), target(state, floor)  # todo() already counts promotions waiting in the outbox
     by_sub = work_lane.by_sub_lane(todo)
-    depths = work_lane.sub_lane_depths(goal, by_sub)
+    depths = work_lane.sub_lane_depths(goal, by_sub, state)
     need = {sub: max(0, depths[sub] - len(by_sub[sub])) for sub in work_lane.SUB_LANES}
     path = state / "refill" / f"{binding.key}.json"
     try:
