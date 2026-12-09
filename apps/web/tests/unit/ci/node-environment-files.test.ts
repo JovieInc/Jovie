@@ -2,8 +2,12 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as jestDomMatchers from '@testing-library/jest-dom/matchers';
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import {
+  DOM_OR_REACT_REFERENCE,
+  JEST_DOM_MATCHER_CALL,
+  withoutComments,
+} from '../../node-environment-dom-scan';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 const webRoot = resolve(testDir, '..', '..', '..');
@@ -11,77 +15,7 @@ const listPath = resolve(webRoot, 'tests/node-environment-files.json');
 
 const listedFiles: unknown = JSON.parse(readFileSync(listPath, 'utf8'));
 
-// The selection heuristic used to build tests/node-environment-files.json:
-// any reference to the DOM, browser APIs, React, component/hook imports, or an
-// explicit environment pragma keeps a file on jsdom. A selected file that
-// starts matching must leave the list (or its directory entry must be split).
-// Word boundaries keep identifiers such as `windowStart`, `readFile(`,
-// `clientTurnId` and `vi.useFakeTimers(` from reading as DOM or hook usage;
-// every selected file is also verified to pass under node before it is added.
-const DOM_OR_REACT_REFERENCE = new RegExp(
-  [
-    '\\bdocument\\b',
-    '\\bwindow\\b',
-    'navigator',
-    'localStorage',
-    'sessionStorage',
-    '@testing-library',
-    'HTMLElement',
-    '\\bElement\\b',
-    'matchMedia',
-    'requestAnimationFrame',
-    'IntersectionObserver',
-    'ResizeObserver',
-    'location\\??\\.',
-    'jsdom',
-    'DOMParser',
-    'renderHook',
-    '\\brender\\(',
-    'screen\\.',
-    'userEvent',
-    'KeyboardEvent',
-    'MouseEvent',
-    'CustomEvent',
-    'react-dom',
-    'Image\\(',
-    'FileReader',
-    'createObjectURL',
-    'dispatchEvent',
-    'addEventListener',
-    'innerHTML',
-    'getComputedStyle',
-    'scrollTo',
-    'React',
-    '(?<!vi\\.)\\buse[A-Z]\\w+\\(',
-    '@vitest-environment',
-    'FormData',
-    '\\bFile\\(',
-    'DOMException',
-    'atob',
-    'btoa',
-    'HTMLCanvas',
-    'OffscreenCanvas',
-    'getContext\\(',
-    '\\bNode\\.',
-    'instanceof Node\\b',
-    'MutationObserver',
-    '@/app/.*/(page|layout)',
-    "from '\\./[A-Z]",
-    "from '@/lib/hooks",
-    'posthog-js',
-    '[\'"]use client[\'"]',
-    // Module specifiers that load components, hooks, TSX/JSX, or the browser
-    // auth client. The same paths inside plain strings (source-contract tests
-    // that read .tsx files as text) do not load them and do not count.
-    '(?:\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\brequire\\s*\\(\\s*)[\'"][^\'"]*(?:components/|\\bhooks?/|\\.[jt]sx[\'"]|/auth/client[\'"])',
-  ].join('|')
-);
-
-// tests/setup-optimized.ts registers jest-dom matchers only when a DOM
-// exists, so node-environment files must not call any of them.
-const JEST_DOM_MATCHER_CALL = new RegExp(
-  `\\.(${Object.keys(jestDomMatchers).join('|')})\\(`
-);
+// Selection heuristic and matcher rules live in tests/node-environment-dom-scan.ts.
 
 function entries(): string[] {
   expect(Array.isArray(listedFiles)).toBe(true);
@@ -99,19 +33,6 @@ function testFilesUnder(dir: string): string[] {
 
 function isDirectoryEntry(entry: string): boolean {
   return entry.endsWith('/');
-}
-
-function withoutComments(source: string): string {
-  // Parse before printing so template interpolation and regular expressions
-  // cannot confuse a standalone scanner into treating comment text as code.
-  const parsed = ts.createSourceFile(
-    'node-environment.ts',
-    source,
-    ts.ScriptTarget.Latest,
-    false,
-    ts.ScriptKind.TS
-  );
-  return ts.createPrinter({ removeComments: true }).printFile(parsed);
 }
 
 // Every file the node project selects, with directory entries expanded.
@@ -277,8 +198,12 @@ describe('tests/node-environment-files.json', () => {
     expect(config).toMatch(
       /name: 'node',\s*environment: 'node',\s*include: nodeEnvironmentGlobs/
     );
+    expect(config).toContain("'tests/happy-dom-environment-files.json'");
     expect(config).toMatch(
-      /name: 'jsdom',\s*environment: 'jsdom',\s*exclude: nodeEnvironmentGlobs/
+      /name: 'happy-dom',\s*environment: 'happy-dom',\s*include: happyDomEnvironmentGlobs/
+    );
+    expect(config).toMatch(
+      /name: 'jsdom',\s*environment: 'jsdom',\s*exclude: jsdomEnvironmentExclude/
     );
     expect(config).toContain('projects: environmentProjects,');
   });
