@@ -1,6 +1,33 @@
 {
   "schemaVersion": 2,
-  "note": "32 px Library rows. Mac JOVI-120 at 372565683: add max(15%, 17 ms for usable rows or 8 ms for input/scroll), then round up to 5 ms. Cloud JOVI-156 at 1788fe7828: round the measured p95 up to 5 ms without added margin. Both round CLS up to 0.001. Promotion requires three independent receipts on the intended runner.",
+  "note": "32 px Library rows. Mac JOVI-120 at 372565683 and cloud JOVI-156 at 1788fe7828. Time ceilings add max(15%, 17 ms for usable rows or 8 ms for input/scroll) to p95, then round up to 5 ms. CLS rounds up to 0.001 without extra margin. Cloud ceilings are provisional until three independent receipts on the pinned medium runner agree within the headroom. Recollect at 40 px.",
+  "cloudBaselineSpreadNote": "Measured on the registered cloud runner, 15 samples per cell at 32 px. Each array is [min, median, p95, max]; times are in ms and CLS is unitless. Rounded for display; ceilings use raw p95.",
+  "cloudBaselineSpread": {
+    "100-2560-cold": {
+      "usableRowsMs": [669.6, 741.1, 823.4, 823.4],
+      "inputPaintMs": [19.9, 27, 38.2, 38.2],
+      "scrollFrameMs": [166.8, 200, 233.3, 233.3],
+      "cls": [0.100374, 0.100374, 0.100374, 0.100374]
+    },
+    "100-2560-warm": {
+      "usableRowsMs": [619.7, 717.2, 746.5, 746.5],
+      "inputPaintMs": [17.5, 24.8, 30.5, 30.5],
+      "scrollFrameMs": [166.7, 200, 249.9, 249.9],
+      "cls": [0.100374, 0.100374, 0.100374, 0.100374]
+    },
+    "1000-1440-cold": {
+      "usableRowsMs": [684.6, 751.9, 880.6, 880.6],
+      "inputPaintMs": [16.8, 24.6, 29, 29],
+      "scrollFrameMs": [150.1, 183.4, 200, 200],
+      "cls": [0.165801, 0.165801, 0.165801, 0.165801]
+    },
+    "1000-1440-warm": {
+      "usableRowsMs": [681.1, 746.9, 761.8, 761.8],
+      "inputPaintMs": [16.1, 22.6, 35.1, 35.1],
+      "scrollFrameMs": [166.6, 183.4, 216.7, 216.7],
+      "cls": [0.165801, 0.165801, 0.165801, 0.165801]
+    }
+  },
   "provisionalCeilings": {
     "darwin-arm64-Mac17,2-10cpu-32gib/macos-26.2/next-16.4.5-turbopack-dev/chromium-148.0.7778.96/playwright-1.65.0": {
       "usableRowsMs": 660,
@@ -9,9 +36,9 @@
       "cls": 0.217
     },
     "linux-x64-AMD-EPYC-2cpu-7.78gib/linux-6.1.158+/next-16.4.5-turbopack-dev/chromium-148.0.7778.96/playwright-1.65.0": {
-      "usableRowsMs": 885,
-      "inputPaintMs": 40,
-      "scrollFrameMs": 250,
+      "usableRowsMs": 1015,
+      "inputPaintMs": 50,
+      "scrollFrameMs": 290,
       "cls": 0.166
     }
   },
@@ -102,27 +129,27 @@
     },
     "linux-x64-AMD-EPYC-2cpu-7.78gib/linux-6.1.158+/next-16.4.5-turbopack-dev/chromium-148.0.7778.96/playwright-1.65.0": {
       "100-2560-cold": {
-        "usableRowsMs": 825,
-        "inputPaintMs": 40,
-        "scrollFrameMs": 235,
+        "usableRowsMs": 950,
+        "inputPaintMs": 50,
+        "scrollFrameMs": 270,
         "cls": 0.101
       },
       "100-2560-warm": {
-        "usableRowsMs": 750,
-        "inputPaintMs": 35,
-        "scrollFrameMs": 250,
+        "usableRowsMs": 860,
+        "inputPaintMs": 40,
+        "scrollFrameMs": 290,
         "cls": 0.101
       },
       "1000-1440-cold": {
-        "usableRowsMs": 885,
-        "inputPaintMs": 30,
-        "scrollFrameMs": 200,
+        "usableRowsMs": 1015,
+        "inputPaintMs": 40,
+        "scrollFrameMs": 230,
         "cls": 0.166
       },
       "1000-1440-warm": {
-        "usableRowsMs": 765,
-        "inputPaintMs": 40,
-        "scrollFrameMs": 220,
+        "usableRowsMs": 880,
+        "inputPaintMs": 45,
+        "scrollFrameMs": 250,
         "cls": 0.166
       }
     }
