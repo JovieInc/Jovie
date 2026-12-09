@@ -113,6 +113,21 @@ describe('rendered visual evidence', () => {
     }
   });
 
+  it('captures reflow for the release toolbar and active filter pill', () => {
+    const release =
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix';
+    const routing = routeChangedFiles([
+      'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
+      `${release}/ReleaseTableSubheader.tsx`,
+      `${release}/ReleaseTableSubheader.states.stories.tsx`,
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',
+      '/iframe.html?id=dashboard-releasetable-releasetablesubheader-states--long-content-many-releases&viewMode=story',
+    ]);
+  });
+
   it('keeps unrelated release-provider surfaces fail-closed', () => {
     const file =
       'apps/web/components/features/dashboard/organisms/release-provider-matrix/UnmappedReleasePanel.tsx';

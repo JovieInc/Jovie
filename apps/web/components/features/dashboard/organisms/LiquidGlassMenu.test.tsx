@@ -147,6 +147,31 @@ describe('LiquidGlassMenu', () => {
 });
 
 describe('LiquidGlassMenu press', () => {
+  it('keeps the active tab indicator tucked under the icon stack', () => {
+    mockPathname.mockReturnValue(APP_ROUTES.DASHBOARD);
+    render(
+      <LiquidGlassMenu
+        primaryItems={[
+          {
+            id: 'home',
+            label: 'Home',
+            href: APP_ROUTES.DASHBOARD,
+            icon: Home,
+          },
+        ]}
+        expandedItems={[]}
+      />
+    );
+    const indicator = screen.getByTestId('mobile-tab-active-indicator');
+    expect(indicator).toHaveClass(
+      'absolute',
+      'bottom-0',
+      'h-1',
+      'w-1',
+      'rounded-full'
+    );
+  });
+
   it('presses its destinations and toggle through the shared press utility', () => {
     mockPathname.mockReturnValue(APP_ROUTES.DASHBOARD);
     render(
