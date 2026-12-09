@@ -55,7 +55,7 @@ export function HeroNotifyAction({
       onClick={onBellClick}
       size='md'
       className='shrink-0'
-      aria-label={`Notify — Manage alerts for ${artistName}`}
+      aria-label={`Notify: manage alerts for ${artistName}`}
     >
       <Bell className='mr-2 h-4 w-4' aria-hidden='true' />
       <span className='sr-only md:not-sr-only md:inline'>Notify</span>
@@ -74,7 +74,7 @@ export function HeroPlayAction({
       size='md'
       onClick={onPlayClick}
       className='shrink-0'
-      aria-label={`Play — Listen to ${artistName}`}
+      aria-label={`Play: listen to ${artistName}`}
     >
       <Play className='mr-2 h-4 w-4 fill-current' aria-hidden='true' />
       Play

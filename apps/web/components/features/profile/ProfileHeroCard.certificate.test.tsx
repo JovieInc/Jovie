@@ -43,11 +43,11 @@ describe('ProfileHeroCard certificate', () => {
     renderHero({ onPlayClick, onBellClick });
 
     await user.click(
-      screen.getByRole('button', { name: 'Play — Listen to Tim White' })
+      screen.getByRole('button', { name: 'Play: listen to Tim White' })
     );
     await user.click(
       screen.getByRole('button', {
-        name: 'Notify — Manage alerts for Tim White',
+        name: 'Notify: manage alerts for Tim White',
       })
     );
 

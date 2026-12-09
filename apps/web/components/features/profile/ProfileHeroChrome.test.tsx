@@ -58,11 +58,11 @@ describe('ProfileHeroChrome', () => {
     );
     await user.click(
       screen.getByRole('button', {
-        name: 'Notify — Manage alerts for Ada Vale',
+        name: 'Notify: manage alerts for Ada Vale',
       })
     );
     await user.click(
-      screen.getByRole('button', { name: 'Play — Listen to Ada Vale' })
+      screen.getByRole('button', { name: 'Play: listen to Ada Vale' })
     );
 
     expect(onShare).toHaveBeenCalledOnce();
