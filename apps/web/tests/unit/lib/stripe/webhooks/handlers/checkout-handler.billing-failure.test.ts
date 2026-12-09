@@ -17,10 +17,6 @@ const {
   mockGetPlanFromPriceId,
   mockCaptureCriticalError,
   mockLogFallback,
-  mockAttributeLeadPaidConversionByAppUserId,
-  mockActivateReferral,
-  mockLoggerWarn,
-  mockAdmitPaidUser,
 } = vi.hoisted(() => ({
   mockStripeSubscriptionsRetrieve: vi.fn(),
   mockGetUserIdFromStripeCustomer: vi.fn(),
@@ -29,18 +25,6 @@ const {
   mockGetPlanFromPriceId: vi.fn(),
   mockCaptureCriticalError: vi.fn(),
   mockLogFallback: vi.fn(),
-  mockAttributeLeadPaidConversionByAppUserId: vi.fn(),
-  mockActivateReferral: vi.fn(),
-  mockLoggerWarn: vi.fn(),
-  mockAdmitPaidUser: vi.fn(),
-}));
-
-vi.mock('@/lib/claim/claim-verification.server', () => ({
-  markClaimVerificationsPaid: vi.fn().mockResolvedValue(0),
-}));
-
-vi.mock('@/lib/waitlist/paid-admission', () => ({
-  admitPaidUser: mockAdmitPaidUser,
 }));
 
 vi.mock('@/lib/stripe/client', () => ({
@@ -74,26 +58,6 @@ vi.mock('@/lib/stripe/config', () => ({
 vi.mock('@/lib/error-tracking', () => ({
   captureCriticalError: mockCaptureCriticalError,
   logFallback: mockLogFallback,
-}));
-
-vi.mock('@/lib/leads/funnel-events', () => ({
-  attributeLeadPaidConversionByAppUserId:
-    mockAttributeLeadPaidConversionByAppUserId,
-}));
-
-vi.mock('@/lib/referrals/service', () => ({
-  activateReferral: mockActivateReferral,
-}));
-
-vi.mock('@/lib/email/paid-welcome', () => ({
-  enqueuePaidWelcomeAfterEntitlement: vi.fn(),
-  maybeSendPaidWelcomeAfterEntitlement: vi.fn(),
-}));
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    warn: mockLoggerWarn,
-  },
 }));
 
 import { CheckoutSessionHandler } from '@/lib/stripe/webhooks/handlers/checkout-handler';
