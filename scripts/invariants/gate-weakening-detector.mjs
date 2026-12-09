@@ -1,12 +1,9 @@
 // biome-ignore-all format: keep the gate detector within the diff budget
-/**
- * JOV-INV-045. Fails a pull request that loosens a blocking gate.
- * Trusted-base copy. Override prints every finding:
- *   node scripts/invariants/gate-weakening-detector.mjs --check
- */
+/** JOV-INV-045 — node scripts/invariants/gate-weakening-detector.mjs --check */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { inspectSourceValidationStepRemovals } from './gate-weakening-source-validation.mjs';
 
 const CONFIG_URL = new URL('./gate-weakening-detector.config.json', import.meta.url);
 const SKIP_NAME = ['it', 'test', 'describe'].join('|');
@@ -161,16 +158,7 @@ function inspectGateFile(file, config) {
   if (file.path === config.prReadyPath) {
     for (const name of removedNeeds(file, config.prReadyJob)) add('pr-ready-check-removed', name);
   }
-  if (file.path === config.sourceValidationPath) {
-    const beforeSteps = stepNames(file.before);
-    const afterSteps = stepNames(file.after);
-    const renamed = config.sourceValidationStepRenames ?? {};
-    for (const name of removedNames(beforeSteps, afterSteps)) {
-      const replacement = renamed[name];
-      if (replacement && afterSteps.includes(replacement)) continue;
-      add('source-validation-check-removed', name);
-    }
-  }
+  inspectSourceValidationStepRemovals(config, file, add);
   if (file.path === config.sourceGuardPath) {
     const removed = removedNames(guardIds(file.before), guardIds(file.after));
     for (const name of removed) add('source-guard-removed', name);
@@ -389,7 +377,6 @@ function needsIn(block) {
   if (!sequence) return [];
   return [...sequence[1].matchAll(/^[ \t]+-[ \t]+['"]?([^'"\s#]+)/gm)].map(match => match[1]);
 }
-const stepNames = text => [...textOf(text).matchAll(/^[\s-]*- name:\s*(.+)$/gm)].map(match => match[1].trim().replace(/^['"]|['"]$/g, ''));
 function guardIds(text) {
   const start = textOf(text).indexOf('export const SOURCE_GUARDS');
   const end = textOf(text).indexOf('export function selectSourceGuards');
