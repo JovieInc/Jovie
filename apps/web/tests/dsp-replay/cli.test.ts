@@ -21,16 +21,18 @@ describe('replay CLI', () => {
   });
 
   it('parses every flag', () => {
+    const outDir = join(tmpdir(), 'dsp-replay-cli-parse-out');
+    const baselinePath = join(tmpdir(), 'dsp-replay-cli-baseline.json');
     const options = parseReplayArgs(
       [
         '--corpus',
         corpusRoot,
         '--out',
-        '/tmp/out',
+        outDir,
         '--seed',
         's',
         '--baseline',
-        '/tmp/baseline.json',
+        baselinePath,
         '--stratum',
         'S1',
         '--limit',
@@ -47,9 +49,9 @@ describe('replay CLI', () => {
     );
     expect(options).toMatchObject({
       corpusDir: corpusRoot,
-      outDir: '/tmp/out',
+      outDir,
       seed: 's',
-      baselinePath: '/tmp/baseline.json',
+      baselinePath,
       stratum: 'S1',
       limit: 2,
       coldStartP95Ms: 95,
