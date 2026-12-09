@@ -67,7 +67,7 @@ function renderBlock(block: ViewBlock, index: number) {
           referrerPolicy='no-referrer'
           loading='lazy'
           style={{ height: block.height ?? DEFAULT_HTML_HEIGHT }}
-          className='w-full rounded-lg border border-subtle bg-white dark:bg-white'
+          className='w-full rounded-lg border border-subtle bg-page'
         />
       );
     default:
