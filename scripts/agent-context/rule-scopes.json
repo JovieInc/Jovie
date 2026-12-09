@@ -63,7 +63,7 @@
       "workers/**",
       "tools/**"
     ],
-    "bodySha256": "493b88d740d609d8a646d8b43bc3cb4f6759be8d3bf5e56d894819ac3b56674a"
+    "bodySha256": "352bc86e21f93544c7cb70920021b42d5cff3aa49a69b13893bc05e93a6cdbb4"
   },
   {
     "file": ".claude/rules/gstack.md",
