@@ -243,13 +243,36 @@ test('routed pills keep link semantics, a real destination and the geometry', as
   const routed = await open(page, 'routed-link');
   const routedLink = page.getByRole('link', { name: 'Send a tip' });
   await expect(routedLink).toHaveAttribute('href', '/tip');
+  // An in-app destination navigates in place: no target attribute at all.
+  await expect(routedLink).not.toHaveAttribute('target', /.*/);
   const routedMetrics = await measure(routed);
   expect(routedMetrics.tag).toBe('a');
   expect(routedMetrics.slot.height).toBe(44);
+});
 
-  const external = await open(page, 'offline-link-action');
+test('an absolute link without the external flag stays in the same tab', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+
+  const sameTab = await open(page, 'offline-link-action');
+  const sameTabLink = page.getByRole('link', { name: 'Tip on Bandcamp' });
+  await expect(sameTabLink).toHaveAttribute('href', 'https://example.com/tip');
+  await expect(sameTabLink).not.toHaveAttribute('target', /.*/);
+  const metrics = await measure(sameTab);
+  expect(metrics.tag).toBe('a');
+  expect(metrics.slot.height).toBe(44);
+});
+
+test('an external link opts into a new tab with a safe rel', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+
+  const external = await open(page, 'external-new-tab');
   const externalLink = page.getByRole('link', { name: 'Tip on Bandcamp' });
   await expect(externalLink).toHaveAttribute('href', 'https://example.com/tip');
+  await expect(externalLink).toHaveAttribute('target', '_blank');
   await expect(externalLink).toHaveAttribute('rel', 'noopener noreferrer');
   const externalMetrics = await measure(external);
   expect(externalMetrics.tag).toBe('a');

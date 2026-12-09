@@ -77,9 +77,18 @@ export const RoutedLink: Story = {
   args: { href: '/tip', children: 'Send a tip' },
 };
 
-/** Offline: a link action stays tappable without a network round trip. */
+/** Offline: an absolute link that stays in the current tab. */
 export const OfflineLinkAction: Story = {
   args: { href: 'https://example.com/tip', children: 'Tip on Bandcamp' },
+};
+
+/** New tab: an external action that deliberately opens away from the profile. */
+export const ExternalNewTab: Story = {
+  args: {
+    href: 'https://example.com/tip',
+    external: true,
+    children: 'Tip on Bandcamp',
+  },
 };
 
 /** Permission denied: the action is withheld from the reader. */
