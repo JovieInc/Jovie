@@ -169,6 +169,17 @@ describe('gh through the ledger', () => {
     '--log',
   ];
 
+  it('treats gh run download as bounded core read (not GraphQL write deferral)', () => {
+    expect(
+      ghShape(['run', 'download', '12345', '--dir', 'out/download-dir'])
+    ).toEqual({
+      resource: 'core',
+      write: false,
+      idempotent: true,
+      cost: 1,
+    });
+  });
+
   it('costs only the bounded safe job-log shape as five REST reads', () => {
     const expected = {
       resource: 'core',
