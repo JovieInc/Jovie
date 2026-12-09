@@ -1204,7 +1204,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/invariants/marketing-critic/marketing-critic.test.mjs',
   'scripts/lib/__tests__/admission-hold-labels.test.mjs',
   'scripts/lib/__tests__/source-validation-dedup-workflow.test.mjs',
-  'scripts/lib/__tests__/source-validation-coverage.test.mjs',
+  'scripts/lib/__tests__/source-validation-coverage.test.mjs scripts/lib/__tests__/source-coverage-cap.test.mjs',
   'scripts/lib/__tests__/source-validation-migration.test.mjs scripts/lib/__tests__/source-validation-residual-lanes.test.mjs',
   'scripts/ci/mq-parity-scope.test.mjs',
   'scripts/linear-team-drift.test.mjs',
