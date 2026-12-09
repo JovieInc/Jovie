@@ -1,0 +1,45 @@
+{
+  "waivers": {
+    "apps/web/components/molecules/JovieMarkSpark.tsx": {
+      "partial": "The mark renders one fixed SVG path set with a decorative spark and no optional region, so partial data does not exist. The settled-trace and static variants are already stories; the detector matched the optional props plus the word message in the prop docs."
+    }
+  },
+  "gates": {
+    "apps/web/components/atoms/JovieMarkElectric.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/atoms/PlayIcon.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/atoms/SocialIconRowMark.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/molecules/JovieMarkSpark.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ]
+  }
+}
