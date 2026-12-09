@@ -167,7 +167,9 @@ function describeTransportFailure(
       retry: true,
     };
   return {
-    message: `${readingBody ? 'Response body' : `${method} request to ${host}`} failed: ${displayValue(errorMessage(error))}. Rerun with \`--debug\` to see details.`,
+    message: readingBody
+      ? `${displayValue(errorMessage(error)).replace(/\.$/, '')}. Check the deployment.`
+      : `${method} request to ${host} failed: ${displayValue(errorMessage(error))}. Rerun with \`--debug\` to see details.`,
     retry: readingBody ? undefined : true,
   };
 }

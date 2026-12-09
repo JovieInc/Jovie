@@ -457,7 +457,7 @@ describe('bounded body consumption', () => {
       );
     await expect(fetchSiteLlms(false, { fetchImpl })).rejects.toMatchObject({
       code: 'REQUEST_FAILED',
-      message: 'Response body exceeds 1 MiB.',
+      message: 'Response body exceeds 1 MiB. Check the deployment.',
     });
     expect(canceled).toBe(true);
   });

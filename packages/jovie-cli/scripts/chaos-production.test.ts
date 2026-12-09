@@ -15,8 +15,10 @@ const publicOpenApi = {
 // Exercise the real production scenario without contacting external services.
 writeFileSync(
   bin,
-  `const args = process.argv.slice(2).filter(arg => arg !== '--text');
-if (args[0] === 'docs' && args.includes('https://expired.badssl.com')) {
+  `const args = process.argv.slice(2);
+if (args[0] === '--version') {
+  console.log('26.12.1');
+} else if (args[0] === 'docs' && args.includes('https://expired.badssl.com')) {
   console.error('TLS certificate is invalid.');
   process.exitCode = 1;
 } else if (args[0] === 'docs') {
@@ -56,7 +58,16 @@ describe('production OpenAPI chaos probe (JOV-7915)', () => {
   ])('validates the %s', (_, response, apiExitCode, expected) => {
     const result = spawnSync(
       process.execPath,
-      [gate, '--bin', bin, '--prod', '--only', 'prod-read-only'],
+      [
+        gate,
+        '--bin',
+        bin,
+        '--profile',
+        'nightly',
+        '--prod',
+        '--only',
+        'prod-read-only',
+      ],
       {
         encoding: 'utf8',
         timeout: 10_000,

@@ -399,7 +399,7 @@ describe('jovie CLI', () => {
     expect(JSON.parse(stdout.read())).toEqual({
       error: {
         code: 'REQUEST_FAILED',
-        message: 'body stream unavailable',
+        message: 'body stream unavailable. Check the deployment.',
         status: 200,
       },
     });

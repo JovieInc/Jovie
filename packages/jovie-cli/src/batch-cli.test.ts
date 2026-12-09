@@ -182,18 +182,26 @@ describe('batch usage errors', () => {
   it.each(['0x2', '2e0', '2.0', '+2', ' 2', '2\n'])(
     'rejects non-decimal concurrency %j before making calls',
     async concurrency => {
+      const stdout = createOutput();
       const stderr = createOutput();
       const { fetchImpl, calls } = stubFetch();
       const result = await runCli(
         ['link', '--batch', `--concurrency=${concurrency}`],
         {
+          stdout: stdout.output,
           stderr: stderr.output,
           stdin: Readable.from('a\n'),
           fetchImpl,
         }
       );
       expect(result).toBe(2);
-      expect(stderr.read()).toContain('--concurrency must be a whole number');
+      expect(stderr.read()).toBe('');
+      expect(JSON.parse(stdout.read())).toEqual({
+        error: {
+          code: 'USAGE_ERROR',
+          message: 'Invalid `--concurrency`. Pass a whole number from 1 to 8.',
+        },
+      });
       expect(calls).toEqual([]);
     }
   );
@@ -209,8 +217,15 @@ describe('batch usage errors', () => {
       fetchImpl,
     });
     expect(result).toBe(2);
-    expect(stderr.read()).toContain('Batch input line 2 is not valid JSON.');
-    expect(stdout.read()).toBe('');
+    expect(stderr.read()).toBe('');
+    expect(JSON.parse(stdout.read())).toEqual({
+      error: {
+        code: 'INVALID_INPUT',
+        message: expect.stringContaining(
+          'Batch input line 2 is not valid JSON.'
+        ),
+      },
+    });
     expect(calls).toEqual([]);
   });
 

@@ -22,7 +22,12 @@ import type { MeshDependencies } from './mesh.js';
 import { MESH_BOOLEAN_FLAG_NAMES, MESH_FLAG_NAMES } from './mesh-usage.js';
 import { applyProxyFromEnv, hasProxyConfiguration } from './proxy-env.js';
 import { UsageError } from './usage-error.js';
-import { withFix, writeJson } from './writing-contract.js';
+import {
+  commandFailure,
+  optionTokens,
+  wantsJson,
+  writeJson,
+} from './writing-contract.js';
 
 export { applyProxyFromEnv };
 
@@ -130,7 +135,6 @@ function writeText(output: CliOutput, value: string): void {
   output.write(value.endsWith('\n') ? value : `${value}\n`);
 }
 
-/** Stack and cause chain, only behind --debug; secrets are still redacted. */
 export function debugDetail(error: unknown): string {
   const lines: string[] = [];
   for (let current = error, depth = 0; current && depth < 5; depth++) {
@@ -168,13 +172,9 @@ function errorPayload(error: unknown) {
 
   if (error instanceof JovieInputError || error instanceof UsageError)
     return { code: error.code, message };
-
   return {
     code: 'CLI_ERROR',
-    message: withFix(
-      `Command failed: ${displayValue(message, 160)}`,
-      'Rerun with `--debug` to see details'
-    ),
+    message: commandFailure(displayValue(message, 160)),
   };
 }
 
@@ -235,21 +235,10 @@ function commandFamily(argv: readonly string[]): string | undefined {
 }
 
 function machineOutput(argv: readonly string[], stdout?: CliOutput): boolean {
-  const doubleDash = argv.indexOf('--');
-  const flags = doubleDash < 0 ? argv : argv.slice(0, doubleDash);
-  if (flags.includes('--json')) return true;
-  const family = commandFamily(argv);
-  if (
-    flags.includes('--batch') ||
-    ((family === 'link' || family === 'music') &&
-      flags.some(flag => /^--input(?:=|$)/.test(flag)))
-  )
-    return true;
-  return (
-    !flags.includes('--text') &&
-    (stdout === process.stdout
-      ? stdout.isTTY !== true
-      : stdout?.isTTY === false)
+  return wantsJson(
+    optionTokens(argv),
+    commandFamily(argv),
+    stdout === process.stdout ? stdout.isTTY !== true : stdout?.isTTY === false
   );
 }
 
@@ -674,7 +663,7 @@ export function reportFatal(
     if (machineOutput(argv, stdout))
       writeJson(stdout, { error: { code: 'CLI_ERROR', message } });
     else writeLine(stderr, message);
-    if (argv.slice(0, argv.indexOf('--') < 0 ? argv.length : argv.indexOf('--')).includes('--debug'))
+    if (optionTokens(argv).includes('--debug'))
       writeLine(stderr, debugDetail(error));
   } catch {
     // Output is gone; the exit code still reports the failure.
