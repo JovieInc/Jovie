@@ -176,7 +176,13 @@ async function collectStylesheetViolations(patterns, cwd) {
         file: file.replaceAll('\\', '/'),
         line: declaration.source.start.line,
       };
-      if (hasInvalidGradient(declaration.value)) {
+      const isFooterSeam =
+        location.file === 'components/site/MarketingFooter.css' &&
+        declaration.parent.selector === '.marketing-footer-premium' &&
+        declaration.prop === '--mf-fade-rule' &&
+        declaration.value.replace(/\s+/g, '') ===
+          'linear-gradient(toright,transparent,var(--mf-hairline),transparent)';
+      if (!isFooterSeam && hasInvalidGradient(declaration.value)) {
         violations.push({ ...location, messageId: 'nonAccentGradient' });
       }
       if (

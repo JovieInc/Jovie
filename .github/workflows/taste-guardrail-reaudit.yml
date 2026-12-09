@@ -22,6 +22,7 @@ on:
       - 'apps/web/eslint-rules/**'
       - 'apps/web/review-findings/**'
       - 'apps/web/scripts/lint-review-findings*'
+      - 'apps/web/scripts/lint-ui-feel*.mjs'
       - 'apps/web/lib/agent-os/design-taste-jury/**'
       - 'apps/web/lib/agent-os/visual-defects/checklist.ts'
       - 'apps/web/tests/unit/design-system/**'
