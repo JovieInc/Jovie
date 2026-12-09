@@ -1838,17 +1838,16 @@ describe('terminal failure hold application', () => {
       expect(result.statusWritten).toBe(held);
       if (held) {
         expect(writeStatus.mock.calls[0][0].sha).toBe(SOURCE);
-        expect(result.retryDisposition).toBe('blocked-until-new-source-head');
+        expect(result).toMatchObject({
+          retryDisposition: 'blocked-until-new-source-head',
+        });
         const scope = { repository: REPOSITORY, prNumber: 42, headSha: SOURCE };
-        const statuses = [failureReceiptStatus(JSON.stringify(result), scope)];
+        const receipt = JSON.stringify(result);
+        const statuses = [failureReceiptStatus(receipt, scope)];
         const failure = revisionFailureDisposition({ ...scope, statuses });
         expect(failure.action).toBe('block');
-        expect(
-          failureReceiptStatus(JSON.stringify(result), {
-            ...scope,
-            headSha: NEW_SOURCE,
-          })
-        ).toBeNull();
+        const nextHead = { ...scope, headSha: NEW_SOURCE };
+        expect(failureReceiptStatus(receipt, nextHead)).toBeNull();
       }
     }
   );
