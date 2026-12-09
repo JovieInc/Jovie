@@ -4027,20 +4027,24 @@ describe('PR Size Guard merge-base comparison', () => {
   });
 });
 
-describe('PR targets main (no stacked bases)', () => {
+describe('PR targets main (draft stack children)', () => {
   const workflow = readFileSync(
     resolve(REPO_ROOT, '.github/workflows/pr-targets-main.yml'),
     'utf8'
   );
 
-  it('fails closed on any pull_request base other than main and passes merge_group', () => {
+  it('requires draft for non-main bases and passes merge_group', () => {
     expect(workflow).toContain('name: PR targets main');
     expect(workflow).toMatch(/^on:\n  pull_request:\n    types:/m);
     expect(workflow).not.toMatch(/branches:\s*\[main/);
     expect(workflow).toContain('merge_group:');
     expect(workflow).toContain("live.base.ref !== 'main'");
-    expect(workflow).toContain('PRs must target main');
-    expect(workflow).toContain('Retarget the pull request base to main');
+    expect(workflow).toContain(
+      'PRs with a non-main base must stay draft until unstacked onto main (JOV-INV-020).'
+    );
+    expect(workflow).toContain(
+      'Draft stack policy enforces contract and depth'
+    );
   });
 
   const parsed =
@@ -4077,6 +4081,7 @@ describe('PR targets main (no stacked bases)', () => {
     const live = {
       number: 20317,
       state: 'open',
+      draft: liveBase === 'main',
       head: { sha: head, repo: headRepo },
       base: { ref: liveBase, repo: repository },
     };
@@ -4112,12 +4117,20 @@ describe('PR targets main (no stacked bases)', () => {
     expect(f.messages).toEqual([`PR #20317 targets main at ${head}`]);
   });
 
-  it('rejects a current stacked base even when the old event names main', async () => {
+  it('rejects a ready stacked base even when the old event names main', async () => {
     const f = fixture({ liveBase: 'codex/other-parent' });
+    f.live.draft = false;
     await expect(execute(f.context, f.github, f.core)).rejects.toThrow(
-      'PRs must target main'
+      'PRs with a non-main base must stay draft'
     );
     expect(f.messages).toEqual([]);
+  });
+
+  it('allows a draft stack child on a non-main base', async () => {
+    const f = fixture({ liveBase: 'codex/other-parent' });
+    f.live.draft = true;
+    await execute(f.context, f.github, f.core);
+    expect(f.messages[0]).toMatch(/draft stack child/);
   });
 
   it.each([

@@ -1,0 +1,38 @@
+name: Draft stack policy
+
+# JOV-INV-020: non-main bases are draft-stack intake only. Enforce draft status,
+# native stack contract markdown, and the four-layer cap on every PR event.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: draft-stack-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  draft-stack-policy:
+    name: Draft stack policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Checkout policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Prime Node toolcache
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: Enforce JOV-INV-020 draft stacks
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/invariants/draft-stack-policy.mjs "$PR_NUMBER"

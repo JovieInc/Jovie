@@ -29,7 +29,7 @@
 #   OLD_BASE_REF   its former base branch when GitHub already retargeted it to
 #                  main after deleting the merged parent branch (optional)
 #   DRY_RUN=1      plan and print only; no push, edit, comment or arming
-#   ADMIT_AFTER_UNSTACK=1  dispatch green enroll for the child once it targets main (default 0)
+#   ADMIT_AFTER_UNSTACK=1  wait for PR Ready, then dispatch green enroll (default 0)
 #   GIT_REMOTE     remote name (default origin)
 set -euo pipefail
 
@@ -167,12 +167,41 @@ rebase_branch() {
 # Enroll's per-PR path (workflow_dispatch pr_number). That controller owns every
 # admission rule (green head, hold labels, draft, queue freeze); this script
 # never writes the queue. Never fatal: the green wake is the backstop.
+pr_ready_green() {
+  local number="$1"
+  local checks
+  if ! checks="$(node "$POLICY_DIR/packages/api-client/cli.ts" gh --priority poll -- \
+    pr checks "$number" -R "$REPO" --required --json name,state \
+    --jq '[.[]|select(.name=="PR Ready")]|.[0].state' 2>/dev/null)"; then
+    return 1
+  fi
+  [[ "$checks" == "SUCCESS" ]]
+}
+
+wait_for_pr_ready() {
+  local number="$1"
+  local attempt=1
+  while (( attempt <= 12 )); do
+    if pr_ready_green "$number"; then
+      echo "    ✓ PR Ready green on #$number before green enroll"
+      return 0
+    fi
+    if (( attempt == 12 )); then
+      echo "    ~ PR Ready not green on #$number after unstack; skipping green enroll dispatch"
+      return 1
+    fi
+    sleep 30
+    attempt=$((attempt + 1))
+  done
+}
+
 admit_child() {
   [[ "$ADMIT_AFTER_UNSTACK" == "1" ]] || return 0
   if [[ "$DRY_RUN" == "1" ]]; then
-    echo "    [dry-run] would dispatch green enroll for #$1"
+    echo "    [dry-run] would wait for PR Ready then dispatch green enroll for #$1"
     return 0
   fi
+  wait_for_pr_ready "$1" || return 0
   node "$POLICY_DIR/packages/api-client/cli.ts" gh --priority merge -- \
     workflow run merge-queue-green-enroll.yml -R "$REPO" --ref main -f pr_number="$1" >/dev/null \
     && echo "    admit #$1: green enroll dispatched" \

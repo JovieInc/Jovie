@@ -62,15 +62,30 @@ one stacked PR per component.
 
 ## How
 
+Use **`pnpm pr:stack`** and **`pnpm pr:open --stack-on <parent-pr>`** (GitHub
+native stacks + JOV-INV-020 body contract). Do not hand-roll `gh pr create` for
+dependent layers.
+
 ```bash
+# Layer 1 — root on main (draft until ready)
 git switch -c feat/x-01 origin/main
 git push -u origin feat/x-01
-gh pr create --draft --base main --head feat/x-01
+pnpm pr:open open --draft --title "feat: layer 1" \
+  --stack-integrator @your-github-login \
+  --stack-deadline 2026-12-16T00:00:00Z
 
-git switch -c feat/x-02 feat/x-01
+# Layer 2 — child stacked on the open parent PR
+pnpm pr:stack create --parent <layer-1-pr> --title "feat: layer 2"
+# equivalent manual path:
+git switch -c feat/x-02 origin/<parent-branch>
 git push -u origin feat/x-02
-gh pr create --draft --base feat/x-01 --head feat/x-02
+pnpm pr:open open --draft --stack-on <layer-1-pr> --title "feat: layer 2"
 ```
+
+After the parent merges, **`pnpm pr:stack unstack --child <pr>`** (or wait for
+`Unstack Merged Parent`) retargets to `main`, rebases without parent commits, runs
+`pnpm preflight:changed`, and only then may green enroll when **PR Ready** is green
+on the new head.
 
 Keep every dependent child draft and unenrolled while its immediate-parent base
 is still open. Only mark the child ready after its parent has landed, the child
@@ -82,19 +97,20 @@ the parent merges, keep both the old parent tip and the recorded child remote
 tip for the rebase boundary and force-with-lease, then:
 
 ```bash
-child_branch=feat/x-02
-pr_number=123
-old_parent_tip=RECORDED_PARENT_SHA
-old_child_tip=RECORDED_CHILD_SHA
-remote_child_tip=$(git ls-remote origin "refs/heads/$child_branch" | awk '{print $1}')
-test "$remote_child_tip" = "$old_child_tip"
-git fetch origin main
-gh pr edit "$pr_number" --base main
-git rebase --onto origin/main "$old_parent_tip" "$child_branch"
-git push --force-with-lease="refs/heads/$child_branch:$old_child_tip" origin "$child_branch"
-git merge-base --is-ancestor origin/main "$child_branch"
-test "$(git ls-remote origin "refs/heads/$child_branch" | awk '{print $1}')" = "$(git rev-parse "$child_branch")"
+pnpm pr:stack restack \
+  --branch feat/x-02 \
+  --upstream RECORDED_PARENT_SHA \
+  --lease RECORDED_CHILD_SHA
+gh pr edit 123 --base main
+pnpm preflight:changed
+pnpm pr:open open --ready  # only after base is main and checks are fresh
 ```
+
+`restack` runs `git rebase --update-refs --onto origin/main` and an exact
+`--force-with-lease` push when `--lease` is set.
+
+**Origin CLI:** Jovie ships on GitHub only (`gh` + `pnpm pr:*`). Do not use Origin
+`pr`/`stack` as a writer path; it is not wired into Fleet, unstack, or green enroll.
 
 The first equality is the pre-rebase remote-head proof; the explicit lease makes
 the push fail closed if another writer moved the branch. Inspect the semantic
