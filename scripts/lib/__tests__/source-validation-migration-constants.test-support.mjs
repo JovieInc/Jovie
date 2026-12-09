@@ -27,6 +27,10 @@ export const TWIN_TSC_RESTORE =
 export const UNIT_FLAKY_UPLOAD = 'Preserve retried-then-passed unit tests';
 export const PRODUCT_SCREENSHOTS = 'Pull product screenshots (Git LFS)';
 export const UNIT_QUARANTINE = 'Load quarantined unit tests';
+export const UNIT_PLAYWRIGHT_DETECT =
+  'Detect unit tests that launch Playwright';
+export const UNIT_PLAYWRIGHT_BEFORE =
+  'Setup Playwright before unit browser proofs';
 export const UNIT_WEB = 'Run web unit tests related to the exact PR diff';
 export const BASE_PROOF =
   'Bind merged guard proof to base ${{ github.event.pull_request.base.sha }}';
