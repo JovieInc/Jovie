@@ -1,3 +1,4 @@
+import { PlainButton } from '@jovie/ui';
 import { Play } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -58,7 +59,7 @@ export function PlaylistDetailContent({
             <Image
               src={playlist.coverImageUrl}
               alt={playlist.title}
-              className='h-full w-full object-cover'
+              className='h-full w-full object-contain'
               width={300}
               height={300}
               unoptimized
@@ -66,12 +67,15 @@ export function PlaylistDetailContent({
           </div>
         )}
 
-        <h1 className='mt-6 text-center text-2xl font-[510] leading-[1.2] tracking-[-0.48px] text-white dark:text-white'>
+        <h1 className='mt-6 text-balance text-center text-2xl font-[510] leading-[1.2] tracking-[-0.48px] text-primary-token'>
           {playlist.title}
         </h1>
-        <p className='mt-1 text-app font-[450] text-white/60'>
+        <p className='mt-1 text-app font-[450] text-secondary-token'>
           Curated by{' '}
-          <Link href='/' className='text-white/60 underline hover:text-white'>
+          <Link
+            href='/'
+            className='text-secondary-token underline hover:text-primary-token'
+          >
             Jovie
           </Link>
         </p>
@@ -81,18 +85,15 @@ export function PlaylistDetailContent({
             title='Share'
             align='center'
             trigger={
-              <button
-                type='button'
-                className='text-app font-[450] text-white/50 transition-colors hover:text-white/80'
-              >
+              <PlainButton className='text-app font-[450] text-tertiary-token transition-colors hover:text-primary-token'>
                 Share
-              </button>
+              </PlainButton>
             }
           />
         </div>
 
         {playlist.description && (
-          <p className='mt-4 text-center text-mid font-[400] leading-[1.6] text-white/60'>
+          <p className='mt-4 text-center text-mid font-[400] leading-[1.6] text-secondary-token'>
             {playlist.description}
           </p>
         )}
@@ -115,26 +116,26 @@ export function PlaylistDetailContent({
 
         <div className='mt-8 w-full'>
           <h2 className='sr-only'>Tracklist</h2>
-          <ol className='divide-y divide-white/[0.06]'>
+          <ol className='divide-y divide-subtle'>
             {tracks.map(track => (
               <li key={track.id} className='flex items-center gap-3 py-3'>
-                <span className='hidden w-6 text-right text-app font-[450] text-white/20 md:block'>
+                <span className='hidden w-6 text-right text-app font-[450] text-tertiary-token md:block'>
                   {track.position}
                 </span>
 
                 <div className='min-w-0 flex-1'>
-                  <p className='truncate text-mid font-[450] text-white dark:text-white'>
+                  <p className='truncate text-mid font-[450] text-primary-token'>
                     {track.trackName}
                   </p>
                   {track.username ? (
                     <Link
                       href={`/${track.username}`}
-                      className='truncate text-app font-[450] text-white/50 hover:text-white/80'
+                      className='truncate text-app font-[450] text-tertiary-token hover:text-primary-token'
                     >
                       {track.artistName}
                     </Link>
                   ) : (
-                    <p className='truncate text-app font-[450] text-white/50'>
+                    <p className='truncate text-app font-[450] text-tertiary-token'>
                       {track.artistName}
                     </p>
                   )}
@@ -145,7 +146,7 @@ export function PlaylistDetailContent({
                     href={`https://open.spotify.com/track/${track.spotifyTrackId}`}
                     target='_blank'
                     rel='noopener noreferrer'
-                    className='flex-shrink-0 p-2 text-white/20 hover:text-brand-spotify'
+                    className='flex-shrink-0 p-2 text-tertiary-token hover:text-brand-spotify'
                     aria-label={`Play ${track.trackName} on Spotify`}
                   >
                     <span className='sr-only'>
@@ -162,7 +163,7 @@ export function PlaylistDetailContent({
         <div className='mt-12 text-center'>
           <Link
             href='/playlists'
-            className='text-app font-[450] text-white/60 hover:text-white'
+            className='text-app font-[450] text-secondary-token hover:text-primary-token'
           >
             Discover More Playlists
           </Link>
