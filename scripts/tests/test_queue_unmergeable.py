@@ -59,6 +59,53 @@ class QueueRecoveryTest(unittest.TestCase):
         self.assertFalse(any("dequeuePullRequest" in str(args) for args in self.calls))
         self.assertIn('"action": "central-dequeue-requested"', (self.state / queue.LOG_FILE).read_text())
 
+    def test_unavailable_snapshot_preserves_the_queue_head_dwell(self):
+        self.sweep(NOW)
+        path = self.state / queue.SEEN_FILE
+        before = path.read_text()
+        entry = {"state": "UNMERGEABLE", "position": 1,
+                 "pullRequest": {"number": 26212, "headRefOid": self.head}}
+        for payload in (
+            {"data": {"repository": {"mergeQueue": None}}},
+            {"data": {"repository": {"mergeQueue": {"entries": {"nodes": None}}}}},
+            {"data": {"repository": {"mergeQueue": {"entries": {"nodes": [entry, None]}}}}},
+            {"data": {"repository": {"mergeQueue": {"entries": {"nodes": []}}}},
+             "errors": [{"message": "queue field unavailable"}]},
+        ):
+            with self.subTest(payload=payload):
+                unavailable = SimpleNamespace(returncode=0, stderr="", stdout=json.dumps(payload))
+                with patch.object(self, "run_gh", return_value=unavailable) as run:
+                    self.assertTrue(self.sweep(NOW + queue.GRACE_S)["errors"])
+                    self.assertEqual(run.call_count, 1)
+                self.assertEqual(path.read_text(), before)
+        self.entries = [entry]
+        self.assertEqual(self.sweep(NOW + queue.GRACE_S + 1)["requested"], [26212])
+
+    def test_empty_snapshot_resets_unspent_queue_head_dwell(self):
+        self.sweep(NOW)
+        self.head = None
+        self.sweep(NOW + queue.GRACE_S)
+        self.head = "a" * 40
+        self.assertEqual(self.sweep(NOW + queue.GRACE_S + 1)["seen"][0]["ageS"], 0)
+
+    def test_reports_overdue_head_after_drain_acknowledgement(self):
+        self.entries = [{"state": "UNMERGEABLE", "position": 1,
+                         "pullRequest": {"number": 28417, "headRefOid": self.head}}]
+        self.sweep(NOW)
+        self.assertEqual(self.sweep(NOW + queue.GRACE_S + 1)["requested"], [28417])
+        self.assertEqual(self.sweep(NOW + 45 * 60)["errors"], [])
+
+        overdue = self.sweep(NOW + 266 * 60)
+        self.assertIn("#28417", overdue["errors"][0])
+        self.assertIn("266 min", overdue["errors"][0])
+        self.assertEqual(overdue["requested"], [])
+
+        self.entries[0]["position"] = 2
+        self.assertEqual(self.sweep(NOW + 267 * 60)["errors"], [])
+        self.entries.clear()
+        self.assertEqual(self.sweep(NOW + 268 * 60)["errors"], [])
+        self.assertEqual(sum(args[0] == "workflow" for args in self.calls), 1)
+
     def test_ambiguous_dispatch_does_not_retry_and_a_new_head_gets_its_own_grace(self):
         self.failure = "timeout"
         self.sweep(NOW)
