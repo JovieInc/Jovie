@@ -78,6 +78,7 @@ const meta = {
   args: {
     categories: partialCategories,
     headerLabel: 'Filter Releases',
+    modal: false,
   },
 } satisfies Meta<typeof TypedTableFilterDropdown>;
 
