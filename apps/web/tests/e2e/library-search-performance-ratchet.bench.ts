@@ -370,6 +370,14 @@ async function measurePair(
 }
 
 test.describe('Library search performance ratchet', () => {
+  test.beforeAll(() => {
+    if (process.env.LIBRARY_SEARCH_PERFORMANCE !== '1') {
+      throw new Error(
+        'Set LIBRARY_SEARCH_PERFORMANCE=1 to run the Library ratchet'
+      );
+    }
+  });
+
   test('budget manifest is shrink-only', () => {
     validateShrinkOnlyManifest();
   });
