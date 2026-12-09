@@ -51,6 +51,10 @@ const LEDGER = {
     kind: 'off',
     greenGroupCalls: 0,
   },
+  'ci-unit-tests/Fetch merge-group turbo SCM base': {
+    kind: 'git-auth',
+    greenGroupCalls: 0,
+  },
   'ci-merge-group-admission/Require live queue membership and external admission checks':
     // scripts/lib/merge-group-admission.mjs (machinery) owns this budget.
     { kind: 'owned', greenGroupCalls: 0 },

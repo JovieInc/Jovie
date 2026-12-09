@@ -1303,6 +1303,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/merge-group-shard-failure-hold.test.mjs scripts/lib/__tests__/merge-group-dequeue-reconciliation.test.mjs',
   'scripts/lib/__tests__/ci-structural-shards.test.mjs',
   'scripts/lib/__tests__/merge-group-sibling-burn-contract.test.mjs',
+  'scripts/lib/__tests__/merge-group-unit-setup-contract.test.mjs',
   'scripts/lib/__tests__/gh-api-hold-retry.test.mjs',
   'scripts/lib/__tests__/prod-cert.test.mjs',
   'scripts/lib/__tests__/prod-cert-browser.test.mjs scripts/lib/__tests__/prod-cert-evidence.test.mjs scripts/lib/__tests__/prod-cert-verdict.test.mjs scripts/lib/__tests__/prod-cert-readback.test.mjs',

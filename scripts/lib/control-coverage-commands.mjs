@@ -96,6 +96,7 @@ export const CI_CONTROL_NATIVE_COVERAGE_SCRIPT_TESTS = [
   'scripts/lib/__tests__/merge-group-member-policy.test.mjs',
   'scripts/lib/__tests__/merge-group-size-bootstrap-contract.test.mjs',
   'scripts/lib/__tests__/merge-group-sibling-burn-contract.test.mjs',
+  'scripts/lib/__tests__/merge-group-unit-setup-contract.test.mjs',
   'scripts/lib/__tests__/product-lane-classifier.test.mjs',
 ];
 

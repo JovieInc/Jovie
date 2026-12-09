@@ -5621,11 +5621,22 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history for vitest --changed (names via commit graph); the
-          # packages/ui entry runs no --changed/--affected selection.
-          fetch-depth: ${{ matrix.shard == 'packages/ui' && 1 || 0 }}
+          # merge_group runs turbo --affected from merge_group.base_sha (not
+          # vitest --changed); depth-1 avoids fetching every branch/tag. push
+          # main and workflow_dispatch keep full history for their paths.
+          fetch-depth: ${{ (github.event_name == 'merge_group' || matrix.shard == 'packages/ui') && 1 || 0 }}
           filter: blob:none # historical blobs lazy-fetch; saves ~30s × 5 shards/run
           clean: true
+
+      - name: Fetch merge-group turbo SCM base
+        if: github.event_name == 'merge_group'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_BRANCH: ${{ github.base_ref || 'main' }}
+          EXPECTED_HEAD: ${{ github.event.merge_group.head_sha }}
+          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/fetch-merge-group-scm-base.sh"
 
       - name: Materialize full tree (self-hosted)
         if: runner.environment != 'github-hosted'
@@ -5664,9 +5675,14 @@ jobs:
         uses: ./.github/actions/setup-node-pnpm
         with:
           reuse_merge_group_workspace: 'true'
+          skip_browser_download: ${{ github.event_name == 'merge_group' && 'true' || 'false' }}
+          prefer_prepared_workspace: ${{ github.event_name == 'merge_group' && 'true' || 'false' }}
 
       - name: Setup Playwright warm path
-        if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard != 'packages/ui'
+        if: >-
+          steps.check_changes.outputs.run_full_ci == 'true' &&
+          matrix.shard != 'packages/ui' &&
+          github.event_name != 'merge_group'
         uses: ./.github/actions/setup-playwright
 
       - name: Load quarantined unit tests
