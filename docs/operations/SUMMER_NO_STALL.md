@@ -69,15 +69,17 @@ portfolio alert producer, see [Summer repository separation](SUMMER_REPOSITORY_S
 
 | Path | Role |
 | --- | --- |
-| `scripts/summer/pr-no-stall.mjs` | Classify open PRs (requires settled-green check rollup for deadlock; skips forks; safe branch allowlist + argv `git`); optional `--apply` empty-head bumps (cap default 5). Apply pushes with the Jovie Bot app token (not `GITHUB_TOKEN`) so PR CI starts on the new head; failed bumps exit non-zero. |
-| `.github/workflows/summer-pr-no-stall.yml` | Push-to-main backstop + dispatch; Summer-accountable apply |
+| `scripts/summer/pr-no-stall.mjs` | Classify open PRs; optional `--apply` (cap default 5): **admission-deadlock** empty-head bump, **ready-unenrolled** → `merge-queue-green-enroll.yml`, **draft-green-stale** → `auto-ready-agent-drafts.yml` with exact head SHA (all deterministic; no LLM). Failed actions exit non-zero. |
+| `.github/workflows/summer-pr-no-stall.yml` | **Canonical custody** on `ubuntu-24.04` (no Gem): push-to-main backstop, **Source Validation** `workflow_run` on PR heads, and dispatch; applies when any reclaim class is present |
 | `.github/workflows/agent-harness-health-report.yml` | Report includes `cursor/` and sibling agent prefixes |
 | Merge Queue Green Enroll | Existing Summer enroll after hold release |
 | Queue breaker | Releases `jovie-bot` holds on new head |
 
-Event: main push and required-check completion already wake enroll. The missing
-signal is **owner IDLE** (not a GitHub event), so the main-push backstop runs
-the same classifier/apply path. No new paid model turn is required for apply.
+Event: main push and **Source Validation** success on PR heads wake reclaim and
+enroll. The missing signal is **owner IDLE** (not a GitHub event); cloud
+backstops run the same classifier/apply path. **Gem is not in this loop** —
+when Gem is offline, shipping custody continues on GitHub Actions + merge queue
+only. No paid model turn is required for apply.
 
 ## Non-goals
 
@@ -85,6 +87,30 @@ the same classifier/apply path. No new paid model turn is required for apply.
 - Softening the breaker provenance gate (JOV-8492) without a new head
 - Auto-creating Cursor Projects for stall sweeps
 - Enabling `NOABANDON_ENABLED` (separate canary on `#26027`)
+
+## Cloud-only custody (Gem not required)
+
+Mechanical shipping custody must keep working when Gem is offline (power,
+travel, full disk). **Canonical path:** GitHub-hosted `ubuntu-24.04` workflows
+and the native merge queue only.
+
+| Mechanism | Runner / host | Gem required? |
+| --- | --- | --- |
+| `summer-pr-no-stall.yml` + `pr-no-stall.mjs --apply` | `ubuntu-24.04` | **No** |
+| `merge-queue-green-enroll.yml` | `vars.RUNNER_CONTROL_PLANE` default hosted | **No** |
+| `auto-ready-agent-drafts.yml` | hosted | **No** |
+| Native GitHub merge queue | GitHub | **No** |
+
+**Documented Gem coupling (not custody-critical; sever / replace over time):**
+
+| Mechanism | Role | Risk if Gem down |
+| --- | --- | --- |
+| `lane-fix-relay.yml` → `wake-red` | Self-hosted wake file for **LLM lane-fix** on red CI | Red CI may wait on lanes timer fallback; **not** the deterministic reclaim path |
+| `throughput_sentinel.py` (Gem lanes tick) | Backstop dispatch of green-enroll when queue starved 10m | Mitigated by push/main reconcile, `pr-no-stall` **ready-unenrolled** dispatch, and SV `workflow_run` wake |
+| Gem `pr_events.py` lane side | Applies `lane-fix-*` labels and coding repairs | Conflict / deep-red fixes wait for Gem or cloud agents; green-head poison/enroll fixes stay in GHA (#28351 + this PR) |
+
+Do **not** add systemd timers, SSH, or Tailscale health gates on enrollment or
+stall recovery.
 
 ## Related
 

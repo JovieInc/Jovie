@@ -1,4 +1,3 @@
-import type { Virtualizer } from '@tanstack/react-virtual';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
@@ -38,23 +37,19 @@ function renderRail(
   }: { readonly virtualize?: boolean; readonly dir?: 'rtl' } = {}
 ) {
   const scrollToIndex = vi.fn();
-  const virtualizer = { scrollToIndex } as unknown as Virtualizer<
-    HTMLDivElement,
-    Element
-  >;
-  const scrollContainerRef = createRef<HTMLDivElement>();
+  const scrollContainerRef = createRef<HTMLElement>();
   const view = render(
     <div dir={dir}>
-      <div ref={scrollContainerRef}>
+      <section ref={scrollContainerRef} aria-label='Conversation messages'>
         {messages.map((message, index) => (
           <div key={message.id} data-index={index} />
         ))}
-      </div>
+      </section>
       <ChatThreadNavigationRail
         messages={messages}
         scrollContainerRef={scrollContainerRef}
         shouldVirtualizeMessages={virtualize}
-        virtualizer={virtualizer}
+        virtualizer={{ scrollToIndex }}
       />
     </div>
   );

@@ -1,4 +1,6 @@
+import { isOperatorNavigationHrefActive } from '@/components/organisms/operator-navigation';
 import { APP_ROUTES } from '@/constants/routes';
+import type { ShellSidebarWorkspace } from '@/lib/app-shell/sidebar-ia';
 import type { NavItem } from './types';
 
 const LIBRARY_ROUTE_ROOTS = [
@@ -44,6 +46,27 @@ function normalizePathname(pathname: string): string {
  * Workspace roots own all of their views. Other contextual links still match
  * their query parameters, so Links only selects when its identity panel is open.
  */
+export function isShellSidebarNavItemActive(
+  workspace: ShellSidebarWorkspace,
+  item: Pick<NavItem, 'href' | 'id'>,
+  pathname: string,
+  searchParams: NavigationSearchParams
+): boolean {
+  if (workspace === 'ov') {
+    if (item.id === 'home') {
+      return (
+        isOperatorNavigationHrefActive(pathname, APP_ROUTES.ADMIN_NOW) ||
+        isOperatorNavigationHrefActive(pathname, APP_ROUTES.OV)
+      );
+    }
+    if (item.id === 'inbox' || item.id === 'tasks') {
+      return isOperatorNavigationHrefActive(pathname, item.href);
+    }
+    return isOperatorNavigationHrefActive(pathname, item.href);
+  }
+  return isNavigationItemActive(item, pathname, searchParams);
+}
+
 export function isNavigationItemActive(
   item: Pick<NavItem, 'href' | 'id'>,
   pathname: string,

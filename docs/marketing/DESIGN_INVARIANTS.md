@@ -38,9 +38,11 @@ Do not use this register as a new human merge gate; preserve JOV-INV-028.
   one coherent set of decisions. Keep other copy, style, and layout fixed until
   the task authorizes that scope. Do not repeatedly ask permission to begin.
 - **Founder evidence/status:** requirement; repeated requests to work directly
-  in Pen, move quickly, and preserve unrelated surfaces. The current file is
-  `Jovie Design Studio — canonical.lib.pen`; resolve its exact path through the
-  [workspace lock](../../.claude/rules/pen.md), not an assumed filename.
+  in Pen, move quickly, and preserve unrelated surfaces. The current writable
+  file is `jovie-homepage-live.pen` (profile `jovie-canonical`); superseded
+  `canonical.lib.pen` and `Marketing Workspace.pen` stay read-only evidence.
+  Resolve exact paths through the [workspace lock](../../.claude/rules/pen.md),
+  not an assumed filename.
 - **Enforcement:** verify editor identity, ownership and component references;
   inspect rendered output at intended size. Report canvas mutation, render,
   saved source, cold readback, source implementation, and runtime separately.

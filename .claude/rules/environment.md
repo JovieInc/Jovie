@@ -69,18 +69,31 @@ corepack enable && corepack prepare pnpm@9.15.9 --activate
 | `cd apps/web && pnpm dev` | `pnpm run dev:web:fast` |
 | `node script.js` with Node < 24 | Verify `node --version` first |
 
-## Doppler (Secrets)
+## Local Web Development (Vercel)
 
-ALL commands that need secrets MUST be prefixed with Doppler. Local/dev commands should pin the repo's default scope explicitly as `doppler run --project jovie-web --config dev --`.
+Link the existing Jovie web project from the repository root with `pnpm exec vercel link`.
+The `dev:web:fast`, `dev:web:local`, and `dev:web:browse` commands inject variables
+from the linked project's Development environment. To run a command directly:
+
+```bash
+pnpm exec vercel env run --environment=development -- <command>
+```
+
+Store the required names as Config variables scoped to Development. Agents
+receive values through the child process environment. Vercel gives existing
+shell variables and local dotenv files precedence, so start from a shell and
+worktree configured for Development. Keep values out of logs and shell arguments.
+
+## Doppler (Legacy Workflows)
+
+For commands that still use Doppler, pin the repo's default development scope
+as `doppler run --project jovie-web --config dev --`.
 
 Already wrapped (use these directly):
 - `pnpm run test:web`
 - `pnpm run test:web:watch`
 - `pnpm run test:web:e2e`
 - `pnpm run test:web:smoke`
-- `pnpm run dev:web:fast`
-- `pnpm run dev:web:local`
-- `pnpm run dev:web:browse`
 
 `pnpm test` alone **will fail** — missing env vars.
 
@@ -186,7 +199,7 @@ For daily local web dev and secret-bound test flows, prefer the root wrappers (`
 # Development
 pnpm dev                    # Web-only fast dev (same as dev:web:fast)
 pnpm run dev:all            # All workspace dev servers (docs, console, should-i-make, web, desktop)
-pnpm run dev:web:fast       # Fast local web app with pinned Doppler scope
+pnpm run dev:web:fast       # Fast local web app with Vercel Development variables
 pnpm run dev:web:local      # Local web app without fast prewarm defaults
 pnpm run dev:cleanup        # Dry-run: list stale next/turbo dev processes (default >=4h)
 pnpm run dev:cleanup:force  # Terminate stale next/turbo dev processes

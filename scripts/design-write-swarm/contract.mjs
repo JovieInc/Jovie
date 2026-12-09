@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 export const WRITE_SWARM_SCHEMA = 'jovie.design-write-swarm/v1';
 export const PEN_REVIEW_RECEIPT_SCHEMA = 'pen-review-receipt/v1';
 export const LEASE_SCHEMA = 'pen-writer-lease/v1';
-export const LOCK_PROFILE = 'jovie-founder-design-studio';
+export const LOCK_PROFILE = 'jovie-canonical';
 export const CANONICAL_CANVAS =
-  '~/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen';
+  '~/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen';
 export const WRITE_SWARM_STEPS = Object.freeze([
   'attach',
   'lease',
@@ -205,7 +205,7 @@ function main(argv) {
     return;
   }
   console.log(
-    'Usage: list|plan [--live]|dry-run|validate --receipt <path>\nAttach: pen interactive -a desktop (lock jovie-founder-design-studio)'
+    'Usage: list|plan [--live]|dry-run|validate --receipt <path>\nAttach: pen interactive -a desktop (lock jovie-canonical)'
   );
   process.exitCode = cmd ? 1 : 0;
 }

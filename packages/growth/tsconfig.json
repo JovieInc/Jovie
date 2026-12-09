@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": false,
+    "incremental": false,
+    "types": ["node"],
+    "paths": { "@/*": ["../../apps/web/*"] }
+  },
+  "include": ["*.ts"]
+}

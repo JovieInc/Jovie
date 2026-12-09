@@ -10,3 +10,12 @@ describe('product shot surface route', () => {
     expect(result).not.toHaveProperty('missingCoverage');
   });
 });
+
+it('captures both marketing routes when the artist-profile flags change', () => {
+  expect(routeChangedFiles(['apps/web/lib/featureFlags.ts'])).toEqual({
+    shouldReview: true,
+    routes: ['/artist-profiles', '/solutions/artists'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
+});

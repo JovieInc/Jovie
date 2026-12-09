@@ -12,8 +12,9 @@ import './ai-page.css';
 export const revalidate = false;
 
 export const metadata: Metadata = {
-  title: documentTitle('Jovie AI Operating System'),
-  description: 'How a Jovie profile decides what to lead with.',
+  title: documentTitle('Put your latest work first with Jovie'),
+  description:
+    'Bring your latest release or upcoming show to the front of your Jovie profile.',
   robots: NOINDEX_ROBOTS,
   alternates: { canonical: APP_ROUTES.AI },
   twitter: {
@@ -35,16 +36,16 @@ export default function AiPage() {
         <MarketingContainer width='page' className={AI_HERO_INNER_CLASS}>
           <div className='max-w-3xl space-y-5'>
             <p className='text-sm font-medium tracking-tight text-muted-token'>
-              Public Brief
+              Profile personalization
             </p>
             <h1 className='ai-hero-title marketing-h1-max-two-lines text-balance text-3xl font-medium leading-tight sm:text-5xl'>
               {/* ui-casing-allow: marketing display headline */}
-              The AI operating system behind every Jovie profile
+              Put your latest work first with Jovie
             </h1>
             <p className='max-w-2xl text-lg leading-8 text-secondary-token'>
-              Jovie turns a creator profile into a page that leads with the
-              latest release or show. This public page covers the operating
-              model without exposing private material.
+              Help visitors find your latest release or upcoming show. Jovie
+              uses AI to decide what to feature and which action to show each
+              visitor.
             </p>
             <div className='flex flex-wrap gap-3'>
               <Button asChild variant='primary'>
@@ -65,34 +66,42 @@ export default function AiPage() {
         <section className='grid gap-4 md:grid-cols-2 xl:grid-cols-4'>
           <article className='rounded-3xl border border-subtle bg-panel px-5 py-6'>
             {/* ui-casing-allow: marketing display headline */}
-            <h2 className='text-lg font-semibold line-clamp-2'>Identify</h2>
+            <h2 className='text-lg font-semibold line-clamp-2'>
+              Welcome returning visitors
+            </h2>
             <p className='mt-3 text-sm leading-7 text-secondary-token'>
-              Recognize known visitors, captured contacts, and anonymous
-              browsers with enough signal to personalize the page in real time.
+              Give returning visitors a next step based on what Jovie knows
+              about their previous visits.
             </p>
           </article>
           <article className='rounded-3xl border border-subtle bg-panel px-5 py-6'>
             {/* ui-casing-allow: marketing display headline */}
-            <h2 className='text-lg font-semibold line-clamp-2'>Decide</h2>
+            <h2 className='text-lg font-semibold line-clamp-2'>
+              Make the next step clear
+            </h2>
             <p className='mt-3 text-sm leading-7 text-secondary-token'>
-              Route each visit toward the highest-value next action, whether
-              that is listening, subscribing, tipping, merch, or tickets.
+              Put a relevant action up front so visitors can listen, subscribe,
+              tip, shop for merch, or get tickets.
             </p>
           </article>
           <article className='rounded-3xl border border-subtle bg-panel px-5 py-6'>
             {/* ui-casing-allow: marketing display headline */}
-            <h2 className='text-lg font-semibold line-clamp-2'>Measure</h2>
+            <h2 className='text-lg font-semibold line-clamp-2'>
+              See what visitors do
+            </h2>
             <p className='mt-3 text-sm leading-7 text-secondary-token'>
-              Capture impressions, clicks, and downstream value events so
-              creators can see what turns traffic into real relationships.
+              See what people view, what they click, and which actions they take
+              on your profile.
             </p>
           </article>
           <article className='rounded-3xl border border-subtle bg-panel px-5 py-6'>
             {/* ui-casing-allow: marketing display headline */}
-            <h2 className='text-lg font-semibold line-clamp-2'>Learn</h2>
+            <h2 className='text-lg font-semibold line-clamp-2'>
+              Improve the next visit
+            </h2>
             <p className='mt-3 text-sm leading-7 text-secondary-token'>
-              Use those outcomes to improve routing, segmentation, and follow-up
-              automation across future visits.
+              Jovie uses those signals to improve what your profile shows on
+              future visits.
             </p>
           </article>
         </section>
@@ -101,19 +110,18 @@ export default function AiPage() {
           <article className='space-y-4'>
             {/* ui-casing-allow: marketing display headline */}
             <h2 className='text-2xl font-semibold tracking-tight line-clamp-2'>
-              What ships in the launch version
+              What your profile can do at launch
             </h2>
             <ul className='space-y-3 text-sm leading-7 text-secondary-token'>
               <li>
-                Adaptive primary CTAs for anonymous versus identified visitors.
+                Show a different primary action to new and recognized visitors.
               </li>
-              <li>Preferred-platform routing for Spotify-first listening.</li>
+              <li>Send Spotify listeners straight to Spotify.</li>
               <li>
-                Signals for subscribe, tip, and repeat-visit intent flows.
+                See signals of interest in subscribing, tipping, and coming
+                back.
               </li>
-              <li>
-                Instrumentation that ties profile visits to measurable lift.
-              </li>
+              <li>Measure what visitors do after they land on your profile.</li>
             </ul>
           </article>
         </section>

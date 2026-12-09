@@ -3,6 +3,18 @@
   "reviewedOn": "2026-11-24",
   "lessons": [
     {
+      "fingerprint": "Company execution blockers keep the same Linear owner",
+      "lessonSha256": "19cec83053734dbf24063f99a4d5d535841ace29f2c464d2fa54bb2f8005b62f",
+      "guards": [
+        {
+          "kind": "scoped-rule",
+          "path": ".claude/rules/linear.md",
+          "anchor": "## Task routing and blocked handoffs",
+          "reason": "Keeps company tasks and blocked publishing handoffs on their existing Linear owner; this is an agent policy, not a connector interception test."
+        }
+      ]
+    },
+    {
       "fingerprint": "`captureWarning(message, context)` files Linear as `Error: {json}`",
       "lessonSha256": "ca6053292eeb48c420f5f14ade500c9a18b72fd494b94f153575b035fab6ed69",
       "guards": [

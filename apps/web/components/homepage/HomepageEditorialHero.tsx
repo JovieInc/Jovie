@@ -1,3 +1,4 @@
+/** @deprecated Certificate/Storybook hero — live `/` uses HomepageStoryHero in HomepageEditorial.tsx. */
 // @coverage-via apps/web/tests/unit/home/HomepageEditorialHero.test.tsx
 
 import {

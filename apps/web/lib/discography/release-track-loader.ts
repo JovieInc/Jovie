@@ -14,6 +14,7 @@ import {
   type ReleaseTrackWithProviders,
   type TrackWithProviders,
 } from '@/lib/discography/queries';
+import { readTrackTags } from '@/lib/discography/track-tags';
 import type { ProviderKey, TrackViewModel } from '@/lib/discography/types';
 import { buildTrackDeepLinkPath } from '@/lib/discography/utils';
 import { toISOStringOrFallback } from '@/lib/utils/date';
@@ -129,13 +130,17 @@ function mapReleaseTrackToViewModel(
     providerLinks: track.providerLinks,
   });
 
+  const tags = readTrackTags(track.metadata);
+
   return {
     id: track.recordingId,
+    tags,
     releaseTrackId: track.id,
     recordingId: track.recordingId,
     releaseId: track.releaseId,
     releaseSlug,
-    title: track.title,
+    title:
+      typeof tags.title?.value === 'string' ? tags.title.value : track.title,
     slug: track.slug,
     smartLinkPath: buildTrackDeepLinkPath(
       profileHandle,
@@ -146,7 +151,10 @@ function mapReleaseTrackToViewModel(
     discNumber: track.discNumber,
     durationMs: track.durationMs,
     isrc: track.isrc,
-    isExplicit: track.isExplicit,
+    isExplicit:
+      typeof tags.explicit?.value === 'boolean'
+        ? tags.explicit.value
+        : track.isExplicit,
     previewUrl: track.previewUrl,
     audioUrl: track.audioUrl,
     audioFormat: track.audioFormat,

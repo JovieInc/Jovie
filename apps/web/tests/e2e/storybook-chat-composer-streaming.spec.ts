@@ -234,7 +234,10 @@ for (const viewport of [
     await options.click();
     await expect(
       page.getByRole('menuitem', { name: 'Sign in' })
-    ).toHaveAttribute('href', APP_ROUTES.SIGNIN);
+    ).toHaveAttribute(
+      'href',
+      `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`
+    );
     await page.keyboard.press('Escape');
     await options.focus();
     await expect(options).toBeFocused();

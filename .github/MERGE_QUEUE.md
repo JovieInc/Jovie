@@ -69,8 +69,9 @@ posts that status. `ci-merge-group-ready` still runs with `always()` and fails
 the lanes already in flight finish. No job in `ci.yml` holds `statuses: write`.
 `scripts/lib/__tests__/merge-group-fail-fast.test.mjs` locks that.
 
-Preview, Neon, E2E, Lighthouse, a11y, Storybook, golden-path, and extended-smoke
-lanes are hosted manual, scheduled, repository-event, or post-merge work. They
+Preview, Neon, E2E, dashboard Lighthouse (main push, JOV-17045), a11y, Storybook,
+golden-path, and extended-smoke lanes are hosted manual, scheduled,
+repository-event, or post-merge work. They
 never start from the source-PR event and are not required source `PR Ready`
 leaves. No PR label fans out CI. Full security and CodeQL scans remain
 post-merge/nightly;
@@ -253,8 +254,11 @@ GitHub owns queue membership, combined-head checks, and merge ordering. A
 one-shot `gh pr merge --auto --match-head-commit` request is not a queue receipt;
 read `mergeQueueEntry` before claiming admission.
 
-Green Enroll appends entries through native admission. Keep the queue in FIFO
-order, including PRs labeled `compounding`. Green Enroll warns and saves a
+Green Enroll appends entries through native admission. Ordinary product PRs stay
+FIFO. Verified `compounding` PRs sort ahead on roster sweeps and may use bounded
+`jump: true` through the single enroll mutation site (`scripts/lib/compounding-queue-jump.mjs`:
+`MAX_JUMPED` 2 per `JUMP_BATCH_S` 3600s, anti-starvation for a young non-compounding
+head, main-red revert exempt from the cap). Green Enroll warns and saves a
 receipt when a newer entry from another actor is ahead of an older entry.
 Shipping SLO deduplicates those receipts by native entry ID and reports
 `manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.

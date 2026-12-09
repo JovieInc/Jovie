@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { defineRoute } from '@/lib/api/route-pipeline';
 import type { ApprovalDecision } from '@/lib/approvals/contract';
+import { decideNativeProfileApproval } from '@/lib/approvals/profile-approval-decision.server';
 import type { QueuedApproval } from '@/lib/approvals/queue';
 import { approvalQueue } from '@/lib/approvals/queue.server';
 import { dbApprovalQueueStore } from '@/lib/approvals/queue-store.server';
@@ -85,6 +86,41 @@ export const POST = defineRoute(
         );
       }
       if (item.state !== 'open') return errorResponse('approval_closed', 410);
+
+      if (item.source === 'profile-approval') {
+        const result = await decideNativeProfileApproval({
+          approvalId: item.sourceRef,
+          actorUserId: auth.actorUserId,
+          decision: body.decision,
+          revision: body.revision,
+        });
+        if (!result.ok) {
+          if (result.reason === 'forbidden')
+            return errorResponse('Forbidden', 403);
+          // A concurrent legacy or mobile decision can win the source lock.
+          const settled = await dbApprovalQueueStore.get(id);
+          if (settled?.state === 'decided') {
+            if (settled.decision !== body.decision) {
+              return errorResponse('decision_conflict', 409);
+            }
+            await approvalQueue.refill(auth.scope);
+            return recorded(
+              auth,
+              body.decision,
+              true,
+              await approvalQueue.listOpen(auth.scope)
+            );
+          }
+          return errorResponse('approval_closed', 410);
+        }
+        await approvalQueue.refill(auth.scope);
+        return recorded(
+          auth,
+          body.decision,
+          false,
+          await approvalQueue.listOpen(auth.scope)
+        );
+      }
 
       const holder = crypto.randomUUID();
       if (!(await approvalQueue.claim(id, holder))) {

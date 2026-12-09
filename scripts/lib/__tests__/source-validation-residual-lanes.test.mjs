@@ -74,7 +74,17 @@ function legacySixLanes() {
 
 test('the exact legacy six-lane baseline retains every command while current requires all eight', () => {
   const legacy = legacySixLanes();
-  assertOriginalJobsRetained(workflow, legacy);
+  const current = structuredClone(workflow);
+  const firstAttempt = current.jobs.deterministic.steps.find(
+    step => step.name === 'Agent first-attempt invariants (advisory)'
+  );
+  if (firstAttempt?.if) {
+    firstAttempt.if = firstAttempt.if.replace(
+      "matrix.lane == 'control-contracts'",
+      "matrix.lane == 'control'"
+    );
+  }
+  assertOriginalJobsRetained(current, legacy);
   assert.throws(() => assertOriginalJobsRetained(legacy, legacy));
   for (const lane of LEGACY_SOURCE_LANES) {
     const incomplete = structuredClone(legacy);
@@ -89,6 +99,81 @@ test('the exact legacy six-lane baseline retains every command while current req
     );
     assert.throws(() => assertOriginalJobsRetained(incomplete, legacy));
   }
+});
+
+test('the advisory check preserves the event base for Source Validation and PR Ready', t => {
+  const repo = mkdtempSync(join(tmpdir(), 'source-validation-advisory-'));
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+  const run = (script, env = {}) =>
+    spawnSync('bash', ['-c', script], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: { ...process.env, ...env },
+    });
+  const setup = run(`
+    set -eu
+    git init -q -b main
+    git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm base --allow-empty
+    git update-ref refs/remotes/origin/main HEAD
+    git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm advanced --allow-empty
+    git remote add origin .
+    git switch --detach origin/main
+    git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm pr --allow-empty
+    git rev-parse origin/main HEAD
+  `);
+  assert.equal(setup.status, 0, setup.stderr);
+  const [base, head] = setup.stdout.trim().split('\n');
+  symlinkSync(join(root, 'scripts'), join(repo, 'scripts'), 'dir');
+  writeFileSync(
+    join(repo, 'package.json'),
+    JSON.stringify({
+      scripts: { 'agent-context:first-attempt': 'node "$EVALUATOR"' },
+    })
+  );
+  const event = join(repo, 'event.json');
+  const pull_request = { base: { sha: base }, head: { sha: head } };
+  writeFileSync(event, JSON.stringify({ pull_request }));
+
+  const steps = workflow.jobs.deterministic.steps;
+  const advisory = steps.find(
+    step => step.name === 'Agent first-attempt invariants (advisory)'
+  );
+  const contract = steps.find(
+    step => step.name === 'Run deterministic source contract'
+  );
+  const readyProof = workflow.jobs.ready.steps.find(
+    step => step.name === 'Require every source proof'
+  );
+  const evaluate = script =>
+    script
+      .replaceAll('${{ github.base_ref }}', 'main')
+      .replaceAll('${{ github.event.pull_request.base.sha }}', base);
+  const advisoryResult = run(evaluate(advisory.run), {
+    EXPECTED_HEAD: head,
+    GITHUB_EVENT_PATH: event,
+    EVALUATOR: join(root, 'scripts/agent-context/first-attempt-invariants.mjs'),
+    RUN_MODE: 'report',
+  });
+  assert.ok(
+    advisoryResult.stdout.includes(`"firstCommit":"${head}"`),
+    advisoryResult.stderr
+  );
+  const controlResult = run(evaluate(contract.run.split('selected()')[0]), {
+    EXPECTED_HEAD: head,
+    SOURCE_VALIDATION_LANE: 'control-contracts',
+  });
+  const readyResult = run(readyProof.run, {
+    RESULTS: [
+      controlResult.status === 0 ? 'success' : 'failure',
+      ...Array(7).fill('success'),
+    ].join(','),
+    SOURCE_BASE_SHA: base,
+  });
+  assert.deepEqual(
+    [advisoryResult.status, controlResult.status, readyResult.status],
+    [0, 0, 0],
+    [advisoryResult.stderr, controlResult.stderr, readyResult.stderr].join('\n')
+  );
 });
 
 test('workflows retain pinned runtimes and the complete actionlint invocation without workspace dependencies', () => {

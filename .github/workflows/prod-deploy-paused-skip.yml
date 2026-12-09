@@ -1,0 +1,49 @@
+name: Prod deploy paused skip
+
+permissions:
+  contents: read
+
+on:
+  workflow_call:
+    inputs:
+      production_deployments_paused:
+        description: Repository variable PRODUCTION_DEPLOYMENTS_PAUSED (true skips prod HTTP)
+        required: false
+        type: string
+        default: ''
+    secrets:
+      VERCEL_READONLY_TOKEN:
+        required: false
+    outputs:
+      paused:
+        description: Whether production deployments are treated as paused
+        value: ${{ jobs.gate.outputs.paused }}
+      skip_prod_http:
+        description: When true, workflows must not HTTP prod monitor hosts
+        value: ${{ jobs.gate.outputs.skip_prod_http }}
+      gate_reason:
+        description: Human-readable pause reason
+        value: ${{ jobs.gate.outputs.gate_reason }}
+
+jobs:
+  gate:
+    name: Prod deploy paused gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      paused: ${{ steps.gate.outputs.paused }}
+      skip_prod_http: ${{ steps.gate.outputs.skip_prod_http }}
+      gate_reason: ${{ steps.gate.outputs.gate_reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-pnpm
+
+      - name: Evaluate prod deploy pause (no prod HTTP)
+        id: gate
+        env:
+          PRODUCTION_DEPLOYMENTS_PAUSED: ${{ inputs.production_deployments_paused }}
+          VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+        run: node .github/scripts/prod-deploy-paused-gate.mjs

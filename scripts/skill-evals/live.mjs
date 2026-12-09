@@ -27,6 +27,7 @@
 // on credits already bought.
 // api-budget: cloudflare-api 24/hr - weekly with/without skill ablation, at most 24 relay calls per run
 
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -171,6 +172,7 @@ export async function evaluateSkill({
   );
   return {
     schema: RECEIPT_SCHEMA,
+    status: 'executed',
     skill,
     route: ROUTE_ID,
     model,
@@ -233,9 +235,19 @@ async function main(argv) {
       'usage: live.mjs --skill <name> | --all --max-runs <n> [--out file]'
     );
   }
+  const git = (...args) =>
+    execFileSync('git', args, { encoding: 'utf8' }).trim();
+  const head = git('rev-parse', 'HEAD');
+  const trackedChanges = () =>
+    git('status', '--porcelain', '--untracked-files=no');
+  if (trackedChanges())
+    throw new Error('skill eval receipts require a clean tracked checkout');
   const receipts = [];
   for (const skill of skills) {
-    receipts.push(await evaluateSkill({ skill, model }));
+    receipts.push({ ...(await evaluateSkill({ skill, model })), head });
+  }
+  if (git('rev-parse', 'HEAD') !== head || trackedChanges()) {
+    throw new Error('checkout changed while generating skill eval receipts');
   }
   const out = at('--out');
   if (out) {

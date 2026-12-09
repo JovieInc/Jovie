@@ -71,6 +71,23 @@ describe('claimed onboarding state', () => {
     ]);
   });
 
+  it('keeps the locked handle when a later check repeats the homepage handle', () => {
+    const state = deriveClaimedOnboardingStateFromMessageRows([
+      {
+        toolCalls: [
+          event('checkHandle', { action: 'check_handle', handle: 'homepage' }),
+          event('checkHandle', {
+            action: 'handle_confirmed',
+            handle: 'locked',
+          }),
+          event('checkHandle', { action: 'check_handle', handle: 'homepage' }),
+        ],
+      },
+    ]);
+
+    expect(state.handle).toBe('locked');
+  });
+
   it('decodes persisted message rows and refuses invalid handles', () => {
     const rows = [
       {

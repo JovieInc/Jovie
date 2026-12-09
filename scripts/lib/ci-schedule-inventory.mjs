@@ -147,8 +147,6 @@ export const CRON_KEEP_REASONS = Object.freeze({
     'calendar window: daily throughput and 7-day p50/p95 rollups with week-over-week growth',
   '.github/workflows/summer-eve-pin.yml':
     'external: summer.jov.ie deploys from JovieInc/summer-config, which sends this repository no event',
-  '.github/workflows/synthetic-monitoring.yml':
-    'external: production surfaces and the AI Gateway can fail with no deploy or repository event',
   '.github/workflows/visual-regression.yml':
     'compute: one 35-minute Neon plus build baseline refresh per day; the merge-group snapshot compare in ci.yml is the event gate and never waits on it',
   '.github/workflows/voc-mine.yml':

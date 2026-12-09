@@ -226,6 +226,10 @@ export const NOT_LOCAL = Object.freeze([
   },
   { match: 'agent-context:test', reason: 'coverage-gated unit run, CI only' },
   {
+    match: 'node scripts/agent-context/first-attempt-invariants.mjs',
+    reason: 'advisory PR event metric; agent-context tests exercise it locally',
+  },
+  {
     match: 'design-frontend-skill-check',
     reason: 'needs the trusted base ref; ships with design changes in CI',
   },

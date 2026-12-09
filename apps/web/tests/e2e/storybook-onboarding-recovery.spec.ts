@@ -42,7 +42,7 @@ for (const scenario of cases) {
     await expect(menu).toBeVisible();
     await expect(
       page.getByRole('menuitem', { name: 'Sign in' })
-    ).toHaveAttribute('href', '/signin');
+    ).toHaveAttribute('href', '/signin?redirect_url=%2Fstart');
     const box = await menu.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -139,7 +139,10 @@ for (const scenario of cases) {
     await options.click();
     const signIn = page.getByRole('menuitem', { name: 'Sign in', exact: true });
     await expect(signIn).toBeVisible();
-    await expect(signIn).toHaveAttribute('href', '/signin');
+    await expect(signIn).toHaveAttribute(
+      'href',
+      '/signin?redirect_url=%2Fstart'
+    );
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toBeHidden();
     await expect(options).toBeFocused();

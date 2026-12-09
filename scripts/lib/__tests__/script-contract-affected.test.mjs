@@ -248,7 +248,7 @@ test('root DESIGN.md and ./design-sections.json select the instruction contract'
   );
   const selected = selectScriptContracts(['DESIGN.md'], { root: ROOT });
   assert.equal(selected.full, false);
-  assert.ok(selected.node.includes(contract));
+  assert.ok(selected.node.some(entry => entry.includes(contract)));
 });
 
 test('is a PR-only source guard resolved beside ci-fast-lanes', () => {

@@ -396,8 +396,7 @@ describe('UserButton states', () => {
   });
 });
 
-// The menu's custom rows sit on the shared inset-panel geometry: one gutter,
-// one icon column, one label edge.
+// Inset-panel menu geometry; rows from user-button-dropdown-items (JOV-16959).
 describe('UserButton account surface layout', () => {
   const FREE_BILLING = {
     data: { isPro: false, plan: null, hasStripeCustomer: false },
@@ -482,7 +481,7 @@ describe('UserButton account surface layout', () => {
   it('keeps arrow-key navigation and Escape focus return', async () => {
     const user = userEvent.setup();
     render(<UserButton showUserInfo footerStatus={{}} />);
-    const trigger = screen.getByRole('button', { name: /Adele Adkins/i });
+    const trigger = screen.getByRole('button', { name: 'Open user menu' });
     trigger.focus();
     await user.keyboard('{Enter}');
     const menu = await screen.findByRole('menu');

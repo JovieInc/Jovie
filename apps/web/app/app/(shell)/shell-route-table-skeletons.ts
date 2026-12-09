@@ -34,8 +34,6 @@ export const ProfilesRouteSkeletonLazy = dynamic(
 
 export const ReleaseTableSkeletonLazy = dynamic(
   () =>
-    import('./dashboard/releases/loading').then(
-      module => module.ReleaseTableSkeleton
-    ),
+    import('./releases/loading').then(module => module.ReleaseTableSkeleton),
   { ssr: true }
 );

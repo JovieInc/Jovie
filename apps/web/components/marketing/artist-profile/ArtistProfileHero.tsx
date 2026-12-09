@@ -1,6 +1,6 @@
 import { HomepageElectricSeam } from '@/components/homepage/HomepageElectricSeam';
-import { HomepagePosterHero } from '@/components/homepage/HomepagePosterHero';
 import { HomepageTrackedLink } from '@/components/homepage/HomepageTrackedLink';
+import { MarketingPosterHero } from '@/components/marketing/MarketingPosterHero';
 import type { ArtistProfileLandingCopy } from '@/data/artistProfileCopy';
 import { ARTIST_PROFILE_SECTION_TEST_IDS } from '@/data/artistProfilePageOrder';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
@@ -44,7 +44,7 @@ export function ArtistProfileHero({
 
   return (
     <div className='ap-hero ap-hero--split'>
-      <HomepagePosterHero
+      <MarketingPosterHero
         headingId='artist-profile-hero-heading'
         sectionVariant='left-phone'
         sectionOwner='apps/web/components/marketing/MarketingPosterHero.tsx'

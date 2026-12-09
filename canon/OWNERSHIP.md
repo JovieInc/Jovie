@@ -2,8 +2,8 @@
 
 Status: Canon
 Inherits: [`FLEET.md`](./FLEET.md)
-Last updated: 2026-10-20
-Source: Tim White, 2026-10-20 ("everything registered, owned, measured, auditable; nothing waits on Tim forever")
+Last updated: 2026-12-08
+Source: Tim White, 2026-10-20 ("everything registered, owned, measured, auditable; nothing waits on Tim forever") and 2026-11-22 ("dont go out til i say yes")
 
 Two registries make ownership and identity checkable instead of remembered:
 
@@ -20,6 +20,24 @@ Two registries make ownership and identity checkable instead of remembered:
 4. **The mesh is part of identity.** Every sender kind in `packages/jovie-cli/src/mesh.ts` must map to an identity. The registry documents `SUMMER_MESH_INBOX_ENABLED` and the mesh registries; it never changes mesh tokens or flags.
 5. **Keep it live.** `node scripts/ownership-registry.mjs --live [--automation-file <automation registry>]` compares the identity registry with the live mesh agent list (read-only `jovie mesh read`) and the automation registry, and exits non-zero on drift: an agent running but unregistered, registered but dead (never seen or silent for 7 days), registry-stale, or running as a retired identity. Scheduling it is tracked in JOV-8686.
 
+## Scope the yes-gate to customer- and stranger-facing outbound only
+
+Tim's 2026-11-22 instruction ("dont go out til i say yes") requires his
+explicit approval before sending or publishing anything addressed to customers
+or people outside the company. In Ovie, the default for that action is no
+action. Silence or a missed deadline leaves the send or publication
+unauthorized. Preparation and unrelated work continue on their normal paths.
+
+## Everything else runs on Ovie defaults with deadlines
+
+Internal work, including drafting, implementation, testing, and routine
+delivery, proceeds under agent ownership and the usual machine checks. When
+a decision needs Tim's input, use one non-blocking Ovie card with a default
+and a deadline. If Tim is silent, apply the recorded default at the deadline
+under the [decision default contract](../docs/operations/DECISION_DEFAULT_CONTRACT.md).
+Other reserved actions retain their existing authority requirements under
+[Fleet](./FLEET.md#routine-writes).
+
 ## Mac lane (JOV-8657)
 
 `Mac Build + Test (combined)`, the `jovie-mac` child lanes and their workflows are owned by **gem-ci-repair**. A Mac-only failure caused by the diff (for example GNU-only `date -d`) is labelled to the PR's writer lane by Lane Fix Relay; a lane defect is repaired by gem-ci-repair and filed as `remediation:mac-lane`; an offline Mac pool falls back to hosted macOS and is repaired by gem-hostops. The portability guard is JOV-8685.
@@ -28,4 +46,5 @@ Two registries make ownership and identity checkable instead of remembered:
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-12-08 | Clarified the scope of outbound approval and Ovie defaults. | Tim White, 2026-11-22 ([JOV-16816](https://linear.app/jovie/issue/JOV-16816)) |
 | 2026-10-20 | Created both registries and the CI check; assigned the Mac lane a repair owner. | Tim White |
