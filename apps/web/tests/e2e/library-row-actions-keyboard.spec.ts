@@ -37,15 +37,11 @@ const LIST_COLUMN_MARKERS = [
 test.describe.configure({ retries: 0 });
 test.use({
   storageState: { cookies: [], origins: [] },
+  colorScheme: 'dark',
   screenshot: 'off',
   video: 'off',
   trace: 'off',
 });
-test.skip(
-  process.env.LIBRARY_GRID_GEOMETRY !== '1',
-  'Opt-in geometry proof against the local, synthetic render fixtures'
-);
-
 function checkFocusOrder(before: FocusOrder, after: FocusOrder) {
   const failures: string[] = [];
   const order = ({ stops }: FocusOrder) =>
@@ -65,13 +61,7 @@ function checkFocusOrder(before: FocusOrder, after: FocusOrder) {
   return failures;
 }
 
-async function openFixture(page: Page, view: View, baseURL?: string) {
-  if (
-    !baseURL ||
-    !['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname)
-  ) {
-    throw new Error('Library geometry proof requires a loopback BASE_URL');
-  }
+async function openFixture(page: Page, view: View) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const response = await page.goto('/renders/surfaces/library-work', {
     waitUntil: 'networkidle',
@@ -225,10 +215,9 @@ for (const width of WIDTHS) {
       for (const key of ['Enter', 'Space'] as const) {
         test(`Work ${view}: ${key} opens only the row action menu without shifting cells`, async ({
           page,
-          baseURL,
         }, info) => {
           await prove(info, { view, width, key }, async observations => {
-            const row = await openFixture(page, view, baseURL);
+            const row = await openFixture(page, view);
             return proveActions(page, row, observations, view, key);
           });
         });

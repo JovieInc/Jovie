@@ -10,49 +10,59 @@ import { isFormElement } from '@/lib/utils/keyboard';
 
 export { isFormElement } from '@/lib/utils/keyboard';
 
-const ROW_SELECTOR = 'tr, [role~="row"]';
-const ROW_EVENT_OWNER_SELECTOR = [
-  ROW_SELECTOR,
-  'a[href], area[href], button, input, label, select, textarea, summary',
-  'audio[controls], video[controls], [contenteditable]:not([contenteditable="false"])',
-  ...[
-    'button',
-    'checkbox',
-    'combobox',
-    'link',
-    'listbox',
-    'menu',
-    'menubar',
-    'menuitem',
-    'menuitemcheckbox',
-    'menuitemradio',
-    'option',
-    'radio',
-    'scrollbar',
-    'searchbox',
-    'slider',
-    'spinbutton',
-    'switch',
-    'tab',
-    'textbox',
-    'tree',
-    'treeitem',
-  ].map(role => `[role~="${role}"]`),
-].join(', ');
+const CONTROL_ROLES = new Set([
+  'button',
+  'checkbox',
+  'combobox',
+  'link',
+  'listbox',
+  'menu',
+  'menubar',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'option',
+  'radio',
+  'scrollbar',
+  'searchbox',
+  'slider',
+  'spinbutton',
+  'switch',
+  'tab',
+  'textbox',
+  'tree',
+  'treeitem',
+]);
 
 export function isTableRowEventTarget(
   target: EventTarget | null,
   row: Element
 ): boolean {
-  return (
-    target instanceof Element &&
-    target.closest(ROW_EVENT_OWNER_SELECTOR) === row
-  );
+  if (!(target instanceof Element) || !row.contains(target)) return false;
+  for (
+    let element: Element | null = target;
+    element;
+    element = element.parentElement
+  ) {
+    if (element === row) return true;
+    if (
+      element.matches(
+        'tr, [role~="row"], a[href], area[href], button, input, label, select, textarea, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"])'
+      ) ||
+      element
+        .getAttribute('role')
+        ?.split(/\s+/)
+        .some(role => CONTROL_ROLES.has(role))
+    ) {
+      return false;
+    }
+  }
+  return false;
 }
 
 function hasNestedRowControl(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
-  const row = target.closest(ROW_SELECTOR);
+  const row = target.closest('tr, [role~="row"]');
   return row !== null && !isTableRowEventTarget(target, row);
 }
 
