@@ -1,6 +1,7 @@
 'use client';
 // @coverage-via apps/web/tests/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.test.tsx
 
+import { PlainButton } from '@jovie/ui';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   type RefObject,
@@ -277,13 +278,12 @@ function ReleasesListContent({
             No releases match your filters
           </div>
           {pills.length > 0 ? (
-            <button
-              type='button'
+            <PlainButton
               onClick={onClearFilters}
-              className='mt-2 text-2xs text-cyan-400 hover:text-cyan-300 transition-colors duration-subtle ease-subtle'
+              className='mt-2 text-2xs text-accent-blue hover:text-accent-blue/80 transition-colors duration-subtle ease-subtle'
             >
               Clear filters
-            </button>
+            </PlainButton>
           ) : null}
         </div>
       </div>

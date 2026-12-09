@@ -3,6 +3,8 @@
  * Not mounted in production routes — reference surface only.
  */
 
+import { PlainButton } from '@jovie/ui';
+
 const SURFACES = [
   { name: 'Canvas', token: 'var(--noir-ion-canvas)', role: 'App page' },
   { name: 'Shell', token: 'var(--noir-ion-shell)', role: 'Sidebar / chrome' },
@@ -128,8 +130,7 @@ export function NoirIonSpecimen() {
               One section, one dominant action.
             </p>
           </div>
-          <button
-            type='button'
+          <PlainButton
             className='inline-flex h-9 items-center rounded-full px-4 text-sm font-medium'
             style={{
               background: 'var(--color-btn-primary-bg)',
@@ -137,7 +138,7 @@ export function NoirIonSpecimen() {
             }}
           >
             Primary Action
-          </button>
+          </PlainButton>
         </header>
 
         <section aria-labelledby='noir-surfaces'>
@@ -159,11 +160,8 @@ export function NoirIonSpecimen() {
                 }}
               >
                 <div
-                  className='h-10 rounded-md border'
-                  style={{
-                    background: surface.token,
-                    borderColor: 'var(--noir-ion-border-default)',
-                  }}
+                  className='h-10 rounded-md'
+                  style={{ background: surface.token }}
                 />
                 <div className='text-xs font-medium'>{surface.name}</div>
                 <div
@@ -391,8 +389,7 @@ export function NoirIonSpecimen() {
             >
               Ion link
             </a>
-            <button
-              type='button'
+            <PlainButton
               disabled
               className='rounded-full border px-3 py-1.5 text-sm'
               style={{
@@ -402,7 +399,7 @@ export function NoirIonSpecimen() {
               }}
             >
               Disabled
-            </button>
+            </PlainButton>
             <span
               className='rounded-full border px-3 py-1.5 text-sm'
               style={{

@@ -13,6 +13,7 @@ describe('NoirIonSpecimen', () => {
     expect(
       screen.getByRole('button', { name: 'Primary Action' })
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Disabled' })).toBeDisabled();
     expect(screen.getByRole('columnheader', { name: 'State' })).toHaveClass(
       'whitespace-nowrap'
     );

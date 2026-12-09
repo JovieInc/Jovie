@@ -131,6 +131,19 @@ export const Empty: Story = {
   },
 };
 
+/** Partial: identity fields filled in, career details still missing. */
+export const PartialIdentityOnly: Story = {
+  args: {
+    artist: {
+      ...artist,
+      location: null,
+      hometown: null,
+      career_highlights: null,
+      target_playlists: null,
+    },
+  },
+};
+
 export const Error: Story = {
   args: { avatarQuality: { status: 'low', width: 64, height: 64 } },
 };

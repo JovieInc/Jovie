@@ -1,5 +1,6 @@
 'use client';
 
+import { PlainButton, Textarea } from '@jovie/ui';
 import { ArrowRight, MessagesSquare } from 'lucide-react';
 import { useId, useState } from 'react';
 import { OpportunityCard } from '@/components/organisms/opportunity-card/OpportunityCard';
@@ -176,39 +177,36 @@ export function OpportunityInboxSocialReplyCard({
         <label className='sr-only' htmlFor={commentFieldId}>
           Revision feedback for Jovie
         </label>
-        <textarea
+        <Textarea
           id={commentFieldId}
           name='revisionFeedback'
           autoComplete='off'
-          className='system-b-opportunity-inbox-comment-input'
+          textareaSize='sm'
           rows={2}
           value={comment}
           disabled={isBusy}
           placeholder='Tell Jovie how to revise this reply' // ui-casing-allow: design-locked inbox copy
           onChange={event => setComment(event.target.value)}
         />
-        <button
-          type='button'
+        <PlainButton
           className='system-b-opportunity-inbox-comment-submit'
           disabled={isBusy || comment.trim().length < 5}
           onClick={submitRevision}
         >
           Request revision
-        </button>
+        </PlainButton>
       </div>
 
       <div className='system-b-opportunity-inbox-card-actions'>
         <div className='flex items-center gap-1'>
-          <button
-            type='button'
+          <PlainButton
             className='system-b-opportunity-inbox-dismiss'
             disabled={isBusy}
             onClick={() => onDismiss(card.id)}
           >
             Dismiss
-          </button>
-          <button
-            type='button'
+          </PlainButton>
+          <PlainButton
             className='system-b-opportunity-inbox-dismiss'
             aria-expanded={reviseOpen}
             aria-controls={commentFieldId}
@@ -216,17 +214,16 @@ export function OpportunityInboxSocialReplyCard({
             onClick={() => setReviseOpen(open => !open)}
           >
             Revise
-          </button>
+          </PlainButton>
         </div>
-        <button
-          type='button'
+        <PlainButton
           className='system-b-opportunity-inbox-primary'
           disabled={isBusy}
           onClick={() => onApprove(card.id)}
         >
           {isApproving ? 'Approving…' : card.primaryActionLabel}
           <ArrowRight className='system-b-opportunity-inbox-primary-icon' />
-        </button>
+        </PlainButton>
       </div>
     </OpportunityCard>
   );

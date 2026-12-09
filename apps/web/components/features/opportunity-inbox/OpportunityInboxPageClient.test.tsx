@@ -303,7 +303,9 @@ describe('OpportunityInboxPageClient', () => {
       <OpportunityInboxPageClient inbox={partialInbox} />
     );
     const songFilter = screen.getByTestId('opportunity-inbox-filter-new_song');
+    expect(songFilter).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(songFilter);
+    expect(songFilter).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Review Your Release')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(refreshMock).toHaveBeenCalledTimes(1);
