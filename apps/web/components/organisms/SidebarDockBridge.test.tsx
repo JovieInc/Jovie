@@ -96,10 +96,15 @@ it.each([true, false])(
     );
     const account = screen.getByRole('button', { name: 'Open user menu' });
     expect(account).toHaveAttribute('data-can-switch-workspaces', 'true');
-    if (!penRail)
+    if (penRail) {
+      expect(
+        document.querySelector('[data-sidebar-footer-row]')
+      ).not.toBeNull();
+    } else {
       expect(
         screen.getByRole('button', { name: 'Open Composer' })
       ).toBeVisible();
+    }
   }
 );
 

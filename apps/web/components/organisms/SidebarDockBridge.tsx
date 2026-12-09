@@ -238,7 +238,7 @@ function SidebarDockBridgeInner({
           variant={variant}
           href={oHref}
           collapsed={collapsed}
-          account={renderAccount}
+          account={penRail ? renderAccount : undefined}
           inert={oState.sidebarInert}
           player={
             nowPlaying
@@ -267,6 +267,9 @@ function SidebarDockBridgeInner({
           <OFloatingComposer chatHref={oHref} placeholder='Ask Jovie' />
         ) : null}
       </div>
+      {!penRail ? (
+        <div className='sidebar-identity-footer'>{renderAccount({})}</div>
+      ) : null}
     </>
   );
 }
