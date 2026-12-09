@@ -2951,6 +2951,13 @@
       "error": "PlainButton makes no request and validates nothing; an error belongs to the action its caller wires to onClick.",
       "offline": "PlainButton makes no network request, so it behaves the same offline; connectivity belongs to the caller's action."
     },
+    "packages/ui/atoms/progress-aggregate-glyph.tsx": {
+      "empty": "ProgressAggregateGlyph always renders the ring and aria-label for the completed/total counts; zero totals are an explicit rollup edge case covered in unit tests, not an empty collection.",
+      "partial": "The glyph is driven only by numeric completed/total props with no staged data fetch; partial inputs clamp to the ring arc without a separate partial layout.",
+      "long-content": "The optional fraction uses tabular nums beside a fixed-size SVG; task rollup owners pass counts, not prose, so nothing can overflow the glyph box.",
+      "permission-denied": "ProgressAggregateGlyph has no permission or action surface; the detector matched role='img' on the rollup label.",
+      "rtl-overflow": "The symmetric ring mirrors in RTL; the fraction stays compact tabular numerals and does not set directional offsets."
+    },
     "packages/ui/atoms/progress.tsx": {
       "permission-denied": "ProgressBar only reports completion of an upload or import and has no gated action or permission input; the detector matched role='progressbar'."
     },

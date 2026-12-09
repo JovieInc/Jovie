@@ -10,6 +10,7 @@ import {
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  StatusGlyph,
   UserAvatar,
 } from '@jovie/ui';
 import {
@@ -146,6 +147,7 @@ import {
   getTaskStageVisual,
   getTaskStatusVisual,
   type ReleasePanelStatus,
+  resolveTaskStatusGlyphState,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
 
@@ -337,17 +339,17 @@ function TaskStageInline({
   withChevron?: boolean;
 }>) {
   const stage = getTaskStageVisual(task.status, task.agentStatus);
-  const accent = getAccentCssVars(stage.accent);
-  const StageIcon = stage.icon;
 
   return (
     <span
       className='inline-flex items-center gap-1.5 text-secondary-token'
       title={`Progress ${stage.label}`}
     >
-      <StageIcon
-        className={cn('h-3.5 w-3.5', task.status === 'done' && 'fill-current')}
-        style={{ color: accent.solid }}
+      <StatusGlyph
+        state={resolveTaskStatusGlyphState(task.status, task.agentStatus)}
+        size='sm'
+        tooltipLabel={stage.label}
+        className='shrink-0'
       />
       <span
         className={cn(
@@ -430,17 +432,19 @@ function TaskAssigneeInline({
 
 function TaskStatusLeadingVisual({
   status,
+  agentStatus = 'idle',
 }: Readonly<{
   status: TaskStatus;
+  agentStatus?: TaskView['agentStatus'];
 }>) {
   const visual = getTaskStatusVisual(status);
-  const accent = getAccentCssVars(visual.accent);
-  const StatusIcon = visual.icon;
 
   return (
-    <StatusIcon
-      className={cn('h-4 w-4', visual.filled && 'fill-current')}
-      style={{ color: accent.solid }}
+    <StatusGlyph
+      state={resolveTaskStatusGlyphState(status, agentStatus)}
+      size='md'
+      tooltipLabel={visual.label}
+      className='shrink-0'
     />
   );
 }
@@ -1128,9 +1132,7 @@ function MobileTaskListItem({
   const stage = getTaskStageVisual(task.status, task.agentStatus);
   const priority = getTaskPriorityVisual(task.priority);
   const assignee = getTaskAssigneeVisual(task.assigneeKind, artistName);
-  const accent = getAccentCssVars(stage.accent);
   const priorityAccent = getAccentCssVars(priority.accent);
-  const StageIcon = stage.icon;
 
   return (
     <ShellListRowButton
@@ -1139,15 +1141,11 @@ function MobileTaskListItem({
       isSelected={isSelected}
       className='flex w-full items-start gap-3 px-3 py-2.5 text-left'
     >
-      <span
-        className='mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center'
-        style={{ color: accent.solid }}
-      >
-        <StageIcon
-          className={cn(
-            'h-3.5 w-3.5',
-            task.status === 'done' && 'fill-current'
-          )}
+      <span className='mt-0.5 shrink-0'>
+        <StatusGlyph
+          state={resolveTaskStatusGlyphState(task.status, task.agentStatus)}
+          size='sm'
+          tooltipLabel={stage.label}
         />
       </span>
 
@@ -1255,8 +1253,6 @@ function useTaskActions({
 
   const getTaskActionMenuItems = useCallback(
     (task: TaskView, surface: 'context' | 'overflow' | 'detail') => {
-      const StageIcon = getTaskStageVisual(task.status, task.agentStatus).icon;
-
       return buildTaskActionMenuItems({
         task,
         surface,
@@ -1282,17 +1278,12 @@ function useTaskActions({
           openRelease: <Layers className='h-4 w-4' />,
           generatePitch: <Sparkles className='h-4 w-4' />,
           deleteTask: <Trash2 className='h-4 w-4' />,
-          status: status => {
-            const StatusIcon =
-              status === task.status
-                ? StageIcon
-                : getTaskStatusVisual(status).icon;
-            return (
-              <StatusIcon
-                className={cn('h-4 w-4', status === 'done' && 'fill-current')}
-              />
-            );
-          },
+          status: status => (
+            <TaskStatusLeadingVisual
+              status={status}
+              agentStatus={status === task.status ? task.agentStatus : 'idle'}
+            />
+          ),
           priority: priority => (
             <TaskPriorityLeadingVisual priority={priority} />
           ),

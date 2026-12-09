@@ -44,8 +44,9 @@ export async function prepareExternalCapture(page, route, timeout = 30_000) {
       .or(workspace.getByTestId('mobile-task-row').filter({ has }))
   );
   await row.waitFor({ state: 'visible', timeout });
+  const assigneeLabel = 'Jovie';
   await row
-    .getByText('Agent', { exact: true })
+    .getByText(assigneeLabel, { exact: true })
     .waitFor({ state: 'visible', timeout });
   await row
     .getByText('Not Started', { exact: true })
@@ -56,7 +57,7 @@ export async function prepareExternalCapture(page, route, timeout = 30_000) {
   return {
     state: 'task-external-assignee',
     selectedTask,
-    assignee: 'Agent',
+    assignee: assigneeLabel,
     execution: 'not-started',
     presentationOnly: true,
   };
@@ -68,11 +69,17 @@ export function hasExternalCaptureState(route, observed) {
     route !== RELEASE_ASSIGNEE_CAPTURE_ROUTE
   )
     return true;
-  if (observed?.assignee !== 'Agent' || observed.presentationOnly !== true)
-    return false;
-  return route === RELEASE_ASSIGNEE_CAPTURE_ROUTE
-    ? observed.state === 'release-external-assignee'
-    : observed.state === 'task-external-assignee' &&
-        observed.selectedTask === 'Prepare the release script' &&
-        observed.execution === 'not-started';
+  if (observed?.presentationOnly !== true) return false;
+  if (route === RELEASE_ASSIGNEE_CAPTURE_ROUTE) {
+    return (
+      observed.state === 'release-external-assignee' &&
+      observed.assignee === 'Agent'
+    );
+  }
+  return (
+    observed.state === 'task-external-assignee' &&
+    observed.selectedTask === 'Prepare the release script' &&
+    observed.assignee === 'Jovie' &&
+    observed.execution === 'not-started'
+  );
 }

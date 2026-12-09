@@ -19,7 +19,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { PlainButton, UserAvatar } from '@jovie/ui';
+import { PlainButton, StatusGlyph, UserAvatar } from '@jovie/ui';
 import { Layers, Plus } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
 import { ReleaseDueBadge } from '@/components/molecules/ReleaseDueBadge';
@@ -44,6 +44,7 @@ import {
   getTaskPriorityVisual,
   getTaskStageVisual,
   getTaskStatusVisual,
+  resolveTaskStatusGlyphState,
   TASK_STATUS_LABEL_CLASSNAME,
 } from './task-presentation';
 
@@ -226,8 +227,6 @@ function TaskBoardColumn({
   getTaskContextMenuItems: (task: TaskView) => ContextMenuItemType[];
 }>) {
   const visual = getTaskStatusVisual(column.status);
-  const accent = getAccentCssVars(visual.accent);
-  const StatusIcon = visual.icon;
   const columnLabel =
     compactColumnLabels && column.status === 'in_progress'
       ? 'Active'
@@ -250,12 +249,11 @@ function TaskBoardColumn({
     >
       <div className='sticky top-0 z-10 flex h-10 min-h-10 items-center justify-between gap-1 border-b border-subtle bg-surface-0 px-2'>
         <div className='flex min-w-0 items-center gap-1'>
-          <StatusIcon
-            className={cn(
-              'h-3.5 w-3.5 shrink-0',
-              visual.filled && 'fill-current'
-            )}
-            style={{ color: accent.solid }}
+          <StatusGlyph
+            state={resolveTaskStatusGlyphState(column.status)}
+            size='sm'
+            tooltipLabel={visual.label}
+            className='shrink-0'
           />
           <h2
             className={cn(
@@ -392,12 +390,10 @@ const TaskBoardCard = memo(function TaskBoardCard({
   draggingOverlay?: boolean;
 }>) {
   const stage = getTaskStageVisual(task.status, task.agentStatus);
-  const stageAccent = getAccentCssVars(stage.accent);
   const priority = getTaskPriorityVisual(task.priority);
   const priorityAccent = getAccentCssVars(priority.accent);
   const assignee = getTaskAssigneeVisual(task.assigneeKind, artistName);
   const agentLabel = TASK_AGENT_STATUS_LABELS[task.agentStatus];
-  const StageIcon = stage.icon;
 
   return (
     <div
@@ -413,12 +409,11 @@ const TaskBoardCard = memo(function TaskBoardCard({
     >
       <div className='flex items-start justify-between gap-2'>
         <div className='flex min-w-0 items-center gap-1.5 text-3xs font-semibold text-tertiary-token'>
-          <StageIcon
-            className={cn(
-              'h-3.5 w-3.5 shrink-0',
-              task.status === 'done' && 'fill-current'
-            )}
-            style={{ color: stageAccent.solid }}
+          <StatusGlyph
+            state={resolveTaskStatusGlyphState(task.status, task.agentStatus)}
+            size='sm'
+            tooltipLabel={stage.label}
+            className='shrink-0'
           />
           <span className='shrink-0'>J-{task.taskNumber}</span>
         </div>

@@ -387,13 +387,15 @@ export type {
 } from './atoms/stackable-badge-group';
 export { StackableBadgeGroup } from './atoms/stackable-badge-group';
 // Status Glyph
-export type {
-  StatusGlyphFill,
-  StatusGlyphProps,
-  StatusGlyphSize,
-  StatusGlyphState,
+export {
+  STATUS_GLYPH_QUEUED,
+  STATUS_GLYPH_STATES,
+  StatusGlyph,
+  type StatusGlyphFill,
+  type StatusGlyphProps,
+  type StatusGlyphSize,
+  type StatusGlyphState,
 } from './atoms/status-glyph';
-export { STATUS_GLYPH_STATES, StatusGlyph } from './atoms/status-glyph';
 // Switch
 export { Switch } from './atoms/switch';
 // Textarea

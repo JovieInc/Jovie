@@ -2382,5 +2382,7 @@ describe('TasksPageClient metadata controls (JOV-12567)', () => {
     );
     expect(source).toContain('sm:before:h-7 sm:before:min-w-0');
     expect(source).not.toContain('-mx-1 relative inline-flex h-8');
+    expect(source).toContain('StatusGlyph');
+    expect(source).toContain('resolveTaskStatusGlyphState');
   });
 });

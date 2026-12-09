@@ -248,18 +248,16 @@ Read [the app ia & page scaffold reference](docs/design-system/DETAILS.md#app-ia
 
 ## Component Patterns
 
-Read [the component patterns reference](docs/design-system/DETAILS.md#component-patterns) when changing this area.
+Read [the component patterns reference](docs/design-system/DETAILS.md#component-patterns) when changing this area. Task progress: [symbol table](docs/design-system/DETAILS.md#task-progress-status-symbols) (2026-12-08).
 
 ### Sidebar (App Shell)
 
 Founder lock 2026-09-12, Pen `OqZTF`: combined search/inbox/new-chat bar;
 Today/Earlier history; footer. JOV-7305 defines the shared Home, Identity,
 Work, Audience root (`canonicalSidebarNavigation`). Links are contextual
-representations, not a top-level area. Mobile derives from the same ordered set.
-Homepage `t1x8T` locked. Founder lock 2026-09-25 brought it to Linear-scale
-density (28px rows, neutral non-ion selected state). Read
-[the sidebar reference](docs/design-system/DETAILS.md#sidebar-app-shell)
-for full tokens and sizing when changing this area.
+representations, not a top-level area. Homepage `t1x8T` locked. Founder lock
+2026-09-25 brought it to Linear-scale density (28px rows, neutral non-ion
+selected state). Read [the sidebar reference](docs/design-system/DETAILS.md#sidebar-app-shell).
 
 | Token | Light | Dark |
 |-------|-------|------|

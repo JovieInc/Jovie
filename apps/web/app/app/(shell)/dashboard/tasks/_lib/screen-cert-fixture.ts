@@ -161,6 +161,20 @@ function buildScreenCertTasksFixtureTasks(): TaskView[] {
       priority: 'low',
       category: 'fan-relations',
     }),
+    baseTask({
+      id: 'screen-cert-task-external-agent',
+      taskNumber: 109,
+      title: 'Prepare the release script',
+      description:
+        'Screen-cert row for assignment-only presentation: Jovie assignee with idle agent status.',
+      status: 'todo',
+      priority: 'medium',
+      assigneeKind: 'jovie',
+      assigneeUserId: null,
+      agentType: 'copywriter',
+      agentStatus: 'idle',
+      category: 'release',
+    }),
   ];
 }
 

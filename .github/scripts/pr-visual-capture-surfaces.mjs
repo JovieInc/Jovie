@@ -33,6 +33,7 @@ import {
 } from './pr-visual-presence-route.mjs';
 import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
 import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
+import { TASKS_CAPTURE_FILES } from './pr-visual-tasks-capture-files.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
@@ -131,19 +132,6 @@ const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/lib/auth/api-key-policy.ts',
   'apps/web/lib/auth/client.ts',
   'apps/web/lib/screen-cert/account-read-fixture.server.ts',
-]);
-const TASKS_CAPTURE_FILES = new Set([
-  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
-  'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
-  'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
-  'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
-  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
-  'apps/web/lib/entitlements/tasks-gate.ts',
-  'apps/web/lib/queries/keys.ts',
-  'apps/web/lib/queries/task-mutation-cache.ts',
-  'apps/web/lib/queries/task-readback.ts',
-  'apps/web/lib/queries/useTaskMutations.ts',
-  'apps/web/lib/queries/useTasksQuery.ts',
 ]);
 const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
@@ -319,7 +307,7 @@ const EXACT_CAPTURE_ROUTES = [
     new Set([
       'apps/web/components/features/dashboard/tasks/task-presentation.ts',
     ]),
-    EXTERNAL_TASK_CAPTURE_ROUTE,
+    [TASKS_CAPTURE_ROUTE, EXTERNAL_TASK_CAPTURE_ROUTE],
   ],
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
@@ -410,13 +398,15 @@ export function routeChangedFiles(files) {
     }
     if (TASKS_CAPTURE_FILES.has(file)) {
       routes.add(TASKS_CAPTURE_ROUTE);
-      // Product B/C change this shared fixture together with their real UI.
+      // External-assignee rows live in the shared fixture; recording-prepared
+      // only when recording task UI files also change (TaskRecordingAction).
       if (
         file ===
         'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts'
       ) {
-        routes.add(RECORDING_TASK_CAPTURE_ROUTE);
         routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
+        if (changed.some(f => RECORDING_TASK_CAPTURE_FILES.has(f)))
+          routes.add(RECORDING_TASK_CAPTURE_ROUTE);
       }
       continue;
     }
