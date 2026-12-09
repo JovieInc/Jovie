@@ -23,6 +23,20 @@ function jobBlock(workflow) {
     : workflow.slice(start, start + marker.length + next);
 }
 
+const POLICY_CAPS_AT_HEAD = [
+  '          # Caps: scripts/lib/pr-size-policy.json at HEAD, the one file the pre-push',
+  '          # hook reads too (scripts/hooks/pr-size-local.mjs). Repo vars stay a fallback',
+  '          # only while that tree predates the file; a step warning flags disagreement.',
+  '          if policy_json=$(git show "HEAD:scripts/lib/pr-size-policy.json" 2>/dev/null); then',
+  '            MAX_LINES=$(printf \'%s\' "$policy_json" | node -e \'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).maxLines))\')',
+  '            MAX_FILES=$(printf \'%s\' "$policy_json" | node -e \'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).maxFiles))\')',
+  '            export MAX_LINES MAX_FILES',
+  '            if [[ -n "${VARS_MAX_LINES:-}" && ( "$VARS_MAX_LINES" != "$MAX_LINES" || "$VARS_MAX_FILES" != "$MAX_FILES" ) ]]; then',
+  '              echo "::warning::repo vars PR_MAX_LINES/PR_MAX_FILES ($VARS_MAX_LINES/$VARS_MAX_FILES) differ from scripts/lib/pr-size-policy.json ($MAX_LINES/$MAX_FILES); the JSON is authoritative, delete the vars"',
+  '            fi',
+  '          fi',
+].join('\n');
+
 function expectedBootstrapStep(exactBase) {
   return [
     '      - name: Run exact-base bootstrap size policy',
@@ -32,8 +46,11 @@ function expectedBootstrapStep(exactBase) {
     '          BOOTSTRAP_HEAD: ${{ github.event.merge_group.head_sha }}',
     "          MAX_LINES: ${{ vars.PR_MAX_LINES || '800' }}",
     "          MAX_FILES: ${{ vars.PR_MAX_FILES || '40' }}",
+    '          VARS_MAX_LINES: ${{ vars.PR_MAX_LINES }}',
+    '          VARS_MAX_FILES: ${{ vars.PR_MAX_FILES }}',
     '        run: |',
     '          set -euo pipefail',
+    POLICY_CAPS_AT_HEAD,
     '          [[ "$BOOTSTRAP_HEAD" =~ ^[0-9a-f]{40}$ ]] || exit 1',
     '          AUTH_HEADER="AUTHORIZATION: basic $(printf \'x-access-token:%s\' "$GH_TOKEN" | base64 | tr -d \'\\n\')"',
     "          trap 'unset AUTH_HEADER GH_TOKEN' EXIT",
@@ -63,6 +80,7 @@ function expectedCheckoutStep(exactBase) {
     `          ref: \${{ ${exactBase} && '${TRUSTED_SIZE_BOOTSTRAP_BASE}' || 'main' }}`,
     '          persist-credentials: false',
     '          sparse-checkout: |',
+    '            scripts/lib/pr-size-policy.json',
     '            scripts/lib/merge-group-local-evidence.mjs',
     '            scripts/lib/merge-group-member-policy.mjs',
     '            scripts/lib/pr-size-exclusions.mjs',
@@ -101,6 +119,8 @@ function expectedNormalStep(otherBase) {
     "          MAX_FILES: ${{ vars.PR_MAX_FILES || '40' }}",
     '          MERGE_GROUP_LOCAL_EVIDENCE: ${{ runner.temp }}/merge-group-local-evidence.json',
     '          MERGE_GROUP_POLICY_CACHE_DIR: ${{ runner.temp }}/merge-group-policy-cache',
+    '          VARS_MAX_LINES: ${{ vars.PR_MAX_LINES }}',
+    '          VARS_MAX_FILES: ${{ vars.PR_MAX_FILES }}',
     '        # Publishes fork_verdict before any size failure, so the Fork PR Gate',
     '        # job below judges the members it was asked about. The helper is absent',
     '        # on the pinned bootstrap base; a missing file or a failed fetch falls',
@@ -110,6 +130,7 @@ function expectedNormalStep(otherBase) {
     '        # Unmeasured bytes remain unknown and the final size policy fails closed.',
     '        run: |',
     '          set -euo pipefail',
+    POLICY_CAPS_AT_HEAD,
     '          mkdir -p "$MERGE_GROUP_POLICY_CACHE_DIR"',
     '          if [[ -f scripts/lib/merge-group-local-evidence.mjs && "$GROUP_HEAD" =~ ^[0-9a-f]{40}$ && "$GROUP_BASE" =~ ^[0-9a-f]{40}$ ]]; then',
     '            AUTH_HEADER="AUTHORIZATION: basic $(printf \'x-access-token:%s\' "$GH_TOKEN" | base64 | tr -d \'\\n\')"',
@@ -236,7 +257,9 @@ export function validateSizeGuardBootstrapWorkflow(workflow) {
   if (/git[^\n]*\$GH_TOKEN/.test(bootstrap)) {
     errors.push('bootstrap token must not appear in git argv');
   }
-  if (count(bootstrap, 'node ') !== 1) {
+  if (
+    count(bootstrap, 'node scripts/lib/merge-group-member-policy.mjs') !== 1
+  ) {
     errors.push('bootstrap must execute exactly one trusted node policy');
   }
 

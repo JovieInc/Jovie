@@ -9,8 +9,8 @@ const {
   audienceServerDataMock,
   tourDatesMock,
   lazyAudienceMock,
+  audienceInsightsMock,
   dashboardUserIdMock,
-  captureErrorMock,
   prefetchQueryMock,
 } = vi.hoisted(() => ({
   loadRouteContextMock: vi.fn(),
@@ -18,14 +18,13 @@ const {
   audienceServerDataMock: vi.fn(),
   tourDatesMock: vi.fn(),
   lazyAudienceMock: vi.fn(),
+  audienceInsightsMock: vi.fn(),
   dashboardUserIdMock: vi.fn(),
-  captureErrorMock: vi.fn(),
   prefetchQueryMock: vi.fn(),
 }));
 
 // Keep ≤8 vi.mock calls (test-hygiene MOCK_BUDGET). Prefetch queryFn is never
 // invoked because getQueryClient.prefetchQuery is mocked.
-vi.mock('@/lib/error-tracking', () => ({ captureError: captureErrorMock }));
 
 vi.mock('@/lib/queries/server', () => ({
   getDehydratedState: vi.fn(),
@@ -73,9 +72,20 @@ vi.mock('@/app/app/(shell)/contacts/ContactsPageClient', () => ({
   },
 }));
 
+vi.mock(
+  '@/components/features/dashboard/audience/AudienceInsightsView',
+  () => ({
+    AudienceInsightsView: () => {
+      audienceInsightsMock();
+      return <div>Insights workspace</div>;
+    },
+  })
+);
+
 import ContactsPage, {
   resolveContactsWorkspaceTab,
 } from '@/app/app/(shell)/contacts/page';
+import * as errorTracking from '@/lib/error-tracking';
 
 const profile = {
   id: 'profile_123',
@@ -92,9 +102,10 @@ describe('canonical contacts page', () => {
     audienceServerDataMock.mockReset();
     tourDatesMock.mockReset();
     lazyAudienceMock.mockReset();
+    audienceInsightsMock.mockReset();
     prefetchQueryMock.mockReset().mockResolvedValue(undefined);
     dashboardUserIdMock.mockReset().mockReturnValue('user_1');
-    captureErrorMock.mockReset().mockResolvedValue(undefined);
+    vi.spyOn(errorTracking, 'captureError').mockResolvedValue(undefined);
     tourDatesMock.mockResolvedValue([]);
     loadRouteContextMock.mockResolvedValue({
       ok: true,
@@ -125,8 +136,21 @@ describe('canonical contacts page', () => {
     expect(screen.getByText('Contacts workspace')).toBeInTheDocument();
   });
 
+  it('skips contacts prefetch on the insights tab', async () => {
+    render(
+      await ContactsPage({
+        searchParams: Promise.resolve({ tab: 'insights' }),
+      })
+    );
+
+    expect(audienceInsightsMock).toHaveBeenCalledOnce();
+    expect(prefetchQueryMock).not.toHaveBeenCalled();
+    expect(contactsPageClientMock).not.toHaveBeenCalled();
+  });
+
   it('normalizes the contacts and audience workspace tabs', async () => {
     expect(resolveContactsWorkspaceTab('audience')).toBe('audience');
+    expect(resolveContactsWorkspaceTab('insights')).toBe('insights');
     expect(resolveContactsWorkspaceTab('other')).toBe('contacts');
 
     render(
@@ -207,7 +231,7 @@ describe('canonical contacts page', () => {
         'Failed to load contacts. Please refresh the page.'
       );
       expect(contactsPageClientMock).not.toHaveBeenCalled();
-      expect(captureErrorMock).toHaveBeenCalledWith(
+      expect(errorTracking.captureError).toHaveBeenCalledWith(
         'Contacts route context load failed',
         expect.objectContaining({
           message: 'Contacts route context timed out after 10000ms',
@@ -239,7 +263,7 @@ describe('canonical contacts page', () => {
         expect(lazyAudienceMock).not.toHaveBeenCalled();
         expect(audienceServerDataMock).toHaveBeenCalledOnce();
         expect(tourDatesMock).toHaveBeenCalledOnce();
-        expect(captureErrorMock).toHaveBeenCalledWith(
+        expect(errorTracking.captureError).toHaveBeenCalledWith(
           'Contacts audience workspace failed',
           expect.objectContaining({
             message: 'Contacts audience data timed out after 10000ms',

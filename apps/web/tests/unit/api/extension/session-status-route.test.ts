@@ -65,4 +65,43 @@ describe('GET /api/extension/session/status', () => {
       },
     });
   });
+
+  it('distinguishes signed-in profileless users from signed-out users', async () => {
+    mockGetOptionalAuth.mockResolvedValue({ userId: 'user_1' });
+    mockGetSessionContext.mockResolvedValue({ profile: null });
+
+    const response = await GET(
+      new Request('https://jov.ie/api/extension/session/status')
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ signedIn: true, profile: null });
+    expect(mockGetSessionContext).toHaveBeenCalledWith({
+      clerkUserId: 'user_1',
+      requireProfile: false,
+    });
+  });
+
+  it('returns signed out when the session no longer resolves to a user', async () => {
+    mockGetOptionalAuth.mockResolvedValue({ userId: 'user_1' });
+    mockGetSessionContext.mockRejectedValue(new TypeError('User not found'));
+
+    const response = await GET(
+      new Request('https://jov.ie/api/extension/session/status')
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ signedIn: false, profile: null });
+  });
+
+  it('returns a JSON 500 when auth is unavailable, rather than signing out', async () => {
+    mockGetOptionalAuth.mockRejectedValue(new Error('internal detail'));
+
+    const response = await GET(
+      new Request('https://jov.ie/api/extension/session/status')
+    );
+    expect(response.status).toBe(500);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      error: 'Unable to load extension session status.',
+    });
+  });
 });

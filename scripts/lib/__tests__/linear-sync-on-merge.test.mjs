@@ -2143,7 +2143,7 @@ describe('linear sync on merge', () => {
     expect(requested).toBe(false);
   });
 
-  it('wakes the existing writer on both maintained producer completions', () => {
+  it('parks the merge and producer-completion wakes while sync is off (D1)', () => {
     const workflow = readFileSync(
       resolve(
         import.meta.dirname,
@@ -2151,25 +2151,15 @@ describe('linear sync on merge', () => {
       ),
       'utf8'
     );
-    const completion = workflow.match(
-      /^  workflow_run:\n {4}workflows: \[(.+)\]\n {4}types: \[(.+)\]/m
-    );
-    expect(completion?.[1].split(',').map(name => name.trim())).toEqual([
-      'Production Controller',
-      'Sentry Autofix Recurrence',
-    ]);
-    expect(completion?.[2]).toBe('completed');
-    const recurrence = readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../../../.github/workflows/sentry-autofix-recurrence.yml'
-      ),
-      'utf8'
-    );
-    expect(recurrence.match(/^name: (.+)$/m)?.[1]).toBe(
-      'Sentry Autofix Recurrence'
-    );
-    // Completion wakes a fresh read; it never asserts an outcome or creates a clock.
+    // Tim 2026-11-19 ended GitHub<->Linear sync. While the variable is unset,
+    // every merge and producer wake was a guaranteed skip (260 runs on
+    // 2026-12-08, 0 successes). Restoring a wake means restoring both.
+    expect(workflow).not.toMatch(/^  pull_request:/m);
+    expect(workflow).not.toMatch(/^  workflow_run:/m);
+    expect(workflow).toContain('repository_dispatch:');
+    expect(workflow).toContain('linear_validation_receipt');
+    expect(workflow).toContain('workflow_dispatch:');
+    // No clock, and a wake never asserts an outcome.
     expect(workflow).not.toMatch(/^\s+schedule:/m);
     expect(workflow).toContain(
       "LIFECYCLE_MODE: ${{ github.event_name == 'pull_request' && 'merge' || 'sweep' }}"
@@ -2294,12 +2284,9 @@ describe('linear sync on merge', () => {
     // Receipts arrive through the Linear webhook bridge; no clock.
     expect(workflow).not.toMatch(/^\s+schedule:/m);
     for (const trigger of [
-      'pull_request:',
-      'workflow_run:',
       'repository_dispatch:',
       'linear_validation_receipt',
       'workflow_dispatch:',
-      'Production Controller',
       'actions: read',
       '.github/ci-harness/manifest.json',
       'LINEAR_SYNC_CURSOR_DIR',
