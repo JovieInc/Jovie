@@ -26,7 +26,7 @@ import {
   EvidenceItemCard,
   humanize,
 } from './AdminContactsTable';
-import { ADMIN_CONTACT_COLUMNS } from './admin-contact-table-shared';
+import { AdminContactStageBadge } from './admin-contact-table-shared';
 
 const { mockRefresh, mockPush, mockToastError, mockToastSuccess } = vi.hoisted(
   () => ({
@@ -175,10 +175,9 @@ describe('AdminContactsTable', () => {
     vi.unstubAllGlobals();
   });
 
-  it('wires the shared contacts table name column', () => {
-    expect(ADMIN_CONTACT_COLUMNS.some(column => column.id === 'name')).toBe(
-      true
-    );
+  it('renders the shared contacts stage badge', () => {
+    render(<AdminContactStageBadge stage='paying' />);
+    expect(screen.getByText('Paying')).toBeVisible();
   });
 
   it('shows handle fallbacks for handle-only leads instead of em-dash names', () => {

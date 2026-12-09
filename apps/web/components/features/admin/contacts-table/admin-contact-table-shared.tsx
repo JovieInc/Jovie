@@ -1,4 +1,3 @@
-// @coverage-via apps/web/components/features/admin/contacts-table/AdminContactsTable.test.tsx
 'use client';
 
 import { Badge } from '@jovie/ui';
