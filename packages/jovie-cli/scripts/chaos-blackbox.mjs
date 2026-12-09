@@ -73,10 +73,12 @@ function run(args, options = {}) {
     command = process.execPath,
     prefix = [bin],
     shell = false,
+    text = true,
   } = options;
   return new Promise(done => {
     const started = Date.now();
-    const child = spawn(command, [...prefix, ...args], {
+    const argv = text ? ['--text', ...args] : args;
+    const child = spawn(command, [...prefix, ...argv], {
       env: {
         ...process.env,
         HTTP_PROXY: '',
@@ -176,11 +178,11 @@ async function expectFailure(args, code, phrase, options = {}) {
     result.code === code,
     `exit ${result.code}, expected ${code}`
   );
-  const lines = result.stderr.trimEnd().split('\n').filter(Boolean).length;
+  const lines = result.stderr.trimEnd().split('\n').filter(Boolean);
   check(
     failures,
-    lines >= 1 && lines <= (code === 2 ? 2 : 1),
-    `expected one stderr line, got ${lines}`
+    lines.length === 1,
+    `expected one stderr line, got ${lines.length}`
   );
   if (phrase)
     check(
@@ -219,11 +221,16 @@ if (values['boundary-checks']) {
 
 await scenario('version-and-help', async () => {
   const failures = [];
-  for (const args of [['--version'], ['--help'], ['--version', '--json']]) {
-    const result = await run(args);
+  for (const [args, code, field] of [
+    [['--version'], 0, 'version'],
+    [['--help'], 0, 'content'],
+    [['artist', 'get'], 2, 'error'],
+  ]) {
+    const result = await run(args, { text: false });
     failures.push(...contract(result));
-    check(failures, result.code === 0, `${args.join(' ')} exit ${result.code}`);
-    check(failures, result.stdout.trim().length > 0, `${args} printed nothing`);
+    check(failures, result.code === code, `${args} exit ${result.code}`);
+    check(failures, result.stderr === '', `${args} wrote stderr`);
+    check(failures, JSON.parse(result.stdout)[field], `missing ${field}`);
   }
   return failures;
 });
@@ -264,13 +271,13 @@ await scenario('success-json-and-text', async () => {
 
 await scenario('usage-errors', async () => {
   const failures = [];
-  for (const args of [
-    ['bogus'],
-    ['artist'],
-    ['artist', 'get'],
-    ['docs', 'llms', '--nope'],
+  for (const [args, fix] of [
+    [['bogus'], 'jovie --help'],
+    [['artist'], 'jovie artist get --help'],
+    [['artist', 'get'], 'jovie artist get <username>'],
+    [['docs', 'llms', '--nope'], 'jovie --help'],
   ]) {
-    const { failures: f } = await expectFailure(args, 2, 'jovie --help');
+    const { failures: f } = await expectFailure(args, 2, fix);
     failures.push(...f.map(reason => `${args.join(' ')}: ${reason}`));
   }
   const result = await run(['bogus', '--json']);

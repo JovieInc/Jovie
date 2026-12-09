@@ -225,30 +225,30 @@ describe('Jovie public resource client', () => {
 
     await expect(fetchOpenApi({ fetchImpl })).rejects.toMatchObject({
       code: 'REQUEST_FAILED',
-      message: 'GET https://jov.ie/api/v1/openapi.json returned invalid JSON',
+      message: 'jov.ie returned invalid JSON. Check `--base-url`.',
     });
   });
 
   it('wraps transport errors without exposing request internals', async () => {
+    const diagnostic = (reason: string) =>
+      `GET request to jov.ie failed: ${reason}. Rerun with \`--debug\` to see details.`;
     let attempts = 0;
     const fetchImpl: FetchImplementation = async () => {
       attempts += 1;
       throw new Error('socket unavailable');
     };
-
     await expect(fetchSiteLlms(false, { fetchImpl })).rejects.toMatchObject({
       code: 'REQUEST_FAILED',
-      message: 'GET https://jov.ie/llms.txt failed: socket unavailable',
+      message: diagnostic('socket unavailable'),
     });
     expect(attempts).toBe(3);
-
     const nonErrorFetch: FetchImplementation = async () => {
       throw 'connection closed';
     };
     await expect(
       fetchSiteLlms(false, { fetchImpl: nonErrorFetch })
     ).rejects.toMatchObject({
-      message: 'GET https://jov.ie/llms.txt failed: connection closed',
+      message: diagnostic('connection closed'),
     });
   });
 
@@ -349,8 +349,7 @@ describe('Jovie public resource client', () => {
     await expect(
       createProfile('https://open.spotify.com/artist/abc', { fetchImpl })
     ).rejects.toMatchObject({
-      message:
-        'Rate limited by jov.ie. Retry in 120s. (POST https://jov.ie/api/agents/profiles returned HTTP 429)',
+      message: 'Rate limited by jov.ie. Retry in 120s.',
       apiCode: 'RATE_LIMITED',
       status: 429,
       retryAfterSeconds: 120,

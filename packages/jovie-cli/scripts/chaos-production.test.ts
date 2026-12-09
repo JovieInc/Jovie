@@ -15,7 +15,7 @@ const publicOpenApi = {
 // Exercise the real production scenario without contacting external services.
 writeFileSync(
   bin,
-  `const args = process.argv.slice(2);
+  `const args = process.argv.slice(2).filter(arg => arg !== '--text');
 if (args[0] === 'docs' && args.includes('https://expired.badssl.com')) {
   console.error('TLS certificate is invalid.');
   process.exitCode = 1;

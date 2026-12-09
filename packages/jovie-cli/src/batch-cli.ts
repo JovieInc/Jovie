@@ -2,6 +2,7 @@ import { type ResourceOptions, resolveMusic } from './client.js';
 import type { CommandSpec, FlagSpec } from './commands.js';
 import { CliOutcome, createLink } from './link.js';
 import { UsageError } from './usage-error.js';
+import { writeJson } from './writing-contract.js';
 
 /** Flags for `--batch`; CLI-only, so MCP tool schemas never advertise them. */
 export const BATCH_FLAGS: readonly FlagSpec[] = [
@@ -19,7 +20,7 @@ export const BATCH_FLAGS: readonly FlagSpec[] = [
   },
   {
     name: 'concurrency',
-    description: 'Max parallel requests in batch mode, 1-8 (default 3)',
+    description: 'Run 1–8 requests at once (default: 3)',
     cliOnly: true,
   },
 ];
@@ -56,11 +57,12 @@ export async function runBatchCommand(
     requested > batch.MAX_BATCH_CONCURRENCY
   )
     throw new UsageError(
-      `--concurrency must be a whole number from 1 to ${batch.MAX_BATCH_CONCURRENCY}.`
+      'Invalid `--concurrency`',
+      `Pass a whole number from 1 to ${batch.MAX_BATCH_CONCURRENCY}`
     );
   const inputs = await batch.readBatchInputs(input.source, input.stdin, signal);
   if (!inputs.length)
-    throw new UsageError('Batch mode needs at least one input line.');
+    throw new UsageError('Batch input is empty', 'Provide one value per line');
   const summary = await batch.runBatch({
     inputs,
     concurrency: requested,
@@ -79,7 +81,7 @@ export async function runBatchCommand(
               },
               input.options
             ),
-    onLine: line => input.stdout.write(`${JSON.stringify(line)}\n`),
+    onLine: line => writeJson(input.stdout, line),
   });
   return new CliOutcome('', summary.failed === 0 ? 0 : 1);
 }

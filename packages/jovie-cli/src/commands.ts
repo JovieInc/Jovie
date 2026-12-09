@@ -39,6 +39,7 @@ export interface CommandSpec {
   readonly path: readonly [string, string];
   readonly tool: string;
   readonly summary: string;
+  readonly help?: string;
   /** Shorter form `--help` shows in place of the path (e.g. `link`). */
   readonly alias?: string;
   readonly arg?: { readonly name: string; readonly description: string };
@@ -67,27 +68,31 @@ const fleetClient = () => import('./fleet-client.js');
 const views = () => import('./views-client.js');
 
 const REPORT_FLAGS: readonly FlagSpec[] = [
-  { name: 'title', description: 'One-line summary', required: true },
   {
-    name: 'details',
-    description: 'What you tried, what happened, what you expected',
+    name: 'title',
+    description: 'Summarize the issue in one line',
     required: true,
   },
-  { name: 'command', description: 'Jovie command or tool that failed' },
-  { name: 'code', description: 'apiCode/error code you received' },
-  { name: 'scenario', description: 'Task or scenario you were attempting' },
+  {
+    name: 'details',
+    description: 'Describe what you tried, saw, and expected',
+    required: true,
+  },
+  { name: 'command', description: 'Name the command or tool that failed' },
+  { name: 'code', description: 'Include the error code you received' },
+  { name: 'scenario', description: 'Describe what you were trying to do' },
 ];
 
 const DRAFT_FLAGS: readonly FlagSpec[] = [
   {
     name: 'draft-id',
-    description: 'Draft id from workspace.create_draft',
+    description: 'Use the draft ID from workspace.create_draft',
     required: true,
   },
   {
     name: 'draft-token',
     description:
-      'Private draft capability from artist.search_or_import; never share it',
+      'Use the private token from artist.search_or_import without sharing it',
     required: true,
   },
 ];
@@ -116,6 +121,7 @@ function report(kind: ReportKind) {
 export const COMMANDS: readonly CommandSpec[] = [
   {
     path: ['link', 'create'],
+    help: 'Create a smart link from a music URL, ISRC, or UPC',
     alias: 'link',
     tool: 'make_link',
     summary:
@@ -128,7 +134,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     flags: [
       {
         name: 'kind',
-        description: 'track or artist, when a name could mean either',
+        description: 'Choose track or artist to narrow a name search',
       },
       ...BATCH_FLAGS,
     ],
@@ -161,14 +167,14 @@ export const COMMANDS: readonly CommandSpec[] = [
         'Artist name/URL/MBID, track URL/ISRC, or album URL/UPC. Use --kind and --artist for track/album title searches.',
     },
     flags: [
-      { name: 'kind', description: 'artist (default), track, or album' },
+      { name: 'kind', description: 'Choose artist (default), track, or album' },
       {
         name: 'artist',
-        description: 'Artist name for a track or album title search',
+        description: 'Name the artist when searching by track or album title',
       },
       {
         name: 'territory',
-        description: 'Two-letter country code for catalog lookup',
+        description: 'Set the catalog country with a two-letter country code',
       },
       ...BATCH_FLAGS,
     ],
@@ -190,7 +196,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: 'audit_who',
     operator: true,
     summary:
-      'Who did what to a repo, PR, issue, or branch: fleet audit events (agent, host, action, reason) plus GitHub changes no agent claimed. Needs FLEET_AUDIT_READ_TOKEN.',
+      'Find fleet activity for a repo, PR, issue, or branch. Requires FLEET_AUDIT_READ_TOKEN.',
     arg: {
       name: 'target',
       description: 'Substring of the target, e.g. a repo, PR URL, or branch',
@@ -223,7 +229,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: 'audit_summary',
     operator: true,
     summary:
-      'Fleet audit summary: storage budget, dangerous actions and unattributed GitHub changes from the last 7d. Needs FLEET_AUDIT_READ_TOKEN.',
+      'Show fleet activity and storage usage for the last 7 days. Requires FLEET_AUDIT_READ_TOKEN.',
     readOnly: true,
     run: async (input, options) => {
       const { auditSummary, formatSummary } = await audit();
@@ -238,16 +244,17 @@ export const COMMANDS: readonly CommandSpec[] = [
     path: command.path,
     tool: command.tool,
     summary: command.summary,
+    help: `Run ${command.path.join(' ')} as a worker`,
     readOnly: command.readOnly,
     flags: [
       {
         name: 'profile',
-        description: 'Provisioned worker profile UUID',
+        description: 'Identify the worker by profile UUID',
         required: true,
       },
       {
         name: 'idempotency-key',
-        description: 'Stable retry key for this invocation',
+        description: 'Use the same key when retrying this request',
         required: true,
       },
       {
@@ -289,6 +296,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: 'lookup_creator',
     summary:
       'Resolve an existing Jovie profile from a YouTube, Instagram, TikTok, or Linktree URL or platform:handle. Only YouTube channels support extraction; unmatched Instagram, TikTok, and Linktree inputs return SOURCE_UNSUPPORTED. Bandcamp and custom websites return UNSUPPORTED_URL. Never creates a profile.',
+    help: 'Look up a creator by URL or handle',
     arg: {
       name: 'url-or-handle',
       description:
@@ -408,7 +416,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     path: ['onboarding', 'publish'],
     tool: 'publish_profile',
     summary:
-      'Publish step. The CLI never publishes: show claim_url so the artist signs in on Jovie and publishes from their dashboard.',
+      'Get the claim URL. The artist signs in and publishes from the dashboard.',
     flags: DRAFT_FLAGS,
     readOnly: false,
     run: async (input, options) => {
@@ -446,9 +454,12 @@ export const COMMANDS: readonly CommandSpec[] = [
     summary:
       'Publish a jovie.view.v1 JSON spec (stat, sparkline, table, text and sandboxed html blocks) and print the share link that opens it in the dashboard. Needs JOVIE_OVIE_TOKEN in the environment. Pass --id to publish a new version of an existing view.',
     flags: [
-      { name: 'file', description: 'Path to a JSON spec file (CLI only)' },
-      { name: 'spec', description: 'The JSON spec inline' },
-      { name: 'id', description: 'Existing view id to publish a new version' },
+      {
+        name: 'file',
+        description: 'Read the JSON spec from a file (CLI only)',
+      },
+      { name: 'spec', description: 'Pass the JSON spec inline' },
+      { name: 'id', description: 'Publish a new version of this view ID' },
     ],
     readOnly: false,
     operator: true,

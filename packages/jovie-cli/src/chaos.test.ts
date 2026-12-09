@@ -557,7 +557,7 @@ describe('argument fuzzing', () => {
     const result = await cli(['artist']);
     expectCleanFailure(result, 2);
     expect(result.stderr).toContain('jovie artist get');
-    expect(result.stderr).toContain('Run `jovie --help`');
+    expect(result.stderr).toContain('Run `jovie artist get --help`');
   });
 
   it('prints a stack and cause only with --debug', async () => {
@@ -670,7 +670,7 @@ describe('platform and runtime', () => {
       stderr.output
     );
     expect(stderr.read().trim().split('\n')).toHaveLength(1);
-    expect(stderr.read()).toContain('Unexpected error: boom');
+    expect(stderr.read()).toContain('Jovie stopped: boom');
     expect(stderr.read()).not.toContain(SECRET);
 
     const json = capture();
@@ -695,7 +695,7 @@ describe('platform and runtime', () => {
       stderr.output,
       '22.13.0'
     );
-    expect(stderr.read()).toContain('Use Node.js 24+');
+    expect(stderr.read()).toContain('use Node.js 24+');
     const quiet = capture();
     applyProxyFromEnv({}, {}, quiet.output, '22.13.0');
     expect(quiet.read()).toBe('');
@@ -720,7 +720,7 @@ describe('platform and runtime', () => {
   });
 
   it('names the Node version to install on an unsupported runtime', () => {
-    expect(unsupportedNodeMessage('20.20.2')).toContain('Node.js 22 or newer');
+    expect(unsupportedNodeMessage('20.20.2')).toContain('Node.js 22+');
     expect(unsupportedNodeMessage('22.13.0')).toBeUndefined();
     expect(unsupportedNodeMessage('26.5.0')).toBeUndefined();
   });
