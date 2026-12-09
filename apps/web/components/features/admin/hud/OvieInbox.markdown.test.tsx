@@ -84,6 +84,21 @@ describe('OvieInbox markdown images (JOV-16947)', () => {
     expect(container.querySelector('img')).toBeNull();
     render(<OvieInboxBody body='Plain **markdown** body.' />);
   });
+  it('renders linear portfolio bodies through the markdown detail pane', async () => {
+    const linearPortfolio: OvieInboxCase = {
+      ...penDraftCase(),
+      id: 'linear:one',
+      title: 'Pen draft for approval: claim',
+      body: '**Review** the attached draft.',
+      decisionTarget: { kind: 'linear', id: 'one' },
+    };
+    await mount(linearPortfolio);
+    const body = await screen.findByTestId('ovie-inbox-body');
+    await waitFor(() => {
+      expect(body).toHaveTextContent('Review');
+    });
+  });
+
   it('renders pen-draft bodies with a proxy img and no raw upload URL text', async () => {
     await mount(penDraftCase());
     const body = await screen.findByTestId('ovie-inbox-body');
