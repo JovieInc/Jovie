@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
 const BREADCRUMB_SCHEMA = buildBreadcrumbSchema([
   { name: 'Jovie', url: BASE_URL },
-  { name: 'Creator outcomes', url: `${BASE_URL}/values` },
+  { name: 'Values', url: `${BASE_URL}/values` },
 ]);
 
 const WEBPAGE_SCHEMA = jsonLd({
