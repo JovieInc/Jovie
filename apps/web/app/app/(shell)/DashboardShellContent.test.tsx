@@ -1,17 +1,48 @@
 import { render, screen } from '@testing-library/react';
 import { isValidElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_ROUTES } from '@/constants/routes';
 import {
   mocks,
   ovieState,
   resetDashboardShellMocks,
 } from '@/tests/fixtures/dashboard-shell-content';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { DashboardShellContent } from './DashboardShellContent';
 import {
   dashboardData,
   essentialReady,
   shell,
 } from './DashboardShellContent.test-helpers';
+
+describe('DashboardShellContent warm navigation boundary', () => {
+  beforeEach(() => resetDashboardShellMocks(dashboardData));
+
+  it('keeps shell streaming on an inner Suspense fallback during client navigation (MDF-004)', () => {
+    mocks.essential.mockReturnValue(true);
+    mocks.shellDashboard.mockReturnValue(new Promise(() => {}));
+    const tree = DashboardShellContent({
+      userId: 'user-1',
+      pathname: APP_ROUTES.DASHBOARD,
+      mode: 'customer',
+      sidebarDefaultOpen: true,
+      children: <div>Inbox main</div>,
+    });
+    expect(
+      isValidElement(tree) &&
+        (tree as { type?: unknown }).type === Symbol.for('react.suspense')
+    ).toBe(true);
+    if (!isValidElement<{ fallback: ReactNode }>(tree)) {
+      throw new Error('Expected the inner shell streaming boundary');
+    }
+    expect(JSON.stringify(tree.props.fallback)).toContain('Inbox main');
+    expect(JSON.stringify(tree.props.fallback)).toContain(
+      '"framePlaceholder":true'
+    );
+    render(tree.props.fallback);
+    expect(screen.getByText('Inbox main')).toBeInTheDocument();
+  });
+});
 
 /** ViewTransition shell wrap (JOV-14244). */
 describe('DashboardShellContent privacy decision', () => {
