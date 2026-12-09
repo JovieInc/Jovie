@@ -544,7 +544,7 @@ nodes:
       - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 5
   - name: Eve Pilot
     path: .github/workflows/eve-pilot.yml
     active: true
