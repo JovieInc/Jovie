@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  DashboardShellContent,
+  DashboardShellContentAsync,
   EssentialShellReady,
 } from './DashboardShellContent';
 
@@ -28,7 +28,13 @@ export const shell = (
   child: ReactNode,
   pathname = '/app'
 ) =>
-  DashboardShellContent({ userId: 'user-1', pathname, mode, children: child });
+  DashboardShellContentAsync({
+    userId: 'user-1',
+    pathname,
+    mode,
+    sidebarDefaultOpen: true,
+    children: child,
+  });
 
 export const essentialReady = (
   workspacePromise: Promise<readonly [typeof dashboardData, object]>,

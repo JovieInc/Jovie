@@ -69,8 +69,9 @@ posts that status. `ci-merge-group-ready` still runs with `always()` and fails
 the lanes already in flight finish. No job in `ci.yml` holds `statuses: write`.
 `scripts/lib/__tests__/merge-group-fail-fast.test.mjs` locks that.
 
-Preview, Neon, E2E, Lighthouse, a11y, Storybook, golden-path, and extended-smoke
-lanes are hosted manual, scheduled, repository-event, or post-merge work. They
+Preview, Neon, E2E, dashboard Lighthouse (main push, JOV-17045), a11y, Storybook,
+golden-path, and extended-smoke lanes are hosted manual, scheduled,
+repository-event, or post-merge work. They
 never start from the source-PR event and are not required source `PR Ready`
 leaves. No PR label fans out CI. Full security and CodeQL scans remain
 post-merge/nightly;
