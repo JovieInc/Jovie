@@ -63,3 +63,45 @@ describe('ProfilePrimaryActionCard', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('ProfilePrimaryActionCard tour card', () => {
+  it('links the next tour date from the card shell', () => {
+    render(
+      <ProfilePrimaryActionCard
+        artist={PROFILE_STORY_ARTIST}
+        tourDates={[
+          {
+            id: 'show-1',
+            profileId: PROFILE_STORY_ARTIST.id,
+            externalId: null,
+            provider: 'manual',
+            eventType: 'tour',
+            confirmationStatus: 'confirmed',
+            reviewedAt: null,
+            title: null,
+            venueName: 'The Echo',
+            city: 'Los Angeles',
+            region: 'CA',
+            country: 'US',
+            startDate: '2099-10-20',
+            startTime: null,
+            timezone: null,
+            latitude: null,
+            longitude: null,
+            ticketUrl: 'https://tickets.example.com/show-1',
+            ticketStatus: 'available',
+            lastSyncedAt: null,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ]}
+        hasPlayableDestinations
+      />
+    );
+
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      'https://tickets.example.com/show-1'
+    );
+  });
+});
