@@ -480,4 +480,19 @@ describe('Ovie Inbox', () => {
       expect.stringContaining('discuss=summer%3Aone')
     );
   });
+
+  it('mounts the markdown detail body for linear portfolio asks', async () => {
+    mount(
+      response([
+        {
+          ...item,
+          id: 'linear:body',
+          kind: 'portfolio',
+          body: 'Body copy',
+          decisionTarget: { kind: 'linear', id: 'body' },
+        },
+      ])
+    );
+    expect(await screen.findByTestId('ovie-inbox-body')).toBeInTheDocument();
+  });
 });
