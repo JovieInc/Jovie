@@ -411,6 +411,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/content-universe/today-email.ts',
   // Smart link catalog sources: data only (JOV-16519).
   'apps/web/lib/music-resolver/in-house-sources.ts',
+  'apps/web/lib/music-resolver/waterfall/adapters.ts',
+  'apps/web/lib/music-resolver/waterfall/identity.ts',
+  'apps/web/lib/music-resolver/waterfall/metadata.ts',
+  'apps/web/lib/music-resolver/waterfall/public-http.ts',
+  'apps/web/lib/music-resolver/waterfall/runner.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The
