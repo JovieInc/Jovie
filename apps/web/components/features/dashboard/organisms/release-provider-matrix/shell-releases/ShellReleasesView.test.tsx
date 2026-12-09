@@ -25,6 +25,7 @@ import {
   useRightPanel,
 } from '@/contexts/RightPanelContext';
 import type { ReleaseViewModel } from '@/lib/discography/types';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const { mockUseDspMatchesQuery, mockUsePlanGate, navigationState, testState } =
   vi.hoisted(() => ({
@@ -284,6 +285,11 @@ function MockActionMenu({ children, items }: TableActionMenuProps) {
             <button
               key={item.id}
               type='button'
+              aria-label={
+                typeof item.label === 'string' && item.label.trim()
+                  ? item.label
+                  : item.id || 'Release action'
+              }
               onClick={event => {
                 event.stopPropagation();
                 item.onClick?.();
@@ -813,10 +819,7 @@ describe('ShellReleasesView', () => {
 
   it('does not register a retired header search adapter (JOV-8792)', () => {
     const source = readFileSync(
-      resolve(
-        __dirname,
-        '../../../../../../../components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx'
-      ),
+      resolve(__dirname, 'ShellReleasesView.tsx'),
       'utf8'
     );
 
@@ -1132,10 +1135,7 @@ describe('ShellReleasesView', () => {
 describe('ShellReleasesView seam', () => {
   it('puts its content on the 12px workspace seam (JOV-12565)', () => {
     const source = readFileSync(
-      resolve(
-        __dirname,
-        '../../../../../../../components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx'
-      ),
+      resolve(__dirname, 'ShellReleasesView.tsx'),
       'utf8'
     );
 
@@ -1143,5 +1143,32 @@ describe('ShellReleasesView seam', () => {
     // The list scroller is the container the row meta columns key off, so
     // an open right rail narrows the columns instead of the title.
     expect(source).toContain("'@container flex-1 min-h-0 overflow-y-auto'");
+  });
+});
+
+describe('ShellReleasesView certificate', () => {
+  it('keeps the populated shell list axe-clean', async () => {
+    const { container } = renderShell([
+      fakeRelease({ id: '1', title: 'Alpha' }),
+      fakeRelease({ id: '2', title: 'Bravo' }),
+    ]);
+    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    // The stand-in action menu wraps each row in its own div, which breaks
+    // list structure that the real Radix trigger never changes.
+    await expectNoA11yViolations(container, {
+      rules: { list: { enabled: false }, listitem: { enabled: false } },
+    });
+  });
+
+  it('keeps the empty and importing states axe-clean', async () => {
+    const empty = renderShell([]);
+    await expectNoA11yViolations(empty.container);
+    empty.unmount();
+
+    const importing = renderShell([], {
+      initialImporting: true,
+      initialTotalCount: 4,
+    });
+    await expectNoA11yViolations(importing.container);
   });
 });

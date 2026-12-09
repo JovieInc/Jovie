@@ -10,6 +10,8 @@ import {
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  HostDrawnTextarea,
+  PlainButton,
   UserAvatar,
 } from '@jovie/ui';
 import {
@@ -486,9 +488,8 @@ const TaskMetaTrigger = forwardRef<
   // Name the control from its content: a visually hidden action prefix
   // followed by the visible value, so the name always includes what is shown.
   return (
-    <button
+    <PlainButton
       ref={ref}
-      type='button'
       className={cn(
         '-mx-2 relative inline-flex h-7 min-w-0 items-center rounded-full px-2 text-secondary-token transition-[background-color,color] duration-subtle before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""] hover:bg-[color-mix(in_oklab,var(--linear-bg-surface-1)_70%,transparent)] hover:text-primary-token data-[state=open]:bg-[color-mix(in_oklab,var(--linear-bg-surface-1)_82%,transparent)] data-[state=open]:text-primary-token sm:before:h-7 sm:before:min-w-0',
         className
@@ -496,7 +497,7 @@ const TaskMetaTrigger = forwardRef<
       {...props}
     >
       <span className='sr-only'>{ariaLabel}</span> {children}
-    </button>
+    </PlainButton>
   );
 });
 
@@ -838,8 +839,7 @@ function TaskDocumentPanel({
                 />
               ) : null}
               {hasRelease ? (
-                <button
-                  type='button'
+                <PlainButton
                   onClick={() => onOpenRelease(task)}
                   className='inline-flex min-w-0 items-center gap-1 text-secondary-token transition-colors hover:text-primary-token'
                 >
@@ -847,17 +847,16 @@ function TaskDocumentPanel({
                   <span className='truncate font-semibold'>
                     {task.releaseTitle}
                   </span>
-                </button>
+                </PlainButton>
               ) : null}
               {isDesktopLayout ? null : (
-                <button
-                  type='button'
+                <PlainButton
                   onClick={onClose}
                   aria-label='Back To Task List'
                   className='inline-flex h-8 w-8 items-center justify-center rounded-full text-tertiary-token transition-colors hover:bg-surface-1 hover:text-primary-token'
                 >
                   <ArrowLeft className='h-4 w-4' />
-                </button>
+                </PlainButton>
               )}
             </div>
 
@@ -939,7 +938,7 @@ function TaskTitleEditor({
 
   return (
     <div ref={containerRef} className='relative min-w-0'>
-      <textarea
+      <HostDrawnTextarea
         ref={textareaRef}
         value={value}
         rows={1}
@@ -1042,9 +1041,8 @@ function MobileTaskScopeTabs({
           const isActive = scope === value;
 
           return (
-            <button
+            <PlainButton
               key={value}
-              type='button'
               onClick={() => onChange(value)}
               aria-pressed={isActive}
               className={cn(
@@ -1058,7 +1056,7 @@ function MobileTaskScopeTabs({
               <span className='text-3xs text-tertiary-token'>
                 {counts[value]}
               </span>
-            </button>
+            </PlainButton>
           );
         })}
       </div>
