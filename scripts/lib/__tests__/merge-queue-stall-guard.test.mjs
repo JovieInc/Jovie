@@ -1,3 +1,4 @@
+// @ts-nocheck Test doubles use partial Response mocks.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { evaluateMergeQueueStallGuard } from '../../merge-queue-stall-guard.mjs';
@@ -25,19 +26,17 @@ test('evaluateMergeQueueStallGuard breaches after 60 minutes with a non-empty qu
     token: 't',
     nowMs: NOW,
     apiUrl: 'https://api.example.com',
-    fetchImpl: /** @type {typeof fetch} */ (
-      async url => {
-        if (String(url).includes('/graphql'))
-          return {
-            status: 200,
-            ok: true,
-            async json() {
-              return body;
-            },
-          };
-        throw new Error(`unexpected fetch ${url}`);
-      }
-    ),
+    fetchImpl: async url => {
+      if (String(url).includes('/graphql'))
+        return {
+          status: 200,
+          ok: true,
+          async json() {
+            return body;
+          },
+        };
+      throw new Error(`unexpected fetch ${url}`);
+    },
   });
   assert.equal(breached, true);
   assert.equal(row.status, 'stale');
@@ -57,15 +56,13 @@ test('evaluateMergeQueueStallGuard passes when the queue is empty', async () => 
     token: 't',
     nowMs: NOW,
     apiUrl: 'https://api.example.com',
-    fetchImpl: /** @type {typeof fetch} */ (
-      async () => ({
-        status: 200,
-        ok: true,
-        async json() {
-          return body;
-        },
-      })
-    ),
+    fetchImpl: async () => ({
+      status: 200,
+      ok: true,
+      async json() {
+        return body;
+      },
+    }),
   });
   assert.equal(breached, false);
 });

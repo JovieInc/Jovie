@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "tool": "scripts/typecheck-scripts.mjs",
   "generatedAt": "2026-11-10T03:40:06.918Z",
-  "totalErrors": 90,
+  "totalErrors": 86,
   "files": {
     "apps/web/scripts/generate-brand-assets.ts": {
       "TS1470": 2,
@@ -57,12 +57,6 @@
     },
     "scripts/lib/__tests__/merge-queue-guard.test.mjs": {
       "TS2322": 18
-    },
-    "scripts/lib/__tests__/merge-queue-runner-yield.test.mjs": {
-      "TS2352": 2
-    },
-    "scripts/lib/__tests__/merge-queue-stall-guard.test.mjs": {
-      "TS2352": 2
     },
     "scripts/lib/__tests__/qa-swarm.test.mjs": {
       "TS2345": 5

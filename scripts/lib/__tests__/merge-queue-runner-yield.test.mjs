@@ -1,3 +1,4 @@
+// @ts-nocheck Test doubles use partial Response mocks.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -17,19 +18,17 @@ test('shouldDeferFleetWork defers when merge_group runs are active', () => {
 
 test('countActiveMergeGroupRuns sums queued and in_progress totals', async () => {
   const calls = [];
-  const fetchImpl = /** @type {typeof fetch} */ (
-    async url => {
-      calls.push(url);
-      const status = url.includes('status=queued') ? 11 : 3;
-      return {
-        status: 200,
-        ok: true,
-        async json() {
-          return { total_count: status };
-        },
-      };
-    }
-  );
+  async function fetchImpl(url) {
+    calls.push(url);
+    const status = String(url).includes('status=queued') ? 11 : 3;
+    return {
+      status: 200,
+      ok: true,
+      async json() {
+        return { total_count: status };
+      },
+    };
+  }
   const result = await countActiveMergeGroupRuns({
     repo: 'JovieInc/Jovie',
     token: 't',
@@ -46,12 +45,10 @@ test('evaluateMergeQueueRunnerYield fails open when the API is unreadable', asyn
     repo: 'JovieInc/Jovie',
     token: 't',
     apiUrl: 'https://api.example.com',
-    fetchImpl: /** @type {typeof fetch} */ (
-      async () => ({
-        ok: false,
-        status: 503,
-      })
-    ),
+    fetchImpl: async () => ({
+      ok: false,
+      status: 503,
+    }),
   });
   assert.equal(result.defer, false);
   assert.equal(result.unreadable, true);

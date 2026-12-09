@@ -6,7 +6,7 @@ and routes through its Tracker like every other doctor alert; nothing here owns 
 
 Alarms (each names its stage and carries its evidence):
   throughput-no-push:<repo>:<lane>   demand > 0, seats configured, zero lane pushes for 60 min
-  throughput-queue-no-merge          merge queue > 0, zero merges in the last 60 min with the current
+  throughput-queue-no-merge          (JOV-INV-049) merge queue > 0, zero merges in the last 60 min with the current
                                      entries past the merge SLO (or unknown), or ejection churn without a landing
   throughput-queue-unmergeable      an UNMERGEABLE queue entry the sweep could not dequeue (it dequeues, comments and
                                      routes to lane-fix-conflict after 10 min; #23519 stalled the queue 3h)
