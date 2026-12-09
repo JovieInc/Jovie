@@ -8,11 +8,11 @@ export type ProfilePillTone = 'solid' | 'glass';
 export type ProfilePillShape = 'compact' | 'card';
 
 const CARD_HIT_SLOT_CLASS_NAME =
-  'group flex h-11 w-full touch-manipulation items-center focus-visible:outline-none disabled:cursor-not-allowed';
+  'group press flex h-11 w-full touch-manipulation items-center focus-visible:outline-none disabled:cursor-not-allowed';
 const CARD_FACE_CLASS_NAME =
   'flex h-7 w-full items-center justify-center gap-1.5 rounded-full bg-(--profile-mode-card-cta-bg) px-4 text-mid font-medium leading-none text-(--profile-mode-card-cta-fg) transition-opacity duration-subtle group-hover:opacity-90 group-focus-visible:ring-2 group-focus-visible:ring-focus group-disabled:opacity-60';
 const COMPACT_CLASS_NAME =
-  'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-2xs font-semibold leading-none transition-opacity duration-subtle hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70 disabled:opacity-60';
+  'press inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-2xs font-semibold leading-none transition-opacity duration-subtle hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/70 disabled:opacity-60';
 
 /**
  * Class names the profile pill paints with, so a routed surface (next/link or
@@ -63,7 +63,7 @@ export const ProfilePill = React.forwardRef<
       data-profile-pill=''
       data-tone={tone}
       data-shape={shape}
-      className={cn(profilePillClassName({ tone, shape }), className)}
+      className={cn('press', profilePillClassName({ tone, shape }), className)}
       {...props}
     >
       {shape === 'card' ? (

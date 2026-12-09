@@ -62,6 +62,23 @@
       "a11y",
       "frontend-rules",
       "forced-caps"
+    ],
+    "packages/ui/atoms/profile-pill.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
     ]
+  },
+  "waivers": {
+    "packages/ui/atoms/profile-pill.tsx": {
+      "empty": "The pill always renders a label: children is required and the product passes copy in every call site, so an empty face is a malformed call, not a state. The detector matched the children prop.",
+      "error": "The pill renders no result of its own: it forwards onClick or a parent-owned routing decision and never awaits anything, so there is no failure face to draw. A failed action is shown by the surface that owns it (the capture form's error state).",
+      "offline": "Nothing here fetches. The compact pill forwards a click and the card pill wraps a parent action; call sites such as the tip and capture actions own their network state.",
+      "partial": "children plus the two style props are presentational only; the pill reads no data that could arrive partially."
+    }
   }
 }
