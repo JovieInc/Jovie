@@ -853,7 +853,7 @@ function TaskDocumentPanel({
                 <PlainButton
                   onClick={onClose}
                   aria-label='Back To Task List'
-                  className='inline-flex h-8 w-8 items-center justify-center rounded-full text-tertiary-token transition-colors hover:bg-surface-1 hover:text-primary-token'
+                  className='inline-flex h-10 w-10 items-center justify-center rounded-full text-tertiary-token transition-colors hover:bg-surface-1 hover:text-primary-token'
                 >
                   <ArrowLeft className='h-4 w-4' />
                 </PlainButton>

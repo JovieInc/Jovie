@@ -188,7 +188,7 @@ export function ScreenShell({
       <div className='flex flex-1 flex-col justify-center'>
         <div className='space-y-5'>
           <div className='space-y-2'>
-            <h2 className='text-xl font-semibold leading-[1.08] tracking-normal dark:text-on-media'>
+            <h2 className='text-balance text-xl font-semibold leading-[1.08] tracking-normal dark:text-on-media'>
               {title}
             </h2>
             {body ? (
@@ -207,7 +207,7 @@ export function ScreenShell({
   return (
     <div className='flex flex-1 flex-col'>
       <div className='space-y-2 pb-6 pt-2'>
-        <h2 className='text-xl font-semibold leading-[1.08] tracking-normal dark:text-on-media'>
+        <h2 className='text-balance text-xl font-semibold leading-[1.08] tracking-normal dark:text-on-media'>
           {title}
         </h2>
         {body ? (
@@ -619,8 +619,8 @@ export function ProfileMobileNotificationsFlow({
               : `${artistName} updates are on.`
           }
           footer={
-            <p className='min-h-10 text-sm text-on-media/60'>
-              Setting up your preferences...
+            <p className='min-h-10 text-pretty text-sm text-on-media/60'>
+              Setting up your preferences…
             </p>
           }
         >
@@ -831,7 +831,7 @@ export function ProfileMobileNotificationsFlow({
                         <p className='text-mid font-medium tracking-[-0.015em] text-on-media/88'>
                           Share My Email With {artistName}
                         </p>
-                        <p className='text-xs leading-4 text-on-media/60'>
+                        <p className='text-pretty text-xs leading-4 text-on-media/60'>
                           They can see it, email you directly, and use it in
                           their own tools, including ads. Off unless you turn it
                           on. You can turn it off anytime.

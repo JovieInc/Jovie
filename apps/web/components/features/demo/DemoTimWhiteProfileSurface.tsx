@@ -383,7 +383,7 @@ function DemoShowcaseShell({
               <p className='text-2xs font-semibold tracking-[0.14em] text-on-media/42 dark:text-on-media/42'>
                 Tim White Showcase
               </p>
-              <h1 className='mt-3 text-[clamp(2rem,4vw,3.2rem)] font-[630] tracking-[-0.06em] text-on-media dark:text-on-media'>
+              <h1 className='mt-3 text-balance text-[clamp(2rem,4vw,3.2rem)] font-[630] tracking-[-0.06em] text-on-media dark:text-on-media'>
                 {title}
               </h1>
               <p className='mt-3 max-w-[38rem] text-sm leading-[1.7] text-on-media/62 dark:text-on-media/62'>
@@ -410,7 +410,7 @@ function ShowcaseBoardCard({
   return (
     <article className='rounded-3xl border border-on-media/8 bg-on-media/[0.03] p-4 shadow-xl'>
       <div className='mb-4'>
-        <h2 className='text-lg font-[620] tracking-[-0.04em] text-on-media dark:text-on-media'>
+        <h2 className='text-balance text-lg font-[620] tracking-[-0.04em] text-on-media dark:text-on-media'>
           {title}
         </h2>
         {description ? (
@@ -731,7 +731,7 @@ export function DemoTimWhiteProfileSurface() {
                     <p className='text-xs font-semibold text-on-media/50 dark:text-on-media/50'>
                       About
                     </p>
-                    <h2 className='mt-1 text-xl font-semibold tracking-[-0.03em] text-on-media dark:text-on-media'>
+                    <h2 className='mt-1 text-balance text-xl font-semibold tracking-[-0.03em] text-on-media dark:text-on-media'>
                       Share Press Photos
                     </h2>
                   </div>
