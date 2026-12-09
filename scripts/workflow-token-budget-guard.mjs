@@ -8,6 +8,11 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  check as checkAppTokenBudget,
+  readRatchet as readAppTokenRatchet,
+  scanRepo as scanAppTokenRepo,
+} from './lib/github-app-token-budget.mjs';
+import {
   check,
   RATCHET_PATH,
   readRatchet,
@@ -43,6 +48,12 @@ export function main(argv = process.argv.slice(2), root = process.cwd()) {
   const errors = check({ found, declared, ratchet });
   for (const error of errors)
     process.stderr.write(`workflow-token-budget: ${error}\n`);
+  const appErrors = checkAppTokenBudget({
+    found: scanAppTokenRepo(root),
+    ratchet: readAppTokenRatchet(root),
+  });
+  for (const error of appErrors)
+    process.stderr.write(`github-app-token-budget: ${error}\n`);
   // Event-driven-only mandate (JOV-12720): the schedule/polling guard rides
   // this step until an owner splits the pr-fleet-rules.yml wiring.
   let scheduleFailed = false;
@@ -75,10 +86,11 @@ export function main(argv = process.argv.slice(2), root = process.cwd()) {
     (n, rules) => n + Object.values(rules).reduce((a, b) => a + b, 0),
     0
   );
+  const failed = errors.length + appErrors.length + (scheduleFailed ? 1 : 0);
   process.stdout.write(
-    `workflow-token-budget: ${errors.length || scheduleFailed ? 'FAIL' : 'ok'} (${left} grandfathered unbudgeted GITHUB_TOKEN sites, ${Object.keys(declared).length} declared budgets)\n`
+    `workflow-token-budget: ${failed ? 'FAIL' : 'ok'} (${left} grandfathered unbudgeted GITHUB_TOKEN sites, ${Object.keys(declared).length} declared budgets, ${appErrors.length} Jovie Bot budget violations)\n`
   );
-  return errors.length || scheduleFailed ? 1 : 0;
+  return failed ? 1 : 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

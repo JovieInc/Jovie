@@ -20,6 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { listOpenPullRequests } from '../lib/forge-read-router.mjs';
 import { linearRequest } from '../lib/linear-cooldown.mjs';
 import { extractLinearIdentifier } from '../lib/needs-human-autoclose.mjs';
 
@@ -112,22 +113,7 @@ function gh(args, run = /** @type {RunCommand} */ (spawnSync)) {
 
 /** @param {string} repo @param {RunCommand} [run] */
 export function listOpenPrs(repo, run = /** @type {RunCommand} */ (spawnSync)) {
-  const listed = gh(
-    [
-      'api',
-      '--paginate',
-      `repos/${repo}/pulls?state=open&per_page=100`,
-      '--jq',
-      '.[] | {number, createdAt: .created_at, headRefName: .head.ref, labels: [.labels[].name], autoMerge: (.auto_merge != null), body: (.body // "")}',
-    ],
-    run
-  );
-  if (!listed.ok)
-    throw new Error(`open PR list failed: ${listed.stderr.trim()}`);
-  return listed.stdout
-    .split('\n')
-    .filter(Boolean)
-    .map(line => JSON.parse(line));
+  return listOpenPullRequests(repo, run);
 }
 
 /**

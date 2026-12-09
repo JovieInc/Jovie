@@ -205,7 +205,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "packages/api-client/headers.ts", "packages/api-client/policy.ts",
                   "packages/api-client/store.ts", "packages/api-client/cli.ts",
                   # Headroom file for Summer/Ovie (credentials_spend.py publishes it).
-                  "scripts/rate-limit-headroom.mjs", "scripts/lib/api-budget.mjs", "ops/registry/rate-limits.json",
+                  "scripts/rate-limit-headroom.mjs", "scripts/lib/jovie-bot-installation-alert.mjs", "scripts/lib/api-budget.mjs", "ops/registry/rate-limits.json",
                   "scripts/fleet-gate/gem-priority-gate.py", "scripts/fleet-gate/closure_health.py",
                   "scripts/fleet-gate/gem_gate_contract.py", "scripts/fleet-gate/summer_ci_audit.py",
                   "scripts/fleet-gate/symphony_proof_context.py", "scripts/fleet-gate/scoped_admission.py",

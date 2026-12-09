@@ -3,6 +3,7 @@ name: Source Validation
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
 # github-token-budget: 230 calls/run - mutually exclusive cleanup <=211 or 28 metadata workers <=168, plus PR Ready/rerun PR/labels <=15; retries and quota probes included, tool downloads budgeted separately.
+# jovie-bot-token-budget: 6 calls/run - dependency-review mint plus legacy Ops fallback mint when Origin/Ops-read secrets are absent
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -940,7 +941,7 @@ jobs:
       # Fork PRs get no secrets, so they run the public rules only.
       - name: Mint private privacy-list read token
         id: privacy-lists-token
-        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
+        if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork && secrets.CURSOR_ORIGIN_CI_TOKEN == '' && secrets.JOVIE_OPS_READ_PRIVATE_KEY == ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
@@ -950,13 +951,14 @@ jobs:
           permission-contents: read
       - name: Checkout private privacy lists
         if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: ./.github/actions/checkout-ops-private
         with:
-          repository: JovieInc/Ops
-          token: ${{ steps.privacy-lists-token.outputs.token }}
           path: ops-private
           sparse-checkout: jovie-private/privacy
-          persist-credentials: false
+          origin-token: ${{ secrets.CURSOR_ORIGIN_CI_TOKEN }}
+          ops-read-app-id: ${{ vars.JOVIE_OPS_READ_APP_ID }}
+          ops-read-private-key: ${{ secrets.JOVIE_OPS_READ_PRIVATE_KEY }}
+          legacy-github-token: ${{ steps.privacy-lists-token.outputs.token }}
       - name: Privacy lint (added lines)
         if: steps.reuse.outputs.reuse != 'true'
         env:

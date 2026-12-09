@@ -23,6 +23,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { loadRateLimits, parseBudgets } from './lib/api-budget.mjs';
+import { emitJovieBotInstallationAlert } from './lib/jovie-bot-installation-alert.mjs';
 
 export const HEADROOM_SCHEMA = 'jovie-rate-headroom/v1';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -227,6 +228,8 @@ export function main(argv = process.argv.slice(2)) {
     writeFileSync(tmp, `${JSON.stringify(headroom, null, 2)}\n`);
     renameSync(tmp, join(dir, 'headroom.json'));
   }
+  for (const limit of headroom.limits) emitJovieBotInstallationAlert(limit);
+
   if (argv.includes('--json')) {
     process.stdout.write(`${JSON.stringify(headroom, null, 2)}\n`);
   } else {
