@@ -1,3 +1,5 @@
+// api-budget: github-actions-token 12/hr - derived green-to-enqueue observer; at most ten timing reads per twenty-minute liveness loop
+import { GITHUB_API } from '../../packages/api-client/github.ts';
 import { ADMISSION_BLOCKING_LABELS } from './admission-hold-labels.mjs';
 import {
   DEFECT_HOLD_CLASSES,
@@ -8,7 +10,6 @@ import {
 
 const ADMISSION_BLOCKING = new Set(ADMISSION_BLOCKING_LABELS);
 const GREEN_TIMING_MAX_PRS = 10;
-const GITHUB_API = 'https://api.github.com';
 const TIMEOUT_MS = 10_000;
 
 export async function observeGreenToEnqueue(
