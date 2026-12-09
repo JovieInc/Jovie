@@ -78,6 +78,46 @@ describe('founder note harvest', () => {
 });
 
 describe('capture ratchet: failing before, passing after', () => {
+  it('captures a contrary note without corroborating its lexical match', () => {
+    const root = fixtureRoot('');
+    const note = {
+      quote: 'always draw grid lines on marketing',
+      ref: 'source revision',
+    };
+    const reg = registry(root);
+    assert.equal(matchRule(reg, note.quote).id, 'ASR-049');
+    assert.equal(
+      capture({ ...note, candidate: true }, root).outcome,
+      'captured'
+    );
+    assert.deepEqual(registry(root), reg);
+    assert.equal(
+      capture({ ...note, candidate: true }, root).outcome,
+      'already-captured'
+    );
+    assert.equal(readLedger(root).length, 1);
+    assert.equal(readLedger(root)[0].authority, 'candidate');
+  });
+
+  it('keeps distinct same-day notes with the same six-word key', () => {
+    const root = fixtureRoot('');
+    const note = {
+      quote: 'Put the profile name below each record cover on mobile',
+      ref: 'revision A',
+      candidate: true,
+    };
+    const first = capture(note, root);
+    const edited = {
+      ...note,
+      quote: `${note.quote} only when space permits`,
+      ref: 'revision B',
+    };
+    const second = capture(edited, root);
+    assert.notEqual(first.id, second.id);
+    assert.equal(capture(edited, root).id, second.id);
+    assert.equal(readLedger(root).length, 2);
+  });
+
   it('fails on an uncaptured note and passes once it is captured', () => {
     const root = fixtureRoot(
       '/* (Tim, 2026-12-05: "never more than one color per section") */\n'
