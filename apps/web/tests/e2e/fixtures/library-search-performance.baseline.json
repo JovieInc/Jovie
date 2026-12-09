@@ -1,7 +1,10 @@
 {
-  "schemaVersion": 2,
-  "note": "32 px Library rows. Mac JOVI-120 at 372565683 and cloud JOVI-156 at 1788fe7828. Time ceilings add max(15%, 17 ms for usable rows or 8 ms for input/scroll) to p95, then round up to 5 ms. CLS rounds up to 0.001 without extra margin. Cloud ceilings are provisional until three independent receipts on the pinned medium runner agree within the headroom. Recollect at 40 px.",
-  "cloudBaselineSpreadNote": "Measured on the registered cloud runner, 15 samples per cell at 32 px. Each array is [min, median, p95, max]; times are in ms and CLS is unitless. Rounded for display; ceilings use raw p95.",
+  "schemaVersion": 3,
+  "note": "Opt-in; not in deploy CI or required checks. 32 px Library rows. Historical Mac readings are from JOVI-120 at 372565683. Provisional cloud ceilings use the larger maximum from JOVI-156 baseline 1788fe7828 and retry b7a00371f5. For usable rows and scroll add max(15%, 17 ms usable / 8 ms scroll) and round up to 5 ms; for CLS round up to 0.001 and add one 0.001 step. Promotion requires three independent complete receipts within the headroom on the pinned medium runner. Recollect at 40 px.",
+  "advisoryMetrics": {
+    "inputPaintMs": "Two-animation-frame input-to-paint proxy, not INP, sensitive to frame scheduling. Cold 1,000-row 1440 px p95 varied from 29.0 to 48.4 ms across the two receipts; measure and report it, but do not fail the ratchet on it."
+  },
+  "cloudSpreadNote": "Each cell has 15 scored samples per run at 32 px. Arrays are [min, median, p95, max]; times are in ms and CLS is unitless. Values are rounded for display; ceilings use raw maxima.",
   "cloudBaselineSpread": {
     "100-2560-cold": {
       "usableRowsMs": [669.6, 741.1, 823.4, 823.4],
@@ -28,18 +31,42 @@
       "cls": [0.165801, 0.165801, 0.165801, 0.165801]
     }
   },
+  "cloudRerunSpread": {
+    "100-2560-cold": {
+      "usableRowsMs": [617.5, 676.8, 754.9, 754.9],
+      "inputPaintMs": [18.4, 27.2, 37.2, 37.2],
+      "scrollFrameMs": [116.7, 150, 183.4, 183.4],
+      "cls": [0.100374, 0.100374, 0.100374, 0.100374]
+    },
+    "100-2560-warm": {
+      "usableRowsMs": [556.5, 642.4, 756.7, 756.7],
+      "inputPaintMs": [15.1, 20, 28.3, 28.3],
+      "scrollFrameMs": [133.3, 150.1, 199.9, 199.9],
+      "cls": [0.100374, 0.100374, 0.100374, 0.100374]
+    },
+    "1000-1440-cold": {
+      "usableRowsMs": [632.5, 690.3, 872.2, 872.2],
+      "inputPaintMs": [19.9, 30.8, 48.4, 48.4],
+      "scrollFrameMs": [133.3, 150.1, 166.7, 166.7],
+      "cls": [0.165801, 0.165801, 0.165801, 0.165801]
+    },
+    "1000-1440-warm": {
+      "usableRowsMs": [608.6, 658.6, 855.6, 855.6],
+      "inputPaintMs": [14.3, 22.1, 32.8, 32.8],
+      "scrollFrameMs": [116.7, 150, 183.4, 183.4],
+      "cls": [0.165801, 0.165801, 0.165801, 0.165801]
+    }
+  },
   "provisionalCeilings": {
     "darwin-arm64-Mac17,2-10cpu-32gib/macos-26.2/next-16.4.5-turbopack-dev/chromium-148.0.7778.96/playwright-1.65.0": {
       "usableRowsMs": 660,
-      "inputPaintMs": 30,
       "scrollFrameMs": 145,
       "cls": 0.217
     },
     "linux-x64-AMD-EPYC-2cpu-7.78gib/linux-6.1.158+/next-16.4.5-turbopack-dev/chromium-148.0.7778.96/playwright-1.65.0": {
       "usableRowsMs": 1015,
-      "inputPaintMs": 50,
       "scrollFrameMs": 290,
-      "cls": 0.166
+      "cls": 0.167
     }
   },
   "defaultPairs": {
@@ -56,73 +83,61 @@
     "darwin-arm64-Mac17,2-10cpu-32gib/macos-26.2/next-16.4.5-turbopack-dev/chromium-148.0.7778.96/playwright-1.65.0": {
       "100-390-cold": {
         "usableRowsMs": 590,
-        "inputPaintMs": 25,
         "scrollFrameMs": 90,
         "cls": 0.217
       },
       "100-390-warm": {
         "usableRowsMs": 520,
-        "inputPaintMs": 25,
         "scrollFrameMs": 80,
         "cls": 0.217
       },
       "100-1440-cold": {
         "usableRowsMs": 575,
-        "inputPaintMs": 25,
         "scrollFrameMs": 110,
         "cls": 0.163
       },
       "100-1440-warm": {
         "usableRowsMs": 545,
-        "inputPaintMs": 20,
         "scrollFrameMs": 100,
         "cls": 0.163
       },
       "100-2560-cold": {
         "usableRowsMs": 620,
-        "inputPaintMs": 25,
         "scrollFrameMs": 110,
         "cls": 0.101
       },
       "100-2560-warm": {
         "usableRowsMs": 520,
-        "inputPaintMs": 25,
         "scrollFrameMs": 110,
         "cls": 0.101
       },
       "1000-390-cold": {
         "usableRowsMs": 605,
-        "inputPaintMs": 25,
         "scrollFrameMs": 80,
         "cls": 0.213
       },
       "1000-390-warm": {
         "usableRowsMs": 580,
-        "inputPaintMs": 25,
         "scrollFrameMs": 80,
         "cls": 0.213
       },
       "1000-1440-cold": {
         "usableRowsMs": 660,
-        "inputPaintMs": 25,
         "scrollFrameMs": 145,
         "cls": 0.166
       },
       "1000-1440-warm": {
         "usableRowsMs": 550,
-        "inputPaintMs": 25,
         "scrollFrameMs": 115,
         "cls": 0.166
       },
       "1000-2560-cold": {
         "usableRowsMs": 605,
-        "inputPaintMs": 30,
         "scrollFrameMs": 70,
         "cls": 0.103
       },
       "1000-2560-warm": {
         "usableRowsMs": 525,
-        "inputPaintMs": 25,
         "scrollFrameMs": 90,
         "cls": 0.103
       }
@@ -130,27 +145,23 @@
     "linux-x64-AMD-EPYC-2cpu-7.78gib/linux-6.1.158+/next-16.4.5-turbopack-dev/chromium-148.0.7778.96/playwright-1.65.0": {
       "100-2560-cold": {
         "usableRowsMs": 950,
-        "inputPaintMs": 50,
         "scrollFrameMs": 270,
-        "cls": 0.101
+        "cls": 0.102
       },
       "100-2560-warm": {
-        "usableRowsMs": 860,
-        "inputPaintMs": 40,
+        "usableRowsMs": 875,
         "scrollFrameMs": 290,
-        "cls": 0.101
+        "cls": 0.102
       },
       "1000-1440-cold": {
         "usableRowsMs": 1015,
-        "inputPaintMs": 40,
         "scrollFrameMs": 230,
-        "cls": 0.166
+        "cls": 0.167
       },
       "1000-1440-warm": {
-        "usableRowsMs": 880,
-        "inputPaintMs": 45,
+        "usableRowsMs": 985,
         "scrollFrameMs": 250,
-        "cls": 0.166
+        "cls": 0.167
       }
     }
   }

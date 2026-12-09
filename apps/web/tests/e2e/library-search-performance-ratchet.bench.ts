@@ -38,11 +38,18 @@ const METRICS = [
 
 type Pair = `${(typeof ROWS)[number]}-${(typeof WIDTHS)[number]}`;
 type Cell = `${Pair}-${(typeof CACHES)[number]}`;
-type Ceilings = Record<(typeof METRICS)[number], number>;
+type Metric = (typeof METRICS)[number];
+type EnforcedMetric = Exclude<Metric, keyof typeof baseline.advisoryMetrics>;
+type Ceilings = Record<EnforcedMetric, number>;
 type Budget = Partial<Record<Cell, Ceilings>>;
 type Machines = Partial<Record<string, Budget>>;
 type Sample = Awaited<ReturnType<typeof sampleLibrarySearch>>;
 
+function isEnforcedMetric(metric: Metric): metric is EnforcedMetric {
+  return !Object.hasOwn(baseline.advisoryMetrics, metric);
+}
+
+const enforcedMetrics = METRICS.filter(isEnforcedMetric);
 const machines: Machines = baseline.machines;
 const provisionalCeilings: Partial<Record<string, Ceilings>> =
   baseline.provisionalCeilings;
@@ -61,7 +68,10 @@ function command(file: string, ...args: string[]) {
 }
 
 function validateShrinkOnlyManifest() {
-  expect(baseline.schemaVersion).toBe(2);
+  expect(baseline.schemaVersion).toBe(3);
+  expect(Object.keys(baseline.advisoryMetrics).sort()).toEqual(
+    METRICS.filter(metric => !isEnforcedMetric(metric)).sort()
+  );
   const manifestPath =
     'apps/web/tests/e2e/fixtures/library-search-performance.baseline.json';
   const mergeBase = command('git', 'merge-base', 'HEAD', 'origin/main');
@@ -122,7 +132,13 @@ function validateShrinkOnlyManifest() {
     expect(registeredCells, `${runner} cannot drop a registered cell`).toEqual(
       expect.arrayContaining(Object.keys(oldBudget ?? {}))
     );
-    for (const metric of METRICS) {
+    expect(Object.keys(caps).sort()).toEqual([...enforcedMetrics].sort());
+    if (oldCaps)
+      expect(
+        enforcedMetrics,
+        `${runner} cannot drop an enforced metric`
+      ).toEqual(expect.arrayContaining(Object.keys(oldCaps)));
+    for (const metric of enforcedMetrics) {
       const cap = caps[metric];
       expect(Number.isFinite(cap) && cap >= 0, `${runner} ${metric}`).toBe(
         true
@@ -136,8 +152,8 @@ function validateShrinkOnlyManifest() {
     for (const cell of registeredCells) {
       const limits = budget[cell];
       if (!limits) throw new Error(`Missing budget for ${runner} ${cell}`);
-      expect(Object.keys(limits).sort()).toEqual([...METRICS].sort());
-      for (const metric of METRICS) {
+      expect(Object.keys(limits).sort()).toEqual([...enforcedMetrics].sort());
+      for (const metric of enforcedMetrics) {
         const value = limits[metric];
         expect(
           Number.isFinite(value) && value >= 0,
@@ -152,6 +168,23 @@ function validateShrinkOnlyManifest() {
       }
     }
   }
+}
+
+function summarizeMetrics(
+  trials: readonly Pick<Sample, Metric>[],
+  ceilings?: Ceilings
+) {
+  return METRICS.map(metric => {
+    const values = trials.map(trial => trial[metric]);
+    return {
+      metric,
+      min: Math.min(...values),
+      p50: percentile(values, 50),
+      p95: percentile(values, 95),
+      max: Math.max(...values),
+      ceiling: isEnforcedMetric(metric) ? (ceilings?.[metric] ?? null) : null,
+    };
+  });
 }
 
 function runnerKey(chromiumVersion: string) {
@@ -302,19 +335,7 @@ async function measurePair(
   const summary = CACHES.map(cache => {
     expect(trials[cache]).toHaveLength(SAMPLES);
     const cell = `${rows}-${width}-${cache}` as const;
-    const metrics = METRICS.map(metric => ({
-      metric,
-      p50: percentile(
-        trials[cache].map(trial => trial[metric]),
-        50
-      ),
-      p95: percentile(
-        trials[cache].map(trial => trial[metric]),
-        95
-      ),
-      ceiling: budgets?.[cell]?.[metric] ?? null,
-    }));
-    return { cell, metrics };
+    return { cell, metrics: summarizeMetrics(trials[cache], budgets?.[cell]) };
   });
   const receipt = {
     key,
@@ -351,6 +372,36 @@ async function measurePair(
 test.describe('Library search performance ratchet', () => {
   test('budget manifest is shrink-only', () => {
     validateShrinkOnlyManifest();
+  });
+
+  test('budget receipt reports advisory input paint without a ceiling', () => {
+    const ceilings = { usableRowsMs: 950, scrollFrameMs: 270, cls: 0.102 };
+    const trial = {
+      usableRowsMs: 700,
+      inputPaintMs: 60,
+      scrollFrameMs: 180,
+      cls: 0.1,
+    };
+    const metrics = summarizeMetrics(
+      [trial, { ...trial, inputPaintMs: 90 }],
+      ceilings
+    );
+    expect(metrics.find(({ metric }) => metric === 'inputPaintMs')).toEqual({
+      metric: 'inputPaintMs',
+      min: 60,
+      p50: 60,
+      p95: 90,
+      max: 90,
+      ceiling: null,
+    });
+    expect(
+      metrics
+        .filter(({ ceiling }) => ceiling !== null)
+        .map(({ metric }) => metric)
+    ).toEqual(['usableRowsMs', 'scrollFrameMs', 'cls']);
+    expect(
+      summarizeMetrics([trial]).every(({ ceiling }) => ceiling === null)
+    ).toBe(true);
   });
 
   if (fullMatrix) {
