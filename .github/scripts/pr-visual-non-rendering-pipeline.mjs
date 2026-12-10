@@ -1,7 +1,10 @@
-// Shared-works schema, ingestion/cron jobs, claim verification records, and the
-// in-app What's New feed contract (JOV-16956). Split from
-// pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
+// Shared-works schema, ingestion/cron jobs, claim verification records, webhook
+// signing-secret plumbing, and the in-app What's New feed contract (JOV-16956).
+// Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
+import { WEBHOOK_SECRET_FILES } from './pr-visual-non-rendering-webhooks.mjs';
+
 export const PIPELINE_BACKEND_FILES = [
+  ...WEBHOOK_SECRET_FILES,
   // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
   // server-side identity/grant store. Nothing renders them until the releases
   // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
