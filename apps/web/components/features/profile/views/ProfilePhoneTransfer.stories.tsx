@@ -21,6 +21,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Collapsed: Story = {};
 
+export const EmptyQr: Story = {
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.queryByRole('img', {
+        name: 'Scan To Open This Profile On Your Phone',
+      })
+    ).toBeNull();
+  },
+};
+
 export const Expanded: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     if (

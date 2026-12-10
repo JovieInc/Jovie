@@ -34,6 +34,7 @@ describe('ProfilePhoneTransfer', () => {
       const trigger = screen.getByRole('button', { name: 'Open On Phone' });
       const code = () =>
         screen.queryByLabelText('Scan To Open This Profile On Your Phone');
+      expect(trigger).toHaveAttribute('data-variant', 'tertiary');
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
       expect(code()).toBeNull();
       fireEvent.click(trigger);

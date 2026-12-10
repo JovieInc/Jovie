@@ -1,12 +1,11 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import { Smartphone } from 'lucide-react';
 import { use, useId, useState } from 'react';
 import { QRCode } from '@/components/molecules/QRCode';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { PROFILE_PHONE_TRANSFER_MEDIA_QUERY } from '../contracts';
-import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '../profile-drawer-classes';
 import { ProfilePhoneTransferContext } from '../profile-phone-transfer-context';
 
 export function ProfilePhoneTransferSlot() {
@@ -22,9 +21,11 @@ export function ProfilePhoneTransfer({ handle }: Readonly<{ handle: string }>) {
 
   return (
     <>
-      <PlainButton
+      <Button
         type='button'
-        className={`${PROFILE_DRAWER_MENU_ITEM_CLASS} mt-0.5`}
+        variant='tertiary'
+        size='md'
+        className='mt-0.5 w-full justify-start'
         aria-expanded={url !== null}
         aria-controls={qrId}
         onClick={() =>
@@ -35,12 +36,11 @@ export function ProfilePhoneTransfer({ handle }: Readonly<{ handle: string }>) {
           )
         }
       >
-        <Smartphone
-          className='size-4 text-quaternary-token'
-          aria-hidden='true'
-        />
-        Open On Phone
-      </PlainButton>
+        <span className='flex min-h-11 items-center gap-3 pl-1'>
+          <Smartphone className='size-4' aria-hidden='true' />
+          Open On Phone
+        </span>
+      </Button>
       <div id={qrId} hidden={!url}>
         {url && (
           <div className='flex justify-center py-2'>
