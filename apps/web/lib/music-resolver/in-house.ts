@@ -521,9 +521,15 @@ export async function resolveInHouse(
   const kind = query.kind;
   try {
     const active = sources ?? (await loadDefaultSources());
-    if (query.kind === 'track') return await resolveTrack(query, active);
-    if (query.kind === 'album') return await resolveAlbum(query, active);
-    return await resolveArtist(query, active);
+    const resolution =
+      query.kind === 'track'
+        ? await resolveTrack(query, active)
+        : query.kind === 'album'
+          ? await resolveAlbum(query, active)
+          : await resolveArtist(query, active);
+    return resolution.status === 'no_match' && active.health?.degraded()
+      ? { ...resolution, status: 'upstream_error' }
+      : resolution;
   } catch (error) {
     // An unimplemented DSP verifier is unsupported input, not an outage.
     return empty(
