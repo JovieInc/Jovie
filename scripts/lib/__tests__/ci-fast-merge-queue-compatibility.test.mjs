@@ -226,6 +226,27 @@ describe('merge-queue critical-path compatibility', () => {
       expect(jobs[id].needs, id).toEqual(needs);
     }
   });
+
+  it('admits expensive combined-head web jobs only after the cheap risk verdict', () => {
+    for (const id of [
+      'ci-build-layout',
+      'ci-storybook-surfaces',
+      'ci-unit-tests',
+    ]) {
+      expect(jobs[id].needs, id).toContain('ci-risk-classifier');
+      expect(jobs[id].if, id).toMatch(
+        /github\.event_name != 'merge_group' \|\|\s*\(\s*needs\.ci-risk-classifier\.result == 'success' &&/
+      );
+    }
+    const coverage = jobs['ci-exact-head-coverage-shard'];
+    expect(coverage.needs).toContain('ci-risk-classifier');
+    expect(coverage.if).toMatch(
+      /github\.event_name == 'pull_request' \|\|\s*\(\s*github\.event_name == 'merge_group' &&\s*needs\.ci-risk-classifier\.result == 'success' &&/
+    );
+    expect(jobs['ci-merge-group-ready'].steps[0].run).toContain(
+      'CI Risk Classifier:$RISK_RESULT'
+    );
+  });
 });
 
 it('names Node spec failures before passing tests and assertion noise', () => {
