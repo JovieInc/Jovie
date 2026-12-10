@@ -1,6 +1,7 @@
 const demoSurface =
   'apps/web/components/features/demo/DemoReleasePresaveSurface';
 const demoStory = 'features-demo-demoreleasepresavesurface';
+export const MARKETING_SMART_LINK_CAPTURE_ROUTE = '/smart-links';
 const listenSurface =
   'apps/web/components/features/profile/StaticListenInterface';
 const listenView = 'apps/web/components/features/profile/views/ListenView';
@@ -29,7 +30,7 @@ export function smartLinkStoryRoute(file) {
 export const smartLinkCaptureRoutes = [
   [
     new Set(['apps/web/app/(marketing)/smart-links/SmartLinksDemo.tsx']),
-    '/smart-links',
+    MARKETING_SMART_LINK_CAPTURE_ROUTE,
   ],
   [
     new Set([

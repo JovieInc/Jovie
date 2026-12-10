@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {
+  hasLaunchCaptureState,
+  prepareLaunchCapture,
+} from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
 test('wheel adoption captures the visible story, marketing page and profile', () => {
@@ -48,4 +52,23 @@ test('wheel adoption captures the visible story, marketing page and profile', ()
       review_status: 'advisory',
     });
   }
+});
+
+test('marketing capture cannot certify a placeholder instead of release artwork', async () => {
+  const route = '/smart-links';
+  assert.equal(hasLaunchCaptureState(route, undefined), false);
+
+  const pageFixture = loaded => ({
+    waitForFunction: async (_predicate, selector, { timeout }) => {
+      assert.equal(selector, '[data-testid="smart-links-demo"] img');
+      assert.equal(timeout, 30_000);
+      if (!loaded) throw new Error('Artwork did not load');
+    },
+  });
+  await assert.rejects(
+    prepareLaunchCapture(pageFixture(false), route),
+    /Artwork did not load/
+  );
+  const observed = await prepareLaunchCapture(pageFixture(true), route);
+  assert.equal(hasLaunchCaptureState(route, observed), true);
 });
