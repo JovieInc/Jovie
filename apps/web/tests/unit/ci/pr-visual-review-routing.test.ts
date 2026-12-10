@@ -196,7 +196,8 @@ describe('visual routing before dependency setup', () => {
     expect(sourceRestore).toBeDefined();
     expect(restore.with).toEqual(sourceRestore?.with);
     expect(restore.uses).toBe(sourceRestore?.uses);
-    expect(restore.uses).toMatch(/^actions\/cache\/restore@[0-9a-f]{40}$/);
+    expect(restore.uses).toBe('./.github/actions/ci-workspace-setup');
+    expect(restore.with?.cache_mode).toBe('restore');
     expect(
       steps.some(candidate =>
         /actions\/cache(?:\/save)?@/.test(candidate.uses ?? '')

@@ -350,6 +350,7 @@ jobs:
         with:
           system_deps: 'true'
           cache: restore
+          product_screenshots: 'true'
 
       # Reuse only compiler work from main's existing cache producer. Next
       # still builds the exact PR head with this lane's capture environment;
@@ -361,20 +362,14 @@ jobs:
         run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
       - name: Restore Next build cache (read-only)
         if: needs.route.outputs.has_routes == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/ci-workspace-setup
         with:
-          path: apps/web/.next/cache/turbopack
-          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
-          restore-keys: |
+          cache_mode: restore
+          cache_path: apps/web/.next/cache/turbopack
+          cache_key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          cache_restore_keys: |
             ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
             ${{ runner.os }}-next-build-web-v1-
-
-      - name: Restore product screenshots and public assets (Git LFS)
-        if: needs.route.outputs.has_routes == 'true'
-        uses: ./.github/actions/lfs-pull
-        with:
-          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
-          cache: 'restore'
 
       - name: Build web app for deterministic capture
         id: build
