@@ -1,6 +1,6 @@
 {
   "schema": "jovie.wins-metrics/v1",
-  "at": "2026-12-10T12:18:43.275Z",
+  "at": "2026-11-04T20:41:04.781Z",
   "winsTotal": 35,
   "winsVerified": 1,
   "winsClaimed": 15,
@@ -8,9 +8,7 @@
   "winsNotReproduced": 1,
   "winsPendingMerge": 4,
   "winsPendingMeasure": 11,
-  "winsPendingMeasureQueryable": 3,
-  "winsNeedsProbe": 8,
-  "winsLast7d": 0,
+  "winsLast7d": 35,
   "clusters": [
     {
       "theme": "release-reliability",
