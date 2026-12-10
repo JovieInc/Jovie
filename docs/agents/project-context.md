@@ -16,6 +16,7 @@ reads when needed.
 | Security, billing, entitlements | [security](../../.claude/rules/security.md) |
 | External APIs | [external-apis](../../.claude/rules/external-apis.md) |
 | UI/design | [INV→code](../../docs/design-system/INVARIANTS_TO_CODE.md), [DESIGN](../../DESIGN.md), [ui](../../.claude/rules/ui.md) |
+| Shell sidebar flat rail (Jovie + Ovie) | [shell-ia](../../docs/design-system/shell-ia.md#flat-sidebar-rail-jovie--ovie) — state slot + target x/y before edits |
 | Marketing pages (fully static) | [marketing guide](../../docs/marketing/AGENT_GUIDE.md) |
 | Writing/copy | [writing contract](../../docs/writing/SURFACE_COVERAGE.md) |
 | Strategy (pricing, tiers, delegation) | [private strategy canon](../../canon/strategy/README.md) |

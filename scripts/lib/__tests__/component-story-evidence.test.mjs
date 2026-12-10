@@ -5,6 +5,13 @@ import {
   STORY_EVIDENCE_SCHEMA,
 } from '../component-evidence.mjs';
 import {
+  budgetedShard,
+  budgetStoryShards,
+  captureStoryJobs,
+  completedStoryWork,
+  mergeStoryCosts,
+} from '../component-story-budget.mjs';
+import {
   assembleEvidence,
   captureProblems,
   componentForStoryFile,
@@ -40,6 +47,90 @@ const both = (storyId, extra = {}) => [
   clean(storyId, 'light', extra.light),
   clean(storyId, 'dark', extra.dark),
 ];
+
+describe('story capture budget and rollover', () => {
+  it('balances using measured costs without splitting or dropping components', () => {
+    /** @type {[string, string[]][]} */
+    const entries = Array.from({ length: 24 }, (_, i) => [
+      `component-${i}`,
+      [`story-${i}`],
+    ]);
+    const pending = new Map(entries);
+    const costs = mergeStoryCosts(
+      Object.fromEntries(
+        entries.slice(0, 20).flatMap(([, [id]]) => [
+          [`${id}:light`, 120_000],
+          [`${id}:dark`, 120_000],
+        ])
+      ),
+      { 'invalid:dark': -20 }
+    );
+    assert.equal(costs['invalid:dark'], undefined);
+    const allocation = budgetStoryShards(pending, costs, 2);
+    assert.equal(allocation.length, 2);
+    assert.ok(allocation.every(shard => shard.estimateMs <= 20 * 60_000));
+    const first = budgetedShard(pending, { index: 1, total: 2 }, allocation);
+    const second = budgetedShard(pending, { index: 2, total: 2 }, allocation);
+    assert.equal(first.size + second.size, pending.size);
+    assert.ok([...first.keys()].every(path => !second.has(path)));
+    assert.throws(
+      () =>
+        budgetedShard(pending, { index: 1, total: 2 }, [
+          allocation[0],
+          allocation[0],
+        ]),
+      /does not cover exactly/
+    );
+    const tooLarge = budgetStoryShards(pending, costs, 1);
+    assert.equal(tooLarge.length, 1);
+    assert.ok(tooLarge[0].estimateMs > 20 * 60_000);
+    const full = budgetStoryShards(
+      new Map(
+        Array.from({ length: 60 }, (_, i) => [`big-${i}`, [`story-${i % 12}`]])
+      ),
+      costs,
+      2
+    );
+    assert.equal(full.length, 2);
+    assert.ok(full.some(shard => shard.estimateMs > 20 * 60_000));
+  });
+
+  it('keeps both-theme components completed before a deadline and excludes the interrupted story', async () => {
+    const controller = new AbortController();
+    const components = new Map([
+      [COMPONENTS[0], { storyIds: ['first'], sourceHash: hashA }],
+      [COMPONENTS[1], { storyIds: ['second'], sourceHash: hashA }],
+    ]);
+    const jobs = [...components].flatMap(
+      ([
+        path,
+        {
+          storyIds: [storyId],
+        },
+      ]) => ['light', 'dark'].map(theme => ({ path, storyId, theme }))
+    );
+    const captures = await captureStoryJobs(jobs, {
+      workers: 1,
+      signal: controller.signal,
+      capture: async ({ storyId, theme }) => {
+        if (storyId === 'second' && theme === 'dark') {
+          controller.abort();
+          throw new Error('browser closed at deadline');
+        }
+        return clean(storyId, theme);
+      },
+    });
+    const { complete, results, timings } = completedStoryWork(
+      components,
+      captures
+    );
+    assert.deepEqual([...complete.keys()], [COMPONENTS[0]]);
+    assert.equal(timings['second:dark'], undefined);
+    const evidence = assembleEvidence(complete, results);
+    assert.deepEqual(Object.keys(evidence.visual.components), [COMPONENTS[0]]);
+    assert.equal(evidence.a11y.components[COMPONENTS[0]].status, 'pass');
+  });
+});
 const one = (path, storyIds) =>
   new Map([
     [

@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og';
 import { sanitizeMetadataText } from '@/lib/profile/metadata';
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { isPublicProfilePublished } from '@/lib/profile/public-profile-access';
+import { readProfilePublished } from '@/lib/profile/publication-read';
 import { withTimeout } from '@/lib/resilience/primitives';
 import { getProfileWithLinks } from '@/lib/services/profile';
 import { loadSatoshiFont } from '@/lib/share/image-utils';
@@ -34,11 +35,16 @@ async function resolvePublicProfile(username: string) {
   if (decision.action === 'not_found') return null;
   const canonicalUsername =
     decision.action === 'redirect' ? decision.handle : username;
-  const profile = await getProfileWithLinks(canonicalUsername, {
-    skipCache: true,
-    throwOnError: true,
-  });
-  return profile && isPublicProfilePublished(profile.isPublic) ? profile : null;
+  const [published, profile] = await Promise.all([
+    readProfilePublished(canonicalUsername),
+    getProfileWithLinks(canonicalUsername, {
+      skipCache: true,
+      throwOnError: true,
+    }),
+  ]);
+  return published && profile && isPublicProfilePublished(profile.isPublic)
+    ? profile
+    : null;
 }
 
 export async function GET(

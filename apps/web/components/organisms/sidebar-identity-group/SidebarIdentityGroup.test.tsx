@@ -399,13 +399,10 @@ describe('UnifiedSidebar identity composition contract', () => {
       'utf8'
     );
 
-    expect(source).toMatch(
-      /<SidebarIdentityGroup[\s\S]*calm=\{!isRouteSidebar\}/
-    );
-    expect(source).toMatch(/showAccountMenu=\{!isInSettings\}/);
-    expect(source).toMatch(
-      /profileHref=\{section === 'ov' \? undefined : profileHref\}/
-    );
+    // JOV-17154: workspace identity and switcher live only in the footer
+    // account row via SidebarDockBridge, not a header identity group.
+    expect(source).toContain('<SidebarDockBridge');
+    expect(source).not.toContain('<SidebarIdentityGroup');
     expect(source).not.toContain("tooltip='Public Profile'");
     expect(source).not.toContain('CustomerUserPanel');
   });
