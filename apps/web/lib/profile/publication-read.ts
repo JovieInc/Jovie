@@ -3,6 +3,10 @@ import {
   isPrivateLaunchFixtureHandle,
   PRIVATE_LAUNCH_FIXTURE,
 } from '@/lib/synthetic/private-launch-fixture.mts';
+import {
+  ORDINARY_RUN_PUBLICATION_ALLOWED_SQL,
+  ORDINARY_RUN_PUBLICATION_SCOPE_SQL,
+} from './ordinary-run-publication';
 import { isPublicProfilePublished } from './public-profile-access';
 
 /**
@@ -18,7 +22,12 @@ export async function readProfilePublished(
   {
     databaseUrl = process.env.DATABASE_URL,
     timeoutMs = PUBLICATION_READ_TIMEOUT_MS,
-  }: { databaseUrl?: string; timeoutMs?: number } = {}
+    denyRunScoped = false,
+  }: {
+    databaseUrl?: string;
+    timeoutMs?: number;
+    denyRunScoped?: boolean;
+  } = {}
 ): Promise<boolean> {
   if (isPrivateLaunchFixtureHandle(username)) return false;
   if (!databaseUrl) throw new Error('DATABASE_URL is not configured');
@@ -26,13 +35,24 @@ export async function readProfilePublished(
     fetchOptions: { signal: AbortSignal.timeout(timeoutMs) },
   });
   const rows = (await sql.query(
-    'select id, is_public from creator_profiles where username_normalized = $1 limit 1',
+    `select creator_profiles.id,
+       creator_profiles.is_public,
+       ${ORDINARY_RUN_PUBLICATION_ALLOWED_SQL} as run_allowed,
+       ${ORDINARY_RUN_PUBLICATION_SCOPE_SQL} as run_scoped
+     from creator_profiles
+     left join users on users.id = creator_profiles.user_id
+     where creator_profiles.username_normalized = $1 limit 1`,
     [username]
-  )) as Array<{ id: string; is_public: unknown }>;
-  const row = rows[0];
+  )) as Array<{
+    id: string;
+    is_public: unknown;
+    run_allowed: boolean;
+    run_scoped: boolean;
+  }>;
   return (
-    !!row &&
-    row.id !== PRIVATE_LAUNCH_FIXTURE.profileId &&
-    isPublicProfilePublished(row.is_public)
+    rows[0]?.id !== PRIVATE_LAUNCH_FIXTURE.profileId &&
+    rows[0]?.run_allowed === true &&
+    (!denyRunScoped || rows[0].run_scoped === false) &&
+    isPublicProfilePublished(rows[0].is_public)
   );
 }

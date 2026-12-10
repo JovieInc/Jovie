@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { captureError } from '@/lib/error-tracking';
+import { readProfilePublished } from '@/lib/profile/publication-read';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
 import { getProfileWithLinks as getCreatorProfileWithLinks } from '@/lib/services/profile';
 import {
@@ -48,11 +49,15 @@ export async function GET(
       );
     }
 
-    const profile = isPrivateLaunchFixtureHandle(username)
-      ? null
-      : await getCreatorProfileWithLinks(username);
+    const [published, profile] = await Promise.all([
+      readProfilePublished(username.toLowerCase(), { denyRunScoped: true }),
+      isPrivateLaunchFixtureHandle(username)
+        ? Promise.resolve(null)
+        : getCreatorProfileWithLinks(username),
+    ]);
 
     if (
+      !published ||
       !profile?.isPublic ||
       profile.id === PRIVATE_LAUNCH_FIXTURE.profileId ||
       shouldHideTestProfileFromDirectUrl({

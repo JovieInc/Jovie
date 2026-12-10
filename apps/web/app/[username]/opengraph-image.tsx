@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og';
 import { sanitizeMetadataText } from '@/lib/profile/metadata';
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { isPublicProfilePublished } from '@/lib/profile/public-profile-access';
+import { readProfilePublished } from '@/lib/profile/publication-read';
 import { withTimeout } from '@/lib/resilience/primitives';
 import { getProfileWithLinks } from '@/lib/services/profile';
 import { loadSatoshiFont, OG_SIZE } from '@/lib/share/image-utils';
@@ -42,11 +43,15 @@ async function resolvePublicProfile(username: string) {
   const canonicalUsername =
     decision.action === 'redirect' ? decision.handle : username;
   if (isPrivateLaunchFixtureHandle(canonicalUsername)) return null;
-  const profile = await getProfileWithLinks(canonicalUsername, {
-    skipCache: true,
-    throwOnError: true,
-  });
-  return profile &&
+  const [published, profile] = await Promise.all([
+    readProfilePublished(canonicalUsername),
+    getProfileWithLinks(canonicalUsername, {
+      skipCache: true,
+      throwOnError: true,
+    }),
+  ]);
+  return published &&
+    profile &&
     profile.id !== PRIVATE_LAUNCH_FIXTURE.profileId &&
     isPublicProfilePublished(profile.isPublic)
     ? profile

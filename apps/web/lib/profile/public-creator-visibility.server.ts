@@ -1,10 +1,14 @@
 import 'server-only';
 
-import { eq } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { isOpaqueInternalProfileHandle } from '@/lib/profile/opaque-internal-profile-handle';
+import {
+  ORDINARY_RUN_PUBLICATION_KEY,
+  ORDINARY_RUN_PUBLICATION_SCOPE_SQL,
+} from '@/lib/profile/ordinary-run-publication';
 import { isPublicProfilePublished } from '@/lib/profile/public-profile-access';
 import {
   isTestProfileDirectUrlExempt,
@@ -32,6 +36,13 @@ export function isCreatorRowPubliclyVisible(row: {
   if (isPrivateLaunchFixtureHandle(row.handle)) return false;
   if (!isPublicProfilePublished(row.isPublic)) return false;
   if (isOpaqueInternalProfileHandle(row.handle)) return false;
+  if (
+    row.settings &&
+    typeof row.settings === 'object' &&
+    Object.hasOwn(row.settings, ORDINARY_RUN_PUBLICATION_KEY)
+  ) {
+    return false;
+  }
   if (
     hasSyntheticTestFlag(row.settings) &&
     !isTestProfileDirectUrlExempt({
@@ -67,7 +78,12 @@ export async function readPublicCreatorVisibilityByUsername(
     })
     .from(creatorProfiles)
     .leftJoin(users, eq(users.id, creatorProfiles.userId))
-    .where(eq(creatorProfiles.usernameNormalized, usernameNormalized))
+    .where(
+      and(
+        eq(creatorProfiles.usernameNormalized, usernameNormalized),
+        drizzleSql.raw(`not ${ORDINARY_RUN_PUBLICATION_SCOPE_SQL}`)
+      )
+    )
     .limit(1);
 
   if (
@@ -107,7 +123,12 @@ export async function readPublicCreatorVisibilityById(
     })
     .from(creatorProfiles)
     .leftJoin(users, eq(users.id, creatorProfiles.userId))
-    .where(eq(creatorProfiles.id, profileId))
+    .where(
+      and(
+        eq(creatorProfiles.id, profileId),
+        drizzleSql.raw(`not ${ORDINARY_RUN_PUBLICATION_SCOPE_SQL}`)
+      )
+    )
     .limit(1);
 
   if (

@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.mts';
 
 const mockGetCreatorProfileWithLinks = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/profile/publication-read', () => ({
+  readProfilePublished: vi.fn().mockResolvedValue(true),
+}));
 
 vi.mock('@/lib/services/profile', () => ({
   getProfileWithLinks: mockGetCreatorProfileWithLinks,
