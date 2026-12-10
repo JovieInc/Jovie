@@ -11,6 +11,7 @@ import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
+import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -204,6 +205,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/accounts/test-account-lease-client.ts',
   'apps/web/lib/accounts/test-account-lease.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
+  // Shipped-fix deploy stamp fired from the frequent cron: one idempotent
+  // bearer POST, no markup and no rendering consumer. The boot and cron
+  // suites prove both halves of the move.
+  'apps/web/lib/recovery/shipped-fix-stamp-cron.server.ts',
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
@@ -484,17 +489,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/audio/match-audio-upload.ts',
   'apps/web/lib/smart-link-mvp/parse-input.ts',
   'apps/web/lib/youtube-library/isrc.ts',
-  // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
-  // route, Drizzle table, and store/principal/resolve helpers. The /l/[code]
-  // and claim pages own paint; their route suites + create-read-reuse proof
-  // certify behavior.
-  'apps/web/app/api/links/route.ts',
-  'apps/web/lib/db/schema/smart-links.ts',
-  'apps/web/lib/smart-link-mvp/contract.ts',
-  'apps/web/lib/smart-link-mvp/page-metadata.ts',
-  'apps/web/lib/smart-link-mvp/principal.ts',
-  'apps/web/lib/smart-link-mvp/resolve.ts',
-  'apps/web/lib/smart-link-mvp/store.ts',
+  ...SMART_LINK_FILES,
   ...PIPELINE_BACKEND_FILES,
   ...EXTENSION_BACKEND_FILES,
 ]);
