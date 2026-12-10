@@ -12,6 +12,7 @@ import { SHELL_RAIL_MOTION_MS } from '@/components/shell/rail-motion';
 import { SettingsPaySection } from '@/features/dashboard/organisms/SettingsPaySection';
 import { SettingsSection } from '@/features/dashboard/organisms/SettingsSection';
 import { SettingsProfileSection } from '@/features/dashboard/organisms/settings-profile-section';
+import { ProfilePublicationPanel } from '@/features/dashboard/organisms/settings-profile-section/ProfilePublicationPanel';
 import {
   ShopifyStoreCard,
   ShopifyStoreCardSkeleton,
@@ -82,10 +83,12 @@ export function ArtistProfileContent({
   creatorProfileId = 'unavailable',
   initialArtistRules = [],
   defaultRulesOpen = false,
+  publicationProfileId,
 }: {
   readonly creatorProfileId?: string;
   readonly initialArtistRules?: readonly ArtistRuleView[];
   readonly defaultRulesOpen?: boolean;
+  readonly publicationProfileId?: string;
 } = {}) {
   const router = useRouter();
   const { artist, setArtist, avatarQuality } = useSettingsContext();
@@ -132,6 +135,9 @@ export function ArtistProfileContent({
     );
   }
 
+  const showPublication =
+    publicationProfileId === artist.id && Boolean(artist.handle);
+
   return (
     <>
       <CompanionRailReservation />
@@ -140,7 +146,7 @@ export function ArtistProfileContent({
         title='Profile'
         headerAction={
           <div className='flex shrink-0 items-center gap-2'>
-            {artist.handle ? (
+            {artist.handle && artist.published && !showPublication ? (
               <Button asChild variant='secondary' size='sm'>
                 <a
                   href={`/${artist.handle}`}
@@ -159,6 +165,15 @@ export function ArtistProfileContent({
         }
       >
         <div className='space-y-4'>
+          {showPublication ? (
+            <ProfilePublicationPanel
+              key={`${artist.id}:${artist.handle}`}
+              profileId={artist.id}
+              username={artist.handle}
+              isPublic={artist.published}
+              onVisibilityConfirmed={() => router.refresh()}
+            />
+          ) : null}
           <SettingsProfileSection
             artist={artist}
             avatarQuality={avatarQuality}
