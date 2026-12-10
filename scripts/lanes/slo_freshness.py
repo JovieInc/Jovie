@@ -53,12 +53,13 @@ def fetch_slo(host, lane) -> dict | None:
     try:
         lane.load_github_env()
         from gh_budget import gh_call  # shared GitHub ledger, retry and quota deferral
+        from atomic_state import atomic_write_text  # readers never see a half-written cache
         raw = gh_call(["api", "repos/JovieInc/Jovie/contents/docs/metrics/shipping-slo-latest.json",
                        "-H", "Accept: application/vnd.github.raw"], priority="poll")
         if raw.returncode == 0 and raw.stdout.strip():
             snapshot = json.loads(raw.stdout)
-            cache.write_text(json.dumps({"fetchedAt": datetime.now().astimezone().isoformat(),
-                                         "snapshot": snapshot}))
+            atomic_write_text(cache, json.dumps({"fetchedAt": datetime.now().astimezone().isoformat(),
+                                                 "snapshot": snapshot}))
             return snapshot
     except (OSError, ValueError, RuntimeError):
         pass
