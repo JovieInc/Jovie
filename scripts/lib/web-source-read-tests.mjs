@@ -18,14 +18,18 @@
  * `join(...)`/`resolve(...)` (`join(ROOT, 'app', 'app', '(shell)')`).
  * Single bare words (`'app'`) are not keys: they would select everything.
  *
- * Usage: node scripts/lib/web-source-read-tests.mjs [--list] [changed paths...]
- * With no paths it reads the PR/merge diff via ci-fast-lanes.mjs.
+ * Usage: node scripts/lib/web-source-read-tests.mjs [--list] [--shard=I/N] [changed paths...]
+ * With no paths it reads the PR/merge diff via ci-fast-lanes.mjs. Source
+ * Validation runs this guard on every source shard with `--shard=I/N`, which
+ * splits only the runner's file set: the union across shards is the same
+ * selected suite, and `--list` is never sharded.
  */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSourceGuardShard } from './ci-source-guard-shard.mjs';
 
 // The CLI runs from the checkout root; Source Validation may load this file
 // from a trusted base archive elsewhere on disk.
@@ -214,8 +218,9 @@ export function selectSourceReadTests(changed, options = {}) {
  * out at 12s when preflight ran this suite alongside script-contracts.
  * @param {readonly string[]} selected web-relative test paths
  * @param {Record<string, string | undefined>} [env]
+ * @param {{index: number, count: number}} [shard]
  */
-export function sourceReadRunnerArgs(selected, env = process.env) {
+export function sourceReadRunnerArgs(selected, env = process.env, shard) {
   // Honor the existing local resource cap without changing hosted CI policy.
   const localLimit = Number(env.VITEST_LOCAL_MAX_WORKERS);
   const maxWorkers =
@@ -233,6 +238,7 @@ export function sourceReadRunnerArgs(selected, env = process.env) {
     '--fileParallelism',
     '--retry=1',
     '--testTimeout=60000',
+    ...(shard ? [`--shard=${shard.index}/${shard.count}`] : []),
     ...selected,
   ];
 }
@@ -255,6 +261,9 @@ function quarantinedPaths(root) {
 /** @param {string[]} args */
 async function main(args) {
   const list = args.includes('--list');
+  const shard = parseSourceGuardShard(
+    args.find(arg => arg.startsWith('--shard='))?.slice('--shard='.length)
+  );
   /** @type {string[] | null} */
   let changed = args.filter(arg => !arg.startsWith('--'));
   if (args.includes('--worktree')) {
@@ -292,17 +301,21 @@ async function main(args) {
     .map(test => test.slice(WEB.length))
     .filter(test => !quarantined.has(test));
   console.log(
-    `[web-source-read-tests] ${selected.length} disk-reading web test(s) name a changed path`
+    `[web-source-read-tests] ${selected.length} disk-reading web test(s) name a changed path${shard ? ` (shard ${shard.index}/${shard.count})` : ''}`
   );
   if (list) {
     for (const test of selected) console.log(test);
     return 0;
   }
   if (selected.length === 0) return 0;
-  const result = spawnSync('pnpm', sourceReadRunnerArgs(selected), {
-    cwd: REPO_ROOT,
-    stdio: 'inherit',
-  });
+  const result = spawnSync(
+    'pnpm',
+    sourceReadRunnerArgs(selected, process.env, shard),
+    {
+      cwd: REPO_ROOT,
+      stdio: 'inherit',
+    }
+  );
   return result.status ?? 1;
 }
 

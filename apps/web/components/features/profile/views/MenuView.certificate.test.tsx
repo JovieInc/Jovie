@@ -20,16 +20,17 @@ describe('MenuView certificate', () => {
       />
     );
 
-    await user.click(screen.getByRole('menuitem', { name: 'Pay' }));
+    await user.click(screen.getByRole('button', { name: 'Pay' }));
     expect(onNavigate).toHaveBeenLastCalledWith('pay');
 
-    screen.getByRole('menuitem', { name: 'Contact' }).focus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Contact' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(onNavigate).toHaveBeenLastCalledWith('contact');
 
-    await user.click(screen.getByRole('menuitem', { name: 'Release credits' }));
+    await user.click(screen.getByRole('button', { name: 'Release credits' }));
     expect(onOpenReleaseCredits).toHaveBeenCalledTimes(1);
-    for (const item of screen.getAllByRole('menuitem')) {
+    for (const item of screen.getAllByRole('button')) {
       expect(item).toHaveAttribute('type', 'button');
     }
     await expectNoA11yViolations(container);
@@ -48,8 +49,8 @@ describe('MenuView certificate', () => {
       />
     );
 
-    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
-    await user.click(screen.getByRole('menuitem', { name: 'Share Profile' }));
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Share Profile' }));
     expect(onNavigate).toHaveBeenCalledWith('share');
     await expectNoA11yViolations(container);
   });
@@ -67,9 +68,9 @@ describe('MenuView certificate', () => {
       </div>
     );
 
-    expect(
-      screen.getAllByRole('menuitem').map(item => item.textContent)
-    ).toEqual(['Share Profile', 'Pay', 'Contact']);
+    expect(screen.getAllByRole('button').map(item => item.textContent)).toEqual(
+      ['Share Profile', 'Pay', 'Contact']
+    );
     await expectNoA11yViolations(container);
   });
 });

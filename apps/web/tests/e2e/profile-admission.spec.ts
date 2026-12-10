@@ -371,8 +371,8 @@ test.describe('public profile browser admission', () => {
     ).toBeVisible();
     await expect(page.getByTestId('profile-bottom-nav')).toHaveCount(0);
 
-    // D9kdx "Home overview grid": 4:5 cover left with the name header and
-    // Selected work above Events in the center column. The admission fixture
+    // Home overview grid: 4:5 cover left, with the caption, Selected work
+    // and Events in the center column. The admission fixture
     // ships fan capture off, so the Get-updates/Payments side rail is
     // legitimately absent here (rail-enabled=false) — the rail's own
     // contract is pinned by the desktop-surface unit test with capture on.
@@ -382,7 +382,9 @@ test.describe('public profile browser admission', () => {
     await expect(overview).toBeVisible();
     await expect(overview).toHaveAttribute('data-side-rail-enabled', 'false');
     const cover = page.getByTestId('profile-desktop-cover');
-    await expect(cover.getByTestId('profile-header')).toBeVisible();
+    await expect(cover).toBeVisible();
+    const caption = overview.getByTestId('profile-desktop-caption');
+    await expect(caption.getByTestId('profile-header')).toBeVisible();
     const secondary = page.getByTestId('profile-desktop-secondary-grid');
     await expect(
       secondary.getByText('Selected work', { exact: true })
