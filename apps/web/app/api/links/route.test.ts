@@ -204,6 +204,19 @@ describe('POST /api/links', () => {
     expect((await get()).status).toBe(405);
   });
 
+  it('rejects form-encoded bodies with 415 before resolving', async () => {
+    const response = await POST(
+      new NextRequest('https://jov.ie/api/links', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: `url=${encodeURIComponent(TRACK)}`,
+      })
+    );
+    expect(response.status).toBe(415);
+    expect(state.resolveCalls).toBe(0);
+    expect(state.rows).toHaveLength(0);
+  });
+
   it('keeps creating when the shared limiter is down and reports it', async () => {
     state.limit.mockResolvedValue({
       success: false,
