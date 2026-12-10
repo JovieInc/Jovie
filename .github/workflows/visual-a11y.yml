@@ -58,6 +58,8 @@ on:
       - 'scripts/lib/component-story-browser.mjs'
       - 'scripts/lib/component-story-budget.mjs'
       - 'scripts/lib/component-story-checkpoint.mjs'
+      - 'scripts/lib/component-story-static.mjs'
+      - 'scripts/component-story-preview.sh'
       - 'scripts/run-component-story-shard.sh'
       - 'scripts/lib/component-evidence.mjs'
       - 'scripts/lib/component-story-receipts.mjs'
@@ -219,6 +221,7 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       capture: ${{ steps.plan.outputs.capture }}
       started: ${{ steps.clock.outputs.started }}
+      preview: ${{ steps.preview.outputs.name }}
     env:
       CI: true
       JOVIE_STORYBOOK_MANUAL_AXE: '1'
@@ -275,6 +278,20 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           jq -r '"Story evidence plan: \(.capture) components to capture (\(.renders) renders) on \(.shards) shards, \(.reused) reused."' \
             <<<"$plan" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build shared Storybook preview
+        id: preview
+        if: ${{ fromJSON(steps.plan.outputs.shards || '0') >= 5 }}
+        run: bash scripts/component-story-preview.sh build
+        env:
+          PLAN_STARTED: ${{ steps.clock.outputs.started }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.preview.outputs.name != '' }}
+        with:
+          name: ${{ steps.preview.outputs.name }}
+          path: ${{ runner.temp }}/evidence-preview.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: story-plan
@@ -313,17 +330,15 @@ jobs:
         with:
           name: story-plan
           path: ${{ runner.temp }}/story-plan
-      # Same boot as ci.yml ci-storybook-surfaces: detached, logged to a
-      # file, pid exported; the capture step waits, fails if it died, prints
-      # the log and stops it. The manual-axe flag drops the automatic a11y
-      # addon so its scan cannot race the producer's own axe pass.
-      - name: Start Storybook dev server
-        working-directory: apps/web
-        run: |
-          set -euo pipefail
-          nohup pnpm exec storybook dev -p 6006 --no-open \
-            > "$RUNNER_TEMP/storybook-dev.log" 2>&1 &
-          echo "STORYBOOK_PID=$!" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.story-evidence-plan.outputs.preview != '' }}
+        with:
+          name: ${{ needs.story-evidence-plan.outputs.preview }}
+          path: ${{ runner.temp }}
+      - name: Start Storybook preview
+        run: bash scripts/component-story-preview.sh serve
+        env:
+          STORY_PREVIEW_ARTIFACT: ${{ needs.story-evidence-plan.outputs.preview }}
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
       - name: Capture story evidence

@@ -54,6 +54,28 @@ bindings. Without prior evidence the cold shard p95 estimate remains
 24:12–24:28. A same-proof cold speedup and hosted allocation measurements
 are still required; fewer timeout cancellations alone do not show a win.
 
+### Shared static preview
+
+For plans of five or more shards, the existing planner can build Storybook
+once and share a static archive within the same run. It publishes the archive
+only if its complete Storybook index matches the plan and the build and
+archive fit the planner budgets. Smaller plans, bundle mismatches and
+bounded-build misses keep the dev preview. The static server binds loopback,
+and each render still gets a fresh browser context, the same viewport,
+requested theme, screenshot, console checks and WCAG 2.2 AA axe scan.
+
+A local profile of eight real stories (16 light/dark renders) compared dev
+and static previews with the same subset and docgen disabled for both.
+The complete outcomes and screenshot hashes matched in all 16 pairs.
+Mean time was **3,250 → 1,195 ms** per render, mainly navigation
+**1,483 → 243 ms** and Storybook readiness **1,100 → 260 ms**.
+Axe was **552 → 576 ms** and fresh context setup remained **5 ms**.
+The subset build took 17.83 s and packed to about 19 MB. These are local
+subset numbers, not a full-catalog or hosted forecast. Capture uses the
+canonical Storybook configuration, not the subset's docgen override. Check
+complete cold publication, proof parity, archive handling and total allocated
+time on existing hosted runs before claiming fleet savings.
+
 Run from the repo root with its pinned Node and installed dependencies. The
 following creates temporary baseline modules and frozen input files, checks full
 report parity, and prints raw timings and medians. It adds no timing assertion to CI.
