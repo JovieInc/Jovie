@@ -24,6 +24,7 @@ export const HOME_SURVEY_CAPTURE_FILES = new Set([
   'apps/web/components/features/opportunity-inbox/OpportunityInboxEmptyState.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.survey.stories.tsx',
+  'apps/web/components/features/opportunity-inbox/useHomeSetup.ts',
   'apps/web/lib/screen-cert/HomeSurveyRenderFixture.tsx',
 ]);
 // The catalog's Link column paints the share cell, and share-targets picks
