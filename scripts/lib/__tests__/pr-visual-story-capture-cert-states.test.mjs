@@ -25,7 +25,6 @@ const dsc02Unsupported = [
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseProviderMatrix.states.stories.tsx',
   'apps/web/components/features/dashboard/release-tasks/ReleaseFaceApprovals.states.stories.tsx',
   'apps/web/components/features/dashboard/tasks/TasksPageClient.states.stories.tsx',
-  'apps/web/components/features/dev/NoirIonSpecimen.tsx',
   'apps/web/components/features/library-share/LibraryShareDropCreator.states.stories.tsx',
   'apps/web/components/features/library-share/LibrarySharePassphraseGate.stories.tsx',
   'apps/web/components/features/library-share/LibrarySharePassphraseGate.tsx',
@@ -41,7 +40,11 @@ const dsc02Unsupported = [
   'apps/web/components/features/opportunity-inbox/OpportunityInboxSocialReplyCard.tsx',
 ];
 
-const specimen = 'apps/web/components/features/dev/NoirIonSpecimen.tsx';
+// The dsc-02 dev specimen gained its own state stories (#28587), so the
+// negative case moves to a path that must never be captured: a deliberate-red
+// a11y fixture exists precisely to be wrong, so no story should ever route it.
+const specimen =
+  'apps/web/components/features/admin/fixtures/static-click.a11y-red.tsx';
 
 // The eight identifiers the dsc-01 slice D Rendered UI job reported at
 // f4e7e1e061 (run 48258005000, job 148147374192).
@@ -63,15 +66,13 @@ const allEntries = [
 ];
 
 describe('certification order state stories route to rendered evidence', () => {
-  it('routes every dsc-02 surface except the unstated dev specimen', () => {
+  it('routes every dsc-02 surface through its own story', () => {
     const routing = routeChangedFiles(dsc02Unsupported);
-    expect(routing.missingCoverage).toEqual([
-      { file: specimen, reason: 'unsupported-surface' },
-    ]);
-    expect(routing.review_status).toBe('unavailable');
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.review_status).toBe('advisory');
   });
 
-  it('keeps a dev-only specimen without state stories fail-closed', () => {
+  it('keeps an uncapturable deliberate-red fixture fail-closed', () => {
     expect(routeChangedFiles([specimen]).missingCoverage).toEqual([
       { file: specimen, reason: 'unsupported-surface' },
     ]);
