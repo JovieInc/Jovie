@@ -194,13 +194,24 @@ test.describe('Pricing Page', () => {
             `complete comparison fits its visible region at ${width}px`
           ).toBe(true);
         };
-
         await assertReadableCells();
         if (width < 768) {
           const selector = chart.getByRole('combobox', {
             name: 'Select Plan To Compare',
           });
-          await selector.selectOption('free');
+          const pick = async (key: string, name: RegExp) => {
+            await selector.press('Enter');
+            await expect(
+              page.getByRole('option', { selected: true })
+            ).toBeFocused();
+            await page.keyboard.press(key);
+            const option = page.getByRole('option', { name });
+            await expect(option).toBeFocused();
+            await option.press('Enter');
+            await expect(selector).toBeFocused();
+            await expect(selector).toContainText(name);
+          };
+          await pick('f', /Free/);
           await expect(
             table.getByRole('columnheader', { name: /Free/ })
           ).toContainText('$0');
@@ -219,10 +230,7 @@ test.describe('Pricing Page', () => {
               .getByRole('cell')
           ).toHaveText('Not included');
           await assertReadableCells();
-          await selector.focus();
-          await selector.press('a');
-          await expect(selector).toBeFocused();
-          await expect(selector).toHaveValue('pro');
+          await pick('a', /Artist Presence/);
           await expect(
             table.getByRole('columnheader', { name: /Artist Presence/ })
           ).toContainText('$12/mo');
@@ -252,9 +260,7 @@ test.describe('Pricing Page', () => {
           );
           await page.keyboard.press('Shift+Tab');
           await expect(selector).toBeFocused();
-          await selector.press('f');
-          await expect(selector).toBeFocused();
-          await expect(selector).toHaveValue('free');
+          await pick('f', /Free/);
           await expect(
             table.getByRole('columnheader', { name: /Free/ })
           ).toContainText('$0');
@@ -281,9 +287,7 @@ test.describe('Pricing Page', () => {
           );
           await page.keyboard.press('Shift+Tab');
           await expect(selector).toBeFocused();
-          await selector.press('a');
-          await expect(selector).toBeFocused();
-          await expect(selector).toHaveValue('pro');
+          await pick('a', /Artist Presence/);
           await expect(
             table.getByRole('columnheader', { name: /Artist Presence/ })
           ).toContainText('$12/mo');
