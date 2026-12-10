@@ -20,6 +20,22 @@ test('wheel adoption captures the visible story, marketing page and profile', ()
     ['apps/web/app/(marketing)/smart-links/SmartLinksDemo.tsx', '/smart-links'],
     [
       'apps/web/components/features/profile/StaticListenInterface.tsx',
+      '/iframe.html?id=profile-staticlisteninterface--listen-links&viewMode=story',
+    ],
+    [
+      'apps/web/components/features/profile/StaticListenInterface.stories.tsx',
+      '/iframe.html?id=profile-staticlisteninterface--listen-links&viewMode=story',
+    ],
+    [
+      'apps/web/components/features/profile/views/ListenView.tsx',
+      '/iframe.html?id=profile-views-listenview--default&viewMode=story',
+    ],
+    [
+      'apps/web/components/features/profile/views/ListenView.stories.tsx',
+      '/iframe.html?id=profile-views-listenview--default&viewMode=story',
+    ],
+    [
+      'apps/web/components/features/profile/templates/desktop-listen-services.ts',
       '/demo/showcase/public-profile',
     ],
   ];

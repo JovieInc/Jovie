@@ -1,17 +1,27 @@
 const demoSurface =
   'apps/web/components/features/demo/DemoReleasePresaveSurface';
 const demoStory = 'features-demo-demoreleasepresavesurface';
-const demoStoryIds = new Map([
+const listenSurface =
+  'apps/web/components/features/profile/StaticListenInterface';
+const listenView = 'apps/web/components/features/profile/views/ListenView';
+const storyIds = new Map([
   [`${demoSurface}.tsx`, `${demoStory}--default`],
   [`${demoSurface}.stories.tsx`, `${demoStory}--default`],
   [
     `${demoSurface}.states.stories.tsx`,
     `${demoStory}-states--sound-cloud-selected`,
   ],
+  [`${listenSurface}.tsx`, 'profile-staticlisteninterface--listen-links'],
+  [
+    `${listenSurface}.stories.tsx`,
+    'profile-staticlisteninterface--listen-links',
+  ],
+  [`${listenView}.tsx`, 'profile-views-listenview--default'],
+  [`${listenView}.stories.tsx`, 'profile-views-listenview--default'],
 ]);
 
-export function demoPresaveStoryRoute(file) {
-  const id = demoStoryIds.get(file);
+export function smartLinkStoryRoute(file) {
+  const id = storyIds.get(file);
   return id ? `/iframe.html?id=${id}&viewMode=story` : null;
 }
 
