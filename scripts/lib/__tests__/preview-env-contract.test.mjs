@@ -279,6 +279,33 @@ describe('vercel git integration lock (JOV-5941)', () => {
     }
     expect(violations).toEqual([]);
   });
+
+  // The spend guard sets each project's ignored-build policy from
+  // ops/registry/vercel-projects.json. A repo vercel.json that differs from
+  // that policy silently wins (Vercel reads the file, not the API), so the
+  // registry keeps reporting a path gate that never runs. That is how
+  // jovie-docs rebuilt on every main commit for months (2026-12-10).
+  it('keeps each repo vercel.json ignoreCommand equal to its registry policy', () => {
+    const registry = JSON.parse(
+      readFileSync(
+        resolve(REPO_ROOT, 'ops/registry/vercel-projects.json'),
+        'utf8'
+      )
+    );
+    const violations = [];
+    for (const [name, entry] of Object.entries(registry.projects)) {
+      if (!entry.configPath || typeof entry.ignoreCommand !== 'string')
+        continue;
+      const config = JSON.parse(
+        readFileSync(resolve(REPO_ROOT, entry.configPath), 'utf8')
+      );
+      if ((config.ignoreCommand ?? null) !== entry.ignoreCommand)
+        violations.push(
+          `${name}: ${entry.configPath} ignoreCommand differs from the registry policy`
+        );
+    }
+    expect(violations).toEqual([]);
+  });
 });
 
 describe('Ovie env-exceptions projection', () => {

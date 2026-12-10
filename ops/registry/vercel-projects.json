@@ -16,15 +16,18 @@
   "projects": {
     "jovie": {
       "repo": "JovieInc/Jovie",
-      "ignoreCommand": "bash -c 'R=$VERCEL_GIT_COMMIT_REF;if [[ $R == main || $R == production ]]; then exit 1; fi;exit 0'"
+      "ignoreCommand": "bash -c 'R=$VERCEL_GIT_COMMIT_REF;if [[ $R == main || $R == production ]]; then exit 1; fi;exit 0'",
+      "configPath": "vercel.json"
     },
     "jovie-docs": {
       "repo": "JovieInc/Jovie",
-      "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../../packages ../../pnpm-lock.yaml"
+      "ignoreCommand": "bash -c 'R=$VERCEL_GIT_COMMIT_REF;if [[ $R == main || $R == production ]]; then git diff HEAD^ HEAD --quiet -- . ../../packages ../../pnpm-lock.yaml ../../docs/FEATURE_REGISTRY.md ../../apps/web/constants/routes.ts; else exit 0; fi'",
+      "configPath": "apps/docs/vercel.json"
     },
     "shouldimake": {
       "repo": "JovieInc/Jovie",
-      "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../../packages ../../pnpm-lock.yaml"
+      "ignoreCommand": "bash -c 'R=$VERCEL_GIT_COMMIT_REF;if [[ $R == main || $R == production ]]; then git diff HEAD^ HEAD --quiet -- . ../../packages/; else exit 0; fi'",
+      "configPath": "apps/should-i-make/vercel.json"
     },
     "jovie-eve-shadow": {
       "repo": "JovieInc/summer-config",
