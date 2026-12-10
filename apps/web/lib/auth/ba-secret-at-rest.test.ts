@@ -25,21 +25,12 @@ vi.mock('better-auth/adapters/drizzle', () => ({
     options,
   })),
 }));
-vi.mock('better-auth/next-js', () => ({
-  nextCookies: vi.fn(() => ({ id: 'next-cookies' })),
-}));
 vi.mock('better-auth/plugins', () => ({
   bearer: vi.fn(() => ({ id: 'bearer' })),
   emailOTP: mocks.emailOTP,
   jwt: vi.fn(() => ({ id: 'jwt' })),
   oneTap: vi.fn(() => ({ id: 'one-tap' })),
   oneTimeToken: vi.fn(() => ({ id: 'one-time-token' })),
-}));
-vi.mock('@better-auth/oauth-provider', () => ({
-  oauthProvider: vi.fn(() => ({ id: 'oauth-provider' })),
-}));
-vi.mock('@better-auth/passkey', () => ({
-  passkey: vi.fn(() => ({ id: 'passkey' })),
 }));
 vi.mock('@/lib/db', () => ({ db: {} }));
 vi.mock('@/lib/auth/email-otp-sender', () => ({
