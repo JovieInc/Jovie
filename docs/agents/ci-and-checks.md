@@ -13,6 +13,10 @@ Done means the outcome works live: `pnpm done:check --pr N`.
 5. Report before/after, exact checks and gaps. Don't infer source, CI, queue,
    deploy or runtime from each other.
 
+## Main-push secret scan proof
+
+A main push without exact merge-queue proof must scan its own `push.before..github.sha`, even if a later push advances `main` before the job starts. A skipped job is not scanner evidence: confirm exact queue proof or check that both scanners ran on the pushed range. PR and merge-group scans still enforce their live-ref rules.
+
 ## Merge queue throughput guards
 
 - **Stall budget (JOV-INV-049):** Non-empty native merge queue on `main` must see a merge within **60 minutes**. `Merge Queue Stall Guard`, `automation-liveness` (`github:jovie:merge-queue-progress`), and lanes `throughput-queue-no-merge` share the same budget (`canon/automation-registry.jsonl`).

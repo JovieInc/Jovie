@@ -1,6 +1,12 @@
 'use client';
 
-import { Dialog, DialogContent } from '@jovie/ui';
+import {
+  Button,
+  CompositeField,
+  Dialog,
+  DialogContent,
+  HostDrawnInput,
+} from '@jovie/ui';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
 import Image from 'next/image';
@@ -21,7 +27,7 @@ type ArtistResult = SpotifyArtistResult | AppleMusicArtistResult;
 
 const PROVIDER_CONFIG = {
   spotify: {
-    accent: '#1DB954',
+    accent: 'var(--color-brand-spotify)',
     label: 'Spotify',
     platform: 'spotify' as const,
     placeholder: 'Search Spotify artists...',
@@ -29,7 +35,7 @@ const PROVIDER_CONFIG = {
     urlPattern: /(?:open\.)?spotify\.com\/artist\/([a-zA-Z0-9]{22})/,
   },
   apple_music: {
-    accent: '#FA243C',
+    accent: 'var(--color-brand-apple)',
     label: 'Apple Music',
     platform: 'applemusic' as const,
     placeholder: 'Search Apple Music artists...',
@@ -151,6 +157,10 @@ interface ArtistSearchCommandPaletteProps {
   readonly description?: string;
 }
 
+/**
+ * Controlled shell. The body mounts only while the palette is open, so each
+ * open starts with a clean search and manual link instead of a reset effect.
+ */
 export function ArtistSearchCommandPalette({
   open,
   onOpenChange,
@@ -159,6 +169,40 @@ export function ArtistSearchCommandPalette({
   title,
   description,
 }: ArtistSearchCommandPaletteProps) {
+  const config = PROVIDER_CONFIG[provider];
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className='overflow-hidden rounded-2xl border border-(--app-shell-frame-seam) bg-(--app-shell-content-surface) p-0 shadow-popover sm:max-w-125'
+        hideClose
+      >
+        <DialogPrimitive.Title className='sr-only'>
+          {title || `Connect ${config.label}`}
+        </DialogPrimitive.Title>
+        <DialogPrimitive.Description className='sr-only'>
+          {description || `Search for your artist profile on ${config.label}`}
+        </DialogPrimitive.Description>
+
+        {open ? (
+          <ArtistSearchDialogBody
+            provider={provider}
+            onArtistSelect={onArtistSelect}
+            onOpenChange={onOpenChange}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ArtistSearchDialogBody({
+  provider,
+  onArtistSelect,
+  onOpenChange,
+}: Pick<
+  ArtistSearchCommandPaletteProps,
+  'provider' | 'onArtistSelect' | 'onOpenChange'
+>) {
   const config = PROVIDER_CONFIG[provider];
   const [manualUrl, setManualUrl] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -175,16 +219,9 @@ export function ArtistSearchCommandPalette({
 
   const search = provider === 'spotify' ? spotifySearch : appleMusicSearch;
 
-  // Reset state when dialog opens/closes
   useEffect(() => {
-    if (open) {
-      search.clear();
-      setManualUrl('');
-      // Focus the input after dialog animation
-      const timer = setTimeout(() => inputRef.current?.focus(), 100);
-      return () => clearTimeout(timer);
-    }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- only reset on open change
+    inputRef.current?.focus();
+  }, []);
 
   const handleSelect = useCallback(
     (artist: ArtistResult) => {
@@ -229,156 +266,148 @@ export function ArtistSearchCommandPalette({
   ]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className='overflow-hidden rounded-2xl border border-(--app-shell-frame-seam) bg-(--app-shell-content-surface) p-0 shadow-popover sm:max-w-125'
-        hideClose
-      >
-        <DialogPrimitive.Title className='sr-only'>
-          {title || `Connect ${config.label}`}
-        </DialogPrimitive.Title>
-        <DialogPrimitive.Description className='sr-only'>
-          {description || `Search for your artist profile on ${config.label}`}
-        </DialogPrimitive.Description>
-
-        <Command
-          className='flex flex-col'
-          label={`Search ${config.label} artists`}
-        >
-          {/* Search input */}
-          <div className='border-b border-(--app-shell-frame-seam) px-4 py-3'>
-            <div
-              className='flex items-center gap-3 rounded-xl border border-(--app-shell-frame-seam) bg-surface-0 px-3 py-2.5'
-              style={{ boxShadow: '0 1px 0 rgba(0,0,0,0.03)' }}
-            >
-              <div
-                className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full'
-                style={{
-                  backgroundColor: `${config.accent}12`,
-                  color: config.accent,
-                }}
-              >
-                <SocialIcon platform={config.platform} className='h-4 w-4' />
-              </div>
-              <Command.Input
-                ref={inputRef}
-                placeholder={config.placeholder}
-                className='flex-1 bg-transparent text-sm text-primary-token outline-none placeholder:text-tertiary-token'
-                onValueChange={(value: string) => search.search(value)}
-              />
-              {search.state === 'loading' && (
-                <Icon
-                  name='Loader2'
-                  className='h-4 w-4 animate-spin text-tertiary-token shrink-0'
-                />
-              )}
-            </div>
+    <Command
+      className='flex flex-col divide-y divide-(--app-shell-frame-seam)'
+      label={`Search ${config.label} artists`}
+    >
+      {/* Search input */}
+      <div className='px-4 py-3'>
+        <CompositeField shape='md' size='sm' surface='field' className='w-full'>
+          <div
+            className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full'
+            style={{
+              backgroundColor: `color-mix(in oklab, ${config.accent} 12%, transparent)`,
+              color: config.accent,
+            }}
+          >
+            <SocialIcon platform={config.platform} className='h-4 w-4' />
           </div>
+          <div className='flex min-w-0 flex-1 text-sm text-primary-token'>
+            <Command.Input
+              ref={inputRef}
+              placeholder={config.placeholder}
+              aria-label={`Search ${config.label} artists`}
+              className='min-w-0 flex-1 bg-transparent outline-none placeholder:text-tertiary-token'
+              onValueChange={(value: string) => search.search(value)}
+            />
+          </div>
+          {search.state === 'loading' && (
+            <Icon
+              name='Loader2'
+              className='h-4 w-4 animate-spin text-tertiary-token shrink-0'
+            />
+          )}
+        </CompositeField>
+      </div>
 
-          {/* Results */}
-          <Command.List className='max-h-75 overflow-y-auto px-2 py-2'>
-            {search.state === 'loading' && search.results.length === 0 && (
-              <output
-                className='block p-3 space-y-2'
-                aria-label='Loading Search Results'
+      {/* Results */}
+      <Command.List className='max-h-75 overflow-y-auto px-2 py-2'>
+        {search.state === 'loading' && search.results.length === 0 && (
+          <output
+            className='block p-3 space-y-2'
+            aria-label='Loading Search Results'
+          >
+            {SKELETON_KEYS.map((key, index) => (
+              <div
+                key={key}
+                className='flex items-center gap-3 rounded-xl border border-(--app-shell-frame-seam) bg-surface-1 px-4 py-2.5'
               >
-                {SKELETON_KEYS.map((key, index) => (
+                <div className='w-10 h-10 rounded-full skeleton shrink-0' />
+                <div className='flex-1 space-y-1.5'>
                   <div
-                    key={key}
-                    className='flex items-center gap-3 rounded-xl border border-(--app-shell-frame-seam) bg-[color-mix(in_oklab,var(--linear-bg-surface-1)_88%,var(--linear-bg-surface-0))] px-4 py-2.5'
-                  >
-                    <div className='w-10 h-10 rounded-full skeleton shrink-0' />
-                    <div className='flex-1 space-y-1.5'>
-                      <div
-                        className={cn(
-                          'h-4 rounded skeleton',
-                          SKELETON_NAME_WIDTHS[index]
-                        )}
-                      />
-                      <div
-                        className={cn(
-                          'h-3 rounded skeleton',
-                          SKELETON_META_WIDTHS[index]
-                        )}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </output>
-            )}
-
-            <Command.Empty className='py-8 text-center'>
-              {search.state === 'error' && (
-                <p className='text-sm text-error'>
-                  {search.error || 'Search failed'}
-                </p>
-              )}
-              {search.state === 'empty' && (
-                <div>
-                  <Icon
-                    name='Search'
-                    className='mx-auto h-8 w-8 text-tertiary-token/50 mb-2'
-                  />
-                  <p className='text-sm text-secondary-token'>
-                    No artists found
-                  </p>
-                  <p className='text-xs text-tertiary-token mt-1'>
-                    Try a different name or paste a link below
-                  </p>
-                </div>
-              )}
-            </Command.Empty>
-
-            {search.results.length > 0 && (
-              <Command.Group>
-                {search.results.map(artist => (
-                  <Command.Item
-                    key={artist.id}
-                    value={`${artist.name} ${artist.id}`}
-                    onSelect={() => handleSelect(artist)}
                     className={cn(
-                      'mb-1 flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-4 py-2.5 transition-colors last:mb-0',
-                      'data-[selected=true]:border-(--app-shell-frame-seam) data-[selected=true]:bg-surface-1 hover:bg-surface-2/50'
+                      'h-4 rounded skeleton',
+                      SKELETON_NAME_WIDTHS[index]
                     )}
-                  >
-                    <ArtistResultImage
-                      imageUrl={artist.imageUrl}
-                      name={artist.name}
-                      platform={config.platform}
-                    />
-
-                    <div className='flex-1 min-w-0'>
-                      <div className='font-medium text-sm text-primary-token truncate'>
-                        {artist.name}
-                      </div>
-                      <div className='text-xs text-tertiary-token'>
-                        {getArtistMeta(artist)}
-                      </div>
-                    </div>
-
-                    {'verified' in artist && artist.verified && (
-                      <div
-                        className='shrink-0'
-                        style={{ color: config.accent }}
-                      >
-                        <Icon name='BadgeCheck' className='w-4 h-4' />
-                      </div>
+                  />
+                  <div
+                    className={cn(
+                      'h-3 rounded skeleton',
+                      SKELETON_META_WIDTHS[index]
                     )}
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            )}
-          </Command.List>
+                  />
+                </div>
+              </div>
+            ))}
+          </output>
+        )}
 
-          {/* Manual URL input */}
-          <div className='border-t border-(--app-shell-frame-seam) px-4 py-3'>
-            <div className='flex items-center gap-2 text-xs text-tertiary-token mb-2'>
-              <div className='flex-1 h-px bg-subtle' />
-              <span>Or paste a link</span>
-              <div className='flex-1 h-px bg-subtle' />
+        <Command.Empty className='py-8 text-center'>
+          {search.state === 'error' && (
+            <p className='text-sm text-error'>
+              {search.error || 'Search failed'}
+            </p>
+          )}
+          {search.state === 'empty' && (
+            <div>
+              <Icon
+                name='Search'
+                className='mx-auto h-8 w-8 text-tertiary-token/50 mb-2'
+              />
+              <p className='text-sm text-pretty text-secondary-token'>
+                No artists found
+              </p>
+              <p className='mt-1 text-pretty text-xs text-tertiary-token'>
+                Try a different name or paste a link below
+              </p>
             </div>
-            <div className='flex items-center gap-2 rounded-xl border border-(--app-shell-frame-seam) bg-surface-0 px-2.5 py-2'>
-              <input
+          )}
+        </Command.Empty>
+
+        {search.results.length > 0 && (
+          <Command.Group>
+            {search.results.map(artist => (
+              <Command.Item
+                key={artist.id}
+                value={`${artist.name} ${artist.id}`}
+                onSelect={() => handleSelect(artist)}
+                className={cn(
+                  'mb-1 flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-4 py-2.5 transition-colors last:mb-0',
+                  'data-[selected=true]:border-(--app-shell-frame-seam) data-[selected=true]:bg-surface-1 hover:bg-surface-2/50'
+                )}
+              >
+                <ArtistResultImage
+                  imageUrl={artist.imageUrl}
+                  name={artist.name}
+                  platform={config.platform}
+                />
+
+                <div className='flex-1 min-w-0'>
+                  <div className='font-medium text-sm text-primary-token truncate'>
+                    {artist.name}
+                  </div>
+                  <div className='text-xs text-tertiary-token'>
+                    {getArtistMeta(artist)}
+                  </div>
+                </div>
+
+                {'verified' in artist && artist.verified && (
+                  <div className='shrink-0' style={{ color: config.accent }}>
+                    <Icon name='BadgeCheck' className='w-4 h-4' />
+                  </div>
+                )}
+              </Command.Item>
+            ))}
+          </Command.Group>
+        )}
+      </Command.List>
+
+      {/* Manual URL input */}
+      <div className='px-4 py-3'>
+        <div className='flex items-center gap-2 text-xs text-tertiary-token mb-2'>
+          <div className='flex-1 h-px bg-subtle' />
+          <span>Or paste a link</span>
+          <div className='flex-1 h-px bg-subtle' />
+        </div>
+        <div className='flex items-center gap-2'>
+          <div className='min-w-0 flex-1 text-xs text-primary-token'>
+            <CompositeField
+              shape='md'
+              size='sm'
+              surface='field'
+              className='w-full'
+            >
+              <HostDrawnInput
                 type='url'
                 value={manualUrl}
                 onChange={e => setManualUrl(e.target.value)}
@@ -389,23 +418,25 @@ export function ArtistSearchCommandPalette({
                   }
                 }}
                 placeholder={config.manualPlaceholder}
+                aria-label={`${config.label} artist link`}
                 data-testid='artist-search-manual-input'
-                className='flex-1 rounded-full border border-subtle bg-surface-1 px-3 py-1.5 text-xs text-primary-token outline-none placeholder:text-tertiary-token transition-colors focus:border-primary/30'
+                className='min-w-0 flex-1'
               />
-              <button
-                type='button'
-                onClick={handleManualSubmit}
-                disabled={!manualUrl.trim()}
-                data-testid='artist-search-manual-submit'
-                className='rounded-full px-3 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-50 dark:text-white'
-                style={{ backgroundColor: config.accent }}
-              >
-                Connect
-              </button>
-            </div>
+            </CompositeField>
           </div>
-        </Command>
-      </DialogContent>
-    </Dialog>
+          <span className='shrink-0'>
+            <Button
+              type='button'
+              size='sm'
+              onClick={handleManualSubmit}
+              disabled={!manualUrl.trim()}
+              data-testid='artist-search-manual-submit'
+            >
+              Connect
+            </Button>
+          </span>
+        </div>
+      </div>
+    </Command>
   );
 }
