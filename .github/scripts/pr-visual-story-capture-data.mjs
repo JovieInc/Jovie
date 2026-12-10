@@ -30,6 +30,10 @@ export const stories = [
     'opportunity-inbox/OpportunityInboxReportCard.tsx',
     'features-opportunityinbox-opportunityinboxreportcard--up',
   ],
+  [
+    'feature-flags/FlagStatusRegister.tsx',
+    'feature-flags-flagstatusregister--default',
+  ],
   ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
   [
     'admin/hud/HudKpiSubgrid.stories.tsx',

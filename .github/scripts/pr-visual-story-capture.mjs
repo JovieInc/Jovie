@@ -28,6 +28,16 @@ storyRoutes.set(
   storyRoutes.get('apps/web/components/features/admin/MetricsChart.tsx')
 );
 
+// The Home flag register is what renders both flag-resolution modules.
+const flagStatusRegisterStory = storyRoutes.get(
+  'apps/web/components/features/feature-flags/FlagStatusRegister.tsx'
+);
+for (const file of [
+  'apps/web/lib/flags/flag-status.ts',
+  'apps/web/lib/flags/code-flag-conditions.ts',
+])
+  storyRoutes.set(file, flagStatusRegisterStory);
+
 for (const [file, route] of interactionStoryRoutes)
   storyRoutes.set(file, route);
 

@@ -41,7 +41,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/founder-review/client', async () =>
   (
-    await import('./opportunity-inbox-page-client-mocks')
+    await import('./opportunity-inbox-page-client.test-helpers')
   ).founderReviewClientMock()
 );
 
@@ -68,9 +68,12 @@ vi.mock('@/features/dashboard/organisms/PreviewDataHydrator', () => ({
 }));
 
 vi.mock('@/lib/queries/useOpportunityInboxMutations', async () =>
-  (await import('./opportunity-inbox-page-client-mocks')).inboxMutationsMock(
-    () => ({ mutate: mutateMock, mutateAsync: mutateAsyncMock })
-  )
+  (
+    await import('./opportunity-inbox-page-client.test-helpers')
+  ).inboxMutationsMock(() => ({
+    mutate: mutateMock,
+    mutateAsync: mutateAsyncMock,
+  }))
 );
 
 const tourDateMutateMock = vi.fn();
