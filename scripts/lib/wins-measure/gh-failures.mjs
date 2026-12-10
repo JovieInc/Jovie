@@ -1,5 +1,6 @@
 // Count failing runs of a workflow created after the fix merged. One REST
 // read per measurement: total_count from the runs listing, never the rows.
+// api-budget: github-actions-token 24/hr - shipping-slo daily measure, one workflow-runs listing per due failure metric
 import { runGh } from '../../../packages/api-client/gh.ts';
 
 /**
@@ -35,5 +36,8 @@ export async function measureWorkflowFailures(spec, opts = {}) {
     throw new Error(
       `gh-workflow-failures: ${path}: total_count is not an integer`
     );
-  return { value, evidence: `gh api ${path} total_count=${value}` };
+  return {
+    value,
+    evidence: `actions runs listing ${path} total_count=${value}`,
+  };
 }
