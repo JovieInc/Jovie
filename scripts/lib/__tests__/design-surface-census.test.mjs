@@ -1,7 +1,16 @@
 // Collected by this registered census suite, without another CI test entry.
 import './retained-surface-evidence.cases.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import {
@@ -254,4 +263,125 @@ test('a renewal that touches only evidence entries selects the census validator'
       .censusValidation,
     false
   );
+});
+
+// 2026-12-10 (#28703, #28839, #28739): the census a head is judged against is
+// the one at its fork point. Judging it against live main made main's own
+// landing redden every branch forked before it, for an edit the branch never
+// made. TIM-248 defect 4.
+test('a branch forked before main appended a transition is not a history rewrite', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'census-fork-'));
+  try {
+    const git = (...args) =>
+      execFileSync('git', args, {
+        maxBuffer: 64 * 1024 * 1024,
+        cwd: repo,
+        encoding: 'utf8',
+      }).trim();
+    const write = (path, body) => {
+      mkdirSync(dirname(join(repo, path)), { recursive: true });
+      writeFileSync(join(repo, path), body);
+    };
+    const censusFile = (groups, transitions) =>
+      write(
+        CENSUS_PATH,
+        `${JSON.stringify(
+          {
+            schema: 'jovie.design-surface-census/v1',
+            startedAt: start,
+            groups,
+            excluded: { reason: 'Internal fixtures', sources: [] },
+            transitions,
+          },
+          null,
+          2
+        )}\n`
+      );
+    const group = (id, source) => ({
+      id,
+      area: 'marketing',
+      owner: '@itstimwhite',
+      issue: 'JOV-8097',
+      importance: { acquisition: 3, revenue: 3, usage: 3 },
+      status: 'holdout',
+      expectedOwners: ['apps/web/components/site/Shell.tsx'],
+      remainingScope: 'Certify',
+      divergence: 'Minimal footer',
+      evidence: { kind: 'source-audit', at: start, ref: 'before' },
+      sources: [source],
+    });
+    const pricing = group('pricing', 'apps/web/app/pricing/page.tsx');
+
+    git('init', '--quiet');
+    write('apps/web/components/site/Shell.tsx', 'export const Shell = 1;');
+    write('apps/web/app/pricing/page.tsx', 'export default 1;');
+    censusFile([pricing], []);
+    git('add', '.');
+    git(
+      '-c',
+      'user.name=Test',
+      '-c',
+      'user.email=test@example.com',
+      'commit',
+      '--quiet',
+      '-m',
+      'census'
+    );
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git('branch', '--quiet', 'feature');
+
+    // Another PR lands on main: a new surface plus its introduction event.
+    write('apps/web/app/later/page.tsx', 'export default 2;');
+    censusFile(
+      [group('later', 'apps/web/app/later/page.tsx'), pricing],
+      [
+        {
+          source: 'apps/web/app/later/page.tsx',
+          from: null,
+          to: 'holdout',
+          at: '2026-10-16T04:36:00Z',
+          evidence: 'source-audit',
+        },
+      ]
+    );
+    git('add', '-A');
+    git('commit', '--quiet', '-m', 'add later surface');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+
+    // The branch forked before that landing and edits nothing.
+    git('checkout', '--quiet', 'feature');
+    assert.equal(checkCensus(repo, 'origin/main').rows.length, 1);
+
+    // Its own deletion of a transition it inherited is still a rewrite.
+    censusFile([pricing], []);
+    censusFile(
+      [pricing],
+      [
+        {
+          source: 'apps/web/app/pricing/page.tsx',
+          from: null,
+          to: 'holdout',
+          at: '2026-10-16T04:36:00Z',
+          evidence: 'source-audit',
+        },
+      ]
+    );
+    git('commit', '--quiet', '-am', 'own history');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const fork = git('rev-parse', 'HEAD');
+    write(
+      CENSUS_PATH,
+      readFileSync(join(repo, CENSUS_PATH), 'utf8').replace(
+        /"transitions": \[[\s\S]*?\n  \]/,
+        '"transitions": []'
+      )
+    );
+    git('commit', '--quiet', '-am', 'drop inherited history');
+    assert.throws(
+      () => checkCensus(repo, fork),
+      /Transition history is append-only/
+    );
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
 });

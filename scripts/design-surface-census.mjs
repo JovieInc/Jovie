@@ -383,6 +383,26 @@ export function summarizeCensus(census, now = Date.now()) {
   };
 }
 
+/**
+ * The census a head is judged against is the one at its fork point, not the one
+ * live main carries now. `previous` only has to be a prefix of the head's
+ * transitions, so a branch forked before main appended a transition inherited a
+ * history that can never satisfy it: main's own landing reddened a branch that
+ * edited nothing (2026-12-10, #28703, #28839, #28739). A merge queue entry's
+ * fork point is the target tip, so a branch that merges main still cannot
+ * regrow a landed removal. Falls back to the given ref when no fork point can
+ * be resolved, which keeps the comparison fail-closed on a broken checkout.
+ */
+function comparisonRef(git, baseRef) {
+  try {
+    const fork = git(['merge-base', baseRef, 'HEAD']).trim();
+    if (/^[0-9a-f]{40}$/.test(fork)) return fork;
+  } catch {
+    // An unresolvable ref is not a reason to skip the comparison below.
+  }
+  return baseRef;
+}
+
 export function checkCensus(root = process.cwd(), baseRef = 'origin/main') {
   const census = JSON.parse(readFileSync(join(root, CENSUS_PATH), 'utf8'));
   const git = args =>
@@ -391,6 +411,7 @@ export function checkCensus(root = process.cwd(), baseRef = 'origin/main') {
       cwd: root,
       encoding: 'utf8',
     });
+  baseRef = comparisonRef(git, baseRef);
   // An absent file on the base is the initial census, not a Git/auth failure.
   const previous = git([
     'ls-tree',
