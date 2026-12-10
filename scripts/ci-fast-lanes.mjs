@@ -910,8 +910,26 @@ export function webCiContractTestsCommand(
     .join('');
   return `pnpm --filter @jovie/web exec vitest run --config=vitest.config.ci-contracts.mts tests/unit/ci${excludes}`;
 }
-const STRUCTURAL_RUNNER_COVERAGE_COMMAND =
-  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/ci-fast-lanes.test.mjs lib/__tests__/ci-fast-source-guard-inventory.test.mjs lib/__tests__/ci-fast-public-openapi-guard.test.mjs lib/__tests__/ci-source-guard-pool.test.mjs lib/__tests__/ci-source-guard-pool.path-gates.test.mjs lib/__tests__/ci-fast-workflow-contract.test.mjs lib/__tests__/ci-fast-workflow-contract-argv.test.mjs lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs lib/__tests__/ci-fast-shard-fanin-contract.test.mjs --coverage --coverage.include=ci-fast-lanes.mjs --coverage.include=invariants/scanned-paths.mjs --coverage.include=lib/ci-repo-lanes.mjs --coverage.include=lib/ci-failure-excerpts.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-ci-fast-structural-coverage" --coverage.thresholds.statements=30 --coverage.thresholds.lines=32 --coverage.thresholds.branches=24 --coverage.thresholds.functions=27';
+const STRUCTURAL_RUNNER_TEST_FILES = Object.freeze([
+  'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
+  'scripts/lib/__tests__/ci-fast-source-guard-inventory.test.mjs',
+  'scripts/lib/__tests__/ci-fast-public-openapi-guard.test.mjs',
+  'scripts/lib/__tests__/ci-source-guard-pool.test.mjs',
+  'scripts/lib/__tests__/ci-source-guard-pool.path-gates.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
+  'scripts/lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs',
+  'scripts/lib/__tests__/ci-fast-shard-fanin-contract.test.mjs',
+]);
+const STRUCTURAL_RUNNER_COVERAGE_COMMAND = `pnpm exec vitest --root scripts --config vitest.config.mts run ${STRUCTURAL_RUNNER_TEST_FILES.map(file => file.replace(/^scripts\//u, '')).join(' ')} --coverage --coverage.include=ci-fast-lanes.mjs --coverage.include=invariants/scanned-paths.mjs --coverage.include=lib/ci-repo-lanes.mjs --coverage.include=lib/ci-failure-excerpts.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="\${RUNNER_TEMP:-/tmp}/jovie-ci-fast-structural-coverage" --coverage.thresholds.statements=30 --coverage.thresholds.lines=32 --coverage.thresholds.branches=24 --coverage.thresholds.functions=27`;
+export const STRUCTURAL_CI_CONTRACTS = Object.freeze({
+  vitest: STRUCTURAL_RUNNER_TEST_FILES,
+  node: [
+    'scripts/ci-release-trigger-contract.test.mjs',
+    '.github/scripts/analyze-test-flakiness.test.js',
+    '.github/scripts/flakiness-retry-evidence.test.js',
+  ],
+});
 
 /**
  * Script contracts that no other CI command ran (orphan sweep). The
