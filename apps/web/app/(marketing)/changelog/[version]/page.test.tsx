@@ -168,6 +168,60 @@ describe('ChangelogReleasePage', () => {
     expect(types).toEqual(['Article', 'BreadcrumbList']);
   });
 
+  it('keeps daily artist date pages free of developer badges and fake v-prefixes', async () => {
+    const prevReleases = [...RELEASES];
+    const dailyA: ChangelogRelease = {
+      version: '2026-12-04',
+      kind: 'daily',
+      date: '2026-12-04',
+      summary: 'Menus close one layer at a time.',
+      sections: {
+        featured: [],
+        added: [],
+        changed: [],
+        fixed: ['Menus close one layer at a time: Escape closes the menu.'],
+        removed: [],
+      },
+    };
+    const dailyB: ChangelogRelease = {
+      version: '2026-12-09',
+      kind: 'daily',
+      date: '2026-12-09',
+      summary: 'Old waitlist links open profile claim.',
+      sections: {
+        featured: [],
+        added: ['Old waitlist links open profile claim: Opens profile claim.'],
+        changed: [],
+        fixed: [],
+        removed: [],
+      },
+    };
+    // Intentionally out of order to prove chronological sorting on neighbors.
+    (RELEASES as ChangelogRelease[]).splice(0, RELEASES.length, dailyA, dailyB);
+    try {
+      await renderVersion('2026-12-04');
+      expect(screen.queryByText('No breaking changes')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: /OpenAPI Contract/ })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /Developer updates/ })
+      ).toHaveAttribute('href', '/developers#developer-changelog');
+      // 2026-12-09 is newer than 2026-12-04 and renders without a fake "v" prefix.
+      expect(screen.getByRole('link', { name: '2026-12-09' })).toHaveAttribute(
+        'href',
+        '/changelog/2026-12-09'
+      );
+      expect(screen.queryByText('v2026-12-09')).not.toBeInTheDocument();
+    } finally {
+      (RELEASES as ChangelogRelease[]).splice(
+        0,
+        RELEASES.length,
+        ...prevReleases
+      );
+    }
+  });
+
   it('calls notFound for unknown versions', async () => {
     await expect(renderVersion('0.0.0')).rejects.toThrow('NEXT_NOT_FOUND');
     expect(mocks.notFound).toHaveBeenCalled();
