@@ -394,8 +394,13 @@ jobs:
           sparse-checkout: |
             .github/scripts/gh-api-hold.sh
             .github/scripts/staging-identity-read.sh
+            .github/scripts/production-marker-state.mjs
+            .github/scripts/production-marker-alias-lease.mjs
+            .github/scripts/production-controller-attempt-identity.mjs
             scripts/lib/golden-path-commissioning.mjs
             .github/ci-harness/golden-path-commissioning.json
+            .github/actions/check-production-alias-lease/check-invalidation.sh
+            packages/api-client
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Hold installation reads through a rate-limit reset
@@ -434,6 +439,7 @@ jobs:
           GH_TOKEN: ${{ steps.read-token.outputs.token }}
           EXPECTED_SHA: ${{ fromJSON(needs.release-source.outputs.ci).head_sha }}
           REPOSITORY: ${{ github.repository }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
           EXACT_STAGING_ARTIFACT_ID: ${{ needs.release-source.outputs.staging_artifact_id }}
           TRIGGER_RUN_ID: ${{ fromJSON(needs.release-source.outputs.ci).id }}
           TRIGGER_RUN_ATTEMPT: ${{ fromJSON(needs.release-source.outputs.ci).run_attempt }}
@@ -527,7 +533,7 @@ jobs:
             exit 1
           }
           controller_workflow_id="$(jq -r '.id' <<<"$controller_workflow_json")"
-          marker_state_json="$(node .github/scripts/production-marker-state.mjs \
+          marker_state_json="$(node .rate-limit-hold/.github/scripts/production-marker-state.mjs \
             --sha "$EXPECTED_SHA" \
             --repo "$REPOSITORY" \
             --controller-workflow-id "$controller_workflow_id" \
@@ -705,7 +711,7 @@ jobs:
               lane_range_mode=marker-recovery
               echo "::notice::Recovering the exact current production receipt after alias promotion."
             else
-              deployed_marker_json="$(node .github/scripts/production-marker-state.mjs \
+              deployed_marker_json="$(node .rate-limit-hold/.github/scripts/production-marker-state.mjs \
                 --sha "$deployed_sha" \
                 --repo "$REPOSITORY" \
                 --controller-workflow-id "$controller_workflow_id" \
@@ -950,6 +956,7 @@ jobs:
     timeout-minutes: 16
     permissions:
       contents: read
+      actions: read
     # Production canonical-alias policy is measured independently from staging.
     # Ship now: BLOCK on certified pages only; the 2026-10-31 receipt has 14/14
     # qualifying runs and a current streak of 14/14 (worst twenty-sample
@@ -976,6 +983,50 @@ jobs:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
         # Unresolved means nothing is certified: the gate warns, never blocks.
         run: node .github/scripts/resolve-synthetic-secrets.mjs --name CRON_SECRET --name LINEAR_API_KEY || echo "::warning::CRON_SECRET or LINEAR_API_KEY unresolved; alias budgets warn only and the ledger P1 may not file."
+      - &checkout-alias-lease-policy
+        name: Checkout trusted alias lease policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .production-alias-policy
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/check-production-alias-lease
+            .github/actions/prime-node-toolcache
+            .github/scripts
+            packages/api-client
+            scripts/lib
+          persist-credentials: false
+      - &restore-alias-lease-action
+        name: Restore the trusted lease check action
+        run: |
+          set -euo pipefail
+          git -C .production-alias-policy archive "$GITHUB_SHA" \
+            .github/actions/check-production-alias-lease \
+            .github/scripts/verify-production-alias.sh | tar -x
+      - &mint-alias-read-token
+        name: Mint read-only Jovie Bot token for alias evidence
+        id: read-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        continue-on-error: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE != 'true' }}
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          permission-actions: read
+          permission-contents: read
+      - name: Prove production alias ownership before browser certification
+        uses: ./.github/actions/check-production-alias-lease
+        env: &controller-alias-lease-env
+          GH_TOKEN: ${{ steps.read-token.outputs.token }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          PRODUCTION_ALIAS_LEASE_POLICY_ROOT: ${{ github.workspace }}/.production-alias-policy
+          EXPECTED_COMMIT_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ needs.production-release.outputs.production_deployment_id }}
+          PREVIOUS_PRODUCTION_DEPLOYMENT_ID: ${{ needs.production-release.outputs.previous_production_deployment_id }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
       - name: Gate canonical public-profile aliases on usable results
         id: alias-perf
         timeout-minutes: 15
@@ -1078,6 +1129,9 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
+    outputs:
+      alias_lease_failure_subtype: ${{ steps.alias-lease.outputs.failure_subtype }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1086,6 +1140,14 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-node-pnpm
+
+      - *checkout-alias-lease-policy
+      - *restore-alias-lease-action
+      - *mint-alias-read-token
+      - name: Prove production alias ownership before endpoint smoke
+        id: alias-lease
+        uses: ./.github/actions/check-production-alias-lease
+        env: *controller-alias-lease-env
 
       - name: Verify production endpoints are healthy
         env:
@@ -1140,10 +1202,12 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read
     outputs:
       credentials_configured: ${{ steps.check-creds.outputs.credentials_configured }}
       auth_smoke_status: ${{ steps.auth-result.outputs.auth_smoke_status || steps.check-creds.outputs.auth_smoke_status }}
       login_timeout: ${{ steps.auth-result.outputs.login_timeout }}
+      alias_lease_failure_subtype: ${{ steps.alias-lease.outputs.failure_subtype }}
     env: { PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1189,6 +1253,15 @@ jobs:
       - name: Wait for CDN propagation
         if: steps.check-creds.outputs.skip != 'true'
         run: sleep 30
+
+      - *checkout-alias-lease-policy
+      - *restore-alias-lease-action
+      - *mint-alias-read-token
+      - name: Prove production alias ownership before authenticated smoke
+        id: alias-lease
+        if: steps.check-creds.outputs.skip != 'true'
+        uses: ./.github/actions/check-production-alias-lease
+        env: *controller-alias-lease-env
 
       - name: Run production auth smoke tests
         id: auth-result
@@ -1252,6 +1325,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
     steps:
       - name: Establish Lighthouse job deadline
         shell: bash
@@ -1311,6 +1385,13 @@ jobs:
           ' apps/web/.lighthouserc.json > "$RUNNER_TEMP/lighthouse-production-exact.json"
           pnpm --filter @jovie/web exec tsx scripts/lighthouse-exact-target-guard.ts \
             --config="$RUNNER_TEMP/lighthouse-production-exact.json"
+      - *checkout-alias-lease-policy
+      - *restore-alias-lease-action
+      - *mint-alias-read-token
+      - name: Prove production alias ownership before Lighthouse
+        uses: ./.github/actions/check-production-alias-lease
+        env: *controller-alias-lease-env
+
       - name: Collect Lighthouse against exact production deployment
         env:
           EXPECTED_COMMIT_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
@@ -1420,6 +1501,13 @@ jobs:
       - uses: ./.github/actions/setup-node-pnpm
         if: ${{ (steps.current.outputs.is_current == 'true' || steps.current.outputs.superseded_before_marker == 'true') && needs.authorize-production.outputs.release_lane != 'not_applicable' && needs.authorize-production.outputs.release_unattended_allowed == 'true' }}
 
+      - *checkout-alias-lease-policy
+      - *restore-alias-lease-action
+      - name: Prove production alias ownership before canonical verification
+        if: ${{ needs.production-release.outputs.released == 'true' }}
+        uses: ./.github/actions/check-production-alias-lease
+        env: *controller-alias-lease-env
+
       - name: Require exact deployment and every post-deploy probe
         id: verify
         if: ${{ (steps.current.outputs.is_current == 'true' || steps.current.outputs.superseded_before_marker == 'true') && needs.authorize-production.outputs.release_lane != 'not_applicable' && needs.authorize-production.outputs.release_unattended_allowed == 'true' }}
@@ -1429,6 +1517,9 @@ jobs:
           EXPECTED_COMMIT_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
           EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ needs.production-release.outputs.production_deployment_id }}
           PRODUCTION_DEPLOYMENT_URL_B64: ${{ needs.production-release.outputs.production_deployment_url_b64 }}
+          PRODUCTION_ALIAS_LEASE_POLICY_ROOT: ${{ github.workspace }}/.production-alias-policy
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           PRODUCTION_ALIAS_MAX_ATTEMPTS: '3'
           PRODUCTION_ALIAS_REQUIRED_ROUNDS: '1'
           PRODUCTION_ALIAS_RETRY_SECONDS: '5'
@@ -1527,6 +1618,52 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Exact production deployment and every required post-deploy probe completed."
 
+      - name: Resolve the deployed lease for a no-web generation
+        id: equivalence-lease
+        if: ${{ needs.authorize-production.outputs.release_lane == 'not_applicable' }}
+        env:
+          GH_TOKEN: ${{ steps.read-token.outputs.token }}
+          DEPLOYED_SHA: ${{ needs.authorize-production.outputs.deployed_sha }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOYED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 0
+          workflow_id="$(bash .production-alias-policy/.github/scripts/gh-api-hold.sh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/production-controller.yml" --jq '.id')"
+          marker="$(node .production-alias-policy/.github/scripts/production-marker-state.mjs \
+            --repo "$GITHUB_REPOSITORY" --sha "$DEPLOYED_SHA" \
+            --controller-workflow-id "$workflow_id")"
+          if ! jq -e '.state == "verified" and (.deploymentId | test("^dpl_[A-Za-z0-9]+$"))' >/dev/null <<< "$marker"; then
+            echo "::warning::No exact deployed generation marker can authorize equivalence."
+            exit 0
+          fi
+          jq -r '"deployment_id=\(.deploymentId)\nrun_id=\(.aliasLeaseSourceRun)\nattempt=\(.aliasLeaseSourceAttempt)"' \
+            <<< "$marker" >> "$GITHUB_OUTPUT"
+
+      - name: Prove deployed lease before equivalence certification
+        id: verify-equivalence-lease
+        if: ${{ steps.equivalence-lease.outputs.deployment_id != '' }}
+        uses: ./.github/actions/check-production-alias-lease
+        env:
+          GH_TOKEN: ${{ steps.read-token.outputs.token }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          PRODUCTION_ALIAS_LEASE_POLICY_ROOT: ${{ github.workspace }}/.production-alias-policy
+          EXPECTED_COMMIT_SHA: ${{ needs.authorize-production.outputs.deployed_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ steps.equivalence-lease.outputs.deployment_id }}
+          PRODUCTION_ALIAS_LEASE_SOURCE_RUN_ID: ${{ steps.equivalence-lease.outputs.run_id }}
+          PRODUCTION_ALIAS_LEASE_SOURCE_RUN_ATTEMPT: ${{ steps.equivalence-lease.outputs.attempt }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+
+      - name: Recheck production alias ownership before marker write
+        id: verify-marker-lease
+        if: ${{ !cancelled() && needs.production-release.outputs.released == 'true' && (steps.verify.outputs.canonical_verified == 'true' || steps.verify.outcome == 'failure') }}
+        uses: ./.github/actions/check-production-alias-lease
+        env: *controller-alias-lease-env
+
       - name: Finalize exact current release generation
         id: finalize
         if: ${{ always() && needs.production-release.outputs.superseded_before_promotion != 'true' && (steps.current.outputs.is_current == 'true' || steps.verify.outputs.canonical_verified == 'true') }}
@@ -1541,6 +1678,13 @@ jobs:
           WEB_EVIDENCE_SHA: ${{ needs.authorize-production.outputs.web_evidence_sha }}
           RELEASE_LANE: ${{ needs.authorize-production.outputs.release_lane }}
           CERTIFICATION_REQUIRED: ${{ needs.authorize-production.outputs.release_certification_required }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          MARKER_LEASE_OUTCOME: ${{ steps.verify-marker-lease.outcome }}
+          EQUIVALENCE_LEASE_OUTCOME: ${{ steps.verify-equivalence-lease.outcome }}
+          EQUIVALENCE_LEASE_FAILURE: ${{ steps.verify-equivalence-lease.outputs.failure_subtype }}
+          EQUIVALENCE_DEPLOYMENT_ID: ${{ steps.equivalence-lease.outputs.deployment_id }}
+          EQUIVALENCE_LEASE_RUN: ${{ steps.equivalence-lease.outputs.run_id }}
+          EQUIVALENCE_LEASE_ATTEMPT: ${{ steps.equivalence-lease.outputs.attempt }}
         shell: bash
         run: |
           set -euo pipefail
@@ -1594,6 +1738,22 @@ jobs:
           fi
 
           if [ "$RELEASE_LANE" = not_applicable ]; then
+            alias_lease_source=null
+            if [ "${EQUIVALENCE_LEASE_OUTCOME:-}" = success ] &&
+              [ -z "${EQUIVALENCE_LEASE_FAILURE:-}" ] &&
+              [[ "${EQUIVALENCE_DEPLOYMENT_ID:-}" =~ ^dpl_[A-Za-z0-9]+$ ]] &&
+              [[ "${EQUIVALENCE_LEASE_RUN:-}" =~ ^[1-9][0-9]*$ ]] &&
+              [[ "${EQUIVALENCE_LEASE_ATTEMPT:-}" =~ ^[1-9][0-9]*$ ]]; then
+              alias_lease_source="$(jq -cn \
+                --arg deploymentId "$EQUIVALENCE_DEPLOYMENT_ID" \
+                --arg runId "$EQUIVALENCE_LEASE_RUN" \
+                --arg attempt "$EQUIVALENCE_LEASE_ATTEMPT" \
+                '{deploymentId: $deploymentId, runId: $runId, attempt: $attempt}')"
+            fi
+            if [ "${PRODUCTION_ALIAS_LEASE_ENFORCE:-}" = true ] && [ "$alias_lease_source" = null ]; then
+              echo "::error::A valid lease for the exact deployed generation is required before writing an equivalence marker."
+              exit 1
+            fi
             if [ "$RUN_WEB" != true ]; then
               node .github/scripts/assert-live-production-bind.mjs --main-sha "$boundary_sha"
             fi
@@ -1613,15 +1773,20 @@ jobs:
               --arg controller_run "${{ github.run_id }}" \
               --arg controller_attempt "${{ github.run_attempt }}" \
               --arg terminal_reason "not_applicable" \
+              --argjson aliasLeaseSource "${alias_lease_source:-null}" \
               --slurpfile fleet "$RUNNER_TEMP/release-lineage/fleet-admission.json" \
               --slurpfile releasePolicy "$RUNNER_TEMP/release-risk-receipt.json" \
-              '{sha: $sha, deploymentId: "not-applicable", deploymentBaseSha: $deployed_sha, webEvidenceSha: $web_evidence_sha, selectedLanes: (if $lanes == "none" then [] else ($lanes | split(",")) end), controllerRun: $controller_run, controllerAttempt: $controller_attempt, authSmoke: "not-applicable", terminalReason: $terminal_reason, fleetAdmission: $fleet[0].scopedAdmission, releasePolicy: $releasePolicy[0]}' \
+              '{sha: $sha, deploymentId: "not-applicable", deploymentBaseSha: $deployed_sha, webEvidenceSha: $web_evidence_sha, selectedLanes: (if $lanes == "none" then [] else ($lanes | split(",")) end), controllerRun: $controller_run, controllerAttempt: $controller_attempt, authSmoke: "not-applicable", terminalReason: $terminal_reason, fleetAdmission: $fleet[0].scopedAdmission, releasePolicy: $releasePolicy[0]} + (if $aliasLeaseSource == null then {} else {aliasLeaseSource: $aliasLeaseSource} end)' \
               > "$RUNNER_TEMP/production-generation-verified.json"
             echo "verified=true" >> "$GITHUB_OUTPUT"
             echo "Web release skipped by the sealed product-lane receipt."
             exit 0
           fi
 
+          if [ "${PRODUCTION_ALIAS_LEASE_ENFORCE:-}" = true ] && [ "${MARKER_LEASE_OUTCOME:-}" != success ]; then
+            echo "::error::A valid lease for the exact promoted generation is required before writing its verified marker."
+            exit 1
+          fi
           if [ "${{ steps.verify.outcome }}" = "success" ] &&
             [ "${{ steps.verify.outputs.canonical_verified }}" = "true" ] &&
             [ "${{ steps.verify.outputs.canonical_deployment_id }}" = "$DEPLOYMENT_ID" ] &&
@@ -1719,7 +1884,7 @@ jobs:
   remediation-post-deploy-smoke:
     name: File post-deploy smoke remediation
     needs: [ci-public-profile-smoke]
-    if: ${{ always() && needs.ci-public-profile-smoke.result != 'skipped' }}
+    if: ${{ always() && needs.ci-public-profile-smoke.result != 'skipped' && !(vars.PRODUCTION_ALIAS_LEASE_ENFORCE == 'true' && needs.ci-public-profile-smoke.outputs.alias_lease_failure_subtype != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -1743,7 +1908,7 @@ jobs:
   remediation-auth-smoke:
     name: File post-deploy auth remediation
     needs: [ci-post-deploy-auth-smoke]
-    if: ${{ always() && needs.ci-post-deploy-auth-smoke.result != 'skipped' }}
+    if: ${{ always() && needs.ci-post-deploy-auth-smoke.result != 'skipped' && !(vars.PRODUCTION_ALIAS_LEASE_ENFORCE == 'true' && needs.ci-post-deploy-auth-smoke.outputs.alias_lease_failure_subtype != '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:

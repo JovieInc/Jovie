@@ -59,6 +59,37 @@ test('heal-interrupted-marker is the only controller job still on github.token',
   assert.deepEqual(holders, ['heal-interrupted-marker']);
 });
 
+test('lease probes mint an actions/contents read token before checking alias evidence', () => {
+  for (const job of [
+    'production-public-profile-alias-gate',
+    'ci-public-profile-smoke',
+    'ci-post-deploy-auth-smoke',
+    'lighthouse-ci',
+  ]) {
+    const { steps } = wf.jobs[job];
+    const mint = steps.find(step => step.id === 'read-token');
+    const check = steps.find(
+      step => step.uses === './.github/actions/check-production-alias-lease'
+    );
+    assert.ok(mint && check && steps.indexOf(mint) < steps.indexOf(check), job);
+    assert.match(mint.uses, /^actions\/create-github-app-token@[0-9a-f]{40}/);
+    assert.deepEqual(
+      Object.entries(mint.with).filter(([key]) =>
+        key.startsWith('permission-')
+      ),
+      [
+        ['permission-actions', 'read'],
+        ['permission-contents', 'read'],
+      ]
+    );
+    assert.equal(
+      mint['continue-on-error'],
+      "${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE != 'true' }}"
+    );
+    assert.equal(check.env.GH_TOKEN, '${{ steps.read-token.outputs.token }}');
+  }
+});
+
 const jobsEndpoint = 'repos/JovieInc/Jovie/actions/runs/42/attempts/3/jobs';
 const firstPage = {
   total_count: 102,
