@@ -345,10 +345,8 @@ describe('workflow contract', () => {
     );
     expect(workflow).toContain("github.repository == 'JovieInc/Jovie'");
     expect(workflow).toContain("github.ref == 'refs/heads/main'");
-    // Binding "Production – jovie" made GitHub stamp a deployment record for
-    // main's tip on every run of a job that deploys nothing, so the public
-    // ledger named commits that were never live. The only secret this job
-    // needs, DOPPLER_TOKEN_PRD, is repo-level.
+    // Binding made GitHub stamp a deployment for main's tip on every run of a
+    // job that deploys nothing; DOPPLER_TOKEN_PRD is repo-level.
     expect(workflow).not.toContain('name: Production – jovie');
     expect(workflow).toContain('secrets.DOPPLER_TOKEN_PRD');
     expect(workflow).toContain('persist-credentials: false');

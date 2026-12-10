@@ -14,41 +14,45 @@
 // written after the alias is verified, it is the newest successful record for
 // the environment, which is the one the deployments page and the API readers
 // treat as current.
+//
+// GitHub calls go through the client layer (`runGh`), so admission, retries and
+// the shared budget apply (.claude/rules/external-apis.md).
+//
+// api-budget: github-actions-token 6/hr - one release spends two of these writes
+// (the deployment and its status); three releases an hour is the busiest cadence
+// observed, and the script runs only from the release's own job.
 
-const DEFAULT_API = 'https://api.github.com';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runGh } from '../../packages/api-client/gh.ts';
+
+export const RECEIPT_PREFIX = 'jovie.release-receipt/v1';
 
 const required = (value, name) => {
   if (!value) throw new Error(`publish-production-deployment requires ${name}`);
   return value;
 };
 
-const githubRequest = async (
-  fetchImpl,
-  baseUrl,
-  token,
-  path,
-  { method = 'GET', body } = {}
-) => {
-  const response = await fetchImpl(`${baseUrl}${path}`, {
-    method,
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'X-GitHub-Api-Version': '2022-11-28',
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  const text = await response.text();
-  if (!response.ok) {
-    throw new Error(
-      `GitHub ${method} ${path} failed with ${response.status}: ${text.slice(0, 500)}`
-    );
+/** POST the JSON body through the client layer with deploy priority. */
+export async function ghApi(args, body) {
+  const dir = mkdtempSync(join(tmpdir(), 'jovie-release-receipt-'));
+  const file = join(dir, 'body.json');
+  writeFileSync(file, JSON.stringify(body));
+  try {
+    const result = await runGh([...args, '--input', file], {
+      priority: 'deploy',
+    });
+    if (result.code !== 0) {
+      throw new Error(
+        `gh ${args.join(' ')} failed with exit ${result.code}: ${result.stderr.trim().slice(0, 500)}`
+      );
+    }
+    return result.stdout.trim() ? JSON.parse(result.stdout) : {};
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
-  return text ? JSON.parse(text) : {};
-};
-
-export const RECEIPT_PREFIX = 'jovie.release-receipt/v1';
+}
 
 export function receiptDescription({
   promotedSha,
@@ -68,17 +72,14 @@ export function receiptDescription({
 
 export async function publishProductionDeployment({
   repository,
-  token,
   environment,
   promotedSha,
   deploymentId,
   deploymentUrl,
   promotionSha,
-  apiBaseUrl = DEFAULT_API,
-  fetchImpl = fetch,
+  gh = ghApi,
 } = {}) {
   required(repository, 'repository');
-  required(token, 'token');
   required(environment, 'environment');
   required(promotedSha, 'promotedSha');
   required(deploymentId, 'deploymentId');
@@ -88,27 +89,23 @@ export async function publishProductionDeployment({
     throw new Error(`promoted SHA is not a full commit SHA: ${promotedSha}`);
   }
 
-  const deployment = await githubRequest(
-    fetchImpl,
-    apiBaseUrl,
-    token,
-    `/repos/${repository}/deployments`,
+  const description = receiptDescription({
+    promotedSha,
+    deploymentId,
+    deploymentUrl,
+    promotionSha,
+  });
+
+  const deployment = await gh(
+    ['api', '--method', 'POST', `repos/${repository}/deployments`],
     {
-      method: 'POST',
-      body: {
-        ref: promotedSha,
-        environment,
-        description: receiptDescription({
-          promotedSha,
-          deploymentId,
-          deploymentUrl,
-          promotionSha,
-        }),
-        required_contexts: [],
-        auto_merge: false,
-        transient_environment: false,
-        production_environment: true,
-      },
+      ref: promotedSha,
+      environment,
+      description,
+      required_contexts: [],
+      auto_merge: false,
+      transient_environment: false,
+      production_environment: true,
     }
   );
 
@@ -116,38 +113,27 @@ export async function publishProductionDeployment({
     throw new Error('GitHub did not return a deployment id');
   }
 
-  const status = await githubRequest(
-    fetchImpl,
-    apiBaseUrl,
-    token,
-    `/repos/${repository}/deployments/${deployment.id}/statuses`,
+  await gh(
+    [
+      'api',
+      '--method',
+      'POST',
+      `repos/${repository}/deployments/${deployment.id}/statuses`,
+    ],
     {
-      method: 'POST',
-      body: {
-        state: 'success',
-        environment_url: deploymentUrl,
-        log_url: `https://github.com/${repository}/actions`,
-        description: receiptDescription({
-          promotedSha,
-          deploymentId,
-          deploymentUrl,
-          promotionSha,
-        }),
-      },
+      state: 'success',
+      environment_url: deploymentUrl,
+      log_url: `https://github.com/${repository}/actions`,
+      description,
     }
   );
 
-  return {
-    recordId: deployment.id,
-    statusState: status?.state ?? null,
-    promotedSha,
-  };
+  return { recordId: deployment.id, statusState: 'success', promotedSha };
 }
 
 async function main(env = process.env) {
   const result = await publishProductionDeployment({
     repository: env.GITHUB_REPOSITORY,
-    token: env.GH_TOKEN,
     environment: env.PRODUCTION_ENVIRONMENT,
     promotedSha: env.PROMOTED_SHA,
     deploymentId: env.PRODUCTION_DEPLOYMENT_ID,
@@ -164,11 +150,10 @@ if (
   import.meta.url.endsWith(process.argv[1].split('/').pop())
 ) {
   main().catch(error => {
-    // Surface the rejection on the run page. The ledger record is bookkeeping
-    // for a release that already shipped, so the workflow step is allowed to
-    // continue, but a rejected receipt must never be silent.
+    // A rejected receipt must never be silent: the job fails and the run page
+    // carries GitHub's own error.
     console.error(
-      `::warning::production deployment ledger record not published: ${error.message}`
+      `::error::production deployment ledger record not published: ${error.message}`
     );
     process.exit(1);
   });
