@@ -34,6 +34,7 @@ export const PRODUCER_INPUTS = new Set([
   'scripts/component-story-evidence.mjs',
   'scripts/component-ship-policy.mjs',
   'scripts/lib/component-story-evidence-lib.mjs',
+  'scripts/lib/component-story-checkpoint.mjs',
   'scripts/lib/component-evidence.mjs',
   'scripts/lib/component-story-receipts.mjs',
   'scripts/lib/component-render-inputs.mjs',

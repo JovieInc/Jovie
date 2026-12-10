@@ -36,6 +36,10 @@ import {
 import { componentRenderBindings } from './lib/component-render-closure.mjs';
 import { storybookProfile } from './lib/component-render-inputs.mjs';
 import {
+  prepareStoryReuse,
+  readStoryCheckpointJson,
+} from './lib/component-story-checkpoint.mjs';
+import {
   assembleEvidence,
   mergeEvidence,
   parseShard,
@@ -84,6 +88,8 @@ const { values, positionals } = parseArgs({
     merge: { type: 'boolean', default: false },
     index: { type: 'string' },
     'reuse-dir': { type: 'string' },
+    'retry-dir': { type: 'string' },
+    'prepare-reuse-dir': { type: 'string' },
     plan: { type: 'string' },
     expect: { type: 'string' },
   },
@@ -223,6 +229,19 @@ if (values.component?.length) {
 }
 
 const inputs = currentInputs(selected.keys());
+if (values.plan && values['prepare-reuse-dir']) {
+  const checkpoint = values['retry-dir']
+    ? readStoryCheckpointJson(values['retry-dir'], 'receipts.json')
+    : null;
+  const recovered = prepareStoryReuse(
+    prior,
+    checkpoint,
+    inputs,
+    selected,
+    values['prepare-reuse-dir']
+  );
+  log(`${recovered} exact component pairs recovered from the retry checkpoint`);
+}
 const reuse = reusableReceipts(prior, inputs);
 const pending = new Map([...selected].filter(([path]) => !reuse.has(path)));
 const renders = [...pending.values()].reduce(

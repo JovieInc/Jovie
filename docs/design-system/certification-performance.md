@@ -19,6 +19,23 @@ so parallel edits cannot masquerade as a speedup or semantic change.
 capture, mutation or model calls dominate measured end-to-end certification.
 **Then:** optimize that stage using its receipts, retaining fail-closed checks.
 
+## Story Evidence: recovering completed work
+
+An incomplete main capture matrix cannot publish certificate evidence. When
+the existing main failure reporter runs, it can save already-uploaded,
+same-attempt shard pairs to the separate `story-evidence-retry-v1-` cache.
+It starts no additional job. A subsequent planner reuses only paired passes
+with both themes, the full current story set, the exact source hash, and the
+current render-closure binding. Matching canonical pairs take precedence.
+Failures, missing uploads, and stale pairs still get captured. A failed-jobs
+rerun that reuses the original plan does not see the new checkpoint.
+
+The certificate only restores `component-story-evidence-` from a successful
+canonical producer. A retry checkpoint is not a certificate, and a cold plan
+with no matching receipts still does the same work. Compare runner-minutes
+including the failure reporter, plan renders, cancelled shards, and exact
+canonical publication on comparable runs before counting this as savings.
+
 Run from the repo root with its pinned Node and installed dependencies. The
 following creates temporary baseline modules and frozen input files, checks full
 report parity, and prints raw timings and medians. It adds no timing assertion to CI.

@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, it } from 'vitest';
+import { storyReceipt } from '../component-evidence.mjs';
 import {
   componentRenderBindings,
   RENDER_INPUT_SCHEMA_V2,
@@ -11,8 +19,10 @@ import {
 } from '../component-render-closure.mjs';
 import {
   renderReceiptCurrent,
+  STORYBOOK_PROFILE,
   snapshotRenderInputs,
 } from '../component-render-inputs.mjs';
+import { collectStoryCheckpoint } from '../component-story-checkpoint.mjs';
 import {
   reusableReceipts,
   shardCount,
@@ -274,5 +284,155 @@ describe('story evidence reuse and sharding', () => {
     assert.equal(shardCount(1), 1);
     assert.equal(shardCount(800, 20, 400), 2);
     assert.equal(shardCount(9472, 20, 400), 20);
+  });
+});
+
+describe('retrying an incomplete story matrix', () => {
+  const attempt = '20-2';
+  const story = 'button--default';
+  const empty = { visual: {}, a11y: {} };
+
+  function checkpointFixture() {
+    const f = fixture();
+    const { root, put, bind } = f;
+    put(BUTTON, 'export const Button = () => <button />;');
+    const index = join(root, 'index.json');
+    put(
+      'index.json',
+      JSON.stringify({
+        entries: {
+          [story]: {
+            type: 'story',
+            id: story,
+            importPath: 'packages/ui/atoms/button.stories.tsx',
+          },
+        },
+      })
+    );
+    const receipt = storyReceipt(
+      createHash('sha256')
+        .update(readFileSync(join(root, BUTTON)))
+        .digest('hex'),
+      [story],
+      bind().bindings.get(BUTTON)
+    );
+    const shard = (name, visual, a11y, marker = attempt) => {
+      const dir = `shards/${name}`;
+      put(`${dir}/attempt.json`, JSON.stringify(marker));
+      for (const [type, record] of Object.entries({ visual, a11y }))
+        if (record)
+          put(
+            `${dir}/${type}.json`,
+            JSON.stringify({ components: { [BUTTON]: record } })
+          );
+      return join(root, dir);
+    };
+    const retry = join(root, 'retry');
+    const prior = join(root, 'prior');
+    const cli = (...args) =>
+      execFileSync(
+        process.execPath,
+        ['scripts/component-story-evidence.mjs', '--repo-root', root, ...args],
+        {
+          encoding: 'utf8',
+          env: { ...gitEnv, ...STORYBOOK_PROFILE },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }
+      );
+    const plan = () =>
+      JSON.parse(
+        cli(
+          '--index',
+          index,
+          '--retry-dir',
+          retry,
+          '--prepare-reuse-dir',
+          prior,
+          '--plan',
+          '20'
+        )
+      );
+    const save = pairs => put('retry/receipts.json', JSON.stringify(pairs));
+    return { root, put, receipt, shard, prior, cli, plan, save };
+  }
+
+  it('recaptures without a checkpoint and reuses exactly the complete replacement pair', () => {
+    const { put, receipt, shard, plan, prior, cli, root } = checkpointFixture();
+    assert.equal(plan().renders, 2);
+    const completed = shard('1', receipt, receipt);
+    execFileSync(process.execPath, [
+      'scripts/lib/component-story-checkpoint.mjs',
+      attempt,
+      prior,
+      join(root, 'retry'),
+      completed,
+    ]);
+    assert.deepEqual(plan(), {
+      shards: 0,
+      matrix: [],
+      capture: 0,
+      reused: 1,
+      renders: 0,
+    });
+    assert.equal(
+      cli('--index', join(root, 'index.json'), '--reuse-dir', prior, '--list'),
+      ''
+    );
+    assert.throws(() => cli('--merge', '--reuse-dir', prior, '--expect', '1'));
+    cli(
+      '--merge',
+      '--reuse-dir',
+      prior,
+      '--expect',
+      '0',
+      '--out-dir',
+      join(root, 'complete')
+    );
+    for (const type of ['visual', 'a11y'])
+      assert.deepEqual(
+        JSON.parse(readFileSync(join(root, 'complete', `${type}.json`), 'utf8'))
+          .components,
+        { [BUTTON]: receipt }
+      );
+    put('apps/web/app/globals.css', 'body { color: blue }');
+    assert.equal(plan().renders, 2);
+    put('apps/web/app/globals.css', 'body { color: red }');
+    put(BUTTON, 'export const Button = () => <button disabled />;');
+    assert.equal(plan().renders, 2);
+  });
+
+  it('rejects half pairs, other attempts, duplicates and incomplete passes', () => {
+    const { receipt, shard, plan, save } = checkpointFixture();
+    const full = shard('1', receipt, receipt);
+    const visual = shard('2', receipt, null);
+    const a11y = shard('3', null, receipt, '20-1');
+    const stale = shard('4', receipt, receipt, '20-1');
+    const incomplete = shard('5', receipt, {
+      ...receipt,
+      stories: [{ id: story, themes: ['dark'] }],
+    });
+    const retryable = shard('6', receipt, {
+      ...receipt,
+      status: 'fail',
+      retry: true,
+    });
+    for (const dirs of [
+      [visual, a11y],
+      [stale],
+      [full, visual],
+      [incomplete],
+      [retryable],
+    ])
+      assert.equal(collectStoryCheckpoint(attempt, dirs, empty), null);
+    const wrongStory = {
+      ...receipt,
+      stories: [{ ...receipt.stories[0], id: 'button--obsolete' }],
+    };
+    save({ [BUTTON]: { visual: wrongStory, a11y: wrongStory } });
+    assert.equal(plan().renders, 2);
+    save({
+      [BUTTON]: { visual: receipt, a11y: { ...receipt, schema: 'obsolete' } },
+    });
+    assert.equal(plan().renders, 2);
   });
 });
