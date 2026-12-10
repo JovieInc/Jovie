@@ -14,6 +14,11 @@
       {
         "prompt": "Which component should I use for this settings UI?",
         "source": "golden"
+      },
+      {
+        "prompt": "When should a pinned Jovie right rail push versus overlay the workspace, including between lg and 1280px?",
+        "source": "failure",
+        "ref": "TIM-192"
       }
     ],
     "shouldNot": [
@@ -23,21 +28,5 @@
       }
     ]
   },
-  "tasks": [
-    {
-      "id": "failure-1",
-      "prompt": "When should a pinned Jovie right rail push versus overlay the workspace, including between lg and 1280px?",
-      "source": "failure",
-      "ref": "TIM-192",
-      "added": "2026-12-09",
-      "expect": [
-        {
-          "includes": "pinned"
-        },
-        {
-          "excludes": "pushed at >= 1280"
-        }
-      ]
-    }
-  ]
+  "tasks": []
 }

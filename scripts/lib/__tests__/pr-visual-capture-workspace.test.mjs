@@ -22,6 +22,17 @@ it('routes the Tour Date sidebar source and story to the same populated fixture'
   assert.match(storySource, /export const Selected: Story/);
 });
 
+it('documents desktop rail placement without the superseded 1280px threshold', () => {
+  const guide = readFileSync(
+    '.claude/skills/design-system/guides/components.md',
+    'utf8'
+  );
+  assert.match(guide, /Open or pinned rails push at desktop \(lg and up\)/);
+  assert.match(guide, /only transient previews overlay/);
+  assert.match(guide, /Below lg, the drawer uses a sheet/);
+  assert.doesNotMatch(guide, /pushed at >= 1280/);
+});
+
 describe('Workspace selection capture', () => {
   for (const file of [
     'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',
