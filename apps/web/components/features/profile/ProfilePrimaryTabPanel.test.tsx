@@ -61,6 +61,8 @@ vi.mock('@/features/profile/views/ReleasesView', () => ({
   ReleasesView: () => <div data-testid='mock-releases-view' />,
 }));
 
+import { LISTEN_VIEW_DSPS } from './views/listen-view-state-fixtures';
+
 const artist = PROFILE_STORY_ARTIST;
 
 const contentPrefs: Record<NotificationContentType, boolean> =
@@ -171,6 +173,16 @@ describe('ProfilePrimaryTabPanel', () => {
     expect(releases.className).toContain('-mx-(--page-pad)');
     expect(releases.className).not.toContain('-mx-4');
     expect(screen.getByRole('heading', { name: 'Music' })).toBeInTheDocument();
+  });
+
+  it('mounts the shared provider wheel uncapped in the Music panel', () => {
+    renderPanel({ mode: 'listen', dsps: LISTEN_VIEW_DSPS });
+
+    const surface = screen.getByTestId('profile-primary-tab-artist-streaming');
+    expect(
+      within(surface).getByRole('listbox', { name: 'Streaming services' })
+    ).toBeInTheDocument();
+    expect(surface.querySelector('.max-w-sm')).toBeNull();
   });
 
   it('routes selected credits and contacts into the About destination (JOV-6199)', () => {
