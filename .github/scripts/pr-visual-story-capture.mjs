@@ -284,7 +284,6 @@ const audienceAndLibraryStories = [
     'library-librarysharedropcreator--link-ready',
   ],
 ];
-
 for (const [file, id] of audienceAndLibraryStories) {
   const route = `/iframe.html?id=${id}&viewMode=story`;
   storyRoutes.set(`apps/web/components/features/${file}.stories.tsx`, route);
@@ -315,7 +314,6 @@ for (const file of [
 ]) {
   storyRoutes.set(file, faceApprovalTaskStory);
 }
-
 registerGrowthStoryRoutes(storyRoutes);
 registerCertStateStoryRoutes(storyRoutes);
 
