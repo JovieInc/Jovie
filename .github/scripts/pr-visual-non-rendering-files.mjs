@@ -14,8 +14,8 @@ import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
-import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
+import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the JOV-15384/JOV-8731 failures. Keep this explicit: a
