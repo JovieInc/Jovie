@@ -272,11 +272,22 @@ test('a renewal that touches only evidence entries selects the census validator'
 test('a branch forked before main appended a transition is not a history rewrite', () => {
   const repo = mkdtempSync(join(tmpdir(), 'census-fork-'));
   try {
+    // Hermetic: the runner's global identity and signing config must not decide
+    // whether a fixture commit succeeds.
     const git = (...args) =>
       execFileSync('git', args, {
         maxBuffer: 64 * 1024 * 1024,
         cwd: repo,
         encoding: 'utf8',
+        env: {
+          ...process.env,
+          GIT_CONFIG_GLOBAL: join(repo, '.gitconfig'),
+          GIT_CONFIG_SYSTEM: '/dev/null',
+          GIT_AUTHOR_NAME: 'Test',
+          GIT_AUTHOR_EMAIL: 'test@example.com',
+          GIT_COMMITTER_NAME: 'Test',
+          GIT_COMMITTER_EMAIL: 'test@example.com',
+        },
       }).trim();
     const write = (path, body) => {
       mkdirSync(dirname(join(repo, path)), { recursive: true });
@@ -317,16 +328,7 @@ test('a branch forked before main appended a transition is not a history rewrite
     write('apps/web/app/pricing/page.tsx', 'export default 1;');
     censusFile([pricing], []);
     git('add', '.');
-    git(
-      '-c',
-      'user.name=Test',
-      '-c',
-      'user.email=test@example.com',
-      'commit',
-      '--quiet',
-      '-m',
-      'census'
-    );
+    git('commit', '--quiet', '-m', 'census');
     git('update-ref', 'refs/remotes/origin/main', 'HEAD');
     git('branch', '--quiet', 'feature');
 
