@@ -379,7 +379,18 @@ describe('stage collector retry clock', () => {
         gh: args =>
           args[1] === 'graphql'
             ? JSON.stringify({
-                data: { search: { nodes: [{ number: 1, title: 'JOV-1' }] } },
+                data: {
+                  search: {
+                    nodes: [
+                      {
+                        number: 1,
+                        title: 'JOV-1',
+                        mergedAt: new Date(T0 - 2).toISOString(),
+                      },
+                    ],
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                  },
+                },
               })
             : '[]',
         env: { LINEAR_API_KEY: 'clock-test' },

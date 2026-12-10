@@ -30,6 +30,7 @@ import {
   LINKS_COLUMNS,
   LINKS_ROW_MODE,
   LinkStatusBadge,
+  OpenLinkInspectorContext,
   stripProtocol,
 } from './links-columns';
 import type { LinkRow } from './links-model';
@@ -452,21 +453,23 @@ export function LinksPageClient({ rows }: { readonly rows: LinkRow[] }) {
       data-testid='links-workspace'
     >
       <div className='flex min-h-0 min-w-0 flex-1 overflow-auto'>
-        <UnifiedTable
-          data={rows}
-          columns={LINKS_COLUMNS}
-          rowMode={LINKS_ROW_MODE}
-          columnSizing='schema'
-          getRowId={row => row.id}
-          getRowTestId={row => `links-row-${row.id}`}
-          isRowSelected={row => row.id === selectedId}
-          onRowClick={handleRowClick}
-          onFocusedRowChange={handleFocusedRowChange}
-          getContextMenuItems={getContextMenuItems}
-          minWidth={`${TABLE_MIN_WIDTHS.MEDIUM}px`}
-          className='text-app'
-          caption='Links'
-        />
+        <OpenLinkInspectorContext value={openInspector}>
+          <UnifiedTable
+            data={rows}
+            columns={LINKS_COLUMNS}
+            rowMode={LINKS_ROW_MODE}
+            columnSizing='schema'
+            getRowId={row => row.id}
+            getRowTestId={row => `links-row-${row.id}`}
+            isRowSelected={row => row.id === selectedId}
+            onRowClick={handleRowClick}
+            onFocusedRowChange={handleFocusedRowChange}
+            getContextMenuItems={getContextMenuItems}
+            minWidth={`${TABLE_MIN_WIDTHS.MEDIUM}px`}
+            className='text-app'
+            caption='Links'
+          />
+        </OpenLinkInspectorContext>
       </div>
     </div>
   );

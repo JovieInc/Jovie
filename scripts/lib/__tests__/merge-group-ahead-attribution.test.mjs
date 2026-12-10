@@ -4,10 +4,95 @@ import { describe, expect, it } from 'vitest';
 import {
   attributeAgainstAheadRun,
   attributeAgainstPeerRuns,
+  attributeStructuralSource,
   normalizeCommandLabel,
   parseCiFastLog,
   parseFailedSignals,
+  STRUCTURAL_EJECT_CONTEXT,
+  structuralEjectProof,
+  structuralNodeFingerprint,
 } from '../merge-group-ahead-attribution.mjs';
+
+it('accepts a structural eject handoff only from a queue bot for the exact source head', () => {
+  const head = 'a'.repeat(40);
+  const repo = 'JovieInc/Jovie';
+  const url = `https://github.com/${repo}/actions/runs/48407481012`;
+  const receipt = {
+    context: STRUCTURAL_EJECT_CONTEXT,
+    state: 'success',
+    creator: { type: 'Bot', login: 'jovie-ci-lane[bot]' },
+    description: `source=${head}`,
+    target_url: url,
+  };
+  expect(structuralEjectProof([receipt], repo, head)).toBe(url);
+  expect(structuralEjectProof([receipt], repo, 'b'.repeat(40))).toBeNull();
+  expect(
+    structuralEjectProof(
+      [
+        { ...receipt, creator: { type: 'User', login: 'jovie-ci-lane' } },
+        { ...receipt, target_url: `${url}/attempts/2` },
+      ],
+      repo,
+      head
+    )
+  ).toBeNull();
+});
+
+it('requires the failed Node frame to be an added line in the same exact PR and synthetic patches', () => {
+  const path = 'scripts/hooks/pre-push-gate.test.mjs';
+  const log = [
+    'Structural command 11/20 failed (exit 1). Command: node --test --experimental-test-coverage',
+    'AssertionError [ERR_ASSERTION]: 1 !== 2',
+    `    at TestContext.<anonymous> (file:///home/runner/work/Jovie/Jovie/${path}:57:10)`,
+  ].join('\n');
+  const fingerprint = structuralNodeFingerprint(log);
+  expect(fingerprint).toEqual({ path, line: 57 });
+  const patch =
+    '@@ -57 +57 @@\n-assert.equal(code, 1);\n+assert.equal(code, 2);';
+  const comparison = (sha, filename = path, diff = patch) => ({
+    merge_base_commit: { sha: 'base' },
+    total_commits: 1,
+    commits: [{ sha }],
+    files: [{ filename, status: 'modified', patch: diff }],
+  });
+  const input = {
+    fingerprint,
+    baseSha: 'base',
+    sourceHeadSha: 'source',
+    groupHeadSha: 'group',
+    sourceComparison: comparison('source', path, patch.replaceAll('57', '12')),
+    groupComparison: comparison('group'),
+  };
+  expect(attributeStructuralSource(input)).toEqual(fingerprint);
+  expect(
+    attributeStructuralSource({
+      ...input,
+      sourceComparison: comparison('source', 'apps/web/other.test.ts'),
+    })
+  ).toBeNull();
+  expect(
+    attributeStructuralSource({
+      ...input,
+      sourceComparison: comparison(
+        'source',
+        path,
+        patch.replace('code, 2', 'code, 3')
+      ),
+    })
+  ).toBeNull();
+  expect(
+    attributeStructuralSource({
+      ...input,
+      fingerprint: { path, line: 58 },
+    })
+  ).toBeNull();
+  expect(
+    attributeStructuralSource({
+      ...input,
+      groupComparison: { ...comparison('group'), total_commits: 2 },
+    })
+  ).toBeNull();
+});
 
 const fixture = name =>
   readFileSync(

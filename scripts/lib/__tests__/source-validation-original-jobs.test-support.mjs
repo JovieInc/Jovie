@@ -7,6 +7,7 @@ import {
 import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
 import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
+import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -193,9 +194,14 @@ export function assertOriginalJobsRetained(current, baseline) {
     requireAffTipPack: true,
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
+  withLockfileSourceProof(baseline.jobs.deterministic.steps);
   const linear = 'Require a Linear issue reference from trusted base';
+  const extension = 'Verify changed Chrome extension';
+  const hermeticity = 'Guard script tests against ambient GitHub inputs';
   const deterministicSteps = new Set([
     linear,
+    extension,
+    hermeticity,
     BRAND_STEP,
     'Run deterministic brand safety scan',
     'Set up Python for brand safety',
@@ -204,6 +210,22 @@ export function assertOriginalJobsRetained(current, baseline) {
     'Agent first-attempt invariants (advisory)',
   ]);
   assertReferencePackStep(current.jobs.deterministic);
+  const hermeticityStep = current.jobs.deterministic.steps?.find(
+    step => step.name === hermeticity
+  );
+  assert.equal(
+    hermeticityStep?.if,
+    "(matrix.lane == 'types') && (steps.reuse.outputs.reuse != 'true')"
+  );
+  assert.notEqual(hermeticityStep?.['continue-on-error'], true);
+  assert.equal(
+    hermeticityStep?.env?.SOURCE_EVENT_BASE,
+    '${{ github.event.pull_request.base.sha }}'
+  );
+  assert.match(
+    hermeticityStep?.run ?? '',
+    /node scripts\/ci-test-hermeticity\.mjs --base "\$SOURCE_EVENT_BASE"/
+  );
   const owned = new Set([
     ...deterministicSteps,
     MQ_PARITY_TOOLS,
@@ -427,6 +449,29 @@ export function assertOriginalJobsRetained(current, baseline) {
   }
 
   const steps = current.jobs.deterministic.steps;
+  assert.deepEqual(
+    steps.filter(step => step.name === extension),
+    [
+      {
+        name: extension,
+        if: "(matrix.lane == 'lint') && (steps.reuse.outputs.reuse != 'true')",
+        shell: 'bash',
+        env: { BASE_REF: '${{ github.base_ref }}' },
+        run: [
+          'set -euo pipefail',
+          'base_sha="$(git merge-base "origin/$BASE_REF" HEAD)"',
+          'changed="$(git diff --name-only --no-renames "$base_sha" HEAD -- apps/extension/ packages/extension-contracts/)"',
+          'if [[ -z "$changed" ]]; then exit 0; fi',
+          'pnpm --filter @jovie/extension-contracts typecheck',
+          'pnpm --filter @jovie/extension typecheck',
+          'pnpm --filter @jovie/extension lint',
+          'pnpm --filter @jovie/extension build',
+          'pnpm --filter @jovie/extension test',
+          '',
+        ].join('\n'),
+      },
+    ]
+  );
   const linearStep = steps.find(step => step.name === linear);
   assert.equal(linearStep.shell, 'bash');
   assert.match(linearStep.run, /linear-reference-requirement\.mjs/);

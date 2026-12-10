@@ -172,6 +172,22 @@ const certStateStoryAliases = [
   ],
 ];
 
+/** Exact story route for a registered cert surface, or undefined (fail closed). */
+export function certStateRoute(file) {
+  const id = certStateRouteById.get(file);
+  return id ? story(id) : undefined;
+}
+
+/** @type {Map<string, string>} */
+const certStateRouteById = new Map();
+for (const [file, id] of [
+  ...certStateStories,
+  ...certStateStoryAliases,
+  ...adminStateStories,
+]) {
+  certStateRouteById.set(file, id);
+}
+
 export function registerCertStateStoryRoutes(storyRoutes) {
   for (const [file, id] of [
     ...certStateStories,
