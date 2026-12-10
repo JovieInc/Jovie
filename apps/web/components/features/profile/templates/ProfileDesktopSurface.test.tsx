@@ -241,9 +241,7 @@ describe('ProfileDesktopSurface', () => {
       await expectNoA11yViolations(container);
     }
   );
-
   registerDesktopCaptionTests(renderDesktopSurface, artist);
-
   it('keeps social destinations out of the Music listening actions', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([
       SPOTIFY_PROFILE_DSP,
