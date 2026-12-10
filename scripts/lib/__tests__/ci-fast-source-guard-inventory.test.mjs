@@ -13,6 +13,15 @@ import { shardSourceGuards } from '../ci-source-guard-shard.mjs';
 const selected = (event, paths) =>
   selectSourceGuards(event, paths).map(guard => guard.id);
 
+it.each(['pull_request', 'merge_group', 'push'])(
+  'runs profile conformance for adapters on %s',
+  event => {
+    expect(
+      selected(event, ['apps/web/lib/connectors/new-social/profile.ts'])
+    ).toContain('artist-profile-conformance');
+  }
+);
+
 it('selects the Python routing contract on the PR head that first failed in the queue', () => {
   const id = 'runner-routing-python';
   const original = [

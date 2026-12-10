@@ -2240,15 +2240,6 @@ describe('source-read guard selection', () => {
       ? ['domain-write-guard']
       : [];
 
-  it.each(['pull_request', 'merge_group', 'push'])(
-    'runs profile conformance for adapters on %s',
-    event => {
-      expect(
-        selected(event, ['apps/web/lib/connectors/new-social/profile.ts'])
-      ).toContain('artist-profile-conformance');
-    }
-  );
-
   const webTestGuards = [
     'merge-group-unit-guards',
     'node-environment-files',
