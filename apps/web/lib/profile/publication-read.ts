@@ -2,7 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import {
   isPrivateLaunchFixtureHandle,
   PRIVATE_LAUNCH_FIXTURE,
-} from '@/lib/synthetic/private-launch-fixture.mts';
+} from '@/lib/synthetic/private-launch-fixture.ts';
 import {
   ORDINARY_RUN_PUBLICATION_ALLOWED_SQL,
   ORDINARY_RUN_PUBLICATION_SCOPE_SQL,

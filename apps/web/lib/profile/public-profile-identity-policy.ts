@@ -13,7 +13,7 @@
  */
 
 import { ADMITTED_CANARY_FIXTURE } from '@/lib/synthetic/admitted-canary-fixture';
-import { PRIVATE_LAUNCH_FIXTURE_HANDLE } from '@/lib/synthetic/private-launch-fixture.mts';
+import { PRIVATE_LAUNCH_FIXTURE_HANDLE } from '@/lib/synthetic/private-launch-fixture.ts';
 
 export type PublicProfileIdentityExclusionReason =
   | 'claim_flow_fixture'

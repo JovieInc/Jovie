@@ -27,7 +27,7 @@ import { isDspPlatform } from '@/lib/services/social-links/types';
 import {
   isPrivateLaunchFixtureHandle,
   isReadablePublicProfile,
-} from '@/lib/synthetic/private-launch-fixture.mts';
+} from '@/lib/synthetic/private-launch-fixture.ts';
 import { toISOStringSafe } from '@/lib/utils/date';
 import { logger } from '@/lib/utils/logger';
 import { isReservedUsername } from '@/lib/validation/username-core';

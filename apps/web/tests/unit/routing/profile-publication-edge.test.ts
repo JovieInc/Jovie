@@ -7,7 +7,7 @@ import {
   getProfileModeQueryRewrite,
   type ProfilePublicationGateRequest,
 } from '@/lib/routing/profile-publication-edge';
-import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.mts';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
 
 const readPublished = vi.fn<(handle: string) => Promise<boolean>>();
 

@@ -11,7 +11,7 @@ import { loadProfileShareImage } from '@/lib/share/profile-image';
 import {
   isPrivateLaunchFixtureHandle,
   PRIVATE_LAUNCH_FIXTURE,
-} from '@/lib/synthetic/private-launch-fixture.mts';
+} from '@/lib/synthetic/private-launch-fixture.ts';
 import {
   isReservedUsername,
   USERNAME_MAX_LENGTH,

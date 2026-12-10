@@ -17,7 +17,7 @@ import {
 import {
   isPrivateLaunchFixtureHandle,
   PRIVATE_LAUNCH_FIXTURE,
-} from '@/lib/synthetic/private-launch-fixture.mts';
+} from '@/lib/synthetic/private-launch-fixture.ts';
 
 function hasSyntheticTestFlag(settings: unknown): boolean {
   return (

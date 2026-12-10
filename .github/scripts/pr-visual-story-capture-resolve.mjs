@@ -53,7 +53,7 @@ const artworkFaceReviewFiles = new Set([
 
 const artistClaimInputs = new Set([
   'apps/web/lib/claim/finalize.ts',
-  'apps/web/lib/synthetic/private-launch-fixture.mts',
+  'apps/web/lib/synthetic/private-launch-fixture.ts',
   'apps/web/lib/synthetic/prodcert-identities.ts',
 ]);
 

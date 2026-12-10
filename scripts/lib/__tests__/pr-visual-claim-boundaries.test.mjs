@@ -6,7 +6,7 @@ import { assertWaitlistCapture } from '../../../.github/scripts/pr-visual-waitli
 test('private launch claim inputs route to the actual artist-confirmation story', () => {
   const inputs = [
     'apps/web/lib/claim/finalize.ts',
-    'apps/web/lib/synthetic/private-launch-fixture.mts',
+    'apps/web/lib/synthetic/private-launch-fixture.ts',
     'apps/web/lib/synthetic/prodcert-identities.ts',
   ];
   const operator =

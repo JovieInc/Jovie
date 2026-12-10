@@ -8,7 +8,7 @@ import {
 import { readProfilePublished } from '@/lib/profile/publication-read';
 import { getCachedPublicReleasesForProfile } from '@/lib/releases/public-release-loader';
 import { getProfileByUsername } from '@/lib/services/profile';
-import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.mts';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;

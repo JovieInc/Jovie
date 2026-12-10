@@ -1,5 +1,10 @@
-// Path-alias imports are forbidden here: the golden-path-walk contract harness
-// loads this module with plain Node, which has no bundler alias map.
+// Two consumers constrain this module, so keep it a plain `.ts` file with no
+// path-alias imports and no non-erasable TypeScript syntax:
+//   1. the golden-path-walk harness loads it with plain Node, which strips types
+//      but has no bundler alias map;
+//   2. Storybook captures it through Next's SWC, whose `isTypeScriptFile` only
+//      recognises `.ts`/`.tsx`, so a `.mts` file is parsed as ECMAScript and the
+//      capture fails with "Expected ',', got ':'".
 export const PRIVATE_LAUNCH_FIXTURE_HANDLE = 'jovie-synthetic-launch';
 
 export const PRIVATE_LAUNCH_FIXTURE = Object.freeze({

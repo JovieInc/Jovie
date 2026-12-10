@@ -22,7 +22,7 @@ import { getProfileAndLinks } from '@/app/[username]/_lib/public-profile-loader'
 import { getProfileVisitorState } from '@/lib/claim/visitor-state';
 import { resolveEffectivePlan } from '@/lib/entitlements/creator-plan';
 import { isCreatorRowPubliclyVisible } from '@/lib/profile/public-creator-visibility.server';
-import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.mts';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
 
 describe('public creator visibility, Better Auth ownership, and trial pixel expiry', () => {
   beforeEach(() => {

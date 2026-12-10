@@ -6,7 +6,7 @@ const { queryMock, neonMock } = vi.hoisted(() => {
 });
 vi.mock('@neondatabase/serverless', () => ({ neon: neonMock }));
 
-import { PRIVATE_LAUNCH_FIXTURE } from '../synthetic/private-launch-fixture.mts';
+import { PRIVATE_LAUNCH_FIXTURE } from '../synthetic/private-launch-fixture.ts';
 import { readProfilePublished } from './publication-read';
 
 beforeEach(() => {

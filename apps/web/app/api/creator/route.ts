@@ -6,7 +6,7 @@ import { getProfileWithLinks as getCreatorProfileWithLinks } from '@/lib/service
 import {
   isPrivateLaunchFixtureHandle,
   PRIVATE_LAUNCH_FIXTURE,
-} from '@/lib/synthetic/private-launch-fixture.mts';
+} from '@/lib/synthetic/private-launch-fixture.ts';
 import { logger } from '@/lib/utils/logger';
 
 export const revalidate = 3600;

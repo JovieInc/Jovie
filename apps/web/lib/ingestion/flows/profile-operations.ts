@@ -11,7 +11,7 @@ import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { IngestionStatusManager } from '@/lib/ingestion/status-manager';
 import { isValidHandle } from '@/lib/ingestion/strategies/linktree';
 import { isReservedPublicProfileIdentity } from '@/lib/profile/public-profile-identity-policy';
-import { isPrivateLaunchFixtureHandle } from '@/lib/synthetic/private-launch-fixture.mts';
+import { isPrivateLaunchFixtureHandle } from '@/lib/synthetic/private-launch-fixture.ts';
 
 /**
  * Result of checking for an existing profile.
