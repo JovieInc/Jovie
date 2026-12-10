@@ -18,6 +18,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TABLE_ROW_MODES } from '../apps/web/lib/constants/table-row-geometry.ts';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_PATH = join(
@@ -134,25 +135,13 @@ export function loadScale(css, prefix) {
   return scale;
 }
 
-/** TABLE_ROW_MODES + layoutStability.headerHeight from table.styles.ts. */
+/** Shared row geometry plus layoutStability.headerHeight from table.styles.ts. */
 export function loadTableSizes(
   source = readFileSync(TABLE_STYLES_PATH, 'utf8')
 ) {
-  const block = source.match(/TABLE_ROW_MODES\s*=\s*\{([\s\S]*?)\}\s*as const/);
-  if (!block) throw new Error('TABLE_ROW_MODES not found in table.styles.ts');
-  /** @type {Record<string, {rowHeight: number, contentHeight: number}>} */
-  const rowModes = {};
-  for (const m of block[1].matchAll(
-    /['"]?([\w-]+)['"]?:\s*\{\s*rowHeight:\s*(\d+),\s*contentHeight:\s*(\d+)\s*\}/g
-  )) {
-    rowModes[m[1]] = { rowHeight: Number(m[2]), contentHeight: Number(m[3]) };
-  }
-  if (Object.keys(rowModes).length === 0) {
-    throw new Error('No row modes parsed from TABLE_ROW_MODES');
-  }
   const header = source.match(/headerHeight:\s*'(\d+)px'/);
   if (!header) throw new Error('layoutStability.headerHeight not found');
-  return { rowModes, headerHeight: Number(header[1]) };
+  return { rowModes: TABLE_ROW_MODES, headerHeight: Number(header[1]) };
 }
 
 const dimension = px => ({ $value: `${px}px`, $type: 'dimension' });
@@ -208,8 +197,7 @@ export function generate(
         dimension(v),
       ])
     ),
-    // Grid tokens for the DataGrid. Literals (not UnifiedTable aliases): table
-    // rows are dense-only (32), while DataGrid keeps its own 36/40/44 ladder.
+    // DataGrid keeps a separate 36/40/44 ladder from UnifiedTable.
     grid: {
       'row-compact': dimension(36),
       'row-default': dimension(40),
