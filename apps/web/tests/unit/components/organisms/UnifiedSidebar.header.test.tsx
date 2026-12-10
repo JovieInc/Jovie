@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import {
+  dashboardNavPropsMock,
   electronRuntimeMock,
   renderUnifiedSidebar,
   resetUnifiedSidebarTestState,
@@ -436,5 +437,52 @@ it('hides the pen sidebar header on Electron when the titlebar owns chrome', () 
     expect(source).toContain('hidePenSidebarHeader');
   } finally {
     electronRuntimeMock.isElectronRuntime = false;
+  }
+});
+
+// #28569 dropped the operator guard, so the brand row and the nav could both
+// give up the Home bell on /app/admin: the nav suppressed its search-slot bell
+// while the brand row rendered no inbox link. One owner per section, asserted
+// as a table so a future derivation change fails here, not in Storybook.
+it('gives the Home bell exactly one owner on every shell section', () => {
+  electronRuntimeMock.isElectronRuntime = false;
+
+  const sections = [
+    {
+      pathname: APP_ROUTES.LEGACY_ADMIN,
+      section: 'admin' as const,
+      penRail: false,
+      headerOwnsInbox: false,
+    },
+    {
+      pathname: APP_ROUTES.DASHBOARD,
+      section: 'dashboard' as const,
+      penRail: true,
+      headerOwnsInbox: true,
+    },
+    {
+      pathname: APP_ROUTES.ADMIN_CHAT,
+      section: 'ov' as const,
+      penRail: true,
+      headerOwnsInbox: true,
+    },
+  ];
+
+  for (const expected of sections) {
+    const { unmount } = renderUnifiedSidebar({
+      pathname: expected.pathname,
+      section: expected.section,
+    });
+
+    expect(dashboardNavPropsMock.mock.calls.at(-1)?.[0]).toMatchObject({
+      headerOwnsInbox: expected.headerOwnsInbox,
+      penRail: expected.penRail,
+    });
+    expect(
+      document.querySelectorAll('[data-sidebar-header-actions="true"]').length >
+        0
+    ).toBe(expected.headerOwnsInbox);
+
+    unmount();
   }
 });
