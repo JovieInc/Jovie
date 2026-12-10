@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { buildAffectedTestPlan } from '../../run-affected-tests.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
+const OVER_CAP = 'grown.ts: 501 lines, over 500 and not baselined';
 
 function sourcedSecurityHelpers() {
   const scanner = readFileSync(
@@ -489,11 +490,9 @@ describe('company size inventory', () => {
         { cwd: root, env, encoding: 'utf8', maxBuffer: 1 << 26 }
       );
       expect(result.status, result.stderr.slice(0, 1500)).toBe(0);
-      expect(JSON.parse(result.stdout)).toEqual({
-        fails: ['grown.ts: 501 lines, over 500 and not baselined'],
-        count: 1,
-        headroom: [],
-      });
+      const { fails, count, headroom } = JSON.parse(result.stdout);
+      expect(fails).toEqual([OVER_CAP]);
+      expect([count, headroom]).toEqual([1, []]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
