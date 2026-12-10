@@ -41,3 +41,31 @@ test('resolver evidence matching is non-rendering without exempting neighboring 
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
 });
+
+test('route error recovery cards resolve to their own composed state story', () => {
+  // TIM-216: the recovery cards paint, so a home capture hides the diff the PR
+  // asks a reviewer to judge; the exact state story carries it instead.
+  const recovery = [
+    'apps/web/lib/errors/capture.ts',
+    'apps/web/lib/errors/deployment-skew.ts',
+    'apps/web/lib/hooks/useChunkErrorHandler.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(recovery), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const plan = routeChangedFiles([
+    'apps/web/components/organisms/ErrorBoundary.tsx',
+    'apps/web/components/features/feedback/ErrorDetails.tsx',
+    ...recovery,
+  ]);
+  assert.deepEqual(plan.routes, [
+    '/iframe.html?id=features-feedback-errordetails-states--error-with-digest&viewMode=story',
+    '/iframe.html?id=organisms-errorboundary-states--error-retry&viewMode=story',
+  ]);
+  assert.equal(plan.missingCoverage, undefined);
+  assert.equal(plan.review_status, 'advisory');
+});
