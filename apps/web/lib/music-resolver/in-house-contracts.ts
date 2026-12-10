@@ -1,3 +1,5 @@
+import type { ProviderHealth } from './provider-outcome';
+
 export const PROVENANCE_CONFIDENCE = {
   input_url: 0.95,
   isrc_exact: 0.92,
@@ -141,6 +143,8 @@ export interface ArtistCandidate {
 }
 
 export interface InHouseSources {
+  /** Optional ledger: what each provider actually answered this resolution. */
+  readonly health?: ProviderHealth;
   trackByIsrc(
     isrc: string,
     territory: string
