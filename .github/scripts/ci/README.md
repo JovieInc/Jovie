@@ -24,6 +24,8 @@ expression, credentials, checkout, or cross-job context is declared.
 | Preview and reporting | `ci-pr-vercel-preview`, `ci-summary` | Preview sanitation, readiness, and summary artifact assembly use separate scripts. The registered Vercel deployment creation remains in its workflow step. The workflow still provides conditions, credentials, artifact identity, and the advisory publication steps. |
 | Queue and release fan-in | `main-queue-provenance`, `ci-merge-suite-scope`, `ci-merge-group-ready`, `ci-pr-ready`, `main-release-ready` | The cheap final verdicts stay in the workflow so they can use `needs` and publish the same checks without gaining a checkout or coupling to candidate files. The post-verdict sparse release routing checkout stays narrow. |
 
+On merge groups, `ci-fast` reads the exact `ci-fast-remaining-shards` matrix result directly. The `ci-fast (remaining)` wrapper retains its existing role outside the queue. Both routes reject any selected result other than `success`.
+
 Scripts in this directory receive values through the workflow environment.
 Keep GitHub expressions in YAML. Commands that run before checkout stay
 inline or use the existing trusted bootstrap. Preserve the exact source ref,

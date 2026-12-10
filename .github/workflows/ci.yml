@@ -1870,21 +1870,14 @@ jobs:
 
   ci-fast-remaining:
     name: ci-fast (remaining)
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-fast-remaining-shards]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-fast-remaining-shards]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
-    if: &ci-fast-fanin-gate >-
+    if: >-
       always() &&
+      github.event_name != 'merge_group' &&
       needs.ci-lockfile-preflight.result == 'success' &&
-      needs.ci-path-changes.result == 'success' &&
-      (
-        github.event_name != 'merge_group' ||
-        (
-          needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
-        )
-      )
+      needs.ci-path-changes.result == 'success'
     steps:
       - name: Require every remaining shard to pass
         env:
@@ -2547,6 +2540,7 @@ jobs:
         ci-merge-group-admission,
         ci-fast-typecheck,
         ci-fast-remaining,
+        ci-fast-remaining-shards,
         ci-profile-admission-browser,
         ci-profile-viewport-sweep,
         ci-fast-structural-python,
@@ -2570,6 +2564,7 @@ jobs:
         env:
           TYPECHECK_RESULT: ${{ needs.ci-fast-typecheck.result }}
           REMAINING_RESULT: ${{ needs.ci-fast-remaining.result }}
+          REMAINING_SHARDS_RESULT: ${{ needs.ci-fast-remaining-shards.result }}
           PROFILE_BROWSER_RESULT: ${{ needs.ci-profile-admission-browser.result }}
           PROFILE_VIEWPORT_SWEEP_RESULT: ${{ needs.ci-profile-viewport-sweep.result }}
           STRUCTURAL_PYTHON_RESULT: ${{ needs.ci-fast-structural-python.result }}
@@ -2577,6 +2572,9 @@ jobs:
           STRUCTURAL_LANES_RESULT: ${{ needs.ci-fast-structural-lanes.result }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+            REMAINING_RESULT="$REMAINING_SHARDS_RESULT"
+          fi
           if [[ "$TYPECHECK_RESULT" != "success" || "$REMAINING_RESULT" != "success" || "$PROFILE_BROWSER_RESULT" != "success" || "$PROFILE_VIEWPORT_SWEEP_RESULT" != "success" || "$STRUCTURAL_PYTHON_RESULT" != "success" || "$STRUCTURAL_WEB_RESULT" != "success" || "$STRUCTURAL_LANES_RESULT" != "success" ]]; then
             echo "::error title=ci-fast failed closed::typecheck=$TYPECHECK_RESULT remaining=$REMAINING_RESULT profile-browser=$PROFILE_BROWSER_RESULT profile-viewport-sweep=$PROFILE_VIEWPORT_SWEEP_RESULT structural-python=$STRUCTURAL_PYTHON_RESULT structural-web=$STRUCTURAL_WEB_RESULT structural-lanes=$STRUCTURAL_LANES_RESULT"
             exit 1
@@ -2790,7 +2788,18 @@ jobs:
       actions: read
       contents: read
     timeout-minutes: 5
-    if: *ci-fast-fanin-gate
+    if: >-
+      always() &&
+      needs.ci-lockfile-preflight.result == 'success' &&
+      needs.ci-path-changes.result == 'success' &&
+      (
+        github.event_name != 'merge_group' ||
+        (
+          needs.ci-merge-group-workspace.result == 'success' &&
+          needs.ci-merge-group-admission.result == 'success' &&
+          needs.ci-merge-group-admission.outputs.admitted == 'true'
+        )
+      )
     steps:
       - name: Require every lanes coverage shard to pass
         env:
