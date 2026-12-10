@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
+import { registerCertStateStoryRoutes } from './pr-visual-story-capture-cert-states.mjs';
 import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 
@@ -316,6 +317,7 @@ for (const file of [
 }
 
 registerGrowthStoryRoutes(storyRoutes);
+registerCertStateStoryRoutes(storyRoutes);
 
 // Costs is operator-only. Capture the actual ledger with synthetic readings.
 const companyBurnRoute =
@@ -323,9 +325,12 @@ const companyBurnRoute =
 for (const file of [
   'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
   'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+  'apps/web/app/app/(shell)/admin/costs/CostToDeliver.tsx',
   'apps/web/app/app/(shell)/admin/costs/page.tsx',
   'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
   'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+  'apps/web/lib/ovie/cost-ledger/provider-delivery.fixture.ts',
+  'apps/web/lib/ovie/cost-ledger/provider-delivery.ts',
 ]) {
   storyRoutes.set(file, companyBurnRoute);
 }
@@ -381,9 +386,12 @@ export function captureStoryId(route) {
   return /^\/iframe\.html\?id=([a-z0-9-]+)&viewMode=story$/.exec(route)?.[1];
 }
 
-export async function startCaptureStorybook(routes) {
+export async function startCaptureStorybook(
+  routes,
+  { discover = false, managed = false } = {}
+) {
   const ids = routes.map(captureStoryId).filter(Boolean);
-  if (ids.length === 0) return null;
+  if (ids.length === 0 && !discover) return null;
   const origin = 'http://127.0.0.1:6016';
   const server = spawn(
     'pnpm',
@@ -402,7 +410,7 @@ export async function startCaptureStorybook(routes) {
       '--ci',
     ],
     {
-      detached: true,
+      detached: !managed,
       stdio: ['ignore', 'inherit', 'inherit'],
     }
   );
@@ -414,7 +422,7 @@ export async function startCaptureStorybook(routes) {
     if (!server.pid || server.exitCode !== null || server.signalCode !== null)
       return;
     try {
-      process.kill(-server.pid, 'SIGTERM');
+      process.kill(managed ? server.pid : -server.pid, 'SIGTERM');
     } catch (error) {
       if (error.code !== 'ESRCH') throw error;
     }
@@ -435,7 +443,7 @@ export async function startCaptureStorybook(routes) {
           if (entries?.[id]?.type !== 'story')
             throw new Error(`Capture Storybook is missing story ${id}`);
         }
-        return { origin, stop };
+        return { origin, stop, entries };
       }
       await delay(2_000);
     }

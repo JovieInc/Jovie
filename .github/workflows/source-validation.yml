@@ -807,6 +807,21 @@ jobs:
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" "$EXPECTED_HEAD")"
           SHADCN_LINT_DIFF_BASE="$base_sha" \
             pnpm --filter @jovie/web exec node eslint-rules/__tests__/shadcn-lint-changed.mjs
+      - name: Verify changed Chrome extension
+        if: (matrix.lane == 'lint') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          base_sha="$(git merge-base "origin/$BASE_REF" HEAD)"
+          changed="$(git diff --name-only --no-renames "$base_sha" HEAD -- apps/extension/ packages/extension-contracts/)"
+          if [[ -z "$changed" ]]; then exit 0; fi
+          pnpm --filter @jovie/extension-contracts typecheck
+          pnpm --filter @jovie/extension typecheck
+          pnpm --filter @jovie/extension lint
+          pnpm --filter @jovie/extension build
+          pnpm --filter @jovie/extension test
       - name: Verify changed CLI publication behavior
         if: (matrix.lane == 'cli') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
@@ -899,8 +914,7 @@ jobs:
               "$SOURCE_HEAD_SHA" "refs/remotes/origin/$TARGET_BASE_REF"
             [[ "$(git rev-parse HEAD)" == "$SOURCE_HEAD_SHA" ]] || exit 1
           fi
-      - &reused-setup
-        if: steps.reuse.outputs.reuse != 'true'
+      - if: steps.reuse.outputs.reuse != 'true'
         uses: ./.github/actions/setup-node-pnpm
       - name: Restore pinned scanner binaries
         # Warm cache never touches the network (JOV-11689). Contents are
@@ -1022,27 +1036,38 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
-      - *reused-setup
-      - name: Validate changed migration surfaces
+      - name: Select migration-affecting diff
+        id: migration-scope
         if: steps.reuse.outputs.reuse != 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          base_sha="$(git merge-base "refs/remotes/origin/$BASE_REF" HEAD)"
+          changed="$(git diff --name-only "$base_sha" HEAD -- apps/web/drizzle apps/web/scripts/check-migrations.sh apps/web/scripts/validate-migrations.sh apps/web/scripts/online-index-migrate.ts)"
+          echo "base=$base_sha" >> "$GITHUB_OUTPUT"
+          if [[ -n "$changed" ]]; then
+            echo 'applicable=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'No migration surface changed; non-applicable receipt recorded.'
+          fi
+      - name: Setup Node.js and pnpm for migration checks
+        if: steps.reuse.outputs.reuse != 'true' && steps.migration-scope.outputs.applicable == 'true'
+        uses: ./.github/actions/setup-node-pnpm
+      - name: Validate changed migration surfaces
+        if: steps.reuse.outputs.reuse != 'true' && steps.migration-scope.outputs.applicable == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
-          if git diff --quiet "$base_sha"...HEAD -- apps/web/drizzle apps/web/scripts/check-migrations.sh apps/web/scripts/validate-migrations.sh apps/web/scripts/online-index-migrate.ts; then
-            echo 'No migration surface changed; non-applicable receipt recorded.'
-            exit 0
-          fi
           cd apps/web
           ./scripts/check-migrations.sh
           ./scripts/validate-migrations.sh
           pnpm exec tsx scripts/online-index-migrate.ts --validate-only
       - name: Restore pinned validation tool releases
-        if: steps.reuse.outputs.reuse != 'true'
+        if: steps.reuse.outputs.reuse != 'true' && steps.migration-scope.outputs.applicable == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/jovie-validation-releases
@@ -1050,16 +1075,15 @@ jobs:
           restore-keys: |
             validation-releases-${{ runner.os }}-${{ runner.arch }}-
       - name: Lint added or changed migration SQL
-        if: steps.reuse.outputs.reuse != 'true'
+        if: steps.reuse.outputs.reuse != 'true' && steps.migration-scope.outputs.applicable == 'true'
         env:
+          BASE_SHA: ${{ steps.migration-scope.outputs.base }}
           PINNED_RELEASE_CACHE_DIR: /tmp/jovie-validation-releases
           # Read-only token for the release-download fallback.
           RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
-          node scripts/db/lint-changed-migrations.mjs --base "$base_sha"
+          node scripts/db/lint-changed-migrations.mjs --base "$BASE_SHA"
   coverage:
     name: Exact-head Coverage (${{ matrix.proof }})
     strategy:
@@ -1149,6 +1173,7 @@ jobs:
       - name: Run changed-behavior coverage ratchet
         if: matrix.proof == 'coverage' && steps.reuse.outputs.reuse != 'true' && steps.coverage_plan.outputs.selection != 'not-selected'
         env:
+          JOVIE_SOURCE_COVERAGE_CAP: 'true'
           SELECTION: ${{ steps.coverage_plan.outputs.selection }}
           BASE_SHA: ${{ steps.coverage_plan.outputs.base }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}

@@ -78,6 +78,20 @@ describe('ChatMerchDesignCarousel', () => {
     expect(screen.getByText('Do you like any of these?')).toBeInTheDocument();
   });
 
+  it('does not let the artist select a ready record without a preview', () => {
+    render(
+      <ChatMerchDesignCarousel
+        result={{
+          ...result,
+          designs: [{ ...result.designs[0], preview_url: undefined }],
+        }}
+      />
+    );
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select' })).toBeDisabled();
+  });
+
   it('keeps the art clean: Select and the name sit below it, tiles share one height', () => {
     render(<ChatMerchDesignCarousel result={result} />);
 

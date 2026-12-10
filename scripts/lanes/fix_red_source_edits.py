@@ -15,6 +15,7 @@ from pathlib import Path
 from subprocess import TimeoutExpired
 
 from atomic_state import atomic_write_text
+from press_state_merge import PRESS_STATE_BASELINE, resolve_press_state_baseline
 from split_helper_import import resolve_split_helper_conflict
 
 # Generated conflicts restore main, then run each canonical generator once.
@@ -223,6 +224,13 @@ def resolve_additive_list_conflict(worktree: Path, branch: str, log, *, sh, merg
         for path in conflicted:
             target = worktree / path
             try:
+                if path == PRESS_STATE_BASELINE:
+                    text = resolve_press_state_baseline(worktree, sh)
+                    if text is None:
+                        sh(["git", "merge", "--abort"], cwd=worktree, log=log)
+                        return False
+                    resolved[path] = text
+                    continue
                 text = stage_choice(worktree, path, sh) if stage_choice else merge_entries(target.read_text())
                 if text is None and not stage_choice:
                     text = resolve_additive_node_test_file(worktree, path, sh)
