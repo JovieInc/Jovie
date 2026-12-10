@@ -201,6 +201,12 @@ describe('ConnectorsClient', () => {
       'Gmail, Google Calendar, Spotify'
     );
     expect(
+      screen.queryByTestId('connector-detail-gmail')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('connector-detail-google_calendar')
+    ).not.toBeInTheDocument();
+    expect(
       youtubeRow().queryByRole('button', { name: 'Connect YouTube' })
     ).not.toBeInTheDocument();
     expect(youtubeRow().getByText(/Select an identity/)).toBeInTheDocument();

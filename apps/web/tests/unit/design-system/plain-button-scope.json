@@ -61,6 +61,7 @@
     "components/features/dashboard/organisms/LiquidGlassMenu.tsx",
     "components/features/dashboard/organisms/MobileProfileDrawer.tsx",
     "components/features/dashboard/organisms/ProfileEditorSection.tsx",
+    "components/features/dashboard/organisms/SettingsAdPixelsPlatforms.tsx",
     "components/features/dashboard/organisms/SettingsAdPixelsSection.tsx",
     "components/features/dashboard/organisms/SettingsSmsAccessSection.tsx",
     "components/features/dashboard/organisms/SettingsTouringSection.tsx",

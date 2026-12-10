@@ -6,7 +6,10 @@ import {
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
   RELEASE_ASSIGNEE_CAPTURE_FILES,
+  SETTINGS_AUDIENCE_CAPTURE_FILES,
+  SETTINGS_AUDIENCE_CAPTURE_ROUTE,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
+  SETTINGS_CONNECTORS_CAPTURE_ROUTE,
 } from './pr-visual-app-fixture-files.mjs';
 import { AUTH_CAPTURE_ROUTES } from './pr-visual-auth-capture.mjs';
 import { BILLING_CAPTURE_ROUTES } from './pr-visual-billing-routes.mjs';
@@ -91,8 +94,11 @@ export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
 export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
-export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
-  '/renders/surfaces/settings-connectors';
+export {
+  SETTINGS_AUDIENCE_CAPTURE_ROUTE,
+  SETTINGS_CONNECTORS_CAPTURE_ROUTE,
+} from './pr-visual-app-fixture-files.mjs';
+
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 export const SIGNIN_CAPTURE_ROUTE = '/signin';
@@ -183,7 +189,6 @@ const RECORDING_TAKES_CAPTURE_FILES = new Set([
   'apps/web/lib/teleprompter/takes/client.ts',
 ]);
 
-// DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
 const DASHBOARD_NAV_FILES = new Set([
@@ -325,6 +330,7 @@ const EXACT_CAPTURE_ROUTES = [
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
+  [SETTINGS_AUDIENCE_CAPTURE_FILES, SETTINGS_AUDIENCE_CAPTURE_ROUTE],
   [RELEASE_TABLE_CAPTURE_FILES, RELEASES_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
   [FACE_APPROVALS_CAPTURE_FILES, FACE_APPROVALS_CAPTURE_ROUTE],
@@ -434,6 +440,7 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
       routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
+      routes.add(SETTINGS_AUDIENCE_CAPTURE_ROUTE);
       continue;
     }
     if (DASHBOARD_NAV_ROW_FILE.test(file)) {

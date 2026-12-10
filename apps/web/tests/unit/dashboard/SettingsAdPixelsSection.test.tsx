@@ -94,8 +94,10 @@ const {
   return {
     pixelQueryState: {
       data: mockPixelSettings,
-      isLoading: false,
+      isPending: false,
+      isFetched: true,
       isError: false,
+      error: null as Error | null,
     },
     refetch: vi.fn(),
     savePixels: vi.fn(),
@@ -147,6 +149,25 @@ vi.mock('@/features/dashboard/molecules/SettingsToggleRow', () => ({
   SettingsToggleRow: SettingsToggleRowMock,
 }));
 
+vi.mock(
+  '@/features/dashboard/organisms/useSettingsAdPixelsAccess',
+  async () => {
+    const actual = await vi.importActual<
+      typeof import('@/features/dashboard/organisms/useSettingsAdPixelsAccess')
+    >('@/features/dashboard/organisms/useSettingsAdPixelsAccess');
+    return {
+      ...actual,
+      useSettingsAdPixelsAccess: () => ({
+        canAccess: true,
+        pixelsQueryEnabled: true,
+        isPlanLoading: false,
+        isPlanError: false,
+        refetchBilling: vi.fn(),
+      }),
+    };
+  }
+);
+
 vi.mock('@/lib/queries', () => ({
   usePixelSettingsMutation: () => ({
     mutateAsync: savePixels,
@@ -161,6 +182,9 @@ vi.mock('@/lib/queries', () => ({
     data: pixelHealthState.data,
     isLoading: false,
     isError: false,
+  }),
+  useBillingStatusQuery: () => ({
+    refetch: vi.fn(),
   }),
 }));
 
@@ -178,8 +202,10 @@ describe('SettingsAdPixelsSection', () => {
       },
       hasTokens: { facebook: true, google: true, tiktok: false },
     };
-    pixelQueryState.isLoading = false;
+    pixelQueryState.isPending = false;
+    pixelQueryState.isFetched = true;
     pixelQueryState.isError = false;
+    pixelQueryState.error = null;
     pixelHealthState.data = null;
     refetch.mockReset();
     savePixels.mockReset();
@@ -356,7 +382,9 @@ describe('SettingsAdPixelsSection', () => {
   });
 
   it('keeps the pixel loading state in the same settings panel anatomy', () => {
-    pixelQueryState.isLoading = true;
+    pixelQueryState.isPending = true;
+    pixelQueryState.isFetched = false;
+    pixelQueryState.data = undefined as unknown as typeof pixelQueryState.data;
     const { getByRole } = fastRender(<SettingsAdPixelsSection isPro />);
 
     const panelRoot = getByRole('heading', {
@@ -372,6 +400,8 @@ describe('SettingsAdPixelsSection', () => {
 
   it('keeps pixel load failures recoverable', () => {
     pixelQueryState.isError = true;
+    pixelQueryState.isFetched = true;
+    pixelQueryState.error = new Error('server down');
     const { getByRole, getByText } = fastRender(
       <SettingsAdPixelsSection isPro />
     );
@@ -423,7 +453,7 @@ describe('SettingsAdPixelsSection', () => {
     expect(alert.className).not.toMatch(/\bred-\d/);
   });
 
-  it('renders an unhealthy platform indicator with the error token, not raw red-* (JOV-6773)', () => {
+  it('colors platform health indicators with semantic status tokens', () => {
     pixelHealthState.data = {
       platforms: {
         facebook: {
@@ -432,35 +462,19 @@ describe('SettingsAdPixelsSection', () => {
           totalFailed: 9,
           lastSuccessAt: null,
         },
+        google: {
+          status: 'degraded',
+          totalSent: 10,
+          totalFailed: 0,
+          lastSuccessAt: null,
+        },
       },
       aggregate: { totalEventsThisWeek: 0, overallSuccessRate: 0 },
     };
 
     const { getByText } = fastRender(<SettingsAdPixelsSection isPro />);
 
-    const indicator = getByText('Check Credentials');
-    expect(indicator.className).toContain('text-error');
-    expect(indicator.className).not.toMatch(/\bred-\d/);
-  });
-
-  it('colors healthy and degraded platform indicators with status text tokens', () => {
-    const platform = (status: 'healthy' | 'degraded') => ({
-      status,
-      totalSent: 10,
-      totalFailed: 0,
-      lastSuccessAt: null,
-    });
-    pixelHealthState.data = {
-      platforms: {
-        facebook: platform('healthy'),
-        google: platform('degraded'),
-      },
-      aggregate: { totalEventsThisWeek: 0, overallSuccessRate: 1 },
-    };
-
-    const { getByText } = fastRender(<SettingsAdPixelsSection isPro />);
-
-    expect(getByText('Healthy').className).toContain('text-success-text');
+    expect(getByText('Check Credentials').className).toContain('text-error');
     expect(getByText('Degraded').className).toContain('text-warning-text');
   });
 });

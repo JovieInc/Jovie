@@ -108,6 +108,24 @@ export function settingsCardFailures(
       's'
     ).exec(html);
     if (!match) {
+      const label = definition.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const hasStatus = new RegExp(`aria-label="${label} status:`, 'i').test(
+        html
+      );
+      const hasConnect =
+        new RegExp(`(Connect|Reconnect) ${label}`, 'i').test(html) ||
+        (new RegExp(`sr-only">${label}</span>`, 'i').test(html) &&
+          />\s*Connect\s*</.test(html));
+      if (hasStatus) {
+        return {
+          provider: definition.id,
+          check: 'settings-card',
+          ok: hasConnect,
+          detail: hasConnect
+            ? 'card is connectable'
+            : 'card rendered without connect action',
+        };
+      }
       return {
         provider: definition.id,
         check: 'settings-card',
