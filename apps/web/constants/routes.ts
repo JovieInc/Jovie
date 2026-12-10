@@ -78,6 +78,7 @@ export const APP_ROUTES = {
   SETTINGS: '/app/settings',
   SETTINGS_ACCOUNT: '/app/settings/account',
   SETTINGS_PROFILE: '/app/settings/profile',
+  SETTINGS_PROFILE_MUSIC: '/app/settings/profile?tab=music',
   /** @deprecated Use SETTINGS_PROFILE — the artist-profile settings path is a legacy alias. */
   SETTINGS_ARTIST_PROFILE: '/app/settings/profile',
   SETTINGS_APPEARANCE: '/app/settings/appearance',

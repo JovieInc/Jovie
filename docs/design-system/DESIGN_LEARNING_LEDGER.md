@@ -169,3 +169,13 @@ one place. The Pen lint checks the new line.
   the back of the car.” The door-frame heel at head depth is a passing case.
 
 Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).
+
+## Creator Home (2026-12-10)
+
+- **Put the creator’s next action before product research.** Home renders the
+  optional survey after creator work in visual and keyboard order. Its first
+  setup action uses the same outstanding profile step as the sidebar; a
+  public social link does not count as a music platform. This is a local Home
+  invariant, not a new global taste rule. Evidence: [JOVI-172 matched renders](drive://captain-product/reports/JOVI-172.md);
+  regression: `OpportunityInboxPageClient.setup.test.tsx` (admitted,
+  activated, complete and recently dismissed states).
