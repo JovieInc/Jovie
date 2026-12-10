@@ -293,7 +293,7 @@ export function assertVisualCompareWorkflowContract({
     const buildContract = [
       './.github/actions/setup-node-pnpm',
       'pnpm turbo build --filter=@jovie/web',
-      'tar -cf "${{ runner.temp }}/visual-compare-build.tar" --exclude=\'.next/cache\'',
+      'tar -cf "${{ runner.temp }}/visual-compare-build.tar" -C apps/web .next/BUILD_ID .next/standalone\n',
       'actions/upload-artifact@',
       VISUAL_COMPARE_BUILD_ARTIFACT,
     ];
