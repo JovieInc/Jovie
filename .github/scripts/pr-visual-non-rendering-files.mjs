@@ -1,6 +1,7 @@
 // Non-rendering source paths for the PR visual capture router
 import { ACCOUNT_EMAIL_DATA_FILES } from './pr-visual-non-rendering-account-email.mjs';
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
+import { AUDIENCE_DATA_FILES } from './pr-visual-non-rendering-audience.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
@@ -21,6 +22,7 @@ import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension
 export const NON_RENDERING_FILES = new Set([
   ...ACCOUNT_EMAIL_DATA_FILES,
   ...AI_BACKEND_FILES,
+  ...AUDIENCE_DATA_FILES,
   ...AUTH_DATA_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
@@ -32,8 +34,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/library/documents/route.ts',
   'apps/web/lib/creator-documents/domain.ts',
   'apps/web/lib/creator-documents/types.ts',
-  // JOV-16900: image URL versioning returns a string and renders nothing; the
-  // OptimizedImage and versioning unit suites cover its behavior.
+  // JOV-16900: image URL versioning returns a string and renders nothing; unit suites cover it.
   'apps/web/lib/images/versioning.ts',
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
@@ -45,8 +46,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/render-rights/publish-policy.ts',
   'apps/web/lib/release-planning/plan-events.ts',
   'apps/web/lib/release-rights/plan.ts',
-  // JOV-16684: intent resolution, tool results and router dispatch emit no
-  // markup. The voice-gateway unit suite verifies their behavior.
+  // JOV-16684: intent resolution, tool results and router dispatch emit no markup.
   'apps/web/lib/voice-gateway/navigation-request.ts',
   'apps/web/lib/voice-gateway/navigation-tool.ts',
   'apps/web/lib/voice-gateway/use-voice-navigation.ts',
