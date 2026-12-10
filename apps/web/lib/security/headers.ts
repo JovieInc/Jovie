@@ -221,6 +221,7 @@ export function buildBaseSecurityHeaders(
     X_CONTENT_TYPE_OPTIONS,
     REFERRER_POLICY,
     PERMISSIONS_POLICY,
+    BASELINE_CONTENT_SECURITY_POLICY,
   ];
 
   // Production-only headers:
@@ -343,6 +344,23 @@ export function findHeaderByKey(
 // =============================================================================
 // HEADER KEY CONSTANTS (for consistent reference across the codebase)
 // =============================================================================
+
+/**
+ * Baseline CSP for routes the proxy never reaches with a nonce.
+ *
+ * `buildFinalResponse` sets the nonce CSP only on `needsNonce` paths
+ * (app shell, auth, billing, onboarding, API). Public profiles, marketing
+ * pages and smart links render user-controlled content with no CSP at all,
+ * so a single escaping bug there has no browser-side mitigation. These three
+ * directives need no nonce and repeat identically in the nonce policy, so
+ * setting them statically on every route is safe: a later header from the
+ * proxy replaces the whole CSP on nonce routes, and everywhere else this
+ * baseline is what the browser enforces.
+ */
+export const BASELINE_CONTENT_SECURITY_POLICY: SecurityHeader = {
+  key: 'Content-Security-Policy',
+  value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
+};
 
 export const HEADER_KEYS = {
   X_FRAME_OPTIONS: 'X-Frame-Options',

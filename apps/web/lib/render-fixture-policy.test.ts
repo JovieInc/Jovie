@@ -170,7 +170,9 @@ describe('render fixture route contract (JOV-5813)', () => {
   });
 
   it('emits X-Robots-Tag noindex for fixture paths at the HTTP layer', () => {
-    const config = read('next.config.js');
+    // Header rules live in lib/security/header-rules.js; next.config.js
+    // delegates headers() there.
+    const config = `${read('next.config.js')}\n${read('lib/security/header-rules.js')}`;
     expect(config).toContain("'/renders/:path*'");
     expect(config).toContain('profile-mode-render/:path*');
     expect(config).toContain(`value: '${RENDER_FIXTURE_X_ROBOTS_TAG}'`);

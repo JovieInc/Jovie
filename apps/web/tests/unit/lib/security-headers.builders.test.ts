@@ -197,9 +197,9 @@ describe('Security Headers - Header Builder Functions', () => {
       ).toBeDefined();
     });
 
-    it('returns 6 headers total', () => {
+    it('returns 7 headers total', () => {
       const headers = getProductionSecurityHeaders();
-      expect(headers).toHaveLength(6);
+      expect(headers).toHaveLength(7);
     });
   });
 
@@ -224,9 +224,9 @@ describe('Security Headers - Header Builder Functions', () => {
       ).toBeUndefined();
     });
 
-    it('returns 4 headers total', () => {
+    it('returns 5 headers total', () => {
       const headers = getDevelopmentSecurityHeaders();
-      expect(headers).toHaveLength(4);
+      expect(headers).toHaveLength(5);
     });
   });
 });
