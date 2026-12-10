@@ -29,6 +29,28 @@ describe('ProductClaimHandleForm domain-prefix contrast', () => {
     );
     expect(source).not.toContain('text-tertiary-token');
   });
+
+  it.each(['page', 'field'] as const)(
+    'uses the canonical %s surface without changing the form',
+    surface => {
+      const html = renderToString(
+        <ProductClaimHandleForm
+          domain='jov.ie/'
+          placeholder='you'
+          submitLabel='Claim'
+          surface={surface === 'page' ? undefined : surface}
+        />
+      );
+      const container = document.createElement('div');
+      container.innerHTML = html;
+      expect(
+        container.querySelector('[data-component="composite-field"]')
+      ).toHaveAttribute('data-surface', surface);
+      expect(
+        within(container).getByRole('button', { name: 'Claim' })
+      ).toHaveAttribute('type', 'submit');
+    }
+  );
 });
 
 describe('ProductClaimHandleForm server draft retention', () => {

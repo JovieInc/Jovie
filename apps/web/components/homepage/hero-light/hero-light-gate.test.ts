@@ -185,7 +185,7 @@ describe('scene palette', () => {
 describe('the hero ships ungated and the viewport ships with it', () => {
   const webRoot = join(__dirname, '../../..');
 
-  it('mounts the hero light with no feature flag and no conditional gate', () => {
+  it('keeps the shared canvas ungated and the Product hero independent', () => {
     const component = readFileSync(
       join(webRoot, 'app/(marketing)/product/ProductLanding.tsx'),
       'utf8'
@@ -199,7 +199,9 @@ describe('the hero ships ungated and the viewport ships with it', () => {
       'utf8'
     );
 
-    expect(component).toContain('<HomepageHeroCanvas');
+    expect(component).toContain('<ProductHero');
+    expect(component).toContain('<ProductClaimHandleForm');
+    expect(component).not.toContain('HomepageHeroCanvas');
     expect(component).not.toContain('FEATURE_FLAGS');
     // The light mounts unconditionally inside the field. The device gate is
     // the only gate, and it runs in the browser, never at build time.

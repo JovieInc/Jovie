@@ -18,6 +18,7 @@ interface ProductClaimHandleFormProps {
   readonly domain: string;
   readonly placeholder: string;
   readonly submitLabel: string;
+  readonly surface?: 'page' | 'field';
   readonly inputId?: string;
   readonly testIdPrefix?: string;
   readonly submitTestId?: string;
@@ -27,6 +28,7 @@ export function ProductClaimHandleForm({
   domain,
   placeholder,
   submitLabel,
+  surface = 'page',
   inputId = 'product-handle-input',
   testIdPrefix = 'product',
   submitTestId = `${testIdPrefix}-claim-cta`,
@@ -105,7 +107,7 @@ export function ProductClaimHandleForm({
         <CompositeField
           shape='pill'
           size='md'
-          surface='page'
+          surface={surface}
           className='w-full'
         >
           <label htmlFor={inputId} className='sr-only'>

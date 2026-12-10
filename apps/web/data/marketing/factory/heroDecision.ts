@@ -178,8 +178,8 @@ export const UNLOCKED_HERO_CODE_VARIANTS = [
   // centered-handle-claim retired from unlocked (unused in route manifest).
   'centered-phone',
   'centered-none',
-  // Freed when split-link-claim locked to left-phone (JOV-14242). /pay and
-  // /product still bind this until they converge on the locked claim hero.
+  // Freed when split-link-claim locked to left-phone (JOV-14242). /pay still
+  // binds this until it converges on the locked claim hero.
   'split-claim-card',
 ] as const;
 
@@ -256,7 +256,7 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   {
     url: '/product',
     input: { useCase: 'claim-conversion', conversion: 'claim-handle' },
-    why: 'hero renders ProductClaimCard',
+    why: 'hero runs the canonical handle claim; profile proof starts in the next band',
   },
   {
     url: '/product/utm-links',

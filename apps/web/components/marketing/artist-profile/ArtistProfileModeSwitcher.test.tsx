@@ -34,6 +34,25 @@ describe('ArtistProfileModeSwitcher', () => {
     }
   );
 
+  it('reserves the desktop four-column layout for previews with more than two modes', () => {
+    const { rerender } = render(
+      <ArtistProfileModeSwitcher adaptive={ARTIST_PROFILE_COPY.adaptive} />
+    );
+    const tabs = screen.getByRole('tablist');
+    expect(tabs).toHaveClass('sm:grid-cols-4');
+    rerender(
+      <ArtistProfileModeSwitcher
+        adaptive={{
+          ...ARTIST_PROFILE_COPY.adaptive,
+          modes: ARTIST_PROFILE_COPY.adaptive.modes.slice(0, 2),
+        }}
+      />
+    );
+    expect(tabs).toHaveClass('grid-cols-2');
+    expect(tabs).not.toHaveClass('sm:grid-cols-4');
+    expect(within(tabs).getAllByRole('tab')).toHaveLength(2);
+  });
+
   it('puts the compact phone and its controls in the reserved layout on the server', () => {
     const server = document.createElement('div');
     server.innerHTML = renderToString(

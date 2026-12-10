@@ -235,7 +235,7 @@ describe('route hero audit', () => {
         "/launch": "ok: f-layout-desktop-screenshot",
         "/pay": "unlocked-code-variant: split-claim-card -> split-link-claim",
         "/pricing": "unlocked-code-variant: centered-none -> left-buttons",
-        "/product": "unlocked-code-variant: split-claim-card -> split-link-claim",
+        "/product": "unlocked-code-variant: centered-none -> split-link-claim",
         "/product/command-palette": "ok: f-layout-desktop-screenshot",
         "/product/dsp-links": "ok: f-layout-desktop-screenshot",
         "/product/isrc": "ok: f-layout-desktop-screenshot",

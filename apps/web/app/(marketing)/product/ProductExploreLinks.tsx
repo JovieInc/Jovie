@@ -11,26 +11,31 @@ export function ProductExploreLinks() {
     <aside
       aria-labelledby='product-explore-heading'
       data-testid='product-explore-links'
-      className='bg-base py-16 sm:py-20 text-primary-token'
+      className='py-12 sm:py-16'
     >
       <MarketingContainer width='page'>
         <h2
           id='product-explore-heading'
-          className='truncate text-balance text-sm font-medium text-secondary-token'
+          className='marketing-type-section truncate text-balance'
         >
           Explore
         </h2>
         <div className='mt-6 grid gap-10 sm:grid-cols-2'>
           {PRODUCT_EXPLORE_GROUPS.map(group => (
-            <nav key={group.id} aria-label={group.title}>
-              <p className='text-xs text-tertiary-token'>{group.title}</p>
-              <ul className='mt-3 flex list-none flex-col gap-2 p-0'>
+            <nav key={group.id} aria-labelledby={`product-explore-${group.id}`}>
+              <h3
+                id={`product-explore-${group.id}`}
+                className='border-b border-subtle pb-3 text-balance text-sm font-medium text-primary-token'
+              >
+                {group.title}
+              </h3>
+              <ul className='mt-2 flex list-none flex-col p-0'>
                 {group.links.map(link => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
                       prefetch={false}
-                      className='focus-ring-themed inline-flex text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
+                      className='focus-ring-themed inline-flex min-h-11 items-center text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
                     >
                       {link.label}
                     </Link>
