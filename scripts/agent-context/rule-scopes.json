@@ -12,7 +12,7 @@
   {
     "file": ".claude/rules/ci-branching.md",
     "paths": [".github/**", "scripts/ci-*", "scripts/lib/ci-*"],
-    "bodySha256": "c108e493c10d516ce508f7c55ab3f051b0082848fbc1855e12e93e445c78cc1c"
+    "bodySha256": "9d0da6a4161e54bb2f7b2969ed26918515ed39185fc662fc02ab2f1d26748a62"
   },
   {
     "file": ".claude/rules/code-style.md",

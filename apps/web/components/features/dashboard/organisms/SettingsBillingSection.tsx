@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { SettingsActionRow } from '@/components/molecules/settings/SettingsActionRow';
 import { SettingsPanel } from '@/components/molecules/settings/SettingsPanel';
 import { APP_ROUTES } from '@/constants/routes';
+import { useSessionSafe } from '@/hooks/useJovieAuth';
 import { trialStatusLine } from '@/lib/billing/offer';
 import {
   getEffectivePlan,
@@ -92,13 +93,16 @@ function resolveSummaryDescription(ctx: {
 
 export function SettingsBillingSection() {
   const router = useRouter();
+  const { isLoaded: isSessionLoaded, isSignedIn } = useSessionSafe();
   const {
     data: billingData,
     isLoading: billingLoading,
     isError: billingError,
     isFetching: billingFetching,
     refetch: refetchBilling,
-  } = useBillingStatusQuery();
+  } = useBillingStatusQuery({
+    enabled: isSessionLoaded && isSignedIn,
+  });
   const portalMutation = usePortalMutation();
   const [retrying, setRetrying] = useState(false);
 
