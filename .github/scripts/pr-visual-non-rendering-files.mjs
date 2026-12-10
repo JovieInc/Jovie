@@ -11,6 +11,7 @@ import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
+import { SENTRY_BACKEND_FILES } from './pr-visual-non-rendering-sentry.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -18,10 +19,8 @@ import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
-  // Sentry initialization and build policy contain no rendered UI.
-  'apps/web/lib/sentry/build-config.cjs',
-  'apps/web/lib/sentry/config.ts',
   ...AI_BACKEND_FILES,
+  ...SENTRY_BACKEND_FILES,
   ...AUTH_DATA_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
@@ -63,7 +62,6 @@ export const NON_RENDERING_FILES = new Set([
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
-  'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
   'apps/web/lib/admin/funnel-metrics.ts',
   'apps/web/lib/admin/overview.ts',
@@ -336,7 +334,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
   'apps/web/lib/stripe/customer-sync/queries.ts',
-  'apps/web/lib/stripe/customer-sync/types.ts',
   'apps/web/lib/stripe/customer-sync/update-status.ts',
   'apps/web/lib/stripe/webhooks/base-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
