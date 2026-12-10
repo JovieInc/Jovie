@@ -85,10 +85,10 @@ describe('OAuth token encryption', () => {
 
     const stored = written?.data.idToken ?? '';
     const base = {
-      async findOne() {
+      async findOne(_args: { model: string }) {
         return { id: 'acct-1', idToken: stored };
       },
-      async findMany() {
+      async findMany(_args: { model: string }) {
         return [{ id: 'acct-1', idToken: stored }];
       },
     };
@@ -113,10 +113,10 @@ describe('OAuth token encryption', () => {
   it('passes a legacy plaintext id token through on read', async () => {
     process.env.BETTER_AUTH_SECRET = SECRET;
     const adapter = withIdTokenReadDecryption({
-      async findOne() {
+      async findOne(_args: { model: string }) {
         return { idToken: JWT_FIXTURE };
       },
-      async findMany() {
+      async findMany(_args: { model: string }) {
         return [];
       },
     });
