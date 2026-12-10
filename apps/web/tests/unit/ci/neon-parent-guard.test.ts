@@ -73,7 +73,7 @@ describe('Neon branch creation contract', () => {
   );
 
   it('fails closed without an explicit parent and never defaults to production', () => {
-    expect(script).toContain('${PARENT_BRANCH:?');
+    expect(script).toContain(': "${PARENT_BRANCH:?');
     expect(script).not.toMatch(/if \[ -n "\$\{PARENT_BRANCH:-\}" \]/);
     expect(script).toContain('neon-parent-guard.mjs');
     expect(script).toContain('check-parent');
@@ -81,26 +81,35 @@ describe('Neon branch creation contract', () => {
     expect(script).toContain('GITHUB_STEP_SUMMARY');
   });
 
-  it('requires parent_branch in the action and passes it from every caller', () => {
+  it('wires the synthetic parent from the repository variable, not from callers', () => {
     const action = read(
       '.github/actions/neon-create-branch-with-retry/action.yml'
     );
-    expect(action).toMatch(/parent_branch:[\s\S]*?required: true/);
+    expect(action).toContain(
+      'NEON_CI_PARENT_BRANCH: ${{ vars.NEON_CI_PARENT_BRANCH }}'
+    );
+    expect(action).toMatch(/parent_branch:[\s\S]*?required: false/);
+    // Every caller goes through the action, so none of them names a parent.
     const workflows = readdirSync(resolve(repoRoot, '.github/workflows'))
       .filter(f => f.endsWith('.yml'))
       .map(f => read(`.github/workflows/${f}`));
     let callers = 0;
     for (const text of workflows) {
-      const parts = text.split(
-        'uses: ./.github/actions/neon-create-branch-with-retry'
-      );
-      for (const part of parts.slice(1)) {
+      for (const part of text
+        .split('uses: ./.github/actions/neon-create-branch-with-retry')
+        .slice(1)) {
         callers += 1;
-        expect(part.slice(0, 200)).toContain(
-          'parent_branch: ${{ vars.NEON_CI_PARENT_BRANCH }}'
-        );
+        expect(part.slice(0, 200)).not.toContain('parent_branch:');
       }
     }
     expect(callers).toBeGreaterThanOrEqual(9);
+  });
+
+  it('refuses to run without a parent when the variable is unset', () => {
+    const script = read(
+      '.github/actions/neon-create-branch-with-retry/create-branch.sh'
+    );
+    expect(script).toContain('${NEON_CI_PARENT_BRANCH:-}');
+    expect(script).toContain(': "${PARENT_BRANCH:?');
   });
 });

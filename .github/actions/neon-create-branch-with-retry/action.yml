@@ -9,8 +9,8 @@ inputs:
     description: 'Sanitized branch name'
     required: true
   parent_branch:
-    description: 'Named synthetic-* schema-only parent branch (required; production is refused)'
-    required: true
+    description: 'Optional override; must still be a synthetic-* branch. Defaults to the NEON_CI_PARENT_BRANCH repository variable.'
+    required: false
   role:
     description: 'Database role (optional, defaults to neondb_owner)'
     required: false
@@ -71,6 +71,10 @@ runs:
         NEON_PROJECT_ID: ${{ inputs.project_id }}
         BRANCH_NAME: ${{ inputs.branch_name }}
         PARENT_BRANCH: ${{ inputs.parent_branch }}
+        # TIM-230: CI and preview branches are built from one named synthetic,
+        # schema-only parent. Callers never choose a parent, so a new caller
+        # cannot silently inherit the production default.
+        NEON_CI_PARENT_BRANCH: ${{ vars.NEON_CI_PARENT_BRANCH }}
         ROLE_NAME: ${{ inputs.role }}
         EXPIRES_AT: ${{ steps.compute-expiry.outputs.expires_at }}
         GITHUB_TOKEN: ${{ github.token }}

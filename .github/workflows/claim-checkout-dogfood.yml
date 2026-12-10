@@ -72,7 +72,6 @@ jobs:
         id: neon-branch
         uses: ./.github/actions/neon-create-branch-with-retry
         with:
-          parent_branch: ${{ vars.NEON_CI_PARENT_BRANCH }}
           project_id: ${{ vars.NEON_PROJECT_ID }}
           branch_name: claim-dogfood-${{ github.run_id }}-${{ github.run_attempt }}
           role: neondb_owner

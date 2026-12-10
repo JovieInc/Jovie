@@ -5,7 +5,8 @@ set -euo pipefail
 : "${NEON_PROJECT_ID:?NEON_PROJECT_ID is required}"
 : "${BRANCH_NAME:?BRANCH_NAME is required}"
 : "${ROLE_NAME:=neondb_owner}"
-: "${PARENT_BRANCH:?PARENT_BRANCH (a synthetic-* schema-only parent) is required; refusing to default to the production parent}"
+: "${PARENT_BRANCH:=${NEON_CI_PARENT_BRANCH:-}}"
+: "${PARENT_BRANCH:?PARENT_BRANCH or the NEON_CI_PARENT_BRANCH repository variable (a synthetic-* schema-only branch) is required; refusing to inherit the production parent}"
 
 GUARD="$(dirname "${BASH_SOURCE[0]}")/../../../scripts/ci/neon-parent-guard.mjs"
 if [ -n "${GITHUB_WORKSPACE:-}" ]; then
