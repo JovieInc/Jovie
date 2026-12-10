@@ -65,6 +65,7 @@ beforeEach(async () => {
   vi.stubEnv('DOGFOOD_RESOLVED_SHA', head);
   vi.stubEnv('CLAIM_EXPECTED_BRANCH_ID', 'br-local-fixture');
   vi.stubEnv('DATABASE_URL', 'postgres://unused:unused@127.0.0.1:1/postgres');
+  vi.stubEnv('E2E_CLERK_ADMIN_USERNAME', undefined);
   admitted.mockReturnValue({ ok: true });
   await pg.exec(
     `SET neon.branch_id = 'br-local-fixture'; TRUNCATE users, ba_users, waitlist_entries, creator_profiles CASCADE`
@@ -233,6 +234,33 @@ describe('private launch fixture', () => {
     await expect(
       provisionPrivateLaunchFixture({ ...input, apply: true })
     ).rejects.toThrow();
+    expect(await countProfiles()).toEqual([]);
+  });
+  it('refuses an active time-boxed admin grant', async () => {
+    await pg.query(
+      "UPDATE users SET is_admin=true, admin_expires_at='2099-01-01' WHERE id=$1",
+      [user]
+    );
+    await expect(
+      provisionPrivateLaunchFixture({ ...input, apply: true })
+    ).rejects.toThrow('Private launch fixture unavailable.');
+    expect(await countProfiles()).toEqual([]);
+  });
+  it('does not treat an expired admin grant as effective authority', async () => {
+    await pg.query(
+      "UPDATE users SET is_admin=true, admin_expires_at='2000-01-01' WHERE id=$1",
+      [user]
+    );
+    await expect(provisionPrivateLaunchFixture(input)).resolves.toBe(
+      'dry-run: one private row; nothing written'
+    );
+    expect(await countProfiles()).toEqual([]);
+  });
+  it('refuses the configured admin persona email even before a role is seeded', async () => {
+    vi.stubEnv('E2E_CLERK_ADMIN_USERNAME', ` ${f.email.toUpperCase()} `);
+    await expect(
+      provisionPrivateLaunchFixture({ ...input, apply: true })
+    ).rejects.toThrow('Private launch fixture unavailable.');
     expect(await countProfiles()).toEqual([]);
   });
   it('requires independently confirmed application and provider identities', async () => {

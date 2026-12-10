@@ -10,10 +10,13 @@ import {
   notExists,
   or,
 } from 'drizzle-orm';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
+import { DEFAULT_DEV_TEST_AUTH_EMAILS } from '@/lib/auth/dev-test-auth-identity';
 import { users } from '@/lib/db/schema/auth';
 import { baUsers } from '@/lib/db/schema/better-auth';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
 import { waitlistAuditLogs, waitlistEntries } from '@/lib/db/schema/waitlist';
+import { normalizeEmail } from '@/lib/utils/email';
 import { checkPrivateFixtureDatabase } from '../../../../scripts/claim-test-environment.mjs';
 import { PRIVATE_LAUNCH_FIXTURE as fixture } from './prodcert-identities';
 
@@ -25,9 +28,14 @@ export async function provisionPrivateLaunchFixture(input: {
   const refuse = () => new Error('Private launch fixture unavailable.');
   const branchId = process.env.CLAIM_EXPECTED_BRANCH_ID;
   const url = process.env.DATABASE_URL;
+  const configuredAdminEmail = process.env.E2E_CLERK_ADMIN_USERNAME;
+  const fixtureEmail = normalizeEmail(fixture.email);
   if (
     !branchId ||
     !url ||
+    fixtureEmail === DEFAULT_DEV_TEST_AUTH_EMAILS.admin ||
+    (configuredAdminEmail &&
+      fixtureEmail === normalizeEmail(configuredAdminEmail)) ||
     !(await checkPrivateFixtureDatabase(process.env)).ok ||
     (await promisify(execFile)('git', ['rev-parse', 'HEAD'])).stdout.trim() !==
       process.env.DOGFOOD_RESOLVED_SHA
@@ -58,7 +66,7 @@ export async function provisionPrivateLaunchFixture(input: {
             eq(baUsers.email, fixture.email),
             eq(baUsers.emailVerified, true),
             eq(users.accountClass, 'internal'),
-            eq(users.isAdmin, false),
+            eq(effectiveIsAdmin, false),
             isNull(users.deletedAt),
             isNull(users.activeProfileId),
             inArray(users.userStatus, [
