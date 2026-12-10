@@ -1278,11 +1278,21 @@ jobs:
     if: >-
       always() &&
       (
-        (github.event_name == 'merge_group' &&
-        needs.ci-merge-group-workspace.result == 'success') ||
-        (github.event_name == 'pull_request' &&
-        (needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||
-        needs.ci-path-changes.outputs.run_marketing_dom == 'true'))
+        (
+          github.event_name == 'merge_group' &&
+          needs.ci-merge-group-workspace.result == 'success' &&
+          (
+            needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||
+            needs.ci-path-changes.outputs.run_marketing_dom == 'true'
+          )
+        ) ||
+        (
+          github.event_name == 'pull_request' &&
+          (
+            needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||
+            needs.ci-path-changes.outputs.run_marketing_dom == 'true'
+          )
+        )
       )
     runs-on: ubuntu-24.04
     permissions:
@@ -3677,7 +3687,7 @@ jobs:
         github.event_name == 'workflow_dispatch' ||
         (
           github.event_name == 'merge_group' &&
-          needs.ci-path-changes.outputs.run_web == 'true' &&
+          needs.ci-path-changes.outputs.run_storybook_a11y == 'true' &&
           needs.ci-path-changes.outputs.blog_content_only != 'true'
         ) ||
         (
@@ -3991,6 +4001,7 @@ jobs:
       - name: Require every affected product lane
         env:
           RUN_WEB: ${{ needs.ci-path-changes.outputs.run_web }}
+          RUN_STORYBOOK: ${{ needs.ci-path-changes.outputs.run_storybook_a11y }}
           RUN_MAC: ${{ needs.ci-path-changes.outputs.run_macos }}
           RUN_IOS: ${{ needs.ci-path-changes.outputs.run_ios }}
           WEB_UNITS: ${{ needs.ci-unit-tests.result }}
@@ -4002,7 +4013,8 @@ jobs:
           IOS_RESULT: ${{ needs.ci-ios.result }}
         run: |
           set -euo pipefail
-          [ "$RUN_WEB" != 'true' ] || { [ "$WEB_UNITS" = 'success' ] && [ "$WEB_BUILD" = 'success' ] && [ "$WEB_OVIE" = 'success' ] && [ "$WEB_OVIE_TYPECHECK" = 'success' ] && [ "$WEB_STORYBOOK" = 'success' ]; }
+          [ "$RUN_WEB" != 'true' ] || { [ "$WEB_UNITS" = 'success' ] && [ "$WEB_BUILD" = 'success' ] && [ "$WEB_OVIE" = 'success' ] && [ "$WEB_OVIE_TYPECHECK" = 'success' ]; }
+          [ "$RUN_STORYBOOK" != 'true' ] || [ "$WEB_STORYBOOK" = 'success' ]
           [ "$RUN_MAC" != 'true' ] || [ "$MAC_RESULT" = 'success' ]
           [ "$RUN_IOS" != 'true' ] || [ "$IOS_RESULT" = 'success' ]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -7435,6 +7447,11 @@ jobs:
           VISUAL_MARKETING_ROUTES_RESULT="${{ needs.ci-visual-marketing-routes.result }}"
           RUN_HOMEPAGE_VISUAL="${{ needs.ci-path-changes.outputs.run_homepage_visual }}"
           RUN_MARKETING_DOM="${{ needs.ci-path-changes.outputs.run_marketing_dom }}"
+          if [[ "$RUN_HOMEPAGE_VISUAL" == "true" || "$RUN_MARKETING_DOM" == "true" ]]; then
+            RUN_MERGE_GROUP_VISUAL=true
+          else
+            RUN_MERGE_GROUP_VISUAL=false
+          fi
           MIGRATION_RESULT="${{ needs.drizzle-migration-guard.result }}"
           DATABASE_CERTIFICATION_RESULT="${{ needs.neon-db.result }}"
           NOOP_GROUP="${{ needs.ci-path-changes.outputs.is_noop_merge_group }}"
@@ -7511,7 +7528,6 @@ jobs:
             "Exact-head Coverage:$COVERAGE_RESULT" \
             "Secret Scan:$SECRET_RESULT" \
             "Golden Path Lock:$GOLDEN_PATH_LOCK_RESULT" \
-            "Visual Snapshot Compare:$VISUAL_COMPARE_RESULT" \
             "Migration Guard:$MIGRATION_RESULT"; do
             name="${gate%%:*}"
             result="${gate#*:}"
@@ -7571,6 +7587,7 @@ jobs:
           for selected_gate in \
             "Promptfoo Evals:$RUN_PROMPTFOO:$PROMPTFOO_RESULT" \
             "Golden Eval Set:$RUN_GOLDEN_EVAL:$GOLDEN_EVAL_RESULT" \
+            "Visual Snapshot Compare (build):$RUN_MERGE_GROUP_VISUAL:$VISUAL_COMPARE_RESULT" \
             "Homepage Visual Compare:$RUN_HOMEPAGE_VISUAL:$VISUAL_HOMEPAGE_RESULT" \
             "Marketing DOM Certification:$RUN_MARKETING_DOM:$VISUAL_MARKETING_DOM_RESULT" \
             "Marketing Route Capture:$RUN_MARKETING_DOM:$VISUAL_MARKETING_ROUTES_RESULT"; do

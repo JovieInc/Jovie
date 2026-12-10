@@ -581,6 +581,7 @@
         "apps/web/app/app/(shell)/settings/contacts/page.tsx",
         "apps/web/app/app/(shell)/settings/data-privacy/page.tsx",
         "apps/web/app/app/(shell)/settings/delete-account/page.tsx",
+        "apps/web/app/app/(shell)/settings/notifications/page.tsx",
         "apps/web/app/app/(shell)/settings/page.tsx",
         "apps/web/app/app/(shell)/settings/payments/page.tsx",
         "apps/web/app/app/(shell)/settings/profile/page.tsx",
@@ -940,6 +941,13 @@
       "to": "migrating",
       "at": "2026-12-07T23:59:00Z",
       "evidence": "JOV-16981 Ovie design review inbox (code-rendered captures, annotate → Linear/PR); admin group migrating; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/app/(shell)/settings/notifications/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-08T19:40:00Z",
+      "evidence": "Mac dogfood pass 2: restores /app/settings/notifications as an alias to Account → Verification; redirect-only route, source registration only."
     }
   ]
 }
