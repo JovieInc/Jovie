@@ -63,6 +63,12 @@ export interface TableFilterDropdownProps<T extends string = string> {
   readonly align?: 'start' | 'end';
   readonly headerLabel?: string;
   readonly shortcutHint?: string;
+  /**
+   * Radix menu modality. Default `true` (production behavior). Stories that
+   * hold the menu open pass `false`, because a modal menu ARIA-hides the page
+   * behind its portaled content (axe aria-hidden-focus on the trigger).
+   */
+  readonly modal?: boolean;
 }
 
 function TableFilterSection<T extends string>({
@@ -202,6 +208,7 @@ export function TableFilterDropdown<T extends string = string>({
   align = 'end',
   headerLabel,
   shortcutHint,
+  modal = true,
 }: Readonly<TableFilterDropdownProps<T>>) {
   const [isOpen, setIsOpen] = useState(false);
   const hasAnyFilter = categories.some(category => category.selectedIds.length);
@@ -211,7 +218,7 @@ export function TableFilterDropdown<T extends string = string>({
   }, []);
 
   return (
-    <DropdownMenu open={isOpen} onOpenChange={handleOpenChange}>
+    <DropdownMenu open={isOpen} onOpenChange={handleOpenChange} modal={modal}>
       <TooltipShortcut label='Filter' side='bottom'>
         <DropdownMenuTrigger asChild>
           <Button

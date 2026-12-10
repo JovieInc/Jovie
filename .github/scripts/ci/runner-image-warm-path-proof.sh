@@ -34,7 +34,7 @@ assert_line 'dependency warm status' 'dependencies_warm=true' "$dependency_statu
 assert_line 'pnpm store path' 'pnpm_store_path=/opt/jovie-pnpm-store' "$dependency_status"
 assert_line 'Playwright warm status' 'playwright_warm=true' "$playwright_status"
 assert_line 'Playwright browser path' 'playwright_browsers_path=/opt/ms-playwright' "$playwright_status"
-assert_equal 'Node version' v24.22.3 "$(node --version)"
+assert_equal 'Node version' "v$(cat .nvmrc)" "$(node --version)"
 assert_equal 'pnpm version' 9.15.9 "$(pnpm --version)"
 assert_equal 'PLAYWRIGHT_BROWSERS_PATH' /opt/ms-playwright "$PLAYWRIGHT_BROWSERS_PATH"
 assert_executable 'Chromium' /opt/ms-playwright/chromium-1223/chrome-linux64/chrome

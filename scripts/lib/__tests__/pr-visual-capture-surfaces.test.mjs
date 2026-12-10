@@ -492,7 +492,7 @@ describe('dashboard shell profile payload capture', () => {
   ])('captures the loaded authenticated shell for %s', file => {
     expect(routeChangedFiles([`apps/web/app/app/(shell)/${file}`])).toEqual({
       shouldReview: true,
-      routes: ['/app/chat'],
+      routes: ['/app/chat', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     });

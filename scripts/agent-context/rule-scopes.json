@@ -40,7 +40,7 @@
       "scripts/setup*",
       ".codex/**"
     ],
-    "bodySha256": "f852825ab0fa8450f0a0d65c1e9de8ebfd7d5d24393ed2c7a84654e9bafb6635"
+    "bodySha256": "eed2813b9e128715bad391a633c48dbdd5d55a34a42c21c54bb676614b0d335f"
   },
   {
     "file": ".claude/rules/event-driven.md",
@@ -240,6 +240,6 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "d5398232d74f86dfa59ee3fc47a74cc6785f7bd6989ca7a0b26c539b78a549b3"
+    "bodySha256": "065cf92dd9330a0cb1b934bcaac61e9d52a91bd781a9aa2910a07f1b6b0bf02a"
   }
 ]

@@ -30,7 +30,7 @@ const keyPrefix = 'validation-releases-${{ runner.os }}-${{ runner.arch }}-';
 export function withValidationReleaseCaches(baseline) {
   const expected = structuredClone(baseline);
   const { jobs } =
-    /** @type {{jobs: Record<string, {steps: Array<{name?: string, id?: string, if?: string, env?: Record<string, string>, uses?: string, with?: Record<string, string>}>}>}} */ (
+    /** @type {{jobs: Record<string, {steps: Array<{name?: string, id?: string, if?: string, env?: Record<string, string>, uses?: string, run?: string, with?: Record<string, string>}>}>}} */ (
       /** @type {unknown} */ (expected)
     );
   const scanner = jobs.security.steps.find(
@@ -78,6 +78,57 @@ export function withValidationReleaseCaches(baseline) {
         'restore-keys': `${keyPrefix}\n`,
       },
     });
+  }
+  const migration = jobs.migration.steps;
+  if (!migration.some(step => step.id === 'migration-scope')) {
+    const reuseGate = "steps.reuse.outputs.reuse != 'true'";
+    const scopeGate = `${reuseGate} && steps.migration-scope.outputs.applicable == 'true'`;
+    const setup = migration.findIndex(
+      step => step.uses === './.github/actions/setup-node-pnpm'
+    );
+    assert.ok(setup >= 0);
+    migration.splice(setup, 0, {
+      name: 'Select migration-affecting diff',
+      id: 'migration-scope',
+      if: reuseGate,
+      env: { BASE_REF: '${{ github.base_ref }}' },
+      run: [
+        'set -euo pipefail',
+        'base_sha="$(git merge-base "refs/remotes/origin/$BASE_REF" HEAD)"',
+        'changed="$(git diff --name-only "$base_sha" HEAD -- apps/web/drizzle apps/web/scripts/check-migrations.sh apps/web/scripts/validate-migrations.sh apps/web/scripts/online-index-migrate.ts)"',
+        'echo "base=$base_sha" >> "$GITHUB_OUTPUT"',
+        'if [[ -n "$changed" ]]; then',
+        '  echo \'applicable=true\' >> "$GITHUB_OUTPUT"',
+        'else',
+        "  echo 'No migration surface changed; non-applicable receipt recorded.'",
+        'fi',
+        '',
+      ].join('\n'),
+    });
+    migration[setup + 1] = {
+      ...migration[setup + 1],
+      name: 'Setup Node.js and pnpm for migration checks',
+    };
+    const validate = migration.find(
+      step => step.name === 'Validate changed migration surfaces'
+    );
+    const cache = migration.find(step => step.name === restoreName);
+    const lint = migration.find(
+      step => step.name === 'Lint added or changed migration SQL'
+    );
+    assert.ok(validate?.run && cache && lint);
+    for (const step of [migration[setup + 1], validate, cache, lint]) {
+      step.if = scopeGate;
+    }
+    const validateFrom = validate.run.indexOf('cd apps/web');
+    assert.ok(validateFrom > 0);
+    validate.run = `set -euo pipefail\n${validate.run.slice(validateFrom)}`;
+    lint.env = {
+      ...lint.env,
+      BASE_SHA: '${{ steps.migration-scope.outputs.base }}',
+    };
+    lint.run =
+      'set -euo pipefail\nnode scripts/db/lint-changed-migrations.mjs --base "$BASE_SHA"\n';
   }
   return expected;
 }

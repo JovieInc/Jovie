@@ -1,8 +1,8 @@
 name: Node Runtime Freshness
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job is the only hop that reads nodejs.org and Docker Hub, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer. It also runs the skill pack freshness check (scripts/skill-packs/freshness.mjs): third-party skill packs (gstack, Vercel and other vendored skills) publish on GitHub with no event Jovie receives, so the same clock three-way merges each upstream onto our copy and opens one jovie-bot PR that merges only through the normal required checks. It also calls skill-evals-live.yml when the last executed receipt is stale, a read-only with/without ablation of our own skills capped at 24 runs, because the same allowlist cannot grow a weekly timer.
-# removal-trigger: Remove the bump job when Renovate or Dependabot can move every exact pin file, tarball checksum and image digest in one PR that passes the pin contract tests. Remove the apple-change job when Summer heartbeat or cron-hub owns scripts/apple-change-ingest with the same receipt contract. Remove the skill-packs job when every vendored pack is installed by a tool that pins, merges and gates upstream updates itself. Remove the skill-evals job when skill ablation runs only on PRs that change a SKILL.md, or when a weekly run has shown every skill earning its place for eight weeks running.
+# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job reads nodejs.org, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer. It also runs the skill pack freshness check (scripts/skill-packs/freshness.mjs): third-party skill packs (gstack, Vercel and other vendored skills) publish on GitHub with no event Jovie receives, so the same clock three-way merges each upstream onto our copy and opens one jovie-bot PR that merges only through the normal required checks. It also calls skill-evals-live.yml when the last executed receipt is stale, a read-only with/without ablation of our own skills capped at 24 runs, because the same allowlist cannot grow a weekly timer.
+# removal-trigger: Remove the bump job when Renovate or Dependabot can move every exact pin file and tarball checksum in one PR that passes the pin contract tests. Remove the apple-change job when Summer heartbeat or cron-hub owns scripts/apple-change-ingest with the same receipt contract. Remove the skill-packs job when every vendored pack is installed by a tool that pins, merges and gates upstream updates itself. Remove the skill-evals job when skill ablation runs only on PRs that change a SKILL.md, or when a weekly run has shown every skill earning its place for eight weeks running.
 # clock-class: upstream-advisory
 on:
   schedule:
@@ -156,12 +156,26 @@ jobs:
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           # Preserve intentionally closed PRs. A conflicted, single-commit bot
           # PR can be regenerated from main without losing human commits or its review history.
-          pr=$(node packages/api-client/cli.ts gh --priority repair -- api \
-            "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${branch}&state=all&per_page=1" --jq '.[0].number // empty')
+          existing=$(node packages/api-client/cli.ts gh --priority repair -- api \
+            "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${branch}&state=all&per_page=1" \
+            --jq '.[0] | select(.) | [.number, .state] | @tsv')
           repair_head=""
-          if [ -n "$pr" ]; then
+          if [ -n "$existing" ]; then
             if [ "$GITHUB_REF" != "refs/heads/main" ]; then
               exit 0
+            fi
+            IFS=$'\t' read -r pr state <<<"$existing"
+            if [ "$state" = "closed" ]; then
+              pin=$(node packages/api-client/cli.ts gh --priority repair -- api \
+                "repos/${GITHUB_REPOSITORY}/contents/.nvmrc?ref=main" \
+                --jq '.content | gsub("\\n"; "") | @base64d | gsub("\\s"; "")')
+              if [[ "$pin" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] &&
+                 [ "$(printf '%s\n' "$TO" "$pin" | sort -V | tail -n 1)" = "$pin" ]; then
+                echo "PR #${pr} is closed; main already pins Node ${pin}."
+                exit 0
+              fi
+              echo "::error::PR #${pr} is closed, but main still pins Node ${pin:-unknown}; Node ${TO} needs a live upgrade. The closed PR was not reopened."
+              exit 1
             fi
             repair_head=$(node packages/api-client/cli.ts gh --priority repair -- api \
               "repos/${GITHUB_REPOSITORY}/pulls/${pr}" \
@@ -303,9 +317,9 @@ jobs:
           exit 1
 
   skill-evals:
-    # Weekly with/without ablation: each skill with live tasks runs once with
-    # its SKILL.md and once without, and any skill that shows no lift fails
-    # this job so report-outcome opens a repair issue. The called workflow
+    # Weekly with/without ablation uses three paired attempts per task. A
+    # decisive negative lift fails this job so report-outcome opens a repair
+    # issue. Inconclusive receipts cannot resolve it. The called workflow
     # caps runs at 24 and checks the last executed receipt for staleness.
     # A missed eval fails this job. A not-due skip cannot prove repair.
     name: Prove skills earn their place

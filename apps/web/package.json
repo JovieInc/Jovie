@@ -4,7 +4,7 @@
   "private": true,
   "sideEffects": false,
   "engines": {
-    "node": ">=24.22.3 <25"
+    "node": ">=24.24.0 <25"
   },
   "scripts": {
     "dev": "NODE_OPTIONS=--max-old-space-size=8192 doppler run -- node scripts/dev-fast.mjs",
@@ -57,6 +57,7 @@
     "lint:ui-feel": "node scripts/lint-ui-feel.mjs",
     "lint:composite-field": "node scripts/lint-composite-field.mjs",
     "lint:design-noise": "node scripts/lint-design-noise.mjs",
+    "lint:layout-skeleton": "node scripts/lint-layout-skeleton.mjs",
     "tokens:build": "node scripts/build-design-tokens.mjs",
     "tokens:check": "node scripts/build-design-tokens.mjs --check",
     "lint:tab-canon-ratchet": "vitest run --config=vitest.config.mts tests/unit/design-system/tab-canon-ratchet.test.ts",
@@ -90,6 +91,8 @@
     "promptfoo": "promptfoo",
     "stryker": "stryker",
     "parity:music-resolver": "NODE_OPTIONS=--conditions=react-server tsx scripts/music-resolver-parity-eval.ts",
+    "eval:replay:fast": "NODE_OPTIONS=--conditions=react-server tsx scripts/eval-replay.ts",
+    "eval:corpus:check": "NODE_OPTIONS=--conditions=react-server tsx scripts/eval-replay.ts --check-only",
     "benchmark:music-resolver": "NODE_OPTIONS=--conditions=react-server tsx scripts/music-resolver-benchmark.ts",
     "test:evals:deterministic": "node scripts/eval-lanes.mjs deterministic",
     "test:evals:live": "node scripts/eval-lanes.mjs live",

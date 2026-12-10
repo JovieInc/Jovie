@@ -71,6 +71,11 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "here's three faces we have approvals on. We don't have approvals on these faces. And then it should automatically face swap them with fake people. with AI so that it's clean. Or remove them entirely if that's a better creative direction" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
   - "if you want to be in it like just click this button to accept if i don't hear from you in three days the video goes live w- without you in it and we'll just edit you out" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
   - "they got a one fucking click thing they can go to to sign a fucking, you know, a talent release digitally. And now you've got approval and boom, that gets greenlit. Otherwise, Jovie just holds it and then f- replaces that scene. And then in the future, if they accept future versions that reference that, would render with now the approved thing" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
+- **Jovie profiles will store role-based person facts such as height, waist, and shoe size for models. Jovie will display and share facts the creator makes public and share on-request facts only after the creator approves the request.**
+  - "have stats... height, waist, shoe size" — 2026-12-05, docs/product/creator-roles-and-person-facts.md:7
+  - "can display and store in the Jovie profile. And share" — 2026-12-05, docs/product/creator-roles-and-person-facts.md:8
+  - "on request or available" — 2026-12-05, docs/product/creator-roles-and-person-facts.md:9
+  - detail: [docs/product/creator-roles-and-person-facts.md](../docs/product/creator-roles-and-person-facts.md)
 
 ## What we won't do
 
