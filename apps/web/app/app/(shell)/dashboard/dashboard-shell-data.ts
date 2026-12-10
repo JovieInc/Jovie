@@ -32,9 +32,7 @@ function projectProfile(profile: CreatorProfile) {
     careerHighlights: profile.careerHighlights,
     targetPlaylists: profile.targetPlaylists,
     isPublic: profile.isPublic,
-    ...(profile.ownerPublicationChoice === false
-      ? { ownerPublicationChoice: false }
-      : {}),
+    ownerPublicationChoice: profile.ownerPublicationChoice,
     isVerified: profile.isVerified,
     isFeatured: profile.isFeatured,
     marketingOptOut: profile.marketingOptOut,
