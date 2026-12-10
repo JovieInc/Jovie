@@ -1031,12 +1031,11 @@ jobs:
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
           needs.main-queue-provenance.result == 'success' &&
-          needs.main-queue-provenance.outputs.is_current == 'true' &&
           needs.main-queue-provenance.outputs.queue_proven != 'true'
         )
       )
     name: Secret Scan (gitleaks + trufflehog)
-    # Always run; fast, catches secrets in PR diffs including *.backup files (JOV-3215).
+    # A superseded main push still owns its exact scan range unless it has queue proof.
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -1105,8 +1104,15 @@ jobs:
           # A superseded merge-group run exits 0 above without publishing scan
           # refs: GitHub already deleted the queue ref with the dead group, so
           # nothing alive remains to gate. Stop before the ref reads.
-          if ! git show-ref --verify --quiet refs/secret-scan/exact-base; then
-            exit 0
+          if ! git show-ref --verify --quiet refs/secret-scan/exact-base ||
+             ! git show-ref --verify --quiet refs/secret-scan/exact-head; then
+            if [[ "$GITHUB_EVENT_NAME" == merge_group ]] &&
+               ! git show-ref --verify --quiet refs/secret-scan/exact-base &&
+               ! git show-ref --verify --quiet refs/secret-scan/exact-head; then
+              exit 0
+            fi
+            echo "::error::Secret scan range preparation did not publish both exact refs."
+            exit 1
           fi
           # Update Branch may leave pull_request.base.sha stale while the exact
           # event merge parent and live base ref have advanced independently.
@@ -1994,6 +2000,9 @@ jobs:
         run: |
           node .github/scripts/check-app-store-submit-hold.mjs
           node --test .github/scripts/check-app-store-submit-hold.test.mjs
+      - name: Verify Vercel function size guard
+        if: ${{ matrix.shard == 2 }}
+        run: node --test .github/scripts/check-vercel-function-size.test.mjs
       - name: Validate CI/release incident prevention contract
         if: ${{ success() && matrix.shard == 2 }}
         # This is intentionally outside the path-gated Structural Contract.
@@ -7113,6 +7122,10 @@ jobs:
             if [ "$i" -eq 3 ]; then exit 1; fi
           done
           node .github/scripts/materialize-vercel-static.mjs
+          # A function that reaches Vercel's 250 MB package limit only fails
+          # once the deployment is built, which turns a green PR into a dead
+          # production promotion (JOV-7973). Measure the artifact here.
+          node .github/scripts/check-vercel-function-size.mjs --require
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
           COREPACK_ENABLE_STRICT: 0

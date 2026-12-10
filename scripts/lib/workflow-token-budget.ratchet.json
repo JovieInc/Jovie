@@ -47,6 +47,9 @@
     ".github/workflows/fleet-rules-evidence.yml": {
       "token-api-call": 1
     },
+    ".github/workflows/fleet-rules-ready-rerun.yml": {
+      "token-api-call": 1
+    },
     ".github/workflows/golden-path-prod-autofix.yml": {
       "setup-node-manifest": 1
     },
