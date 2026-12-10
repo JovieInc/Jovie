@@ -106,7 +106,7 @@ export function ProductLanding() {
           </div>
         </MarketingContainer>
       </section>
-      <aside
+      <section
         aria-labelledby='product-explore-heading'
         data-testid='product-explore-links'
         className='py-12 sm:py-16'
@@ -121,7 +121,7 @@ export function ProductLanding() {
           </h2>
           <ProductExploreLinks />
         </MarketingContainer>
-      </aside>
+      </section>
       <ProductClose />
     </MarketingPageShell>
   );

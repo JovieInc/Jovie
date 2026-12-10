@@ -245,6 +245,8 @@ describe('ProductLanding explore links', () => {
     );
     render(<ProductLanding />);
     const section = screen.getByTestId('product-explore-links');
+    expect(section).toHaveAccessibleName('Explore');
+    expect(section.tagName).toBe('SECTION');
     const hrefs = within(section)
       .getAllByRole('link')
       .map(link => link.getAttribute('href'));
