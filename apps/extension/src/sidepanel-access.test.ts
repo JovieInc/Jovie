@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveApiBaseUrl } from './sidepanel-access';
+import {
+  resolveApiBaseUrl,
+  reviewedSpotifyArtistHandoffUrl,
+  spotifyArtistHandoffUrl,
+} from './sidepanel-access';
 
 function setOverride(override?: unknown) {
   vi.stubGlobal('chrome', {
@@ -13,6 +17,22 @@ function setOverride(override?: unknown) {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+it('refuses a capture for a different artist than the active tab', () => {
+  const artistId = '6M2wZ9GZgrQXHCFfjv46we';
+  expect(
+    reviewedSpotifyArtistHandoffUrl(
+      {
+        artistId,
+        artistUrl: `https://open.spotify.com/artist/${artistId}`,
+        artistName: 'Artist',
+        hasProfile: false,
+      },
+      'https://open.spotify.com/artist/0000000000000000000000',
+      'https://jov.ie'
+    )
+  ).toBeNull();
+});
 
 describe('extension API origins', () => {
   it.each([
@@ -52,6 +72,13 @@ describe('extension API origins', () => {
     );
     setOverride();
     expect(await resolveApiBaseUrl(value)).toBe('https://jov.ie');
+    expect(
+      spotifyArtistHandoffUrl(
+        value,
+        'https://open.spotify.com/artist/6M2wZ9GZgrQXHCFfjv46we',
+        'Artist'
+      )
+    ).toBeNull();
   });
 
   it('rejects supplied credentials even for an allowed host', async () => {

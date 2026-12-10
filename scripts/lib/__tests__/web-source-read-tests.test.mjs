@@ -87,6 +87,34 @@ test('publication source-read uses the CI test budget', () => {
   assert.equal(args.at(-1), 'tests/unit/ci/deploy-workflow.test.ts');
 });
 
+test('a source shard splits only the runner file set, keeping every budget flag', () => {
+  const selected = ['tests/unit/first.test.ts', 'tests/unit/second.test.ts'];
+  const unsharded = sourceReadRunnerArgs(selected, {});
+  const sharded = sourceReadRunnerArgs(selected, {}, { index: 3, count: 8 });
+  assert.deepEqual(
+    sharded.filter(arg => arg !== '--shard=3/8'),
+    unsharded
+  );
+  assert.equal(sharded.filter(arg => arg.startsWith('--shard=')).length, 1);
+  assert.ok(sharded.includes('--shard=3/8'));
+  assert.deepEqual(sharded.slice(-2), selected);
+});
+
+test('the CLI never reads --shard as a changed path and rejects an invalid shard', () => {
+  const run = (...args) =>
+    spawnSync(
+      process.execPath,
+      [join(ROOT, 'scripts/lib/web-source-read-tests.mjs'), '--list', ...args],
+      { cwd: ROOT, encoding: 'utf8' }
+    );
+  const listed = run('--shard=3/8', 'apps/web/components/');
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.match(listed.stdout, /shard 3\/8/u);
+  const invalid = run('--shard=nope');
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /Invalid source guard shard/u);
+});
+
 test('a local worker cap changes only concurrency, preserving every test and budget', () => {
   const selected = ['tests/unit/first.test.ts', 'tests/unit/second.test.ts'];
   const normal = sourceReadRunnerArgs(selected, {});

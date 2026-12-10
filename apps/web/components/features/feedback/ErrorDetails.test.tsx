@@ -39,6 +39,24 @@ describe('ErrorDetails', () => {
     expect(writeText.mock.calls[0][0]).toContain('Error ID: dashboard-timeout');
   });
 
+  it('shows and copies the reference the boundary reported', () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    render(
+      <ErrorDetails
+        error={new Error('Render failed')}
+        errorRef='ref-q07h-f9bd'
+      />
+    );
+
+    expect(screen.getByText('Error ID: ref-q07h-f9bd')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Copy error details to clipboard' })
+    );
+    expect(writeText.mock.calls[0][0]).toContain('Error ID: ref-q07h-f9bd');
+  });
+
   it('keeps the collapsible disclosure closed until toggled', () => {
     render(
       <ErrorDetails

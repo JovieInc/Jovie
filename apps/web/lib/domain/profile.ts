@@ -62,6 +62,18 @@ export async function applyProfileUpdate(input: {
   if (!parsedResult.ok) return { ok: false, response: parsedResult.response };
 
   const parsedUpdates: ProfileUpdateInput = parsedResult.parsed;
+  if (parsedUpdates.isPublic !== undefined) {
+    const { getCachedAuth } = await import('@/lib/auth/cached');
+    const principal = await getCachedAuth({ session: 'fresh' });
+    if (principal.userId !== appUserId || principal.actorUserId)
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: 'Owner session required' },
+          { status: 403, headers: NO_STORE_HEADERS }
+        ),
+      };
+  }
   const {
     dbProfileUpdates,
     displayNameForUserUpdate,
