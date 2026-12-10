@@ -109,6 +109,10 @@ export interface CatalogTrack {
   readonly artist: string;
   /** Individual credits when the provider returns a multi-artist array. */
   readonly artists?: readonly string[];
+  readonly artistAliases?: readonly string[];
+  readonly versionLabel?: string;
+  readonly advisory?: 'clean' | 'explicit';
+  readonly durationMs?: number;
   readonly url: string;
   readonly isrc: string | null;
   readonly upc: string | null;

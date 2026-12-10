@@ -16,7 +16,13 @@ const labelLanes = new Map([
   ...LANE_RULES.nonCodeLanes.map(lane => [`lane:${lane}`, lane]),
   ...Object.entries(LANE_RULES.extraLabelLanes),
 ]);
-const subLaneLabels = new Set(LANE_RULES.subLanes.map(sub => `lane:${sub}`));
+const nonCodeSet = new Set(LANE_RULES.nonCodeLanes);
+/** Code sub-lane labels only; non-code `lane:design` etc. stay design-lane work. */
+const subLaneLabels = new Set(
+  LANE_RULES.subLanes
+    .filter(sub => !nonCodeSet.has(sub))
+    .map(sub => `lane:${sub}`)
+);
 const titleLanes = LANE_RULES.titleLanes.map(rule => ({
   pattern: new RegExp(rule.pattern, rule.ignoreCase ? 'i' : ''),
   lane: rule.lane,

@@ -2,6 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import {
+  failureAnnotationMessage,
+  structuralFailureExcerpt,
+} from '../ci-failure-excerpts.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const WORKFLOW = readFileSync(
@@ -243,4 +247,30 @@ describe('merge-queue critical-path compatibility', () => {
       'CI Risk Classifier:$RISK_RESULT'
     );
   });
+});
+
+it('names Node spec failures before passing tests and assertion noise', () => {
+  const output = [
+    '✖ checks publication on the combined tree (25.4ms)',
+    '✔ observation failures never replace success (1ms)',
+    'ℹ fail 1',
+    '',
+    '✖ failing tests:',
+    '',
+    'test at scripts/fixture.test.mjs:12:1',
+    '✖ checks publication on the combined tree (25.4ms)',
+    '  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:',
+    '    actual: 1,',
+    '    expected: 0,',
+  ].join('\n');
+  const command = 'node --test scripts/fixture.test.mjs';
+  const excerpt = structuralFailureExcerpt(command, output, 10, 20, 1);
+  const annotation = failureAnnotationMessage({ id: 'structural' }, excerpt);
+
+  expect(annotation).toContain(
+    'not ok - scripts/fixture.test.mjs:12:1 > checks publication on the combined tree'
+  );
+  expect(annotation).not.toContain(
+    'observation failures never replace success'
+  );
 });

@@ -40,7 +40,7 @@
       "scripts/setup*",
       ".codex/**"
     ],
-    "bodySha256": "f852825ab0fa8450f0a0d65c1e9de8ebfd7d5d24393ed2c7a84654e9bafb6635"
+    "bodySha256": "eed2813b9e128715bad391a633c48dbdd5d55a34a42c21c54bb676614b0d335f"
   },
   {
     "file": ".claude/rules/event-driven.md",
@@ -192,7 +192,7 @@
       ".github/**",
       "scripts/**"
     ],
-    "bodySha256": "4509b7d4d9a9d8510773d769e4991dee6049d0da0d5221c50fcf0895a5184522"
+    "bodySha256": "f124bc94dd8339d61909e7b42926f4532769cfad3690291e4be241e75a65a473"
   },
   {
     "file": ".claude/rules/source-of-truth.md",

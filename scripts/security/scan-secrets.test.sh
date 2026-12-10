@@ -201,6 +201,11 @@ for mode in publication ci-pr full; do
   [[ $status -eq 0 ]] || fail "Gitleaks checkout recovery failed in $mode: $status"
   [[ "$(wc -l <"$TEST_ROOT/gitleaks-corruption.$mode.gitleaks-calls")" -eq 2 ]] \
     || fail 'Gitleaks corruption must retry exactly once'
+  [[ "$(grep -Ec ' --no-color --redact=100$' "$TEST_ROOT/gitleaks-corruption.$mode.gitleaks-calls")" -eq 2 ]] \
+    || fail 'Gitleaks initial scans and retries must redact all matches'
+  if grep -Eq '(^| )(--verbose|-v)( |$)' "$TEST_ROOT/gitleaks-corruption.$mode.gitleaks-calls"; then
+    fail 'Gitleaks history scans must not print finding context'
+  fi
   [[ "$(grep -c '^fetch ' "$TEST_ROOT/gitleaks-corruption.$mode.git-calls")" -eq 1 ]] \
     || fail 'Gitleaks recovery must use one successful fetch'
   grep -q '+refs/pull/14493/head:refs/secret-scan/repair-current' "$TEST_ROOT/gitleaks-corruption.$mode.git-calls" \
@@ -355,12 +360,15 @@ export SCAN_TEST_STAGED_FILES=$'scripts/security/scan-secrets.sh\nscripts/securi
 : >"$GITLEAKS_CALLS"
 rm -f "$TRUFFLEHOG_COUNT" "$TRUFFLEHOG_PRECOMMIT_ARGS"
 status=0
-PATH="$BIN_DIR:$PATH" TRUFFLEHOG_BIN="$BIN_DIR/trufflehog" \
+PATH="$BIN_DIR:$PATH" GITLEAKS_BIN="$BIN_DIR/gitleaks" TRUFFLEHOG_BIN="$BIN_DIR/trufflehog" \
   bash "$SCAN_SCRIPT" pre-commit >"$TEST_ROOT/pre-commit.output" 2>&1 \
   || status=$?
 [[ $status -eq 0 ]] || fail "pre-commit scenario returned $status"
 grep -q 'protect --staged' "$GITLEAKS_CALLS" \
   || fail 'pre-commit must run gitleaks protect on the staged diff'
+if grep -Eq '(^| )(--verbose|-v|--redact(=[^ ]+)?)( |$)' "$GITLEAKS_CALLS"; then
+  fail 'Gitleaks pre-commit must suppress finding output and leave baseline comparison intact'
+fi
 [[ "$(cat "$TRUFFLEHOG_COUNT")" -eq 1 ]] \
   || fail 'pre-commit must invoke trufflehog once for the staged files'
 grep -q 'scripts/security/scan-secrets.sh' "$TRUFFLEHOG_PRECOMMIT_ARGS" \
