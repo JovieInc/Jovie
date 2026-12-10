@@ -132,7 +132,10 @@ export function buildDefectPrompt(context?: string): string {
 const MAX_FINDINGS = 8;
 
 /** Null when the reply is not the expected JSON; [] for a clean reply. */
-export function parseDefectFindings(text: string): DefectFinding[] | null {
+export function parseDefectFindings(
+  text: string,
+  strict = false
+): DefectFinding[] | null {
   const match = /\{[\s\S]*\}/u.exec(text ?? '');
   if (!match) return null;
   let parsed: unknown;
@@ -143,6 +146,22 @@ export function parseDefectFindings(text: string): DefectFinding[] | null {
   }
   const raw = (parsed as { findings?: unknown }).findings;
   if (!Array.isArray(raw)) return null;
+  if (
+    strict &&
+    (raw.length > MAX_FINDINGS ||
+      raw.some(
+        item =>
+          !item ||
+          typeof item.finding !== 'string' ||
+          !item.finding.trim() ||
+          !(DEFECT_CATEGORIES as readonly string[]).includes(item.category) ||
+          !(DEFECT_SEVERITIES as readonly string[]).includes(item.severity) ||
+          !Number.isFinite(item.confidence) ||
+          item.confidence < 0 ||
+          item.confidence > 1
+      ))
+  )
+    return null;
   const out: DefectFinding[] = [];
   for (const item of raw.slice(0, MAX_FINDINGS)) {
     if (!item || typeof item.finding !== 'string') continue;

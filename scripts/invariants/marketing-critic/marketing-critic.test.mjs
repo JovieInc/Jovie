@@ -84,6 +84,14 @@ describe('marketing critic detectors (Chromium)', () => {
     );
   });
 
+  it('stays silent on the pay landing quiet fixture (JOV-17137)', async () => {
+    const found = await detect(fixture('pay-landing-quiet.html'));
+    assert.deepEqual(
+      found.filter(f => f.detector === 'icon-tiles'),
+      []
+    );
+  });
+
   it('flags square-focus-ring on the deliberate-red search field (JOV-17140 red)', async () => {
     const found = await detect(fixture('red.html'));
     const hit = found.find(f => f.detector === 'square-focus-ring');

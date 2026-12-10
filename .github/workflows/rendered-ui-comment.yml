@@ -17,6 +17,7 @@ on:
   workflow_run:
     workflows: [Source Validation]
     types: [completed]
+    branches-ignore: [main, 'gh-readonly-queue/**']
   pull_request:
     types: [closed]
 

@@ -245,7 +245,7 @@ run_scenario() {
   export SCAN_TEST_LOCAL_HEAD='cccccccccccccccccccccccccccccccccccccccc'
   export SCAN_TEST_RANGE_COMMITS="$range_commits"
   export TRUFFLEHOG_FAKE_FINDING_COMMITS="$finding_commits"
-  export SECRET_SCAN_REMOTE_CURRENT_REF='refs/pull/14493/head'
+  export SECRET_SCAN_REMOTE_CURRENT_REF="${SCAN_TEST_CURRENT_REF:-refs/pull/14493/head}"
   export SECRET_SCAN_REMOTE_CURRENT_SHA='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
   export SECRET_SCAN_REMOTE_BASE_SHA='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
   : >"$GIT_CALLS"
@@ -274,6 +274,12 @@ if grep -q 'cccccccccccccccccccccccccccccccccccccccc' \
   "$TEST_ROOT/corruption.git-calls"; then
   fail 'corruption repair must not ask origin for the local-only scan head'
 fi
+
+status="$(GITHUB_EVENT_NAME=push SCAN_TEST_CURRENT_REF=refs/heads/main run_scenario corruption)"
+[[ $status -eq 0 ]] || fail "main push corruption repair returned $status"
+grep -q '+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:refs/secret-scan/repair-current' \
+  "$TEST_ROOT/corruption.git-calls" \
+  || fail 'main push corruption repair must fetch the immutable event head'
 
 status="$(run_scenario finding)"
 [[ $status -eq 183 ]] || fail "secret finding status was not preserved: $status"
