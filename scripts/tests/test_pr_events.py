@@ -656,20 +656,20 @@ class RelayTest(unittest.TestCase):
         # The check rollup is the event. Merge state can still say BLOCKED.
         # No sleep: a pending or failed check keeps the label for its own completion.
         blocked = pr(branch="cursor/fix", sha="h1", merge="BLOCKED", labels=["lane-fix-red"], state="OPEN")
-        passed = {"__typename": "CheckRun", "name": "CI", "conclusion": "SUCCESS",
+        passed = {"__typename": "CheckRun", "id": "CI1", "name": "CI", "conclusion": "SUCCESS",
                   "completedAt": "2026-11-04T06:00:00Z"}
-        pending = {"__typename": "CheckRun", "name": "CI", "conclusion": None,
+        pending = {"__typename": "CheckRun", "id": "CI2", "name": "CI", "conclusion": None,
                    "startedAt": "2026-11-04T06:00:00Z"}
         failed = {**passed, "conclusion": "FAILURE"}
         green_checks = {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
             "oid": "h1", "statusCheckRollup": {"contexts": {
-                "pageInfo": {"hasNextPage": False}, "nodes": [passed]}}}}]}}}}}
+                "totalCount": 1, "pageInfo": {"hasNextPage": False}, "nodes": [passed]}}}}]}}}}}
         waiting_checks = {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
             "oid": "h1", "statusCheckRollup": {"contexts": {
-                "pageInfo": {"hasNextPage": False}, "nodes": [pending]}}}}]}}}}}
+                "totalCount": 1, "pageInfo": {"hasNextPage": False}, "nodes": [pending]}}}}]}}}}}
         red_checks = {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
             "oid": "h1", "statusCheckRollup": {"contexts": {
-                "pageInfo": {"hasNextPage": False}, "nodes": [failed]}}}}]}}}}}
+                "totalCount": 1, "pageInfo": {"hasNextPage": False}, "nodes": [failed]}}}}]}}}}}
         run = {"event": "pull_request", "conclusion": "success", "head_sha": "h1",
                "pull_requests": [{"number": 5}]}
 
@@ -885,7 +885,8 @@ class RelayTest(unittest.TestCase):
         def rollup(*nodes, head="h1", more=False):
             return {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
                 "oid": head, "statusCheckRollup": {"contexts": {
-                    "pageInfo": {"hasNextPage": more}, "nodes": list(nodes)}}}}]}}}}}
+                    "totalCount": len(nodes) + int(more), "pageInfo": {"hasNextPage": more},
+                    "nodes": [dict(id=str(i), **node) for i, node in enumerate(nodes)]}}}}]}}}}}
 
         def sweep(nodes, merge="UNKNOWN", login="github-actions[bot]", rollup_head="h1", more=False, **extra):
             row = pr(number=5, branch="tim/fix", merge=merge, labels=["lane-fix-red"], state="OPEN",
