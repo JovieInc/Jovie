@@ -65,4 +65,15 @@ describe('CliLandingPage certificate', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(track).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the minimum supported Node release in the runtime FAQ', async () => {
+    const user = userEvent.setup();
+    render(<CliLandingPage />);
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Which Node.js version does it need?',
+      })
+    );
+    expect(screen.getByText(/Node\.js 24\.24\.0 or later/)).toBeVisible();
+  });
 });
