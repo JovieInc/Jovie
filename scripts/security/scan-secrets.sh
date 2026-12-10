@@ -67,9 +67,13 @@ trufflehog_exclude_args() {
 run_gitleaks_checked() {
   local scope="$1" log status
   shift
+  local -a args=("$@" --no-color)
+  if [[ "$scope" == history ]]; then
+    args+=(--redact=100)
+  fi
   log="$(mktemp)"
   status=0
-  "$GITLEAKS_BIN" "$@" --no-color >"$log" 2>&1 || status=$?
+  "$GITLEAKS_BIN" "${args[@]}" >"$log" 2>&1 || status=$?
   # Gitleaks 8.21.2 can swallow Git reader failures and exit 0 with
   # "no leaks found". Repair only missing-history failures, once, using
   # the same exact remote coordinates as the TruffleHog repair path.
@@ -85,7 +89,7 @@ run_gitleaks_checked() {
       return "$status"
     }
     status=0
-    "$GITLEAKS_BIN" "$@" --no-color >"$log" 2>&1 || status=$?
+    "$GITLEAKS_BIN" "${args[@]}" >"$log" 2>&1 || status=$?
   fi
   cat "$log"
   if [[ $status -eq 0 ]] && grep -qE '(^|[[:space:]])(ERR|FTL)([[:space:]]|$)' "$log"; then
@@ -119,8 +123,7 @@ run_gitleaks_pre_commit() {
   run_gitleaks_checked staged protect \
     --staged \
     --config "$REPO_ROOT/.gitleaks.toml" \
-    --baseline-path "$baseline" \
-    --verbose || status=$?
+    --baseline-path "$baseline" || status=$?
   rm -f "$baseline"
   return "$status"
 }
@@ -130,16 +133,14 @@ run_gitleaks_ci_pr() {
   run_gitleaks_checked history detect \
     --source "$REPO_ROOT" \
     --config "$REPO_ROOT/.gitleaks.toml" \
-    --log-opts="${BASE_REF}..HEAD" \
-    --verbose
+    --log-opts="${BASE_REF}..HEAD"
 }
 
 run_gitleaks_full() {
   echo "Running gitleaks detect on full git history..."
   run_gitleaks_checked history detect \
     --source "$REPO_ROOT" \
-    --config "$REPO_ROOT/.gitleaks.toml" \
-    --verbose
+    --config "$REPO_ROOT/.gitleaks.toml"
 }
 
 is_trufflehog_excluded() {

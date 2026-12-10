@@ -18,7 +18,7 @@ jq -n \
   --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
   --arg risk_level "$RISK_LEVEL" --arg rules "$RISK_RULES" \
   --argjson requires_smoke "$RISK_SMOKE" --argjson requires_preview "$RISK_PREVIEW" --argjson blocks_unattended "$RISK_BLOCKS" \
-  '{lanes: {ios: $ios, mac: $mac, web: $web, operations: $operations, "cross-product": $cross}, receiptArtifact: $receipt, run: $run, riskReceipt: {schema: "jovie-ci-risk-receipt/v1", sha: env.GITHUB_SHA, run_id: env.GITHUB_RUN_ID, run_attempt: env.GITHUB_RUN_ATTEMPT, risk_level: $risk_level, requires_smoke: $requires_smoke, requires_preview: $requires_preview, blocks_unattended: $blocks_unattended, matched_rule_ids: ($rules | split(",") | map(select(length > 0)))}}' \
+  '{lanes: {ios: $ios, mac: $mac, web: $web, operations: $operations, "cross-product": $cross}, receiptArtifact: $receipt, run: $run, provenance: {sha: env.GITHUB_SHA, runId: env.GITHUB_RUN_ID, runAttempt: env.GITHUB_RUN_ATTEMPT}, riskReceipt: {schema: "jovie-ci-risk-receipt/v1", sha: env.GITHUB_SHA, run_id: env.GITHUB_RUN_ID, run_attempt: env.GITHUB_RUN_ATTEMPT, risk_level: $risk_level, requires_smoke: $requires_smoke, requires_preview: $requires_preview, blocks_unattended: $blocks_unattended, matched_rule_ids: ($rules | split(",") | map(select(length > 0)))}}' \
   > "$root/results.json"
 node scripts/lib/product-lane-finalize.mjs \
   "$root/receipt.json" "$root/results.json" \

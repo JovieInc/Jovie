@@ -170,11 +170,8 @@ test('refuses an unreviewed Paxel uploader', () => {
 test('writes a mode-0600 complete receipt through the documented CLI', t => {
   const directory = mkdtempSync(join(tmpdir(), 'agent-readiness-test-'));
   t.after(() => rmSync(directory, { force: true, recursive: true }));
-  const currentTime = new Date();
-  const current = new Date(currentTime.getTime() - 60_000).toISOString();
-  const previous = new Date(
-    currentTime.getTime() - 7 * 24 * 60 * 60 * 1000
-  ).toISOString();
+  const current = '2026-09-23T17:00:00.000Z';
+  const previous = '2026-09-22T17:00:00.000Z';
   const previousPath = join(directory, 'previous.json');
   const currentPath = join(directory, 'current.json');
   const joviePath = join(directory, 'jovie.json');
@@ -191,34 +188,48 @@ test('writes a mode-0600 complete receipt through the documented CLI', t => {
     JSON.stringify(isAgenticReport('logyourbody.com', { scanned_at: current }))
   );
 
-  const result = spawnSync(
-    process.execPath,
-    [
-      fileURLToPath(new URL('./weekly-agent-readiness.mjs', import.meta.url)),
-      'receipt',
-      '--paxel-previous',
-      previousPath,
-      '--paxel-current',
-      currentPath,
-      '--is-agentic-report',
-      `jov.ie=${joviePath}`,
-      '--is-agentic-report',
-      `logyourbody.com=${lybPath}`,
-      '--paxel-ship-ref',
-      'commit:paxel',
-      '--paxel-ship-summary',
-      'Shipped the Paxel improvement.',
-      '--is-agentic-ship-ref',
-      'commit:is-agentic',
-      '--is-agentic-ship-summary',
-      'Shipped the Is Agentic improvement.',
-      '--output',
-      outputPath,
-    ],
-    { encoding: 'utf8' }
-  );
+  const args = [
+    fileURLToPath(new URL('./weekly-agent-readiness.mjs', import.meta.url)),
+    'receipt',
+    '--paxel-previous',
+    previousPath,
+    '--paxel-current',
+    currentPath,
+    '--is-agentic-report',
+    `jov.ie=${joviePath}`,
+    '--is-agentic-report',
+    `logyourbody.com=${lybPath}`,
+    '--paxel-ship-ref',
+    'commit:paxel',
+    '--paxel-ship-summary',
+    'Shipped the Paxel improvement.',
+    '--is-agentic-ship-ref',
+    'commit:is-agentic',
+    '--is-agentic-ship-summary',
+    'Shipped the Is Agentic improvement.',
+    '--output',
+    outputPath,
+  ];
+  const runReceipt = at =>
+    spawnSync(process.execPath, [...args, '--now', at], {
+      encoding: 'utf8',
+      env: {},
+    });
 
+  const result = runReceipt(NOW.toISOString());
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(readFileSync(outputPath, 'utf8')).status, 'complete');
+  const complete = JSON.parse(readFileSync(outputPath, 'utf8'));
+  assert.equal(complete.status, 'complete');
+  assert.equal(complete.generated_at, NOW.toISOString());
   assert.equal(statSync(outputPath).mode & 0o777, 0o600);
+
+  const stale = runReceipt('2026-10-01T17:00:00.001Z');
+  assert.equal(stale.status, 1, stale.stderr);
+  const incomplete = JSON.parse(readFileSync(outputPath, 'utf8'));
+  assert.equal(incomplete.status, 'action_required');
+  assert.deepEqual(incomplete.actions, [
+    'Paxel measurement is older than 8 days',
+    'jov.ie: jov.ie measurement is older than 8 days',
+    'logyourbody.com: logyourbody.com measurement is older than 8 days',
+  ]);
 });

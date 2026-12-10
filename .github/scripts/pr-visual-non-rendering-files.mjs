@@ -345,6 +345,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
   'apps/web/lib/synthetic/crawl-content-fixture.ts',
   'apps/web/lib/synthetic/staging-release-fixture.ts',
+  // Provisioning is invoked only by the private launch operator CLI.
+  'apps/web/lib/synthetic/provision-private-launch-fixture.server.ts',
   // Used by the standalone /you seed CLI and its tests.
   'apps/web/lib/synthetic/you-proof-db-store.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
@@ -423,6 +425,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/music-resolver/match-confidence.ts',
   'apps/web/lib/music-resolver/track-name-match.ts',
   'apps/web/lib/music-resolver/version-classifier.ts',
+  'apps/web/lib/music-resolver/waterfall/adapters.ts',
+  'apps/web/lib/music-resolver/waterfall/identity.ts',
+  'apps/web/lib/music-resolver/waterfall/metadata.ts',
+  'apps/web/lib/music-resolver/waterfall/public-http.ts',
+  'apps/web/lib/music-resolver/waterfall/runner.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup.

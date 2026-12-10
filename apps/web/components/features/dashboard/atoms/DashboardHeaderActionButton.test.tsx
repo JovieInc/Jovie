@@ -16,6 +16,7 @@ import {
 
 const icon = <svg data-testid='action-icon' />;
 
+// JOV-17016: header action tooltips are label-only.
 describe('DashboardHeaderActionButton', () => {
   it('locks the text button to the shared ActionButton 28px face', () => {
     expect(ACTION_BUTTON_VISIBLE_HEIGHT_PX).toBe(28);

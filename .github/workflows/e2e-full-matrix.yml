@@ -2,9 +2,9 @@ name: E2E Full Browser Matrix
 
 on:
   # Daily via the Gem lanes clock (repository_dispatch clock_e2e_full_matrix;
-  # JOV-INV-042 freezes GitHub crons). Running the 8-shard matrix on every
-  # main push spent ~110k runner-minutes a month and no run passed in 30 days;
-  # one daily run on main HEAD keeps the evidence and the remediation intake.
+  # JOV-INV-042 freezes GitHub crons). Full browser matrix is clock/nightly
+  # evidence only — never merge_queue or pull_request. Per-shard wall budget is
+  # enforced in scripts/lib/e2e-matrix-topology.mjs + invariants.
   repository_dispatch:
     types: [clock_e2e_full_matrix]
   workflow_dispatch:
@@ -84,16 +84,89 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  e2e-full-matrix:
-    name: E2E (Chrome + Firefox)
+  provision-e2e-full-neon:
+    name: Provision Neon (E2E full ${{ matrix.browser }})
     needs: [build-web]
     if: >-
-      always() && (needs.build-web.result == 'success' ||
-      (github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != ''))
+      always() && needs.build-web.result == 'success' &&
+      (github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '')
     environment: Preview – jovie
     runs-on: ubuntu-24.04
-    # Reserve time outside the test command for setup, diagnostics and cleanup.
-    timeout-minutes: 120
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-pnpm
+
+      - name: Create ephemeral Neon database branch
+        id: neon-branch
+        uses: ./.github/actions/neon-create-branch-with-retry
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: e2e-full-${{ github.run_id }}-${{ matrix.browser }}
+          role: neondb_owner
+          api_key: ${{ secrets.NEON_API_KEY }}
+          expires_in_hours: '3'
+
+      - name: Run database migrations
+        run: pnpm --filter=@jovie/web run drizzle:migrate:ci
+        env:
+          DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
+          NODE_ENV: test
+          GIT_BRANCH: e2e-weekly
+          ALLOW_PROD_MIGRATIONS: 'true'
+
+      - name: Seed full-matrix QA data
+        run: |
+          cd apps/web
+          pnpm run seed:test-data
+        env:
+          DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
+          NODE_ENV: test
+          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
+          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
+          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
+
+      - name: Seed authenticated release fixtures
+        run: pnpm --filter=@jovie/web run seed:test-data --ready-creator-releases-only
+        env:
+          DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
+          NODE_ENV: test
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+
+      - name: Persist Neon DB connection artifact
+        env:
+          BRANCH_NAME: e2e-full-${{ github.run_id }}-${{ matrix.browser }}
+          CONNECTION_FILE: ${{ steps.neon-branch.outputs.connection_file }}
+        run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/write-neon-connection-receipt.sh"
+
+      - name: Upload Neon DB connection artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: neon-e2e-full-${{ matrix.browser }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/neon-db-artifact/connection.json
+          retention-days: 1
+
+  e2e-full-matrix:
+    name: E2E (Chrome + Firefox)
+    needs: [build-web, provision-e2e-full-neon]
+    if: >-
+      always() &&
+      (needs.build-web.result == 'success' ||
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '')) &&
+      (needs.provision-e2e-full-neon.result == 'success' ||
+        needs.provision-e2e-full-neon.result == 'skipped')
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    # Hard cap per matrix cell (see scripts/lib/e2e-matrix-topology.mjs). Raising
+    # this masks under-sharded or over-retried suites — fix topology instead.
+    timeout-minutes: 25
     env:
       E2E_FULL_MATRIX: '1'
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
@@ -106,11 +179,10 @@ jobs:
       FEATURE_PUBLIC_SIGNUP_CLOSED: 'false'
     strategy:
       fail-fast: false
-      # Each hosted job has its own isolated database and production-mode server.
       max-parallel: 8
       matrix:
         browser: [chromium, firefox]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -120,24 +192,62 @@ jobs:
       - uses: ./.github/actions/setup-node-pnpm
 
       - name: Create ephemeral Neon database branch
-        if: ${{ matrix.shard == 1 || github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' }}
         id: neon-branch
         uses: ./.github/actions/neon-create-branch-with-retry
         with:
           project_id: ${{ vars.NEON_PROJECT_ID }}
-          branch_name: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' && format('e2e-full-{0}-{1}', github.run_id, matrix.browser)) || format('e2e-full-{0}-{1}-shard{2}', github.run_id, matrix.browser, matrix.shard) }}
+          branch_name: e2e-full-${{ github.run_id }}-${{ matrix.browser }}
           role: neondb_owner
           api_key: ${{ secrets.NEON_API_KEY }}
           expires_in_hours: '3'
 
       - name: Run database migrations
-        if: ${{ matrix.shard == 1 || github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' }}
         run: pnpm --filter=@jovie/web run drizzle:migrate:ci
         env:
           DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
           GIT_BRANCH: e2e-weekly
           ALLOW_PROD_MIGRATIONS: 'true'
+
+      - name: Seed full-matrix QA data
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' }}
+        run: |
+          cd apps/web
+          pnpm run seed:test-data
+        env:
+          DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
+          NODE_ENV: test
+          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
+          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
+          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
+
+      - name: Seed authenticated release fixtures
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' }}
+        run: pnpm --filter=@jovie/web run seed:test-data --ready-creator-releases-only
+        env:
+          DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
+          NODE_ENV: test
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+
+      - name: Download Neon DB connection artifact
+        if: ${{ github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: neon-e2e-full-${{ matrix.browser }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/neon-e2e-full-connection
+
+      - name: Resolve DATABASE_URL from Neon artifact
+        id: resolve-neon-db-url
+        if: ${{ github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
+        uses: ./.github/actions/resolve-neon-database-url
+        with:
+          connection_file: ${{ runner.temp }}/neon-e2e-full-connection/connection.json
+          candidate_json_key: db_url
+          fallback_json_key: db_url_pooled
+          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
+          credential_fallback_url: ${{ secrets.DATABASE_URL }}
 
 
       - name: Download standalone E2E server
@@ -152,18 +262,6 @@ jobs:
         run: |
           tar -xzf "$RUNNER_TEMP/e2e-web-server.tgz" -C apps/web
           test -f apps/web/.next/standalone/apps/web/server.js
-
-      - name: Seed full-matrix QA data
-        if: ${{ github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
-        run: |
-          cd apps/web
-          pnpm run seed:test-data
-        env:
-          DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
-          NODE_ENV: test
-          E2E_CLERK_USER_ID: ${{ secrets.E2E_CLERK_USER_ID }}
-          E2E_CLERK_USER_USERNAME: ${{ secrets.E2E_CLERK_USER_USERNAME }}
-          E2E_CLERK_USER_PASSWORD: ${{ secrets.E2E_CLERK_USER_PASSWORD }}
 
       - name: Start standalone E2E server
         if: ${{ github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
@@ -206,7 +304,7 @@ jobs:
           cat "$RUNNER_TEMP/e2e-full-web.log"
           exit 1
         env:
-          DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
+          DATABASE_URL: ${{ (github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '') && steps.resolve-neon-db-url.outputs.database_url || steps.neon-branch.outputs.db_url }}
           NODE_ENV: test
           VERCEL_ENV: development
           HOSTNAME: 127.0.0.1
@@ -245,14 +343,6 @@ jobs:
           # lead-attribution cookies; without it claim routes 500.
           URL_ENCRYPTION_KEY: e2e-full-matrix-url-encryption-key
 
-      - name: Seed authenticated release fixtures
-        if: ${{ github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
-        run: pnpm --filter=@jovie/web run seed:test-data --ready-creator-releases-only
-        env:
-          DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
-          NODE_ENV: test
-          E2E_USE_TEST_AUTH_BYPASS: '1'
-
       - name: Setup Playwright (Chromium)
         if: matrix.browser == 'chromium'
         uses: ./.github/actions/setup-playwright
@@ -286,9 +376,11 @@ jobs:
           printf 'test_filter=%s\n' "$TEST_FILTER" >> "$GITHUB_OUTPUT"
 
       - name: Run E2E tests (${{ matrix.browser }})
-        if: ${{ matrix.shard == 1 || github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
+        if: >-
+          ${{ (github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '') ||
+          (github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' && matrix.shard == 1) }}
         id: e2e-matrix
-        timeout-minutes: 108
+        timeout-minutes: 18
         run: |
           set -o pipefail
           cd apps/web
@@ -296,11 +388,10 @@ jobs:
           # Do not pass --reporter=*: playwright.config.ts already uses line +
           # JSON so flaky retry passes land in test-results/results.json for the
           # flakiness report on green runs (JOV-12621).
-          # Give Playwright 100 minutes to finish and write reports. If it
-          # stalls during startup or shutdown, stop its process group after
-          # 102 minutes while the artifact guard can still finish scanning.
+          # Playwright global + GNU timeout stay inside the shard wall budget
+          # (scripts/lib/e2e-matrix-topology.mjs). Do not widen these to "fix" flakes.
           if [ -n "$TEST_FILTER" ]; then
-            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 102m pnpm playwright test --global-timeout=6000000 "$TEST_FILTER" --project=${{ matrix.browser }} 2>&1 | tee "$log"
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 14m pnpm playwright test --global-timeout=720000 "$TEST_FILTER" --project=${{ matrix.browser }} 2>&1 | tee "$log"
           else
             # The nightly-tagged chaos lane remains owned by nightly-tests.yml.
             # @red is the intentional Sentry failure lane. The OAuth suite is a
@@ -312,13 +403,13 @@ jobs:
             # signup open (see FEATURE_PUBLIC_SIGNUP_CLOSED below), so the
             # closed-signup handoff test is inverted here; canary-health-gate
             # still runs it against the deployed origin.
-            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 102m pnpm playwright test --global-timeout=6000000 --ignore-snapshots --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4 --grep-invert "@red|candidate-bound Better Auth OAuth runtime|Authenticated prod chat turn|signup lands on the live waitlist role form while public signup is closed" 2>&1 | tee "$log"
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 14m pnpm playwright test --global-timeout=720000 --ignore-snapshots --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/8 --grep-invert "@red|candidate-bound Better Auth OAuth runtime|Authenticated prod chat turn|signup lands on the live waitlist role form while public signup is closed" 2>&1 | tee "$log"
           fi
         env:
           TEST_FILTER: ${{ steps.validate-test-filter.outputs.test_filter }}
           BASE_URL: ${{ (github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '') && 'http://127.0.0.1:3100' || '' }}
           E2E_SKIP_WEB_SERVER: ${{ (github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '') && '1' || '0' }}
-          DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}
+          DATABASE_URL: ${{ (github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '') && steps.resolve-neon-db-url.outputs.database_url || steps.neon-branch.outputs.db_url }}
           PROFILE_CTA_TEST_FILTER: ${{ steps.validate-test-filter.outputs.test_filter }}
           PROFILE_CTA_NEON_BRANCH_ID: ${{ steps.neon-branch.outputs.branch_id }}
           PROFILE_CTA_NEON_CONNECTION_FILE: ${{ steps.neon-branch.outputs.connection_file }}
@@ -386,12 +477,12 @@ jobs:
           diagnostic-paths: 'true'
 
       - name: Cleanup Neon branch
-        if: ${{ always() && steps.neon-branch.outcome == 'success' }}
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' && steps.neon-branch.outcome == 'success' }}
         continue-on-error: true
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
-          BRANCH_NAME: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' && format('e2e-full-{0}-{1}', github.run_id, matrix.browser)) || format('e2e-full-{0}-{1}-shard{2}', github.run_id, matrix.browser, matrix.shard) }}
+          BRANCH_NAME: e2e-full-${{ github.run_id }}-${{ matrix.browser }}
         run: |
           if [ -z "$NEON_API_KEY" ] || [ -z "$NEON_PROJECT_ID" ]; then
             echo "Neon credentials missing; skipping branch cleanup."
