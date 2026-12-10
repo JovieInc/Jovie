@@ -2,17 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import { toast } from '@/components/feedback';
+import { CHUNK_LOAD_ERROR_PATTERNS } from '@/lib/errors/deployment-skew';
 import { captureException } from '@/lib/sentry/client-lite';
 import { fetchBuildInfo } from './useVersionMonitor';
 
 const TOAST_ID = 'chunk-error';
 
 const CHUNK_ERROR_PATTERNS = [
-  'loading chunk',
-  'chunkloaderror',
-  'loading css chunk',
-  "couldn't find required dependency",
-  'failed to fetch dynamically imported module',
+  ...CHUNK_LOAD_ERROR_PATTERNS,
   'unrecognizedactionerror',
   'server action',
   'was not found on the server',

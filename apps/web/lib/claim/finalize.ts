@@ -18,7 +18,7 @@ import {
   isUnclaimedStructuredCreditProfile,
   markStructuredCreditProfileClaimed,
 } from '@/lib/profile/unclaimed-artist-profile';
-import { isPrivateLaunchFixture } from '@/lib/synthetic/private-launch-fixture.mts';
+import { isPrivateLaunchFixture } from '@/lib/synthetic/private-launch-fixture.ts';
 
 type ClaimOperationSource =
   | 'token_backed_onboarding'

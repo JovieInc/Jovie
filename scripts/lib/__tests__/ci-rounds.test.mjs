@@ -51,6 +51,7 @@ test('no data is null, not zero', () => {
     'ci_rounds.per_merged_pr.mean': null,
     'ci_rounds.per_merged_pr.p95': null,
     'source_validation.first_push_pass_rate': null,
+    'source_validation.first_push_samples': 0,
   });
 });
 

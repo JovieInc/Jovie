@@ -10,6 +10,10 @@ import { OG_SIZE } from '@/lib/share/og-image-metadata';
 import { renderProfileShareCard } from '@/lib/share/profile-card';
 import { loadProfileShareImage } from '@/lib/share/profile-image';
 import {
+  isPrivateLaunchFixtureHandle,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture.ts';
+import {
   isReservedUsername,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
@@ -27,7 +31,8 @@ async function resolvePublicProfile(username: string) {
     username.length < USERNAME_MIN_LENGTH ||
     username.length > USERNAME_MAX_LENGTH ||
     !USERNAME_PATTERN.test(username) ||
-    isReservedUsername(username)
+    isReservedUsername(username) ||
+    isPrivateLaunchFixtureHandle(username)
   ) {
     return null;
   }
@@ -35,6 +40,7 @@ async function resolvePublicProfile(username: string) {
   if (decision.action === 'not_found') return null;
   const canonicalUsername =
     decision.action === 'redirect' ? decision.handle : username;
+  if (isPrivateLaunchFixtureHandle(canonicalUsername)) return null;
   const [published, profile] = await Promise.all([
     readProfilePublished(canonicalUsername),
     getProfileWithLinks(canonicalUsername, {
@@ -42,7 +48,10 @@ async function resolvePublicProfile(username: string) {
       throwOnError: true,
     }),
   ]);
-  return published && profile && isPublicProfilePublished(profile.isPublic)
+  return published &&
+    profile &&
+    profile.id !== PRIVATE_LAUNCH_FIXTURE.profileId &&
+    isPublicProfilePublished(profile.isPublic)
     ? profile
     : null;
 }

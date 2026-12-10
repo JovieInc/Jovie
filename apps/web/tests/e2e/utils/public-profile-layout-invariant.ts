@@ -158,7 +158,7 @@ export async function auditPublicProfileLayout(page: Page) {
       });
     }
 
-    // Home overview columns (cover | Selected work + Events | Get updates +
+    // Home overview columns (cover | Caption + Selected work + Events | Get updates +
     // Payments) must never paint over each other. The cards are translucent,
     // so an overlap shows both columns at once (jov.ie/tim at 1440px, where
     // nowrap release titles widened the center cards past their track).
@@ -240,12 +240,14 @@ export async function auditPublicProfileLayout(page: Page) {
       }
     }
 
-    const desktopCover = visible('[data-testid="profile-desktop-cover"]')[0];
-    const artistName = desktopCover?.querySelector<HTMLElement>(
+    const desktopCaption = visible(
+      '[data-testid="profile-desktop-caption"]'
+    )[0];
+    const artistName = desktopCaption?.querySelector<HTMLElement>(
       '[data-testid="profile-header"]'
     );
-    if (ownsDesktop && desktopCover && isVisible(artistName ?? null)) {
-      const coverBox = desktopCover.getBoundingClientRect();
+    if (ownsDesktop && desktopCaption && isVisible(artistName ?? null)) {
+      const captionBox = desktopCaption.getBoundingClientRect();
       const nameBox = artistName.getBoundingClientRect();
       // The header can fit while a no-break name is clipped inside its
       // line-clamped span. Observe the text fragments, not just the flex box.
@@ -257,19 +259,19 @@ export async function auditPublicProfileLayout(page: Page) {
         ? Array.from(range.getClientRects()).some(
             rect =>
               rect.left <
-                Math.max(textBox.left, nameBox.left, coverBox.left) - 1 ||
+                Math.max(textBox.left, nameBox.left, captionBox.left) - 1 ||
               rect.right >
-                Math.min(textBox.right, nameBox.right, coverBox.right) + 1
+                Math.min(textBox.right, nameBox.right, captionBox.right) + 1
           )
         : false;
       if (
-        nameBox.left < coverBox.left - 1 ||
-        nameBox.right > coverBox.right + 1 ||
+        nameBox.left < captionBox.left - 1 ||
+        nameBox.right > captionBox.right + 1 ||
         textEscapes
       ) {
         violations.push({
           code: 'artist_name_clipped',
-          detail: `artist name bounds ${nameBox.left.toFixed(1)}..${nameBox.right.toFixed(1)}, cover ${coverBox.left.toFixed(1)}..${coverBox.right.toFixed(1)}, clipped text=${textEscapes}`,
+          detail: `artist name bounds ${nameBox.left.toFixed(1)}..${nameBox.right.toFixed(1)}, caption ${captionBox.left.toFixed(1)}..${captionBox.right.toFixed(1)}, clipped text=${textEscapes}`,
         });
       }
     }
