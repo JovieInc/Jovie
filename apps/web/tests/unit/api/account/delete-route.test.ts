@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { baUsers, baVerifications } from '@/lib/db/schema/better-auth';
-import { chatAuditLog, chatConversations } from '@/lib/db/schema/chat';
-
 // ---- hoisted mocks ----
 const mockGetCachedAuth = vi.hoisted(() => vi.fn());
 const mockClerkClient = vi.hoisted(() => vi.fn());
@@ -167,20 +164,6 @@ vi.mock('@/lib/db/schema/suppression', () => ({
   emailSuppressions: { createdBy: 'emailSuppressions.createdBy' },
 }));
 
-vi.mock('@/lib/db/schema/chat', () => ({
-  chatConversations: { userId: 'chatConversations.userId' },
-  chatAuditLog: { userId: 'chatAuditLog.userId' },
-}));
-
-vi.mock('@/lib/db/schema/better-auth', () => ({
-  baUsers: {
-    id: 'baUsers.id',
-    email: 'baUsers.email',
-    phoneNumber: 'baUsers.phoneNumber',
-  },
-  baVerifications: { identifier: 'baVerifications.identifier' },
-}));
-
 vi.mock('drizzle-orm', () => ({
   and: vi.fn((...values) => values),
   eq: vi.fn((a, b) => ({ field: a, value: b })),
@@ -189,6 +172,30 @@ vi.mock('drizzle-orm', () => ({
 }));
 
 // ---- helpers ----
+/**
+ * The route is imported fresh per test (vi.resetModules), so it holds its own
+ * copies of the drizzle tables. Compare by the table's stable drizzle name
+ * (`Symbol(drizzle:Name)`) instead of by object identity.
+ */
+const DRIZZLE_NAME = Symbol.for('drizzle:Name');
+
+function tableName(table: unknown): string | undefined {
+  return (table as Record<symbol, string> | null | undefined)?.[DRIZZLE_NAME];
+}
+
+/** True when this table was deleted with a `field = value` equality filter. */
+function deletedBy(name: string, value: string): boolean {
+  return deleteWhereCalls.some(
+    call =>
+      tableName(call.table) === name &&
+      (call.where as { value?: unknown } | null)?.value === value
+  );
+}
+
+function deletedOn(name: string) {
+  return deleteWhereCalls.filter(call => tableName(call.table) === name);
+}
+
 function makeRequest(body: unknown) {
   return new Request('http://localhost/api/account/delete', {
     method: 'POST',
@@ -350,25 +357,16 @@ describe('POST /api/account/delete', () => {
 
     // 5 app deletes + chat audit + conversations + verifications + ba user
     expect(mockDbDelete).toHaveBeenCalledTimes(9);
-    expect(deleteWhereCalls).toContainEqual({
-      table: chatAuditLog,
-      where: { field: 'chatAuditLog.userId', value: 'user_1' },
-    });
-    expect(deleteWhereCalls).toContainEqual({
-      table: chatConversations,
-      where: { field: 'chatConversations.userId', value: 'user_1' },
-    });
-    expect(deleteWhereCalls).toContainEqual({
-      table: baVerifications,
-      where: {
-        field: 'baVerifications.identifier',
-        values: ['owner@example.com', '+15550100'],
-      },
-    });
-    expect(deleteWhereCalls).toContainEqual({
-      table: baUsers,
-      where: { field: 'baUsers.id', value: 'ba_user_1' },
-    });
+    expect(deletedBy('chat_audit_log', 'user_1')).toBe(true);
+    expect(deletedBy('chat_conversations', 'user_1')).toBe(true);
+    expect(
+      deletedOn('ba_verifications').some(
+        call =>
+          JSON.stringify((call.where as { values?: unknown }).values) ===
+          JSON.stringify(['owner@example.com', '+15550100'])
+      )
+    ).toBe(true);
+    expect(deletedBy('ba_users', 'ba_user_1')).toBe(true);
   });
 
   it('skips Better Auth erasure when no identity row is linked', async () => {
@@ -384,12 +382,8 @@ describe('POST /api/account/delete', () => {
 
     expect(response.status).toBe(200);
     expect(mockDbDelete).toHaveBeenCalledTimes(7);
-    expect(
-      deleteWhereCalls.filter(({ table }) => table === baUsers)
-    ).toHaveLength(0);
-    expect(
-      deleteWhereCalls.filter(({ table }) => table === baVerifications)
-    ).toHaveLength(0);
+    expect(deletedOn('ba_users')).toHaveLength(0);
+    expect(deletedOn('ba_verifications')).toHaveLength(0);
   });
 
   it('retries safely after a committed erasure without orphan verifications', async () => {
@@ -410,14 +404,9 @@ describe('POST /api/account/delete', () => {
     expect(json.success).toBe(true);
     // Fence is not re-applied; identity delete still targets the linked id.
     expect(mockDbUpdate).not.toHaveBeenCalled();
-    expect(deleteWhereCalls).toContainEqual({
-      table: baUsers,
-      where: { field: 'baUsers.id', value: 'ba_user_1' },
-    });
+    expect(deletedBy('ba_users', 'ba_user_1')).toBe(true);
     // No identifiers resolved, so no verification delete fires on retry.
-    expect(
-      deleteWhereCalls.filter(({ table }) => table === baVerifications)
-    ).toHaveLength(0);
+    expect(deletedOn('ba_verifications')).toHaveLength(0);
   });
 
   it('deletes retained founder audio before removing its database lookup', async () => {
