@@ -1,4 +1,4 @@
-import { classifyNonRendering } from '../../scripts/lib/rendering-reachability.mjs';
+import { exemptNonRenderingGaps } from '../../scripts/lib/rendering-reachability.mjs';
 import {
   ACCOUNT_CAPTURE_FILES,
   ACCOUNT_CAPTURE_ROUTE,
@@ -325,12 +325,7 @@ const EXACT_CAPTURE_ROUTES = [
   [FACE_APPROVALS_CAPTURE_FILES, FACE_APPROVALS_CAPTURE_ROUTE],
 ];
 
-/**
- * `root` opts a caller into rendering-reachability classification: a changed
- * file that no page, layout, convention file or story can reach cannot change
- * pixels, so it stops being an `unsupported-surface` capture gap. Without a
- * root nothing is exempted, which is how the pure unit tests stay pure.
- */
+// `root` exempts files no rendering root can reach; without it, nothing is.
 export function routeChangedFiles(
   files,
   { fallback = true, root = null } = {}
@@ -479,22 +474,9 @@ export function routeChangedFiles(
     else if (fallback) routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
     else missingCoverage.push({ file, reason: 'unsupported-surface' });
   }
-  let gaps = missingCoverage;
-  let nonRendering = [];
-  if (root && missingCoverage.length) {
-    const candidates = missingCoverage
-      .filter(entry => entry.reason === 'unsupported-surface')
-      .map(entry => entry.file);
-    if (candidates.length) {
-      const classified = classifyNonRendering(root, candidates);
-      nonRendering = classified.exempt;
-      const exempt = new Set(nonRendering);
-      gaps = missingCoverage.filter(entry => !exempt.has(entry.file));
-    }
-  }
-  const sorted = [...routes].sort((a, b) => a.localeCompare(b));
+  const { gaps, nonRendering } = exemptNonRenderingGaps(root, missingCoverage);
   const nonRenderingField = nonRendering.length ? { nonRendering } : {};
-  if (!sorted.length && !gaps.length && !nativeScreens.size)
+  if (!routes.size && !gaps.length && !nativeScreens.size)
     return {
       shouldReview: false,
       routes: [],
@@ -504,7 +486,7 @@ export function routeChangedFiles(
     };
   return {
     shouldReview: true,
-    routes: sorted,
+    routes: [...routes].sort((a, b) => a.localeCompare(b)),
     ...(nativeScreens.size ? { nativeScreens: [...nativeScreens].sort() } : {}),
     reason: 'ui-change',
     review_status: gaps.length ? 'unavailable' : 'advisory',

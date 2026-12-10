@@ -155,3 +155,26 @@ export function classifyNonRendering(root, files) {
     roots: roots.length,
   };
 }
+
+/**
+ * Apply the rule to a router `missingCoverage` list. Only `unsupported-surface`
+ * gaps are eligible: a missing state producer is a real gap in a surface we
+ * know renders, not a classification question.
+ *
+ * @param {string} root repo root
+ * @param {{file: string, reason: string}[]} missingCoverage
+ * @returns {{gaps: {file: string, reason: string}[], nonRendering: string[]}}
+ */
+export function exemptNonRenderingGaps(root, missingCoverage) {
+  const candidates = missingCoverage
+    .filter(entry => entry.reason === 'unsupported-surface')
+    .map(entry => entry.file);
+  if (!root || !candidates.length)
+    return { gaps: missingCoverage, nonRendering: [] };
+  const { exempt } = classifyNonRendering(root, candidates);
+  const skip = new Set(exempt);
+  return {
+    gaps: missingCoverage.filter(entry => !skip.has(entry.file)),
+    nonRendering: exempt,
+  };
+}
