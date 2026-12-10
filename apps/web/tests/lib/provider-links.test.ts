@@ -4,6 +4,7 @@ import {
   resolveProviderLinks,
   type TrackDescriptor,
 } from '@/lib/discography/provider-links';
+import { resetProviderCachesForTests } from '@/lib/music-resolver/provider-read';
 
 vi.mock('@/lib/discography/musicfetch', () => ({
   isMusicfetchAvailable: () => false,
@@ -97,6 +98,7 @@ describe('provider link discovery', () => {
 
     beforeEach(() => {
       fetchMock.mockReset();
+      resetProviderCachesForTests();
     });
 
     it('prefers Apple canonical links from lookup when ISRC is available', async () => {
@@ -120,7 +122,8 @@ describe('provider link discovery', () => {
       });
 
       expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining('isrc=USUM72212345')
+        expect.stringContaining('isrc=USUM72212345'),
+        expect.anything()
       );
 
       expect(links).toContainEqual({

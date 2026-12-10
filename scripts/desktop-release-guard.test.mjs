@@ -2262,7 +2262,7 @@ test('automatic desktop publishing stamps production-impacting source before rel
     /node scripts\/version-check\.mjs/,
     /cursor\/stable-desktop-publish-/,
     /pnpm\/action-setup@/,
-    /node-version: '24\.22\.3'/,
+    /node-version-file: '\.nvmrc'/,
     /pnpm --dir origin-policy --silent pr:open open --repo "\$GITHUB_WORKSPACE" --base main/,
     /--expected-head "\$stamp_head" --summary "\$summary"/,
     /shipping_origin\.py emit-automation[^]*--head-sha "\$stamp_head"/,

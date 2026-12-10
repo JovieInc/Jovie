@@ -1,12 +1,9 @@
+import { authorizeOvieMcpAccess, listOvieMcpTools } from './authorize';
 import { OVIE_OAUTH_PROTECTED_RESOURCE_METADATA_PATH } from './oauth-contract';
 import { parseJsonRpc, rpcError, rpcOk } from './protocol';
 import type { OperatingStore } from './store';
 import { getDefaultOperatingStore } from './store';
-import {
-  authorizeOvieMcpAccess,
-  callOvieMcpTool,
-  listOvieMcpTools,
-} from './tools';
+import { callOvieMcpTool } from './tools';
 import {
   type JsonRpcRequest,
   OVIE_MCP_IDENTITY,
@@ -98,7 +95,12 @@ async function dispatchAuthenticated(
         if (called.status === 401 || called.status === 403) {
           return {
             status: called.status,
-            body: rpcError(id, -32001, called.message),
+            body: rpcError(
+              id,
+              -32001,
+              called.message,
+              called.code ? { code: called.code } : undefined
+            ),
           };
         }
         return { status: 200, body: rpcError(id, -32602, called.message) };

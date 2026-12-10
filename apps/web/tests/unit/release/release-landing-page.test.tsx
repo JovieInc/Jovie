@@ -183,7 +183,13 @@ describe('@critical ReleaseLandingPage', () => {
       />
     );
     expect(screen.getByText('Is this your music?')).toBeDefined();
+    expect(
+      screen.getByText('Claim this profile to turn on release emails.')
+    ).toBeDefined();
     expect(screen.getByText('Claim profile')).toBeDefined();
+    expect(
+      screen.getByRole('link', { name: /Claim profile/i })
+    ).toHaveAttribute('href', '/timwhite/claim?next=auth');
   });
 
   it('renders every canonical primary artist in the byline', () => {

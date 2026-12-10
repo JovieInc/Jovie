@@ -19,11 +19,13 @@
  *   node scripts/version-stamp.mjs            # bump + write fan-out
  *   node scripts/version-stamp.mjs --dry-run  # print the plan, write nothing
  *   node scripts/version-stamp.mjs --set 26.7.0  # stamp an explicit version
+ *   Add --now <ISO timestamp> to replay a stamp at a fixed instant.
  */
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { isInternalEntry } from './lib/changelog-filter-rules.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -234,25 +236,26 @@ export function planStamp({ nextVersion, manifests, changelog, dateISO }) {
   return writes;
 }
 
-function getArgValue(name) {
-  const index = process.argv.indexOf(name);
-  if (index === -1) {
-    return null;
-  }
-  return process.argv[index + 1] || null;
-}
-
 function main() {
-  const dryRun = process.argv.includes('--dry-run');
-  const explicit = getArgValue('--set');
+  const { values } = parseArgs({
+    options: {
+      'dry-run': { type: 'boolean' },
+      set: { type: 'string' },
+      now: { type: 'string' },
+    },
+  });
+  const now = values.now === undefined ? new Date() : new Date(values.now);
+  if (Number.isNaN(now.getTime())) {
+    console.error('[version-stamp] --now must be a valid timestamp.');
+    process.exit(1);
+  }
 
   const versionJsonPath = join(ROOT, 'version.json');
   const currentVersion = JSON.parse(
     readFileSync(versionJsonPath, 'utf-8')
   ).version;
 
-  const now = new Date();
-  const nextVersion = explicit ?? computeNextVersion(currentVersion, now);
+  const nextVersion = values.set ?? computeNextVersion(currentVersion, now);
 
   if (!VERSION_PATTERN.test(nextVersion)) {
     console.error(
@@ -282,7 +285,7 @@ function main() {
     `[version-stamp] ${currentVersion} → ${nextVersion} (${dateISO})`
   );
 
-  if (dryRun) {
+  if (values['dry-run']) {
     console.log('[version-stamp] --dry-run: no files written. Planned writes:');
     for (const write of writes) {
       console.log(`- ${write.path}`);

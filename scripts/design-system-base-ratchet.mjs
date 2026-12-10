@@ -161,6 +161,39 @@ function sourceIdentitiesAt(repoRoot, commit) {
   return identities;
 }
 
+function identitiesAt(repoRoot, tree) {
+  const files = git(repoRoot, [
+    'ls-tree',
+    '-r',
+    '-z',
+    '--name-only',
+    tree,
+    '--',
+    ...COMPONENT_ROOTS,
+  ]);
+  return [
+    ...sourceIdentitiesAt(repoRoot, tree),
+    ...duplicateComponentIdentities(files.split('\0').filter(Boolean)),
+  ];
+}
+
+function combinedTree(repoRoot, base) {
+  const result = spawnSync(
+    'git',
+    ['merge-tree', '--write-tree', base, 'HEAD'],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    }
+  );
+  if (result.status !== 0) {
+    throw new Error(
+      `Cannot construct combined design tree: ${result.error?.message || result.stderr || result.stdout}`
+    );
+  }
+  return result.stdout.trim();
+}
+
 export function evaluateBaseDesignRatchet(options = {}) {
   const repoRoot = options.repoRoot ?? REPO_ROOT;
   const baseRef =
@@ -170,32 +203,24 @@ export function evaluateBaseDesignRatchet(options = {}) {
     '--verify',
     `${baseRef}^{commit}`,
   ]).trim();
-  const baseIdentities = sourceIdentitiesAt(repoRoot, base);
-  const baseFiles = git(repoRoot, [
-    'ls-tree',
-    '-r',
-    '-z',
-    '--name-only',
-    base,
-    '--',
-    ...COMPONENT_ROOTS,
-  ]);
-  baseIdentities.push(
-    ...duplicateComponentIdentities(baseFiles.split('\0').filter(Boolean))
-  );
-  const identities = [...new Set(currentIdentities(repoRoot))].sort();
-  const permitted = new Set(baseIdentities);
+  const candidate = options.mergeHead
+    ? identitiesAt(repoRoot, combinedTree(repoRoot, base))
+    : currentIdentities(repoRoot);
+  const identities = [...new Set(candidate)].sort();
+  const permitted = new Set(identitiesAt(repoRoot, base));
   // A step the branch inherited from its fork point is not added by its diff:
   // while main removes steps, a stale branch must not fail for lines it never
   // touched. In the merge queue the fork point is the target tip, so a landed
   // removal still cannot regrow. Colour rules keep the stricter tip-only rule.
-  const fork = spawnSync('git', ['merge-base', base, 'HEAD'], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-  }).stdout?.trim();
-  if (fork && fork !== base)
-    for (const key of sourceIdentitiesAt(repoRoot, fork))
-      if (key.includes(`\t${OFF_SCALE_RULE}\t`)) permitted.add(key);
+  if (!options.mergeHead) {
+    const fork = spawnSync('git', ['merge-base', base, 'HEAD'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    }).stdout?.trim();
+    if (fork && fork !== base)
+      for (const key of sourceIdentitiesAt(repoRoot, fork))
+        if (key.includes(`\t${OFF_SCALE_RULE}\t`)) permitted.add(key);
+  }
   const newIdentities = identities.filter(key => !permitted.has(key));
   return { ok: newIdentities.length === 0, base, identities, newIdentities };
 }

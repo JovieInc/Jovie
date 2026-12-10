@@ -78,10 +78,9 @@ const STRUCTURAL_DECISION = readFileSync(
   resolve(REPO_ROOT, '.github/scripts/select-ci-structural-lane.sh'),
   'utf8'
 );
-const CI_FAST_SOURCE = readFileSync(
-  resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs'),
-  'utf8'
-);
+const CI_FAST_SOURCE = ['ci-fast-lanes', 'lib/ci-fast-lane-shard']
+  .map(name => readFileSync(resolve(REPO_ROOT, `scripts/${name}.mjs`), 'utf8'))
+  .join('\n');
 const PACKAGE_JSON = JSON.parse(
   readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8')
 );
@@ -1334,7 +1333,7 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it.each(['true', 'false'])(
-    'overlaps the three typecheck lanes with scoped observations (hosted=%s)',
+    'overlaps the three typecheck lanes with scoped observations when the runner can hold them (hosted=%s)',
     githubActions => {
       const repo = mkdtempSync(join(tmpdir(), 'ci-fast-overlap-'));
       const binDir = join(repo, 'bin');
@@ -1356,9 +1355,11 @@ describe('ci-fast bounded parallel workflow', () => {
               ...process.env,
               CI_FAST_LANE_GROUP: 'typecheck',
               CI_FAST_LANES_OUT: join(repo, 'out.json'),
-              CI_FAST_ONLY_STRUCTURAL: 'false',
               GITHUB_EVENT_NAME: 'workflow_dispatch',
               GITHUB_ACTIONS: githubActions,
+              CI_FAST_ONLY_STRUCTURAL: 'false',
+              CI_FAST_TYPECHECK_OVERLAP: 'true',
+              CI_FAST_TYPECHECK_MEMORY_MB: '65536',
               WEB_TEST_TYPECHECK_DIAGNOSTICS: undefined,
               TYPECHECK_SINGLEFLIGHT_DIR: '',
               PATH: `${binDir}:${process.env.PATH}`,
@@ -1886,7 +1887,7 @@ describe('ci-fast bounded parallel workflow', () => {
       'design-system-source-ratchet': 'pnpm design:source-count-ratchet',
       'design-exception-registry': 'pnpm design:exception-registry:check',
       'design-governance-enforcement':
-        'pnpm design:authority:check && pnpm design:tokens:export:check && pnpm design:tokens-export:check && pnpm design:governance:audit && pnpm --filter @jovie/web run lint:touch-target && pnpm --filter @jovie/web run lint:ui-feel && pnpm --filter @jovie/web run lint:composite-field && pnpm --filter @jovie/web run lint:design-noise && pnpm --filter @jovie/web run lint:layout-skeleton',
+        'pnpm design:authority:check && pnpm design:tokens:export:check && pnpm design:tokens-export:check && pnpm design:governance:audit && pnpm --filter @jovie/web run lint:touch-target && pnpm --filter @jovie/web run lint:ui-feel && pnpm --filter @jovie/web run lint:composite-field && pnpm --filter @jovie/web run lint:design-noise && pnpm --filter @jovie/web run lint:tooltip-shortcut && pnpm --filter @jovie/web run lint:layout-skeleton',
       'ios-fast': 'pnpm run ios:lint && pnpm run ios:app-store:test',
       'merge-group-guards':
         'pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/design-system tests/unit/analytics-metrics-layer-guard.test.ts tests/unit/marketing/locked-pen-chrome-contract.test.ts',
@@ -2756,7 +2757,7 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(remaining).not.toContain('ci-fast-typecheck');
 
     expect(aggregate).toMatch(
-      /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
+      /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-fast-remaining-shards,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
     );
     expect(aggregate).toMatch(/^  ci-fast:\n    name: ci-fast$/m);
     expect(aggregate).toMatch(/if: >-\s+always\(\)/);

@@ -25,6 +25,10 @@ export function markdownSummary(report) {
       report.metrics.remediation?.mainRedToGreen,
     ],
     ['Remediation · promote hold', report.metrics.remediation?.promoteHold],
+    [
+      'Production lag (merged→promoted)',
+      report.metrics.productionLag?.promotedLag,
+    ],
     ['Production lag (merged→verified)', report.metrics.productionLag?.lag],
   ];
   for (const [label, stat] of rows)
@@ -41,10 +45,23 @@ export function markdownSummary(report) {
     );
   }
   const t = report.metrics.throughput ?? {};
+  const clocks = report.metrics.productionLag?.clocks;
+  if (clocks) {
+    const openAge =
+      clocks.state === 'unknown'
+        ? 'unknown'
+        : clocks.unverifiedEligibleCount === 0
+          ? 'none in window'
+          : fmtSeconds(clocks.oldestUnverifiedEligibleAgeSeconds);
+    lines.push(
+      '',
+      `**Production receipt coverage:** ${clocks.state} · last observed promotion ${clocks.promotedAt ?? '—'} · last observed verification ${clocks.verifiedAt ?? '—'} · oldest unverified eligible merge ${openAge}`
+    );
+  }
   lines.push(
     '',
     `**Throughput:** ${Number(t.mergesPerDay ?? 0).toFixed(1)} merges/day ` +
-      `(verified ${Number(t.verifiedPerDay ?? 0).toFixed(1)}/day) · ` +
+      `(verified ${clocks?.state === 'unknown' ? 'unknown' : `${Number(t.verifiedPerDay ?? 0).toFixed(1)}/day`}) · ` +
       `WoW growth ${t.wowGrowth === null ? 'n/a' : `${(t.wowGrowth * 100).toFixed(1)}%`} ` +
       `(target +8%) · trend ${t.growthTrend ?? 'unknown'}`,
     `**Queue ejection rate:** ${report.metrics.mergeQueue?.ejectionRate === null || report.metrics.mergeQueue?.ejectionRate === undefined ? 'n/a' : (report.metrics.mergeQueue.ejectionRate * 100).toFixed(1) + '%'}`

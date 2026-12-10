@@ -85,12 +85,14 @@ export function TrackMetaSummary({
             {trackLabel}.
           </span>
           {editor ? (
-            <TrackTagEditRow
-              editor={editor}
-              field='title'
-              fallback={title}
-              hideLabel
-            />
+            <dl className='m-0 min-w-0 flex-1'>
+              <TrackTagEditRow
+                editor={editor}
+                field='title'
+                fallback={title}
+                hideLabel
+              />
+            </dl>
           ) : (
             <h3
               className={cn(
@@ -179,7 +181,7 @@ export function TrackTagRows({
   readonly isExplicit: boolean;
 }) {
   return (
-    <dl>
+    <dl className='m-0 flex flex-col'>
       {TRACK_TAG_FIELDS.filter(field => field !== 'title').map(field => (
         <TrackTagEditRow
           key={field}

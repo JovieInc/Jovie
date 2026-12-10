@@ -22,8 +22,10 @@ HERE = Path(__file__).resolve().parent
 GH_BIN = "gh"
 
 LABEL_EPISODE_QUERY = """query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){
-pullRequest(number:$number){timelineItems(last:100,itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt
-label{name} actor{__typename login}}}}}}}"""
+pullRequest(number:$number){headRefOid state isCrossRepository
+timelineItems(last:100,itemTypes:[LABELED_EVENT,UNLABELED_EVENT]){nodes{__typename
+... on LabeledEvent{createdAt label{name} actor{__typename login}}
+... on UnlabeledEvent{createdAt label{name}}}}}}}"""
 
 # The relay's own GITHUB_TOKEN identity: the only applier whose reds its rollup can evaluate.
 RELAY_RED_LABELLER = "github-actions[bot]"
@@ -46,7 +48,7 @@ def label_episode_applier(number: int, label: str, sh, budgeted=None) -> str | N
     return label_episode(number, label, sh, budgeted)[0]
 
 
-def label_episode(number: int, label: str, sh, budgeted=None) -> tuple[str | None, str | None]:
+def label_episode(number: int, label: str, sh, budgeted=None, *, expected_head=None) -> tuple[str | None, str | None]:
     """(applier login, applied-at ISO time) of the current episode of `label`; (None, None) unreadable."""
     owner, name = REPO.split("/", 1)
     args = ["api", "graphql", "-f", f"query={LABEL_EPISODE_QUERY}", "-F", f"owner={owner}",
@@ -60,10 +62,18 @@ def label_episode(number: int, label: str, sh, budgeted=None) -> tuple[str | Non
     if read is None:
         read = sh([GH_BIN, *args])
     try:
-        nodes = json.loads(read.stdout)["data"]["repository"]["pullRequest"]["timelineItems"]["nodes"]
+        response = json.loads(read.stdout)
+        if read.returncode or response.get("errors"):
+            return None, None
+        pr = response["data"]["repository"]["pullRequest"]
+        if expected_head is not None and (pr.get("headRefOid") != expected_head
+                                          or pr.get("state") != "OPEN"
+                                          or pr.get("isCrossRepository") is not False):
+            return None, None
+        nodes = pr["timelineItems"]["nodes"]
         episodes = [node for node in nodes
                     if str((node.get("label") or {}).get("name") or "").lower() == label]
-        latest = max(episodes, key=lambda node: str(node.get("createdAt") or ""))
+        latest = episodes[-1]
         actor = latest.get("actor") or {}
         login, applied_at = actor.get("login"), latest.get("createdAt")
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
