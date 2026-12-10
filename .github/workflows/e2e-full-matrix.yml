@@ -124,6 +124,7 @@ jobs:
         id: neon-branch
         uses: ./.github/actions/neon-create-branch-with-retry
         with:
+          parent_branch: ${{ vars.NEON_CI_PARENT_BRANCH }}
           project_id: ${{ vars.NEON_PROJECT_ID }}
           branch_name: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != '' && format('e2e-full-{0}-{1}', github.run_id, matrix.browser)) || format('e2e-full-{0}-{1}-shard{2}', github.run_id, matrix.browser, matrix.shard) }}
           role: neondb_owner

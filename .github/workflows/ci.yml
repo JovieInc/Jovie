@@ -2991,6 +2991,7 @@ jobs:
         if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
         uses: ./.github/actions/neon-create-branch-with-retry
         with:
+          parent_branch: ${{ vars.NEON_CI_PARENT_BRANCH }}
           project_id: ${{ vars.NEON_PROJECT_ID }}
           branch_name: ${{ steps.sanitize-branch.outputs.name }}
           role: neondb_owner
@@ -4986,6 +4987,7 @@ jobs:
         if: steps.check_changes.outputs.run_full_ci == 'true'
         uses: ./.github/actions/neon-create-branch-with-retry
         with:
+          parent_branch: ${{ vars.NEON_CI_PARENT_BRANCH }}
           project_id: ${{ vars.NEON_PROJECT_ID }}
           branch_name: dashboard-lighthouse-${{ github.run_id }}-${{ github.run_attempt }}
           role: neondb_owner
@@ -6741,6 +6743,7 @@ jobs:
         if: steps.check_changes.outputs.run_full_ci == 'true'
         uses: ./.github/actions/neon-create-branch-with-retry
         with:
+          parent_branch: ${{ vars.NEON_CI_PARENT_BRANCH }}
           project_id: ${{ vars.NEON_PROJECT_ID }}
           branch_name: admin-smoke-${{ github.run_id }}-${{ github.run_attempt }}
           role: neondb_owner

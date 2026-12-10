@@ -9,8 +9,8 @@ inputs:
     description: 'Sanitized branch name'
     required: true
   parent_branch:
-    description: 'Parent branch name (optional)'
-    required: false
+    description: 'Named synthetic-* schema-only parent branch (required; production is refused)'
+    required: true
   role:
     description: 'Database role (optional, defaults to neondb_owner)'
     required: false
