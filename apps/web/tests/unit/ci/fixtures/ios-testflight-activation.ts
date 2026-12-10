@@ -15,7 +15,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load as parseYaml } from 'js-yaml';
 import { afterEach, expect } from 'vitest';
-import * as realGhHarness from '../../../../../../scripts/lib/real-gh-harness.mjs';
+import {
+  resolveRealGh,
+  runWithRealGh,
+  storedZip,
+} from '../../../../../../scripts/lib/real-gh-harness.mjs';
+
+export { resolveRealGh, runWithRealGh, storedZip };
 
 // gh-api-hold.sh and the deferred-record step read `date +%s`. Node's
 // Date.now() moves under shift-clock.mjs and the shell clock does not, so
@@ -30,22 +36,6 @@ export function shellEpochSeconds(): number {
   }
   return epoch;
 }
-
-export const { resolveRealGh, runWithRealGh, storedZip } =
-  realGhHarness as unknown as {
-    resolveRealGh: () => string | null;
-    runWithRealGh: (options: {
-      script: string;
-      env?: Record<string, string>;
-      route: (path: string) => { status?: number; body: unknown } | null;
-    }) => Promise<{
-      code: number | null;
-      stdout: string;
-      stderr: string;
-      requests: string[];
-    }>;
-    storedZip: (files: Record<string, string>) => Buffer;
-  };
 
 // JOV-7707: TestFlight release authorization is proven by executing the
 // shipped workflow shell with the real gh CLI against fixture GitHub API
