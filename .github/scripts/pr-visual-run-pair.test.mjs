@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const helper = fileURLToPath(
-  new URL('./run-pr-visual-pair.sh', import.meta.url)
+  new URL('./pr-visual-run-pair.sh', import.meta.url)
 );
 
 test('both visual suites start independently and finish before the gate returns', () => {

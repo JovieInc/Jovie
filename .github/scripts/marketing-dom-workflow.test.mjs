@@ -265,7 +265,7 @@ test('PR visual review lane runs the same exact marketing route spec on PRs, uns
   );
   assert.ok(
     capture.run.includes(
-      'source "$GITHUB_WORKSPACE/.github/scripts/ci/run-pr-visual-pair.sh"'
+      'source "$GITHUB_WORKSPACE/.github/scripts/pr-visual-run-pair.sh"'
     )
   );
   assert.ok(

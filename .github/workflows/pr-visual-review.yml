@@ -474,7 +474,7 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          source "$GITHUB_WORKSPACE/.github/scripts/ci/run-pr-visual-pair.sh"
+          source "$GITHUB_WORKSPACE/.github/scripts/pr-visual-run-pair.sh"
           routes_surface='^(apps/web/(app/\((marketing|home)\)/|components/(marketing|site|homepage)/|data/marketing/|styles/|lib/agent-os/visual-qa/|tests/product-screenshots/(marketing-routes|helpers|source-provenance)|tests/visual-qa/)|packages/ui/|\.github/workflows/pr-visual-review\.yml)'
           marketing_surface='^(apps/web/(app/\((marketing|home)\)/|components/(marketing|site|homepage)/|data/marketing/|styles/|tests/e2e/utils/route-dom-[a-z-]+\.ts|tests/product-screenshots/route-dom-)|packages/ui/)'
           # JOV-7710: the composed shell main plane must read as one material.
