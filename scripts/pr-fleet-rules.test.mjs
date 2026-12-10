@@ -1202,6 +1202,10 @@ test('PR Ready executes the exact-head evidence gate and denies missing, failed,
           HEAD_REPO_ID: '1',
           REPOSITORY: 'o/r',
           EVENT_UPDATED_AT: row.created_at,
+          // The gate now holds for the verdict (TIM-248); this case pins the
+          // exit-code matrix of a spent window, so it must not wait for one.
+          EVIDENCE_WAIT_SECONDS: '0',
+          EVIDENCE_POLL_SECONDS: '1',
           RUNS: JSON.stringify({ workflow_runs: rows }),
         },
       });
