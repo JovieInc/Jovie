@@ -178,11 +178,15 @@ export function certStateRoute(file) {
   return id ? story(id) : undefined;
 }
 
-const certStateRouteById = new Map([
+/** @type {Map<string, string>} */
+const certStateRouteById = new Map();
+for (const [file, id] of [
   ...certStateStories,
   ...certStateStoryAliases,
   ...adminStateStories,
-]);
+]) {
+  certStateRouteById.set(file, id);
+}
 
 export function registerCertStateStoryRoutes(storyRoutes) {
   for (const [file, id] of [
