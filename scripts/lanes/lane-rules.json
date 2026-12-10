@@ -19,12 +19,22 @@
       "lane": "design"
     }
   ],
-  "subLanes": ["activation", "remediation", "small", "infra", "product"],
+  "subLanes": [
+    "activation",
+    "remediation",
+    "small",
+    "infra",
+    "marketing",
+    "design",
+    "product"
+  ],
   "subLaneDepth": {
     "activation": 3,
     "remediation": 3,
     "small": 2,
     "infra": 2,
+    "marketing": 0,
+    "design": 0,
     "product": 2
   },
   "subLaneRules": [
@@ -93,6 +103,24 @@
         "factory"
       ],
       "labelPrefixes": [],
+      "titlePrefixes": []
+    },
+    {
+      "subLane": "marketing",
+      "labels": [
+        "lane:marketing",
+        "priority:marketing",
+        "stream:homepage-lander",
+        "area:marketing",
+        "ws:profiles-marketing"
+      ],
+      "labelPrefixes": [],
+      "titlePrefixes": ["[marketing] ", "feat(marketing):"]
+    },
+    {
+      "subLane": "design",
+      "labels": ["lane:design", "design-approved", "ws:design-gate"],
+      "labelPrefixes": ["pen-draft"],
       "titlePrefixes": []
     }
   ]

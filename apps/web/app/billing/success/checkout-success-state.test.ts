@@ -41,6 +41,13 @@ describe('resolveCheckoutSuccessView', () => {
       confirmationStatus: 'unconfirmed',
       paymentStatus: null,
     });
+    const statusOnly = resolveCheckoutSuccessView({
+      checkoutSessionId: 'cs_test',
+      isSessionPlanPending: false,
+      validatedSessionPlan: null,
+      confirmationStatus: 'confirmed',
+      paymentStatus: null,
+    });
     expect(pending).toEqual({ kind: 'pending', reason: 'session' });
     expect(sessionOnly).toEqual({
       kind: 'recovery',
@@ -48,6 +55,7 @@ describe('resolveCheckoutSuccessView', () => {
     });
     expect(directNav).toEqual({ kind: 'recovery', reason: 'not_entitled' });
     expect(failed).toEqual({ kind: 'recovery', reason: 'session_unconfirmed' });
+    expect(statusOnly.kind).not.toBe('success');
     expect(shouldCelebratePaidSuccess(failed)).toBe(false);
     expect(shouldCelebratePaidSuccess(directNav)).toBe(false);
     expect(

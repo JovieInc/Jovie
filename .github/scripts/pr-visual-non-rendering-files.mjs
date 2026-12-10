@@ -29,6 +29,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/library/documents/route.ts',
   'apps/web/lib/creator-documents/domain.ts',
   'apps/web/lib/creator-documents/types.ts',
+  // JOV-16900: image URL versioning returns a string and renders nothing; the
+  // OptimizedImage and versioning unit suites cover its behavior.
+  'apps/web/lib/images/versioning.ts',
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
   'apps/web/lib/db/schema/creator-documents.ts',
