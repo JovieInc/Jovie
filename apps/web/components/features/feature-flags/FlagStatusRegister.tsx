@@ -43,11 +43,11 @@ export function FlagStatusRegister({
       <div>
         <h2
           id='flag-status-register-title'
-          className='text-balance text-2xs font-semibold uppercase tracking-wider text-tertiary-token'
+          className='text-balance text-2xs font-semibold uppercase tracking-wider text-secondary-token'
         >
           Feature Status
         </h2>
-        <p className='text-2xs leading-snug text-quaternary-token'>
+        <p className='text-2xs leading-snug text-tertiary-token'>
           Flag values resolved in this deployment.
         </p>
       </div>
@@ -59,14 +59,14 @@ export function FlagStatusRegister({
         >
           <h3 className='text-balance text-2xs font-semibold text-secondary-token'>
             {GROUP_LABELS[group.status]}
-            <span className='ml-1.5 font-normal tabular-nums text-quaternary-token'>
+            <span className='ml-1.5 font-normal tabular-nums text-tertiary-token'>
               {group.rows.length}
             </span>
             <span className='sr-only'>: {GROUP_HEADINGS[group.status]}</span>
           </h3>
           <ul
             aria-label={GROUP_HEADINGS[group.status]}
-            className='flex list-disc flex-col gap-2 pl-4 marker:text-quaternary-token'
+            className='flex list-disc flex-col gap-2 pl-4 marker:text-tertiary-token'
           >
             {group.rows.map(row => (
               <li
