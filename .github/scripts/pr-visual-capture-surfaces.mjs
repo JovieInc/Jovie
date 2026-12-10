@@ -25,7 +25,7 @@ import {
   FACE_APPROVALS_CAPTURE_ROUTE,
 } from './pr-visual-face-approvals.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
-import { marketingLandingCaptureRoute } from './pr-visual-marketing-landing-capture.mjs';
+import { marketingSubjectCapture } from './pr-visual-marketing-landing-capture.mjs';
 import {
   NATIVE_UI_FILE,
   nativeVisualSurfacesForFile,
@@ -428,6 +428,7 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
     }
     if (routeNotFoundSurface(file, routes)) continue;
     if (routeRootChromeSurface(file, routes)) continue;
+    const marketing = marketingSubjectCapture(file);
     const requiredState = CHAT_PRESENTATION_STATES.get(file);
     if (requiredState) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
@@ -439,8 +440,9 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
     } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
     else if (DASHBOARD_NAV_FILES.has(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (marketingLandingCaptureRoute(file))
-      routes.add(marketingLandingCaptureRoute(file));
+    else if (marketing?.route) routes.add(marketing.route);
+    else if (marketing?.unsupported)
+      missingCoverage.push({ file, reason: 'unsupported-surface' });
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
     else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))
