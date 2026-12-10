@@ -1,14 +1,5 @@
-import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LANE_COMMANDS, LANE_GROUPS } from '../../ci-fast-lanes.mjs';
 import {
@@ -18,9 +9,9 @@ import {
   exceptionMetadataIssues,
   ISSUE_CODES,
 } from '../../design-exception-registry.mjs';
+import { createRegistryFixture } from './helpers/design-exception-repo-fixture.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
-const BIN = resolve(ROOT, 'scripts/design-exception-registry.mjs');
 const NOW = new Date('2026-08-29T12:00:00.000Z');
 const DS = 'apps/web/tests/unit/design-system';
 const ARBITRARY = `${DS}/arbitrary-values.baseline.json`;
@@ -71,9 +62,10 @@ function evaluatePair(candidateOverrides = {}, drop = {}) {
     readCandidate: path => read(candidate, path),
     readBase: (_ref, path) => read(base, path),
     resolveTrustedBase: () =>
-      /** @type {{ ok: true, ref: string }} */ ({
+      /** @type {{ ok: true, ref: string, baseRef: string }} */ ({
         ok: true,
         ref: 'origin/main',
+        baseRef: 'origin/main',
       }),
   });
 }
@@ -386,48 +378,68 @@ describe('design exception-registry contract (JOV-5447)', () => {
 
 describe('design exception-registry native ci-fast gate (JOV-5447)', () => {
   it('propagates a validator failure as a nonzero native gate result', () => {
-    const fixture = mkdtempSync(join(tmpdir(), 'design-exception-registry-'));
-    const git = args =>
-      spawnSync('git', args, {
-        maxBuffer: 256 * 1024 * 1024,
-        cwd: fixture,
-        encoding: 'utf8',
-      });
+    const fixture = createRegistryFixture('design-exception-registry-');
     try {
-      git(['init', '-b', 'main']);
-      git(['config', 'user.email', 'jovie-agent@example.com']);
-      git(['config', 'user.name', 'Jovie Agent']);
-      for (const spec of DESIGN_EXCEPTION_REGISTRIES) {
-        const dest = join(fixture, spec.path);
-        mkdirSync(dirname(dest), { recursive: true });
-        copyFileSync(resolve(ROOT, spec.path), dest);
-      }
-      git(['add', '-A']);
-      git(['commit', '-m', 'base']);
-      const baseSha = git(['rev-parse', 'HEAD']).stdout.trim();
-      const live = readJson(ARBITRARY);
-      writeFileSync(
-        join(fixture, ARBITRARY),
-        `${JSON.stringify({ ...live, count: live.count + 5 })}\n`
-      );
-      git(['add', '-A']);
-      git(['commit', '-m', 'raise']);
-      git(['update-ref', 'refs/remotes/origin/main', baseSha]);
-      const cli = spawnSync(process.execPath, [BIN], {
-        cwd: ROOT,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          GITHUB_EVENT_NAME: 'pull_request',
-          GITHUB_BASE_REF: 'main',
-          DESIGN_EXCEPTION_REGISTRY_ROOT: fixture,
-        },
-      });
+      fixture.seed();
+      const baseSha = fixture.sha();
+      const live = fixture.readJson(ARBITRARY);
+      fixture.writeJson(ARBITRARY, { ...live, count: live.count + 5 });
+      fixture.commit('raise');
+      fixture.git(['update-ref', 'refs/remotes/origin/main', baseSha]);
+      const cli = fixture.run();
       expect(cli.status).not.toBe(0);
       expect(`${cli.stdout}${cli.stderr}`).toMatch(/count-growth|FAIL/);
       expect(LANE_COMMANDS['design-exception-registry']).toBe(CHECK_COMMAND);
     } finally {
-      rmSync(fixture, { recursive: true, force: true });
+      fixture.cleanup();
+    }
+  });
+
+  // JOVI-40/82/42: the trusted base was the moving tip of main, so a head forked
+  // before a base-side shrink read as having grown the registry it never touched,
+  // and the remedy was merging main into the branch. The base is now the head's
+  // own merge base, which leaves the shrink-only guarantee exactly as it was.
+  it('judges a head against its fork point, not the moving tip of main', () => {
+    const fixture = createRegistryFixture('design-exception-fork-point-');
+    const identity = `${DS}/source-identity.baseline.json`;
+    try {
+      fixture.seed();
+      const forkSha = fixture.sha();
+      const live = fixture.readJson(identity);
+
+      // Main shrinks the registry after the fork; the stale head still lists it.
+      fixture.writeJson(identity, {
+        ...live,
+        count: live.count - 1,
+        identities: live.identities.slice(1),
+      });
+      fixture.commit('main shrinks the registry');
+      fixture.git(['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+      fixture.git(['checkout', '-q', '-b', 'head', forkSha]);
+
+      const stale = fixture.run();
+      expect(`${stale.stdout}${stale.stderr}`).toContain(
+        'shrink-only versus origin/main'
+      );
+      expect(stale.status).toBe(0);
+
+      // A head that really grows a registry against its own merge base fails.
+      fixture.writeJson(identity, {
+        ...live,
+        count: live.count + 1,
+        identities: [
+          ...live.identities,
+          'apps/web/components/features/example/Example.tsx\tarbitrary-value\tgap-[13px]',
+        ],
+      });
+      fixture.commit('head grows the registry');
+      const growth = fixture.run();
+      expect(`${growth.stdout}${growth.stderr}`).toMatch(
+        /\[set-growth\] source-identity: .*Example\.tsx/
+      );
+      expect(growth.status).not.toBe(0);
+    } finally {
+      fixture.cleanup();
     }
   });
 });
