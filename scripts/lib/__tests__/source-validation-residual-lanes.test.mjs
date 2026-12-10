@@ -165,7 +165,7 @@ test('the advisory check preserves the event base for Source Validation and PR R
   const readyResult = run(readyProof.run, {
     RESULTS: [
       controlResult.status === 0 ? 'success' : 'failure',
-      ...Array(7).fill('success'),
+      ...Array(8).fill('success'),
     ].join(','),
     SOURCE_BASE_SHA: base,
   });

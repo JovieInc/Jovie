@@ -173,6 +173,7 @@ function repository({
         return [...state.comments];
       if (endpoint === github.rest.pulls.listFiles)
         return [{ filename: 'apps/web/page.tsx' }];
+      if (endpoint === github.rest.checks.listForRef) return [];
       throw new Error(`unexpected paginate ${String(endpoint)}`);
     },
     graphql: async (query, params) => {
@@ -200,6 +201,7 @@ function repository({
             state: 'OPEN',
             isDraft: false,
             baseRefName: 'main',
+            baseRefOid: BASE,
             headRefOid: state.head,
             mergeStateStatus: 'CLEAN',
             isInMergeQueue: false,

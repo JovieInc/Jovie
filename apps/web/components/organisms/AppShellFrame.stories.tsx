@@ -12,6 +12,7 @@ import { DashboardHeader } from '@/components/features/dashboard/organisms/Dashb
 import { SettingsSection } from '@/components/features/dashboard/organisms/SettingsSection';
 import { RightDrawer } from '@/components/molecules/drawer/RightDrawer';
 import { useRailPreview } from '@/components/shell/useRailPreview';
+import { APP_ROUTES } from '@/constants/routes';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
 import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
 import { AppShellContentPanel } from './AppShellContentPanel';
@@ -115,6 +116,9 @@ export const TableSurfaceFullBleed: Story = {
 };
 
 export const HeaderAlignment: Story = {
+  parameters: {
+    nextjs: { navigation: { pathname: APP_ROUTES.CHAT } },
+  },
   render: () =>
     withDashboardShell(
       <SidebarProvider>
@@ -140,6 +144,9 @@ export const HeaderAlignment: Story = {
 };
 
 export const RouteOwnedHeader: Story = {
+  parameters: {
+    nextjs: { navigation: { pathname: APP_ROUTES.LIBRARY } },
+  },
   render: () =>
     withDashboardShell(
       <SidebarProvider>
@@ -152,6 +159,9 @@ export const RouteOwnedHeader: Story = {
 };
 
 export const SettingsHeaderAlignment: Story = {
+  parameters: {
+    nextjs: { navigation: { pathname: APP_ROUTES.SETTINGS_ACCOUNT } },
+  },
   render: () =>
     withDashboardShell(
       <SidebarProvider>

@@ -118,8 +118,8 @@ export const SOURCE_INSTRUCTION_WORKFLOW_MUTATIONS = [
     'accept an incomplete aggregate',
     source =>
       source.replace(
-        'test "$RESULTS" = \'success,success,success,success,success,success,success,success\'',
-        'test "$RESULTS" = \'success,success,success,success,success,success,success\''
+        'test "$RESULTS" = \'success,success,success,success,success,success,success,success,success\'',
+        'test "$RESULTS" = \'success,success,success,success,success,success,success,success\''
       ),
   ],
 ];

@@ -1220,15 +1220,7 @@ describe('merge_group workflow contract', () => {
     );
     expect(buildLayout).not.toContain('@jovie/extension');
     const surfaces = getJobBlock(CI_WORKFLOW, 'ci-storybook-surfaces');
-    for (const check of [
-      '@jovie/extension typecheck',
-      '@jovie/extension test',
-      '@jovie/extension build',
-      '@jovie/observability-ingest typecheck',
-      '@jovie/observability-ingest test',
-    ]) {
-      expect(surfaces).toContain(`pnpm --filter ${check}`);
-    }
+    expect(surfaces).toContain('node scripts/ci/storybook-surface-matrix.mjs');
     expect(unitTests).toContain(
       `shard: [${Array.from({ length: 14 }, (_, i) => `'${i + 1}/14'`).join(', ')}, 'packages/ui']`
     );
@@ -2675,14 +2667,6 @@ ${selectedGateScript}`,
 
   it('fails closed unless every changed component renders in live Storybook on the exact merge-group diff', () => {
     const buildLayout = getJobBlock(CI_WORKFLOW, 'ci-storybook-surfaces');
-    const certification = buildLayout.indexOf(
-      'node "$GITHUB_WORKSPACE/scripts/component-merge-group-storybook-cert.mjs"'
-    );
-    const geometry = buildLayout.indexOf(
-      'pnpm exec playwright test',
-      certification
-    );
-
     expect(buildLayout).toContain(
       'MERGE_GROUP_DIFF_BASE_SHA: ${{ needs.ci-path-changes.outputs.path_diff_base_sha }}'
     );
@@ -2698,11 +2682,9 @@ ${selectedGateScript}`,
     expect(PATH_CHANGES_SCRIPT).toContain(
       'echo "path_diff_base_sha=$PATH_DIFF_BASE_SHA" >> "$GITHUB_OUTPUT"'
     );
-    expect(buildLayout).not.toContain(
-      'component-merge-group-storybook-cert.mjs" || true'
+    expect(buildLayout).toContain(
+      'node scripts/ci/storybook-surface-matrix.mjs'
     );
-    expect(certification).toBeGreaterThanOrEqual(0);
-    expect(certification).toBeLessThan(geometry);
   });
 
   it('executes only the exact changed-component rendered phase for merge groups', () => {
@@ -4850,6 +4832,10 @@ describe('merge-group Playwright artifact guard', () => {
   it('lets every guarded layout and Storybook Playwright step keep error-context.md', () => {
     // A test that fails once and passes on retry leaves error-context.md; the
     // guard must scan it (redacted) instead of failing the passed step.
+    const storybookMatrix = readFileSync(
+      resolve(REPO_ROOT, 'scripts/ci/storybook-surface-matrix.mjs'),
+      'utf8'
+    );
     const guardedSteps = CI_WORKFLOW.split(/\n {6}- name: /u).filter(step =>
       /^(Run deterministic layout behavior guard|Run surface elevation matrix \(Storybook\))/u.test(
         step
@@ -4858,8 +4844,13 @@ describe('merge-group Playwright artifact guard', () => {
     // Combined-head layout + Storybook, and the manual layout guard job.
     expect(guardedSteps).toHaveLength(3);
     for (const step of guardedSteps) {
-      expect(step).toContain('guard-playwright-artifacts.mjs" --run --');
       expect(step).toMatch(/PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'/u);
+      if (step.startsWith('Run surface elevation matrix')) {
+        expect(step).toContain('node scripts/ci/storybook-surface-matrix.mjs');
+        expect(storybookMatrix).toContain('guard-playwright-artifacts.mjs');
+      } else {
+        expect(step).toContain('guard-playwright-artifacts.mjs" --run --');
+      }
     }
   });
 });

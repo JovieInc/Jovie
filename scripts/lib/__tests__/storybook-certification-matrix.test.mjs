@@ -12,6 +12,7 @@ import { delimiter, join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { STORYBOOK_MATRIX_SPECS } from '../../ci/storybook-surface-matrix.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 /** @typedef {{name?: string, run?: string, 'continue-on-error'?: boolean, env?: Record<string, string>}} Step */
@@ -36,16 +37,27 @@ function matrixFor(eventName) {
 }
 
 function runMatrixMember(shard, exitCode = 0) {
-  const root = mkdtempSync(join(tmpdir(), 'storybook-matrix-'));
-  const bin = join(root, 'bin');
+  const temp = mkdtempSync(join(tmpdir(), 'storybook-matrix-'));
+  const bin = join(temp, 'bin');
   mkdirSync(bin);
-  mkdirSync(join(root, 'apps/web'), { recursive: true });
+  const realNode = process.execPath;
   writeFileSync(join(bin, 'curl'), '#!/bin/sh\nexit 0\n');
+  writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\nexit 0\n');
   writeFileSync(
     join(bin, 'node'),
-    '#!/bin/sh\nprintf "CALL:%s\\n" "$*"\nexit "$CHILD_EXIT"\n'
+    `#!/bin/sh
+case "$1" in
+  *storybook-surface-matrix.mjs)
+    export PATH="${bin}${delimiter}$PATH"
+    exec "${realNode}" "$@"
+    ;;
+esac
+printf "CALL:%s\\n" "$*"
+exit "$CHILD_EXIT"
+`
   );
   chmodSync(join(bin, 'curl'), 0o755);
+  chmodSync(join(bin, 'pnpm'), 0o755);
   chmodSync(join(bin, 'node'), 0o755);
   try {
     return spawnSync(
@@ -55,29 +67,79 @@ function runMatrixMember(shard, exitCode = 0) {
         `sleep 60 </dev/null >/dev/null 2>&1 &\nexport STORYBOOK_PID=$!\n${matrixStep.run}`,
       ],
       {
-        cwd: root,
+        cwd: repoRoot,
         encoding: 'utf8',
         timeout: 30_000,
         env: {
           ...process.env,
           PATH: `${bin}${delimiter}${process.env.PATH || ''}`,
-          RUNNER_TEMP: root,
-          GITHUB_WORKSPACE: root,
+          RUNNER_TEMP: temp,
+          GITHUB_WORKSPACE: repoRoot,
           STORYBOOK_SHARD: String(shard),
           CHILD_EXIT: String(exitCode),
         },
       }
     );
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(temp, { recursive: true, force: true });
   }
 }
 
+const STORYBOOK_SURFACE_MATRIX_SOURCE = readFileSync(
+  join(repoRoot, 'scripts/ci/storybook-surface-matrix.mjs'),
+  'utf8'
+);
+const SOURCE_VALIDATION_WORKFLOW = readFileSync(
+  join(repoRoot, '.github/workflows/source-validation.yml'),
+  'utf8'
+);
+
+describe('shared Storybook surface matrix runner', () => {
+  it('runs extension, ingest, and Worker checks from the matrix script', () => {
+    for (const check of [
+      '@jovie/extension typecheck',
+      '@jovie/extension test',
+      '@jovie/extension build',
+      '@jovie/observability-ingest typecheck',
+      '@jovie/observability-ingest test',
+    ]) {
+      expect(STORYBOOK_SURFACE_MATRIX_SOURCE).toContain(
+        `pnpm --filter ${check}`
+      );
+    }
+  });
+
+  it('invokes the matrix runner from MQ CI and PR source validation', () => {
+    expect(
+      readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8')
+    ).toContain('node scripts/ci/storybook-surface-matrix.mjs');
+    expect(SOURCE_VALIDATION_WORKFLOW).toContain(
+      'node scripts/ci/storybook-surface-matrix.mjs'
+    );
+  });
+
+  it('runs certification before geometry Playwright inside the matrix runner', () => {
+    const certification = STORYBOOK_SURFACE_MATRIX_SOURCE.indexOf(
+      'component-merge-group-storybook-cert.mjs'
+    );
+    const geometry = STORYBOOK_SURFACE_MATRIX_SOURCE.indexOf(
+      'pnpm exec playwright test',
+      certification
+    );
+    expect(STORYBOOK_SURFACE_MATRIX_SOURCE).not.toContain(
+      'component-merge-group-storybook-cert.mjs" || true'
+    );
+    expect(certification).toBeGreaterThanOrEqual(0);
+    expect(geometry).toBeGreaterThan(certification);
+  });
+});
+
 describe('combined-head Storybook certification deduplication', () => {
   it('keeps exactly the pre-shard browser spec union', () => {
-    expect(
-      matrixStep.run.match(/tests\/e2e\/storybook-[\w-]+\.spec\.ts/g)
-    ).toEqual([
+    expect(matrixStep.run).toContain(
+      'node scripts/ci/storybook-surface-matrix.mjs'
+    );
+    expect([...STORYBOOK_MATRIX_SPECS]).toEqual([
       'tests/e2e/storybook-agent-status.spec.ts',
       'tests/e2e/storybook-chat-composer-streaming.spec.ts',
       'tests/e2e/storybook-destructive-button.spec.ts',

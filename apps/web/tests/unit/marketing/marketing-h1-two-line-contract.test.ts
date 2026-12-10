@@ -20,8 +20,8 @@ describe('marketing H1 two-visual-line contract', () => {
       path.join(webRoot, 'playwright.config.ts'),
       'utf8'
     );
-    const ciWorkflow = readFileSync(
-      path.join(repoRoot, '.github/workflows/ci.yml'),
+    const storybookMatrix = readFileSync(
+      path.join(repoRoot, 'scripts/ci/storybook-surface-matrix.mjs'),
       'utf8'
     );
     const posterStories = readFileSync(
@@ -43,7 +43,9 @@ describe('marketing H1 two-visual-line contract', () => {
     expect(posterHero).not.toContain('aria-label=');
     expect(posterHero).toContain("variant='unstyled'");
     expect(appPlaywrightConfig).toContain("'**/storybook-*.spec.ts'");
-    expect(ciWorkflow).toContain('tests/e2e/storybook-marketing-h1.spec.ts');
+    expect(storybookMatrix).toContain(
+      'tests/e2e/storybook-marketing-h1.spec.ts'
+    );
     expect(posterStories).toContain('OverlongHeadline');
     expect(posterStories).not.toContain('Own your story');
   });

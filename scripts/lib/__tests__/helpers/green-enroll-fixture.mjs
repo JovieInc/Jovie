@@ -78,6 +78,7 @@ export const current = number => ({
   number,
   state: 'OPEN',
   baseRefName: 'main',
+  baseRefOid: mainSha,
   headRefOid: sha,
   isDraft: false,
   isInMergeQueue: false,
@@ -191,6 +192,7 @@ export async function fixture(
     queueEntries = [],
     files = [{ filename: 'apps/web/page.tsx' }],
     requiredRules = sourceRules,
+    checkRunsForRef = [],
     readSourceEvidence = () => ({
       oid: sha,
       statusCheckRollup: {
@@ -262,6 +264,9 @@ export async function fixture(
           return {};
         },
       },
+      checks: {
+        listForRef: Symbol('checks.listForRef'),
+      },
       repos: {
         listPullRequestsAssociatedWithCommit: Symbol('associated'),
         listCommitStatusesForRef: Symbol('statuses.list'),
@@ -281,6 +286,10 @@ export async function fixture(
       if (endpoint === github.rest.repos.listCommitStatusesForRef) {
         if (beforeStatusResponse) await beforeStatusResponse();
         return statuses;
+      }
+      if (endpoint === github.rest.checks.listForRef) {
+        assert.equal(params.ref, sha);
+        return checkRunsForRef;
       }
       inventories.push(endpoint);
       if (endpoint === github.rest.repos.listPullRequestsAssociatedWithCommit) {
