@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "9db8884cad6ba51624d93dbb15eef6e6900fd1b7f43b905b2478ec15b0a66b1b",
-  "at": "2026-12-09T22:24:55.017Z",
-  "ref": "JOV-17191 e892454eb7: dark Chromium /pricing at 390/768/1440 and /artist-profiles at 390/1440, HTTP 200; expanded footer outer/legal 1px fading seams, no overflow, keyboard Privacy to Terms, zero footer-scoped WCAG 2.2 AA axe violations. Pricing layout and self-serve tiers unchanged. JOVI-158 taste-seed-real-routes/receipt.json"
+  "sha256": "25b4fa6bc8fee95ccafa28b0ee110eb63737f1ec30d44a630e12d8b7f30b19e1",
+  "at": "2026-12-10T16:23:09.140Z",
+  "ref": "TIM-207 pricing plan picker rebased onto 1dd70cc333: dark loopback /pricing at 390x844, 1440x900 and 3440x1440, HTTP 200. Canonical DS Select keeps its 32px trigger with a measured 44x44 pointer hit area and DS chevron; Artist Presence 5.69:1 and cadence 5.39:1; content edges at 16/96/1096px; no horizontal overflow."
 }
