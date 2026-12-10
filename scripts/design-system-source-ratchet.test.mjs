@@ -256,3 +256,54 @@ test('uses the target tip to reject regrowth on a stale feature branch', t => {
   git('checkout', '--quiet', 'feature');
   assert.equal(evaluateBaseDesignRatchet({ repoRoot }).ok, false);
 });
+
+function staleColorFixture(t) {
+  const { repoRoot, git, write } = fixture(t);
+  git('branch', 'source');
+  write('apps/web/app/page.tsx', 'const color = "var(--color-bg)";');
+  commit(git, 'land the color cleanup');
+  const baseRef = git('rev-parse', 'HEAD');
+  git('checkout', '--quiet', 'source');
+  write('apps/web/app/layout.tsx', 'export const layout = "bg-surface-1";');
+  commit(git, 'unrelated source change');
+  return { repoRoot, git, write, baseRef };
+}
+
+test('source parity does not report inherited colors already removed by the target', t => {
+  const { repoRoot, baseRef, git } = staleColorFixture(t);
+  const head = git('rev-parse', 'HEAD');
+  const result = evaluateBaseDesignRatchet({
+    repoRoot,
+    baseRef,
+    mergeHead: true,
+  });
+  assert.deepEqual(result.newIdentities, []);
+  assert.equal(result.base, baseRef);
+  assert.equal(git('rev-parse', 'HEAD'), head);
+  assert.equal(git('status', '--porcelain'), '');
+});
+
+test('source parity rejects a newly introduced color on the combined tree', t => {
+  const { repoRoot, baseRef, git, write } = staleColorFixture(t);
+  write('apps/web/app/layout.tsx', 'export const layout = "bg-amber-500";');
+  commit(git, 'add new color identity');
+  const result = evaluateBaseDesignRatchet({
+    repoRoot,
+    baseRef,
+    mergeHead: true,
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.newIdentities, [
+    'apps/web/app/layout.tsx\traw-palette-class\tbg-amber-500',
+  ]);
+});
+
+test('source parity fails closed when Git cannot construct a combined tree', t => {
+  const { repoRoot, baseRef, git, write } = staleColorFixture(t);
+  write('apps/web/app/page.tsx', 'const color = "#445566";');
+  commit(git, 'conflict with the color cleanup');
+  assert.throws(
+    () => evaluateBaseDesignRatchet({ repoRoot, baseRef, mergeHead: true }),
+    /Cannot construct combined design tree/
+  );
+});

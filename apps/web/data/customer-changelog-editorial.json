@@ -1,29 +1,41 @@
 {
   "schema": "customer-changelog-editorial/v1",
   "entries": {
+    "customer-update:public-waitlist-pro-claim": {
+      "headline": "Old waitlist links open profile claim",
+      "lead": "Opening a saved waitlist link sends you straight to claim your artist profile."
+    },
+    "customer-update:legacy-smart-link-release": {
+      "headline": "Older release links open the right release",
+      "lead": "Shared release links open the original release even when a track uses the same short URL."
+    },
     "customer-update:quieter-status-inbox-identity": {
-      "headline": "The Inbox and Identity pages are calmer"
+      "headline": "Calmer Inbox and Identity layouts",
+      "lead": "Status labels use quieter colors, the Identity page centers on wide screens, and Add Profile sits in the toolbar."
     },
     "customer-update:profile-qr-local-generation": {
-      "headline": "QR codes, drawn on your device",
-      "lead": "Your profile QR code is now made right on the visitor's device, so your page loads with no outside requests."
+      "headline": "Profile QR codes load right away",
+      "lead": "Visitors can scan your profile QR code right on the page without waiting on an external service."
     },
     "customer-update:public-signup-reopens": {
       "headline": "Public sign-up is open",
       "lead": "Create your Jovie account and claim your name."
     },
     "customer-update:profile-footer-events-overlap": {
-      "headline": "Profile footer no longer overlaps events"
+      "headline": "Profile footer stays clear of events",
+      "lead": "Upcoming events stay readable above the footer credit on public profiles."
     },
     "customer-update:homepage-music-forward-invite": {
       "hide": true,
       "reason": "Says an invitation is required; public sign-up reopened on 2026-11-09."
     },
     "customer-update:branded-release-share-cards": {
-      "headline": "Release links unfurl with a branded card"
+      "headline": "Release links share as branded cards",
+      "lead": "Shared release links display your artwork, release title, and artist name together."
     },
     "customer-update:post-checkout-fan-list-start": {
-      "headline": "Start collecting fans right after you upgrade"
+      "headline": "Start collecting fans right after you upgrade",
+      "lead": "After upgrading, you see how to start collecting fans and export your list."
     },
     "customer-update:onboarding-real-catalog-preview": {
       "headline": "See your music before you pay"
@@ -38,10 +50,12 @@
       "headline": "Onboarding preview stays in sync with your handle"
     },
     "customer-update:onboarding-preview-reachable-details": {
-      "headline": "Scroll the full onboarding preview in any window"
+      "headline": "Scroll the full onboarding preview in short windows",
+      "lead": "You can scroll through the full onboarding preview in shorter windows and with larger text, using a mouse or keyboard."
     },
     "customer-update:mac-shell-even-window-gutters": {
-      "headline": "Even spacing around the Mac app window"
+      "headline": "Even spacing around the Mac app window",
+      "lead": "The Mac app keeps consistent breathing room around every edge of the window frame."
     },
     "customer-update:profile-jovie-branding": {
       "headline": "A small Jovie mark on public profiles"
@@ -50,8 +64,9 @@
       "headline": "Your place is kept when Google sign-in is canceled"
     },
     "customer-update:public-agent-api-discovery": {
-      "headline": "AI agents can discover Jovie's public tools",
-      "lead": "AI agents can now find creator lookup, profile creation and feedback reporting in Jovie's public tool list."
+      "audience": "developers",
+      "headline": "Public tools listed for AI agents",
+      "lead": "Creator lookup, profile creation, and feedback reporting are now discoverable in Jovie's public tool list."
     },
     "customer-update:available-account-integrations": {
       "hide": true,
@@ -83,7 +98,9 @@
       "reason": "Unflattering: it describes previews that showed an error."
     },
     "customer-update:public-artist-profile-discovery-fields": {
-      "headline": "Artist profiles share more with agent tools"
+      "audience": "developers",
+      "headline": "More profile fields for agent tools",
+      "lead": "Public profile responses now expose audience counts, websites, social links, creator type, and stable platform IDs."
     },
     "customer-update:identity-reach-line": {
       "hide": true,
@@ -94,7 +111,8 @@
       "reason": "Describes the name field on the earlier homepage, replaced on 2026-11-07."
     },
     "customer-update:fan-updates": {
-      "headline": "Get updates from an artist"
+      "headline": "Get updates from an artist",
+      "lead": "Open Get Updates on artist profiles with fan updates turned on."
     },
     "customer-update:help-center": {
       "headline": "Help is easier to find"

@@ -5,7 +5,12 @@ import '@/styles/system-b-app.css';
 import { CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME } from '@/components/jovie/chat-layout';
 import { ChatMessage } from '@/components/jovie/components/ChatMessage';
 import { EntityResolutionProvider } from '@/components/jovie/components/EntityResolutionProvider';
-import { toolEventToMessagePart } from '@/lib/chat/tool-events';
+import {
+  decodeToolEvents,
+  encodeToolEvents,
+  toolEventToMessagePart,
+} from '@/lib/chat/tool-events';
+import { PERSISTED_TOOL_OUTPUT_MAX_BYTES } from '@/lib/chat/tool-output-cap';
 import { buildRevenueChartCard } from '@/lib/ovie/summer-chart-cards';
 
 const revenueCard = buildRevenueChartCard(
@@ -28,6 +33,32 @@ const revenueToolPart = toolEventToMessagePart({
   output: { success: true, summary: revenueCard.title, card: revenueCard },
 });
 
+const merchToolParts = decodeToolEvents(
+  encodeToolEvents([
+    {
+      type: 'dynamic-tool',
+      toolCallId: 'fixture-merch-batch',
+      toolName: 'createMerch',
+      state: 'output-available',
+      input: {},
+      output: {
+        success: true,
+        generationId: 'fixture-merch-batch',
+        diagnostics: 'x'.repeat(PERSISTED_TOOL_OUTPUT_MAX_BYTES),
+        designs: [
+          {
+            id: 'fixture-merch-design',
+            option_number: 1,
+            design_name: 'Never Say a Word Tee',
+            status: 'ready',
+            preview_url: '/images/merch/never-say-a-word-tee-mockup.webp',
+          },
+        ],
+      },
+    },
+  ])
+).events.map(toolEventToMessagePart);
+
 const messages = [
   {
     id: 'fixture-chat-user',
@@ -44,6 +75,16 @@ const messages = [
       },
       revenueToolPart,
     ],
+  },
+  {
+    id: 'fixture-merch-user',
+    role: 'user',
+    parts: [{ type: 'text', text: 'Make merch.' }],
+  },
+  {
+    id: 'fixture-merch-assistant',
+    role: 'assistant',
+    parts: merchToolParts,
   },
 ] as const;
 

@@ -77,6 +77,8 @@ const LEDGER = {
     kind: 'same-tree-proof',
     greenGroupCalls: 0,
   },
+  'ci-product-lane-receipt/Compare exact-source lockfile proof with combined execution':
+    { kind: 'off', greenGroupCalls: 0 },
   'ci-fast-remaining-shards/Start base-branch history fetch': {
     kind: 'git-auth',
     greenGroupCalls: 0,
@@ -196,6 +198,8 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
     const offGates = {
       'ci-merge-group-workspace/Compare verified constituent dependency digests':
         "vars.DEPENDENCY_PARITY_ENFORCED == 'true'",
+      'ci-product-lane-receipt/Compare exact-source lockfile proof with combined execution':
+        "vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true'",
       'main-queue-provenance/Resolve exact queue provenance once':
         "github.event_name == 'push'",
       'main-release-ready/Resolve sealed product-lane release routing':

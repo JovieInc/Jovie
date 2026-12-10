@@ -37,9 +37,12 @@ export function SettingsDemoHarness({
     [earningsData]
   );
 
+  // The profile rail reads signed-in dashboard endpoints. Seeded earnings
+  // demos only need the supplied profile in the shell.
+  const previewProfile = earningsData ? null : dashboardData?.selectedProfile;
   const connectedDSPs =
-    dashboardData?.selectedProfile && initialLinks.length > 0
-      ? getCanonicalProfileDSPs(dashboardData.selectedProfile, initialLinks)
+    previewProfile && initialLinks.length > 0
+      ? getCanonicalProfileDSPs(previewProfile, initialLinks)
       : [];
 
   let content = children;
@@ -75,7 +78,7 @@ export function SettingsDemoHarness({
       dashboardData={dashboardData}
       seedQueryClient={seedQueryClient}
     >
-      {dashboardData?.selectedProfile ? (
+      {previewProfile ? (
         <PreviewDataHydrator
           initialLinks={initialLinks}
           connectedDSPs={connectedDSPs}

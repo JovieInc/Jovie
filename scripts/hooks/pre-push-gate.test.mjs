@@ -15,47 +15,16 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import './pre-push-gate-mode-cases.mjs';
 
 const hooksDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(hooksDir, '../..');
 const gateScript = path.join(hooksDir, 'pre-push-gate.sh');
 
-function runGate(args = [], env = {}) {
-  return spawnSync('bash', [gateScript, ...args], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    env: { ...process.env, JOVIE_PREFLIGHT_DEPTH: undefined, ...env },
-  });
-}
-
 test('pre-push-gate.sh is executable and documents escape hatch', () => {
   const source = readFileSync(gateScript, 'utf8');
   assert.match(source, /JOVIE_SKIP_PRE_PUSH_GATE/);
   chmodSync(gateScript, 0o755);
-});
-
-test('pre-push-gate.sh skips slow checks when JOVIE_SKIP_PRE_PUSH_GATE=1', () => {
-  const source = readFileSync(gateScript, 'utf8');
-  const top = source.split('\nrun_lint() {', 1)[0];
-  const size = top.indexOf('node scripts/hooks/pr-size-local.mjs');
-  const company = top.indexOf('bash scripts/hooks/company-size-local.sh');
-  const skip = top.indexOf('if [[ "${JOVIE_SKIP_PRE_PUSH_GATE:-}" == "1" ]]');
-  assert.ok(size >= 0 && company >= 0 && skip >= 0, top);
-  assert.ok(size < skip && company < skip, 'size checks must precede the skip');
-
-  const result = runGate(['lint'], { JOVIE_SKIP_PRE_PUSH_GATE: '1' });
-  const output = `${result.stdout}\n${result.stderr}`;
-
-  assert.equal(result.status, 0, output);
-  assert.match(output, /skipped \(JOVIE_SKIP_PRE_PUSH_GATE=1\)/);
-});
-
-test('pre-push-gate.sh rejects unknown mode', () => {
-  const result = runGate(['nope']);
-  const output = `${result.stdout}\n${result.stderr}`;
-
-  assert.equal(result.status, 2, output);
-  assert.match(output, /usage: scripts\/hooks\/pre-push-gate\.sh/);
 });
 
 test('.no-mistakes.yaml points lint/test/format at pre-push-gate.sh', () => {
@@ -421,12 +390,6 @@ process.exit(report.ok ? 0 : 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test('pre-push-gate.sh refuses when nested inside a preflight', () => {
-  const result = runGate([], { JOVIE_PREFLIGHT_DEPTH: '1' });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /nested inside a preflight/);
 });
 
 test('affected qualification rejects stale surface certification before expensive checks', () => {

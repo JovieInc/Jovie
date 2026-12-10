@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import { getHomepageFrontDoorCtaContract } from '@/data/homepageFrontDoorCta';
 import { HOMEPAGE_LAUNCH_COPY } from '@/data/homepageLaunchCopy';
+import { HOME_MARKETING_HEADER_CTA } from '@/data/marketing/headerCta';
+import { MARKETING_PAGE_CONTRACTS } from '@/data/marketing/pageContracts';
 import {
   buildClaimProfileStartHref,
+  buildVerifiedProfileClaimHref,
   getClaimProfileIntent,
   MARKETING_CTA_INTENTS,
 } from '@/data/marketingCtaIntents';
+import { PRODUCT_CLAIM_HREF } from '@/data/productCopy';
+import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
+import { viaJovieHref } from '@/lib/growth/loop-links';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 
 describe('marketing CTA intent registry', () => {
@@ -62,5 +68,47 @@ describe('marketing CTA intent registry', () => {
     expect(withHandle.searchParams.get('starter_prompt')).toContain(
       'jov.ie/river-signal'
     );
+  });
+
+  it('routes each open-claim intent to /start (JOV-12404)', () => {
+    const openClaimHrefs = [
+      { surface: 'cta-intent', href: getClaimProfileIntent().href },
+      { surface: 'marketing-header', href: HOME_MARKETING_HEADER_CTA.href },
+      { surface: 'pricing-free', href: getPublicPriceClaim('free').ctaHref },
+      { surface: 'product-claim', href: PRODUCT_CLAIM_HREF },
+      {
+        surface: 'artist-profiles-contract',
+        href: MARKETING_PAGE_CONTRACTS['(marketing)/artist-profiles/page.tsx']
+          .primaryCta.href,
+      },
+      {
+        surface: 'product-contract',
+        href: MARKETING_PAGE_CONTRACTS['(marketing)/product/page.tsx']
+          .primaryCta.href,
+      },
+    ];
+
+    for (const { surface, href } of openClaimHrefs) {
+      expect(new URL(href, 'https://jov.ie').pathname, surface).toBe(
+        APP_ROUTES.START
+      );
+    }
+  });
+
+  it('routes verified ownership claims to /{handle}/claim (JOV-12404)', () => {
+    expect(buildVerifiedProfileClaimHref('river-signal')).toBe(
+      '/river-signal/claim?next=auth'
+    );
+    expect(buildVerifiedProfileClaimHref('@river-signal')).toBe(
+      '/river-signal/claim?next=auth'
+    );
+  });
+
+  it('routes Made with Jovie through /start with loop attribution (JOV-12404)', () => {
+    const href = viaJovieHref('footer', getClaimProfileIntent().href);
+    const url = new URL(href, 'https://jov.ie');
+    expect(url.pathname).toBe(APP_ROUTES.START);
+    expect(url.searchParams.get('utm_source')).toBe('via_jovie');
+    expect(url.searchParams.get('utm_campaign')).toBe('via-jovie-footer');
   });
 });
