@@ -17,6 +17,7 @@ function ProductHero() {
     <section
       aria-labelledby='product-hero-heading'
       data-testid='marketing-section-hero'
+      data-axis='center'
       data-marketing-owner={SECTION_OWNER}
       data-marketing-variant='centered-none'
       className='py-16 text-center sm:py-20 lg:py-24'
@@ -105,7 +106,22 @@ export function ProductLanding() {
           </div>
         </MarketingContainer>
       </section>
-      <ProductExploreLinks />
+      <aside
+        aria-labelledby='product-explore-heading'
+        data-testid='product-explore-links'
+        className='py-12 sm:py-16'
+      >
+        <MarketingContainer width='page'>
+          <h2
+            id='product-explore-heading'
+            className='marketing-type-section text-balance'
+            data-wrap='editorial-title'
+          >
+            Explore
+          </h2>
+          <ProductExploreLinks />
+        </MarketingContainer>
+      </aside>
       <ProductClose />
     </MarketingPageShell>
   );

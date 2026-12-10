@@ -1,4 +1,5 @@
 import { expect, test } from './setup';
+import { inspectRouteDom } from './utils/route-dom-detector';
 import { waitForHydration } from './utils/smoke-test-utils';
 
 test.use({
@@ -65,6 +66,17 @@ test('keeps one Product story on the shared spine and swaps the real release pre
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBe(width);
+    const routeDom = await inspectRouteDom(page, {
+      surface: 'marketing',
+      routePath: '/product',
+    });
+    expect(
+      routeDom.findings.filter(
+        finding =>
+          finding.kind === 'axis-mixing' || finding.kind === 'clipped-heading'
+      ),
+      `${width}px Product text axis and heading ink`
+    ).toEqual([]);
   }
 
   const preview = proof.getByTestId('product-release-preview');

@@ -49,6 +49,7 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
+    expect(hero).toHaveAttribute('data-axis', 'center');
     expect(hero).toHaveAttribute('data-marketing-variant', 'centered-none');
     expect(screen.getByTestId('product-hero-heading')).toHaveTextContent(
       PRODUCT_COPY.hero.headline

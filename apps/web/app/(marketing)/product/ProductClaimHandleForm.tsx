@@ -114,7 +114,7 @@ export function ProductClaimHandleForm({
             Choose Your Handle
           </label>
           <div className='flex min-w-0 flex-1 items-center'>
-            <span className='shrink-0 select-none text-base text-secondary-token'>
+            <span className='shrink-0 text-base text-secondary-token'>
               {domain}
             </span>
             <input
