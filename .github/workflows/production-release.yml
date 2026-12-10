@@ -930,6 +930,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      deployments: write
     environment:
       name: Production – jovie
       url: https://jov.ie
@@ -1833,6 +1834,31 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
         run: bash .github/scripts/verify-production-alias.sh
+
+      - name: Publish the production deployment ledger record
+        # The environment-bound jobs in this workflow each make GitHub stamp a
+        # "Production – jovie" deployment for the run's head SHA, which for a
+        # controller-dispatched release is main's tip and not the generation
+        # promoted. This writes the record that names the SHA that is actually
+        # serving jov.ie, so ledger readers stop seeing commits that were never
+        # live.
+        id: publish-ledger
+        if: ${{ steps.verify-production.outcome == 'success' && steps.promote.outputs.promotion_sha == inputs.expected_sha }}
+        # The alias is already flipped by the time this runs, and
+        # rollback-production keys off promote-production succeeding. A rejected
+        # ledger write must therefore warn, never turn a shipped release red or
+        # strand the rollback path.
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PRODUCTION_ENVIRONMENT: Production – jovie
+          PROMOTED_SHA: ${{ inputs.expected_sha }}
+          PROMOTION_SHA: ${{ steps.promote.outputs.promotion_sha }}
+          PRODUCTION_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
+          PRODUCTION_DEPLOYMENT_URL: https://jov.ie
+        run: node .github/scripts/publish-production-deployment.mjs
 
       - name: Save bounded production Next build cache
         # Keep this after exact production verification. It is intentionally
