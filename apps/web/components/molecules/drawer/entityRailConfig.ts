@@ -88,7 +88,7 @@ export const ENTITY_RAIL_ENTITY_TABLE = {
   ),
   link: entity(
     'Link',
-    ['Overview', 'Activity'],
+    ['Overview', 'Destinations', 'Where To Share', 'Activity'],
     ['Clicks', 'smart-link analytics'],
     ['Last click', 'smart-link analytics'],
     ['Top source', 'referrer analytics']

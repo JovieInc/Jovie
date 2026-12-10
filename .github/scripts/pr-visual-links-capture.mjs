@@ -24,18 +24,37 @@ export async function prepareLinksCapture(page, { timeout = 30_000 } = {}) {
     )
     .first();
   await row.waitFor({ state: 'visible', timeout });
-  await row.click({ timeout });
+  await row.getByText(LINKS_CAPTURE_SELECTED_TITLE, { exact: true }).click({
+    timeout,
+  });
   const inspector = visible(page.getByTestId('links-inspector'));
   await inspector.waitFor({ state: 'visible', timeout });
-  await inspector
-    .getByRole('tab', { name: 'Page' })
+  const overview = inspector.getByRole('tab', { name: 'Overview' });
+  await overview.waitFor({ state: 'visible', timeout });
+  const stats = inspector.getByTestId('entity-rail-stat-row');
+  await stats
+    .getByText('17', { exact: true })
     .waitFor({ state: 'visible', timeout });
+  await stats.getByText('Last 7 days').waitFor({ state: 'visible', timeout });
+  if ((await stats.getByTestId('stat-tile-value').count()) !== 3)
+    throw new Error('Selected Links inspector must show exactly three stats');
+  await inspector.getByRole('tab', { name: 'Destinations' }).click({ timeout });
   await inspector
-    .getByRole('tab', { name: 'Destinations' })
+    .getByTitle('https://open.spotify.com/album/screen-cert-midnight')
     .waitFor({ state: 'visible', timeout });
   await inspector
     .getByRole('tab', { name: 'Where To Share' })
+    .click({ timeout });
+  for (const name of ['Copy Tracked Link', 'Copy Link', 'Copy With UTM']) {
+    await inspector
+      .getByRole('button', { name, exact: true })
+      .waitFor({ state: 'visible', timeout });
+  }
+  await inspector.getByRole('tab', { name: 'Activity' }).click({ timeout });
+  await inspector
+    .getByText(/no activity/i)
     .waitFor({ state: 'visible', timeout });
+  await overview.click({ timeout });
   return {
     state: 'links-inspector-tabs',
     selectedLink: LINKS_CAPTURE_SELECTED_TITLE,

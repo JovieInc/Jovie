@@ -346,7 +346,7 @@ try {
         actions.push('await-populated-links-and-open-inspector');
         Object.assign(observed, await prepareLinksCapture(page));
         result.assertion.expectedOutcome =
-          'Populated Links table and selected link inspector tabs (Page / Destinations / Where To Share) render together.';
+          'Populated Links table and selected inspector with Overview, Destinations, Where To Share, and Activity render together.';
       }
       const launchState = await prepareLaunchCapture(page, route);
       if (launchState) {
