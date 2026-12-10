@@ -133,7 +133,7 @@ describe('SessionManagementCard', () => {
     signOut.mockReturnValue(pending.promise);
     listSessions.mockResolvedValue({
       data: null,
-      error: { code: 'UNAUTHORIZED' },
+      error: { code: 'SESSION_NOT_FRESH' },
     });
     const view = render(
       <SessionManagementCard activeSessionId='session-current' />
@@ -219,6 +219,21 @@ describe('SessionManagementCard', () => {
     expect(signOut).toHaveBeenCalledWith({
       redirectUrl: '/signin?redirect_url=%2Fapp%2Fsettings%2Faccount',
     });
+  });
+
+  it('retries an unauthorized session read instead of signing the person out', async () => {
+    listSessions.mockResolvedValue({
+      data: null,
+      error: { code: 'UNAUTHORIZED', status: 401 },
+    });
+    render(<SessionManagementCard activeSessionId='session-current' />);
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Sign In Again' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Unable to load active sessions'
+    );
   });
 
   it('lists sessions, labels the current device, and hides the bulk action with one session', async () => {
