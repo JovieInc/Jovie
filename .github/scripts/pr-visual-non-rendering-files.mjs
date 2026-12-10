@@ -11,6 +11,7 @@ import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
+import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -291,17 +292,15 @@ export const NON_RENDERING_FILES = new Set([
   // Email-signature icon key list and URL builder; the PNGs it names are
   // checked by tests/unit/lib/email-signature/social-icons.test.ts.
   'apps/web/lib/email-signature/social-icons.ts',
-  // Canonical-surface, design-taste and screenshot registries: data read by
-  // the catalog check and scripts; no route renders them (signed-in audit
-  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  // Canonical-surface, design-taste and screenshot registries (TRU-01 audit):
+  // no route renders them; check-screenshot-catalog.ts and suites prove them.
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
   'apps/web/lib/agent-os/visual-defects/checklist.ts',
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
-  // Muse listing readiness + trust-surface-visual receipt emitter: JSON
-  // adapters over route-DOM artifacts; no route renders them. Unit suites
-  // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
+  // Muse listing readiness + trust-surface-visual receipt emitter: JSON data
+  // over route-DOM artifacts; no route renders them; suites + CLI prove (MAR-9).
   'apps/web/lib/agent-distribution/readiness.ts',
   'apps/web/lib/agent-distribution/trust-surface-visual.ts',
   'apps/web/lib/domain/write-registry.json',
@@ -496,5 +495,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/resolve.ts',
   'apps/web/lib/smart-link-mvp/store.ts',
   ...PIPELINE_BACKEND_FILES,
+  ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,
 ]);
