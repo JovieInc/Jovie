@@ -215,6 +215,16 @@
       "tables": ["creatorProfiles", "userProfileClaims"]
     },
     {
+      "id": "profile.ordinary-run-withdrawal",
+      "entity": "ordinary synthetic run profile publication",
+      "module": "apps/web/lib/profile/ordinary-run-withdrawal.server.ts",
+      "exports": [
+        "withdrawExpiredOrdinaryRunProfiles",
+        "completeOrdinaryRunInvalidation"
+      ],
+      "tables": ["creatorProfiles"]
+    },
+    {
       "id": "claim.finalize",
       "entity": "claim",
       "module": "apps/web/lib/claim/finalize.ts",
