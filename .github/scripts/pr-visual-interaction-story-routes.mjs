@@ -11,6 +11,10 @@ const trackDetailRoute =
   '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story';
 
 export const interactionStoryRoutes = [
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/features/dashboard/organisms/tour-dates/TourDateSidebar${extension}`,
+    '/iframe.html?id=features-dashboard-tourdates-tourdatesidebar--selected&viewMode=story',
+  ]),
   [
     'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
     '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',

@@ -64,6 +64,21 @@ Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
 └──────────────────┘└─────────────────────────────────────────────┘
 ```
 
+## Flat sidebar rail (Jovie + Ovie)
+
+The shell sidebar is one component. Jovie and Ovie render the same slots in the
+same order (`SHELL_SIDEBAR_SLOTS` in `lib/app-shell/sidebar-ia.ts`):
+titlebar → primary rows → follow-up row → groups → spacer → footer. Workspaces
+differ only by data from `resolveShellSidebarShipRailItems(workspace)`.
+
+- Rows are 244×28 at x=8 with icon x=20 and text x=44.
+- Section labels and footer glyphs share the icon edge at x=20 (`data-seam`).
+- The user menu and workspace switcher live only in the footer account row.
+- Free space sits in the spacer slot above the footer, never inside `<nav>`.
+
+**Generation checklist:** before writing a sidebar change, name the slot you are
+editing and its target x/y from this section.
+
 - **Rail.** Rows use `SidebarNavItem` only. Root destinations are the four in
   `primaryNavigation`; everything else is a contextual view, the command palette
   or a pinned view. Never add a root item without a product decision.
