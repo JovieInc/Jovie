@@ -3,6 +3,10 @@ import { captureError } from '@/lib/error-tracking';
 import { readProfilePublished } from '@/lib/profile/publication-read';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
 import { getProfileWithLinks as getCreatorProfileWithLinks } from '@/lib/services/profile';
+import {
+  isPrivateLaunchFixtureHandle,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture.ts';
 import { logger } from '@/lib/utils/logger';
 
 export const revalidate = 3600;
@@ -47,12 +51,15 @@ export async function GET(
 
     const [published, profile] = await Promise.all([
       readProfilePublished(username.toLowerCase(), { denyRunScoped: true }),
-      getCreatorProfileWithLinks(username),
+      isPrivateLaunchFixtureHandle(username)
+        ? Promise.resolve(null)
+        : getCreatorProfileWithLinks(username),
     ]);
 
     if (
       !published ||
       !profile?.isPublic ||
+      profile.id === PRIVATE_LAUNCH_FIXTURE.profileId ||
       shouldHideTestProfileFromDirectUrl({
         handle: username,
         ownerEmail: profile.userEmail,

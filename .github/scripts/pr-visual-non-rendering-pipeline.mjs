@@ -27,4 +27,9 @@ export const PIPELINE_BACKEND_FILES = [
   // JOV-16956: What's New feed contract + sidebar variant resolver emit no markup.
   'apps/web/lib/sidebar-whats-new-card.ts',
   'apps/web/lib/whats-new.ts',
+  // Press-photo ingestion fetches and uploads bytes; it renders nothing. The
+  // per-hop allowlist is proved by tests/unit/lib/dsp-enrichment and the
+  // avatar http-client suite.
+  'apps/web/lib/dsp-enrichment/jobs/press-photo-ingestion.ts',
+  'apps/web/lib/ingestion/avatar/http-client.ts',
 ];
