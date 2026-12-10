@@ -55,20 +55,27 @@ it('runs the structural runner and release-trigger contracts in source CI withou
 });
 
 it.each(['merge_group', 'push', 'workflow_dispatch'])(
-  'does not duplicate the structural suite inside the %s control pool',
+  'keeps the %s control pool no wider than the source pool for structural contracts',
   event => {
-    vi.stubEnv('GITHUB_EVENT_NAME', event);
-    try {
-      const tests = buildControlTestCommands().flatMap(([, args]) => args);
-      expect(tests).not.toContain(
-        'scripts/ci-release-trigger-contract.test.mjs'
-      );
-      expect(tests).not.toContain(
-        'lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs'
-      );
-    } finally {
-      vi.unstubAllEnvs();
+    const pool = eventName => {
+      vi.stubEnv('GITHUB_EVENT_NAME', eventName);
+      try {
+        return buildControlTestCommands().flatMap(([, args]) => args);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    };
+    const queued = pool(event);
+    const source = pool('pull_request');
+    for (const file of STRUCTURAL_CI_CONTRACTS.vitest) {
+      const args = file.replace(/^scripts\//u, '');
+      if (queued.includes(args) || queued.includes(file))
+        expect(source).toContain(args);
     }
+    // The Node group stays source-only: the queue's structural lane already owns it.
+    expect(queued).not.toContain(
+      'scripts/ci-release-trigger-contract.test.mjs'
+    );
   }
 );
 
