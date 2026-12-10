@@ -166,8 +166,8 @@ describe('OpportunityInboxPageClient', () => {
     );
   });
 
-  it('renders the flag status register above the inbox when the route supplies one', () => {
-    render(
+  it('renders the flag status register above the inbox only when the route supplies one', () => {
+    const { unmount } = render(
       <OpportunityInboxPageClient
         inbox={ONE_CARD_INBOX}
         statusRegister={<div data-testid='flag-status-register-stub' />}
@@ -181,9 +181,7 @@ describe('OpportunityInboxPageClient', () => {
     expect(register.compareDocumentPosition(toolbar)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );
-  });
-
-  it('renders no flag status register when the route supplies none', () => {
+    unmount();
     render(<OpportunityInboxPageClient inbox={ONE_CARD_INBOX} />);
     expect(screen.queryByTestId('flag-status-register-stub')).toBeNull();
   });
