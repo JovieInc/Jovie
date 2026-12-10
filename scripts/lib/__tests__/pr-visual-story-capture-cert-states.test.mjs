@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-review.mjs';
 import {
   adminStateStories,
+  authStateStories,
   certStateStories,
   certStateStoryAliases,
 } from '../../../.github/scripts/pr-visual-story-capture-cert-states.mjs';
@@ -60,6 +61,7 @@ const allEntries = [
   ...certStateStories,
   ...certStateStoryAliases,
   ...adminStateStories,
+  ...authStateStories,
 ];
 
 describe('certification order state stories route to rendered evidence', () => {
@@ -83,6 +85,19 @@ describe('certification order state stories route to rendered evidence', () => {
     expect(routing.routes).toHaveLength(7);
     for (const route of routing.routes) {
       expect(route.startsWith('/iframe.html?id=')).toBe(true);
+    }
+  });
+
+  it('routes the anonymous Google mark to its own brand story', () => {
+    for (const file of [
+      'apps/web/components/features/auth/atoms/AuthGoogleIcon.tsx',
+      'apps/web/components/features/auth/atoms/AuthGoogleIcon.stories.tsx',
+    ]) {
+      const routing = routeChangedFiles([file]);
+      expect(routing.missingCoverage).toBeUndefined();
+      expect(routing.routes).toEqual([
+        story('auth-authgoogleicon--full-color'),
+      ]);
     }
   });
 

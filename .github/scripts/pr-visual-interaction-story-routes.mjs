@@ -21,6 +21,10 @@ export const interactionStoryRoutes = [
     `apps/web/${file}`,
     '/iframe.html?id=release-actiondial--provider-picker&viewMode=story',
   ]),
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/features/dashboard/organisms/tour-dates/TourDateSidebar${extension}`,
+    '/iframe.html?id=features-dashboard-tourdates-tourdatesidebar--selected&viewMode=story',
+  ]),
   [
     'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
     '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',

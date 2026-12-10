@@ -7,6 +7,10 @@ import {
   assertAuthCapture,
   captureFixturePersona,
 } from './pr-visual-auth-capture.mjs';
+import {
+  BLOG_ARTICLE_CAPTURE_ROUTE,
+  navigateBlogArticleCapture,
+} from './pr-visual-blog-article-capture.mjs';
 import { installAccountCapture } from './pr-visual-capture-account.mjs';
 import {
   assertBillingSuccessCapture,
@@ -269,10 +273,15 @@ try {
       actions.push(`navigate:${route}`);
       const publicWaitUntil =
         eyes || storyId ? 'domcontentloaded' : 'networkidle';
-      const response = await page.goto(url, {
-        waitUntil: requiresFixtureAuth ? 'domcontentloaded' : publicWaitUntil,
-        timeout: navigationTimeout,
-      });
+      const response =
+        route === BLOG_ARTICLE_CAPTURE_ROUTE
+          ? await navigateBlogArticleCapture(page, expected, navigationTimeout)
+          : await page.goto(url, {
+              waitUntil: requiresFixtureAuth
+                ? 'domcontentloaded'
+                : publicWaitUntil,
+              timeout: navigationTimeout,
+            });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
