@@ -12,6 +12,18 @@ const trackDetailRoute =
 
 export const interactionStoryRoutes = [
   ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/molecules/drawer/DrawerPropertyRow${extension}`,
+    '/iframe.html?id=molecules-drawer-drawerpropertyrow--empty-value&viewMode=story',
+  ]),
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/features/admin/certifications/CertificationDetailRail${extension}`,
+    '/iframe.html?id=features-admin-certifications-certificationdetailrail--review-ready&viewMode=story',
+  ]),
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/features/admin/layout/AdminDetailRail${extension}`,
+    '/iframe.html?id=features-admin-layout-admindetailrail--open&viewMode=story',
+  ]),
+  ...['.tsx', '.stories.tsx'].map(extension => [
     `apps/web/components/features/dashboard/organisms/tour-dates/TourDateSidebar${extension}`,
     '/iframe.html?id=features-dashboard-tourdates-tourdatesidebar--selected&viewMode=story',
   ]),

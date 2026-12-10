@@ -54,6 +54,17 @@ export const EmptyValue: Story = {
     label: 'Hometown',
     value: <span className='text-tertiary-token'>—</span>,
   },
+  render: args => (
+    <>
+      <DrawerPropertyRow {...args} />
+      <DrawerPropertyRow label='Links' value={null} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('—')).toBeVisible();
+    await expect(canvas.queryByText('Links')).not.toBeInTheDocument();
+  },
 };
 
 /** A partially filled property: label plus a fallback value. */
