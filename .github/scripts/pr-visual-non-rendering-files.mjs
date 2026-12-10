@@ -1,4 +1,5 @@
 // Non-rendering source paths for the PR visual capture router
+import { AGENT_DISTRIBUTION_DATA_FILES } from './pr-visual-non-rendering-agent-distribution.mjs';
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
@@ -299,22 +300,7 @@ export const NON_RENDERING_FILES = new Set([
   // Model id constants for the screenshot defect review; renders nothing.
   'apps/web/lib/agent-os/visual-defects/checklist.ts',
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
-  // Muse listing readiness + trust-surface-visual receipt emitter: JSON
-  // adapters over route-DOM artifacts; no route renders them. Unit suites
-  // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
-  'apps/web/lib/agent-distribution/readiness.ts',
-  'apps/web/lib/agent-distribution/trust-surface-visual.ts',
-  // JOV-7311: capability contracts, the compatibility compiler, the private
-  // candidate builder, and the generated compatibility report return data and
-  // emit no markup. Their API, compiler, and generation suites run through
-  // Source Validation; a homepage screenshot cannot certify them.
-  'apps/web/lib/agent-acquisition/api.ts',
-  'apps/web/lib/agent-acquisition/draft-tool-descriptors.ts',
-  'apps/web/lib/agent-distribution/capability-candidate.ts',
-  'apps/web/lib/agent-distribution/capability-compatibility.ts',
-  'apps/web/lib/agent-distribution/capability-contract.ts',
-  'apps/web/lib/agent-distribution/distribution-io.ts',
-  'apps/web/lib/agent-distribution/generated/capability-compatibility.json',
+  ...AGENT_DISTRIBUTION_DATA_FILES,
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.
