@@ -7,6 +7,7 @@ import {
 import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
 import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
+import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -193,6 +194,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     requireAffTipPack: true,
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
+  withLockfileSourceProof(baseline.jobs.deterministic.steps);
   const linear = 'Require a Linear issue reference from trusted base';
   const extension = 'Verify changed Chrome extension';
   const hermeticity = 'Guard script tests against ambient GitHub inputs';

@@ -8,6 +8,12 @@
   --mf-text-muted: var(--noir-ion-text-muted);
   --mf-hairline: var(--noir-ion-border-subtle);
   --mf-hairline-strong: var(--noir-ion-border-default);
+  --mf-fade-rule: linear-gradient(
+    to right,
+    transparent,
+    var(--mf-hairline),
+    transparent
+  );
   background:
     radial-gradient(
       ellipse 80% 40% at 50% 0%,
@@ -20,7 +26,8 @@
       var(--noir-ion-shell) 42%
     );
   color: var(--mf-text);
-  border-top: 1px solid var(--mf-hairline);
+  border-top: var(--space-px) solid transparent;
+  border-image: var(--mf-fade-rule) 1;
 }
 
 .marketing-footer-premium .mf-container {
@@ -83,7 +90,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4) var(--space-7);
-  border-top: 1px solid var(--mf-hairline);
+  border-top: var(--space-px) solid transparent;
+  border-image: var(--mf-fade-rule) 1;
   margin-top: clamp(var(--space-12), 5.5vw, var(--space-16));
   padding-top: var(--space-6);
 }

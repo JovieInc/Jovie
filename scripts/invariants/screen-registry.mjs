@@ -168,6 +168,7 @@ web.chat|web|screen.chat|apps/web/app/app/(shell)/chat/page.tsx,apps/web/app/app
 web.jovie-work|web|screen.jovie.work|apps/web/app/app/(shell)/jovie-work/page.tsx|desktop,mobile
 web.settings-audience|web|screen.settings.audience|apps/web/app/app/(shell)/settings/audience/page.tsx|desktop,mobile
 web.settings-account|web|screen.settings.account|apps/web/app/app/(shell)/settings/account/page.tsx|desktop,mobile
+web.settings-notifications-redirect|web|settings-notifications-redirect|apps/web/app/app/(shell)/settings/notifications/page.tsx|desktop,mobile
 web.settings-analytics|web|screen.settings.analytics|apps/web/app/app/(shell)/settings/analytics/page.tsx|desktop,mobile
 web.settings-payments|web|screen.settings.payments|apps/web/app/app/(shell)/settings/payments/page.tsx|desktop,mobile
 web.settings-usage|web|screen.settings.usage|apps/web/app/app/(shell)/settings/usage/page.tsx|desktop,mobile

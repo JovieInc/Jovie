@@ -13,7 +13,6 @@ import { SidebarContext } from '@/components/organisms/sidebar/context';
 import { SidebarInboxLink } from '@/components/shell/SidebarInboxLink';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext';
-import { SIDEBAR_KEYBOARD_SHORTCUT_BARE } from '@/hooks/useSidebarKeyboardShortcut';
 import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
 import {
   type DesktopBuildIdentity,
@@ -157,18 +156,12 @@ export function DesktopTitlebar() {
   const sidebarCtx = useContext(SidebarContext);
   const isDemoRoute = isDemoRoutePath(pathname);
   const isInSettings = pathname.startsWith(APP_ROUTES.SETTINGS);
-  const isOperatorSection =
-    pathname.startsWith(APP_ROUTES.OV) || pathname.startsWith(APP_ROUTES.ADMIN);
   const penRail =
-    !sidebarCtx?.isMobile &&
-    !isOperatorSection &&
-    !isDemoRoute &&
-    sidebarOverride === null;
+    !sidebarCtx?.isMobile && !isDemoRoute && sidebarOverride === null;
   const showPenTitlebarBell = usesElectronPenTitlebarHeader({
     isDesktop,
     penRail,
     isRouteSidebar: isInSettings || sidebarOverride !== null,
-    isOperatorSection,
     isDemoRoute,
   });
   const { canGoBack, canGoForward, goBack, goForward } = useDesktopNavigation();
@@ -239,7 +232,6 @@ export function DesktopTitlebar() {
               }
               closedLabel='Expand sidebar'
               onToggle={toggleSidebar}
-              shortcut={SIDEBAR_KEYBOARD_SHORTCUT_BARE}
               dataTestId='electron-sidebar-toggle'
               iconTestId='electron-sidebar-toggle-icon'
             />

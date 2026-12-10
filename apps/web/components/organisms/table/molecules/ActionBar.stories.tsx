@@ -28,13 +28,13 @@ export const WithButtons: Story = {
   args: {
     children: (
       <>
-        <ActionBarItem tooltipLabel='Filter rows' shortcut='F'>
+        <ActionBarItem tooltipLabel='Filter rows'>
           <ActionBarButton
             label='Filter'
             icon={<Filter className={ICON_CLASS} />}
           />
         </ActionBarItem>
-        <ActionBarItem tooltipLabel='Display options' shortcut='V'>
+        <ActionBarItem tooltipLabel='Display options'>
           <ActionBarButton
             label='Display'
             icon={<Settings2 className={ICON_CLASS} />}
@@ -70,10 +70,7 @@ export const LongLabels: Story = {
     className: 'max-w-md',
     children: (
       <>
-        <ActionBarItem
-          tooltipLabel='Filter rows by every saved audience segment'
-          shortcut='⌘⇧F'
-        >
+        <ActionBarItem tooltipLabel='Filter rows by every saved audience segment'>
           <ActionBarButton
             label='Filter By Saved Audience Segment'
             icon={<Filter className={ICON_CLASS} />}
@@ -94,7 +91,7 @@ export const RtlButtons: Story = {
   args: {
     children: (
       <>
-        <ActionBarItem tooltipLabel='تصفية الصفوف' shortcut='F'>
+        <ActionBarItem tooltipLabel='تصفية الصفوف'>
           <ActionBarButton
             label='تصفية'
             icon={<Filter className={ICON_CLASS} />}

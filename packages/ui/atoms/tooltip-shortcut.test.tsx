@@ -32,16 +32,16 @@ describe('TooltipShortcut', () => {
   });
 
   describe('Tooltip Content', () => {
-    it('shows a compact label and shortcut when open', () => {
+    it('shows a compact label when open', () => {
       renderWithProvider(
-        <TooltipShortcut label=' Bold ' shortcut=' ⌘B ' defaultOpen>
+        <TooltipShortcut label=' Bold ' defaultOpen>
           <button type='button'>B</button>
         </TooltipShortcut>
       );
 
       const tooltip = screen.getByRole('tooltip');
       expect(tooltip).toHaveTextContent('Bold');
-      expect(tooltip).toHaveTextContent('⌘B');
+      expect(tooltip.querySelector('kbd')).toBeNull();
       expect(screen.getByTestId('tooltip-content')).toHaveClass(
         'rounded-(--system-b-radius-overlay)',
         'whitespace-normal'
@@ -101,16 +101,7 @@ describe('TooltipShortcut', () => {
       expect(screen.getByRole('button')).toBeInTheDocument();
     });
 
-    it('accepts optional shortcut prop', () => {
-      renderWithProvider(
-        <TooltipShortcut label='Bold' shortcut='⌘B'>
-          <button type='button'>B</button>
-        </TooltipShortcut>
-      );
-      expect(screen.getByRole('button')).toBeInTheDocument();
-    });
-
-    it('renders without shortcut prop', () => {
+    it('renders label-only tooltips', () => {
       renderWithProvider(
         <TooltipShortcut label='Bold'>
           <button type='button'>B</button>
@@ -154,10 +145,10 @@ describe('TooltipShortcut', () => {
 });
 
 describe('TooltipShortcut accessibility', () => {
-  it('has no axe violations for shortcut, label-only, long and RTL tooltips open', async () => {
+  it('has no axe violations for label-only, long and RTL tooltips open', async () => {
     const { container } = renderWithProvider(
       <div>
-        <TooltipShortcut label='Open command palette' shortcut='⌘K' defaultOpen>
+        <TooltipShortcut label='Open command palette' defaultOpen>
           <button type='button'>Command</button>
         </TooltipShortcut>
         <TooltipShortcut label='Bold' defaultOpen>
@@ -165,18 +156,13 @@ describe('TooltipShortcut accessibility', () => {
         </TooltipShortcut>
         <TooltipShortcut
           label='Share the public profile link with your fans, collaborators and label team'
-          shortcut='⌘⇧S'
           contentVariant='rich'
           defaultOpen
         >
           <button type='button'>Share</button>
         </TooltipShortcut>
         <div dir='rtl'>
-          <TooltipShortcut
-            label='مشاركة رابط الملف الشخصي'
-            shortcut='⌘⇧S'
-            defaultOpen
-          >
+          <TooltipShortcut label='مشاركة رابط الملف الشخصي' defaultOpen>
             <button type='button' aria-label='مشاركة'>
               <svg aria-hidden='true' />
             </button>

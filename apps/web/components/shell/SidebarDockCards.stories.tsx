@@ -1,7 +1,8 @@
 import '../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 import { DesktopUpdateControl } from '@/components/organisms/desktop-update/DesktopUpdateControl';
+import { BREAKPOINTS, useBreakpoint } from '@/hooks/useBreakpoint';
 import type { DesktopUpdateControlState } from '@/lib/desktop/desktop-update-control-state';
 import { DockUpdateCard, DockWhatsNewCard } from './SidebarDockCards';
 
@@ -73,6 +74,55 @@ export const PartialEditorialCopy: Story = {
       onDismiss={fn()}
     />
   ),
+};
+
+function ResponsiveEditorialFixture() {
+  const penRail = useBreakpoint('lg');
+  return (
+    <div className='w-(--app-shell-sidebar-width) px-2'>
+      <DockWhatsNewCard
+        penRail={penRail}
+        title='Start from an old waitlist link'
+        deck='When signups are open, the link takes you to artist profile claim.'
+        onOpen={fn()}
+        onDismiss={fn()}
+      />
+    </div>
+  );
+}
+
+export const TwoLineEditorialCopy: Story = {
+  render: () => <ResponsiveEditorialFixture />,
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole('region', { name: "What's New" });
+    await document.fonts.ready;
+    const desktop = matchMedia(`(min-width: ${BREAKPOINTS.lg}px)`).matches;
+    if (desktop) {
+      const deck = canvas.getByText(/When signups are open/);
+      const lineHeight = Number.parseFloat(getComputedStyle(deck).lineHeight);
+      await expect(deck.clientHeight).toBeGreaterThanOrEqual(2 * lineHeight);
+      await expect(deck.scrollHeight).toBeLessThanOrEqual(deck.clientHeight);
+    } else {
+      await expect(canvas.queryByText(/When signups are open/)).toBeNull();
+    }
+    const frame = card.getBoundingClientRect();
+    const labels = desktop
+      ? [
+          canvas.getByText('What’s new', { exact: true }),
+          canvas.getByRole('heading'),
+          canvas.getByText(/When signups are open/),
+          canvas.getByText('Read update'),
+        ]
+      : [canvas.getByText('Start from an old waitlist link', { exact: true })];
+    for (const text of labels) {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      for (const rect of range.getClientRects()) {
+        await expect(rect.bottom).toBeLessThanOrEqual(frame.bottom);
+        await expect(rect.right).toBeLessThanOrEqual(frame.right);
+      }
+    }
+  },
 };
 /** A long release title truncates before the trailing arrow. */
 export const LongContentWhatsNew: Story = {
