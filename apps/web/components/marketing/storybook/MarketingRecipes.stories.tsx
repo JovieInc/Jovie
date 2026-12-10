@@ -148,24 +148,19 @@ export const pricing: Story = {
             aria-labelledby='pricing-compare-heading-story'
             className='system-b-pricing-section'
           >
-            <MarketingContainer width='page'>
-              <div className='system-b-pricing-section-inner'>
-                <div className='system-b-pricing-section-copy'>
-                  <h2
-                    id='pricing-compare-heading-story'
-                    className='system-b-pricing-section-title'
-                  >
-                    Compare All Features
-                  </h2>
-                  <p className='system-b-pricing-section-body'>
-                    See the plan matrix for notifications, analytics, contacts,
-                    smart links, and release workspace capabilities.
-                  </p>
-                </div>
-                <div className='system-b-pricing-chart-wrap'>
-                  <PricingComparisonChart />
-                </div>
+            <MarketingContainer width='page' className='grid gap-5'>
+              <div className='grid gap-2'>
+                <h2
+                  id='pricing-compare-heading-story'
+                  className='marketing-type-section text-balance'
+                >
+                  Compare All Features
+                </h2>
+                <p className='marketing-type-lede text-secondary-token'>
+                  What each plan includes.
+                </p>
               </div>
+              <PricingComparisonChart />
             </MarketingContainer>
           </section>
 
