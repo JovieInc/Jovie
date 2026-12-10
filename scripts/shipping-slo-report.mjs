@@ -68,6 +68,7 @@ import {
   throughputTrend,
   validateBaseline,
 } from './lib/shipping-slo.mjs';
+import { buildSnapshotFreshness } from './lib/shipping-slo-freshness.mjs';
 import { markdownSummary } from './lib/shipping-slo-markdown.mjs';
 
 export {
@@ -345,6 +346,9 @@ export function buildReport(
     collectionId = null,
     lanesView = null,
     previousCiGateTiming = null,
+    previousSnapshotAt = null,
+    event = null,
+    unavailableSources = [],
   } = {}
 ) {
   const nowMs = typeof now === 'number' ? now : Date.parse(now);
@@ -484,6 +488,15 @@ export function buildReport(
     });
   }
   const gistSlo = buildGistSloBlock(flat, evaluation, { now: nowMs });
+  // Freshness rides with the snapshot it describes, next to `at`: a reader that
+  // only sees the committed JSON can still tell a live run from a cancelled one.
+  gistSlo.freshness = buildSnapshotFreshness({
+    collectedAt: new Date(nowMs).toISOString(),
+    previousCollectedAt: previousSnapshotAt,
+    collectionId,
+    event,
+    unavailableSources,
+  });
   gistSlo.manualQueueJumps = manualJumps;
   gistSlo.ciGateTiming = gateTiming;
   gistSlo.leadTimeByProvider = metrics.leadTimeByProvider;
@@ -723,10 +736,19 @@ export async function main(args = process.argv.slice(2)) {
         `[shipping-slo] warn: lanes view unreadable: ${error.message}`
       );
     }
-  const previousCiGateTiming = inputPath
+  const previousSnapshot = inputPath
     ? null
-    : (readOptionalSnapshot('shipping-slo-latest.json')?.ciGateTiming ?? null);
-  const { runId, runAttempt } = readCiContext(process.env);
+    : readOptionalSnapshot('shipping-slo-latest.json');
+  const previousCiGateTiming = previousSnapshot?.ciGateTiming ?? null;
+  const { runId, runAttempt, eventName } = readCiContext(process.env);
+  // A source that failed or was skipped leaves its section out of the snapshot;
+  // naming those here is what makes a partial collection visible instead of
+  // reading as a quiet zero.
+  const unavailableSources = [];
+  if (!raw.stages) unavailableSources.push('stage-timings');
+  if (!existsSync(ESCAPES_PATH)) unavailableSources.push('review-escapes');
+  if (!ciCapacity) unavailableSources.push('ci-capacity');
+  if (!mergeQueueSpeed) unavailableSources.push('merge-queue-speed');
   const report = buildReport(raw, baseline, {
     stageManifest,
     ciCapacity,
@@ -734,6 +756,9 @@ export async function main(args = process.argv.slice(2)) {
     collectionId: runId ? `${runId}/${runAttempt ?? '1'}` : null,
     lanesView,
     previousCiGateTiming,
+    previousSnapshotAt: previousSnapshot?.at ?? null,
+    event: eventName || null,
+    unavailableSources,
   });
 
   let baselineDoc = baseline;
@@ -776,6 +801,18 @@ export async function main(args = process.argv.slice(2)) {
 
   const jsonOut = argValue(args, '--json', null);
   if (jsonOut) writeFileSync(jsonOut, `${JSON.stringify(report, null, 2)}\n`);
+
+  // Annotations only: a stale or partial collection never changes the exit
+  // code, it just stops being silent in the run log.
+  const { freshness } = report.gistSlo;
+  if (freshness.gapExceededStaleAfter)
+    console.error(
+      `::warning::The previous shipping-slo snapshot was ${(freshness.gapSeconds / 3600).toFixed(1)}h old when this run replaced it, past the ${freshness.staleAfterSeconds / 3600}h publisher contract: a scheduled run published nothing (a cancelled run writes no snapshot).`
+    );
+  if (freshness.collection.status === 'partial')
+    console.error(
+      `::warning::Partial shipping-slo collection: ${freshness.collection.unavailableSources.join(', ')} unavailable; those sections are absent from the snapshot, not zero.`
+    );
 
   console.log(markdownSummary(report));
 }

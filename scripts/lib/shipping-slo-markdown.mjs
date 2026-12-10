@@ -5,13 +5,40 @@ function fmtSeconds(s) {
   return m ? `${m}m${r ? ` ${r}s` : ''}` : `${r}s`;
 }
 
+/**
+ * One line on how current the snapshot is: when it was collected, when a
+ * reader should call it stale, how old the snapshot it replaced was (a missed
+ * scheduled run publishes nothing, so the gap is the only trace of it), and
+ * which sources this run could not collect.
+ */
+export function snapshotFreshnessLine(freshness) {
+  if (!freshness) return null;
+  const hours = seconds => `${(seconds / 3600).toFixed(1)}h`;
+  const skipped = freshness.missedCollections
+    ? ` (${freshness.missedCollections} whole daily collection${freshness.missedCollections === 1 ? '' : 's'} skipped)`
+    : '';
+  const gap =
+    freshness.gapSeconds === null
+      ? 'first published snapshot (no previous `at` to compare)'
+      : `previous snapshot ${hours(freshness.gapSeconds)} old` +
+        (freshness.gapExceededStaleAfter
+          ? ` — past the publisher contract, a scheduled run published nothing${skipped} ⚠️`
+          : skipped);
+  const unavailable = freshness.collection?.unavailableSources ?? [];
+  const partial = unavailable.length
+    ? ` · **partial collection, missing ${unavailable.join(', ')}** ⚠️`
+    : '';
+  return (
+    `**Snapshot freshness:** collected ${freshness.collectedAt} · stale after ` +
+    `${hours(freshness.staleAfterSeconds)} (${freshness.expiresAt}) · ${gap}${partial}`
+  );
+}
+
 export function markdownSummary(report) {
-  const lines = [
-    '## Shipping SLO — rolling 7d',
-    '',
-    '| Metric | p50 | p95 | Samples |',
-    '| --- | --- | --- | --- |',
-  ];
+  const lines = ['## Shipping SLO — rolling 7d', ''];
+  const freshnessLine = snapshotFreshnessLine(report.gistSlo?.freshness);
+  if (freshnessLine) lines.push(freshnessLine, '');
+  lines.push('| Metric | p50 | p95 | Samples |', '| --- | --- | --- | --- |');
   const rows = [
     ['Source PR Ready (bounded sample)', report.metrics.ci?.pull_request],
     ['Combined-tree PR Ready (bounded sample)', report.metrics.ci?.merge_group],

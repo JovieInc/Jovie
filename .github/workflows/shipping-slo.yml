@@ -47,8 +47,9 @@ jobs:
   measure:
     name: Measure shipping SLOs and evaluate ratchet
     runs-on: ubuntu-latest
-    # ~8 min SLO collection + ~6 min 29-day stage backfill (GraphQL, batched).
-    timeout-minutes: 35
+    # Measured on recent green runs: ~8-11 min escape/capacity/queue collection,
+    # then ~18-22 min SLO collection + 29-day stage backfill (GraphQL, batched).
+    timeout-minutes: 50
     permissions:
       contents: read
     env:
