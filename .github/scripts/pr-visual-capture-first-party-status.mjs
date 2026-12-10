@@ -161,3 +161,29 @@ export function describeDeadInternalRoute(failure) {
   const page = failure?.page ? ` requested by ${failure.page}` : '';
   return `HTTP ${failure?.status} from ${failure?.url}${page}: no app route serves that path`;
 }
+
+/** One index per checkout: the app tree does not change mid-run. */
+const indexCache = new Map();
+
+/**
+ * Watch a capture page for first-party dead routes and record each on
+ * `runtimeFailures`. Owns the route index so the capture runner gains no
+ * bookkeeping of its own.
+ *
+ * @param {{ on: (event: string, handler: (response: unknown) => void) => void }} page
+ * @param {unknown[]} runtimeFailures
+ * @param {{ baseUrl?: string, route?: string, repoRoot?: string, expectsMiss?: (pathname: string) => boolean }} context
+ */
+export function watchDeadInternalRoutes(page, runtimeFailures, context) {
+  const repoRoot = context?.repoRoot ?? process.cwd();
+  const servesRoute =
+    indexCache.get(repoRoot) ??
+    indexCache.set(repoRoot, buildAppRouteIndex(repoRoot)).get(repoRoot);
+  page.on('response', response => {
+    const failure = firstPartyDeadRouteFailure(response, {
+      ...context,
+      servesRoute,
+    });
+    if (failure) runtimeFailures.push(failure);
+  });
+}

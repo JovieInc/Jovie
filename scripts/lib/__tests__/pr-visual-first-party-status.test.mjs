@@ -6,6 +6,7 @@ import {
   buildAppRouteIndex,
   describeDeadInternalRoute,
   firstPartyDeadRouteFailure,
+  watchDeadInternalRoutes,
 } from '../../../.github/scripts/pr-visual-capture-first-party-status.mjs';
 import { isBlockingCaptureRuntimeFailure } from '../../../.github/scripts/pr-visual-review.mjs';
 
@@ -186,6 +187,33 @@ describe('first-party dead-route detection', () => {
     ).toBe(
       'HTTP 404 from http://127.0.0.1:3100/app/releases/screen-cert-release-1 requested by /app/links: no app route serves that path'
     );
+  });
+});
+
+describe('dead route page watcher', () => {
+  it('records only the dead first-party route and leaves 5xx to its own arm', () => {
+    const recorded = [];
+    const handlers = {};
+    const page = { on: (event, handler) => (handlers[event] = handler) };
+    watchDeadInternalRoutes(page, recorded, {
+      baseUrl: BASE_URL,
+      route: '/app/links',
+      repoRoot,
+    });
+    for (const response of [
+      { status: 404, url: url('/app/releases/rel_1') },
+      { status: 404, url: url('/app/links') },
+      { status: 503, url: url('/app/releases/rel_1') },
+    ])
+      handlers.response(response);
+    expect(recorded).toEqual([
+      {
+        type: 'dead-internal-route',
+        status: 404,
+        url: url('/app/releases/rel_1'),
+        page: '/app/links',
+      },
+    ]);
   });
 });
 
