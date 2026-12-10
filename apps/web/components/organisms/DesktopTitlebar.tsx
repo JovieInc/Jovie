@@ -156,18 +156,12 @@ export function DesktopTitlebar() {
   const sidebarCtx = useContext(SidebarContext);
   const isDemoRoute = isDemoRoutePath(pathname);
   const isInSettings = pathname.startsWith(APP_ROUTES.SETTINGS);
-  const isOperatorSection =
-    pathname.startsWith(APP_ROUTES.OV) || pathname.startsWith(APP_ROUTES.ADMIN);
   const penRail =
-    !sidebarCtx?.isMobile &&
-    !isOperatorSection &&
-    !isDemoRoute &&
-    sidebarOverride === null;
+    !sidebarCtx?.isMobile && !isDemoRoute && sidebarOverride === null;
   const showPenTitlebarBell = usesElectronPenTitlebarHeader({
     isDesktop,
     penRail,
     isRouteSidebar: isInSettings || sidebarOverride !== null,
-    isOperatorSection,
     isDemoRoute,
   });
   const { canGoBack, canGoForward, goBack, goForward } = useDesktopNavigation();
