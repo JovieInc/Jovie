@@ -3,6 +3,7 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 describe('demo Work list surface route', () => {
   it.each([
+    'apps/web/components/features/demo/DemoAuthShell.tsx',
     'apps/web/components/features/demo/DemoReleasesExperience.tsx',
     'apps/web/components/features/demo/mock-release-data.ts',
     'apps/web/components/features/release/ActionDial.tsx',

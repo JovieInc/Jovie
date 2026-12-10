@@ -4,7 +4,13 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '@/lib/queries/keys';
+import { useTaskStatsQuery } from '@/lib/queries/useTasksQuery';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+
+const { getTaskStats } = vi.hoisted(() => ({ getTaskStats: vi.fn() }));
+vi.mock('@/app/app/(shell)/dashboard/tasks/task-actions', () => ({
+  getTaskStats,
+}));
 
 // The shell chrome (AuthShellWrapper) is certified on its own; here it is a
 // main landmark so the wrapper's providers and seeded data are what is tested.
@@ -54,6 +60,7 @@ import { DEMO_DASHBOARD_DATA } from './mock-dashboard-data';
 function Probe() {
   const client = useQueryClient();
   const profileId = DEMO_DASHBOARD_DATA.selectedProfile?.id ?? '';
+  const { data: taskStats } = useTaskStatsQuery(profileId);
   const releases = client.getQueryData<readonly unknown[]>(
     queryKeys.releases.matrix(profileId)
   );
@@ -64,6 +71,7 @@ function Probe() {
     <section aria-label='Probe'>
       <p data-testid='release-count'>{releases?.length ?? 'none'}</p>
       <p data-testid='plan'>{billing?.plan}</p>
+      <p data-testid='task-count'>{taskStats?.activeTodoCount ?? 'missing'}</p>
       <button type='button'>Open release</button>
     </section>
   );
@@ -85,6 +93,8 @@ describe('DemoAuthShell certificate', () => {
       Number(screen.getByTestId('release-count').textContent)
     ).toBeGreaterThan(0);
     expect(screen.getByTestId('plan')).toHaveTextContent('max');
+    expect(screen.getByTestId('task-count')).toHaveTextContent('0');
+    expect(getTaskStats).not.toHaveBeenCalled();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Open release' })).toHaveFocus();
     await expectNoA11yViolations(container);

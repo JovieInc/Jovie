@@ -38,6 +38,16 @@ test('OAuth signing and startup configuration checks are non-rendering', () => {
 
 const origin = 'http://127.0.0.1:3100';
 
+test('claim side effects have no visual route; adjacent UI still needs coverage', () => {
+  const effects = 'apps/web/lib/onboarding/claim-side-effects.ts';
+  assert.deepEqual(routeChangedFiles([effects]).routes, []);
+  assert.equal(routeChangedFiles([effects]).reason, 'no-ui-change');
+  const panel = 'apps/web/lib/onboarding/ClaimSideEffectsPanel.tsx';
+  assert.deepEqual(routeChangedFiles([effects, panel]).missingCoverage, [
+    { file: panel, reason: 'unsupported-surface' },
+  ]);
+});
+
 for (const route of ['/waitlist', '/waitlist/invite']) {
   test(`routes ${route} through its actual public URL for capture`, () => {
     const plan = routeChangedFiles([`apps/web/app${route}/page.tsx`]);
