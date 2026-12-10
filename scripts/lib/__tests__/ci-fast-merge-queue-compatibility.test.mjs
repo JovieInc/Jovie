@@ -191,6 +191,7 @@ const BASELINE_AGGREGATOR_NEEDS = {
     'ci-ios',
     'ci-macos',
     'ci-cross-product-integration',
+    'ci-lockfile-preflight',
   ],
   'ci-merge-suite-scope': [
     'ci-path-changes',

@@ -35,6 +35,11 @@ normal Merge when ready records intent and owns admission.
 
 Branch protection pins aggregate contexts only—never individual CI jobs.
 
+When changing a protected aggregate's `needs`, update its exact inventory in
+`scripts/lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs` in the same PR.
+Source Validation runs this inventory through `pnpm ci:control:test`; combined
+heads run it again against the actual queue tree.
+
 | Context           | Source PR                                                                                                                | Native `merge_group`                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PR Ready`        | Path selection, risk classification, `ci-fast` (including the portable iOS contract), diff secret scan, Golden Path Lock | Path selection, risk classification, `ci-fast`, 14 web unit shards + `packages/ui`, one hosted build + layout workspace, diff secret scan, Golden Path Lock; emits `Merge Suite Scope / full_web_units` so main may skip duplicate lanes (JOV-10687). An `ordinary_admission` scope must not authorize that skip. Path-selected iOS/Mac Fast Unit is deferred off the queue (hosted macOS pool) and recovered on queue-proven main via `ci-apple-post-queue`. |
