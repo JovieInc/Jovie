@@ -1,9 +1,18 @@
 #!/usr/bin/env node
 
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkUnitShardDurations } from '../apps/web/scripts/check-unit-shard-durations.mjs';
 import {
   loadDocFreshnessRegistry,
   runDocFreshnessLint,
 } from './lib/doc-freshness.mjs';
+
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..'
+);
 
 const includeGardeningOnly = process.argv.includes('--include-gardening');
 
@@ -14,6 +23,22 @@ const result = runDocFreshnessLint(registry, { includeGardeningOnly });
 console.log(
   `doc-review-qualification: ${JSON.stringify(result.qualification)}`
 );
+
+const shardDurations = checkUnitShardDurations(
+  JSON.parse(
+    readFileSync(
+      path.join(repoRoot, 'apps/web/tests/unit-shard-durations.json'),
+      'utf8'
+    )
+  )
+);
+if (!shardDurations.ok) {
+  console.error('unit-shard-durations freshness/coverage check failed\n');
+  for (const issue of shardDurations.issues) {
+    console.error(`  - ${issue}`);
+  }
+  process.exit(1);
+}
 
 if (result.violations.length > 0) {
   console.error('doc-freshness: found documentation drift\n');

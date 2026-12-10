@@ -32,6 +32,20 @@ const { readCliExcludePatterns } = await import(
     path.resolve(workspaceRoot, 'scripts/lib/ci-web-vitest-fast-args.mjs')
   ).href
 );
+const { listWebUnitShardStructuralCiExcludes } = await import(
+  pathToFileURL(
+    path.resolve(
+      workspaceRoot,
+      'scripts/lib/web-unit-shard-structural-ci-excludes.mjs'
+    )
+  ).href
+);
+const isCiContractsLane = process.argv.some(arg =>
+  /vitest\.config\.ci-contracts(?:\.mts)?$/u.test(arg)
+);
+const structuralCiUnitExcludes = isCiContractsLane
+  ? []
+  : listWebUnitShardStructuralCiExcludes(realRoot);
 
 // Load environment variables from .env.test if it exists to keep parity with the
 // standard configuration while using the optimized defaults locally.
@@ -247,6 +261,9 @@ export default defineConfig({
       ...(isCoverageRun
         ? ['tests/unit/ci/playwright-artifact-secrets.test.ts']
         : []),
+      // tests/unit/ci workflow contracts run in the structural lane; keep only
+      // merge-group parity exceptions in the 14 unit shards.
+      ...structuralCiUnitExcludes,
       ...cliExcludePatterns,
     ],
 

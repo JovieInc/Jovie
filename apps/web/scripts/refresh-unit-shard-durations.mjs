@@ -15,7 +15,9 @@ const webRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..'
 );
-const OUTPUT = path.join(webRoot, 'tests/unit-shard-durations.json');
+const OUTPUT = process.env.JOVIE_UNIT_SHARD_DURATIONS_OUTPUT
+  ? path.resolve(process.env.JOVIE_UNIT_SHARD_DURATIONS_OUTPUT)
+  : path.join(webRoot, 'tests/unit-shard-durations.json');
 // Median non-test ms per file from the Vitest phase breakdown of 90 shard runs.
 const OVERHEAD_MS = 700;
 const API = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY || 'JovieInc/Jovie'}`;
@@ -165,11 +167,14 @@ async function main(argv) {
       .readdirSync(opt.logs)
       .sort()
       .map(n => fs.readFileSync(path.join(opt.logs, n), 'utf8'));
-    source = { logs: texts.length };
+    source = { refreshedAt: new Date().toISOString(), logs: texts.length };
   } else {
     const fetched = await fetchLogs(opt.runs);
     texts = fetched.logs;
-    source = { mergeGroupRuns: fetched.runIds };
+    source = {
+      refreshedAt: new Date().toISOString(),
+      mergeGroupRuns: fetched.runIds,
+    };
   }
   const knownSet = new Set(known);
   const parsed = texts.map(t => {

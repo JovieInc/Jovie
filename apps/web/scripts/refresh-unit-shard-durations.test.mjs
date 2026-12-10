@@ -1,9 +1,16 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   buildDurationsMap,
   parseUnitShardLog,
   unmaskPath,
 } from './refresh-unit-shard-durations.mjs';
+
+const scriptRoot = path.dirname(fileURLToPath(import.meta.url));
 
 const E = String.fromCharCode(27);
 const line = (file, body) =>
@@ -55,5 +62,43 @@ describe('buildDurationsMap', () => {
       overheadMs: 700,
       source: { logs: 3 },
     });
+  });
+
+  it('records refreshedAt on generated source metadata', () => {
+    const map = buildDurationsMap(
+      [new Map([['heavy.test.ts', { ms: 1500, masked: false }]])],
+      {
+        source: {
+          refreshedAt: '2026-12-09T12:00:00.000Z',
+          mergeGroupRuns: [1, 2],
+        },
+      }
+    );
+    expect(map.source.refreshedAt).toBe('2026-12-09T12:00:00.000Z');
+    expect(map.source.mergeGroupRuns).toEqual([1, 2]);
+  });
+});
+
+describe('refresh-unit-shard-durations CLI', () => {
+  it('writes refreshedAt when refreshing from a log directory', () => {
+    const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-shard-logs-'));
+    const outFile = path.join(logDir, 'out.json');
+    const logBody =
+      '2026-09-26T07:19:26.95Z  ✓ jsdom tests/helpers/golden-path-catalog-fixture.test.ts (1 test) 2500ms\n';
+    fs.writeFileSync(path.join(logDir, 'shard-1.log'), logBody);
+    execFileSync(
+      'node',
+      ['./scripts/refresh-unit-shard-durations.mjs', '--logs', logDir],
+      {
+        cwd: scriptRoot.replace(/\/scripts$/, ''),
+        env: {
+          ...process.env,
+          JOVIE_UNIT_SHARD_DURATIONS_OUTPUT: outFile,
+        },
+      }
+    );
+    const written = JSON.parse(fs.readFileSync(outFile, 'utf8'));
+    expect(written.source.refreshedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(written.source.logs).toBe(1);
   });
 });

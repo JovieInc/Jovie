@@ -230,7 +230,7 @@ nodes:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 5
   - name: CI Shard Contract Canary
     path: .github/workflows/ci-shard-contract-canary.yml
     active: true
@@ -1908,6 +1908,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:audit
     jobCount: 1
+  - name: Unit shard durations refresh
+    path: .github/workflows/unit-shard-durations-refresh.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Unstack Merged Parent
     path: .github/workflows/unstack-merged-parent.yml
     active: true
