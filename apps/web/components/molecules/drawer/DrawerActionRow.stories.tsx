@@ -40,6 +40,28 @@ export const WithoutTrailingAction: Story = {
   },
 };
 
+export const InlineLink: Story = {
+  args: {
+    href: '/app/releases',
+    label: 'Open releases',
+    trailing: undefined,
+    onClick: undefined,
+  },
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', {
+      name: 'Open releases',
+    });
+    const label = within(link)
+      .getByText('Open releases')
+      .getBoundingClientRect();
+    const icon = link.firstElementChild?.getBoundingClientRect();
+    await expect(icon).toBeDefined();
+    if (!icon) return;
+    await expect(icon.left).toBe(link.getBoundingClientRect().left);
+    await expect(label.left - icon.right).toBeGreaterThanOrEqual(8);
+  },
+};
+
 export const TextOnly: Story = {
   args: {
     label: 'View release notes',

@@ -2,7 +2,6 @@
 
 import { Button } from '@jovie/ui';
 import { ExternalLink, Link2, Share2 } from 'lucide-react';
-import Link from 'next/link';
 import {
   type MutableRefObject,
   useCallback,
@@ -14,6 +13,7 @@ import {
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import { toast } from '@/components/feedback';
 import {
+  DrawerActionRow,
   DrawerPropertyRow,
   EntityHeaderThumbnail,
 } from '@/components/molecules/drawer';
@@ -331,14 +331,15 @@ function LinkInspector({
       overviewContent={
         row.entityHref ? (
           <div className='px-3'>
-            <Button asChild variant='ghost' size='sm'>
-              <Link href={row.entityHref}>
-                <ExternalLink className='size-3.5' aria-hidden='true' />
-                {row.entityHref === APP_ROUTES.TOUR_DATES
+            <DrawerActionRow
+              href={row.entityHref}
+              icon={<ExternalLink className='size-3.5' aria-hidden='true' />}
+              label={
+                row.entityHref === APP_ROUTES.TOUR_DATES
                   ? 'Open tour dates'
-                  : `Open ${row.type.toLowerCase()}`}
-              </Link>
-            </Button>
+                  : `Open ${row.type.toLowerCase()}`
+              }
+            />
           </div>
         ) : null
       }
