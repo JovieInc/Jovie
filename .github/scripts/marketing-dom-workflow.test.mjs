@@ -217,6 +217,9 @@ test('marketing routes suite also runs the exact marketing route spec pre-merge,
     '--workers=4',
   ]) {
     assert.ok(production.run.includes(part), `screenshots.yml lost ${part}`);
+    assert.deepEqual(marketingRoutes.strategy?.matrix?.shard, [1, 2]);
+    assert.equal(marketingRoutes.strategy['fail-fast'], false);
+    assert.match(capture.run, /--shard=\$\{\{ matrix\.shard \}\}\/2/);
     assert.ok(capture.run.includes(part), `pre-merge capture lost ${part}`);
   }
 });
