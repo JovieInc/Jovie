@@ -1,3 +1,4 @@
+import { getSessionCookie } from 'better-auth/cookies';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { authorizeHud } from '@/lib/auth/hud';
@@ -53,6 +54,21 @@ function keepMeasuring(): void {
   );
 }
 
+/**
+ * Cookie presence only, no session read (the same hot-path check `proxy.ts`
+ * uses). Every unauthenticated poll of this route is a billed invocation, and
+ * the HUD polls on a timer, so refuse the obvious ones before the session,
+ * admin and privacy-lock reads. `true` on anything unexpected so a malformed
+ * cookie still reaches the real check.
+ */
+function hasSessionCookie(request: NextRequest): boolean {
+  try {
+    return Boolean(getSessionCookie(request));
+  } catch {
+    return true;
+  }
+}
+
 function hasForbiddenQuery(request: NextRequest): boolean {
   for (const key of FORBIDDEN_QUERY_KEYS) {
     if (request.nextUrl.searchParams.has(key)) return true;
@@ -63,7 +79,9 @@ function hasForbiddenQuery(request: NextRequest): boolean {
 export async function GET(request: NextRequest) {
   try {
     const kioskToken = request.nextUrl.searchParams.get('kiosk');
-    const auth = await authorizeHud(kioskToken);
+    const auth = await authorizeHud(kioskToken, {
+      hasSessionCookie: hasSessionCookie(request),
+    });
     if (!auth.ok) {
       return NextResponse.json(
         { error: 'Unauthorized', state: 'unauthorized' },
