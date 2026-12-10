@@ -6,13 +6,10 @@ import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 
 const storyRoutes = new Map(
-  [
-    ...stories.map(([file, id]) => [
-      `apps/web/components/features/${file}`,
-      id,
-    ]),
-    ...pageStories,
-  ].map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
+  stories
+    .map(([file, id]) => [`apps/web/components/features/${file}`, id])
+    .concat(pageStories)
+    .map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
 );
 
 // The populated usage chart renders the shared neutral delta.
@@ -29,9 +26,8 @@ const companyOverviewRoute =
 for (const file of [
   'components/features/admin/hud/OvieCeoOverview.stories.tsx',
   'lib/ovie/company-operations.ts',
-]) {
+])
   storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
-}
 
 storyRoutes.set(
   'apps/web/lib/queries/useOvieListsQuery.ts',
@@ -54,9 +50,8 @@ for (const file of [
   'lib/ovie/inbox.ts',
   'lib/ovie/read-operator-asks.ts',
   'lib/ovie/summer-cards.server.ts',
-]) {
+])
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
-}
 
 // The buyer-check contract and its digest feed the screenshot-backed Inbox card.
 const buyerCheckRoute =
@@ -64,9 +59,8 @@ const buyerCheckRoute =
 for (const file of [
   'lib/ovie/summer-card-digest.ts',
   'lib/ovie/summer-cards.ts',
-]) {
+])
   storyRoutes.set(`apps/web/${file}`, buyerCheckRoute);
-}
 
 // JOV-16727: the design candidate state shows the frame-first image pair.
 const designCandidateRoute =

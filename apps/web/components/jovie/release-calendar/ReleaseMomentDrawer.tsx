@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Button,
   Sheet,
   SheetClose,
   SheetContent,
@@ -45,22 +46,22 @@ export function ReleaseMomentDrawer({
         <SheetContent
           data-testid='release-moment-drawer'
           side='right'
-          className='flex w-full max-w-lg flex-col gap-4 overflow-y-auto'
+          className='flex w-full max-w-lg flex-col'
         >
           <SheetHeader>
             <div className='flex items-center gap-2'>
-              <span className='rounded-full border border-(--linear-border-subtle) bg-(--linear-bg-surface-1) px-2 py-0.5 text-3xs font-semibold uppercase tracking-wide text-(--linear-text-secondary)'>
+              <span className='rounded-full border border-(--linear-border-subtle) bg-(--linear-bg-surface-1) px-2 py-0.5 text-3xs font-semibold tracking-wide text-(--linear-text-secondary)'>
                 {MOMENT_LABEL[moment.momentType]}
               </span>
               <span className='text-xs text-(--linear-text-tertiary)'>
                 {formatFridayLong(moment.friday)}
               </span>
             </div>
-            <SheetTitle className='text-lg'>{moment.title}</SheetTitle>
+            <SheetTitle>{moment.title}</SheetTitle>
           </SheetHeader>
 
           <section className='flex flex-col gap-2'>
-            <h3 className='text-xs font-semibold uppercase tracking-wide text-(--linear-text-secondary)'>
+            <h3 className='text-balance text-xs font-semibold tracking-wide text-(--linear-text-secondary)'>
               Workflow
             </h3>
             <ul className='flex flex-col gap-1.5'>
@@ -94,11 +95,16 @@ export function ReleaseMomentDrawer({
 
           <FanNotificationPreview moment={moment} />
 
-          <SheetClose
-            data-testid='release-moment-drawer-close'
-            className='self-end rounded-md border border-(--linear-border-subtle) bg-(--linear-bg-surface-1) px-3 py-1.5 text-sm text-(--linear-text-primary) hover:bg-(--linear-bg-surface-2)'
-          >
-            Close
+          <SheetClose asChild>
+            <Button
+              type='button'
+              variant='secondary'
+              size='sm'
+              data-testid='release-moment-drawer-close'
+              className='self-end'
+            >
+              Close
+            </Button>
           </SheetClose>
         </SheetContent>
       )}
@@ -114,10 +120,10 @@ function FanNotificationPreview({ moment }: { readonly moment: DemoMoment }) {
       className='flex flex-col gap-1.5 rounded-md border border-(--linear-border-subtle) bg-(--linear-bg-surface-1) px-3 py-3'
     >
       <div className='flex items-center justify-between'>
-        <h3 className='text-xs font-semibold uppercase tracking-wide text-(--linear-text-secondary)'>
+        <h3 className='text-balance text-xs font-semibold tracking-wide text-(--linear-text-secondary)'>
           Fan Notification
         </h3>
-        <span className='rounded-full bg-emerald-500/15 px-2 py-0.5 text-3xs font-semibold uppercase text-emerald-300'>
+        <span className='rounded-full bg-success-subtle px-2 py-0.5 text-3xs font-semibold text-success-text'>
           {notif.channel}
         </span>
       </div>

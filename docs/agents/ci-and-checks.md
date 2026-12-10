@@ -17,6 +17,15 @@ Done means the outcome works live: `pnpm done:check --pr N`.
 
 A main push without exact merge-queue proof must scan its own `push.before..github.sha`, even if a later push advances `main` before the job starts. A skipped job is not scanner evidence: confirm exact queue proof or check that both scanners ran on the pushed range. PR and merge-group scans still enforce their live-ref rules.
 
+## E2E full browser matrix topology (pre-generation)
+
+When editing `.github/workflows/e2e-full-matrix.yml` or Playwright CI retry behavior:
+
+- **Triggers:** `repository_dispatch` (`clock_e2e_full_matrix`) and `workflow_dispatch` only — never `push`, `pull_request`, or `merge_group`. Critical-path E2E stays on merge-queue lanes in `ci.yml` (standalone smoke / layout guard).
+- **Shard budget:** constants live in `scripts/lib/e2e-matrix-topology.mjs` (shard count, per-step timeouts, matrix retry cap). Do not raise job `timeout-minutes`, Playwright `--global-timeout`, or heap limits to mask overload — add shards or cut retries instead.
+- **Neon:** one provision job per browser reuses migrate+seed; matrix shards download the connection artifact. Guardrail: `scripts/invariants/e2e-matrix-topology.mjs` (also exercised from `scripts/ci-workflow-topology.test.mjs`).
+- **Retries:** `E2E_FULL_MATRIX=1` uses `E2E_FULL_MATRIX_CI_RETRIES` (1), not the quarantine ledger’s default 2.
+
 ## Merge queue throughput guards
 
 - **Stall budget (JOV-INV-049):** Non-empty native merge queue on `main` must see a merge within **60 minutes**. `Merge Queue Stall Guard`, `automation-liveness` (`github:jovie:merge-queue-progress`), and lanes `throughput-queue-no-merge` share the same budget (`canon/automation-registry.jsonl`).
