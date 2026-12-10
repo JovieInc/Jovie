@@ -6,6 +6,7 @@ const meta = {
   component: DemoReleasePresaveSurface,
   parameters: {
     layout: 'fullscreen',
+    themes: { themeOverride: 'dark' },
   },
 } satisfies Meta<typeof DemoReleasePresaveSurface>;
 
