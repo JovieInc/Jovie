@@ -4023,7 +4023,8 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /.github/actions/prime-node-toolcache/
+            /.github/actions/prime-node-toolcache/action.yml
+            /.github/actions/prime-node-toolcache/prime.sh
             /.github/scripts/ci/join-product-lane-results.sh
             /.nvmrc
             /packages/api-client/cache.ts
