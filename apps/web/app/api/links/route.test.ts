@@ -204,6 +204,20 @@ describe('POST /api/links', () => {
     expect((await get()).status).toBe(405);
   });
 
+  it.each([
+    ['missing query', {}],
+    ['blank query', { query: '   ' }],
+    ['query over 300 characters', { query: 'x'.repeat(301) }],
+    ['unknown extra field', { query: TRACK, unexpected: true }],
+  ])('rejects %s before resolving or storing', async (_label, body) => {
+    const response = await post(body);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'UNSUPPORTED_INPUT' });
+    expect(state.resolveCalls).toBe(0);
+    expect(state.rows).toHaveLength(0);
+  });
+
   it('keeps creating when the shared limiter is down and reports it', async () => {
     state.limit.mockResolvedValue({
       success: false,
