@@ -543,7 +543,7 @@ nodes:
       - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 5
   - name: Eve Pilot
     path: .github/workflows/eve-pilot.yml
     active: true
@@ -1337,8 +1337,8 @@ nodes:
       - schedule
       - workflow_dispatch
       - workflow_run
-    terminalReceipt: job:observe-drift
-    jobCount: 7
+    terminalReceipt: job:dedupe-drift-blocker
+    jobCount: 8
   - name: Production Controller Health
     path: .github/workflows/production-controller-health.yml
     active: true
@@ -1812,6 +1812,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 10
+  - name: Taste guardrail re-audit
+    path: .github/workflows/taste-guardrail-reaudit.yml
+    active: true
+    category: telemetry-aggregation
+    authoritativeProducer: Delivery Control Receipts
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+    terminalReceipt: job:audit
+    jobCount: 1
   - name: Teleprompter Prod Smoke
     path: .github/workflows/teleprompter-prod-smoke.yml
     active: true

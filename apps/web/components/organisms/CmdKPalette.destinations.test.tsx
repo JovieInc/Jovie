@@ -139,8 +139,10 @@ describe('Cmd-K destination eligibility', () => {
   it('constrains dialog search to the compact presentation column', () => {
     render(<CmdKPalette profileId='profile-1' open onOpenChange={vi.fn()} />);
 
+    const dialog = screen.getByTestId('cmdk-dialog');
+    expect(dialog).toHaveClass('max-w-2xl', 'w-overlay-viewport');
     const column = screen.getByTestId('shared-command-palette');
-    expect(column).toHaveClass('w-full', 'max-w-2xl');
+    expect(column).toHaveClass('w-full', 'min-w-0');
     expect(column).not.toHaveClass('max-w-3xl');
     expect(column.querySelector('.composite-field')).toContainElement(
       screen.getByRole('combobox', { name: 'Command Palette Search' })
@@ -163,7 +165,7 @@ describe('Cmd-K destination eligibility', () => {
       'Showing top five per group. Type to search all results.'
     );
     expect(hint).not.toHaveClass('invisible');
-    expect(list).toHaveClass('overflow-y-scroll');
+    expect(list).toHaveClass('overflow-y-auto');
 
     await user.type(input, 'contacts');
 

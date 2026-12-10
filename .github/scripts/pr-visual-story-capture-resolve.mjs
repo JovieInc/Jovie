@@ -1,4 +1,5 @@
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
+import { certStateRoute } from './pr-visual-story-capture-cert-states.mjs';
 
 const groupedLinksManager =
   'apps/web/components/features/dashboard/organisms/grouped-links/GroupedLinksManager.tsx';
@@ -50,11 +51,19 @@ const artworkFaceReviewFiles = new Set([
   ].map(file => releaseTasksDirectory + '/' + file),
 ]);
 
+const artistClaimInputs = new Set([
+  'apps/web/lib/claim/finalize.ts',
+  'apps/web/lib/synthetic/private-launch-fixture.mts',
+  'apps/web/lib/synthetic/prodcert-identities.ts',
+]);
+
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
   if (audienceInsightsFiles.has(file))
     return `/iframe.html?id=${audienceInsightsStory}&viewMode=story`;
   if (artworkFaceReviewFiles.has(file))
     return '/iframe.html?id=' + artworkFaceReviewStory + '&viewMode=story';
+  if (artistClaimInputs.has(file))
+    return '/iframe.html?id=features-dashboard-onboarding-onboardingv2steps--artist-confirm&viewMode=story';
   // A track-tag change exercises TrackViewModel through the Library inspector.
   // Other edits to this shared catalog contract still capture the release demo.
   if (
@@ -77,5 +86,10 @@ export function resolveStoryCaptureRoute(file, changedFiles = []) {
 
   const adminStory = adminStoryRoutes.get(component);
   if (adminStory) return `/iframe.html?id=${adminStory}&viewMode=story`;
-  return storyCaptureRoute(file) ?? storyCaptureRoute(component);
+  return (
+    storyCaptureRoute(file) ??
+    storyCaptureRoute(component) ??
+    certStateRoute(file) ??
+    certStateRoute(component)
+  );
 }

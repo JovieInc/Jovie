@@ -63,6 +63,7 @@ function renderTitlebar() {
   );
 }
 
+// JOV-17016: titlebar rail tooltip is label-only.
 describe('DesktopTitlebar', () => {
   beforeEach(() => {
     nav.isDesktop = true;

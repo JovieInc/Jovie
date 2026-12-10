@@ -17,6 +17,23 @@ describe('DemoShowcaseSurface', () => {
     query.params = '';
   });
 
+  it('renders the earnings example without reading the signed-in dashboard', async () => {
+    const request = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({}));
+    try {
+      render(<DemoShowcaseSurface surface='earnings' />);
+      expect(
+        await screen.findByTestId('dashboard-earnings-workspace')
+      ).toBeVisible();
+      expect(request.mock.calls.map(([url]) => String(url))).not.toContainEqual(
+        expect.stringMatching(/\/api\/(?:dashboard|dsp)\//)
+      );
+    } finally {
+      request.mockRestore();
+    }
+  });
+
   it('renders the release tracked-links capture', async () => {
     const { container } = render(
       <DemoShowcaseSurface surface='release-tracked-links' />

@@ -77,6 +77,8 @@ export const APP_ROUTES = {
   // Settings
   SETTINGS: '/app/settings',
   SETTINGS_ACCOUNT: '/app/settings/account',
+  /** Fan notification preferences live on Account; this path scrolls there. */
+  SETTINGS_NOTIFICATIONS: '/app/settings/notifications',
   SETTINGS_PROFILE: '/app/settings/profile',
   SETTINGS_PROFILE_MUSIC: '/app/settings/profile?tab=music',
   /** @deprecated Use SETTINGS_PROFILE — the artist-profile settings path is a legacy alias. */

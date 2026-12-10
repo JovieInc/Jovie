@@ -5,6 +5,10 @@
  */
 
 import {
+  type ChangelogAudience,
+  isDeveloperOnlyCopy,
+} from './changelog-filter-rules';
+import {
   type ChangelogRelease,
   type ChangelogSection,
   changelogInlineText,
@@ -101,6 +105,8 @@ export function resolveEntryCopy(
 export interface CustomerChangelogProjectionOptions {
   /** Defaults to the committed overlay; tests pass their own. */
   readonly editorial?: CustomerChangelogEditorial;
+  /** Target audience projection. Defaults to 'artists' for public /changelog. */
+  readonly audience?: ChangelogAudience | 'all';
 }
 
 export function publicationQueueKey(
@@ -121,8 +127,16 @@ export function applyCustomerChangelogEditorialToRelease(
   options: CustomerChangelogProjectionOptions = {}
 ): ChangelogRelease {
   const editorial = options.editorial ?? resolveCustomerChangelogEditorial();
+  const targetAudience =
+    options.audience ?? (release.kind === 'daily' ? 'artists' : 'all');
   const publications = release.customerOutcomes ?? [];
-  if (!publications.some(publication => editorial[publication.entryId])) {
+  const hasRelevantOverlay = publications.some(
+    publication =>
+      editorial[publication.entryId] ||
+      publication.audience === 'developers' ||
+      (targetAudience !== 'all' && isDeveloperOnlyCopy(publication.summary))
+  );
+  if (!hasRelevantOverlay) {
     return release;
   }
 
@@ -140,20 +154,33 @@ export function applyCustomerChangelogEditorialToRelease(
       const publication = queues
         .get(publicationQueueKey(section, bullet))
         ?.shift();
-      const edit = publication ? editorial[publication.entryId] : undefined;
-      if (!publication || !edit) {
-        if (publication) customerOutcomes.push(publication);
-        return [bullet];
-      }
-      if (edit.hide) {
+      if (!publication) return [bullet];
+      const edit = editorial[publication.entryId];
+      if (edit?.hide) {
         withdrawn.add(changelogInlineText(bullet).trim());
         return [];
+      }
+      const resolvedAudience: ChangelogAudience =
+        edit?.audience ??
+        publication.audience ??
+        (isDeveloperOnlyCopy(bullet) ? 'developers' : 'artists');
+      if (targetAudience !== 'all' && resolvedAudience !== targetAudience) {
+        withdrawn.add(changelogInlineText(bullet).trim());
+        return [];
+      }
+      if (!edit) {
+        customerOutcomes.push(publication);
+        return [bullet];
       }
       const copy = resolveEntryCopy(bullet, edit);
       const rewritten = [BOLD, copy.title, BOLD, ' ', copy.explanation].join(
         ''
       );
-      customerOutcomes.push({ ...publication, summary: rewritten });
+      customerOutcomes.push({
+        ...publication,
+        audience: resolvedAudience,
+        summary: rewritten,
+      });
       return [rewritten];
     });
   }
