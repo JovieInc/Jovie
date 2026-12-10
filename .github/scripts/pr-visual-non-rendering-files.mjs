@@ -11,6 +11,7 @@ import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
+import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -20,6 +21,7 @@ import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...AUTH_DATA_FILES,
+  ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
@@ -29,8 +31,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/library/documents/route.ts',
   'apps/web/lib/creator-documents/domain.ts',
   'apps/web/lib/creator-documents/types.ts',
-  // JOV-16900: image URL versioning returns a string and renders nothing; the
-  // OptimizedImage and versioning unit suites cover its behavior.
+  // JOV-16900: image URL versioning returns a string; its unit suite covers it.
   'apps/web/lib/images/versioning.ts',
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
@@ -42,8 +43,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/render-rights/publish-policy.ts',
   'apps/web/lib/release-planning/plan-events.ts',
   'apps/web/lib/release-rights/plan.ts',
-  // JOV-16684: intent resolution, tool results and router dispatch emit no
-  // markup. The voice-gateway unit suite verifies their behavior.
+  // JOV-16684: intent resolution and router dispatch emit no markup; unit-tested.
   'apps/web/lib/voice-gateway/navigation-request.ts',
   'apps/web/lib/voice-gateway/navigation-tool.ts',
   'apps/web/lib/voice-gateway/use-voice-navigation.ts',

@@ -192,7 +192,7 @@
       ".github/**",
       "scripts/**"
     ],
-    "bodySha256": "f124bc94dd8339d61909e7b42926f4532769cfad3690291e4be241e75a65a473"
+    "bodySha256": "c0861e9dd48c420aeaf3ddaf424c04f867889bec7f9098ad9e0aa0f5798369a8"
   },
   {
     "file": ".claude/rules/source-of-truth.md",

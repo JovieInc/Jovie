@@ -100,6 +100,24 @@ For deeper implementation guidance: `.claude/skills/entitlements.md`.
 
 The `file-protection-check.sh` hook blocks new `middleware.ts` creation.
 
+## Cross-Site Requests Are Rejected In The Proxy
+
+- `apps/web/proxy.ts` rejects an unsafe request (POST/PUT/PATCH/DELETE) that
+  carries a Better Auth session cookie and positive cross-site evidence:
+  `Origin` present and not an allowed app origin, or `Sec-Fetch-Site:
+  cross-site`. The predicate is `isCrossSiteUnsafeRequest` in
+  `apps/web/lib/security/csrf.ts`; it runs after the `/api/auth/*`
+  pass-through (Apple's `form_post` callback is a legitimate cookie-bearing
+  cross-site POST).
+- Never replace it with a webhook allowlist. Cookie-less callers — webhooks,
+  cron, server-to-server — pass because they carry no session, not because
+  their route is named. Requests with neither header also pass; do not start
+  rejecting header-absent traffic.
+- `CSRF_ORIGIN_EXEMPT_PATHS` stays empty in practice and is capped at three.
+  A fourth entry is a design failure, not a configuration change.
+- `apps/web/tests/integration/middleware-proxy.test.ts` drives the real proxy
+  export for every branch. Keep it green instead of weakening it.
+
 ## Environment Variables
 
 **NEVER** hardcode secrets. Always use environment validation:
