@@ -471,10 +471,8 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(command).toContain(
       'coverage report --include="*/scripts/lanes/model_radar.py" --fail-under=90'
     );
-    expect(new Set(shards.map(shard => shard.basetemp)).size).toBe(
-      shards.length
-    );
-    expect(new Set(shards.map(shard => shard.data)).size).toBe(shards.length);
+    expect(new Set(shards.map(s => s.basetemp)).size).toBe(shards.length);
+    expect(new Set(shards.map(s => s.data)).size).toBe(shards.length);
     const combine = command.indexOf(
       `python3 -m coverage combine ${shards.map(shard => `"${shard.data}"`).join(' ')}`
     );
