@@ -25,6 +25,17 @@ describe('ChatInputLeadingSlot', () => {
     expect(view.container.querySelector('[data-o-anchor]')).toBeNull();
     await expectNoA11yViolations(view.container);
   });
+
+  it('keeps the decorative anchor out of the tab order (JOV-15001)', async () => {
+    const view = render(hosted(false));
+    const anchor = view.container.querySelector('[data-o-anchor="composer"]');
+    expect(anchor).not.toBeNull();
+    // aria-hidden content must never be a focus stop: the tooltip trigger
+    // would otherwise make it tabbable with tabindex="0".
+    expect(anchor).toHaveAttribute('aria-hidden', 'true');
+    expect(anchor).toHaveAttribute('tabindex', '-1');
+    await expectNoA11yViolations(view.container);
+  });
 });
 
 const hosted = (replyPending: boolean) => (
