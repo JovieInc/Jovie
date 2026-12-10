@@ -32,6 +32,14 @@ export function scanPullRequestText({
   );
 }
 
+/** What to write instead, per hit kind, so the first run names the repair. */
+export const FIX_HINT = {
+  casing: 'write "Jovie" with a capital J',
+  misspelling: 'write "Jovie"',
+  domain: 'link jov.ie; jovie.com and jovie.io name the other company',
+  'jovi-outside-agent-context': 'write "Jovie" unless "Jovi" names the agent',
+};
+
 export function main(argv, options = {}) {
   const [base, head] = argv;
   if (!base || !/^[0-9a-f]{40}$/u.test(head ?? ''))
@@ -45,7 +53,12 @@ export function main(argv, options = {}) {
   });
   for (const hit of hits)
     process.stderr.write(
-      `ASR-036 ${hit.file}:${hit.line} ${hit.kind} "${hit.text}": ${hit.context}\n`
+      `ASR-036 ${hit.file}:${hit.line} ${hit.kind} "${hit.text}": ${hit.context}\n` +
+        `  fix: ${FIX_HINT[hit.kind] ?? 'use the canonical brand "Jovie"'}, in ${hit.file} line ${hit.line} quoted above.\n`
+    );
+  if (hits.length)
+    process.stderr.write(
+      '  PR metadata is not a repository file: edit the text named above (PR title, PR body, or that commit message) and Source Validation re-runs this guard on the edit.\n'
     );
   return hits.length ? 1 : 0;
 }
