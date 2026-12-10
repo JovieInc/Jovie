@@ -60,6 +60,9 @@ export const NON_RENDERING_FILES = new Set([
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
+  'apps/web/lib/admin/canonical-contact-source-rows.ts',
+  'apps/web/lib/admin/contacts.ts',
+  'apps/web/lib/contacts/person-display-name.ts',
   'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
   'apps/web/lib/admin/funnel-metrics.ts',

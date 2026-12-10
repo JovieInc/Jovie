@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  Badge,
   Button,
   HostDrawnInput,
   Input,
@@ -16,7 +15,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAdminPeopleRightPanel } from '@/components/features/admin/AdminPeopleRightPanelProvider';
 import { toast } from '@/components/feedback';
 import { DrawerSection, EntityHeader } from '@/components/molecules/drawer';
-import { PersonCell } from '@/components/organisms/table/atoms/PersonCell';
 import { AdminDetailRail } from '@/features/admin/layout/AdminDetailRail';
 import { AdminDataTable } from '@/features/admin/table/AdminDataTable';
 import { AdminTableSubheader } from '@/features/admin/table/AdminTableHeader';
@@ -33,8 +31,13 @@ import {
   type ContactLifecycleStage,
   getContactLifecycleStageLabel,
 } from '@/lib/contacts/lifecycle';
-import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
+import { personDisplayName } from '@/lib/contacts/person-display-name';
 import { cn } from '@/lib/utils';
+import {
+  ADMIN_CONTACT_COLUMNS,
+  AdminContactStageBadge,
+  formatAdminContactDate,
+} from './admin-contact-table-shared';
 
 export interface AdminContactRow {
   dedupeKey: string;
@@ -90,85 +93,7 @@ export function humanize(value: string) {
   return label[0]?.toUpperCase() + label.slice(1);
 }
 
-const dateFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
-
-function formatDate(iso: string | null): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date);
-}
-
-const STAGE_BADGE_VARIANT: Record<
-  ContactLifecycleStage,
-  'secondary' | 'primary' | 'success' | 'warning' | 'error'
-> = {
-  suggested: 'secondary',
-  approved: 'secondary',
-  outreach: 'secondary',
-  profile_created: 'secondary',
-  certified: 'primary',
-  signed_up: 'secondary',
-  claimed: 'secondary',
-  activated: 'success',
-  paying: 'success',
-  churned: 'warning',
-};
-
-function StageBadge({ stage }: { readonly stage: ContactLifecycleStage }) {
-  return (
-    <Badge size='sm' variant={STAGE_BADGE_VARIANT[stage]}>
-      {getContactLifecycleStageLabel(stage)}
-    </Badge>
-  );
-}
-
-const adminContactColumn = createColumnHelper<AdminContactRow>();
-
-const ADMIN_CONTACT_COLUMNS = [
-  adminContactColumn.display({
-    id: 'name',
-    header: 'Name',
-    cell: ({ row }) => (
-      <PersonCell
-        name={row.original.displayName ?? row.original.email ?? '—'}
-        avatarUrl={row.original.avatarUrl}
-      />
-    ),
-    size: 260,
-  }),
-  adminContactColumn.accessor('email', {
-    header: 'Email',
-    cell: ({ getValue }) => getValue() ?? '—',
-    size: 240,
-  }),
-  adminContactColumn.accessor('handle', {
-    header: 'Handle',
-    cell: ({ getValue }) => {
-      const handle = getValue();
-      return handle ? `@${handle}` : '—';
-    },
-    size: 140,
-  }),
-  adminContactColumn.accessor('stage', {
-    header: 'Stage',
-    cell: ({ getValue }) => <StageBadge stage={getValue()} />,
-    size: 120,
-  }),
-  adminContactColumn.accessor('sources', {
-    header: 'Sources',
-    cell: ({ getValue }) => getValue().join(', '),
-    size: 160,
-  }),
-  adminContactColumn.accessor('activityAt', {
-    header: 'Last Activity',
-    cell: ({ getValue }) => formatDate(getValue()),
-    size: 120,
-  }),
-] as ColumnDef<AdminContactRow, unknown>[];
+const formatDate = formatAdminContactDate;
 
 /** One discovered fact with Yes / No / Unsure; `active` is the y / n / u target in Ovie Outbound. */
 export function EvidenceItemCard({
@@ -415,16 +340,15 @@ function ContactDetailPanel({
       entityHeader={
         contact ? (
           <EntityHeader
-            title={
-              contact.displayName ??
-              contact.email ??
-              contact.handle ??
-              'Unknown'
-            }
+            title={personDisplayName({
+              displayName: contact.displayName,
+              email: contact.email,
+              handle: contact.handle,
+            })}
             subtitle={contact.email ?? contact.handle ?? contact.dedupeKey}
             meta={
               <div className='flex items-center gap-2'>
-                <StageBadge stage={contact.stage} />
+                <AdminContactStageBadge stage={contact.stage} />
                 {certification ? (
                   <span className='text-xs text-secondary-token'>
                     {humanize(certification.status)}

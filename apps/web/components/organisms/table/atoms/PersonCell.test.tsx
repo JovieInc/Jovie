@@ -37,6 +37,15 @@ describe('PersonCell', () => {
     expect(container).not.toHaveTextContent('AF');
   });
 
+  it('never seeds initials from em-dash or unknown placeholder names', () => {
+    const { container } = render(<PersonCell name='—' />);
+
+    expect(screen.getByText('—')).toBeVisible();
+    expect(
+      container.querySelector('[data-slot="app-avatar"]')
+    ).toHaveTextContent('?');
+  });
+
   it('links only the name while keeping secondary content and actions outside it', () => {
     render(
       <PersonCell

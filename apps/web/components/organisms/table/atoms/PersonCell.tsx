@@ -4,6 +4,7 @@ import { LoadingSkeleton } from '@jovie/ui';
 import Link from 'next/link';
 import React from 'react';
 import { Avatar } from '@/components/molecules/Avatar';
+import { isAnonymousPersonDisplayName } from '@/lib/contacts/person-display-name';
 import { cn } from '../table.styles';
 
 export interface PersonCellProps {
@@ -37,6 +38,7 @@ export const PersonCell = React.memo(function PersonCell({
   trailing,
   className,
 }: PersonCellProps) {
+  const showAnonymous = anonymous || isAnonymousPersonDisplayName(name);
   return (
     <div
       className={cn('flex min-w-0 items-center gap-2', className)}
@@ -45,7 +47,7 @@ export const PersonCell = React.memo(function PersonCell({
       <Avatar
         src={avatarUrl}
         alt=''
-        name={anonymous ? undefined : name}
+        name={showAnonymous ? undefined : name}
         size='sm'
         verified={verified}
       />

@@ -26,6 +26,7 @@ import {
   EvidenceItemCard,
   humanize,
 } from './AdminContactsTable';
+import { AdminContactStageBadge } from './admin-contact-table-shared';
 
 const { mockRefresh, mockPush, mockToastError, mockToastSuccess } = vi.hoisted(
   () => ({
@@ -172,6 +173,37 @@ describe('AdminContactsTable', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('renders the shared contacts stage badge', () => {
+    render(<AdminContactStageBadge stage='paying' />);
+    expect(screen.getByText('Paying')).toBeVisible();
+  });
+
+  it('shows handle fallbacks for handle-only leads instead of em-dash names', () => {
+    renderTable({
+      rows: [
+        {
+          ...contact,
+          dedupeKey: 'handle:ingestedlead',
+          displayName: null,
+          email: null,
+          handle: 'ingestedlead',
+          stage: 'suggested',
+          sources: ['lead'],
+          leadId: 'lead_handle_only',
+          userId: null,
+          creatorProfileId: null,
+        },
+      ],
+      metrics: { ...metrics, total: 1, paying: 0, suggested: 1 },
+    });
+
+    const nameCell = screen
+      .getByTestId('admin-contact-row')
+      .querySelector('[data-table-person-cell]');
+    expect(nameCell).toHaveTextContent('@ingestedlead');
+    expect(nameCell).not.toHaveTextContent('—');
   });
 
   it('filters by stage while preserving search and resetting pagination', async () => {
