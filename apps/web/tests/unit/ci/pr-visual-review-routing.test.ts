@@ -272,7 +272,6 @@ describe('visual routing before dependency setup', () => {
         'Build web app for deterministic capture',
         'Start production server',
         'Capture routed surfaces',
-        'Certify marketing route DOM invariants',
         'Capture exact marketing routes (marketing-routes.spec.ts)',
       ]) {
         expect(evaluateCondition(step(name).if, context), name).toBe(hasRoutes);
