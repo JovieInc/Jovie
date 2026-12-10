@@ -17,13 +17,19 @@ import {
 import { requireAuth } from '@/lib/auth/require-auth';
 import { getSessionContext } from '@/lib/auth/session';
 import { issueBlobPutUploadToken } from '@/lib/blob-presigned';
-import { handleBlobPresignedUploadTokenRequest } from '@/lib/blob-presigned-route';
+import {
+  enforceUploadTokenRateLimit,
+  handleBlobPresignedUploadTokenRequest,
+} from '@/lib/blob-presigned-route';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
   const { userId: clerkUserId, error } = await requireAuth();
   if (error) return error;
+
+  const limited = await enforceUploadTokenRateLimit(clerkUserId);
+  if (limited) return limited;
 
   return handleBlobPresignedUploadTokenRequest(request, async pathname => {
     const { profile } = await getSessionContext({
