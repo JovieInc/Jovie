@@ -492,6 +492,7 @@ describe('company size inventory', () => {
       expect(JSON.parse(result.stdout)).toEqual({
         fails: ['grown.ts: 501 lines, over 500 and not baselined'],
         count: 1,
+        headroom: [],
       });
     } finally {
       rmSync(root, { recursive: true, force: true });

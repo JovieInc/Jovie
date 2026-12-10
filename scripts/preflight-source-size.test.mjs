@@ -12,11 +12,27 @@ import { tightenBaseline } from './lib/shrink-only-baseline.mjs';
 const source = 'apps/web/tests/e2e/profile-visual-audit.spec.ts';
 const baselinePath = 'scripts/company-guards/size-baseline.json';
 
+const SIZE_ITEMS = [
+  'source file fits company size budget',
+  'source file keeps headroom under the company size cap',
+];
+
 function inspect(text, baseline = {}, status = 'modified', filename = source) {
   return companionChecklist([{ filename, status }], path => {
     if (path === baselinePath) return JSON.stringify(baseline);
     return path === filename ? text : '';
-  }).filter(item => item.item === 'source file fits company size budget');
+  }).filter(item => SIZE_ITEMS.includes(item.item));
+}
+
+function inspectGrowth(head, base, baseline = {}, status = 'modified') {
+  return companionChecklist(
+    [{ filename: source, status }],
+    path => {
+      if (path === baselinePath) return JSON.stringify(baseline);
+      return path === source ? 'line\n'.repeat(head) : '';
+    },
+    path => (path === source ? 'line\n'.repeat(base) : null)
+  ).filter(item => SIZE_ITEMS.includes(item.item));
 }
 
 test('preflight catches the JOV-12153 growth before pushing', () => {
@@ -35,9 +51,13 @@ test('baselined files may stay the same size or shrink', () => {
 
 test('new code files have a 500-line budget, with or without a final newline', () => {
   for (const suffix of ['', '\n']) {
-    const text = Array(500).fill('line').join('\n') + suffix;
+    const text = Array(489).fill('line').join('\n') + suffix;
     assert.deepEqual(inspect(text, {}, 'added'), []);
-    const [item] = inspect(`line\n${text}`, {}, 'added');
+    const [item] = inspect(
+      `line\n${Array(500).fill('line').join('\n')}${suffix}`,
+      {},
+      'added'
+    );
     assert.equal(item.done, false);
     assert.match(item.hint, /501.*500/);
   }
@@ -160,4 +180,33 @@ test('tightening lowers to the measured size and drops small or gone files', () 
   });
   assert.equal(countLines('a\nb'), 2);
   assert.equal(countLines('a\nb\n'), 2);
+});
+
+test('growth into the last ten lines of the cap is a split, never a baseline', () => {
+  // TIM-265: 499 lines passes alone and then reddens every merge group the
+  // next PR joins, so the growth that creates it fails before it can queue.
+  const [grown] = inspectGrowth(500, 499);
+  assert.equal(grown.done, false);
+  assert.equal(
+    grown.item,
+    'source file keeps headroom under the company size cap'
+  );
+  assert.match(
+    grown.hint,
+    /500 lines, 0 of headroom under the 500-line cap: split this file, do not baseline it/
+  );
+
+  const [entered] = inspectGrowth(492, 480);
+  assert.match(entered.hint, /492 lines, 8 of headroom/);
+
+  // Standing still inside the band is pre-existing debt, not this change's.
+  assert.deepEqual(inspectGrowth(495, 495), []);
+  // Shrinking out of the band is the fix.
+  assert.deepEqual(inspectGrowth(480, 495), []);
+  assert.deepEqual(inspectGrowth(489, 495), []);
+  // A baselined file carries its own budget; the band does not apply.
+  assert.deepEqual(inspectGrowth(500, 499, { [source]: 520 }), []);
+  // A new file landing in the band is the same poison.
+  const [added] = inspectGrowth(495, 0, {}, 'added');
+  assert.equal(added.done, false);
 });

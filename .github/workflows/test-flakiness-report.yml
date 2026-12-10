@@ -43,7 +43,7 @@ jobs:
 
       - name: Exercise retry-cluster and dependency-parity contracts
         if: github.event_name == 'workflow_dispatch'
-        run: node --test scripts/file-quarantine-clusters.test.mjs .github/scripts/dependency-parity-evidence.test.mjs .github/scripts/flakiness-retry-evidence.test.js
+        run: node --test scripts/file-quarantine-clusters.test.mjs .github/scripts/dependency-parity-evidence.test.mjs .github/scripts/flakiness-retry-evidence.test.js .github/scripts/flakiness-retry-parsers.test.js
 
       # Completed-run jobs/artifacts are immutable per (run id, attempt), so
       # each wake reads only runs it has not seen (JOV-7744).

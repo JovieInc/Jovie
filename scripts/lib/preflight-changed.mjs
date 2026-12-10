@@ -5,6 +5,11 @@
  * filesystem or git access here; the CLI passes in file lists and a reader.
  */
 import { createHash } from 'node:crypto';
+import {
+  guardHeadroom,
+  SPLIT_AT,
+  lineCount as sourceLines,
+} from '../company-guards/size.mjs';
 import { customerNoteCopyProblems } from './changelog-filter-rules.mjs';
 import {
   evaluateCustomerNoteContract,
@@ -187,9 +192,11 @@ const added = (files, re) =>
 /**
  * Companion edits a new or changed artifact needs before CI will accept it.
  * `files`: [{ filename, status }]; `read(path)` returns text or ''.
- * Returns [{ trigger, item, done, hint }]; only `done:false` items are red.
+ * `readBase(path)` returns the same file at the diff base, or null when the
+ * base cannot be read. Returns [{ trigger, item, done, hint }]; only
+ * `done:false` items are red.
  */
-export function companionChecklist(files, read) {
+export function companionChecklist(files, read, readBase = () => null) {
   const names = new Set(files.map(f => f.filename));
   const has = path => names.has(path);
   const items = [];
@@ -233,18 +240,37 @@ export function companionChecklist(files, read) {
     )
       continue;
     const content = read(filename);
-    const lines = content.split('\n').length - (content.endsWith('\n') ? 1 : 0);
-    if (lines <= 500) continue;
+    const lines = sourceLines(content);
+    if (lines < SPLIT_AT) continue;
     sizeBaseline ??= JSON.parse(
       read('scripts/company-guards/size-baseline.json') || '{}'
     );
     const budget = Math.max(500, sizeBaseline[filename] ?? 500);
-    if (lines > budget)
+    if (lines > budget) {
       push(
         filename,
         'source file fits company size budget',
         false,
         `${lines} lines exceeds ${budget} by ${lines - budget}; extract at least ${lines - budget} lines into a cohesive module before pushing (scripts/company-guards/size-baseline.json).`
+      );
+      continue;
+    }
+    // A file in the last lines of the cap still passes on its own and then
+    // reddens every merge group that carries the next PR touching it; the
+    // band is a split, never a baseline entry (TIM-265).
+    const base = status === 'added' ? '' : readBase(filename);
+    if (base == null) continue;
+    const [nearCap] = guardHeadroom(
+      { [filename]: lines },
+      { [filename]: sourceLines(base) },
+      sizeBaseline
+    );
+    if (nearCap)
+      push(
+        filename,
+        'source file keeps headroom under the company size cap',
+        false,
+        `${nearCap}. Extract a cohesive module now: at or near the cap it takes no mistake, only a second PR, to redden a merge group (scripts/company-guards/size.mjs).`
       );
   }
 
