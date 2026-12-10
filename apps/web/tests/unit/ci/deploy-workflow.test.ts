@@ -193,7 +193,9 @@ describe('source PR path-output reachability contract', () => {
     const unitTests = getJobBlock(workflow, 'ci-unit-tests');
     const buildLayout = getJobBlock(workflow, 'ci-build-layout');
 
-    expect(provenanceHeader).not.toMatch(/^    if:/m);
+    expect(provenanceHeader.match(/^    if:.*$/gm)).toEqual([
+      "    if: ${{ github.event_name != 'merge_group' }}",
+    ]);
     expect(provenanceHeader).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
     expect(neutralProvenance).toContain(
       "github.event_name != 'push' || github.ref != 'refs/heads/main'"
@@ -210,12 +212,6 @@ describe('source PR path-output reachability contract', () => {
       {
         name: 'pull_request',
         ref: 'refs/pull/14484/merge',
-        neutral: true,
-        verifiesMain: false,
-      },
-      {
-        name: 'merge_group',
-        ref: 'refs/heads/gh-readonly-queue/main/pr-14484',
         neutral: true,
         verifiesMain: false,
       },

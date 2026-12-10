@@ -9,6 +9,7 @@ export const BILLING_CAPTURE_ROUTES = [
   [
     // The public pricing cards and comparison table render these feature names.
     new Set([
+      'apps/web/lib/billing/offer-truth.ts',
       'apps/web/lib/billing/public-pricing-features.ts',
       'apps/web/lib/entitlements/registry.ts',
     ]),

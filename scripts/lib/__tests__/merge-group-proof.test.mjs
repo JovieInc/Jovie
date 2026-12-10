@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import {
   advisoryQueueFailures,
@@ -9,6 +12,50 @@ import { checkMainQueueProvenance } from '../../../.github/scripts/verify-main-r
 
 const SHA = 'c'.repeat(40);
 const RUN_ID = 46237738967;
+
+it('does not allocate a neutral provenance runner before combined-head gates', () => {
+  const workflow = /** @type {{ jobs: Record<string, { if: string }> }} */ (
+    load(readFileSync('.github/workflows/ci.yml', 'utf8'))
+  );
+  const needs = {
+    'main-queue-provenance': { result: 'skipped', outputs: {} },
+    'ci-path-changes': { result: 'success', outputs: { run_neon: 'true' } },
+  };
+  const evaluate = (id, event, cancelled = false) =>
+    runInNewContext(
+      workflow.jobs[id].if
+        .replace(/^\s*\$\{\{\s*|\s*\}\}\s*$/g, '')
+        .replace(/needs\.([a-z0-9-]+)/g, 'needs["$1"]'),
+      {
+        always: () => true,
+        cancelled: () => cancelled,
+        github: { event_name: event, ref: 'refs/heads/main' },
+        needs,
+      },
+      { timeout: 1000 }
+    );
+
+  expect(evaluate('main-queue-provenance', 'merge_group')).toBe(false);
+  expect(evaluate('main-queue-provenance', 'push')).toBe(true);
+  expect(evaluate('main-queue-provenance', 'workflow_dispatch')).toBe(true);
+  for (const id of [
+    'ci-path-changes',
+    'ci-risk-classifier',
+    'ci-secret-scan',
+  ]) {
+    expect(workflow.jobs[id].if).toContain('always()');
+    expect(evaluate(id, 'merge_group')).toBe(true);
+    expect(evaluate(id, 'push')).toBe(false);
+  }
+  for (const id of ['ci-merge-group-admission', 'neon-db']) {
+    expect(workflow.jobs[id].if).toContain('!cancelled()');
+    expect(evaluate(id, 'merge_group')).toBe(true);
+    expect(evaluate(id, 'merge_group', true)).toBe(false);
+    needs['ci-path-changes'].result = 'failure';
+    expect(evaluate(id, 'merge_group')).toBe(false);
+    needs['ci-path-changes'].result = 'success';
+  }
+});
 
 const job = (name, conclusion = 'success') => ({
   name,

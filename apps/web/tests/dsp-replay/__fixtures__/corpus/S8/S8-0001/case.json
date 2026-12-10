@@ -1,0 +1,20 @@
+{
+  "id": "S8-0001",
+  "release": "USRC17607839",
+  "input": {
+    "kind": "track",
+    "input": "USRC17607839"
+  },
+  "expect": {
+    "status": "resolved",
+    "links_acceptable": ["spotify", "apple_music", "deezer"],
+    "links_min": 1,
+    "outage": {
+      "provider": "apple",
+      "failure": "429",
+      "acceptable": ["clean_retryable_error", "degraded_but_flagged"]
+    }
+  },
+  "tags": ["outage", "429", "apple"],
+  "notes": "Apple throttles. Today the ladder silently returns a thinner link set."
+}

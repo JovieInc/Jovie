@@ -1,7 +1,7 @@
 # Jovie skill
 
 This skill is the one `@jovie/cli` prints with `jovie skill`.
-It uses Jovie’s public CLI and requires Node.js 24.22.3 or later.
+It uses Jovie’s public CLI and requires Node.js 24.24.0 or later.
 
 Install it with Hermes:
 

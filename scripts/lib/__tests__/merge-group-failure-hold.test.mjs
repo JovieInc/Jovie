@@ -717,8 +717,35 @@ const failureInput = {
   run,
   timeline,
   failedSteps: ['Run structural ci-fast lane'],
+  structuralSource: { path: 'scripts/hooks/pre-push-gate.test.mjs', line: 57 },
+  aheadGroup: { baseOnMain: true },
   statuses: [],
 };
+
+it('does not hold an inherited structural failure even on the live front entry', async () => {
+  const io = {
+    writeStatus: vi.fn(),
+    readPullRequest: vi.fn(async () => ({
+      id: 'PR_42',
+      state: 'OPEN',
+      headRefOid: SOURCE,
+      isInMergeQueue: true,
+      mergeQueueEntry: { id: 'MQE', headCommit: { oid: GROUP } },
+      autoMergeRequest: { enabledAt: run.created_at },
+    })),
+    dequeuePullRequest: vi.fn(),
+    disableAutoMerge: vi.fn(),
+  };
+  expect(
+    await applyMergeGroupFailure(
+      { ...failureInput, structuralSource: null },
+      io
+    )
+  ).toMatchObject({ skipped: true, reason: 'structural-source-unproven' });
+  expect(io.writeStatus).not.toHaveBeenCalled();
+  expect(io.dequeuePullRequest).not.toHaveBeenCalled();
+  expect(io.disableAutoMerge).not.toHaveBeenCalled();
+});
 
 describe.concurrent('failure-hold CLI (fake gh)', () => {
   afterAll(() => cleanupFailureHoldCli());
@@ -744,6 +771,24 @@ describe.concurrent('failure-hold CLI (fake gh)', () => {
       }
     );
     expect(disposition([trusted]).action).toBe('block');
+  });
+
+  it('leaves the structural victim alone when its own exact source diff lacks the failed test', async () => {
+    const execution = await runFailureHoldCli({
+      ...baseFixture,
+      inheritedStructural: true,
+    });
+    expect(execution.status, execution.stderr).toBe(0);
+    expect(execution.receipt).toMatchObject({
+      skipped: true,
+      reason: 'structural-source-unproven',
+    });
+    expect(execution.output).toBe('');
+    expect(
+      execution.calls.some(
+        call => call.includes('POST') || call.some(arg => /mutation/.test(arg))
+      )
+    ).toBe(false);
   });
 
   it.each([
@@ -902,6 +947,14 @@ describe.concurrent('failure-hold CLI (fake gh)', () => {
       dequeueOutcome: 'inaccessible',
       autoMergeDisabled: false,
     });
+    expect(
+      execution.calls.some(
+        call =>
+          call.includes(`repos/${REPOSITORY}/statuses/${GROUP}`) &&
+          call.includes('context=jovie-structural-eject-proof/v1') &&
+          call.includes(`description=source=${SOURCE}`)
+      )
+    ).toBe(true);
     expect(execution.output).toBe(
       `failure_receipt=${JSON.stringify(execution.receipt)}\n`
     );
@@ -1797,61 +1850,6 @@ describe('terminal failure hold application', () => {
     expect(disableAutoMerge).not.toHaveBeenCalled();
   });
 
-  it.each([
-    [1, true, 'Run unit tests', true],
-    [2, true, 'Run unit tests', false],
-    [1, false, 'Run unit tests', false],
-    [1, true, 'Set up job', false],
-  ])(
-    'HEADGREEN: position %i, main base %s, step %s: exact-source hold %s',
-    async (position, baseOnMain, step, held) => {
-      const pr = {
-        id: 'PR_42',
-        state: 'OPEN',
-        headRefOid: SOURCE,
-        autoMergeRequest: null,
-        isInMergeQueue: false,
-        mergeQueueEntry: null,
-      };
-      const queued = {
-        ...pr,
-        isInMergeQueue: true,
-        mergeQueueEntry: {
-          position,
-          headCommit: { oid: GROUP },
-          mergeQueue: { entries: { totalCount: 57 } },
-        },
-      };
-      const writeStatus = vi.fn();
-      const result = await applyMergeGroupFailure(
-        { ...failureInput, failedSteps: [step], aheadGroup: { baseOnMain } },
-        {
-          writeStatus,
-          readPullRequest: vi
-            .fn()
-            .mockResolvedValueOnce(queued)
-            .mockResolvedValue(pr),
-          dequeuePullRequest: vi.fn(),
-          disableAutoMerge: vi.fn(),
-        }
-      );
-      expect(result.statusWritten).toBe(held);
-      if (held) {
-        expect(writeStatus.mock.calls[0][0].sha).toBe(SOURCE);
-        expect(result).toMatchObject({
-          retryDisposition: 'blocked-until-new-source-head',
-        });
-        const scope = { repository: REPOSITORY, prNumber: 42, headSha: SOURCE };
-        const receipt = JSON.stringify(result);
-        const statuses = [failureReceiptStatus(receipt, scope)];
-        const failure = revisionFailureDisposition({ ...scope, statuses });
-        expect(failure.action).toBe('block');
-        const nextHead = { ...scope, headSha: NEW_SOURCE };
-        expect(failureReceiptStatus(receipt, nextHead)).toBeNull();
-      }
-    }
-  );
-
   it('only treats a live queued exact source as superseded', () => {
     const queued = {
       state: 'OPEN',
@@ -1908,8 +1906,8 @@ describe('terminal failure hold application', () => {
     };
     const order = [];
     const result = await applyMergeGroupFailure(failureInput, {
-      writeStatus: vi.fn(async () => {
-        order.push('status');
+      writeStatus: vi.fn(async ({ sha }) => {
+        order.push(sha === GROUP ? 'group-proof' : 'status');
       }),
       readPullRequest: vi.fn(async () => structuredClone(state)),
       dequeuePullRequest: vi.fn(async () => {
@@ -1926,7 +1924,7 @@ describe('terminal failure hold application', () => {
       }),
     });
 
-    expect(order).toEqual(['status', 'dequeue', 'disable']);
+    expect(order).toEqual(['status', 'dequeue', 'group-proof', 'disable']);
     expect(result).toMatchObject({
       statusWritten: true,
       dequeued: false,

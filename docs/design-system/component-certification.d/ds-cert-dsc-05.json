@@ -1,0 +1,18 @@
+{
+  "gates": {
+    "apps/web/components/shell/InlineEditRow.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ]
+  },
+  "waivers": {
+    "apps/web/components/shell/InlineEditRow.tsx": {
+      "permission-denied": "No permission branch: onCommit presence alone decides editable vs read-only, and read-only is the Partial story; detector matched \"role\"."
+    }
+  }
+}

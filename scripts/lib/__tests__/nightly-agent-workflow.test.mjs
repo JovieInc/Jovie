@@ -15,7 +15,7 @@ import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
-/** @typedef {{ name?: string, id?: string, run?: string, with?: Record<string, unknown>, env?: Record<string, string> }} WorkflowStep */
+/** @typedef {{ name?: string, id?: string, run?: string, uses?: string, with?: Record<string, unknown>, env?: Record<string, string> }} WorkflowStep */
 /** @typedef {{ steps: WorkflowStep[], strategy?: { 'fail-fast': boolean, matrix: { shard: number[] } }, 'timeout-minutes'?: number }} WorkflowJob */
 
 const workflow = /** @type {{ jobs: Record<string, WorkflowJob> }} */ (
@@ -59,6 +59,17 @@ function conclusion(overrides) {
 }
 
 describe('Nightly Testing Agent evidence flow', () => {
+  it('checks out only the triggering revision to aggregate run artifacts', () => {
+    const checkout = report.steps.find(candidate =>
+      candidate.uses?.startsWith('actions/checkout@')
+    );
+    expect(checkout?.with).toMatchObject({
+      ref: '${{ github.sha }}',
+      'fetch-depth': 1,
+      'persist-credentials': false,
+    });
+  });
+
   it('keeps reports with identical filenames in separate artifact directories', () => {
     expect(
       step(report, 'Download agent artifacts').with['merge-multiple']

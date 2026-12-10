@@ -323,7 +323,16 @@ next enroll read: the same success wake if the label is already gone,
 otherwise the next push-to-main sweep. Adding the label to a queued PR
 dequeues that PR.
 An UNKNOWN read right after main moves is
-re-read twice before the wake is dropped. An unchanged head removed from the
+re-read twice before the wake is dropped. For an otherwise eligible,
+mergeable `BLOCKED` PR, per-PR wakes read the active `main` requirements and
+the exact source SHA's check contexts before each bounded recheck (never on a
+sweep). Evidence covers up to five pages of 100 contexts per read. Missing or
+repeated pages, a changed total, a non-advancing cursor, a mismatched SHA, or
+more than 500 contexts fail closed; the workflow warns at 350 contexts so
+operators can investigate before that limit. A required check's latest
+failure or pending rerun on any page prevents recheck. Green evidence only
+permits re-reading or scheduling a follow-up; `BLOCKED` never authorizes enqueue.
+An unchanged head removed from the
 queue stays out unless a typed retry/recovery applies, or the removal was
 `manual` and a blocking label (`hold`, `queue-poison`, ...) was removed after
 it. A head with a merge-group failure hold needs a person's label removal (see
