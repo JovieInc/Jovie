@@ -49,6 +49,16 @@ test('keeps the mobile product focal region inside the Pen-sized window', async 
   const window = hero.locator('.hv3-window');
   const capture = window.locator('img[data-real-capture="workspace"]');
   await expect(capture).toHaveCSS('object-position', '100% 0%');
+  const sourceWidth = await capture.evaluate(
+    async (element: HTMLImageElement) => {
+      await element.decode();
+      return (
+        Number(new URL(element.currentSrc).searchParams.get('w')) ||
+        element.naturalWidth
+      );
+    }
+  );
+  expect(sourceWidth).toBeGreaterThanOrEqual(1280);
   const [stageBox, windowBox, nextBox] = await Promise.all([
     stage.boundingBox(),
     window.boundingBox(),
