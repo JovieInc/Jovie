@@ -641,11 +641,7 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: true,
   }),
   Object.freeze({
-    // Script contracts: structural lane (merge groups / main) runs the full
-    // catalogs. Aff PR runs scripts/lib/script-contract-affected.mjs — full
-    // lists only for toolchain diffs; derived selection for scripts/ and
-    // product diffs (JOV-16231). Resolved beside this module because Source
-    // Validation loads guards from the trusted base archive.
+    // PRs select JS contracts from the trusted base (JOV-16231).
     id: 'script-contracts',
     command: `node ${JSON.stringify(
       fileURLToPath(
@@ -735,6 +731,13 @@ export const SOURCE_GUARDS = Object.freeze([
       )
     )}`,
     inputs: /./u,
+    prOnly: true,
+  }),
+  Object.freeze({
+    id: 'runner-routing-python',
+    command: `bash ${shellQuote(fileURLToPath(new URL('./lib/source-runner-routing.sh', import.meta.url)))}`,
+    inputs:
+      /^(?:\.github\/(?:workflows\/[^/]+\.ya?ml|ci-harness\/(?:manifest\.json|structural-control-paths\.ere)|requirements\/pytest\.txt|scripts\/(?:detect-ci-path-changes|select-ci-structural-lane|(?:await|query)-runner-heartbeat|(?:update|reconcile)-runner-routing)\.sh)|scripts\/(?:ci-(?:fast-lanes|harness)\.mjs|lib\/(?:(?:ci-harness|ci-repo-lanes|ci-structural-pytest-files|product-lane-classifier)\.mjs|source-runner-routing\.sh)|tests\/(?:test_runner_routing\.py|fixtures\/runner-heartbeat-gh\/gh)))$/u,
     prOnly: true,
   }),
 ]);
