@@ -1,6 +1,6 @@
 'use client';
 
-import { CompositeField, HostDrawnInput } from '@jovie/ui';
+import { CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
 import { GripVertical } from 'lucide-react';
 import React from 'react';
 import { formatTime } from '@/lib/format-time';
@@ -71,7 +71,7 @@ export const LyricRow = React.memo(function LyricRow({
     // gives proper keyboard + Enter/Space + focus ring for free.
     return (
       <li>
-        <button
+        <PlainButton
           type='button'
           onClick={onSeek}
           data-focused={isFocused && !isActive ? '' : undefined}
@@ -88,7 +88,7 @@ export const LyricRow = React.memo(function LyricRow({
           )}
         >
           {line.text}
-        </button>
+        </PlainButton>
       </li>
     );
   }
@@ -118,7 +118,7 @@ export const LyricRow = React.memo(function LyricRow({
         >
           <GripVertical className='h-3.5 w-3.5' strokeWidth={2.25} />
         </span>
-        <button
+        <PlainButton
           type='button'
           onClick={onStamp}
           className={cn(
@@ -130,7 +130,7 @@ export const LyricRow = React.memo(function LyricRow({
           title='Stamp this line to the current playhead (Enter)'
         >
           {formatTime(line.startSec)}
-        </button>
+        </PlainButton>
         <HostDrawnInput
           type='text'
           value={line.text}
