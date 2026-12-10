@@ -10,14 +10,11 @@ import {
 import { useId, useState } from 'react';
 import { toast } from '@/components/feedback';
 import {
-  DrawerCardActionBar,
-  DrawerPropertyRow,
   DrawerSection,
-  EntityHeader,
   EntityHeaderThumbnail,
 } from '@/components/molecules/drawer';
-import { Tooltip } from '@/components/shell/Tooltip';
-import { AdminDetailRail } from '@/features/admin/layout/AdminDetailRail';
+import { EntityRail } from '@/components/molecules/drawer/EntityRail';
+import { getEntityRailConfig } from '@/components/molecules/drawer/entityRailConfig';
 import {
   OVIE_CERTIFICATION_DOMAIN_LABELS,
   OVIE_CERTIFICATION_STATE_LABELS,
@@ -31,12 +28,10 @@ import {
   walkthroughEvidenceHref,
 } from '@/lib/ovie/certifications/walkthrough';
 import { formatTimeAgo } from '@/lib/utils/date-formatting';
-import {
-  CertificationStateGlyph,
-  CertificationTierGlyph,
-} from './CertificationGlyphs';
-import { CertificationEvidenceStrip } from './CertificationSummary';
+import { CertificationTierGlyph } from './CertificationGlyphs';
 import { evidenceForTier, shortSha } from './certification-view';
+
+const [blockers, reviewState, age] = getEntityRailConfig('certification').stats;
 
 export interface CertificationDecisionTarget {
   readonly rowId: string;
@@ -87,6 +82,7 @@ function EvidenceSection({ row }: { readonly row: OvieCertificationRow }) {
     <DrawerSection
       title='Evidence'
       surface='plain'
+      className='px-3'
       testId='certification-evidence'
     >
       <ul className='space-y-2'>
@@ -149,19 +145,15 @@ function EvidenceSection({ row }: { readonly row: OvieCertificationRow }) {
 }
 
 function BlockersSection({ row }: { readonly row: OvieCertificationRow }) {
-  if (row.blockers.length === 0 && !row.staleFounderLock) return null;
+  if (row.blockers.length === 0) return null;
   return (
     <DrawerSection
       title='Blockers'
       surface='plain'
+      className='px-3'
       testId='certification-blockers'
     >
       <ul className='space-y-1.5'>
-        {row.staleFounderLock ? (
-          <li className='text-xs leading-4 text-warning'>
-            A prior founder approval no longer matches the current evidence.
-          </li>
-        ) : null}
         {row.blockers.map(blocker => (
           <li
             key={`${blocker.code}:${blocker.tier}:${blocker.summary}`}
@@ -178,7 +170,12 @@ function BlockersSection({ row }: { readonly row: OvieCertificationRow }) {
 function LinksSection({ row }: { readonly row: OvieCertificationRow }) {
   if (row.links.length === 0) return null;
   return (
-    <DrawerSection title='Links' surface='plain' testId='certification-links'>
+    <DrawerSection
+      title='Links'
+      surface='plain'
+      className='px-3'
+      testId='certification-links'
+    >
       <ul className='space-y-1'>
         {row.links.map(link => (
           <li key={`${link.kind}:${link.href}`}>
@@ -186,69 +183,6 @@ function LinksSection({ row }: { readonly row: OvieCertificationRow }) {
           </li>
         ))}
       </ul>
-    </DrawerSection>
-  );
-}
-
-function HistorySection({ row }: { readonly row: OvieCertificationRow }) {
-  return (
-    <DrawerSection
-      title='History'
-      collapsible
-      defaultOpen={false}
-      surface='plain'
-      testId='certification-history'
-    >
-      {row.history.length === 0 ? (
-        <p className='text-xs text-tertiary-token'>No recorded events yet.</p>
-      ) : (
-        <ol className='space-y-1.5'>
-          {row.history.map(event => (
-            <li
-              key={`${event.at}:${event.kind}:${event.type}:${event.summary}`}
-              className='flex min-w-0 items-baseline gap-2'
-            >
-              <time
-                dateTime={event.at}
-                title={new Date(event.at).toLocaleString()}
-                className='w-14 shrink-0 text-2xs tabular-nums text-tertiary-token'
-              >
-                {formatTimeAgo(event.at)}
-              </time>
-              <p className='min-w-0 flex-1 text-xs leading-4 text-secondary-token'>
-                {event.summary}
-                {event.actor ? (
-                  <span className='text-tertiary-token'> · {event.actor}</span>
-                ) : null}
-              </p>
-            </li>
-          ))}
-        </ol>
-      )}
-    </DrawerSection>
-  );
-}
-
-function SourceSection({ row }: { readonly row: OvieCertificationRow }) {
-  return (
-    <DrawerSection title='Source' surface='plain'>
-      <div className='space-y-1'>
-        <DrawerPropertyRow
-          label='Subject'
-          labelWidth={72}
-          value={<span className='break-all'>{row.subject.id}</span>}
-        />
-        {row.source && row.source.paths.length > 0 ? (
-          <DrawerPropertyRow
-            label='Paths'
-            labelWidth={72}
-            align='start'
-            value={
-              <span className='break-all'>{row.source.paths.join(', ')}</span>
-            }
-          />
-        ) : null}
-      </div>
     </DrawerSection>
   );
 }
@@ -379,6 +313,12 @@ export function CertificationDetailRail({
   pendingDecision,
   decisionError,
 }: CertificationDetailRailProps) {
+  const [activeTab, setActiveTab] = useState('overview');
+  const [selectedRowId, setSelectedRowId] = useState(row?.id);
+  if (selectedRowId !== row?.id) {
+    setSelectedRowId(row?.id);
+    setActiveTab('overview');
+  }
   const copySubjectId = async () => {
     if (!row) return;
     await navigator.clipboard.writeText(row.subject.id);
@@ -386,56 +326,116 @@ export function CertificationDetailRail({
   };
 
   return (
-    <AdminDetailRail
+    <EntityRail
+      entityType='certification'
       isOpen={Boolean(row)}
-      ariaLabel='Certification details'
       data-testid='certification-detail-rail'
-      scrollStrategy='shell'
       onClose={onClose}
-      headerMode='minimal'
-      hideMinimalHeaderBar
       isEmpty={!row}
       emptyMessage='Select a certification to review its evidence.'
-      entityHeader={
+      title={row?.subject.title}
+      subtitle={
+        row &&
+        `${OVIE_CERTIFICATION_DOMAIN_LABELS[row.domain]} · ${row.surface}`
+      }
+      thumbnail={
         row ? (
-          <div className='px-3 pt-3'>
-            <EntityHeader
-              thumbnail={
-                <EntityHeaderThumbnail
-                  variant='connection'
-                  name={row.subject.title}
-                  icon={<ShieldCheck className='h-5 w-5' aria-hidden='true' />}
-                />
-              }
-              title={row.subject.title}
-              subtitle={`${OVIE_CERTIFICATION_DOMAIN_LABELS[row.domain]} · ${row.surface}`}
-              statusGlyph={
-                <Tooltip label={OVIE_CERTIFICATION_STATE_LABELS[row.state]}>
-                  <span className='inline-flex'>
-                    <CertificationStateGlyph state={row.state} />
-                  </span>
-                </Tooltip>
-              }
-              actions={
-                <DrawerCardActionBar
-                  primaryActions={[]}
-                  overflowActions={[
+          <EntityHeaderThumbnail
+            variant='connection'
+            name={row.subject.title}
+            icon={<ShieldCheck className='h-5 w-5' aria-hidden='true' />}
+          />
+        ) : null
+      }
+      contextMenuItems={
+        row
+          ? [
+              {
+                type: 'action',
+                id: 'copy-certification-subject',
+                label: 'Copy Subject ID',
+                icon: ClipboardCopy,
+                onClick: () => void copySubjectId(),
+              },
+            ]
+          : undefined
+      }
+      stats={
+        row
+          ? [
+              {
+                label: blockers.label,
+                value: String(row.blockers.length),
+              },
+              {
+                label: reviewState.label,
+                value: OVIE_CERTIFICATION_STATE_LABELS[row.state],
+              },
+              {
+                label: age.label,
+                value: Number.isFinite(Date.parse(row.updatedAt))
+                  ? formatTimeAgo(row.updatedAt)
+                  : undefined,
+                notMeasuredSource: age.measuredBy,
+              },
+            ]
+          : undefined
+      }
+      overviewProperties={
+        row
+          ? [
+              { label: 'Owner', value: row.owner ?? 'Unassigned' },
+              {
+                label: 'Subject',
+                value: <span className='break-all'>{row.subject.id}</span>,
+              },
+              ...(row.source?.paths.length
+                ? [
                     {
-                      id: 'copy-certification-subject',
-                      label: 'Copy Subject ID',
-                      icon: ClipboardCopy,
-                      onClick: () => void copySubjectId(),
+                      label: 'Paths',
+                      value: (
+                        <span className='break-all'>
+                          {row.source.paths.join(', ')}
+                        </span>
+                      ),
                     },
-                  ]}
-                  onClose={onClose}
-                  overflowTriggerPlacement='card-top-right'
-                  overflowTriggerIcon='vertical'
-                  className='border-0 bg-transparent px-0 py-0'
-                />
-              }
-            />
-          </div>
-        ) : undefined
+                  ]
+                : []),
+            ]
+          : undefined
+      }
+      overviewContent={
+        row ? (
+          <>
+            <BlockersSection row={row} />
+            {row.staleFounderLock ? (
+              <DrawerSection
+                title='Prior approval'
+                surface='plain'
+                className='px-3'
+              >
+                <p className='text-pretty text-xs leading-4 text-warning'>
+                  A prior founder approval no longer matches the current
+                  evidence.
+                </p>
+              </DrawerSection>
+            ) : null}
+            <LinksSection row={row} />
+          </>
+        ) : null
+      }
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      activityItems={
+        activeTab === 'activity'
+          ? row?.history.map((event, index) => ({
+              id: `${row.id}:${index}`,
+              actor: event.actor ?? '',
+              verb: '',
+              object: event.summary,
+              at: event.at,
+            }))
+          : undefined
       }
       footer={
         row ? (
@@ -450,21 +450,7 @@ export function CertificationDetailRail({
         ) : undefined
       }
     >
-      {row ? (
-        <>
-          <DrawerSection title='Certification' surface='card'>
-            <CertificationEvidenceStrip row={row} />
-            <p className='mt-2 text-xs text-tertiary-token'>
-              Owner: {row.owner ?? 'Unassigned'}
-            </p>
-          </DrawerSection>
-          <BlockersSection row={row} />
-          <EvidenceSection row={row} />
-          <LinksSection row={row} />
-          <HistorySection row={row} />
-          <SourceSection row={row} />
-        </>
-      ) : null}
-    </AdminDetailRail>
+      {row && activeTab === 'evidence' ? <EvidenceSection row={row} /> : null}
+    </EntityRail>
   );
 }

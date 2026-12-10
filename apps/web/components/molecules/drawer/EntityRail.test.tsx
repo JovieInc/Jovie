@@ -238,6 +238,11 @@ describe('EntityRail', () => {
     ).toBeInTheDocument();
   });
 
+  it('allows a domain to preserve its empty-state instruction', () => {
+    renderReleaseRail({ isEmpty: true, emptyMessage: 'Select a draft.' });
+    expect(screen.getByText('Select a draft.')).toBeInTheDocument();
+  });
+
   it('applies the wide (480) variant for document editors', () => {
     renderReleaseRail({ variant: 'wide' });
     expect(screen.getByTestId('right-drawer')).toHaveStyle({

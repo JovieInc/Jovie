@@ -33,6 +33,20 @@ it('documents desktop rail placement without the superseded 1280px threshold', (
   assert.doesNotMatch(guide, /pushed at >= 1280/);
 });
 
+it('routes the Ovie certification and admin adapter to their own populated stories', () => {
+  const admin = 'apps/web/components/features/admin';
+  const captures = routeChangedFiles([
+    `${admin}/certifications/CertificationDetailRail.tsx`,
+    `${admin}/certifications/CertificationDetailRail.stories.tsx`,
+    `${admin}/layout/AdminDetailRail.tsx`,
+  ]);
+  assert.equal(captures.missingCoverage, undefined);
+  assert.deepEqual(captures.routes.map(captureStoryId), [
+    'features-admin-certifications-certificationdetailrail--review-ready',
+    'features-admin-layout-admindetailrail--open',
+  ]);
+});
+
 describe('Workspace selection capture', () => {
   for (const file of [
     'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',

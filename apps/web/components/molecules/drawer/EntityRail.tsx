@@ -61,6 +61,7 @@ export interface EntityRailProps {
   readonly footer?: ReactNode;
   readonly children?: ReactNode;
   readonly isEmpty?: boolean;
+  readonly emptyMessage?: string;
   readonly 'data-testid'?: string;
 }
 
@@ -150,6 +151,7 @@ export function EntityRail({
   footer,
   children,
   isEmpty = false,
+  emptyMessage,
   'data-testid': testId,
 }: EntityRailProps) {
   const [internalTab, setInternalTab] = useState(ENTITY_RAIL_OVERVIEW_TAB_ID);
@@ -254,7 +256,9 @@ export function EntityRail({
       }
       footer={footer}
       isEmpty={isEmpty}
-      emptyMessage={`Select a ${config.label.toLowerCase()} to see details.`}
+      emptyMessage={
+        emptyMessage ?? `Select a ${config.label.toLowerCase()} to see details.`
+      }
       data-testid={testId}
     >
       {isEmpty ? null : activeTabId === ENTITY_RAIL_OVERVIEW_TAB_ID ? (

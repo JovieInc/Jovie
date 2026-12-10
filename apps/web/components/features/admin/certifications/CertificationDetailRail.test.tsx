@@ -63,6 +63,23 @@ describe('CertificationDetailRail', () => {
     expect(screen.getByTestId('entity-header-details-row')).toHaveTextContent(
       'Flows · Golden Path'
     );
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
+      'Overview',
+      'Evidence',
+      'Activity',
+    ]);
+    const stats = within(screen.getByTestId('entity-rail-stat-row'));
+    const [blockers, review, age] = stats.getAllByTestId('stat-tile-value');
+    expect(blockers).toHaveTextContent(/^0$/);
+    expect(review).toHaveTextContent('Review Ready');
+    expect(age).toHaveAttribute('data-state', 'value');
+    expect(
+      within(screen.getByTestId('certification-links')).getByRole('link', {
+        name: /Dogfood transcript/,
+      })
+    ).toHaveAttribute('href', 'https://example.test/transcript');
+    expect(screen.queryByTestId('certification-blockers')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Evidence' }));
     const evidence = screen.getByTestId('certification-evidence');
     const run = within(evidence).getByRole('link', {
       name: /actions\/runs\/1/,
@@ -72,14 +89,7 @@ describe('CertificationDetailRail', () => {
       'https://github.com/JovieInc/Jovie/actions/runs/1'
     );
     expect(run).toHaveAttribute('target', '_blank');
-    expect(
-      within(screen.getByTestId('certification-links')).getByRole('link', {
-        name: /Dogfood transcript/,
-      })
-    ).toHaveAttribute('href', 'https://example.test/transcript');
-    expect(screen.getByTestId('certification-history')).toBeInTheDocument();
     expect(screen.getByText('JovieInc/Jovie@abcdef0')).toBeInTheDocument();
-    expect(screen.queryByTestId('certification-blockers')).toBeNull();
     expect(screen.getByTestId('certification-evidence')).not.toHaveAttribute(
       'data-surface-variant'
     );
@@ -91,6 +101,7 @@ describe('CertificationDetailRail', () => {
     renderRail({
       row: { ...row, evidence: [{ ...row.evidence[0], href: null, ref }] },
     });
+    fireEvent.click(screen.getByRole('tab', { name: 'Evidence' }));
     expect(screen.getByRole('link', { name: ref })).toHaveAttribute(
       'href',
       ref
@@ -100,25 +111,44 @@ describe('CertificationDetailRail', () => {
   it.each(['Summer', null])('shows shared evidence and owner %s', owner => {
     const row = { ...fixtureRow('signup'), owner };
     renderRail({ row });
-    const strip = screen.getByTestId('certification-evidence-strip');
-    expect(within(strip).getAllByRole('img')).toHaveLength(
-      Object.keys(row.tiers).length
-    );
-    expect(screen.getByText(`Owner: ${owner ?? 'Unassigned'}`)).toBeVisible();
+    const [ownerProperty] = screen.getAllByTestId('entity-rail-property-row');
+    expect(ownerProperty).toHaveTextContent(`Owner${owner ?? 'Unassigned'}`);
+    fireEvent.click(screen.getByRole('tab', { name: 'Evidence' }));
+    expect(
+      within(screen.getByTestId('certification-evidence')).getAllByRole('img')
+        .length
+    ).toBeGreaterThanOrEqual(Object.keys(row.tiers).length);
   });
 
   it('keeps source metadata visible and history available on demand', () => {
-    renderRail();
-    expect(screen.getByRole('button', { name: 'History' })).toHaveAttribute(
-      'aria-expanded',
-      'false'
+    const row = fixtureRow('signup');
+    renderRail({
+      row: {
+        ...row,
+        history: [
+          {
+            at: '2026-09-27T07:40:00Z',
+            kind: 'audit',
+            type: 'packet',
+            summary: 'Evidence packet submitted for review.',
+            actor: 'Fixture reviewer',
+          },
+        ],
+      },
+    });
+    expect(screen.queryByTestId('entity-rail-activity-feed')).toBeNull();
+    const [, subject, paths] = screen.getAllByTestId(
+      'entity-rail-property-row'
     );
-    expect(screen.getByRole('heading', { name: 'Source' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Source' })).toBeNull();
-    expect(screen.getByText('JovieInc/Jovie@abcdef0')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    expect(screen.getByRole('button', { name: 'History' })).toHaveAttribute(
-      'aria-expanded',
+    expect(subject).toHaveTextContent(`Subject${row.subject.id}`);
+    expect(paths).toHaveTextContent('Pathsapps/web/app/(auth)/signup/page.tsx');
+    fireEvent.click(screen.getByRole('tab', { name: 'Activity' }));
+    const feed = screen.getByTestId('entity-rail-activity-feed');
+    expect(feed).toHaveTextContent('Evidence packet submitted for review.');
+    expect(feed).toHaveTextContent('Fixture reviewer');
+    expect(screen.getByRole('button', { name: 'Certify' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Activity' })).toHaveAttribute(
+      'aria-selected',
       'true'
     );
   });
@@ -210,6 +240,22 @@ describe('CertificationDetailRail', () => {
     expect(
       screen.getByTestId('certification-decision-unavailable')
     ).toHaveTextContent('A founder decision already exists for this evidence.');
-    expect(screen.getByRole('img', { name: 'Certified' })).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('entity-rail-stat-row')).getByText('Certified')
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Certify' })).toBeNull();
+  });
+
+  it('shows an outdated approval separately from actual admission blockers', () => {
+    renderRail({ row: { ...fixtureRow('signup'), staleFounderLock: true } });
+    expect(screen.getAllByTestId('stat-tile-value')[0]).toHaveTextContent(
+      /^0$/
+    );
+    expect(screen.queryByTestId('certification-blockers')).toBeNull();
+    expect(
+      screen.getByText(
+        'A prior founder approval no longer matches the current evidence.'
+      )
+    ).toBeVisible();
   });
 });
