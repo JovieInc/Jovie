@@ -4,7 +4,8 @@ import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-inter
 import { isPublicProfilePublished } from '@/lib/profile/public-profile-access';
 import { withTimeout } from '@/lib/resilience/primitives';
 import { getProfileWithLinks } from '@/lib/services/profile';
-import { loadSatoshiFont, OG_SIZE } from '@/lib/share/image-utils';
+import { loadSatoshiFont } from '@/lib/share/image-utils';
+import { OG_SIZE } from '@/lib/share/og-image-metadata';
 import { renderProfileShareCard } from '@/lib/share/profile-card';
 import { loadProfileShareImage } from '@/lib/share/profile-image';
 import {

@@ -17,7 +17,6 @@ vi.mock('@/lib/profile/opaque-internal-profile-handle.server', () => ({
   resolveOpaqueInternalProfileUsername: mocks.opaque,
 }));
 vi.mock('@/lib/share/image-utils', () => ({
-  OG_SIZE: { width: 1200, height: 630 },
   loadSatoshiFont: mocks.font,
   toDataUrl: mocks.image,
 }));

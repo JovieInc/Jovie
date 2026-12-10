@@ -4,7 +4,8 @@ import { determineReleasePhase } from '@/lib/discography/release-phase';
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { withTimeout } from '@/lib/resilience/primitives';
 import { buildDisplayUrl } from '@/lib/share/copy';
-import { loadSatoshiFont, OG_SIZE, toDataUrl } from '@/lib/share/image-utils';
+import { loadSatoshiFont, toDataUrl } from '@/lib/share/image-utils';
+import { OG_SIZE } from '@/lib/share/og-image-metadata';
 import { renderReleaseShareCard } from '@/lib/share/release-card';
 import {
   isReservedUsername,

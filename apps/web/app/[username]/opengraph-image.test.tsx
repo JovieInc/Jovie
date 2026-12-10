@@ -18,7 +18,6 @@ vi.mock('@/lib/share/profile-image', () => ({
   loadProfileShareImage: mocks.image,
 }));
 vi.mock('@/lib/share/image-utils', () => ({
-  OG_SIZE: { width: 1200, height: 630 },
   loadSatoshiFont: mocks.font,
   toDataUrl: mocks.image,
 }));
