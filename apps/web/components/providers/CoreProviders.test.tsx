@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -101,9 +102,17 @@ vi.mock('./DeferredAnalytics', () => ({
 vi.mock('./NuqsProvider', () => ({
   NuqsProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
-vi.mock('./QueryProvider', () => ({
-  QueryProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
+vi.mock('./QueryProvider', async () => {
+  const { QueryClient, QueryClientProvider } = await import(
+    '@tanstack/react-query'
+  );
+  const client = new QueryClient();
+  return {
+    QueryProvider: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  };
+});
 vi.mock('@/lib/hooks/useChunkErrorHandler', () => ({
   useChunkErrorHandler: vi.fn(),
 }));
@@ -167,7 +176,7 @@ describe('prerendered homepage pathname', () => {
 });
 
 // Which routes mount Vercel Web Analytics: through LazyProviders on the
-// provider tree, or directly on the homepage's provider-free shell. The
+// provider tree, or directly on the homepage's minimal shell. The
 // homepage and pricing are the top of the signup funnel, so a visitor who
 // lands there must send a pageview, in the production build (theme switching
 // off) as well as with theme switching on.
@@ -182,7 +191,15 @@ describe.each([
     pathnameRef.current = '/pricing';
   });
 
-  async function analyticsMountsOn(pathname: string): Promise<number> {
+  function QueryConsumer() {
+    useQueryClient();
+    return null;
+  }
+
+  async function analyticsMountsOn(
+    pathname: string,
+    requireQuery = false
+  ): Promise<number> {
     vi.resetModules();
     if (themeFlag) process.env.NEXT_PUBLIC_FEATURE_THEME_SWITCHING = themeFlag;
     else delete process.env.NEXT_PUBLIC_FEATURE_THEME_SWITCHING;
@@ -196,6 +213,7 @@ describe.each([
     const { unmount } = render(
       <FreshCoreProviders>
         <main>page</main>
+        {requireQuery ? <QueryConsumer /> : null}
       </FreshCoreProviders>
     );
     const count = screen.queryAllByTestId('vercel-analytics').length;
@@ -210,6 +228,10 @@ describe.each([
   it('mounts analytics on the prerendered homepage key', async () => {
     // Next prerenders "/" as "/index"; usePublicPathname maps it back.
     expect(await analyticsMountsOn('/index')).toBe(1);
+  });
+
+  it('provides homepage query context independently of theme switching', async () => {
+    expect(await analyticsMountsOn('/', true)).toBe(1);
   });
 
   it('mounts analytics on pricing', async () => {
