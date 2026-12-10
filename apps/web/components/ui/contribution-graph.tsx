@@ -49,12 +49,12 @@ function dateKeyFromDate(date: Date): string {
 }
 
 function getLevelClassName(level: number, inYear: boolean): string {
-  if (!inYear) return 'bg-white/[0.015]';
-  if (level >= 4) return 'bg-[var(--linear-accent,#5e6ad2)]';
-  if (level === 3) return 'bg-[var(--linear-accent,#5e6ad2)]/75';
-  if (level === 2) return 'bg-[var(--linear-accent,#5e6ad2)]/50';
-  if (level === 1) return 'bg-[var(--linear-accent,#5e6ad2)]/25';
-  return 'bg-white/[0.035]';
+  if (!inYear) return 'bg-surface-1/30';
+  if (level >= 4) return 'bg-accent';
+  if (level === 3) return 'bg-accent/75';
+  if (level === 2) return 'bg-accent/50';
+  if (level === 1) return 'bg-accent/25';
+  return 'bg-surface-2';
 }
 
 function isWorkday(dayIndex: number): boolean {
@@ -85,16 +85,12 @@ function getActiveCellStyle(day: CalendarCell): CSSProperties | undefined {
     return undefined;
   }
 
-  const boxShadow = day.accentMuted
-    ? '0 0 10px rgba(255,255,255,0.055)'
-    : '0 0 16px rgba(255,255,255,0.09)';
   const filter = day.accentMuted
     ? 'saturate(0.72) brightness(0.9)'
     : 'saturate(0.86) brightness(0.96)';
 
   return {
     backgroundColor: day.accentColor,
-    boxShadow,
     filter,
   };
 }
@@ -137,7 +133,7 @@ export function ContributionGraph({
   const { cells, monthLabels } = getCalendarCells(dataByDate, year);
 
   return (
-    <div className={cn('w-full text-white/55', className)}>
+    <div className={cn('w-full text-secondary-token', className)}>
       <div
         className='overflow-hidden pb-3'
         aria-label={ariaLabel ?? `Contribution graph for ${year}`}
@@ -155,7 +151,7 @@ export function ContributionGraph({
             <span
               key={month.id}
               className={cn(
-                'self-end text-left text-3xs font-normal leading-none text-white/24',
+                'self-end text-left text-3xs font-normal leading-none text-tertiary-token',
                 month.monthIndex % 3 !== 0 && 'hidden sm:block'
               )}
               style={{ gridColumnStart: month.columnStart, gridRowStart: 1 }}
@@ -168,9 +164,9 @@ export function ContributionGraph({
             <span
               key={day}
               className={cn(
-                'self-center text-left text-3xs font-normal leading-none text-white/24',
+                'self-center text-left text-3xs font-normal leading-none text-tertiary-token',
                 !isWorkday(dayIndex) && 'opacity-0',
-                day === 'Fri' && 'text-white/42'
+                day === 'Fri' && 'text-tertiary-token'
               )}
               style={{ gridColumnStart: 1, gridRowStart: dayIndex + 2 }}
             >
@@ -212,10 +208,7 @@ export function ContributionGraph({
                   className={cn(
                     'h-full w-full rounded-xs',
                     getLevelClassName(day.level, day.inYear),
-                    isFriday && !isActive && day.inYear && 'bg-white/[0.055]',
-                    isActive &&
-                      !day.accentColor &&
-                      'shadow-[0_0_18px_rgba(94,106,210,0.24)]'
+                    isFriday && !isActive && day.inYear && 'bg-surface-2/80'
                   )}
                   style={{
                     ...activeCellStyle,
@@ -233,7 +226,7 @@ export function ContributionGraph({
       </div>
 
       {showLegend ? (
-        <div className='mt-4 flex items-center justify-end gap-2 text-2xs text-white/40'>
+        <div className='mt-4 flex items-center justify-end gap-2 text-2xs text-tertiary-token'>
           <span>Less</span>
           <div className='flex items-center gap-1'>
             {LEVELS.map(level => (
