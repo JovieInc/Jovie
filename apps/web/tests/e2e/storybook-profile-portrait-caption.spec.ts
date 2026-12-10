@@ -104,7 +104,7 @@ for (const portrait of ['bright', 'dark', 'mixed']) {
       expect(contrast.status).toBeGreaterThanOrEqual(4.5);
       expect(contrast.action).toBeGreaterThanOrEqual(4.5);
       expect(contrast.social).toBeGreaterThanOrEqual(3);
-      await testInfo.attach('caption-contrast', {
+      await testInfo.attach('caption-contrast.json', {
         body: JSON.stringify(contrast),
         contentType: 'application/json',
       });
