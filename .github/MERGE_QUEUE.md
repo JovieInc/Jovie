@@ -248,8 +248,10 @@ Tim: lanes are path-selected per member and member policy validates the newest
 member, so an earlier member can land on a head build that did not run its own
 lanes. Mitigations in code: `merge-group-failure-hold` still holds
 deterministic-source failures at any position and any failure of the last queued
-entry, and only leaves a non-deterministic failure of an intermediate entry
-queued; the queue breaker ignores failed builds of an entry still queued on that
+entry. A product-test failure at position one on a proven main base writes the
+exact-source hold even with successors: those entries inherit the failed tree,
+they do not prove it healthy. Intermediate entries retain the HEADGREEN
+exception; the queue breaker ignores failed builds of an entry still queued on that
 same synthetic commit. A poison PR ahead of others now ejects the entries
 behind it one head at a time until it is last, so watch queue breaker trips.
 **Re-evaluate when:** the group failure rate stays under 10% and the repo
