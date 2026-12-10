@@ -153,6 +153,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/fleet/worker-identity.ts',
   'apps/web/lib/actions/owner/dispatcher.ts',
   'apps/web/lib/actions/owner/http.ts',
+  // Outbound fetch wrappers (timeout, Retry-After retries); bounded-fetch tests prove behavior.
+  'apps/web/lib/http/bounded-fetch.ts',
+  'apps/web/lib/http/server-fetch.ts',
   'apps/web/lib/actions/owner/model.ts',
   'apps/web/lib/actions/owner/retention.ts',
   'apps/web/lib/actions/owner/tasks.ts',
@@ -414,7 +417,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/content-universe/review-token.ts',
   'apps/web/lib/content-universe/today-email.ts',
   // Smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/music-resolver/in-house-contracts.ts',
   'apps/web/lib/music-resolver/in-house-sources.ts',
+  'apps/web/lib/music-resolver/in-house.ts',
+  'apps/web/lib/music-resolver/match-confidence.ts',
+  'apps/web/lib/music-resolver/track-name-match.ts',
+  'apps/web/lib/music-resolver/version-classifier.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The

@@ -417,7 +417,11 @@ function main() {
   }
 
   const result = evaluateDesignSystemSourceRatchet();
-  const baseResult = evaluateBaseDesignRatchet();
+  const baseRef = process.env.DESIGN_RATCHET_MERGE_BASE;
+  const baseResult = evaluateBaseDesignRatchet({
+    baseRef,
+    mergeHead: Boolean(baseRef),
+  });
   const summary = `${result.metrics[0].count} identities (${result.metrics[0].newCount} new / baseline ${result.metrics[0].baseline})`;
   if (!result.ok || !baseResult.ok) {
     console.error(`[design-system-source-ratchet] FAIL — ${summary}`);

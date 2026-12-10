@@ -15,6 +15,7 @@ const ENTRY: CustomerChangelogEntry = {
   date: '2026-08-16',
   summary: 'See the buyer, budget, and source.',
   category: 'new',
+  audience: 'artists',
   capabilities: ['inbox'],
   surfaces: [],
   availability: 'ga',

@@ -4,7 +4,7 @@ import { VALUES_COPY } from '@/data/valuesCopy';
 import { ValuesPageContent } from './ValuesPageContent';
 
 describe('ValuesPageContent', () => {
-  it('renders the seven register values with faded detail lines', () => {
+  it('renders creator outcome rows with explanatory detail lines', () => {
     render(<ValuesPageContent />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       VALUES_COPY.headline

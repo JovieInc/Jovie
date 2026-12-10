@@ -4,7 +4,7 @@
  * Pen, Linear, PR review, a code comment).
  *
  *   node scripts/anti-slop/capture.mjs add --quote "<Tim's words>" --ref <where> \
- *     [--date YYYY-MM-DD] [--scope marketing,copy] [--by "Tim White"] [--rule ASR-NNN] [--dry-run]
+ *     [--date YYYY-MM-DD] [--scope marketing,copy] [--by "Tim White"] [--rule ASR-NNN | --candidate] [--dry-run]
  *   node scripts/anti-slop/capture.mjs harvest     capture every uncaptured quoted note on homepage/marketing
  *   node scripts/anti-slop/capture.mjs list        captured notes that are not rules yet, with a suggested tier
  *   node scripts/anti-slop/capture.mjs baseline --write   shrink the citation baseline
@@ -171,7 +171,7 @@ function formatJson(root, rel) {
 
 /**
  * Capture one note. Returns what happened, for the CLI and for tests.
- * @param {{ quote?: string, ref?: string, date?: string, scope?: string[], by?: string, dryRun?: boolean, rule?: string }} note
+ * @param {{ quote?: string, ref?: string, date?: string, scope?: string[], by?: string, dryRun?: boolean, rule?: string, candidate?: boolean }} note
  * @param {string} [root]
  * @param {string} [now]
  */
@@ -184,6 +184,7 @@ export function capture(
     by = 'Tim White',
     dryRun = false,
     rule: ruleId,
+    candidate = false,
   },
   root = FEEDBACK_ROOT,
   now = new Date().toISOString()
@@ -194,9 +195,14 @@ export function capture(
   const day = date ?? now.slice(0, 10);
   const regPath = join(root, REGISTRY);
   const reg = JSON.parse(readFileSync(regPath, 'utf8'));
+  if (candidate && ruleId) throw new Error('choose --candidate or --rule');
   if (ruleId && !reg.rules.some(item => item.id === ruleId))
     throw new Error(`--rule ${ruleId} is not in the registry`);
-  const match = ruleId ? { id: ruleId } : matchRule(reg, quote);
+  const match = candidate
+    ? null
+    : ruleId
+      ? { id: ruleId }
+      : matchRule(reg, quote);
   if (match) {
     const rule = reg.rules.find(item => item.id === match.id);
     const quotes = rule.source.quotes ?? [];
@@ -215,13 +221,12 @@ export function capture(
     };
   }
   const row = ledgerRow({ quote, ref, date: day, scope, now, root });
+  if (candidate) row.authority = 'candidate';
   const ledger = readLedger(root);
-  if (
-    ledger.some(
-      e => e.contentHash === row.contentHash || e.entryId === row.entryId
-    )
-  )
-    return { outcome: 'already-captured', id: row.entryId };
+  const existing = ledger.find(e => e.contentHash === row.contentHash);
+  if (existing) return { outcome: 'already-captured', id: existing.entryId };
+  if (ledger.some(e => e.entryId === row.entryId))
+    row.entryId += `-${row.contentHash.slice(-12)}`;
   if (!dryRun)
     appendFileSync(join(root, LEDGER_PATH), `${JSON.stringify(row)}\n`);
   return { outcome: 'captured', id: row.entryId, tier: suggestTier(quote) };
@@ -243,6 +248,7 @@ function parse(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--dry-run') opts.dryRun = true;
+    else if (arg === '--candidate') opts.candidate = true;
     else if (arg === '--write') opts.write = true;
     else if (arg.startsWith('--')) opts[arg.slice(2)] = argv[(i += 1)];
   }

@@ -36,9 +36,9 @@ MAIN_HEALTH_CONTRACT_SCHEMA = "jovie-main-health/v1"
 MAIN_HEALTH_CONTRACT_VERSION = "2026-10-01.1"
 REQUIRED_MAIN_CHECKS = frozenset({"Main Release Ready"})
 GENERATION_MARKER_PREFIX = "production-generation-verified-"
-SURFACE_SCOPED_OPTIONAL_CHECKS = {
-    "production-web": frozenset({"Generate Screenshots"}),
-}
+# ratchet: JOV-14485 — repair standalone screenshot certification without
+# promoting its combined visual/capture/publication verdict to a deploy gate.
+SURFACE_SCOPED_OPTIONAL_CHECKS: dict[str, frozenset[str]] = {}
 
 
 class GateContractError(RuntimeError):

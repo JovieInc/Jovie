@@ -1,4 +1,5 @@
 import { TooltipProvider } from '@jovie/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { isAppRenderSurfaceId } from './app-render-surfaces';
@@ -20,11 +21,13 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     expect(isAppRenderSurfaceId('profile')).toBe(false);
   });
 
-  it('renders the Markdoc entity and revenue tool card in the same chat turn', async () => {
+  it('renders the revenue tool card and the saved merch preview in chat', async () => {
     render(
-      <TooltipProvider>
-        <ChatToolResultRenderFixture />
-      </TooltipProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <ChatToolResultRenderFixture />
+        </TooltipProvider>
+      </QueryClientProvider>
     );
     const thread = within(
       screen.getByTestId('chat-tool-result-render-fixture')
@@ -43,6 +46,10 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     expect(card.getByTestId('chat-ops-data-card-chart')).toHaveTextContent(
       '30 days ago'
     );
+    expect(
+      thread.getByRole('img', { name: 'Never Say a Word Tee design' })
+    ).toBeVisible();
+    expect(thread.getByRole('button', { name: 'Select' })).toBeEnabled();
   });
 
   it('renders the real catalog columns with every row state and no dataless column', () => {

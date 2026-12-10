@@ -1,31 +1,16 @@
 /**
- * Canonical Changelog parser for the Next.js app.
- *
- * Every public changelog surface reads through this module (via
- * lib/changelog-source.ts): the /changelog pages, feed.xml, feed.json,
- * and the sitemap.
- *
- * The Node.js publishing pipeline has its own parser
- * (scripts/lib/changelog-parser.mjs) whose output shape serves the email
- * flow. It intentionally does not recognize `### Featured` by default —
- * the founder-approved email output drops Featured entries; see its
- * `includeFeatured` option.
- *
- * Supports two public-facing conventions:
- * - **Summary blockquote**: A `> ...` line immediately after the version heading
- *   is captured as `summary` (plain text, blockquote marker stripped).
- * - **`[internal]` entries**: Bullet entries starting with `[internal]` are
- *   excluded from the parsed output — they're for developer reference only.
- * - **Auto-filter**: Entries matching vendor names, dev tooling, or infrastructure
- *   patterns are automatically excluded even without the `[internal]` prefix.
- * - **`### Dogfood`**: optional bullets telling internal users what to try in
- *   this release. They feed the in-app What's New surfaces only; they are
- *   never customer changelog entries and never make a release public.
+ * Canonical CHANGELOG.md parser for Next.js surfaces (/changelog, feeds,
+ * What's New, /developers, sitemap). Strips `[internal]` and vendor/infra
+ * bullets and binds verified daily publication receipts.
  */
 
 import { z } from 'zod';
 import permalinkMigrations from '../data/customer-changelog-permalink-migrations.json';
-import { isInternalEntry } from './changelog-filter-rules';
+import {
+  type ChangelogAudience,
+  isInternalEntry,
+  normalizeChangelogAudience,
+} from './changelog-filter-rules';
 
 export interface ChangelogSection {
   featured: string[];
@@ -46,6 +31,7 @@ export interface CustomerChangelogPublication {
   readonly aliases: readonly string[];
   readonly summary: string;
   readonly section: keyof ChangelogSection;
+  readonly audience?: ChangelogAudience;
   readonly availability: 'ga' | 'preview' | 'limited' | 'unverified';
   readonly prerequisites: readonly string[];
   readonly supporting?: readonly string[];
@@ -435,6 +421,11 @@ const CustomerPermalinkMigrationSchema = z.object({
 const customerPermalinkMigrations =
   CustomerPermalinkMigrationSchema.parse(permalinkMigrations).entries;
 
+const migrationsByReleaseKey = Map.groupBy(
+  customerPermalinkMigrations,
+  entry => entry.releaseKey
+);
+
 const PublicationStorySchema = z
   .object({
     id: z.string().min(1).optional(),
@@ -443,6 +434,7 @@ const PublicationStorySchema = z
     aliases: z.array(z.string().regex(CUSTOMER_FRAGMENT_RE)).max(20).optional(),
     summary: z.string().min(1),
     section: z.enum(['Added', 'Changed', 'Fixed', 'Removed']),
+    audience: z.enum(['artists', 'developers', 'public']).optional(),
     sourceIds: z.array(z.string()).min(1),
     bullets: z.array(z.string().trim().min(1)).max(5).optional(),
     action: z
@@ -525,14 +517,14 @@ function customerStoryPermalink(
   if (story.entryId && story.slug && story.aliases) {
     return { entryId: story.entryId, slug: story.slug, aliases: story.aliases };
   }
+  const candidates = migrationsByReleaseKey.get(releaseKey);
+  if (!candidates) return null;
   return (
-    customerPermalinkMigrations.find(
-      migration =>
-        migration.releaseKey === releaseKey &&
-        (story.id
-          ? migration.storyId === story.id
-          : migration.sourceIds.length === story.sourceIds.length &&
-            migration.sourceIds.every(id => story.sourceIds.includes(id)))
+    candidates.find(migration =>
+      story.id
+        ? migration.storyId === story.id
+        : migration.sourceIds.length === story.sourceIds.length &&
+          migration.sourceIds.every(id => story.sourceIds.includes(id))
     ) ?? null
   );
 }
@@ -542,6 +534,7 @@ function readCustomerPublication(
   line: string,
   release: ChangelogRelease
 ): void {
+  if (!line.startsWith('<!-- daily-changelog-receipt/v1 ')) return;
   const match = /^<!-- daily-changelog-receipt\/v1 (.+) -->$/.exec(line);
   if (!match) return;
   try {
@@ -572,11 +565,13 @@ function readCustomerPublication(
       ) {
         continue;
       }
+      const audience = normalizeChangelogAudience(story.audience);
       outcomes.push({
         storyId: story.id ?? permalink.entryId.slice('customer-update:'.length),
         ...permalink,
         summary: story.summary,
         section: story.section.toLowerCase() as keyof ChangelogSection,
+        ...(audience ? { audience } : {}),
         availability: story.availability?.status ?? 'unverified',
         prerequisites: story.availability?.prerequisites ?? [],
         supporting: story.bullets ?? [],

@@ -76,6 +76,7 @@ const BINARY_ALLOWLIST = [
   /^\.agents\/skills\//,
   /^apps\/desktop\/assets\//,
   /^apps\/docs\/public\/proof\//,
+  /^apps\/extension\/public\/icons\/icon-(?:16|48|128)\.png$/,
   /^apps\/ios\/Jovie\/Resources\/Assets\.xcassets\//,
   /^apps\/should-i-make\/public\//,
   /^apps\/web\/assets\//,
