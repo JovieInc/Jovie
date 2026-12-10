@@ -115,7 +115,7 @@ describe('HomepageEditorial chapters', () => {
     );
     expect(workspaceCapture).toHaveAttribute(
       'sizes',
-      '(min-width: 1024px) 75rem, 100vw'
+      '(max-width: 63.9375rem) max(80rem, 190vw), (min-width: 1024px) 75rem, 100vw'
     );
     expect(
       container.querySelector('.hv3-stage--hero [data-hv3-callout]')

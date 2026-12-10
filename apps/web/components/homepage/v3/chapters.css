@@ -215,10 +215,10 @@
 .hv3-keylight--cukwe::before {
   background: radial-gradient(
     ellipse closest-side,
-    color-mix(in srgb, var(--hv3-light) 14%, transparent),
-    color-mix(in srgb, var(--hv3-light) 4%, transparent) 50%,
+    var(--color-accent-blue),
     transparent
   );
+  opacity: 0.08;
   clip-path: none;
 }
 
