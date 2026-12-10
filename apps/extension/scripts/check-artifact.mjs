@@ -4,13 +4,14 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Script } from 'node:vm';
 import ts from 'typescript';
+import { validPlaywrightPng } from '../../../scripts/lib/playwright-png.mjs';
 
 const dist = process.argv[2]
   ? resolve(process.argv[2])
   : fileURLToPath(new URL('../dist/', import.meta.url));
 const root = pathToFileURL(`${resolve(dist)}${sep}`);
 
-function artifact(reference, parent = root) {
+function artifactUrl(reference, parent = root) {
   const url = new URL(reference, parent);
   assert.equal(url.protocol, 'file:', `${reference} must be a local file`);
   const pathname = fileURLToPath(url);
@@ -22,7 +23,33 @@ function artifact(reference, parent = root) {
       !isAbsolute(location),
     `${reference} from ${parent.pathname} must stay inside dist`
   );
-  return { url, source: readFileSync(pathname, 'utf8') };
+  return url;
+}
+
+function artifact(reference, parent = root) {
+  const url = artifactUrl(reference, parent);
+  return { url, source: readFileSync(url, 'utf8') };
+}
+
+function checkIcons(icons, label) {
+  for (const size of [16, 48, 128]) {
+    assert.equal(
+      typeof icons?.[size],
+      'string',
+      `${label} needs a ${size}px icon`
+    );
+  }
+  for (const [size, path] of Object.entries(icons)) {
+    assert.match(size, /^[1-9]\d*$/, `${label} has an invalid icon size`);
+    assert.match(path, /\.png$/, `${label} ${size}px icon must be a PNG`);
+    const bytes = readFileSync(artifactUrl(path));
+    assert(validPlaywrightPng(bytes), `${path} is not a valid PNG`);
+    assert(
+      bytes.readUInt32BE(16) === Number(size) &&
+        bytes.readUInt32BE(20) === Number(size),
+      `${path} must be ${size}×${size}px`
+    );
+  }
 }
 
 const visited = new Set();
@@ -44,6 +71,8 @@ function checkModule(reference, parent = root) {
 
 const manifest = JSON.parse(artifact('manifest.json').source);
 assert.equal(manifest.manifest_version, 3);
+checkIcons(manifest.icons, 'Manifest icons');
+checkIcons(manifest.action?.default_icon, 'Toolbar icons');
 assert.equal(manifest.background?.type, 'module');
 assert(manifest.background.service_worker, 'Manifest needs a service worker');
 checkModule(manifest.background.service_worker);
@@ -76,5 +105,5 @@ for (const script of manifest.content_scripts ?? []) {
 assert(contentScripts > 0, 'Manifest needs a classic content script');
 
 console.log(
-  'MV3 artifact contract passed (manifest, panel assets, module graph, classic content script)'
+  'MV3 artifact contract passed (manifest, icons, panel assets, module graph, classic content script)'
 );

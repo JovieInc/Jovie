@@ -1,4 +1,5 @@
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
+import { certStateRoute } from './pr-visual-story-capture-cert-states.mjs';
 
 const groupedLinksManager =
   'apps/web/components/features/dashboard/organisms/grouped-links/GroupedLinksManager.tsx';
@@ -77,5 +78,10 @@ export function resolveStoryCaptureRoute(file, changedFiles = []) {
 
   const adminStory = adminStoryRoutes.get(component);
   if (adminStory) return `/iframe.html?id=${adminStory}&viewMode=story`;
-  return storyCaptureRoute(file) ?? storyCaptureRoute(component);
+  return (
+    storyCaptureRoute(file) ??
+    storyCaptureRoute(component) ??
+    certStateRoute(file) ??
+    certStateRoute(component)
+  );
 }

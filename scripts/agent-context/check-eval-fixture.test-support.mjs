@@ -13,7 +13,7 @@ import { references } from './check.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
-/** @param {import('node:test').TestContext} t */
+/** @param {{ after: (cleanup: () => void) => void }} t */
 export function checkEvalFixture(t) {
   const dir = mkdtempSync(resolve(tmpdir(), 'context-eval-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

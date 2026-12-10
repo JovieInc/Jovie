@@ -151,12 +151,17 @@ export const NONE_OF_THESE_CTA_LABEL = 'None of These';
 /** The same escape hatch when Spotify search fails or finds nothing. */
 export const CONTINUE_WITHOUT_SPOTIFY_COPY = 'Continue Without Spotify';
 
+export type SpotifySkipActionLabel =
+  | typeof NONE_OF_THESE_CTA_LABEL
+  | typeof CONTINUE_WITHOUT_SPOTIFY_COPY;
+
 /**
  * Display text submitted with a widget event (human-readable transcript;
  * the engine keys off metadata, not this string).
  */
 export function widgetEventDisplayText(
-  event: OnboardingWidgetEventPayload
+  event: OnboardingWidgetEventPayload,
+  spotifySkipActionLabel?: SpotifySkipActionLabel
 ): string {
   switch (event.onboardingEvent) {
     case ONBOARDING_WIDGET_EVENTS.HANDLE_CONFIRMED:
@@ -166,7 +171,9 @@ export function widgetEventDisplayText(
     case ONBOARDING_WIDGET_EVENTS.SOCIAL_ATTACHED:
       return event.url ? `Attached ${event.url}` : 'Attached account';
     case ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE:
-      return 'None of these artists match';
+      return spotifySkipActionLabel === CONTINUE_WITHOUT_SPOTIFY_COPY
+        ? spotifySkipActionLabel
+        : 'None of these artists match';
     default: {
       const _exhaustive: never = event.onboardingEvent;
       return _exhaustive;

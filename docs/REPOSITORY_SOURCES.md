@@ -15,7 +15,7 @@ Repository: `JovieInc/Jovie`
 
 A changed fingerprint requires review of its related documentation; it does not prove prose is accurate.
 
-- `.nvmrc` — Local manifest or workflow; review related instructions when changed (SHA-256 `584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4`)
+- `.nvmrc` — Local manifest or workflow; review related instructions when changed (SHA-256 `c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4`)
 - `pnpm-workspace.yaml` — Local manifest or workflow; review related instructions when changed (SHA-256 `a44a810c60e53213e6d3720322c545cb93c523a5ed8b68e27bdf031c66fc87b9`)
 - `canon/OPERATING_SYSTEM.md` — Company canon; review portable repository contract after changes (SHA-256 `336cc0eaea868b17b19503880d323151179213adf718298604b937bb0f135fb5`)
 - `canon/ENGINEERING.md` — Company engineering canon; review portable repository contract after changes (SHA-256 `6eea797d205329a4871be70781e8ecddbb0916e7203ed6cb054c05b83cc0ef86`)
