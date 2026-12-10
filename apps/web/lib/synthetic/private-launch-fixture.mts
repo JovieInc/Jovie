@@ -34,15 +34,17 @@ export function isPrivateLaunchFixture(
 
 /**
  * A row is publicly readable only when the handle is not the reserved launch
- * fixture, the row exists, it is not the fixture row, and storage says published.
+ * fixture, it is not the fixture row, and storage says published. `row` is
+ * non-nullable on purpose: callers must narrow the nullable row themselves
+ * (`if (!result || !isReadablePublicProfile(handle, result))`), so a missing row
+ * can never reach this predicate and silently read as "readable".
  */
 export function isReadablePublicProfile(
   handle: string | null | undefined,
-  row: { id: string; isPublic: unknown } | null | undefined
+  row: { id: string; isPublic: unknown }
 ): boolean {
   return (
     !isPrivateLaunchFixtureHandle(handle) &&
-    !!row &&
     row.id !== PRIVATE_LAUNCH_FIXTURE.profileId &&
     isPublicProfilePublished(row.isPublic)
   );
