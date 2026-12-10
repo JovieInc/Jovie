@@ -94,5 +94,7 @@ it('returns source headings and public releases together for freshness UI', asyn
   const { getChangelogSnapshot } = await import('../changelog-source');
 
   await expect(getChangelogSnapshot()).resolves.toEqual(parsed);
+  await expect(getChangelogSnapshot()).resolves.toEqual(parsed);
+  expect(mocks.parseDocument).toHaveBeenCalledTimes(1);
   expect(mocks.parseDocument).toHaveBeenCalledWith('release source');
 });

@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { relative } from 'node:path';
 import { withLocalWorkerLimit } from './vitest-local-workers.mjs';
 
 // pnpm sometimes forwards an extra leading "--" to scripts (especially in CI),
@@ -60,24 +61,63 @@ export function rewriteVitestArgs(rawArgs, includeText = '', relatedText = '') {
   return ['related', ...include, ...relatedTests, '--run', ...next];
 }
 
+async function runSourceCoverage(args, includeText, relatedText) {
+  const [
+    { createVitest, parseCLI },
+    { emitSourceCoverageCapNotice, selectSourceCoverageTests },
+  ] = await Promise.all([
+    import('vitest/node'),
+    import('../../../scripts/lib/source-coverage-cap.mjs'),
+  ]);
+  if (args[0] !== 'related' || !args.includes('--coverage')) {
+    throw new Error('Bounded source coverage requires an exact-head plan.');
+  }
+  const unescapePath = path => path.replace(/\\(.)/g, '$1');
+  const { options } = parseCLI(['vitest', ...args.map(unescapePath)]);
+  process.env.TEST = 'true';
+  process.env.VITEST = 'true';
+  process.env.NODE_ENV ??= 'test';
+  const vitest = await createVitest({ ...options, watch: false });
+  try {
+    const specs = await vitest.getRelevantTestSpecifications();
+    const testPath = spec => relative(vitest.config.root, spec.moduleId);
+    const { tests, notice } = selectSourceCoverageTests({
+      affectedTests: specs.map(testPath),
+      relatedTests: splitLines(relatedText),
+      coverageSources: splitLines(includeText).map(unescapePath),
+    });
+    emitSourceCoverageCapNotice(notice);
+    const selected = new Set(tests);
+    await vitest.standalone();
+    await vitest.runTestSpecifications(
+      specs.filter(spec => selected.has(testPath(spec))),
+      true
+    );
+  } finally {
+    await vitest.exit();
+  }
+}
+
 const invokedDirectly = process.argv[1]?.endsWith('vitest-wrapper.mjs');
 if (invokedDirectly) {
+  const includeText = process.env.JOVIE_COVERAGE_INCLUDE ?? '';
+  const relatedText = process.env.JOVIE_COVERAGE_RELATED_TESTS ?? '';
   const args = withLocalWorkerLimit(
-    rewriteVitestArgs(
-      process.argv.slice(2),
-      process.env.JOVIE_COVERAGE_INCLUDE ?? '',
-      process.env.JOVIE_COVERAGE_RELATED_TESTS ?? ''
-    )
+    rewriteVitestArgs(process.argv.slice(2), includeText, relatedText)
   );
-  const result = spawnSync('vitest', args, {
-    stdio: 'inherit',
-    shell: true,
-    env: process.env,
-  });
+  if (process.env.JOVIE_SOURCE_COVERAGE_CAP === 'true') {
+    await runSourceCoverage(args, includeText, relatedText);
+  } else {
+    const result = spawnSync('vitest', args, {
+      stdio: 'inherit',
+      shell: true,
+      env: process.env,
+    });
 
-  if (result.signal) {
-    process.kill(process.pid, result.signal);
+    if (result.signal) {
+      process.kill(process.pid, result.signal);
+    }
+
+    process.exit(result.status ?? 1);
   }
-
-  process.exit(result.status ?? 1);
 }

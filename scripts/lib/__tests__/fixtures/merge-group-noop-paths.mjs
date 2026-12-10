@@ -8,7 +8,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { load } from 'js-yaml';
 import { expect } from 'vitest';
 import { spawnSync } from '../../child-process.mjs';
 
@@ -130,19 +131,40 @@ export function assertNoopPathOutputs(repoRoot, detect, scenario, status) {
   }
 }
 
-export function assertNoopFinalReceipt(repoRoot, root, receipt, script) {
+export function assertNoopFinalReceipt(repoRoot, root, receipt, workflowYaml) {
+  const { jobs } =
+    /** @type {{jobs: Record<string, {steps: {uses?: string, name?: string, run?: string, with?: Record<string, string | boolean>}[]}>}} */ (
+      load(workflowYaml)
+    );
+  const { steps } = jobs['ci-product-lane-receipt'];
+  const checkout = steps.find(step =>
+    step.uses?.startsWith('actions/checkout@')
+  );
+  expect(checkout.with['sparse-checkout-cone-mode']).toBe(false);
+  const workspace = join(root, 'checkout');
+  for (const file of String(checkout.with['sparse-checkout'])
+    .trim()
+    .split('\n')) {
+    expect(file).toMatch(/^\/[\w./-]+$/);
+    const target = join(workspace, file);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(repoRoot, file), target);
+  }
+  const script = steps.find(
+    step => step.name === 'Join exact lane results'
+  ).run;
   const { sha, runId, runAttempt } = receipt.provenance;
   const finalDir = join(root, 'product-lane-receipt');
   mkdirSync(finalDir);
   writeFileSync(join(finalDir, 'receipt.json'), JSON.stringify(receipt));
   const finalization = spawnSync('bash', ['-c', script], {
-    cwd: repoRoot,
+    cwd: workspace,
     encoding: 'utf8',
     env: {
       ...process.env,
       RUNNER_TEMP: root,
       GITHUB_EVENT_NAME: 'merge_group',
-      GITHUB_WORKSPACE: repoRoot,
+      GITHUB_WORKSPACE: workspace,
       GITHUB_SHA: sha,
       GITHUB_RUN_ID: runId,
       GITHUB_RUN_ATTEMPT: runAttempt,
