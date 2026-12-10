@@ -536,9 +536,11 @@ describe('argument fuzzing', () => {
   });
 
   it('keeps a stable JSON success and error shape', async () => {
-    const docs = await cli(['docs', 'llms', '--json'], {
-      fetchImpl: async () => new Response('# guide\n'),
-    });
+    const fetchImpl: FetchImplementation = async input =>
+      String(input).endsWith('.txt')
+        ? new Response('# guide\n')
+        : new Response('{"openapi":"3.1.0"}');
+    const docs = await cli(['docs', 'llms', '--json'], { fetchImpl });
     expect(JSON.parse(docs.stdout)).toEqual({ content: '# guide\n' });
     const version = await cli(['--version', '--json']);
     expect(JSON.parse(version.stdout)).toHaveProperty('version');
@@ -553,11 +555,9 @@ describe('argument fuzzing', () => {
     expect(result.stderr).toContain('Run `jovie --help`');
   });
 
-  it('prints a stack and cause only with --debug', async ({
-    onTestFinished,
-  }) => {
+  it('prints a stack and cause only with --debug', async t => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    onTestFinished(() => void vi.useRealTimers());
+    t.onTestFinished(() => void vi.useRealTimers());
     const cause = Object.assign(new Error('boom'), { code: 'ECONNRESET' });
     const failure = new TypeError('fetch failed', { cause });
     const fetchImpl = vi.fn<FetchImplementation>().mockRejectedValue(failure);
