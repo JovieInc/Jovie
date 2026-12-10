@@ -8521,7 +8521,10 @@ jobs:
             .provenance.sha == $sha and .provenance.runId == $run and .aggregatePassed == true
           ' "$root/source/final.json" >/dev/null
           # queueAdvisoryFailures: advisory merge-group jobs that failed on a
-          # queue-proven head. Staging ships; production-controller holds on Storybook.
+          # queue-proven head. Diagnostic evidence written for audit only: the
+          # controller deliberately ships without a separate advisory hold
+          # (.github/scripts/production-drift.test.mjs: "production admits the
+          # sealed queue aggregate without a separate advisory hold").
           jq --arg admission_run "$source_run_id" --arg main_run "$GITHUB_RUN_ID" --arg source_artifact "$artifact_id" \
             --argjson advisory "$ADVISORY_FAILURES" \
             '. + {queueAdvisoryFailures: $advisory, releaseRouting: {admissionRunId: $admission_run, sourceMainRunId: $main_run, sourceArtifactId: $source_artifact}}' \
