@@ -1,6 +1,7 @@
 import 'server-only';
 
 import crypto from 'node:crypto';
+import * as Sentry from '@sentry/nextjs';
 import { getRedisClient } from '@/lib/rate-limit/redis-limiter';
 import { logger } from '@/lib/utils/logger';
 
@@ -23,6 +24,20 @@ export interface ClaimStore {
 }
 
 export type WriteClaim = 'claimed' | 'duplicate' | 'unavailable';
+
+/**
+ * The window and this rate are the only evidence for the window's size, so
+ * every claim is counted where production can read it. Sentry's metrics SDK
+ * aggregates counter samples and closed attributes keep a spoofed key from
+ * creating high-cardinality telemetry (the same shape as
+ * `recordAnonymousBotMetric`).
+ */
+function countClaim(surface: string, claim: WriteClaim): void {
+  if (!('metrics' in Sentry)) return;
+  Sentry.metrics.count('traffic.write_claim', 1, {
+    attributes: { surface, claim },
+  });
+}
 
 function hashedKey(parts: readonly string[]): string {
   const digest = crypto
@@ -47,17 +62,24 @@ export async function claimTrafficWrite(
   windowMs: number = TRAFFIC_WRITE_WINDOW_MS,
   store: ClaimStore | null = getRedisClient()
 ): Promise<WriteClaim> {
-  if (!store) return 'unavailable';
+  const surface = parts[0] ?? 'unknown';
+  if (!store) {
+    countClaim(surface, 'unavailable');
+    return 'unavailable';
+  }
   try {
     const result = await store.set(hashedKey(parts), '1', {
       nx: true,
       px: windowMs,
     });
-    return result === 'OK' ? 'claimed' : 'duplicate';
+    const claim: WriteClaim = result === 'OK' ? 'claimed' : 'duplicate';
+    countClaim(surface, claim);
+    return claim;
   } catch (error) {
     logger.warn('[traffic] write dedupe unavailable', {
       error: error instanceof Error ? error.message : String(error),
     });
+    countClaim(surface, 'unavailable');
     return 'unavailable';
   }
 }
