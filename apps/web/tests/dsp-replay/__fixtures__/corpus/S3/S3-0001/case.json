@@ -1,0 +1,19 @@
+{
+  "id": "S3-0001",
+  "release": "USRC17607839",
+  "input": {
+    "kind": "track",
+    "input": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=tracking-noise"
+  },
+  "expect": {
+    "status": "resolved",
+    "entity": {
+      "isrc": "USRC17607839",
+      "title": "Signal Fire"
+    },
+    "links_acceptable": ["spotify", "apple_music", "deezer"],
+    "links_min": 3
+  },
+  "tags": ["spotify-url", "tracking-param"],
+  "notes": "Spotify track URL: hydrate then fan out on the ISRC."
+}
