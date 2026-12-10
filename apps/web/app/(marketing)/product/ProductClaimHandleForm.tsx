@@ -113,30 +113,32 @@ export function ProductClaimHandleForm({
           <label htmlFor={inputId} className='sr-only'>
             Choose Your Handle
           </label>
-          <span className='shrink-0 select-none text-base text-secondary-token'>
-            {domain}
-          </span>
-          <input
-            ref={inputRef}
-            id={inputId}
-            name='handle'
-            type='text'
-            value={handle}
-            onChange={event => setHandle(event.target.value.toLowerCase())}
-            placeholder={placeholder}
-            autoCapitalize='none'
-            autoCorrect='off'
-            autoComplete='off'
-            aria-label='Choose Your Handle'
-            aria-invalid={unavailable ? 'true' : undefined}
-            aria-describedby={statusId}
-            className={cn(
-              // The enclosing CompositeField owns the focus ring (pill-shaped,
-              // :focus-within); the input must not paint its own.
-              'product-claim-card__handle-input min-w-0 flex-1 bg-transparent text-base text-primary-token',
-              unavailable && 'text-error'
-            )}
-          />
+          <div className='flex min-w-0 flex-1 items-center'>
+            <span className='shrink-0 select-none text-base text-secondary-token'>
+              {domain}
+            </span>
+            <input
+              ref={inputRef}
+              id={inputId}
+              name='handle'
+              type='text'
+              value={handle}
+              onChange={event => setHandle(event.target.value.toLowerCase())}
+              placeholder={placeholder}
+              autoCapitalize='none'
+              autoCorrect='off'
+              autoComplete='off'
+              aria-label='Choose Your Handle'
+              aria-invalid={unavailable ? 'true' : undefined}
+              aria-describedby={statusId}
+              className={cn(
+                // The enclosing CompositeField owns the focus ring (pill-shaped,
+                // :focus-within); the input must not paint its own.
+                'product-claim-card__handle-input min-w-0 flex-1 bg-transparent text-base text-primary-token',
+                unavailable && 'text-error'
+              )}
+            />
+          </div>
           <HandleStatusIcon
             showChecking={checkingAvail}
             handle={handle}

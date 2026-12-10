@@ -31,6 +31,27 @@ test('keeps one Product story on the shared spine and swaps the real release pre
     if (!spine || !claim) throw new Error('Missing Product claim geometry');
     expect(claim.x).toBeGreaterThanOrEqual(spine.x);
     expect(claim.x + claim.width).toBeLessThanOrEqual(spine.x + spine.width);
+    for (const section of [hero, close]) {
+      const gap = await section
+        .getByText('jov.ie/', { exact: true })
+        .evaluate(prefix => {
+          const input = prefix.closest('form')?.querySelector('input');
+          if (!input) throw new Error('Missing Product claim input');
+          const style = getComputedStyle(input);
+          const prefixText = document.createRange();
+          prefixText.selectNodeContents(prefix);
+          return (
+            input.getBoundingClientRect().left +
+            Number.parseFloat(style.paddingLeft) +
+            Number.parseFloat(style.borderLeftWidth) -
+            prefixText.getBoundingClientRect().right
+          );
+        });
+      expect(
+        Math.abs(gap),
+        `${width}px claim prefix-to-input gap`
+      ).toBeLessThanOrEqual(1);
+    }
     const headingFits = await proof
       .getByRole('heading', { level: 2 })
       .evaluate(heading => heading.scrollHeight <= heading.clientHeight);

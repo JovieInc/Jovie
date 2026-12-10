@@ -43,6 +43,13 @@ describe('ProductClaimHandleForm domain-prefix contrast', () => {
       );
       const container = document.createElement('div');
       container.innerHTML = html;
+      const scope = within(container);
+      expect(scope.getByText('jov.ie/').parentElement).toBe(
+        scope.getByRole('textbox').parentElement
+      );
+      expect(scope.getByRole('textbox').parentElement).not.toContainElement(
+        scope.getByRole('button', { name: 'Claim' })
+      );
       expect(
         container.querySelector('[data-component="composite-field"]')
       ).toHaveAttribute('data-surface', surface);
