@@ -22,7 +22,7 @@ import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   applyProxyFromEnv,
@@ -536,21 +536,14 @@ describe('argument fuzzing', () => {
   });
 
   it('keeps a stable JSON success and error shape', async () => {
-    const fetchImpl: FetchImplementation = async input =>
-      String(input).endsWith('.txt')
-        ? new Response('# guide\n')
-        : new Response('{"openapi":"3.1.0"}');
-    expect(
-      JSON.parse((await cli(['docs', 'llms', '--json'], { fetchImpl })).stdout)
-    ).toEqual({
-      content: '# guide\n',
+    const docs = await cli(['docs', 'llms', '--json'], {
+      fetchImpl: async () => new Response('# guide\n'),
     });
-    expect(
-      JSON.parse((await cli(['--version', '--json'])).stdout)
-    ).toHaveProperty('version');
-    expect(Object.keys(expectJsonError(await cli(['nope', '--json'])))).toEqual(
-      ['code', 'message']
-    );
+    expect(JSON.parse(docs.stdout)).toEqual({ content: '# guide\n' });
+    const version = await cli(['--version', '--json']);
+    expect(JSON.parse(version.stdout)).toHaveProperty('version');
+    const error = expectJsonError(await cli(['nope', '--json']));
+    expect(Object.keys(error)).toEqual(['code', 'message']);
   });
 
   it('points a bare command family at its subcommands', async () => {
@@ -560,17 +553,23 @@ describe('argument fuzzing', () => {
     expect(result.stderr).toContain('Run `jovie --help`');
   });
 
-  it('prints a stack and cause only with --debug', async () => {
-    const fetchImpl: FetchImplementation = async () => {
-      throw new TypeError('fetch failed', {
-        cause: Object.assign(new Error('boom'), { code: 'ECONNRESET' }),
-      });
-    };
-    const quiet = await cli(['api', 'openapi'], { fetchImpl });
-    expect(quiet.stderr).not.toMatch(STACK_FRAME);
-    const debug = await cli(['api', 'openapi', '--debug'], { fetchImpl });
-    expect(debug.code).toBe(1);
-    expect(debug.stderr).toMatch(/\n\s+at\s/);
+  it('prints a stack and cause only with --debug', async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const cause = Object.assign(new Error('boom'), { code: 'ECONNRESET' });
+    const failure = new TypeError('fetch failed', { cause });
+    const fetchImpl = vi.fn<FetchImplementation>().mockRejectedValue(failure);
+    const quiet = cli(['api', 'openapi'], { fetchImpl });
+    const debug = cli(['api', 'openapi', '--debug'], { fetchImpl });
+    await vi.runAllTimersAsync();
+    expect(fetchImpl).toHaveBeenCalledTimes(6);
+    expectCleanFailure(await quiet, 1);
+    const verbose = await debug;
+    expect(verbose.code).toBe(1);
+    expect(verbose.stderr).toMatch(/\n\s+at\s/);
+    expect(verbose.stderr).toMatch(/Caused by:\nError: boom/);
   });
 });
 
