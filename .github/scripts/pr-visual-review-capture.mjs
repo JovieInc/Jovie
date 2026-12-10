@@ -22,6 +22,10 @@ import {
   warmStorybook,
   writeEyesCaptures,
 } from './pr-visual-capture-browser.mjs';
+import {
+  buildAppRouteIndex,
+  firstPartyDeadRouteFailure,
+} from './pr-visual-capture-first-party-status.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
@@ -74,6 +78,8 @@ const routes = JSON.parse(process.env.PR_VISUAL_ROUTES ?? '[]');
 const eyes = process.env.PR_VISUAL_EYES === '1';
 const storyFiles = eyes ? JSON.parse(process.env.PR_VISUAL_STORY_FILES) : [];
 const outDir = process.env.PR_VISUAL_OUT ?? 'pr-visual-artifacts';
+// Built once: the app tree is what decides whether a non-2xx is a dead link.
+const servesAppRoute = buildAppRouteIndex(process.cwd());
 const isExactSha = value =>
   typeof value === 'string' && /^[0-9a-f]{40}$/i.test(value);
 const exactHead = (() => {
@@ -232,6 +238,15 @@ try {
             status: response.status(),
             url: response.url(),
           });
+        // A 4xx from a same-origin path no app route serves is a dead internal
+        // link, not noise: the page asked for something this app cannot render.
+        const deadRoute = firstPartyDeadRouteFailure(response, {
+          baseUrl,
+          route,
+          servesRoute: servesAppRoute,
+          expectsMiss: isNotFoundCaptureRoute,
+        });
+        if (deadRoute) runtimeFailures.push(deadRoute);
       });
       const expected = new URL(route, storyId ? storybook.origin : baseUrl);
       const isBillingSuccess = route === BILLING_SUCCESS_CAPTURE_ROUTE;

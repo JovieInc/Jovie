@@ -196,6 +196,10 @@ export function isBlockingCaptureRuntimeFailure(failure, context) {
       'message' in failure ? failure.message : undefined
     );
   }
+  // A first-party 4xx on a path no app route serves is a dead internal link.
+  // `pr-visual-capture-first-party-status.mjs` already proved the route is
+  // unreachable, so this is true for every route, not just `/app/`.
+  if (failure.type === 'dead-internal-route') return true;
   return true;
 }
 
