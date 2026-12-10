@@ -205,13 +205,20 @@
 
 .hv3-keylight--cukwe {
   top: -11.25rem;
-  left: 8%;
+  left: calc(50% - 6.25rem);
   /* container-width-allow: Pen cukwe key light geometry, not a page column */
   width: 62.5rem;
   height: 51.25rem;
+  transform: translateX(-50%);
 }
 
 .hv3-keylight--cukwe::before {
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--hv3-light) 14%, transparent),
+    color-mix(in srgb, var(--hv3-light) 4%, transparent) 50%,
+    transparent
+  );
   clip-path: none;
 }
 

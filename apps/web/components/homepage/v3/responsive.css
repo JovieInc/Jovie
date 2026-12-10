@@ -60,7 +60,7 @@
   }
 
   .hv3-hero--cukwe {
-    height: 47.5rem;
+    height: auto;
     padding-top: 3.5rem;
   }
 
@@ -91,8 +91,10 @@
   }
 
   .hv3-hero--cukwe .hv3-stage--hero {
-    top: 22.5rem;
+    position: relative;
+    inset: auto;
     height: 26.25rem;
+    margin: 1.25rem 1.5rem 0;
   }
 
   /* The rig now scales from its top-left corner, so the offset that kept the
@@ -105,13 +107,21 @@
   }
 
   .hv3-hero--cukwe .hv3-rig--workspace {
-    top: 0;
-    left: 50%;
-    /* container-width-allow: Pen cukwe mobile workspace capture frame */
-    width: 52rem;
-    height: 26rem;
-    transform: translateX(-50%) scale(0.62);
-    transform-origin: center top;
+    inset: 0;
+    width: auto;
+    height: auto;
+    transform: none;
+  }
+
+  .hv3-hero--cukwe .hv3-rig--workspace .hv3-window {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .hv3-hero--cukwe .hv3-rig--workspace .hv3-capture.imagery-stage__img {
+    object-position: right top;
+    transform: scale(1.9);
+    transform-origin: right top;
   }
 
   /* The 390 crop shows the sidebar edge into the list: the beam lands there. */
@@ -130,9 +140,10 @@
 
   .hv3-keylight--cukwe {
     top: -7.5rem;
-    left: -22%;
+    left: -8.75rem;
     width: 35rem;
     height: 35rem;
+    transform: none;
   }
 
   .hv3-stage--hero .hv3-callout {
