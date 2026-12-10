@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { sql as drizzleSql, eq } from 'drizzle-orm';
+import { sql as drizzleSql } from 'drizzle-orm';
+import { audienceMemberInProfile } from '@/lib/audience/member-scope';
 import type { DbOrTransaction } from '@/lib/db';
 import { audienceActions, audienceMembers } from '@/lib/db/schema/analytics';
 import { getAudienceEventSentenceText } from './activity-grammar';
@@ -151,5 +152,7 @@ export async function recordAudienceEvent(
       lastSeenAt: now,
       updatedAt: now,
     })
-    .where(eq(audienceMembers.id, input.audienceMemberId));
+    .where(
+      audienceMemberInProfile(input.audienceMemberId, input.creatorProfileId)
+    );
 }

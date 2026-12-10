@@ -6,6 +6,7 @@ import { dirname, join, matchesGlob } from 'node:path';
 import test from 'node:test';
 import { stripVTControlCharacters } from 'node:util';
 import { load as parseYaml } from 'js-yaml';
+import { readInterfaceRules } from '../pen-review/interface-rules.mjs';
 import { BRAND_NAME_COVERAGE_COMMAND } from './brand-name.mjs';
 import {
   checkDashboardColor,
@@ -48,6 +49,21 @@ test('re-audit watches registered check implementations after landing, never on 
       assert.ok(
         watches(file),
         `${rule.id}: ${file} does not trigger a re-audit`
+      );
+  }
+  const webScripts = JSON.parse(
+    readFileSync(join(REPO_ROOT, 'apps/web/package.json'), 'utf8')
+  ).scripts;
+  for (const rule of readInterfaceRules()) {
+    const script = /^`?(lint:[\w-]+)/u.exec(rule.owner)?.[1];
+    if (!script) continue;
+    assert.ok(webScripts[script], `${rule.id}: ${script} is not a script`);
+    for (const [, file] of webScripts[script].matchAll(
+      /scripts\/([\w./-]+\.(?:[cm]?js|tsx?))\b/gu
+    ))
+      assert.ok(
+        watches(`apps/web/scripts/${file}`),
+        `${rule.id}: apps/web/scripts/${file} does not trigger a re-audit`
       );
   }
 });

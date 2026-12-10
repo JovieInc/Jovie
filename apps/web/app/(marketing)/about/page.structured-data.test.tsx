@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { HOSTNAME } from '@/constants/domains';
 import { ABOUT_COPY, ABOUT_FACTS, ABOUT_FAQ_ITEMS } from '@/data/aboutCopy';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
 
@@ -7,6 +8,17 @@ vi.mock('@/lib/analytics', () => ({
   track: vi.fn(),
   page: vi.fn(),
 }));
+
+vi.mock('@/lib/env-public', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/env-public')>();
+  return {
+    ...actual,
+    publicEnv: {
+      ...actual.publicEnv,
+      NEXT_PUBLIC_PROFILE_HOSTNAME: 'staging.jov.ie',
+    },
+  };
+});
 
 type JsonLd = Record<string, unknown> & { '@type': string; '@id'?: string };
 
@@ -25,6 +37,18 @@ function byType(nodes: JsonLd[], type: string): JsonLd {
 }
 
 describe('/about structured data', () => {
+  it('publishes the company mailbox in the link and Organization schema on staging', async () => {
+    const nodes = await renderedJsonLd();
+
+    expect(HOSTNAME).toBe('staging.jov.ie');
+    expect(byType(nodes, 'Organization').contactPoint).toMatchObject({
+      email: 'support@jov.ie',
+    });
+    expect(
+      screen.getByRole('link', { name: 'support@jov.ie' })
+    ).toHaveAttribute('href', 'mailto:support@jov.ie');
+  });
+
   it('emits AboutPage, Organization, Person, FAQPage and BreadcrumbList', async () => {
     const nodes = await renderedJsonLd();
     expect(nodes.map(node => node['@type'])).toEqual([

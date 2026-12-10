@@ -146,8 +146,10 @@ export function SessionManagementCard({
             error && typeof error === 'object' && 'code' in error
               ? error.code
               : null;
-          const needsSignIn =
-            code === 'SESSION_NOT_FRESH' || code === 'UNAUTHORIZED';
+          // A stale privileged session must re-authenticate. A generic
+          // UNAUTHORIZED while the shell is already signed in is a failed
+          // read, not a reason to sign the person out.
+          const needsSignIn = code === 'SESSION_NOT_FRESH';
           setRequiresSignIn(needsSignIn);
           setSessionsError(
             needsSignIn
