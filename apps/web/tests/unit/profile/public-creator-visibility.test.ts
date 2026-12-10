@@ -22,6 +22,7 @@ import { getProfileAndLinks } from '@/app/[username]/_lib/public-profile-loader'
 import { getProfileVisitorState } from '@/lib/claim/visitor-state';
 import { resolveEffectivePlan } from '@/lib/entitlements/creator-plan';
 import { isCreatorRowPubliclyVisible } from '@/lib/profile/public-creator-visibility.server';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
 
 describe('public creator visibility, Better Auth ownership, and trial pixel expiry', () => {
   beforeEach(() => {
@@ -75,6 +76,16 @@ describe('public creator visibility, Better Auth ownership, and trial pixel expi
         settings: {},
       })
     ).toBe(true);
+  });
+
+  it('keeps launch-fixture links and images private even when the row looks public', () => {
+    expect(
+      isCreatorRowPubliclyVisible({
+        handle: PRIVATE_LAUNCH_FIXTURE.handle,
+        isPublic: true,
+        settings: {},
+      })
+    ).toBe(false);
   });
 
   it('resolves Better Auth owner and claimed_public visitor states when userClerkId is null', () => {
