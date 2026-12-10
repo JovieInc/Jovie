@@ -2,7 +2,12 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PersistedToolEvent } from '@/lib/chat/tool-events';
-import { toolEventToMessagePart } from '@/lib/chat/tool-events';
+import {
+  decodeToolEvents,
+  encodeToolEvents,
+  toolEventToMessagePart,
+} from '@/lib/chat/tool-events';
+import { PERSISTED_TOOL_OUTPUT_MAX_BYTES } from '@/lib/chat/tool-output-cap';
 import {
   MERCH_SOURCE_SELECTION_TITLE,
   MERCH_ZERO_DESIGNS_TITLE,
@@ -142,6 +147,52 @@ describe('ToolPartsRenderer merch honesty (PR-5)', () => {
     expect(
       screen.queryByTestId('chat-merch-source-selection')
     ).not.toBeInTheDocument();
+  });
+
+  it('replays a selectable design when oversized generation diagnostics are discarded', () => {
+    const stored = encodeToolEvents([
+      toolEventToMessagePart(
+        succeededMerchEvent({
+          success: true,
+          generationId: 'gen-large',
+          diagnostics: 'x'.repeat(PERSISTED_TOOL_OUTPUT_MAX_BYTES),
+          designs: [
+            {
+              id: 'd-1',
+              option_number: 1,
+              design_name: 'Neon Pulse',
+              status: 'ready',
+              preview_url: 'https://cdn.test/neon.jpg',
+            },
+          ],
+        })
+      ),
+    ]);
+    const { events } = decodeToolEvents(JSON.parse(JSON.stringify(stored)));
+    expect(events[0]?.output?.truncated).toBe(true);
+    render(
+      <ToolPartsRenderer
+        variant='chat'
+        parts={hydratePersistedMessageParts('', events)}
+      />
+    );
+    expect(
+      screen.getByRole('img', { name: 'Neon Pulse design' })
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Select' })).toBeEnabled();
+  });
+
+  it('shows an explicit unavailable state for a legacy summary with no previews', () => {
+    render(
+      <ToolPartsRenderer
+        variant='chat'
+        parts={hydratePersistedMessageParts('', [
+          succeededMerchEvent({ success: true, truncated: true }),
+        ])}
+      />
+    );
+    expect(screen.getByText('No saved merch previews')).toBeVisible();
+    expect(screen.queryByText('Merch options ready')).not.toBeInTheDocument();
   });
 
   it('gives the findMerchSources status row an outcome-aware title', () => {

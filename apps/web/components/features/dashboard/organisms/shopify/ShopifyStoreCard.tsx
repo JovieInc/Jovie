@@ -2,9 +2,11 @@
 
 import { Button, Input, Skeleton } from '@jovie/ui';
 import { Check, ExternalLink, ShoppingBag, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { BASE_URL } from '@/constants/domains';
+import { isDemoRoutePath } from '@/constants/routes';
 import { DashboardCard } from '@/features/dashboard/atoms/DashboardCard';
 import { isShopifyDomain } from '@/lib/profile/shop-settings';
 
@@ -37,15 +39,21 @@ export function ShopifyStoreCardSkeleton() {
 }
 
 export const ShopifyStoreCard = memo(function ShopifyStoreCard() {
+  const demo = isDemoRoutePath(usePathname());
+  return <StoreSettings key={demo ? 'demo' : 'account'} demo={demo} />;
+});
+
+function StoreSettings({ demo }: { readonly demo: boolean }) {
   const { selectedProfile } = useDashboardData();
   const [url, setUrl] = useState('');
   const [savedUrl, setSavedUrl] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(demo);
 
   // Fetch current setting on mount
   useEffect(() => {
+    if (demo) return;
     let cancelled = false;
     fetch('/api/dashboard/shop')
       .then(res => res.json())
@@ -62,7 +70,7 @@ export const ShopifyStoreCard = memo(function ShopifyStoreCard() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [demo]);
 
   const handleSave = useCallback(async () => {
     const trimmed = url.trim();
@@ -169,6 +177,7 @@ export const ShopifyStoreCard = memo(function ShopifyStoreCard() {
           <Input
             type='url'
             id='shopify-url'
+            disabled={demo}
             value={url}
             onChange={e => {
               setUrl(e.target.value);
@@ -203,7 +212,7 @@ export const ShopifyStoreCard = memo(function ShopifyStoreCard() {
         <div className='flex items-center gap-2'>
           <Button
             onClick={handleSave}
-            disabled={saveState === 'saving' || !hasChanges}
+            disabled={demo || saveState === 'saving' || !hasChanges}
             variant='primary'
             size='sm'
             className='h-7 rounded-lg px-2.5 text-2xs font-caption'
@@ -237,4 +246,4 @@ export const ShopifyStoreCard = memo(function ShopifyStoreCard() {
       </div>
     </DashboardCard>
   );
-});
+}

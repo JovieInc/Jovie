@@ -93,9 +93,11 @@ Every culprit or flake is a class until a guard makes it impossible to reach the
 | Main-dependent drift (baseline, census, ratchet, registry) | `scripts/lib/queue-drift-guards.json` lists every baseline with its semantic. Use `scripts/lib/shrink-only-baseline.mjs` (growth fails, a shrink passes, `node scripts/baselines-tighten.mjs` lowers it later) or one entry per file | 2026-11: design-noise, marketing invariants, offer and stat claims (baseline class: 94 of 322 failed groups in 7 days) |
 | PR-level check that only ran in the queue | Move the check onto the PR (path-scoped) | #24057 runs the staged-release proof on PRs that change a release test |
 | Pre-push parity gap | `scripts/lib/source-validation-manifest.mjs`, run by pre-push | #24046 |
+| Failing test identity lost in a structural annotation | `scripts/lib/ci-failure-excerpts.mjs` prioritizes the failing test and its location over assertion and passing-test lines | JOV-17179: Node spec output obscured the failing test in repeated merge-group attempts |
 | Load-sensitive timeout | Per-test timeout or cheaper fixture, assertions unchanged | #24077 (ci-fast-lanes Mac discovery) |
 | Async UI assertion races | Wait for the asserted observable state itself; a related DOM node can appear before a passive effect finishes | Promo download alert can render before focus returns to the rejected field (TIM-185) |
 | Staged bundle reads an unshipped file | Self-contained test or `RELEASE_EXTRAS` | #23706 fix 048709a4 |
+| Structural Node assertion inherited from an earlier tree | First-failure hold requires one Node test frame whose failing line is added by the identical test-file patch in the exact source PR and its synthetic group; an unproven base, ambiguous frame, or missing diff does not authorize mutation | TIM-183: inherited `pre-push-gate.test.mjs` failure on Jovie#28560 |
 
 A new class needs, in one PR: the guard, a test that fails without it, and a row in this table.
 Check first whether `queue-drift-guards.json` already covers the signal;
@@ -111,15 +113,32 @@ What the machines already do, so the steward does not repeat it:
 - `merge-group-failure-hold` classifies each failed group (`deterministic-source`,
   `retryable-product`, `transient-infrastructure`, `base-branch`, `unclassified`), holds
   culprits, retries bounded infrastructure failures once, and uses ahead-run attribution.
+  For structural Node assertions, a matched diff is a first-failure proof for this
+  narrow automated path. Otherwise investigate and reproduce; do not hold the
+  front PR based on a structural step name or repeat count.
 - `main-red-eject` reverts a named culprit (Main Health or merge groups) and dequeues a failing head
   when main is green; victim re-arm and green-head
-  re-enrollment put non-culprits back.
+  re-enrollment put non-culprits back. It and the lanes repeat breaker defer
+  structural shard failures to the exact-head hold rather than independently
+  dequeuing a potentially innocent entry. If the hold token cannot dequeue, it
+  leaves a bot-authored proof on the exact synthetic SHA, bound to the source
+  SHA and failed run. Main Red Eject can consume that proof on its next wake
+  only while the same entry, source and synthetic SHA are still at the front.
 - Shrink-only baselines pass when debt is removed, so a fix never needs a baseline edit to stay
   green in a group. Nothing lowers them automatically yet: run `node scripts/baselines-tighten.mjs`
   when a check prints a "baseline can be tightened" notice.
 
 Still on the steward until automated: two-sided reproduction, fixing the culprit, and writing
 the new guard.
+
+Lane Fix Relay owns stale `lane-fix-red` cleanup. It uses the read app for evidence
+and the existing workflow token for label DELETE. A fresh open, same-repo revision
+must match the green evidence and its label episode; live head holds and unreadable
+evidence stay blocking. If the roster state is lagging, Relay requires the complete
+exact-head check rollup (up to five 100-context pages). Look for the target's
+`stale-label-decision` reason and subsequent enrollment-wake receipt. At the
+roster limit, `stale-label-roster` means older PRs may not have been seen at all.
+Green Enroll cannot clear the label.
 
 ## Changelog
 

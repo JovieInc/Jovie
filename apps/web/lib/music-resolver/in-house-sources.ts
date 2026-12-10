@@ -20,6 +20,7 @@ import {
   type ResolvedArtistMetadata,
   type ResolvedDspLink,
 } from './in-house-contracts';
+import { searchTrackEvidence } from './track-name-match';
 import { verifyArtistUrl } from './verified-artist';
 import { verifyCatalogUrl } from './verified-catalog';
 
@@ -213,6 +214,7 @@ function appleTrack(row: Record<string, unknown>): CatalogTrack | null {
   const provider = href ? providerForListenUrl(href) : null;
   if (!title || !artist || !href || !provider) return null;
   return {
+    ...searchTrackEvidence(row, 'apple'),
     provider,
     title,
     artist,
@@ -327,9 +329,6 @@ export function createDefaultInHouseSources(
         lookupDeezerByIsrc(isrc),
         lookupSpotifyByIsrc(isrc, { market: territory }),
       ]);
-      // Rows without their own names take Apple's, then Deezer's, so an ISRC
-      // keeps its identity when Apple has no row. Deezer reports readable for
-      // the server's country; an unplayable track is no link (JOV-16519).
       const name = {
         title: apple?.trackName ?? deezer?.title ?? isrc,
         artist: apple?.artistName ?? deezer?.artistName ?? '',
@@ -359,7 +358,12 @@ export function createDefaultInHouseSources(
         if (!href) continue;
         tracks.push({
           provider,
-          ...name,
+          title:
+            provider === 'deezer' ? (deezer?.title ?? name.title) : name.title,
+          artist:
+            provider === 'deezer'
+              ? (deezer?.artistName ?? name.artist)
+              : name.artist,
           url: href,
           isrc,
           upc: null,
@@ -414,6 +418,7 @@ export function createDefaultInHouseSources(
           if (!name || !artistName || !link) return [];
           return [
             {
+              ...searchTrackEvidence(record, 'deezer'),
               provider: 'deezer',
               title: name,
               artist: artistName,

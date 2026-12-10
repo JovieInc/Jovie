@@ -5,6 +5,7 @@ import {
   isPublicProfileIndexable,
   PUBLIC_PROFILE_DISCOVERY_EXCLUSION_HEADERS,
 } from '@/lib/profile/public-profile-indexing-policy';
+import { readProfilePublished } from '@/lib/profile/publication-read';
 import { getCachedPublicReleasesForProfile } from '@/lib/releases/public-release-loader';
 import { getProfileByUsername } from '@/lib/services/profile';
 
@@ -32,9 +33,12 @@ export async function GET(
     });
   }
 
-  const profile = await getProfileByUsername(username);
+  const [published, profile] = await Promise.all([
+    readProfilePublished(username.toLowerCase(), { denyRunScoped: true }),
+    getProfileByUsername(username),
+  ]);
 
-  if (!profile || !isPublicProfilePublished(profile.isPublic)) {
+  if (!published || !profile || !isPublicProfilePublished(profile.isPublic)) {
     return new NextResponse('Not found', {
       status: 404,
       headers: PUBLIC_PROFILE_DISCOVERY_EXCLUSION_HEADERS,
