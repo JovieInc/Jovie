@@ -337,26 +337,28 @@ if (!jobs.length) {
 const deadline = values['deadline-ms'] ? Number(values['deadline-ms']) : null;
 if (deadline !== null && !Number.isSafeInteger(deadline))
   throw new Error('invalid story capture deadline');
-const controller = new AbortController();
+const signal =
+  deadline === null
+    ? undefined
+    : deadline <= Date.now()
+      ? AbortSignal.abort()
+      : AbortSignal.timeout(deadline - Date.now());
 const browser = await openStoryBrowser(root, {
   baseUrl,
   timeoutMs: Number(values['timeout-ms']),
   log,
 });
 const abort = () => browser.close().catch(() => {});
-controller.signal.addEventListener('abort', abort, { once: true });
-const timer =
-  deadline === null
-    ? null
-    : setTimeout(() => controller.abort(), Math.max(0, deadline - Date.now()));
+if (signal?.aborted) abort();
+else signal?.addEventListener('abort', abort, { once: true });
 let captures;
 try {
   await browser.warmUp().catch(error => {
-    if (!controller.signal.aborted) throw error;
+    if (!signal?.aborted) throw error;
   });
   captures = await captureStoryJobs(jobs, {
     workers: Math.max(1, Number(values.concurrency) || STORY_WORKERS),
-    signal: controller.signal,
+    signal,
     capture: async job => {
       const result = await browser.capture(job);
       if (result.errors.length || result.violations.length || !result.rendered)
@@ -368,12 +370,11 @@ try {
     },
   });
 } finally {
-  if (timer) clearTimeout(timer);
-  controller.signal.removeEventListener('abort', abort);
+  signal?.removeEventListener('abort', abort);
   await browser.close();
 }
 const { complete, results, timings } = completedStoryWork(components, captures);
-if (!results.some(c => c.rendered) && !controller.signal.aborted) {
+if (!results.some(c => c.rendered) && !signal?.aborted) {
   log('no story rendered; Storybook or the browser is broken, writing nothing');
   process.exit(1);
 }
