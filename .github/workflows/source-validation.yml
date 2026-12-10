@@ -170,6 +170,8 @@ jobs:
       fail-fast: true
       matrix:
         lane: [types, test-types, stories-scripts, lint, components, control-contracts, cli, workflows]
+    env:
+      SOURCE_PROOF_ONLY_LANE: ${{ contains(fromJSON('["test-types","stories-scripts","lint","cli"]'), matrix.lane) }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 45
     permissions:
@@ -280,6 +282,7 @@ jobs:
           fi
           printf 'reuse=%s\nproof_run=%s\n' "$reuse" "$proof" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           # Merge bases need full commit history, not every historical blob:
@@ -300,7 +303,7 @@ jobs:
       # node_modules restore starts immediately after tip-pack checkout.
       # Control re-runs the same history fetch after restore (below).
       - name: Fetch head and base history only
-        if: matrix.lane != 'control-contracts'
+        if: matrix.lane != 'control-contracts' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -309,7 +312,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
-        if: matrix.lane != 'workflows'
+        if: matrix.lane != 'workflows' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
           # CI-100 / JOV-16231: control-contracts is Node/script Vitest only —
           # Aff-proven lean inputs (#27464). Skip Chromium/FFmpeg on miss installs

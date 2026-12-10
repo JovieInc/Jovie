@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { SOURCE_GUARDS } from '../../ci-fast-lanes.mjs';
 import {
   buildPreflightEnv,
@@ -33,6 +34,47 @@ const job = workflow.jobs.deterministic;
 const script = job.steps
   .find(step => step.name === 'Run deterministic source contract')
   .run.replace(/\$\{\{[^}]+\}\}/gu, 'main');
+
+test('only deterministic lanes with no live work skip checkout and install on a proof hit', () => {
+  const proofOnly = ['test-types', 'stories-scripts', 'lint', 'cli'];
+  assert.equal(
+    job.env?.SOURCE_PROOF_ONLY_LANE,
+    `\${{ contains(fromJSON('${JSON.stringify(proofOnly)}'), matrix.lane) }}`
+  );
+  const reuseIndex = job.steps.findIndex(step => step.id === 'reuse');
+  assert.ok(reuseIndex >= 0);
+  const steps = job.steps.slice(reuseIndex + 1);
+  const [checkout, history, setup] = steps;
+  assert.match(checkout.uses, /^actions\/checkout@/);
+  assert.equal(history.name, 'Fetch head and base history only');
+  assert.equal(setup.uses, './.github/actions/setup-node-pnpm');
+  for (const lane of job.strategy.matrix.lane)
+    for (const reuse of ['true', 'false', '']) {
+      const skip = proofOnly.includes(lane) && reuse === 'true';
+      /** @param {{if?: string}} step */
+      const executes = step =>
+        !step.if ||
+        Boolean(
+          runInNewContext(step.if, {
+            env: { SOURCE_PROOF_ONLY_LANE: String(proofOnly.includes(lane)) },
+            matrix: { lane },
+            steps: { reuse: { outputs: { reuse } } },
+            hashFiles: () => 'present',
+          })
+        );
+      assert.equal(executes(checkout), !skip, `${lane} checkout`);
+      assert.equal(executes(history), !skip && lane !== 'control-contracts');
+      assert.equal(executes(setup), !skip && lane !== 'workflows');
+      if (skip)
+        for (const step of steps)
+          assert.equal(
+            executes(step),
+            false,
+            `${lane}: ${step.name ?? step.uses}`
+          );
+    }
+  assert.ok(workflow.jobs.ready.needs.includes('deterministic'));
+});
 
 test('local preflight resolves the hosted source matrix to its complete union', () => {
   const runnerTemp = mkdtempSync(join(tmpdir(), 'source-preflight-'));
