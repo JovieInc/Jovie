@@ -193,10 +193,8 @@ export async function GET(request: Request) {
           );
         })
       : { success: true, skipped: true };
-
   results.proofStats = await proofStatsCronJob(minute, runSubJob);
   results.shippedFixDeployStamp = await shippedFixDeployStampCronJob(runSubJob);
-
   // JOV-7880: product truth every run; shipping and Linear hourly. Reads use the snapshot.
   results.companyState = await runSubJob('companyState', async () => {
     const snapshot = await refreshCompanyStateCache(new Date(), undefined, {
