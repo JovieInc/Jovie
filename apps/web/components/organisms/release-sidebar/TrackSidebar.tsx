@@ -8,6 +8,7 @@ import { SeekBar } from '@/components/atoms/SeekBar';
 import { toast } from '@/components/feedback';
 import {
   DrawerBackButton,
+  DrawerEditableTextField,
   DrawerSurfaceCard,
   EntityHeaderThumbnail,
   ShareableLinkRow,
@@ -32,7 +33,7 @@ import type {
 } from '@/lib/discography/types';
 import { formatDuration } from '@/lib/utils/formatDuration';
 import { getBaseUrl } from '@/lib/utils/platform-detection';
-import { TrackTagEditRow, TrackTagRows } from './TrackMetaSummary';
+import { TrackTagRows } from './TrackMetaSummary';
 import { TrackPlatformLinksSection } from './TrackPlatformLinksSection';
 import { partitionProvidersByConfidence } from './track-provider-confidence';
 import { useTrackAudioPlayer } from './useTrackAudioPlayer';
@@ -303,11 +304,15 @@ export function TrackSidebar({
               className='px-3 pt-3'
               title={
                 editor ? (
-                  <TrackTagEditRow
-                    editor={editor}
-                    field='title'
-                    fallback={track.title}
-                    hideLabel
+                  <DrawerEditableTextField
+                    label='Title'
+                    value={track.title}
+                    editable
+                    density='inline'
+                    displayClassName='text-sm font-semibold text-primary-token'
+                    onSave={nextValue =>
+                      editor.commit('title', nextValue ?? '')
+                    }
                   />
                 ) : (
                   track.title

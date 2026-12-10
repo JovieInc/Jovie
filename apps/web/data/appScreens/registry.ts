@@ -318,6 +318,7 @@ export const APP_SCREEN_SOURCES = [
   'apps/web/app/app/(shell)/settings/contacts/page.tsx',
   'apps/web/app/app/(shell)/settings/data-privacy/page.tsx',
   'apps/web/app/app/(shell)/settings/delete-account/page.tsx',
+  'apps/web/app/app/(shell)/settings/notifications/page.tsx',
   'apps/web/app/app/(shell)/settings/page.tsx',
   'apps/web/app/app/(shell)/settings/payments/page.tsx',
   'apps/web/app/app/(shell)/settings/profile/page.tsx',
@@ -337,6 +338,7 @@ const LEGACY_PREFIXES = ['apps/web/app/app/(shell)/dashboard/'] as const;
 const LEGACY_SOURCES = new Set<string>([
   'apps/web/app/app/(shell)/audience/page.tsx',
   'apps/web/app/app/(shell)/contact/page.tsx',
+  'apps/web/app/app/(shell)/insights/page.tsx',
   'apps/web/app/app/(shell)/feature-flags/page.tsx',
   'apps/web/app/app/(shell)/profiles/page.tsx',
   'apps/web/app/app/(shell)/profile/page.tsx',
@@ -351,6 +353,7 @@ const ALIAS_SOURCES = new Set<string>([
   'apps/web/app/app/(shell)/settings/admin/page.tsx',
   'apps/web/app/app/(shell)/settings/artist-profile/page.tsx',
   'apps/web/app/app/(shell)/settings/delete-account/page.tsx',
+  'apps/web/app/app/(shell)/settings/notifications/page.tsx',
   'apps/web/app/app/(shell)/settings/page.tsx',
 ]);
 
@@ -432,8 +435,12 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
     redirectTo: '/app/settings/profile?tab=earn#pay',
   },
   'apps/web/app/app/(shell)/dashboard/insights/page.tsx': {
-    conceptId: '/app/insights',
-    redirectTo: '/app/insights',
+    conceptId: '/app/contacts',
+    redirectTo: '/app/contacts?tab=insights',
+  },
+  'apps/web/app/app/(shell)/insights/page.tsx': {
+    conceptId: '/app/contacts',
+    redirectTo: '/app/contacts?tab=insights',
   },
   'apps/web/app/app/(shell)/dashboard/library/page.tsx': {
     conceptId: '/app/library',
@@ -485,6 +492,10 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
   'apps/web/app/app/(shell)/settings/delete-account/page.tsx': {
     conceptId: '/app/settings/data-privacy',
     redirectTo: '/app/settings/data-privacy',
+  },
+  'apps/web/app/app/(shell)/settings/notifications/page.tsx': {
+    conceptId: '/app/settings/account',
+    redirectTo: '/app/settings/account#notifications',
   },
   'apps/web/app/app/(shell)/settings/page.tsx': {
     conceptId: '/app/settings/account',

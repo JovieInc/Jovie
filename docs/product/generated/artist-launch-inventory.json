@@ -646,6 +646,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(marketing)/developers/agents/offers.json/route.ts",
+      "kind": "handler",
+      "route": "/developers/agents/offers.json",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(marketing)/developers/agents/page.tsx",
       "kind": "page",
       "route": "/developers/agents",
@@ -7187,6 +7195,14 @@
       "methods": [],
       "surface": "privacy",
       "classification": "A"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/settings/notifications/page.tsx",
+      "kind": "page",
+      "route": "/app/settings/notifications",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
     },
     {
       "source": "apps/web/app/app/(shell)/settings/page.tsx",

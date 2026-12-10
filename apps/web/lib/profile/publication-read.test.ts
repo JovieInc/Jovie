@@ -15,10 +15,12 @@ beforeEach(() => {
 
 describe('readProfilePublished', () => {
   it.each([
-    [[{ is_public: true }], true],
-    [[{ is_public: 't' }], true],
-    [[{ is_public: false }], false],
-    [[{ is_public: null }], false],
+    [[{ is_public: true, run_allowed: true }], true],
+    [[{ is_public: 't', run_allowed: true }], true],
+    [[{ is_public: false, run_allowed: true }], false],
+    [[{ is_public: null, run_allowed: true }], false],
+    [[{ is_public: true, run_allowed: false }], false],
+    [[{ is_public: true }], false],
     [[], false],
   ])('maps %j to %s with one parameterized query', async (rows, expected) => {
     queryMock.mockResolvedValueOnce(rows);
@@ -34,6 +36,18 @@ describe('readProfilePublished', () => {
         fetchOptions: expect.objectContaining({ signal: expect.anything() }),
       })
     );
+  });
+
+  it('never approves cacheable discovery for a run-owned profile', async () => {
+    queryMock.mockResolvedValue([
+      { is_public: true, run_allowed: true, run_scoped: true },
+    ]);
+    await expect(
+      readProfilePublished('run-profile', {
+        databaseUrl: 'postgres://x',
+        denyRunScoped: true,
+      })
+    ).resolves.toBe(false);
   });
 
   it('throws (so callers fail closed) on storage errors and missing config', async () => {

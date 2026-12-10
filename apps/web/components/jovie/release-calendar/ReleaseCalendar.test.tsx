@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RELEASE_PLAN_MOVE_REMIX_NEAR_LA } from '@/lib/release-planning/demo-events';
 import { generateDemoPlan } from '@/lib/release-planning/demo-plan';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReleaseCalendar } from './ReleaseCalendar';
 
 Object.defineProperty(Element.prototype, 'scrollIntoView', {
@@ -117,5 +118,17 @@ describe('ReleaseCalendar', () => {
           moment.momentType === 'remix'
       )?.tourDateId
     ).toBe('la');
+  });
+});
+describe('ReleaseCalendar certificate', () => {
+  it('has no axe violations for the demo plan', async () => {
+    const { container } = render(
+      <ReleaseCalendar
+        plan={generateDemoPlan()}
+        onPlanChange={vi.fn()}
+        onMomentClick={vi.fn()}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });

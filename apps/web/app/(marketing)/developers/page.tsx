@@ -6,6 +6,7 @@ import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { marketingOgImage } from '@/data/marketingOgCards';
+import { MARKETPLACE_LISTINGS_PATH } from '@/lib/agent-distribution/offers';
 import {
   PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL,
   PUBLIC_ARTIST_API_RATE_LIMIT,
@@ -13,7 +14,9 @@ import {
   PUBLIC_ARTIST_API_RATE_LIMIT_POLICY_VALUE,
   PUBLIC_ARTIST_API_RATE_LIMIT_WINDOW_SECONDS,
 } from '@/lib/api/v1/contract';
+import { getDeveloperChangelogEntries } from '@/lib/changelog-source';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
+import { formatCustomerChangelogDate } from '@/lib/customer-changelog';
 import { documentTitle } from '@/lib/seo/document-title';
 
 export const revalidate = false;
@@ -69,6 +72,11 @@ const RESOURCE_LINKS = [
       'Anonymous `jovie` commands for agents: read public profile data and create claimable profiles.',
   },
   {
+    href: MARKETPLACE_LISTINGS_PATH,
+    label: 'Marketplace Listings',
+    description: 'See the prepared listings for the Jovie agent connector.',
+  },
+  {
     href: APP_ROUTES.DEVELOPERS_AGENTS,
     label: 'Jovie Agent Connector',
     description:
@@ -101,7 +109,14 @@ const RESOURCE_LINKS = [
   },
 ] as const;
 
-export default function DevelopersPage() {
+const MAX_DEVELOPER_CHANGELOG_ENTRIES = 6;
+
+export default async function DevelopersPage() {
+  const developerUpdates = (await getDeveloperChangelogEntries()).slice(
+    0,
+    MAX_DEVELOPER_CHANGELOG_ENTRIES
+  );
+
   return (
     <>
       <script type='application/ld+json'>{BREADCRUMB_SCHEMA}</script>
@@ -248,6 +263,56 @@ export default function DevelopersPage() {
               ))}
             </ul>
           </section>
+
+          {developerUpdates.length > 0 ? (
+            <section
+              id='developer-changelog'
+              aria-labelledby='developer-changelog-heading'
+            >
+              <h2
+                id='developer-changelog-heading'
+                className='text-balance truncate text-2xl font-semibold tracking-tight text-primary-token'
+              >
+                {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
+                API and tool updates
+              </h2>
+              <p className='mt-4 text-pretty text-base leading-relaxed text-secondary-token'>
+                Recent changes to the public profile API, agent discovery tools,
+                and machine-readable contracts. Product updates live on the{' '}
+                <Link
+                  href={APP_ROUTES.CHANGELOG}
+                  className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+                >
+                  product changelog
+                </Link>
+                .
+              </p>
+              <ul className='mt-6 divide-y divide-subtle border-t border-b border-subtle'>
+                {developerUpdates.map(update => (
+                  <li key={update.id} id={update.slug} className='py-5'>
+                    <div className='flex flex-wrap items-baseline justify-between gap-2'>
+                      <h3 className='text-balance text-base font-semibold text-primary-token'>
+                        {update.title}
+                      </h3>
+                      {update.date ? (
+                        <time
+                          dateTime={update.date}
+                          className='font-mono text-xs text-tertiary-token'
+                        >
+                          {formatCustomerChangelogDate(update.date)}
+                        </time>
+                      ) : null}
+                    </div>
+                    {update.explanation ? (
+                      <p className='mt-2 text-pretty text-sm leading-relaxed text-secondary-token'>
+                        {update.explanation}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section aria-labelledby='scope-heading'>
             <h2

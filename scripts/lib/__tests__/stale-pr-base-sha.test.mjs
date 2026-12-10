@@ -1,7 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { load as yamlLoad } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 
@@ -286,6 +293,34 @@ describe('PR visual review routing base (pr-visual-review.yml)', () => {
 describe('repository docs ratchet base (repository-docs-shadow.yml)', () => {
   const FILE = 'repository-docs-shadow.yml';
   const RESOLVE_STEP = 'Resolve merge-ref base parent';
+
+  it('triggers only for the complete projection input set, with manual replay', () => {
+    const root = resolve(WORKFLOWS, '../..');
+    const registry = JSON.parse(
+      readFileSync(join(root, 'repository-docs.json'), 'utf8')
+    );
+    const paths = [
+      'repository-docs.json',
+      ...registry.entrypoints,
+      ...registry.sources.map(item => item.path),
+      ...registry.imports.map(item => item.destination),
+      registry.output,
+      '.github/scripts/repository-docs-ratchet.sh',
+      `.github/workflows/${FILE}`,
+      'scripts/lib/__tests__/stale-pr-base-sha.test.mjs',
+    ].sort();
+    const { on: triggers } =
+      /** @type {{on: {pull_request: {paths: string[]}, push: {paths: string[], branches: string[]}}}} */ (
+        yamlLoad(workflow(FILE))
+      );
+
+    expect([...triggers.pull_request.paths].sort()).toEqual(paths);
+    expect([...triggers.push.paths].sort()).toEqual(paths);
+    expect(triggers.push.branches).toEqual(['main']);
+    expect(triggers).toHaveProperty('workflow_dispatch');
+    for (const path of paths)
+      expect(lstatSync(join(root, path)).isFile()).toBe(true);
+  });
 
   it('ratchets against the merge-ref base parent, not the event base SHA', () => {
     expect(workflow(FILE)).not.toContain('github.event.pull_request.base.sha');

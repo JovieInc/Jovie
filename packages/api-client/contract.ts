@@ -155,3 +155,13 @@ export function resourceFor(provider: string, url: string | URL): string {
   const rule = spec.resourceRules?.find(r => path.startsWith(r.pathPrefix));
   return rule?.resource ?? spec.defaultResource;
 }
+
+export function isGraphqlMutation(body: string | undefined): boolean {
+  if (!body) return false;
+  try {
+    const query = (JSON.parse(body) as { query?: unknown }).query;
+    return typeof query === 'string' && /^\s*mutation\b/.test(query);
+  } catch {
+    return false;
+  }
+}

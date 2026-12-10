@@ -230,9 +230,8 @@ it('uses the same Linear-only queue as Inbox and browses without remounting the 
   expect(
     await screen.findByTestId('ovie-composer-dock-title')
   ).toHaveTextContent(first.title);
-  expect(
-    within(screen.getByTestId('ovie-inbox')).getByRole('status')
-  ).toHaveTextContent('2 open cases');
+  const inbox = within(screen.getByTestId('ovie-inbox'));
+  expect(await inbox.findByText('2 open cases')).toHaveRole('status');
   const next = screen.getByRole('button', { name: 'Next Inbox Case' });
   await user.click(next);
   expect(screen.getByTestId('ovie-composer-dock-title')).toHaveTextContent(
@@ -252,11 +251,7 @@ it('uses the same Linear-only queue as Inbox and browses without remounting the 
   expect(screen.getByTestId('ovie-composer-dock-title')).toHaveTextContent(
     second.title
   );
-  await waitFor(() => {
-    expect(
-      within(screen.getByTestId('ovie-inbox')).getByRole('status')
-    ).toHaveTextContent('3 open cases');
-  });
+  expect(await inbox.findByText('3 open cases')).toHaveRole('status');
   expect(composer).toHaveValue('Keep this draft');
   expect(composer).toHaveFocus();
   expect(

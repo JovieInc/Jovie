@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
-# github-token-budget: 230 calls/run - mutually exclusive cleanup <=211 or 28 metadata workers <=168, plus PR Ready/rerun PR/labels <=15; retries and quota probes included, tool downloads budgeted separately.
+# github-token-budget: 241 calls/run - mutually exclusive cleanup <=211 or 37 metadata workers <=222, plus PR Ready/rerun PR/labels <=15; retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -170,6 +170,8 @@ jobs:
       fail-fast: true
       matrix:
         lane: [types, test-types, stories-scripts, lint, components, control-contracts, cli, workflows]
+    env:
+      SOURCE_PROOF_ONLY_LANE: ${{ matrix.lane == 'test-types' || matrix.lane == 'stories-scripts' || matrix.lane == 'lint' || matrix.lane == 'cli' }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 45
     permissions:
@@ -254,7 +256,7 @@ jobs:
             # Earlier runs lack the marker, so they rerun the guard.
             if jobs="$(node .source-validation-client/packages/api-client/cli.ts gh --priority default -- api "repos/$REPOSITORY/actions/runs/$proof/jobs?per_page=100" 2>/dev/null)" &&
               jq -e --arg marker "Bind merged guard proof to base $BASE_SHA" '
-                [.jobs[] | select(.name | test("^Affected Unit Tests \\([1-8]/8\\)$"))] as $guards
+                [.jobs[] | select(.name | test("^Affected Source Contracts \\([1-8]/8\\)$"))] as $guards
                 | ($guards | length == 8)
                 and ([$guards[].name] | unique | length == 8)
                 and all($guards[]; .conclusion == "success"
@@ -280,6 +282,7 @@ jobs:
           fi
           printf 'reuse=%s\nproof_run=%s\n' "$reuse" "$proof" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           # Merge bases need full commit history, not every historical blob:
@@ -300,7 +303,7 @@ jobs:
       # node_modules restore starts immediately after tip-pack checkout.
       # Control re-runs the same history fetch after restore (below).
       - name: Fetch head and base history only
-        if: matrix.lane != 'control-contracts'
+        if: matrix.lane != 'control-contracts' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -309,7 +312,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
-        if: matrix.lane != 'workflows'
+        if: matrix.lane != 'workflows' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
           # CI-100 / JOV-16231: control-contracts is Node/script Vitest only —
           # Aff-proven lean inputs (#27464). Skip Chromium/FFmpeg on miss installs
@@ -374,16 +377,6 @@ jobs:
           else
             echo "No brand-scrub paths changed."
           fi
-      # Actionlint needs no workspace packages. Keep pinned Node for its
-      # authenticated release-download fallback, without restoring dependencies.
-      - name: Prime workflow download runtime
-        if: matrix.lane == 'workflows' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
-        uses: ./.github/actions/prime-node-toolcache
-      - name: Setup workflow download runtime
-        if: matrix.lane == 'workflows'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
       # Body/label-dependent policy always runs, including exact-head proof reuse.
       # PR fleet rules are decided by the Fleet Rules Evidence workflow (base code
       # only, dedicated CI App budget); PR Ready reads its status below.
@@ -647,9 +640,36 @@ jobs:
       # that fails it there ejects the whole group (#23060: an unquoted
       # run-name with " #" was read as a YAML comment). Lint at PR time so
       # the author sees it before enqueue. Same checksum-pinned toolchain.
+      - name: Select changed workflow and action files
+        id: actionlint_scope
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git fetch --no-tags origin "$BASE_BRANCH"
+          base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
+          changed="$(git diff --name-only "$base_sha" HEAD -- .github/workflows .github/actions)"
+          if [[ -z "$changed" ]]; then
+            echo "No workflow or action changes; actionlint not applicable."
+            echo 'applicable=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'applicable=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prime workflow download runtime
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup workflow download runtime
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       # Same main-written, sha256-verified download cache as ci-fast; read-only.
       - name: Restore pinned actionlint downloads
-        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/jovie-pinned-downloads
@@ -657,17 +677,15 @@ jobs:
           restore-keys: |
             pinned-downloads-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up Go for source-pinned actionlint
-        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: '1.26.10'
           cache: false
       - name: Lint changed workflows and actions (actionlint)
-        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
         shell: bash
         env:
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-          BASE_BRANCH: ${{ github.base_ref }}
           # Read-only token for the release-download fallback.
           RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
           PINNED_DOWNLOAD_CACHE_DIR: /tmp/jovie-pinned-downloads
@@ -675,13 +693,6 @@ jobs:
             --exclude=SC2001,SC2016,SC2028,SC2034,SC2086,SC2126,SC2129,SC2329
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "$BASE_BRANCH"
-          base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
-          if [ -z "$(git diff --name-only "$base_sha" HEAD -- .github/workflows .github/actions)" ]; then
-            echo "No workflow or action changes; actionlint not applicable."
-            exit 0
-          fi
           bash .github/scripts/run-actionlint.sh
       # Read-only restore of the web tsc incremental state that
       # tsc-cache-warm.yml writes on main. A pull_request can read that
@@ -705,6 +716,7 @@ jobs:
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', 'apps/web/tsconfig.json', 'apps/web/tsconfig.typecheck.json', 'apps/web/tsconfig.test.json', 'apps/web/tsconfig.stories.json') }}-
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-
       - name: Run deterministic source contract
+        id: deterministic-contract
         if: steps.reuse.outputs.reuse != 'true'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -737,7 +749,7 @@ jobs:
             node scripts/workflow-expression-budget.mjs --ref HEAD --merge-with "origin/${{ github.base_ref }}"
             node scripts/workflow-token-scope.mjs
             node --test scripts/workflow-token-scope.test.mjs
-            node scripts/lockfile-specifier-preflight.mjs
+            node scripts/lockfile-specifier-preflight.mjs --github-proof
             node scripts/ci-release-incident-contract.mjs
             node apps/web/scripts/a11y-wcag-standard-check.cjs
             pnpm ci:harness:check
@@ -764,6 +776,32 @@ jobs:
           if selected control-contracts; then
             pnpm ci:control:test
           fi
+      - name: Guard script tests against ambient GitHub inputs
+        if: (matrix.lane == 'types') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          SOURCE_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          if [[ -f scripts/ci-test-hermeticity.mjs ]]; then
+            node scripts/ci-test-hermeticity.mjs --base "$SOURCE_EVENT_BASE"
+            node --test scripts/ci-test-hermeticity.test.mjs
+          else
+            guard_dir="$(mktemp -d "$PWD/.ci-hermeticity.XXXXXX")"
+            trap 'rm -rf -- "$guard_dir"' EXIT
+            for file in ci-test-hermeticity.mjs ci-test-hermeticity.py; do
+              git show "origin/$BASE_REF:scripts/$file" > "$guard_dir/$file"
+            done
+            node "$guard_dir/ci-test-hermeticity.mjs" --base "$SOURCE_EVENT_BASE"
+          fi
+      - name: Lockfile source proof ${{ steps.deterministic-contract.outputs.lockfile_key }}
+        if: matrix.lane == 'types' && steps.deterministic-contract.outcome == 'success' && steps.deterministic-contract.outputs.lockfile_key != ''
+        env:
+          LOCKFILE_KEY: ${{ steps.deterministic-contract.outputs.lockfile_key }}
+        run: '[[ "$LOCKFILE_KEY" =~ ^[0-9a-f]{64}$ ]]'
       # A PR that removes a data-pen-contract node a required layout spec still
       # locates only failed in the merge group (#23332: FAQ removed from /about,
       # three ejections). Fail it on its own PR instead.
@@ -807,6 +845,21 @@ jobs:
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" "$EXPECTED_HEAD")"
           SHADCN_LINT_DIFF_BASE="$base_sha" \
             pnpm --filter @jovie/web exec node eslint-rules/__tests__/shadcn-lint-changed.mjs
+      - name: Verify changed Chrome extension
+        if: (matrix.lane == 'lint') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          base_sha="$(git merge-base "origin/$BASE_REF" HEAD)"
+          changed="$(git diff --name-only --no-renames "$base_sha" HEAD -- apps/extension/ packages/extension-contracts/)"
+          if [[ -z "$changed" ]]; then exit 0; fi
+          pnpm --filter @jovie/extension-contracts typecheck
+          pnpm --filter @jovie/extension typecheck
+          pnpm --filter @jovie/extension lint
+          pnpm --filter @jovie/extension build
+          pnpm --filter @jovie/extension test
       - name: Verify changed CLI publication behavior
         if: (matrix.lane == 'cli') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
@@ -899,8 +952,7 @@ jobs:
               "$SOURCE_HEAD_SHA" "refs/remotes/origin/$TARGET_BASE_REF"
             [[ "$(git rev-parse HEAD)" == "$SOURCE_HEAD_SHA" ]] || exit 1
           fi
-      - &reused-setup
-        if: steps.reuse.outputs.reuse != 'true'
+      - if: steps.reuse.outputs.reuse != 'true'
         uses: ./.github/actions/setup-node-pnpm
       - name: Restore pinned scanner binaries
         # Warm cache never touches the network (JOV-11689). Contents are
@@ -1022,27 +1074,38 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
-      - *reused-setup
-      - name: Validate changed migration surfaces
+      - name: Select migration-affecting diff
+        id: migration-scope
         if: steps.reuse.outputs.reuse != 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          base_sha="$(git merge-base "refs/remotes/origin/$BASE_REF" HEAD)"
+          changed="$(git diff --name-only "$base_sha" HEAD -- apps/web/drizzle apps/web/scripts/check-migrations.sh apps/web/scripts/validate-migrations.sh apps/web/scripts/online-index-migrate.ts)"
+          echo "base=$base_sha" >> "$GITHUB_OUTPUT"
+          if [[ -n "$changed" ]]; then
+            echo 'applicable=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'No migration surface changed; non-applicable receipt recorded.'
+          fi
+      - name: Setup Node.js and pnpm for migration checks
+        if: steps.reuse.outputs.reuse != 'true' && steps.migration-scope.outputs.applicable == 'true'
+        uses: ./.github/actions/setup-node-pnpm
+      - name: Validate changed migration surfaces
+        if: steps.reuse.outputs.reuse != 'true' && steps.migration-scope.outputs.applicable == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
-          if git diff --quiet "$base_sha"...HEAD -- apps/web/drizzle apps/web/scripts/check-migrations.sh apps/web/scripts/validate-migrations.sh apps/web/scripts/online-index-migrate.ts; then
-            echo 'No migration surface changed; non-applicable receipt recorded.'
-            exit 0
-          fi
           cd apps/web
           ./scripts/check-migrations.sh
           ./scripts/validate-migrations.sh
           pnpm exec tsx scripts/online-index-migrate.ts --validate-only
       - name: Restore pinned validation tool releases
-        if: steps.reuse.outputs.reuse != 'true'
+        if: steps.reuse.outputs.reuse != 'true' && steps.migration-scope.outputs.applicable == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/jovie-validation-releases
@@ -1050,16 +1113,15 @@ jobs:
           restore-keys: |
             validation-releases-${{ runner.os }}-${{ runner.arch }}-
       - name: Lint added or changed migration SQL
-        if: steps.reuse.outputs.reuse != 'true'
+        if: steps.reuse.outputs.reuse != 'true' && steps.migration-scope.outputs.applicable == 'true'
         env:
+          BASE_SHA: ${{ steps.migration-scope.outputs.base }}
           PINNED_RELEASE_CACHE_DIR: /tmp/jovie-validation-releases
           # Read-only token for the release-download fallback.
           RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
-          node scripts/db/lint-changed-migrations.mjs --base "$base_sha"
+          node scripts/db/lint-changed-migrations.mjs --base "$BASE_SHA"
   coverage:
     name: Exact-head Coverage (${{ matrix.proof }})
     strategy:
@@ -1149,6 +1211,7 @@ jobs:
       - name: Run changed-behavior coverage ratchet
         if: matrix.proof == 'coverage' && steps.reuse.outputs.reuse != 'true' && steps.coverage_plan.outputs.selection != 'not-selected'
         env:
+          JOVIE_SOURCE_COVERAGE_CAP: 'true'
           SELECTION: ${{ steps.coverage_plan.outputs.selection }}
           BASE_SHA: ${{ steps.coverage_plan.outputs.base }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -1238,7 +1301,7 @@ jobs:
   # merge-group Unit Tests job stays: it validates the combined head, which
   # differed from the PR head for 92 of 103 sampled merges.
   unit:
-    name: Affected Unit Tests (${{ matrix.shard }})
+    name: ${{ matrix.role == 'source-contracts' && format('Affected Source Contracts ({0})', matrix.shard) || format('Affected Unit Tests ({0})', matrix.shard) }}
     needs: source-base
     env:
       SOURCE_REUSE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
@@ -1252,9 +1315,23 @@ jobs:
       # Every shard is a required source proof; the first red one suffices.
       fail-fast: true
       matrix:
-        shard: ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8']
-        role: [guard-unit]
         include:
+          - {shard: '1/8', role: guard-unit}
+          - {shard: '2/8', role: guard-unit}
+          - {shard: '3/8', role: guard-unit}
+          - {shard: '4/8', role: guard-unit}
+          - {shard: '5/8', role: guard-unit}
+          - {shard: '6/8', role: guard-unit}
+          - {shard: '7/8', role: guard-unit}
+          - {shard: '8/8', role: guard-unit}
+          - {shard: '1/8', role: source-contracts}
+          - {shard: '2/8', role: source-contracts}
+          - {shard: '3/8', role: source-contracts}
+          - {shard: '4/8', role: source-contracts}
+          - {shard: '5/8', role: source-contracts}
+          - {shard: '6/8', role: source-contracts}
+          - {shard: '7/8', role: source-contracts}
+          - {shard: '8/8', role: source-contracts}
           - {shard: 'typecheck-1/3', role: parity, parity_group: typecheck, parity_shard: '1/3'}
           - {shard: 'typecheck-2/3', role: parity, parity_group: typecheck, parity_shard: '2/3'}
           - {shard: 'typecheck-3/3', role: parity, parity_group: typecheck, parity_shard: '3/3'}
@@ -1281,13 +1358,13 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 1
-          filter: ${{ matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck' && 'blob:none' || '' }}
+          filter: ${{ matrix.role != 'guard-unit' && matrix.role != 'source-contracts' && matrix.parity_group != 'typecheck' && 'blob:none' || '' }}
           persist-credentials: false
       # CI-104/CI-108: Aff guard-unit + typecheck skip this pre-setup unshallow so
       # node_modules restore starts immediately after tip-pack checkout.
       # Remaining/contracts still need history before scope decides setup.
       - name: Fetch head and base history only
-        if: steps.reuse.outputs.reuse != 'true' && matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role != 'guard-unit' && matrix.role != 'source-contracts' && matrix.parity_group != 'typecheck'
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -1303,7 +1380,7 @@ jobs:
       # MQ tools still need BASE_SHA after this early setup — post-restore fetch
       # below supplies the same contract as the pre-setup fetch on other roles.
       - name: Setup Node.js and pnpm
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')
+        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.role == 'source-contracts' || matrix.parity_group == 'typecheck')
         uses: ./.github/actions/setup-node-pnpm
         with:
           # Aff multi-shard PRs restore for decision path only; do not save the
@@ -1315,7 +1392,7 @@ jobs:
           # Hosted #27458 scripts-only Aff 7/8 still paid browser install.
           skip_browser_download: 'true'
       - name: Fetch Aff tip and base history after restore
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')
+        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.role == 'source-contracts' || matrix.parity_group == 'typecheck')
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -1430,6 +1507,7 @@ jobs:
           CI_FAST_LANE_GROUP: remaining
           CI_FAST_LANE_SHARD: ${{ matrix.parity_shard }}
           CI_FAST_LANE_BASE: ${{ needs.source-base.outputs.sha }}
+          DESIGN_RATCHET_MERGE_BASE: ${{ needs.source-base.outputs.sha }}
           CI_FAST_SKIP_STRUCTURAL: 'true'
           # Guard workers verify these against the actual merged tree with trusted
           # guard code. Repeating them on this raw head can compare an old
@@ -1516,28 +1594,23 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ovie == 'true' && matrix.shard == '2/8'
         run: pnpm --filter @jovie/ovie test
       - name: Restore pinned validation tool releases
-        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'source-contracts'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/jovie-validation-releases
           key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
           restore-keys: |
             validation-releases-${{ runner.os }}-${{ runner.arch }}-
-      # Aff/guard-unit Chromium warm after exact-head units (jsdom). Gate on
-      # web=true: scripts-only Aff PRs (ci=true, web=false) selected no
-      # browser contracts on #27393 but still paid ~15s Playwright+LFS warm
-      # before disk-read. Browser-needing script-contracts ride web path
-      # changes (apps/web) or .github/tooling that still set web=true.
-      # Kept before the merged-guard transaction; dependency_changed still
-      # re-warms browsers below.
-      - name: Setup Playwright warm path after units
-        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
+      # Disk-read source contracts (script-contracts) may launch Chromium.
+      # Warm before the merged-guard transaction on the dedicated contract lane
+      # only; Aff unit workers stay jsdom-only.
+      - name: Setup Playwright warm path before source contracts
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'source-contracts'
         uses: ./.github/actions/setup-playwright
-      # Every guard shard first verifies its exact-head unit partition, then owns
-      # its merged checkout. The installed dependency generation
-      # must follow the merged tree and then be restored.
+      # Every contract shard owns its merged checkout proof. The installed
+      # dependency generation must follow the merged tree and then be restored.
       - name: Prepare merged source guard generation
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'
         id: source_guard_merge
         shell: bash
         env:
@@ -1584,19 +1657,19 @@ jobs:
       # Local post actions reload their metadata after source restoration.
       # Retain only this generation's action closure until job cleanup.
       - name: Preserve merged action generation
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_guard_actions
         run: node scripts/lib/source-guard-action-snapshot.mjs
       - name: Setup merged source dependencies
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_merge_dependencies
         uses: ./tmp/source-guard-actions/setup-node-pnpm
       - name: Setup merged source browsers
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_merge_browsers
         uses: ./tmp/source-guard-actions/setup-playwright
       - name: Validate disk-read source contracts from trusted base
-        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'
         shell: bash
         env:
           PINNED_RELEASE_CACHE_DIR: /tmp/jovie-validation-releases
@@ -1689,7 +1762,7 @@ jobs:
           )"
           node --input-type=module -e "$source_guard_program"
       - name: Restore exact source head after merged guards
-        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.restore_head == 'true')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.restore_head == 'true')
         id: source_guard_restore
         shell: bash
         env:
@@ -1702,15 +1775,15 @@ jobs:
           echo 'restored=true' >> "$GITHUB_OUTPUT"
           [ "$SOURCE_DEPENDENCY_CHANGED" != true ] || echo 'PLAYWRIGHT_BROWSERS_PATH=' >> "$GITHUB_ENV"
       - name: Restore source head dependencies
-        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true')
         id: source_head_dependencies
         uses: ./.github/actions/setup-node-pnpm
       - name: Restore source head browsers
-        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_head_dependencies.outcome == 'success')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_head_dependencies.outcome == 'success')
         id: source_head_browsers
         uses: ./.github/actions/setup-playwright
       - name: Restore exact source dependency proof
-        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.helper_root != '')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.helper_root != '')
         id: source_guard_proof
         shell: bash
         env:
@@ -1731,7 +1804,7 @@ jobs:
             node "$SOURCE_DEPENDENCY_HELPER" validate
           fi
       - name: Bind merged guard proof to base ${{ needs.source-base.outputs.sha }}
-        if: matrix.role == 'guard-unit' && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == needs.source-base.outputs.sha))
+        if: matrix.role == 'source-contracts' && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == needs.source-base.outputs.sha))
         env:
           TRUSTED_BASE: ${{ needs.source-base.outputs.sha }}
         run: |

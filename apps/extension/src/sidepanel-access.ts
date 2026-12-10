@@ -1,11 +1,32 @@
 import type {
   ExtensionFlagsResponse,
+  ExtensionSessionStatusResponse,
   ExtensionSummaryResponse,
 } from '@jovie/extension-contracts';
 
 declare const chrome: ChromeGlobal | undefined;
 
-const DEFAULT_API_BASE_URL = 'https://jov.ie';
+export const DEFAULT_API_BASE_URL = 'https://jov.ie';
+
+function allowlistedOrigin(value: string, originOnly: boolean) {
+  try {
+    const url = new URL(value);
+    if (url.username || url.password) return null;
+    if (originOnly && (url.pathname !== '/' || url.search || url.hash)) {
+      return null;
+    }
+
+    const firstParty =
+      url.protocol === 'https:' &&
+      (url.origin === DEFAULT_API_BASE_URL ||
+        url.origin === 'https://staging.jov.ie');
+    const loopback =
+      /^http:\/\/(?:localhost|127\.0\.0\.1):\d+(?:[/?#]|$)/i.test(value.trim());
+    return firstParty || loopback ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function resolveActiveTab() {
   const tabs =
@@ -19,39 +40,25 @@ export async function resolveActiveTab() {
 
 export async function resolveApiBaseUrl(activeTabUrl: string | null) {
   const storage = await chrome?.storage?.local.get('apiBaseUrl');
-  const storedValue =
-    storage?.apiBaseUrl && typeof storage.apiBaseUrl === 'string'
-      ? storage.apiBaseUrl
-      : null;
-
-  if (storedValue) return storedValue;
-
-  if (activeTabUrl) {
-    try {
-      const url = new URL(activeTabUrl);
-      if (
-        url.hostname === 'localhost' ||
-        url.hostname === '127.0.0.1' ||
-        url.hostname.endsWith('.jov.ie')
-      ) {
-        return url.origin;
-      }
-    } catch {
-      // Fall through to production default.
-    }
-  }
-
-  return DEFAULT_API_BASE_URL;
+  const override = storage?.apiBaseUrl;
+  const value = override === undefined ? activeTabUrl : override;
+  return (
+    (typeof value === 'string' &&
+      allowlistedOrigin(value, override !== undefined)) ||
+    DEFAULT_API_BASE_URL
+  );
 }
 
 export async function openSignIn(apiBaseUrl: string) {
   const signInUrl = new URL('/sign-in', apiBaseUrl);
-  window.open(signInUrl.toString(), '_blank');
+  window.open(signInUrl.toString(), '_blank', 'noopener,noreferrer');
 }
 
 export async function fetchFlags(apiBaseUrl: string) {
   const response = await fetch(`${apiBaseUrl}/api/extension/flags`, {
     credentials: 'include',
+    redirect: 'error',
+    cache: 'no-store',
   });
 
   if (!response.ok) {
@@ -59,6 +66,19 @@ export async function fetchFlags(apiBaseUrl: string) {
   }
 
   return (await response.json()) as ExtensionFlagsResponse;
+}
+
+export async function fetchSessionStatus(apiBaseUrl: string) {
+  const response = await fetch(`${apiBaseUrl}/api/extension/session/status`, {
+    credentials: 'include',
+    redirect: 'error',
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw new Error('Unable to load your Jovie profile status.');
+  }
+
+  return (await response.json()) as ExtensionSessionStatusResponse;
 }
 
 export function getAuthenticatedSubject(flags: ExtensionFlagsResponse) {
@@ -84,6 +104,8 @@ export async function fetchSummary(
 
   const response = await fetch(url.toString(), {
     credentials: 'include',
+    redirect: 'error',
+    cache: 'no-store',
   });
 
   if (response.status === 401) {
