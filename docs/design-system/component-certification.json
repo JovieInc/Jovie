@@ -2915,6 +2915,9 @@
       "offline": "The renderer never fetches or submits: it draws the search field and the rows its owner passes, and a submenu shows loading only when the caller sets isLoading (LoadingItems), so lost connectivity reaches it only as caller state.",
       "permission-denied": "The renderer has no permission input or gated action; the detector matched role='menuitem' on the loading and empty rows. A caller that withholds a submenu passes disabled, which Radix renders as an inert trigger."
     },
+    "packages/ui/atoms/common-dropdown-scroll-body.tsx": {
+      "error": "MenuScrollBody is a scroll viewport, not a data surface: it renders whatever rows the caller passes and owns no fetch, so it has no error state of its own. The menus that use it show their own error rows; this component can only scroll them."
+    },
     "packages/ui/atoms/common-dropdown-state-rows.tsx": {
       "offline": "LoadingState and EmptyState never fetch or submit. They only draw the in-flight or empty row the menu owner asks for, and the detector marked them offline because the loading slot id contains the word loading. Lost connectivity stays the owner's state, shown by the Loading story.",
       "permission-denied": "The rows have no permission input or gated action. The detector matched role='menuitem' and role='status'. A caller that must not offer an action omits that item instead of asking these rows to gate it."
