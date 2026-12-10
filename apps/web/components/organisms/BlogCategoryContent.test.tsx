@@ -38,6 +38,9 @@ describe('BlogCategoryContent', () => {
     expect(
       screen.getByText(BLOG_CATEGORY_STORY_CATEGORY.description)
     ).toBeVisible();
+    const blogEyebrow = screen.getByText('Blog');
+    expect(blogEyebrow).toHaveClass('homepage-section-eyebrow');
+    expect(blogEyebrow.className).not.toMatch(/\buppercase\b/);
     expect(
       screen.getByRole('heading', { level: 2, name: 'The Contact Problem' })
     ).toBeVisible();
@@ -90,6 +93,10 @@ describe('BlogCategoryContent', () => {
   });
 
   it('is shared while params, metadata, notFound, data, schema, and cards stay route-owned', () => {
+    const componentSource = readFileSync(
+      resolve(process.cwd(), 'components/organisms/BlogCategoryContent.tsx'),
+      'utf8'
+    );
     const routeSource = readFileSync(
       resolve(process.cwd(), 'app/(marketing)/blog/category/[slug]/page.tsx'),
       'utf8'
@@ -109,7 +116,8 @@ describe('BlogCategoryContent', () => {
     expect(routeSource).toContain('buildBreadcrumbSchema');
     expect(routeSource).toContain('<BlogCategoryContent');
     expect(routeSource).toContain('<BlogCard key={post.slug}');
-    expect(routeSource).not.toContain('marketing-kicker mb-0');
+    expect(componentSource).toContain('homepage-section-eyebrow mb-0');
+    expect(componentSource).not.toContain('marketing-kicker');
     expect(storySource).toContain('component: BlogCategoryContent');
     expect(storySource).toContain(
       "from '@/app/(marketing)/blog/components/BlogCard'"

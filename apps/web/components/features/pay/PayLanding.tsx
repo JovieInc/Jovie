@@ -16,7 +16,7 @@ function PayHeroCopy() {
   return (
     <div className='flex flex-col items-start'>
       <div className='w-full'>
-        <p className='marketing-kicker'>Pay</p>
+        <p className='homepage-section-eyebrow'>Pay</p>
         {/* ui-casing-allow: marketing display headline */}
         {/* eslint-disable @jovie/canonical-ui-label-casing -- Preserve approved sentence-case marketing copy while adding binding evidence. */}
         <h1
@@ -115,7 +115,7 @@ function HowItWorksSection() {
         <div>
           <div className='homepage-section-intro'>
             <div>
-              <p className='marketing-kicker'>How it works</p>
+              <p className='homepage-section-eyebrow'>How it works</p>
               {/* ui-casing-allow: marketing display headline */}
               <h2 className='marketing-h2-linear mt-6 max-w-[12ch] text-primary-token'>
                 Three steps to your first follower.
@@ -191,7 +191,7 @@ function BenefitsSection() {
 
           <div className='homepage-section-intro'>
             <div>
-              <p className='marketing-kicker'>Why it matters</p>
+              <p className='homepage-section-eyebrow'>Why it matters</p>
               {/* ui-casing-allow: marketing display headline */}
               <h2 className='marketing-h2-linear mt-6 max-w-[11ch] text-primary-token xl:leading-tight'>
                 Payments are just the beginning.
@@ -254,7 +254,7 @@ function SocialProofSection() {
         <div>
           <div className='homepage-section-intro'>
             <div>
-              <p className='marketing-kicker'>
+              <p className='homepage-section-eyebrow'>
                 Built for getting paid in person
               </p>
               {/* ui-casing-allow: marketing display headline */}
@@ -303,7 +303,7 @@ function TipsFinalCTA() {
 
         <div className='grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start'>
           <div className='max-w-[31rem]'>
-            <p className='marketing-kicker'>Claim your handle</p>
+            <p className='homepage-section-eyebrow'>Claim your handle</p>
             {/* ui-casing-allow: marketing display headline */}
             <h2 className='marketing-h2-linear mt-6 text-primary-token'>
               Start turning payments into followers.
