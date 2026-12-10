@@ -22,6 +22,7 @@ import {
   hasTaskStateCapture,
   prepareTaskStateCapture,
 } from './pr-visual-capture-task-states.mjs';
+import { MARKETING_SMART_LINK_CAPTURE_ROUTE } from './pr-visual-smart-link-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 const DEMO_RELEASE_TITLE = "I'm Not Alone Remixes";
@@ -111,6 +112,24 @@ export async function prepareLaunchCapture(
   route,
   { timeout = 30_000 } = {}
 ) {
+  if (route === MARKETING_SMART_LINK_CAPTURE_ROUTE) {
+    await page.waitForFunction(
+      selector => {
+        const artwork = document.querySelector(selector);
+        return (
+          artwork instanceof HTMLImageElement &&
+          artwork.complete &&
+          artwork.naturalWidth > 0
+        );
+      },
+      '[data-testid="smart-links-demo"] img',
+      { timeout }
+    );
+    return {
+      state: 'smart-link-demo-artwork-loaded',
+      presentationOnly: true,
+    };
+  }
   if (route === DEMO_RELEASES_CAPTURE_ROUTE) {
     const rowTitle = page
       .getByTestId('shell-releases-view')
@@ -138,6 +157,11 @@ export async function prepareLaunchCapture(
 }
 
 export function hasLaunchCaptureState(route, observed) {
+  if (route === MARKETING_SMART_LINK_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'smart-link-demo-artwork-loaded' &&
+      observed.presentationOnly === true
+    );
   if (route === DEMO_RELEASES_CAPTURE_ROUTE)
     return (
       observed?.state === 'releases-populated' &&
