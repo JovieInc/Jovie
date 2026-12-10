@@ -81,6 +81,8 @@ describe('OperatorListsNav', () => {
     renderNav();
     for (const name of ['Lists', 'Smart Views']) {
       const label = screen.getByText(name);
+      expect(label).toHaveAttribute('data-seam', '');
+      expect(label.className).toContain('ps-5');
       expect(label).toHaveClass('group-data-[collapsible=icon]:max-w-0');
       expect(label).not.toHaveClass('group-data-[collapsible=icon]:max-h-0');
       expect(label).not.toHaveClass('group-data-[collapsible=icon]:mb-0');

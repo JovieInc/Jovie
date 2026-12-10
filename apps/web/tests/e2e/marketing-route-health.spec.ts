@@ -9,9 +9,11 @@ import {
   type MarketingRouteHealthTarget,
 } from '@/data/marketing';
 import { expect, test } from './setup';
+import { registerPayClaimGeometryTest } from './utils/marketing-pay-claim';
 import { installPublicRouteMocks } from './utils/public-surface-helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
+registerPayClaimGeometryTest();
 
 const NAVIGATION_TIMEOUT = 300_000;
 const BOUNDARY_SELECTORS = [
