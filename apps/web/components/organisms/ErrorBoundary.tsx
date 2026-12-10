@@ -2,7 +2,8 @@
 
 import { Button } from '@jovie/ui';
 import { AlertTriangle } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { startTransition, useEffect, useState } from 'react';
 import {
   ErrorDetails,
   generateErrorRef,
@@ -14,8 +15,6 @@ import { isDeploymentSkewError } from '@/lib/errors/deployment-skew';
 interface ErrorBoundaryProps {
   readonly error: Error & { digest?: string };
   readonly reset: () => void;
-  /** Next.js `retry`: refetches the segment, then re-renders it. */
-  readonly retry?: () => void;
   readonly context: string;
   readonly message?: string;
 }
@@ -23,10 +22,10 @@ interface ErrorBoundaryProps {
 export default function ErrorBoundary({
   error,
   reset,
-  retry,
   context,
   message = "We couldn't load this page. Give it another try.",
 }: ErrorBoundaryProps) {
+  const router = useRouter();
   const isSkewError = isDeploymentSkewError(error);
   const [errorRef] = useState(() =>
     isSkewError || error.digest ? undefined : generateErrorRef()
@@ -45,9 +44,15 @@ export default function ErrorBoundary({
     ? 'The app was just updated. Reload to continue.'
     : message;
 
+  const retry = () =>
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+
   const primaryAction = isSkewError
     ? { label: 'Reload', onClick: () => globalThis.location.reload() }
-    : { label: RECOVERY_COPY.retryLabel, onClick: retry ?? reset };
+    : { label: RECOVERY_COPY.retryLabel, onClick: retry };
 
   return (
     <div

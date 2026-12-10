@@ -417,7 +417,7 @@ describe('ErrorBoundary', () => {
       expect(source).toContain("label: 'Reload'");
       expect(source).toContain('onClick: () => globalThis.location.reload()');
       expect(source).toContain('label: RECOVERY_COPY.retryLabel');
-      expect(source).toContain('onClick: retry ?? reset');
+      expect(source).toContain('onClick: retry }');
     });
   });
 });

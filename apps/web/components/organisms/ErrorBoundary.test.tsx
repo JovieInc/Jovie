@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRouter } from 'next/navigation';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureErrorInSentry } from '@/lib/errors/capture';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -21,18 +22,14 @@ describe('ErrorBoundary', () => {
 
   it('reports the error, shows the recovery card and retries, axe-clean', async () => {
     const reset = vi.fn();
-    const retry = vi.fn();
+    const router = useRouter();
+    vi.mocked(router.refresh).mockClear();
     const user = userEvent.setup();
     const error = Object.assign(new Error('Request timed out'), {
       digest: 'abc123',
     });
     const { container } = render(
-      <ErrorBoundary
-        error={error}
-        reset={reset}
-        retry={retry}
-        context='Dashboard'
-      />
+      <ErrorBoundary error={error} reset={reset} context='Dashboard' />
     );
 
     expect(captureErrorInSentry).toHaveBeenCalledWith(error, 'dashboard', {
@@ -49,18 +46,7 @@ describe('ErrorBoundary', () => {
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(retry).toHaveBeenCalledTimes(1);
-    expect(reset).not.toHaveBeenCalled();
-  });
-
-  it('falls back to reset when the caller has no Next retry', async () => {
-    const reset = vi.fn();
-    const user = userEvent.setup();
-    render(
-      <ErrorBoundary error={new Error('x')} reset={reset} context='Dashboard' />
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(reset).toHaveBeenCalledTimes(1);
   });
 

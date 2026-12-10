@@ -2,13 +2,15 @@
 
 import { Button } from '@jovie/ui';
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { startTransition, useEffect } from 'react';
 import { ChatWorkspaceSurface } from '@/components/jovie/ChatWorkspaceSurface';
 import { captureErrorInSentry } from '@/lib/errors/capture';
 import { isDeploymentSkewError } from '@/lib/errors/deployment-skew';
 import type { ErrorProps } from '@/types/common';
 
-export default function ChatError({ error, reset, retry }: ErrorProps) {
+export default function ChatError({ error, reset }: ErrorProps) {
+  const router = useRouter();
   const isSkewError = isDeploymentSkewError(error);
 
   useEffect(() => {
@@ -18,6 +20,12 @@ export default function ChatError({ error, reset, retry }: ErrorProps) {
       deploymentSkew: isSkewError,
     });
   }, [error, isSkewError]);
+
+  const retry = () =>
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
 
   return (
     <ChatWorkspaceSurface>
@@ -35,11 +43,7 @@ export default function ChatError({ error, reset, retry }: ErrorProps) {
             </p>
           </div>
           <Button
-            onClick={
-              isSkewError
-                ? () => globalThis.location.reload()
-                : (retry ?? reset)
-            }
+            onClick={isSkewError ? () => globalThis.location.reload() : retry}
             variant='secondary'
             size='sm'
             className='gap-2'
