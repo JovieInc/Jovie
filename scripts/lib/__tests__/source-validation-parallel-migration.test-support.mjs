@@ -349,6 +349,12 @@ export function normalizeParallelMigration(workflow, options = {}) {
           step.env.CI_FAST_LANE_BASE,
           '${{ needs.source-base.outputs.sha }}'
         );
+        const { DESIGN_RATCHET_MERGE_BASE: designBase } = step.env;
+        if (designBase !== undefined) {
+          assert.equal(step.name, REMAINING_TWIN);
+          assert.equal(designBase, step.env.CI_FAST_LANE_BASE);
+          delete step.env.DESIGN_RATCHET_MERGE_BASE;
+        }
         delete step.env.CI_FAST_LANE_SHARD;
         delete step.env.CI_FAST_LANE_BASE;
       }
