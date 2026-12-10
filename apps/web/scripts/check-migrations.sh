@@ -3,11 +3,12 @@
 # Migration Guard for Jovie
 # Enforces append-only, linear migration history for Drizzle migrations
 # Usage: ./scripts/check-migrations.sh [base-branch]
+# CI: ./scripts/check-migrations.sh --ci <base-sha> <checked-out-head-sha>
 
 set -e
 
 # Allow bypassing migration guard for schema consolidation
-if [ "$SKIP_MIGRATION_GUARD" = "true" ] || [ "$SKIP_MIGRATION_GUARD" = "1" ]; then
+if [[ "${1:-}" != "--ci" && ( "$SKIP_MIGRATION_GUARD" = "true" || "$SKIP_MIGRATION_GUARD" = "1" ) ]]; then
     echo "ℹ️  Migration Guard: SKIP_MIGRATION_GUARD is set, bypassing checks"
     exit 0
 fi
@@ -16,6 +17,7 @@ fi
 MIGRATIONS_DIR="drizzle/migrations"
 ONLINE_INDEXES_DIR="drizzle/online-indexes"
 BASE_BRANCH=${1:-"origin/main"}
+EXACT_RANGE=false
 BULK_LABEL_MARKER="schema:bulk"
 
 # Colors for output
@@ -47,14 +49,27 @@ if ! git rev-parse --git-dir > /dev/null 2>&1; then
     exit 1
 fi
 
-# Check if base branch exists
-if ! git rev-parse --verify "$BASE_BRANCH" > /dev/null 2>&1; then
+if [[ "$BASE_BRANCH" == "--ci" ]]; then
+    EXACT_RANGE=true
+    BASE_BRANCH="${2:-}"
+    HEAD_SHA="${3:-}"
+    for sha in "$BASE_BRANCH" "$HEAD_SHA"; do
+        if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || [[ "$(git cat-file -t "$sha")" != "commit" ]]; then
+            log_error "CI migration range requires available exact commit SHAs (got '$sha')"
+            exit 1
+        fi
+    done
+    if [[ "$(git rev-parse HEAD)" != "$HEAD_SHA" ]]; then
+        log_error "CI migration head '$HEAD_SHA' does not match checkout"
+        exit 1
+    fi
+elif ! git rev-parse --verify "$BASE_BRANCH" > /dev/null 2>&1; then
     log_warning "Base branch '$BASE_BRANCH' not found. Using HEAD~1 as fallback."
     BASE_BRANCH="HEAD~1"
 fi
 
 # Check if migrations directory exists
-if [ ! -d "$MIGRATIONS_DIR" ]; then
+if [[ "$EXACT_RANGE" == false && ! -d "$MIGRATIONS_DIR" ]]; then
     log_info "No migrations directory found at '$MIGRATIONS_DIR'. Skipping migration checks."
     exit 0
 fi
@@ -62,7 +77,13 @@ fi
 log_info "Checking migrations against base: $BASE_BRANCH"
 
 # Get list of changed files in migrations directory
-if git rev-parse -q --verify MERGE_HEAD > /dev/null 2>&1; then
+if [[ "$EXACT_RANGE" == true ]]; then
+    log_info "Checking exact head: $HEAD_SHA"
+    if ! CHANGED_FILES=$(git diff --name-status --relative --no-ext-diff --no-renames "$BASE_BRANCH" "$HEAD_SHA" -- "$MIGRATIONS_DIR" "$ONLINE_INDEXES_DIR"); then
+        log_error "Could not read exact CI migration diff"
+        exit 1
+    fi
+elif git rev-parse -q --verify MERGE_HEAD > /dev/null 2>&1; then
     # A merge commit is being created: HEAD is still the pre-merge tip, so
     # BASE...HEAD replays this branch's own history (including renumbered
     # migrations). Diff the base against the staged merge result instead.
@@ -120,7 +141,7 @@ done <<< "$CHANGED_FILES"
 # Filter out migrations that already exist on the base branch.
 # These may appear as added in the symmetric diff (BASE...HEAD),
 # but they are not new migrations introduced by this branch.
-if [ $ADDED_COUNT -gt 0 ]; then
+if [[ "$EXACT_RANGE" == false && "$ADDED_COUNT" -gt 0 ]]; then
     FILTERED_ADDED_FILES=()
     FILTERED_ADDED_COUNT=0
 
@@ -242,9 +263,17 @@ if [ $ADDED_COUNT -gt 0 ]; then
     # Get the latest existing migration number/timestamp
     LATEST_MIGRATION_NUMBER=""
     LATEST_TIMESTAMP=""
-    if [ -d "$MIGRATIONS_DIR" ]; then
+    if [[ "$EXACT_RANGE" == true || -d "$MIGRATIONS_DIR" ]]; then
         # Find all existing migration files (not the new ones being added)
-        EXISTING_MIGRATIONS=$(git ls-tree -r --name-only "$BASE_BRANCH" -- "$MIGRATIONS_DIR" 2>/dev/null | grep -E '\.(sql|ts)$' | grep -v meta/ || echo "")
+        if [[ "$EXACT_RANGE" == true ]]; then
+            if ! BASE_FILES=$(git ls-tree -r --name-only "$BASE_BRANCH" -- "$MIGRATIONS_DIR"); then
+                log_error "Could not read CI migration baseline"
+                exit 1
+            fi
+            EXISTING_MIGRATIONS=$(printf '%s\n' "$BASE_FILES" | grep -E '\.(sql|ts)$' | grep -v meta/ || echo "")
+        else
+            EXISTING_MIGRATIONS=$(git ls-tree -r --name-only "$BASE_BRANCH" -- "$MIGRATIONS_DIR" 2>/dev/null | grep -E '\.(sql|ts)$' | grep -v meta/ || echo "")
+        fi
         
         if [ -n "$EXISTING_MIGRATIONS" ]; then
             # Extract numbers/timestamps and find the latest

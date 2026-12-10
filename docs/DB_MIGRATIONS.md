@@ -17,6 +17,27 @@ This repo uses **Drizzle Kit** for schema migrations against **Neon Postgres**.
 - Do not edit or delete historical migrations that have landed on `main`.
 - Prefer one migration per PR.
 
+### Migration Guard ranges in CI
+
+On `merge_group`, Path Changes pins the merge base of the exact event head and
+`origin/main` from its full checkout. Under `HEADGREEN`, the event base can be
+the previous queued head, not landed `main`. Using that predecessor alone can
+hide earlier queued migrations. Migration Guard consumes the pinned SHA and the
+exact event head, without re-resolving `main`. Its Drizzle path probe uses the
+same combined range, in addition to the ordinary path selector, so a docs-only
+last entry cannot hide an earlier Drizzle change. The SQL validator uses the
+same base to distinguish new migrations from grandfathered history.
+
+Pull requests check the event's base SHA against the checked-out merge commit;
+pushes check `before` against the pushed commit. CI fails if the selected range
+or its diff is unreadable. The local command and its consolidation escape are
+unchanged.
+
+This only pins the Git range. The existing `schema:bulk` authorization is
+unchanged: when needed, the guard can still read live labels for the single PR
+identified by the event or queue ref using `GH_TOKEN`. That decision can vary
+between runs, and it is not per-member approval of an entire merge group.
+
 ## Commands (canonical)
 
 Run these commands from the repo root:

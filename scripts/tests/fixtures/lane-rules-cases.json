@@ -71,7 +71,7 @@
       "title": "Draft",
       "labels": ["pen-draft:needs-tim"],
       "lane": "design",
-      "subLane": "product"
+      "subLane": "design"
     },
     {
       "title": "Faster preflight",

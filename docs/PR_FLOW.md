@@ -347,6 +347,11 @@ each plane as separate evidence, never as a reason to repeat the mutation.
 
 ## 4. Taste: advisory, not a gate
 
+- `Product Screenshots / Generate Screenshots` reports failures in fleet
+  receipts and the screenshot workflow's own outcome monitoring. Its combined
+  verdict must not block `production-web` or raise a release-blocker alert.
+  Route screenshot certification repairs to `ratchet: JOV-14485`; keep the
+  required profile browser and viewport checks and release authority separate.
 - Taste-touching changes (design / UX / copy) get classified as `taste-required`
   by the taste classifier, which applies the `llm-review` label and posts a
   comment. The PR **ships autonomously** — taste does not block merge.
@@ -412,8 +417,12 @@ existed. Contract:
 2. Fast source CI on every push.
    Per-PR concurrency cancels superseded runs.
    `Exact-head Coverage` runs V8 coverage and the 60% changed-line ratchet on
-   web-impacting source heads without repository secrets; the native queue
-   repeats it on the synthetic combined head and must finish inside the
+   web-impacting source heads without repository secrets. PR Source Validation
+   runs at most 128 affected test files, prioritizing direct references, and
+   records any deferral in the log and job summary. The cap does not reduce
+   the changed lines checked or lower the threshold. Full-suite coverage
+   remains on main/nightly; the native queue repeats the uncapped affected
+   check on the synthetic combined head and must finish inside the
    current merge-queue check budget (30 minutes, live readback 2026-10-29).
    Non-web heads emit an explicit
    non-applicable receipt. Nightly retains the global risk-surface debt check,

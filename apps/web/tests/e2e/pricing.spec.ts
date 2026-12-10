@@ -6,14 +6,7 @@ import { SMOKE_TIMEOUTS, waitForHydration } from './utils/smoke-test-utils';
 
 const isFastIteration = process.env.E2E_FAST_ITERATION === '1';
 
-/**
- * Pricing Page Tests
- *
- * NOTE: These tests verify the public pricing page for unauthenticated
- * visitors. Must run without saved auth to see correct CTAs.
- */
-
-// Override global storageState to run these tests as unauthenticated
+// Unauthenticated pricing page CTAs (no saved auth storageState).
 test.use({ storageState: { cookies: [], origins: [] } });
 test.skip(
   isFastIteration,
@@ -396,7 +389,10 @@ test.describe('Pricing Page', () => {
       .getByRole('link', { name: 'Claim my free profile' })
       .first();
     await expect(freeTierCta).toBeVisible();
-    await expect(freeTierCta).toHaveAttribute('href', /\/signup\?plan=free/);
+    await expect(freeTierCta).toHaveAttribute(
+      'href',
+      /\/start\?starter_prompt=/
+    );
     await expect(
       page.getByTestId('marketing-pricing-plan-pro').getByRole('link', {
         name: 'Start Artist Presence, $12/mo',

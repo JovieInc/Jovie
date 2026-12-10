@@ -59,7 +59,7 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
-        with: {node-version: 24.22.3}
+        with: {node-version: 24.24.0}
       - id: source
         env: {GH_TOKEN: "${{ steps.read-token.outputs.token }}"}
         run: node .github/scripts/staging-release-source.mjs
@@ -958,7 +958,7 @@ jobs:
     # promoted SHA that passed sentry/OAuth gates (released == true) reaches it.
     if: ${{ always() && needs.production-release.result == 'success' && needs.production-release.outputs.released == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 16
     permissions:
       contents: read
     # Production canonical-alias policy is measured independently from staging.
@@ -989,9 +989,11 @@ jobs:
         run: node .github/scripts/resolve-synthetic-secrets.mjs --name CRON_SECRET --name LINEAR_API_KEY || echo "::warning::CRON_SECRET or LINEAR_API_KEY unresolved; alias budgets warn only and the ledger P1 may not file."
       - name: Gate canonical public-profile aliases on usable results
         id: alias-perf
+        timeout-minutes: 15
         working-directory: apps/web
         env:
           ALIAS_TRAFFIC_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
+          RELEASE_BROWSER_TRAFFIC_DEPLOYMENT_ID: ${{ needs.production-release.outputs.production_deployment_id }}
           CI: 'true'
         run: |
           set -euo pipefail
@@ -1054,12 +1056,27 @@ jobs:
           fi
           echo "performance_status=${status}" >> "$GITHUB_OUTPUT"
 
+      # Observe after browser traffic stops; never feed the result into the gate.
+      - name: Record canonical probe and browser agreement
+        if: ${{ !cancelled() && steps.alias-perf.outcome != 'skipped' }}
+        timeout-minutes: 1
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ needs.production-release.outputs.production_deployment_id }}
+          CANONICAL_BROWSER_STATUS: ${{ steps.alias-perf.outputs.performance_status }}
+          RELEASE_LANE: ${{ needs.authorize-production.outputs.release_lane }}
+          CRON_SECRET: ''
+          LINEAR_API_KEY: ''
+        run: node scripts/lib/canonical-host-shadow.mjs
+
       - name: Preserve canonical alias browser traffic receipt
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: alias-browser-traffic-canonical-${{ needs.authorize-production.outputs.expected_sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/alias-browser-traffic.ndjson
+          path: |
+            ${{ runner.temp }}/alias-browser-traffic.ndjson
+            ${{ runner.temp }}/canonical-host-shadow.json
           if-no-files-found: warn
           retention-days: 30
 

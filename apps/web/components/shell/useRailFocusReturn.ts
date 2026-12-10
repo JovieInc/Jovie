@@ -2,7 +2,7 @@
 
 // @coverage-via apps/web/tests/components/organisms/RightDrawer.interaction.test.tsx
 
-import { type RefObject, useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 
 export function isAvailable(element: HTMLElement): boolean {
   if (!element.isConnected || element.closest('[inert], [aria-hidden="true"]'))
@@ -25,10 +25,30 @@ export function useRailFocusReturn(
   ref: RefObject<HTMLElement | null>,
   hidden: boolean,
   side: 'left' | 'right',
-  preferredTargetRef?: RefObject<HTMLElement | null>
+  {
+    preferredTargetRef,
+    captureOpener = false,
+  }: {
+    readonly preferredTargetRef?: RefObject<HTMLElement | null>;
+    readonly captureOpener?: boolean;
+  } = {}
 ) {
   const ownedFocus = useRef(false);
   const wasHidden = useRef(hidden);
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (!captureOpener || hidden) return;
+
+    const active = document.activeElement;
+    openerRef.current =
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      active !== document.documentElement &&
+      !ref.current?.contains(active)
+        ? active
+        : null;
+  }, [captureOpener, hidden, ref]);
 
   useEffect(() => {
     const trackFocus = (event: FocusEvent) => {
@@ -41,9 +61,12 @@ export function useRailFocusReturn(
   useEffect(() => {
     const closing = hidden && !wasHidden.current;
     wasHidden.current = hidden;
+    if (!closing) return;
+
+    const opener = openerRef.current;
+    openerRef.current = null;
     const active = document.activeElement;
     if (
-      !closing ||
       !(
         ref.current?.contains(active) ||
         (active === document.body && ownedFocus.current)
@@ -51,17 +74,14 @@ export function useRailFocusReturn(
     )
       return;
 
-    // A mobile modal remembers its actual opener. A registered rail control
-    // is the fallback when a desktop rail closes across a breakpoint.
-    const preferred = preferredTargetRef?.current;
+    const preferred = [preferredTargetRef?.current, opener].find(
+      candidate => candidate && isAvailable(candidate)
+    );
     const target =
-      preferred && isAvailable(preferred)
-        ? preferred
-        : Array.from(
-            document.querySelectorAll<HTMLElement>(
-              `[data-rail-toggle="${side}"]`
-            )
-          ).find(isAvailable);
+      preferred ??
+      Array.from(
+        document.querySelectorAll<HTMLElement>(`[data-rail-toggle="${side}"]`)
+      ).find(isAvailable);
     target?.focus({ preventScroll: true });
     ownedFocus.current = false;
   }, [hidden, ref, side, preferredTargetRef]);
