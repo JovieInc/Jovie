@@ -14,9 +14,6 @@ import { validateArticleStructure } from './article-structure.mjs';
 
 const moduleDirectory = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_REPOSITORY_ROOT = resolve(moduleDirectory, '../../..');
-const ARTICLE_DIRECTORY = 'apps/docs/app';
-const FEATURE_REGISTRY_PATH = 'docs/FEATURE_REGISTRY.md';
-const PRODUCT_ROUTES_PATH = 'apps/web/constants/routes.ts';
 
 function findMdxFiles(directory) {
   const files = [];
@@ -28,13 +25,23 @@ function findMdxFiles(directory) {
   return files.sort();
 }
 
+function articleRegistryPaths(repositoryRoot) {
+  return {
+    articleDirectory: join(repositoryRoot, 'apps/docs/app'),
+    featureRegistryPath: join(repositoryRoot, 'docs/FEATURE_REGISTRY.md'),
+    routeRegistryPath: join(repositoryRoot, 'apps/web/constants/routes.ts'),
+  };
+}
+
 export function articleRegistrySourceFiles(
   repositoryRoot = DEFAULT_REPOSITORY_ROOT
 ) {
+  const { articleDirectory, featureRegistryPath, routeRegistryPath } =
+    articleRegistryPaths(repositoryRoot);
   return [
-    join(repositoryRoot, FEATURE_REGISTRY_PATH),
-    join(repositoryRoot, PRODUCT_ROUTES_PATH),
-    ...findMdxFiles(join(repositoryRoot, ARTICLE_DIRECTORY)),
+    featureRegistryPath,
+    routeRegistryPath,
+    ...findMdxFiles(articleDirectory),
   ];
 }
 
@@ -46,9 +53,11 @@ export function routeFromArticlePath(path, docsAppDirectory) {
 
 export function loadArticleRegistry({
   repositoryRoot = DEFAULT_REPOSITORY_ROOT,
-  articleDirectory = join(repositoryRoot, ARTICLE_DIRECTORY),
-  featureRegistryPath = join(repositoryRoot, FEATURE_REGISTRY_PATH),
-  routeRegistryPath = join(repositoryRoot, PRODUCT_ROUTES_PATH),
+  articleDirectory = articleRegistryPaths(repositoryRoot).articleDirectory,
+  featureRegistryPath = articleRegistryPaths(
+    repositoryRoot
+  ).featureRegistryPath,
+  routeRegistryPath = articleRegistryPaths(repositoryRoot).routeRegistryPath,
 } = {}) {
   const features = parseFeatureRegistry(
     readFileSync(/* turbopackIgnore: true */ featureRegistryPath, 'utf8')
