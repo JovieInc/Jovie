@@ -178,10 +178,6 @@ test('main release path: real stamp keeps the version fan-out consistent (versio
       'CHANGELOG.md',
       'package.json',
     ];
-    const manifestGlobs = readFileSync(
-      join(REPO_ROOT, 'scripts/version-check.mjs'),
-      'utf-8'
-    );
     // Mirror version-check's manifest list by copying every workspace package.json
     // that currently carries a version field.
     cpSync(join(REPO_ROOT, 'scripts'), join(tmp, 'scripts'), {
@@ -201,29 +197,31 @@ test('main release path: real stamp keeps the version fan-out consistent (versio
         // optional dir
       }
     }
-    void manifestGlobs;
-
-    // Derive the seed from the CURRENT UTC calendar (matching
-    // computeNextVersion's yy/mm formatting), not from the copied repo's
-    // version.json. That file drifts every month as the repo gets stamped,
-    // so pinning the seed to whatever month it happens to say breaks this
-    // test on every month rollover (version-check.mjs validates against
-    // the real UTC calendar, not the fixture's origin month).
-    const now = new Date();
-    const yy = now.getUTCFullYear() % 100;
-    const mm = now.getUTCMonth() + 1;
-    const target = `${yy}.${mm}.999`;
-
-    execFileSync('node', ['scripts/version-stamp.mjs', '--set', target], {
+    const now = '2030-01-01T00:00:00.000Z';
+    const target = '30.1.999';
+    const options = {
       cwd: tmp,
-      stdio: 'pipe',
-    });
+      env: { TZ: 'America/Los_Angeles' },
+    };
+    execFileSync(
+      process.execPath,
+      ['scripts/version-stamp.mjs', '--set', target, '--now', now],
+      options
+    );
 
-    // version-check.mjs exits non-zero if the fan-out is inconsistent.
-    execFileSync('node', ['scripts/version-check.mjs'], {
-      cwd: tmp,
-      stdio: 'pipe',
-    });
+    const checkVersion = at =>
+      spawnSync(process.execPath, ['scripts/version-check.mjs', '--now', at], {
+        ...options,
+        encoding: 'utf8',
+      });
+    const beforeRollover = checkVersion('2029-12-31T23:59:59.999Z');
+    assert.equal(beforeRollover.status, 1, beforeRollover.stderr);
+    assert.match(
+      beforeRollover.stderr,
+      /does not match current UTC calendar \(29\.12\.x\)/
+    );
+    const atRollover = checkVersion(now);
+    assert.equal(atRollover.status, 0, atRollover.stderr);
 
     assert.equal(readFileSync(join(tmp, 'VERSION'), 'utf-8').trim(), target);
     assert.equal(
@@ -235,8 +233,10 @@ test('main release path: real stamp keeps the version fan-out consistent (versio
       target
     );
     const changelog = readFileSync(join(tmp, 'CHANGELOG.md'), 'utf-8');
-    const firstDated = changelog.match(/^## \[(\d+\.\d+\.\d+)\] - /m);
-    assert.equal(firstDated?.[1], target);
+    const firstDated = changelog.match(
+      /^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})$/m
+    );
+    assert.deepEqual(firstDated?.slice(1), [target, '2030-01-01']);
     assert.match(changelog, /## \[Unreleased\]/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -336,11 +336,8 @@ test('release-stamp CLI reads base CHANGELOG objects above the spawn maxBuffer',
       cwd: root,
       encoding: 'utf8',
       env: {
-        ...process.env,
-        GITHUB_EVENT_NAME: '',
+        GITHUB_EVENT_NAME: 'pull_request',
         GITHUB_HEAD_REF: 'release/2026-11-09',
-        GITHUB_BASE_REF: '',
-        GITHUB_REF_NAME: '',
       },
     }
   );

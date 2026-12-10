@@ -89,6 +89,7 @@ export {
 
 import { selectDesignConformanceChecks } from './design-conformance-paths.mjs';
 import { isInvariantScannedPath } from './invariants/scanned-paths.mjs';
+import { readCiContext } from './lib/ci-context.mjs';
 import {
   annotateLaneFailure,
   commandLabel,
@@ -98,6 +99,9 @@ import {
   structuralFailureExcerpt,
 } from './lib/ci-failure-excerpts.mjs';
 import {
+  changedFiles,
+  changedFilesBase,
+  filesBetween,
   immutableLaneBase,
   mergeGroupDiffBase,
   resolveCiFastLaneSelection,
@@ -110,7 +114,6 @@ import {
   affectsWebTestTypecheck,
   classifyCiRepoLanes,
 } from './lib/ci-repo-lanes.mjs';
-import { parseSourceGuardBase } from './lib/ci-source-guard-shard.mjs';
 import { STRUCTURAL_PYTEST_FILES } from './lib/ci-structural-pytest-files.mjs';
 import { GUARDRAIL_OPERATIONS_TESTS } from './lib/guardrail-operations-tests.mjs';
 import { MERGED_WITH_BASE_POOL_CONCURRENCY } from './lib/merged-with-base-pool-config.mjs';
@@ -128,7 +131,13 @@ export {
   laneFailureExcerpt,
   stripGitFetchNoise,
 } from './lib/ci-failure-excerpts.mjs';
-export { affectsWebTestTypecheck, mergeGroupDiffBase, typecheckEnvironment };
+export {
+  affectsWebTestTypecheck,
+  changedFiles,
+  changedFilesBase,
+  mergeGroupDiffBase,
+  typecheckEnvironment,
+};
 
 export const WEB_TESTS_TYPECHECK_COMMAND =
   'pnpm --filter=@jovie/web run typecheck:tests';
@@ -632,11 +641,7 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: true,
   }),
   Object.freeze({
-    // Script contracts: structural lane (merge groups / main) runs the full
-    // catalogs. Aff PR runs scripts/lib/script-contract-affected.mjs — full
-    // lists only for toolchain diffs; derived selection for scripts/ and
-    // product diffs (JOV-16231). Resolved beside this module because Source
-    // Validation loads guards from the trusted base archive.
+    // PRs select JS contracts from the trusted base (JOV-16231).
     id: 'script-contracts',
     command: `node ${JSON.stringify(
       fileURLToPath(
@@ -726,6 +731,13 @@ export const SOURCE_GUARDS = Object.freeze([
       )
     )}`,
     inputs: /./u,
+    prOnly: true,
+  }),
+  Object.freeze({
+    id: 'runner-routing-python',
+    command: `bash ${shellQuote(fileURLToPath(new URL('./lib/source-runner-routing.sh', import.meta.url)))}`,
+    inputs:
+      /^(?:\.github\/(?:workflows\/[^/]+\.ya?ml|ci-harness\/(?:manifest\.json|structural-control-paths\.ere)|requirements\/pytest\.txt|scripts\/(?:detect-ci-path-changes|select-ci-structural-lane|(?:await|query)-runner-heartbeat|(?:update|reconcile)-runner-routing)\.sh)|scripts\/(?:ci-(?:fast-lanes|harness)\.mjs|lib\/(?:(?:ci-harness|ci-repo-lanes|ci-structural-pytest-files|product-lane-classifier)\.mjs|source-runner-routing\.sh)|tests\/(?:test_runner_routing\.py|fixtures\/runner-heartbeat-gh\/gh)))$/u,
     prOnly: true,
   }),
 ]);
@@ -1007,9 +1019,9 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/source-docs-scope.test.mjs',
   'scripts/lib/__tests__/pr-visual-people-capture.test.mjs scripts/invariants/marketing-critic/viewport-frame.test.mjs',
   'scripts/ios-certification-config.test.mjs',
-  'scripts/schedule-trigger-guard.test.mjs', // JOV-12720 event-driven guard.
+  'scripts/schedule-trigger-guard.test.mjs scripts/workflow-run-cascade-guard.test.mjs', // JOV-12720/JOV-17168 event guards.
   'scripts/resolve-main-sha.test.mjs', // JOV-12497 SIGPIPE regression.
-  '.github/scripts/lighthouse-build-baseline.test.mjs',
+  '.github/scripts/lighthouse-build-baseline.test.mjs .github/scripts/rollback-rotation-veto.test.mjs',
   'scripts/dogfood-truth-intake.test.mjs', // JOV-7140 dogfood loop intake.
   'scripts/chat-outcome-intake.test.mjs', // Daily chat outcome judge intake.
   'scripts/canon-merged-sources.test.mjs',
@@ -1031,13 +1043,13 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/sentry-build-config.test.mjs',
   'scripts/next-telemetry.test.mjs',
   'scripts/lib/__tests__/orphan-screenshot-guard.test.mjs',
-  'scripts/lib/__tests__/pr-visual-routing-boundaries.test.mjs scripts/lib/__tests__/pr-visual-mac-approvals.test.mjs scripts/lib/__tests__/pr-visual-claim-boundaries.test.mjs scripts/lib/__tests__/pr-visual-merch-routing.test.mjs scripts/lib/__tests__/pr-visual-checkout-funnel-routing.test.mjs scripts/lib/__tests__/pr-visual-routing-pages.test.mjs scripts/lib/__tests__/pr-visual-routing-native.test.mjs scripts/lib/__tests__/pr-visual-agent-distribution-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-task-states.test.mjs scripts/lib/__tests__/pr-visual-capture-shell.test.mjs scripts/lib/__tests__/pr-visual-capture-signin.test.mjs',
+  'scripts/lib/__tests__/pr-visual-routing-boundaries.test.mjs scripts/lib/__tests__/pr-visual-mac-approvals.test.mjs scripts/lib/__tests__/pr-visual-claim-boundaries.test.mjs scripts/lib/__tests__/pr-visual-merch-routing.test.mjs scripts/lib/__tests__/pr-visual-checkout-funnel-routing.test.mjs scripts/lib/__tests__/pr-visual-routing-pages.test.mjs scripts/lib/__tests__/pr-visual-routing-native.test.mjs scripts/lib/__tests__/pr-visual-routing-resolver.test.mjs scripts/lib/__tests__/pr-visual-agent-distribution-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-task-states.test.mjs scripts/lib/__tests__/pr-visual-capture-shell.test.mjs scripts/lib/__tests__/pr-visual-capture-signin.test.mjs',
   'scripts/lib/__tests__/pr-visual-capture-onboarding.test.mjs scripts/lib/__tests__/pr-visual-ios-auth.test.mjs scripts/lib/__tests__/pr-visual-voice-navigation-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-account.test.mjs',
   'scripts/lib/__tests__/spend-guard.test.mjs scripts/lib/__tests__/spend-guard-anomalies.test.mjs',
   'scripts/lib/__tests__/wins-ledger.test.mjs scripts/lib/__tests__/usage-ledger.test.mjs',
   'scripts/lib/__tests__/wins-measure.test.mjs',
   'scripts/lib/__tests__/wins-store.test.mjs scripts/lib/__tests__/wins-merge-event.test.mjs scripts/lib/__tests__/wins-summer-loop.test.mjs',
-  'scripts/pr-open.test.mjs scripts/pr-open-priority.test.mjs',
+  'scripts/pr-open.test.mjs scripts/pr-open-evidence.test.mjs scripts/pr-open-priority.test.mjs',
   'scripts/pr-open-win.test.mjs scripts/pr-body-lint.test.mjs',
   'scripts/done-check.test.mjs',
   'scripts/lib/__tests__/sources-of-truth.test.mjs',
@@ -1061,7 +1073,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/preflight-failure-summary.test.mjs',
   'scripts/preflight-source-size.test.mjs',
   'scripts/preflight-changed-format.test.mjs',
-  'scripts/preflight-remote.test.mjs',
+  'scripts/preflight-remote.test.mjs scripts/lib/__tests__/preflight-actions.test.mjs',
   'scripts/lib/__tests__/prepush-offload.test.mjs',
   'scripts/preflight-install.test.mjs',
   'scripts/lib/__tests__/ci-rounds.test.mjs',
@@ -1121,7 +1133,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/investor-deck/investor-deck.test.mjs scripts/investor-deck/eval.test.mjs scripts/investor-deck/gate.test.mjs',
   'scripts/queue-dequeue.test.mjs',
   'scripts/fleet-audit/import-github-audit.test.mjs',
-  'scripts/golden-path-walk/latency-gate.test.mjs',
+  'scripts/golden-path-walk/latency-gate.test.mjs scripts/golden-path-walk/launch-prerequisite.test.mjs',
   'scripts/golden-path-walk/teleprompter-usage.test.mjs',
   'scripts/product-crawl/closed-in-production.test.mjs',
   'scripts/product-crawl/crawl.test.mjs',
@@ -1204,7 +1216,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/invariants/marketing-critic/marketing-critic.test.mjs',
   'scripts/lib/__tests__/admission-hold-labels.test.mjs',
   'scripts/lib/__tests__/source-validation-dedup-workflow.test.mjs',
-  'scripts/lib/__tests__/source-validation-coverage.test.mjs',
+  'scripts/lib/__tests__/source-validation-coverage.test.mjs scripts/lib/__tests__/source-coverage-cap.test.mjs',
   'scripts/lib/__tests__/source-validation-migration.test.mjs scripts/lib/__tests__/source-validation-residual-lanes.test.mjs',
   'scripts/ci/mq-parity-scope.test.mjs',
   'scripts/linear-team-drift.test.mjs',
@@ -1271,7 +1283,7 @@ export const DEPRECATION_COVERAGE_COMMAND =
 export const ASSURANCE_MATRIX_COVERAGE_COMMAND =
   'node --test --experimental-test-coverage --test-coverage-include=scripts/invariants/assurance-matrix.mjs --test-coverage-lines=90 --test-coverage-branches=55 --test-coverage-functions=100 scripts/invariants/assurance-matrix.test.mjs';
 export const PR_OPEN_COVERAGE_COMMAND =
-  'node --test --experimental-test-coverage --test-coverage-include=scripts/pr-open.mjs --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 scripts/pr-open.test.mjs scripts/pr-open-win.test.mjs scripts/pr-open-priority.test.mjs scripts/pr-body-lint.test.mjs';
+  'node --test --experimental-test-coverage --test-coverage-include=scripts/pr-open.mjs --test-coverage-lines=90 --test-coverage-branches=75 --test-coverage-functions=90 scripts/pr-open.test.mjs scripts/pr-open-evidence.test.mjs scripts/pr-open-win.test.mjs scripts/pr-open-priority.test.mjs scripts/pr-body-lint.test.mjs';
 
 export const SCRIPT_CONTRACT_NODE_COMMAND = `${PR_OPEN_COVERAGE_COMMAND} && ${DEPRECATION_COVERAGE_COMMAND} && ${CODEX_BOOTSTRAP_COVERAGE_COMMAND} && ${ASSURANCE_MATRIX_COVERAGE_COMMAND} && node --import tsx --test --test-isolation=none scripts/content-os/project.test.mts scripts/lib/__tests__/lesson-analysis.test.mjs && pnpm --filter @jovie/copy exec vitest run --config vitest.config.mts transport.test.ts judge.test.ts && ${scriptContractNodeArgs(
   SCRIPT_CONTRACT_NODE_TESTS.filter(
@@ -1300,7 +1312,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/mesh-host-ack.test.mjs',
   'scripts/lib/__tests__/changed-test-coverage-diagnostics.test.mjs',
   'scripts/lib/__tests__/automation-liveness-lost-state-recovery.test.mjs scripts/lib/__tests__/summer-pr-age-rule.test.mjs',
-  'scripts/lib/__tests__/canonical-profile-json-handoff.test.mjs',
+  'scripts/lib/__tests__/canonical-profile-json-handoff.test.mjs scripts/lib/__tests__/canonical-host-shadow.test.mjs',
   'scripts/lib/__tests__/merge-group-shard-failure-hold.test.mjs scripts/lib/__tests__/merge-group-dequeue-reconciliation.test.mjs',
   'scripts/lib/__tests__/ci-structural-shards.test.mjs',
   'scripts/lib/__tests__/merge-group-sibling-burn-contract.test.mjs',
@@ -1382,7 +1394,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/daily-changelog-editorial-publication.test.mjs',
   'scripts/lib/__tests__/source-guard-scheduler.test.mjs',
   'scripts/lib/__tests__/changelog-staleness.test.mjs',
-  'scripts/lib/__tests__/changelog-source-guard.test.mjs scripts/lib/__tests__/changelog-writing-eval.test.mjs',
+  'scripts/lib/__tests__/changelog-source-guard.test.mjs scripts/lib/__tests__/changelog-writing-check.test.mjs scripts/lib/__tests__/changelog-audience.test.mjs',
   'scripts/lib/__tests__/attach-changelog-writer-proof.test.mjs',
   'scripts/lib/__tests__/attach-changelog-writer-proof-head-guard.test.mjs',
   'scripts/lib/__tests__/delivery-control-receipts-workflow.test.mjs',
@@ -1420,7 +1432,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/linear-rate-limit-retry.test.mjs',
   'scripts/lib/__tests__/mac-runner-route-contract.test.mjs',
   'scripts/lib/__tests__/mac-lane-script.test.mjs',
-  'scripts/lib/__tests__/main-release-readiness.test.mjs scripts/lib/__tests__/main-release-readiness-pages.test.mjs scripts/lib/__tests__/staging-lead-time.test.mjs scripts/lib/__tests__/merge-group-proof.test.mjs scripts/lib/__tests__/merge-group-lighthouse-off-mg.test.mjs',
+  'scripts/lib/__tests__/main-release-readiness.test.mjs scripts/lib/__tests__/main-release-readiness-pages.test.mjs scripts/lib/__tests__/staging-lead-time.test.mjs scripts/lib/__tests__/merge-group-proof.test.mjs scripts/lib/__tests__/merge-group-lighthouse-off-mg.test.mjs scripts/lib/__tests__/merge-group-mq-minutes-path-gate.test.mjs',
   'scripts/lib/__tests__/pr-comment-analysis.test.mjs',
   'scripts/lib/__tests__/bot-review-findings.test.mjs',
   'scripts/lib/__tests__/bot-review-recovery.test.mjs',
@@ -1497,7 +1509,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/shipping-slo-dora.test.mjs',
   'scripts/lib/__tests__/shipping-slo-queue-removal.test.mjs',
   'scripts/lib/__tests__/stage-collect-linear.test.mjs',
-  'scripts/lib/__tests__/stage-derive.test.mjs',
+  'scripts/lib/__tests__/stage-derive.test.mjs scripts/lib/__tests__/stage-production-receipts.test.mjs',
   'scripts/lib/__tests__/stage-events.test.mjs',
   'scripts/lib/__tests__/stale-pr-base-sha.test.mjs',
   'scripts/lib/__tests__/story-coverage-ratchet.test.mjs',
@@ -1526,7 +1538,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/merge-group-fail-fast.test.mjs',
   'scripts/lib/__tests__/merge-group-local-evidence.test.mjs',
   'scripts/lib/__tests__/skill-pack-review-gate.test.mjs',
-  'scripts/lib/__tests__/merge-group-token-budget.test.mjs scripts/lib/__tests__/merge-group-typecheck-lint-reuse.test.mjs scripts/lib/__tests__/merge-group-proof-shadow.test.mjs',
+  'scripts/lib/__tests__/merge-group-token-budget.test.mjs scripts/lib/__tests__/merge-group-typecheck-lint-reuse.test.mjs scripts/lib/__tests__/merge-group-proof-shadow.test.mjs scripts/lib/__tests__/migration-guard-range.test.mjs',
   'scripts/lib/__tests__/merge-group-dead-run-sweep.test.mjs',
   'scripts/lib/__tests__/workflow-triggers.test.mjs',
   'scripts/lib/__tests__/sentry-validation-observation.test.mjs',
@@ -1557,7 +1569,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/brand-name-metadata.test.mjs',
   'scripts/lib/__tests__/source-guard-pr-metadata.test.mjs',
   'scripts/lib/__tests__/workers-inventory.test.mjs',
-  'scripts/lib/__tests__/setup-pinned-node.test.mjs scripts/lib/__tests__/classify-cache-restore.test.mjs scripts/lib/__tests__/pr-visual-story-capture.test.mjs',
+  'scripts/lib/__tests__/setup-pinned-node.test.mjs scripts/lib/__tests__/classify-cache-restore.test.mjs scripts/lib/__tests__/pr-visual-story-capture.test.mjs scripts/lib/__tests__/pr-visual-story-capture-cert-states.test.mjs scripts/lib/__tests__/pr-visual-story-capture-size.test.mjs',
   'scripts/lib/__tests__/screen-proof-resolver.transport-retry.test.mjs',
   'scripts/lib/__tests__/child-process.test.mjs',
   'scripts/lib/__tests__/sentry-autofix-recurrence-retry.test.mjs', // JOV-6813 marker-503 retry.
@@ -1647,7 +1659,7 @@ const LANES = [
     id: 'design-governance-enforcement',
     name: 'Design governance enforcement',
     nextLocalCommand:
-      'pnpm design:authority:check && pnpm design:tokens:export:check && pnpm design:tokens-export:check && pnpm design:governance:audit && pnpm --filter @jovie/web run lint:touch-target && pnpm --filter @jovie/web run lint:ui-feel && pnpm --filter @jovie/web run lint:composite-field && pnpm --filter @jovie/web run lint:design-noise && pnpm --filter @jovie/web run lint:layout-skeleton',
+      'pnpm design:authority:check && pnpm design:tokens:export:check && pnpm design:tokens-export:check && pnpm design:governance:audit && pnpm --filter @jovie/web run lint:touch-target && pnpm --filter @jovie/web run lint:ui-feel && pnpm --filter @jovie/web run lint:composite-field && pnpm --filter @jovie/web run lint:design-noise && pnpm --filter @jovie/web run lint:tooltip-shortcut && pnpm --filter @jovie/web run lint:layout-skeleton',
     run: runDesignGovernanceEnforcement,
   },
   {
@@ -1864,59 +1876,6 @@ function argv(command, args, opts = {}) {
   };
 }
 
-// The base every changed-file lane diffs against. The copy gate must judge
-// added lines against this same base: on a push to main, origin/main is HEAD,
-// so diffing against it hides the change set (and its deletions) entirely.
-export function changedFilesBase(cwd = REPO_ROOT) {
-  if (immutableLaneBase) return immutableLaneBase;
-  const event = process.env.GITHUB_EVENT_NAME || '';
-  let diffBase = 'HEAD^1';
-  if (event === 'pull_request') {
-    const base = process.env.GITHUB_BASE_REF || 'main';
-    // Prefer origin/<base> when available (fetch done by workflow).
-    const probe = argv('git', ['rev-parse', '--verify', `origin/${base}`], {
-      cwd,
-    });
-    diffBase =
-      probe.code === 0
-        ? `origin/${base}`
-        : process.env.TURBO_SCM_BASE || diffBase;
-  } else if (event === 'merge_group') {
-    diffBase = mergeGroupDiffBase(cwd, process.env.TURBO_SCM_BASE || diffBase);
-  } else if (process.env.TURBO_SCM_BASE) {
-    diffBase = process.env.TURBO_SCM_BASE;
-  }
-  return diffBase;
-}
-
-/** @param {readonly string[]} [patterns] @param {string} [cwd] @param {string} [immutableBase] */
-export function changedFiles(patterns = [], cwd = REPO_ROOT, immutableBase) {
-  const event = process.env.GITHUB_EVENT_NAME || '';
-  const diffBase = parseSourceGuardBase(immutableBase) ?? changedFilesBase(cwd);
-
-  // A PR diff starts at its merge base; main-only updates are not PR changes.
-  // Combined-head and push checks retain their exact two-tree comparison.
-  const range =
-    event === 'pull_request' ? `${diffBase}...HEAD` : `${diffBase} HEAD`;
-  const result = argv(
-    'git',
-    [
-      'diff',
-      '--diff-filter=ACDMRT',
-      '--name-only',
-      '-z',
-      ...range.split(' '),
-      '--',
-      ...patterns,
-    ],
-    { cwd }
-  );
-  if (result.code !== 0) {
-    // Fall back to full set (caller decides).
-    return null;
-  }
-  return result.output.split('\0').filter(Boolean);
-}
 export const BILLING_PROVENANCE_COVERAGE_PATHS = Object.freeze([
   'apps/web/lib/entitlements/**',
   'apps/web/lib/stripe/customer-sync/**',
@@ -1963,7 +1922,7 @@ export function selectBillingCoverageCommands({
 }
 
 export function runBillingCoverage() {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   const provenanceFiles =
     event === 'workflow_dispatch'
       ? null
@@ -2008,7 +1967,7 @@ export function selectNodeRuntimeContractCommands({ event, runtimeFiles }) {
 }
 
 function runNodeRuntimeContracts() {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   const runtimeFiles =
     event === 'workflow_dispatch'
       ? null
@@ -2033,8 +1992,12 @@ function runNodeRuntimeContracts() {
  * stays advisory while new slop, harm, legal, or ToS violations cannot land.
  * An unreadable diff fails closed.
  */
-export function runCopyGate(cwd = REPO_ROOT) {
-  const files = changedFiles(COPY_GATE_PATHS, cwd);
+export function runCopyGate(
+  cwd = REPO_ROOT,
+  context = readCiContext(process.env)
+) {
+  const diffBase = changedFilesBase(cwd, context);
+  const files = filesBetween(cwd, diffBase, COPY_GATE_PATHS, context);
   if (files === null) {
     return {
       code: 1,
@@ -2048,7 +2011,6 @@ export function runCopyGate(cwd = REPO_ROOT) {
       skipped: true,
     };
   }
-  const diffBase = changedFilesBase(cwd);
   return argv(
     'pnpm',
     [
@@ -2102,7 +2064,7 @@ export function biomeNeedsFullTree(changed) {
 }
 
 export function runBiome(cwd = REPO_ROOT) {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   const toolchain = changedFiles([...BIOME_TOOLCHAIN_FILES], cwd);
   if (event !== 'workflow_dispatch' && !biomeNeedsFullTree(toolchain ?? [])) {
     const files = changedFiles(
@@ -2146,7 +2108,7 @@ function runShadcnLintContracts() {
 }
 
 export function runEslintServerBoundaries(cwd = REPO_ROOT) {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (event !== 'workflow_dispatch') {
     const files = changedFiles(
       [
@@ -2186,7 +2148,7 @@ export function runEslintServerBoundaries(cwd = REPO_ROOT) {
  * ci-path-changes) means no typecheck graph inputs changed on this PR.
  */
 function typecheckReceiptSkip() {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (
     event === 'pull_request' &&
     process.env.CI_FAST_RUN_JOVIE_TYPECHECK === 'false'
@@ -2203,7 +2165,7 @@ function typecheckReceiptSkip() {
 
 function runTypecheck() {
   // --force is mandatory (JOV-3499). Gate guard scans this file + ci.yml.
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   const receiptSkip = typecheckReceiptSkip();
   if (receiptSkip) return receiptSkip;
   if (event !== 'workflow_dispatch' && !repoLanes().runJovieProduct) {
@@ -2234,7 +2196,7 @@ function runWebTestsTypecheck() {
   // rotted while nothing in CI ran it. Source-PR preselection
   // (run_jovie_typecheck) already counts its JS and baseline inputs via
   // affectsWebTestTypecheck, so a 'false' receipt means none changed.
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   const receiptSkip = typecheckReceiptSkip();
   if (receiptSkip) return receiptSkip;
   if (event !== 'workflow_dispatch' && !repoLanes().runJovieProduct) {
@@ -2270,7 +2232,7 @@ function runWebStoriesTypecheck() {
   // (guardrail gap, JOV-6975). Shrink-only baseline: same preselection as
   // web-tests-typecheck, since any .stories.tsx or component-source .tsx
   // change already satisfies affectsWebTestTypecheck.
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   const receiptSkip = typecheckReceiptSkip();
   if (receiptSkip) return receiptSkip;
   if (event !== 'workflow_dispatch' && !repoLanes().runJovieProduct) {
@@ -2319,7 +2281,7 @@ function runGuardrails() {
   // Exclusive Symphony/Summer diffs must not wait on Jovie product guardrails
   // (JOV-5288). Product-lane selection still slices remaining work when the
   // product lane is on.
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   const mode = guardrailsMode({ event, lanes: repoLanes() });
   if (mode === 'skip') {
     return {
@@ -2328,7 +2290,7 @@ function runGuardrails() {
       skipped: true,
     };
   }
-  const base = process.env.GITHUB_BASE_REF || 'main';
+  const base = readCiContext(process.env).baseRef || 'main';
   const originBase = immutableLaneBase ?? `origin/${base}`;
   const selected = selectedProductLanes();
   // Input-only diffs (docs/rules the checks read) run just the operations
@@ -2376,7 +2338,7 @@ function runGuardrails() {
 }
 
 function runDesignSystemSourceRatchet() {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (event !== 'workflow_dispatch' && !repoLanes().runJovieProduct) {
     return {
       code: 0,
@@ -2397,7 +2359,7 @@ function runDesignSystemSourceRatchet() {
 }
 
 function runDesignExceptionRegistry() {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (event !== 'workflow_dispatch' && !repoLanes().runJovieProduct) {
     return {
       code: 0,
@@ -2418,7 +2380,7 @@ function runDesignExceptionRegistry() {
 }
 
 function runDesignGovernanceEnforcement() {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (event !== 'workflow_dispatch' && !repoLanes().runJovieProduct) {
     return {
       code: 0,
@@ -2439,7 +2401,7 @@ function runDesignGovernanceEnforcement() {
 }
 
 function runPenTokenParity() {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (event !== 'workflow_dispatch' && !repoLanes().runJovieProduct) {
     return {
       code: 0,
@@ -2460,7 +2422,7 @@ function runPenTokenParity() {
 export function runDesignConformance(opts) {
   const options = opts ?? {};
   const execute = options.execute;
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (event === 'workflow_dispatch') {
     return (execute ?? shell)(LANE_COMMANDS['design-conformance']);
   }
@@ -2515,7 +2477,7 @@ function runIosFast() {
 }
 
 function runProfileAdmission() {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (event !== 'workflow_dispatch' && !repoLanes().runJovieProduct) {
     return {
       code: 0,
@@ -2571,7 +2533,7 @@ export function runMergeGroupGuards({
   changed,
   exists = file => existsSync(resolve(REPO_ROOT, file)),
 } = {}) {
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (event !== 'workflow_dispatch' && !repoLanes().runJovieProduct) {
     return {
       code: 0,
@@ -2900,7 +2862,7 @@ export async function runStructural(opts = {}) {
     };
   }
 
-  const event = process.env.GITHUB_EVENT_NAME || '';
+  const { eventName: event } = readCiContext(process.env);
   if (event !== 'workflow_dispatch') {
     const lanes =
       opts.changedFileList === undefined
@@ -2969,7 +2931,7 @@ export async function runStructural(opts = {}) {
     MESH_RUNTIME_BUNDLE_COVERAGE_COMMAND,
     MESH_CURRENT_WIRE_COVERAGE_COMMAND,
     'pnpm ci:control:test',
-    'pnpm exec vitest --config scripts/vitest.config.mts run lib/__tests__/pr-visual-review.test.mjs lib/__tests__/pr-visual-capture-surfaces.test.mjs lib/__tests__/pr-visual-work-ia-capture.test.mjs lib/__tests__/pr-visual-capture-surfaces-release-email.test.mjs lib/__tests__/pr-visual-social-icons.test.mjs lib/__tests__/pr-visual-capture-path.test.mjs lib/__tests__/pr-visual-app-fixture-routing.test.mjs lib/__tests__/pr-visual-home-survey-capture-routing.test.mjs lib/__tests__/pr-visual-capture-app-fixtures.test.mjs lib/__tests__/pr-visual-capture-not-found.test.mjs lib/__tests__/pr-visual-capture-root-chrome.test.mjs lib/__tests__/pr-visual-product-shots-routing.test.mjs lib/__tests__/pr-visual-demo-releases-routing.test.mjs --maxWorkers=1 --coverage --coverage.allowExternal --coverage.include="$PWD/.github/scripts/pr-visual-evidence-gate.mjs" --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-pr-visual-policy-coverage"',
+    'pnpm exec vitest --config scripts/vitest.config.mts run lib/__tests__/pr-visual-review.test.mjs lib/__tests__/pr-visual-capture-surfaces.test.mjs lib/__tests__/pr-visual-pay-capture-surfaces.test.mjs lib/__tests__/pr-visual-work-ia-capture.test.mjs lib/__tests__/pr-visual-capture-surfaces-release-email.test.mjs lib/__tests__/pr-visual-social-icons.test.mjs lib/__tests__/pr-visual-capture-path.test.mjs lib/__tests__/pr-visual-app-fixture-routing.test.mjs lib/__tests__/pr-visual-home-survey-capture-routing.test.mjs lib/__tests__/pr-visual-capture-app-fixtures.test.mjs lib/__tests__/pr-visual-capture-not-found.test.mjs lib/__tests__/pr-visual-capture-root-chrome.test.mjs lib/__tests__/pr-visual-product-shots-routing.test.mjs lib/__tests__/pr-visual-demo-releases-routing.test.mjs lib/__tests__/pr-visual-account-capture-routing.test.mjs --maxWorkers=1 --coverage --coverage.allowExternal --coverage.include="$PWD/.github/scripts/pr-visual-evidence-gate.mjs" --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-pr-visual-policy-coverage"',
     // merge-group-workflow-contract runs in ci:control:test's Vitest run.
     RELEASE_LINEAGE_CONTRACT_COMMAND,
     "pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/ci/production-marker-state.test.ts --coverage --coverage.include='**/production-marker-state.mjs' --coverage.allowExternal=true --coverage.thresholds.lines=82 --coverage.thresholds.branches=79 --coverage.thresholds.functions=97",
@@ -3308,6 +3270,7 @@ function writeSummary(results, groupId, timingTables = []) {
  * @param {string | undefined} setupError
  */
 function writeLaneResults(results, laneGroup, setupError) {
+  const { eventName, sha, runId, runAttempt } = readCiContext(process.env);
   const outPath =
     process.env.CI_FAST_LANES_OUT || resolve(REPO_ROOT, 'ci-fast-lanes.json');
   writeFileSync(
@@ -3318,10 +3281,10 @@ function writeLaneResults(results, laneGroup, setupError) {
         job: 'ci-fast',
         group: laneGroup || 'all',
         execution: {
-          runId: process.env.GITHUB_RUN_ID || null,
-          runAttempt: process.env.GITHUB_RUN_ATTEMPT || null,
-          sha: process.env.GITHUB_SHA || null,
-          eventName: process.env.GITHUB_EVENT_NAME || null,
+          runId: runId ?? null,
+          runAttempt: runAttempt ?? null,
+          sha: sha ?? null,
+          eventName: eventName || null,
           jobId: process.env.GITHUB_JOB || null,
         },
         lanes: results,

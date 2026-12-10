@@ -10,6 +10,9 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lanes"))
 import conflict_sweep as sweep  # noqa: E402
 
+PRESS_BASELINE = "scripts/invariants/art-direction/press-state.baseline.json"
+PRESS_SCHEMA = "jovie.art-direction-press-state/v1"
+
 
 def _git(cwd, *args):
     return subprocess.run(
@@ -169,6 +172,57 @@ class RepairEndToEndTest(unittest.TestCase):
         os.environ.clear()
         os.environ.update(self._environ)
         self.tmp.cleanup()
+
+    def _press_state_conflict(self, head_rows):
+        path = self.repo / PRESS_BASELINE
+        path.parent.mkdir(parents=True)
+
+        def write(rows):
+            ids = [f"raw-clickable:apps/web/components/{row}.tsx#1" for row in rows]
+            path.write_text(json.dumps({"schema": PRESS_SCHEMA, "ids": ids}, indent=2) + "\n")
+
+        write("ABCDEF")
+        _git(self.repo, "add", PRESS_BASELINE)
+        _git(self.repo, "commit", "-qm", "record baseline")
+        _git(self.repo, "checkout", "-qb", "press")
+        write(head_rows)
+        _git(self.repo, "commit", "-qam", "feature resolves adjacent ids")
+        head = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "checkout", "-q", "main")
+        write("ADEF")
+        _git(self.repo, "commit", "-qam", "main resolves adjacent ids")
+        main = _git(self.repo, "rev-parse", "HEAD")
+        merged = sweep.tree_merge(self.repo, head, main)
+        self.assertIsNotNone(merged)
+        self.assertEqual(merged[1], [PRESS_BASELINE])
+        return head, main, merged
+
+    def test_press_state_conflict_keeps_both_parents_deletions(self):
+        head, main, merged = self._press_state_conflict("ABEF")
+        resolution = sweep.resolve_tree(self.repo, head, main, "merge", merged)
+        self.assertIsNotNone(resolution)
+        commit, _ = resolution
+        self.assertEqual(_git(self.repo, "rev-list", "--parents", "-n1", commit).split()[1:], [head, main])
+        baseline = json.loads(_git(self.repo, "show", f"{commit}:{PRESS_BASELINE}"))
+        self.assertEqual(baseline, {
+            "schema": PRESS_SCHEMA,
+            "ids": [f"raw-clickable:apps/web/components/{row}.tsx#1" for row in "AEF"],
+        })
+
+    def test_press_state_conflict_with_added_id_needs_review(self):
+        head, main, merged = self._press_state_conflict("ABXEF")
+        self.assertIsNone(sweep.resolve_tree(self.repo, head, main, "merge", merged))
+
+    def test_press_state_worktree_repair_uses_the_same_deletion_rule(self):
+        head, main, _ = self._press_state_conflict("ABEF")
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", main)
+        _git(self.repo, "checkout", "-q", "press")
+        with patch.object(sweep, "resolve_hunks_text", side_effect=AssertionError("used additive resolver")) as additive:
+            self.assertTrue(sweep.fix_red_source_edits.resolve_additive_list_conflict(
+                self.repo, "press", sys.stderr, sh=sweep.git_only, merge_entries=additive, push=False))
+        self.assertEqual(_git(self.repo, "rev-list", "--parents", "-n1", "HEAD").split()[1:], [head, main])
+        baseline = json.loads(_git(self.repo, "show", f"HEAD:{PRESS_BASELINE}"))
+        self.assertEqual(baseline["ids"], [f"raw-clickable:apps/web/components/{row}.tsx#1" for row in "AEF"])
 
     def test_dry_run_resolves_and_push_fast_forwards_the_branch(self):
         self.assertEqual(sweep.conflicted_files(self.repo, self.head), ["lanes.mjs"])

@@ -14,7 +14,7 @@ if str(_FLEET_GATE_DIR) not in sys.path:
 
 from gem_gate_contract import SURFACE_SCOPED_OPTIONAL_CHECKS  # noqa: E402
 
-POLICY_VERSION = "jovie.fleet-admission/2026-10-01.1"
+POLICY_VERSION = "jovie.fleet-admission/2026-12-09.1"
 SCHEMA = "jovie-fleet-admission/v2"
 MAX_AGE = timedelta(minutes=10)
 RISK_LANES = frozenset({"not_applicable", "low", "medium", "high", "unknown"})

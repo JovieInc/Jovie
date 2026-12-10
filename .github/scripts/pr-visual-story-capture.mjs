@@ -1,190 +1,15 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
+import { pageStories, stories } from './pr-visual-story-capture-data.mjs';
 import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 
-const stories = [
-  [
-    'admin/CapabilityEvidenceMatrix.tsx',
-    'admin-capabilityevidencematrix--configured-unobserved',
-  ],
-  [
-    'admin/FunnelMetricsStrip.tsx',
-    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
-  ],
-  [
-    'admin/FunnelMetricsStrip.states.stories.tsx',
-    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
-  ],
-  [
-    'admin/hud/FounderConversionHud.tsx',
-    'admin-hud-founderconversionhud--default',
-  ],
-  [
-    'admin/hud/FounderConversionHud.stories.tsx',
-    'admin-hud-founderconversionhud--default',
-  ],
-  ['admin/MetricsChart.tsx', 'features-admin-metricschart--populated'],
-  ['admin/WeeklyTrendChart.tsx', 'features-admin-weeklytrendchart--default'],
-  [
-    'opportunity-inbox/OpportunityInboxReportCard.tsx',
-    'features-opportunityinbox-opportunityinboxreportcard--up',
-  ],
-  ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
-  [
-    'admin/hud/HudKpiSubgrid.stories.tsx',
-    'features-admin-hud-hudkpisubgrid--default',
-  ],
-  [
-    'admin/hud/OvieComposerDock.tsx',
-    'features-admin-hud-oviecomposerdock--pending',
-  ],
-  [
-    'admin/hud/HudShipperPanels.tsx',
-    'features-admin-hud-hudshipperpanels--partial',
-  ],
-  [
-    'admin/table/AdminTableShell.states.stories.tsx',
-    'features-admin-admintableshell-states--long-content-scrolling-body',
-  ],
-  [
-    'admin/wiki/WikiPageArticle.states.stories.tsx',
-    'features-admin-wiki-wikipagearticle-states--rtl-article',
-  ],
-  [
-    'alerts/AlertGrowthLanding.tsx',
-    'features-alerts-alertgrowthlanding--default',
-  ],
-  [
-    'dashboard/dashboard-nav/CustomerNavMoreMenu.states.stories.tsx',
-    'dashboard-nav-customernavmoremenu-states--rtl-trigger',
-  ],
-  [
-    'dashboard/atoms/CopyLinkInput.tsx',
-    'dashboard-atoms-copylinkinput--default',
-  ],
-  [
-    'dashboard/molecules/MatchConfidenceBreakdown.tsx',
-    'dashboard-molecules-matchconfidencebreakdown--medium-confidence',
-  ],
-  [
-    'dashboard/molecules/UniversalLinkInputPlatformSelector.tsx',
-    'features-dashboard-molecules-universallinkinputplatformselector--rtl-open-menu',
-  ],
-  [
-    'dashboard/organisms/LiquidGlassMenu.states.stories.tsx',
-    'dashboard-organisms-liquidglassmenu-states--long-content-labels',
-  ],
-  [
-    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.tsx',
-    'dashboard-releases-releasefilterdropdown--keyboard-focus',
-  ],
-  [
-    'dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown.stories.tsx',
-    'dashboard-releases-releasefilterdropdown--keyboard-focus',
-  ],
-  [
-    'dashboard/organisms/SettingsTouringSection.tsx',
-    'dashboard-organisms-settingstouringsection-states--partial',
-  ],
-  [
-    'dashboard/organisms/releases/cells/AvailabilityCell.stories.tsx',
-    'features-dashboard-organisms-releases-cells-availabilitycell--offline',
-  ],
-  [
-    'dashboard/organisms/onboarding/OnboardingHandleStep.tsx',
-    'features-dashboard-organisms-onboarding-onboardinghandlestep--default',
-  ],
-  [
-    'dashboard/organisms/socials-form/VerificationModal.tsx',
-    'dashboard-organisms-socialsform-verificationmodal--error-dns-not-found',
-  ],
-  [
-    'dashboard/tasks/TaskDescriptionHelper.tsx',
-    'features-dashboard-tasks-taskdescriptionhelper-states--long-content-bullets',
-  ],
-  [
-    'demo/DemoVideoPlayer.stories.tsx',
-    'features-demo-demovideoplayer--empty-no-video-url',
-  ],
-  [
-    'demo/ProductDemoCarousel.tsx',
-    'features-demo-productdemocarousel--rtl-carousel',
-  ],
-  [
-    'home/HeroSpotifyResults.states.stories.tsx',
-    'marketing-sections-herospotifyresults-states--long-content-name',
-  ],
-  [
-    'home/HeroSpotifyResults.stories.tsx',
-    'marketing-sections-herospotifyresults--results',
-  ],
-  [
-    'home/HeroSpotifyResults.tsx',
-    'marketing-sections-herospotifyresults--results',
-  ],
-  [
-    'home/HeroSpotifySearch.states.stories.tsx',
-    'marketing-sections-herospotifysearch-states--long-content-name',
-  ],
-  ['landing/VoiceDemoVisual.tsx', 'marketing-landing-voicedemovisual--playing'],
-  [
-    'library-share/LibraryShareAssetLayouts.tsx',
-    'features-libraryshare-libraryshareassetlayouts--empty',
-  ],
-  [
-    'library-share/LibraryShareDropSurface.states.stories.tsx',
-    'public-routes-librarysharedrop-states--expired',
-  ],
-  [
-    'library-share/LibraryShareDropSurface.tsx',
-    'public-routes-librarysharedrop-states--expired',
-  ],
-  [
-    'onboarding/OnboardingMessageRecoveryRow.tsx',
-    'features-onboarding-message-recovery-row--retry-after-wait',
-  ],
-  [
-    'onboarding/OnboardingMessageRecoveryRow.stories.tsx',
-    'features-onboarding-message-recovery-row--retry-after-wait',
-  ],
-];
-// Stories outside components/features, keyed by repository path.
-const pageStories = [
-  [
-    'apps/web/components/molecules/filters/TableFilterDropdown.tsx',
-    'molecules-filters-tablefilterdropdown--keyboard-focus',
-  ],
-  [
-    'apps/web/components/molecules/filters/TableFilterDropdown.stories.tsx',
-    'molecules-filters-tablefilterdropdown--keyboard-focus',
-  ],
-  [
-    'apps/web/app/app/(shell)/admin/chat-playground/ChatUiPlayground.tsx',
-    'internal-chatuiplayground--catalog',
-  ],
-  [
-    'apps/web/app/app/(shell)/dashboard/release-plan/page.tsx',
-    'pages-dashboard-release-plan--empty',
-  ],
-  [
-    'apps/web/lib/email/templates/release-day-notification.ts',
-    'pages-fan-notifications--release-day',
-  ],
-  [
-    'apps/web/lib/notifications/client.ts',
-    'pages-fan-notifications--subscribe-confirmation',
-  ],
-];
 const storyRoutes = new Map(
-  [
-    ...stories.map(([file, id]) => [
-      `apps/web/components/features/${file}`,
-      id,
-    ]),
-    ...pageStories,
-  ].map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
+  stories
+    .map(([file, id]) => [`apps/web/components/features/${file}`, id])
+    .concat(pageStories)
+    .map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
 );
 
 // The populated usage chart renders the shared neutral delta.
@@ -201,9 +26,8 @@ const companyOverviewRoute =
 for (const file of [
   'components/features/admin/hud/OvieCeoOverview.stories.tsx',
   'lib/ovie/company-operations.ts',
-]) {
+])
   storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
-}
 
 storyRoutes.set(
   'apps/web/lib/queries/useOvieListsQuery.ts',
@@ -226,9 +50,8 @@ for (const file of [
   'lib/ovie/inbox.ts',
   'lib/ovie/read-operator-asks.ts',
   'lib/ovie/summer-cards.server.ts',
-]) {
+])
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
-}
 
 // The buyer-check contract and its digest feed the screenshot-backed Inbox card.
 const buyerCheckRoute =
@@ -236,9 +59,8 @@ const buyerCheckRoute =
 for (const file of [
   'lib/ovie/summer-card-digest.ts',
   'lib/ovie/summer-cards.ts',
-]) {
+])
   storyRoutes.set(`apps/web/${file}`, buyerCheckRoute);
-}
 
 // JOV-16727: the design candidate state shows the frame-first image pair.
 const designCandidateRoute =
@@ -283,7 +105,6 @@ const audienceAndLibraryStories = [
     'library-librarysharedropcreator--link-ready',
   ],
 ];
-
 for (const [file, id] of audienceAndLibraryStories) {
   const route = `/iframe.html?id=${id}&viewMode=story`;
   storyRoutes.set(`apps/web/components/features/${file}.stories.tsx`, route);
@@ -314,7 +135,6 @@ for (const file of [
 ]) {
   storyRoutes.set(file, faceApprovalTaskStory);
 }
-
 registerGrowthStoryRoutes(storyRoutes);
 
 // Costs is operator-only. Capture the actual ledger with synthetic readings.
@@ -323,9 +143,12 @@ const companyBurnRoute =
 for (const file of [
   'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
   'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+  'apps/web/app/app/(shell)/admin/costs/CostToDeliver.tsx',
   'apps/web/app/app/(shell)/admin/costs/page.tsx',
   'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
   'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+  'apps/web/lib/ovie/cost-ledger/provider-delivery.fixture.ts',
+  'apps/web/lib/ovie/cost-ledger/provider-delivery.ts',
 ]) {
   storyRoutes.set(file, companyBurnRoute);
 }

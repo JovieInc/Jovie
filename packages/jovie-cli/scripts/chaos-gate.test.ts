@@ -12,7 +12,7 @@ const manifest = JSON.parse(
 describe('chaos gate wiring (JOV-7714)', () => {
   it('runs the black-box gate and the deliberate-red proof on every PR build', () => {
     expect(manifest.scripts['chaos:gate']).toBe(
-      'node scripts/chaos-blackbox.mjs --bin dist/cli.js --profile pr && node scripts/chaos-mutation-proof.mjs --dist dist'
+      'node scripts/chaos-blackbox.mjs --bin dist/cli.js --profile pr --boundary-checks && node scripts/chaos-mutation-proof.mjs --dist dist'
     );
   });
 
@@ -26,6 +26,8 @@ describe('chaos gate wiring (JOV-7714)', () => {
         'artist-not-found',
         'hang-before-headers',
         'injected-escapes-and-secrets',
+        'large-proxy-error-json',
+        'batch-stdin-boundaries',
       ])
     );
   });

@@ -1,15 +1,12 @@
-/**
- * Customer changelog projection (JOV-6203 Wave 1).
- *
- * Invariant: deployment ≠ changelog entry. CHANGELOG.md keeps engineering
- * history; exact reviewed copy from verified publication receipts feeds
- * `/changelog`, customer feeds, and What's New. Version pages preserve the
- * technical record and dates. Unknown rollout scope never becomes GA.
- */
+/** Audience-separated changelog projection from verified daily receipts. */
 
 import { z } from 'zod';
 import { APP_ROUTES } from '@/constants/routes';
-import { isCustomerCopy } from './changelog-filter-rules';
+import {
+  type ChangelogAudience,
+  isCustomerCopy,
+  isDeveloperOnlyCopy,
+} from './changelog-filter-rules';
 import {
   type ChangelogRelease,
   type ChangelogSection,
@@ -36,33 +33,27 @@ export const CUSTOMER_CHANGELOG_CATEGORIES = [
   'fixed',
   'removed',
 ] as const;
-
 export type CustomerChangelogCategory =
   (typeof CUSTOMER_CHANGELOG_CATEGORIES)[number];
-
 export const CUSTOMER_CHANGELOG_CATEGORY_LABELS = {
   new: 'New',
   improved: 'Improved',
   fixed: 'Fixed',
   removed: 'Removed',
 } as const satisfies Record<CustomerChangelogCategory, string>;
-
 export const CUSTOMER_CHANGELOG_PROMINENCE = [
   'featured',
   'medium',
   'small',
 ] as const;
-
 export type CustomerChangelogProminence =
   (typeof CUSTOMER_CHANGELOG_PROMINENCE)[number];
-
 export const CUSTOMER_CHANGELOG_AVAILABILITY = [
   'ga',
   'preview',
   'limited',
   'unverified',
 ] as const;
-
 export type CustomerChangelogAvailability =
   (typeof CUSTOMER_CHANGELOG_AVAILABILITY)[number];
 
@@ -92,6 +83,7 @@ export const CustomerChangelogEntrySchema = /* @__PURE__ */ (() =>
     date: z.string(),
     summary: z.string(),
     category: z.enum(CUSTOMER_CHANGELOG_CATEGORIES),
+    audience: z.enum(['artists', 'developers']).default('artists'),
     capabilities: z.array(z.string()),
     surfaces: z.array(z.string()),
     availability: z.enum(CUSTOMER_CHANGELOG_AVAILABILITY),
@@ -174,18 +166,18 @@ const LEVEL3_TOKEN_RE =
 const LEVEL3_PAREN_RE = /\s*\((?:JOV-\d+|\s*#\d{4,})[^)]*\)/g;
 
 const SURFACE_HINTS = [
-  { match: /\biphone\b|\bios\b/i, surface: 'ios' },
-  { match: /\bmac\b|\bmacos\b/i, surface: 'macos' },
-  { match: /\bweb\b/i, surface: 'web' },
+  { match: /\biphone\b|\bios\b/i, value: 'ios' },
+  { match: /\bmac\b|\bmacos\b/i, value: 'macos' },
+  { match: /\bweb\b/i, value: 'web' },
 ] as const;
 
 const CAPABILITY_HINTS = [
-  { match: /\blibrary\b/i, capability: 'library' },
-  { match: /\bchat\b/i, capability: 'chat' },
-  { match: /\bprofile/i, capability: 'profiles' },
-  { match: /\bpresence\b/i, capability: 'presence' },
-  { match: /\binbox\b|\bbrand deal/i, capability: 'inbox' },
-  { match: /\baudience\b/i, capability: 'audience' },
+  { match: /\blibrary\b/i, value: 'library' },
+  { match: /\bchat\b/i, value: 'chat' },
+  { match: /\bprofile/i, value: 'profiles' },
+  { match: /\bpresence\b/i, value: 'presence' },
+  { match: /\binbox\b|\bbrand deal/i, value: 'inbox' },
+  { match: /\baudience\b/i, value: 'audience' },
 ] as const;
 
 function uniqueHints(
@@ -219,22 +211,8 @@ export function extractCustomerChangelogTechnical(text: string): {
   return { clean: clean || text.trim(), technical };
 }
 
-function inferCapabilities(text: string): string[] {
-  return uniqueHints(
-    text,
-    CAPABILITY_HINTS.map(hint => ({
-      match: hint.match,
-      value: hint.capability,
-    }))
-  );
-}
-
-function inferSurfaces(text: string): string[] {
-  return uniqueHints(
-    text,
-    SURFACE_HINTS.map(hint => ({ match: hint.match, value: hint.surface }))
-  );
-}
+const inferCapabilities = (text: string) => uniqueHints(text, CAPABILITY_HINTS);
+const inferSurfaces = (text: string) => uniqueHints(text, SURFACE_HINTS);
 
 function formatMonthLabel(monthKey: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
@@ -302,16 +280,29 @@ function assertUniqueCustomerPermalinks(
   }
 }
 
+const defaultProjectionCache = new WeakMap<
+  readonly ChangelogRelease[],
+  Partial<Record<ChangelogAudience | 'all', CustomerChangelogProjection>>
+>();
+
 export function projectCustomerChangelogArchive(
   releases: readonly ChangelogRelease[],
   options: CustomerChangelogProjectionOptions = {}
 ): CustomerChangelogProjection {
+  const useDefaultEditorial = options.editorial === undefined;
+  const targetAudience = options.audience ?? 'artists';
+  if (useDefaultEditorial) {
+    const cached = defaultProjectionCache.get(releases)?.[targetAudience];
+    if (cached) return cached;
+  }
   const editorial = options.editorial ?? resolveCustomerChangelogEditorial();
   const entries: CustomerChangelogEntry[] = [];
   const tombstones: CustomerChangelogTombstone[] = [];
 
   for (const release of releases) {
     const publications = release.customerOutcomes ?? [];
+    if (publications.length === 0) continue;
+
     const queues = new Map<
       string,
       NonNullable<ChangelogRelease['customerOutcomes']>
@@ -336,6 +327,15 @@ export function projectCustomerChangelogArchive(
         const edit = editorial[publication.entryId];
         // Withdrawn: left unprojected so its fragments become a tombstone.
         if (edit?.hide) continue;
+
+        const entryAudience: ChangelogAudience =
+          edit?.audience ??
+          publication.audience ??
+          (isDeveloperOnlyCopy(bullet) ? 'developers' : 'artists');
+        if (targetAudience !== 'all' && entryAudience !== targetAudience) {
+          continue;
+        }
+
         projected.add(publication.entryId);
         const { title: rawTitle, explanation: rawExplanation } =
           resolveEntryCopy(bullet, edit);
@@ -352,40 +352,37 @@ export function projectCustomerChangelogArchive(
         const summary = explanation || title;
         const haystack = `${title} ${explanation}`;
 
-        entries.push(
-          CustomerChangelogEntrySchema.parse({
-            id: publication.entryId,
-            title,
-            slug: publication.slug,
-            aliases: publication.aliases,
-            date: release.date,
-            summary,
-            category: SECTION_CATEGORY[section],
-            capabilities: inferCapabilities(haystack),
-            surfaces: inferSurfaces(haystack),
-            availability: publication.availability,
-            prerequisites: publication.prerequisites,
-            action: publication.action ?? null,
-            media: edit?.media ?? null,
-            technicalVersion: release.version,
-            explanation,
-            supporting: publication.supporting ?? [],
-            technical,
-            prominence: SECTION_PROMINENCE[section],
-          })
-        );
+        entries.push({
+          id: publication.entryId,
+          title,
+          slug: publication.slug,
+          aliases: [...publication.aliases],
+          date: release.date,
+          summary,
+          category: SECTION_CATEGORY[section],
+          audience: entryAudience,
+          capabilities: inferCapabilities(haystack),
+          surfaces: inferSurfaces(haystack),
+          availability: publication.availability,
+          prerequisites: [...publication.prerequisites],
+          action: publication.action ?? null,
+          media: edit?.media ?? null,
+          technicalVersion: release.version,
+          explanation,
+          supporting: [...(publication.supporting ?? [])],
+          technical,
+          prominence: SECTION_PROMINENCE[section],
+        });
       }
     }
 
     for (const publication of publications) {
       if (projected.has(publication.entryId)) continue;
-      tombstones.push(
-        CustomerChangelogTombstoneSchema.parse({
-          id: publication.entryId,
-          slug: publication.slug,
-          aliases: publication.aliases,
-        })
-      );
+      tombstones.push({
+        id: publication.entryId,
+        slug: publication.slug,
+        aliases: [...publication.aliases],
+      });
     }
   }
 
@@ -393,7 +390,24 @@ export function projectCustomerChangelogArchive(
   // Newest first regardless of where a post sits in CHANGELOG.md. Array.sort is
   // stable, so same-day entries keep their published order.
   entries.sort(compareCustomerChangelogNewestFirst);
-  return { entries, tombstones };
+  const projection: CustomerChangelogProjection = { entries, tombstones };
+  if (useDefaultEditorial) {
+    const bucket = defaultProjectionCache.get(releases) ?? {};
+    bucket[targetAudience] = projection;
+    defaultProjectionCache.set(releases, bucket);
+  }
+  return projection;
+}
+
+/** Public API, CLI, MCP, and agent-tool updates for developer surfaces (/developers). */
+export function projectDeveloperChangelog(
+  releases: readonly ChangelogRelease[],
+  options: Omit<CustomerChangelogProjectionOptions, 'audience'> = {}
+): readonly CustomerChangelogEntry[] {
+  return projectCustomerChangelogArchive(releases, {
+    ...options,
+    audience: 'developers',
+  }).entries;
 }
 
 function normalizeCustomerFragment(fragment: string): string {

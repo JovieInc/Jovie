@@ -4,6 +4,9 @@ const hoisted = vi.hoisted(() => ({
   getProfileByUsername: vi.fn(),
   getCachedPublicReleasesForProfile: vi.fn(),
 }));
+vi.mock('@/lib/profile/publication-read', () => ({
+  readProfilePublished: vi.fn().mockResolvedValue(true),
+}));
 
 vi.mock('@/lib/services/profile', () => ({
   getProfileByUsername: hoisted.getProfileByUsername,

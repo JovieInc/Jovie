@@ -1,0 +1,16 @@
+---
+description: PR discipline, merge queue, commits, and deploy authority
+globs:
+  - ".github/**"
+  - "scripts/*deploy*"
+  - "scripts/*release*"
+  - "docs/PR_FLOW.md"
+  - "RELEASE_CHECKLIST.md"
+alwaysApply: false
+---
+
+Read [`.claude/rules/release.md`](../../.claude/rules/release.md) and `docs/PR_FLOW.md` in full before editing.
+
+- Open a small, single-concern draft targeting `main`; run `pnpm preflight:changed` before every push.
+- Never push directly to `main` or interfere with the native merge queue. Do not edit `CHANGELOG.md` in implementation PRs.
+- Never deploy to production or spend money without Tim's explicit approval.

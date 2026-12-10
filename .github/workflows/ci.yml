@@ -254,18 +254,20 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Successful root for every CI event, with one-shot proof only for push:main.
+  # One-shot proof only for push:main. Merge groups have no evidence to look
+  # up here: a neutral hosted job adds a runner pickup before Path Changes,
+  # CI Risk Classifier, and Secret Scan.
   # Queue-proven SHAs reuse their exact merge_group gate and skip every duplicate
   # fallback lane. Direct/admin main commits run the complete fallback contract
   # below. API errors fail main pushes. An installation rate-limit 403 holds
   # until x-ratelimit-reset inside this job, including a full 60-minute
   # primary window, then retries the jobs list and still requires exact
   # PR Ready proof. Past that cap the step stays green only as
-  # rate_limit_hold (queue_proven false), never as proof. Other
-  # events emit neutral defaults so a skipped ancestor cannot cascade through
-  # Path Changes into every source gate.
+  # rate_limit_hold (queue_proven false), never as proof. Manual runs retain
+  # the neutral result; merge-group consumers use explicit status conditions.
   main-queue-provenance:
     name: Main Queue Provenance
+    if: ${{ github.event_name != 'merge_group' }}
     runs-on: ubuntu-latest
     # 75 minutes covers a full primary installation window (60 minutes) plus
     # checkout and the jobs-list retry. The Actions token lasts this hosted
@@ -403,6 +405,9 @@ jobs:
     name: Lockfile Specifier Preflight
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      lockfile_key: ${{ steps.lockfile-specifiers.outputs.lockfile_key }}
+      lockfile_result: ${{ steps.lockfile-specifiers.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -422,7 +427,8 @@ jobs:
       - name: Verify artifact lineage comparison semantics
         run: node scripts/lineage-comparison-guard.mjs
       - name: Compare workspace manifest and lockfile specifiers
-        run: node scripts/lockfile-specifier-preflight.mjs
+        id: lockfile-specifiers
+        run: node scripts/lockfile-specifier-preflight.mjs --github-proof
 
   # ── Centralized deterministic path-change detection ────────────────────
   # Source and combined heads compute their own exact diff. The former
@@ -505,6 +511,8 @@ jobs:
       # for coalesced heads. Downstream exact-diff gates must use this same SHA.
       path_diff_base_sha: ${{ steps.detect.outputs.path_diff_base_sha || '' }}
       path_diff_head_sha: ${{ steps.detect.outputs.path_diff_head_sha || '' }}
+      migration_guard_base_sha: ${{ steps.migration-guard-scope.outputs.base_sha }}
+      migration_guard_paths_changed: ${{ steps.migration-guard-scope.outputs.paths_changed }}
       run_jovie_product: ${{ steps.detect.outputs.run_jovie_product || 'false' }}
       # Missing selector output fails closed. Only exact source-PR evidence may
       # bypass the multi-gigabyte dependency bootstrap in ci-fast typecheck.
@@ -521,6 +529,22 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      - name: Pin combined Migration Guard range
+        id: migration-guard-scope
+        if: github.event_name == 'merge_group'
+        shell: bash
+        env:
+          QUEUE_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$QUEUE_HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$(git rev-parse HEAD)" == "$QUEUE_HEAD_SHA" ]]
+          MAIN_SHA=$(git rev-parse --verify 'refs/remotes/origin/main^{commit}')
+          BASE_SHA=$(git merge-base --all "$MAIN_SHA" "$QUEUE_HEAD_SHA")
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          CHANGED=$(git diff --name-only --no-ext-diff --no-renames "$BASE_SHA" "$QUEUE_HEAD_SHA" -- apps/web/drizzle/)
+          paths_changed=false
+          if [[ -n "$CHANGED" ]]; then paths_changed=true; fi
+          printf 'base_sha=%s\npaths_changed=%s\n' "$BASE_SHA" "$paths_changed" >> "$GITHUB_OUTPUT"
       - name: Run deterministic brand safety scan
         if: ${{ github.event_name != 'workflow_dispatch' }}
         shell: bash
@@ -649,7 +673,7 @@ jobs:
   ci-merge-group-admission:
     name: Merge Group Admission
     needs: [ci-path-changes]
-    if: ${{ needs.ci-path-changes.result == 'success' && github.event_name == 'merge_group' }}
+    if: ${{ !cancelled() && needs.ci-path-changes.result == 'success' && github.event_name == 'merge_group' }}
     # Merge-gate pool (docs/ci/merge-queue-alternatives.md): hosted by default;
     # repo variable MERGE_GATE_POOL=fixed routes back to the gem pool.
     runs-on: ${{ vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-latest' }}
@@ -1031,12 +1055,11 @@ jobs:
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
           needs.main-queue-provenance.result == 'success' &&
-          needs.main-queue-provenance.outputs.is_current == 'true' &&
           needs.main-queue-provenance.outputs.queue_proven != 'true'
         )
       )
     name: Secret Scan (gitleaks + trufflehog)
-    # Always run; fast, catches secrets in PR diffs including *.backup files (JOV-3215).
+    # A superseded main push still owns its exact scan range unless it has queue proof.
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -1105,8 +1128,15 @@ jobs:
           # A superseded merge-group run exits 0 above without publishing scan
           # refs: GitHub already deleted the queue ref with the dead group, so
           # nothing alive remains to gate. Stop before the ref reads.
-          if ! git show-ref --verify --quiet refs/secret-scan/exact-base; then
-            exit 0
+          if ! git show-ref --verify --quiet refs/secret-scan/exact-base ||
+             ! git show-ref --verify --quiet refs/secret-scan/exact-head; then
+            if [[ "$GITHUB_EVENT_NAME" == merge_group ]] &&
+               ! git show-ref --verify --quiet refs/secret-scan/exact-base &&
+               ! git show-ref --verify --quiet refs/secret-scan/exact-head; then
+              exit 0
+            fi
+            echo "::error::Secret scan range preparation did not publish both exact refs."
+            exit 1
           fi
           # Update Branch may leave pull_request.base.sha stale while the exact
           # event merge parent and live base ref have advanced independently.
@@ -1248,11 +1278,21 @@ jobs:
     if: >-
       always() &&
       (
-        (github.event_name == 'merge_group' &&
-        needs.ci-merge-group-workspace.result == 'success') ||
-        (github.event_name == 'pull_request' &&
-        (needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||
-        needs.ci-path-changes.outputs.run_marketing_dom == 'true'))
+        (
+          github.event_name == 'merge_group' &&
+          needs.ci-merge-group-workspace.result == 'success' &&
+          (
+            needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||
+            needs.ci-path-changes.outputs.run_marketing_dom == 'true'
+          )
+        ) ||
+        (
+          github.event_name == 'pull_request' &&
+          (
+            needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||
+            needs.ci-path-changes.outputs.run_marketing_dom == 'true'
+          )
+        )
       )
     runs-on: ubuntu-24.04
     permissions:
@@ -1844,21 +1884,14 @@ jobs:
 
   ci-fast-remaining:
     name: ci-fast (remaining)
-    needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-fast-remaining-shards]
+    needs: [ci-lockfile-preflight, ci-path-changes, ci-fast-remaining-shards]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
-    if: &ci-fast-fanin-gate >-
+    if: >-
       always() &&
+      github.event_name != 'merge_group' &&
       needs.ci-lockfile-preflight.result == 'success' &&
-      needs.ci-path-changes.result == 'success' &&
-      (
-        github.event_name != 'merge_group' ||
-        (
-          needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
-        )
-      )
+      needs.ci-path-changes.result == 'success'
     steps:
       - name: Require every remaining shard to pass
         env:
@@ -2488,7 +2521,7 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
 
-          for attempt in {1..30}; do
+          for _ in {1..30}; do
             if curl --fail --silent "$BASE_URL/api/health/build-info" > "$RUNNER_TEMP/viewport-build-info.json"; then
               break
             fi
@@ -2521,6 +2554,7 @@ jobs:
         ci-merge-group-admission,
         ci-fast-typecheck,
         ci-fast-remaining,
+        ci-fast-remaining-shards,
         ci-profile-admission-browser,
         ci-profile-viewport-sweep,
         ci-fast-structural-python,
@@ -2544,6 +2578,7 @@ jobs:
         env:
           TYPECHECK_RESULT: ${{ needs.ci-fast-typecheck.result }}
           REMAINING_RESULT: ${{ needs.ci-fast-remaining.result }}
+          REMAINING_SHARDS_RESULT: ${{ needs.ci-fast-remaining-shards.result }}
           PROFILE_BROWSER_RESULT: ${{ needs.ci-profile-admission-browser.result }}
           PROFILE_VIEWPORT_SWEEP_RESULT: ${{ needs.ci-profile-viewport-sweep.result }}
           STRUCTURAL_PYTHON_RESULT: ${{ needs.ci-fast-structural-python.result }}
@@ -2551,6 +2586,9 @@ jobs:
           STRUCTURAL_LANES_RESULT: ${{ needs.ci-fast-structural-lanes.result }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+            REMAINING_RESULT="$REMAINING_SHARDS_RESULT"
+          fi
           if [[ "$TYPECHECK_RESULT" != "success" || "$REMAINING_RESULT" != "success" || "$PROFILE_BROWSER_RESULT" != "success" || "$PROFILE_VIEWPORT_SWEEP_RESULT" != "success" || "$STRUCTURAL_PYTHON_RESULT" != "success" || "$STRUCTURAL_WEB_RESULT" != "success" || "$STRUCTURAL_LANES_RESULT" != "success" ]]; then
             echo "::error title=ci-fast failed closed::typecheck=$TYPECHECK_RESULT remaining=$REMAINING_RESULT profile-browser=$PROFILE_BROWSER_RESULT profile-viewport-sweep=$PROFILE_VIEWPORT_SWEEP_RESULT structural-python=$STRUCTURAL_PYTHON_RESULT structural-web=$STRUCTURAL_WEB_RESULT structural-lanes=$STRUCTURAL_LANES_RESULT"
             exit 1
@@ -2764,7 +2802,18 @@ jobs:
       actions: read
       contents: read
     timeout-minutes: 5
-    if: *ci-fast-fanin-gate
+    if: >-
+      always() &&
+      needs.ci-lockfile-preflight.result == 'success' &&
+      needs.ci-path-changes.result == 'success' &&
+      (
+        github.event_name != 'merge_group' ||
+        (
+          needs.ci-merge-group-workspace.result == 'success' &&
+          needs.ci-merge-group-admission.result == 'success' &&
+          needs.ci-merge-group-admission.outputs.admitted == 'true'
+        )
+      )
     steps:
       - name: Require every lanes coverage shard to pass
         env:
@@ -2907,7 +2956,7 @@ jobs:
   neon-db:
     name: Database Certification (isolated Neon)
     needs: [ci-path-changes]
-    if: ${{ needs.ci-path-changes.result == 'success' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true')) }}
+    if: ${{ !cancelled() && needs.ci-path-changes.result == 'success' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true')) }}
     runs-on: ubuntu-latest
     # 5m was warm-store-only: the admission probe needs @neondatabase/serverless
     # from the installed tree, and a cold pnpm install alone runs ~5m.
@@ -3120,17 +3169,18 @@ jobs:
     outputs:
       run_full_ci: ${{ steps.check_changes.outputs.run_full_ci }}
     steps:
+      - name: Check for relevant changes
+        id: check_changes
+        shell: bash
+        run: echo "run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle == 'true' || needs.ci-path-changes.outputs.migration_guard_paths_changed == 'true' }}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: needs.ci-path-changes.outputs.run_drizzle == 'true'
+        if: steps.check_changes.outputs.run_full_ci == 'true'
         with:
+          ref: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.sha }}
           fetch-depth: 0
           # Tags are unused by the guard and can exhaust the 3m job
           # budget on this large repo (hundreds of release tags).
           fetch-tags: false
-      - name: Check for relevant changes
-        id: check_changes
-        shell: bash
-        run: echo "run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle }}" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.check_changes.outputs.run_full_ci == 'true'
         with:
@@ -3152,10 +3202,20 @@ jobs:
           # Run migration guard and validation from apps/web directory
           cd apps/web
 
-          ./scripts/check-migrations.sh
-          ./scripts/validate-migrations.sh
+          case "$GITHUB_EVENT_NAME" in
+            merge_group) MIGRATION_BASE_SHA="$QUEUE_BASE_SHA"; MIGRATION_HEAD_SHA="$QUEUE_HEAD_SHA" ;;
+            pull_request) MIGRATION_BASE_SHA="$PR_BASE_SHA"; MIGRATION_HEAD_SHA="$GITHUB_SHA" ;;
+            push) MIGRATION_BASE_SHA="$PUSH_BASE_SHA"; MIGRATION_HEAD_SHA="$GITHUB_SHA" ;;
+            *) echo "::error::Unsupported Migration Guard event: $GITHUB_EVENT_NAME"; exit 1 ;;
+          esac
+          ./scripts/check-migrations.sh --ci "$MIGRATION_BASE_SHA" "$MIGRATION_HEAD_SHA"
+          BASE_BRANCH="$MIGRATION_BASE_SHA" ./scripts/validate-migrations.sh
           pnpm exec tsx scripts/online-index-migrate.ts --validate-only
         env:
+          QUEUE_BASE_SHA: ${{ needs.ci-path-changes.outputs.migration_guard_base_sha }}
+          QUEUE_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE_SHA: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -3257,13 +3317,14 @@ jobs:
   # split stays fail-closed.
   ci-build-layout:
     name: Build + Layout (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-risk-classifier]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
       (
         github.event_name != 'merge_group' ||
         (
+          needs.ci-risk-classifier.result == 'success' &&
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
           needs.ci-merge-group-admission.outputs.admitted == 'true'
@@ -3601,13 +3662,14 @@ jobs:
 
   ci-storybook-surfaces:
     name: Storybook Surface Matrix (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-risk-classifier]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
       (
         github.event_name != 'merge_group' ||
         (
+          needs.ci-risk-classifier.result == 'success' &&
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
           needs.ci-merge-group-admission.outputs.admitted == 'true'
@@ -3617,7 +3679,7 @@ jobs:
         github.event_name == 'workflow_dispatch' ||
         (
           github.event_name == 'merge_group' &&
-          needs.ci-path-changes.outputs.run_web == 'true' &&
+          needs.ci-path-changes.outputs.run_storybook_a11y == 'true' &&
           needs.ci-path-changes.outputs.blog_content_only != 'true'
         ) ||
         (
@@ -3931,6 +3993,7 @@ jobs:
       - name: Require every affected product lane
         env:
           RUN_WEB: ${{ needs.ci-path-changes.outputs.run_web }}
+          RUN_STORYBOOK: ${{ needs.ci-path-changes.outputs.run_storybook_a11y }}
           RUN_MAC: ${{ needs.ci-path-changes.outputs.run_macos }}
           RUN_IOS: ${{ needs.ci-path-changes.outputs.run_ios }}
           WEB_UNITS: ${{ needs.ci-unit-tests.result }}
@@ -3942,7 +4005,8 @@ jobs:
           IOS_RESULT: ${{ needs.ci-ios.result }}
         run: |
           set -euo pipefail
-          [ "$RUN_WEB" != 'true' ] || { [ "$WEB_UNITS" = 'success' ] && [ "$WEB_BUILD" = 'success' ] && [ "$WEB_OVIE" = 'success' ] && [ "$WEB_OVIE_TYPECHECK" = 'success' ] && [ "$WEB_STORYBOOK" = 'success' ]; }
+          [ "$RUN_WEB" != 'true' ] || { [ "$WEB_UNITS" = 'success' ] && [ "$WEB_BUILD" = 'success' ] && [ "$WEB_OVIE" = 'success' ] && [ "$WEB_OVIE_TYPECHECK" = 'success' ]; }
+          [ "$RUN_STORYBOOK" != 'true' ] || [ "$WEB_STORYBOOK" = 'success' ]
           [ "$RUN_MAC" != 'true' ] || [ "$MAC_RESULT" = 'success' ]
           [ "$RUN_IOS" != 'true' ] || [ "$IOS_RESULT" = 'success' ]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -3965,7 +4029,7 @@ jobs:
     # conclusion → main-queue-provenance → Main Release Ready fallback
     # (ci-storybook-surfaces must not use continue-on-error).
     needs:
-      [ci-path-changes, ci-merge-group-admission, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-cross-product-integration]
+      [ci-path-changes, ci-merge-group-admission, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-cross-product-integration, ci-lockfile-preflight]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3978,6 +4042,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/prime-node-toolcache/action.yml
+            /.github/actions/prime-node-toolcache/prime.sh
+            /.github/scripts/ci/join-product-lane-results.sh
+            /.nvmrc
+            /packages/api-client/cache.ts
+            /packages/api-client/client.ts
+            /packages/api-client/contract.ts
+            /packages/api-client/github.ts
+            /packages/api-client/headers.ts
+            /packages/api-client/package.json
+            /packages/api-client/policy.ts
+            /packages/api-client/providers.json
+            /packages/api-client/store.ts
+            /packages/api-client/types.ts
+            /scripts/lib/merge-group-lockfile-proof.mjs
+            /scripts/lib/product-lane-finalize.mjs
+            /scripts/lib/product-lane-classifier.mjs
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: product-lane-intake-${{ github.sha }}-${{ github.run_attempt }}
@@ -4005,6 +4088,36 @@ jobs:
           RISK_BLOCKS: ${{ needs.ci-risk-classifier.outputs.blocks_unattended_auto_merge }}
           RISK_RULES: ${{ needs.ci-risk-classifier.outputs.matched_rule_ids }}
         run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/join-product-lane-results.sh"
+      - name: Prime lockfile proof runtime
+        if: &compare-lockfile-proof ${{ !cancelled() && github.event_name == 'merge_group' && vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Set up lockfile proof runtime
+        if: *compare-lockfile-proof
+        id: lockfile-proof-runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+      # github-token-budget: 2 calls/run - opt-in exact-source lockfile shadow
+      - name: Compare exact-source lockfile proof with combined execution
+        id: lockfile-proof-compare
+        if: ${{ !cancelled() && github.event_name == 'merge_group' && vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true' && steps.lockfile-proof-runtime.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-admission.outputs.source_head_sha }}
+          SOURCE_PR_NUMBER: ${{ needs.ci-merge-group-admission.outputs.pr_number }}
+          COMBINED_LOCKFILE_KEY: ${{ needs.ci-lockfile-preflight.outputs.lockfile_key }}
+          COMBINED_LOCKFILE_RESULT: ${{ needs.ci-lockfile-preflight.outputs.lockfile_result }}
+          PROOF_STAGE_EVENTS: ${{ runner.temp }}/lockfile-proof-stage-events.ndjson
+        run: node scripts/lib/merge-group-lockfile-proof.mjs
+      - name: Preserve lockfile proof comparison
+        if: ${{ !cancelled() && steps.lockfile-proof-compare.outcome != 'skipped' && steps.lockfile-proof-compare.outcome != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: merge-group-lockfile-proof
+          path: ${{ runner.temp }}/lockfile-proof-stage-events.ndjson
+          retention-days: 28
+          if-no-files-found: error
       - name: Preserve final product-lane receipt
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -5549,7 +5662,7 @@ jobs:
 
   ci-unit-tests:
     name: Unit Tests (${{ matrix.shard }})
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-risk-classifier]
     if: >-
       always() &&
       !cancelled() &&
@@ -5557,6 +5670,7 @@ jobs:
       (
         github.event_name != 'merge_group' ||
         (
+          needs.ci-risk-classifier.result == 'success' &&
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
           needs.ci-merge-group-admission.outputs.admitted == 'true'
@@ -5828,7 +5942,7 @@ jobs:
 
   ci-exact-head-coverage-shard:
     name: Exact-head Coverage shard ${{ matrix.shard }}/4
-    needs: [ci-path-changes, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-workspace, ci-risk-classifier]
     # V8 coverage for the planned related tests is CPU-bound on one 4-vCPU
     # runner (merge_group run 36260335136: 331 files, 313s step). Four
     # `vitest --shard` runners each take a disjoint quarter of the same
@@ -5844,6 +5958,7 @@ jobs:
         github.event_name == 'pull_request' ||
         (
           github.event_name == 'merge_group' &&
+          needs.ci-risk-classifier.result == 'success' &&
           needs.ci-merge-group-workspace.result == 'success'
         )
       )
@@ -7324,6 +7439,11 @@ jobs:
           VISUAL_MARKETING_ROUTES_RESULT="${{ needs.ci-visual-marketing-routes.result }}"
           RUN_HOMEPAGE_VISUAL="${{ needs.ci-path-changes.outputs.run_homepage_visual }}"
           RUN_MARKETING_DOM="${{ needs.ci-path-changes.outputs.run_marketing_dom }}"
+          if [[ "$RUN_HOMEPAGE_VISUAL" == "true" || "$RUN_MARKETING_DOM" == "true" ]]; then
+            RUN_MERGE_GROUP_VISUAL=true
+          else
+            RUN_MERGE_GROUP_VISUAL=false
+          fi
           MIGRATION_RESULT="${{ needs.drizzle-migration-guard.result }}"
           DATABASE_CERTIFICATION_RESULT="${{ needs.neon-db.result }}"
           NOOP_GROUP="${{ needs.ci-path-changes.outputs.is_noop_merge_group }}"
@@ -7400,7 +7520,6 @@ jobs:
             "Exact-head Coverage:$COVERAGE_RESULT" \
             "Secret Scan:$SECRET_RESULT" \
             "Golden Path Lock:$GOLDEN_PATH_LOCK_RESULT" \
-            "Visual Snapshot Compare:$VISUAL_COMPARE_RESULT" \
             "Migration Guard:$MIGRATION_RESULT"; do
             name="${gate%%:*}"
             result="${gate#*:}"
@@ -7460,6 +7579,7 @@ jobs:
           for selected_gate in \
             "Promptfoo Evals:$RUN_PROMPTFOO:$PROMPTFOO_RESULT" \
             "Golden Eval Set:$RUN_GOLDEN_EVAL:$GOLDEN_EVAL_RESULT" \
+            "Visual Snapshot Compare (build):$RUN_MERGE_GROUP_VISUAL:$VISUAL_COMPARE_RESULT" \
             "Homepage Visual Compare:$RUN_HOMEPAGE_VISUAL:$VISUAL_HOMEPAGE_RESULT" \
             "Marketing DOM Certification:$RUN_MARKETING_DOM:$VISUAL_MARKETING_DOM_RESULT" \
             "Marketing Route Capture:$RUN_MARKETING_DOM:$VISUAL_MARKETING_ROUTES_RESULT"; do

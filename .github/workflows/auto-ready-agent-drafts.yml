@@ -162,6 +162,8 @@ jobs:
       - name: Checkout main policy code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # workflow_run wakes on pull_request heads: github.sha would be the PR
+          # commit; fleet promotion scripts must run from trusted main only.
           ref: main
           persist-credentials: false
 

@@ -389,12 +389,14 @@ const DenseRowBody = memo(function DenseRowBody({
 }) {
   const { title, meta } = denseRowText(item);
   return (
-    <div className='flex min-w-0 flex-1 items-baseline gap-2 overflow-hidden'>
-      <span className='truncate text-app font-caption text-primary-token'>
+    <div className='flex min-w-0 flex-1 flex-col gap-0 overflow-hidden sm:flex-row sm:items-baseline sm:gap-2'>
+      <span className='min-w-0 truncate text-app font-caption text-primary-token sm:shrink-0'>
         {title}
       </span>
       {meta ? (
-        <span className='truncate text-2xs text-tertiary-token'>{meta}</span>
+        <span className='min-w-0 truncate text-2xs text-tertiary-token sm:flex-1'>
+          {meta}
+        </span>
       ) : null}
     </div>
   );

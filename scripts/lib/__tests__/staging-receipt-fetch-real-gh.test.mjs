@@ -54,6 +54,7 @@ if (!gh && process.env.CI) {
 }
 const sha = 'a'.repeat(40);
 const receiptName = `product-lane-release-${sha}-1`;
+const machOMarker = Buffer.from('cffaedfe', 'hex');
 const roots = [];
 
 afterEach(() => {
@@ -104,13 +105,81 @@ function env(root, extra = {}) {
   };
 }
 
+describe('real gh executable discovery', () => {
+  it('prefers native gh, falls back to a native sibling, and rejects wrappers', async () => {
+    const shims = workspace();
+    const installed = workspace();
+    const command = join(shims, 'gh');
+    const sibling = join(shims, 'gh.real');
+    const ordinary = join(installed, 'gh');
+    const wrapper = '#!/bin/sh\nexit 91\n';
+    const marker =
+      process.platform === 'darwin'
+        ? machOMarker
+        : Buffer.from(
+            process.platform === 'win32' ? '4d5a0000' : '7f454c46',
+            'hex'
+          );
+
+    writeFileSync(command, wrapper, { mode: 0o755 });
+    writeFileSync(sibling, marker, { mode: 0o755 });
+    writeFileSync(ordinary, marker, { mode: 0o755 });
+    vi.stubEnv('PATH', `${shims}${delimiter}${installed}`);
+    try {
+      expect(resolveRealGh()).toBe(ordinary);
+
+      rmSync(ordinary);
+      expect(resolveRealGh()).toBe(sibling);
+
+      writeFileSync(sibling, wrapper);
+      expect(resolveRealGh()).toBeNull();
+
+      writeFileSync(sibling, 'exit 91\n');
+      expect(resolveRealGh()).toBeNull();
+      await expect(
+        runWithRealGh({ script: 'exit 0', route: () => null })
+      ).rejects.toThrow('real gh binary is not installed');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it.skipIf(!gh)(
+    'runs a native gh.real under the name gh against only the loopback fixture',
+    async () => {
+      const shims = workspace();
+      writeFileSync(join(shims, 'gh'), '#!/bin/sh\nexit 91\n', {
+        mode: 0o755,
+      });
+      symlinkSync(realpathSync(gh), join(shims, 'gh.real'));
+      const path = `${shims}${delimiter}${process.env.PATH ?? ''}`;
+      vi.stubEnv('PATH', shims);
+      try {
+        const root = workspace();
+        const run = await runWithRealGh({
+          script: currentFetch,
+          env: env(root, { PATH: path }),
+          route,
+        });
+        expect(run.code, run.stderr).toBe(0);
+        expect(run.requests).toEqual([
+          `GET repos/JovieInc/Jovie/actions/artifacts?name=${receiptName}&per_page=100`,
+          'GET repos/JovieInc/Jovie/actions/artifacts/8/zip',
+        ]);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+  );
+});
+
 describe('real gh directory selection', () => {
   it('refuses a directory that cannot occupy one PATH entry', () => {
     const root = workspace();
     const bin = join(root, `real${delimiter}cli`);
     mkdirSync(bin);
     const binary = join(bin, 'gh');
-    writeFileSync(binary, 'binary fixture');
+    writeFileSync(binary, machOMarker);
     chmodSync(binary, 0o755);
     expect(realGhOnlyDirectory(binary, 'darwin')).toBeNull();
   });
@@ -120,7 +189,7 @@ describe('real gh directory selection', () => {
     const bin = join(root, 'bin');
     mkdirSync(bin);
     const binary = join(bin, 'gh');
-    writeFileSync(binary, 'binary fixture');
+    writeFileSync(binary, machOMarker);
     chmodSync(binary, 0o755);
     const link = join(root, 'gh');
     symlinkSync(binary, link);
@@ -130,7 +199,7 @@ describe('real gh directory selection', () => {
   it('refuses a canonical executable with a different name', () => {
     const bin = workspace();
     const binary = join(bin, 'other-cli');
-    writeFileSync(binary, 'binary fixture');
+    writeFileSync(binary, machOMarker);
     chmodSync(binary, 0o755);
     expect(realGhOnlyDirectory(binary, 'darwin')).toBeNull();
   });
@@ -138,7 +207,7 @@ describe('real gh directory selection', () => {
   it('refuses a non-executable file and a directory named gh', () => {
     const bin = workspace();
     const binary = join(bin, 'gh');
-    writeFileSync(binary, 'binary fixture');
+    writeFileSync(binary, machOMarker);
     chmodSync(binary, 0o644);
     expect(realGhOnlyDirectory(binary, 'darwin')).toBeNull();
     rmSync(binary);
@@ -149,7 +218,7 @@ describe('real gh directory selection', () => {
   it('falls back when its executable directory cannot be enumerated', () => {
     const bin = workspace();
     const binary = join(bin, 'gh');
-    writeFileSync(binary, 'binary fixture');
+    writeFileSync(binary, machOMarker);
     chmodSync(binary, 0o755);
     chmodSync(bin, 0o111);
     try {
@@ -162,7 +231,7 @@ describe('real gh directory selection', () => {
   it('uses only a canonical CLI-only directory on macOS', () => {
     const bin = workspace();
     const binary = join(bin, 'gh');
-    writeFileSync(binary, 'binary fixture');
+    writeFileSync(binary, machOMarker);
     chmodSync(binary, 0o755);
     expect(realGhOnlyDirectory(binary, 'darwin')).toBe(realpathSync(bin));
     expect(realGhOnlyDirectory(binary, 'linux')).toBeNull();
