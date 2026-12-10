@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { ArtworkFaceReviewPanel } from '@/app/app/(shell)/releases/[releaseId]/tasks/ArtworkFaceReviewPanel';
 import { queryKeys } from '@/lib/queries';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
@@ -144,5 +144,32 @@ export const ArtworkFaceReview: Story = {
         'Artwork review saved. Unresolved faces block Canvas.'
       )
     ).toBeVisible();
+  },
+};
+
+export const ArtworkFaceReviewRemoveRow: Story = {
+  args: ArtworkFaceReview.args,
+  play: async ({ canvasElement }) => {
+    const review = within(
+      within(canvasElement).getByRole('region', { name: 'Artwork Face Review' })
+    );
+    const firstRemove = review.getByRole('button', {
+      name: 'Remove Row: Face 1',
+    });
+    await expect(firstRemove).toBeDisabled();
+
+    await userEvent.click(review.getByRole('button', { name: 'Add Face' }));
+    const secondRemove = review.getByRole('button', {
+      name: 'Remove Row: Face 2',
+    });
+    await expect(firstRemove).toBeEnabled();
+    await expect(secondRemove).toBeEnabled();
+    await userEvent.click(secondRemove);
+
+    await expect(secondRemove).not.toBeInTheDocument();
+    await expect(firstRemove).toBeDisabled();
+    await expect(
+      review.getByRole('textbox', { name: 'Face Description' })
+    ).toHaveValue('Center');
   },
 };

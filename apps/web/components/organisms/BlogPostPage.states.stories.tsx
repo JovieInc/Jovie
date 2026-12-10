@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, within } from 'storybook/test';
+import BlogPostLoading from '@/app/(marketing)/blog/[slug]/loading';
 import type { BlogPost, BlogPostSummary } from '@/lib/blog/getBlogPosts';
 import type { ResolvedAuthor } from '@/lib/blog/resolveAuthor';
 import { BlogPostPage } from './BlogPostPage';
@@ -54,6 +55,17 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const Loading: Story = {
+  render: () => <BlogPostLoading />,
+  play: async ({ canvasElement }) => {
+    const article = within(canvasElement).getByRole('article');
+    await expect(article).toBeVisible();
+    await expect(article.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+      window.innerHeight
+    );
+  },
+};
 
 /** Empty: a short note with no headings and no related posts. */
 export const EmptyContentsAndRelated: Story = {

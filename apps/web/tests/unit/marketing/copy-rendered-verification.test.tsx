@@ -138,7 +138,7 @@ function pricingRenderedSurface(): RenderedCopySurface {
         sectionId: 'compare',
         lines: scrapedLines(container, [
           ['headline', '#pricing-compare-heading'],
-          ['body', '.system-b-pricing-section-body'],
+          ['body', '#pricing-compare-heading + p'],
         ]),
       },
       {

@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "bedc31e356b0005da1a7262e12f9940f7713f92d17cb636251a22d906a6ca05f",
-  "at": "2026-11-29T16:31:26.857Z",
-  "ref": "JOV-14428: Chromium confirmed plan grid spacing and viewport fit at desktop and mobile widths under both theme settings. Mobile plan selection updates the comparison. Evidence: https://linear.app/jovie/issue/JOV-14428/ds-swarm-pricing-pricing#comment-61b40d9e"
+  "sha256": "9db8884cad6ba51624d93dbb15eef6e6900fd1b7f43b905b2478ec15b0a66b1b",
+  "at": "2026-12-09T22:24:55.017Z",
+  "ref": "JOV-17191 e892454eb7: dark Chromium /pricing at 390/768/1440 and /artist-profiles at 390/1440, HTTP 200; expanded footer outer/legal 1px fading seams, no overflow, keyboard Privacy to Terms, zero footer-scoped WCAG 2.2 AA axe violations. Pricing layout and self-serve tiers unchanged. JOVI-158 taste-seed-real-routes/receipt.json"
 }

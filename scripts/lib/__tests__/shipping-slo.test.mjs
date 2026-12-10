@@ -294,18 +294,16 @@ describe('productionLag', () => {
       { mergedAt: ago(1), mergeCommitSha: 'aaa' },
       { mergedAt: ago(1), mergeCommitSha: 'bbb' },
     ];
-    const deployments = [
-      {
-        status: 'success',
-        createdAt: new Date(NOW - DAY + 300_000).toISOString(),
-        sha: 'aaa',
-      },
-    ];
-    const lag = productionLag(prs, deployments, NOW - 7 * DAY, NOW);
+    const at = new Date(NOW - DAY + 300_000).toISOString();
+    const coverage = new Map([
+      ['aaa', { promoted: ago(1), verified: at }],
+      ['bbb', { promoted: ago(1), verified: at }],
+    ]);
+    const lag = productionLag(prs, coverage, NOW - 7 * DAY, NOW);
     expect(lag.merged).toBe(2);
-    // 'bbb' is also covered: a verified generation ships its ancestors.
     expect(lag.verified).toBe(2);
     expect(lag.lag.p95).toBe(300);
+    expect(lag.promoted).toBe(2);
   });
 
   it('does not verify merges that landed after the last success', () => {
@@ -313,8 +311,8 @@ describe('productionLag', () => {
       { mergedAt: ago(3), mergeCommitSha: 'aaa' },
       { mergedAt: ago(0.1), mergeCommitSha: 'bbb' },
     ];
-    const deployments = [{ status: 'success', createdAt: ago(2), sha: 'aaa' }];
-    const lag = productionLag(prs, deployments, NOW - 7 * DAY, NOW);
+    const coverage = new Map([['aaa', { verified: ago(2) }]]);
+    const lag = productionLag(prs, coverage, NOW - 7 * DAY, NOW);
     expect(lag.merged).toBe(2);
     expect(lag.verified).toBe(1);
   });
@@ -802,24 +800,27 @@ describe('production verification sources (JOV-8082)', () => {
       },
     });
 
-  it('counts a merge as verified by a later generation, not only exact sha', () => {
+  it('counts only merges with explicit verified coverage', () => {
     const prs = [
       { mergedAt: ago(2), mergeCommitSha: 'older-ancestor' },
       { mergedAt: ago(1), mergeCommitSha: 'tip' },
     ];
-    const events = [
-      {
-        status: 'success',
-        createdAt: new Date(NOW - DAY / 2).toISOString(),
-        sha: 'tip',
-      },
-    ];
-    const lag = productionLag(prs, events, NOW - 7 * DAY, NOW);
+    const coverage = new Map([['tip', { verified: ago(0.5) }]]);
+    const lag = productionLag(prs, coverage, NOW - 7 * DAY, NOW);
     expect(lag.merged).toBe(2);
-    expect(lag.verified).toBe(2);
+    expect(lag.verified).toBe(1);
   });
 
   it('writes non-null lag and verified/day when controller verifications exist', () => {
+    const repository = 'JovieInc/Jovie';
+    const promotion = {
+      repository,
+      sha: 'tip',
+      runId: 1,
+      attempt: 1,
+      deploymentId: 'dpl_test',
+      at: ago(1.5),
+    };
     const report = buildReport(
       {
         runs: { pull_request: [], merge_group: [], main: [] },
@@ -834,8 +835,20 @@ describe('production verification sources (JOV-8082)', () => {
           },
         ],
         timelines: {},
-        deployments: [],
-        productionVerifications: [{ sha: 'tip', verifiedAt: ago(1) }],
+        stages: {
+          prs: [{ repository, mergeCommitSha: 'ancestor', mergedAt: ago(2) }],
+          releaseReceipts: {
+            repository,
+            firstParent: ['tip', 'ancestor'],
+            attempts: [
+              { promotion, verification: { ...promotion, at: ago(1) } },
+            ],
+          },
+          sources: {
+            'github-production-receipts': { ok: true },
+            'github-pr-merge-coverage': { ok: true },
+          },
+        },
       },
       verifiedBaseline(),
       { now: NOW }
@@ -891,7 +904,7 @@ describe('production verification sources (JOV-8082)', () => {
     ).not.toHaveProperty('mergeQueueSpeed');
   });
 
-  it('honours per-PR Production Verified check evidence', () => {
+  it('does not certify a release from a per-PR Production Verified check alone', () => {
     const report = buildReport(
       {
         runs: { pull_request: [], merge_group: [], main: [] },
@@ -912,7 +925,8 @@ describe('production verification sources (JOV-8082)', () => {
       verifiedBaseline(),
       { now: NOW }
     );
-    expect(report.flat['throughput.verified_per_day']).toBeCloseTo(1 / 7);
+    expect(report.flat['throughput.verified_per_day']).toBeNull();
+    expect(report.metrics.productionLag.verified).toBe(0);
   });
 
   it('nulls verified metrics instead of filing a regression on zero evidence', () => {

@@ -92,7 +92,7 @@ export const PartialSurface: Story = {
   },
 };
 
-/** A long artist name, tagline and release title wrap the bounded cover. */
+/** A long artist name and release title wrap the bounded caption. */
 export const LongContentSurface: Story = {
   args: {
     artist: {
@@ -108,8 +108,62 @@ export const LongContentSurface: Story = {
       releaseDate: '2026-08-01T00:00:00.000Z',
       releaseType: 'single',
     },
+    profileSettings: { showOldReleases: true },
   },
 };
+
+function portraitCaptionFixture(imageUrl: string): Story {
+  return {
+    args: {
+      artist: {
+        ...PROFILE_STORY_ARTIST,
+        name: 'Midnight Radio',
+        image_url: imageUrl,
+      },
+      activeMode: 'profile',
+      allowFanCapture: false,
+      latestRelease: {
+        title: 'After the Signal',
+        slug: 'after-the-signal',
+        artworkUrl: imageUrl,
+        releaseDate: '2026-01-01T00:00:00.000Z',
+        releaseType: 'single',
+      },
+      profileSettings: { showOldReleases: true },
+      socialLinks: [
+        {
+          id: 'instagram-fixture',
+          artist_id: PROFILE_STORY_ARTIST.id,
+          platform: 'instagram',
+          url: 'https://www.instagram.com/midnightradio',
+          clicks: 0,
+          created_at: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+    },
+  };
+}
+
+export const BrightPortrait = portraitCaptionFixture(
+  new URL(
+    '../../../../assets/storybook/profile-portrait-caption/bright.png',
+    import.meta.url
+  ).pathname
+);
+
+export const DarkPortrait = portraitCaptionFixture(
+  new URL(
+    '../../../../assets/storybook/profile-portrait-caption/dark.png',
+    import.meta.url
+  ).pathname
+);
+
+export const MixedPortrait = portraitCaptionFixture(
+  new URL(
+    '../../../../assets/storybook/profile-portrait-caption/mixed.png',
+    import.meta.url
+  ).pathname
+);
 
 /** Right-to-left layout mirrors the chrome and copy inside the same cover. */
 export const RtlOverflow: Story = {

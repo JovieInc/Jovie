@@ -170,6 +170,8 @@ jobs:
       fail-fast: true
       matrix:
         lane: [types, test-types, stories-scripts, lint, components, control-contracts, cli, workflows]
+    env:
+      SOURCE_PROOF_ONLY_LANE: ${{ matrix.lane == 'test-types' || matrix.lane == 'stories-scripts' || matrix.lane == 'lint' || matrix.lane == 'cli' }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 45
     permissions:
@@ -280,6 +282,7 @@ jobs:
           fi
           printf 'reuse=%s\nproof_run=%s\n' "$reuse" "$proof" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           # Merge bases need full commit history, not every historical blob:
@@ -300,7 +303,7 @@ jobs:
       # node_modules restore starts immediately after tip-pack checkout.
       # Control re-runs the same history fetch after restore (below).
       - name: Fetch head and base history only
-        if: matrix.lane != 'control-contracts'
+        if: matrix.lane != 'control-contracts' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -309,7 +312,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
-        if: matrix.lane != 'workflows'
+        if: matrix.lane != 'workflows' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
           # CI-100 / JOV-16231: control-contracts is Node/script Vitest only —
           # Aff-proven lean inputs (#27464). Skip Chromium/FFmpeg on miss installs
@@ -374,16 +377,6 @@ jobs:
           else
             echo "No brand-scrub paths changed."
           fi
-      # Actionlint needs no workspace packages. Keep pinned Node for its
-      # authenticated release-download fallback, without restoring dependencies.
-      - name: Prime workflow download runtime
-        if: matrix.lane == 'workflows' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
-        uses: ./.github/actions/prime-node-toolcache
-      - name: Setup workflow download runtime
-        if: matrix.lane == 'workflows'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
       # Body/label-dependent policy always runs, including exact-head proof reuse.
       # PR fleet rules are decided by the Fleet Rules Evidence workflow (base code
       # only, dedicated CI App budget); PR Ready reads its status below.
@@ -647,9 +640,36 @@ jobs:
       # that fails it there ejects the whole group (#23060: an unquoted
       # run-name with " #" was read as a YAML comment). Lint at PR time so
       # the author sees it before enqueue. Same checksum-pinned toolchain.
+      - name: Select changed workflow and action files
+        id: actionlint_scope
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git fetch --no-tags origin "$BASE_BRANCH"
+          base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
+          changed="$(git diff --name-only "$base_sha" HEAD -- .github/workflows .github/actions)"
+          if [[ -z "$changed" ]]; then
+            echo "No workflow or action changes; actionlint not applicable."
+            echo 'applicable=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'applicable=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prime workflow download runtime
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup workflow download runtime
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       # Same main-written, sha256-verified download cache as ci-fast; read-only.
       - name: Restore pinned actionlint downloads
-        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/jovie-pinned-downloads
@@ -657,17 +677,15 @@ jobs:
           restore-keys: |
             pinned-downloads-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up Go for source-pinned actionlint
-        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: '1.26.10'
           cache: false
       - name: Lint changed workflows and actions (actionlint)
-        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
         shell: bash
         env:
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-          BASE_BRANCH: ${{ github.base_ref }}
           # Read-only token for the release-download fallback.
           RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
           PINNED_DOWNLOAD_CACHE_DIR: /tmp/jovie-pinned-downloads
@@ -675,13 +693,6 @@ jobs:
             --exclude=SC2001,SC2016,SC2028,SC2034,SC2086,SC2126,SC2129,SC2329
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "$BASE_BRANCH"
-          base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
-          if [ -z "$(git diff --name-only "$base_sha" HEAD -- .github/workflows .github/actions)" ]; then
-            echo "No workflow or action changes; actionlint not applicable."
-            exit 0
-          fi
           bash .github/scripts/run-actionlint.sh
       # Read-only restore of the web tsc incremental state that
       # tsc-cache-warm.yml writes on main. A pull_request can read that
@@ -705,6 +716,7 @@ jobs:
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', 'apps/web/tsconfig.json', 'apps/web/tsconfig.typecheck.json', 'apps/web/tsconfig.test.json', 'apps/web/tsconfig.stories.json') }}-
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-
       - name: Run deterministic source contract
+        id: deterministic-contract
         if: steps.reuse.outputs.reuse != 'true'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -737,7 +749,7 @@ jobs:
             node scripts/workflow-expression-budget.mjs --ref HEAD --merge-with "origin/${{ github.base_ref }}"
             node scripts/workflow-token-scope.mjs
             node --test scripts/workflow-token-scope.test.mjs
-            node scripts/lockfile-specifier-preflight.mjs
+            node scripts/lockfile-specifier-preflight.mjs --github-proof
             node scripts/ci-release-incident-contract.mjs
             node apps/web/scripts/a11y-wcag-standard-check.cjs
             pnpm ci:harness:check
@@ -785,6 +797,11 @@ jobs:
             done
             node "$guard_dir/ci-test-hermeticity.mjs" --base "$SOURCE_EVENT_BASE"
           fi
+      - name: Lockfile source proof ${{ steps.deterministic-contract.outputs.lockfile_key }}
+        if: matrix.lane == 'types' && steps.deterministic-contract.outcome == 'success' && steps.deterministic-contract.outputs.lockfile_key != ''
+        env:
+          LOCKFILE_KEY: ${{ steps.deterministic-contract.outputs.lockfile_key }}
+        run: '[[ "$LOCKFILE_KEY" =~ ^[0-9a-f]{64}$ ]]'
       # A PR that removes a data-pen-contract node a required layout spec still
       # locates only failed in the merge group (#23332: FAQ removed from /about,
       # three ejections). Fail it on its own PR instead.
@@ -1217,11 +1234,12 @@ jobs:
       # the merge group's Build + Layout; PR code never writes it.
       - name: Restore Next build cache (read-only)
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/ci-workspace-setup
         with:
-          path: apps/web/.next/cache/turbopack
-          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
-          restore-keys: |
+          cache_mode: restore
+          cache_path: apps/web/.next/cache/turbopack
+          cache_key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          cache_restore_keys: |
             ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
             ${{ runner.os }}-next-build-web-v1-
       # The product screenshot catalog is in Git LFS; sync-standalone-assets
@@ -1490,6 +1508,7 @@ jobs:
           CI_FAST_LANE_GROUP: remaining
           CI_FAST_LANE_SHARD: ${{ matrix.parity_shard }}
           CI_FAST_LANE_BASE: ${{ needs.source-base.outputs.sha }}
+          DESIGN_RATCHET_MERGE_BASE: ${{ needs.source-base.outputs.sha }}
           CI_FAST_SKIP_STRUCTURAL: 'true'
           # Guard workers verify these against the actual merged tree with trusted
           # guard code. Repeating them on this raw head can compare an old

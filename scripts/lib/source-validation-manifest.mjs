@@ -152,13 +152,6 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/lockfile-specifier-preflight.mjs'],
   },
   {
-    id: 'agent-context',
-    name: 'agent-context size and contracts',
-    command: 'node --run agent-context:check',
-    when: /^(?:CLAUDE\.md|AGENTS\.md|\.claude\/|docs\/agent-context|canon\/)/,
-    covers: ['agent-context:check'],
-  },
-  {
     id: 'release-incident',
     name: 'CI release incident contract',
     command: 'node scripts/ci-release-incident-contract.mjs',
@@ -253,6 +246,10 @@ export const NOT_LOCAL = Object.freeze([
     match: 'agent-context/merge-budget',
     reason:
       'needs the merged tree; agent-context guard covers the size locally',
+  },
+  {
+    match: 'node --run agent-context:check',
+    reason: 'covered by the shared, path-scoped agent-context source guard',
   },
   { match: 'agent-context:test', reason: 'coverage-gated unit run, CI only' },
   {

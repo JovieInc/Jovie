@@ -2,7 +2,12 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import {
+  applyMergeGroupFailure,
+  failureReceiptStatus,
+  revisionFailureDisposition,
+} from '../../merge-group-failure-hold.mjs';
 
 const REPOSITORY = 'JovieInc/Jovie';
 const SOURCE = 'a'.repeat(40);
@@ -155,3 +160,65 @@ process.stdout.write(JSON.stringify(result));
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it.each([
+  [1, true, 'Run unit tests', true],
+  [2, true, 'Run unit tests', false],
+  [1, false, 'Run unit tests', false],
+  [1, true, 'Set up job', false],
+])(
+  'HEADGREEN: position %i, main base %s, step %s: exact-source hold %s',
+  async (position, baseOnMain, step, held) => {
+    const pr = {
+      id: 'PR_42',
+      state: 'OPEN',
+      headRefOid: SOURCE,
+      autoMergeRequest: null,
+      isInMergeQueue: false,
+      mergeQueueEntry: null,
+    };
+    const queued = {
+      ...pr,
+      isInMergeQueue: true,
+      mergeQueueEntry: {
+        position,
+        headCommit: { oid: GROUP },
+        mergeQueue: { entries: { totalCount: 57 } },
+      },
+    };
+    const writeStatus = vi.fn();
+    const result = await applyMergeGroupFailure(
+      {
+        repository: REPOSITORY,
+        run,
+        timeline,
+        statuses: [],
+        failedSteps: [step],
+        aheadGroup: { baseOnMain },
+      },
+      {
+        writeStatus,
+        readPullRequest: vi
+          .fn()
+          .mockResolvedValueOnce(queued)
+          .mockResolvedValue(pr),
+        dequeuePullRequest: vi.fn(),
+        disableAutoMerge: vi.fn(),
+      }
+    );
+    expect(result.statusWritten).toBe(held);
+    if (held) {
+      expect(writeStatus.mock.calls[0][0].sha).toBe(SOURCE);
+      expect(result).toMatchObject({
+        retryDisposition: 'blocked-until-new-source-head',
+      });
+      const scope = { repository: REPOSITORY, prNumber: 42, headSha: SOURCE };
+      const receipt = JSON.stringify(result);
+      const statuses = [failureReceiptStatus(receipt, scope)];
+      const failure = revisionFailureDisposition({ ...scope, statuses });
+      expect(failure.action).toBe('block');
+      const nextHead = { ...scope, headSha: NEW_SOURCE };
+      expect(failureReceiptStatus(receipt, nextHead)).toBeNull();
+    }
+  }
+);

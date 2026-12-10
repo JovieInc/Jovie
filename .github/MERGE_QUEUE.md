@@ -35,6 +35,11 @@ normal Merge when ready records intent and owns admission.
 
 Branch protection pins aggregate contexts only—never individual CI jobs.
 
+When changing a protected aggregate's `needs`, update its exact inventory in
+`scripts/lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs` in the same PR.
+Source Validation runs this inventory through `pnpm ci:control:test`; combined
+heads run it again against the actual queue tree.
+
 | Context           | Source PR                                                                                                                | Native `merge_group`                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PR Ready`        | Path selection, risk classification, `ci-fast` (including the portable iOS contract), diff secret scan, Golden Path Lock | Path selection, risk classification, `ci-fast`, 14 web unit shards + `packages/ui`, one hosted build + layout workspace, diff secret scan, Golden Path Lock; emits `Merge Suite Scope / full_web_units` so main may skip duplicate lanes (JOV-10687). An `ordinary_admission` scope must not authorize that skip. Path-selected iOS/Mac Fast Unit is deferred off the queue (hosted macOS pool) and recovered on queue-proven main via `ci-apple-post-queue`. |
@@ -73,7 +78,12 @@ Preview, Neon, E2E, dashboard Lighthouse (main push, JOV-17045), a11y, Storybook
 golden-path, and extended-smoke lanes are hosted manual, scheduled,
 repository-event, or post-merge work. They
 never start from the source-PR event and are not required source `PR Ready`
-leaves. No PR label fans out CI. Full security and CodeQL scans remain
+leaves. On `merge_group`, **Storybook Surface Matrix** runs only when
+`run_storybook_a11y` selects UI/story paths (not every `run_web` diff), and
+**Visual Snapshot Compare** runs only when `run_homepage_visual` or
+`run_marketing_dom` is true (JOV-17165). Main push and nightly/scheduled lanes
+still own full-surface Storybook and visual proof when the queue skipped them.
+No PR label fans out CI. Full security and CodeQL scans remain
 post-merge/nightly;
 the fast diff secret scan gates source and combined heads.
 The full iOS simulator UI and screenshot regression runs only for an authorized
@@ -110,6 +120,29 @@ reuse step spends no extra GraphQL. REST proof lookup runs only on same-tree
 candidates (~3/10 groups in the Nov 19 sample), against the workflow-scoped
 `actions/workflows/source-validation.yml/runs` endpoint (`per_page=100`) so
 other PR workflows cannot hide the green proof.
+
+### Exact-input proof comparison (TIM-184)
+
+`MERGE_GROUP_LOCKFILE_PROOF_COMPARE=true` enables comparison only. The
+`Lockfile Specifier Preflight` always executes, and its existing name and
+dependencies remain required. Source Validation records a proof marker only
+after its actual `types` contract passes. The queue uses the admitted PR
+number and head, the latest matching first-attempt same-repository source
+run, and the marker from the executed `types` job. A skip, missing marker,
+lookup error, or different key never counts as a match.
+
+The key binds the checker bytes, Node runtime, workspace declaration,
+lockfile and ordered workspace manifests. The checker computes its key and
+verdict from the same in-memory inputs. The `merge-group-lockfile-proof`
+artifact reports comparison latency and result; matching keys with different
+verdicts fail the product receipt. Opting in also requires the comparison
+runtime and its artifact upload to succeed. A missing artifact is not a match.
+
+This pilot does not accelerate the queue. Do not extrapolate lockfile hits to
+affected Turbo tasks, structural suites, or other base-sensitive checks.
+Before proposing a live switch, review the producer trust boundary, shadow
+false positives, missingness, and required-path replay. Reuse activation
+requires Tim's approval and a separate change.
 
 ## Queue parity: the queue is a re-check, not a first check
 
@@ -220,8 +253,10 @@ Tim: lanes are path-selected per member and member policy validates the newest
 member, so an earlier member can land on a head build that did not run its own
 lanes. Mitigations in code: `merge-group-failure-hold` still holds
 deterministic-source failures at any position and any failure of the last queued
-entry, and only leaves a non-deterministic failure of an intermediate entry
-queued; the queue breaker ignores failed builds of an entry still queued on that
+entry. A product-test failure at position one on a proven main base writes the
+exact-source hold even with successors: those entries inherit the failed tree,
+they do not prove it healthy. Intermediate entries retain the HEADGREEN
+exception; the queue breaker ignores failed builds of an entry still queued on that
 same synthetic commit. A poison PR ahead of others now ejects the entries
 behind it one head at a time until it is last, so watch queue breaker trips.
 **Re-evaluate when:** the group failure rate stays under 10% and the repo

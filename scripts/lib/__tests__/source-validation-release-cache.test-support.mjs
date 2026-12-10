@@ -79,6 +79,24 @@ export function withValidationReleaseCaches(baseline) {
       },
     });
   }
+  // The coverage build reads the same Next compiler archive through the shared
+  // composite action instead of a bare actions/cache/restore. Normalize the
+  // older shape so path, key and restore-keys stay pinned by this contract.
+  const coverageRestore = jobs.coverage.steps.find(
+    step => step.name === 'Restore Next build cache (read-only)'
+  );
+  assert.ok(coverageRestore);
+  if (coverageRestore.uses !== './.github/actions/ci-workspace-setup') {
+    coverageRestore.uses = './.github/actions/ci-workspace-setup';
+    coverageRestore.with = {
+      cache_mode: 'restore',
+      cache_path: 'apps/web/.next/cache/turbopack',
+      cache_key:
+        "${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}",
+      cache_restore_keys:
+        "${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-\n${{ runner.os }}-next-build-web-v1-\n",
+    };
+  }
   const migration = jobs.migration.steps;
   if (!migration.some(step => step.id === 'migration-scope')) {
     const reuseGate = "steps.reuse.outputs.reuse != 'true'";

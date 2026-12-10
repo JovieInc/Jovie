@@ -1254,6 +1254,13 @@
       "when": 1796751326130,
       "tag": "0199_release_face_approvals",
       "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1796865916252,
+      "tag": "0200_owner_publication_choice",
+      "breakpoints": true
     }
   ]
 }
