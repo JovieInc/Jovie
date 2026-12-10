@@ -133,6 +133,32 @@ describe('next.config.js Cache-Control rules', () => {
     expect(effectiveHeader(pathname, 'Cache-Control')).toBe(REVALIDATE);
   });
 
+  it.each([
+    '/product-screenshots/releases-dashboard-full.png',
+    '/product-shots/hero.mp4',
+    '/images/blog/post.webp',
+    '/brand-logos/spotify.svg',
+    '/og/home.png',
+  ])('gives static image asset %s a long browser lifetime', pathname => {
+    // The image optimizer inherits the source file's Cache-Control, so this
+    // rule is also what stops /_next/image from re-requesting every variant
+    // of a marketing screenshot on each view. Without it the catch-all's
+    // max-age=0 propagates to the optimized response.
+    expect(effectiveHeader(pathname, 'Cache-Control')).toBe(
+      'public, max-age=31536000, must-revalidate'
+    );
+    expect(effectiveHeader(pathname, 'X-Frame-Options')).toBe('DENY');
+  });
+
+  it.each(['/', '/tim', '/pricing', '/app', '/product'])(
+    'keeps page route %s out of the static image rule',
+    pathname => {
+      expect(effectiveHeader(pathname, 'Cache-Control')).not.toBe(
+        'public, max-age=31536000, must-revalidate'
+      );
+    }
+  );
+
   it('sends the security headers on every path', () => {
     for (const pathname of ['/', '/tim', '/app', '/api/x', '/pricing']) {
       expect(effectiveHeader(pathname, 'X-Frame-Options')).toBe('DENY');
