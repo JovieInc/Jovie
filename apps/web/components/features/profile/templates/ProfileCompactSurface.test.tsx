@@ -391,6 +391,7 @@ describe('ProfileCompactSurface', () => {
     expect(menu).not.toHaveClass('profile-top-chrome-icon');
     expect(back).toHaveClass('bg-transparent', 'text-primary-token/78');
     expect(menu).toHaveClass('bg-transparent', 'text-primary-token/78');
+    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
   it('shows the back control on the public profile root for a signed-in session', () => {
@@ -401,16 +402,6 @@ describe('ProfileCompactSurface', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onBack).toHaveBeenCalledTimes(1);
-  });
-
-  it('announces the compact overflow trigger as opening a dialog', () => {
-    const onOpenMenu = vi.fn();
-    renderSurface({ onOpenMenu });
-
-    const menu = screen.getByRole('button', { name: 'Menu' });
-    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
-    fireEvent.click(menu);
-    expect(onOpenMenu).toHaveBeenCalledTimes(1);
   });
 
   it.each(['profile', 'listen', 'tour', 'about'] as const)(

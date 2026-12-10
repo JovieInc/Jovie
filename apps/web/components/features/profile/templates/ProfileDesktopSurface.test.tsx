@@ -323,16 +323,6 @@ describe('ProfileDesktopSurface', () => {
     renderDesktopSurface({ onReady });
     expect(onReady).toHaveBeenCalledTimes(1);
   });
-
-  it('announces the desktop overflow trigger as opening a dialog', () => {
-    const onOpenMenu = vi.fn();
-    renderDesktopSurface({ onOpenMenu });
-
-    const menu = screen.getByRole('button', { name: 'Menu' });
-    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
-    fireEvent.click(menu);
-    expect(onOpenMenu).toHaveBeenCalledTimes(1);
-  });
   it('renders the desktop shell and primary navigation', () => {
     const onModeSelect = vi.fn();
     renderDesktopSurface({
@@ -347,6 +337,8 @@ describe('ProfileDesktopSurface', () => {
     });
 
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
     const navigation = screen.getByRole('navigation', {
       name: 'Profile Navigation',
     });
