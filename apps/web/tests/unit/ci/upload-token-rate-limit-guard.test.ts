@@ -1,10 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  UPLOAD_TOKEN_ISSUE_CONFIG,
-  UPLOAD_TOKEN_ISSUE_OUTAGE_POLICY,
-} from '@/lib/rate-limit/upload-token-limiter';
+
 
 /**
  * Every presigned upload-token route mints an owner-scoped token that
@@ -21,6 +18,10 @@ import {
 
 const WEB_ROOT = resolve(__dirname, '../../..');
 const API_ROOT = join(WEB_ROOT, 'app/api');
+const limiterSource = readFileSync(
+  join(WEB_ROOT, 'lib/rate-limit/upload-token-limiter.ts'),
+  'utf8'
+);
 const SHARED_LIMITER =
   /await\s+enforceUploadTokenRateLimit\(|limiter:\s*uploadTokenIssueLimiter/;
 
@@ -56,17 +57,18 @@ describe('presigned upload token rate-limit guard', () => {
   });
 
   it('pins the token budget and its fail-closed outage contract', () => {
-    expect(UPLOAD_TOKEN_ISSUE_CONFIG).toMatchObject({
-      limit: 30,
-      window: '1 h',
-      algorithm: 'fixed-window',
-      trafficClass: 'authenticated',
-      requireRedis: true,
-    });
-    expect(UPLOAD_TOKEN_ISSUE_OUTAGE_POLICY).toEqual({
-      class: 'mandatory',
-      callerOnUnavailable: 'deny',
-      quotaContribution: 'fixed-window',
-    });
+    // Read as source: the limiter module reaches `server-only`, which the
+    // contracts vitest environment refuses to import.
+    expect(limiterSource).toMatch(/limit:\s*30\b/);
+    expect(limiterSource).toMatch(/window:\s*'1 h'/);
+    expect(limiterSource).toMatch(/algorithm:\s*'fixed-window'/);
+    expect(limiterSource).toMatch(/trafficClass:\s*'authenticated'/);
+    expect(limiterSource).toMatch(/requireRedis:\s*true/);
+    expect(limiterSource).toMatch(/class:\s*'mandatory'/);
+    expect(limiterSource).toMatch(/callerOnUnavailable:\s*'deny'/);
+    expect(limiterSource).toMatch(/quotaContribution:\s*'fixed-window'/);
+    expect(limiterSource).toMatch(
+      /export const uploadTokenIssueLimiter = createRateLimiter\(/
+    );
   });
 });
