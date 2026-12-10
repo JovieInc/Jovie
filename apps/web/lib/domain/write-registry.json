@@ -25,6 +25,13 @@
   },
   "domains": [
     {
+      "id": "synthetic.private-launch-fixture",
+      "entity": "operator-only private launch fixture",
+      "module": "apps/web/lib/synthetic/provision-private-launch-fixture.server.ts",
+      "exports": ["provisionPrivateLaunchFixture"],
+      "tables": ["creatorProfiles"]
+    },
+    {
       "id": "release.catalog",
       "entity": "release",
       "module": "apps/web/lib/discography/queries.ts",
@@ -213,6 +220,16 @@
       "module": "apps/web/lib/synthetic/canary-reset.server.ts",
       "exports": ["executeCanaryReset"],
       "tables": ["creatorProfiles", "userProfileClaims"]
+    },
+    {
+      "id": "profile.ordinary-run-withdrawal",
+      "entity": "ordinary synthetic run profile publication",
+      "module": "apps/web/lib/profile/ordinary-run-withdrawal.server.ts",
+      "exports": [
+        "withdrawExpiredOrdinaryRunProfiles",
+        "completeOrdinaryRunInvalidation"
+      ],
+      "tables": ["creatorProfiles"]
     },
     {
       "id": "claim.finalize",

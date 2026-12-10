@@ -500,5 +500,15 @@
       "evalRunner": "scripts/privacy/privacy-audit.mjs --eval --model",
       "screens": ["same-family-successor", "gateway-allowlisted"]
     }
-  ]
+  ],
+  "successorPolicy": {
+    "status": "confirmed-design-only",
+    "confirmedAt": "2026-12-09",
+    "coveredModelFamilies": ["zai:glm-flash", "deepseek:flash"],
+    "modelFamilyMap": "ops/registry/capacity.json#modelFamilies.families",
+    "policyPath": "ops/models/successor-policy.ts",
+    "routingConfigPath": "apps/web/lib/ai/routing.json",
+    "thresholdStatus": "confirmed-by-tim-2026-12-09",
+    "trigger": "event-driven only; no cron; no polling"
+  }
 }

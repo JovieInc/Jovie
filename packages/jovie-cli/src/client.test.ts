@@ -228,27 +228,27 @@ describe('Jovie public resource client', () => {
     });
   });
 
-  it('wraps transport errors without exposing request internals', async () => {
-    let attempts = 0;
-    const fetchImpl: FetchImplementation = async () => {
-      attempts += 1;
-      throw new Error('socket unavailable');
-    };
-
-    await expect(fetchSiteLlms(false, { fetchImpl })).rejects.toMatchObject({
-      code: 'REQUEST_FAILED',
-      message: 'GET https://jov.ie/llms.txt failed: socket unavailable',
-    });
-    expect(attempts).toBe(3);
-
-    const nonErrorFetch: FetchImplementation = async () => {
-      throw 'connection closed';
-    };
-    await expect(
-      fetchSiteLlms(false, { fetchImpl: nonErrorFetch })
-    ).rejects.toMatchObject({
-      message: 'GET https://jov.ie/llms.txt failed: connection closed',
-    });
+  it('wraps transport errors without exposing request internals', async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    onTestFinished(() => void vi.useRealTimers());
+    for (const failure of [
+      new Error('socket unavailable'),
+      'connection closed',
+    ]) {
+      const fetchImpl = vi.fn<FetchImplementation>().mockRejectedValue(failure);
+      const message = failure instanceof Error ? failure.message : failure;
+      const error = expect(
+        fetchSiteLlms(false, { fetchImpl })
+      ).rejects.toMatchObject({
+        code: 'REQUEST_FAILED',
+        message: `GET https://jov.ie/llms.txt failed: ${message}`,
+      });
+      await vi.runAllTimersAsync();
+      expect(fetchImpl).toHaveBeenCalledTimes(3);
+      await error;
+    }
   });
 
   it('retries a transient transport failure once', async () => {
