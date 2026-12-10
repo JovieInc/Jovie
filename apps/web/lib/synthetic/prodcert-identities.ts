@@ -2,6 +2,8 @@ import { DEFAULT_DEV_TEST_AUTH_EMAILS } from '@/lib/auth/dev-test-auth-identity'
 import { normalizeEmail } from '@/lib/utils/email';
 import { isAdmittedCanaryEmail } from './admitted-canary-fixture';
 
+export { PRIVATE_LAUNCH_FIXTURE } from './private-launch-fixture.mts';
+
 /**
  * Production certification canary identities (JOV-9625).
  *

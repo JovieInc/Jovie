@@ -88,8 +88,11 @@ function ComposerOAnchor() {
   ) : null;
   return (
     <SimpleTooltip content='Jovie'>
+      {/* Decorative for assistive tech, so it must never be a focus stop:
+          SimpleTooltip would otherwise make this aria-hidden span tabbable. */}
       <span
         aria-hidden='true'
+        tabIndex={-1}
         data-o-anchor='composer'
         data-o-host={hostId}
         data-o-vacant={owned ? undefined : 'true'}

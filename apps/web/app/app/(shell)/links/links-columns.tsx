@@ -1,5 +1,6 @@
 'use client';
 
+import { createContext, useContext } from 'react';
 import { EmptyCell } from '@/components/atoms/EmptyCell';
 import { StatusCell } from '@/components/organisms/table/cells/StatusCell';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
@@ -69,11 +70,30 @@ function TruncatedText({
 
 const columnHelper = createColumnHelper<LinkRow>();
 
-/**
- * Static column set. The Jovie link is a real button so the row has a tab
- * stop; its click bubbles to the shared row, whose onRowClick opens the
- * inspector, so there is one open path for pointer and keyboard.
- */
+export const OpenLinkInspectorContext = createContext<
+  ((rowId: string) => void) | null
+>(null);
+
+function LinkInspectorButton({
+  rowId,
+  url,
+}: {
+  readonly rowId: string;
+  readonly url: string;
+}) {
+  const openInspector = useContext(OpenLinkInspectorContext);
+  return (
+    <button
+      type='button'
+      className='block w-full min-w-0 truncate rounded-sm text-left text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+      title={url}
+      onClick={() => openInspector?.(rowId)}
+    >
+      {stripProtocol(url)}
+    </button>
+  );
+}
+
 export const LINKS_COLUMNS: ColumnDef<LinkRow, unknown>[] = [
   columnHelper.accessor('title', {
     id: 'entity',
@@ -145,14 +165,8 @@ export const LINKS_COLUMNS: ColumnDef<LinkRow, unknown>[] = [
     header: 'Jovie Link',
     size: 220,
     minSize: 160,
-    cell: ({ getValue }) => (
-      <button
-        type='button'
-        className='block w-full min-w-0 truncate rounded-sm text-left text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-        title={getValue()}
-      >
-        {stripProtocol(getValue())}
-      </button>
+    cell: ({ getValue, row }) => (
+      <LinkInspectorButton rowId={row.original.id} url={getValue()} />
     ),
   }),
 ] as ColumnDef<LinkRow, unknown>[];
