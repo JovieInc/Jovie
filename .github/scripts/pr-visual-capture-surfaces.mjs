@@ -1,3 +1,4 @@
+import { classifyNonRendering } from '../../scripts/lib/rendering-reachability.mjs';
 import {
   ACCOUNT_CAPTURE_FILES,
   ACCOUNT_CAPTURE_ROUTE,
@@ -324,7 +325,16 @@ const EXACT_CAPTURE_ROUTES = [
   [FACE_APPROVALS_CAPTURE_FILES, FACE_APPROVALS_CAPTURE_ROUTE],
 ];
 
-export function routeChangedFiles(files, { fallback = true } = {}) {
+/**
+ * `root` opts a caller into rendering-reachability classification: a changed
+ * file that no page, layout, convention file or story can reach cannot change
+ * pixels, so it stops being an `unsupported-surface` capture gap. Without a
+ * root nothing is exempted, which is how the pure unit tests stay pure.
+ */
+export function routeChangedFiles(
+  files,
+  { fallback = true, root = null } = {}
+) {
   const changed = files.filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
@@ -469,13 +479,37 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
     else if (fallback) routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
     else missingCoverage.push({ file, reason: 'unsupported-surface' });
   }
+  let gaps = missingCoverage;
+  let nonRendering = [];
+  if (root && missingCoverage.length) {
+    const candidates = missingCoverage
+      .filter(entry => entry.reason === 'unsupported-surface')
+      .map(entry => entry.file);
+    if (candidates.length) {
+      const classified = classifyNonRendering(root, candidates);
+      nonRendering = classified.exempt;
+      const exempt = new Set(nonRendering);
+      gaps = missingCoverage.filter(entry => !exempt.has(entry.file));
+    }
+  }
+  const sorted = [...routes].sort((a, b) => a.localeCompare(b));
+  const nonRenderingField = nonRendering.length ? { nonRendering } : {};
+  if (!sorted.length && !gaps.length && !nativeScreens.size)
+    return {
+      shouldReview: false,
+      routes: [],
+      reason: 'no-rendering-surface',
+      review_status: 'skipped',
+      ...nonRenderingField,
+    };
   return {
     shouldReview: true,
-    routes: [...routes].sort((a, b) => a.localeCompare(b)),
+    routes: sorted,
     ...(nativeScreens.size ? { nativeScreens: [...nativeScreens].sort() } : {}),
     reason: 'ui-change',
-    review_status: missingCoverage.length ? 'unavailable' : 'advisory',
-    ...(missingCoverage.length ? { missingCoverage } : {}),
+    review_status: gaps.length ? 'unavailable' : 'advisory',
+    ...(gaps.length ? { missingCoverage: gaps } : {}),
+    ...nonRenderingField,
   };
 }
 
