@@ -1070,7 +1070,11 @@ describe('Playwright artifact secret boundary', () => {
         return unguardedProducerLines(String(step.run))
           .filter(
             line =>
-              !(command?.step === step.name && line.includes(command.command))
+              !(
+                command !== undefined &&
+                command.step === step.name &&
+                line.includes(command.command)
+              )
           )
           .map(line => `${file}:${id}:${step.name}:${line}`);
       })
