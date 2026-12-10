@@ -10,26 +10,19 @@ import {
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
 const SHA = 'a'.repeat(40);
 
-function fakeFetch(
-  calls,
-  { deploymentId = 4242, statusState = 'success' } = {}
-) {
-  return async (url, init) => {
-    calls.push({ url, method: init.method, body: JSON.parse(init.body) });
-    if (url.endsWith('/deployments')) {
-      return new Response(JSON.stringify({ id: deploymentId }), {
-        status: 201,
-      });
+function fakeGh(calls, { deploymentId = 4242, fail } = {}) {
+  return async (args, body) => {
+    calls.push({ args, body });
+    if (fail) throw new Error(fail);
+    if (args.includes(`repos/JovieInc/Jovie/deployments`)) {
+      return { id: deploymentId };
     }
-    return new Response(JSON.stringify({ state: statusState }), {
-      status: 201,
-    });
+    return { state: 'success' };
   };
 }
 
 const baseArgs = () => ({
   repository: 'JovieInc/Jovie',
-  token: 'test-token',
   environment: 'Production – jovie',
   promotedSha: SHA,
   deploymentId: 'dpl_test',
@@ -42,10 +35,15 @@ describe('publishProductionDeployment', () => {
     const calls = [];
     const result = await publishProductionDeployment({
       ...baseArgs(),
-      fetchImpl: fakeFetch(calls),
+      gh: fakeGh(calls),
     });
 
-    expect(calls[0].url).toMatch(/\/repos\/JovieInc\/Jovie\/deployments$/);
+    expect(calls[0].args).toEqual([
+      'api',
+      '--method',
+      'POST',
+      'repos/JovieInc/Jovie/deployments',
+    ]);
     expect(calls[0].body.ref).toBe(SHA);
     expect(calls[0].body.environment).toBe('Production – jovie');
     expect(calls[0].body.required_contexts).toEqual([]);
@@ -62,10 +60,12 @@ describe('publishProductionDeployment', () => {
     const calls = [];
     await publishProductionDeployment({
       ...baseArgs(),
-      fetchImpl: fakeFetch(calls),
+      gh: fakeGh(calls),
     });
 
-    expect(calls[1].url).toMatch(/\/deployments\/4242\/statuses$/);
+    expect(calls[1].args).toContain(
+      'repos/JovieInc/Jovie/deployments/4242/statuses'
+    );
     expect(calls[1].body.state).toBe('success');
     expect(calls[1].body.environment_url).toBe('https://jov.ie');
   });
@@ -75,19 +75,19 @@ describe('publishProductionDeployment', () => {
       publishProductionDeployment({
         ...baseArgs(),
         promotedSha: 'main',
-        fetchImpl: fakeFetch([]),
+        gh: fakeGh([]),
       })
     ).rejects.toThrow(/full commit SHA/);
   });
 
-  it('refuses when the promoted generation is not what promotion proved', async () => {
+  it('records a promotion SHA mismatch instead of smoothing it over', async () => {
     const calls = [];
     await publishProductionDeployment({
       ...baseArgs(),
       promotionSha: 'b'.repeat(40),
-      fetchImpl: fakeFetch(calls),
+      gh: fakeGh(calls),
     });
-    // The mismatch is recorded, never silently smoothed over.
+
     expect(calls[0].body.description).toContain(
       `promotion_sha=${'b'.repeat(40)}`
     );
@@ -97,9 +97,9 @@ describe('publishProductionDeployment', () => {
     await expect(
       publishProductionDeployment({
         ...baseArgs(),
-        fetchImpl: async () => new Response('branch policy', { status: 422 }),
+        gh: fakeGh([], { fail: 'gh api failed with exit 1: branch policy' }),
       })
-    ).rejects.toThrow(/422/);
+    ).rejects.toThrow(/branch policy/);
   });
 });
 
@@ -148,23 +148,29 @@ describe('production deployment ledger producers', () => {
     ).toEqual([]);
   });
 
-  it('makes the promoting job publish the ledger record for the promoted SHA', () => {
+  it('publishes the ledger record from its own job, keyed to the promoted SHA', () => {
     const workflow = parseYaml(
       readFileSync(resolve(workflowDir, 'production-release.yml'), 'utf8')
     );
-    const job = workflow.jobs['promote-production'];
-    const step = job.steps.find(
-      step => step.name === 'Publish the production deployment ledger record'
-    );
-    expect(
-      step,
-      'promote-production must publish the ledger record'
-    ).toBeTruthy();
-    expect(step.env.PROMOTED_SHA).toBe('${{ inputs.expected_sha }}');
+    const job = workflow.jobs['publish-production-ledger'];
+    expect(job, 'production-release must publish a ledger record').toBeTruthy();
+    expect(job.needs).toEqual(['promote-production']);
     expect(job.permissions.deployments).toBe('write');
-    // The alias is already flipped and rollback-production keys off this job
-    // succeeding, so a rejected ledger write must warn rather than red the
-    // release or strand the rollback path.
-    expect(step['continue-on-error']).toBe(true);
+    // Its own job, not a step in promote-production: rollback-production keys
+    // off that job succeeding, so a rejected write must not reach it.
+    expect(workflow.jobs['promote-production'].permissions.deployments).toBe(
+      undefined
+    );
+    // No environment binding: this job deploys nothing, so it must not stamp a
+    // record of its own.
+    expect(job.environment).toBeUndefined();
+    const step = job.steps.find(entry => entry.run);
+    expect(step.env.PROMOTED_SHA).toBe('${{ inputs.expected_sha }}');
+    expect(step.env.PROMOTION_SHA).toBe(
+      '${{ needs.promote-production.outputs.promotion_sha }}'
+    );
+    expect(step.run).toBe(
+      'node .github/scripts/publish-production-deployment.mjs'
+    );
   });
 });

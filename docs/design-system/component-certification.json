@@ -2592,7 +2592,8 @@
     },
     "apps/web/components/organisms/ErrorBoundary.tsx": {
       "empty": "The boundary draws one recovery card for one caught error and owns no collection that could be empty. The detector matched the items-center layout classes.",
-      "permission-denied": "A recovery card with one retry or reload action and no gated action or permission input; the detector matched role='alert'."
+      "permission-denied": "A recovery card with one retry or reload action and no gated action or permission input; the detector matched role='alert'.",
+      "offline": "The card paints from the caught error and never reads the network. Try again calls router.refresh(), whose failure when offline is the router's, and a chunk that failed to load already shows Reload. ErrorBoundary.test.tsx covers both."
     },
     "apps/web/components/organisms/MarketingSignInLink.tsx": {
       "partial": "The link renders one label and one fixed sign-in route; variant and label are presentation choices with defaults, so there is no data to be partially present.",
