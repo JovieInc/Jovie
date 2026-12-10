@@ -61,33 +61,26 @@ const {
   mockApplySummerCardDefaults: vi.fn(),
   mockRefreshProofStats: vi.fn(),
 }));
-
 vi.mock('@/lib/admin/ops-queries', () => ({
   getAuthSignupOnboardingCanaryStatus: mockGetAuthSignupOnboardingCanaryStatus,
   getPublicProfileCanaryStatus: mockGetPublicProfileCanaryStatus,
 }));
-
 vi.mock('@/lib/canaries/release-email.server', () => ({
   runReleaseEmailCanary: mockRunReleaseEmailCanary,
   getReleaseEmailCanaryStatus: mockGetReleaseEmailCanaryStatus,
 }));
-
 vi.mock('@/lib/acquisition/eligibility.server', () => ({
   getAcquisitionEligibility: mockGetAcquisitionEligibility,
 }));
-
 vi.mock('@/lib/ovie/company-state.server', () => ({
   refreshCompanyStateCache: mockRefreshCompanyStateCache,
 }));
-
 vi.mock('@/lib/proof-stats/publish.server', () => ({
   refreshProofStats: mockRefreshProofStats,
 }));
-
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
   applySummerCardDefaults: mockApplySummerCardDefaults,
 }));
-
 vi.mock('@/lib/founder-welcome/server', () => ({
   founderWelcomeJob: vi.fn(async () => ({ filed: 0 })),
 }));
@@ -108,7 +101,10 @@ vi.mock('@/lib/db', () => ({
     execute: mockDbExecute,
     select: mockDbSelect,
     insert: mockDbInsert,
+    transaction: async (operation: (tx: unknown) => Promise<unknown>) =>
+      operation({ execute: async () => ({ rows: [] }) }),
   },
+  applyRlsTransactionUser: async () => {},
   withRetry: vi.fn((operation: () => Promise<unknown>) => operation()),
 }));
 
@@ -439,11 +435,14 @@ describe('GET /api/cron/frequent', () => {
 
     expect(response.status).toBe(200);
     expect(mockProcessOutreachBatch).toHaveBeenCalledWith(10);
-    // Instantly sends are off by default, so the cone is never probed.
     expect(mockGetAcquisitionEligibility).not.toHaveBeenCalled();
     expect(mockScheduleReleaseNotifications).toHaveBeenCalledTimes(1);
     expect(mockSendPendingNotifications).toHaveBeenCalledTimes(1);
     expect(mockReconcileOrphanedAcceptedActions).toHaveBeenCalledWith(20);
+    expect(data.results.ordinaryRunWithdrawal).toEqual({
+      success: true,
+      data: { withdrawn: 0, settled: 0 },
+    });
     expect(data.results.workflowApprovalRecovery).toEqual({
       success: true,
       data: { scanned: 0, enqueued: 0 },

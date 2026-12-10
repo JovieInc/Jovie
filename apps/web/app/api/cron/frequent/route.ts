@@ -68,6 +68,7 @@ import { refreshCompanyStateCache } from '@/lib/ovie/company-state.server';
 import { fleetRoomCronJob } from '@/lib/ovie/fleet-room.server';
 import { linearIssueSnapshotCronJob } from '@/lib/ovie/linear-issue-snapshot.server';
 import { applySummerCardDefaults } from '@/lib/ovie/summer-cards.server';
+import { reconcileOrdinaryRunPublications } from '@/lib/profile/ordinary-run-withdrawal.server';
 import { proofStatsCronJob } from '@/lib/proof-stats/cron.server';
 import { shippedFixDeployStampCronJob } from '@/lib/recovery/shipped-fix-stamp-cron.server';
 import {
@@ -207,12 +208,13 @@ export async function GET(request: Request) {
       investigations: snapshot.investigations.length,
     };
   });
-
   // Hourly Ovie backstops: company history and the fleet room (webhook-first).
   results.companyHistory = await companyHistoryCronJob(minute, runSubJob);
   results.fleetRoom = await fleetRoomCronJob(minute, runSubJob);
-  // Agent test accounts: removes only leased accounts whose lease expired
-  // or was released; four slots a day (Tim, 2026-11-28).
+  results.ordinaryRunWithdrawal = await runSubJob(
+    'ordinaryRunWithdrawal',
+    reconcileOrdinaryRunPublications
+  );
   results.testAccountCleanup = await testAccountCleanupCronJob(
     new Date(),
     runSubJob

@@ -16,9 +16,12 @@ import { CACHE_TAGS, createProfileTag } from './tags';
 export async function invalidateProfileCache(
   usernameNormalized: string | null | undefined,
   oldUsernameNormalized?: string | null,
-  options: { privacyChanged?: boolean } = {}
+  options: { privacyChanged?: boolean; retryOnEdgeFailure?: boolean } = {}
 ): Promise<void> {
   const cacheLife = options.privacyChanged ? { expire: 0 } : 'max';
+  const edgeOptions = options.retryOnEdgeFailure
+    ? { throwOnError: true }
+    : undefined;
   // Invalidate dashboard data cache
   revalidateTag(CACHE_TAGS.DASHBOARD_DATA, cacheLife);
   // The public profile snapshot is tagged per handle (profile:<handle>, see
@@ -36,7 +39,9 @@ export async function invalidateProfileCache(
     if (options.privacyChanged)
       revalidatePath(`/${usernameNormalized}`, 'layout');
     // Invalidate Redis edge cache
-    await invalidateProfileEdgeCache(usernameNormalized);
+    if (edgeOptions)
+      await invalidateProfileEdgeCache(usernameNormalized, edgeOptions);
+    else await invalidateProfileEdgeCache(usernameNormalized);
   }
 
   if (usernameNormalized) {
@@ -50,7 +55,9 @@ export async function invalidateProfileCache(
     if (options.privacyChanged)
       revalidatePath(`/${oldUsernameNormalized}`, 'layout');
     // Invalidate Redis edge cache for old username
-    await invalidateProfileEdgeCache(oldUsernameNormalized);
+    if (edgeOptions)
+      await invalidateProfileEdgeCache(oldUsernameNormalized, edgeOptions);
+    else await invalidateProfileEdgeCache(oldUsernameNormalized);
   }
 
   // Invalidate dashboard pages that display profile data
