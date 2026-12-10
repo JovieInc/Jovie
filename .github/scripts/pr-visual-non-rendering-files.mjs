@@ -1,5 +1,6 @@
 // Non-rendering source paths for the PR visual capture router
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
+import { AUDIO_INTAKE_FILES } from './pr-visual-non-rendering-audio.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
@@ -474,11 +475,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/webhooks/resend/event-effects.ts',
   'apps/web/app/api/webhooks/resend/route.ts',
   'apps/web/lib/youtube-library/classify.ts',
-  // Audio upload matching and ISRC/query parsing (JOV-16718) compute data
-  // before any UI receives it. The matcher and parser unit suites cover them.
-  'apps/web/lib/audio/match-audio-upload.ts',
-  'apps/web/lib/smart-link-mvp/parse-input.ts',
-  'apps/web/lib/youtube-library/isrc.ts',
+  ...AUDIO_INTAKE_FILES,
   // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
   // route, Drizzle table, and store/principal/resolve helpers. The /l/[code]
   // and claim pages own paint; their route suites + create-read-reuse proof

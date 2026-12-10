@@ -132,9 +132,7 @@ export interface AppleMusicAlbum {
   };
 }
 
-/**
- * Apple Music track from MusicKit API
- */
+/** Apple Music track from MusicKit API. */
 export interface AppleMusicTrack {
   id: string;
   type: 'songs';
@@ -143,6 +141,8 @@ export interface AppleMusicTrack {
     artistName: string;
     albumName?: string;
     isrc?: string;
+    genreNames?: string[];
+    releaseDate?: string;
     durationInMillis?: number;
     url: string;
     previews?: Array<{
@@ -291,12 +291,11 @@ export interface MusicBrainzRelation {
   ended?: boolean;
 }
 
-/**
- * MusicBrainz recording (track) from API
- */
+/** MusicBrainz recording from the API. */
 export interface MusicBrainzRecording {
   id: string;
   title: string;
+  'first-release-date'?: string | null;
   length?: number;
   isrcs?: string[];
   'artist-credit'?: Array<{
