@@ -119,6 +119,38 @@ const certStateStories = [
   ],
 ];
 
+// dsc-01 slice B (review canvas + library links): both surfaces compose the
+// image-annotation press shell and neither has a route the lane can mount, so
+// the composed state story is the whole evidence. ReviewCanvas's read-only
+// state carries the diff (the disabled frame and its aria-describedby reason);
+// IngestedSuggestions' long-content state shows the press row it gained.
+const reviewCanvasStateStories = [
+  [
+    'apps/web/components/features/admin/review-inbox/ReviewCanvas.states.stories.tsx',
+    'features-admin-reviewinbox-reviewcanvas-states--read-only-locked',
+  ],
+  [
+    'apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx',
+    'features-admin-reviewinbox-reviewcanvas-states--read-only-locked',
+  ],
+  [
+    'apps/web/components/features/admin/review-inbox/ReviewCanvasOverlay.states.stories.tsx',
+    'features-admin-reviewinbox-reviewcanvasoverlay-states--long-content',
+  ],
+  [
+    'apps/web/components/features/admin/review-inbox/ReviewCanvasOverlay.tsx',
+    'features-admin-reviewinbox-reviewcanvasoverlay-states--long-content',
+  ],
+  [
+    'apps/web/components/features/dashboard/organisms/links/IngestedSuggestions.states.stories.tsx',
+    'features-dashboard-organisms-links-ingestedsuggestions-states--long-content',
+  ],
+  [
+    'apps/web/components/features/dashboard/organisms/links/IngestedSuggestions.tsx',
+    'features-dashboard-organisms-links-ingestedsuggestions-states--long-content',
+  ],
+];
+
 // dsc-01 slice D (book + admin): the same state-story shape on operator
 // surfaces. These stories own their fixtures, so the capture stays inside the
 // story contract and never asks the lane to mount a protected admin route.
@@ -214,6 +246,7 @@ for (const [file, id] of [
   ...certStateStoryAliases,
   ...adminStateStories,
   ...authStateStories,
+  ...reviewCanvasStateStories,
 ]) {
   certStateRouteById.set(file, id);
 }
@@ -224,6 +257,7 @@ export function registerCertStateStoryRoutes(storyRoutes) {
     ...certStateStoryAliases,
     ...adminStateStories,
     ...authStateStories,
+    ...reviewCanvasStateStories,
   ]) {
     storyRoutes.set(file, story(id));
   }
@@ -234,4 +268,5 @@ export {
   authStateStories,
   certStateStories,
   certStateStoryAliases,
+  reviewCanvasStateStories,
 };
