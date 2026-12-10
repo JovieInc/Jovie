@@ -1,0 +1,1 @@
+ALTER TABLE "creator_profiles" ADD COLUMN "owner_publication_choice" boolean;

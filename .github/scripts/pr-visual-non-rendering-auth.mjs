@@ -1,5 +1,14 @@
 // Authentication sessions and routing data emit no markup.
+//
+// The CSP and security-header builders are folded in from
+// pr-visual-non-rendering-security.mjs because they are non-rendering for
+// the same reason: they return header strings on the request path. The
+// aggregator sits at its size-500 ceiling, so the new list is spread here
+// rather than there.
+import { SECURITY_HEADER_FILES } from './pr-visual-non-rendering-security.mjs';
+
 export const AUTH_DATA_FILES = [
+  ...SECURITY_HEADER_FILES,
   'apps/web/lib/auth/agent-api-key.ts',
   'apps/web/lib/auth/api-key-plugin.ts',
   // JOV-16861: byte-level native session exchange and routing state.

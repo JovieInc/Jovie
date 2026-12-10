@@ -1,4 +1,5 @@
 // Non-rendering source paths for the PR visual capture router
+import { ACCOUNT_EMAIL_DATA_FILES } from './pr-visual-non-rendering-account-email.mjs';
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
@@ -13,11 +14,10 @@ import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Reviewed non-rendering paths from the JOV-15384/JOV-8731 failures. Keep this explicit: a
+// library neighbor can contain presentation logic; each path still needs its functional check.
 export const NON_RENDERING_FILES = new Set([
+  ...ACCOUNT_EMAIL_DATA_FILES,
   ...AI_BACKEND_FILES,
   ...AUTH_DATA_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
