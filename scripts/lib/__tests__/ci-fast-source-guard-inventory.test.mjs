@@ -1,5 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
+import { checkEvalFixture } from '../../agent-context/check-eval-fixture.test-support.mjs';
 import {
   SCRIPT_CONTRACT_NODE_TESTS,
   SOURCE_GUARDS,
@@ -69,6 +72,15 @@ it.each(['merge_group', 'push', 'workflow_dispatch'])(
   }
 );
 
+it.each(['pull_request', 'merge_group', 'push'])(
+  'runs profile conformance for adapters on %s',
+  event => {
+    expect(
+      selected(event, ['apps/web/lib/connectors/new-social/profile.ts'])
+    ).toContain('artist-profile-conformance');
+  }
+);
+
 it('selects the Python routing contract on the PR head that first failed in the queue', () => {
   const id = 'runner-routing-python';
   const original = [
@@ -93,6 +105,43 @@ it('selects the Python routing contract on the PR head that first failed in the 
   expect(selected('pull_request', ['README.md'])).not.toContain(id);
   expect(selected('merge_group', original)).not.toContain(id);
   expect(selected('push', original)).not.toContain(id);
+});
+
+it('checks a Cursor-only change using the guard outside the candidate tree', ({
+  onTestFinished,
+}) => {
+  const path = '.cursor/rules/auth.mdc';
+  const id = 'agent-context';
+  expect(selected('pull_request', ['apps/web/app/page.tsx'])).not.toContain(id);
+  for (const input of [
+    '.mcp.json',
+    '.cursor/mcp.json',
+    'docs/agents/workflow.md',
+  ])
+    expect(selected('pull_request', [input])).toContain(id);
+  const guard = selectSourceGuards('pull_request', [path]).find(
+    entry => entry.id === id
+  );
+  expect(guard).toBeDefined();
+  expect(guard.prOnly).toBe(true);
+  expect(
+    readFileSync(
+      new URL('../../agent-context/check.test.mjs', import.meta.url),
+      'utf8'
+    )
+  ).toContain("from 'node:test'");
+
+  const cwd = checkEvalFixture({ after: onTestFinished });
+  mkdirSync(join(cwd, '.cursor/rules'), { recursive: true });
+  const run = text => {
+    writeFileSync(join(cwd, path), text);
+    return spawnSync(guard.command, { cwd, encoding: 'utf8', shell: true });
+  };
+  const red = run('Use Better Auth; no Clerk imports.\n');
+  expect(red.status).toBe(1);
+  expect(red.stderr).toContain(`${path}:1: retired-mcp:clerk (Clerk)`);
+  const green = run('Use only self-hosted Better Auth.\n');
+  expect(green.status, green.stderr).toBe(0);
 });
 
 it('runs native validation, compilation and regression tests on playbook-only changes', () => {
