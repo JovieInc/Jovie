@@ -8,6 +8,7 @@ import {
 import {
   consumeControlSourceDispatchPreamble,
   normalizeControlLeanSetup,
+  normalizeReceiptOnlySetup,
 } from './source-validation-control-lean.test-support.mjs';
 import { normalizeCoverageMatrix } from './source-validation-coverage-migration.test-support.mjs';
 import {
@@ -148,6 +149,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
     });
     const partitions = new Map(SOURCE_PARTITIONS);
     if (split) {
+      normalizeReceiptOnlySetup(source);
       partitions.set('Evaluate repository instruction contracts', [
         "matrix.lane == 'control-contracts'",
         undefined,

@@ -10,6 +10,33 @@ export const CONTROL_POST_RESTORE_FETCH =
 const TIP_FILTER =
   "${{ matrix.lane != 'control-contracts' && 'blob:none' || '' }}";
 const CONTROL_FETCH_IF = "matrix.lane != 'control-contracts'";
+
+/** @param {import('./source-validation-migration-constants.test-support.mjs').Job} job */
+export function normalizeReceiptOnlySetup(job) {
+  const key = 'SOURCE_PROOF_ONLY_LANE';
+  if (!Object.hasOwn(job.env ?? {}, key)) return;
+  assert.equal(
+    job.env[key],
+    "${{ matrix.lane == 'test-types' || matrix.lane == 'stories-scripts' || matrix.lane == 'lint' || matrix.lane == 'cli' }}"
+  );
+  delete job.env[key];
+  if (!Object.keys(job.env).length) delete job.env;
+  const index = job.steps.findIndex(step => step.id === 'reuse');
+  assert.ok(index >= 0);
+  const [checkout, history, setup] = job.steps.slice(index + 1);
+  assert.match(checkout.uses, /^actions\/checkout@/);
+  assert.equal(history.name, FETCH_HEAD);
+  assert.equal(setup.uses, './.github/actions/setup-node-pnpm');
+  const gate =
+    "(env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')";
+  assert.equal(checkout.if, gate);
+  assert.equal(history.if, `${CONTROL_FETCH_IF} && ${gate}`);
+  assert.equal(setup.if, `matrix.lane != 'workflows' && ${gate}`);
+  delete checkout.if;
+  history.if = CONTROL_FETCH_IF;
+  setup.if = "matrix.lane != 'workflows'";
+}
+
 /** CI-106: control post-restore pins event base.sha (Aff tip-pack pattern). */
 export const CONTROL_POST_RESTORE_BASE_SHA_RUN =
   'set -euo pipefail\n[[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1\ntest "$(git rev-parse HEAD)" = "$HEAD_SHA"\ngit fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"\ntest "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"\n';
