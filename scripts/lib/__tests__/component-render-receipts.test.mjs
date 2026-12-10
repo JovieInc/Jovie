@@ -332,4 +332,18 @@ describe('render input refresh eligibility', () => {
     assert.match(canonicalSave.with.key, /^component-story-evidence-/);
     assert.ok(!save.with.key.startsWith('component-story-evidence-'));
   });
+
+  it('uploads a deadline checkpoint before marking the shard incomplete', () => {
+    const capture = workflow.jobs['story-evidence-capture'];
+    const run = capture.steps.findIndex(step => step.id === 'capture');
+    const upload = capture.steps.findIndex(step =>
+      step.with?.name?.startsWith('story-shard-')
+    );
+    const reject = capture.steps.findIndex(step =>
+      step.if?.includes("steps.capture.outputs.incomplete == 'true'")
+    );
+    assert.ok(run >= 0 && run < upload && upload < reject);
+    assert.equal(capture.steps[reject].run, 'exit 1');
+    assert.equal(capture['timeout-minutes'], 25);
+  });
 });

@@ -55,7 +55,10 @@ on:
       - 'scripts/component-story-evidence.mjs'
       - 'scripts/component-ship-policy.mjs'
       - 'scripts/lib/component-story-evidence-lib.mjs'
+      - 'scripts/lib/component-story-browser.mjs'
+      - 'scripts/lib/component-story-budget.mjs'
       - 'scripts/lib/component-story-checkpoint.mjs'
+      - 'scripts/run-component-story-shard.sh'
       - 'scripts/lib/component-evidence.mjs'
       - 'scripts/lib/component-story-receipts.mjs'
       - 'scripts/lib/component-render-inputs.mjs'
@@ -243,7 +246,6 @@ jobs:
           restore-keys: component-story-evidence-
       - name: Restore story retry checkpoint
         if: ${{ github.ref_name == 'main' }}
-        continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/story-retry
@@ -263,6 +265,7 @@ jobs:
           plan=$(node scripts/component-story-evidence.mjs \
             --index "$RUNNER_TEMP/story-plan/index.json" \
             --reuse-dir "$prior" --retry-dir "$RUNNER_TEMP/story-retry" \
+            --shard-plan "$RUNNER_TEMP/story-plan/shards.json" \
             --prepare-reuse-dir "$RUNNER_TEMP/story-plan/prior" --plan 20)
           echo "$plan"
           {
@@ -292,6 +295,8 @@ jobs:
       CI: true
       JOVIE_STORYBOOK_MANUAL_AXE: '1'
     steps:
+      - name: Reserve time for receipt upload
+        run: echo "STORY_CAPTURE_DEADLINE=$((($(date +%s) + 23 * 60) * 1000))" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -322,33 +327,8 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
       - name: Capture story evidence
-        run: |
-          set -euo pipefail
-          : "${STORYBOOK_PID:?Storybook dev server was not started}"
-          trap 'kill "$STORYBOOK_PID" 2>/dev/null || true
-            echo "::group::Storybook dev server log"
-            cat "$RUNNER_TEMP/storybook-dev.log" 2>/dev/null || true
-            echo "::endgroup::"' EXIT
-          for ((attempt = 1; attempt <= 150; attempt++)); do
-            kill -0 "$STORYBOOK_PID" 2>/dev/null || {
-              echo "::error::Storybook dev server died"
-              exit 1
-            }
-            if curl -sf http://localhost:6006/index.json >/dev/null 2>&1; then
-              node scripts/component-story-evidence.mjs \
-                --base-url http://localhost:6006 \
-                --index "$RUNNER_TEMP/story-plan/index.json" \
-                --reuse-dir "$RUNNER_TEMP/story-plan/prior" \
-                --shard "$SHARD/$SHARDS" \
-                --out-dir "$RUNNER_TEMP/story-shard"
-              printf '"%s-%s"\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
-                > "$RUNNER_TEMP/story-shard/attempt.json"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "::error::Storybook dev server failed to start within 300s"
-          exit 1
+        id: capture
+        run: bash scripts/run-component-story-shard.sh
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ needs.story-evidence-plan.outputs.shards }}
@@ -357,6 +337,9 @@ jobs:
           name: story-shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/story-shard
           retention-days: 3
+      - name: Reject incomplete shard for canonical publication
+        if: ${{ steps.capture.outputs.incomplete == 'true' }}
+        run: exit 1
 
   component-story-evidence:
     # Merges the shards with every reused receipt into the evidence set that

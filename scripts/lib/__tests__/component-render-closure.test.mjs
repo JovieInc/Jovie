@@ -95,6 +95,57 @@ const digests = ({ bindings }) =>
   Object.fromEntries([...bindings].map(([path, b]) => [path, b.digest]));
 
 describe('per-component render closure (jovie.component-render-inputs/v2)', () => {
+  it('keeps tooling-only root scripts out of a warm closure, but not runtime dependencies or invoked hooks', () => {
+    const f = fixture();
+    const workflow = '.github/workflows/visual-a11y.yml';
+    const manifest = (tool, rest = {}) =>
+      JSON.stringify({
+        scripts: { 'eyes:check': tool, ...rest },
+      });
+    f.put(ROW, 'export const Row = (path) => import(path);');
+    f.put(workflow, 'run: pnpm exec storybook dev');
+    f.put('package.json', manifest('node scripts/eyes-first.mjs'));
+    const initial = f.bind().bindings;
+    f.put('package.json', manifest('node scripts/eyes-next.mjs'));
+    const next = f.bind().bindings;
+    assert.equal(initial.get(BUTTON).digest, next.get(BUTTON).digest);
+    assert.notEqual(initial.get(ROW).digest, next.get(ROW).digest);
+    f.put(
+      'package.json',
+      manifest('node scripts/eyes-next.mjs', { postinstall: 'pnpm eyes:check' })
+    );
+    const hook = f.bind().bindings;
+    f.put(
+      'package.json',
+      manifest('node scripts/eyes-other.mjs', {
+        postinstall: 'pnpm eyes:check',
+      })
+    );
+    assert.notEqual(
+      hook.get(BUTTON).digest,
+      f.bind().bindings.get(BUTTON).digest
+    );
+    f.put(workflow, 'run: pnpm eyes:check');
+    f.put('package.json', manifest('node scripts/eyes-first.mjs'));
+    const invoked = f.bind().bindings;
+    f.put('package.json', manifest('node scripts/eyes-next.mjs'));
+    assert.notEqual(
+      invoked.get(BUTTON).digest,
+      f.bind().bindings.get(BUTTON).digest
+    );
+    f.put(workflow, 'run: pnpm exec storybook dev');
+    f.put(
+      BUTTON,
+      "import pkg from '../../../package.json'; export const Button = () => pkg;"
+    );
+    const direct = f.bind().bindings;
+    f.put('package.json', manifest('node scripts/eyes-latest.mjs'));
+    assert.notEqual(
+      direct.get(BUTTON).digest,
+      f.bind().bindings.get(BUTTON).digest
+    );
+  });
+
   it.each(['blob-upload', 'constants'])(
     'invalidates existing bindings when the shared upload %s changes',
     helper => {

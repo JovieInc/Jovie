@@ -36,6 +36,24 @@ with no matching receipts still does the same work. Compare runner-minutes
 including the failure reporter, plan renders, cancelled shards, and exact
 canonical publication on comparable runs before counting this as savings.
 
+Within the existing 20-shard cap, the planner balances whole components by
+the most recent measured duration of each story × theme. Unmeasured renders
+use the historical calibration from surviving cold jobs, not a measured
+per-story cost. The 20-minute estimate guides sizing; it is not a completion
+promise. At 23 minutes from the shard's first step, the browser closes so a
+slow shard can upload complete component pairs before the 25-minute job
+limit. The shard then fails, keeping incomplete evidence out of canonical
+publication. A hard runner kill before upload is still unrecoverable.
+
+The 10-matrix historical cohort initially had no reusable receipts. A
+counterfactual replay using qualifying archived pairs reduced selection from
+163,832 to 123,886 renders, without counting any new partial uploads. Three
+boundary changes were root scripts unrelated to rendering; the web/UI
+TypeScript configuration and Storybook catalog still invalidate shared
+bindings. Without prior evidence the cold shard p95 estimate remains
+24:12–24:28. A same-proof cold speedup and hosted allocation measurements
+are still required; fewer timeout cancellations alone do not show a win.
+
 Run from the repo root with its pinned Node and installed dependencies. The
 following creates temporary baseline modules and frozen input files, checks full
 report parity, and prints raw timings and medians. It adds no timing assertion to CI.

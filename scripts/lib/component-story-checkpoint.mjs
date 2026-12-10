@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { storyReceiptProblem } from './component-evidence.mjs';
+import { mergeStoryCosts } from './component-story-budget.mjs';
 import { reusableReceipts } from './component-story-evidence-lib.mjs';
 
 export function readStoryCheckpointJson(dir, file) {
@@ -91,6 +92,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (checkpoint) {
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, 'receipts.json'), JSON.stringify(checkpoint));
+    const current = shards.filter(
+      dir => readStoryCheckpointJson(dir, 'attempt.json') === attempt
+    );
+    writeFileSync(
+      join(outDir, 'timings.json'),
+      JSON.stringify(
+        mergeStoryCosts(
+          ...[priorDir, ...current].map(dir =>
+            readStoryCheckpointJson(dir, 'timings.json')
+          )
+        )
+      )
+    );
   }
   console.log(
     `Retry checkpoint: ${Object.keys(checkpoint ?? {}).length} paired components.`
