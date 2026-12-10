@@ -80,7 +80,7 @@ describe('profile share image disclosure', () => {
     mocks.published.mockResolvedValue(false);
     await render();
     const [node, options] = mocks.response.mock.calls[0];
-    expect(renderedText(node)).toContain('Profile unavailable');
+    expect(renderedText(node)).toContain('Profile not found');
     expect(renderedText(node)).not.toContain('Maya Vale');
     expect(options).toMatchObject({
       status: 404,
