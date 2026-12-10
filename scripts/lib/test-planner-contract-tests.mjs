@@ -15,4 +15,5 @@ export const TEST_PLANNER_CONTRACT_TESTS = Object.freeze([
   'scripts/invariants/pen-golden-path.repo-source.test.mjs',
   'scripts/invariants/pen-still-diff.test.mjs',
   'scripts/invariants/pen-still-diff-guardrails.test.mjs',
+  'scripts/invariants/e2e-matrix-topology.test.mjs',
 ]);
