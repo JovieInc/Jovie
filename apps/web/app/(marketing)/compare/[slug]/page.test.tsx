@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getComparison, getComparisonSlugs } from '@/content/comparisons';
+import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
 
 const mocks = vi.hoisted(() => ({
@@ -29,7 +30,7 @@ describe('ComparePage', () => {
       expect(screen.getAllByRole('row')).toHaveLength(data.features.length + 1);
       expect(
         screen.getByRole('link', { name: 'Claim my free profile' })
-      ).toHaveAttribute('href', '/signup?plan=free');
+      ).toHaveAttribute('href', getPublicPriceClaim('free').ctaHref);
 
       unmount();
     }

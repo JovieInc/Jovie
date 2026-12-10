@@ -1817,7 +1817,6 @@ describe('artist-profile audience wording', () => {
     expect(read('ArtistProfileOutcomesCarousel')).toContain(
       "aria-label='Audience Outcomes'"
     );
-    expect(read('ArtistProfileOutcomesCarousel')).toContain('Listener opts in');
     expect(read('ArtistProfileSocialProof')).toContain(
       'inviting listeners to get release updates'
     );

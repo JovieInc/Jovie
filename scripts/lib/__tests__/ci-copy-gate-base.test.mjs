@@ -10,11 +10,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { changedFilesBase, runCopyGate } from '../../ci-fast-lanes.mjs';
+import { readCiContext } from '../ci-context.mjs';
 
 const DELETED = 'apps/web/components/homepage/RetiredPhone.tsx';
 const cleanups = [];
 
-function repoWithDeletionOnMain() {
+function repoWithDeletionOnMain(originTip) {
   const repository = mkdtempSync(join(tmpdir(), 'ci-copy-base-'));
   cleanups.push(repository);
   const git = (...args) =>
@@ -29,8 +30,7 @@ function repoWithDeletionOnMain() {
   rmSync(join(repository, DELETED));
   git('add', '-A');
   git('-c', 'commit.gpgsign=false', 'commit', '-m', 'delete phone');
-  // A push to main: the fetched origin/main is the commit being checked.
-  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git('update-ref', 'refs/remotes/origin/main', originTip);
   return repository;
 }
 
@@ -53,23 +53,41 @@ afterEach(() => {
     rmSync(path, { recursive: true, force: true });
 });
 
-describe('copy gate diff base on a push to main', () => {
-  it('judges the pushed change against the base its file list came from', () => {
-    const repository = repoWithDeletionOnMain();
-    const readArgs = stubPnpm();
-    vi.stubEnv('GITHUB_EVENT_NAME', 'push');
-    vi.stubEnv('TURBO_SCM_BASE', '');
-    vi.stubEnv('GITHUB_BASE_REF', '');
+describe('copy gate diff base', () => {
+  it.each([
+    ['pull_request', 'refs/pull/42/merge', 'HEAD^1', 'origin/main'],
+    [
+      'merge_group',
+      'refs/heads/gh-readonly-queue/main/pr-42-fixture',
+      'HEAD^1',
+      null,
+    ],
+    ['push', 'refs/heads/main', 'HEAD', 'HEAD^1'],
+  ])(
+    'uses the same %s base for file selection and copy rules',
+    (event, ref, originTip, expectedBase) => {
+      const repository = repoWithDeletionOnMain(originTip);
+      const readArgs = stubPnpm();
+      const context = readCiContext({
+        GITHUB_EVENT_NAME: event,
+        GITHUB_REF: ref,
+        GITHUB_BASE_REF: 'main',
+      });
 
-    const result = runCopyGate(repository);
+      const result = runCopyGate(repository, context);
 
-    expect(result.code, result.output).toBe(0);
-    const args = readArgs();
-    const base = args[args.indexOf('--diff-base') + 1];
-    // origin/main...HEAD is empty here, which hid the deletion and made the
-    // CLI read a file that no longer exists.
-    expect(base).not.toBe('origin/main');
-    expect(base).toBe(changedFilesBase(repository));
-    expect(args).toContain(DELETED);
-  });
+      expect(result.code, result.output).toBe(0);
+      const args = readArgs();
+      const base = args[args.indexOf('--diff-base') + 1];
+      expect(base).toBe(changedFilesBase(repository, context));
+      expect(base).toBe(
+        expectedBase ??
+          execFileSync('git', ['rev-parse', 'HEAD^1'], {
+            cwd: repository,
+            encoding: 'utf8',
+          }).trim()
+      );
+      expect(args).toContain(DELETED);
+    }
+  );
 });

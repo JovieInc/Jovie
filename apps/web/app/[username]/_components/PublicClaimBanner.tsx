@@ -1,5 +1,6 @@
 'use client';
 
+import { buildVerifiedProfileClaimHref } from '@/data/marketingCtaIntents';
 import { ClaimBanner } from '@/features/profile/ClaimBanner';
 import { useLocationSearch } from '@/hooks/useLocationSearch';
 import { claimHrefWithAttribution } from '@/lib/claim/attribution';
@@ -61,7 +62,7 @@ export function PublicClaimBanner({
         claimBannerVariant === 'unsupported'
           ? undefined
           : claimHrefWithAttribution(
-              `/${encodeURIComponent(profileHandle)}/claim?next=auth`,
+              buildVerifiedProfileClaimHref(profileHandle),
               new URLSearchParams(locationSearch ?? '')
             )
       }

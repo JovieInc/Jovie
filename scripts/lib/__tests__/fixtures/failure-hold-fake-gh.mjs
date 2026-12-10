@@ -193,6 +193,53 @@ if (args.includes('POST')) {
   process.exit(0);
 }
 
+const structuralModes = [
+  'receipt',
+  'deny-dequeue',
+  'ahead-base',
+  'ahead-attribution',
+  'ahead-success',
+  'ahead-failed',
+];
+if (structuralModes.includes(mode)) {
+  const path = 'scripts/hooks/pre-push-gate.test.mjs';
+  const base = fixture.run.head_branch.split('-').at(-1);
+  if (args[1] === '--allow-escape-sequences' && args[2]?.endsWith('/logs')) {
+    process.stdout.write(
+      'Structural command 11/20 failed (exit 1). Command: node --test --experimental-test-coverage\n' +
+        'AssertionError [ERR_ASSERTION]: 1 !== 2\n' +
+        `    at TestContext.<anonymous> (file:///home/runner/work/Jovie/Jovie/${path}:57:10)\n`
+    );
+    process.exit(0);
+  }
+  if (args[1]?.includes(`/compare/${base}...`)) {
+    const sha = args[1].split('...').at(-1);
+    if ([fixture.source, fixture.run.head_sha].includes(sha)) {
+      writeJson({
+        total_commits: 1,
+        merge_base_commit: { sha: base },
+        commits: [{ sha }],
+        files:
+          fixture.inheritedStructural && sha === fixture.source
+            ? []
+            : [
+                {
+                  filename: path,
+                  status: 'modified',
+                  patch:
+                    '@@ -57 +57 @@\n-assert.equal(code, 1);\n+assert.equal(code, 2);',
+                },
+              ],
+      });
+      process.exit(0);
+    }
+    if (['receipt', 'deny-dequeue'].includes(mode)) {
+      writeJson({ status: 'ahead' });
+      process.exit(0);
+    }
+  }
+}
+
 if (
   mode === 'ahead-attribution' ||
   mode === 'ahead-success' ||
@@ -275,13 +322,7 @@ if (mode === 'ahead-base') {
   }
   if (args[1]?.includes('/jobs?')) {
     writeJson({
-      jobs: [
-        {
-          steps: [
-            { name: 'Run structural ci-fast lane', conclusion: 'failure' },
-          ],
-        },
-      ],
+      jobs: failedJobs(11),
     });
     process.exit(0);
   }
@@ -352,13 +393,7 @@ if (
 if (mode === 'deny-dequeue') {
   if (args[1]?.includes('/jobs?')) {
     writeJson({
-      jobs: [
-        {
-          steps: [
-            { name: 'Run structural ci-fast lane', conclusion: 'failure' },
-          ],
-        },
-      ],
+      jobs: failedJobs(11),
     });
     process.exit(0);
   }
@@ -373,11 +408,7 @@ if (mode === 'deny-dequeue') {
 // Default receipt mode
 if (args[1]?.includes('/jobs?')) {
   writeJson({
-    jobs: [
-      {
-        steps: [{ name: 'Run structural ci-fast lane', conclusion: 'failure' }],
-      },
-    ],
+    jobs: failedJobs(11),
   });
   process.exit(0);
 }
