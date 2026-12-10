@@ -23,6 +23,12 @@
 }
 
 .sidebar-editorial-release {
+  --editorial-deck-line-height: var(--space-4);
+  --editorial-deck-max-lines: 2;
+  grid-template-rows:
+    var(--space-6) 40px
+    calc(var(--editorial-deck-line-height) * var(--editorial-deck-max-lines))
+    44px;
   background-image:
     radial-gradient(ellipse 85% 95% at 12% 48%, rgb(0 0 0 / 78%), transparent),
     url("/images/changelog/sidebar-announcement.webp");
@@ -78,11 +84,11 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--editorial-deck-max-lines);
   margin: 0;
   overflow-wrap: anywhere;
   font-size: var(--text-xs);
-  line-height: 16px;
+  line-height: var(--editorial-deck-line-height);
 }
 
 .sidebar-editorial-card .sidebar-editorial-action {

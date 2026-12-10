@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -67,7 +68,7 @@ class FakeGitHub:
             body = [{"sha": f"c{i}", "commit": {"committer": {"date": f"2026-11-01T1{9 - i}:00:00Z"}}} for i in range(6)]
         elif "/check-runs?" in path:
             sha, name = path.split("/commits/")[1].split("/check-runs")[0], unquote(path.split("check_name=")[1].split("&")[0])
-            red = name == "Generate Screenshots" and int(sha[1:]) < self.red_commits
+            red = name == "Main Release Ready" and int(sha[1:]) < self.red_commits
             body = {"check_runs": [{"id": 5000 + int(sha[1:]), "status": "completed", "conclusion": "failure" if red else "success",
                                     "html_url": f"https://github.com/check/{sha}"}]}
         else:
@@ -88,7 +89,7 @@ class Derivation(unittest.TestCase):
         gates = rg.derive_gates()
         self.assertIn(FLEET, gates["controllerJobs"]["production-controller.yml"])
         self.assertIn(AUTH, gates["controllerJobs"]["production-controller.yml"])
-        self.assertIn("Generate Screenshots", gates["mainChecks"])
+        self.assertNotIn("Generate Screenshots", gates["mainChecks"])
         self.assertIn("Main Release Ready", gates["mainChecks"])
         self.assertEqual(gates["journeys"], ["auth", "billing"])
 
@@ -260,18 +261,18 @@ class StormFanout(unittest.TestCase):
 
 
 class MainChecks(unittest.TestCase):
-    def test_generate_screenshots_red_on_two_main_commits_is_a_p0_with_first_bad_sha(self):
+    def test_required_check_red_on_two_main_commits_is_a_p0_with_first_bad_sha(self):
         with tempfile.TemporaryDirectory() as tmp:
             got, err = rg.sample(Path(tmp), 5_000_000.0, run=FakeGitHub(1, red_commits=2))
             self.assertIsNone(err)
             alerts = rg.judge(got, 5_000_000.0)
-            text = alerts["production-deploy:release-gate-red:check:generate-screenshots"]
-            self.assertIn("Generate Screenshots", text)
+            text = alerts["production-deploy:release-gate-red:check:main-release-ready"]
+            self.assertIn("Main Release Ready", text)
             self.assertIn("2 main commits", text)
             self.assertIn("c1", text)
         with tempfile.TemporaryDirectory() as tmp:  # fresh state: concluded check runs are cached as immutable
             got, _ = rg.sample(Path(tmp), 5_000_400.0, run=FakeGitHub(1, red_commits=1))
-            self.assertNotIn("production-deploy:release-gate-red:check:generate-screenshots", rg.judge(got, 5_000_400.0))
+            self.assertNotIn("production-deploy:release-gate-red:check:main-release-ready", rg.judge(got, 5_000_400.0))
 
     def test_red_check_never_rerun_on_newer_commits_is_dispatched_once_with_a_receipt(self):
         class Stale(FakeGitHub):
@@ -281,7 +282,7 @@ class MainChecks(unittest.TestCase):
                 if len(args) > 3 and "dispatches" in args[3]:
                     self.posts.append(args)
                     return SimpleNamespace(returncode=0, stdout="", stderr="")
-                if "/check-runs?" in args[1] and "Generate" in unquote(args[1]):
+                if "/check-runs?" in args[1] and "Main Release Ready" in unquote(args[1]):
                     sha = args[1].split("/commits/")[1].split("/")[0]
                     if int(sha[1:]) < 2:  # c0, c1: path filter skipped them, no run
                         return SimpleNamespace(returncode=0, stdout=json.dumps({"check_runs": []}), stderr="")
@@ -289,12 +290,14 @@ class MainChecks(unittest.TestCase):
                         {"id": 77, "status": "completed", "conclusion": "failure", "html_url": "u"}]}), stderr="")
                 return super().__call__(args, **kw)
 
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
+            rg, "workflow_for_check", return_value="required-check.yml"
+        ):
             gh = Stale(1)
             got, err = rg.sample(Path(tmp), 6_000_000.0, run=gh)
             self.assertIsNone(err)
             self.assertEqual(len(gh.posts), 1)
-            self.assertIn("screenshots.yml/dispatches", gh.posts[0][3])
+            self.assertIn("required-check.yml/dispatches", gh.posts[0][3])
             self.assertEqual(list(got["dispatches"].values())[0]["redCheckRunId"], 77)
             rg.sample(Path(tmp), 6_000_400.0, run=gh)
             self.assertEqual(len(gh.posts), 1, "once per red check run")

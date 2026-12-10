@@ -16,6 +16,7 @@ vi.mock('@jovie/ui', async importOriginal => ({
 
 import { RailToggleButton } from './RailToggleButton';
 
+// JOV-17016: rail toggles use label-only TooltipShortcut wrappers.
 describe('RailToggleButton', () => {
   it('keeps manual disclosure keyboard reachable through explicit pinning', async () => {
     const onToggle = vi.fn();

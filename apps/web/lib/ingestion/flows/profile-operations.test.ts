@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.mts';
 
 const hoisted = vi.hoisted(() => ({
   tx: { select: vi.fn() },
@@ -8,6 +9,7 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock('drizzle-orm', () => ({
+  sql: vi.fn(),
   eq: hoisted.eq,
   inArray: hoisted.inArray,
 }));
@@ -88,6 +90,27 @@ describe('profile ingestion handle allocation', () => {
     expect(result.finalHandle).toBe('e2eclaimartist_1');
     const candidates = hoisted.inArray.mock.calls[0]?.[1] as string[];
     expect(candidates).not.toContain('e2eclaimartist');
+    expect(hoisted.markProcessing).not.toHaveBeenCalled();
+  });
+
+  it('does not reingest or allocate a replacement for the private launch row', async () => {
+    const { handle, profileId } = PRIVATE_LAUNCH_FIXTURE;
+    hoisted.tx.select.mockReturnValueOnce(
+      selectResult([
+        {
+          id: profileId,
+          usernameNormalized: handle,
+          synthetic: true,
+          isClaimed: false,
+        },
+      ])
+    );
+    const { checkExistingProfile } = await import('./profile-operations');
+    expect(await checkExistingProfile(handle)).toEqual({
+      existing: null,
+      isReingest: false,
+      finalHandle: null,
+    });
     expect(hoisted.markProcessing).not.toHaveBeenCalled();
   });
 });

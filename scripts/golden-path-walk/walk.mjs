@@ -28,9 +28,40 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PRIVATE_LAUNCH_FIXTURE } from '../../apps/web/lib/synthetic/private-launch-fixture.mts';
 import { installPassageRoute } from '../synthetic-passage-mint.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const flowPath = resolve(HERE, process.env.FLOW ?? './flow-new-user.mjs');
+if (
+  flowPath === join(HERE, 'flow-launch.mjs') ||
+  process.env.LAUNCH_CUSTODY !== undefined ||
+  [process.env.HANDLE, process.env.REPLY1].some(
+    value => value?.trim().toLowerCase() === PRIVATE_LAUNCH_FIXTURE.handle
+  )
+) {
+  process.stderr.write(
+    'Launch walk disabled: invite delivery and independent withdrawal are not available.\n'
+  );
+  process.exit(1);
+}
+const run = `gp${Date.now().toString(36)}`;
+const email =
+  process.env.EMAIL ?? `browse-ready+synthetic-prodcert-${run}@jov.ie`;
+const CANARY =
+  /^browse-ready\+(?:clerk_test|synthetic-prodcert-[a-z\d]{6,24})@jov\.ie$/u;
+if (!CANARY.test(email)) {
+  process.stderr.write('Walk refused: not a supported canary identity.\n');
+  process.exit(1);
+}
+const flow = await import(flowPath).then(
+  mod => mod.default,
+  () => null
+);
+if (typeof flow !== 'function') {
+  process.stderr.write('Walk refused: flow could not be loaded.\n');
+  process.exit(1);
+}
 const WEB = process.env.WEB_ROOT ?? resolve(HERE, '../../apps/web');
 const require = createRequire(process.env.PW_BASE ?? join(WEB, 'package.json'));
 const { chromium } = require('playwright');
@@ -50,13 +81,6 @@ const STOP_AFTER = process.env.STOP_AFTER ?? '';
 const VIEWPORT = process.env.MOBILE
   ? { width: 390, height: 844 }
   : { width: 1440, height: 900 };
-const run = `gp${Date.now().toString(36)}`;
-const email =
-  process.env.EMAIL ?? `browse-ready+synthetic-prodcert-${run}@jov.ie`;
-const CANARY =
-  /^browse-ready\+(?:clerk_test|synthetic-prodcert-[a-z\d]{6,24})@jov\.ie$/u;
-if (!CANARY.test(email))
-  throw new Error(`refusing non-canary identity ${email}`);
 // Shared e2e artist pool, read from its single source of truth.
 const POOL = [
   ...readFileSync(
@@ -186,10 +210,7 @@ const settle = (ms = 1500) => page.waitForTimeout(ms);
 
 let failure = null;
 try {
-  const mod = await import(
-    resolve(HERE, process.env.FLOW ?? './flow-new-user.mjs')
-  );
-  await mod.default({
+  await flow({
     page,
     snap,
     settle,

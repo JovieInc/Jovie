@@ -35,6 +35,7 @@ import {
   resolveProviderLinks,
   type TrackDescriptor,
 } from '@/lib/discography/provider-links';
+import { resetProviderCachesForTests } from '@/lib/music-resolver/provider-read';
 
 const baseTrack: TrackDescriptor = {
   title: 'Anti-Hero',
@@ -48,6 +49,7 @@ describe('lookupDeezerByIsrc', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchMock.mockReset();
+    resetProviderCachesForTests();
   });
 
   it('returns track and album data on successful lookup', async () => {
@@ -76,7 +78,8 @@ describe('lookupDeezerByIsrc', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.deezer.com/track/isrc:USUM72212345'
+      'https://api.deezer.com/track/isrc:USUM72212345',
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 
@@ -234,6 +237,7 @@ describe('resolveProviderLinks with Deezer', () => {
     vi.clearAllMocks();
     fetchMock.mockReset();
     mockIsMusicfetchAvailable.mockReturnValue(false);
+    resetProviderCachesForTests();
   });
 
   it('includes Deezer canonical link when ISRC lookup succeeds', async () => {

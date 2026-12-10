@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { RowWaveform } from './RowWaveform';
 import type { RowWaveformDatum } from './row-waveform.types';
 
@@ -139,5 +140,19 @@ describe('RowWaveform', () => {
     const clipPaths = container.querySelectorAll('clipPath');
     expect(clipPaths.length).toBe(2);
     expect(clipPaths[0]?.id).not.toBe(clipPaths[1]?.id);
+  });
+});
+
+describe('RowWaveform accessibility', () => {
+  it('has no axe violations', async () => {
+    const { container } = render(
+      <RowWaveform
+        track={baseTrack}
+        currentTimeSec={60}
+        isCurrentTrack
+        onSeek={() => undefined}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });

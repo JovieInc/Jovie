@@ -7,6 +7,10 @@ import {
   assertAuthCapture,
   captureFixturePersona,
 } from './pr-visual-auth-capture.mjs';
+import {
+  BLOG_ARTICLE_CAPTURE_ROUTE,
+  navigateBlogArticleCapture,
+} from './pr-visual-blog-article-capture.mjs';
 import { installAccountCapture } from './pr-visual-capture-account.mjs';
 import {
   assertBillingSuccessCapture,
@@ -41,6 +45,7 @@ import {
   NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
   ONBOARDING_ENTRY_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
+import { seedInsights } from './pr-visual-contacts-insights-capture.mjs';
 import {
   applyPeopleCaptureOutcome,
   preparePeopleCapture,
@@ -263,14 +268,20 @@ try {
           throw new Error(
             `Test-auth redirect target ${destination.pathname} did not match requested route ${expected.pathname}.`
           );
+        await seedInsights(page, expected, persona, exactHead);
       }
       actions.push(`navigate:${route}`);
       const publicWaitUntil =
         eyes || storyId ? 'domcontentloaded' : 'networkidle';
-      const response = await page.goto(url, {
-        waitUntil: requiresFixtureAuth ? 'domcontentloaded' : publicWaitUntil,
-        timeout: navigationTimeout,
-      });
+      const response =
+        route === BLOG_ARTICLE_CAPTURE_ROUTE
+          ? await navigateBlogArticleCapture(page, expected, navigationTimeout)
+          : await page.goto(url, {
+              waitUntil: requiresFixtureAuth
+                ? 'domcontentloaded'
+                : publicWaitUntil,
+              timeout: navigationTimeout,
+            });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();

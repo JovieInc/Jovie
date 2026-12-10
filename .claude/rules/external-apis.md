@@ -29,6 +29,12 @@ The client is the contract. Do not reimplement any of it at a call site:
   breaker; a half-open probe closes it. Transitions log one JSON line.
 - **Cache and batch:** GitHub GETs reuse ETags (a 304 is free); repeated reads
   take `cacheTtlMs`; N lookups use one aliased GraphQL `batch()`, not N calls.
+- **GitHub installations:** When the caller knows the installation ID, use
+  `app-installation:<id>` as the adapter credential or set
+  `JOVIE_GITHUB_CREDENTIAL` for `runGh` / `run_gh`. Rotated tokens then share
+  admission within one state directory. Named HTTP clients and the `gh`
+  adapters defer if they cannot persist admission; this is not a cross-host
+  quota guarantee. Do not assign an installation ID to an unverified token.
 - **Money:** a paid call passes `priceUsd` (or the provider's
   `pricing.perCallUsd`). It is reserved against a per-credential UTC-day cap
   (`pricing.dailyCapUsd` or `dailySpendCapUsd`) before the call and refunded if

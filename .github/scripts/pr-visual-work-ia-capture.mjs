@@ -1,5 +1,12 @@
+export const DEMO_EARNINGS_CAPTURE_FILES = new Set([
+  'apps/web/components/features/demo/demo-surface-fixtures.ts',
+  'apps/web/components/features/demo/SettingsDemoHarness.tsx',
+  'apps/web/components/features/dashboard/organisms/shopify/ShopifyStoreCard.tsx',
+]);
+
 // Work IA surfaces: files whose pixels render in an existing capture route.
 export const DEMO_RELEASES_CAPTURE_FILES = new Set([
+  'apps/web/components/features/demo/DemoAuthShell.tsx',
   'apps/web/components/features/demo/DemoReleasesExperience.tsx',
   'apps/web/components/features/demo/DemoShowcaseSurface.tsx',
   'apps/web/lib/db/queries/analytics.ts',

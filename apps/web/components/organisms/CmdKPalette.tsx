@@ -537,7 +537,7 @@ export function CmdKPalette({
       </div>
       <div
         ref={resultsRef}
-        className='min-h-0 flex-1 overflow-y-scroll pb-2 pt-1.5'
+        className='max-h-96 min-h-0 overflow-y-auto overscroll-contain pb-2 pt-1.5'
         role='listbox'
         aria-label='Command Palette Results'
         aria-busy={isSearching}
@@ -576,7 +576,11 @@ export function CmdKPalette({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent variant='fullscreen' hideClose testId='cmdk-full-page'>
+      <DialogContent
+        hideClose
+        testId='cmdk-dialog'
+        className='flex w-overlay-viewport max-w-2xl flex-col overflow-hidden'
+      >
         <DialogPrimitive.Title className='sr-only'>
           Command palette
         </DialogPrimitive.Title>
@@ -584,7 +588,7 @@ export function CmdKPalette({
           Search routes, skills, releases, and recent conversations.
         </DialogPrimitive.Description>
         <div
-          className='mx-auto flex h-full w-full max-w-2xl flex-col'
+          className='flex w-full min-w-0 flex-col'
           data-testid='shared-command-palette'
           data-surface='cmdk'
         >

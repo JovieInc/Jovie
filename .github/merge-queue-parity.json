@@ -66,13 +66,6 @@
       "expiresOn": "2027-02-09"
     },
     {
-      "job": "ci.yml#main-queue-provenance",
-      "kind": "combined-head",
-      "reason": "Only proves anything on a main push; on merge_group it emits neutral outputs that later jobs gate on.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
       "job": "ci.yml#ci-fast",
       "kind": "combined-head",
       "reason": "Aggregates the ci-fast lanes of the combined head; each lane is classified on its own below.",
@@ -90,13 +83,6 @@
       "job": "ci.yml#ci-merge-group-ready",
       "kind": "combined-head",
       "reason": "Aggregates the combined-head leaves into the PR Ready context on merge_group; the PR has its own aggregate in Source Validation.",
-      "createdOn": "2026-11-11",
-      "expiresOn": "2027-02-09"
-    },
-    {
-      "job": "ci.yml#ci-fast-remaining",
-      "kind": "combined-head",
-      "reason": "Aggregates the remaining ci-fast shards of the combined head; shard lanes run on Source Validation via parity, so only this fan-in is combined-head-only.",
       "createdOn": "2026-11-11",
       "expiresOn": "2027-02-09"
     },

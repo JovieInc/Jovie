@@ -47,6 +47,7 @@ import {
 import { parseEnrichmentStepCtaIntent } from '@/lib/chat/onboarding-script/enrichment-cta-intent';
 import {
   ONBOARDING_WIDGET_EVENTS,
+  type SpotifySkipActionLabel,
   WIDGET_COMPLETION_ACTIONS,
   widgetEventDisplayText,
 } from '@/lib/chat/onboarding-script/widget-events';
@@ -230,7 +231,7 @@ type OnboardingToolRendererArgs = {
   readonly onHandleCandidateChange: (handle: string | null) => void;
   readonly onConfirmHandle: (handle: string) => void;
   readonly onAttachAccount: (url: string) => void;
-  readonly onNoneOfTheseArtists: () => void;
+  readonly onNoneOfTheseArtists: (actionLabel: SpotifySkipActionLabel) => void;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
   readonly selectedArtistId: string | null;
   readonly handleStepDone: boolean;
@@ -402,7 +403,7 @@ function renderOnboardingTools({
   readonly onHandleCandidateChange: (handle: string | null) => void;
   readonly onConfirmHandle: (handle: string) => void;
   readonly onAttachAccount: (url: string) => void;
-  readonly onNoneOfTheseArtists: () => void;
+  readonly onNoneOfTheseArtists: (actionLabel: SpotifySkipActionLabel) => void;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
   readonly selectedArtistId: string | null;
   readonly handleStepDone: boolean;
@@ -495,7 +496,7 @@ function OnboardingMessageList({
   readonly onHandleCandidateChange: (handle: string | null) => void;
   readonly onConfirmHandle: (handle: string) => void;
   readonly onAttachAccount: (url: string) => void;
-  readonly onNoneOfTheseArtists: () => void;
+  readonly onNoneOfTheseArtists: (actionLabel: SpotifySkipActionLabel) => void;
   readonly isBusy: boolean;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
   readonly selectedArtistId: string | null;
@@ -657,7 +658,7 @@ interface OnboardingMessageRegionProps {
   readonly onHandleCandidateChange: (handle: string | null) => void;
   readonly onConfirmHandle: (handle: string) => void;
   readonly onAttachAccount: (url: string) => void;
-  readonly onNoneOfTheseArtists: () => void;
+  readonly onNoneOfTheseArtists: (actionLabel: SpotifySkipActionLabel) => void;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
   readonly selectedArtistId: string | null;
   readonly shouldDockComposer: boolean;
@@ -1100,13 +1101,16 @@ export function OnboardingChat({
     [submitText]
   );
 
-  const handleNoneOfTheseArtists = useCallback(() => {
-    const payload = {
-      onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
-    } as const;
-    setSelectedArtist(null);
-    submitText(widgetEventDisplayText(payload), payload);
-  }, [submitText]);
+  const handleNoneOfTheseArtists = useCallback(
+    (actionLabel: SpotifySkipActionLabel) => {
+      const payload = {
+        onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
+      } as const;
+      setSelectedArtist(null);
+      submitText(widgetEventDisplayText(payload, actionLabel), payload);
+    },
+    [submitText]
+  );
 
   const profileBuilderState = useMemo(
     () => deriveProfileBuilderState({ handleDraft, messages, selectedArtist }),

@@ -44,8 +44,20 @@ export function partitionSourceGuardEntries(entries, shard) {
 }
 
 /**
- * The three CPU-heavy guards partition inside their own runners. Other
- * guards run once. No guard is removed from the complete required matrix.
+ * Guards whose runners partition their own work per worker, so every worker
+ * runs the guard on a distinct partition. Script contracts, merge-group unit
+ * guards, and the 62-file web source-read suite (82s on one shard, 2026-12-10
+ * PR-head run 48529275568) are the CPU-heavy members. Other guards run once.
+ * No guard is removed from the complete required matrix.
+ */
+/** @type {readonly string[]} */
+export const INTERNALLY_SHARDED_GUARDS = Object.freeze([
+  'script-contracts',
+  'merge-group-unit-guards',
+  'web-source-read-tests',
+]);
+
+/**
  * @param {readonly {id: string, command: string}[]} guards
  * @param {SourceGuardShard} [shard]
  * @param {string} [base]
@@ -55,7 +67,7 @@ export function shardSourceGuards(guards, shard, base) {
   if (!shard && base === undefined) return [...guards];
   const label = shard ? `${shard.index}/${shard.count}` : undefined;
   return guards.flatMap((guard, index) => {
-    if (['script-contracts', 'merge-group-unit-guards'].includes(guard.id)) {
+    if (INTERNALLY_SHARDED_GUARDS.includes(guard.id)) {
       // Appending a runner flag to a shell chain would shard only its tail.
       if (/[;&|\n\r]/u.test(guard.command)) {
         throw new Error(
