@@ -6,6 +6,21 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures the settings profile private and public owner controls', () => {
+    const plan = routeChangedFiles([
+      'apps/web/app/app/(shell)/settings/profile/ArtistProfileContent.tsx',
+      'apps/web/app/app/(shell)/settings/profile/_lib/owner-profile-visibility.ts',
+      'apps/web/app/app/(shell)/settings/profile/page.tsx',
+      'apps/web/components/features/dashboard/organisms/settings-profile-section/ProfilePublicationPanel.tsx',
+      'apps/web/components/features/dashboard/organisms/settings-profile-section/ProfilePublicationPanel.stories.tsx',
+    ]);
+    expect(plan.routes).toEqual([
+      '/iframe.html?id=dashboard-organisms-profilepublicationpanel--private&viewMode=story',
+      '/iframe.html?id=dashboard-organisms-profilepublicationpanel--published&viewMode=story',
+    ]);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
   it('captures artwork rights changes through the release checklist face review', () => {
     const tasks = 'apps/web/app/app/(shell)/releases/[releaseId]/tasks';
     const result = routeChangedFiles([

@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
   fireEvent,
@@ -78,6 +79,40 @@ describe('ArtistProfileContent', () => {
     previewState.isPinned = false;
     previewState.toggle.mockReset();
     refresh.mockReset();
+  });
+
+  it('only shows Publish for the selected private profile authorized by the page', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({}, { status: 404 }))
+    );
+    contextState.artist = {
+      id: 'profile-1',
+      handle: 'ada',
+      name: 'Ada Artist',
+      published: false,
+    };
+    const client = new QueryClient();
+    const content = (publicationProfileId?: string) => (
+      <QueryClientProvider client={client}>
+        <ArtistProfileContent publicationProfileId={publicationProfileId} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(content('profile-2'));
+    expect(
+      screen.queryByRole('button', { name: 'Publish Profile' })
+    ).toBeNull();
+    expect(screen.queryByRole('link', { name: 'View as Visitor' })).toBeNull();
+
+    rerender(content('profile-1'));
+    expect(
+      screen.getByRole('button', { name: 'Publish Profile' })
+    ).toBeVisible();
+
+    rerender(content());
+    expect(
+      screen.queryByRole('button', { name: 'Publish Profile' })
+    ).toBeNull();
   });
 
   it('offers a canonical preview control and releases space only after explicit close', () => {
@@ -229,10 +264,12 @@ describe('ArtistProfileContent', () => {
     let resolveShop!: (value: { json: () => Promise<unknown> }) => void;
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockReturnValue(
-        new Promise(resolve => {
-          resolveShop = resolve;
-        })
+      vi.fn().mockImplementation((url: string) =>
+        url.startsWith('/api/dashboard/rider')
+          ? Promise.resolve(Response.json({}, { status: 404 }))
+          : new Promise(resolve => {
+              resolveShop = resolve;
+            })
       )
     );
 

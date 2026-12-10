@@ -42,6 +42,7 @@ export interface ProfileUpdateInput {
     username?: string;
     avatarUrl?: string;
     bio?: string;
+    isPublic?: boolean;
     location?: string | null;
     hometown?: string | null;
     // Music links (camelCase to match API validation schema)

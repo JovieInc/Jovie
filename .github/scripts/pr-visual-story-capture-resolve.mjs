@@ -50,6 +50,20 @@ const artworkFaceReviewFiles = new Set([
   ].map(file => releaseTasksDirectory + '/' + file),
 ]);
 
+export const PROFILE_PUBLICATION_CAPTURE = [
+  new Set([
+    'apps/web/app/app/(shell)/settings/profile/ArtistProfileContent.tsx',
+    'apps/web/app/app/(shell)/settings/profile/_lib/owner-profile-visibility.ts',
+    'apps/web/app/app/(shell)/settings/profile/page.tsx',
+    'apps/web/components/features/dashboard/organisms/settings-profile-section/ProfilePublicationPanel.tsx',
+    'apps/web/components/features/dashboard/organisms/settings-profile-section/ProfilePublicationPanel.stories.tsx',
+  ]),
+  ['private', 'published'].map(
+    state =>
+      `/iframe.html?id=dashboard-organisms-profilepublicationpanel--${state}&viewMode=story`
+  ),
+];
+
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
   if (audienceInsightsFiles.has(file))
     return `/iframe.html?id=${audienceInsightsStory}&viewMode=story`;

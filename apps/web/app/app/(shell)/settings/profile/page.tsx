@@ -6,6 +6,7 @@ import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import { loadAppShellRouteContext } from '../../app-shell-route-context';
 import { getProfileSocialLinks } from '../../dashboard/actions';
 import { ProfilePreviewOpener } from '../../dashboard/profile/ProfilePreviewOpener';
+import { getVisibilityOwnerProfileId } from './_lib/owner-profile-visibility';
 import { ArtistProfileContent } from './ArtistProfileContent';
 
 export const runtime = 'nodejs';
@@ -28,13 +29,20 @@ export default async function SettingsProfilePage({
   }
 
   const dashboardData = routeContext.dashboardData;
-  const profileId = dashboardData.selectedProfile?.id;
-  const initialLinks = profileId
-    ? await getProfileSocialLinks(profileId).catch(() => [])
-    : [];
-  const initialArtistRules: readonly ArtistRuleView[] = profileId
-    ? await listArtistRulesForProfile(profileId).catch(() => [])
-    : [];
+  const selectedProfile = dashboardData.selectedProfile;
+  const profileId = selectedProfile?.id;
+  const [initialLinks, initialArtistRules, publicationProfileId] =
+    await Promise.all([
+      profileId ? getProfileSocialLinks(profileId).catch(() => []) : [],
+      profileId
+        ? listArtistRulesForProfile(profileId).catch(
+            (): readonly ArtistRuleView[] => []
+          )
+        : [],
+      getVisibilityOwnerProfileId(routeContext.userId, selectedProfile).catch(
+        () => undefined
+      ),
+    ]);
 
   const connectedDSPs = dashboardData.selectedProfile
     ? getCanonicalProfileDSPs(dashboardData.selectedProfile, initialLinks)
@@ -49,6 +57,7 @@ export default async function SettingsProfilePage({
       />
       <ArtistProfileContent
         creatorProfileId={profileId ?? 'unavailable'}
+        publicationProfileId={publicationProfileId}
         initialArtistRules={initialArtistRules}
         defaultRulesOpen={params.rules === '1'}
       />

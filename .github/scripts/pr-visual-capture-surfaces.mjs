@@ -33,7 +33,10 @@ import {
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
-import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
+import {
+  PROFILE_PUBLICATION_CAPTURE,
+  resolveStoryCaptureRoute,
+} from './pr-visual-story-capture-resolve.mjs';
 import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
@@ -216,10 +219,10 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/app/globals.css',
   'apps/web/lib/brand/tokens.ts',
 ]);
-
 const PRODUCT_SHOTS = 'apps/web/lib/screenshots/product-shots';
 /** @type {Array<[Set<string>, string | string[]]>} */
 const EXACT_CAPTURE_ROUTES = [
+  PROFILE_PUBLICATION_CAPTURE,
   ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   ...WAITLIST_CAPTURE_ROUTES,
