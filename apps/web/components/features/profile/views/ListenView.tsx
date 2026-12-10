@@ -11,7 +11,7 @@ export interface ListenViewProps {
 }
 
 /**
- * Body of the `listen` mode: rows of DSP links with deep-link handoff.
+ * Body of the `listen` mode: shared streaming selector and deep-link handoff.
  *
  * Pure view component — no title or shell. The enclosing wrapper owns chrome.
  */

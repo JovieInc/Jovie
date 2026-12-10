@@ -1027,8 +1027,10 @@ describe('ProfileDesktopSurface', () => {
     expect(
       screen.queryByTestId('profile-primary-tab-artist-streaming')
     ).not.toBeInTheDocument();
-    // Every provider stays a visible desktop action (A11y/axe DSP admission).
     const services = screen.getByTestId('profile-listen-desktop-services');
+    expect(
+      within(services).getByTestId('mock-static-listen-interface')
+    ).toBeVisible();
     const spotify = within(services).getByRole('button', { name: 'Spotify' });
     expect(spotify).toBeVisible();
   });
