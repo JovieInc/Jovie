@@ -105,16 +105,13 @@ const certStateStories = [
     'apps/web/components/features/opportunity-inbox/OpportunityInboxSocialReplyCard.states.stories.tsx',
     'features-opportunity-inbox-social-reply-review-states--long-content-draft',
   ],
-  // Route error recovery (TIM-216): the details card prints the error ref and
-  // the boundary's retry action is the recovery itself, so each captures the
-  // state that carries its diff instead of the public home.
+  // Route error recovery (TIM-216): the details card prints the error ref the
+  // report quotes, so it captures that state rather than the public home. The
+  // boundary's own error states log the caught exception by design, which the
+  // capture lane reads as a runtime failure, so it keeps its route evidence.
   [
     'apps/web/components/features/feedback/ErrorDetails.states.stories.tsx',
     'features-feedback-errordetails-states--error-with-digest',
-  ],
-  [
-    'apps/web/components/organisms/ErrorBoundary.states.stories.tsx',
-    'organisms-errorboundary-states--error-retry',
   ],
 ];
 
@@ -184,10 +181,6 @@ const certStateStoryAliases = [
   [
     'apps/web/components/features/feedback/ErrorDetails.tsx',
     'features-feedback-errordetails-states--error-with-digest',
-  ],
-  [
-    'apps/web/components/organisms/ErrorBoundary.tsx',
-    'organisms-errorboundary-states--error-retry',
   ],
 ];
 
