@@ -769,7 +769,6 @@ describe('spotify-import', () => {
         expect(query.sql).toContain(' and ');
       }
     );
-
     it.each(['create', 'shared', 'in_flight'])(
       'imports canonical Spotify editions only when ownership resolves to %s',
       async kind => {
