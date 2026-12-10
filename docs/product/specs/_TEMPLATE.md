@@ -60,6 +60,9 @@ effort S/M/L/XL. Mark the chosen one and say why in one sentence.
 At least two rows with links. Parity is not a goal by itself (canon Anti-Goals):
 say what we take, what we skip and what we do better.
 
+Use the comparable performance evidence in the
+[Decision Framework](../../../canon/OPERATING_SYSTEM.md#scale-and-failure-forecast).
+
 ## 6. Design
 
 Flows and states (empty, loading, error, success, partial), the canvas or Pen
@@ -71,6 +74,12 @@ Two shapes, sketched as types, signatures or module boundaries. The chosen
 shape, and the red-flag check: one owner per piece of state, no shallow
 modules, no information leakage, no hand-synced lists, no split ownership.
 Link an ADR when the choice is costly to reverse.
+
+### Scale and failure forecast
+
+Fill this in using the
+[Decision Framework](../../../canon/OPERATING_SYSTEM.md#scale-and-failure-forecast).
+Use section 5 for the comparable benchmark and link any applicable cost contract.
 
 ## 8. Done contract
 

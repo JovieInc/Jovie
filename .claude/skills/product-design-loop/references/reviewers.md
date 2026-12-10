@@ -66,6 +66,11 @@ Adapted from pstack's `architect` and gstack's `plan-eng-review`.
 
 ## Adversarial pass (pass or fail)
 
+Review the spec against the
+[Scale and failure forecast](../../../../canon/OPERATING_SYSTEM.md#scale-and-failure-forecast).
+Return it for revision if the forecast is missing or unsupported. Cite the
+omission or a concrete counterexample in the finding and mark the pass as fail.
+
 Adapted from pstack's `interrogate`: try to break the spec.
 
 - Construct the user, the data or the sequence that makes the plan fail.
