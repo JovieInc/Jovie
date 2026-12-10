@@ -91,7 +91,7 @@ test('CI prevention verifier runs for every source PR and exact merge-group head
   );
   assert.match(
     ciFastAggregateBlock,
-    /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
+    /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-fast-remaining-shards,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
   );
   assert.match(
     ciFastAggregateBlock,
@@ -100,6 +100,14 @@ test('CI prevention verifier runs for every source PR and exact merge-group head
   assert.match(
     ciFastAggregateBlock,
     /REMAINING_RESULT: \$\{\{ needs\.ci-fast-remaining\.result \}\}/
+  );
+  assert.match(
+    ciFastAggregateBlock,
+    /REMAINING_SHARDS_RESULT: \$\{\{ needs\.ci-fast-remaining-shards\.result \}\}/
+  );
+  assert.match(
+    ciFastAggregateBlock,
+    /if \[\[ "\$GITHUB_EVENT_NAME" == "merge_group" \]\]; then\n\s+REMAINING_RESULT="\$REMAINING_SHARDS_RESULT"\n\s+fi\n\s+if \[\[/
   );
   assert.match(
     ciFastAggregateBlock,

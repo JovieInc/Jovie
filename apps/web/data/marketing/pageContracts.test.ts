@@ -166,4 +166,26 @@ describe('marketing language context', () => {
     );
     expect(cli?.description).toMatch(/read public artist data/i);
   });
+
+  it('keeps /values on creator-outcome proof (JOV-17100, wont.politics)', () => {
+    const values = MARKETING_PAGE_CONTRACTS['(marketing)/values/page.tsx'];
+    expect(values.job).toMatch(/creator/i);
+    expect(values.job).not.toMatch(/how Jovie makes/i);
+    expect(values.proof).toMatch(/outcome/i);
+  });
+
+  it('audits shared marketing contracts for internal operating-principle drift', () => {
+    const internalFocus = [
+      /how jovie makes product/i,
+      /company operating/i,
+      /seven value principles/i,
+    ] as const;
+    for (const contract of Object.values(MARKETING_PAGE_CONTRACTS)) {
+      if (contract.copyScope !== 'shared') continue;
+      const text = `${contract.job} ${contract.proof}`.toLowerCase();
+      for (const pattern of internalFocus) {
+        expect(text, contract.routeGlob).not.toMatch(pattern);
+      }
+    }
+  });
 });

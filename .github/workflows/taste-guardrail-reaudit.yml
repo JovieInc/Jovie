@@ -1,0 +1,91 @@
+name: Taste guardrail re-audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/taste-guardrail-reaudit.yml'
+      - 'canon/OPERATING_SYSTEM.md'
+      - 'canon/DESIGN.md'
+      - 'canon/TRUTH.md'
+      - 'canon/truth.jsonl'
+      - 'canon/invariants.jsonl'
+      - 'canon/design-rule-candidates.jsonl'
+      - 'DESIGN.md'
+      - 'design.tokens.json'
+      - 'apps/web/styles/design-system.css'
+      - 'LESSONS.md'
+      - 'LESSONS.guards.json'
+      - '.claude/rules/ui.md'
+      - 'biome.json'
+      - 'apps/web/eslint.config.js'
+      - 'apps/web/eslint-rules/**'
+      - 'apps/web/review-findings/**'
+      - 'apps/web/scripts/lint-review-findings*'
+      - 'apps/web/scripts/lint-ui-feel*.mjs'
+      - 'apps/web/lib/agent-os/design-taste-jury/**'
+      - 'apps/web/lib/agent-os/visual-defects/checklist.ts'
+      - 'apps/web/tests/unit/design-system/**'
+      - 'apps/web/tests/unit/marketing/**'
+      - 'apps/web/tests/unit/queries/prefetch-dashboard.test.ts'
+      - 'apps/web/tests/e2e/marketing-headings-visual.spec.ts'
+      - 'apps/web/tests/e2e/utils/heading-line-limits.ts'
+      - 'packages/copy/**'
+      - 'docs/design-system/DESIGN_LEARNING_LEDGER.md'
+      - 'docs/design-system/design-learning-ledger.jsonl'
+      - 'docs/design-system/anti-slop-rules.json'
+      - 'docs/design-system/taste-labels/**'
+      - 'docs/design-system/REVIEW_FINDINGS_ENCODING.md'
+      - 'docs/design-system/CERTIFICATION_OPERATING_LOOP.md'
+      - 'docs/design-system/CERTIFICATION_V2_DOGFOOD.md'
+      - 'scripts/anti-slop/**'
+      - 'scripts/design-frontend-skill-check*.mjs'
+      - 'apps/web/scripts/audit-marketing-css*.mjs'
+      - 'scripts/lib/outcome-residual-policy.mjs'
+      - 'scripts/invariants/**'
+      - 'scripts/output-quality/**'
+      - 'scripts/vision/taste-*.mjs'
+      - 'scripts/vision/art-evaluator.mjs'
+      - 'scripts/design/pen-marketing-lint.js'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Bind the audit to the entire main push
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          mkdir "$RUNNER_TEMP/taste-audit"
+          jq -n --arg before "$BEFORE" --arg head "$GITHUB_SHA" \
+            '{before: $before, head: $head}' > "$RUNNER_TEMP/taste-audit/range.json"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+        with:
+          package_cache_read_only: 'true'
+          skip_browser_download: 'true'
+      - name: Audit marketing CSS
+        run: |
+          result=0
+          node scripts/design-frontend-skill-check.mjs --marketing-css --json > "$RUNNER_TEMP/scan.json" || result=$?
+          if (( result > 1 )); then exit "$result"; fi
+          jq -e --argjson result "$result" '
+            select(.schema == "jovie.frontend-skill-check/v1" and .scannedFiles > 0
+              and (.findings | type) == "array" and ((.findings | length > 0) == ($result == 1)))
+          ' "$RUNNER_TEMP/scan.json" > "$RUNNER_TEMP/taste-audit/marketing-css.json"
+          jq -r '"Shadow only: \(.findings | length) findings across \(.scannedFiles) marketing stylesheets."' \
+            "$RUNNER_TEMP/taste-audit/marketing-css.json" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: taste-guardrail-${{ github.sha }}
+          path: ${{ runner.temp }}/taste-audit/
+          if-no-files-found: error
+          retention-days: 14

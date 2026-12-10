@@ -7,6 +7,7 @@ import { useEffect, useId, useState } from 'react';
 import {
   CONTINUE_WITHOUT_SPOTIFY_COPY,
   NONE_OF_THESE_CTA_LABEL,
+  type SpotifySkipActionLabel,
 } from '@/lib/chat/onboarding-script/widget-events';
 import type { SpotifyArtistResult } from '@/lib/contracts/api';
 import {
@@ -100,7 +101,7 @@ function OnboardingArtistProposal({
   readonly disabled: boolean;
   readonly onConfirm: (artist: SpotifyArtistResult) => void;
   readonly onNotMe: () => void;
-  readonly onSkip?: () => void;
+  readonly onSkip?: (actionLabel: SpotifySkipActionLabel) => void;
 }) {
   const followers = artist
     ? formatFollowers(
@@ -174,7 +175,7 @@ function OnboardingArtistProposal({
             type='button'
             variant='ghost'
             disabled={disabled}
-            onClick={onSkip}
+            onClick={() => onSkip(CONTINUE_WITHOUT_SPOTIFY_COPY)}
           >
             {CONTINUE_WITHOUT_SPOTIFY_COPY}
           </Button>
@@ -252,7 +253,7 @@ export function OnboardingSpotifyArtistPickerCard({
   readonly inputQuery?: string | null;
   readonly disabled?: boolean;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
-  readonly onNoneOfThese?: () => void;
+  readonly onNoneOfThese?: (actionLabel: SpotifySkipActionLabel) => void;
 }) {
   const initialQuery = output?.query ?? inputQuery ?? '';
   const fieldId = useId();
@@ -331,6 +332,10 @@ export function OnboardingSpotifyArtistPickerCard({
   const matchedResults = matchAssessment.candidates.map(
     candidate => candidate.artist
   );
+  const skipActionLabel =
+    !isSearching && matchedResults.length > 0
+      ? NONE_OF_THESE_CTA_LABEL
+      : CONTINUE_WITHOUT_SPOTIFY_COPY;
   const results = isSearching ? rawResults : matchedResults;
   const hasExactNameMatch = matchAssessment.candidates.some(
     candidate => candidate.exactName
@@ -478,15 +483,13 @@ export function OnboardingSpotifyArtistPickerCard({
           variant='ghost'
           onClick={() => {
             if (disabled) return;
-            onNoneOfThese();
+            onNoneOfThese(skipActionLabel);
           }}
           disabled={disabled || selectedId !== null}
           className='w-full'
           data-testid='onboarding-artist-none-of-these'
         >
-          {!isSearching && matchedResults.length > 0
-            ? NONE_OF_THESE_CTA_LABEL
-            : CONTINUE_WITHOUT_SPOTIFY_COPY}
+          {skipActionLabel}
         </Button>
       ) : null}
     </div>

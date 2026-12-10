@@ -2,7 +2,7 @@
 
 Before: production Node is pinned to {FROM}, and Node.js has published {TO} in the same major.
 
-After: every pin consumer names {TO}: `.nvmrc`, `.node-version`, engines, the runner image (tarball checksum from nodejs.org SHASUMS256), workflow pins, the contract tests that assert the literal, and the fingerprint records that hash those files.
+After: every pin consumer names {TO}: `.nvmrc`, `.node-version`, engines, the runner image and isolated PR verifier (tarball checksum from nodejs.org SHASUMS256), workflow pins, the contract tests that assert the literal, and the fingerprint records that hash those files.
 
 How: `node scripts/node-runtime-bump.mjs --latest`, run by the daily Node Runtime Freshness workflow ({RUN_URL}). A new major still goes through the promotion path in `docs/engineering/NODE_RUNTIME_LIFECYCLE.md`.
 

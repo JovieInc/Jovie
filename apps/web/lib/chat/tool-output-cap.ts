@@ -54,38 +54,64 @@ function pickRefetchableId(
 }
 
 export function capPersistedToolOutput(
-  output: Record<string, unknown> | undefined
+  output: Record<string, unknown> | undefined,
+  toolName?: string
 ): Record<string, unknown> | undefined {
   if (!output) {
     return output;
   }
 
-  if (measureSerializedBytes(output) <= PERSISTED_TOOL_OUTPUT_MAX_BYTES) {
+  const originalBytes = measureSerializedBytes(output);
+  if (originalBytes <= PERSISTED_TOOL_OUTPUT_MAX_BYTES) {
     return output;
   }
 
   const refetchableId = pickRefetchableId(output);
-  const summary =
-    extractSummary(output) ??
-    (typeof output.message === 'string' ? output.message : undefined) ??
-    'Tool output truncated for storage.';
-
   const truncated = {
     success: output.success,
     truncated: true,
-    summary,
+    summary: 'Tool output truncated for storage.',
     ...(refetchableId ? { refetchableId } : {}),
-    originalBytes: measureSerializedBytes(output),
+    originalBytes,
   };
+  if (
+    (toolName === 'createMerch' || toolName === 'previewMerchOptions') &&
+    typeof output.generationId === 'string' &&
+    Array.isArray(output.designs)
+  ) {
+    const carousel = {
+      ...truncated,
+      generationId: output.generationId,
+      designs: output.designs,
+      state: output.state,
+    };
+    const withNextStep = { ...carousel, nextStep: output.nextStep };
+    if (
+      measureSerializedBytes(withNextStep) <= PERSISTED_TOOL_OUTPUT_MAX_BYTES
+    ) {
+      return withNextStep;
+    }
+    if (measureSerializedBytes(carousel) <= PERSISTED_TOOL_OUTPUT_MAX_BYTES) {
+      return carousel;
+    }
+  }
+  const withSummary = {
+    ...truncated,
+    summary: extractSummary(output) ?? truncated.summary,
+  };
+  const fallback =
+    measureSerializedBytes(withSummary) <= PERSISTED_TOOL_OUTPUT_MAX_BYTES
+      ? withSummary
+      : truncated;
   // A display card (summer.ops-card.v1) is what the reopened chat draws, so
   // keep it whenever it fits on its own; the rest of the output can go.
   const card = output.card;
   if (
     isRecord(card) &&
-    measureSerializedBytes({ ...truncated, card }) <=
+    measureSerializedBytes({ ...fallback, card }) <=
       PERSISTED_TOOL_OUTPUT_MAX_BYTES
   ) {
-    return { ...truncated, card };
+    return { ...fallback, card };
   }
-  return truncated;
+  return fallback;
 }

@@ -289,7 +289,6 @@ interface PageToolbarActionButtonProps
   readonly ariaLabel?: string;
   readonly iconOnly?: boolean;
   readonly tooltipLabel?: string;
-  readonly tooltipShortcut?: string;
 }
 
 export function PageToolbarActionButton({
@@ -303,7 +302,6 @@ export function PageToolbarActionButton({
   ariaLabel,
   iconOnly = false,
   tooltipLabel,
-  tooltipShortcut,
   ...buttonProps
 }: PageToolbarActionButtonProps) {
   const button = (
@@ -337,7 +335,6 @@ export function PageToolbarActionButton({
   return (
     <TooltipShortcut
       label={tooltipLabel}
-      shortcut={tooltipShortcut}
       side='bottom'
       contentVariant='compact'
     >

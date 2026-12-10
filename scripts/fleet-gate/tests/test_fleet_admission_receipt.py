@@ -697,10 +697,10 @@ class FleetAdmissionReceiptTests(unittest.TestCase):
         self.assertEqual(refused.returncode, 2)
         self.assertIn("Fleet admission projection failed", refused.stderr)
 
-    def test_anonymous_database_probe_and_screenshot_have_independent_production_holds(self):
+    def test_anonymous_database_probe_blocks_regardless_of_screenshot_verdict(self):
         for healthy, screenshot_failed, expected in (
-            (None, True, {"database", "check:Generate Screenshots"}),
-            (True, True, {"check:Generate Screenshots"}),
+            (None, True, {"database"}),
+            (True, True, set()),
             (None, False, {"database"}),
             (True, False, set()),
         ):
@@ -781,9 +781,7 @@ class FleetAdmissionReceiptTests(unittest.TestCase):
             {row["signal"] for row in staging["unrelatedDegradations"]},
         )
 
-    def test_failed_screenshot_check_blocks_only_production_web(self):
-        """JOV-4970: a terminal Generate Screenshots failure gates the UI
-        surface that names it, never global fleet promotion."""
+    def test_failed_screenshot_check_stays_visible_without_blocking(self):
         main = {
             "status": "green",
             "sha": SHA,
@@ -806,10 +804,11 @@ class FleetAdmissionReceiptTests(unittest.TestCase):
         production = PROJECT.project_fleet_admission_receipt(
             receipt, scoped_request("production-web")
         )["scopedAdmission"]
-        self.assertFalse(production["allowed"])
+        self.assertTrue(production["allowed"])
+        self.assertEqual(production["relevantBlockers"], [])
         self.assertEqual(
-            {row["signal"] for row in production["relevantBlockers"]},
-            {"check:Generate Screenshots"},
+            [(row["signal"], row["status"]) for row in production["unrelatedDegradations"]],
+            [("check:Generate Screenshots", "unhealthy")],
         )
         fleet = PROJECT.project_fleet_admission_receipt(
             receipt,

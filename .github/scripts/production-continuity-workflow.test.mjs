@@ -186,6 +186,25 @@ it('keeps the external guard bounded, ordered, deduplicated, and credential-free
   assert.doesNotMatch(workflow, /contents: write|actions: write/);
 });
 
+it('keeps production drift blocker receipts report-only with read-only permissions', () => {
+  assert.match(workflow, /Record report-only production blocker receipt/);
+  const policy = load(workflow);
+  assert.equal(
+    policy.jobs['dedupe-drift-blocker'].concurrency.group,
+    'production-drift-blocker-state'
+  );
+  assert.equal(
+    policy.jobs['dedupe-drift-blocker'].concurrency['cancel-in-progress'],
+    false
+  );
+  assert.equal(policy.jobs['dedupe-drift-blocker'].permissions.actions, 'read');
+  assert.ok(
+    policy.jobs['dedupe-drift-blocker'].steps.some(step =>
+      step.uses?.startsWith('actions/upload-artifact@')
+    )
+  );
+});
+
 it('uses an event accepted by the real provider-recovery ingress', () => {
   const event = normalizeDeliveryEvent({
     client_payload: {
