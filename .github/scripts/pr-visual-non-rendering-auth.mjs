@@ -18,4 +18,8 @@ export const AUTH_DATA_FILES = [
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
+  // JOV-230: the HUD gate returns a decision, never markup. The optional
+  // hasSessionCookie short-circuit reuses the same cookie-presence check the
+  // proxy runs, so a cookieless request is refused before any render path.
+  'apps/web/lib/auth/hud.ts',
 ];
