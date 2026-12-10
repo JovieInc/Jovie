@@ -1,0 +1,172 @@
+import { expect, type Locator, test } from '@playwright/test';
+
+test.use({ colorScheme: 'dark' });
+
+function captionContrast(locator: Locator) {
+  return locator.evaluate(element => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d')!;
+    const rgba = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data];
+    };
+    const luminance = (rgb: number[]) => {
+      const linear = rgb.slice(0, 3).map(value => {
+        const srgb = value / 255;
+        return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+      });
+      return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    };
+    const foreground = rgba(getComputedStyle(element).color);
+
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      const background = rgba(style.backgroundColor);
+      if (style.backgroundImage !== 'none' || style.opacity !== '1') return 0;
+      if (background[3] === 0) {
+        if (node.matches('[data-testid="profile-desktop-caption"]')) return 0;
+        continue;
+      }
+      if (background[3] !== 255 || foreground[3] !== 255) return 0;
+      const l1 = luminance(foreground);
+      const l2 = luminance(background);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+    return 0;
+  });
+}
+
+for (const portrait of ['bright', 'dark', 'mixed']) {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 2560, height: 1440 },
+  ]) {
+    test(`${portrait} portrait keeps the caption readable at ${viewport.width}px`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize(viewport);
+      await page.goto(
+        `/iframe.html?id=profile-profiledesktopsurface-states--${portrait}-portrait&viewMode=story&globals=theme:dark`
+      );
+      const cover = page.getByTestId('profile-desktop-cover');
+      const image = cover.locator('img');
+      await expect(image).toBeVisible({ timeout: 60_000 });
+      await expect
+        .poll(() =>
+          image.evaluate(element => {
+            const { naturalWidth, naturalHeight } = element as HTMLImageElement;
+            return naturalHeight > 0 ? naturalWidth / naturalHeight : 0;
+          })
+        )
+        .toBeCloseTo(4 / 5, 2);
+      await expect(image).toHaveCSS('object-fit', 'cover');
+
+      const artist = page.getByRole('link', {
+        name: 'Midnight Radio',
+        exact: true,
+      });
+      await expect(artist).toBeVisible();
+      const media = (await cover.boundingBox())!;
+      expect(media.width / media.height).toBeCloseTo(4 / 5, 2);
+      expect((await artist.boundingBox())!.x).toBeGreaterThanOrEqual(
+        media.x + media.width
+      );
+
+      const caption = page.getByTestId('profile-desktop-caption');
+      const badge = caption.getByRole('img', {
+        name: 'Verified Jovie Profile',
+      });
+      const release = caption.getByText('After the Signal', { exact: true });
+      const status = caption.getByText('Latest Release', { exact: true });
+      const action = caption.getByRole('button', { name: 'Listen' });
+      const social = caption.getByRole('link', {
+        name: 'Follow Midnight Radio on Instagram',
+      });
+
+      for (const target of [caption, badge, release, status, action, social]) {
+        await expect(target).toBeVisible();
+        const box = (await target.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(media.x + media.width);
+      }
+
+      const contrast = {
+        artist: await captionContrast(artist),
+        release: await captionContrast(release),
+        status: await captionContrast(status),
+        action: await captionContrast(action),
+        social: await captionContrast(social),
+      };
+      expect(contrast.artist).toBeGreaterThanOrEqual(3);
+      expect(contrast.release).toBeGreaterThanOrEqual(4.5);
+      expect(contrast.status).toBeGreaterThanOrEqual(4.5);
+      expect(contrast.action).toBeGreaterThanOrEqual(4.5);
+      expect(contrast.social).toBeGreaterThanOrEqual(3);
+      await testInfo.attach('caption-contrast', {
+        body: JSON.stringify(contrast),
+        contentType: 'application/json',
+      });
+
+      await page.getByRole('button', { name: 'Menu', exact: true }).focus();
+      for (const target of [artist, action, social]) {
+        const focusPaint = () =>
+          target.evaluate(element => {
+            const style = getComputedStyle(element);
+            return `${style.boxShadow} ${style.outline}`;
+          });
+        const unfocusedPaint = await focusPaint();
+        await page.keyboard.press('Tab');
+        await expect(target).toBeFocused();
+        await expect.poll(focusPaint).not.toBe(unfocusedPaint);
+      }
+    });
+  }
+}
+
+test('the public profile still uses its compact identity and Listen at 390px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    '/iframe.html?id=profile-publicprofilefixture--claimed&viewMode=story&globals=theme:dark'
+  );
+  const compact = page.getByTestId('profile-compact-shell');
+  const artist = compact.getByRole('link', { name: 'Unfazed', exact: true });
+  const action = compact.getByRole('link', { name: 'Listen', exact: true });
+  const social = compact.getByRole('link', {
+    name: 'Follow Unfazed on Instagram',
+  });
+  await expect(artist).toBeVisible({ timeout: 60_000 });
+  await expect(action).toHaveAttribute('href', '/unfazed/listen');
+  await expect(page.getByTestId('profile-desktop-caption')).toBeHidden();
+  await artist.focus();
+  await page.keyboard.press('Tab');
+  await expect(action).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(social).toBeFocused();
+});
+
+test('a short artist name stays on one line in the narrow three-column desktop caption', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1180, height: 932 });
+  await page.goto(
+    '/iframe.html?id=profile-publicprofilefixture--claimed&viewMode=story&globals=theme:dark&args=fanCapture:true'
+  );
+  const caption = page.getByTestId('profile-desktop-caption');
+  const artist = caption.getByRole('link', { name: 'Unfazed', exact: true });
+  await expect(page.getByTestId('profile-desktop-side-rail')).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(artist).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await artist.evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element.querySelector('span')!);
+      return range.getClientRects().length;
+    })
+  ).toBe(1);
+});
