@@ -74,7 +74,7 @@ describe('ListenView', () => {
     );
 
     expect(
-      screen.getByText("Streaming links aren't available for this profile yet.")
+      screen.getByText('Streaming links aren’t available for this profile yet.')
     ).toBeVisible();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

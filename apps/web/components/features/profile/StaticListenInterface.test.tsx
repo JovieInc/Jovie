@@ -158,11 +158,31 @@ describe('StaticListenInterface', () => {
     );
 
     expect(
-      screen.getByText("Streaming links aren't available for this profile yet.")
+      screen.getByText('Streaming links aren’t available for this profile yet.')
     ).toBeInTheDocument();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('keeps standalone pickers compact and lets embedded pickers fill their panel', () => {
+    const { container, rerender } = render(
+      <StaticListenInterface artist={artist} handle='tim' dspsOverride={dsps} />
+    );
+
+    expect(container.firstElementChild).toHaveClass('w-full', 'max-w-sm');
+
+    rerender(
+      <StaticListenInterface
+        artist={artist}
+        handle='tim'
+        dspsOverride={dsps}
+        containerWidth='full'
+      />
+    );
+
+    expect(container.firstElementChild).toHaveClass('w-full');
+    expect(container.firstElementChild).not.toHaveClass('max-w-sm');
   });
 
   it('hides the help text when asked', () => {

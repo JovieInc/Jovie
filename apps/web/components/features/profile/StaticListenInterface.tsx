@@ -26,6 +26,7 @@ interface StaticListenInterfaceProps {
   readonly dspsOverride?: AvailableDSP[];
   readonly enableDynamicEngagement?: boolean;
   readonly renderMode?: ProfileRenderMode;
+  readonly containerWidth?: 'compact' | 'full';
   readonly emptyStateClassName?: string;
   readonly helpTextClassName?: string;
   readonly hideHelpText?: boolean;
@@ -40,6 +41,7 @@ export const StaticListenInterface = React.memo(function StaticListenInterface({
   dspsOverride,
   enableDynamicEngagement = false,
   renderMode = 'interactive',
+  containerWidth = 'compact',
   emptyStateClassName,
   helpTextClassName,
   hideHelpText = false,
@@ -143,7 +145,7 @@ export const StaticListenInterface = React.memo(function StaticListenInterface({
   };
 
   return (
-    <div className='w-full max-w-sm'>
+    <div className={cn('w-full', containerWidth === 'compact' && 'max-w-sm')}>
       {dsps.length === 0 ? (
         <div
           className={cn(
@@ -151,8 +153,8 @@ export const StaticListenInterface = React.memo(function StaticListenInterface({
             emptyStateClassName
           )}
         >
-          <p className='text-sm text-secondary-token'>
-            Streaming links aren&apos;t available for this profile yet.
+          <p className='text-pretty text-sm text-secondary-token'>
+            Streaming links aren’t available for this profile yet.
           </p>
         </div>
       ) : (

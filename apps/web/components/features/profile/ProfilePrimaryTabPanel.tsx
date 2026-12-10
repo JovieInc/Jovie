@@ -493,7 +493,7 @@ export function ProfilePrimaryTabPanel({
               artist={artist}
               handle={artist.handle}
               dspsOverride={dsps}
-              containerClassName='max-w-none'
+              containerWidth='full'
               hideHelpText
               renderMode={renderMode}
             />
