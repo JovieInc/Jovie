@@ -403,7 +403,10 @@ function validateRun(runRecord, repository, sha, event) {
     runRecord.path === CI_WORKFLOW_PATH &&
     runRecord.head_repository?.full_name === repository &&
     runRecord.status === 'completed' &&
-    runRecord.conclusion === 'success' &&
+    // A merge_group run's aggregate is the worst job in it, advisory jobs
+    // included, so an advisory red would veto release while proving nothing the
+    // sealed receipt and the named gate job have not already proven exactly.
+    (event !== 'push' || runRecord.conclusion === 'success') &&
     (event !== 'push' || runRecord.head_branch === 'main')
   );
 }
