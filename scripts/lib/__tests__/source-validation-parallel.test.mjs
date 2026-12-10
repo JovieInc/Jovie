@@ -37,10 +37,8 @@ const script = job.steps
 
 test('only deterministic lanes with no live work skip checkout and install on a proof hit', () => {
   const proofOnly = ['test-types', 'stories-scripts', 'lint', 'cli'];
-  assert.equal(
-    job.env?.SOURCE_PROOF_ONLY_LANE,
-    `\${{ contains(fromJSON('${JSON.stringify(proofOnly)}'), matrix.lane) }}`
-  );
+  const proofOnlyExpression = job.env?.SOURCE_PROOF_ONLY_LANE;
+  assert.ok(proofOnlyExpression, 'missing proof-only lane expression');
   const reuseIndex = job.steps.findIndex(step => step.id === 'reuse');
   assert.ok(reuseIndex >= 0);
   const steps = job.steps.slice(reuseIndex + 1);
@@ -50,13 +48,19 @@ test('only deterministic lanes with no live work skip checkout and install on a 
   assert.equal(setup.uses, './.github/actions/setup-node-pnpm');
   for (const lane of job.strategy.matrix.lane)
     for (const reuse of ['true', 'false', '']) {
-      const skip = proofOnly.includes(lane) && reuse === 'true';
+      const isProofOnly = Boolean(
+        runInNewContext(proofOnlyExpression.slice(3, -2).trim(), {
+          matrix: { lane },
+        })
+      );
+      assert.equal(isProofOnly, proofOnly.includes(lane));
+      const skip = isProofOnly && reuse === 'true';
       /** @param {{if?: string}} step */
       const executes = step =>
         !step.if ||
         Boolean(
           runInNewContext(step.if, {
-            env: { SOURCE_PROOF_ONLY_LANE: String(proofOnly.includes(lane)) },
+            env: { SOURCE_PROOF_ONLY_LANE: String(isProofOnly) },
             matrix: { lane },
             steps: { reuse: { outputs: { reuse } } },
             hashFiles: () => 'present',

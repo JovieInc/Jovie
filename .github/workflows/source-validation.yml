@@ -171,7 +171,7 @@ jobs:
       matrix:
         lane: [types, test-types, stories-scripts, lint, components, control-contracts, cli, workflows]
     env:
-      SOURCE_PROOF_ONLY_LANE: ${{ contains(fromJSON('["test-types","stories-scripts","lint","cli"]'), matrix.lane) }}
+      SOURCE_PROOF_ONLY_LANE: ${{ matrix.lane == 'test-types' || matrix.lane == 'stories-scripts' || matrix.lane == 'lint' || matrix.lane == 'cli' }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 45
     permissions:
