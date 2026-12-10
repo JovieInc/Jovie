@@ -1,0 +1,20 @@
+{
+  "id": "S1-0002",
+  "release": "USRC17607840",
+  "input": {
+    "kind": "track",
+    "input": "USRC17607840"
+  },
+  "expect": {
+    "status": "resolved",
+    "entity": {
+      "isrc": "USRC17607840",
+      "title": "Signal Fire",
+      "artist": "The Artist"
+    },
+    "links_acceptable": ["spotify", "deezer"],
+    "links_min": 2
+  },
+  "tags": ["isrc", "apple-absent"],
+  "notes": "Apple has no row for this ISRC; Deezer and Spotify still resolve."
+}
