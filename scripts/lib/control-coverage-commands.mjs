@@ -254,8 +254,12 @@ export function buildControlCoverageCommands({
   ];
   const { mode } = readCiContext(process.env);
   const sourceProof = mode === 'pull_request' || mode === 'local';
+  // residualFiles already owns some structural contracts (main runs the merge-queue
+  // compatibility file in every mode), and automation-verify requires each file in
+  // exactly one stage.
+  const alreadyScheduled = new Set([...scriptTests, ...residualFiles]);
   const structuralTests = STRUCTURAL_CI_CONTRACTS.vitest.filter(
-    file => !scriptTests.includes(file)
+    file => !alreadyScheduled.has(file)
   );
   return [
     // Native coverage suite first so prioritizeControlProofs keeps it as the
