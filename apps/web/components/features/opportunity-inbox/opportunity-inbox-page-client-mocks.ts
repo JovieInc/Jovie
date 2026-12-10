@@ -77,3 +77,39 @@ export function inboxMutationsMock(getMocks: () => InboxMutateMocks) {
     },
   };
 }
+
+const TOUR_DATE_MUTATION_KEYS = [
+  'confirmMutation',
+  'rejectMutation',
+  'undoRejectMutation',
+] as const;
+
+/**
+ * All three tour-date mutations share one mutate function; `getMutate` is read
+ * on each hook call so the test file can declare it after the hoisted mock.
+ */
+export function tourDateReviewMutationsMock(
+  getMutate: () => (...args: unknown[]) => unknown
+) {
+  return {
+    useTourDateReviewMutations: () =>
+      Object.fromEntries(
+        TOUR_DATE_MUTATION_KEYS.map(key => [
+          key,
+          { isPending: false, variables: undefined, mutate: getMutate() },
+        ])
+      ),
+  };
+}
+
+/** Unsupported speech-to-text, so the recorder shows its typed fallback. */
+export function webSpeechTranscriberMock() {
+  return {
+    createWebSpeechTranscriber: () => ({
+      isSupported: false,
+      start: vi.fn(),
+      stop: vi.fn(),
+      dispose: vi.fn(),
+    }),
+  };
+}

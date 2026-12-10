@@ -68,21 +68,14 @@ vi.mock('@/lib/founder-review/client', async () =>
   ).founderReviewClientMock()
 );
 
-vi.mock('@/lib/chat/transcriber', () => ({
-  createWebSpeechTranscriber: () => ({
-    isSupported: false,
-    start: vi.fn(),
-    stop: vi.fn(),
-    dispose: vi.fn(),
-  }),
-}));
+vi.mock('@/lib/chat/transcriber', async () =>
+  (
+    await import('./opportunity-inbox-page-client-mocks')
+  ).webSpeechTranscriberMock()
+);
 
 vi.mock('@/features/dashboard/organisms/PreviewDataHydrator', () => ({
-  PreviewDataHydrator: ({
-    initialLinks,
-  }: {
-    initialLinks: readonly unknown[];
-  }) => (
+  PreviewDataHydrator: ({ initialLinks }: { initialLinks: unknown[] }) => (
     <div
       data-testid='preview-data-hydrator'
       data-initial-link-count={initialLinks.length}
@@ -98,25 +91,11 @@ vi.mock('@/lib/queries/useOpportunityInboxMutations', async () =>
 
 const tourDateMutateMock = vi.fn();
 
-vi.mock('@/lib/queries/useTourDateReviewMutations', () => ({
-  useTourDateReviewMutations: () => ({
-    confirmMutation: {
-      isPending: false,
-      variables: undefined,
-      mutate: tourDateMutateMock,
-    },
-    rejectMutation: {
-      isPending: false,
-      variables: undefined,
-      mutate: tourDateMutateMock,
-    },
-    undoRejectMutation: {
-      isPending: false,
-      variables: undefined,
-      mutate: tourDateMutateMock,
-    },
-  }),
-}));
+vi.mock('@/lib/queries/useTourDateReviewMutations', async () =>
+  (
+    await import('./opportunity-inbox-page-client-mocks')
+  ).tourDateReviewMutationsMock(() => tourDateMutateMock)
+);
 
 const HEALTHY_AVAILABILITY = {
   suggestedActions: 'available',
@@ -191,23 +170,19 @@ describe('OpportunityInboxPageClient', () => {
         statusRegister={<div data-testid='flag-status-register-stub' />}
       />
     );
-    const content = screen.getByTestId('opportunity-inbox-content');
     const register = screen.getByTestId('flag-status-register-stub');
-    expect(content).toContainElement(register);
-    expect(
-      register.compareDocumentPosition(
-        screen.getByRole('toolbar', {
-          name: 'Home View',
-        })
-      )
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByTestId('opportunity-inbox-content')).toContainElement(
+      register
+    );
+    const toolbar = screen.getByRole('toolbar', { name: 'Home View' });
+    expect(register.compareDocumentPosition(toolbar)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
   });
 
   it('renders no flag status register when the route supplies none', () => {
     render(<OpportunityInboxPageClient inbox={ONE_CARD_INBOX} />);
-    expect(
-      screen.queryByTestId('flag-status-register-stub')
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('flag-status-register-stub')).toBeNull();
   });
 
   it('switches to read-only completed work and preserves Needs you context', async () => {
