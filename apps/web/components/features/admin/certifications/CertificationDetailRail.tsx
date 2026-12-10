@@ -67,9 +67,9 @@ function EvidenceLink({
       href={href}
       target='_blank'
       rel='noreferrer'
-      className='inline-flex min-w-0 items-center gap-1 text-xs text-secondary-token underline-offset-2 hover:text-primary-token hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/16'
+      className='inline-flex min-w-0 max-w-full items-center gap-1 text-xs text-secondary-token underline-offset-2 hover:text-primary-token hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/16'
     >
-      <span className='truncate' title={label}>
+      <span className='min-w-0 truncate' title={label}>
         {label}
       </span>
       <ExternalLink className='h-3 w-3 shrink-0' aria-hidden='true' />
@@ -126,7 +126,10 @@ function EvidenceSection({ row }: { readonly row: OvieCertificationRow }) {
                           {href ? (
                             <EvidenceLink href={href} label={item.ref} />
                           ) : item.ref ? (
-                            <p className='truncate text-2xs text-tertiary-token'>
+                            <p
+                              className='truncate text-2xs text-tertiary-token'
+                              title={item.ref}
+                            >
                               {item.ref}
                             </p>
                           ) : null}
@@ -160,26 +163,6 @@ function BlockersSection({ row }: { readonly row: OvieCertificationRow }) {
             className='text-xs leading-4 text-secondary-token'
           >
             {blocker.summary}
-          </li>
-        ))}
-      </ul>
-    </DrawerSection>
-  );
-}
-
-function LinksSection({ row }: { readonly row: OvieCertificationRow }) {
-  if (row.links.length === 0) return null;
-  return (
-    <DrawerSection
-      title='Links'
-      surface='plain'
-      className='px-3'
-      testId='certification-links'
-    >
-      <ul className='space-y-1'>
-        {row.links.map(link => (
-          <li key={`${link.kind}:${link.href}`}>
-            <EvidenceLink href={link.href} label={link.label} />
           </li>
         ))}
       </ul>
@@ -401,6 +384,20 @@ export function CertificationDetailRail({
                     },
                   ]
                 : []),
+              {
+                label: 'Links',
+                value: row.links.length ? (
+                  <span className='flex flex-col items-start gap-1'>
+                    {row.links.map(link => (
+                      <EvidenceLink
+                        key={`${link.kind}:${link.href}`}
+                        href={link.href}
+                        label={link.label}
+                      />
+                    ))}
+                  </span>
+                ) : null,
+              },
             ]
           : undefined
       }
@@ -420,7 +417,6 @@ export function CertificationDetailRail({
                 </p>
               </DrawerSection>
             ) : null}
-            <LinksSection row={row} />
           </>
         ) : null
       }

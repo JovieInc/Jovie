@@ -47,6 +47,18 @@ it('routes the Ovie certification and admin adapter to their own populated stori
   ]);
 });
 
+it('routes the shared property row to its empty-value policy story', () => {
+  const component = 'apps/web/components/molecules/drawer/DrawerPropertyRow';
+  const captures = routeChangedFiles([
+    `${component}.tsx`,
+    `${component}.stories.tsx`,
+  ]);
+  assert.equal(captures.missingCoverage, undefined);
+  assert.deepEqual(captures.routes.map(captureStoryId), [
+    'molecules-drawer-drawerpropertyrow--empty-value',
+  ]);
+});
+
 describe('Workspace selection capture', () => {
   for (const file of [
     'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',

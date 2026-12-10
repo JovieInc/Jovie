@@ -174,6 +174,19 @@ describe('EntityRail', () => {
     expect(statusRow?.querySelector('button')).toBeNull();
   });
 
+  it('does not reserve property wrappers for an empty value', () => {
+    renderReleaseRail({
+      overviewProperties: [
+        { label: 'Empty', value: null },
+        { label: 'Measured', value: 0 },
+      ],
+    });
+    expect(screen.getByTestId('entity-rail-property-row')).toHaveTextContent(
+      'Measured0'
+    );
+    expect(screen.queryByText('Empty')).not.toBeInTheDocument();
+  });
+
   it('keeps supplied overview content and opens the full shared activity feed', () => {
     renderReleaseRail({ overviewContent: <p>Existing entity controls</p> });
     expect(screen.getByText('Existing entity controls')).toBeVisible();

@@ -6,7 +6,7 @@ import { Check, Copy } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import { useClipboard } from '@/hooks/useClipboard';
-import { DrawerPropertyRow } from './DrawerPropertyRow';
+import { DrawerPropertyRow, hasDrawerPropertyValue } from './DrawerPropertyRow';
 import { DrawerTabs } from './DrawerTabs';
 import { EntityHeader } from './EntityHeader';
 import {
@@ -176,10 +176,13 @@ export function EntityRail({
     notMeasured(third),
   ];
   const hasActivityTab = config.tabs.some(tab => tab.id === 'activity');
+  const visibleProperties = overviewProperties?.filter(property =>
+    hasDrawerPropertyValue(property.value)
+  );
   const overviewBody = (
     <div data-testid='entity-rail-overview' className='space-y-2'>
-      {overviewProperties && overviewProperties.length > 0 ? (
-        <RailPropertyList properties={overviewProperties} />
+      {visibleProperties && visibleProperties.length > 0 ? (
+        <RailPropertyList properties={visibleProperties} />
       ) : null}
       {overviewContent}
       {activityItems && activityItems.length > 0 ? (

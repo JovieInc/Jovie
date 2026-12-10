@@ -12,6 +12,10 @@ const trackDetailRoute =
 
 export const interactionStoryRoutes = [
   ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/molecules/drawer/DrawerPropertyRow${extension}`,
+    '/iframe.html?id=molecules-drawer-drawerpropertyrow--empty-value&viewMode=story',
+  ]),
+  ...['.tsx', '.stories.tsx'].map(extension => [
     `apps/web/components/features/admin/certifications/CertificationDetailRail${extension}`,
     '/iframe.html?id=features-admin-certifications-certificationdetailrail--review-ready&viewMode=story',
   ]),

@@ -73,11 +73,15 @@ describe('CertificationDetailRail', () => {
     expect(blockers).toHaveTextContent(/^0$/);
     expect(review).toHaveTextContent('Review Ready');
     expect(age).toHaveAttribute('data-state', 'value');
-    expect(
-      within(screen.getByTestId('certification-links')).getByRole('link', {
-        name: /Dogfood transcript/,
-      })
-    ).toHaveAttribute('href', 'https://example.test/transcript');
+    const linkProperty = screen
+      .getAllByTestId('entity-rail-property-row')
+      .find(property => within(property).queryByText('Links'));
+    const transcript = screen.getByRole('link', { name: 'Dogfood transcript' });
+    expect(linkProperty).toContainElement(transcript);
+    expect(transcript).toHaveAttribute(
+      'href',
+      'https://example.test/transcript'
+    );
     expect(screen.queryByTestId('certification-blockers')).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Evidence' }));
     const evidence = screen.getByTestId('certification-evidence');
@@ -106,6 +110,13 @@ describe('CertificationDetailRail', () => {
       'href',
       ref
     );
+    expect(screen.getByTitle(ref)).toHaveTextContent(ref);
+  });
+
+  it('omits the Links property when no links are available', () => {
+    renderRail({ row: { ...fixtureRow('signup'), links: [] } });
+    expect(screen.queryByText('Links')).not.toBeInTheDocument();
+    expect(screen.getByText('Owner')).toBeVisible();
   });
 
   it.each(['Summer', null])('shows shared evidence and owner %s', owner => {

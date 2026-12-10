@@ -1,6 +1,6 @@
 import { TooltipProvider } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import {
   fixtureInventory,
   fixturePacket,
@@ -55,6 +55,17 @@ export const ReviewReady: Story = {
     await expect(
       inspector.getByRole('button', { name: 'Certify' })
     ).toBeVisible();
+    await userEvent.click(inspector.getByRole('tab', { name: 'Evidence' }));
+    const evidence = inspector.getByTestId('certification-evidence');
+    const rightEdge =
+      evidence.getBoundingClientRect().right -
+      Number.parseFloat(getComputedStyle(evidence).paddingRight);
+    for (const link of within(evidence).getAllByRole('link')) {
+      await expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(
+        rightEdge + 1
+      );
+    }
+    await userEvent.click(inspector.getByRole('tab', { name: 'Overview' }));
   },
 };
 
