@@ -131,6 +131,12 @@ What the machines already do, so the steward does not repeat it:
 Still on the steward until automated: two-sided reproduction, fixing the culprit, and writing
 the new guard.
 
+Lane Fix Relay owns stale `lane-fix-red` cleanup. It uses the read app for evidence
+and the existing workflow token for label DELETE. A fresh open, same-repo revision
+must match the green evidence and its label episode; live head holds and unreadable
+evidence stay blocking. Diagnose `stale-label-delete-failed` in Relay before
+investigating admission latency: Green Enroll cannot clear the label.
+
 ## Changelog
 
 - 2026-10-31: created from the merge-queue steward session (Summer owns).
