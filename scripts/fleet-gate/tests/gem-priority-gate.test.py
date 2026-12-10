@@ -739,49 +739,6 @@ class MainReleaseReadySelectionTests(unittest.TestCase):
         self.assertEqual(observed["status"], "unknown")
         self.assertEqual(observed["sha"], MODULE.UNKNOWN_MAIN_SHA)
 
-    def test_non_jovie_lane_binds_main_to_combined_status(self):
-        """JOV-5340: sibling repos have no "Main Release Ready" job; main
-        health binds to the repo's own combined commit status."""
-        def github_response(repo: str, endpoint: str):
-            self.assertEqual(repo, "JovieInc/LogYourBody")
-            if endpoint == "branches/main":
-                return {"commit": {"sha": MAIN_SHA}}
-            if endpoint == f"commits/{MAIN_SHA}/status":
-                return {"state": "success"}
-            if endpoint.startswith(f"commits/{MAIN_SHA}/check-runs?"):
-                return {
-                    "check_runs": [
-                        {
-                            "name": "ci",
-                            "status": "completed",
-                            "conclusion": "success",
-                        }
-                    ]
-                }
-            raise AssertionError(f"unexpected GitHub endpoint: {endpoint}")
-
-        with mock.patch.object(MODULE, "gh_json", side_effect=github_response):
-            observed = MODULE.observe_main("JovieInc/LogYourBody")
-
-        self.assertEqual(observed["status"], "green")
-        self.assertEqual(observed["sha"], MAIN_SHA)
-        self.assertEqual(observed["sourceGate"]["name"], "combined-commit-status")
-
-        def failing_response(repo: str, endpoint: str):
-            if endpoint == "branches/main":
-                return {"commit": {"sha": MAIN_SHA}}
-            if endpoint == f"commits/{MAIN_SHA}/status":
-                return {"state": "failure"}
-            if endpoint.startswith(f"commits/{MAIN_SHA}/check-runs?"):
-                return {"check_runs": []}
-            raise AssertionError(f"unexpected GitHub endpoint: {endpoint}")
-
-        with mock.patch.object(MODULE, "gh_json", side_effect=failing_response):
-            red = MODULE.observe_main("JovieInc/gbrain")
-
-        self.assertEqual(red["status"], "red")
-
-
 def _release_ready_success(started_at: str = "2026-10-22T14:10:00Z") -> dict[str, object]:
     return {
         "name": "Main Release Ready",

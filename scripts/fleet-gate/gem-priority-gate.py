@@ -62,6 +62,17 @@ from gem_gate_contract import (  # noqa: E402
     validate_capacity_receipt as validate_legacy_capacity_receipt,
     v2_validate_capacity_receipt,
 )
+from main_health import (  # noqa: E402
+    NO_VERDICT_CONCLUSIONS,
+    check_verdict,
+    classify_main_checks,
+    context_verdicts,
+    latest_check_attempt,
+    observe_required_contexts,
+    real_attempts,
+    select_main_release_ready,
+    sibling_main_observation,
+)
 from symphony_proof_context import load_context, public_context_diagnostics, validation_args  # noqa: E402
 
 
@@ -405,6 +416,20 @@ def gh_json(repo: str, endpoint: str) -> dict[str, Any]:
     return _gh_json_retrying(repo, endpoint, revalidate=True)
 
 
+def gh_list(repo: str, endpoint: str) -> list[Any]:
+    """Read one GitHub REST array. Evaluated branch rules are a list, not an object."""
+    result = _gh_api(f"repos/{repo}/{endpoint}", None)
+    if result.returncode != 0:
+        raise subprocess.CalledProcessError(
+            result.returncode, result.args, result.stdout, result.stderr
+        )
+    status, _headers, body = _parse_gh_include(result.stdout)
+    value = json.loads(body if status is not None else result.stdout)
+    if not isinstance(value, list):
+        raise ValueError("GitHub response was not an array")
+    return value
+
+
 def _retry_transient_read(error: BaseException, attempt: int) -> bool:
     if attempt + 1 >= GH_TRANSIENT_OBSERVATION_ATTEMPTS:
         return False
@@ -468,91 +493,6 @@ def _gh_json(repo: str, endpoint: str, *, revalidate: bool) -> dict[str, Any]:
         except OSError:
             pass
     return value
-
-
-NO_VERDICT_CONCLUSIONS = frozenset({"skipped", "cancelled", "neutral"})
-
-
-def latest_check_attempt(runs: list[dict[str, Any]]) -> dict[str, Any]:
-    """Pick the latest real attempt of one check name.
-
-    Merge-group / source-inactive jobs complete as ``skipped``. Those are not
-    a red main — treating the newest skip as the source gate flips the fleet
-    to draft-only after every land and zeroes enroll.
-    """
-    def sort_key(run: dict[str, Any]) -> str:
-        return str(run.get("started_at") or run.get("completed_at") or "")
-
-    pool = _real_release_attempts(runs) or runs
-    return max(pool, key=sort_key)
-
-
-def select_main_release_ready(attempts: list[dict[str, Any]]) -> dict[str, Any]:
-    if not attempts:
-        raise ValueError("Main Release Ready check is missing")
-    return latest_check_attempt(attempts)
-
-
-def check_verdict(run: dict[str, Any] | None) -> str:
-    """Classify one check-run attempt against the main-health contract."""
-    if run is None or run.get("status") != "completed":
-        return "pending"
-    conclusion = run.get("conclusion")
-    if conclusion == "success":
-        return "success"
-    if conclusion in NO_VERDICT_CONCLUSIONS:
-        return "no-verdict"
-    return "failed"
-
-
-def classify_main_checks(
-    check_runs: list[dict[str, Any]],
-    required_attempts: dict[str, list[dict[str, Any]]],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Split every check run on the SHA into the required/optional contract.
-
-    JOV-4970: promotion binds only to REQUIRED_MAIN_CHECKS. Every other run is
-    advisory evidence — a pending or failed optional lane stays observable in
-    the receipt without flipping global main health.
-    """
-    by_name: dict[str, list[dict[str, Any]]] = {}
-    for run in check_runs:
-        name = run.get("name")
-        if isinstance(name, str) and name:
-            by_name.setdefault(name, []).append(run)
-    required: list[dict[str, Any]] = []
-    for name in sorted(REQUIRED_MAIN_CHECKS):
-        attempts = required_attempts.get(name, by_name.get(name) or [])
-        if not attempts:
-            required.append(
-                {"name": name, "classification": "required", "verdict": "missing"}
-            )
-            continue
-        latest = latest_check_attempt(attempts)
-        required.append(
-            {
-                "name": name,
-                "classification": "required",
-                "verdict": check_verdict(latest),
-                "status": latest.get("status"),
-                "conclusion": latest.get("conclusion"),
-            }
-        )
-    optional: list[dict[str, Any]] = []
-    for name in sorted(by_name):
-        if name in REQUIRED_MAIN_CHECKS:
-            continue
-        latest = latest_check_attempt(by_name[name])
-        optional.append(
-            {
-                "name": name,
-                "classification": "optional",
-                "verdict": check_verdict(latest),
-                "status": latest.get("status"),
-                "conclusion": latest.get("conclusion"),
-            }
-        )
-    return required, optional
 
 
 def observe_generation_marker(repo: str, sha: object) -> dict[str, Any]:
@@ -766,14 +706,6 @@ def observe_recent_real_release_ready(repo: str, now: datetime) -> dict[str, Any
     return None
 
 
-def _real_release_attempts(attempts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [
-        run
-        for run in attempts
-        if run.get("conclusion") not in {"skipped", "cancelled", "neutral"}
-    ]
-
-
 def observe_main(repo: str) -> dict[str, Any]:
     """Observe main, polling while the exact-head release check is not created or pending.
 
@@ -801,6 +733,17 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
         if not sha:
             raise ValueError("main SHA missing")
         combined = gh_json(repo, f"commits/{sha}/status")
+        # The combined status is a union of every context any app posts on the
+        # head (sibling Vercel projects, bots, integrations). It stays
+        # diagnostic evidence: main health binds to the branch's required
+        # contexts and the production deployment, never to that union
+        # (JOVI-237: a sibling's blocked deploy froze every Jovie promotion).
+        status_states = {
+            str(row.get("context")).strip(): str(row.get("state") or "").lower()
+            for row in (combined.get("statuses") or [])
+            if isinstance(row, dict) and str(row.get("context") or "").strip()
+        }
+        required_contexts: frozenset[str] | None = None
         check_runs: list[dict[str, Any]] = []
         for page in range(1, 11):
             checks = gh_json(repo, f"commits/{sha}/check-runs?per_page=100&page={page}")
@@ -814,28 +757,22 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
         # evidence and stops on a short page; Main Release Ready on a later
         # page (d15d0c50 page 3) still has to be found.
         release_attempts = list_named_check_runs(repo, sha, "Main Release Ready")
-        if not _real_release_attempts(release_attempts):
+        if not real_attempts(release_attempts):
             if is_jovie_repository(repo):
                 release_attempts.extend(observe_main_release_ready_jobs(repo, sha))
             elif not release_attempts:
-                # Sibling lanes do not run Jovie's "Main Release Ready" job;
-                # bind main health to the repo's own combined commit status
-                # instead of freezing on a source check that cannot exist.
-                combined_state = str(combined.get("state") or "unknown")
-                return {
-                    "status": "green"
-                    if combined_state == "success"
-                    else "red"
-                    if combined_state in {"failure", "error"}
-                    else "unknown",
-                    "sha": sha,
-                    "combinedStatus": combined_state,
-                    "sourceGate": {
-                        "name": "combined-commit-status",
-                        "status": "completed",
-                        "conclusion": combined_state,
-                    },
-                }
+                # Sibling lanes do not run Jovie's "Main Release Ready" job.
+                # Judge them by the contexts their own branch protection
+                # requires, never by the union of everything posted on the
+                # head; a repo that publishes no required context keeps the
+                # combined status as the only signal it has.
+                return sibling_main_observation(
+                    sha,
+                    combined,
+                    check_runs,
+                    observe_required_contexts(repo, gh_list),
+                    status_states,
+                )
         # JOV-4970: main health binds to the versioned required-check contract
         # and the exact generation marker, not to every check run on the SHA.
         # Optional lanes (Generate Screenshots, agent suites) stay observable
@@ -850,6 +787,29 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
             {"Main Release Ready": release_attempts},
         )
         failed = [entry["name"] for entry in required_checks if entry["verdict"] == "failed"]
+        # Required branch-protection contexts are the rest of what gates main.
+        # A context that never posts on a main push (PR Ready and friends are
+        # source-PR contexts) is absent, not failed: absence is no verdict.
+        # Every other failing context — a sibling project's blocked deploy, a
+        # bot, an integration — is foreign evidence and never flips main.
+        # The rules read is lazy: it is only needed to classify a failure the
+        # source gate did not already decide.
+        verdicts = context_verdicts(check_runs, status_states)
+        other_failed = sorted(
+            name
+            for name, verdict in verdicts.items()
+            if verdict == "failed" and name not in REQUIRED_MAIN_CHECKS
+        )
+        if other_failed:
+            required_contexts = observe_required_contexts(repo, gh_list)
+        required_failed = [
+            name for name in other_failed if name in (required_contexts or ())
+        ]
+        foreign_failures = [
+            name for name in other_failed if name not in (required_contexts or ())
+        ]
+        if required_failed:
+            failed = failed + required_failed
         unresolved = [
             entry["name"]
             for entry in required_checks
@@ -859,7 +819,7 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
         conclusion = latest.get("conclusion")
         if failed:
             status = "red"
-            reason = "required-check-failed"
+            reason = "required-check-failed" if not required_failed else "required-context-failed"
         elif unresolved:
             status = "unknown"
             reason = (
@@ -892,7 +852,9 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
                 "schema": MAIN_HEALTH_CONTRACT_SCHEMA,
                 "version": MAIN_HEALTH_CONTRACT_VERSION,
                 "requiredChecks": sorted(REQUIRED_MAIN_CHECKS),
+                "requiredContexts": sorted(required_contexts or ()),
             },
+            "foreignFailures": foreign_failures,
             "requiredChecks": required_checks,
             "optionalChecks": optional_checks,
             "checks": required_checks + optional_checks,
@@ -902,9 +864,12 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
                 if entry["verdict"] == "pending"
             ),
             "failedChecks": sorted(
-                entry["name"]
-                for entry in required_checks + optional_checks
-                if entry["verdict"] == "failed"
+                {
+                    entry["name"]
+                    for entry in required_checks + optional_checks
+                    if entry["verdict"] == "failed"
+                }
+                | set(required_failed)
             ),
             "generationVerified": marker.get("verified") is True,
             "marker": marker,

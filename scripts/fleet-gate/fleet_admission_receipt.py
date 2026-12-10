@@ -170,7 +170,7 @@ def _project_signals(value: object) -> dict[str, Any]:
             "verified": marker["verified"],
             "stale": marker.get("stale") is True,
         }
-    for key in ("pendingChecks", "failedChecks"):
+    for key in ("pendingChecks", "failedChecks", "foreignFailures"):
         names = main.get(key)
         if isinstance(names, list) and all(isinstance(name, str) for name in names):
             projected_main[key] = names[:64]
