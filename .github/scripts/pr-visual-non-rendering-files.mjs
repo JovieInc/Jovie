@@ -36,6 +36,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/creator-documents/types.ts',
   // JOV-16900: image URL versioning returns a string and renders nothing; unit suites cover it.
   'apps/web/lib/images/versioning.ts',
+  // TIM-277: Cache-Control policy returns header objects for next.config and
+  // renders nothing; next-config-cache-headers.test.ts covers every value.
+  'apps/web/lib/routing/cache-header-policy.js',
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
   'apps/web/lib/db/schema/creator-documents.ts',

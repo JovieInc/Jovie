@@ -169,6 +169,30 @@ describe('next.config.js Cache-Control rules', () => {
   });
 });
 
+describe('Cache-Control policy module', () => {
+  it('exposes the values next.config.js spreads into its rules', async () => {
+    const policyModule = await import(
+      '../../../lib/routing/cache-header-policy.js'
+    );
+    const policy = policyModule.default ?? policyModule;
+    expect(policy.cacheHeaders.noStore).toEqual({
+      key: 'Cache-Control',
+      value: 'private, no-cache, no-store, must-revalidate',
+    });
+    expect(policy.cacheHeaders.revalidate).toEqual({
+      key: 'Cache-Control',
+      value: 'public, max-age=0, must-revalidate',
+    });
+    expect(policy.staticImageCacheRule.headers).toEqual([
+      { key: 'Cache-Control', value: policy.STATIC_IMAGE_CACHE_CONTROL },
+    ]);
+    expect(policy.STATIC_IMAGE_DIRECTORIES).toContain('product-screenshots');
+    expect(policy.STATIC_IMAGE_DIRECTORIES).toContain('og');
+    for (const dir of policy.STATIC_IMAGE_DIRECTORIES)
+      expect(policy.staticImageCacheRule.source).toContain(dir);
+  });
+});
+
 describe('next.config.js default hygiene', () => {
   it('lists no optimizePackageImports entry that Next already optimizes or that is not installed', () => {
     const optimized = experimental.optimizePackageImports ?? [];
