@@ -185,6 +185,12 @@ describe('TourDateSidebar analytics section', () => {
     renderSidebar();
 
     expect(screen.getByText(/No ticket click data yet/)).toBeInTheDocument();
+    const [clicks, views, cities] = within(
+      screen.getByTestId('entity-rail-stat-row')
+    ).getAllByTestId('stat-tile-value');
+    expect(clicks).toHaveTextContent('0');
+    expect(views).toHaveTextContent('Not measured');
+    expect(cities).toHaveTextContent('0');
   });
 
   it('shows ticket click count and city stats', () => {
@@ -209,12 +215,11 @@ describe('TourDateSidebar analytics section', () => {
       'flat'
     );
     const statRow = within(screen.getByTestId('entity-rail-stat-row'));
-    const [clicks, views, days] = statRow.getAllByTestId('stat-tile-value');
+    const [clicks, views, cities] = statRow.getAllByTestId('stat-tile-value');
     expect(clicks).toHaveTextContent('42');
     expect(views).toHaveTextContent('Not measured');
-    expect(days).toHaveTextContent('Not measured');
-    const cityRow = screen.getByText('Top Cities').parentElement;
-    expect(cityRow).toHaveTextContent('2');
+    expect(cities).toHaveTextContent('2');
+    expect(cities?.parentElement).toHaveTextContent('Ranked Cities');
 
     // Check ranked city list
     expect(screen.getByText('Los Angeles')).toBeInTheDocument();

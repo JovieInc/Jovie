@@ -23,7 +23,6 @@ import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
 import { DatePicker } from '@/components/molecules/DatePicker';
 import { DrawerSection, ShareableLinkRow } from '@/components/molecules/drawer';
-import { DrawerPropertyRow } from '@/components/molecules/drawer/DrawerPropertyRow';
 import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
 import { EntityRail } from '@/components/molecules/drawer/EntityRail';
 import { getEntityRailConfig } from '@/components/molecules/drawer/entityRailConfig';
@@ -40,7 +39,7 @@ import { formatISODate } from '@/lib/utils/date-formatting';
 import { buildTourDateActions } from './tour-date-actions';
 
 const numberFormatter = new Intl.NumberFormat();
-const [ticketClicks, views, daysToShow] =
+const [ticketClicks, views, rankedCities] =
   getEntityRailConfig('tour-date').stats;
 
 interface MiniRankedItem {
@@ -250,10 +249,6 @@ export function TourDateSidebar({
         title={title}
         onClose={onClose}
         contextMenuItems={contextMenuItems}
-        subtitle={
-          tourDate &&
-          `${formatISODate(tourDate.startDate)} · ${[tourDate.city, tourDate.region, tourDate.country].filter(Boolean).join(', ')}`
-        }
         thumbnail={
           tourDate ? (
             <EntityHeaderThumbnail
@@ -274,16 +269,37 @@ export function TourDateSidebar({
             notMeasuredSource: ticketClicks.measuredBy,
           },
           { label: views.label, notMeasuredSource: views.measuredBy },
-          { label: daysToShow.label, notMeasuredSource: daysToShow.measuredBy },
+          {
+            label: rankedCities.label,
+            state: analyticsLoading ? 'loading' : undefined,
+            value:
+              !analyticsError && analyticsData
+                ? numberFormatter.format(analyticsData.topCities.length)
+                : undefined,
+            notMeasuredSource: rankedCities.measuredBy,
+          },
         ]}
         overviewProperties={
           tourDate
             ? [
-                { label: 'Venue', value: tourDate.venueName },
-                {
-                  label: 'Location',
-                  value: `${tourDate.city}, ${tourDate.country}`,
-                },
+                ...(formData.ticketUrl
+                  ? [
+                      {
+                        label: 'Ticket Link',
+                        value: (
+                          <ShareableLinkRow
+                            url={formData.ticketUrl}
+                            displayValue=''
+                            density='rail'
+                            surface='flat'
+                            copyButtonTitle='Copy ticket link'
+                            openButtonTitle='Open ticket link'
+                            testId='tour-date-ticket-link'
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
                 ...(tourDate.provider === 'bandsintown'
                   ? [{ label: 'Source', value: 'Synced from Bandsintown' }]
                   : []),
@@ -295,15 +311,6 @@ export function TourDateSidebar({
         overviewContent={
           tourDate && (
             <div className='space-y-4 px-3 pb-3'>
-              {formData.ticketUrl ? (
-                <ShareableLinkRow
-                  url={formData.ticketUrl}
-                  displayValue='Ticket Link'
-                  density='rail'
-                  surface='flat'
-                  testId='tour-date-ticket-link'
-                />
-              ) : null}
               <div className='space-y-3'>
                 {/* Title */}
                 <div className='space-y-1.5'>
@@ -507,14 +514,6 @@ export function TourDateSidebar({
                 )}
                 {!analyticsLoading && !analyticsError && (
                   <div className='space-y-2'>
-                    {analyticsData ? (
-                      <DrawerPropertyRow
-                        label='Top Cities'
-                        value={numberFormatter.format(
-                          analyticsData.topCities.length
-                        )}
-                      />
-                    ) : null}
                     {(analyticsData?.topCities?.length ?? 0) > 0 && (
                       <MiniRankedList
                         icon={MapPin}

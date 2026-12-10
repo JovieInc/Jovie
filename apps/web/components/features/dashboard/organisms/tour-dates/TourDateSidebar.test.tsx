@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
@@ -144,9 +144,25 @@ describe('TourDateSidebar', () => {
     const stats = screen.getAllByTestId('stat-tile-value');
     expect(stats).toHaveLength(3);
     for (const stat of stats) expect(stat).toHaveTextContent('Not measured');
+    const properties = rail.querySelector(
+      '[data-slot="entity-rail-properties"]'
+    );
+    expect(properties).toHaveTextContent('Ticket Link');
+    expect(properties).not.toHaveTextContent('The Wiltern');
+    expect(properties).not.toHaveTextContent('Los Angeles');
+    expect(rail.querySelector('[data-layout="grid"]')).not.toHaveTextContent(
+      'Los Angeles'
+    );
+    const ticketRow = screen.getByTestId('entity-rail-property-row');
+    const ticketLabel = within(ticketRow).getByText('Ticket Link');
+    expect(ticketLabel).toHaveClass('text-tertiary-token');
+    expect(ticketLabel).not.toHaveClass('font-mono');
     expect(
-      rail.querySelector('[data-slot="entity-rail-properties"]')
-    ).toHaveTextContent('The Wiltern');
+      within(ticketRow).getByRole('button', { name: 'Copy ticket link' })
+    ).toBeVisible();
+    expect(
+      within(ticketRow).getByRole('button', { name: 'Open ticket link' })
+    ).toBeVisible();
     const venue = screen.getByLabelText('Venue', { exact: true });
     await user.clear(venue);
     await user.type(venue, 'Example Hall');
