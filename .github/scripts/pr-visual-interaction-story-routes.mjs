@@ -11,6 +11,16 @@ const trackDetailRoute =
   '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story';
 
 export const interactionStoryRoutes = [
+  ...[
+    'components/features/release/ActionDial.tsx',
+    'components/features/release/ActionDial.stories.tsx',
+    'lib/dial/action-dial-chrome.tsx',
+    'lib/dial/dial-engine.ts',
+    'lib/dial/dial-layout.ts',
+  ].map(file => [
+    `apps/web/${file}`,
+    '/iframe.html?id=release-actiondial--provider-picker&viewMode=story',
+  ]),
   [
     'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
     '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',
