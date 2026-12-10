@@ -294,9 +294,8 @@ export function requiredWinErrors({ title, labels, body }) {
  */
 export function isReproductionCommand(query) {
   const q = (query ?? '').trim();
-  return (
-    /^(?:node|python3|pnpm)\s+\S/.test(q) &&
-    /(?:^|\s)[\w.@/-]+\/[\w.@/-]+/.test(q)
+  return /^(?:node|nodejs|pnpm|npx|npm|yarn|bun|deno|gh|git|python3?|bash|sh|jq|curl|grep|uv|mise|docker)\s+\S/.test(
+    q
   );
 }
 
