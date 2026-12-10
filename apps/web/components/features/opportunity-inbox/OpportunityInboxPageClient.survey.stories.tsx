@@ -47,15 +47,11 @@ const meta = {
         main={
           <OpportunityInboxPageClient
             {...args}
-            notices={
-              <div className='shrink-0 px-6 pt-3'>
-                <div className='max-w-xl'>
-                  <PmfSurveyCard
-                    onDismiss={async () => ({ ok: true })}
-                    onSubmit={async () => ({ ok: true })}
-                  />
-                </div>
-              </div>
+            survey={
+              <PmfSurveyCard
+                onDismiss={async () => ({ ok: true })}
+                onSubmit={async () => ({ ok: true })}
+              />
             }
           />
         }
