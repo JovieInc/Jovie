@@ -6,8 +6,9 @@ import {
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
 import {
-  consumeControlSourceDispatchPreamble,
   normalizeControlLeanSetup,
+  normalizeReceiptOnlySetup,
+  normalizeSourceCommands,
 } from './source-validation-control-lean.test-support.mjs';
 import { normalizeCoverageMatrix } from './source-validation-coverage-migration.test-support.mjs';
 import {
@@ -148,6 +149,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
     });
     const partitions = new Map(SOURCE_PARTITIONS);
     if (split) {
+      normalizeReceiptOnlySetup(source);
       partitions.set('Evaluate repository instruction contracts', [
         "matrix.lane == 'control-contracts'",
         undefined,
@@ -449,52 +451,4 @@ export function normalizeParallelMigration(workflow, options = {}) {
   }
   normalizeUnitReuseGuardProof(result, unitUsesSplitSourceLanes);
   return result;
-}
-
-/** Preserve the full source command multiset while removing only the old
- * background-join wrapper and the new explicit dispatch wrapper.
- * @param {string} run @param {string[] | undefined} lanes
- */
-function normalizeSourceCommands(run, lanes) {
-  let lines = run
-    .split('\n')
-    .map(line => line.trim())
-    .filter(line => line && !line.startsWith('#'));
-  if (lanes) {
-    const commands = consumeControlSourceDispatchPreamble(lines, lanes);
-    // Workflow tooling and CLI publication live in separate unchanged steps.
-    // Every other lane owns one nonempty part of the original command union.
-    for (const lane of lanes.filter(
-      lane => !['workflows', 'cli'].includes(lane)
-    )) {
-      assert.equal(lines.shift(), `if selected ${lane}; then`);
-      const end = lines.indexOf('fi');
-      assert.ok(end > 0, `${lane}: nonempty source contract`);
-      commands.push(...lines.splice(0, end));
-      assert.equal(lines.shift(), 'fi');
-    }
-    assert.deepEqual(lines, []);
-    lines = commands;
-  } else {
-    const background = new Set([
-      'web_types_log="$(mktemp)"',
-      '(',
-      'TYPECHECK_SINGLEFLIGHT_DIR="$(mktemp -d)"',
-      'export TYPECHECK_SINGLEFLIGHT_DIR',
-      ') > "$web_types_log" 2>&1 &',
-      'web_types_pid=$!',
-      'web_types_status=0',
-      'wait "$web_types_pid" || web_types_status=$?',
-      'cat "$web_types_log"',
-      'test "$web_types_status" -eq 0 || exit "$web_types_status"',
-    ]);
-    lines = lines.filter(line => !background.has(line));
-  }
-  // Owned compiler observation: normalize only this complete command. The
-  // original-job comparison still pins every other command and step field.
-  const webTests = 'pnpm --filter @jovie/web run typecheck:tests';
-  lines = lines.map(line =>
-    line === 'WEB_TEST_TYPECHECK_DIAGNOSTICS=1 ' + webTests ? webTests : line
-  );
-  return lines.sort().join('\n');
 }

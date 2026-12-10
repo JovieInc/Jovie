@@ -16,6 +16,7 @@ import test from 'node:test';
 import { load } from 'js-yaml';
 import { webCiContractTestsCommand } from '../../ci-fast-lanes.mjs';
 import { assertAffTipPackLiveShapes } from './source-validation-aff-tip-pack.test-support.mjs';
+import { normalizeReceiptOnlySetup } from './source-validation-control-lean.test-support.mjs';
 import {
   LEGACY_SOURCE_LANES,
   SOURCE_LANES,
@@ -33,6 +34,7 @@ const workflow = /** @type {Workflow} */ (
 function legacySixLanes() {
   const legacy = structuredClone(workflow);
   const source = legacy.jobs.deterministic;
+  normalizeReceiptOnlySetup(source);
   source.strategy.matrix.lane = [...LEGACY_SOURCE_LANES];
   source.steps = source.steps.filter(
     step =>
@@ -177,7 +179,9 @@ test('the advisory check preserves the event base for Source Validation and PR R
 });
 
 test('workflows retain pinned runtimes and the complete actionlint invocation without workspace dependencies', () => {
-  const steps = workflow.jobs.deterministic.steps;
+  const source = structuredClone(workflow.jobs.deterministic);
+  normalizeReceiptOnlySetup(source);
+  const { steps } = source;
   const checkout = steps.find(
     step =>
       typeof step.uses === 'string' &&
@@ -208,8 +212,6 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
     step => step.name === 'Fetch control tip and base history after restore'
   );
   assert.equal(controlFetch.if, "matrix.lane == 'control-contracts'");
-  // CI-106: control pins event base.sha (Aff pattern); other lanes still
-  // tip-fetch refs/heads/$BASE_REF before setup.
   assert.equal(
     controlFetch.env?.BASE_SHA,
     '${{ github.event.pull_request.base.sha }}'
