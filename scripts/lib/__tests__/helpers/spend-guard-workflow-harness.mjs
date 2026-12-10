@@ -86,3 +86,48 @@ export function runStep(name, env = {}) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+/**
+ * The Vercel CLI stand-in for the spend-guard provider test. It answers the
+ * committed command shapes only, refuses the command CLI 68 removed, and can
+ * model a pre-68 CLI (FIXTURE_CLI=legacy) or an unreadable current billing day
+ * (FIXTURE_READ=project).
+ */
+export const SPEND_GUARD_FIXTURE_CLI = `#!${process.execPath}
+const args = process.argv.slice(2);
+if (args.includes('--apply') || args.includes('PATCH')) process.exit(91);
+// CLI 68 moved \`vercel usage\` under \`vercel billing usage\`. TIM-284: the guard
+// must survive that rename, so the fixture refuses the old command the way the
+// real CLI does.
+const currentCli = process.env.FIXTURE_CLI !== 'legacy';
+if (currentCli && args[0] === 'usage') {
+  console.error("Error: unknown command 'usage'");
+  process.exit(1);
+}
+if (!currentCli && args[0] === 'billing' && args[1] === 'usage') {
+  console.error("Error: unknown command 'billing usage'");
+  process.exit(1);
+}
+if (args.includes('budgets')) {
+  if (process.env.FIXTURE_READ === 'budget') {
+    console.log(JSON.stringify({ budget: null }));
+  } else {
+    console.log(JSON.stringify({ budget: { scope: 'team', amount: 250, amountUnit: 'usd' }, spend: { currentSpend: 40 } }));
+  }
+} else if (args.includes('--breakdown')) {
+  const data = Array.from({ length: 8 }, (_, i) => ({
+    periodKey: '2026-12-' + String(i + 1).padStart(2, '0'),
+    services: [{ name: "CDN Requests", cost: i === 7 ? 100 : 10 }],
+  }));
+  console.log(JSON.stringify({ breakdown: { data } }));
+} else if (args.includes('--group-by')) {
+  if (process.env.FIXTURE_READ === 'project' && args.includes('2026-12-08')) process.exit(42);
+  if (args.includes('--since') && args[args.indexOf('--since') + 1] === '2026-12-08') {
+    console.error("Error: Billing cost data is unavailable for 2026-12-08 through 2026-12-08. This does not mean usage was zero.");
+    process.exit(1);
+  }
+  console.log(JSON.stringify({ groupBy: { data: [] } }));
+} else {
+  console.log(JSON.stringify({ projects: [], deployments: [] }));
+}
+`;
