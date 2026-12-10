@@ -106,6 +106,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/webhooks/sms/route.ts',
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
   'apps/web/lib/blob-inspection.ts',
+  // TIM-221: presigned upload-token minting and its shared limiter return JSON
+  // or void; the upload-token route suites and the census guard prove them.
+  'apps/web/lib/blob-presigned-route.ts',
+  'apps/web/lib/rate-limit/upload-token-limiter.ts',
   'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
   // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
