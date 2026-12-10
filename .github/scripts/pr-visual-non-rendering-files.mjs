@@ -1,4 +1,5 @@
 // Non-rendering source paths for the PR visual capture router
+import { ACCOUNT_EMAIL_DATA_FILES } from './pr-visual-non-rendering-account-email.mjs';
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
@@ -13,14 +14,14 @@ import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-pho
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { SERVER_DATA_FILES } from './pr-visual-non-rendering-server-data.mjs';
+import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { TASK_SERVER_FILES } from './pr-visual-non-rendering-task-server.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Reviewed non-rendering paths from the JOV-15384/JOV-8731 failures. Keep this explicit: a
+// library neighbor can contain presentation logic; each path still needs its functional check.
 export const NON_RENDERING_FILES = new Set([
+  ...ACCOUNT_EMAIL_DATA_FILES,
   ...AI_BACKEND_FILES,
   ...AUTH_DATA_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
@@ -182,6 +183,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/accounts/test-account-lease-client.ts',
   'apps/web/lib/accounts/test-account-lease.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
+  // Shipped-fix deploy stamp fired from the frequent cron: one idempotent
+  // bearer POST, no markup and no rendering consumer. The boot and cron
+  // suites prove both halves of the move.
+  'apps/web/lib/recovery/shipped-fix-stamp-cron.server.ts',
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
@@ -357,6 +362,7 @@ export const NON_RENDERING_FILES = new Set([
   ...TASK_SERVER_FILES,
   ...SERVER_DATA_FILES,
   ...CONTENT_CATALOG_FILES,
+  ...SMART_LINK_FILES,
   ...PIPELINE_BACKEND_FILES,
   ...EXTENSION_BACKEND_FILES,
 ]);
