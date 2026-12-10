@@ -94,7 +94,7 @@ describe('TooltipContent collision handling (far-edge placement)', () => {
   it('applies collision defaults through TooltipShortcut (header rail toggle case)', () => {
     render(
       <TooltipProvider>
-        <TooltipShortcut label='Hide profile' shortcut=']' side='bottom'>
+        <TooltipShortcut label='Hide profile' side='bottom'>
           <button type='button'>Rail toggle</button>
         </TooltipShortcut>
       </TooltipProvider>

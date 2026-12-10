@@ -33,6 +33,7 @@ const { contextState, openPreview, previewState, refresh } = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/app/settings/profile',
   useRouter: () => ({ refresh }),
 }));
 

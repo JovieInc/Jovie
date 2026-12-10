@@ -211,9 +211,11 @@ export const TrackTagInspector: Story = {
       })
     );
     const inspector = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await inspector.findByTitle('Measured'));
-    await expect(
-      inspector.getByRole('textbox', { name: 'Edit BPM' })
-    ).toHaveValue('124');
+    await userEvent.click(
+      await inspector.findByRole('button', { name: 'Edit BPM' })
+    );
+    const editor = await inspector.findByRole('textbox', { name: 'Edit BPM' });
+    await expect(editor).toHaveValue('124');
+    await expect(editor).toHaveFocus();
   },
 };

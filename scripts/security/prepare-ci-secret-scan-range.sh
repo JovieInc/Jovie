@@ -158,6 +158,11 @@ fi
 
 assert_current_ref_is_current() {
   local remote_output remote_head lookup_status=0
+  # Each main push owns its immutable before..after range. A later push
+  # scans a different range and cannot supersede this one.
+  if [[ "${GITHUB_EVENT_NAME:-}" == push && "$CURRENT_REF" == refs/heads/main ]]; then
+    return 0
+  fi
   remote_output="$(
     run_bounded_network_command \
       "$GIT_BIN" ls-remote --exit-code "$REMOTE" "$CURRENT_REF"
@@ -168,7 +173,7 @@ assert_current_ref_is_current() {
     # executing. `ls-remote --exit-code` returns 2 exactly when the transport
     # succeeded and the ref is gone, so nothing alive remains to gate:
     # neutralize the dead run instead of burning a red check on it
-    # (merge_group run 35315530383). Pull-request/push refs, a queue ref that
+    # (merge_group run 35315530383). Pull-request refs, a queue ref that
     # moved to a different SHA, and every other lookup failure (deadline,
     # transport) stay fail-closed.
     if [[ $lookup_status -eq 2 ]] \

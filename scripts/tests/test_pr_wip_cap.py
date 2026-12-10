@@ -19,6 +19,31 @@ from test_pr_wip import HEALTHY, POLICY, pr, pr_wip  # noqa: E402  (helpers only
 
 
 class WipCapAdmission(unittest.TestCase):
+    def test_marketing_surface_admits_despite_full_codex_cap_without_claim_conflict(self):
+        import lane_claim_key as lck
+
+        key = "marketing:home:composition"
+        prs = [pr(n, f"codex/jov-{n}") for n in range(12)]
+        out = pr_wip.admit(
+            prs, "codex", {**POLICY, "caps": {"codex": 8}}, capacity=HEALTHY,
+            claim_key=key, marketing_surface=True,
+        )
+        self.assertEqual((out["allowed"], out["reason"], out["wipScope"]), (True, "claim-key-admit", "claim-key"))
+
+    def test_marketing_surface_refuses_same_claim_key_conflict(self):
+        import lane_claim_key as lck
+
+        key = "marketing:route:pay"
+        marker = lck.marker_for_key(key)
+        prs = [pr(n, f"codex/jov-{n}") for n in range(12)]
+        prs.append(pr(50, "codex/marketing-pay", body=marker))
+        out = pr_wip.admit(
+            prs, "codex", {**POLICY, "caps": {"codex": 8}}, capacity=HEALTHY,
+            claim_key=key, marketing_surface=True,
+        )
+        self.assertEqual((out["allowed"], out["reason"]), (False, "claim-key-conflict"))
+        self.assertIn(50, out["landFirst"])
+
     def test_twelve_prs_against_eight_refuse_new_work_and_name_the_prs_to_land(self):
         """Tim 2026-11-22: finish before starting. A full producer gets wip-cap, oldest PRs first."""
         prs = [pr(n, f"codex/jov-{n}", draft=n < 10, state="DIRTY" if n < 6 else "BLOCKED") for n in range(12)]

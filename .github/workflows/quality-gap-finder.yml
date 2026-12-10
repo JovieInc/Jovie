@@ -17,6 +17,7 @@ on:
   workflow_run:
     workflows: [Test Coverage Audit]
     types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:

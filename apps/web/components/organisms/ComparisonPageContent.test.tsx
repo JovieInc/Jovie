@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { getComparison, getComparisonSlugs } from '@/content/comparisons';
+import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { ComparisonPageContent } from './ComparisonPageContent';
 
 const data = getComparison('linktree');
@@ -43,7 +44,7 @@ describe('ComparisonPageContent', () => {
     expect(screen.getByText(data.bottomLine)).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Claim my free profile' })
-    ).toHaveAttribute('href', '/signup?plan=free');
+    ).toHaveAttribute('href', getPublicPriceClaim('free').ctaHref);
     expect(screen.getAllByRole('button')).toHaveLength(data.faq.length);
     expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
       'data-marketing-variant',

@@ -12,7 +12,6 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { SHORTCUTS } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
 import { AudioPlayButton } from './AudioPlayControl';
 import { IconBtn } from './IconBtn';
@@ -130,7 +129,6 @@ export function AudioBar({
       {onPrevious && (
         <IconBtn
           label='Previous'
-          shortcut={SHORTCUTS.previousTrack}
           tooltipSide='top'
           tone='ghost'
           onClick={onPrevious}
@@ -138,11 +136,7 @@ export function AudioBar({
           <SkipBack className='h-4 w-4' strokeWidth={2.5} fill='currentColor' />
         </IconBtn>
       )}
-      <Tooltip
-        label={isPlaying ? 'Pause' : 'Play'}
-        shortcut={SHORTCUTS.playPause}
-        side='top'
-      >
+      <Tooltip label={isPlaying ? 'Pause' : 'Play'} side='top'>
         <AudioPlayButton
           isPlaying={isPlaying}
           onClick={onPlay}
@@ -152,13 +146,7 @@ export function AudioBar({
         />
       </Tooltip>
       {onNext && (
-        <IconBtn
-          label='Next'
-          shortcut={SHORTCUTS.nextTrack}
-          tooltipSide='top'
-          tone='ghost'
-          onClick={onNext}
-        >
+        <IconBtn label='Next' tooltipSide='top' tone='ghost' onClick={onNext}>
           <SkipForward
             className='h-4 w-4'
             strokeWidth={2.5}
@@ -183,7 +171,6 @@ export function AudioBar({
       {track.hasLyrics && onOpenLyrics && (
         <IconBtn
           label={lyricsActive ? 'Close lyrics' : 'Lyrics'}
-          shortcut={SHORTCUTS.toggleLyrics}
           onClick={onOpenLyrics}
           onPointerEnter={onLyricsIntent}
           onFocus={onLyricsIntent}
@@ -197,7 +184,6 @@ export function AudioBar({
       {typeof waveformOn === 'boolean' && onToggleWaveform && (
         <IconBtn
           label={waveformOn ? 'Hide waveform' : 'Show waveform'}
-          shortcut={SHORTCUTS.toggleWaveform}
           onClick={onToggleWaveform}
           active={waveformOn}
           tooltipSide='top'
@@ -299,7 +285,6 @@ export function AudioDockVolume({
     >
       <IconBtn
         label={muted ? 'Unmute' : 'Mute'}
-        shortcut={SHORTCUTS.mute}
         onClick={toggleMute}
         tone='ghost'
         tooltipSide='top'
