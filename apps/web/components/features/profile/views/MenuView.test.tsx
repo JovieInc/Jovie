@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MenuView } from './MenuView';
 
@@ -13,8 +13,11 @@ const baseProps = {
 describe('MenuView', () => {
   it('lists share, pay and contact entries', () => {
     render(<MenuView {...baseProps} />);
+    const actions = screen.getByRole('group', { name: 'Profile Actions' });
     expect(
-      screen.getAllByRole('menuitem').map(item => item.textContent)
+      within(actions)
+        .getAllByRole('button')
+        .map(item => item.textContent)
     ).toEqual(['Share Profile', 'Pay', 'Contact']);
   });
 
@@ -22,19 +25,19 @@ describe('MenuView', () => {
     const onOpenReleaseCredits = vi.fn();
     const { rerender } = render(<MenuView {...baseProps} />);
     expect(
-      screen.queryByRole('menuitem', { name: 'Release credits' })
+      screen.queryByRole('button', { name: 'Release credits' })
     ).toBeNull();
 
     rerender(
       <MenuView {...baseProps} onOpenReleaseCredits={onOpenReleaseCredits} />
     );
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Release credits' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Release credits' }));
     expect(onOpenReleaseCredits).toHaveBeenCalledTimes(1);
   });
 
   it('renders every entry as a non-submitting button', () => {
     render(<MenuView {...baseProps} onOpenReleaseCredits={vi.fn()} />);
-    for (const item of screen.getAllByRole('menuitem')) {
+    for (const item of screen.getAllByRole('button')) {
       expect(item).toHaveAttribute('type', 'button');
     }
   });
