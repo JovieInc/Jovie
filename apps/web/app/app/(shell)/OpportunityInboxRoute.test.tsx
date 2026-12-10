@@ -46,6 +46,7 @@ vi.mock(
       inbox,
       initialLinks,
       notices,
+      statusRegister,
       survey,
     }: {
       readonly connectedDSPs: readonly { readonly id: string }[];
@@ -59,6 +60,7 @@ vi.mock(
       };
       readonly initialLinks: readonly { readonly id: string }[];
       readonly notices?: ReactNode;
+      readonly statusRegister?: ReactNode;
       readonly survey?: ReactNode;
     }) => {
       const [cards, setCards] = useState(inbox.cards);
@@ -74,6 +76,7 @@ vi.mock(
           data-pending-tour-date-count={inbox.tourDates?.pending.length ?? 0}
         >
           {notices}
+          {statusRegister}
           {cards.map(card => (
             <span key={card.id}>{card.id}</span>
           ))}
@@ -187,6 +190,19 @@ describe('OpportunityInboxRoute', () => {
     expect(screen.getByTestId('opportunity-inbox-client')).toContainElement(
       screen.getByTestId('pipeline-banner')
     );
+  });
+
+  it('mounts the code-flag status register only for admins', async () => {
+    const view = render(await OpportunityInboxRoute());
+    expect(
+      screen.queryByTestId('flag-status-register')
+    ).not.toBeInTheDocument();
+    mocks.checkIsAdmin.mockResolvedValue(true);
+    view.rerender(await OpportunityInboxRoute());
+    expect(screen.getByTestId('opportunity-inbox-client')).toContainElement(
+      screen.getByTestId('flag-status-register')
+    );
+    expect(screen.getByTestId('flag-status-group-waiting')).toBeInTheDocument();
   });
 
   it('does not restore a previous account card when its pending mutation fails after an identity switch', async () => {

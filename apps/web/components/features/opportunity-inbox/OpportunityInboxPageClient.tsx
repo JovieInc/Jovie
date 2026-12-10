@@ -74,6 +74,8 @@ export interface OpportunityInboxPageClientProps {
   readonly initialLinks?: readonly ProfileSocialLink[];
   readonly notices?: ReactNode;
   readonly survey?: ReactNode;
+  /** Admin-only code-flag status register, rendered at the top of Home. */
+  readonly statusRegister?: ReactNode;
 }
 
 function sortByStartDate(
@@ -90,6 +92,7 @@ export function OpportunityInboxPageClient({
   initialLinks = [],
   notices,
   survey,
+  statusRegister = null,
 }: OpportunityInboxPageClientProps) {
   const [inboxView, setInboxView] = useState(initialView);
   const [notes, setNotes] = useState('');
@@ -487,6 +490,7 @@ export function OpportunityInboxPageClient({
           data-testid='opportunity-inbox-content'
         >
           {notices}
+          {statusRegister}
           {!showHomeSetup ? (
             <>
               <div
