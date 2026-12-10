@@ -1,11 +1,14 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import {
   certConsumerStories,
+  stories,
   unlandedStories,
 } from '../../../.github/scripts/pr-visual-story-capture-data.mjs';
 import { resolveStoryCaptureRoute } from '../../../.github/scripts/pr-visual-story-capture-resolve.mjs';
+import { UNROUTED_PATHS } from './fixtures/unrouted-paths.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const FEATURES = 'apps/web/components/features';
@@ -84,5 +87,39 @@ describe('cert consumer story registrations', () => {
       return declared !== null && declared.has(id);
     });
     expect(stale).toEqual([]);
+  });
+});
+
+describe('negative routing fixtures cannot collide with registrations', () => {
+  const registered = new Set(
+    [...stories, ...certConsumerStories].map(([file]) => `${FEATURES}/${file}`)
+  );
+
+  it('every canonical unrouted path stays uncapturable and unregistered', () => {
+    for (const fixture of UNROUTED_PATHS) {
+      expect(registered.has(fixture), `${fixture} is registered`).toBe(false);
+      expect(routeChangedFiles([fixture]).missingCoverage, fixture).toEqual([
+        { file: fixture, reason: 'unsupported-surface' },
+      ]);
+    }
+  });
+
+  it('no test asserts unsupported-surface for a registered path', () => {
+    const dir = path.join(ROOT, 'scripts/lib/__tests__');
+    const offenders = [];
+    for (const name of readdirSync(dir)) {
+      if (!/\.test\.mjs$/u.test(name)) continue;
+      const source = readFileSync(path.join(dir, name), 'utf8');
+      // Only a path asserted *as unmapped* is a collision; a positive
+      // assertion ("this registered file captures its story") lives in the
+      // same files and is the opposite.
+      for (const block of source.split(/(?=^\s*(?:it|test)\(|^\s*\[)/mu)) {
+        if (!/unsupported-surface/u.test(block)) continue;
+        if (!/missingCoverage|routes/u.test(block)) continue;
+        for (const match of block.matchAll(/'((?:apps)\/web\/[^']+)'/gu))
+          if (registered.has(match[1])) offenders.push(`${name}: ${match[1]}`);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 });
