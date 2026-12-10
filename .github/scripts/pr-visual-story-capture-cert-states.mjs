@@ -197,6 +197,7 @@ for (const [file, id] of [
   ...certStateStories,
   ...certStateStoryAliases,
   ...adminStateStories,
+  ...authStateStories,
 ]) {
   certStateRouteById.set(file, id);
 }
