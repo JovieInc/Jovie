@@ -2,7 +2,8 @@
  * One accent per marketing section.
  *
  * A section is a marketing source file that renders `<section`, `sectionId`,
- * or MarketingSectionFrame. It must use exactly one Scene Palette role
+ * MarketingSectionFrame, or MarketingGridBand rendered as a section. It must
+ * use exactly one Scene Palette role
  * (ion #3FAFF3 / #11AFFF, ultra #A789F0 / #8E56F5, pulse #EB6AC6 / #F52BB5).
  * Any other hex that is not already a design token is a hardcoded color.
  * Pre-existing misses live in the baseline and can only shrink.
@@ -23,7 +24,8 @@ import { ancestorJson, evaluateRatchet } from './ratchet.mjs';
 export const ACCENT_BASELINE =
   'scripts/invariants/art-direction/accent.baseline.json';
 
-const SECTION = /<section\b|sectionId\s*=|MarketingSectionFrame\b/;
+const SECTION =
+  /<section\b|sectionId\s*=|MarketingSectionFrame\b|<MarketingGridBand\b[^>]*\bas\s*=\s*['"]section['"]/;
 
 function tokenHexes(repoRoot) {
   const allowed = new Set();

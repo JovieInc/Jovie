@@ -28,7 +28,7 @@ describe('MarketingOpticalGrid', () => {
     expect(
       overlay?.querySelectorAll('[data-marketing-grid-column]')
     ).toHaveLength(12);
-    expect(overlay?.querySelectorAll('[data-desktop-only]')).toHaveLength(8);
+    expect(overlay?.querySelectorAll('span:nth-child(n + 5)')).toHaveLength(8);
     expect(
       band?.querySelector('[data-marketing-grid-cell="lead"]')
     ).toContainElement(
@@ -43,5 +43,46 @@ describe('MarketingOpticalGrid', () => {
       </MarketingOpticalGrid>
     );
     expect(container.querySelector('[data-marketing-grid-overlay]')).toBeNull();
+  });
+
+  it('ships the audit overlay inert and hides desktop-only columns in CSS', () => {
+    const { container } = render(
+      <MarketingOpticalGrid overlay='audit'>
+        <MarketingGridBand>
+          <MarketingGridCell id='lead'>
+            <p>Public content</p>
+          </MarketingGridCell>
+        </MarketingGridBand>
+      </MarketingOpticalGrid>
+    );
+    const overlay = container.querySelector('[data-marketing-grid-overlay]');
+    expect(overlay).toHaveAttribute('data-audit-only', 'true');
+    const columns = [...(overlay?.children ?? [])];
+    expect(columns).toHaveLength(12);
+    for (const column of columns) {
+      expect(column.hasAttribute('data-desktop-only')).toBe(false);
+      expect(column.getAttribute('data-marketing-grid-column')).toBeTruthy();
+    }
+  });
+
+  it('places a cell only where a desktop range is declared', () => {
+    const { container } = render(
+      <MarketingOpticalGrid>
+        <MarketingGridBand>
+          <MarketingGridCell id='ranged' desktop={[1, 7]}>
+            <p>Ranged</p>
+          </MarketingGridCell>
+          <MarketingGridCell id='full'>
+            <p>Full</p>
+          </MarketingGridCell>
+        </MarketingGridBand>
+      </MarketingOpticalGrid>
+    );
+    expect(
+      container.querySelector('[data-marketing-grid-cell="ranged"]')
+    ).toHaveStyle({ '--marketing-grid-placement': '1 / 7' });
+    expect(
+      container.querySelector('[data-marketing-grid-cell="full"]')
+    ).not.toHaveAttribute('style');
   });
 });

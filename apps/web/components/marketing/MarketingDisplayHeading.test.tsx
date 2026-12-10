@@ -148,4 +148,25 @@ describe('MarketingDisplayHeading', () => {
     expect(measureMarketingDisplayInk(rtlInk, canvas)).toBeNull();
     expect(context.measureText).not.toHaveBeenCalled();
   });
+
+  it('forwards the heading id and marks the display size it renders', () => {
+    const { container, unmount } = render(
+      <MarketingDisplayHeading as='h1' id='smart-links-title' size='standard'>
+        Find the right fans
+      </MarketingDisplayHeading>
+    );
+    const heading = container.querySelector('h1');
+    expect(heading).toHaveAttribute('id', 'smart-links-title');
+    expect(heading).toHaveAttribute('data-marketing-display-size', 'standard');
+    unmount();
+
+    const plain = render(
+      <MarketingDisplayHeading as='h2'>
+        Find the right audience
+      </MarketingDisplayHeading>
+    );
+    expect(plain.container.querySelector('h2')).not.toHaveAttribute(
+      'data-marketing-display-size'
+    );
+  });
 });
