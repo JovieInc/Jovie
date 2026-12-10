@@ -4,10 +4,10 @@ import {
   EntitySidebarShell,
   type EntitySidebarShellProps,
 } from '@/components/molecules/drawer/EntitySidebarShell';
-import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
+import { RAIL_WIDTH } from '@/components/molecules/drawer/entityRailConfig';
 
 /** Shell allocation, mobile adaptation, and focus behavior stay with the shared drawer. */
-export const ADMIN_DETAIL_RAIL_WIDTH = SIDEBAR_WIDTH;
+export const ADMIN_DETAIL_RAIL_WIDTH = RAIL_WIDTH;
 
 export type AdminDetailRailProps = Omit<
   EntitySidebarShellProps,

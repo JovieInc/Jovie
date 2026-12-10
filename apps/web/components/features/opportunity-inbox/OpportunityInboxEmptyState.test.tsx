@@ -103,6 +103,28 @@ describe('first-run Home', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('focuses the first unfinished setup action before completed rows', async () => {
+    const user = userEvent.setup();
+    render(
+      <OpportunityInboxEmptyState
+        setup={{
+          profileComplete: true,
+          musicConnected: false,
+          linksAdded: true,
+        }}
+      />
+    );
+
+    await user.tab();
+    expect(
+      screen.getByRole('link', { name: /Add Your Music Platforms/ })
+    ).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole('link', { name: /Complete Your Profile\s*— Complete/ })
+    ).toHaveFocus();
+  });
+
   it('offers real setup destinations and a chat without auto-submitting a prompt', async () => {
     render(
       <OpportunityInboxEmptyState
@@ -116,7 +138,7 @@ describe('first-run Home', () => {
     const links = screen.getAllByRole('link');
     expect(links.slice(0, 3).map(link => link.getAttribute('href'))).toEqual([
       '/app/settings/profile',
-      '/app/settings/profile',
+      '/app/settings/profile?tab=music',
       '/app/settings/profile',
     ]);
     expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(

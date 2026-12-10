@@ -1,8 +1,13 @@
 import type {
+  ExtensionDiscoverySuggestion,
   ExtensionFlagsResponse,
   ExtensionSessionStatusResponse,
   ExtensionSummaryResponse,
 } from '@jovie/extension-contracts';
+import {
+  buildSpotifyArtistStartPath,
+  parseSpotifyArtistUrl,
+} from '../../../packages/extension-contracts/spotify-artist.js';
 
 declare const chrome: ChromeGlobal | undefined;
 
@@ -52,6 +57,38 @@ export async function resolveApiBaseUrl(activeTabUrl: string | null) {
 export async function openSignIn(apiBaseUrl: string) {
   const signInUrl = new URL('/sign-in', apiBaseUrl);
   window.open(signInUrl.toString(), '_blank', 'noopener,noreferrer');
+}
+
+export function getTabArtist(tabUrl: string | null) {
+  return tabUrl ? parseSpotifyArtistUrl(new URL(tabUrl)) : null;
+}
+
+export function spotifyArtistHandoffUrl(
+  apiBaseUrl: string,
+  artistUrl: string,
+  artistName: string
+): string | null {
+  const origin = allowlistedOrigin(apiBaseUrl, true);
+  const path = buildSpotifyArtistStartPath(artistUrl, artistName);
+  return origin && path ? new URL(path, origin).href : null;
+}
+
+export function reviewedSpotifyArtistHandoffUrl(
+  artist: ExtensionDiscoverySuggestion,
+  tabUrl: string | null,
+  origin: string
+) {
+  const tabArtist = getTabArtist(tabUrl);
+  if (
+    !tabArtist ||
+    tabArtist.artistId !== artist.artistId ||
+    tabArtist.artistUrl !== artist.artistUrl ||
+    typeof artist.artistName !== 'string' ||
+    typeof artist.hasProfile !== 'boolean'
+  ) {
+    return null;
+  }
+  return spotifyArtistHandoffUrl(origin, artist.artistUrl, artist.artistName);
 }
 
 export async function fetchFlags(apiBaseUrl: string) {

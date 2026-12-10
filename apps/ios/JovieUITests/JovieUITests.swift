@@ -375,7 +375,7 @@ final class JovieUITests: XCTestCase {
     }
 
     attachScreenshot(named: "settings", app: app)
-    for linkTitle in ["Manage Account", "Support", "Billing", "Privacy", "Terms"] {
+    for linkTitle in ["Manage Account", "Delete Account", "Support", "Billing", "Privacy", "Terms"] {
       // Settings rows are native Links, which XCUITest may classify as either
       // buttons or links depending on OS/style, and the accessibility snapshot
       // needs settle time on cold merge-group runners. Match by label across

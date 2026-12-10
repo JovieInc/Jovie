@@ -6,7 +6,10 @@
 
 import { and, sql as drizzleSql, eq, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-import { getExactProfileAccess } from '@/lib/auth/profile-access';
+import {
+  currentProfileOwnerPredicate,
+  getExactProfileAccess,
+} from '@/lib/auth/profile-access';
 import type { DbOrTransaction } from '@/lib/db';
 import { db } from '@/lib/db';
 import { getUserByClerkId } from '@/lib/db/queries/shared';
@@ -152,6 +155,7 @@ export async function updateProfileRecords({
       id: creatorProfiles.id,
       usernameNormalized: creatorProfiles.usernameNormalized,
       settings: creatorProfiles.settings,
+      ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
       theme: creatorProfiles.theme,
       avatarUrl: creatorProfiles.avatarUrl,
       profileEditVersion: creatorProfiles.profileEditVersion,
@@ -169,6 +173,15 @@ export async function updateProfileRecords({
   }
 
   const currentVersion = existingProfile.profileEditVersion ?? 1;
+  if (
+    dbProfileUpdates.isPublic === true &&
+    existingProfile.ownerPublicationChoice === false &&
+    access.ownerUserId !== appUserId
+  )
+    return NextResponse.json(
+      { error: 'Only the owner can publish this private profile' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
   const compareVersion = expectedVersion ?? currentVersion;
   if (
     (expectedVersion !== undefined && expectedVersion !== currentVersion) ||
@@ -235,8 +248,14 @@ export async function updateProfileRecords({
     );
   }
 
+  const ownerChoice =
+    access.ownerUserId === appUserId &&
+    typeof dbProfileUpdates.isPublic === 'boolean'
+      ? dbProfileUpdates.isPublic
+      : undefined;
   const finalProfileUpdates = {
     ...dbProfileUpdates,
+    ownerPublicationChoice: ownerChoice,
     ...(usernameUpdate
       ? { username: usernameUpdate, usernameNormalized: usernameUpdate }
       : {}),
@@ -255,7 +274,9 @@ export async function updateProfileRecords({
       and(
         eq(creatorProfiles.id, profileId),
         eq(creatorProfiles.profileEditVersion, compareVersion),
-        writableProfileForUser(appUserId)
+        ownerChoice !== undefined
+          ? currentProfileOwnerPredicate(appUserId)
+          : writableProfileForUser(appUserId)
       )
     )
     .returning();

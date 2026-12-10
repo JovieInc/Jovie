@@ -251,6 +251,8 @@ export type OvieMcpPrincipal = {
   readonly subject?: string;
   readonly email?: string;
   readonly scopes: readonly string[];
+  /** `oauth` for a bearer token; anything else is treated as a browser session. */
+  readonly via?: 'oauth' | 'session';
 };
 
 export type JsonRpcId = string | number | null;
