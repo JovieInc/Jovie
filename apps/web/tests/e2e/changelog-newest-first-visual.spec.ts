@@ -116,6 +116,32 @@ test.describe('changelog newest first', () => {
       });
     });
 
+    test(`renders the developer changelog section on /developers without horizontal overflow at ${viewport.width}px`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize(viewport);
+      await page.goto('/developers#developer-changelog');
+
+      const section = page.locator('#developer-changelog');
+      await expect(section).toBeVisible();
+      await expect(
+        section.getByRole('heading', { level: 2, name: 'API and tool updates' })
+      ).toBeVisible();
+      await expect(
+        section.getByRole('link', { name: 'product changelog' })
+      ).toHaveAttribute('href', '/changelog');
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await testInfo.attach(`developers-changelog-${viewport.width}px`, {
+        body: await page.screenshot({ animations: 'disabled' }),
+        contentType: 'image/png',
+      });
+    });
+
     test(`keeps release permalinks readable without hero wallpaper at ${viewport.width}px`, async ({
       page,
     }, testInfo) => {
@@ -146,6 +172,11 @@ test.describe('changelog newest first', () => {
           .getByRole('region', { name: 'Resources for this release' })
           .getByRole('link', { name: /RSS Feed/ })
       ).toHaveAttribute('href', '/changelog/feed.xml');
+      await expect(
+        page
+          .getByRole('region', { name: 'Resources for this release' })
+          .getByRole('link', { name: /Developer updates/ })
+      ).toHaveAttribute('href', '/developers#developer-changelog');
       await testInfo.attach(`changelog-release-${viewport.width}px`, {
         body: await page.screenshot({ animations: 'disabled' }),
         contentType: 'image/png',

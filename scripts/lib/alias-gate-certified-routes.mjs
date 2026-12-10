@@ -26,6 +26,14 @@ export const ALIAS_ROUTE_SURFACE = Object.freeze({
   'public-profile-tour': 'public-profile',
 });
 
+export const CANONICAL_SHADOW_SAMPLE = Object.freeze({
+  routeId: 'public-profile-listen',
+  aliasPath: '/dualipa/listen',
+  destination: '/dualipa?mode=listen',
+  canonicalPath: '/dualipa',
+  affordances: ['profile-primary-tab-releases', 'profile-primary-tab-listen'],
+});
+
 /** Parse the ledger response; anything unexpected certifies nothing. */
 export function readCertifiedSurfaces(text) {
   let body;

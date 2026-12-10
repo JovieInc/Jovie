@@ -81,15 +81,29 @@ export function baselineFile(root) {
  */
 export function run({ cwd = process.cwd(), baseRef } = {}) {
   const root = repoRoot(cwd);
-  const files = execFileSync('git', ['ls-files'], {
-    cwd: root,
-    encoding: 'utf8',
-    // Match the adjacent size-ratchet Git reader: this repo's path list
-    // already exceeds Node's default 1 MiB buffer.
-    maxBuffer: 1 << 26,
-  })
-    .split('\n')
-    .filter(Boolean);
+  /** @param {string[]} args */
+  const git = args =>
+    execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 1 << 26,
+    });
+  /** @param {string} from @param {string} to */
+  const changedFiles = (from, to) =>
+    git([
+      'diff',
+      '--name-only',
+      '--no-renames',
+      '--diff-filter=AMT',
+      '-z',
+      from,
+      to,
+    ])
+      .split('\0')
+      .filter(Boolean);
+  const files = baseRef
+    ? changedFiles(git(['merge-base', baseRef, 'HEAD']).trim(), 'HEAD')
+    : git(['ls-files', '-z']).split('\0').filter(Boolean);
   const current = measure(files, file => {
     try {
       return readFileSync(join(root, file), 'utf8');
@@ -103,25 +117,10 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
     : {};
   const fails = compare(current, baseline);
   if (baseRef) {
-    const git = args =>
-      execFileSync('git', args, {
-        cwd: root,
-        encoding: 'utf8',
-        maxBuffer: 1 << 26,
-      });
     // Independent additions can exceed the limit only in the merge. Match
     // hosted CI's combined source instead of trusting the branch's count.
     const tree = git(['merge-tree', '--write-tree', baseRef, 'HEAD']).trim();
-    const changed = git([
-      'diff',
-      '--name-only',
-      '--diff-filter=AM',
-      '-z',
-      baseRef,
-      tree,
-    ])
-      .split('\0')
-      .filter(Boolean);
+    const changed = changedFiles(baseRef, tree);
     const merged = measure(changed, file => git(['show', `${tree}:${file}`]));
     fails.push(
       ...compare(merged, baseline).map(fail => `merged tree: ${fail}`)

@@ -36,6 +36,7 @@ function renderBar(props: Partial<Parameters<typeof AudioBar>[0]> = {}) {
   return { ...view, handlers };
 }
 
+// JOV-17016: transport tooltips omit shortcut keycaps.
 describe('AudioBar states', () => {
   it('routes every transport and mode control', async () => {
     const { container, handlers } = renderBar();

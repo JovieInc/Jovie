@@ -18,8 +18,7 @@ import {
   chooseBackend,
   chooseMode,
   gemQueueMaxSec,
-  isBackendUnavailable,
-  isInfraTimeout,
+  prepushDisposition,
 } from '../lib/prepush-offload.mjs';
 
 const env = process.env;
@@ -79,8 +78,6 @@ const ARGV = {
   ],
   actions: ['scripts/preflight-remote.mjs', '--backend', 'actions'],
 };
-const unavailable = isBackendUnavailable;
-
 export async function main() {
   const t0 = Date.now();
   const load = loadavg()[0];
@@ -111,53 +108,40 @@ export async function main() {
   let backend = first;
   const infra = [];
   let code = 1;
+  let disposition = 'red';
   for (const b of order) {
     backend = b;
-    if (b === 'local') {
-      const r = await run(LOCAL);
-      code = r.code;
-      if (code !== 0 && isInfraTimeout(r)) {
-        infra.push('local-timeout');
-        console.error(
-          `\n[pre-push] INFRA FAILURE, not a code verdict: a check timed out or was killed under host load ${loadavg()[0].toFixed(0)} on ${cores} cores. Re-running the identical gate remotely.`
-        );
-        for (const rb of ['gem', 'actions']) {
-          backend = rb;
-          const rr = await run(ARGV[rb]);
-          code = rr.code;
-          if (code === 0 || (!unavailable(code) && !isInfraTimeout(rr))) break;
-          infra.push(`${rb}-${unavailable(code) ? 'unavailable' : 'timeout'}`);
-        }
-      }
-      break;
-    }
-    console.error(
-      `[pre-push] load ${load.toFixed(0)}/${cores} cores${gem ? `, gem ${gem.load.toFixed(0)}/${gem.cores}` : ''}: running the identical gate on ${b} (evidence bound to HEAD sha + tree)`
-    );
-    const r = await run(ARGV[b]);
-    code = r.code;
-    if (unavailable(code)) {
-      infra.push(`${b}-unavailable`);
+    if (b !== 'local') {
       console.error(
-        `[pre-push] INFRA: ${b} unavailable (not a code failure); trying the next backend`
+        `[pre-push] load ${load.toFixed(0)}/${cores} cores${gem ? `, gem ${gem.load.toFixed(0)}/${gem.cores}` : ''}: running the identical gate on ${b} (evidence bound to HEAD sha + tree)`
       );
-      continue;
     }
-    if (code !== 0 && isInfraTimeout(r)) {
-      infra.push(`${b}-timeout`);
+    const argv = b === 'local' ? LOCAL : ARGV[b];
+    let result = await run(argv);
+    disposition = prepushDisposition(b, result);
+    if (disposition === 'timeout' && b !== 'local') {
+      infra.push(`${b}-${disposition}`);
       console.error(
-        `\n[pre-push] INFRA FAILURE, not a code verdict: a check timed out on ${b}. Retrying once.`
+        `[pre-push] INFRA: ${b} timed out; retrying once (not a code verdict)`
       );
-      code = (await run(ARGV[b])).code;
+      result = await run(argv);
+      disposition = prepushDisposition(b, result);
     }
-    break;
+    code = result.code;
+    if (disposition === 'pass' || disposition === 'red') break;
+    infra.push(`${b}-${disposition}`);
+    if (disposition.startsWith('github-')) break;
+    console.error(`[pre-push] INFRA: ${b} ${disposition} (not a code verdict)`);
   }
-  const outcome = code === 0 ? 'pass' : 'fail';
+  const outcome =
+    disposition === 'pass' ? 'pass' : disposition === 'red' ? 'fail' : 'defer';
   if (code !== 0) {
     console.error(
-      backend === 'local'
-        ? '[pre-push] RED: fix the items above and push again.'
-        : `[pre-push] RED on ${backend}: a real failure. Fix and push again.`
+      outcome === 'defer'
+        ? `[pre-push] INFRA: ${backend} ${disposition}; no verified preflight, push deferred.`
+        : backend === 'local'
+          ? '[pre-push] RED: fix the items above and push again.'
+          : `[pre-push] RED on ${backend}: a real failure. Fix and push again.`
     );
   }
   try {

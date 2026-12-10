@@ -17,7 +17,6 @@ export const DISCOGRAPHY_DATA_FILES = [
   'apps/web/lib/music-resolver/public-schemas.ts',
   'apps/web/lib/music-resolver/catalog-upc-sources.ts',
   'apps/web/lib/music-resolver/in-house.ts',
-  'apps/web/lib/music-resolver/resolution-result.ts',
   'apps/web/lib/discography/queries.ts',
   // Track-tag write and readback for the Library inspector (JOV-16722).
   'apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts',

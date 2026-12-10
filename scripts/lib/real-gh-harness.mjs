@@ -15,7 +15,7 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { basename, delimiter, dirname, join } from 'node:path';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { crc32 } from 'node:zlib';
 
 /**
@@ -54,18 +54,37 @@ export function realGhHarnessTimeoutMs(env = process.env) {
   return Number(raw);
 }
 
-/**
- * A `#!` wrapper is not the real CLI. Hosts may prepend a shim that injects
- * state the harness deliberately isolates (e.g. lane_runner's `gh` shim mints
- * a GitHub App token from `~/.config/jovie-lanes/jovie-bot.pem`, which does
- * not exist under the harness HOME and makes every `gh` call fail).
- */
-function isScriptWrapper(path) {
+function isExecutableFile(path) {
+  try {
+    if (!statSync(path).isFile()) return false;
+    accessSync(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isNativeExecutable(path, platform = process.platform) {
+  if (!isExecutableFile(path)) return false;
   let fd;
   try {
     fd = openSync(path, 'r');
-    const head = Buffer.alloc(2);
-    return readSync(fd, head, 0, 2, 0) === 2 && head.toString() === '#!';
+    const head = Buffer.alloc(4);
+    if (readSync(fd, head, 0, head.length, 0) !== head.length) return false;
+    if (platform === 'win32') return head.readUInt16BE() === 0x4d5a;
+    const magic = head.toString('hex');
+    if (platform === 'darwin')
+      return [
+        'feedface',
+        'cefaedfe',
+        'feedfacf',
+        'cffaedfe',
+        'cafebabe',
+        'bebafeca',
+        'cafebabf',
+        'bfbafeca',
+      ].includes(magic);
+    return magic === '7f454c46';
   } catch {
     return false;
   } finally {
@@ -73,32 +92,23 @@ function isScriptWrapper(path) {
   }
 }
 
-/** Absolute path of the real gh binary, or null when it is not installed. */
+/**
+ * Prefer native gh on PATH, then a native gh.real beside a shim. Never execute
+ * wrappers: they can replace the fixture host and config with real settings.
+ */
 export function resolveRealGh() {
   const names = process.platform === 'win32' ? ['gh.exe', 'gh'] : ['gh'];
-  const candidates = [];
+  const siblings = [];
   for (const dir of (process.env.PATH ?? '').split(delimiter)) {
     if (!dir) continue;
     for (const name of names) {
-      const candidate = join(dir, name);
-      try {
-        accessSync(candidate, constants.X_OK);
-      } catch {
-        continue;
-      }
-      if (!candidates.includes(candidate)) candidates.push(candidate);
+      const candidate = resolve(dir, name);
+      if (isNativeExecutable(candidate)) return candidate;
+      if (name === 'gh' && isExecutableFile(candidate))
+        siblings.push(resolve(dir, 'gh.real'));
     }
   }
-  if (!candidates.length)
-    try {
-      const found = execFileSync('sh', ['-c', 'command -v gh'], {
-        encoding: 'utf8',
-      }).trim();
-      if (found) candidates.push(found);
-    } catch {
-      return null;
-    }
-  return candidates.find(path => !isScriptWrapper(path)) ?? candidates[0];
+  return siblings.find(path => isNativeExecutable(path)) ?? null;
 }
 
 /** First line of `gh --version`, recorded as the exercised boundary version. */
@@ -114,11 +124,9 @@ export function realGhOnlyDirectory(binary, platform = process.platform) {
     const realBinary = realpathSync(binary);
     if (
       basename(realBinary) !== 'gh' ||
-      !statSync(realBinary).isFile() ||
-      isScriptWrapper(realBinary)
+      !isNativeExecutable(realBinary, platform)
     )
       return null;
-    accessSync(realBinary, constants.X_OK);
     const directory = dirname(realBinary);
     if (directory.includes(delimiter)) return null;
     const entries = readdirSync(directory);
@@ -243,7 +251,11 @@ export async function runWithRealGh({
     ? `${callerPrefix}${ghDir}${delimiter}${basePath}`
     : `${ghDir}${delimiter}${callerPath}`;
   try {
-    if (ownedGhDir) copyFileSync(binary, join(ownedGhDir, basename(binary)));
+    if (ownedGhDir)
+      copyFileSync(
+        binary,
+        join(ownedGhDir, process.platform === 'win32' ? 'gh.exe' : 'gh')
+      );
     return await new Promise((done, fail) => {
       const child = spawn('bash', ['-c', script], {
         env: {

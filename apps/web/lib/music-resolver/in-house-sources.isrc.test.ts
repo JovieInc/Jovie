@@ -100,6 +100,25 @@ describe('trackByIsrc', () => {
 
     expect(result.map(track => track.provider)).toEqual(['spotify']);
   });
+
+  it('preserves Deezer version text even when Apple returns a different title for the ISRC', async () => {
+    mocks.lookupAppleMusicByIsrc.mockResolvedValue({
+      url: 'https://music.apple.com/us/song/deezer-song/1',
+      trackName: 'Deezer Song',
+      artistName: 'Deezer Artist',
+    });
+    mocks.lookupDeezerByIsrc.mockResolvedValue(
+      deezerRow({ title: 'Deezer Song (Live)' })
+    );
+    const result = await createDefaultInHouseSources().trackByIsrc(
+      'USABC1234567',
+      'US'
+    );
+    expect(result.find(track => track.provider === 'deezer')?.title).toBe(
+      'Deezer Song (Live)'
+    );
+  });
+
   it('fans an ISRC out to Apple Music, Deezer, and Spotify', async () => {
     mocks.lookupAppleMusicByIsrc.mockResolvedValue({
       url: 'http://itunes.apple.com/us/album/example/1?uo=4',
@@ -137,7 +156,6 @@ describe('trackByIsrc', () => {
       expect.objectContaining({ provider: 'deezer' }),
       expect.objectContaining({ provider: 'spotify' }),
     ]);
-    // The resolver now forwards its abort signal and health ledger too.
     expect(mocks.lookupAppleMusicByIsrc).toHaveBeenCalledWith(
       'us-abc-12-34567',
       expect.objectContaining({ storefront: 'gb' })
@@ -146,5 +164,27 @@ describe('trackByIsrc', () => {
       'us-abc-12-34567',
       expect.objectContaining({ market: 'GB' })
     );
+  });
+
+  it('records a Spotify ISRC outage without losing matches from other providers', async () => {
+    const lookup = await import('@/lib/discography/provider-links');
+    const spotify = vi
+      .spyOn(lookup, 'lookupSpotifyByIsrcOutcome')
+      .mockResolvedValue({ status: 'upstream_error', httpStatus: 503 });
+    try {
+      mocks.lookupDeezerByIsrc.mockResolvedValue(deezerRow({}));
+      const { signal } = new AbortController();
+      const sources = createDefaultInHouseSources(signal);
+      const tracks = await sources.trackByIsrc('USABC1234567', 'US');
+
+      expect(tracks.map(track => track.provider)).toEqual(['deezer']);
+      expect(sources.health?.statuses().spotify).toBe('upstream_error');
+      expect(spotify).toHaveBeenCalledWith('USABC1234567', {
+        market: 'US',
+        signal,
+      });
+    } finally {
+      spotify.mockRestore();
+    }
   });
 });

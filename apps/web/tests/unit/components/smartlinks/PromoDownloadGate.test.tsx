@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PromoDownloadGate } from '@/app/[username]/[slug]/download/PromoDownloadGate';
 
@@ -46,7 +46,7 @@ describe('promo download field errors', () => {
     expect(input).toHaveAttribute('spellcheck', 'false');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAttribute('aria-describedby', error.id);
-    expect(input).toHaveFocus();
+    await waitFor(() => expect(input).toHaveFocus());
 
     fireEvent.change(input, { target: { value: 'fixed@example.com' } });
     expect(input).not.toHaveAttribute('aria-invalid');
@@ -71,7 +71,7 @@ describe('promo download field errors', () => {
     const error = await screen.findByRole('alert');
     expect(digit).toHaveAttribute('aria-invalid', 'true');
     expect(digit).toHaveAttribute('aria-describedby', error.id);
-    expect(digit).toHaveFocus();
+    await waitFor(() => expect(digit).toHaveFocus());
   });
 
   it('announces general failures without marking the email incorrect', async () => {
