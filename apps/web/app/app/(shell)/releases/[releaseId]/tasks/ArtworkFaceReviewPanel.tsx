@@ -12,6 +12,7 @@ import type {
 } from '@/lib/services/canvas/artwork-face-review';
 
 const initialFace: ArtworkFace = { label: '', decision: 'pending' };
+const removeRowLabel = 'Remove Row';
 
 export interface ArtworkFaceReviewPanelProps {
   readonly releaseId: string;
@@ -166,7 +167,7 @@ export function ArtworkFaceReviewPanel({
                     variant='secondary'
                     size='sm'
                     disabled={faces.length === 1}
-                    aria-label={'Remove face ' + (index + 1) + ' from review'}
+                    aria-label={`${removeRowLabel}: Face ${index + 1}`}
                     onClick={() => {
                       setFaces(current =>
                         current.filter(row => row.id !== face.id)
@@ -174,7 +175,7 @@ export function ArtworkFaceReviewPanel({
                       setDirty(true);
                     }}
                   >
-                    Remove Row
+                    {removeRowLabel}
                   </Button>
                 </fieldset>
               ))}

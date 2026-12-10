@@ -43,7 +43,7 @@ jobs:
 
       - name: Exercise retry-cluster and dependency-parity contracts
         if: github.event_name == 'workflow_dispatch'
-        run: node --test scripts/file-quarantine-clusters.test.mjs .github/scripts/dependency-parity-evidence.test.mjs
+        run: node --test scripts/file-quarantine-clusters.test.mjs .github/scripts/dependency-parity-evidence.test.mjs .github/scripts/flakiness-retry-evidence.test.js
 
       # Completed-run jobs/artifacts are immutable per (run id, attempt), so
       # each wake reads only runs it has not seen (JOV-7744).
@@ -81,6 +81,8 @@ jobs:
           GH_TOKEN: ${{ steps.read-token.outputs.token || secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           FLAKY_RUN_CACHE_DIR: .flaky-run-cache
+          FLAKY_CI_RUN_ID: ${{ github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.event == 'push' && github.event.workflow_run.id || '' }}
+          FLAKY_CI_RUN_ATTEMPT: ${{ github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.event == 'push' && github.event.workflow_run.run_attempt || '' }}
         run: node .github/scripts/analyze-test-flakiness.js
 
       # The analyzer bounds the cache and emits a content-digest key (also on
@@ -120,6 +122,12 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/flaky-test-filing-intake.mjs
 
+      - name: File observed CI test-step recoveries in Linear
+        if: ${{ !cancelled() && steps.analyze.outputs.workflow_rerun_detected == 'true' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: node scripts/flaky-test-filing-intake.mjs --workflow-rerun-evidence
+
       - name: Upload flakiness report
         if: always() && hashFiles('flakiness-report.md') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -129,6 +137,7 @@ jobs:
             flakiness-report.md
             flakiness-clusters.json
             flake-issues.json
+            workflow-rerun-evidence.json
           retention-days: 90
 
       - name: Summarize report

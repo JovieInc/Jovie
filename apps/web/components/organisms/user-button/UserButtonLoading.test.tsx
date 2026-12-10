@@ -119,4 +119,8 @@ it('takes keyboard focus as one footer account button named by its status', asyn
   expect(trigger).not.toHaveTextContent('Tim');
   expect(trigger.querySelector('[class*="chevron"]')).toBeNull();
   expect(trigger.querySelector('[data-size="xs"]')).toBeInTheDocument();
+  expect(trigger.querySelector('.sidebar-footer-mark')).toHaveAttribute(
+    'data-seam',
+    ''
+  );
 });

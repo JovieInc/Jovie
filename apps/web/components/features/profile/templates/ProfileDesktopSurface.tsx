@@ -1051,7 +1051,7 @@ export function ProfileDesktopSurface({
               lastTriggerRef.current = menuButtonRef.current;
               onOpenMenu();
             }}
-            aria-haspopup='menu'
+            aria-haspopup='dialog'
             aria-expanded={drawerOpen && overlaysEnabled}
           >
             <MoreHorizontal className='h-5 w-5' />
