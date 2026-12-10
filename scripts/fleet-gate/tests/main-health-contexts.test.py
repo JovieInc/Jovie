@@ -135,9 +135,10 @@ class MainHealthContextTests(unittest.TestCase):
         self.assertEqual(observed["reason"], "required-context-failed")
         self.assertEqual(observed["failedChecks"], ["Migration Guard"])
 
-    def test_observe_main_treats_unreadable_rules_as_no_verdict(self):
-        """Unreadable branch rules are no verdict, never red: the source gate
-        still decides, and a foreign status cannot impersonate it."""
+    def test_observe_main_blocks_when_required_contexts_are_unreadable(self):
+        """A repo whose branch rules we cannot read is not a repo we know is
+        healthy: the failing context we cannot classify holds main at unknown,
+        which blocks promotion, and never slides through as green."""
 
         def github_response(_repo: str, endpoint: str):
             if endpoint == "branches/main":
@@ -161,7 +162,80 @@ class MainHealthContextTests(unittest.TestCase):
         ):
             observed = MODULE.observe_main("JovieInc/Jovie")
 
-        self.assertEqual(observed["status"], "green")
+        self.assertEqual(observed["status"], "unknown")
+        self.assertEqual(observed["reason"], "required-contexts-unreadable")
+
+    def test_observe_main_blocks_when_required_contexts_are_empty(self):
+        """Readable rules that name nothing are drift, not health: main holds
+        at unknown instead of grading a foreign failure as our green."""
+
+        def github_response(_repo: str, endpoint: str):
+            if endpoint == "branches/main":
+                return {"commit": {"sha": MAIN_SHA}}
+            if endpoint == f"commits/{MAIN_SHA}/status":
+                return {
+                    "state": "failure",
+                    "statuses": [
+                        {"context": "Vercel – shouldimake", "state": "failure"}
+                    ],
+                }
+            if endpoint.startswith(f"commits/{MAIN_SHA}/check-runs?"):
+                return {"check_runs": [_release_ready_success()]}
+            if endpoint.startswith("actions/artifacts?"):
+                return {"artifacts": []}
+            raise AssertionError(f"unexpected GitHub endpoint: {endpoint}")
+
+        with (
+            mock.patch.object(MODULE, "gh_json", side_effect=github_response),
+            mock.patch.object(MODULE, "gh_list", return_value=[]),
+        ):
+            observed = MODULE.observe_main("JovieInc/Jovie")
+
+        self.assertEqual(observed["status"], "unknown")
+        self.assertEqual(observed["reason"], "required-contexts-empty")
+
+    def test_observe_main_blocks_when_a_required_context_is_mid_flight(self):
+        """Absence on a final head is absence; a required context that posted
+        a verdict and has not finished is mid-flight and must hold main at
+        unknown rather than pass as green."""
+
+        def github_response(_repo: str, endpoint: str):
+            if endpoint == "branches/main":
+                return {"commit": {"sha": MAIN_SHA}}
+            if endpoint == f"commits/{MAIN_SHA}/status":
+                return {"state": "pending", "statuses": []}
+            if endpoint.startswith(f"commits/{MAIN_SHA}/check-runs?"):
+                return {
+                    "check_runs": [
+                        _release_ready_success(),
+                        {
+                            "name": "PR Ready",
+                            "status": "in_progress",
+                            "conclusion": None,
+                        },
+                    ]
+                }
+            if endpoint.startswith("actions/artifacts?"):
+                return {"artifacts": []}
+            raise AssertionError(f"unexpected GitHub endpoint: {endpoint}")
+
+        rules = [
+            {
+                "type": "required_status_checks",
+                "parameters": {
+                    "required_status_checks": [{"context": "PR Ready"}]
+                },
+            }
+        ]
+        with (
+            mock.patch.object(MODULE, "gh_json", side_effect=github_response),
+            mock.patch.object(MODULE, "gh_list", return_value=rules),
+        ):
+            observed = MODULE.observe_main("JovieInc/Jovie")
+
+        self.assertEqual(observed["status"], "unknown")
+        self.assertEqual(observed["reason"], "required-context-pending")
+        self.assertIn("PR Ready", observed["pendingChecks"])
 
 
 class SiblingLaneMainHealthTests(unittest.TestCase):
@@ -224,7 +298,11 @@ class SiblingLaneMainHealthTests(unittest.TestCase):
                     ],
                 }
             if endpoint.startswith(f"commits/{MAIN_SHA}/check-runs?"):
-                return {"check_runs": []}
+                return {
+                    "check_runs": [
+                        {"name": "ci", "status": "completed", "conclusion": "success"}
+                    ]
+                }
             raise AssertionError(f"unexpected GitHub endpoint: {endpoint}")
 
         with (
@@ -278,8 +356,19 @@ class SiblingLaneMainHealthTests(unittest.TestCase):
         ):
             ungoverned = MODULE.observe_main("JovieInc/gbrain")
 
-        self.assertEqual(ungoverned["status"], "red")
-        self.assertEqual(ungoverned["sourceGate"]["name"], "combined-commit-status")
+        # A repo that requires nothing, or whose rules we cannot read, is not
+        # a repo we know is healthy: the combined status no longer decides.
+        self.assertEqual(ungoverned["status"], "unknown")
+        self.assertEqual(ungoverned["reason"], "required-contexts-empty")
+
+        with (
+            mock.patch.object(MODULE, "gh_json", side_effect=no_rules_combined_failure),
+            mock.patch.object(MODULE, "gh_list", side_effect=OSError("rules unreadable")),
+        ):
+            unreadable = MODULE.observe_main("JovieInc/gbrain")
+
+        self.assertEqual(unreadable["status"], "unknown")
+        self.assertEqual(unreadable["reason"], "required-contexts-unreadable")
 
 
 if __name__ == "__main__":

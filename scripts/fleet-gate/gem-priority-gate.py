@@ -64,10 +64,8 @@ from gem_gate_contract import (  # noqa: E402
 )
 from main_health import (  # noqa: E402
     NO_VERDICT_CONCLUSIONS,
-    check_verdict,
     classify_main_checks,
     context_verdicts,
-    latest_check_attempt,
     observe_required_contexts,
     real_attempts,
     select_main_release_ready,
@@ -800,16 +798,42 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
             for name, verdict in verdicts.items()
             if verdict == "failed" and name not in REQUIRED_MAIN_CHECKS
         )
-        if other_failed:
+        other_pending = sorted(
+            name
+            for name, verdict in verdicts.items()
+            if verdict == "pending" and name not in REQUIRED_MAIN_CHECKS
+        )
+        # The source gate's required contexts are source-PR contexts: they
+        # never post on a push head, so absence there is absence. A context
+        # that did post and has not finished is mid-flight, not absent, and
+        # holds main at unknown. Rules we cannot read, or that name nothing,
+        # are no evidence of health either.
+        context_blocker = ""
+        required_pending: list[str] = []
+        foreign_failures: list[str] = []
+        required_failed: list[str] = []
+        if other_failed or other_pending:
             required_contexts = observe_required_contexts(repo, gh_list)
-        required_failed = [
-            name for name in other_failed if name in (required_contexts or ())
-        ]
-        foreign_failures = [
-            name for name in other_failed if name not in (required_contexts or ())
-        ]
-        if required_failed:
-            failed = failed + required_failed
+            if not required_contexts:
+                context_blocker = (
+                    "required-contexts-unreadable"
+                    if required_contexts is None
+                    else "required-contexts-empty"
+                )
+            else:
+                required_failed = [
+                    name for name in other_failed if name in required_contexts
+                ]
+                required_pending = [
+                    name for name in other_pending if name in required_contexts
+                ]
+                foreign_failures = [
+                    name for name in other_failed if name not in required_contexts
+                ]
+                if required_failed:
+                    failed = failed + required_failed
+                elif required_pending:
+                    context_blocker = "required-context-pending"
         unresolved = [
             entry["name"]
             for entry in required_checks
@@ -820,6 +844,9 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
         if failed:
             status = "red"
             reason = "required-check-failed" if not required_failed else "required-context-failed"
+        elif context_blocker:
+            status = "unknown"
+            reason = context_blocker
         elif unresolved:
             status = "unknown"
             reason = (
@@ -859,9 +886,12 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
             "optionalChecks": optional_checks,
             "checks": required_checks + optional_checks,
             "pendingChecks": sorted(
-                entry["name"]
-                for entry in required_checks + optional_checks
-                if entry["verdict"] == "pending"
+                {
+                    entry["name"]
+                    for entry in required_checks + optional_checks
+                    if entry["verdict"] == "pending"
+                }
+                | set(required_pending)
             ),
             "failedChecks": sorted(
                 {
@@ -874,7 +904,10 @@ def _observe_main_once(repo: str) -> dict[str, Any]:
             "generationVerified": marker.get("verified") is True,
             "marker": marker,
         }
-        if status == "unknown" and (
+        # The ancestor fallback covers the source gate's queue-merge window
+        # only. A required-context blocker is current head evidence: a green
+        # ancestor must not clear it.
+        if status == "unknown" and not context_blocker and (
             conclusion in NO_VERDICT_CONCLUSIONS
             or any(entry["verdict"] in {"missing", "pending", "no-verdict"} for entry in required_checks)
         ):

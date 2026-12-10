@@ -121,7 +121,10 @@ def observe_required_contexts(
     have nothing to do with this repository's release. A blocked sibling
     deployment therefore used to be indistinguishable from our own release
     gate going red (JOVI-237). Only the evaluated branch rules say what
-    actually gates the branch; unreadable rules are no verdict, never red.
+    actually gates the branch. Unreadable rules return ``None`` and an empty
+    required set returns an empty frozenset: the two are different facts, and
+    the caller blocks on both because a repo whose rules we cannot read, or
+    that requires nothing, is not a repo we know is healthy.
     """
     try:
         rules = read_list(repo, "rules/branches/main")
@@ -143,7 +146,7 @@ def observe_required_contexts(
             name = context.get("context") if isinstance(context, dict) else None
             if isinstance(name, str) and name.strip():
                 contexts.add(name.strip())
-    return frozenset(contexts) or None
+    return frozenset(contexts)
 
 
 def context_verdicts(
@@ -183,42 +186,57 @@ def sibling_main_observation(
 ) -> dict[str, Any]:
     """Main health for a lane whose repo has no Jovie source gate.
 
-    Required contexts win when the repo publishes any: only a failing context
-    it actually requires can turn main red. A foreign context on the head (a
-    sibling product's blocked deployment on a shared commit) cannot. With no
-    readable required context the repo's own combined status stays the only
-    available signal.
+    Required contexts are the only evidence: only a failing context the repo
+    actually requires turns main red, and a foreign context on the head (a
+    sibling product's blocked deployment on a shared commit) cannot. Rules we
+    cannot read, or that require nothing, are no evidence of health and hold
+    main at unknown. So does a required context that posted a verdict and has
+    not finished, or that never posted at all: absence is not success.
     """
     combined_state = str(combined.get("state") or "unknown")
     if not required_contexts:
         return {
-            "status": "green"
-            if combined_state == "success"
-            else "red"
-            if combined_state in {"failure", "error"}
-            else "unknown",
+            "status": "unknown",
             "sha": sha,
+            "reason": "required-contexts-unreadable"
+            if required_contexts is None
+            else "required-contexts-empty",
             "combinedStatus": combined_state,
             "sourceGate": {
-                "name": "combined-commit-status",
+                "name": "required-status-checks",
                 "status": "completed",
-                "conclusion": combined_state,
+                "conclusion": "unknown",
             },
         }
     verdicts = context_verdicts(check_runs, status_states)
     failed = sorted(
         name for name in required_contexts if verdicts.get(name) == "failed"
     )
+    pending = sorted(
+        name for name in required_contexts if verdicts.get(name) == "pending"
+    )
+    absent = sorted(name for name in required_contexts if name not in verdicts)
+    if failed:
+        status, reason = "red", "required-context-failed"
+    elif pending or absent:
+        status, reason = "unknown", "required-context-pending"
+    else:
+        status, reason = "green", "required-contexts-green"
     return {
-        "status": "red" if failed else "green",
+        "status": status,
         "sha": sha,
-        "reason": "required-context-failed" if failed else "required-contexts-green",
+        "reason": reason,
         "combinedStatus": combined_state,
         "requiredContexts": sorted(required_contexts),
         "failedChecks": failed,
+        "pendingChecks": pending + absent,
         "sourceGate": {
             "name": "required-status-checks",
             "status": "completed",
-            "conclusion": "failure" if failed else "success",
+            "conclusion": "failure"
+            if failed
+            else "success"
+            if status == "green"
+            else "unknown",
         },
     }
