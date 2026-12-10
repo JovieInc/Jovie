@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { SuggestedLink } from './hooks/useSuggestions';
 import { IngestedSuggestions } from './IngestedSuggestions';
 
@@ -41,5 +42,16 @@ describe('IngestedSuggestions', () => {
       screen.getByRole('button', { name: 'Dismiss Spotify suggestion' })
     );
     expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it('has no a11y violations with a pending suggestion', async () => {
+    const { container } = render(
+      <IngestedSuggestions
+        suggestions={[suggestion]}
+        onAccept={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });

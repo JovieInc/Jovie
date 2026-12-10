@@ -2,9 +2,6 @@
   "schema": "jovie.art-direction-press-state/v1",
   "ids": [
     "raw-clickable:apps/web/components/auth/AuthModalShell.tsx#1",
-    "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx#1",
-    "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx#2",
-    "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx#3",
     "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewInboxComparisonArtboard.tsx#1",
     "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewInboxComparisonArtboard.tsx#2",
     "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewInboxComparisonArtboard.tsx#3",
@@ -21,7 +18,6 @@
     "raw-clickable:apps/web/components/features/dashboard/organisms/contacts-table/columns.tsx#2",
     "raw-clickable:apps/web/components/features/dashboard/organisms/dashboard-audience-table/utils/column-renderers.tsx#1",
     "raw-clickable:apps/web/components/features/dashboard/organisms/dashboard-audience-table/utils/column-renderers.tsx#2",
-    "raw-clickable:apps/web/components/features/dashboard/organisms/links/IngestedSuggestions.tsx#1",
     "raw-clickable:apps/web/components/features/dashboard/organisms/onboarding/OnboardingDspStep.tsx#1",
     "raw-clickable:apps/web/components/features/dashboard/organisms/onboarding/OnboardingHandleStep.tsx#1",
     "raw-clickable:apps/web/components/features/dashboard/organisms/onboarding/OnboardingHandleStep.tsx#2",

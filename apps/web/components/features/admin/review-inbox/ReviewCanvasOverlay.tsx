@@ -82,7 +82,7 @@ export function ReviewCanvasOverlay({
             'pointer-events-none absolute flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-2xs font-semibold tabular-nums ring-2 ring-canvas-0',
             pin.author === 'agent'
               ? 'bg-surface-0 text-primary-token'
-              : 'bg-warning text-black dark:text-black',
+              : 'bg-warning text-(--color-warning-foreground)',
             stale && 'opacity-50'
           )}
           style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}

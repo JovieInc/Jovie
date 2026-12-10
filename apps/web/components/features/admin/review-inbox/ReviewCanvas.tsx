@@ -1,8 +1,10 @@
 'use client';
 
+import { Button, Input, Textarea } from '@jovie/ui';
 import Image from 'next/image';
 import { useId, useRef, useState } from 'react';
 import { AppSegmentControl } from '@/components/atoms/AppSegmentControl';
+import { ReviewAnnotationSurface } from '@/components/molecules/ReviewAnnotationSurface';
 import type {
   ReviewInboxCandidate,
   ReviewInboxMarks,
@@ -11,7 +13,7 @@ import type {
   ReviewInboxStroke,
 } from '@/lib/ovie/review-inbox/contract';
 import { REVIEW_INBOX_MARK_LIMITS } from '@/lib/ovie/review-inbox/contract';
-import { marksForAsset, normalizePoint } from '@/lib/ovie/review-inbox/marks';
+import { marksForAsset } from '@/lib/ovie/review-inbox/marks';
 import { cn } from '@/lib/utils';
 import { ReviewCanvasOverlay } from './ReviewCanvasOverlay';
 
@@ -44,8 +46,6 @@ const TOOL_OPTIONS = [
   { value: 'pin' as const, label: 'Pin' },
   { value: 'draw' as const, label: 'Draw' },
 ];
-const KEY_STEP = 0.02;
-const KEY_STEP_LARGE = 0.1;
 /** Skip pointer samples closer than this (normalized) to keep strokes small. */
 const MIN_POINT_GAP = 0.004;
 
@@ -72,7 +72,6 @@ export function ReviewCanvas({
   compact = false,
   saveLabel = 'Request changes',
 }: ReviewCanvasProps) {
-  const surfaceRef = useRef<HTMLButtonElement>(null);
   const activeStrokeRef = useRef<ReviewInboxPoint[] | null>(null);
   const [tool, setTool] = useState<ReviewCanvasTool>('pin');
   const [draftPins, setDraftPins] = useState<Omit<ReviewInboxPin, 'author'>[]>(
@@ -87,8 +86,8 @@ export function ReviewCanvas({
   );
   const [pinNote, setPinNote] = useState('');
   const [comment, setComment] = useState('');
-  const [cursor, setCursor] = useState<ReviewInboxPoint>([0.5, 0.5]);
-  const [focused, setFocused] = useState(false);
+  const [, setCursor] = useState<ReviewInboxPoint>([0.5, 0.5]);
+  const [, setFocused] = useState(false);
   const [status, setStatus] = useState('');
   const noteId = useId();
   const commentId = useId();
@@ -189,73 +188,59 @@ export function ReviewCanvas({
     setStatus(last.kind === 'pin' ? 'Pin removed.' : 'Stroke removed.');
   }
 
-  function pointFromEvent(event: React.PointerEvent): ReviewInboxPoint | null {
-    const rect = surfaceRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0 || rect.height === 0) return null;
-    return normalizePoint(
-      (event.clientX - rect.left) / rect.width,
-      (event.clientY - rect.top) / rect.height
-    );
-  }
-
-  function onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
-    if (!editable || event.button > 0) return;
-    const point = pointFromEvent(event);
-    if (!point) return;
-    if (tool === 'draw') {
-      event.preventDefault();
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-      startStroke(point);
-    }
-  }
-
-  function onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
-    if (tool !== 'draw' || !activeStrokeRef.current) return;
-    const point = pointFromEvent(event);
-    if (point) extendStroke(point);
-  }
-
-  function onPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
+  function onSurfacePointer(
+    phase: 'down' | 'move' | 'up' | 'cancel',
+    point: ReviewInboxPoint
+  ) {
     if (!editable) return;
-    if (tool === 'draw') {
+    if (phase === 'cancel') {
       if (activeStrokeRef.current) {
-        const point = pointFromEvent(event);
-        if (point) extendStroke(point);
+        activeStrokeRef.current = null;
+        setActiveStroke(null);
+        setStatus('Stroke cancelled.');
+      }
+      return;
+    }
+    if (tool === 'draw') {
+      if (phase === 'down') {
+        startStroke(point);
+        return;
+      }
+      if (phase === 'move') {
+        if (activeStrokeRef.current) extendStroke(point);
+        return;
+      }
+      if (activeStrokeRef.current) {
+        extendStroke(point);
         finishStroke();
       }
       return;
     }
-    const point = pointFromEvent(event);
-    if (point) addPin(point);
+    if (phase === 'up') addPin(point);
   }
 
-  function onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+  function onSurfaceCursorMove(point: ReviewInboxPoint) {
+    if (!editable) return;
+    setCursor(point);
+    if (tool === 'draw') extendStroke(point, true);
+  }
+
+  function onSurfaceActivate(point: ReviewInboxPoint) {
+    if (!editable) return;
+    if (tool === 'pin') {
+      addPin(point);
+      return;
+    }
+    if (activeStrokeRef.current) {
+      finishStroke();
+      return;
+    }
+    startStroke(point);
+    setStatus('Drawing. Use arrow keys, then Enter to finish.');
+  }
+
+  function _onSurfaceKey(event: React.KeyboardEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget || !editable) return;
-    const step = event.shiftKey ? KEY_STEP_LARGE : KEY_STEP;
-    const moves: Record<string, ReviewInboxPoint> = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, -step],
-      ArrowDown: [0, step],
-    };
-    const move = moves[event.key];
-    if (move) {
-      event.preventDefault();
-      const next = normalizePoint(cursor[0] + move[0], cursor[1] + move[1]);
-      setCursor(next);
-      if (tool === 'draw') extendStroke(next, true);
-      return;
-    }
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      if (tool === 'pin') addPin(cursor);
-      else if (activeStrokeRef.current) finishStroke();
-      else {
-        startStroke(cursor);
-        setStatus('Drawing. Use arrow keys, then Enter to finish.');
-      }
-      return;
-    }
     if (event.key === 'Escape' && activeStrokeRef.current) {
       event.preventDefault();
       activeStrokeRef.current = null;
@@ -266,12 +251,6 @@ export function ReviewCanvas({
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
       undo();
-      return;
-    }
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === 'p' || event.key === 'd') {
-      event.preventDefault();
-      setTool(event.key === 'p' ? 'pin' : 'draw');
     }
   }
 
@@ -335,39 +314,31 @@ export function ReviewCanvas({
               semantics='radio'
               aria-label='Annotation Tool'
             />
-            <button
+            <Button
               type='button'
-              className='rounded-md border border-subtle px-2 py-1 text-xs disabled:opacity-40'
+              size='sm'
+              variant='tertiary'
               onClick={undo}
               disabled={!history.length}
             >
               Undo
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
 
-      <button
-        type='button'
-        ref={surfaceRef}
-        aria-label={`${asset.label} canvas, ${tool === 'pin' ? 'pin' : 'draw'} tool`}
-        aria-describedby={helpId}
+      <ReviewAnnotationSurface
+        ariaLabel={`${asset.label} canvas, ${tool === 'pin' ? 'pin' : 'draw'} tool`}
+        ariaDescribedBy={helpId}
+        aspectRatio={`${asset.width} / ${asset.height}`}
         disabled={!editable}
-        data-testid='review-canvas-surface'
-        data-tool={tool}
-        className={cn(
-          'relative block w-full overflow-hidden rounded-lg border border-subtle bg-surface-1 p-0 outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-default',
-          editable && tool === 'draw' && 'cursor-crosshair touch-none',
-          editable && tool === 'pin' && 'cursor-cell'
-        )}
-        style={{ aspectRatio: `${asset.width} / ${asset.height}` }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={finishStroke}
-        onKeyDown={onKeyDown}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        tool={tool}
+        testId='review-canvas-surface'
+        onPointer={onSurfacePointer}
+        onCursorMove={onSurfaceCursorMove}
+        onActivate={onSurfaceActivate}
+        onToolKey={setTool}
+        onFocusChange={setFocused}
       >
         <Image
           src={asset.src}
@@ -385,14 +356,7 @@ export function ReviewCanvas({
           pins={allPins}
           stale={stale}
         />
-        {editable && focused ? (
-          <span
-            aria-hidden='true'
-            className='pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-focus'
-            style={{ left: `${cursor[0] * 100}%`, top: `${cursor[1] * 100}%` }}
-          />
-        ) : null}
-      </button>
+      </ReviewAnnotationSurface>
 
       <p id={helpId} className='text-2xs text-tertiary-token'>
         {editable
@@ -422,9 +386,9 @@ export function ReviewCanvas({
               <label htmlFor={noteId} className='text-xs text-secondary-token'>
                 Pin note
               </label>
-              <input
+              <Input
                 id={noteId}
-                className='mt-1 block w-full rounded-lg border border-subtle bg-surface-0 px-3 py-2 text-sm'
+                className='mt-1'
                 value={pinNote}
                 maxLength={REVIEW_INBOX_MARK_LIMITS.noteChars}
                 onChange={event => setPinNote(event.target.value)}
@@ -440,9 +404,9 @@ export function ReviewCanvas({
               >
                 Comment (optional)
               </label>
-              <textarea
+              <Textarea
                 id={commentId}
-                className='mt-1 block w-full rounded-lg border border-subtle bg-surface-0 px-3 py-2 text-sm'
+                className='mt-1'
                 rows={2}
                 value={comment}
                 maxLength={REVIEW_INBOX_MARK_LIMITS.commentChars}
@@ -451,14 +415,15 @@ export function ReviewCanvas({
             </div>
           )}
           <div className='flex items-center gap-3'>
-            <button
+            <Button
               type='button'
-              className='rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary disabled:opacity-40'
+              size='sm'
+              variant='primary'
               disabled={busy || !draftCount}
               onClick={() => void save()}
             >
               {saveLabel}
-            </button>
+            </Button>
             <span className='text-xs tabular-nums text-tertiary-token'>
               {draftCount
                 ? `${draftCount} unsaved mark${draftCount === 1 ? '' : 's'}`
