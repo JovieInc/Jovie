@@ -389,7 +389,7 @@ describe('POST /api/account/delete', () => {
   it('retries safely after a committed erasure without orphan verifications', async () => {
     // Fence already committed: link column survives, ba user row is gone.
     selectResults.queue.push([
-      { id: 'user_1', deletedAt: new Date(), betterAuthUserId: 'ba_user_1' },
+      { id: 'user_1', deletedAt: new Date(0), betterAuthUserId: 'ba_user_1' },
     ]);
     selectResults.queue.push([]);
     selectResults.queue.push([]);
