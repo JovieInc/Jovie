@@ -97,7 +97,7 @@ describe('publishProductionDeployment', () => {
     await expect(
       publishProductionDeployment({
         ...baseArgs(),
-        gh: fakeGh([], { fail: 'gh api failed with exit 1: branch policy' }),
+        gh: fakeGh([], { fail: 'command failed with exit 1: branch policy' }),
       })
     ).rejects.toThrow(/branch policy/);
   });
