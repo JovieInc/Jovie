@@ -179,13 +179,10 @@ const pageStories = [
   ],
 ];
 const storyRoutes = new Map(
-  [
-    ...stories.map(([file, id]) => [
-      `apps/web/components/features/${file}`,
-      id,
-    ]),
-    ...pageStories,
-  ].map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
+  stories
+    .map(([file, id]) => [`apps/web/components/features/${file}`, id])
+    .concat(pageStories)
+    .map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
 );
 
 // The populated usage chart renders the shared neutral delta.
