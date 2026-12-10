@@ -1,12 +1,24 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import SupportPage from '@/app/(marketing)/support/page';
+import { HOSTNAME } from '@/constants/domains';
 
 // Mock the analytics module
 vi.mock('@/lib/analytics', () => ({
   track: vi.fn(),
   page: vi.fn(),
 }));
+
+vi.mock('@/lib/env-public', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/env-public')>();
+  return {
+    ...actual,
+    publicEnv: {
+      ...actual.publicEnv,
+      NEXT_PUBLIC_PROFILE_HOSTNAME: 'staging.jov.ie',
+    },
+  };
+});
 
 // Mock the constants module (use importOriginal to include re-exports like BASE_URL)
 vi.mock('@/constants/app', async importOriginal => {
@@ -40,11 +52,15 @@ describe('SupportPage', () => {
     );
   });
 
-  it('keeps a direct email fallback', () => {
+  it('keeps the company mailbox as the direct fallback on staging', () => {
     render(<SupportPage />);
 
-    const emailLink = screen.getByRole('link', { name: 'support@jov.ie' });
+    expect(HOSTNAME).toBe('staging.jov.ie');
+    const emailLink = within(
+      screen.getByTestId('marketing-section-cta')
+    ).getByRole('link');
     expect(emailLink).toHaveAttribute('href', 'mailto:support@jov.ie');
+    expect(emailLink).toHaveAccessibleName('support@jov.ie');
   });
 
   it('renders the email CTA on the canonical 28px marketing Button atom', () => {

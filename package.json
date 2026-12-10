@@ -13,6 +13,23 @@
   },
   "packageManager": "pnpm@9.15.9",
   "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@playwright/browser-chromium",
+      "@storybook/nextjs-vite",
+      "@swc/core",
+      "better-sqlite3",
+      "bufferutil",
+      "cbor-extract",
+      "core-js",
+      "electron-winstaller",
+      "esbuild",
+      "msw",
+      "next",
+      "onnxruntime-node",
+      "protobufjs",
+      "utf-8-validate"
+    ],
     "overrides": {
       "cross-spawn": "7.1.1",
       "parse5": "7.1.2",

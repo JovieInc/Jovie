@@ -5,12 +5,10 @@
 import { type RefObject, useContext, useEffect, useRef, useState } from 'react';
 import type { ProfileSocialLink } from '@/app/app/(shell)/dashboard/actions/social-links';
 import { DashboardDataContext } from '@/app/app/(shell)/dashboard/DashboardDataContext';
-import type { AvailableDSP } from '@/lib/dsp';
 import type { HomeSetupProgress } from './OpportunityInboxEmptyState';
 
 interface HomeSetupInput {
   readonly profileId: string | null;
-  readonly connectedDSPs: readonly AvailableDSP[];
   readonly initialLinks: readonly ProfileSocialLink[];
   readonly inboxView: 'needs' | 'done';
   readonly inboxPageRef: RefObject<HTMLDivElement | null>;
@@ -25,7 +23,6 @@ interface HomeSetupInput {
  */
 export function useHomeSetup({
   profileId,
-  connectedDSPs,
   initialLinks,
   inboxView,
   inboxPageRef,
@@ -62,21 +59,26 @@ export function useHomeSetup({
       ?.focus();
   }, [showSetup, inboxPageRef]);
 
-  const setup: HomeSetupProgress | undefined = showSetup
-    ? {
-        profileComplete: data?.profileCompletion.percentage === 100,
-        musicConnected:
-          connectedDSPs.length > 0 || data?.hasMusicLinks === true,
-        linksAdded:
-          initialLinks.some(
-            link =>
-              link.isActive === true &&
-              link.state !== 'suggested' &&
-              link.state !== 'rejected' &&
-              Boolean(link.url.trim())
-          ) || data?.hasSocialLinks === true,
-      }
-    : undefined;
+  let setup: HomeSetupProgress | undefined;
+  if (showSetup && data) {
+    const steps = data.profileCompletion.steps;
+    const profileAction = steps.find(step => step.id !== 'music-links');
+    const musicAction = steps.find(step => step.id === 'music-links');
+    setup = {
+      profileComplete: !profileAction,
+      musicConnected: !musicAction,
+      profileAction,
+      musicAction,
+      linksAdded:
+        initialLinks.some(
+          link =>
+            link.isActive === true &&
+            link.state !== 'suggested' &&
+            link.state !== 'rejected' &&
+            Boolean(link.url.trim())
+        ) || data.hasSocialLinks === true,
+    };
+  }
 
   return {
     setup,

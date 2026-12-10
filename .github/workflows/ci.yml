@@ -1641,6 +1641,13 @@ jobs:
       needs.ci-visual-snapshot-compare.result == 'success' &&
       needs.ci-path-changes.outputs.run_marketing_dom == 'true'
     runs-on: ubuntu-24.04
+    # Two free 2-vCPU runners. Playwright --shard partitions the same spec;
+    # the union is the full route set. fail-fast false so one shard cannot
+    # cancel the other before both have run.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     permissions:
       actions: read
       contents: read
@@ -1708,7 +1715,8 @@ jobs:
           node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
             pnpm exec playwright test tests/product-screenshots/marketing-routes.spec.ts \
               --config=playwright.config.screenshots.ts --project=screenshots \
-              --workers=4 --retries=0 --reporter=line
+              --workers=4 --retries=0 --reporter=line \
+              --shard=${{ matrix.shard }}/2
         env:
           BASE_URL: http://localhost:3230
           CI: 'true'
@@ -1725,7 +1733,7 @@ jobs:
         if: ${{ failure() && hashFiles('apps/web/test-results/**') != '' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
-          name: marketing-routes-visual-${{ github.run_id }}-${{ github.run_attempt }}
+          name: marketing-routes-visual-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           path: apps/web/test-results/
           if-no-files-found: error
           retention-days: 14
@@ -3776,6 +3784,7 @@ jobs:
                   tests/e2e/storybook-destructive-button.spec.ts \
                   tests/e2e/storybook-download-visual.spec.ts \
                   tests/e2e/storybook-elevation.spec.ts \
+                  tests/e2e/storybook-flat-sidebar.spec.ts \
                   tests/e2e/storybook-input.spec.ts \
                   tests/e2e/storybook-status-copy.spec.ts \
                   tests/e2e/storybook-marketing-faq.spec.ts \

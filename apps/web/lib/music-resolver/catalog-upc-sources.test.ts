@@ -12,6 +12,11 @@ vi.mock('@/lib/spotify/client', () => ({
   spotifyClient: { requestJson: mocks.request },
 }));
 
+vi.mock('@/lib/rate-limit', () => ({
+  appleMusicLookupLimiter: { limit: async () => ({ success: true }) },
+  deezerLookupLimiter: { limit: async () => ({ success: true }) },
+}));
+
 import {
   deezerAlbumsByUpc,
   deezerSearchAlbums,
@@ -19,6 +24,8 @@ import {
   spotifySearchAlbums,
   upcVariants,
 } from './catalog-upc-sources';
+import { createProviderHealth } from './provider-outcome';
+import { resetProviderCachesForTests } from './provider-read';
 
 const ID = 'A'.repeat(22);
 const ID2 = 'B'.repeat(22);
@@ -35,6 +42,7 @@ function spotifyAlbum(id: string, upc: string | null, artists = ['Tim White']) {
 
 describe('Spotify UPC and name adapters', () => {
   beforeEach(() => {
+    resetProviderCachesForTests();
     mocks.available.mockReturnValue(true);
     mocks.request.mockReset();
   });
@@ -151,10 +159,14 @@ describe('Spotify UPC and name adapters', () => {
 describe('Deezer UPC and name adapters', () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
+    resetProviderCachesForTests();
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetProviderCachesForTests();
+  });
 
   const deezerAlbum = (upc: string, extra: object = {}) => ({
     id: 12345,
@@ -209,6 +221,62 @@ describe('Deezer UPC and name adapters', () => {
       upc: '602567247746',
       provenance: 'exact_name',
     });
+  });
+
+  it('reads one release for its UPC when the search names exactly one', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes('/search/album')
+        ? Response.json({
+            data: [
+              { id: 12345, title: 'Release', artist: { name: 'Tim White' } },
+            ],
+          })
+        : Response.json(deezerAlbum('602567247746'))
+    );
+
+    const albums = await deezerSearchAlbums('Tim White', 'Release');
+
+    expect(albums).toHaveLength(1);
+    expect(albums[0]).toMatchObject({ upc: '602567247746' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not spend a detail read per same-title candidate', async () => {
+    const candidates = [1, 2, 3, 4, 5].map(id => ({
+      id,
+      title: 'Release',
+      artist: { name: 'Tim White' },
+    }));
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes('/search/album'))
+        return Response.json({ data: candidates });
+      return Response.json(
+        deezerAlbum('602567247746', { id: Number(url.split('/').pop()) })
+      );
+    });
+
+    const albums = await deezerSearchAlbums('Tim White', 'Release');
+
+    // One search read, zero per-row detail reads: the resolver receives every
+    // same-title release as an upc-less candidate and reports ambiguity.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(albums).toHaveLength(5);
+    expect(albums.every(album => album.upc === null)).toBe(true);
+  });
+
+  it('keeps a quota refusal out of absence and off the cache', async () => {
+    const health = createProviderHealth();
+    fetchMock.mockImplementation(async () =>
+      Response.json({ error: { code: 4, type: 'Exception' } })
+    );
+
+    expect(await deezerAlbumsByUpc('602567247746', undefined, health)).toEqual(
+      []
+    );
+    await deezerAlbumsByUpc('602567247746', undefined, health);
+    expect(health.statuses().deezer).toBe('rate_limited');
+    expect(health.degraded()).toBe(true);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
   });
 
   it('abstains on network failure', async () => {
