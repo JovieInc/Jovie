@@ -69,6 +69,7 @@ import { fleetRoomCronJob } from '@/lib/ovie/fleet-room.server';
 import { linearIssueSnapshotCronJob } from '@/lib/ovie/linear-issue-snapshot.server';
 import { applySummerCardDefaults } from '@/lib/ovie/summer-cards.server';
 import { proofStatsCronJob } from '@/lib/proof-stats/cron.server';
+import { shippedFixDeployStampCronJob } from '@/lib/recovery/shipped-fix-stamp-cron.server';
 import {
   probeRedisOperability,
   RedisOperabilityError,
@@ -193,6 +194,7 @@ export async function GET(request: Request) {
       : { success: true, skipped: true };
 
   results.proofStats = await proofStatsCronJob(minute, runSubJob);
+  results.shippedFixDeployStamp = await shippedFixDeployStampCronJob(runSubJob);
 
   // JOV-7880: product truth every run; shipping and Linear hourly. Reads use the snapshot.
   results.companyState = await runSubJob('companyState', async () => {
