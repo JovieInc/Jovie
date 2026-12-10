@@ -79,6 +79,12 @@ function describeCause(cause: unknown): string {
  * nothing came back: a partial import still gives the artist a catalog.
  */
 export function deriveSpotifyImportStatus(result: SpotifyImportResult) {
+  const skippedAll =
+    result.total > 0 &&
+    result.imported === 0 &&
+    result.releases.length === 0 &&
+    (result.sharedAlbums ?? 0) + (result.inFlightAlbums ?? 0) >= result.total;
+  if (skippedAll) return 'failed' as const;
   if (result.success || result.releases.length > 0 || result.imported > 0) {
     return 'complete' as const;
   }

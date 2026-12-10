@@ -67,6 +67,7 @@ import {
 } from '@/lib/ingestion/jobs';
 import type { LyricsFormat } from '@/lib/lyrics';
 import { formatLyrics } from '@/lib/lyrics';
+import { deriveSpotifyImportStatus } from '@/lib/onboarding/spotify-import-retry';
 import {
   checkAppleMusicRescanRateLimit,
   checkIsrcRescanRateLimit,
@@ -167,14 +168,6 @@ function normalizeSpotifyArtistUrl(rawUrl: string, spotifyArtistId: string) {
   }
 
   return `https://open.spotify.com/artist/${encodeURIComponent(spotifyArtistId)}`;
-}
-
-function deriveSpotifyImportStatus(result: SpotifyImportResult) {
-  if (result.success || result.releases.length > 0 || result.imported > 0) {
-    return 'complete' as const;
-  }
-
-  return 'failed' as const;
 }
 
 function getE2EFastSpotifyImportOptions() {
