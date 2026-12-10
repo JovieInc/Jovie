@@ -15,7 +15,6 @@ import type { DbOrTransaction } from '@/lib/db';
 
 const pg = new PGlite();
 const client = drizzle(pg);
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({
   get db() {
     return client;
@@ -37,9 +36,6 @@ vi.mock('@/lib/onboarding/session', () => ({
   getCurrentOnboardingSessionId: async () => 'hermetic-session',
   clearOnboardingSessionCookie: vi.fn(),
 }));
-vi.mock('@/lib/analytics/signup-replay.server', () => ({
-  linkOnboardingSessionReplaysToUser: vi.fn().mockResolvedValue(undefined),
-}));
 vi.mock('@/lib/auth/session', () => ({
   withDbSession: async (fn: (userId: string) => Promise<unknown>) =>
     fn(authenticatedUserId!),
@@ -60,32 +56,14 @@ vi.mock('@/lib/auth/session', () => ({
 vi.mock('@/lib/waitlist/settings', () => ({
   isWaitlistGateEnabled: async () => true,
 }));
-vi.mock('@/lib/accounts/request-account-class.server', () => ({
-  readRequestAccountClassHeader: async () => null,
+
+vi.mock('next/cache', async load => ({
+  ...(await load<typeof import('next/cache')>()),
+  revalidateTag: vi.fn(),
+  revalidatePath: vi.fn(),
 }));
-vi.mock('@/lib/analytics/signup-funnel.server', () => ({
-  recordFunnelStep: vi.fn(),
-}));
-vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
-  recordArtistOfferStage: vi.fn(),
-}));
-vi.mock('@/lib/tasks/chat-work-record', () => ({
-  ensureChatWorkRecord: vi.fn(),
-}));
-vi.mock('@/lib/wallet/apple/profile-pass', () => ({
-  refreshAppleWalletProfilePassForProfileId: vi.fn(),
-}));
-vi.mock('@/app/api/dashboard/profile/lib/response', async load => ({
-  ...(await load<typeof import('@/app/api/dashboard/profile/lib/response')>()),
-  finalizeProfileResponse: vi.fn(),
-}));
-vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
-vi.mock('@/lib/cache/profile', () => ({ invalidateProfileCache: vi.fn() }));
-vi.mock('@/lib/observability/revenue-spine', () => ({
-  captureRevenueSpineFailure: vi.fn(),
-}));
-vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: () => undefined }),
+vi.mock('@/lib/server-analytics', () => ({
+  trackServerEvent: async () => ({ ok: true }),
 }));
 
 beforeAll(async () => {
