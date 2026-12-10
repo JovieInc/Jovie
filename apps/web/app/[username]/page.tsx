@@ -9,12 +9,10 @@ import { isScreenCertSmartLinkProfileRequest } from '@/app/[username]/[slug]/_li
 // lib/routing/profile-publication-edge.ts).
 export const revalidate = 3600;
 
-import { AskJovieWidget } from '@/components/features/ask-jovie/AskJovieWidget';
 import type { ProfileMode } from '@/components/features/profile/contracts';
 import type { PublicRelease } from '@/components/features/profile/releases/types';
 import { UnfazedProfileClient } from '@/components/features/profile/UnfazedProfileClient';
 import { BASE_URL } from '@/constants/app';
-import { DesktopQrOverlayClient } from '@/features/profile/DesktopQrOverlayClient';
 import { assertLiveProfileRoute } from '@/features/profile/live-profile-lock';
 // Artist-paid audience data (view, pixels, funnel) must fire right after
 // hydration with no idle or interaction gate, so these stay in the entry
@@ -557,16 +555,15 @@ async function ArtistPageContent({
         releases={releases}
         catalogLoadFailed={catalogLoadFailed}
         merchCards={merchCards}
+        utilities={
+          // JOV-6571 keeps broad AI off the canonical artist-site journey.
+          isPublicNoAuthSmoke
+            ? undefined
+            : isProofProfile
+              ? 'phone'
+              : 'phone-and-ask'
+        }
       />
-      {isPublicNoAuthSmoke ? null : (
-        <>
-          <DesktopQrOverlayClient handle={artist.handle} />
-          {/* JOV-6571 keeps broad AI off the canonical artist-site journey. */}
-          {!isProofProfile && (
-            <AskJovieWidget username={artist.handle} artistName={artist.name} />
-          )}
-        </>
-      )}
     </>
   );
 }
