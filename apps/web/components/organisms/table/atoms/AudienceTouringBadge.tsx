@@ -3,6 +3,7 @@
 import { StackableBadgeGroup } from '@jovie/ui';
 import { MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatShortDateNoYear } from '@/lib/utils/date-formatting';
 
 export interface AudienceTouringBadgeProps {
   readonly touringCity: string | null;
@@ -17,12 +18,7 @@ export function AudienceTouringBadge({
 }: AudienceTouringBadgeProps) {
   if (!touringCity) return null;
 
-  const formattedDate = showDate
-    ? new Date(showDate).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-      })
-    : null;
+  const formattedDate = showDate ? formatShortDateNoYear(showDate) : null;
 
   const dateSuffix = formattedDate ? ` on ${formattedDate}` : '';
   const title = `Upcoming show in ${touringCity}${dateSuffix}`;

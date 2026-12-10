@@ -29,10 +29,9 @@ const SOURCE_ROUTES = new Map([
     `${ROOT}dashboard-audience-table/AudienceTableSubheader.stories.tsx`,
     [audience],
   ],
-  [
-    `${ROOT}contacts-table/ContactsTable.tsx`,
-    [CONTACTS_CAPTURE_ROUTE, contactsLoading],
-  ],
+  // Populated contacts evidence lives on /app/contacts. Loading chrome is
+  // certified via ContactsTable.stories and ContactsTableSkeleton demo routes.
+  [`${ROOT}contacts-table/ContactsTable.tsx`, [CONTACTS_CAPTURE_ROUTE]],
   [`${ROOT}contacts-table/ContactsTable.stories.tsx`, [contactsLoading]],
   [
     `${ROOT}contacts-table/ContactsTable.states.stories.tsx`,

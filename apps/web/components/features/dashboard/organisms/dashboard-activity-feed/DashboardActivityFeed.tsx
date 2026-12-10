@@ -23,7 +23,7 @@ import {
 } from '@/components/molecules/ActivityFeed';
 import { normalizeDashboardActivityIcon } from '@/lib/activity/dashboard-feed';
 import { useActivityFeedQuery } from '@/lib/queries';
-import { formatTimeAgo } from '@/lib/utils/date-formatting';
+import { formatEnCountLabel, formatTimeAgo } from '@/lib/utils/date-formatting';
 import type { Activity, DashboardActivityFeedProps } from './types';
 
 const ACTIVITY_ICONS: Record<Activity['icon'], typeof Zap> = {
@@ -167,7 +167,7 @@ export function DashboardActivityFeed({
       </div>
       <div className='sr-only' aria-live='polite' aria-atomic='true'>
         {activities.length > 0 &&
-          `${activities.length} ${activities.length === 1 ? 'activity' : 'activities'} loaded`}
+          `${formatEnCountLabel(activities.length, 'activity', 'activities')} loaded`}
         {isRefreshing && 'Refreshing activity feed'}
         {error && `Error: ${error.message || 'Failed to load activity'}`}
       </div>

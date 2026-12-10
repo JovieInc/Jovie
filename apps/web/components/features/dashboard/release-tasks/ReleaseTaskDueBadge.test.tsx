@@ -1,6 +1,9 @@
+// JOV-17012: due badge title uses formatShortDate, not toLocaleDateString.
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { formatShortDate } from '@/lib/utils/date-formatting';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReleaseTaskDueBadge } from './ReleaseTaskDueBadge';
 
@@ -24,7 +27,7 @@ describe('ReleaseTaskDueBadge', () => {
     );
 
     const badge = screen.getByText(text);
-    expect(badge).toHaveAttribute('title', dueDate.toLocaleDateString());
+    expect(badge).toHaveAttribute('title', formatShortDate(dueDate));
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

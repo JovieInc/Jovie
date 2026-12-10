@@ -75,6 +75,7 @@
     "reason": "Read on 2026-11-11: the checker fails growth and reports a shrink without failing, or keeps one entry per file. Each has its own update command; none is wired into scripts/baselines-tighten.mjs yet.",
     "baselines": [
       "apps/web/composite-field.baseline.json",
+      "apps/web/date-plural-copy-ratchet.baseline.json",
       "apps/web/contrast-ratchet.baseline.json",
       "apps/web/lib/eval/assistants-ratchet/baseline-medians.json",
       "apps/web/tests/unit/design-system/arbitrary-radius.baseline.json",

@@ -1,3 +1,5 @@
+// JOV-17012: count/date copy uses shared date-formatting helpers.
+
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';

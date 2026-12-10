@@ -24,6 +24,7 @@ import {
 import { NEUTRAL_BRAND_FALLBACK_HEX } from '@/constants/platforms/brand-colors';
 import { cn } from '@/lib/utils';
 import { getContrastTextOnBrand } from '@/lib/utils/color';
+import { formatEnCountLabel } from '@/lib/utils/date-formatting';
 
 import type { ExtractedLinkInfo } from './useMultiLinkPaste';
 
@@ -152,9 +153,7 @@ export function MultiLinkPasteDialog({
           <span className='flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10'>
             <Icon name='Link' className='h-4 w-4 text-accent' />
           </span>
-          <span>
-            Found {totalLinks} link{totalLinks === 1 ? '' : 's'}
-          </span>
+          <span>Found {formatEnCountLabel(totalLinks, 'link', 'links')}</span>
         </span>
       </DialogTitle>
 
@@ -202,7 +201,7 @@ export function MultiLinkPasteDialog({
           onClick={onConfirm}
           disabled={!hasSelectableLinks}
         >
-          Add {selectableCount} Link{selectableCount === 1 ? '' : 's'}
+          Add {formatEnCountLabel(selectableCount, 'Link', 'Links')}
         </Button>
       </DialogActions>
     </Dialog>

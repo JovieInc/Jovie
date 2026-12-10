@@ -3,6 +3,7 @@ import { ArrowRight, AudioLines, RefreshCw } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { InfoBox } from '@/components/molecules/InfoBox';
+import { formatShortDate } from '@/lib/utils/date-formatting';
 import { EmptyState, FlatPanel, StepFrame } from './OnboardingV2Panels';
 import {
   getDspStatusLabel,
@@ -246,7 +247,7 @@ export function OnboardingV2DiscoveryStep({
                     </p>
                     <p className='text-sm text-secondary-token'>
                       {release.releaseDate
-                        ? new Date(release.releaseDate).toLocaleDateString()
+                        ? formatShortDate(release.releaseDate)
                         : 'Release date pending'}
                     </p>
                   </div>

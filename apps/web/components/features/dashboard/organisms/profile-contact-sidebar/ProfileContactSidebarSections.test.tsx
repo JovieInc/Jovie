@@ -1,3 +1,5 @@
+// JOV-17012: count/date copy uses shared date-formatting helpers.
+
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PreviewPanelData } from '@/app/app/(shell)/dashboard/PreviewPanelContext';

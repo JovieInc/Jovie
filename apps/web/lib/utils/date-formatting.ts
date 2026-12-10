@@ -57,6 +57,29 @@ const shortTimeUTCFormatter = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h12',
 });
 
+const enPluralRules = new Intl.PluralRules('en-US');
+
+/**
+ * Pick singular/plural copy for a count using `Intl.PluralRules` (en-US).
+ */
+export function selectEnPluralForm(
+  count: number,
+  forms: { one: string; other: string }
+): string {
+  return enPluralRules.select(count) === 'one' ? forms.one : forms.other;
+}
+
+/**
+ * Format a count with a singular/plural noun, e.g. "3 releases".
+ */
+export function formatEnCountLabel(
+  count: number,
+  singular: string,
+  plural: string
+): string {
+  return `${count} ${selectEnPluralForm(count, { one: singular, other: plural })}`;
+}
+
 // ============================================================================
 // Core formatting functions
 // ============================================================================

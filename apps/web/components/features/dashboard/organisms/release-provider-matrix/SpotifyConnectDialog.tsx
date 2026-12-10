@@ -32,6 +32,7 @@ import {
   useArtistSearchQuery,
 } from '@/lib/queries';
 import { cn } from '@/lib/utils';
+import { formatEnCountLabel } from '@/lib/utils/date-formatting';
 import {
   formatFollowers,
   initialState,
@@ -448,7 +449,7 @@ function SpotifyConnectDialogContent({
     if (searchState === 'error')
       return searchError || "Couldn't reach Spotify. Try again.";
     if (searchState === 'success')
-      return `${results.length} ${results.length === 1 ? 'artist' : 'artists'}`;
+      return formatEnCountLabel(results.length, 'artist', 'artists');
     return '';
   }, [isSearchMode, results.length, searchError, searchState, selectedArtist]);
 
