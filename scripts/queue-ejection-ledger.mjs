@@ -17,12 +17,12 @@
 // repo's fingerprint-dedup helper (upsertLinearIssueByTitleFingerprint); a
 // recurrence updates the same issue instead of refiling.
 //
+// api-budget: github-app-core 120/hr - one daily shipping-slo run: 8 failed-run pages, <= 40 jobs listings, <= 60 PR file listings, 1 incident page and 1 rate_limit probe, all through the shared client
+//
 // GitHub budget (Tim, fleet-wide 2026-12-09): every read before the loop goes
-// through budgetGuard(), which checks `gh api rate_limit` first and defers the
+// through budgetGuard(), which probes the core budget first and defers the
 // whole collection (unknown, never zero — JOV-8082) under the 1,500-call
-// reserve. Reads use `gh api --cache 1h` where a cache can serve repeats.
-// Estimate: 4 workflow pages + <= MAX_FAILED_RUNS jobs listings + <=
-// MAX_PRS files listings + 1 incident page + 1 rate_limit probe.
+// reserve. Reads take a one-hour cache where repeats can be served from it.
 import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -74,13 +74,31 @@ function repo() {
   );
 }
 
+const API_CLIENT_CLI = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../packages/api-client/cli.ts'
+);
+
+/** Every GitHub read goes through the shared client (budget, cache, breaker). */
 function gh(args, { cache = false } = {}) {
-  const finalArgs = ['api', ...(cache ? ['--cache', '1h'] : []), ...args];
-  return execFileSync('gh', finalArgs, {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    env: { ...process.env, GH_PAGER: 'cat' },
-  });
+  return execFileSync(
+    'node',
+    [
+      API_CLIENT_CLI,
+      'gh',
+      '--priority',
+      'poll',
+      '--',
+      'api',
+      ...(cache ? ['--cache', '1h'] : []),
+      ...args,
+    ],
+    {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      env: { ...process.env, GH_PAGER: 'cat' },
+    }
+  );
 }
 
 /** Core budget before the read loop; defer (never guess) under the reserve. */

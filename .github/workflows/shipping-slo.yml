@@ -133,8 +133,8 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -uo pipefail
-          node --test scripts/lib/__tests__/queue-ejection-ledger.test.mjs || echo "::warning::queue-ejection ledger contract test failed"
-          node scripts/queue-ejection-ledger.mjs collect --days 14 \
+          node --test scripts/lib/__tests__/queue-ejection-ledger.test.mjs
+          pnpm -s metrics:queue-ejection collect --days 14 \
             --write --json "$RUNNER_TEMP/queue-ejection.json" \
             --stage-events "$RUNNER_TEMP/queue-ejection-stage-events.ndjson" || true
           RECURRING=$(jq '.queue_ejection_recurring_class_count // 0' "$RUNNER_TEMP/queue-ejection.json" 2>/dev/null || echo 0)
@@ -274,7 +274,7 @@ jobs:
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
         run: |
-          node scripts/queue-ejection-ledger.mjs file-issues \
+          pnpm -s metrics:queue-ejection file-issues \
             --snapshot "$RUNNER_TEMP/queue-ejection.json" || true
 
       - name: Preserve shipping SLO delivery receipt
