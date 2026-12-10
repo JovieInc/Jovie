@@ -257,8 +257,11 @@ describe('SidebarIdentityGroup', () => {
     expect(group).not.toHaveClass('border-t');
     expect(composition).toHaveClass(
       'hover:bg-sidebar-accent',
-      'bg-sidebar-accent-active'
+      'bg-sidebar-accent-active',
+      'focus-within:ring-2'
     );
+    expect(composition.className).toContain('focus-within:ring-focus/20');
+    expect(composition.className).not.toContain('focus-visible:ring-0');
     const identityCss = readFileSync(
       join(__dirname, './SidebarIdentityGroup.css'),
       'utf8'

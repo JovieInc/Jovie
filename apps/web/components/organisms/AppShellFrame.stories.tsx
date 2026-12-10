@@ -5,6 +5,8 @@ import { Music } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { DashboardStoryProviders } from '@/.storybook/dashboard-fixtures';
+import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
+import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import SettingsLayout from '@/app/app/(shell)/settings/layout';
 import { RailToggleButton } from '@/components/atoms/RailToggleButton';
 import { NavMenuItem } from '@/components/features/dashboard/dashboard-nav/NavMenuItem';
@@ -18,12 +20,45 @@ import { AppShellContentPanel } from './AppShellContentPanel';
 import { AppShellFrame } from './AppShellFrame';
 import { Sidebar, SidebarProvider } from './sidebar';
 
+const dashboardData: DashboardData = {
+  user: { id: 'story-user' },
+  creatorProfiles: [],
+  selectedProfile: null,
+  needsOnboarding: false,
+  sidebarCollapsed: false,
+  hasSocialLinks: false,
+  hasMusicLinks: false,
+  isAdmin: false,
+  tippingStats: {
+    tipClicks: 0,
+    qrTipClicks: 0,
+    linkTipClicks: 0,
+    tipsSubmitted: 0,
+    totalReceivedCents: 0,
+    monthReceivedCents: 0,
+  },
+  profileCompletion: {
+    percentage: 0,
+    completedCount: 0,
+    totalCount: 6,
+    steps: [],
+    profileIsLive: false,
+  },
+};
+
 const meta: Meta<typeof AppShellFrame> = {
   title: 'Organisms/AppShellFrame',
   component: AppShellFrame,
   parameters: {
     layout: 'fullscreen',
   },
+  decorators: [
+    Story => (
+      <DashboardDataProvider value={dashboardData}>
+        <Story />
+      </DashboardDataProvider>
+    ),
+  ],
   args: {
     sidebar: <aside className='h-full w-56 p-4'>Navigation</aside>,
     header: <header className='px-3 py-2'>Library</header>,
