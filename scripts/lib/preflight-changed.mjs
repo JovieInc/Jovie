@@ -195,6 +195,10 @@ const added = (files, re) =>
  * `readBase(path)` returns the same file at the diff base, or null when the
  * base cannot be read. Returns [{ trigger, item, done, hint }]; only
  * `done:false` items are red.
+ *
+ * @param {{ filename: string, status: string }[]} files
+ * @param {(path: string) => string} read
+ * @param {(path: string) => string | null} [readBase]
  */
 export function companionChecklist(files, read, readBase = () => null) {
   const names = new Set(files.map(f => f.filename));
