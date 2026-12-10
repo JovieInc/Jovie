@@ -338,14 +338,19 @@ describe('honest HTTP probe receipt', () => {
 });
 
 describe('workflow contract', () => {
-  it('keeps `Production – jovie`, no pnpm -- separator, and CJS-safe import smoke', () => {
+  it('stays unbound from the production environment, no pnpm -- separator, and CJS-safe import smoke', () => {
     const workflow = readFileSync(
       join(HERE, '../../../.github/workflows/dogfood-feed-bind.yml'),
       'utf8'
     );
     expect(workflow).toContain("github.repository == 'JovieInc/Jovie'");
     expect(workflow).toContain("github.ref == 'refs/heads/main'");
-    expect(workflow).toContain('name: Production – jovie');
+    // Binding "Production – jovie" made GitHub stamp a deployment record for
+    // main's tip on every run of a job that deploys nothing, so the public
+    // ledger named commits that were never live. The only secret this job
+    // needs, DOPPLER_TOKEN_PRD, is repo-level.
+    expect(workflow).not.toContain('name: Production – jovie');
+    expect(workflow).toContain('secrets.DOPPLER_TOKEN_PRD');
     expect(workflow).toContain('persist-credentials: false');
     expect(workflow).toContain('runs-on: ubuntu-24.04');
     expect(workflow).toContain('--only-secrets=DATABASE_URL');
