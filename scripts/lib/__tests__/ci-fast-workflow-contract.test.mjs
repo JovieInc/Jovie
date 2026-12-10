@@ -1357,6 +1357,7 @@ describe('ci-fast bounded parallel workflow', () => {
               CI_FAST_LANES_OUT: join(repo, 'out.json'),
               GITHUB_EVENT_NAME: 'workflow_dispatch',
               GITHUB_ACTIONS: githubActions,
+              CI_FAST_ONLY_STRUCTURAL: 'false',
               CI_FAST_TYPECHECK_OVERLAP: 'true',
               CI_FAST_TYPECHECK_MEMORY_MB: '65536',
               WEB_TEST_TYPECHECK_DIAGNOSTICS: undefined,
