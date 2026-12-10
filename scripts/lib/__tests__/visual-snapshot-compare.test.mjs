@@ -185,6 +185,7 @@ describe('visual snapshot compare (JOV-5459)', () => {
         fastSourceReady,
       ].join('\n'),
     });
+    expect(issues).toContain('merge_group visual compare must be path-gated');
     expect(issues).toContain(
       'compare job must run on homepage pull_request paths (run_homepage_visual)'
     );
@@ -208,8 +209,12 @@ describe('visual snapshot compare (JOV-5459)', () => {
       "    if: github.event_name == 'merge_group'",
       [
         '    if: >-',
-        "      github.event_name == 'merge_group' ||",
-        "      needs.ci-path-changes.outputs.run_homepage_visual == 'true'",
+        "      (github.event_name == 'merge_group' &&",
+        "      (needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||",
+        "      needs.ci-path-changes.outputs.run_marketing_dom == 'true')) ||",
+        "      (github.event_name == 'pull_request' &&",
+        "      (needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||",
+        "      needs.ci-path-changes.outputs.run_marketing_dom == 'true'))",
       ].join('\n')
     );
     const renderedBuildJob = gatedBuildJob.replace(
@@ -245,12 +250,15 @@ describe('visual snapshot compare (JOV-5459)', () => {
       '    needs: [ci-visual-snapshot-compare, ci-visual-snapshot-homepage, ci-visual-marketing-dom, ci-visual-marketing-routes]',
       '    steps:',
       '      - run: |',
+      '          VISUAL_COMPARE_RESULT="${{ needs.ci-visual-snapshot-compare.result }}"',
       '          VISUAL_HOMEPAGE_RESULT="${{ needs.ci-visual-snapshot-homepage.result }}"',
       '          VISUAL_MARKETING_DOM_RESULT="${{ needs.ci-visual-marketing-dom.result }}"',
       '          VISUAL_MARKETING_ROUTES_RESULT="${{ needs.ci-visual-marketing-routes.result }}"',
       '          RUN_HOMEPAGE_VISUAL="${{ needs.ci-path-changes.outputs.run_homepage_visual }}"',
       '          RUN_MARKETING_DOM="${{ needs.ci-path-changes.outputs.run_marketing_dom }}"',
+      '          RUN_MERGE_GROUP_VISUAL=true',
       '          for selected_gate in \\',
+      '            "Visual Snapshot Compare (build):$RUN_MERGE_GROUP_VISUAL:$VISUAL_COMPARE_RESULT" \\',
       '            "Homepage Visual Compare:$RUN_HOMEPAGE_VISUAL:$VISUAL_HOMEPAGE_RESULT" \\',
       '            "Marketing DOM Certification:$RUN_MARKETING_DOM:$VISUAL_MARKETING_DOM_RESULT" \\',
       '            "Marketing Route Capture:$RUN_MARKETING_DOM:$VISUAL_MARKETING_ROUTES_RESULT"; do',

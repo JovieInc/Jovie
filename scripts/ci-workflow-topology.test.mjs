@@ -8,6 +8,8 @@ import test from 'node:test';
 import { load as yamlLoad } from 'js-yaml';
 import { buildTopology, findCycle, syncTopology, validateTopology } from './ci-workflow-topology.mjs';
 import { scan as scanAiReviewBoundary } from './company-guards/ai-review-boundary.mjs';
+import { validateE2eMatrixTopology } from './invariants/e2e-matrix-topology.mjs';
+import { E2E_MATRIX_SHARD_COUNT } from './lib/e2e-matrix-topology.mjs';
 import { evaluateIf, jobName, loadPolicy, loadWorkflows, parityClock, requiredContexts, validateQueueParity } from './lib/queue-parity.mjs';
 
 test('Pen drafts share one editor across runs and retain pending frame jobs', () => {
@@ -22,6 +24,10 @@ test('Pen drafts share one editor across runs and retain pending frame jobs', ()
   assert.match(workflow.concurrency.group, /github\.sha/);
   // Each PR push plans only its own changes, so it must not replace a queued push.
   assert.match(workflow.concurrency.group, /github\.event\.pull_request\.head\.sha/);
+});
+
+test('e2e full matrix topology stays within shard wall-budget contract', () => {
+  assert.deepEqual(validateE2eMatrixTopology(), []);
 });
 
 test('full matrix timeouts preserve artifact scanning and fail the test step', {
@@ -47,7 +53,7 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
     fs.mkdirSync(path.join(root, 'apps/web'), { recursive: true });
     fs.writeFileSync(path.join(root, 'pnpm'), '#!/bin/bash\nprintf "<%s>\\n" "$@"\nexec sleep 60\n', { mode: 0o755 });
     const cases = [
-      { filter: '', expectedArg: '--shard=2/4', temp: 'shard' },
+      { filter: '', expectedArg: `--shard=2/${E2E_MATRIX_SHARD_COUNT}`, temp: 'shard' },
       { filter: 'tests/e2e/diagnostic.spec.ts', expectedArg: 'tests/e2e/diagnostic.spec.ts', temp: 'filtered' },
     ];
     for (const { filter, expectedArg, temp } of cases) {

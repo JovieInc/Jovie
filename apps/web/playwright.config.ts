@@ -5,7 +5,10 @@ import {
   type ReporterDescription,
 } from '@playwright/test';
 import { worktreeMetadata } from './scripts/playwright-worktree';
-import { resolveE2eDefaultRetries } from './tests/e2e/utils/e2e-retry-budget';
+import {
+  resolveE2eDefaultRetries,
+  resolveE2eFullMatrixRetries,
+} from './tests/e2e/utils/e2e-retry-budget';
 import {
   E2E_DEFAULT_GEO_HEADERS,
   vercelAutomationHeaders,
@@ -62,6 +65,8 @@ const webServerCommand = process.env.DATABASE_URL
 // CI retries come from the quarantine ledger's retryBudget.e2eDefaultRetries
 // (apps/web/tests/quarantine.json); smoke and full runs share one budget.
 function getRetries(): number {
+  const matrixRetries = resolveE2eFullMatrixRetries({ isCI, isFullMatrix });
+  if (matrixRetries !== null) return matrixRetries;
   return resolveE2eDefaultRetries({
     isCI,
     ledgerPath: path.join(__dirname, 'tests', 'quarantine.json'),
@@ -190,7 +195,7 @@ export default defineConfig({
   projects: [
     {
       name: 'marketing-route-health',
-      testMatch: /marketing-route-health\.spec\.ts/,
+      testMatch: /marketing-(?:route-health|blog-stability)\.spec\.ts/,
       // This gate must exercise the anonymous public surface directly. It
       // intentionally does not depend on the authenticated app setup project.
       use: { ...devices['Desktop Chrome'] },
