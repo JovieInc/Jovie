@@ -1,8 +1,26 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { hasAppFixtureCaptureState } from '../../../.github/scripts/pr-visual-capture-app-fixtures.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { captureStoryId } from '../../../.github/scripts/pr-visual-story-capture.mjs';
 import { LIBRARY_DOCUMENTS_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-work-capture.mjs';
+
+it('routes the Tour Date sidebar source and story to the same populated fixture', () => {
+  const component =
+    'apps/web/components/features/dashboard/organisms/tour-dates/TourDateSidebar';
+  const story = `${component}.stories.tsx`;
+  const routed = routeChangedFiles([`${component}.tsx`, story]);
+  assert.equal(routed.shouldReview, true);
+  assert.equal(routed.missingCoverage, undefined);
+  const storySource = readFileSync(story, 'utf8');
+  const title = storySource.match(/const meta = \{\s*title: '([^']+)'/)?.[1];
+  assert.ok(title);
+  assert.deepEqual(routed.routes.map(captureStoryId), [
+    `${title.toLowerCase().replaceAll('/', '-')}--selected`,
+  ]);
+  assert.match(storySource, /export const Selected: Story/);
+});
 
 describe('Workspace selection capture', () => {
   for (const file of [

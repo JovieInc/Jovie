@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, fn, within } from 'storybook/test';
+import { queryKeys } from '@/lib/queries/keys';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { TourDateSidebar } from './TourDateSidebar';
 
@@ -35,6 +36,12 @@ const tourDate: TourDateViewModel = {
   updatedAt: '2026-01-01T00:00:00Z',
 };
 
+storyQueryClient.setQueryData(queryKeys.tourDates.analytics(tourDate.id), {
+  ticketClicks: 28,
+  topCities: [{ city: 'Pasadena', count: 9 }],
+  topReferrers: [{ referrer: 'example.com', count: 5 }],
+});
+
 const meta = {
   title: 'Features/Dashboard/TourDates/TourDateSidebar',
   component: TourDateSidebar,
@@ -67,13 +74,19 @@ export const Selected: Story = {
     await expect(rail.querySelector('[data-layout="grid"]')).toHaveTextContent(
       'Summer Tour 2026'
     );
-    await expect(canvas.getAllByTestId('stat-tile-value')).toHaveLength(3);
+    const stats = canvas.getAllByTestId('stat-tile-value');
+    await expect(stats).toHaveLength(3);
+    await expect(stats[0]).toHaveTextContent('28');
+    await expect(stats[1]).toHaveTextContent('Not measured');
+    await expect(stats[2]).toHaveTextContent('1');
     await expect(canvas.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
     await expect(canvas.getByLabelText('Venue')).toBeVisible();
     await expect(canvas.getByLabelText('Ticket URL')).toBeVisible();
+    await expect(canvas.getByText('Pasadena')).toBeInTheDocument();
+    await expect(canvas.getByText('example.com')).toBeInTheDocument();
     await expect(
       canvas.queryByRole('button', { name: 'Analytics' })
     ).not.toBeInTheDocument();
