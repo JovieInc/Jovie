@@ -12,8 +12,10 @@ same-repository PR:
 1. Tree tier, no checkout: `git merge-tree` with diff3 markers and histogram
    alignment, then per hunk: two insertions over an empty base are unioned (main
    first); a hunk that only touches comments takes main; any other hunk goes to the
-   lane text resolvers (quoted lists, packed test paths). Every hunk must resolve and
-   the file must still parse (json, compile(), node --check), or the PR is left alone.
+   lane text resolvers (quoted lists, packed test paths). The press-state ratchet
+   instead merges its whole ID set, keeping deletions made by either parent.
+   Every hunk must resolve and the file must still parse (json, compile(),
+   node --check), or the PR is left alone.
 2. The lane worktree ladder (&& chains, identifier lists, node:test blocks,
    contained-by-main edits) for what is left, inside a time budget. The hosted run
    passes --tree-only: the ladder needs a full checkout, and the lane host runs it
@@ -56,6 +58,7 @@ from atomic_state import atomic_write_text  # noqa: E402
 from conflict_sweep_lockfiles import regenerate_lockfiles  # noqa: E402
 import fix_red_source_edits  # noqa: E402
 from fix_red_conflict_resolvers import merge_additive_quoted_entries  # noqa: E402
+from press_state_merge import PRESS_STATE_BASELINE, resolve_press_state_baseline  # noqa: E402
 
 HOLD_LABELS = frozenset({"do-not-ready", "queue-poison", "wip-override", "needs-outside-review"})
 CONFLICT_LABEL = "lane-fix-conflict"
@@ -280,6 +283,17 @@ def resolve_tree(repo: Path, head: str, main_sha: str, message: str,
         listed = git_only(["git", "ls-tree", tree, "--", path], cwd=repo).stdout.split()
         if len(listed) < 4 or listed[1] != "blob" or listed[0] not in ("100644", "100755"):
             return None  # deleted, renamed or binary on one side: not a text hunk
+        if path == PRESS_STATE_BASELINE:
+            bases = git_only(["git", "merge-base", "--all", main_sha, head], cwd=repo)
+            refs = bases.stdout.split()
+            if bases.returncode or len(refs) != 1:
+                return None
+            text = resolve_press_state_baseline(repo, git_only, (refs[0], main_sha, head))
+            if text is None:
+                return None
+            resolved[path] = (listed[0], text.encode())
+            used.add("shrink-only-ids")
+            continue
         blob = subprocess.run(["git", "cat-file", "blob", listed[2]], cwd=repo, capture_output=True, check=False)
         try:
             text = blob.stdout.decode("utf-8")

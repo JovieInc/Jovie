@@ -41,6 +41,20 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['pnpm --filter @jovie/web run lint:eslint:changed'],
   },
   {
+    id: 'extension',
+    name: 'Chrome extension and contract checks',
+    command:
+      'pnpm --filter @jovie/extension-contracts typecheck && pnpm --filter @jovie/extension typecheck && pnpm --filter @jovie/extension lint && pnpm --filter @jovie/extension build && pnpm --filter @jovie/extension test',
+    when: /^(?:apps\/extension|packages\/extension-contracts)\//,
+    covers: [
+      'pnpm --filter @jovie/extension-contracts typecheck',
+      'pnpm --filter @jovie/extension typecheck',
+      'pnpm --filter @jovie/extension lint',
+      'pnpm --filter @jovie/extension build',
+      'pnpm --filter @jovie/extension test',
+    ],
+  },
+  {
     id: 'wf:refs',
     name: 'workflow references',
     command: 'node scripts/verify-workflow-references.mjs',
@@ -73,6 +87,14 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     when: /^(?:\.github\/(?:workflows|actions)\/|scripts\/(?:lib\/)?workflow-token-budget)/,
     covers: ['scripts/workflow-token-budget-guard.mjs'],
     workflow: 'pr-fleet-rules.yml',
+  },
+  {
+    id: 'wf:cascade-filter',
+    name: 'workflow_run cascade filters',
+    command:
+      'node scripts/workflow-run-cascade-guard.mjs && node --test scripts/workflow-run-cascade-guard.test.mjs',
+    when: /^(?:\.github\/workflows\/|canon\/workflow-run-filter-allowlist\.json$|scripts\/workflow-run-cascade-guard\.|package\.json$)/,
+    covers: ['scripts/workflow-run-cascade-guard.mjs'],
   },
   {
     id: 'wf:control-tests',

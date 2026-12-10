@@ -29,6 +29,12 @@ export interface BoundedFetchRetryOptions {
   baseDelayMs: number;
   maxDelayMs?: number;
   backoffMultiplier?: number;
+  jitterRatio?: number;
+  /**
+   * When true, retry HTTP 429 even without a Retry-After header (bounded
+   * exponential backoff with jitter). Default: fail closed on headerless 429.
+   */
+  retry429WithoutRetryAfter?: boolean;
   retryOn?: (params: { response?: Response; error?: Error }) => boolean;
 }
 
@@ -43,8 +49,99 @@ export type BoundedFetchOptions = RequestInit & {
   consumeResponseBody?: (response: Response) => Promise<void>;
 };
 
+const DEFAULT_RETRY_AFTER_CAP_MS = 120_000;
+
 function isRetryableStatus(status: number): boolean {
   return status === 408 || status === 429 || status >= 500;
+}
+
+function isServerError(status: number): boolean {
+  return status >= 500;
+}
+
+/**
+ * Parse Retry-After as milliseconds until retry (delta seconds or HTTP-date).
+ * Matches musicfetch / api-client conventions; caps at `maxDelayMs` when set.
+ */
+export function parseRetryAfterDelayMs(
+  value: string | null,
+  nowMs = Date.now(),
+  maxDelayMs = DEFAULT_RETRY_AFTER_CAP_MS
+): number | undefined {
+  if (!value) return undefined;
+
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+
+  const seconds = Number.parseInt(trimmed, 10);
+  if (!Number.isNaN(seconds)) {
+    if (seconds <= 0) return undefined;
+    return capDelayMs(seconds * 1000, maxDelayMs);
+  }
+
+  const dateMs = Date.parse(trimmed);
+  if (Number.isNaN(dateMs)) return undefined;
+
+  const deltaMs = dateMs - nowMs;
+  if (deltaMs <= 0) return undefined;
+
+  return capDelayMs(Math.ceil(deltaMs), maxDelayMs);
+}
+
+function capDelayMs(delayMs: number, maxDelayMs: number): number {
+  if (!Number.isFinite(maxDelayMs) || maxDelayMs <= 0) {
+    return delayMs;
+  }
+  return Math.min(delayMs, maxDelayMs);
+}
+
+function fullJitterDelayMs(
+  attempt: number,
+  retry: BoundedFetchRetryOptions
+): number {
+  const baseDelayMs = retry.baseDelayMs;
+  const maxDelayMs = retry.maxDelayMs ?? Number.POSITIVE_INFINITY;
+  const backoffMultiplier = retry.backoffMultiplier ?? 2;
+  const exponentialCap = Math.min(
+    maxDelayMs,
+    baseDelayMs * Math.pow(backoffMultiplier, attempt - 1)
+  );
+  if (exponentialCap <= 0) return 0;
+  return Math.floor(Math.random() * exponentialCap); // NOSONAR (S2245) - retry backoff jitter
+}
+
+function retryAfterOverrideDelayMs(
+  attempt: number,
+  retryAfterMs: number,
+  retry: BoundedFetchRetryOptions
+): number {
+  const maxDelayMs = retry.maxDelayMs ?? Number.POSITIVE_INFINITY;
+  const hinted = capDelayMs(retryAfterMs, maxDelayMs);
+  const jitter = fullJitterDelayMs(attempt, retry);
+  return Math.min(Math.max(jitter, hinted), maxDelayMs);
+}
+
+function shouldRetryHttpResponse(
+  response: Response,
+  retry: BoundedFetchRetryOptions,
+  maxDelayMs: number
+): boolean {
+  const status = response.status;
+
+  if (status === 429) {
+    const hasRetryAfter =
+      parseRetryAfterDelayMs(
+        response.headers?.get('retry-after') ?? null,
+        Date.now(),
+        maxDelayMs
+      ) !== undefined;
+    if (!hasRetryAfter && !retry.retry429WithoutRetryAfter) {
+      return false;
+    }
+    return true;
+  }
+
+  return status === 408 || isServerError(status);
 }
 
 function cancelResponseBody(response: Response): void {
@@ -96,6 +193,8 @@ export async function boundedFetch(
     ...fetchOptions
   } = options;
 
+  const retryMaxDelayMs = retry?.maxDelayMs ?? DEFAULT_RETRY_AFTER_CAP_MS;
+
   const performFetch = async (): Promise<Response> => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -124,6 +223,7 @@ export async function boundedFetch(
       const shouldRetry =
         retry &&
         isRetryableStatus(response.status) &&
+        shouldRetryHttpResponse(response, retry, retryMaxDelayMs) &&
         (retry.retryOn?.({ response }) ?? true);
 
       if (shouldRetry) {
@@ -165,11 +265,14 @@ export async function boundedFetch(
     }
   }
 
+  const retryAttempt = { value: 1 };
+
   const policy: RetryPolicy = {
     maxRetries: retry.maxRetries,
     baseDelayMs: retry.baseDelayMs,
     maxDelayMs: retry.maxDelayMs,
     backoffMultiplier: retry.backoffMultiplier,
+    jitterRatio: retry.jitterRatio ?? (retry.retry429WithoutRetryAfter ? 1 : 0),
     isRetryable: error => {
       if (externalSignal?.aborted || !(error instanceof Error)) {
         return false;
@@ -179,9 +282,33 @@ export async function boundedFetch(
         return false;
       }
 
+      if (error instanceof BoundedFetchRetryableStatusError) {
+        if (!shouldRetryHttpResponse(error.response, retry, retryMaxDelayMs)) {
+          return false;
+        }
+        return retry.retryOn?.({ response: error.response }) ?? true;
+      }
+
       return retry.retryOn?.({ error }) ?? true;
     },
-    onRetry: ({ error }) => {
+    getDelayOverrideMs: error => {
+      if (!(error instanceof BoundedFetchRetryableStatusError)) {
+        return undefined;
+      }
+
+      const retryAfterMs = parseRetryAfterDelayMs(
+        error.response.headers?.get('retry-after') ?? null,
+        Date.now(),
+        retryMaxDelayMs
+      );
+      if (retryAfterMs === undefined) {
+        return undefined;
+      }
+
+      return retryAfterOverrideDelayMs(retryAttempt.value, retryAfterMs, retry);
+    },
+    onRetry: ({ attempt, error }) => {
+      retryAttempt.value = attempt + 1;
       if (error instanceof BoundedFetchRetryableStatusError) {
         cancelResponseBody(error.response);
       }
