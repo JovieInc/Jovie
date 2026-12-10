@@ -328,9 +328,12 @@ const companyBurnRoute =
 for (const file of [
   'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
   'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+  'apps/web/app/app/(shell)/admin/costs/CostToDeliver.tsx',
   'apps/web/app/app/(shell)/admin/costs/page.tsx',
   'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
   'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+  'apps/web/lib/ovie/cost-ledger/provider-delivery.fixture.ts',
+  'apps/web/lib/ovie/cost-ledger/provider-delivery.ts',
 ]) {
   storyRoutes.set(file, companyBurnRoute);
 }
