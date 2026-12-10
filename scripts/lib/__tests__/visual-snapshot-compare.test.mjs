@@ -1,5 +1,15 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, resolve } from 'node:path';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import {
   assertVisualCompareWorkflowContract,
@@ -17,6 +27,59 @@ import {
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 
 describe('visual snapshot compare (JOV-5459)', () => {
+  it('packages the exact standalone runtime but not duplicate build outputs', () => {
+    const workflow =
+      /** @type {{ jobs: Record<string, { steps: { name?: string, run?: string }[] }> }} */ (
+        load(
+          readFileSync(resolve(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8')
+        )
+      );
+    const run = workflow.jobs['ci-visual-snapshot-compare'].steps.find(
+      step => step.name === 'Package visual compare build'
+    )?.run;
+    if (!run) throw new Error('Missing visual build packaging command');
+    const root = mkdtempSync(resolve(tmpdir(), 'visual-runtime-artifact-'));
+    const next = resolve(root, 'apps/web/.next');
+    const runtime = [
+      'BUILD_ID',
+      'standalone/apps/web/server.js',
+      'standalone/apps/web/.next/BUILD_ID',
+      'standalone/apps/web/.next/static/runtime.js',
+      'standalone/apps/web/public/synthetic.svg',
+      'standalone/node_modules/pkg/package.json',
+    ];
+    const buildOnly = [
+      'cache/turbopack/build',
+      'server/duplicate.js',
+      'static/duplicate.js',
+      'types/generated.ts',
+    ];
+    try {
+      for (const file of [...runtime, ...buildOnly]) {
+        const path = resolve(next, file);
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, file);
+      }
+      execFileSync(
+        'bash',
+        ['-e', '-c', run.replaceAll('${{ runner.temp }}', '$RUNNER_TEMP')],
+        { cwd: root, env: { ...process.env, RUNNER_TEMP: root } }
+      );
+      const archive = resolve(root, 'visual-compare-build.tar');
+      const members = execFileSync('tar', ['-tf', archive], {
+        encoding: 'utf8',
+      })
+        .trim()
+        .split('\n')
+        .filter(file => !file.endsWith('/'));
+      expect(members.sort()).toEqual(
+        runtime.map(file => `.next/${file}`).sort()
+      );
+    } finally {
+      rmSync(root, { force: true, recursive: true });
+    }
+  });
+
   it('treats missing baseline/ENOENT as fail in compare mode', () => {
     expect(
       classifyVisualSnapshotOutcome({
@@ -218,7 +281,7 @@ describe('visual snapshot compare (JOV-5459)', () => {
         '      - run: node scripts/visual-snapshot-compare.mjs compare',
         '      - uses: ./.github/actions/setup-node-pnpm',
         '      - run: pnpm turbo build --filter=@jovie/web',
-        '      - run: tar -cf "${{ runner.temp }}/visual-compare-build.tar" --exclude=\'.next/cache\' -C apps/web .next',
+        '      - run: tar -cf "${{ runner.temp }}/visual-compare-build.tar" -C apps/web .next/BUILD_ID .next/standalone',
         '      - uses: actions/upload-artifact@v7',
         '        with:',
         '          name: visual-compare-build-${{ github.run_id }}',

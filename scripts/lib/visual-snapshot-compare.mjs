@@ -289,9 +289,7 @@ export function assertVisualCompareWorkflowContract({
     const buildContract = [
       './.github/actions/setup-node-pnpm',
       'pnpm turbo build --filter=@jovie/web',
-      // The handoff ships only what the standalone server needs; the restored
-      // Turbopack cache is build-only compiler state and must not ride along.
-      'tar -cf "${{ runner.temp }}/visual-compare-build.tar" --exclude=\'.next/cache\'',
+      'tar -cf "${{ runner.temp }}/visual-compare-build.tar" -C apps/web .next/BUILD_ID .next/standalone\n',
       'actions/upload-artifact@',
       VISUAL_COMPARE_BUILD_ARTIFACT,
     ];
