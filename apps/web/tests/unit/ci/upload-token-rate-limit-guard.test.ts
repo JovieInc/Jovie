@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-
 /**
  * Every presigned upload-token route mints an owner-scoped token that
  * authorizes one direct Blob upload. Without a shared limiter any signed-in
