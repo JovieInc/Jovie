@@ -45,9 +45,9 @@ export {
   LANES_COVERAGE_FLOORS,
   LANES_COVERAGE_GROUP_SHARDS,
   LANES_PYTEST_FILES,
-  LANES_PYTEST_SHARD_EXPRESSION,
   LANES_PYTEST_SHARDS,
   LANES_RETRY_FUNCTION,
+  LANES_RUNNER_BUCKETS,
   lanesReceiptRanSuite,
   selectStructuralShard,
 } from './lib/ci-structural-shards.mjs';
