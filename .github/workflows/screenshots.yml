@@ -949,6 +949,8 @@ jobs:
             apps/web/test-results/screen-browser-proof-onboarding-checkout/screen-proof.json
             apps/web/test-results/screen-browser-proof-onboarding-checkout/screenshots/desktop.png
             apps/web/test-results/screen-browser-proof-onboarding-checkout/screenshots/mobile.png
+            apps/web/test-results/screen-browser-proof-onboarding-checkout/screenshots/mobile-large.png
+            apps/web/test-results/screen-browser-proof-onboarding-checkout/screenshots/ultrawide.png
           if-no-files-found: error
           retention-days: 14
           allow-images: true

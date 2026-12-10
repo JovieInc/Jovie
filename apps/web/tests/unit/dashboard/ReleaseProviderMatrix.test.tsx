@@ -8,7 +8,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import * as React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   HeaderActionsProvider,
   useOptionalHeaderActions,
@@ -307,7 +307,15 @@ vi.mock(
 vi.mock(
   '@/features/dashboard/organisms/release-provider-matrix/SmartLinkGateBanner',
   () => ({
-    SmartLinkGateBanner: () => null,
+    SmartLinkGateBanner: ({
+      upcomingReleaseTitle,
+    }: {
+      upcomingReleaseTitle?: string;
+    }) => (
+      <aside aria-label='Upcoming Release Preview'>
+        {upcomingReleaseTitle}
+      </aside>
+    ),
   })
 );
 
@@ -567,6 +575,38 @@ describe('ReleaseProviderMatrix', () => {
   });
 
   describe('conditional rendering', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    it('passes the upcoming release, not an already released title, to the smart link upgrade prompt', async () => {
+      mockUsePlanGate.mockReturnValue({
+        ...mockUsePlanGate(),
+        isPro: false,
+        canAccessFutureReleases: false,
+      });
+      vi.setSystemTime(new Date('2026-12-09T00:00:00Z'));
+      renderWithProviders(
+        <ReleaseProviderMatrix
+          releases={[
+            { ...makeRelease('released'), status: 'released' },
+            {
+              ...makeRelease('upcoming'),
+              status: 'scheduled',
+              releaseDate: '2026-12-16',
+            },
+          ]}
+          providerConfig={providerConfig}
+          primaryProviders={primaryProviders}
+          spotifyConnected
+        />
+      );
+      expect(
+        await screen.findByRole('complementary', {
+          name: 'Upcoming Release Preview',
+        })
+      ).toHaveTextContent('Test Release upcoming');
+    });
+
     it('shows empty state when not connected and no releases', async () => {
       renderWithProviders(
         <ReleaseProviderMatrix

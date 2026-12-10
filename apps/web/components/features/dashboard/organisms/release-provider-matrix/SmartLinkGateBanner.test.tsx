@@ -1,18 +1,38 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  getEntitlementCapabilityId,
+  getProductCapability,
+} from '@/data/product-truth/registry';
+import { requireClaim } from '@/lib/billing/offer/claims';
+import type { PriceLockView } from '@/lib/billing/price-lock-view';
+import { ENTITLEMENT_REGISTRY } from '@/lib/entitlements/registry';
 import type { NudgeState } from '@/lib/queries/usePlanGate';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const mocks = vi.hoisted(() => ({
   nudgeState: 'never_trialed' as NudgeState,
+  isError: false,
+  isLoading: false,
+  priceLock: null as PriceLockView | null,
   onUpgrade: vi.fn(),
 }));
 
 vi.mock('@/components/molecules/UpgradeButton', () => ({
-  UpgradeButton: ({ children }: { children: ReactNode }) => (
-    <button type='button' onClick={mocks.onUpgrade}>
+  UpgradeButton: ({
+    children,
+    context,
+  }: {
+    children: ReactNode;
+    context: { capability: string };
+  }) => (
+    <button
+      type='button'
+      onClick={mocks.onUpgrade}
+      data-capability={context.capability}
+    >
       {children}
     </button>
   ),
@@ -24,13 +44,135 @@ vi.mock('@/lib/queries/usePlanGate', async () => {
   >('@/lib/queries/usePlanGate');
   return {
     ...actual,
-    usePlanGate: () => ({ nudgeState: mocks.nudgeState }),
+    usePlanGate: () => ({
+      nudgeState: mocks.nudgeState,
+      plan: mocks.isLoading ? null : 'free',
+      isError: mocks.isError,
+      isLoading: mocks.isLoading,
+    }),
   };
 });
 
+vi.mock('@/lib/queries/usePricingOptionsQuery', () => ({
+  usePricingOptionsQuery: () => ({ data: { priceLock: mocks.priceLock } }),
+}));
+
 import { SmartLinkGateBanner } from './SmartLinkGateBanner';
 
+afterEach(() => {
+  globalThis.sessionStorage.clear();
+  mocks.isError = false;
+  mocks.isLoading = false;
+  mocks.priceLock = null;
+});
+
 describe('SmartLinkGateBanner certificate', () => {
+  it('attaches upgrade intent to a certified entitlement that paying unlocks', () => {
+    mocks.nudgeState = 'never_trialed';
+    render(<SmartLinkGateBanner mode='unreleased' unreleasedCount={1} />);
+
+    const entitlement = 'canAccessFutureReleases';
+    expect(
+      screen.getByRole('button', { name: 'Upgrade to Artist Presence' })
+    ).toHaveAttribute('data-capability', entitlement);
+    expect(
+      getProductCapability(getEntitlementCapabilityId(entitlement))
+    ).toMatchObject({
+      publication: 'public',
+      marketing: { proofAuthorized: true },
+    });
+    expect(ENTITLEMENT_REGISTRY.free.booleans[entitlement]).toBe(false);
+    expect(ENTITLEMENT_REGISTRY.pro.booleans[entitlement]).toBe(true);
+    expect(ENTITLEMENT_REGISTRY.trial.booleans[entitlement]).toBe(true);
+  });
+
+  it('shows the real release count, recurring offer, and a free continuation that does not start checkout', async () => {
+    mocks.nudgeState = 'never_trialed';
+    mocks.onUpgrade.mockClear();
+    const user = userEvent.setup();
+    const prompt = (
+      <SmartLinkGateBanner
+        mode='unreleased'
+        unreleasedCount={2}
+        upcomingReleaseTitle='Skyline Dreams'
+      />
+    );
+    const { unmount } = render(prompt);
+
+    expect(screen.getByText('You have 2 upcoming releases')).toBeVisible();
+    expect(screen.getByText('Skyline Dreams')).toBeVisible();
+    expect(screen.getByText(requireClaim('price.pro'))).toBeVisible();
+    expect(
+      screen.getByText('Your released smart links stay live.')
+    ).toBeVisible();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Continue With Free' })
+    );
+    expect(screen.queryByRole('button', { name: /upgrade/i })).toBeNull();
+    expect(mocks.onUpgrade).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.getByText('Your released smart links stay live.')
+      ).toHaveFocus()
+    );
+
+    unmount();
+    render(prompt);
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it.each<NudgeState>([
+    'trial_honeymoon',
+    'trial_late',
+    'trial_last_day',
+    'pro_paid',
+    'max_paid',
+  ])('suppresses the upgrade prompt during %s', state => {
+    mocks.nudgeState = state;
+    render(<SmartLinkGateBanner mode='unreleased' unreleasedCount={2} />);
+
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('reserves the upcoming release notice while billing is being verified', () => {
+    mocks.nudgeState = 'never_trialed';
+    mocks.isLoading = true;
+    render(<SmartLinkGateBanner mode='unreleased' unreleasedCount={2} />);
+    expect(
+      screen.getByRole('status', { name: 'Checking Subscription Availability' })
+    ).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('does not present a paid fix for unverifiable billing', () => {
+    mocks.nudgeState = 'never_trialed';
+    mocks.isError = true;
+    render(<SmartLinkGateBanner mode='unreleased' unreleasedCount={2} />);
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('shows the assigned recurring price, not the public price, for a locked offer', () => {
+    mocks.nudgeState = 'never_trialed';
+    mocks.priceLock = {
+      locked: true,
+      priceVersionId: 'legacy',
+      lockedAt: '2026-11-10',
+      month: {
+        priceId: 'price_legacy',
+        amountCents: 1900,
+        interval: 'month',
+        currency: 'usd',
+      },
+      year: null,
+    };
+    render(<SmartLinkGateBanner mode='unreleased' unreleasedCount={2} />);
+
+    expect(screen.getByText(/your price is locked at \$19\/mo/i)).toBeVisible();
+    expect(screen.queryByText(requireClaim('price.pro'))).toBeNull();
+  });
+
   it('offers a support email link at the soft cap', async () => {
     mocks.nudgeState = 'never_trialed';
     const { container } = render(
@@ -38,7 +180,7 @@ describe('SmartLinkGateBanner certificate', () => {
     );
 
     expect(
-      screen.getByRole('complementary', { name: 'Smart link limit notice' })
+      screen.getByRole('complementary', { name: 'Smart Link Limit Notice' })
     ).toBeInTheDocument();
     expect(screen.getByText('You have 124 smart links')).toBeInTheDocument();
     expect(
@@ -61,7 +203,7 @@ describe('SmartLinkGateBanner certificate', () => {
     );
 
     expect(
-      screen.getByRole('complementary', { name: 'Smart link upgrade prompt' })
+      screen.getByRole('complementary', { name: 'Smart Link Upgrade Prompt' })
     ).toBeInTheDocument();
     expect(
       screen.getByText('You have 2 upcoming releases')
@@ -76,11 +218,6 @@ describe('SmartLinkGateBanner certificate', () => {
   });
 
   it.each<[NudgeState, string, string]>([
-    [
-      'trial_late',
-      '1 upcoming release after your trial',
-      'Lock in Artist Presence',
-    ],
     ['recently_lapsed', '1 upcoming release', 'Reclaim Artist Presence'],
     ['stale_lapsed', '1 upcoming release', 'Get Artist Presence'],
   ])('adapts the copy for %s', async (state, headline, cta) => {

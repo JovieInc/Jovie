@@ -542,6 +542,25 @@ jobs:
             capture_marketing_routes
           fi
 
+      - name: Certify rendered onboarding checkout
+        if: contains(fromJSON(needs.route.outputs.routes), '/onboarding/checkout') && steps.build.outcome == 'success' && steps.server.outcome == 'success'
+        working-directory: apps/web
+        env:
+          BASE_URL: http://127.0.0.1:3100
+          SCREEN_PROOF_OUTPUT_DIR: ${{ github.workspace }}/pr-visual-artifacts/checkout-proof
+          SCREEN_PROOF_MEASUREMENTS: ${{ github.workspace }}/pr-visual-artifacts/checkout-proof/measurements.json
+          PLAYWRIGHT_ARTIFACT_PATHS: pr-visual-artifacts/checkout-proof
+          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+        run: |
+          node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+            pnpm exec playwright test \
+              tests/product-screenshots/onboarding-checkout-screen-proof.spec.ts \
+              --config=playwright.config.screenshots.ts \
+              --project=screenshots \
+              --workers=1 \
+              --retries=0
+
       # JOV-7713: per-PR screen audit manifest for the Validating lifecycle
       # (changed inventory screens, their producer, invalidated UI matrix
       # rows) plus the audit ledger over this run's route DOM receipts.

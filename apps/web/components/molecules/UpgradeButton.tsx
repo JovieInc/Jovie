@@ -19,6 +19,7 @@ import {
   normalizeUpgradeReturnTo,
 } from '@/lib/billing/artist-presence-upgrade';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
+import type { BooleanEntitlement } from '@/lib/entitlements/registry';
 import { useCheckoutMutation, usePricingOptionsQuery } from '@/lib/queries';
 
 interface UpgradeButtonProps {
@@ -29,6 +30,10 @@ interface UpgradeButtonProps {
   readonly variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
   readonly size?: 'sm' | 'md' | 'lg';
   readonly priceId?: string; // Default price ID for direct checkout
+  readonly context?: {
+    readonly capability: BooleanEntitlement;
+    readonly reason: 'upgrade_needed';
+  };
 }
 
 export function UpgradeButton({
@@ -38,6 +43,7 @@ export function UpgradeButton({
   variant = 'primary',
   size = 'md',
   priceId,
+  context,
 }: UpgradeButtonProps) {
   const router = useRouter();
   const checkoutMutation = useCheckoutMutation();
@@ -80,6 +86,10 @@ export function UpgradeButton({
           : 'pricing_page',
       price_id: resolvedPriceId || null,
       feature_flag_enabled: directUpgradeEnabled,
+      ...(context && {
+        entitlement: context.capability,
+        reason: context.reason,
+      }),
     });
 
     if (directUpgradeEnabled && resolvedPriceId) {

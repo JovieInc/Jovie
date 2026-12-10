@@ -124,6 +124,32 @@ describe('UpgradeButton', () => {
     );
   });
 
+  it('attributes contextual intent to the entitlement without changing checkout', () => {
+    mocks.directUpgrade.current = true;
+    render(
+      <UpgradeButton
+        context={{
+          capability: 'canAccessFutureReleases',
+          reason: 'upgrade_needed',
+        }}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(mocks.track).toHaveBeenCalledWith('upgrade_button_clicked', {
+      flow_type: 'direct_checkout',
+      price_id: 'price_presence',
+      feature_flag_enabled: true,
+      entitlement: 'canAccessFutureReleases',
+      reason: 'upgrade_needed',
+    });
+    expect(mocks.mutation.current.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ priceId: 'price_presence', source: 'in_app' }),
+      expect.any(Object)
+    );
+  });
+
   it.each(['month', 'year'] as const)(
     'selects the %s lock without blocking an uncovered interval',
     interval => {

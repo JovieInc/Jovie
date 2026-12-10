@@ -9,7 +9,7 @@ export function OnboardingCheckoutColumn({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <div className={`m-auto w-full max-w-md ${FORM_LAYOUT.formContainer}`}>
+    <div className={`m-auto w-full max-w-md px-4 ${FORM_LAYOUT.formContainer}`}>
       {children}
     </div>
   );

@@ -437,11 +437,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/music-resolver/waterfall/runner.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
-  // Billing funnel → company-state: durable 7d counts only. No markup. The
-  // page change is a side-effect call (recordOnboardingCheckoutShown); pixels
-  // stay owned by product-screenshots/onboarding-checkout-screen-proof + the
-  // checkout Storybook surface.
-  'apps/web/app/onboarding/checkout/page.tsx',
+  // Billing funnel → company-state: durable 7d counts only. No markup.
   'apps/web/lib/analytics/billing-funnel.server.ts',
   'apps/web/lib/analytics/billing-funnel.ts',
   'apps/web/lib/onboarding/upgrade-offer.ts',

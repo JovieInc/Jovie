@@ -24,6 +24,7 @@ interface ReleaseStateBannersProps {
   readonly canAccessFutureReleases: boolean;
   readonly releasedCount: number;
   readonly unreleasedCount: number;
+  readonly upcomingReleaseTitle?: string;
   readonly onAppleMusicMatchStatusChange: (
     connected: boolean,
     name: string | null
@@ -46,6 +47,7 @@ export function ReleaseStateBanners({
   canAccessFutureReleases,
   releasedCount,
   unreleasedCount,
+  upcomingReleaseTitle,
   onAppleMusicMatchStatusChange,
 }: ReleaseStateBannersProps) {
   const firstProfileId = rows[0]?.profileId;
@@ -105,6 +107,7 @@ export function ReleaseStateBanners({
           <SmartLinkGateBanner
             mode='unreleased'
             unreleasedCount={unreleasedCount}
+            upcomingReleaseTitle={upcomingReleaseTitle}
             className='mx-3 lg:mx-4 mt-3'
           />
         )}

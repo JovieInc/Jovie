@@ -42,6 +42,12 @@ export const Default: Story = {
 };
 
 export const DefaultPriceCheckout: Story = {
+  args: {
+    context: {
+      capability: 'canAccessFutureReleases',
+      reason: 'upgrade_needed',
+    },
+  },
   decorators: [
     Story => (
       <LocalCheckoutApi reply='pending'>

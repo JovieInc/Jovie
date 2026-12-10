@@ -10,8 +10,11 @@ const MAC_SIGNIN_HANDBACK_RECOVERY = 'mac-signin-handback-recovery';
 const MAC_SIGNIN_HANDBACK_FILE =
   'apps/web/app/(auth)/auth/macos/complete/page.tsx';
 
-const CHECKOUT_CLIENT_FILE =
-  'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+export const CHECKOUT_PROOF_FILES = new Set([
+  'apps/web/tests/product-screenshots/checkout-rendered-assertion.ts',
+  'apps/web/tests/product-screenshots/onboarding-checkout-screen-proof.spec.ts',
+]);
+const CHECKOUT_SOURCE_FILE = /^apps\/web\/app\/onboarding\/checkout\//;
 
 const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
 const WAITLIST_SEARCH_FILE =
@@ -75,7 +78,8 @@ export function onboardingCaptureRoutes(file) {
     return [MAC_SIGNIN_HANDBACK_CAPTURE_ROUTE];
   if (file === 'apps/web/app/(auth)/auth/native-return/page.tsx')
     return ['/auth/native-return'];
-  if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
+  if (CHECKOUT_SOURCE_FILE.test(file) || CHECKOUT_PROOF_FILES.has(file))
+    return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
   if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
   if (WAITLIST_RECEIPT_FILES.has(file)) return [WAITLIST_RECEIPT_ROUTE];
   const component =

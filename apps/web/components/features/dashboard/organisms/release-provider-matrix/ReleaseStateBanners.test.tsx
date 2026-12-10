@@ -30,8 +30,15 @@ vi.mock('@/lib/queries/usePlanGate', async () => {
   const actual = await vi.importActual<
     typeof import('@/lib/queries/usePlanGate')
   >('@/lib/queries/usePlanGate');
-  return { ...actual, usePlanGate: () => ({ nudgeState: 'never_trialed' }) };
+  return {
+    ...actual,
+    usePlanGate: () => ({ nudgeState: 'never_trialed', plan: 'free' }),
+  };
 });
+
+vi.mock('@/lib/queries/usePricingOptionsQuery', () => ({
+  usePricingOptionsQuery: () => ({ data: { priceLock: null } }),
+}));
 
 import { ReleaseStateBanners } from './ReleaseStateBanners';
 
@@ -97,15 +104,18 @@ describe('ReleaseStateBanners certificate', () => {
 
   it('stacks the Apple Music match and both free-plan notices, and confirms the match', async () => {
     const user = userEvent.setup();
-    const { container } = renderBanners();
+    const { container } = renderBanners({
+      upcomingReleaseTitle: 'Skyline Dreams',
+    });
 
     expect(screen.getByText('Sasha Waves')).toBeInTheDocument();
     expect(
-      screen.getByRole('complementary', { name: 'Smart link limit notice' })
+      screen.getByRole('complementary', { name: 'Smart Link Limit Notice' })
     ).toHaveTextContent('You have 104 smart links');
     expect(
-      screen.getByRole('complementary', { name: 'Smart link upgrade prompt' })
+      screen.getByRole('complementary', { name: 'Smart Link Upgrade Prompt' })
     ).toHaveTextContent('You have 2 upcoming releases');
+    expect(screen.getByText('Skyline Dreams')).toBeVisible();
     expect(screen.queryByTestId('release-import-progress-slot')).toBeNull();
     await expectNoA11yViolations(container);
 
@@ -209,10 +219,10 @@ describe('ReleaseStateBanners certificate', () => {
     renderBanners({ canAccessFutureReleases: true });
 
     expect(
-      screen.getByRole('complementary', { name: 'Smart link limit notice' })
+      screen.getByRole('complementary', { name: 'Smart Link Limit Notice' })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('complementary', { name: 'Smart link upgrade prompt' })
+      screen.queryByRole('complementary', { name: 'Smart Link Upgrade Prompt' })
     ).toBeNull();
   });
 });

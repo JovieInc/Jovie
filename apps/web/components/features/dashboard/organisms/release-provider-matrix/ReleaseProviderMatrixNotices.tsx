@@ -112,12 +112,14 @@ export function ReleaseSmartLinkNotices({
   releasedCount,
   canAccessFutureReleases,
   unreleasedCount,
+  upcomingReleaseTitle,
 }: {
   readonly showReleasesTable: boolean;
   readonly isPro: boolean;
   readonly releasedCount: number;
   readonly canAccessFutureReleases: boolean;
   readonly unreleasedCount: number;
+  readonly upcomingReleaseTitle?: string;
 }) {
   if (!showReleasesTable || isPro) {
     return null;
@@ -143,6 +145,7 @@ export function ReleaseSmartLinkNotices({
           <SmartLinkGateBanner
             mode='unreleased'
             unreleasedCount={unreleasedCount}
+            upcomingReleaseTitle={upcomingReleaseTitle}
             className='mx-3 lg:mx-4 mt-3'
           />
         </Suspense>

@@ -5,7 +5,6 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 test('checkout funnel measurement modules are non-rendering', () => {
   assert.deepEqual(
     routeChangedFiles([
-      'apps/web/app/onboarding/checkout/page.tsx',
       'apps/web/lib/analytics/billing-funnel.server.ts',
       'apps/web/lib/analytics/billing-funnel.ts',
       'apps/web/lib/onboarding/upgrade-offer.ts',
@@ -22,6 +21,45 @@ test('checkout funnel measurement modules are non-rendering', () => {
       review_status: 'skipped',
     }
   );
+});
+
+test('checkout page changes require checkout evidence even with a measurement change', () => {
+  const result = routeChangedFiles([
+    'apps/web/app/onboarding/checkout/page.tsx',
+    'apps/web/lib/analytics/billing-funnel.server.ts',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, ['/onboarding/checkout']);
+});
+
+test('captures the release matrix, notices and contextual upgrade states', () => {
+  const root =
+    'apps/web/components/features/dashboard/organisms/release-provider-matrix/';
+  for (const [filename, story] of [
+    ['ReleaseProviderMatrix.tsx', 'releaseprovidermatrix--dense'],
+    [
+      'ReleaseProviderMatrixNotices.tsx',
+      'connectedreleaseemptystate-states--partial-import-progress',
+    ],
+    [
+      'ReleaseProviderMatrixNotices.states.stories.tsx',
+      'connectedreleaseemptystate-states--partial-import-progress',
+    ],
+    [
+      'SmartLinkGateBanner.tsx',
+      'smartlinkgatebanner-states--permission-denied-unreleased-on-free-plan',
+    ],
+    [
+      'SmartLinkGateBanner.states.stories.tsx',
+      'smartlinkgatebanner-states--permission-denied-unreleased-on-free-plan',
+    ],
+  ]) {
+    const result = routeChangedFiles([root + filename]);
+    assert.equal(result.missingCoverage, undefined);
+    assert.ok(
+      result.routes.some(route => route.includes(`${story}&viewMode=story`))
+    );
+  }
 });
 
 test('reverse trial analytics only classify the verified backend files', () => {
