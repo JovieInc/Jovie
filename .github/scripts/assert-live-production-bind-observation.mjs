@@ -66,9 +66,6 @@ export async function fetchLiveCommitSha({
   timeoutMs = LIVE_BIND_FETCH_TIMEOUT_MS,
   url = PRODUCTION_BUILD_INFO_URL,
 } = {}) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
   try {
     const response = await fetchImpl(url, {
       headers: {
@@ -76,7 +73,7 @@ export async function fetchLiveCommitSha({
         'Cache-Control': 'no-cache, no-store, must-revalidate',
         Pragma: 'no-cache',
       },
-      signal: controller.signal,
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response?.ok) {
       throw new Error(
@@ -90,13 +87,11 @@ export async function fetchLiveCommitSha({
     }
     return liveSha;
   } catch (error) {
-    if (controller.signal.aborted) {
+    if (error?.name === 'TimeoutError') {
       throw new Error(
         `Live production build-info timed out after ${timeoutMs}ms`
       );
     }
     throw error instanceof Error ? error : new Error(String(error));
-  } finally {
-    clearTimeout(timeout);
   }
 }
