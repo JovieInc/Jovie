@@ -263,7 +263,7 @@ describe('LinksPageClient', () => {
       )
     ).toHaveClass('truncate');
 
-    await user.click(screen.getByRole('tab', { name: 'Share', exact: true }));
+    await user.click(screen.getByRole('tab', { name: /^Share$/ }));
     const shareTab = screen.getByTestId('links-inspector-tab-share');
     const copyTracked = within(shareTab).getByTestId('links-copy-tracked-link');
     expect(copyTracked).toHaveAttribute('data-action-id', 'copy-tracked-link');
@@ -298,7 +298,7 @@ describe('LinksPageClient', () => {
     await user.click(
       screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
     );
-    await user.click(screen.getByRole('tab', { name: 'Share', exact: true }));
+    await user.click(screen.getByRole('tab', { name: /^Share$/ }));
     await user.click(screen.getByRole('button', { name: 'Copy Tracked Link' }));
 
     expect(copyToClipboardMock).toHaveBeenCalled();
