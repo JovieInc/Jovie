@@ -235,6 +235,7 @@ class QueueBreakerTest(unittest.TestCase):
         calls, labels = [], []
         head = {"sha": "a" * 40}
         gone = []
+        step = "Run structural ci-fast lane"
 
         def run(args, **kwargs):
             calls.append(args)
@@ -253,7 +254,7 @@ class QueueBreakerTest(unittest.TestCase):
                          {"state": "QUEUED", "pullRequest": {"id": "PR_Y", "number": 500, "headRefOid": "b" * 40}}]
                 return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({"data": {"repository": {"mergeQueue": {"entries": {"nodes": nodes}}}}}))
             if path.endswith("/jobs?per_page=100"):
-                jobs = [{"id": 9, "name": "ci-fast (remaining)", "conclusion": "failure", "steps": [{"name": "Run structural ci-fast lane", "conclusion": "failure"}]},
+                jobs = [{"id": 9, "name": "ci-fast (remaining)", "conclusion": "failure", "steps": [{"name": step, "conclusion": "failure"}]},
                         {"id": 8, "name": "ci-fast", "conclusion": "failure", "steps": []}]
                 return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({"jobs": jobs}))
             if path.endswith("/logs"):
@@ -265,6 +266,14 @@ class QueueBreakerTest(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({"state": "open", "head": head, "labels": []}))
             return SimpleNamespace(returncode=0, stderr="", stdout="{}")
 
+        with tempfile.TemporaryDirectory() as raw:
+            structural = qb.sweep(Path(raw), run, NOW)
+            self.assertEqual(structural["tripped"], [])
+            self.assertFalse(any("dequeuePullRequest" in " ".join(c) for c in calls))
+            self.assertEqual(labels, [])
+
+        step = "Run product ci-fast lane"
+        calls.clear()
         with tempfile.TemporaryDirectory() as raw:
             first = qb.sweep(Path(raw), run, NOW)
             gone.append(1)  # dequeued
