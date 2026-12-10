@@ -17,8 +17,7 @@ import {
 } from './lib/pr-publication.mjs';
 import { wipGateWithClaim, withSessionMarker } from './lib/pr-wip-gate.mjs';
 import { isRepairPr } from './lib/preflight-changed.mjs';
-import { requiresWin } from './lib/wins-ledger.mjs';
-import { classifyMetric } from './lib/wins-measure/classify.mjs';
+import { requiresWin, winEvidenceLines } from './lib/wins-ledger.mjs';
 import { gate, PR_URL_PLACEHOLDER } from './pr-body-lint.mjs';
 import { isLockedArea, section } from './pr-fleet-rules.mjs';
 
@@ -194,11 +193,6 @@ export function draftBody({
   if (requiresWin({ title, labels })) {
     const parts = (metric ?? '').split('|').map(s => s.trim());
     const [name, unit, better, before, source, ...query] = parts;
-    const metricSource = { name, unit, source, query: query.join('|').trim() };
-    const needsProbe =
-      Boolean(metric) &&
-      before !== '?' &&
-      classifyMetric(metricSource).adapter === 'needs-probe';
     const line = metric
       ? `- Metric: ${name} | ${unit} | ${better} | ${before} | ${metricAfter ?? '?'} | ${source} | ${query.join('|')}`
       : '';
@@ -216,8 +210,7 @@ export function draftBody({
             .toLowerCase()
         }`,
         line,
-        `- Verify: ${verifyLink || prUrl}`,
-        ...(needsProbe ? [`- Probe: ${query.join('|').trim()}`] : []),
+        ...winEvidenceLines({ verify: verifyLink || prUrl, metric }),
         ...(perMerge ? ['- Per-merge: yes'] : []),
         ...(metricAfter === undefined ? ['- Pending: yes'] : []),
       ].join('\n')

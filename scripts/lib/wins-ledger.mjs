@@ -299,6 +299,30 @@ export function isReproductionCommand(query) {
   );
 }
 
+/**
+ * The Probe a drafted win needs: the author's own query, when no v1 adapter
+ * reads it and a before-value is already measured. `metric` is one
+ * `name|unit|better|before|source|query` field string.
+ */
+export function probeForMetric(metric) {
+  if (!metric) return null;
+  const [name, unit, , before, source, ...query] = metric
+    .split('|')
+    .map(s => s.trim());
+  const reproduction = query.join('|').trim();
+  if (!reproduction || !before || before === '?') return null;
+  return classifyMetric({ name, unit, source, query: reproduction }).adapter ===
+    'needs-probe'
+    ? reproduction
+    : null;
+}
+
+/** The verification and probe lines of a drafted Win section. */
+export function winEvidenceLines({ verify, metric }) {
+  const probe = probeForMetric(metric);
+  return [`- Verify: ${verify}`, ...(probe ? [`- Probe: ${probe}`] : [])];
+}
+
 /** A metric with a before-value must name a queryable source or an explicit probe. */
 export function winProbeErrors(win) {
   const measured = (win.metrics ?? []).filter(m => m.before !== null);
