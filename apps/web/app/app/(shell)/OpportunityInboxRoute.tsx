@@ -139,19 +139,19 @@ export async function OpportunityInboxRoute({
       initialLinks={initialLinks}
       connectedDSPs={connectedDSPs}
       notices={
-        <>
-          {isAdmin ? (
-            <div className='h-24 shrink-0 px-6 py-2'>
-              <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
-            </div>
-          ) : null}
-          {showPmfSurvey ? (
-            <PmfSurveyCard
-              onDismiss={dismissPmfSurvey}
-              onSubmit={submitPmfSurveyAnswer}
-            />
-          ) : null}
-        </>
+        isAdmin ? (
+          <div className='h-24 shrink-0 px-6 py-2'>
+            <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
+          </div>
+        ) : null
+      }
+      survey={
+        showPmfSurvey ? (
+          <PmfSurveyCard
+            onDismiss={dismissPmfSurvey}
+            onSubmit={submitPmfSurveyAnswer}
+          />
+        ) : null
       }
     />
   );

@@ -8,7 +8,17 @@ describe('usesElectronPenTitlebarHeader', () => {
         isDesktop: true,
         penRail: true,
         isRouteSidebar: false,
-        isOperatorSection: false,
+        isDemoRoute: false,
+      })
+    ).toBe(true);
+  });
+
+  it('is true for the Electron operator Pen rail without a route sidebar', () => {
+    expect(
+      usesElectronPenTitlebarHeader({
+        isDesktop: true,
+        penRail: true,
+        isRouteSidebar: false,
         isDemoRoute: false,
       })
     ).toBe(true);
@@ -18,7 +28,6 @@ describe('usesElectronPenTitlebarHeader', () => {
     { isDesktop: false },
     { penRail: false },
     { isRouteSidebar: true },
-    { isOperatorSection: true },
     { isDemoRoute: true },
   ] as const)('returns false when %j', overrides => {
     expect(
@@ -26,7 +35,6 @@ describe('usesElectronPenTitlebarHeader', () => {
         isDesktop: true,
         penRail: true,
         isRouteSidebar: false,
-        isOperatorSection: false,
         isDemoRoute: false,
         ...overrides,
       })

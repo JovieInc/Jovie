@@ -21,6 +21,10 @@
 const story = id => `/iframe.html?id=${id}&viewMode=story`;
 
 const certStateStories = [
+  [
+    'apps/web/components/organisms/BlogPostPage.states.stories.tsx',
+    'organisms-blogpostpage-states--loading',
+  ],
   // Listen/now search form: the composed connected form.
   [
     'apps/web/components/features/dashboard/organisms/listen-now-form/ListenNowForm.parts.stories.tsx',

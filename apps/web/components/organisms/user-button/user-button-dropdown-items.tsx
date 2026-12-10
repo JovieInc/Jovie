@@ -386,6 +386,7 @@ export function buildDropdownItems({
         <div
           className={cn(INSET_PANEL_SECTION_LABEL, 'select-none font-normal')}
           data-testid='app-build-diagnostics'
+          aria-hidden='true'
         >
           {isElectronRuntime ? (
             <DesktopReleaseIdentity />
