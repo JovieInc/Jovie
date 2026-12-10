@@ -310,7 +310,10 @@ export default async function ContentSmartLinkPage({
 
   // Check for promo downloads (released content only, not tracks or unreleased releases)
   const downloadUrl =
-    !isUnreleased && content.type === 'release' && content.id
+    !isFixtureRequest &&
+    !isUnreleased &&
+    content.type === 'release' &&
+    content.id
       ? await checkPromoDownloads(
           content.id,
           creator.usernameNormalized,

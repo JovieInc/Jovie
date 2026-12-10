@@ -62,7 +62,7 @@ describe('MusicServiceDial', () => {
     expect(document.cookie).toContain(`${LISTEN_COOKIE}=deezer`);
   });
 
-  it('drops the swipe hint when only one service exists', () => {
+  it('shows only the stream action when there is no service choice', () => {
     render(
       <MusicServiceDial
         providers={PROVIDERS.slice(0, 1)}
@@ -73,13 +73,14 @@ describe('MusicServiceDial', () => {
     expect(
       screen.getByRole('link', { name: 'Stream Now with Spotify' })
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Swipe to switch/)).not.toBeInTheDocument();
-    expect(screen.getByTestId('action-dial-selection')).toHaveTextContent(
-      'Spotify'
-    );
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('action-dial-selection')
+    ).not.toBeInTheDocument();
   });
 
-  it('coaches swipe quietly without competing with Remembered', () => {
+  it('renders the shared picker and one action without a detached preference caption', () => {
     document.cookie = `${LISTEN_COOKIE}=spotify; path=/`;
     render(
       <MusicServiceDial
@@ -88,11 +89,17 @@ describe('MusicServiceDial', () => {
         onStream={vi.fn()}
       />
     );
-    expect(screen.getByText('Swipe to switch.')).toBeInTheDocument();
-    expect(screen.queryByText(/Always remembered/)).not.toBeInTheDocument();
-    expect(screen.getByTestId('action-dial-selection')).toHaveTextContent(
-      'Remembered'
+    expect(screen.getByTestId('action-dial')).toHaveAttribute(
+      'data-action-dial-layout',
+      'picker'
     );
+    expect(
+      screen.getByRole('listbox', { name: 'Choose a streaming service' })
+    ).toBeVisible();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(
+      screen.queryByTestId('action-dial-selection')
+    ).not.toBeInTheDocument();
   });
 
   it('persists a newly settled choice before the next visit', () => {
