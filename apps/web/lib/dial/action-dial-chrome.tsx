@@ -1,10 +1,111 @@
+import { ChevronsUpDown } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
-import { DIAL_ICON_OPTICAL_CLASS } from '@/lib/dial/dial-layout';
+import {
+  DIAL_ICON_OPTICAL_CLASS,
+  DIAL_ICON_PINNED_CLASS,
+  DIAL_LABEL_CLASS,
+  ROW_ORIGIN_TOP_PX,
+  rowIsTappable,
+  rowLayout,
+} from '@/lib/dial/dial-layout';
 import { cn } from '@/lib/utils';
 
 export interface DialChromeOption {
   readonly id: string;
   readonly icon?: ReactNode;
+}
+
+interface DialRowOption extends DialChromeOption {
+  readonly label: string;
+}
+
+export function ActionDialPickerHighlight() {
+  return (
+    <span
+      className='pointer-events-none absolute inset-x-0 top-1/2 flex h-12 -translate-y-1/2 items-center justify-end rounded-full bg-interactive-hover pe-4 text-secondary-token ring-1 ring-inset ring-on-media/15'
+      aria-hidden='true'
+    >
+      <ChevronsUpDown className='size-4' />
+    </span>
+  );
+}
+
+export function ActionDialRows({
+  windowed,
+  activeIndex,
+  count,
+  uid,
+  preferredId,
+  picker,
+  rowRefs,
+  onPick,
+}: Readonly<{
+  windowed: readonly (readonly [number, DialRowOption])[];
+  activeIndex: number;
+  count: number;
+  uid: string;
+  preferredId: string | null;
+  picker: boolean;
+  rowRefs: RefObject<Map<number, HTMLElement>>;
+  onPick: (index: number, keyboardTime?: number) => void;
+}>) {
+  return windowed.map(([index, option]) => {
+    const offset = index - activeIndex;
+    const layout = rowLayout(offset, !picker);
+    return (
+      <div
+        key={option.id}
+        id={`${uid}-${index}`}
+        ref={node => {
+          if (node) rowRefs.current.set(index, node);
+          else rowRefs.current.delete(index);
+        }}
+        role='option'
+        tabIndex={-1}
+        aria-selected={offset === 0}
+        aria-posinset={index + 1}
+        aria-setsize={count}
+        data-dial-offset={offset}
+        data-preferred={option.id === preferredId ? 'true' : undefined}
+        className={cn(
+          'absolute flex h-12 min-h-12 items-center justify-center rounded-full text-sm tracking-tight text-foreground will-change-transform',
+          picker
+            ? 'inset-x-0 top-1/2 -translate-y-1/2 gap-2 px-10 font-medium'
+            : 'inset-x-3 font-normal'
+        )}
+        style={{
+          top: picker ? undefined : ROW_ORIGIN_TOP_PX,
+          transform: `translate3d(0, ${layout.y}px, 0) scale(${layout.scale})`,
+          opacity: layout.opacity,
+          pointerEvents: rowIsTappable(offset) ? 'auto' : 'none',
+        }}
+        onClick={() => onPick(index)}
+        onKeyDown={event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          event.stopPropagation();
+          onPick(index, event.timeStamp);
+        }}
+      >
+        {option.icon ? (
+          <span
+            className={cn(
+              picker
+                ? 'flex size-5 shrink-0 items-center [&_svg]:size-5'
+                : DIAL_ICON_PINNED_CLASS,
+              DIAL_ICON_OPTICAL_CLASS
+            )}
+            aria-hidden='true'
+          >
+            {option.icon}
+          </span>
+        ) : null}
+        <span className={picker ? 'min-w-0 truncate' : DIAL_LABEL_CLASS}>
+          {option.label}
+        </span>
+      </div>
+    );
+  });
 }
 
 export function ActionDialIconTrack({
