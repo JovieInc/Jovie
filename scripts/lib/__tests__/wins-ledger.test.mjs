@@ -103,6 +103,7 @@ const body = `## Win
 - Theme: merge-throughput
 - Metric: gate wait p50 | s | lower | 141 | 3 | gh jobs api | gh api actions/runs/ID/jobs
 - Verify: https://github.com/JovieInc/Jovie/pull/1
+- Probe: Actions jobs API started_at minus created_at, p50 over merge-group runs
 
 ## Other`;
 
@@ -113,6 +114,10 @@ test('PR Win section parses into a ledger record', () => {
   );
   assert.equal(win.id, 'win-2026-10-29-gate-jobs-start-10x-sooner');
   assert.equal(win.metrics[0].before, 141);
+  assert.equal(
+    win.probe,
+    'Actions jobs API started_at minus created_at, p50 over merge-group runs'
+  );
   assert.deepEqual(validateWin(win), []);
   assert.deepEqual(winSectionErrors(body), []);
 });
@@ -228,12 +233,28 @@ test('a required win prints the paste-ready template; n/a does not satisfy it', 
 
 test('an empty after-value needs Pending: yes and becomes pending-measure', () => {
   const body = pending =>
-    `## Win\n- Claim: Faster\n- Area: ci\n- Theme: merge-throughput\n- Metric: wait | s | lower | 120 | ? | run | q query\n- Verify: https://example.com/r${pending ? '\n- Pending: yes' : ''}`;
+    `## Win\n- Claim: Faster\n- Area: ci\n- Theme: merge-throughput\n- Metric: wait | s | lower | 120 | ? | run | q query\n- Verify: https://example.com/r\n- Probe: run q query and read wait p50 once live${pending ? '\n- Pending: yes' : ''}`;
   assert.ok(winSectionErrors(body(false)).some(e => /Pending: yes/.test(e)));
   assert.deepEqual(winSectionErrors(body(true)), []);
+  // Without a Probe, a prose source is not admissible even with Pending: yes.
+  const probeless = body(true).replace(
+    '\n- Probe: run q query and read wait p50 once live',
+    ''
+  );
+  assert.ok(
+    winSectionErrors(probeless).some(e => /name a queryable source/.test(e))
+  );
+  // A prose source with an explicit Probe is admissible; without one it is not.
+  assert.deepEqual(
+    winSectionErrors(
+      `## Win\n- Claim: Faster\n- Area: ci\n- Theme: merge-throughput\n- Metric: wait | s | lower | 120 | 3 | run | q query\n- Verify: https://example.com/r\n- Probe: run q query and read wait p50`
+    ),
+    []
+  );
   const win = sample({
     pendingAfter: true,
     metrics: [{ ...sample().metrics[0], after: null }],
+    probe: 'run q query and read wait p50 once live',
   });
   assert.equal(winStatus(win), 'pending-measure');
   assert.equal(

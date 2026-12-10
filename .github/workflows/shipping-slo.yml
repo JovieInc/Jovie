@@ -151,18 +151,22 @@ jobs:
         # Immediately after --write-latest so JSON field-path adapters see the
         # fresh snapshot. Must run before snapshot/ratchet steps that switch
         # git branches (those reset the working tree to origin/main).
+        # --write also refreshes docs/metrics/wins-latest.json so the committed
+        # wins snapshot never goes stale (age <= 1d on this daily run).
         # Advisory (`|| true`): never fail the SLO job or suppress snapshot /
         # intake / Slack. Receipts stay in the runtime store (data vs behaviour).
+        # github-token-budget: 1 call/run per due gh-workflow-failures metric
         id: wins-measure
         if: ${{ !cancelled() }}
         env:
           SUMMER_STORE_URL: ${{ vars.SUMMER_STORE_URL }}
           SUMMER_STORE_TOKEN: ${{ secrets.SUMMER_STORE_TOKEN }}
           AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_SHA: ${{ github.sha }}
         run: |
           set -uo pipefail
-          node scripts/wins-ledger.mjs measure-due --store --json | tee -a "$GITHUB_STEP_SUMMARY" || true
+          node scripts/wins-ledger.mjs measure-due --store --write --json | tee -a "$GITHUB_STEP_SUMMARY" || true
 
       # Merge to live per production promotion (alias move), last 10: p50/p95
       # and the slowest stage. REST only, so a GraphQL shed cannot blank it.
@@ -183,6 +187,7 @@ jobs:
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           git switch -c "$BRANCH"
           git add docs/metrics/shipping-slo-latest.json docs/metrics/blog-publish-latency-latest.json docs/metrics/stage-timings-latest.json
+          git add docs/metrics/wins-latest.json 2>/dev/null || true
           [ ! -f docs/metrics/merge-queue-speed-latest.json ] || git add docs/metrics/merge-queue-speed-latest.json
           git add docs/metrics/review-escapes-latest.json 2>/dev/null || true
           git add docs/metrics/merge-to-live-latest.json 2>/dev/null || true
