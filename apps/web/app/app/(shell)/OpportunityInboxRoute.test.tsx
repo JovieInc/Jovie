@@ -46,6 +46,7 @@ vi.mock(
       inbox,
       initialLinks,
       notices,
+      survey,
     }: {
       readonly connectedDSPs: readonly { readonly id: string }[];
       readonly inbox: {
@@ -58,6 +59,7 @@ vi.mock(
       };
       readonly initialLinks: readonly { readonly id: string }[];
       readonly notices?: ReactNode;
+      readonly survey?: ReactNode;
     }) => {
       const [cards, setCards] = useState(inbox.cards);
       useEffect(() => setCards(inbox.cards), [inbox.cards]);
@@ -75,6 +77,7 @@ vi.mock(
           {cards.map(card => (
             <span key={card.id}>{card.id}</span>
           ))}
+          {survey}
           <button
             type='button'
             onClick={() => {

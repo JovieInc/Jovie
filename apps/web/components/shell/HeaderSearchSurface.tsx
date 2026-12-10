@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
+import { Button, CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
 import { useDebouncedValue } from '@tanstack/react-pacer';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -566,7 +566,7 @@ export function HeaderSearchSurface({
 
   if (!isOpen) {
     return (
-      <button
+      <PlainButton
         type='button'
         data-app-search-trigger='true'
         onClick={onOpen}
@@ -581,7 +581,7 @@ export function HeaderSearchSurface({
         <Search className='h-3.5 w-3.5' aria-hidden='true' />
         <span className='hidden sm:inline'>Search</span>
         <kbd className='hidden text-2xs text-tertiary-token sm:inline'>/</kbd>
-      </button>
+      </PlainButton>
     );
   }
 

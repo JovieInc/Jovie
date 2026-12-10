@@ -34,6 +34,8 @@ function hardcodedSpotifyIds(source: string): string[] {
   const ids: string[] = [];
   for (const line of source.split('\n')) {
     if (!SPOTIFY_CONTEXT.test(line)) continue;
+    // Playlist path ids never write creator_profiles. Artist claims do.
+    if (/playlist/i.test(line) && !/artist/i.test(line)) continue;
     for (const m of line.matchAll(SPOTIFY_ID_LITERAL)) {
       // Real ids mix digits and letters; skips plain words.
       if (/\d/.test(m[1]) && /[a-z]/.test(m[1]) && /[A-Z]/.test(m[1])) {
@@ -65,5 +67,13 @@ describe('e2e shared identity fixture guard', () => {
   it('detects a hardcoded id with no cleanup', () => {
     const bad = `const a = { id: '1ZlSI1juLMMN1HU8X7RViN' }; // spotify`;
     expect(hardcodedSpotifyIds(bad)).toEqual(['1ZlSI1juLMMN1HU8X7RViN']);
+  });
+
+  it('does not treat a playlist path id as an artist binding', () => {
+    const playlist = [
+      "const SPOTIFY_PLAYLIST_ID = '37i9dQZF1DXcBWIGoYBM5M';",
+      'const SPOTIFY_URL = `https://open.spotify.com/playlist/${SPOTIFY_PLAYLIST_ID}`;',
+    ].join('\n');
+    expect(hardcodedSpotifyIds(playlist)).toEqual([]);
   });
 });

@@ -140,15 +140,20 @@ describe('Next build cache contract (web and Ovie)', () => {
     );
     const lookup = stepIn(warm, "Look up this hour's Next build cache");
     expect(keyLines(ciRestore)).toHaveLength(3);
-    expect(keyLines(lookup)).toEqual(keyLines(ciRestore).slice(0, 1));
+    expect(keyLines(lookup)).toEqual(
+      keyLines(ciRestore)
+        .slice(0, 1)
+        .map(line => `cache_${line}`)
+    );
 
     // The warmer always compiles cold. Building on top of a restored older
     // entry grew the cache past the 3 GiB save bound (3.51-3.54 GB vs 2.37 GB
     // cold), so the warmer rebuilt on every main push and never saved.
     // The third definition is mutually exclusive with the web lookup and
     // can only restore the manual benchmark's exact requested key.
-    expect(warm.match(/actions\/cache\/restore@/g)).toHaveLength(3);
-    expect(job.match(/actions\/cache\/restore@/g)).toHaveLength(2);
+    expect(warm.match(/actions\/cache\/restore@/g)).toHaveLength(2);
+    expect(job.match(/actions\/cache\/restore@/g)).toHaveLength(1);
+    expect(lookup).toContain('uses: ./.github/actions/ci-workspace-setup');
     expect(warm).not.toContain('restore-keys:');
     const dayRun = step =>
       step.split('\n').find(line => line.trim().startsWith('run:'));
@@ -160,10 +165,10 @@ describe('Next build cache contract (web and Ovie)', () => {
     expect(dayRun(stepIn(warm, 'Resolve Next build cache hour'))).toContain(
       'hour=$(date -u +%Y%m%d%H)'
     );
-    expect(lookup).toContain('path: apps/web/.next/cache/turbopack');
+    expect(lookup).toContain('cache_path: apps/web/.next/cache/turbopack');
 
     // Lookup-only early exit: nothing heavy runs on an exact-key hit.
-    expect(lookup).toContain('lookup-only: true');
+    expect(lookup).toContain('cache_mode: lookup');
     expect(lookup).toContain("if: matrix.mode == 'warm'");
     const miss = "steps.next-build-cache-lookup.outputs.cache-hit != 'true'";
     const setupAt = warm.indexOf('- uses: ./.github/actions/setup-node-pnpm');
@@ -218,12 +223,14 @@ describe('Next build cache contract (web and Ovie)', () => {
     expect(save).toContain(
       "if: ${{ success() && matrix.mode == 'warm' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.next-build-cache-size.outputs.eligible == 'true' }}"
     );
-    expect(save).toContain('path: apps/web/.next/cache/turbopack');
+    expect(save).toContain('uses: ./.github/actions/ci-workspace-setup');
+    expect(save).toContain('cache_mode: save');
+    expect(save).toContain('cache_path: apps/web/.next/cache/turbopack');
     expect(save).toContain(
-      'key: ${{ steps.next-build-cache-lookup.outputs.cache-primary-key }}'
+      'cache_key: ${{ steps.next-build-cache-lookup.outputs.cache-primary-key }}'
     );
-    expect(warm.match(/actions\/cache\/save@/g)).toHaveLength(2);
-    expect(job.match(/actions\/cache\/save@/g)).toHaveLength(1);
+    expect(warm.match(/actions\/cache\/save@/g)).toHaveLength(1);
+    expect(job.match(/cache_mode: save/g)).toHaveLength(1);
     expect(warm).not.toContain('uses: actions/cache@');
 
     // Every pinned action SHA is one ci.yml already uses.

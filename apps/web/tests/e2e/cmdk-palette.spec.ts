@@ -155,4 +155,123 @@ test.describe('Command palette — Cmd+K contract', () => {
         .toBeLessThanOrEqual(0);
     }
   });
+
+  test('earns its top gap and keeps the selected row clear of the fade', async ({
+    page,
+  }) => {
+    // The idle live region must not reserve a band between the search divider
+    // and the first group: the first heading sits on the same beat as every
+    // later group, and keyboard selection always stays inside the list.
+    await ensureSignedInUser(page);
+
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await smokeNavigateWithRetry(page, APP_ROUTES.LIBRARY, {
+        timeout: 60_000,
+      });
+      await waitForHydration(page);
+      await page.locator('body').click({ position: { x: 5, y: 5 } });
+      await page.keyboard.press('Control+k');
+
+      const input = page.locator(PALETTE_INPUT);
+      const list = page.getByRole('listbox', {
+        name: 'Command Palette Results',
+      });
+      await expect(input).toBeFocused();
+
+      const geometry = () =>
+        page.evaluate(() => {
+          const list = document.querySelector(
+            '[aria-label="Command Palette Results"]'
+          ) as HTMLElement;
+          const status = list.previousElementSibling as HTMLElement;
+          // The search field's own divider, above the results column.
+          const divider =
+            status.parentElement?.firstElementChild?.getBoundingClientRect()
+              .bottom ?? list.getBoundingClientRect().top;
+          const sections = [
+            ...list.querySelectorAll('[data-palette-section]'),
+          ] as HTMLElement[];
+          const heading = (section: HTMLElement) =>
+            section.firstElementChild as HTMLElement;
+          const rows = [...list.querySelectorAll('[data-cmdk-item]')];
+          return {
+            statusIdle: status.getAttribute('data-idle'),
+            statusHeight: status.getBoundingClientRect().height,
+            // Every group sits one 4px beat below a rule: the first below the
+            // search divider, the rest below their own section hairline.
+            firstGap:
+              heading(sections[0]).getBoundingClientRect().top - divider,
+            groupGap:
+              sections[1] === undefined
+                ? null
+                : heading(sections[1]).getBoundingClientRect().top -
+                  (sections[1].getBoundingClientRect().top + 1),
+            fadeBottom: list.getAttribute('data-fade-bottom'),
+            scrollTop: list.scrollTop,
+            overflow: list.scrollHeight - list.clientHeight,
+            rows: rows.length,
+          };
+        });
+
+      // The loading announcement is transient; the defect is the band that
+      // stays behind once results settle, so measure the settled palette.
+      await expect(list.getByRole('option').first()).toBeVisible();
+      await expect
+        .poll(async () => (await geometry()).statusHeight, { timeout: 15_000 })
+        .toBeLessThanOrEqual(1);
+
+      const idle = await geometry();
+      expect(idle.statusIdle, 'idle live region must not reserve height').toBe(
+        'true'
+      );
+      expect(idle.statusHeight, 'idle live region height').toBeLessThanOrEqual(
+        1
+      );
+      expect(idle.groupGap).not.toBeNull();
+      expect(
+        Math.abs(idle.firstGap - (idle.groupGap as number)),
+        `first group sits ${idle.firstGap}px below the search rule, later groups ${idle.groupGap}px below theirs`
+      ).toBeLessThanOrEqual(1);
+
+      if (idle.overflow > 0) {
+        expect(idle.fadeBottom, 'clipped rows must show the edge fade').toBe(
+          'true'
+        );
+      }
+
+      for (let i = 0; i < idle.rows - 1; i++)
+        await page.keyboard.press('ArrowDown');
+
+      const settled = await geometry();
+      if (idle.overflow > 0) {
+        expect(
+          settled.scrollTop,
+          'selection must scroll the list'
+        ).toBeGreaterThan(0);
+        expect(
+          settled.fadeBottom,
+          'nothing is clipped once the last row is selected'
+        ).toBeNull();
+      }
+
+      const active = await input.getAttribute('aria-activedescendant');
+      const activeBox = await page.evaluate(id => {
+        const row = document.getElementById(id as string) as HTMLElement;
+        const list = document.querySelector(
+          '[aria-label="Command Palette Results"]'
+        ) as HTMLElement;
+        const view = list.getBoundingClientRect();
+        const box = row.getBoundingClientRect();
+        return { above: view.top - box.top, below: box.bottom - view.bottom };
+      }, active);
+      expect(activeBox.above).toBeLessThanOrEqual(0);
+      expect(activeBox.below).toBeLessThanOrEqual(0);
+
+      await page.keyboard.press('Escape');
+    }
+  });
 });

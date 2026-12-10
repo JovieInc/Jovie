@@ -109,6 +109,14 @@ const certStateStories = [
     'apps/web/components/features/opportunity-inbox/OpportunityInboxSocialReplyCard.states.stories.tsx',
     'features-opportunity-inbox-social-reply-review-states--long-content-draft',
   ],
+  // Route error recovery (TIM-216): the details card prints the error ref the
+  // report quotes, so it captures that state rather than the public home. The
+  // boundary's own error states log the caught exception by design, which the
+  // capture lane reads as a runtime failure, so it keeps its route evidence.
+  [
+    'apps/web/components/features/feedback/ErrorDetails.states.stories.tsx',
+    'features-feedback-errordetails-states--error-with-digest',
+  ],
 ];
 
 // dsc-01 slice D (book + admin): the same state-story shape on operator
@@ -186,6 +194,10 @@ const certStateStoryAliases = [
   [
     'apps/web/components/features/opportunity-inbox/OpportunityInboxSocialReplyCard.tsx',
     'features-opportunity-inbox-social-reply-review-states--long-content-draft',
+  ],
+  [
+    'apps/web/components/features/feedback/ErrorDetails.tsx',
+    'features-feedback-errordetails-states--error-with-digest',
   ],
 ];
 

@@ -11,6 +11,28 @@ const trackDetailRoute =
   '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story';
 
 export const interactionStoryRoutes = [
+  ...[
+    'components/features/release/ActionDial.tsx',
+    'components/features/release/ActionDial.stories.tsx',
+    'lib/dial/action-dial-chrome.tsx',
+    'lib/dial/dial-engine.ts',
+    'lib/dial/dial-layout.ts',
+  ].map(file => [
+    `apps/web/${file}`,
+    '/iframe.html?id=release-actiondial--provider-picker&viewMode=story',
+  ]),
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/molecules/drawer/DrawerPropertyRow${extension}`,
+    '/iframe.html?id=molecules-drawer-drawerpropertyrow--empty-value&viewMode=story',
+  ]),
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/features/admin/certifications/CertificationDetailRail${extension}`,
+    '/iframe.html?id=features-admin-certifications-certificationdetailrail--review-ready&viewMode=story',
+  ]),
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/features/admin/layout/AdminDetailRail${extension}`,
+    '/iframe.html?id=features-admin-layout-admindetailrail--open&viewMode=story',
+  ]),
   ...['.tsx', '.stories.tsx'].map(extension => [
     `apps/web/components/features/dashboard/organisms/tour-dates/TourDateSidebar${extension}`,
     '/iframe.html?id=features-dashboard-tourdates-tourdatesidebar--selected&viewMode=story',
