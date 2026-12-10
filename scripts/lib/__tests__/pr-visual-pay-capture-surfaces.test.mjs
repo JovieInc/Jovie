@@ -13,3 +13,20 @@ describe('Pay marketing capture routing', () => {
     });
   });
 });
+
+it('reviews the public command demo on its route, not the homepage', () => {
+  const landing = 'apps/web/app/(marketing)/product/command-palette';
+  for (const file of [
+    'apps/web/lib/marketing/CommandPaletteSurface.tsx',
+    `${landing}/CommandPaletteLanding.tsx`,
+    `${landing}/page.tsx`,
+  ]) {
+    const { routes, missingCoverage } = routeChangedFiles([file]);
+    expect(routes).toEqual(['/product/command-palette']);
+    expect(missingCoverage).toBeUndefined();
+  }
+  expect(
+    routeChangedFiles(['apps/web/lib/marketing/UnknownPublicSurface.tsx'])
+      .review_status
+  ).toBe('unavailable');
+});
