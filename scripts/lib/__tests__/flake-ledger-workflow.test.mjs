@@ -117,6 +117,15 @@ test('the retry job receives the ledger from the hidden collector directory', ()
   assert.equal(upload.match(artifact)?.[1], download.match(artifact)?.[1]);
 });
 
+test('only the first-attempt success path avoids minting a collector token', () => {
+  const [collect, retry] = WORKFLOW.split('\n  retry-infra:');
+  const tokenStep =
+    /- name: Mint CI App read token\n        id: read-token\n        if: github\.event\.workflow_run\.conclusion != 'success' \|\| github\.event\.workflow_run\.run_attempt != 1\n/;
+
+  assert.match(collect, tokenStep);
+  assert.doesNotMatch(retry, tokenStep);
+});
+
 test('permissions stay minimal and the runner is already-pinned ubuntu-24.04', () => {
   assert.match(WORKFLOW, /\npermissions: \{\}\n/);
   assert.match(WORKFLOW, /runs-on: ubuntu-24\.04/);
@@ -145,30 +154,39 @@ test('runRecordFromEvent keys the record on (head, base) and keeps attempt ident
   assertRunnableRecord(record);
 });
 
-test('build-run-file writes the event record without API when no read token is present', async () => {
-  const { eventPath, outDir } = writeEvent(eventPayload());
-  const calls = [];
-  const result = await buildRunFile(
-    {
-      eventPath,
-      repository: 'JovieInc/Jovie',
-      outDir,
-      now: '2026-11-19T00:01:00Z',
-    },
-    {
-      request: async path => (
-        calls.push(path), { ok: true, status: 200, data: { jobs: [] } }
-      ),
-    }
-  );
-  assert.equal(calls.length, 0);
-  assert.equal(result.record.baseSha, BASE);
-  assert.equal(result.record.headSha, HEAD);
-  const written = JSON.parse(readFileSync(join(outDir, 'run.json'), 'utf8'));
-  assert.equal(written.runId, 44554154244);
-  const meta = JSON.parse(readFileSync(join(outDir, 'meta.json'), 'utf8'));
-  assert.equal(meta.triggeringActorLogin, 'ci-bot');
-});
+for (const [conclusion, token] of [
+  ['failure', null],
+  ['success', 'read-token'],
+]) {
+  test(`build-run-file keeps the first-attempt ${conclusion} receipt without API`, async () => {
+    const { eventPath, outDir } = writeEvent(eventPayload({ conclusion }));
+    const calls = [];
+    const result = await buildRunFile(
+      {
+        eventPath,
+        repository: 'JovieInc/Jovie',
+        token,
+        outDir,
+        now: '2026-11-19T00:01:00Z',
+      },
+      {
+        request: async path => (
+          calls.push(path), { ok: true, status: 200, data: { jobs: [] } }
+        ),
+      }
+    );
+    assert.deepEqual(calls, []);
+    assert.equal(result.record.baseSha, BASE);
+    assert.equal(result.record.headSha, HEAD);
+    const written = JSON.parse(readFileSync(join(outDir, 'run.json'), 'utf8'));
+    assert.equal(written.runId, 44554154244);
+    assert.equal(written.conclusion, conclusion);
+    assert.equal(written.runAttempt, 1);
+    assert.deepEqual(written.failedSubjects, []);
+    const meta = JSON.parse(readFileSync(join(outDir, 'meta.json'), 'utf8'));
+    assert.equal(meta.triggeringActorLogin, 'ci-bot');
+  });
+}
 
 test('build-run-file fetches attempt 1 of the same run when recording a later attempt', async () => {
   const { eventPath, outDir } = writeEvent(
@@ -204,8 +222,6 @@ test('build-run-file fetches attempt 1 of the same run when recording a later at
             status: 200,
             data: { conclusion: 'failure', updated_at: '2026-11-19T00:01:00Z' },
           };
-        if (path.includes('/attempts/2/jobs'))
-          return { ok: true, status: 200, data: { jobs: [] } };
         throw new Error(`unexpected ${path}`);
       },
     }

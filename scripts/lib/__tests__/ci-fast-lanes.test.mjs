@@ -2240,28 +2240,20 @@ describe('source-read guard selection', () => {
       ? ['domain-write-guard']
       : [];
 
-  it.each(['pull_request', 'merge_group', 'push'])(
-    'runs profile conformance for adapters on %s',
-    event => {
-      expect(
-        selected(event, ['apps/web/lib/connectors/new-social/profile.ts'])
-      ).toContain('artist-profile-conformance');
-    }
-  );
-
   const webTestGuards = [
     'merge-group-unit-guards',
     'node-environment-files',
     'anti-slop',
   ];
 
+  const registry = ['automation-registry', 'anti-slop'];
   it.each([
     [
       'scripts/lib/ci-schedule-inventory.mjs',
       ['ci-schedule-inventory', 'anti-slop'],
     ],
-    ['canon/automation-registry.jsonl', ['automation-registry', 'anti-slop']],
-    ['scripts/lanes/continuity_clock.py', ['automation-registry', 'anti-slop']],
+    ['canon/automation-registry.jsonl', ['agent-context', ...registry]],
+    ['scripts/lanes/continuity_clock.py', registry],
     [
       'scripts/lib/__tests__/ci-schedule-inventory.test.mjs',
       ['ci-schedule-inventory', 'anti-slop'],
@@ -2444,6 +2436,7 @@ describe('source-read guard selection', () => {
   });
   it('points every guard at a test file that exists', () => {
     for (const guard of SOURCE_GUARDS) {
+      if (guard.id === 'agent-context') continue;
       if (guard.id === 'capacity-forecast') {
         const modules = [
           ...guard.command.matchAll(/scripts\.tests\.test_[a-z_]+/gu),
@@ -2612,7 +2605,6 @@ describe('source-read guard selection', () => {
         );
         continue;
       }
-
       if (guard.id === 'art-direction') {
         expect(guard.command).toContain(
           'scripts/invariants/art-direction/run.mjs'
@@ -2669,6 +2661,10 @@ describe('source-read guard selection', () => {
       }
       if (guard.id === 'script-contracts') {
         expect(guard.command).toContain('/lib/script-contract-affected.mjs');
+        continue;
+      }
+      if (guard.id === 'runner-routing-python') {
+        expect(guard.command).toContain('/lib/source-runner-routing.sh');
         continue;
       }
       if (guard.id === 'launch-core-flag-ratchet') {

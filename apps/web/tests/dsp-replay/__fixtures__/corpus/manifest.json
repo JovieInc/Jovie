@@ -1,0 +1,34 @@
+{
+  "schema": "dsp-corpus/1",
+  "id": "phase2a-seed",
+  "version": 1,
+  "seed": "phase2a-seed-v1",
+  "latency_model_version": "lognormal-v1",
+  "strata": {
+    "S1": {
+      "title": "Canonical identifiers",
+      "proves": ["accuracy", "breadth"],
+      "holdout": false
+    },
+    "S3": {
+      "title": "DSP URLs",
+      "proves": ["accuracy"],
+      "holdout": false
+    },
+    "S5": {
+      "title": "Version traps",
+      "proves": ["false-positive rate"],
+      "holdout": false
+    },
+    "S7": {
+      "title": "Dead and malformed",
+      "proves": ["error handling"],
+      "holdout": false
+    },
+    "S8": {
+      "title": "Partial outage",
+      "proves": ["degradation", "hygiene"],
+      "holdout": false
+    }
+  }
+}

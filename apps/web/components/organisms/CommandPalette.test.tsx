@@ -10,7 +10,7 @@ import {
 } from '@/contexts/HeaderActionsContext';
 import type { ChatConversation } from '@/lib/queries/useChatConversationsQuery';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { CommandPalette, CommandPaletteMainSurface } from './CommandPalette';
+import { CommandPalette } from './CommandPalette';
 import { OPEN_COMMAND_PALETTE_EVENT } from './command-palette-events';
 
 const { conversations, pushMock, pathnameMock } = vi.hoisted(() => ({
@@ -98,7 +98,10 @@ function PaletteState() {
   const { isCommandPaletteOpen, commandPaletteHeader } = useHeaderActions();
   return (
     <>
-      <output aria-label='Command palette state'>
+      <output
+        aria-label='Command palette state'
+        data-testid='command-palette-state'
+      >
         {isCommandPaletteOpen ? 'open' : 'closed'}
       </output>
       <div>{commandPaletteHeader}</div>
@@ -119,16 +122,12 @@ function Palette({ isAdmin = false }: { readonly isAdmin?: boolean }) {
       <HeaderActionsProvider>
         <CommandPalette />
         <PaletteState />
-        <main>
-          <CommandPaletteMainSurface />
-        </main>
       </HeaderActionsProvider>
     </DashboardDataContext.Provider>
   );
 }
 
-const paletteState = () =>
-  screen.getByRole('status', { name: 'Command palette state' });
+const paletteState = () => screen.getByTestId('command-palette-state');
 
 function conversation(id: string, title: string): ChatConversation {
   return {

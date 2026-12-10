@@ -263,7 +263,7 @@ function normalizeToolPart(part: ToolPart): PersistedToolEvent | null {
   }
 
   const persistedOutput =
-    state === 'succeeded' ? capPersistedToolOutput(output) : output;
+    state === 'succeeded' ? capPersistedToolOutput(output, toolName) : output;
   const normalizedFailure =
     state === 'failed'
       ? normalizeToolFailureOutput(toolName, output ?? { error: errorMessage })

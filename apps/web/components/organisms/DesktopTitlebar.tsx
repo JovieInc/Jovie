@@ -13,7 +13,6 @@ import { SidebarContext } from '@/components/organisms/sidebar/context';
 import { SidebarInboxLink } from '@/components/shell/SidebarInboxLink';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import { useShellSidebarOverride } from '@/contexts/ShellSidebarOverrideContext';
-import { SIDEBAR_KEYBOARD_SHORTCUT_BARE } from '@/hooks/useSidebarKeyboardShortcut';
 import { usesElectronPenTitlebarHeader } from '@/lib/app-shell/electron-pen-titlebar';
 import {
   type DesktopBuildIdentity,
@@ -239,7 +238,6 @@ export function DesktopTitlebar() {
               }
               closedLabel='Expand sidebar'
               onToggle={toggleSidebar}
-              shortcut={SIDEBAR_KEYBOARD_SHORTCUT_BARE}
               dataTestId='electron-sidebar-toggle'
               iconTestId='electron-sidebar-toggle-icon'
             />

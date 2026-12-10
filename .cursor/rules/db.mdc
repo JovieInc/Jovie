@@ -1,0 +1,16 @@
+---
+description: Database access, migrations, and atomic writes
+globs:
+  - "**/db/**"
+  - "**/drizzle/**"
+  - "**/migrations/**"
+  - "**/queries/**"
+alwaysApply: false
+---
+
+Read [`.claude/rules/db.md`](../../.claude/rules/db.md) in full before editing.
+
+- Keep existing migration SQL and snapshots immutable. Append a new migration and pass Squawk.
+- Import the application DB from `@/lib/db`; no direct `pg` or legacy client imports.
+- Use `runAtomicDbOperation` with explicit retry and actor scope; no bare `db.transaction()`.
+- Read production through `scripts/db/prod-read.mjs`; never use session-scoped `SET`.
