@@ -2494,7 +2494,7 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
 
-          for attempt in {1..30}; do
+          for _ in {1..30}; do
             if curl --fail --silent "$BASE_URL/api/health/build-info" > "$RUNNER_TEMP/viewport-build-info.json"; then
               break
             fi
@@ -3263,13 +3263,14 @@ jobs:
   # split stays fail-closed.
   ci-build-layout:
     name: Build + Layout (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-risk-classifier]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
       (
         github.event_name != 'merge_group' ||
         (
+          needs.ci-risk-classifier.result == 'success' &&
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
           needs.ci-merge-group-admission.outputs.admitted == 'true'
@@ -3607,13 +3608,14 @@ jobs:
 
   ci-storybook-surfaces:
     name: Storybook Surface Matrix (combined)
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-risk-classifier]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
       (
         github.event_name != 'merge_group' ||
         (
+          needs.ci-risk-classifier.result == 'success' &&
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
           needs.ci-merge-group-admission.outputs.admitted == 'true'
@@ -5555,7 +5557,7 @@ jobs:
 
   ci-unit-tests:
     name: Unit Tests (${{ matrix.shard }})
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-risk-classifier]
     if: >-
       always() &&
       !cancelled() &&
@@ -5563,6 +5565,7 @@ jobs:
       (
         github.event_name != 'merge_group' ||
         (
+          needs.ci-risk-classifier.result == 'success' &&
           needs.ci-merge-group-workspace.result == 'success' &&
           needs.ci-merge-group-admission.result == 'success' &&
           needs.ci-merge-group-admission.outputs.admitted == 'true'
@@ -5834,7 +5837,7 @@ jobs:
 
   ci-exact-head-coverage-shard:
     name: Exact-head Coverage shard ${{ matrix.shard }}/4
-    needs: [ci-path-changes, ci-merge-group-workspace]
+    needs: [ci-path-changes, ci-merge-group-workspace, ci-risk-classifier]
     # V8 coverage for the planned related tests is CPU-bound on one 4-vCPU
     # runner (merge_group run 36260335136: 331 files, 313s step). Four
     # `vitest --shard` runners each take a disjoint quarter of the same
@@ -5850,6 +5853,7 @@ jobs:
         github.event_name == 'pull_request' ||
         (
           github.event_name == 'merge_group' &&
+          needs.ci-risk-classifier.result == 'success' &&
           needs.ci-merge-group-workspace.result == 'success'
         )
       )
