@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
-import { withDbSession } from '@/lib/auth/session';
+import { isUnauthorizedSessionError, withDbSession } from '@/lib/auth/session';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { captureError } from '@/lib/error-tracking';
@@ -77,6 +77,12 @@ export async function POST(request: Request) {
       );
     });
   } catch (error) {
+    if (isUnauthorizedSessionError(error)) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
     logger.error('Failed to sync email address:', error);
     await captureError('Email address sync failed', error, {
       route: '/api/account/email',
