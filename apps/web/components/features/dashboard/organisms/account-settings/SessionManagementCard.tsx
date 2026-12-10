@@ -17,6 +17,7 @@ import { authClient } from '@/lib/auth/client';
 import { beginDesktopWorkOperation } from '@/lib/desktop/session-work-state';
 import { captureError } from '@/lib/error-tracking';
 import { useNotifications } from '@/lib/hooks/useNotifications';
+import { cn } from '@/lib/utils';
 
 import type { BetterAuthSessionResource } from './types';
 import {
@@ -27,6 +28,8 @@ import {
 
 export interface SessionManagementCardProps {
   readonly activeSessionId: string | null | undefined;
+  /** When false, session list fetches wait until the client auth session is ready. */
+  readonly sessionsEnabled?: boolean;
 }
 
 /** Rows shown before "Show all"; the loading frame reserves exactly this. */
@@ -46,16 +49,25 @@ const SESSION_ROW_CLASS =
 function SessionsFrame({
   actions,
   children,
+  reserveListHeight = true,
 }: {
   readonly actions?: ReactNode;
   readonly children: ReactNode;
+  readonly reserveListHeight?: boolean;
 }) {
   return (
     <div data-testid='session-management-frame'>
-      <div className='flex h-8 items-center justify-between gap-2 px-4 sm:px-5'>
-        {actions}
-      </div>
-      <div className='min-h-48 divide-y divide-subtle/60 overflow-hidden'>
+      {actions ? (
+        <div className='flex h-8 items-center justify-between gap-2 px-4 sm:px-5'>
+          {actions}
+        </div>
+      ) : null}
+      <div
+        className={cn(
+          'divide-y divide-subtle/60 overflow-hidden',
+          reserveListHeight && 'min-h-48'
+        )}
+      >
         {children}
       </div>
     </div>
@@ -92,6 +104,7 @@ export function SessionManagementSkeleton() {
 
 export function SessionManagementCard({
   activeSessionId,
+  sessionsEnabled = true,
 }: SessionManagementCardProps) {
   const notifications = useNotifications();
   const [sessions, setSessions] = useState<BetterAuthSessionResource[]>([]);
@@ -108,6 +121,10 @@ export function SessionManagementCard({
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
+    if (!sessionsEnabled) {
+      return undefined;
+    }
+
     let cancelled = false;
 
     async function loadSessions() {
@@ -153,7 +170,7 @@ export function SessionManagementCard({
     return () => {
       cancelled = true;
     };
-  }, [retryCount]);
+  }, [retryCount, sessionsEnabled]);
 
   const handleEndSession = async (session: BetterAuthSessionResource) => {
     const finishWork = beginDesktopWorkOperation('pending-action');
@@ -203,14 +220,14 @@ export function SessionManagementCard({
     : orderedSessions.slice(0, SESSION_PREVIEW_ROWS);
   const hiddenCount = orderedSessions.length - SESSION_PREVIEW_ROWS;
 
-  if (sessionsLoading) return <SessionManagementSkeleton />;
+  if (!sessionsEnabled || sessionsLoading) return <SessionManagementSkeleton />;
 
   if (sessionsError) {
     return (
-      <SessionsFrame>
+      <SessionsFrame reserveListHeight={false}>
         <div
           role='alert'
-          className='flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5'
+          className='flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5'
         >
           <p className='text-app text-secondary-token'>{sessionsError}</p>
           {requiresSignIn ? (
@@ -249,8 +266,8 @@ export function SessionManagementCard({
 
   if (sessions.length === 0) {
     return (
-      <SessionsFrame>
-        <div className={SESSION_ROW_CLASS}>
+      <SessionsFrame reserveListHeight={false}>
+        <div className={cn(SESSION_ROW_CLASS, 'min-h-0 h-auto py-4')}>
           <p className='text-app text-secondary-token'>No active sessions.</p>
         </div>
       </SessionsFrame>
