@@ -9,6 +9,14 @@
  * Publication and affected pushes run this first so that growth fails here
  * instead of as another Company Guards round.
  *
+ * A file sitting in the last HEADROOM lines of the cap is the poison
+ * condition: it still passes alone, but the next PR that adds a line or two
+ * pushes the merge group over the cap and ejects every PR sharing that group
+ * (TIM-265, 21 failures across 9 PRs in 14 days). So a change may not grow a
+ * non-baselined file into or within that band, and the run reports the
+ * headroom each scanned file has left. Splitting the file is the fix; a
+ * baseline entry is not.
+ *
  * There is no --update. The baseline only shrinks through a reviewed edit.
  */
 
@@ -18,6 +26,10 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const LIMIT = 500;
+/** Lines left under the cap that still count as poison, not headroom. */
+export const HEADROOM = 10;
+/** First line count whose file is one small PR away from an ejection. */
+export const SPLIT_AT = LIMIT - HEADROOM;
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|swift|ex|exs|sh|rb|go|rs)$/;
 const SKIP =
   /(^|\/)(node_modules|vendor|dist|build|\.next|Pods)\/|\.gen\.|\.generated\.|\.min\.|\.d\.ts$|lock/;
@@ -30,9 +42,10 @@ export function lineCount(text) {
 /**
  * @param {readonly string[]} files repo-relative paths
  * @param {(file: string) => string | null} read
- * @returns {Record<string, number>} files over LIMIT
+ * @param {number} [minLines] smallest count to report (default: over LIMIT)
+ * @returns {Record<string, number>} files at or above minLines
  */
-export function measure(files, read) {
+export function measure(files, read, minLines = LIMIT + 1) {
   /** @type {Record<string, number>} */
   const out = {};
   for (const file of files) {
@@ -40,7 +53,7 @@ export function measure(files, read) {
     const text = read(file);
     if (text == null) continue;
     const lines = lineCount(text);
-    if (lines > LIMIT) out[file] = lines;
+    if (lines >= minLines) out[file] = lines;
   }
   return out;
 }
@@ -62,6 +75,47 @@ export function compare(current, baseline) {
   return fails;
 }
 
+/**
+ * Growth that leaves no headroom. A file this close to the cap no longer
+ * needs a mistake to redden a merge group, only a second PR; the fix is to
+ * split it, never to baseline it (TIM-265). Files already in the band are
+ * grandfathered unless this change grows them further, so a one-line repair
+ * does not owe a refactor while the next added line has to pay for one.
+ *
+ * @param {Record<string, number>} current files at or above SPLIT_AT
+ * @param {Record<string, number>} previous the same files before this change
+ * @param {Record<string, number>} baseline
+ * @returns {string[]}
+ */
+export function guardHeadroom(current, previous, baseline) {
+  const fails = [];
+  for (const [file, lines] of Object.entries(current)) {
+    if (file in baseline || lines > LIMIT) continue;
+    if (lines <= (previous[file] ?? 0)) continue;
+    fails.push(
+      `${file}: ${lines} lines, ${LIMIT - lines} of headroom under the ${LIMIT}-line cap: split this file, do not baseline it`
+    );
+  }
+  return fails;
+}
+
+/**
+ * The tightest non-baselined files in the scanned set, so the next author
+ * sees the headroom before it runs out.
+ *
+ * @param {Record<string, number>} current files at or above SPLIT_AT
+ * @param {Record<string, number>} baseline
+ * @param {number} [limit] entries to report
+ * @returns {{ file: string, lines: number, headroom: number }[]}
+ */
+export function headroom(current, baseline, limit = 3) {
+  return Object.entries(current)
+    .filter(([file, lines]) => lines <= LIMIT && !(file in baseline))
+    .map(([file, lines]) => ({ file, lines, headroom: LIMIT - lines }))
+    .sort((a, b) => a.headroom - b.headroom || a.file.localeCompare(b.file))
+    .slice(0, limit);
+}
+
 /** @param {string} [cwd] */
 export function repoRoot(cwd = process.cwd()) {
   return execFileSync('git', ['rev-parse', '--show-toplevel'], {
@@ -77,7 +131,7 @@ export function baselineFile(root) {
 
 /**
  * @param {{ cwd?: string, baseRef?: string }} [options]
- * @returns {{ fails: string[], count: number }}
+ * @returns {{ fails: string[], count: number, headroom: { file: string, lines: number, headroom: number }[] }}
  */
 export function run({ cwd = process.cwd(), baseRef } = {}) {
   const root = repoRoot(cwd);
@@ -111,12 +165,45 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
       return null;
     }
   });
+  const near = measure(
+    files,
+    file => {
+      try {
+        return readFileSync(join(root, file), 'utf8');
+      } catch {
+        return null;
+      }
+    },
+    SPLIT_AT
+  );
   const path = baselineFile(root);
   const baseline = existsSync(path)
     ? JSON.parse(readFileSync(path, 'utf8'))
     : {};
   const fails = compare(current, baseline);
+  const tightest = headroom(near, baseline);
   if (baseRef) {
+    // Only the branch's own growth is rejected: a merge group that is already
+    // close to the cap must still land, or the near-cap alarm becomes the
+    // ejection it exists to prevent. The merged tree still keeps the over-cap
+    // check so the group cannot exceed the budget.
+    fails.push(
+      ...guardHeadroom(
+        near,
+        measure(
+          files,
+          file => {
+            try {
+              return git(['show', `${baseRef}:${file}`]);
+            } catch {
+              return null;
+            }
+          },
+          SPLIT_AT
+        ),
+        baseline
+      )
+    );
     // Independent additions can exceed the limit only in the merge. Match
     // hosted CI's combined source instead of trusting the branch's count.
     const tree = git(['merge-tree', '--write-tree', baseRef, 'HEAD']).trim();
@@ -129,6 +216,7 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
   return {
     fails,
     count: Object.keys(current).length,
+    headroom: tightest,
   };
 }
 
@@ -158,6 +246,10 @@ function main() {
     baseRef: baseIndex === -1 ? undefined : process.argv[baseIndex + 1],
   });
   for (const fail of result.fails) console.error(`size-500: ${fail}`);
+  for (const { file, lines, headroom: left } of result.headroom)
+    console.log(
+      `size-500: headroom ${file}: ${lines} lines (${left} left before ${SPLIT_AT})`
+    );
   console.log(`size-500: ${result.count} oversize file(s) baselined/seen`);
   if (result.fails.length) process.exit(1);
 }

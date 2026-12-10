@@ -12,7 +12,15 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 
-import { compare, LIMIT, lineCount, run } from '../company-guards/size.mjs';
+import {
+  compare,
+  guardHeadroom,
+  headroom,
+  LIMIT,
+  lineCount,
+  run,
+  SPLIT_AT,
+} from '../company-guards/size.mjs';
 
 test('company size ratchet counts like Company Guards and rejects growth', () => {
   assert.equal(lineCount('a\nb\n'), 2);
@@ -278,4 +286,66 @@ test('a cold guard cache cannot modify the committing repository index or Git st
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+});
+
+test('a file one line short of the cap cannot grow into the poison band', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'size-near-cap-'));
+  const git = (...args) =>
+    execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
+  const write = lines =>
+    writeFileSync(join(cwd, 'router.mjs'), '// router\n'.repeat(lines));
+  const commit = message => {
+    git('add', '.');
+    git('commit', '-qm', message);
+  };
+  try {
+    git('init', '-q', '--initial-branch=main');
+    git('config', 'user.name', 'Size Fixture');
+    git('config', 'user.email', 'size@example.invalid');
+    // TIM-265: at 499 lines the file passes every check on its own, and the
+    // next PR that adds a line or two reddens every merge group it joins.
+    write(499);
+    commit('base');
+    git('switch', '-qc', 'poison');
+    write(500);
+    commit('one more line');
+
+    assert.deepEqual(run({ cwd, baseRef: 'main' }).fails, [
+      'router.mjs: 500 lines, 0 of headroom under the 500-line cap: split this file, do not baseline it',
+    ]);
+    // The merged tree is what the queue builds; it must stay landable.
+    assert.deepEqual(run({ cwd }).fails, []);
+    assert.deepEqual(run({ cwd }).headroom, [
+      { file: 'router.mjs', lines: 500, headroom: 0 },
+    ]);
+
+    // Splitting below the band clears the rule without a baseline entry.
+    write(489);
+    commit('split the router');
+    assert.deepEqual(run({ cwd, baseRef: 'main' }).fails, []);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('the size guard names the cap headroom it has left', () => {
+  const file = '.github/scripts/pr-visual-non-rendering-files.mjs';
+  assert.equal(LIMIT, 500);
+  assert.equal(SPLIT_AT, 490);
+  assert.deepEqual(
+    compare({ [file]: 501 }, {}),
+    [`${file}: 501 lines, over 500 and not baselined`],
+    'over-cap rejection is unchanged'
+  );
+  assert.deepEqual(guardHeadroom({ [file]: 495 }, {}, {}), [
+    `${file}: 495 lines, 5 of headroom under the 500-line cap: split this file, do not baseline it`,
+  ]);
+  // Growth inside the band is the poison event; standing still is not.
+  assert.deepEqual(guardHeadroom({ [file]: 495 }, { [file]: 495 }, {}), []);
+  // A baselined file has a budget of its own; the band does not touch it.
+  assert.deepEqual(guardHeadroom({ [file]: 495 }, {}, { [file]: 520 }), []);
+  assert.deepEqual(headroom({ [file]: 492, 'other.mjs': 499 }, {}, 2), [
+    { file: 'other.mjs', lines: 499, headroom: 1 },
+    { file, lines: 492, headroom: 8 },
+  ]);
 });
