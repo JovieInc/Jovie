@@ -102,6 +102,7 @@
       "scripts/invariants/dsp-chip-ratchet.baseline.json",
       "scripts/invariants/duplicate-literals.baseline.json",
       "scripts/invariants/native-spacing-scale.baseline.json",
+      "scripts/invariants/operator-boundary-ratchet.baseline.json",
       "scripts/invariants/shell-ia.baseline.json",
       "scripts/invariants/shell-geometry.baseline.json",
       "scripts/invariants/table-chip-ratchet.baseline.json",
