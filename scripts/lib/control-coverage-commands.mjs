@@ -1,5 +1,7 @@
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { STRUCTURAL_CI_CONTRACTS } from '../ci-fast-lanes.mjs';
+import { readCiContext } from './ci-context.mjs';
 
 /** Hosted control pole: automation-verify owns run-affected-tests coverage and
  * dominates the native-queue wall (~37s hosted). The three contract Vitest files
@@ -247,6 +249,11 @@ export function buildControlCoverageCommands({
     ...ownerlessCoverageArgs,
     controlCoverageReportsDirectory('ownerless-recovery'),
   ];
+  const { mode } = readCiContext(process.env);
+  const sourceProof = mode === 'pull_request' || mode === 'local';
+  const structuralTests = STRUCTURAL_CI_CONTRACTS.vitest.filter(
+    file => !scriptTests.includes(file)
+  );
   return [
     // Native coverage suite first so prioritizeControlProofs keeps it as the
     // lead control stage (observation-failure contracts pin stages[0]).
@@ -256,6 +263,12 @@ export function buildControlCoverageCommands({
     ['pnpm', nativeVitestArgs(nativeMiscPackB, 'native-residual-b', false)],
     ['pnpm', nativeVitestArgs(nativeMiscPackC, 'native-residual-c', false)],
     ['pnpm', nativeVitestArgs(nativeMiscPackD, 'native-residual-d', false)],
+    ...(sourceProof && structuralTests.length
+      ? [['pnpm', nativeVitestArgs(structuralTests, 'structural-ci', false)]]
+      : []),
+    ...(sourceProof
+      ? [['node', ['--test', ...STRUCTURAL_CI_CONTRACTS.node]]]
+      : []),
     automationVerifyCommand,
     ...heavyCommands,
     ['pnpm', ownerlessCoverageArgsList],

@@ -1,13 +1,73 @@
-import { expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { expect, it, vi } from 'vitest';
 import {
   SCRIPT_CONTRACT_NODE_TESTS,
   SOURCE_GUARDS,
+  STRUCTURAL_CI_CONTRACTS,
   selectSourceGuards,
 } from '../../ci-fast-lanes.mjs';
+import { structuralCommands } from '../../ci-structural-inventory-update.mjs';
+import { buildControlTestCommands } from '../../run-affected-tests.mjs';
 import { shardSourceGuards } from '../ci-source-guard-shard.mjs';
 
 const selected = (event, paths) =>
   selectSourceGuards(event, paths).map(guard => guard.id);
+
+it('runs the structural runner and release-trigger contracts in source CI without path selection', () => {
+  vi.stubEnv('GITHUB_EVENT_NAME', 'pull_request');
+  let commands;
+  try {
+    commands = buildControlTestCommands();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  const vitest = commands
+    .filter(([runner]) => runner === 'pnpm')
+    .flatMap(([, args]) => args);
+  for (const file of STRUCTURAL_CI_CONTRACTS.vitest) {
+    if (!file.endsWith('/ci-fast-workflow-contract.test.mjs')) {
+      expect(vitest).toContain(file.replace(/^scripts\//u, ''));
+    }
+  }
+  expect(
+    commands
+      .filter(([, args]) =>
+        args.includes('scripts/run-workflow-contract-pack.mjs')
+      )
+      .map(([, args]) => args.at(-1))
+      .sort()
+  ).toEqual(['1', '2', '3', '4']);
+  const structuralSource = readFileSync(
+    new URL('../../ci-fast-lanes.mjs', import.meta.url),
+    'utf8'
+  );
+  const releaseContract = structuralCommands(structuralSource).find(
+    ({ command }) =>
+      command.startsWith(
+        'node --test scripts/ci-release-trigger-contract.test.mjs '
+      )
+  );
+  const [runner, ...args] = releaseContract?.command.split(' ') ?? [];
+  expect(commands).toContainEqual([runner, args]);
+});
+
+it.each(['merge_group', 'push', 'workflow_dispatch'])(
+  'does not duplicate the structural suite inside the %s control pool',
+  event => {
+    vi.stubEnv('GITHUB_EVENT_NAME', event);
+    try {
+      const tests = buildControlTestCommands().flatMap(([, args]) => args);
+      expect(tests).not.toContain(
+        'scripts/ci-release-trigger-contract.test.mjs'
+      );
+      expect(tests).not.toContain(
+        'lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs'
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }
+);
 
 it('selects the Python routing contract on the PR head that first failed in the queue', () => {
   const id = 'runner-routing-python';
