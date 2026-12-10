@@ -20,6 +20,23 @@ export function applyProxyFromEnv(
   stderr: ProxyOutput,
   nodeVersion = process.versions.node
 ): void {
+  for (const raw of [
+    env.http_proxy || env.HTTP_PROXY,
+    env.https_proxy || env.HTTPS_PROXY,
+  ]) {
+    if (!raw) continue;
+    const url = new URL(raw);
+    if (
+      !['http:', 'https:'].includes(url.protocol) ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash ||
+      url.port === '0'
+    )
+      throw new Error('Expected an HTTP(S) proxy origin.');
+    decodeURIComponent(url.username);
+    decodeURIComponent(url.password);
+  }
   if (httpModule.setGlobalProxyFromEnv) {
     httpModule.setGlobalProxyFromEnv();
     return;

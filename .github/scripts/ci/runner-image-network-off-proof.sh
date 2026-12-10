@@ -5,7 +5,7 @@ docker run --rm --network none \
   --volume "$PWD:/repo:ro" \
   "$IMAGE_TAG" -lc '
     set -euo pipefail
-    test "$(node --version)" = v24.22.3
+    test "$(node --version)" = "v$(cat /repo/.nvmrc)"
     test "$(cd / && COREPACK_ENABLE_NETWORK=0 pnpm --version)" = 9.15.9
 
     dependency_status=$(JOVIE_RUNNER_REPO_ROOT=/repo \

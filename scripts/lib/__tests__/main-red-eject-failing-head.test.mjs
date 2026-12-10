@@ -88,6 +88,18 @@ describe('failingRequiredChecks', () => {
 
 describe('decideFailingHead', () => {
   const head = { number: 1, position: 1, state: 'AWAITING_CHECKS' };
+  it('leaves structural shard failures to exact-source attribution', () => {
+    expect(
+      decideFailingHead({
+        head,
+        failing: ['ci-fast (remaining shard 3/3)', 'PR Ready'],
+        mainGreen: true,
+      })
+    ).toEqual({
+      dequeue: false,
+      reason: 'structural-failure-owned-by-exact-head-hold',
+    });
+  });
   it('dequeues only for a failed required check with green main', () => {
     expect(
       decideFailingHead({ head, failing: ['PR Ready'], mainGreen: true })
@@ -161,14 +173,53 @@ describe('stuckHead failing-head pass', () => {
     checks,
     main = 'success',
     sha,
+    source = PR_HEAD_SHA,
   }) => {
     routes = {
-      'api graphql': queue(state, sha),
+      'api graphql': queue(state, sha, 10, source),
       'check-runs': { check_runs: checks },
       'branch=main&event=push': mainCi(main),
       'issues/23966/comments': {},
     };
   };
+
+  it('uses the fallback only for a bot receipt bound to the current structural failure and exact source', async () => {
+    const source = 'a'.repeat(40);
+    const sha = 'b'.repeat(40);
+    const url = 'https://github.com/JovieInc/Jovie/actions/runs/48407481012';
+    wire({
+      checks: [run(1, 'ci-fast (remaining shard 3/3)', 'failure')],
+      sha,
+      source,
+    });
+    const receipt = {
+      context: 'jovie-structural-eject-proof/v1',
+      state: 'success',
+      description: `source=${source}`,
+      target_url: url,
+      creator: { type: 'Bot', login: 'jovie-ci-lane[bot]' },
+    };
+    routes[`commits/${sha}/statuses`] = [
+      { ...receipt, description: `source=${'c'.repeat(40)}` },
+    ];
+    expect(await stuckHead({ doApply: true })).toMatchObject({
+      dequeue: false,
+    });
+    expect(dequeuePullRequest).not.toHaveBeenCalled();
+    routes[`commits/${sha}/statuses`] = [receipt];
+    routes['issues/23966/labels'] = {};
+    routes[`statuses/${source}`] = {};
+    const removed = { ok: true, changed: true };
+    dequeuePullRequest.mockResolvedValueOnce(removed);
+    expect(await stuckHead({ doApply: true })).toMatchObject({
+      dequeued: true,
+      reason: 'structural-source-proven',
+    });
+    expect(dequeuePullRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ number: 23966, expectedHeadOid: source })
+    );
+    expect(writes().find(call => call.includes('comments'))).toContain(url);
+  });
 
   it('dequeues, labels lane-fix-red, stamps eject-hold on PR tip, comments, and never enqueues or dispatches', async () => {
     wire({ checks: [run(1, 'PR Ready', 'failure')], sha: MERGE_GROUP_SHA });
@@ -314,7 +365,11 @@ describe('wake fan-out wiring (2026-10-31 installation 112037986 exhaustion)', (
   ])('%s filters wakes by head branch', (file, line) => {
     expect(wf(file)).toContain(line);
   });
-  it('leaves the green-enroll jump workflow untouched', () => {
-    expect(wf('merge-queue-green-enroll.yml')).not.toContain('branches-ignore');
+  it('keeps green-enroll subscribed to merge-group receipts', () => {
+    const enroll = wf('merge-queue-green-enroll.yml');
+    expect(enroll).toContain('branches-ignore: [main]');
+    expect(enroll).toContain(
+      "github.event.workflow_run.event == 'merge_group'"
+    );
   });
 });

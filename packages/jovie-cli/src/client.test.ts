@@ -1,5 +1,4 @@
-import { describe, expect, it } from 'vitest';
-
+import { describe, expect, it, vi } from 'vitest';
 import {
   createProfile,
   DEFAULT_BASE_URL,
@@ -15,22 +14,7 @@ import {
   reportIssue,
   validateUsername,
 } from './client.js';
-
-function createFetch(
-  body: string,
-  status = 200,
-  headers: Record<string, string> = {}
-) {
-  const calls: Array<{ input: string | URL; init?: RequestInit }> = [];
-  const fetchImpl: FetchImplementation = async (input, init) => {
-    calls.push({ input, init });
-    return new Response(body, {
-      status,
-      headers: { 'Content-Type': 'application/json', ...headers },
-    });
-  };
-  return { calls, fetchImpl };
-}
+import { createFetch } from './fixtures/stub-fetch.js';
 
 describe('Jovie public resource client', () => {
   it('normalizes only deployment origins', () => {
@@ -373,17 +357,25 @@ describe('Jovie public resource client', () => {
   });
 
   it('parses HTTP-date and invalid Retry-After values', async () => {
-    const future = new Date(Date.now() + 60_000).toUTCString();
-    for (const [header, expected] of [
-      [future, expect.any(Number)],
-      ['not a date', undefined],
-    ] as const) {
-      const { fetchImpl } = createFetch('nope', 503, { 'Retry-After': header });
-      const error = (await fetchOpenApi({ fetchImpl }).catch(
-        (e: unknown) => e
-      )) as { retryAfterSeconds?: number; apiCode?: string };
-      expect(error.retryAfterSeconds).toEqual(expected);
-      expect(error.apiCode).toBeUndefined();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.UTC(2026, 0, 1));
+    try {
+      const future = 'Thu, 01 Jan 2026 00:01:00 GMT';
+      for (const [header, expected] of [
+        [future, 60],
+        ['not a date', undefined],
+      ] as const) {
+        const { fetchImpl } = createFetch('nope', 503, {
+          'Retry-After': header,
+        });
+        const error = (await fetchOpenApi({ fetchImpl }).catch(
+          (e: unknown) => e
+        )) as { retryAfterSeconds?: number; apiCode?: string };
+        expect(error.retryAfterSeconds).toEqual(expected);
+        expect(error.apiCode).toBeUndefined();
+      }
+    } finally {
+      vi.useRealTimers();
     }
   });
 
@@ -431,7 +423,7 @@ describe('mutation and stable error contract', () => {
         {},
         { fetchImpl }
       )
-    ).rejects.toMatchObject({ code: 'REQUEST_FAILED' });
+    ).rejects.toMatchObject({ code: 'REQUEST_FAILED', retryable: false });
     expect(calls).toBe(1);
   });
   it.each([

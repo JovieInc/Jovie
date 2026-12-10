@@ -18,6 +18,7 @@ on:
   workflow_run:
     workflows: [Production Controller]
     types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
