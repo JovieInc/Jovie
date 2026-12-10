@@ -3,10 +3,12 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 const WORKFLOWS = "matrix.lane == 'workflows'";
 const OLD_GATE = `(${WORKFLOWS}) && (steps.reuse.outputs.reuse != 'true')`;
-const NEW_GATE = "steps.actionlint-scope.outputs.applicable == 'true'";
+const SCOPE_ID = 'actionlint_scope';
+const NEW_GATE = `${OLD_GATE} && steps.${SCOPE_ID}.outputs.applicable == 'true'`;
 const PRIMER = 'Prime workflow download runtime';
 const RUNTIME = 'Setup workflow download runtime';
 const CACHE = 'Restore pinned actionlint downloads';
@@ -27,7 +29,7 @@ const select = steps =>
 export function assertActionlintSetup(steps) {
   const parts = select(steps);
   const scope = parts[SCOPE];
-  assert.equal(scope?.id, 'actionlint-scope');
+  assert.equal(scope?.id, SCOPE_ID);
   assert.equal(scope.if, OLD_GATE);
   assert.deepEqual(scope.env, {
     EXPECTED_HEAD: '${{ github.event.pull_request.head.sha }}',
@@ -48,6 +50,25 @@ export function assertActionlintSetup(steps) {
     parts[LINT].run,
     'set -euo pipefail\nbash .github/scripts/run-actionlint.sh\n'
   );
+  for (const [lane, reuse, applicable, expected] of [
+    ['test-types', 'true', undefined, false],
+    ['workflows', 'true', undefined, false],
+    ['workflows', 'false', 'false', false],
+    ['workflows', 'false', 'true', true],
+  ]) {
+    const context = {
+      matrix: { lane },
+      steps: {
+        reuse: { outputs: { reuse } },
+        ...(applicable === undefined
+          ? {}
+          : { [SCOPE_ID]: { outputs: { applicable } } }),
+      },
+      hashFiles: () => 'present',
+    };
+    for (const name of [PRIMER, RUNTIME, CACHE, GO, LINT])
+      assert.equal(runInNewContext(parts[name].if, context), expected, name);
+  }
 }
 
 export function assertActionlintScopeCases(steps) {
