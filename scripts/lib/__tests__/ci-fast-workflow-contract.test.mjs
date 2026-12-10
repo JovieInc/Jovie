@@ -78,10 +78,9 @@ const STRUCTURAL_DECISION = readFileSync(
   resolve(REPO_ROOT, '.github/scripts/select-ci-structural-lane.sh'),
   'utf8'
 );
-const CI_FAST_SOURCE = readFileSync(
-  resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs'),
-  'utf8'
-);
+const CI_FAST_SOURCE = ['ci-fast-lanes', 'lib/ci-fast-lane-shard']
+  .map(name => readFileSync(resolve(REPO_ROOT, `scripts/${name}.mjs`), 'utf8'))
+  .join('\n');
 const PACKAGE_JSON = JSON.parse(
   readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8')
 );

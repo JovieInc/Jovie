@@ -38,6 +38,8 @@ test('lane-rules.mjs classifies the shared cases exactly as work_lane.py does', 
     remediation: 3,
     small: 2,
     infra: 2,
+    marketing: 0,
+    design: 0,
     product: 2,
   });
 });

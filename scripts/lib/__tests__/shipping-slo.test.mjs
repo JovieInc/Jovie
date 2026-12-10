@@ -857,9 +857,7 @@ describe('production verification sources (JOV-8082)', () => {
       schema: 'jovie-merge-queue-speed/v1',
       collection: {
         status: 'collected',
-        collectionId: process.env.GITHUB_RUN_ID
-          ? `${process.env.GITHUB_RUN_ID}/${process.env.GITHUB_RUN_ATTEMPT || '1'}`
-          : null,
+        collectionId: '4242/2',
       },
       generatedAt: ago(0),
       mergesPerHour: 4.08,
@@ -871,6 +869,7 @@ describe('production verification sources (JOV-8082)', () => {
     const report = buildReport(raw, verifiedBaseline(), {
       now: NOW,
       mergeQueueSpeed,
+      collectionId: '4242/2',
     });
     expect(report.gistSlo.mergeQueueSpeed).toEqual({
       mergesPerHour: 4.08,
@@ -882,6 +881,13 @@ describe('production verification sources (JOV-8082)', () => {
     });
     expect(
       buildReport(raw, verifiedBaseline(), { now: NOW }).gistSlo
+    ).not.toHaveProperty('mergeQueueSpeed');
+    expect(
+      buildReport(raw, verifiedBaseline(), {
+        now: NOW,
+        mergeQueueSpeed,
+        collectionId: '4242/1',
+      }).gistSlo
     ).not.toHaveProperty('mergeQueueSpeed');
   });
 

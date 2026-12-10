@@ -95,6 +95,12 @@ describe('app render fixture producers', () => {
     await expect(
       prepareAppFixtureCapture(pageFixture({ cardKind: 'shipping' }), route)
     ).rejects.toThrow('Expected a revenue tool card');
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'img:Never Say a Word Tee design' }),
+        route
+      )
+    ).rejects.toThrow('Missing img:Never Say a Word Tee design');
   });
 
   it('requires the Founder Funnel drill-down and its measured description', async () => {
