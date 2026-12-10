@@ -1,0 +1,20 @@
+{
+  "id": "S8-0002",
+  "release": "USRC17607839",
+  "input": {
+    "kind": "track",
+    "input": "USRC17607839"
+  },
+  "expect": {
+    "status": "upstream_error",
+    "links_acceptable": [],
+    "links_min": 0,
+    "outage": {
+      "provider": "musicbrainz",
+      "failure": "timeout",
+      "acceptable": ["resolved_same_result", "clean_retryable_error"]
+    }
+  },
+  "tags": ["outage", "timeout", "musicbrainz"],
+  "notes": "MusicBrainz hangs: the ladder fails closed with a retryable error."
+}

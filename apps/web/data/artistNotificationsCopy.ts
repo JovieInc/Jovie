@@ -191,29 +191,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
         },
       ],
     },
-    outputs: [
-      {
-        id: 'release-alerts',
-        label: 'Drive streams',
-        title: 'New music gets another listening moment.',
-        detail: 'Subscribers go straight to the latest release.',
-        destination: 'Email -> release page',
-      },
-      {
-        id: 'nearby-show-alerts',
-        label: 'Move ticket intent',
-        title: 'Nearby shows get another ticket window.',
-        detail: 'The right city sees the date while it still matters.',
-        destination: 'Alert -> ticket page',
-      },
-      {
-        id: 'thank-you',
-        label: 'Bring listeners back',
-        title: 'Every send creates a real reason to return.',
-        detail: 'No campaign writing. Just a clean next tap.',
-        destination: 'Repeat visit -> artist profile',
-      },
-    ],
+    outputs: [],
   },
   benefits: {
     headline: 'Bring listeners back when it matters.',

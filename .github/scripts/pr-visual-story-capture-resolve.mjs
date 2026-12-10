@@ -1,5 +1,8 @@
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 
+const groupedLinksManager =
+  'apps/web/components/features/dashboard/organisms/grouped-links/GroupedLinksManager.tsx';
+
 const adminStoryRoutes = new Map([
   [
     'apps/web/app/app/(shell)/admin/features/page.tsx',
@@ -63,6 +66,15 @@ export function resolveStoryCaptureRoute(file, changedFiles = []) {
     );
   }
   const component = file.replace(/\.stories\.tsx$/, '.tsx');
+  // The voice input flag removal touches shared public env and its sole consumer.
+  if (
+    component === groupedLinksManager ||
+    (file === 'apps/web/lib/env-public.ts' &&
+      changedFiles.includes(groupedLinksManager))
+  ) {
+    return '/iframe.html?id=features-dashboard-groupedlinks-groupedlinksmanager--default&viewMode=story';
+  }
+
   const adminStory = adminStoryRoutes.get(component);
   if (adminStory) return `/iframe.html?id=${adminStory}&viewMode=story`;
   return storyCaptureRoute(file) ?? storyCaptureRoute(component);

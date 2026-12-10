@@ -105,6 +105,34 @@ describe('PublicPageShell', () => {
     );
   });
 
+  it('renders preFooter chrome between main and the marketing footer', () => {
+    const { container } = render(
+      <PublicPageShell preFooter={<p data-testid='pre-footer'>Updates</p>}>
+        <p>route content</p>
+      </PublicPageShell>
+    );
+    const main = document.getElementById('main-content');
+    const preFooter = screen.getByTestId('pre-footer');
+    const footer = screen.getByTestId('marketing-footer');
+    expect(main).toContainElement(screen.getByText('route content'));
+    expect(main).not.toContainElement(preFooter);
+    expect(container.firstElementChild).toContainElement(preFooter);
+    expect(
+      Array.from(container.firstElementChild?.children ?? []).indexOf(
+        main as Element
+      )
+    ).toBeLessThan(
+      Array.from(container.firstElementChild?.children ?? []).indexOf(
+        preFooter.parentElement === container.firstElementChild
+          ? preFooter
+          : (preFooter.parentElement as Element)
+      )
+    );
+    expect(footer.compareDocumentPosition(preFooter)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING
+    );
+  });
+
   it('renders standalone contract markers for the active route', () => {
     const { container } = render(<MarketingPageContractMarkers />);
     const homepageContract = MARKETING_PAGE_CONTRACTS['(home)/page.tsx'];

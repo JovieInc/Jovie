@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { formatRelativeCompact, RelativeTimeCell } from './RelativeTimeCell';
 
 const NOW = Date.parse('2026-11-20T12:00:00Z');
@@ -64,5 +65,18 @@ describe('RelativeTimeCell', () => {
       'text-tertiary-token',
       'extra'
     );
+  });
+});
+
+describe('RelativeTimeCell accessibility', () => {
+  it('has no axe violations for a value and for the empty dash', async () => {
+    const view = render(
+      <RelativeTimeCell value='2026-11-20T09:00:00Z' nowMs={NOW} />
+    );
+    await expectNoA11yViolations(view.container);
+    view.unmount();
+
+    const empty = render(<RelativeTimeCell value={null} nowMs={NOW} />);
+    await expectNoA11yViolations(empty.container);
   });
 });
