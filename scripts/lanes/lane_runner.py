@@ -10794,6 +10794,9 @@ def selftest_env(scratch: Path, *, cleanup: dict | None = None) -> dict:
     # The root marker survives nesting for outer cleanup of detached descendants;
     # the fresh endpoint limits an inner cleanup to its own subtree.
     env.update({SELFTEST_RUN_ENV: marker, SELFTEST_SCOPES_ENV: json.dumps(lineage, separators=(",", ":"))})
+    if not env.get("PYTHONPYCACHEPREFIX"):
+        # Older release bootstrap and direct test entry points can lack a proof cache.
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
     shim = str(Path(os.environ.get("LANES_STATE", Path.home() / ".local/state/jovie-lanes")) / "bin")
     if "PATH" in env:
         env["PATH"] = os.pathsep.join(entry for entry in env["PATH"].split(os.pathsep) if entry.rstrip("/") != shim)
@@ -11415,11 +11418,13 @@ def install_release(host: Host, *, operator=None) -> int:
                     # owner to the private proof or replace its durable drain.
                     proof = operator.prove_staging(staging.resolve(), host.repo, timeout=60 + UPDATE_TEST_TIMEOUT_S)
                 else:
-                    proof = lifecycle.run([sys.executable, str(staging / "scripts/lanes/lane_runner.py"),
-                                           "prove-staging", str(staging)],
-                                          cwd=staging, capture_output=True, text=True,
-                                          timeout=60 + UPDATE_TEST_TIMEOUT_S, pass_fds=proof_fds,
-                                          env={**os.environ, "LANES_STATE": str(host.state), "LANES_REPO": str(host.repo)})
+                    env = {**os.environ, "LANES_STATE": str(host.state), "LANES_REPO": str(host.repo)}
+                    with lifecycle.proof_bytecode_env(env) as proof_env:
+                        proof = lifecycle.run([sys.executable, str(staging / "scripts/lanes/lane_runner.py"),
+                                               "prove-staging", str(staging)],
+                                              cwd=staging, capture_output=True, text=True,
+                                              timeout=60 + UPDATE_TEST_TIMEOUT_S, pass_fds=proof_fds,
+                                              env=proof_env)
             except subprocess.TimeoutExpired:
                 refuse(f"self-test timeout {UPDATE_TEST_TIMEOUT_S}s")
                 raise

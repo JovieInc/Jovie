@@ -9416,6 +9416,12 @@ class UpdateTest(unittest.TestCase):
         self.assertIn(("maintenance.autoDetach", "false"), pairs)
         self.assertIn(("gc.auto", "0"), pairs)
 
+    def test_release_selftest_only_writes_bytecode_into_a_proof_cache(self):
+        with patch.dict(os.environ, {"PYTHONPYCACHEPREFIX": "", "PYTHONDONTWRITEBYTECODE": ""}):
+            self.assertEqual(lane.selftest_env(Path("/scratch"))["PYTHONDONTWRITEBYTECODE"], "1")
+        with patch.dict(os.environ, {"PYTHONPYCACHEPREFIX": "/private/proof-cache"}):
+            self.assertEqual(lane.selftest_env(Path("/scratch"))["PYTHONPYCACHEPREFIX"], "/private/proof-cache")
+
     def test_release_selftest_never_sees_host_credentials_or_home(self):
         secrets = {"GH_TOKEN": "ghs_live", "GITHUB_TOKEN": "ghs_live", "LINEAR_API_KEY": "lin_live",
                    "LINEAR_BACKOFF_STATE_DIR": "/live/backoff", "JOVIE_BOT_KEY": "/live/key.pem",
@@ -15189,6 +15195,28 @@ class OperatorInstallerGlueTest(unittest.TestCase):
     def snapshot(self, root):
         return {str(path.relative_to(root)): (path.read_bytes(), path.stat().st_mode & 0o777)
                 for path in root.rglob("*") if path.is_file()}
+
+    def test_scheduled_release_proof_cache_is_removed_before_activation(self):
+        caches = []
+
+        def run(argv, **kwargs):
+            if "prove-staging" not in argv:
+                return self.command(argv, **kwargs)
+            staging = Path(argv[-1])
+            cache = Path(kwargs["env"]["PYTHONPYCACHEPREFIX"])
+            self.assertFalse(cache.is_relative_to(staging))
+            (cache / "fixture.pyc").write_bytes(b"generated")
+            caches.append(cache)
+            self.mesh(staging)
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+        with patch.object(lane.lifecycle, "run", side_effect=run), \
+                patch.object(lane, "ensure_dependency_pool", return_value=False):
+            self.assertEqual(lane.install_release(self.host), 0)
+        self.assertEqual(len(caches), 1)
+        self.assertFalse(caches[0].exists())
+        self.assertEqual((self.host.state / "current").resolve().parents[1].name,
+                         self.manifest["bundleDigest"])
 
     def test_new_release_private_proof_keeps_canonical_EX_and_owned_drain(self):
         self.assertEqual(self.install(), 0)

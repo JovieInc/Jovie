@@ -6,6 +6,7 @@ still own the same open file description.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
@@ -16,6 +17,7 @@ from pathlib import Path
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -26,6 +28,13 @@ _active = None
 
 class AdmissionHeld(RuntimeError):
     pass
+
+
+@contextmanager
+def proof_bytecode_env(env):
+    """Share a warm Python cache across the proof and its child processes."""
+    with tempfile.TemporaryDirectory(prefix="jovie-release-proof-bytecode-") as cache:
+        yield {**env, "PYTHONPYCACHEPREFIX": cache}
 
 
 class Guard:
@@ -452,10 +461,10 @@ class OperatorGuard:
         env = self.proof_env(staging, repo)
         # A real private SH owner tracks proof descendants. The canonical EX is
         # never handed to a child or converted to SH, even after parent death.
-        with Guard(Path(env["LANES_STATE"])):
+        with Guard(Path(env["LANES_STATE"])), proof_bytecode_env(env) as proof_env:
             return run([sys.executable, str(Path(staging) / "scripts/lanes/lane_runner.py"),
                         "prove-staging", str(staging)], cwd=staging, capture_output=True,
-                       text=True, timeout=timeout, env=env)
+                       text=True, timeout=timeout, env=proof_env)
 
     def resume(self, release_root, *, acceptance_check):
         _require(callable(acceptance_check), "missing cross-host acceptance check")

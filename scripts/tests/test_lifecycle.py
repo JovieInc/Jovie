@@ -187,7 +187,9 @@ class OperatorLifecycleTest(unittest.TestCase):
                    "life=importlib.util.module_from_spec(spec);spec.loader.exec_module(life)\n"
                    "if life.FD_ENV in os.environ: raise RuntimeError('forged target inheritance')\n"
                    "with life.Guard(Path(os.environ['LANES_STATE'])):\n"
-                   " print(json.dumps({'state':str(life._active.state),'owned':life.active()}))\n")
+                   " cache=Path(importlib.util.cache_from_source(spec.origin))\n"
+                   " print(json.dumps({'state':str(life._active.state),'owned':life.active(),"
+                   "'cache':str(cache),'cached':cache.is_file()}))\n")
         (self.repo / "scripts/lanes/lane_runner.py").write_text(program)
         (self.stage / "scripts/lanes/lane_runner.py").write_text(program)
         subprocess.run(["git", "-C", str(self.repo), "add", "."], check=True)
@@ -205,12 +207,19 @@ class OperatorLifecycleTest(unittest.TestCase):
             # The unchanged tracked-command wrapper has its own process-tree
             # tests. Exercise this new target state/descriptor boundary with a
             # real subprocess without requiring host-wide ps in this fixture.
-            with patch.object(self.life, "run", side_effect=subprocess.run):
+            with patch.dict(os.environ, {"PYTHONPYCACHEPREFIX": str(self.root / "host-cache"),
+                                         "PYTHONDONTWRITEBYTECODE": ""}), \
+                    patch.object(self.life, "run", side_effect=subprocess.run):
                 result = operator.prove_staging(self.stage, self.repo, timeout=20)
             self.assertEqual(result.returncode, 0, result.stderr)
             target = json.loads(result.stdout)
             self.assertTrue(target["owned"])
             self.assertEqual(target["state"], str(self.stage / ".staging-proof-state"))
+            cache = Path(target["cache"])
+            self.assertTrue(target["cached"])
+            self.assertFalse(cache.is_relative_to(self.stage))
+            self.assertFalse(cache.is_relative_to(self.root / "host-cache"))
+            self.assertFalse(cache.exists())
             operator.validate()
 
     def test_reused_symlink_wrong_or_mutated_proof_tree_refuses(self):
