@@ -415,7 +415,7 @@ export async function main(args = process.argv.slice(2)) {
       stageEventsPath,
       stageEventsForRun({
         runId: runContext.runId,
-        attempt: runContext.runAttempt,
+        attempt: Number(runContext.runAttempt) || 1,
         runUrl: runContext.runUrl,
         ...timings,
       })

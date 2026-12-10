@@ -467,7 +467,8 @@ export function markdownSummary(snapshot) {
   return lines.join('\n');
 }
 
-/** Ledger classes a budget guard defers to nothing: unknown, never zero. */
+/** Unknown, never zero (JOV-8082).
+ * @param {{now?: number, windowDays?: number, reason?: string}} [options] */
 export function deferredSnapshot({
   now = Date.now(),
   windowDays = 14,
