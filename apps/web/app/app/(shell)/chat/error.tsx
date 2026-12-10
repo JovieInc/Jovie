@@ -2,12 +2,22 @@
 
 import { Button } from '@jovie/ui';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { useEffect } from 'react';
 import { ChatWorkspaceSurface } from '@/components/jovie/ChatWorkspaceSurface';
+import { captureErrorInSentry } from '@/lib/errors/capture';
+import { isDeploymentSkewError } from '@/lib/errors/deployment-skew';
 import type { ErrorProps } from '@/types/common';
 
-export default function ChatError({ error, reset }: ErrorProps) {
-  // Log the actual error for debugging, but never show raw message to users
-  console.error('[ChatError]', error);
+export default function ChatError({ error, reset, retry }: ErrorProps) {
+  const isSkewError = isDeploymentSkewError(error);
+
+  useEffect(() => {
+    console.error('[ChatError]', error);
+    captureErrorInSentry(error, 'chat', {
+      digest: error.digest,
+      deploymentSkew: isSkewError,
+    });
+  }, [error, isSkewError]);
 
   return (
     <ChatWorkspaceSurface>
@@ -16,20 +26,26 @@ export default function ChatError({ error, reset }: ErrorProps) {
           <AlertCircle className='h-8 w-8 text-tertiary-token' />
           <div className='space-y-1'>
             <p className='text-sm font-medium text-primary-token'>
-              Conversation couldn&apos;t load
+              {isSkewError ? 'App updated' : "Conversation couldn't load"}
             </p>
             <p className='text-sm text-secondary-token'>
-              Something went wrong. Please try again.
+              {isSkewError
+                ? 'The app was just updated. Reload to continue.'
+                : 'Something went wrong. Please try again.'}
             </p>
           </div>
           <Button
-            onClick={reset}
+            onClick={
+              isSkewError
+                ? () => globalThis.location.reload()
+                : (retry ?? reset)
+            }
             variant='secondary'
             size='sm'
             className='gap-2'
           >
             <RefreshCw className='h-4 w-4' />
-            Retry
+            {isSkewError ? 'Reload' : 'Retry'}
           </Button>
         </div>
       </div>

@@ -52,6 +52,8 @@ export interface SocialLinkFormData {
 export interface ErrorProps {
   readonly error: Error & { digest?: string };
   readonly reset: () => void;
+  /** Refetches the failed segment, then re-renders it (Next.js 16.3+). */
+  readonly retry?: () => void;
 }
 
 export interface AnalyticsData {

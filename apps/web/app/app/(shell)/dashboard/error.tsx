@@ -3,6 +3,13 @@
 import ErrorBoundary from '@/components/organisms/ErrorBoundary';
 import type { ErrorProps } from '@/types/common';
 
-export default function DashboardError({ error, reset }: ErrorProps) {
-  return <ErrorBoundary error={error} reset={reset} context='Dashboard' />;
+export default function DashboardError({ error, reset, retry }: ErrorProps) {
+  return (
+    <ErrorBoundary
+      error={error}
+      reset={reset}
+      retry={retry}
+      context='Dashboard'
+    />
+  );
 }

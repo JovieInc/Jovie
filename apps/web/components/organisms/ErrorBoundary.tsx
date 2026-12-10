@@ -2,53 +2,44 @@
 
 import { Button } from '@jovie/ui';
 import { AlertTriangle } from 'lucide-react';
-import { useEffect } from 'react';
-import { ErrorDetails } from '@/features/feedback/ErrorDetails';
+import { useEffect, useState } from 'react';
+import {
+  ErrorDetails,
+  generateErrorRef,
+} from '@/features/feedback/ErrorDetails';
 import { RECOVERY_COPY } from '@/features/feedback/recovery-contract';
 import { captureErrorInSentry } from '@/lib/errors/capture';
+import { isDeploymentSkewError } from '@/lib/errors/deployment-skew';
 
 interface ErrorBoundaryProps {
   readonly error: Error & { digest?: string };
   readonly reset: () => void;
+  /** Next.js `retry`: refetches the segment, then re-renders it. */
+  readonly retry?: () => void;
   readonly context: string;
   readonly message?: string;
-}
-
-/**
- * Returns true when the error is a deployment-skew server action mismatch.
- *
- * Next.js throws `UnrecognizedActionError` (client) or a plain `Error` with
- * a specific message (server) when a stale client bundle calls a server action
- * that no longer exists in the current deployment. Retrying with the same
- * stale bundle always fails — the correct recovery is a hard page reload.
- */
-function isDeploymentSkewError(error: Error): boolean {
-  const type = error.constructor?.name?.toLowerCase() ?? '';
-  const msg = error.message?.toLowerCase() ?? '';
-  return (
-    type === 'unrecognizedactionerror' ||
-    msg.includes('was not found on the server') ||
-    msg.includes('failed to find server action')
-  );
 }
 
 export default function ErrorBoundary({
   error,
   reset,
+  retry,
   context,
-  message = "We couldn't load this page. Give it another try, or head home.",
+  message = "We couldn't load this page. Give it another try.",
 }: ErrorBoundaryProps) {
   const isSkewError = isDeploymentSkewError(error);
+  const [errorRef] = useState(() =>
+    isSkewError || error.digest ? undefined : generateErrorRef()
+  );
 
   useEffect(() => {
     console.error(`[${context} Error]`, error);
-    // Deployment-skew errors are filtered in Sentry's beforeSend — skip capture.
-    if (!isSkewError) {
-      captureErrorInSentry(error, context.toLowerCase(), {
-        digest: error.digest,
-      });
-    }
-  }, [error, context, isSkewError]);
+    captureErrorInSentry(error, context.toLowerCase(), {
+      digest: error.digest,
+      errorRef,
+      deploymentSkew: isSkewError,
+    });
+  }, [error, context, isSkewError, errorRef]);
 
   const displayMessage = isSkewError
     ? 'The app was just updated. Reload to continue.'
@@ -56,7 +47,7 @@ export default function ErrorBoundary({
 
   const primaryAction = isSkewError
     ? { label: 'Reload', onClick: () => globalThis.location.reload() }
-    : { label: RECOVERY_COPY.retryLabel, onClick: reset };
+    : { label: RECOVERY_COPY.retryLabel, onClick: retry ?? reset };
 
   return (
     <div
@@ -85,7 +76,11 @@ export default function ErrorBoundary({
         </div>
 
         {!isSkewError && (
-          <ErrorDetails error={error} extraContext={{ Context: context }} />
+          <ErrorDetails
+            error={error}
+            errorRef={errorRef}
+            extraContext={{ Context: context }}
+          />
         )}
       </div>
     </div>

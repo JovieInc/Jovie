@@ -26,7 +26,7 @@ function isAuthDegradedError(error: Error): boolean {
   );
 }
 
-export default function WaitlistError({ error, reset }: ErrorProps) {
+export default function WaitlistError({ error, reset, retry }: ErrorProps) {
   if (isAuthDegradedError(error)) {
     return (
       <div className='flex min-h-screen items-center justify-center bg-base px-5 py-8'>
@@ -34,5 +34,12 @@ export default function WaitlistError({ error, reset }: ErrorProps) {
       </div>
     );
   }
-  return <ErrorBoundary error={error} reset={reset} context='Waitlist' />;
+  return (
+    <ErrorBoundary
+      error={error}
+      reset={reset}
+      retry={retry}
+      context='Waitlist'
+    />
+  );
 }

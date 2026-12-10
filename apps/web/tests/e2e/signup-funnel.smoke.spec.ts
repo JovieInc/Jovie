@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { setTestAuthBypassSession } from '../helpers/auth';
 import {
+  chatComposerInputLocator,
   isClerkRedirectUrl,
   RETRY_CONFIG,
   SMOKE_TIMEOUTS,
@@ -151,5 +152,58 @@ test.describe('Signup Funnel Smoke @smoke', () => {
     expect(bootstrapPayload.route ?? '').toMatch(
       /^\/app\/chat\/.+\?panel=profile&from=onboarding$/
     );
+  });
+
+  test.describe('desktop shell start route', () => {
+    // The macOS app loads `/app/chat?runtime=electron` with this user agent
+    // product (apps/desktop/src/main.ts, TIM-216).
+    test.use({
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 JovieDesktop/26.12.1',
+    });
+
+    test('desktop start route renders the signed-in chat without a route error', async ({
+      page,
+    }) => {
+      test.setTimeout(AUTHENTICATED_WELCOME_CHAT_SMOKE_TIMEOUT);
+
+      if (!USE_TEST_AUTH_BYPASS) {
+        test.skip(true, 'Run with E2E_USE_TEST_AUTH_BYPASS=1');
+        return;
+      }
+
+      const pageErrors: string[] = [];
+      page.on('pageerror', error => pageErrors.push(error.message));
+
+      await setTestAuthBypassSession(
+        page,
+        'creator-ready',
+        'e2e-desktop-start-route-smoke-user'
+      );
+
+      const response = await smokeNavigateWithRetry(
+        page,
+        '/app/chat?runtime=electron',
+        {
+          timeout: AUTHENTICATED_APP_SHELL_NAVIGATION_TIMEOUT,
+          retries: AUTHENTICATED_APP_SHELL_NAVIGATION_RETRIES,
+        }
+      );
+
+      expect(response?.status() ?? 0).toBeLessThan(500);
+      await expect(page).toHaveURL(/\/app\/chat/, {
+        timeout: SMOKE_TIMEOUTS.URL_STABLE,
+      });
+      await expect(chatComposerInputLocator(page)).toBeVisible({
+        timeout: SMOKE_TIMEOUTS.VISIBILITY,
+      });
+      await expect(
+        page.locator('body'),
+        'Desktop start route rendered a route error boundary'
+      ).not.toContainText(
+        /something went wrong|couldn't load|app updated|error id:/i
+      );
+      expect(pageErrors, 'Desktop start route threw in the page').toEqual([]);
+    });
   });
 });

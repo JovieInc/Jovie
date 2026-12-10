@@ -3,6 +3,13 @@
 import ErrorBoundary from '@/components/organisms/ErrorBoundary';
 import type { ErrorProps } from '@/types/common';
 
-export default function BillingError({ error, reset }: ErrorProps) {
-  return <ErrorBoundary error={error} reset={reset} context='Billing' />;
+export default function BillingError({ error, reset, retry }: ErrorProps) {
+  return (
+    <ErrorBoundary
+      error={error}
+      reset={reset}
+      retry={retry}
+      context='Billing'
+    />
+  );
 }

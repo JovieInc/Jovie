@@ -49,9 +49,7 @@ describe('ErrorBoundary', () => {
 
       expect(screen.getByText('Something went wrong')).toBeInTheDocument();
       expect(
-        screen.getByText(
-          "We couldn't load this page. Give it another try, or head home."
-        )
+        screen.getByText("We couldn't load this page. Give it another try.")
       ).toBeInTheDocument();
     });
 
@@ -183,7 +181,11 @@ describe('ErrorBoundary', () => {
         expect(Sentry.captureException).toHaveBeenCalledWith(
           mockError,
           expect.objectContaining({
-            tags: { errorBoundary: 'test context', sentryMode: 'enabled' },
+            tags: {
+              errorBoundary: 'test context',
+              sentryMode: 'enabled',
+              error_ref: expect.any(String),
+            },
             extra: { digest: undefined, sentryMode: 'enabled' },
           })
         );
@@ -243,7 +245,11 @@ describe('ErrorBoundary', () => {
         expect(Sentry.captureException).toHaveBeenCalledWith(
           mockError,
           expect.objectContaining({
-            tags: { errorBoundary: 'mycomponent', sentryMode: 'enabled' },
+            tags: {
+              errorBoundary: 'mycomponent',
+              sentryMode: 'enabled',
+              error_ref: expect.any(String),
+            },
           })
         );
       });
@@ -411,7 +417,7 @@ describe('ErrorBoundary', () => {
       expect(source).toContain("label: 'Reload'");
       expect(source).toContain('onClick: () => globalThis.location.reload()');
       expect(source).toContain('label: RECOVERY_COPY.retryLabel');
-      expect(source).toContain('onClick: reset');
+      expect(source).toContain('onClick: retry ?? reset');
     });
   });
 });

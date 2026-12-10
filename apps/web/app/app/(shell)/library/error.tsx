@@ -3,6 +3,13 @@
 import ErrorBoundary from '@/components/organisms/ErrorBoundary';
 import type { ErrorProps } from '@/types/common';
 
-export default function LibraryError({ error, reset }: ErrorProps) {
-  return <ErrorBoundary error={error} reset={reset} context='Library' />;
+export default function LibraryError({ error, reset, retry }: ErrorProps) {
+  return (
+    <ErrorBoundary
+      error={error}
+      reset={reset}
+      retry={retry}
+      context='Library'
+    />
+  );
 }
