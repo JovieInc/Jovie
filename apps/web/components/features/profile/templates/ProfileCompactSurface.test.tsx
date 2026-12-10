@@ -403,6 +403,16 @@ describe('ProfileCompactSurface', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('announces the compact overflow trigger as opening a dialog', () => {
+    const onOpenMenu = vi.fn();
+    renderSurface({ onOpenMenu });
+
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
+    fireEvent.click(menu);
+    expect(onOpenMenu).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['profile', 'listen', 'tour', 'about'] as const)(
     'hides the back control on the %s tab first landing for logged-out visitors',
     activeMode => {
