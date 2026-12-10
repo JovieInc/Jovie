@@ -31,8 +31,8 @@ const PICK_PROGRAM =
 /**
  * The wait may not become a way to pass, a way to fail differently, or a way to
  * read something else.
- * @param {{ run?: string }} step
- * @param {{ run?: string }} base
+ * @param {{ run?: string, env?: Record<string, string> }} step
+ * @param {{ run?: string, env?: Record<string, string> }} base
  */
 function assertDeferralWaitContract(step, base) {
   const run = String(step.run);
