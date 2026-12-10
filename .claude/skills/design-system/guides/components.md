@@ -9,7 +9,7 @@
 - Status, rails, menus, tables are the known multi-implementation families (9 status badges, 13 rails, 3+ menu stacks as of 2026-10-25). Converge, do not add a tenth.
 
 ## Right rail (proposal in the canonical IA doc, defaults ship unless Tim objects)
-One `EntityRail`: chrome bar 44px, EntityHeader, exactly three key stats ("Not measured" when unwired), tabs max 4 in fixed order per entity type, PropertyRow list, shared ActivityFeed; width 360 (wide 480) from one `RAIL_WIDTH` token; pushed at >= 1280, overlay below, sheet under lg. Ovie uses the same rail and nav shell, only the registry differs.
+One `EntityRail`: chrome bar 44px, EntityHeader, exactly three key stats ("Not measured" when unwired), tabs max 4 in fixed order per entity type, PropertyRow list, shared ActivityFeed; width 360 (wide 480) from the shared rail width tokens. Open or pinned rails push at desktop (lg and up); only transient previews overlay. Below lg, the drawer uses a sheet. See [`AppShellRightRail.tsx`](../../../../apps/web/components/shell/AppShellRightRail.tsx) for the founder placement decision and [`RightDrawer.tsx`](../../../../apps/web/components/molecules/drawer/RightDrawer.tsx) for the sheet breakpoint. Ovie uses the same rail and nav shell, only the registry differs.
 
 ## Build flow for a component (golden path first)
 1. Art director updates or creates the Pen master (with all states from `docs/design-system/state-matrix.md`).
