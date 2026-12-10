@@ -199,13 +199,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout exact-main resolvers for outcome attribution
+      # One checkout for the whole job: outcome attribution reads the exact-main
+      # resolvers and the lead-time eval loads its own imports. Two overlapping
+      # sparse lists let a step run a file the other list omitted.
+      - name: Checkout outcome attribution and lead-time closure
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
+            .github/actions
             .github/scripts/gh-api-hold.sh
             .github/scripts/resolve-main-sha.sh
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+            scripts/staging-lead-time.mjs
           sparse-checkout-cone-mode: false
       - id: result
         env: {AUTHORIZATION_RESULT: "${{ needs.authorize-staging.result }}", AUTHORIZATION_OUTCOME: "${{ needs.authorize-staging.outputs.outcome }}", EXACT_SHA: "${{ needs.authorize-staging.outputs.exact_sha || github.event.workflow_run.head_sha }}", RELEASE_RESULT: "${{ needs.staging-release.result }}", STAGING_ELIGIBLE: "${{ needs.staging-release.outputs.staging_eligible }}", STAGING_DEPLOYED: "${{ needs.staging-release.outputs.staging_deployed }}", STAGING_STATE: "${{ needs.staging-release.outputs.staging_state }}", GOLDEN_PATH_DECISION: "${{ needs.staging-release.outputs.staging_gate_decision }}", SOURCE_CI_CONCLUSION: "${{ github.event.workflow_run.conclusion }}", SOURCE_CI_RUN_ID: "${{ github.event.workflow_run.id }}", SOURCE_CI_RUN_ATTEMPT: "${{ github.event.workflow_run.run_attempt }}", REPOSITORY: "${{ github.repository }}", GH_TOKEN: "${{ github.token }}"}
@@ -297,18 +306,6 @@ jobs:
       # Merge-to-staging eval (JOV-16161): time every staged generation from merge to
       # alias; over budget, or a deployed generation that cannot be timed, files
       # one repair issue and the next timed run inside budget resolves it.
-      - if: ${{ always() }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            .github/actions
-            .nvmrc
-            packages/api-client
-            scripts/lib
-            scripts/remediation-signal-intake.mjs
-            scripts/staging-lead-time.mjs
       - if: ${{ always() }}
         uses: ./.github/actions/prime-node-toolcache
       - if: ${{ always() }}
