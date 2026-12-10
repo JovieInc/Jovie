@@ -230,11 +230,6 @@ describe('OnboardingChat states', () => {
   });
 
   it('lands in the full onboarding entry when the intent id holds no stored intent', async () => {
-    // Signup can return with ?intent_id= set while the browser no longer
-    // holds the intent (cleared storage, or a different device across the
-    // auth round-trip). The visitor must land in the complete,
-    // less-personalized onboarding entry — never an empty chat or a
-    // blank /start.
     render(
       <OnboardingChat
         {...verified}
@@ -242,12 +237,16 @@ describe('OnboardingChat states', () => {
       />
     );
 
-    const intro = await screen.findByTestId('onboarding-empty-intro');
+    const intro = await screen.findByRole('region', {
+      name: ONBOARDING_ENTRY_TITLE,
+    });
     expect(intro).toHaveAttribute('data-entry-mode', 'blank');
     expect(
       screen.getByRole('heading', { name: ONBOARDING_ENTRY_TITLE })
     ).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toBeEnabled();
+    const input = screen.getByRole('textbox');
+    expect(input).toBeEnabled();
+    expect(intro).toContainElement(input);
     expect(chat.sendMessage).not.toHaveBeenCalled();
 
     // The full less-personalized entry includes the default walkthrough:

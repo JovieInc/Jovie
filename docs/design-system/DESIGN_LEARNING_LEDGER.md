@@ -169,3 +169,10 @@ one place. The Pen lint checks the new line.
   the back of the car.” The door-frame heel at head depth is a passing case.
 
 Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).
+
+- **Blank public `/start` only — [JOVI-169 item 6](drive://captain-product/reports/JOVI-169.md):**
+  Keep progress in the toolbar and put the single task heading, input, and
+  secondary starter examples in one named group, in that reading order.
+  Recheck the group through keyboard focus and text scaling, not just its
+  appearance at rest. This does not set a layout rule for restored drafts,
+  conversations, profile reveals, or shared chat.
