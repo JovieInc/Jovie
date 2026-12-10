@@ -711,7 +711,7 @@ function CompactMobileFixture() {
       />
       <ChatArtifactErrorCard
         title='Upload Failed'
-        message='The connection dropped. Your message is still here.'
+        message='The connection was lost. Your message is still here.'
         retryPrompt='Retry the upload.'
       />
     </FixtureThread>

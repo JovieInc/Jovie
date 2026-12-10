@@ -575,7 +575,7 @@ function ActivityBlock() {
       />
       <ActivityRow
         icon={Calendar}
-        label='Drops Apr 12, 2026'
+        label='Launches Apr 12, 2026'
         meta='In 3 days'
       />
     </div>
@@ -953,7 +953,7 @@ const COMMAND_GROUPS: CommandGroup[] = [
       { label: 'Send Spotify pitch', icon: Sparkles },
       { label: 'Generate Canvas', icon: Sparkles },
       { label: 'Generate lyric video', icon: Sparkles },
-      { label: 'Schedule Instagram drop', icon: Calendar },
+      { label: 'Schedule Instagram launch', icon: Calendar },
     ],
   },
   {

@@ -143,6 +143,7 @@ describe('TaskBoard interactions', () => {
   it('renders the empty and loading boards axe-clean', async () => {
     const empty = render(<TaskBoard {...boardProps} isLoading={false} />);
     expect(screen.getByTestId('tasks-board')).toBeInTheDocument();
+    expect(screen.getAllByText('Move tasks here').length).toBeGreaterThan(0);
     await expectNoA11yViolations(empty.container);
     empty.unmount();
 

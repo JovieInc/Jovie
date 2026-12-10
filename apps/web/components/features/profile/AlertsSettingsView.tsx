@@ -89,7 +89,7 @@ function AlertsSettingsRow({
 const PREFERENCE_ROWS = [
   ['New Music', 'Singles, albums, and videos.', 'newMusic'],
   ['Events', 'Upcoming events and tickets.', 'tourDates'],
-  ['Merch', 'Drops, restocks, and low-stock updates.', 'merch'],
+  ['Merch', 'Launches, restocks, and low-stock updates.', 'merch'],
   ['General', 'Occasional artist updates.', 'general'],
 ] as const;
 

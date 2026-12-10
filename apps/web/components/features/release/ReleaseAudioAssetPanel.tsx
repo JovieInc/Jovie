@@ -1,5 +1,7 @@
 'use client';
 
+// @coverage-via apps/web/tests/components/features/release/ReleaseAudioAssetPanel.test.tsx
+
 import { Button, ProgressBar } from '@jovie/ui';
 import { uploadPresigned } from '@vercel/blob/client';
 import { FileAudio2, Upload } from 'lucide-react';
@@ -274,7 +276,7 @@ export function ReleaseAudioAssetPanel({
 
       setSnippet(body.snippet);
       onSnippetSaved?.(body.snippet);
-      toast.success('Snippet saved for promo drops');
+      toast.success('Snippet saved for promo use');
     },
     [localPreviewUrl, onSnippetSaved, releaseId]
   );

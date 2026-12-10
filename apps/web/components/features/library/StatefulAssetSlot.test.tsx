@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -400,4 +402,12 @@ describe('LibraryFilesPanel', () => {
       }
     }
   );
+
+  it('labels drag overlay with launch-not-drop copy (JOV-16575)', () => {
+    const source = readFileSync(
+      resolve(__dirname, './LibraryFilesPanel.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('Upload to attach');
+  });
 });

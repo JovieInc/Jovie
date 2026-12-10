@@ -32,7 +32,7 @@ export function CmdKMainPlaneSearchInput({
   const inputRef = useRef<HTMLInputElement>(null);
   // The palette mounts this input in the shell header from an effect, so the
   // `value` prop arrives a commit late. Driving the input from that prop
-  // dropped keys on fast typing ("settings" became "setns"). The input owns
+  // lost keys on fast typing ("settings" became "setns"). The input owns
   // its draft; the prop only wins for external changes (reset on close).
   const [draft, setDraft] = useState(value);
   const draftRef = useRef(value);

@@ -44,6 +44,9 @@ describe('LibraryShareDropCreator', () => {
       />
     );
 
+    expect(
+      screen.getByRole('button', { name: 'Share launch pack' })
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('library-share-create-trigger'));
 
     expect(

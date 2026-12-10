@@ -8,10 +8,10 @@ describe('DropDateChip certificate', () => {
     'keeps the %s tone axe-clean',
     async tone => {
       const { container } = render(
-        <DropDateChip label='Drops Jun 20' tone={tone} />
+        <DropDateChip label='Launches Jun 20' tone={tone} />
       );
 
-      expect(screen.getByText('Drops Jun 20')).toBeInTheDocument();
+      expect(screen.getByText('Launches Jun 20')).toBeInTheDocument();
       await expectNoA11yViolations(container);
     }
   );

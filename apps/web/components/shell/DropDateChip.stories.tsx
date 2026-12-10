@@ -8,7 +8,7 @@ const meta = {
     layout: 'centered',
   },
   args: {
-    label: 'Drops in 4 days',
+    label: 'Launches in 4 days',
     tone: 'soon',
   },
 } satisfies Meta<typeof DropDateChip>;
@@ -27,7 +27,7 @@ export const Past: Story = {
 
 export const Future: Story = {
   args: {
-    label: 'Drops Dec 1',
+    label: 'Launches Dec 1',
     tone: 'future',
   },
 };

@@ -118,7 +118,7 @@ function composerAttachmentActions(
       action: {
         id: 'attach-files',
         label: 'Attach Files',
-        description: 'Drop or browse',
+        description: 'Upload or browse',
         icon: Paperclip,
         onSelect: onSelectAttach,
       },

@@ -494,7 +494,7 @@ function SubscribedState({
 const APP_LABEL = 'Jovie Alerts';
 
 const PROOF_POINTS = [
-  'New music the moment it drops',
+  'New music the moment it launches',
   'Tour dates and presale windows',
   'Merch launches and major announcements',
 ] as const;

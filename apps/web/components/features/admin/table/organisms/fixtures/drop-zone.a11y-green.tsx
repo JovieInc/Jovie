@@ -17,7 +17,7 @@ export function KanbanDropZoneGreen({
       onDragOver={event => event.preventDefault()}
     >
       <legend className='sr-only'>Column items</legend>
-      <p>Drop here</p>
+      <p>Move here</p>
     </fieldset>
   );
 }

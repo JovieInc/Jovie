@@ -4379,7 +4379,7 @@ function mockThreadMarkdown(thread: Thread): string {
       '2. Generated 3 candidate frames at 1080×1920',
       '3. Locking the chorus crop now',
       '',
-      'I’ll drop the final clip in **The Deep End** when ready.',
+      'I’ll share the final clip in The Deep End when ready.',
     ].join('\n');
   }
   return [
