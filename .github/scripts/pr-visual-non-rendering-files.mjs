@@ -11,6 +11,7 @@ import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
+import { UPLOAD_TOKEN_FILES } from './pr-visual-non-rendering-uploads.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -24,6 +25,7 @@ export const NON_RENDERING_FILES = new Set([
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
+  ...UPLOAD_TOKEN_FILES,
   // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
   'apps/web/app/api/library/documents/route.ts',
@@ -106,10 +108,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/webhooks/sms/route.ts',
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
   'apps/web/lib/blob-inspection.ts',
-  // TIM-221: presigned upload-token minting and its shared limiter return JSON
-  // or void; the upload-token route suites and the census guard prove them.
-  'apps/web/lib/blob-presigned-route.ts',
-  'apps/web/lib/rate-limit/upload-token-limiter.ts',
   'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
   // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
