@@ -10,8 +10,8 @@ import {
   type SupportedImageMimeType,
 } from '@/lib/images/config';
 import { validateMagicBytes } from '@/lib/images/validate-magic-bytes';
+import { fetchPinnedHttps } from '@/lib/ingestion/safe-fetch';
 import { DOWNLOAD_TIMEOUT_MS, MAX_REDIRECTS } from './constants';
-import { isPrivateHostname } from './network-safety';
 import type { DownloadedImage } from './types';
 
 /**
@@ -28,7 +28,9 @@ export function sanitizeHttpsUrl(
     const parsed = new URL(
       trimmed.startsWith('http') ? trimmed : `https://${trimmed}`
     );
-    if (parsed.protocol !== 'https:') return null;
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+      return null;
+    }
     return parsed.toString();
   } catch {
     return null;
@@ -62,30 +64,11 @@ function validateContentLength(response: Response, maxBytes: number): void {
   }
 }
 
-/**
- * Read response body without streaming (fallback when body is null).
- */
-async function readResponseArrayBuffer(
-  response: Response,
-  maxBytes: number
-): Promise<Buffer> {
-  if (response.bodyUsed) {
-    throw new TypeError('Response body has already been consumed');
-  }
+async function cancelResponseBody(response: Response): Promise<void> {
   try {
-    const arrayBuffer = await response.arrayBuffer();
-    if (arrayBuffer.byteLength > maxBytes) {
-      throw new TypeError('Response too large');
-    }
-    return Buffer.from(arrayBuffer);
-  } catch (error) {
-    if (
-      error instanceof TypeError &&
-      error.message.includes('detached ArrayBuffer')
-    ) {
-      throw new TypeError('Response body was detached before reading');
-    }
-    throw error;
+    await response.body?.cancel();
+  } catch {
+    // The security decision is already made; cancellation is best effort.
   }
 }
 
@@ -96,10 +79,15 @@ export async function readResponseBytesWithLimit(
   response: Response,
   maxBytes: number
 ): Promise<Buffer> {
-  validateContentLength(response, maxBytes);
+  try {
+    validateContentLength(response, maxBytes);
+  } catch (error) {
+    await cancelResponseBody(response);
+    throw error;
+  }
 
   if (!response.body) {
-    return readResponseArrayBuffer(response, maxBytes);
+    throw new TypeError('Response body is unavailable');
   }
 
   const reader = response.body.getReader();
@@ -112,13 +100,21 @@ export async function readResponseBytesWithLimit(
     if (value) {
       received += value.byteLength;
       if (received > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {
+          // Preserve the response-size error if cancellation also fails.
+        }
         throw new TypeError('Response too large');
       }
       chunks.push(value);
     }
   }
 
-  return Buffer.concat(chunks.map(chunk => Buffer.from(chunk)));
+  return Buffer.concat(
+    chunks.map(chunk => Buffer.from(chunk)),
+    received
+  );
 }
 
 /**
@@ -126,42 +122,35 @@ export async function readResponseBytesWithLimit(
  */
 export async function fetchWithRedirects(
   initialUrl: string,
-  options: { timeoutMs: number; maxBytes: number }
+  options: { signal: AbortSignal }
 ): Promise<{ response: Response; finalUrl: string }> {
   let current = initialUrl;
   for (let redirect = 0; redirect <= MAX_REDIRECTS; redirect += 1) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs);
+    const res = await fetchPinnedHttps(current, {
+      signal: options.signal,
+      headers: {
+        Accept: 'image/*,*/*;q=0.8',
+        'User-Agent': 'jovie-link-ingestion/1.0 (+https://jov.ie)',
+      },
+    });
 
-    try {
-      const res = await fetch(current, {
-        signal: controller.signal,
-        redirect: 'manual',
-        headers: {
-          Accept: 'image/*,*/*;q=0.8',
-          'User-Agent': 'jovie-link-ingestion/1.0 (+https://jov.ie)',
-        },
-      });
-
+    const isRedirect = res.status >= 300 && res.status < 400;
+    if (isRedirect) {
       const location = res.headers.get('location');
-      const isRedirect = res.status >= 300 && res.status < 400 && location;
-      if (isRedirect) {
-        const next = new URL(location, current).toString();
-        const parsed = new URL(next);
-        if (parsed.protocol !== 'https:') {
-          throw new TypeError('Invalid redirect protocol');
-        }
-        if (await isPrivateHostname(parsed.hostname)) {
-          throw new TypeError('Invalid redirect host');
-        }
-        current = parsed.toString();
-        continue;
+      await cancelResponseBody(res);
+      if (!location) {
+        throw new TypeError('Invalid redirect response');
       }
-
-      return { response: res, finalUrl: current };
-    } finally {
-      clearTimeout(timeoutId);
+      const next = new URL(location, current).toString();
+      const parsed = new URL(next);
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+        throw new TypeError('Invalid redirect URL');
+      }
+      current = parsed.toString();
+      continue;
     }
+
+    return { response: res, finalUrl: current };
   }
 
   throw new TypeError('Too many redirects');
@@ -171,52 +160,61 @@ export async function fetchWithRedirects(
  * Download an image with validation.
  */
 export async function downloadImage(
-  imageUrl: string
+  imageUrl: string,
+  options: { timeoutMs?: number } = {}
 ): Promise<DownloadedImage> {
   const parsed = new URL(imageUrl);
-  if (parsed.protocol !== 'https:') {
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
     throw new TypeError('Invalid image URL');
   }
-  if (await isPrivateHostname(parsed.hostname)) {
-    throw new TypeError('Invalid image host');
-  }
-
-  const { response, finalUrl } = await fetchWithRedirects(imageUrl, {
-    timeoutMs: DOWNLOAD_TIMEOUT_MS,
-    maxBytes: AVATAR_MAX_FILE_SIZE_BYTES,
-  });
-
-  if (!response.ok) {
-    throw new Error(`Image download failed: ${response.status}`);
-  }
-
-  const contentTypeHeader = response.headers
-    .get('content-type')
-    ?.split(';')[0]
-    ?.trim()
-    .toLowerCase();
-
-  if (!contentTypeHeader) {
-    throw new TypeError('Unsupported image content type');
-  }
-
-  if (!SUPPORTED_IMAGE_MIME_TYPES_SET.has(contentTypeHeader)) {
-    throw new TypeError('Unsupported image content type');
-  }
-
-  const contentType = contentTypeHeader as SupportedImageMimeType;
-
-  const buffer = await readResponseBytesWithLimit(
-    response,
-    AVATAR_MAX_FILE_SIZE_BYTES
+  const controller = new AbortController();
+  const timeoutId = setTimeout(
+    () => controller.abort(),
+    options.timeoutMs ?? DOWNLOAD_TIMEOUT_MS
   );
-  if (!validateMagicBytes(buffer, contentType)) {
-    throw new TypeError('Invalid image bytes');
-  }
 
-  return {
-    buffer,
-    contentType,
-    filename: deriveFilenameFromUrl(finalUrl),
-  };
+  try {
+    const { response, finalUrl } = await fetchWithRedirects(imageUrl, {
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      await cancelResponseBody(response);
+      throw new Error(`Image download failed: ${response.status}`);
+    }
+
+    const contentTypeHeader = response.headers
+      .get('content-type')
+      ?.split(';')[0]
+      ?.trim()
+      .toLowerCase();
+
+    if (!contentTypeHeader) {
+      await cancelResponseBody(response);
+      throw new TypeError('Unsupported image content type');
+    }
+
+    if (!SUPPORTED_IMAGE_MIME_TYPES_SET.has(contentTypeHeader)) {
+      await cancelResponseBody(response);
+      throw new TypeError('Unsupported image content type');
+    }
+
+    const contentType = contentTypeHeader as SupportedImageMimeType;
+
+    const buffer = await readResponseBytesWithLimit(
+      response,
+      AVATAR_MAX_FILE_SIZE_BYTES
+    );
+    if (!validateMagicBytes(buffer, contentType)) {
+      throw new TypeError('Invalid image bytes');
+    }
+
+    return {
+      buffer,
+      contentType,
+      filename: deriveFilenameFromUrl(finalUrl),
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }

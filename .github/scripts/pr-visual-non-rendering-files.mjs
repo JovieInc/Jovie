@@ -6,6 +6,7 @@ import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.m
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { INGESTION_BACKEND_FILES } from './pr-visual-non-rendering-ingestion.mjs';
 import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
@@ -23,6 +24,7 @@ export const NON_RENDERING_FILES = new Set([
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
+  ...INGESTION_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
@@ -105,8 +107,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
   'apps/web/app/api/webhooks/sms/route.ts',
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
-  'apps/web/lib/blob-inspection.ts',
-  'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
   // Marketing art upload lint: byte/pixel checks, a vision verdict, a JSON
   // route and a content-record kind. They render no markup; the pages that

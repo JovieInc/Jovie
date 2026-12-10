@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as safeFetch from '@/lib/ingestion/safe-fetch';
 import { rejectCoreSocialHtmlFetch } from '@/lib/ingestion/social-html-policy';
 import {
   fetchLayloProfile,
@@ -175,7 +176,7 @@ describe('shared artist-profile destination coverage', () => {
 
   it('keeps Laylo blocked while its fetch allowlist covers its hosts', async () => {
     const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
+      .spyOn(safeFetch, 'fetchPinnedHttps')
       .mockResolvedValue(jsonResponse({}));
     expect(SOCIAL_PROFILE_CATALOG.laylo.ingestion.status).toBe(
       'blocked_unreliable'

@@ -19,12 +19,7 @@ import {
   METADATA_HOSTNAMES,
 } from '@/lib/constants/url-safety';
 import { captureWarning } from '@/lib/error-tracking';
-import {
-  AVATAR_MAX_FILE_SIZE_BYTES,
-  SUPPORTED_IMAGE_MIME_TYPES_SET,
-  type SupportedImageMimeType,
-} from '@/lib/images/config';
-import { validateMagicBytes } from '@/lib/images/validate-magic-bytes';
+import { downloadImage } from '@/lib/ingestion/avatar/http-client';
 import { maybeCopyIngestionAvatarFromLinks } from '@/lib/ingestion/magic-profile-avatar';
 import { logger } from '@/lib/utils/logger';
 
@@ -87,47 +82,8 @@ export async function copyAvatarToBlob(
     return null;
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
-
   try {
-    const response = await fetch(sourceUrl, { signal: controller.signal });
-
-    if (!response.ok) {
-      throw new Error(`Fetch failed with status ${response.status}`);
-    }
-
-    const contentType =
-      response.headers.get('content-type')?.split(';')[0]?.toLowerCase() ?? '';
-    if (!contentType || !SUPPORTED_IMAGE_MIME_TYPES_SET.has(contentType)) {
-      throw new TypeError(`Unsupported content type: ${contentType}`);
-    }
-
-    if (response.bodyUsed) {
-      throw new Error('Response body has already been consumed');
-    }
-
-    let arrayBuffer: ArrayBuffer;
-    try {
-      arrayBuffer = await response.arrayBuffer();
-    } catch (error) {
-      if (
-        error instanceof TypeError &&
-        error.message.includes('detached ArrayBuffer')
-      ) {
-        throw new Error('Response body was detached before reading');
-      }
-      throw error;
-    }
-
-    if (arrayBuffer.byteLength > AVATAR_MAX_FILE_SIZE_BYTES) {
-      throw new RangeError('Avatar exceeds max size');
-    }
-    const buffer = Buffer.from(arrayBuffer);
-
-    if (!validateMagicBytes(buffer, contentType as SupportedImageMimeType)) {
-      throw new SyntaxError('Magic bytes validation failed');
-    }
+    const { buffer } = await downloadImage(sourceUrl);
 
     const sharp = (await import('sharp')).default;
     const baseImage = sharp(buffer, { failOn: 'none' })
@@ -174,8 +130,6 @@ export async function copyAvatarToBlob(
       handle,
     });
     return null;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 

@@ -4,6 +4,7 @@
  * Document fetching with timeout, retries, and proper error handling.
  */
 
+import { fetchPinnedHttps } from '@/lib/ingestion/safe-fetch';
 import { rejectCoreSocialHtmlFetch } from '@/lib/ingestion/social-html-policy';
 import { logger } from '@/lib/utils/logger';
 import { normalizeUrl } from '@/lib/utils/platform-detection';
@@ -52,6 +53,14 @@ function validateResponseStatus(response: Response): void {
       'FETCH_FAILED',
       response.status
     );
+  }
+}
+
+async function discardResponseBody(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Preserve the validation result if transport cancellation also fails.
   }
 }
 
@@ -151,21 +160,22 @@ async function fetchWithRedirects(
 
   while (true) {
     rejectCoreSocialHtmlFetch(currentUrl);
-    const response = await fetch(currentUrl, {
+    const response = await fetchPinnedHttps(currentUrl, {
       signal: controller.signal,
       headers: {
         'User-Agent': options.userAgent,
         Accept:
           'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.5',
-        'Accept-Encoding': 'gzip, deflate',
-        Connection: 'keep-alive',
+        // The pinned native HTTPS client does not transparently decompress.
+        'Accept-Encoding': 'identity',
         ...options.headers,
       },
-      // Inspect every hop before contacting it, including generic reads that
-      // have no platform allowlist. Automatic following bypasses the policy.
-      redirect: 'manual',
     });
+
+    if (response.status >= 300 && response.status < 400) {
+      await discardResponseBody(response);
+    }
 
     const nextUrl = await handleRedirect(
       response,
@@ -179,7 +189,12 @@ async function fetchWithRedirects(
       continue;
     }
 
-    validateResponseStatus(response);
+    try {
+      validateResponseStatus(response);
+    } catch (error) {
+      await discardResponseBody(response);
+      throw error;
+    }
     const html = await readResponseTextWithLimit(
       response,
       options.maxResponseBytes
@@ -317,6 +332,11 @@ async function streamResponseBody(
     if (value) {
       received += value.byteLength;
       if (received > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {
+          // Preserve the response-size error if cancellation also fails.
+        }
         throw new ExtractionError('Response too large', 'FETCH_FAILED');
       }
       out += decoder.decode(value, { stream: true });
@@ -332,7 +352,12 @@ async function readResponseTextWithLimit(
   maxBytes: number
 ): Promise<string> {
   const contentLengthHeader = response.headers.get('content-length');
-  validateContentLength(contentLengthHeader, maxBytes);
+  try {
+    validateContentLength(contentLengthHeader, maxBytes);
+  } catch (error) {
+    await discardResponseBody(response);
+    throw error;
+  }
 
   if (!response.body) {
     const text = await response.text();
