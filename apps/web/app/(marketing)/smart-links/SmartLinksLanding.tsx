@@ -32,7 +32,7 @@ export function SmartLinksLanding() {
 
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
-      <MarketingOpticalGrid overlay='audit'>
+      <MarketingOpticalGrid>
         {/* Static matte hero: no photo or animated field behind the copy (Tim,
           2026-10-29). One focal point: headline, one line, one primary CTA. */}
         <MarketingGridBand
