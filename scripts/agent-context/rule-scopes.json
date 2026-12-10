@@ -229,7 +229,7 @@
       "**/vitest.config.*",
       "**/playwright.config.*"
     ],
-    "bodySha256": "44e87934ad88433f125cae3c7666c7eece49b4043e2d459ebffb60a91e0c6383"
+    "bodySha256": "28e4ea3340da04850ab152cb6321d13f05d87b41721d79a4b35dea0e16eaccb0"
   },
   {
     "file": ".claude/rules/ui.md",

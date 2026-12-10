@@ -39,6 +39,7 @@ import {
   findBlogQualificationRun,
   isStrictBlogContentPr,
 } from './lib/blog-publish-latency.mjs';
+import { readCiContext } from './lib/ci-context.mjs';
 import {
   ciGateSnapshot,
   readCiGateEvidence,
@@ -446,6 +447,7 @@ export function buildReport(
     stageManifest = null,
     ciCapacity = null,
     mergeQueueSpeed = null,
+    collectionId = null,
     lanesView = null,
     previousCiGateTiming = null,
   } = {}
@@ -654,12 +656,7 @@ export function buildReport(
   if (ciCapacity) gistSlo.ciCapacity = ciCapacity;
   // Merge-queue speed (scripts/merge-queue-speed.mjs): merges/h, group
   // success and merge-group p50 for Summer's digest.
-  const mqDigest = digestBlock(mergeQueueSpeed, {
-    now: nowMs,
-    collectionId: process.env.GITHUB_RUN_ID
-      ? `${process.env.GITHUB_RUN_ID}/${process.env.GITHUB_RUN_ATTEMPT || '1'}`
-      : null,
-  });
+  const mqDigest = digestBlock(mergeQueueSpeed, { now: nowMs, collectionId });
   if (mqDigest) gistSlo.mergeQueueSpeed = mqDigest;
 
   // Test-quality loop (mutation score per surface, survivors killed, test minutes,
@@ -858,10 +855,12 @@ export async function main(args = process.argv.slice(2)) {
   const previousCiGateTiming = inputPath
     ? null
     : (readOptionalSnapshot('shipping-slo-latest.json')?.ciGateTiming ?? null);
+  const { runId, runAttempt } = readCiContext(process.env);
   const report = buildReport(raw, baseline, {
     stageManifest,
     ciCapacity,
     mergeQueueSpeed,
+    collectionId: runId ? `${runId}/${runAttempt ?? '1'}` : null,
     lanesView,
     previousCiGateTiming,
   });
