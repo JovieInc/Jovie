@@ -42,7 +42,7 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     expect(result?.extra?.drizzle?.query?.params?.[0]).toBe('[Filtered]');
     expect(result?.extra?.drizzle?.query?.sql).toBe(
       'insert into profiles (email) values ($1)'
@@ -65,7 +65,7 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     const value = result?.exception?.values?.[0]?.value;
     expect(value).not.toContain(jwt);
     expect(value).toContain('upstream rejected token');
@@ -86,7 +86,7 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     expect(result?.request?.data?.email).toBe('[Filtered]');
     expect(result?.request?.data?.password).toBe('[Filtered]');
     expect(result?.request?.data?.plan).toBe('creator');
@@ -106,9 +106,14 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
-    expect(result?.request?.query_string?.[0]?.[1]).toBe('[Filtered]');
-    expect(result?.request?.query_string?.[1]?.[1]).toBe('2');
+    const result = scrubPii(event as any) as any;
+    // Sentry types query_string as QueryParams; the scrubber preserves the
+    // tuple-array form browsers send, so cast at the field to index it.
+    const query = result?.request?.query_string as unknown as Array<
+      [string, string]
+    >;
+    expect(query?.[0]?.[1]).toBe('[Filtered]');
+    expect(query?.[1]?.[1]).toBe('2');
     // The cookies field is itself a session-secret surface: fully redacted.
     expect(result?.request?.cookies).toBe('[Filtered]');
     expect(result?.request?.headers?.['x-request-id']).toBe('req_9');
@@ -120,7 +125,7 @@ describe('scrubPii deep redaction', () => {
     context.self = context;
     const event = { extra: { context } };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     const redacted = (result?.extra as any)?.context as Record<string, unknown>;
     expect(redacted.plan).toBe('free');
     expect(redacted.self).toBe(redacted);
@@ -140,7 +145,7 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     expect(Object.values(result?.extra ?? {})).toEqual([
       '[Filtered]',
       '[Filtered]',
@@ -160,7 +165,7 @@ describe('scrubPii deep redaction', () => {
       contexts: { runtime: { node: '24', region: 'iad1' } },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     expect(result).toEqual(event);
   });
 
@@ -206,7 +211,7 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     const value = result?.exception?.values?.[0]?.value ?? '';
     expect(value).not.toContain('user@example.com');
     expect(value).toContain('Failed query:');
@@ -251,7 +256,7 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     const frame = result?.exception?.values?.[0]?.stacktrace?.frames?.[0];
     expect(frame?.filename).toBe('apps/web/lib/sentry/redact-sensitive.ts');
     expect(frame?.module).toBe(moduleId);
@@ -285,7 +290,7 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     expect(result?.extra?.apiKey).toBe('[Filtered]');
     expect(result?.extra?.sessionId).toBe('[Filtered]');
     expect(result?.extra?.ip_address).toBe('[Filtered]');
@@ -305,7 +310,7 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     expect(result?.request?.url).not.toContain('code=abc');
     expect(result?.request?.url).not.toContain('otp=123456');
     expect(result?.request?.url).not.toContain('access_token=tok');
@@ -327,7 +332,7 @@ describe('scrubPii deep redaction', () => {
       },
     };
 
-    const result = scrubPii(event as any);
+    const result = scrubPii(event as any) as any;
     expect(result?.logentry?.message).not.toContain('person@example.com');
     expect(result?.logentry?.message).toContain('sign-in failed for');
     expect(result?.logentry?.params?.[0]).toBe('[Filtered]');
