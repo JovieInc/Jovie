@@ -4,56 +4,42 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
 import { inboxDecisionRequest } from '@/lib/ovie/inbox-decision-request';
-import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
+import {
+  fetchOvieInbox,
+  ovieInboxQueryOptions,
+} from '@/lib/queries/ovie-inbox';
 
-export const OVIE_INBOX_QUERY_KEY = ['ovie', 'inbox'] as const;
+export const OVIE_INBOX_QUERY_KEY = ovieInboxQueryOptions.queryKey;
 export const OVIE_OPERATOR_INBOX_QUERY_KEY = [
   ...OVIE_INBOX_QUERY_KEY,
   'operator',
 ] as const;
 
-class OvieInboxAccessDenied extends Error {}
-
-export function isOvieInboxAccessDenied(error: Error | null): boolean {
-  return error instanceof OvieInboxAccessDenied;
-}
+export { isOvieInboxAccessDenied } from '@/lib/queries/ovie-inbox';
 
 /** Read-only observers share one operator snapshot without acquiring a decision handler. */
 export function useOvieInboxSnapshot(includeOperatorAsks: boolean) {
-  return useQuery<Inbox>({
-    queryKey: includeOperatorAsks
-      ? OVIE_OPERATOR_INBOX_QUERY_KEY
-      : OVIE_INBOX_QUERY_KEY,
-    queryFn: async ({ signal }) => {
-      const [response, operatorAsks] = await Promise.all([
-        fetch('/api/ovie/inbox', { signal, cache: 'no-store' }),
-        includeOperatorAsks
-          ? import('@/lib/ovie/read-operator-asks').then(module =>
-              module.readOperatorAsks(signal)
-            )
-          : undefined,
-      ]);
-      if (response.status === 401 || response.status === 403) {
-        throw new OvieInboxAccessDenied(
-          'Sign in with an Operator account to see this inbox.'
-        );
-      }
-      if (!response.ok)
-        throw new Error(
-          'Inbox could not load. Retry to check pending decisions.'
-        );
-      const summer: Inbox = await response.json();
-      return operatorAsks
-        ? {
-            cases: [...operatorAsks.cases, ...summer.cases],
-            issues: [...summer.issues, ...operatorAsks.issues],
-          }
-        : summer;
-    },
-    ...FREQUENT_CACHE,
-    refetchOnWindowFocus: includeOperatorAsks ? 'always' : true,
-    refetchOnMount: true,
-  });
+  return useQuery(
+    includeOperatorAsks
+      ? {
+          ...ovieInboxQueryOptions,
+          queryKey: OVIE_OPERATOR_INBOX_QUERY_KEY,
+          queryFn: async ({ signal }: { signal: AbortSignal }) => {
+            const [summer, operatorAsks] = await Promise.all([
+              fetchOvieInbox(signal),
+              import('@/lib/ovie/read-operator-asks').then(module =>
+                module.readOperatorAsks(signal)
+              ),
+            ]);
+            return {
+              cases: [...operatorAsks.cases, ...summer.cases],
+              issues: [...summer.issues, ...operatorAsks.issues],
+            };
+          },
+          refetchOnWindowFocus: 'always' as const,
+        }
+      : ovieInboxQueryOptions
+  );
 }
 
 export interface OvieInboxReceipt {

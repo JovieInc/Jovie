@@ -43,6 +43,7 @@ const inboxRoute =
 registerDesignReviewInboxStoryRoutes(storyRoutes);
 
 for (const file of [
+  'app/app/(shell)/admin/chat/OvChatClient.tsx',
   'app/app/(shell)/admin/inbox/page.tsx',
   'components/features/admin/hud/OvieInbox.stories.tsx',
   'components/features/admin/hud/OvieInbox.tsx',
@@ -54,6 +55,7 @@ for (const file of [
   'lib/ovie/inbox.ts',
   'lib/ovie/read-operator-asks.ts',
   'lib/ovie/summer-cards.server.ts',
+  'lib/queries/ovie-inbox.ts',
 ]) {
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
 }
