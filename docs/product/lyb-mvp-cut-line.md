@@ -2,7 +2,7 @@
 
 **Contract version:** `lyb-mvp-cut-line:v2`
 **Source issue:** JOV-6067
-**Parent governor:** JOV-6065 (LYB 30-day $5k MRR objective governor — all launch
+**Parent governor:** JOV-6065 (LYB launch objective governor — all launch
 work ranks against it)
 **Tied offer:** JOV-6066 (one ICP, one paid outcome, one price — this cut line
 serves that offer; it does not redefine it)

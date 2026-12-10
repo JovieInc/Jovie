@@ -12,19 +12,11 @@ Default alive means **MRR covers all-in burn** (infra + AI/fleet + subscriptions
 
 ---
 
-## Scoreboard (2026-08-17)
+## Scoreboard
 
-| Input | Value | Source |
-|---|---|---|
-| Company cash | **$0** (both Mercury accounts) | Tim 2026-08-17. Matches `ops/alive-morning-card-2026-08-13`. |
-| MRR | **$0** | Tim: not sellable. Staging Stripe: 0 active, 0 trials. |
-| Known paid tool floor | **$935 / mo** | 3× Codex $200 + Kimi $200 + Grok Superheavy $99 + Gmail ~$16 + Linear Basic ~$10 + OpenCode Go $10. Gateway is usage. Claude is dead. Paid from founder survival. |
-| Company runway | **0 weeks** | No company cash. |
-| Default alive | **no** | MRR $0 and cash $0. |
-| Company default-alive date | **not on the calendar** | Requires company cash > 0 and MRR ≥ all-in burn. |
-| Founder-funded survival | **private receipt** | Loan, not equity, not company cash. Clock and burn live in ops `finances/default-alive.md`. |
+Use the private finance ledger for dated cash, recurring revenue, operating costs, runway and funding receipts. Verify balances with the relevant provider before making spending decisions. Default alive requires positive company cash and recurring revenue at least equal to all-in burn.
 
-The 2026-08-13 Alive lock stays **fundraise** until company cash > 0, a paid-customer receipt, or a real launch receipt. Web still has to become sellable. **No new paid spend.** HyperAgent and Cloudflare credits were **given, not bought** — use them, do not buy more. Vercel AI Gateway is for cheap DeepSeek etc. Clerk and Claude are gone. The $25k SAFE is spent — not cash. Shipping velocity is not a survival number.
+The 2026-08-13 Alive lock stays **fundraise** until company cash > 0, a paid-customer receipt, or a real launch receipt. Web still has to become sellable. **No new paid spend.** HyperAgent and Cloudflare credits were **given, not bought** — use them, do not buy more. Vercel AI Gateway is for cheap DeepSeek etc. Clerk and Claude are gone. Shipping velocity is not a survival number.
 
 ---
 
@@ -270,7 +262,7 @@ in [`docs/operations/DECISION_DEFAULT_CONTRACT.md`](../docs/operations/DECISION_
 - Grow coder concurrency to eat the 1000-issue pile
 - Stand up four always-on product walkers
 - Migrate the fleet into Grok-only
-- Optimize PRs/hour while MRR is $0
+- Optimize PRs/hour ahead of revenue
 - Let Summer stay in shadow while Tim keeps the machine moving
 
 ---
@@ -286,4 +278,4 @@ in [`docs/operations/DECISION_DEFAULT_CONTRACT.md`](../docs/operations/DECISION_
 | 2026-10-10 | Required a predeclared runnable exit check for every repo job; Done needs exact destination proof, not a CLI/HTTP/PR activity receipt. | Tim White |
 | 2026-09-21 | Deleted the ownerless-recovery-sweep workflow (chronic infra red on the jovie-fixed runner; ownerless-recovery role folded into the event-driven production controller). | Tim White |
 | 2026-09-04 | Made commitment closure explicit: destination-bound proof, accountable blockers, reconcile-before-duplicate, and independent missed-event recovery. | Tim White |
-| 2026-08-17 | Created. Constraint-packet fleet. Web-first sellability. Admission ≠ filing. Scoreboard: both accounts $0, $0 MRR; $935/mo known tool floor; gifted credits; $25k SAFE spent. | Tim White |
+| 2026-08-17 | Created. Constraint-packet fleet. Web-first sellability. Admission ≠ filing. | Tim White |
