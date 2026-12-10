@@ -26,6 +26,7 @@ import {
   topDriver,
   totalCost,
 } from './lib/spend-guard.mjs';
+import { usageCommandShapes, vercelBin } from './lib/vercel-cli.mjs';
 
 // JOV-17077 sets the advisory monthly target separately from the provider cap.
 const PACE_TARGET_USD = 100;
@@ -50,7 +51,7 @@ const opt = n => {
 };
 const now = opt('--now') ? new Date(opt('--now')) : new Date();
 const scope = process.env.VERCEL_SCOPE || policyFile.team;
-const bin = (process.env.VERCEL_BIN || 'npx -y vercel@latest').split(' ');
+const bin = vercelBin();
 
 function vercel(rest) {
   try {
@@ -68,15 +69,45 @@ function vercel(rest) {
       {
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'ignore'],
+        // stderr is captured, never inherited: the CLI's own message names the
+        // renamed subcommand or the failing endpoint, which is the one thing a
+        // blind-guard red has to carry. `error.message` is deliberately unused
+        // because execFileSync embeds the argv, and argv carries --token.
+        stdio: ['ignore', 'pipe', 'pipe'],
       }
     );
     const start = out.search(/[[{]/u);
     return JSON.parse(out.slice(start));
-  } catch {
-    // Child-process errors include the command line and its token.
-    throw new Error(`Vercel ${rest[0]} read or command failed`);
+  } catch (error) {
+    const token = process.env.VERCEL_TOKEN;
+    const stderr = String(error?.stderr ?? '');
+    const cause = (token ? stderr.split(token).join('[redacted]') : stderr)
+      .split('\n')
+      .map(line => line.trim())
+      .filter(Boolean)
+      .slice(-2)
+      .join(' | ');
+    throw new Error(
+      `Vercel ${rest.join(' ')} read or command failed${cause ? `: ${cause}` : ''}`
+    );
   }
+}
+
+/**
+ * Usage reads, newest command shape first. CLI 68 renamed `vercel usage` to
+ * `vercel billing usage` with identical flags and JSON; trying both keeps one
+ * CLI generation from blinding the guard (TIM-284).
+ */
+function usage(rest) {
+  let failure;
+  for (const shape of usageCommandShapes(rest)) {
+    try {
+      return vercel(shape);
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure;
 }
 /** Vercel usage days are midnight to midnight Los Angeles time. */
 const isoDay = d =>
@@ -119,12 +150,10 @@ const start = cycleStart(now, policyFile.budget.cycleStartDay);
 const spentUsd = Number.isFinite(team.currentSpend)
   ? team.currentSpend
   : totalCost(
-      vercel(['usage', '--since', start.toISOString().slice(0, 10), '--json'])
-        .services
+      usage(['--since', start.toISOString().slice(0, 10), '--json']).services
     ) * policyFile.spentCalibration.factor;
 const series = dailySeries(
-  vercel([
-    'usage',
+  usage([
     '--breakdown',
     'daily',
     '--since',
@@ -133,8 +162,7 @@ const series = dailySeries(
   ])
 );
 const baseline = projectTotals(
-  vercel([
-    'usage',
+  usage([
     '--group-by',
     'project',
     '--since',
@@ -147,7 +175,7 @@ const baseline = projectTotals(
 // An unavailable read is not evidence of zero usage. Let the existing workflow
 // report protection failure instead of evaluating an invented empty map.
 const todayTotals = projectTotals(
-  vercel(['usage', '--group-by', 'project', '--since', isoDay(now), '--json'])
+  usage(['--group-by', 'project', '--since', isoDay(now), '--json'])
 );
 const la = new Date(
   now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })

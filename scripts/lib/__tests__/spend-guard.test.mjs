@@ -4,7 +4,6 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -35,6 +34,10 @@ import {
   thresholdsCrossed,
   totalCost,
 } from '../spend-guard.mjs';
+import {
+  runStep,
+  stepSource,
+} from './helpers/spend-guard-workflow-harness.mjs';
 
 const usage = {
   breakdown: {
@@ -116,93 +119,37 @@ test('an expired or invalid billing cycle cannot produce a healthy projection', 
     );
 });
 
-const workflow = readFileSync(
-  new URL('../../../.github/workflows/spend-guard.yml', import.meta.url),
-  'utf8'
-);
-function stepSource(name) {
-  const section = workflow
-    .split(`      - name: ${name}\n`)[1]
-    ?.split('\n      - name:')[0];
-  assert.ok(section, `missing workflow step ${name}`);
-  return section;
-}
-function runStep(name, env = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'spend-guard-test-'));
-  try {
-    mkdirSync(join(dir, 'bin'));
-    // Execute the real workflow shell. Only its external provider and Slack
-    // transports are fixtures; no production request or real webhook is used.
-    writeFileSync(
-      join(dir, 'bin/node'),
-      '#!/bin/bash\n[ "$FIXTURE_READ" != error ] || exit 42\nprintf "%s" "$FIXTURE_REPORT"\n',
-      { mode: 0o755 }
-    );
-    writeFileSync(
-      join(dir, 'bin/curl'),
-      '#!/bin/bash\nset -eu\nfail=false\nout=""\nwhile [ "$#" -gt 0 ]; do\ncase "$1" in --fail) fail=true;; --output) shift; out="$1";; esac\nshift\ndone\n[ "$fail" = true ] || exit 91\n[ "$FIXTURE_HTTP" != error ] || exit 22\nprintf "%s" "$FIXTURE_BODY" > "$out"\n',
-      { mode: 0o755 }
-    );
-    const script = stepSource(name)
-      .split('        run: |\n')[1]
-      .split('\n')
-      .map(line => line.replace(/^          /, ''))
-      .join('\n');
-    const output = join(dir, 'output');
-    writeFileSync(output, '');
-    const result = spawnSync('bash', ['-c', script], {
-      cwd: dir,
-      encoding: 'utf8',
-      timeout: 5000,
-      env: {
-        ...process.env,
-        PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
-        GITHUB_OUTPUT: output,
-        VERCEL_TOKEN: 'fixture-only',
-        SLACK_WEBHOOK_URL: 'https://invalid.example/fixture',
-        MESSAGE: 'fixture alert',
-        FIXTURE_REPORT: '{"alert":false,"message":"healthy fixture"}',
-        FIXTURE_BODY: 'ok',
-        FIXTURE_HTTP: 'ok',
-        ...env,
-      },
-    });
-    return {
-      ...result,
-      output: readFileSync(output, 'utf8'),
-      report: (() => {
-        try {
-          return JSON.parse(
-            readFileSync(join(dir, 'spend-report.json'), 'utf8')
-          );
-        } catch {
-          return null;
-        }
-      })(),
-    };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-test('missing token, failed provider and malformed report produce a red actionable alert', () => {
+test('a blind guard is its own event: unavailable read, no threshold verdict, no breach remediation', () => {
+  // TIM-284: seven hourly reds on a renamed CLI subcommand read as background
+  // noise while spend climbed. A guard that cannot read must say so instead of
+  // claiming a spend alert it never measured, and it must not reuse the
+  // breach's remediation fingerprint.
   for (const env of [
     { VERCEL_TOKEN: '' },
     { FIXTURE_READ: 'error' },
     { FIXTURE_REPORT: '{"alert":"false"}' },
   ]) {
     const r = runStep('Evaluate spend', env);
-    assert.equal(r.status, 1, r.stderr);
+    assert.equal(
+      r.status,
+      0,
+      'the blind path reports, then a later step fails the run'
+    );
     assert.match(r.output, /read_status=unavailable/);
-    assert.match(r.output, /alert=true/);
-    assert.match(r.output, /remediation_required=true/);
+    assert.match(r.output, /guard_status=unavailable/);
+    assert.match(r.output, /alert=false/);
+    assert.match(r.output, /remediation_required=\n/);
+    assert.match(r.output, /guard_detail=.+No threshold was evaluated/);
     assert.equal(r.report.spentUsd, null);
     assert.equal(r.report.readStatus, 'unavailable');
-    assert.match(r.report.message, /unknown/);
+    assert.equal(r.report.alert, false);
+    assert.equal(r.report.guardStatus, 'unavailable');
+    assert.match(r.report.message, /unknown|blind/);
   }
   const healthy = runStep('Evaluate spend');
   assert.equal(healthy.status, 0, healthy.stderr);
   assert.match(healthy.output, /read_status=success/);
+  assert.match(healthy.output, /guard_status=ok/);
   assert.match(healthy.output, /alert=false/);
   assert.match(healthy.output, /remediation_required=false/);
   const drift = runStep('Evaluate spend', {
@@ -246,6 +193,34 @@ test('protection failures still reach existing notification and remediation step
   );
 });
 
+test('a spend breach and a broken guard are separate reds with separate owners', () => {
+  // The breach keeps its own fingerprint and Slack wording.
+  assert.match(
+    stepSource('File or resolve spend remediation'),
+    /REMEDIATION_FINGERPRINT: vercel-spend-guard\n/
+  );
+  assert.match(stepSource('Notify Slack on a spend alert'), /Spend guard: /);
+  // The guard's own outage is announced, filed and red on its own terms.
+  assert.match(
+    stepSource('Notify Slack that spend protection is blind'),
+    /steps\.spend\.outputs\.guard_status == 'unavailable'/
+  );
+  assert.match(
+    stepSource('Notify Slack that spend protection is blind'),
+    /Spend guard UNAVAILABLE \(not a spend breach; owner Summer\)/
+  );
+  const filed = stepSource("File the guard's own failure");
+  assert.match(
+    filed,
+    /REMEDIATION_FINGERPRINT: vercel-spend-guard-unavailable/
+  );
+  assert.match(filed, /owner: Summer/);
+  const blind = stepSource('Fail the run when the guard itself is blind');
+  assert.match(blind, /steps\.spend\.outputs\.guard_status == 'unavailable'/);
+  assert.match(blind, /exit 1/);
+  assert.match(blind, /Thresholds evaluated: none/);
+});
+
 test('CLI reports live budget drift and pace against the advisory target, and fails closed on blind reads', () => {
   const dir = mkdtempSync(join(tmpdir(), 'spend-provider-test-'));
   try {
@@ -255,6 +230,10 @@ test('CLI reports live budget drift and pace against the advisory target, and fa
     copyFileSync(new URL('../../spend-guard.mjs', import.meta.url), cli);
     const library = join(dir, 'scripts/lib/spend-guard.mjs');
     copyFileSync(new URL('../spend-guard.mjs', import.meta.url), library);
+    copyFileSync(
+      new URL('../vercel-cli.mjs', import.meta.url),
+      join(dir, 'scripts/lib/vercel-cli.mjs')
+    );
     writeFileSync(
       join(dir, 'ops/registry/vercel-projects.json'),
       '{"team":"fixture","budget":{"cycleStartDay":15},"projects":{}}'
@@ -272,6 +251,18 @@ test('CLI reports live budget drift and pace against the advisory target, and fa
       `#!${process.execPath}
 const args = process.argv.slice(2);
 if (args.includes('--apply') || args.includes('PATCH')) process.exit(91);
+// CLI 68 moved \`vercel usage\` under \`vercel billing usage\`. TIM-284: the guard
+// must survive that rename, so the fixture refuses the old command the way the
+// real CLI does.
+const currentCli = process.env.FIXTURE_CLI !== 'legacy';
+if (currentCli && args[0] === 'usage') {
+  console.error("Error: unknown command 'usage'");
+  process.exit(1);
+}
+if (!currentCli && args[0] === 'billing' && args[1] === 'usage') {
+  console.error("Error: unknown command 'billing usage'");
+  process.exit(1);
+}
 if (args.includes('budgets')) {
   if (process.env.FIXTURE_READ === 'budget') {
     console.log(JSON.stringify({ budget: null }));
@@ -293,7 +284,7 @@ if (args.includes('budgets')) {
 `,
       { mode: 0o755 }
     );
-    const run = fixtureRead =>
+    const run = (fixtureRead, extra = {}) =>
       spawnSync(process.execPath, [cli, '--now', '2026-12-08T20:00:00Z'], {
         encoding: 'utf8',
         timeout: 5000,
@@ -302,6 +293,7 @@ if (args.includes('budgets')) {
           VERCEL_BIN: provider,
           FIXTURE_READ: fixtureRead,
           VERCEL_TOKEN: 'fixture-only',
+          ...extra,
         },
       });
     const healthy = run('healthy');
@@ -323,6 +315,14 @@ if (args.includes('budgets')) {
       report.message,
       /cycle-end \$105.00.*\$100 crossing: 2026-12-14/
     );
+
+    // The current CLI (no `usage` command) and the previous one must both read.
+    const currentCli = run('healthy');
+    assert.equal(currentCli.status, 0, currentCli.stderr);
+    assert.equal(JSON.parse(currentCli.stdout).spentUsd, 40);
+    const legacyCli = run('healthy', { FIXTURE_CLI: 'legacy' });
+    assert.equal(legacyCli.status, 0, legacyCli.stderr);
+    assert.equal(JSON.parse(legacyCli.stdout).spentUsd, 40);
 
     setRegistryCap(250);
     const reconciled = run('healthy');
