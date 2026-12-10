@@ -98,23 +98,19 @@ export function PricingRecipeBody({
           data-marketing-variant='feature-matrix'
           className='system-b-pricing-section'
         >
-          <MarketingContainer width='page'>
-            <div className='system-b-pricing-section-inner'>
-              <div className='system-b-pricing-section-copy'>
-                <h2
-                  id='pricing-compare-heading'
-                  className='system-b-pricing-section-title'
-                >
-                  Compare All Features
-                </h2>
-                <p className='system-b-pricing-section-body'>
-                  {PRICING_COMPARE_BODY}
-                </p>
-              </div>
-              <div className='system-b-pricing-chart-wrap'>
-                {comparisonChart}
-              </div>
+          <MarketingContainer width='page' className='grid gap-5'>
+            <div className='grid gap-2'>
+              <h2
+                id='pricing-compare-heading'
+                className='marketing-type-section'
+              >
+                Compare All Features
+              </h2>
+              <p className='marketing-type-lede text-secondary-token'>
+                {PRICING_COMPARE_BODY}
+              </p>
             </div>
+            {comparisonChart}
           </MarketingContainer>
         </section>
 
