@@ -21,6 +21,10 @@ export const interactionStoryRoutes = [
       '/iframe.html?id=molecules-drawer-entityrail--link&viewMode=story',
     ]
   ),
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/molecules/drawer/DrawerActionRow${extension}`,
+    '/iframe.html?id=molecules-drawer-draweractionrow--inline-link&viewMode=story',
+  ]),
   [
     'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
     '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',
