@@ -46,6 +46,8 @@ export const APP_ROUTES = {
   CONTACTS: '/app/contacts',
   /** Audience context inside the Contacts workspace. */
   CONTACTS_AUDIENCE: '/app/contacts?tab=audience',
+  /** Audience insights inside the Contacts workspace. */
+  CONTACTS_INSIGHTS: '/app/contacts?tab=insights',
   RELEASES: '/app/releases',
   TOUR_DATES: '/app/tour-dates',
   CALENDAR: '/app/calendar',
@@ -61,6 +63,7 @@ export const APP_ROUTES = {
   TASKS: '/app/tasks',
   CHAT: '/app/chat',
   CHAT_PROFILE_PANEL: '/app/chat?panel=profile',
+  /** Legacy insights path. Keep as a redirect source; use CONTACTS_INSIGHTS. */
   INSIGHTS: '/app/insights',
   /** YouTube packaging optimizer — revival queue + experiment dashboard (GH-10921) */
   YOUTUBE_REVIVAL: '/app/youtube',

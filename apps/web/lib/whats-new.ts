@@ -40,6 +40,15 @@ export interface WhatsNewEntry {
   readonly dogfood: readonly string[];
   /** Optional for v1 legacy payloads; null means text-only, never new art. */
   readonly hero?: CustomerChangelogHero | null;
+  /**
+   * Optional proof-stat rows resolved server-side from `{stat:<id>}` in release
+   * copy (JOV-16956). Clients must not invent values.
+   */
+  readonly bragStats?: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly value: string;
+  }[];
 }
 
 export interface WhatsNewFeed {
@@ -165,6 +174,22 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(item => typeof item === 'string');
 }
 
+function isBragStatsArray(
+  value: unknown
+): value is NonNullable<WhatsNewEntry['bragStats']> {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      item =>
+        item &&
+        typeof item === 'object' &&
+        typeof (item as { id?: unknown }).id === 'string' &&
+        typeof (item as { label?: unknown }).label === 'string' &&
+        typeof (item as { value?: unknown }).value === 'string'
+    )
+  );
+}
+
 function isWhatsNewEntry(value: unknown): value is WhatsNewEntry {
   if (!value || typeof value !== 'object') return false;
   const entry = value as Record<string, unknown>;
@@ -199,6 +224,9 @@ export function parseWhatsNewFeed(value: unknown): WhatsNewFeed | null {
       hero: isCustomerChangelogPostUrl(entry.url, entry.id)
         ? parseCustomerChangelogHero(entry.hero, entry.id)
         : null,
+      bragStats: isBragStatsArray(entry.bragStats)
+        ? entry.bragStats
+        : undefined,
     })),
   };
 }

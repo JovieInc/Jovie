@@ -18,7 +18,7 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=24.22.3"
+    "node": ">=24.24.0"
   },
   "dependencies": {
     "@jovie/cli": ">=26.11.6"

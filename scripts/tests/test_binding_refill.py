@@ -11,6 +11,7 @@ from types import SimpleNamespace
 LANES = Path(__file__).resolve().parents[1] / "lanes"
 sys.path.insert(0, str(LANES))
 import binding_refill as br  # noqa: E402
+import claim_admission as ca  # noqa: E402
 import linear_sync as ls  # noqa: E402
 import execution_attempt as execution  # noqa: E402
 
@@ -192,8 +193,9 @@ class RefillTests(unittest.TestCase):
         self.mirror([row(1, labels=("hold",)), row(2, description="short")])
         receipt = br.refill(self.lane, self.host, self.binding, FakeClient(), now=1010.0)
         self.assertEqual(receipt["promoted"], [])
-        # Every sub-lane under its depth is short: product 4 (two per seat), activation 3, remediation 3, small 2, infra 2.
-        self.assertEqual(receipt["short"], 4 + 3 + 3 + 2 + 2)
+        live = ca.live_idle_seats(self.state)
+        # Every sub-lane under its depth is short: static depths plus marketing/design live-seat budgets.
+        self.assertEqual(receipt["short"], 4 + 3 + 3 + 2 + 2 + live + live)
         self.assertEqual(receipt["codeSubLanes"]["product"]["target"], 4)
         self.assertEqual(receipt["skipped"], {"LYB-1": "label:hold", "LYB-2": "thin-description"})
 

@@ -15,7 +15,6 @@
     "desktop-release.yml",
     "flake-ledger.yml",
     "fleet-gate-refresh.yml",
-    "fleet-rules-evidence.yml",
     "fleet-rules-ready-rerun.yml",
     "help-center-recertification.yml",
     "ios-testflight.yml",
