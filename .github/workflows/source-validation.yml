@@ -1454,6 +1454,7 @@ jobs:
           CI_FAST_LANE_GROUP: remaining
           CI_FAST_LANE_SHARD: ${{ matrix.parity_shard }}
           CI_FAST_LANE_BASE: ${{ needs.source-base.outputs.sha }}
+          DESIGN_RATCHET_MERGE_BASE: ${{ needs.source-base.outputs.sha }}
           CI_FAST_SKIP_STRUCTURAL: 'true'
           # Guard workers verify these against the actual merged tree with trusted
           # guard code. Repeating them on this raw head can compare an old
