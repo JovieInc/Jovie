@@ -6,7 +6,6 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
-  Activity,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -45,7 +44,7 @@ import { useAppShellPrimaryFocus } from '@/lib/app-shell/useAppShellPrimaryFocus
 import { OPERATOR_SEQUENCE_SHORTCUTS } from '@/lib/ovie/operator-commands';
 import type { AppShellMode } from '@/types/app-shell';
 import { AuthShell } from './AuthShell';
-import { CommandPalette, CommandPaletteMainSurface } from './CommandPalette';
+import { CommandPalette } from './CommandPalette';
 import {
   PendingShellContext,
   type PendingShellRoute,
@@ -249,22 +248,7 @@ function AuthShellWrapperInner({
   );
   const shellChildren = (
     <div className='relative flex h-full min-h-0 flex-col'>
-      {isWorkspaceLocked ? (
-        children
-      ) : (
-        <>
-          {/* Search hides the route and suspends its effects without losing
-              selection/drafts. Locking removes this entire retained boundary. */}
-          <Activity
-            mode={headerActions.isCommandPaletteOpen ? 'hidden' : 'visible'}
-          >
-            {children}
-          </Activity>
-          {headerActions.isCommandPaletteOpen ? (
-            <CommandPaletteMainSurface />
-          ) : null}
-        </>
-      )}
+      {children}
       {pendingShellRoute === 'releases' ? (
         <div
           aria-live='polite'

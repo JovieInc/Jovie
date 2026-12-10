@@ -71,6 +71,33 @@ function getCurrentConversationId(pathname: string): string | null {
   return pathname.slice(chatPrefix.length).split('/')[0] || null;
 }
 
+function isCommandPaletteShortcutTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest('[data-surface="cmdk"]'))
+  );
+}
+
+function CommandPaletteDialog() {
+  const dashboardData = useContext(DashboardDataContext);
+  const { closeCommandPalette, isCommandPaletteOpen } = useHeaderActions();
+  if (!dashboardData || !isCommandPaletteOpen) {
+    return null;
+  }
+
+  return (
+    <CommandPaletteInner
+      profileId={dashboardData.selectedProfile?.id}
+      isAdmin={dashboardData.isAdmin}
+      open
+      onOpenChange={next => {
+        if (!next) closeCommandPalette();
+      }}
+      presentation='dialog'
+    />
+  );
+}
+
 export function CommandPalette() {
   // Read the context directly so we don't hit the throwing useDashboardData
   // hook. The palette is only useful inside authenticated shells where the
@@ -100,30 +127,21 @@ export function CommandPalette() {
   if (!dashboardData || !headerActions) {
     return null;
   }
-  return <CommandPaletteController />;
+
+  return (
+    <>
+      <CommandPaletteController />
+      <CommandPaletteDialog />
+    </>
+  );
 }
 
 /**
- * Main content-plane slot. AuthShellWrapper swaps this in for the active route
- * so Cmd+K never floats over a second, independently interactive page.
+ * @deprecated Cmd+K mounts the dialog overlay via {@link CommandPalette}.
+ * Kept as a no-op so older call sites do not render a second surface.
  */
 export function CommandPaletteMainSurface() {
-  const dashboardData = useContext(DashboardDataContext);
-  const { closeCommandPalette, isCommandPaletteOpen, setCommandPaletteHeader } =
-    useHeaderActions();
-  if (!dashboardData || !isCommandPaletteOpen) return null;
-  return (
-    <CommandPaletteInner
-      profileId={dashboardData.selectedProfile?.id}
-      isAdmin={dashboardData.isAdmin}
-      open={isCommandPaletteOpen}
-      onOpenChange={next => {
-        if (!next) closeCommandPalette();
-      }}
-      presentation='main'
-      onHeaderChange={setCommandPaletteHeader}
-    />
-  );
+  return null;
 }
 
 interface CommandPaletteInnerProps {
@@ -136,12 +154,8 @@ interface CommandPaletteInnerProps {
 }
 
 function CommandPaletteController() {
-  const {
-    closeCommandPalette,
-    commandPaletteHeader,
-    isCommandPaletteOpen,
-    openCommandPalette,
-  } = useHeaderActions();
+  const { closeCommandPalette, isCommandPaletteOpen, openCommandPalette } =
+    useHeaderActions();
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -153,8 +167,7 @@ function CommandPaletteController() {
       ) {
         return;
       }
-      // The loaded palette owns Escape and focus restoration. While its
-      // header is still absent, the synchronous controller can cancel loading.
+      // Close while the palette chunk is still loading (before Dialog mounts).
       if (
         event.key === 'Escape' &&
         !event.metaKey &&
@@ -162,8 +175,7 @@ function CommandPaletteController() {
         !event.altKey &&
         !event.shiftKey &&
         !isFormElement(event.target) &&
-        isCommandPaletteOpen &&
-        !commandPaletteHeader
+        isCommandPaletteOpen
       ) {
         event.preventDefault();
         closeCommandPalette();
@@ -175,7 +187,8 @@ function CommandPaletteController() {
         event.shiftKey ||
         event.altKey ||
         (event.metaKey && event.ctrlKey) ||
-        isFormElement(event.target)
+        (isFormElement(event.target) &&
+          !isCommandPaletteShortcutTarget(event.target))
       ) {
         return;
       }
@@ -194,12 +207,7 @@ function CommandPaletteController() {
         openCommandPalette
       );
     };
-  }, [
-    closeCommandPalette,
-    commandPaletteHeader,
-    isCommandPaletteOpen,
-    openCommandPalette,
-  ]);
+  }, [closeCommandPalette, isCommandPaletteOpen, openCommandPalette]);
 
   return null;
 }

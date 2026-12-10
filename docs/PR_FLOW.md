@@ -347,6 +347,11 @@ each plane as separate evidence, never as a reason to repeat the mutation.
 
 ## 4. Taste: advisory, not a gate
 
+- `Product Screenshots / Generate Screenshots` reports failures in fleet
+  receipts and the screenshot workflow's own outcome monitoring. Its combined
+  verdict must not block `production-web` or raise a release-blocker alert.
+  Route screenshot certification repairs to `ratchet: JOV-14485`; keep the
+  required profile browser and viewport checks and release authority separate.
 - Taste-touching changes (design / UX / copy) get classified as `taste-required`
   by the taste classifier, which applies the `llm-review` label and posts a
   comment. The PR **ships autonomously** — taste does not block merge.

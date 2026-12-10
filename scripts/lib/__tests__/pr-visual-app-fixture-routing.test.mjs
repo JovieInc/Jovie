@@ -43,14 +43,19 @@ describe('app render fixture routing', () => {
     expect(plan.missingCoverage).toBeUndefined();
   });
 
-  it('routes Markdoc and Streamdown to the populated chat fixture', () => {
+  it('routes chat markup and merch replay, but not outcome scoring, to the fixture', () => {
     expect(
       routeChangedFiles([
         'apps/web/lib/chat/markdoc.ts',
+        'apps/web/lib/chat/tool-output-cap.ts',
+        'apps/web/lib/eval/turn-outcome.ts',
         'apps/web/lib/markdown/streamdown-config.ts',
+        'apps/web/lib/merch/design-preview.ts',
       ])
-    ).toMatchObject({
+    ).toEqual({
+      shouldReview: true,
       routes: ['/renders/surfaces/chat-tool-result'],
+      reason: 'ui-change',
       review_status: 'advisory',
     });
   });

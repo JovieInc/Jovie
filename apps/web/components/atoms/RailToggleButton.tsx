@@ -21,7 +21,6 @@ interface RailToggleButtonProps {
   readonly onToggle: () => void;
   readonly disabled?: boolean;
   readonly controlsId?: string;
-  readonly shortcut?: string;
   readonly className?: string;
   /** Glyph size override; the sidebar header aligns it to its 16px row. */
   readonly iconClassName?: string;
@@ -45,7 +44,6 @@ export function RailToggleButton({
   onToggle,
   disabled,
   controlsId,
-  shortcut,
   className,
   iconClassName,
   dataTestId,
@@ -82,11 +80,7 @@ export function RailToggleButton({
   );
 
   return (
-    <TooltipShortcut
-      label={label}
-      shortcut={shortcut}
-      side={side === 'left' ? 'right' : 'bottom'}
-    >
+    <TooltipShortcut label={label} side={side === 'left' ? 'right' : 'bottom'}>
       {button}
     </TooltipShortcut>
   );

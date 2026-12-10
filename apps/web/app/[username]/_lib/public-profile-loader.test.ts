@@ -273,11 +273,11 @@ describe('per-request public authority', () => {
     expect(mocks.profile).toHaveBeenCalledTimes(1);
   });
 
-  it('bypasses the production cache for the explicit QA path', async () => {
+  it('bypasses the production body cache without bypassing publication authority', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     expect((await getProfileAndLinks('testartist')).status).toBe('ok');
     expect(mocks.cache).not.toHaveBeenCalled();
-    expect(mocks.authority).not.toHaveBeenCalled();
+    expect(mocks.authority).toHaveBeenCalledOnce();
   });
 });
 
