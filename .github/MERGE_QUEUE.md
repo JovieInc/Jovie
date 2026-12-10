@@ -35,6 +35,11 @@ normal Merge when ready records intent and owns admission.
 
 Branch protection pins aggregate contexts only—never individual CI jobs.
 
+When changing a protected aggregate's `needs`, update its exact inventory in
+`scripts/lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs` in the same PR.
+Source Validation runs this inventory through `pnpm ci:control:test`; combined
+heads run it again against the actual queue tree.
+
 | Context           | Source PR                                                                                                                | Native `merge_group`                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PR Ready`        | Path selection, risk classification, `ci-fast` (including the portable iOS contract), diff secret scan, Golden Path Lock | Path selection, risk classification, `ci-fast`, 14 web unit shards + `packages/ui`, one hosted build + layout workspace, diff secret scan, Golden Path Lock; emits `Merge Suite Scope / full_web_units` so main may skip duplicate lanes (JOV-10687). An `ordinary_admission` scope must not authorize that skip. Path-selected iOS/Mac Fast Unit is deferred off the queue (hosted macOS pool) and recovered on queue-proven main via `ci-apple-post-queue`. |
@@ -110,6 +115,29 @@ reuse step spends no extra GraphQL. REST proof lookup runs only on same-tree
 candidates (~3/10 groups in the Nov 19 sample), against the workflow-scoped
 `actions/workflows/source-validation.yml/runs` endpoint (`per_page=100`) so
 other PR workflows cannot hide the green proof.
+
+### Exact-input proof comparison (TIM-184)
+
+`MERGE_GROUP_LOCKFILE_PROOF_COMPARE=true` enables comparison only. The
+`Lockfile Specifier Preflight` always executes, and its existing name and
+dependencies remain required. Source Validation records a proof marker only
+after its actual `types` contract passes. The queue uses the admitted PR
+number and head, the latest matching first-attempt same-repository source
+run, and the marker from the executed `types` job. A skip, missing marker,
+lookup error, or different key never counts as a match.
+
+The key binds the checker bytes, Node runtime, workspace declaration,
+lockfile and ordered workspace manifests. The checker computes its key and
+verdict from the same in-memory inputs. The `merge-group-lockfile-proof`
+artifact reports comparison latency and result; matching keys with different
+verdicts fail the product receipt. Opting in also requires the comparison
+runtime and its artifact upload to succeed. A missing artifact is not a match.
+
+This pilot does not accelerate the queue. Do not extrapolate lockfile hits to
+affected Turbo tasks, structural suites, or other base-sensitive checks.
+Before proposing a live switch, review the producer trust boundary, shadow
+false positives, missingness, and required-path replay. Reuse activation
+requires Tim's approval and a separate change.
 
 ## Queue parity: the queue is a re-check, not a first check
 
