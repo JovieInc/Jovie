@@ -13,7 +13,7 @@ ledger and delete-later inventory.
 
 | Component | Purpose | Wired in production |
 |-----------|---------|---------------------|
-| `Tooltip` | Dark glassy tooltip with optional kbd shortcut chip on the right. CSS-only, no portal. Pass `shortcut` from `@/lib/shortcuts`. | Yes — `UnifiedSidebar` and shell consumers |
+| `Tooltip` | Dark glassy label-only tooltip (no shortcut keycaps). Radix portal with seam-aligned offsets. | Yes — `UnifiedSidebar` and shell consumers |
 | `IconBtn` | Square icon button with hover/active tones (ghost/primary/danger). Wraps `Tooltip`. | Yes |
 | `StatusBadge` | Release / track status pill (`live`, `scheduled`, `draft`, `announced`, `hidden`). | Yes |
 | `SidebarNavItem` | Single sidebar nav row — icon, label, badge, active state. Server-safe. | Yes |

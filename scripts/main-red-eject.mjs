@@ -45,11 +45,7 @@ import {
   unmergeableObservation,
   verifyJump,
 } from './lib/main-red-eject.mjs';
-import {
-  applyFailingHeadEpisode,
-  decideFailingHead,
-  failingRequiredChecks,
-} from './lib/main-red-eject-failing-head.mjs';
+import { resolveFailingHead } from './lib/main-red-eject-failing-head.mjs';
 import {
   remediateUnrevertable,
   unattributedPlan,
@@ -360,7 +356,7 @@ function quotaDeferredError(cause) {
   });
 }
 
-async function dequeue(number) {
+async function dequeue(number, expectedHeadOid) {
   // Only dequeuePullRequest is imported on the happy path: contract tests mock
   // this module partially (main-red-eject-failing-head.test.mjs provides just
   // dequeuePullRequest), and vitest fails closed on any other export access.
@@ -371,6 +367,7 @@ async function dequeue(number) {
       backend: 'native',
       repository: REPO,
       number,
+      ...(expectedHeadOid ? { expectedHeadOid } : {}),
       ...runners,
     });
   try {
@@ -655,38 +652,6 @@ async function mainCiGreen() {
   return latest?.status === 'completed' && latest.conclusion === 'success';
 }
 
-/** Dequeue a head whose merge group has a failed required check while main CI is green. */
-async function failingHead(head, doApply) {
-  if (!head.sha) return { failingHead: false };
-  const runs = [];
-  for (let page = 1; page <= 3; page += 1) {
-    const out = await api(
-      `repos/${REPO}/commits/${head.sha}/check-runs?per_page=100&page=${page}`,
-      'poll'
-    );
-    runs.push(...out.check_runs);
-    if (out.check_runs.length < 100) break;
-  }
-  const failing = failingRequiredChecks(runs);
-  if (!failing.length) return { failingHead: false };
-  const decision = decideFailingHead({
-    head: { ...head, position: 1 },
-    failing,
-    mainGreen: await mainCiGreen(),
-  });
-  if (!decision.dequeue || !doApply) return { failingHead: true, ...decision };
-  await dequeue(head.number);
-  // jovie-bot lane-fix-red is a merge-group hold (label_episodes.py). Eject
-  // job mints the Jovie Bot app token, so label+status are a jovie-bot episode.
-  const { labeled } = await applyFailingHeadEpisode({
-    gh,
-    repo: REPO,
-    head,
-    failing,
-  });
-  return { failingHead: true, ...decision, dequeued: true, labeled };
-}
-
 // ---- stuck head ------------------------------------------------------------
 
 export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
@@ -704,7 +669,18 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
     );
   // Only an UNMERGEABLE head needs the first-sighting comment read: skip the call otherwise.
   if (head.state !== 'UNMERGEABLE')
-    return { stuck: false, metric, ...(await failingHead(head, doApply)) };
+    return {
+      stuck: false,
+      metric,
+      ...(await resolveFailingHead(head, doApply, {
+        api,
+        dequeue,
+        gh,
+        mainCiGreen,
+        queueEntries,
+        repo: REPO,
+      })),
+    };
   // GitHub exposes no state-change time. A PR comment carries the first
   // sighting across runs, scoped to the queue entry and source commit.
   const { queueEntryId, headRefOid } = head;
