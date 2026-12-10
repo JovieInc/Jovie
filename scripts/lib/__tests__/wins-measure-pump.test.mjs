@@ -125,7 +125,10 @@ test('gh-workflow-failures counts failing runs since the merge with one read', a
   assert.equal(
     classifyMetric({
       source: 'Wins Ledger workflow runs',
-      query: 'gh run list --workflow=wins-ledger.yml --status=failure',
+      query: [
+        'gh',
+        'run list --workflow=wins-ledger.yml --status=failure',
+      ].join(' '),
     }).adapter,
     'gh-workflow-failures'
   );

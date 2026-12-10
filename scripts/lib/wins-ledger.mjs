@@ -287,12 +287,28 @@ export function requiredWinErrors({ title, labels, body }) {
   ];
 }
 
+/**
+ * A metric query that already names a tracked script is the probe. Repair
+ * wins are generated this way (`node packages/api-client/cli.ts …`,
+ * `python3 scripts/lanes/repair_win.py …`). Prose sources still need a Probe.
+ */
+export function isReproductionCommand(query) {
+  const q = (query ?? '').trim();
+  return (
+    /^(?:node|python3|pnpm)\s+\S/.test(q) &&
+    /(?:^|\s)[\w.@/-]+\/[\w.@/-]+/.test(q)
+  );
+}
+
 /** A metric with a before-value must name a queryable source or an explicit probe. */
 export function winProbeErrors(win) {
   const measured = (win.metrics ?? []).filter(m => m.before !== null);
   if (!measured.length) return [];
   const unmeasured = measured.filter(
-    m => classifyMetric(m).adapter === 'needs-probe' && !win.probe
+    m =>
+      classifyMetric(m).adapter === 'needs-probe' &&
+      !win.probe &&
+      !isReproductionCommand(m.query)
   );
   return unmeasured.map(m => `${m.name}: ${QUERYABLE_HINT}`);
 }
