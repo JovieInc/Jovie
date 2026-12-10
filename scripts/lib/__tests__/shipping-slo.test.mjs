@@ -458,6 +458,8 @@ describe('buildGistSloBlock', () => {
     flat['throughput.merges_per_day'] = 25;
     flat.throughput_wow_growth = 0.12;
     flat.throughput_growth_trend = 'accelerating';
+    flat['source_validation.first_push_pass_rate'] = 0.58;
+    flat['source_validation.first_push_samples'] = 273;
     const block = buildGistSloBlock(
       flat,
       { regressions: [], flatStall: false },
@@ -467,6 +469,8 @@ describe('buildGistSloBlock', () => {
     expect(block.throughput.mergesPerDay).toBe(25);
     expect(block.throughput.wowGrowth).toBe(0.12);
     expect(block.regressions).toEqual([]);
+    expect(block.firstAttemptCiPassRate).toBe(0.58);
+    expect(block.firstAttemptCiSamples).toBe(273);
   });
 });
 

@@ -1234,11 +1234,12 @@ jobs:
       # the merge group's Build + Layout; PR code never writes it.
       - name: Restore Next build cache (read-only)
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/ci-workspace-setup
         with:
-          path: apps/web/.next/cache/turbopack
-          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
-          restore-keys: |
+          cache_mode: restore
+          cache_path: apps/web/.next/cache/turbopack
+          cache_key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          cache_restore_keys: |
             ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
             ${{ runner.os }}-next-build-web-v1-
       # The product screenshot catalog is in Git LFS; sync-standalone-assets

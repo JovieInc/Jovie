@@ -48,6 +48,7 @@ interface ChromeTabsApi {
     active: boolean;
     currentWindow: boolean;
   }): Promise<ChromeTabsTab[]>;
+  create(options: { url: string }): Promise<ChromeTabsTab>;
   sendMessage<Response = { ok: boolean; error?: string }>(
     tabId: number,
     message: unknown,
