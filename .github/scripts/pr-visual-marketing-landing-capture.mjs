@@ -9,8 +9,10 @@ export const PAY_LANDING_CAPTURE_FILE =
   /^apps\/web\/(?:components\/features\/pay\/PayLanding\.tsx|app\/\(marketing\)\/pay\/)/;
 
 export function marketingLandingCaptureRoute(file) {
-  if (BLOG_ARTICLE_CAPTURE_FILES.has(file)) return '/blog/the-friday-problem';
+  if (BLOG_ARTICLE_CAPTURE_FILES.has(file)) return BLOG_ARTICLE_CAPTURE_ROUTE;
   if (BOOK_LANDING_CAPTURE_FILE.test(file)) return '/demo/book-landing';
   if (PAY_LANDING_CAPTURE_FILE.test(file)) return '/pay';
   return null;
 }
+
+import { BLOG_ARTICLE_CAPTURE_ROUTE } from './pr-visual-blog-article-capture.mjs';
