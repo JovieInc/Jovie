@@ -196,9 +196,7 @@ async function decryptAccountRow(row: unknown): Promise<unknown> {
  * adapter object identity (a WeakMap in @better-auth/core), so a wrapper
  * object would silently disable schema validation.
  */
-export function withIdTokenReadDecryption<T extends AccountReadAdapter>(
-  adapter: T
-): T {
+export function withIdTokenReadDecryption<T extends object>(adapter: T): T {
   const target = adapter as unknown as MutableAccountReadAdapter;
   if (target[READ_WRAP]) return adapter;
   const findOne = target.findOne.bind(target);

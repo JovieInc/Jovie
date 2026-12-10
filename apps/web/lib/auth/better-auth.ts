@@ -377,7 +377,7 @@ export const auth = betterAuth({
   // 1.7.25 setTokenUtil encrypts access/refresh only. id_token is
   // encrypted on write below and decrypted on read here.
   account: { encryptOAuthTokens: true },
-  database: options =>
+  database: (options: BetterAuthOptions) =>
     withIdTokenReadDecryption(
       drizzleAdapter(db, {
         provider: 'pg',
