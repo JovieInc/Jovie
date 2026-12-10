@@ -99,6 +99,13 @@ export function ghShape(args: readonly string[]): {
       ? [...args.slice(0, 2), ...args.slice(4)]
       : args;
   if (
+    logArgs[0] === 'run' &&
+    logArgs[1] === 'download' &&
+    /^[1-9][0-9]*$/.test(logArgs[2] ?? '')
+  ) {
+    return { resource: 'core', write: false, idempotent: true, cost: 1 };
+  }
+  if (
     (logArgs.length === 5 ||
       (logArgs.length === 7 &&
         logArgs[4] === '--attempt' &&

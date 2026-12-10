@@ -1,6 +1,3 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { collectLinearIssues } from './stage-collect-linear.mjs';
 
 export {
@@ -10,7 +7,21 @@ export {
   sliceLinearIdentifiers,
 } from './stage-collect-linear.mjs';
 
+import {
+  collectArtifactFeed,
+  ghArtifactReader,
+} from './stage-artifact-feed.mjs';
 import { parseStageEventFeed } from './stage-events.mjs';
+import { parseGhOutput } from './stage-gh-output.mjs';
+
+export {
+  ARTIFACT_CAP,
+  collectArtifactFeed,
+  ghArtifactReader,
+  listArtifacts,
+  sampleEvenly,
+} from './stage-artifact-feed.mjs';
+export { parseGhOutput } from './stage-gh-output.mjs';
 
 const DAY_MS = 86_400_000;
 const ACTIONS_APP_ID = 15368;
@@ -18,11 +29,6 @@ const PR_PAGE = 25;
 const NODE_BATCH = 40;
 const RUN_PAGE_CAP = 10;
 const FEED_MAX_BYTES = 8 * 1024 * 1024;
-// Artifact sources (one artifact per producer run) are sampled evenly across
-// the window: automation-liveness alone uploads ~58 a day, and each download
-// takes ~2s inside the 35-minute job.
-const ARTIFACT_CAP = 60;
-const ARTIFACT_PAGE_CAP = 20;
 const CONTROLLER_SOURCE =
   /^(?:Production Controller )?([a-f0-9]{40}) from CI [1-9]\d* attempt [1-9]\d*$/;
 const PR_SEARCH = `query($q:String!,$after:String){search(type:ISSUE,query:$q,first:${PR_PAGE},after:$after){pageInfo{hasNextPage endCursor} nodes{... on PullRequest{number title headRefName createdAt mergedAt author{login} mergeCommit{oid} timelineItems(first:60,itemTypes:[READY_FOR_REVIEW_EVENT,ADDED_TO_MERGE_QUEUE_EVENT,REMOVED_FROM_MERGE_QUEUE_EVENT,MERGED_EVENT,LABELED_EVENT]){pageInfo{hasNextPage} nodes{__typename ... on ReadyForReviewEvent{createdAt} ... on AddedToMergeQueueEvent{createdAt} ... on RemovedFromMergeQueueEvent{createdAt} ... on MergedEvent{createdAt} ... on LabeledEvent{createdAt label{name}}}} commits(last:15){pageInfo{hasPreviousPage} nodes{commit{id oid committedDate statusCheckRollup{state}}}}}}}}`;
@@ -37,19 +43,6 @@ const TIMELINE_TYPES = {
   MergedEvent: 'merged',
   LabeledEvent: 'labeled',
 };
-/** gh prints one JSON document, or NDJSON when a --jq filter streams. */
-export function parseGhOutput(out) {
-  const text = String(out ?? '').trim();
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text
-      .split('\n')
-      .filter(line => line.trim())
-      .map(line => JSON.parse(line));
-  }
-}
 function graphql(gh, query, variables) {
   const args = ['api', 'graphql', '-f', `query=${query}`];
   for (const [key, value] of Object.entries(variables)) {
@@ -262,14 +255,29 @@ export function attachJobs({ gh, runs }) {
   return runs;
 }
 async function fetchText(fetchImpl, url, headers = {}) {
-  const response = await fetchImpl(url, {
-    headers,
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const text = await response.text();
-  if (text.length > FEED_MAX_BYTES) throw new Error('feed exceeds size cap');
-  return text;
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetchImpl(url, {
+        headers,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const text = await response.text();
+      if (text.length > FEED_MAX_BYTES)
+        throw new Error('feed exceeds size cap');
+      return text;
+    } catch (error) {
+      lastError = error;
+      if (
+        attempt === 0 &&
+        /timeout|abort/i.test(String(error?.message ?? error))
+      )
+        continue;
+      throw error;
+    }
+  }
+  throw lastError;
 }
 
 function parseTimingsBody(text) {
@@ -283,114 +291,6 @@ function parseTimingsBody(text) {
       error: `invalid JSON: ${String(error?.message ?? error).slice(0, 180)}`,
     };
   }
-}
-/**
- * Non-expired artifacts named `name` created inside the window, newest first.
- * Each row carries the producing run id, which the artifact download needs.
- */
-export function listArtifacts({ gh, repository, name, sinceMs }) {
-  const rows = [];
-  for (let page = 1; page <= ARTIFACT_PAGE_CAP; page += 1) {
-    const parsed = parseGhOutput(
-      gh([
-        'api',
-        `repos/${repository}/actions/artifacts?name=${encodeURIComponent(name)}&per_page=100&page=${page}`,
-        '--jq',
-        // tojson: one compact object per line (gh pretty-prints objects).
-        '.artifacts[] | {id, created_at, expired, run: .workflow_run.id} | tojson',
-      ])
-    );
-    const batch = Array.isArray(parsed) ? parsed : parsed ? [parsed] : [];
-    for (const row of batch) {
-      const at = Date.parse(row?.created_at ?? '');
-      if (!row?.expired && row?.run && Number.isFinite(at) && at >= sinceMs)
-        rows.push({ id: row.id, run: row.run, createdAt: at });
-    }
-    const oldest = batch.at(-1)?.created_at;
-    if (batch.length < 100 || Date.parse(oldest ?? '') < sinceMs) break;
-  }
-  return rows.sort((a, b) => b.createdAt - a.createdAt);
-}
-
-/** At most `cap` items spread evenly over the list (keeps first and last). */
-export function sampleEvenly(items, cap = ARTIFACT_CAP) {
-  if (items.length <= cap) return items;
-  if (cap <= 1) return items.slice(0, cap);
-  const picked = new Set();
-  for (let i = 0; i < cap; i += 1)
-    picked.add(Math.round((i * (items.length - 1)) / (cap - 1)));
-  return [...picked].map(i => items[i]);
-}
-
-/** Default reader: the run-download subcommand through the budgeted client, to a temp dir. */
-export function ghArtifactReader(gh) {
-  return ({ run, name, file }) => {
-    const dir = mkdtempSync(join(tmpdir(), 'stage-artifact-'));
-    try {
-      gh(['run', 'download', String(run), '-n', name, '-D', dir]);
-      const text = readFileSync(join(dir, file), 'utf8');
-      if (text.length > FEED_MAX_BYTES)
-        throw new Error('feed exceeds size cap');
-      return text;
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  };
-}
-
-/**
- * Rows from an artifact source (`artifact: "<name>/<file>"`): every sampled
- * artifact in the window, deduplicated by entityType, entityId and stage
- * (consecutive liveness artifacts repeat the same latest runs).
- */
-export function collectArtifactFeed({
-  gh,
-  readArtifact = ghArtifactReader(gh),
-  repository,
-  artifact,
-  manifest,
-  sinceMs,
-  cap = ARTIFACT_CAP,
-}) {
-  const slash = String(artifact).indexOf('/');
-  if (slash <= 0)
-    throw new Error(`artifact must be <name>/<file>: ${artifact}`);
-  const name = artifact.slice(0, slash);
-  const file = artifact.slice(slash + 1);
-  const listed = listArtifacts({ gh, repository, name, sinceMs });
-  const sampled = sampleEvenly(listed, cap);
-  const seen = new Map();
-  const rejected = [];
-  let read = 0;
-  const failures = [];
-  for (const row of sampled) {
-    let text;
-    try {
-      text = readArtifact({ run: row.run, name, file });
-      read += 1;
-    } catch (error) {
-      failures.push(
-        `${row.id}: ${String(error?.message ?? error).slice(0, 120)}`
-      );
-      continue;
-    }
-    const parsed = parseStageEventFeed(text, manifest);
-    rejected.push(...parsed.rejected);
-    for (const event of parsed.events) {
-      const key = `${event.entityType}|${event.entityId}|${event.stage}`;
-      if (!seen.has(key)) seen.set(key, event);
-    }
-  }
-  if (sampled.length && !read)
-    throw new Error(
-      `no artifact readable (${failures.slice(0, 3).join('; ')})`
-    );
-  return {
-    events: [...seen.values()],
-    rejected,
-    artifacts: { listed: listed.length, sampled: sampled.length, read },
-    failures: failures.slice(0, 5),
-  };
 }
 async function settle(sources, id, work) {
   try {
@@ -486,6 +386,15 @@ export async function collectStageRaw({
     attachJobs({ gh, runs: staging });
     return { production, productionUnsuccessful, staging };
   })) ?? { production: [], productionUnsuccessful: [], staging: [] };
+  /** @type {Record<string, string>} */
+  const controllerCommitTimes = {};
+  for (const bucket of ['production', 'productionUnsuccessful', 'staging']) {
+    for (const run of controllers[bucket] ?? []) {
+      if (run?.headSha && run?.headCommitAt) {
+        controllerCommitTimes[run.headSha] = run.headCommitAt;
+      }
+    }
+  }
   const lyb = (await settle(sources, 'github-lyb', () => {
     const runs = listWorkflowRuns({
       gh,
@@ -546,13 +455,23 @@ export async function collectStageRaw({
   }
   const feeds = {};
   const external = {};
+  const artifactEnv = {
+    ...env,
+    GH_PAGER: 'cat',
+    GH_TOKEN: env.STAGE_GH_TOKEN || env.GH_TOKEN,
+  };
   for (const [id, source] of Object.entries(manifest.sources ?? {})) {
     if (source.kind === 'derived') continue;
+    if (source.scope === 'local') {
+      sources[id] = { ok: true, status: 'local-only', n: 0 };
+      continue;
+    }
     if (source.kind === 'events' && !source.url && source.artifact) {
       const feed = await settle(sources, id, () =>
         collectArtifactFeed({
           gh,
-          readArtifact: readArtifact ?? ghArtifactReader(gh),
+          readArtifact:
+            readArtifact ?? ghArtifactReader(gh, { env: artifactEnv }),
           repository,
           artifact: source.artifact,
           manifest,
@@ -566,13 +485,22 @@ export async function collectStageRaw({
           n: feed.events.length,
           rejected: feed.rejected.length,
           artifacts: feed.artifacts,
+          ...(feed.provenance?.length ? { provenance: feed.provenance } : {}),
+          ...(Object.keys(feed.failureReasons ?? {}).length
+            ? { failureReasons: feed.failureReasons }
+            : {}),
           ...(feed.failures.length ? { partial: feed.failures } : {}),
         };
       }
       continue;
     }
     if (!source.url) {
-      sources[id] = { ok: false, n: 0, error: 'no producer url yet (spec)' };
+      sources[id] = {
+        ok: false,
+        status: 'spec',
+        n: 0,
+        error: 'no producer url yet (spec)',
+      };
       continue;
     }
     if (source.kind === 'events') {
@@ -617,6 +545,7 @@ export async function collectStageRaw({
     windowDays: days,
     prs,
     controllers,
+    controllerCommitTimes,
     lyb,
     linearIssues,
     feeds,
