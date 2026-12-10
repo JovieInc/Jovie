@@ -28,16 +28,11 @@ export function ActionBar({ children, className }: ActionBarProps) {
 interface ActionBarItemProps {
   readonly children: ReactNode;
   readonly tooltipLabel: string;
-  readonly shortcut?: string;
 }
 
-export function ActionBarItem({
-  children,
-  tooltipLabel,
-  shortcut,
-}: ActionBarItemProps) {
+export function ActionBarItem({ children, tooltipLabel }: ActionBarItemProps) {
   return (
-    <TooltipShortcut label={tooltipLabel} shortcut={shortcut} side='bottom'>
+    <TooltipShortcut label={tooltipLabel} side='bottom'>
       <div>{children}</div>
     </TooltipShortcut>
   );

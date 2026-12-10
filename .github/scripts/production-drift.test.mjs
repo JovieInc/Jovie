@@ -2,10 +2,38 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  blockerReceipt,
   classifyFailure,
   observeDrift,
   planDrift,
 } from './production-drift.mjs';
+
+test('blocker receipt fingerprints stage, opaque config generation, and gate', () => {
+  const run = {
+    id: 123,
+    run_attempt: 2,
+    workflow: 'staging-controller.yml',
+    generation: 'a'.repeat(40),
+  };
+  const failure = {
+    cause: 'staging-gate',
+    test: 'tests/a.spec.ts:4',
+    detail: 'exact annotation',
+  };
+  const first = blockerReceipt({ run, failure, owner: 'release-owner' });
+  const repeated = blockerReceipt({ run, failure, owner: 'release-owner' });
+  assert.equal(first.fingerprint, repeated.fingerprint);
+  assert.equal(first.stage, run.workflow);
+  assert.equal(first.configGeneration, 'unknown');
+  assert.equal(first.gate, 'tests/a.spec.ts');
+  assert.equal(first.owner, 'release-owner');
+  assert.equal(first.evidence.detail, 'exact annotation');
+  assert.equal(
+    first.fingerprint,
+    blockerReceipt({ run, failure: { ...failure, cause: 'build-failure' } })
+      .fingerprint
+  );
+});
 
 const scenarios = [
   [
@@ -243,4 +271,14 @@ test('records verified lag when a release event arrives before the main CI recei
   ]);
   assert.deepEqual(receipt.plan, { state: 'unknown', action: 'observe' });
   assert.equal(receipt.unknownReason, 'unshipped-arrival-unreadable');
+});
+
+test('unknown configuration generation stays explicit in blocker identity', () => {
+  const receipt = blockerReceipt({
+    run: { workflow: 'production-controller.yml', generation: 'b'.repeat(40) },
+    failure: { cause: 'controller-failure', detail: 'controller failed' },
+  });
+  assert.equal(receipt.configGeneration, 'unknown');
+  assert.equal(receipt.owner, 'Gem (release operations)');
+  assert.equal(receipt.evidence.runId, null);
 });

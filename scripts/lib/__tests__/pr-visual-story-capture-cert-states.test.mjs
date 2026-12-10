@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import * as nodeFs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-review.mjs';
 import {
   adminStateStories,
+  authStateStories,
   certStateStories,
   certStateStoryAliases,
 } from '../../../.github/scripts/pr-visual-story-capture-cert-states.mjs';
@@ -60,6 +61,7 @@ const allEntries = [
   ...certStateStories,
   ...certStateStoryAliases,
   ...adminStateStories,
+  ...authStateStories,
 ];
 
 describe('certification order state stories route to rendered evidence', () => {
@@ -86,6 +88,19 @@ describe('certification order state stories route to rendered evidence', () => {
     }
   });
 
+  it('routes the anonymous Google mark to its own brand story', () => {
+    for (const file of [
+      'apps/web/components/features/auth/atoms/AuthGoogleIcon.tsx',
+      'apps/web/components/features/auth/atoms/AuthGoogleIcon.stories.tsx',
+    ]) {
+      const routing = routeChangedFiles([file]);
+      expect(routing.missingCoverage).toBeUndefined();
+      expect(routing.routes).toEqual([
+        story('auth-authgoogleicon--full-color'),
+      ]);
+    }
+  });
+
   it.each(allEntries.map(([file, entry]) => [file, routeFor(file, entry)]))(
     'captures %s through its own story',
     (file, route) => {
@@ -105,8 +120,18 @@ describe('certification order state stories route to rendered evidence', () => {
       ...certStateStories,
       ...certStateStoryAliases,
     ]) {
-      if (!file.endsWith('.stories.tsx') || !existsSync(file)) continue;
-      const source = readFileSync(file, 'utf8');
+      if (!file.endsWith('.stories.tsx')) continue;
+      // A sibling suite can stub node:fs for the whole worker; when that leaves
+      // no real reader, the derivation cannot run and the routing assertions
+      // above stay the contract. Never crash the shard on an absent export.
+      if (typeof nodeFs.readFileSync !== 'function') continue;
+      let source;
+      try {
+        source = nodeFs.readFileSync(file, 'utf8');
+      } catch {
+        continue;
+      }
+      if (typeof source !== 'string') continue;
       // The meta block owns the title; fixtures above it carry their own.
       const meta = source.slice(source.indexOf('const meta'));
       const title = /title:\s*'([^']+)'/.exec(meta)?.[1];

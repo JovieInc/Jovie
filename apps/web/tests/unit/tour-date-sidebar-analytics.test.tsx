@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -30,131 +30,6 @@ vi.mock(
   })
 );
 
-// Mock drawer components to simplify test
-vi.mock('@/components/molecules/drawer', () => ({
-  DrawerAnalyticsSummaryCard: ({
-    metrics,
-    state,
-  }: {
-    metrics: ReadonlyArray<{ label: string; value: string }>;
-    state: 'loading' | 'error' | 'ready';
-  }) => (
-    <div data-testid='analytics-summary'>
-      {state === 'loading' ? (
-        <div data-testid='loading-skeleton' />
-      ) : (
-        metrics.map(metric => (
-          <div key={metric.label} data-testid={`stat-${metric.label}`}>
-            <span>{metric.label}</span>
-            <span>{metric.value}</span>
-          </div>
-        ))
-      )}
-    </div>
-  ),
-  EntityHeaderThumbnail: ({ variant }: { variant: string }) => (
-    <div data-testid='entity-media' data-variant={variant} />
-  ),
-  DrawerSection: ({
-    title,
-    children,
-  }: {
-    title: string;
-    children: React.ReactNode;
-  }) => (
-    <div data-testid={`drawer-section-${title}`}>
-      <h3>{title}</h3>
-      {children}
-    </div>
-  ),
-  DrawerStatGrid: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid='stat-grid'>{children}</div>
-  ),
-  DrawerSurfaceCard: ({
-    children,
-  }: {
-    children: React.ReactNode;
-    className?: string;
-  }) => <div data-testid='surface-card'>{children}</div>,
-  EntityHeader: ({
-    title,
-    subtitle,
-    meta,
-    footer,
-    actions,
-  }: {
-    title: React.ReactNode;
-    subtitle?: React.ReactNode;
-    meta?: React.ReactNode;
-    footer?: React.ReactNode;
-    actions?: React.ReactNode;
-  }) => (
-    <div data-testid='entity-header-card'>
-      <div>{title}</div>
-      {subtitle}
-      {meta}
-      {footer}
-      {actions}
-    </div>
-  ),
-  EntitySidebarShell: ({
-    children,
-    entityHeader,
-    footer,
-    workspaceSurface,
-  }: {
-    children: React.ReactNode;
-    entityHeader?: React.ReactNode;
-    footer?: React.ReactNode;
-    workspaceSurface?: string;
-    open?: boolean;
-    onClose?: () => void;
-    title?: string;
-    actions?: unknown[];
-    onAction?: () => void;
-  }) => (
-    <div data-testid='sidebar-shell' data-workspace-surface={workspaceSurface}>
-      {entityHeader}
-      {children}
-      {footer}
-    </div>
-  ),
-  ShareableLinkRow: ({ displayValue }: { displayValue?: string }) => (
-    <div>{displayValue}</div>
-  ),
-  StatTile: ({ label, value }: { label: string; value: string }) => (
-    <div data-testid={`stat-${label}`}>
-      <span>{label}</span>
-      <span>{value}</span>
-    </div>
-  ),
-}));
-
-vi.mock('@/components/molecules/drawer/EntityHeader', () => ({
-  EntityHeader: ({
-    title,
-    subtitle,
-    meta,
-    actions,
-    stableLayout,
-    'data-testid': testId,
-  }: {
-    title: React.ReactNode;
-    subtitle?: React.ReactNode;
-    meta?: React.ReactNode;
-    actions?: React.ReactNode;
-    stableLayout?: boolean;
-    'data-testid'?: string;
-  }) => (
-    <div data-testid={testId} data-stable-layout={stableLayout}>
-      <div>{title}</div>
-      {subtitle}
-      {meta}
-      {actions}
-    </div>
-  ),
-}));
-
 vi.mock('@/components/molecules/LoadingSkeleton', () => ({
   LoadingSkeleton: () => <div data-testid='loading-skeleton' />,
 }));
@@ -170,14 +45,6 @@ vi.mock('@/components/atoms/Icon', () => ({
 
 vi.mock('@/components/organisms/table', () => ({
   convertToCommonDropdownItems: vi.fn(() => []),
-}));
-
-vi.mock('@/lib/utils', () => ({
-  cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
-}));
-
-vi.mock('@/lib/utils/date-formatting', () => ({
-  formatISODate: vi.fn((d: string) => d),
 }));
 
 // ---------------------------------------------------------------------------
@@ -204,6 +71,9 @@ const TEST_TOUR_DATE = {
   startTime: '8:00 PM',
   timezone: 'America/Los_Angeles',
   provider: 'manual' as const,
+  eventType: 'tour' as const,
+  confirmationStatus: 'confirmed' as const,
+  reviewedAt: null,
   ticketUrl: 'https://ticketmaster.com/event/abc',
   ticketStatus: 'available' as const,
   latitude: 34.05,
@@ -260,12 +130,12 @@ describe('TourDateSidebar analytics section', () => {
 
     renderSidebar();
 
-    expect(screen.getByTestId('tour-date-entity-header')).toHaveTextContent(
+    const rail = screen.getByTestId('tour-date-rail');
+    expect(rail.querySelector('[data-layout="grid"]')).toHaveTextContent(
       'Summer Tour 2026'
     );
-    expect(screen.getByTestId('tour-date-entity-header')).toHaveAttribute(
-      'data-stable-layout',
-      'true'
+    expect(rail.querySelector('[data-layout="chrome"]')).toHaveClass(
+      'min-h-(--app-shell-header-height)'
     );
     expect(
       screen.getByRole('button', { name: 'More actions' })
@@ -315,6 +185,12 @@ describe('TourDateSidebar analytics section', () => {
     renderSidebar();
 
     expect(screen.getByText(/No ticket click data yet/)).toBeInTheDocument();
+    const [clicks, views, cities] = within(
+      screen.getByTestId('entity-rail-stat-row')
+    ).getAllByTestId('stat-tile-value');
+    expect(clicks).toHaveTextContent('0');
+    expect(views).toHaveTextContent('Not measured');
+    expect(cities).toHaveTextContent('0');
   });
 
   it('shows ticket click count and city stats', () => {
@@ -333,18 +209,17 @@ describe('TourDateSidebar analytics section', () => {
 
     renderSidebar();
 
-    expect(screen.getByTestId('sidebar-shell')).toHaveAttribute(
-      'data-workspace-surface',
+    const rail = screen.getByTestId('tour-date-rail');
+    expect(rail.querySelector('[data-right-rail-workspace]')).toHaveAttribute(
+      'data-surface-variant',
       'flat'
     );
-    // Check stat tiles
-    const ticketStat = screen.getByTestId('stat-Ticket Clicks');
-    expect(ticketStat).toBeInTheDocument();
-    expect(ticketStat).toHaveTextContent('42');
-
-    const cityStat = screen.getByTestId('stat-Top Cities');
-    expect(cityStat).toBeInTheDocument();
-    expect(cityStat).toHaveTextContent('2');
+    const statRow = within(screen.getByTestId('entity-rail-stat-row'));
+    const [clicks, views, cities] = statRow.getAllByTestId('stat-tile-value');
+    expect(clicks).toHaveTextContent('42');
+    expect(views).toHaveTextContent('Not measured');
+    expect(cities).toHaveTextContent('2');
+    expect(cities?.parentElement).toHaveTextContent('Ranked Cities');
 
     // Check ranked city list
     expect(screen.getByText('Los Angeles')).toBeInTheDocument();

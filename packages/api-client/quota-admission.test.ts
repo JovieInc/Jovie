@@ -1,4 +1,11 @@
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rmdir,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -6,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FakeClock } from './fake-provider.ts';
 import { ghShape, runGh } from './gh.ts';
+import { createGitHubClient } from './github.ts';
 import { credentialState } from './policy.ts';
 import { FileLedgerStore, MemoryLedgerStore } from './store.ts';
 
@@ -189,6 +197,70 @@ describe('quota admission through the shared gh ledger', () => {
       (await store.read('github')).credentials.c!.buckets.core!.remaining
     ).toBe(2);
     expect(await readFile(join(lock, 'owner'), 'utf8')).toBe('other-process');
+  });
+
+  it('requires durable direct HTTP admission for a named installation shared with gh', async () => {
+    const clock = new FakeClock();
+    const root = await mkdtemp(join(tmpdir(), 'github-locked-installation-'));
+    const store = new FileLedgerStore(root, clock.read, { lockTimeoutMs: 0 });
+    const clientStore = new FileLedgerStore(root, clock.read, {
+      lockTimeoutMs: 0,
+    });
+    const credential = 'app-installation:123';
+    await store.transact('github', ledger => {
+      credentialState(ledger, credential, clock.now).buckets.core = {
+        limit: 5000,
+        remaining: 1,
+        resetAt: clock.now + 60_000,
+        observedAt: clock.now,
+      };
+    });
+    const lock = join(root, 'api-ledger/github.lock.d');
+    const owner = join(lock, 'owner');
+    await mkdir(lock);
+    await writeFile(owner, 'other-process');
+    const requests: string[] = [];
+    const github = createGitHubClient({
+      token: 'rotated-token',
+      credential,
+      store: clientStore,
+      now: clock.read,
+      fetch: async input => {
+        requests.push(String(input));
+        return new Response('[]');
+      },
+    });
+    const read = () =>
+      github.rest('GET', '/repos/o/r/pulls', undefined, {
+        priority: 'repair',
+        maxWaitMs: 0,
+      });
+    try {
+      await expect(read()).rejects.toMatchObject({
+        exitCode: 75,
+        message: expect.stringContaining('ledger-admission-unpersisted'),
+        retryAt: clock.now + 1000,
+      });
+      expect(requests).toEqual([]);
+      expect(await readFile(owner, 'utf8')).toBe('other-process');
+    } finally {
+      await unlink(owner);
+      await rmdir(lock);
+    }
+    expect((await read()).status).toBe(200);
+    const gh = await runGh(['api', 'repos/o/r/pulls'], {
+      env: { GH_TOKEN: 'previous-token', JOVIE_GITHUB_CREDENTIAL: credential },
+      store,
+      priority: 'repair',
+      maxWaitMs: 0,
+      now: clock.read,
+      log: quiet,
+      run: async () => {
+        throw new Error('installation budget reserved by direct HTTP');
+      },
+    });
+    expect(gh).toMatchObject({ code: 75, deferred: true });
+    expect(requests).toHaveLength(1);
   });
 
   it('prefers quota headers and ignores malformed resource evidence', async () => {

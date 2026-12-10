@@ -148,6 +148,19 @@ const adminStateStories = [
   ],
 ];
 
+// dsc-01 slice E (auth shell): the Google mark is an anonymous brand asset, so
+// its own story is the whole evidence and it crosses no protected boundary.
+const authStateStories = [
+  [
+    'apps/web/components/features/auth/atoms/AuthGoogleIcon.tsx',
+    'auth-authgoogleicon--full-color',
+  ],
+  [
+    'apps/web/components/features/auth/atoms/AuthGoogleIcon.stories.tsx',
+    'auth-authgoogleicon--full-color',
+  ],
+];
+
 // Components whose only state story is the companion above.
 const certStateStoryAliases = [
   [
@@ -172,14 +185,37 @@ const certStateStoryAliases = [
   ],
 ];
 
+/** Exact story route for a registered cert surface, or undefined (fail closed). */
+export function certStateRoute(file) {
+  const id = certStateRouteById.get(file);
+  return id ? story(id) : undefined;
+}
+
+/** @type {Map<string, string>} */
+const certStateRouteById = new Map();
+for (const [file, id] of [
+  ...certStateStories,
+  ...certStateStoryAliases,
+  ...adminStateStories,
+  ...authStateStories,
+]) {
+  certStateRouteById.set(file, id);
+}
+
 export function registerCertStateStoryRoutes(storyRoutes) {
   for (const [file, id] of [
     ...certStateStories,
     ...certStateStoryAliases,
     ...adminStateStories,
+    ...authStateStories,
   ]) {
     storyRoutes.set(file, story(id));
   }
 }
 
-export { adminStateStories, certStateStories, certStateStoryAliases };
+export {
+  adminStateStories,
+  authStateStories,
+  certStateStories,
+  certStateStoryAliases,
+};
