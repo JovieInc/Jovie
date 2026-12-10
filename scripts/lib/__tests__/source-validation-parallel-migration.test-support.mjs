@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { normalizeActionlintSetup } from './source-validation-actionlint.test-support.mjs';
 import { normalizeAffTipPackSetup } from './source-validation-aff-tip-pack.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
 import {
@@ -136,6 +137,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
   normalizePinnedBase(result);
   result.jobs.coverage = normalizeCoverageMatrix(result.jobs.coverage);
   const source = result.jobs.deterministic;
+  normalizeActionlintSetup(source.steps);
   const parallel = source.strategy?.matrix?.lane !== undefined;
   const split = source.strategy?.matrix?.lane?.includes('control-contracts');
   if (options.requireSplitSourceLanes) assert.equal(split, true);
