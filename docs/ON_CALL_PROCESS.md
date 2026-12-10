@@ -73,6 +73,25 @@ For launch outreach windows, unresolved production 500s in seeded artist flows a
 - **Status updates**: every **15 minutes** until resolved
 - **Post-incident write-up**: within **24 hours**
 
+## Reliability SLIs (JOVI-194)
+
+Product-level service level indicators with targets and a 7-day baseline (3-9 Dec 2026 UTC). Journey-level SLO bounds stay in `apps/web/lib/observability/p0-journey-slos.ts`; this table adds the platform, field, and desktop indicators that registry does not cover. A number the source cannot return is `unavailable`, never 0 and never a pass. Checked weekly by the Capy automation "Weekly reliability SLI check"; every figure names its source so the run can recompute it.
+
+| SLI | Target | Baseline 3-9 Dec | Source and denominator |
+| --- | --- | --- | --- |
+| Web request availability: share of requests not HTTP 5xx, production | >= 99.9% per week | 99.81% week (8,756 5xx of 4,556,116); 99.99% Dec 3-5, 99.69% Dec 6-9 | Vercel observability `vercel.request.count`, `http_status ge 500`, project `jovie` (production plus preview; preview was 17 of 8,756) |
+| Signed-in app routes (`/app*`) 5xx share | <= 0.5% of `/app` requests | 0% Dec 3-5; 59.5%, 62.4%, 65.3%, 65.8% Dec 6-9 (cause: locked-plan Tasks badge, fixed in jovieinc/jovie#28867) | Vercel observability, `route eq '/app'` and children, production |
+| Public profile and smart-link pages 5xx share | <= 0.05% | 0.018% Dec 6-9 (24 of 136,128, top-100 routes per day) | Vercel observability, routes outside `/app`, `/api`, `/_next` |
+| Cron and queue workers: scheduled `/api/cron/queue-tick` invocations that return 2xx | >= 99% | 0% (0 of 321 production invocations Dec 3-9, all HTTP 500; cause open) | Vercel observability, `route eq '/api/cron/queue-tick'` |
+| Golden path, isolated journey on main pushes | >= 95% green | 47.9% (259 of 541; 281 red, 1 cancelled) | GitHub Actions `golden-path.yml` runs |
+| Production browser synthetics (`synthetic-monitoring.yml` deep runs) | >= 95% green and >= 90% of scheduled slots delivered | 0% green (0 of 13); 13 of 28 slots delivered; no runs Dec 9 | GitHub Actions run history and logs |
+| Public artifact LCP, INP, CLS (field, p75, mobile and desktop separately) | LCP <= 2.0 s, INP <= 100 ms, CLS <= 0.02 | unavailable: `web_vital_*` goes to GA4 only, no queryable store; Speed Insights returns 402 | launch contract section 5; needs GA4 read access or Speed Insights |
+| Share unfurl: OG and Twitter tags a crawler reads on profile and release URLs | 100% of sampled URLs return title, description and an image that fetches | unmeasured: no check exists | none yet |
+| Desktop (macOS) crash-free dogfood launches: runs of `pnpm desktop:dogfood` (docs/DESKTOP_DOGFOOD.md) with no new Jovie crash report attributed | 100% of weekly runs; field crash-free sessions >= 99.5% once a sink exists | unavailable: no runner receipts this window (the Mac was not reachable), and `apps/desktop` has no crash reporter or session telemetry (NAT-3), only `render-process-gone` and `unresponsive` recovery logged to the console | runner receipt for launches; field rate needs a crash or session telemetry sink |
+| Client error boundary hits per 1,000 sessions | <= 1 | unavailable: no Sentry or PostHog read access | needs a Sentry read token and the JOVI-67 environment split |
+
+Regression rule: a weekly run opens or updates one Linear issue (searching first) when an available SLI misses target or worsens more than 25% against the previous week; it does not page.
+
 ## P0 Incident Workflow
 
 ### 1) Triage immediately
