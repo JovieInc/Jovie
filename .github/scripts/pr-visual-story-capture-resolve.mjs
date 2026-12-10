@@ -51,6 +51,8 @@ const artworkFaceReviewFiles = new Set([
 ]);
 
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  if (file === 'apps/web/app/api/creator/route.ts')
+    return '/iframe.html?id=features-creator-creatorprofile-states--error-load-failed&viewMode=story';
   if (audienceInsightsFiles.has(file))
     return `/iframe.html?id=${audienceInsightsStory}&viewMode=story`;
   if (artworkFaceReviewFiles.has(file))
