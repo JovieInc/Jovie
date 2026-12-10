@@ -309,6 +309,9 @@ export const NON_RENDERING_FILES = new Set([
   // Server-side flag decisions: they return values and render nothing.
   'apps/web/lib/flags/registry.ts',
   'apps/web/lib/flags/server.ts',
+  // Server-only avatar download/host flow: no route renders it, and its unit
+  // suite drives the hardened downloader path (Tim-221).
+  'apps/web/lib/ingestion/flows/avatar-hosting.ts',
   'apps/web/lib/ingestion/flows/profile-creation.ts',
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
   'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
