@@ -184,6 +184,32 @@ describe('OpportunityInboxPageClient', () => {
     );
   });
 
+  it('renders the flag status register above the inbox when the route supplies one', () => {
+    render(
+      <OpportunityInboxPageClient
+        inbox={ONE_CARD_INBOX}
+        statusRegister={<div data-testid='flag-status-register-stub' />}
+      />
+    );
+    const content = screen.getByTestId('opportunity-inbox-content');
+    const register = screen.getByTestId('flag-status-register-stub');
+    expect(content).toContainElement(register);
+    expect(
+      register.compareDocumentPosition(
+        screen.getByRole('toolbar', {
+          name: 'Home View',
+        })
+      )
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('renders no flag status register when the route supplies none', () => {
+    render(<OpportunityInboxPageClient inbox={ONE_CARD_INBOX} />);
+    expect(
+      screen.queryByTestId('flag-status-register-stub')
+    ).not.toBeInTheDocument();
+  });
+
   it('switches to read-only completed work and preserves Needs you context', async () => {
     const user = userEvent.setup();
     render(

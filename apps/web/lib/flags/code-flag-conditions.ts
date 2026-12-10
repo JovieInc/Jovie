@@ -36,7 +36,7 @@ export const CODE_FLAG_CONDITIONS = {
   },
   CLAIM_LEGACY_PROOF_SWEEP: {
     capability: 'Legacy claim proof sweep',
-    live: 'A daily sweep stamps the 30-day nudge and reopens grandfathered claims past it as proof-only requests.',
+    live: 'A daily sweep stamps the thirty-day nudge and reopens grandfathered claims past it as proof-only requests.',
     waitingOn:
       'A deliberate, observable first run that takes 50k+ pages private.',
     liveWhen: 'on',

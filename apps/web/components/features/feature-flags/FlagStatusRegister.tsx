@@ -43,7 +43,7 @@ export function FlagStatusRegister({
       <div>
         <h2
           id='flag-status-register-title'
-          className='text-2xs font-semibold uppercase tracking-[0.08em] text-tertiary-token'
+          className='text-balance text-2xs font-semibold uppercase tracking-wider text-tertiary-token'
         >
           Feature Status
         </h2>
@@ -57,7 +57,7 @@ export function FlagStatusRegister({
           className='flex flex-col gap-2'
           data-testid={`flag-status-group-${group.status}`}
         >
-          <h3 className='text-2xs font-semibold text-secondary-token'>
+          <h3 className='text-balance text-2xs font-semibold text-secondary-token'>
             {GROUP_LABELS[group.status]}
             <span className='ml-1.5 font-normal tabular-nums text-quaternary-token'>
               {group.rows.length}
