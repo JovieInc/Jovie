@@ -337,6 +337,8 @@ describe('ProfileDesktopSurface', () => {
     });
 
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
     const navigation = screen.getByRole('navigation', {
       name: 'Profile Navigation',
     });

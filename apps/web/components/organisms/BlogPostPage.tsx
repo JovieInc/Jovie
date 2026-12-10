@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BlogArticleFrame } from '@/app/(marketing)/blog/components/BlogArticleFrame';
 import { BlogAuthorCard } from '@/app/(marketing)/blog/components/BlogAuthorCard';
 import { BlogRelatedPosts } from '@/app/(marketing)/blog/components/BlogRelatedPosts';
 import { BlogTableOfContents } from '@/app/(marketing)/blog/components/BlogTableOfContents';
@@ -43,7 +44,7 @@ export function BlogPostPage({
   });
 
   return (
-    <article className='min-h-screen'>
+    <BlogArticleFrame>
       {/* Header Section */}
       <MarketingContainer width='page' className='pb-12 pt-16 sm:pt-24'>
         <div className='max-w-prose-canonical'>
@@ -166,6 +167,6 @@ export function BlogPostPage({
           )}
         </div>
       </MarketingContainer>
-    </article>
+    </BlogArticleFrame>
   );
 }
