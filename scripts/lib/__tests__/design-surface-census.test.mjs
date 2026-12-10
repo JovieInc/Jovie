@@ -1,7 +1,10 @@
 // Collected by this registered census suite, without another CI test entry.
 import './retained-surface-evidence.cases.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import {
@@ -9,6 +12,7 @@ import {
   checkCensus,
   discoverPages,
   expandCensus,
+  resolveCensusBase,
   summarizeCensus,
   validateCensus,
 } from '../../design-surface-census.mjs';
@@ -229,6 +233,124 @@ test('rolling windows exclude their boundary and ETA waits for real throughput',
   assert.equal(summary.rolling7d.completedWeight, 27);
   assert.equal(summary.eta.days, 7 / 3);
   assert.deepEqual(summary.eta.rangeDays, [14 / 9, 14 / 3]);
+});
+
+// JOVI-194: the append-only history was checked against the moving base tip, so
+// a head forked before a base transition failed a census it never touched (4
+// PRs red in ~1.5s on the 2026-12-10 settings transition). The base is the
+// head's own merge base, which keeps the guarantee: a head that drops a
+// transition its merge base recorded still fails.
+test('census history is append-only against the merge base, not the moving base tip', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'census-merge-base-'));
+  const page = 'apps/web/app/(marketing)/pricing/page.tsx';
+  const owner = 'apps/web/components/site/PublicPageShell.tsx';
+  const git = (...args) =>
+    execFileSync('git', args, {
+      maxBuffer: 256 * 1024 * 1024,
+      cwd: directory,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GIT_CONFIG_GLOBAL: '/dev/null',
+        GIT_CONFIG_SYSTEM: '/dev/null',
+        GIT_AUTHOR_NAME: 't',
+        GIT_AUTHOR_EMAIL: 't@example.com',
+        GIT_COMMITTER_NAME: 't',
+        GIT_COMMITTER_EMAIL: 't@example.com',
+      },
+    });
+  const censusOf = (status, transitions) => ({
+    schema: 'jovie.design-surface-census/v1',
+    startedAt: start,
+    groups: [
+      {
+        id: 'pricing',
+        area: 'marketing',
+        owner: '@itstimwhite',
+        issue: 'JOV-8097',
+        importance: { acquisition: 3, revenue: 3, usage: 3 },
+        status,
+        expectedOwners: [owner],
+        remainingScope: 'Certify pricing',
+        divergence: 'Minimal footer',
+        evidence: { kind: 'source-audit', at: start, ref: 'before' },
+        sources: [page],
+      },
+    ],
+    excluded: { reason: 'Internal fixtures', sources: [] },
+    transitions,
+  });
+  const transition = {
+    source: page,
+    from: 'holdout',
+    to: 'migrating',
+    at: '2026-10-16T04:36:00Z',
+    evidence: 'migration started',
+  };
+  const commit = message => {
+    git('add', '-A');
+    git('commit', '-q', '-m', message);
+    return git('rev-parse', 'HEAD').trim();
+  };
+  const writeCensus = census => {
+    mkdirSync(dirname(join(directory, CENSUS_PATH)), { recursive: true });
+    writeFileSync(
+      join(directory, CENSUS_PATH),
+      JSON.stringify(census, null, 2)
+    );
+  };
+
+  git('init', '-q', '-b', 'main');
+  for (const file of [page, owner]) {
+    mkdirSync(dirname(join(directory, file)), { recursive: true });
+    writeFileSync(join(directory, file), `content of ${file}\n`);
+  }
+  writeCensus(censusOf('holdout', []));
+  const forkedAt = commit('census: pricing holdout');
+  // The base branch keeps moving with a new transition after the fork.
+  writeCensus(censusOf('migrating', [transition]));
+  const baseTip = commit('census: pricing migrating');
+  git('update-ref', 'refs/remotes/origin/main', baseTip);
+
+  // A head cut before that transition, untouched census: green.
+  git('checkout', '-q', '-b', 'stale-head', forkedAt);
+  writeFileSync(join(directory, 'NOTES.md'), 'unrelated change\n');
+  commit('docs: unrelated');
+  assert.equal(
+    resolveCensusBase(directory, 'origin/main'),
+    forkedAt,
+    'the comparison base is the fork point, not the base branch tip'
+  );
+  assert.doesNotThrow(() => checkCensus(directory));
+
+  // A head that drops a transition its own merge base recorded: still red.
+  git('checkout', '-q', '-b', 'deletes-transition', baseTip);
+  writeCensus(censusOf('migrating', []));
+  commit('census: drop the transition');
+  assert.throws(
+    () => checkCensus(directory),
+    /Transition history is append-only/
+  );
+
+  // Appending to what the merge base recorded stays green.
+  git('checkout', '-q', '-b', 'appends', baseTip);
+  const appended = censusOf('intentional_exception', [
+    transition,
+    {
+      source: page,
+      from: 'migrating',
+      to: 'intentional_exception',
+      at: '2026-10-17T04:36:00Z',
+      evidence: 'approved exception',
+    },
+  ]);
+  appended.groups[0].exception = {
+    approvedBy: '@itstimwhite',
+    reason: 'Retained as a documented divergence',
+    reviewAt: '2027-01-01T00:00:00Z',
+  };
+  writeCensus(appended);
+  assert.doesNotThrow(() => checkCensus(directory));
 });
 
 test('a renewal that touches only evidence entries selects the census validator', () => {
