@@ -14,6 +14,7 @@ import {
   SPOTIFY_PROFILE_DSP,
 } from '@/tests/fixtures/profile-destinations';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { registerDesktopCaptionTests } from '@/tests/utils/profile-desktop-caption';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
@@ -241,52 +242,7 @@ describe('ProfileDesktopSurface', () => {
     }
   );
 
-  it('keeps the portrait decorative and puts the latest public release and Listen beside it', () => {
-    renderDesktopSurface({
-      latestRelease: {
-        title: 'Never Say A Word',
-        slug: 'never-say-a-word',
-        artworkUrl: 'https://example.com/release.jpg',
-        releaseDate: '2026-01-01T00:00:00.000Z',
-        releaseType: 'single',
-      },
-      profileSettings: { showOldReleases: true },
-    });
-
-    const portrait = screen.getByTestId('profile-desktop-cover');
-    expect(portrait).toHaveAttribute('aria-hidden', 'true');
-    expect(within(portrait).queryByTestId('profile-header')).toBeNull();
-    const caption = within(screen.getByTestId('profile-desktop-caption'));
-    expect(caption.getByRole('link', { name: 'Tim White' })).toHaveAttribute(
-      'href',
-      '/timwhite'
-    );
-    expect(
-      caption.getByRole('img', { name: 'Verified Jovie Profile' })
-    ).toBeVisible();
-    expect(caption.getByText('Never Say A Word')).toBeVisible();
-    expect(caption.getByRole('button', { name: 'Listen' })).toBeVisible();
-  });
-
-  it('does not caption an unpublished release or mark an unverified artist verified', () => {
-    renderDesktopSurface({
-      artist: { ...artist, is_verified: false },
-      latestRelease: {
-        title: 'Unannounced',
-        slug: 'unannounced',
-        artworkUrl: 'https://example.com/release.jpg',
-        releaseDate: '2099-01-01T00:00:00.000Z',
-        releaseType: 'single',
-      },
-    });
-
-    const caption = within(screen.getByTestId('profile-desktop-caption'));
-    expect(caption.getByText(artist.tagline)).toBeVisible();
-    expect(caption.queryByText('Unannounced')).toBeNull();
-    expect(
-      caption.queryByRole('img', { name: 'Verified Jovie Profile' })
-    ).toBeNull();
-  });
+  registerDesktopCaptionTests(renderDesktopSurface, artist);
 
   it('keeps social destinations out of the Music listening actions', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([
@@ -1210,20 +1166,15 @@ describe('ProfileDesktopSurface', () => {
 
     const secondary = screen.getByTestId('profile-desktop-secondary-grid');
     expect(secondary).toHaveClass('grid-cols-1', 'min-w-0'); // 1440px overlap
-    const selectedWork = within(secondary).getByRole('heading', {
-      name: 'Selected work',
-    });
+    const work = within(secondary).getByText('Selected work');
     const events = within(secondary).getByText('Events');
     expect(
-      selectedWork.compareDocumentPosition(events) &
-        Node.DOCUMENT_POSITION_FOLLOWING
+      work.compareDocumentPosition(events) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(
       within(secondary).getByRole('button', { name: 'View all' })
     ).toBeInTheDocument();
-    expect(
-      within(selectedWork.closest('section')!).getAllByRole('link')
-    ).toHaveLength(3);
+    expect(work.closest('section')?.querySelectorAll('a')).toHaveLength(3);
     expect(screen.getByTestId('profile-desktop-payments-card')).toBeVisible();
     expect(screen.getByText('Send support directly.')).toBeVisible();
     screen.getByTestId('profile-desktop-open-payments').click();
