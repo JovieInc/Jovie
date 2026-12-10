@@ -23,7 +23,15 @@ async function activateTab({ inspector, name, panel, timeout }) {
     exact: true,
     selected: true,
   });
-  await tab.waitFor({ state: 'visible', timeout });
+  await tab.waitFor({ state: 'visible', timeout }).catch(async error => {
+    const present = await inspector
+      .getByRole('tab')
+      .allInnerTexts()
+      .catch(() => []);
+    throw new Error(
+      `${error.message} [tab "${name}" never became visible; tabs present: ${JSON.stringify(present)}]`
+    );
+  });
   const deadline = Date.now() + timeout;
   for (;;) {
     await tab.click({ timeout });
@@ -77,8 +85,11 @@ export async function prepareLinksCapture(page, { timeout = 30_000 } = {}) {
     .getByText('17', { exact: true })
     .waitFor({ state: 'visible', timeout });
   await stats.getByText('Last 7 days').waitFor({ state: 'visible', timeout });
-  if ((await stats.getByTestId('stat-tile-value').count()) !== 3)
-    throw new Error('Selected Links inspector must show exactly three stats');
+  const statCount = await stats.getByTestId('stat-tile-value').count();
+  if (statCount !== 3)
+    throw new Error(
+      `Selected Links inspector must show exactly three stats (found ${statCount}: ${JSON.stringify(await stats.innerText().catch(() => ''))})`
+    );
   await activateTab({
     inspector,
     name: 'Destinations',
