@@ -2387,7 +2387,7 @@ jobs:
     # rollback path, and a soft failure here would hide a broken ledger.
     needs: [promote-production]
     if: ${{ always() && needs.promote-production.result == 'success' && needs.promote-production.outputs.promotion_sha == inputs.expected_sha }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       contents: read
