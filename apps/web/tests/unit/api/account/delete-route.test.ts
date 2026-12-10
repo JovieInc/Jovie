@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { baUsers, baVerifications } from '@/lib/db/schema/better-auth';
+import { chatAuditLog, chatConversations } from '@/lib/db/schema/chat';
+
 // ---- hoisted mocks ----
 const mockGetCachedAuth = vi.hoisted(() => vi.fn());
 const mockClerkClient = vi.hoisted(() => vi.fn());
@@ -63,6 +66,10 @@ vi.mock('@/lib/http/parse-json', () => ({
 // ---- Drizzle chain mock ----
 // Each db method returns a chainable proxy that resolves to a configured value.
 const selectResults = vi.hoisted(() => ({ queue: [] as unknown[] }));
+/** Every tx.delete/db.delete `.where()` arg, recorded with its table. */
+const deleteWhereCalls = vi.hoisted(
+  () => [] as Array<{ table: unknown; where: unknown }>
+);
 
 function makeChain(resolveValue: unknown = undefined) {
   const chain: Record<string, unknown> = {};
@@ -81,6 +88,26 @@ function makeChain(resolveValue: unknown = undefined) {
 const mockDbUpdate = vi.hoisted(() => vi.fn());
 const mockDbDelete = vi.hoisted(() => vi.fn());
 
+function makeDeleteChain(table: unknown) {
+  const chain: Record<string, unknown> = {};
+  const proxy = new Proxy(chain, {
+    get(_, prop) {
+      if (prop === 'then') {
+        return (resolve: (v: unknown) => void) =>
+          Promise.resolve(undefined).then(resolve);
+      }
+      if (prop === 'where') {
+        return (where: unknown) => {
+          deleteWhereCalls.push({ table, where });
+          return proxy;
+        };
+      }
+      return vi.fn().mockReturnValue(proxy);
+    },
+  });
+  return proxy;
+}
+
 function makeTx() {
   return {
     select: vi.fn().mockImplementation(() => {
@@ -89,7 +116,9 @@ function makeTx() {
       return makeChain(result);
     }),
     update: mockDbUpdate.mockImplementation(() => makeChain()),
-    delete: mockDbDelete.mockImplementation(() => makeChain()),
+    delete: mockDbDelete.mockImplementation((table: unknown) =>
+      makeDeleteChain(table)
+    ),
   };
 }
 
@@ -100,7 +129,9 @@ vi.mock('@/lib/db', () => ({
         selectResults.queue.length > 0 ? selectResults.queue.shift() : [];
       return makeChain(result);
     }),
-    delete: mockDbDelete.mockImplementation(() => makeChain()),
+    delete: mockDbDelete.mockImplementation((table: unknown) =>
+      makeDeleteChain(table)
+    ),
   },
 }));
 
@@ -136,6 +167,20 @@ vi.mock('@/lib/db/schema/suppression', () => ({
   emailSuppressions: { createdBy: 'emailSuppressions.createdBy' },
 }));
 
+vi.mock('@/lib/db/schema/chat', () => ({
+  chatConversations: { userId: 'chatConversations.userId' },
+  chatAuditLog: { userId: 'chatAuditLog.userId' },
+}));
+
+vi.mock('@/lib/db/schema/better-auth', () => ({
+  baUsers: {
+    id: 'baUsers.id',
+    email: 'baUsers.email',
+    phoneNumber: 'baUsers.phoneNumber',
+  },
+  baVerifications: { identifier: 'baVerifications.identifier' },
+}));
+
 vi.mock('drizzle-orm', () => ({
   and: vi.fn((...values) => values),
   eq: vi.fn((a, b) => ({ field: a, value: b })),
@@ -157,6 +202,7 @@ describe('POST /api/account/delete', () => {
     vi.resetModules();
     vi.clearAllMocks();
     selectResults.queue = [];
+    deleteWhereCalls.length = 0;
 
     mockGetCachedAuth.mockResolvedValue({ userId: 'clerk_user_1' });
     mockCheckAccountDeleteRateLimit.mockResolvedValue({ success: true });
@@ -251,7 +297,8 @@ describe('POST /api/account/delete', () => {
     expect(response.status).toBe(200);
     const json = await response.json();
     expect(json.success).toBe(true);
-    expect(mockDbDelete).toHaveBeenCalledTimes(5);
+    // profiles/pre-save/push/feedback/suppressions + chat audit + conversations
+    expect(mockDbDelete).toHaveBeenCalledTimes(7);
     expect(mockDbUpdate).not.toHaveBeenCalled();
   });
 
@@ -272,7 +319,7 @@ describe('POST /api/account/delete', () => {
     expect(json.success).toBe(true);
 
     // Verify the erasure fence is committed before dependent-row cleanup.
-    expect(mockDbDelete).toHaveBeenCalledTimes(5);
+    expect(mockDbDelete).toHaveBeenCalledTimes(7);
     expect(mockDbUpdate).toHaveBeenCalled();
     expect(mockDbUpdate.mock.invocationCallOrder[0]).toBeLessThan(
       mockDbDelete.mock.invocationCallOrder[0]
@@ -283,6 +330,94 @@ describe('POST /api/account/delete', () => {
 
     // Verify profile ISR cache was invalidated
     expect(mockInvalidateProfileCache).toHaveBeenCalledWith('testartist');
+  });
+
+  it('erases the linked Better Auth identity, pending verifications, and chat history', async () => {
+    selectResults.queue.push([
+      { id: 'user_1', deletedAt: null, betterAuthUserId: 'ba_user_1' },
+    ]);
+    selectResults.queue.push([]); // founder review rows
+    selectResults.queue.push([]); // agent draft ids
+    selectResults.queue.push([{ usernameNormalized: 'testartist' }]);
+    selectResults.queue.push([
+      { email: 'owner@example.com', phoneNumber: '+15550100' },
+    ]); // pre-delete ba user identifiers
+
+    const { POST } = await import('@/app/api/account/delete/route');
+    const response = await POST(makeRequest({ confirmation: 'DELETE' }));
+
+    expect(response.status).toBe(200);
+
+    // 5 app deletes + chat audit + conversations + verifications + ba user
+    expect(mockDbDelete).toHaveBeenCalledTimes(9);
+    expect(deleteWhereCalls).toContainEqual({
+      table: chatAuditLog,
+      where: { field: 'chatAuditLog.userId', value: 'user_1' },
+    });
+    expect(deleteWhereCalls).toContainEqual({
+      table: chatConversations,
+      where: { field: 'chatConversations.userId', value: 'user_1' },
+    });
+    expect(deleteWhereCalls).toContainEqual({
+      table: baVerifications,
+      where: {
+        field: 'baVerifications.identifier',
+        values: ['owner@example.com', '+15550100'],
+      },
+    });
+    expect(deleteWhereCalls).toContainEqual({
+      table: baUsers,
+      where: { field: 'baUsers.id', value: 'ba_user_1' },
+    });
+  });
+
+  it('skips Better Auth erasure when no identity row is linked', async () => {
+    selectResults.queue.push([
+      { id: 'user_1', deletedAt: null, betterAuthUserId: null },
+    ]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([{ usernameNormalized: 'testartist' }]);
+
+    const { POST } = await import('@/app/api/account/delete/route');
+    const response = await POST(makeRequest({ confirmation: 'DELETE' }));
+
+    expect(response.status).toBe(200);
+    expect(mockDbDelete).toHaveBeenCalledTimes(7);
+    expect(
+      deleteWhereCalls.filter(({ table }) => table === baUsers)
+    ).toHaveLength(0);
+    expect(
+      deleteWhereCalls.filter(({ table }) => table === baVerifications)
+    ).toHaveLength(0);
+  });
+
+  it('retries safely after a committed erasure without orphan verifications', async () => {
+    // Fence already committed: link column survives, ba user row is gone.
+    selectResults.queue.push([
+      { id: 'user_1', deletedAt: new Date(), betterAuthUserId: 'ba_user_1' },
+    ]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([]);
+    selectResults.queue.push([]); // pre-delete ba user lookup: already deleted
+
+    const { POST } = await import('@/app/api/account/delete/route');
+    const response = await POST(makeRequest({ confirmation: 'DELETE' }));
+
+    expect(response.status).toBe(200);
+    const json = await response.json();
+    expect(json.success).toBe(true);
+    // Fence is not re-applied; identity delete still targets the linked id.
+    expect(mockDbUpdate).not.toHaveBeenCalled();
+    expect(deleteWhereCalls).toContainEqual({
+      table: baUsers,
+      where: { field: 'baUsers.id', value: 'ba_user_1' },
+    });
+    // No identifiers resolved, so no verification delete fires on retry.
+    expect(
+      deleteWhereCalls.filter(({ table }) => table === baVerifications)
+    ).toHaveLength(0);
   });
 
   it('deletes retained founder audio before removing its database lookup', async () => {

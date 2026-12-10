@@ -46,14 +46,23 @@ Not covered by erasure today (resurrection/leftover risk is low but real):
 ## Export completeness
 
 `GET /api/account/export` covers: `users`, `user_settings`, `creator_profiles`,
-`social_links`, `creator_contacts`. Registry `export` fields mark the rest.
+`social_links`, `creator_contacts`, `chat_conversations` + `chat_messages`
+(role/content/createdAt; `tool_calls` payloads excluded), and `feedback_items`
+(message/source/status/vote; `context` blobs excluded). Registry `export`
+fields mark the rest.
 
-Documented gaps: chat transcripts, tips/payments detail, merch orders,
-connected-account metadata, notification subscriptions, feedback/interviews,
+Still documented gaps: tips/payments detail, merch orders,
+connected-account metadata, notification subscriptions, interviews,
 finance (owned by JOV-4613), and inbox threads are `none` or `admin-export`
 only. Cross-owner authorization is exercised by RLS (JOV-6045 slice) plus the
 export route's `appUserIdFilter` scoping; a completeness test enumerating every
 registered `account-export` table against the route payload is follow-up work.
+
+Account erasure now also removes chat history (`chat_audit_log` by user id,
+conversations cascading turns/messages/insights) and the linked Better Auth
+identity (`ba_users` cascading sessions/accounts/passkeys/OAuth grants, with
+`ba_verifications` swept by identifier inside the same transaction). The
+`memory_*` graph and analytics/lead aggregates remain `unmanaged` for erasure.
 
 ## Retention and observability
 

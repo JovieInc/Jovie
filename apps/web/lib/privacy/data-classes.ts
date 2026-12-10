@@ -322,9 +322,13 @@ export const DATA_CLASSES: DataClass[] = [
       'chat_audit_log',
     ],
     retention: '1 year via data-retention cron.',
-    deletion: ['retention-cron', 'fk-cascade'],
-    export: ['none'],
-    notes: 'Not in account export — flagged as an export gap.',
+    deletion: ['account-delete-route', 'retention-cron', 'fk-cascade'],
+    export: ['account-export'],
+    notes:
+      'Erased by the account-delete route (audit rows by user id; ' +
+      'conversations cascade turns/messages/insights). Transcripts are in ' +
+      'account export (role/content/createdAt); tool_calls payloads are ' +
+      'excluded. Retention cron applies to surviving rows.',
   },
   {
     id: 'inbox-email',
@@ -567,11 +571,15 @@ export const DATA_CLASSES: DataClass[] = [
     tables: ['feedback_items', 'user_interviews'],
     retention: 'For the life of the account.',
     deletion: ['account-delete-route', 'fk-cascade'],
-    export: ['none'],
+    export: ['account-export'],
     vendors: ['Vercel Blob (recordings)'],
     notes:
       'Founder-review blobs are deleted from Vercel Blob by the delete route, ' +
-      'including a post-delete sweep for racing upload callbacks.',
+      'including a post-delete sweep for racing upload callbacks. Account ' +
+      'export includes feedback message rows only (message/source/status/' +
+      'vote); feedback `context` blobs and interview transcripts/summaries ' +
+      'stay out of the export — interview rows are not erased by the account ' +
+      'delete route either (documented gap).',
   },
   {
     id: 'metadata-submissions',
