@@ -12,6 +12,10 @@ export const PIPELINE_BACKEND_FILES = [
   'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
   'apps/web/app/onboarding/actions/connect-spotify.ts',
+  // Remote-avatar import: a server action and its pure host policy, no markup.
+  // The onboarding avatar UI has its own capture route.
+  'apps/web/app/onboarding/actions/avatar.ts',
+  'apps/web/lib/images/avatar-source-policy.ts',
   'apps/web/lib/claim/claim-verification.server.ts',
   // Pure claim/payment/proof records; their transition tests prove behavior.
   'apps/web/lib/claim/claim-verification.ts',
