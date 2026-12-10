@@ -64,5 +64,16 @@ case "${JOVIE_PUSH_PHASE:-publication}" in
     ;;
 esac
 
+if [ -f scripts/eyes/check.mjs ]; then
+  while read -r _local_ref local_sha remote_ref _remote_sha; do
+    case "$local_sha" in ""|0000000000000000000000000000000000000000) continue ;; esac
+    case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+    node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eyes/check.mjs --advisory --head "$local_sha" ||
+      echo "eyes: advisory receipt check failed; push continues." >&2
+  done <<EOF
+$push_refs
+EOF
+fi
+
 # Advisory local AI review (Sentry Warden): reports findings, never blocks.
 bash scripts/hooks/warden-local-review.sh branch

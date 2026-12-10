@@ -13,6 +13,10 @@ Done means the outcome works live: `pnpm done:check --pr N`.
 5. Report before/after, exact checks and gaps. Don't infer source, CI, queue,
    deploy or runtime from each other.
 
+## Main-push secret scan proof
+
+A main push without exact merge-queue proof must scan its own `push.before..github.sha`, even if a later push advances `main` before the job starts. A skipped job is not scanner evidence: confirm exact queue proof or check that both scanners ran on the pushed range. PR and merge-group scans still enforce their live-ref rules.
+
 ## E2E full browser matrix topology (pre-generation)
 
 When editing `.github/workflows/e2e-full-matrix.yml` or Playwright CI retry behavior:

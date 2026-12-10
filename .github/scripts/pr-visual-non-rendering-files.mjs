@@ -29,6 +29,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/library/documents/route.ts',
   'apps/web/lib/creator-documents/domain.ts',
   'apps/web/lib/creator-documents/types.ts',
+  // JOV-16900: image URL versioning returns a string and renders nothing; the
+  // OptimizedImage and versioning unit suites cover its behavior.
+  'apps/web/lib/images/versioning.ts',
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
   'apps/web/lib/db/schema/creator-documents.ts',
@@ -150,6 +153,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/fleet/worker-identity.ts',
   'apps/web/lib/actions/owner/dispatcher.ts',
   'apps/web/lib/actions/owner/http.ts',
+  // Outbound fetch wrappers (timeout, Retry-After retries); bounded-fetch tests prove behavior.
+  'apps/web/lib/http/bounded-fetch.ts',
+  'apps/web/lib/http/server-fetch.ts',
   'apps/web/lib/actions/owner/model.ts',
   'apps/web/lib/actions/owner/retention.ts',
   'apps/web/lib/actions/owner/tasks.ts',
@@ -291,6 +297,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
+  'apps/web/lib/agent-os/visual-defects/checklist.ts',
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
   // Muse listing readiness + trust-surface-visual receipt emitter: JSON
   // adapters over route-DOM artifacts; no route renders them. Unit suites

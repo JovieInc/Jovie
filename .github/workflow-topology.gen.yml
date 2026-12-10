@@ -255,7 +255,6 @@ nodes:
       - desktop-dogfood
       - Fleet Gate Refresh
       - Lane Fix Relay
-      - Main Red Eject
       - Merge Queue Green Enroll
       - Mutation Diff
       - PR Conflict Handler
@@ -2117,9 +2116,6 @@ edges:
   - from: Mac CI
     to: Mac Lane Route
     type: workflow_call
-  - from: CI
-    to: Main Red Eject
-    type: workflow_run
   - from: Main Health
     to: Main Red Eject
     type: workflow_run

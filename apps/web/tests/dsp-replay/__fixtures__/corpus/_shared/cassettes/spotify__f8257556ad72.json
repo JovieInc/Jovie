@@ -1,0 +1,35 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:spotify:sha256:f8257556ad725265658d7d7c79e03894da5392ab48e714ae444012e5e3ff0fea",
+  "request": {
+    "method": "GET",
+    "url": "https://api.spotify.com/v1/search?q=isrc%3AUSRC17607839&type=track&limit=1&market=US"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "tracks": {
+        "items": [
+          {
+            "id": "4uLU6hMCjMI75M1A2tKUQC",
+            "preview_url": null,
+            "external_urls": {
+              "spotify": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "spotify",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}

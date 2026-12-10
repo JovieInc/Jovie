@@ -40,7 +40,7 @@
       "scripts/setup*",
       ".codex/**"
     ],
-    "bodySha256": "f852825ab0fa8450f0a0d65c1e9de8ebfd7d5d24393ed2c7a84654e9bafb6635"
+    "bodySha256": "eed2813b9e128715bad391a633c48dbdd5d55a34a42c21c54bb676614b0d335f"
   },
   {
     "file": ".claude/rules/event-driven.md",
