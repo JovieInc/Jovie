@@ -282,61 +282,63 @@ export function ActionDial({
     return () => root.removeEventListener('wheel', onWheel);
   }, [count, markUsed, picker]);
 
-  const onPointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLFieldSetElement>) => {
-      const engine = engineRef.current;
-      if (!engine || gestureRef.current) return;
-      if (picker && !listboxRef.current?.contains(event.target as Node)) return;
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      const caught = engine.currentState === 'release';
-      suppressClickRef.current = false;
-      gestureRef.current = {
-        id: event.pointerId,
-        startY: event.clientY,
-        moved: false,
-        caught,
-      };
-      engine.grab(event.timeStamp);
-    },
-    [picker]
-  );
+  const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    const engine = engineRef.current;
+    if (!engine || gestureRef.current) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const caught = engine.currentState === 'release';
+    suppressClickRef.current = false;
+    gestureRef.current = {
+      id: event.pointerId,
+      startY: event.clientY,
+      moved: false,
+      caught,
+    };
+    engine.grab(event.timeStamp);
+  };
 
-  const onPointerMove = useCallback(
-    (event: ReactPointerEvent<HTMLFieldSetElement>) => {
-      const gesture = gestureRef.current;
-      const engine = engineRef.current;
-      if (!gesture || !engine || gesture.id !== event.pointerId) return;
-      const travel = event.clientY - gesture.startY;
-      if (!gesture.moved) {
-        if (Math.abs(travel) <= TAP_SLOP_PX) return;
-        gesture.moved = true;
-        markUsed();
-        // Capture only once it is a drag so a tap still reaches the link or row.
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      }
-      engine.drag(-travel / ROW_STEP_PX, event.timeStamp);
-    },
-    [markUsed]
-  );
+  const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const gesture = gestureRef.current;
+    const engine = engineRef.current;
+    if (!gesture || !engine || gesture.id !== event.pointerId) return;
+    const travel = event.clientY - gesture.startY;
+    if (!gesture.moved) {
+      if (Math.abs(travel) <= TAP_SLOP_PX) return;
+      gesture.moved = true;
+      markUsed();
+      // Capture only once it is a drag so a tap still reaches the link or row.
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    engine.drag(-travel / ROW_STEP_PX, event.timeStamp);
+  };
 
-  const endGesture = useCallback(
-    (event: ReactPointerEvent<HTMLFieldSetElement>, canceled: boolean) => {
-      const gesture = gestureRef.current;
-      const engine = engineRef.current;
-      if (!gesture || !engine || gesture.id !== event.pointerId) return;
-      gestureRef.current = null;
-      if (gesture.moved || gesture.caught) {
-        // A drag, or a touch that only stopped momentum, must not also activate.
-        suppressClickRef.current = true;
-        setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 60);
-      }
-      if (canceled) engine.cancel(event.timeStamp);
-      else engine.release(event.timeStamp);
-    },
-    []
-  );
+  const endGesture = (
+    event: ReactPointerEvent<HTMLElement>,
+    canceled: boolean
+  ) => {
+    const gesture = gestureRef.current;
+    const engine = engineRef.current;
+    if (!gesture || !engine || gesture.id !== event.pointerId) return;
+    gestureRef.current = null;
+    if (gesture.moved || gesture.caught) {
+      // A drag, or a touch that only stopped momentum, must not also activate.
+      suppressClickRef.current = true;
+      setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 60);
+    }
+    if (canceled) engine.cancel(event.timeStamp);
+    else engine.release(event.timeStamp);
+  };
+
+  const gestureHandlers = {
+    onPointerDown,
+    onPointerMove,
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) =>
+      endGesture(event, false),
+    onPointerCancel: (event: ReactPointerEvent<HTMLElement>) =>
+      endGesture(event, true),
+  };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const engine = engineRef.current;
@@ -454,7 +456,7 @@ export function ActionDial({
             'focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-btn-primary-foreground'
         )}
         onClick={event => {
-          if (suppressClickRef.current) {
+          if (!picker && suppressClickRef.current) {
             event.preventDefault();
             return;
           }
@@ -472,10 +474,7 @@ export function ActionDial({
         picker ? 'grid min-w-0 gap-2' : 'touch-none',
         className
       )}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={event => endGesture(event, false)}
-      onPointerCancel={event => endGesture(event, true)}
+      {...(!picker ? gestureHandlers : undefined)}
       data-testid='action-dial'
       data-action-dial-layout={layout}
       data-position={selectedIndex}
@@ -510,6 +509,7 @@ export function ActionDial({
             aria-activedescendant={`${uid}-${activeIndex}`}
             aria-describedby={hintId}
             onKeyDown={handleKeyDown}
+            {...(picker ? gestureHandlers : undefined)}
             className={cn(
               'rounded-3xl',
               picker
