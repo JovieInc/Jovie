@@ -203,7 +203,7 @@ jobs:
           - Claim: Renewed surfaces have current certification digests after validated browser capture.
           - Area: design
           - Theme: certification-reliability
-          - Metric: stale groups among renewed surfaces | groups | lower | ${renewed_count} | ${remaining_count} | apply.json and remaining.json in the workflow log | Read the apply output and run node scripts/surface-recertify.mjs list on this PR head, filtering to renewed IDs.
+          - Metric: stale groups among renewed surfaces | groups | lower | ${renewed_count} | ${remaining_count} | apply.json and remaining.json in the workflow log | node scripts/surface-recertify.mjs list on this PR head, filtered to renewed IDs
           - Verify: ${run_url}
 
           ## Blast radius
