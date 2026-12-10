@@ -554,12 +554,12 @@ const nextConfig = {
       },
       {
         source: '/app/analytics',
-        destination: '/app/audience',
+        destination: '/app/contacts?tab=audience',
         permanent: false,
       },
       {
         source: '/app/dashboard/analytics',
-        destination: '/app/audience',
+        destination: '/app/contacts?tab=audience',
         permanent: false,
       },
       ...legacyAppRedirects,

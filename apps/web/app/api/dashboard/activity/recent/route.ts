@@ -291,7 +291,7 @@ export async function GET(request: NextRequest) {
             rendered.kind === 'sentence' ? `${rendered.text}.` : row.label,
           icon: getActivityIcon(row.eventType),
           timestamp: toISOStringSafe(row.timestamp),
-          href: APP_ROUTES.AUDIENCE,
+          href: APP_ROUTES.CONTACTS_AUDIENCE,
         };
       });
 
@@ -350,7 +350,7 @@ export async function GET(request: NextRequest) {
             description: `${actorLabel}${locationLabel} ${phrase}.`,
             icon,
             timestamp: toISOStringSafe(row.createdAt),
-            href: APP_ROUTES.AUDIENCE,
+            href: APP_ROUTES.CONTACTS_AUDIENCE,
           };
         });
 
@@ -369,7 +369,7 @@ export async function GET(request: NextRequest) {
             description: `${actorLabel}${locationLabel} visited your Jovie profile.`,
             icon: 'visit',
             timestamp,
-            href: APP_ROUTES.AUDIENCE,
+            href: APP_ROUTES.CONTACTS_AUDIENCE,
           };
         });
 
@@ -418,7 +418,7 @@ export async function GET(request: NextRequest) {
           description,
           icon: 'email' as const,
           timestamp: toISOStringSafe(row.createdAt),
-          href: APP_ROUTES.AUDIENCE,
+          href: APP_ROUTES.CONTACTS_AUDIENCE,
         };
       });
 

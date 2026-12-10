@@ -6,7 +6,12 @@ import { LiquidGlassMenu } from './LiquidGlassMenu';
 
 const primaryItems: LiquidGlassMenuItem[] = [
   { id: 'home', label: 'Home', href: APP_ROUTES.DASHBOARD, icon: Home },
-  { id: 'audience', label: 'Audience', href: APP_ROUTES.AUDIENCE, icon: Users },
+  {
+    id: 'audience',
+    label: 'Audience',
+    href: APP_ROUTES.CONTACTS_AUDIENCE,
+    icon: Users,
+  },
   {
     id: 'analytics',
     label: 'Analytics',

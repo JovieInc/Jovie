@@ -125,6 +125,28 @@ describe('SettingsPaySection certificate', () => {
     await expectNoA11yViolations(failed.container);
   });
 
+  it('opens the canonical Contacts audience tab from payment traffic', async () => {
+    const user = userEvent.setup();
+    summaryState.data = summary({
+      paymentState: 'active',
+      provider: 'stripe',
+      tipUrl: 'https://jov.ie/story-artist/pay',
+      tipVisits: 12,
+      tipsReceived: 2,
+      totalReceivedCents: 500,
+      monthReceivedCents: 500,
+      narrative: '2 fans paid you $5.00 total.',
+    });
+    renderSection();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'View payment traffic in Analytics',
+      })
+    );
+    expect(push).toHaveBeenCalledWith(APP_ROUTES.CONTACTS_AUDIENCE);
+  });
+
   it('renders a live summary inside an RTL document', async () => {
     summaryState.data = summary({
       paymentState: 'ready_no_activity',
