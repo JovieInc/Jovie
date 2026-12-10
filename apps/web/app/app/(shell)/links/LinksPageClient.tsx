@@ -31,6 +31,7 @@ import { copyToClipboard } from '@/hooks/useClipboard';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import { captureError } from '@/lib/error-tracking';
+import { formatShortDateUTC } from '@/lib/utils/date-formatting';
 import {
   LINKS_COLUMNS,
   LINKS_ROW_MODE,
@@ -51,7 +52,6 @@ import {
 
 const COPY_FEEDBACK_MS = 1200;
 const [clicks, lastClick, topSource] = getEntityRailConfig('link').stats;
-const SHARE_TAB = 'where to share';
 
 async function copyOneTapTrackedLink(row: LinkRow): Promise<boolean> {
   const { url, presetLabel } = buildOneTapTrackedUrl(row);
@@ -268,6 +268,7 @@ function LinkInspector({
       markTrackedCopied(trackedResetRef);
     }
   };
+  const isScanCount = row.clicksLabel === 'scans';
 
   return (
     <EntityRail
@@ -285,7 +286,7 @@ function LinkInspector({
       contextMenuItems={overflowMenuItems}
       stats={[
         {
-          label: row.clicksLabel === 'scans' ? 'Scans' : clicks.label,
+          label: isScanCount ? 'Scans' : clicks.label,
           value: row.clicks === null ? undefined : String(row.clicks),
           hint:
             row.clicks !== null && row.clicksLabel === '7d clicks'
@@ -293,7 +294,18 @@ function LinkInspector({
               : undefined,
           notMeasuredSource: clicks.measuredBy,
         },
-        { label: lastClick.label, notMeasuredSource: lastClick.measuredBy },
+        {
+          label: isScanCount ? 'Last scan' : lastClick.label,
+          value:
+            isScanCount &&
+            row.lastScannedAt &&
+            Number.isFinite(Date.parse(row.lastScannedAt))
+              ? formatShortDateUTC(row.lastScannedAt)
+              : undefined,
+          notMeasuredSource: isScanCount
+            ? 'source-link scan timestamp'
+            : lastClick.measuredBy,
+        },
         { label: topSource.label, notMeasuredSource: topSource.measuredBy },
       ]}
       overviewProperties={[
@@ -319,13 +331,14 @@ function LinkInspector({
       overviewContent={
         row.entityHref ? (
           <div className='px-3'>
-            <Link
-              href={row.entityHref}
-              className='inline-flex items-center gap-1.5 text-primary-token underline-offset-2 hover:underline'
-            >
-              <ExternalLink className='size-3.5' aria-hidden='true' />
-              Open entity
-            </Link>
+            <Button asChild variant='ghost' size='sm'>
+              <Link href={row.entityHref}>
+                <ExternalLink className='size-3.5' aria-hidden='true' />
+                {row.entityHref === APP_ROUTES.TOUR_DATES
+                  ? 'Open tour dates'
+                  : `Open ${row.type.toLowerCase()}`}
+              </Link>
+            </Button>
           </div>
         ) : null
       }
@@ -333,7 +346,7 @@ function LinkInspector({
       onTabChange={setActiveTab}
       data-testid='links-inspector'
     >
-      {activeTab === 'destinations' || activeTab === SHARE_TAB ? (
+      {activeTab === 'destinations' || activeTab === 'share' ? (
         <div
           className='px-3 pb-3'
           data-testid={

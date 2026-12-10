@@ -95,3 +95,15 @@ it('requires the pinned Library documents capture for the document workspace and
     true
   );
 });
+
+it('routes shared entity tab changes to the four-tab Links story', () => {
+  const directory = 'apps/web/components/molecules/drawer';
+  const captures = routeChangedFiles(
+    ['EntityRail.tsx', 'EntityRail.stories.tsx', 'entityRailConfig.ts'].map(
+      file => `${directory}/${file}`
+    )
+  );
+  assert.deepEqual(captures.routes.map(captureStoryId), [
+    'molecules-drawer-entityrail--link',
+  ]);
+});

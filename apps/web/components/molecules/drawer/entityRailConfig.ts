@@ -4,6 +4,7 @@ import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
 /** One fixed rail width on >= lg; `wide` (documents) is the only variant. */
 export const RAIL_WIDTH = SIDEBAR_WIDTH;
 export const RAIL_WIDTH_WIDE = 480;
+export const ENTITY_RAIL_COMPACT_TAB_LABEL_LIMIT = 12;
 
 export interface EntityRailTab {
   /** Stable tab id: the label lowercased. */
@@ -88,7 +89,7 @@ export const ENTITY_RAIL_ENTITY_TABLE = {
   ),
   link: entity(
     'Link',
-    ['Overview', 'Destinations', 'Where To Share', 'Activity'],
+    ['Overview', 'Destinations', 'Share', 'Activity'],
     ['Clicks', 'smart-link analytics'],
     ['Last click', 'smart-link analytics'],
     ['Top source', 'referrer analytics']

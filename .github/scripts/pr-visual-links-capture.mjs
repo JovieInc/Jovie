@@ -43,7 +43,7 @@ export async function prepareLinksCapture(page, { timeout = 30_000 } = {}) {
     .getByTitle('https://open.spotify.com/album/screen-cert-midnight')
     .waitFor({ state: 'visible', timeout });
   await inspector
-    .getByRole('tab', { name: 'Where To Share' })
+    .getByRole('tab', { name: 'Share', exact: true })
     .click({ timeout });
   for (const name of ['Copy Tracked Link', 'Copy Link', 'Copy With UTM']) {
     await inspector
