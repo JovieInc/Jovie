@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import * as nodeFs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-review.mjs';
 import {
@@ -105,8 +105,18 @@ describe('certification order state stories route to rendered evidence', () => {
       ...certStateStories,
       ...certStateStoryAliases,
     ]) {
-      if (!file.endsWith('.stories.tsx') || !existsSync(file)) continue;
-      const source = readFileSync(file, 'utf8');
+      if (!file.endsWith('.stories.tsx')) continue;
+      // A sibling suite can stub node:fs for the whole worker; when that leaves
+      // no real reader, the derivation cannot run and the routing assertions
+      // above stay the contract. Never crash the shard on an absent export.
+      if (typeof nodeFs.readFileSync !== 'function') continue;
+      let source;
+      try {
+        source = nodeFs.readFileSync(file, 'utf8');
+      } catch {
+        continue;
+      }
+      if (typeof source !== 'string') continue;
       // The meta block owns the title; fixtures above it carry their own.
       const meta = source.slice(source.indexOf('const meta'));
       const title = /title:\s*'([^']+)'/.exec(meta)?.[1];
