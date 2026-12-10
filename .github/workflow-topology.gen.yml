@@ -184,18 +184,6 @@ nodes:
       - workflow_call
     terminalReceipt: job:canary-health-gate
     jobCount: 1
-  - name: Changelog Writing Eval
-    path: .github/workflows/changelog-writing-eval.yml
-    active: true
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - pull_request
-      - workflow_dispatch
-    terminalReceipt: job:changelog-writing-eval
-    jobCount: 1
   - name: Chat Media Prod Smoke
     path: .github/workflows/chat-media-prod-smoke.yml
     active: true
