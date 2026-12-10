@@ -1,3 +1,5 @@
+import { COMPANY_IDENTITY } from '@/data/companyIdentity';
+
 /** Shared support copy for the /support contact-and-fallback surface. */
 export const SUPPORT_SEO_COPY = {
   description:
@@ -36,5 +38,6 @@ export const SUPPORT_PAGE_COPY = {
   email: {
     title: 'Prefer Email?',
     body: 'Write to the team directly.',
+    address: COMPANY_IDENTITY.supportEmail,
   },
 } as const;

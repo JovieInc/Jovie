@@ -19,7 +19,12 @@ export function rpcOk(id: JsonRpcId | undefined, result: unknown) {
 export function rpcError(
   id: JsonRpcId | undefined,
   code: number,
-  message: string
+  message: string,
+  data?: unknown
 ) {
-  return { jsonrpc: '2.0' as const, id: id ?? null, error: { code, message } };
+  return {
+    jsonrpc: '2.0' as const,
+    id: id ?? null,
+    error: { code, message, ...(data === undefined ? {} : { data }) },
+  };
 }

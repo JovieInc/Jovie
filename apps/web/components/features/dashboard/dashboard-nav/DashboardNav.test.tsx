@@ -38,6 +38,7 @@ describe('shell sidebar IA workspace', () => {
   it('exposes ov-shell-nav when workspace is ov', () => {
     renderDashboardNav({ renderFn: render, workspace: 'ov' });
     expect(screen.getByTestId('ov-shell-nav')).toBeInTheDocument();
+    expect(screen.getByTestId('ov-shell-nav')).toHaveClass('flex-none');
     expect(screen.queryByTestId('dashboard-nav')).not.toBeInTheDocument();
   });
 });

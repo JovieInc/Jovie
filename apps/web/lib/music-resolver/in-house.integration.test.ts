@@ -44,6 +44,7 @@ vi.mock('@/lib/utils/logger', () => ({
 import timArtist from '../dsp-enrichment/providers/fixtures/tim-white-musicbrainz.json';
 import timUrl from '../dsp-enrichment/providers/fixtures/tim-white-musicbrainz-url.json';
 import { resolveInHouse } from './in-house';
+import { resetProviderCachesForTests } from './provider-read';
 
 const TIM_ID = '51972833-bb04-46b7-9401-45a5ab449ebd';
 const OTHER_TIM_ID = '8ac57f9f-0188-450a-b177-db336e5c2870';
@@ -56,6 +57,8 @@ function mockResponse(payload: unknown, status = 200) {
 describe('Music resolver MusicBrainz integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetProviderCachesForTests();
+
     mockExecute.mockImplementation(fn => fn());
     mockLimit.mockResolvedValue({
       success: true,
