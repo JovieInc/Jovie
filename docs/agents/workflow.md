@@ -43,7 +43,10 @@ A title starting with `fix:` fails Fleet Rules Evidence (and the first Source
 Validation run) unless the body has a `## Red-before-green` heading and both
 `- Failing command: <cmd>` and `- Failing run (before fix): <https://github.com/JovieInc/Jovie/actions/runs/ID>`.
 Pass the body file to preflight (`--body-file`) before opening. Not a repair?
-Use `chore`/`ci`/`docs`/`refactor` and do not check the bug-fix box.
+Use `chore`/`docs`/`refactor` and do not check the bug-fix box. A title scoped
+`ci`, `perf`, `build`, `queue`, `throughput`, or `preflight` also fails the
+first Source Validation run without a `## Win` section (claim, area, theme,
+metric, verify). Copy the block from `scripts/lib/wins-ledger.mjs` `WIN_TEMPLATE`.
 Before publication follow `docs/PR_FLOW.md`: coherent draft → rolling CI → review
 and required checks. Auth/payment edits use CI + Migration Guard, not an extra
 human merge gate. Sensitive surfaces: proxy, migrations, billing, entitlements,
