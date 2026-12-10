@@ -84,6 +84,14 @@ describe('marketing critic detectors (Chromium)', () => {
     );
   });
 
+  it('stays silent on the pay landing quiet fixture (JOV-17137)', async () => {
+    const found = await detect(fixture('pay-landing-quiet.html'));
+    assert.deepEqual(
+      found.filter(f => f.detector === 'icon-tiles'),
+      []
+    );
+  });
+
   it('only reports touch-only copy on desktop widths', async () => {
     const found = await detect(fixture('red.html'), 390);
     assert.ok(!found.some(f => f.detector === 'desktop-touch-copy'));

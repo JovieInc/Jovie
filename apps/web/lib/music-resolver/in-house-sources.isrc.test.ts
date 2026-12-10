@@ -81,4 +81,22 @@ describe('trackByIsrc', () => {
 
     expect(result.map(track => track.provider)).toEqual(['spotify']);
   });
+
+  it('preserves Deezer version text even when Apple returns a different title for the ISRC', async () => {
+    mocks.lookupAppleMusicByIsrc.mockResolvedValue({
+      url: 'https://music.apple.com/us/song/deezer-song/1',
+      trackName: 'Deezer Song',
+      artistName: 'Deezer Artist',
+    });
+    mocks.lookupDeezerByIsrc.mockResolvedValue(
+      deezerRow({ title: 'Deezer Song (Live)' })
+    );
+    const result = await createDefaultInHouseSources().trackByIsrc(
+      'USABC1234567',
+      'US'
+    );
+    expect(result.find(track => track.provider === 'deezer')?.title).toBe(
+      'Deezer Song (Live)'
+    );
+  });
 });

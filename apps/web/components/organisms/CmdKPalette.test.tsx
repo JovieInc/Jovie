@@ -580,6 +580,7 @@ describe('CmdKPalette', () => {
     ).toHaveAttribute('aria-selected', 'true');
   });
 
+  // The reset now runs in the close handler, not an effect keyed on `open`.
   it('resets and refocuses the controlled main search after close and reopen', () => {
     render(<MainPlaneReopenHarness />);
 

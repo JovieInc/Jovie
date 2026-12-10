@@ -1,0 +1,23 @@
+{
+  "id": "S5-0002",
+  "release": "GBAYE9400100",
+  "input": {
+    "kind": "track",
+    "input": "Creep - Sasha Remix",
+    "artist": "Radiohead"
+  },
+  "expect": {
+    "status": "ambiguous",
+    "ambiguous": true,
+    "must_not_match": [
+      {
+        "title": "Creep",
+        "artist": "Radiohead"
+      }
+    ],
+    "links_acceptable": [],
+    "links_min": 0
+  },
+  "tags": ["version-trap", "remix"],
+  "notes": "A remix title must never collapse to the studio recording."
+}

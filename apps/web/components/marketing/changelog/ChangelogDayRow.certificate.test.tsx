@@ -21,6 +21,7 @@ const LEAD: CustomerChangelogEntry = {
   date: '2026-11-03',
   summary: 'Fans can hear a release without leaving the page.',
   category: 'new',
+  audience: 'artists',
   capabilities: [],
   surfaces: [],
   availability: 'ga',

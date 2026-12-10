@@ -18,8 +18,8 @@
  * biome.json) still force both full lists — they rewrite every contract's
  * runner or inputs. Every other path, including non-test JS/TS under
  * scripts/, uses testsAffectedBy (plus the copy-inventory / shell-IA /
- * sparse-closure unions below). Package changes still pull sparse-checkout
- * closure: its recursive reads cannot be inferred from literal imports.
+ * sparse-closure unions below). Sparse-checkout closure reads package modules,
+ * scripts and workflow manifests recursively, beyond literal test imports.
  * The node and vitest lists run concurrently.
  *
  * Remasure note (JOV-16231 #27400): Aff scripts-only PRs no longer set
@@ -82,6 +82,8 @@ export const SHELL_IA_SCAN_ROOTS = Object.freeze([
 ]);
 const SPARSE_CLOSURE_TEST =
   'scripts/lib/__tests__/sparse-checkout-import-closure.test.mjs';
+const SPARSE_CLOSURE_INPUT =
+  /^(?:packages\/|\.github\/(?:actions|workflows)\/|scripts\/.*\.(?:[cm]?[jt]sx?|sh|py)$)/u;
 
 /** @param {string} file */
 export function copyInventoryScanPath(file) {
@@ -206,7 +208,7 @@ export function selectScriptContracts(changed, options = {}) {
       vitest,
       select(vitest, changedFiles, root),
       SPARSE_CLOSURE_TEST,
-      changedFiles.some(file => file.startsWith('packages/'))
+      changedFiles.some(file => SPARSE_CLOSURE_INPUT.test(file))
     ),
   };
 }
