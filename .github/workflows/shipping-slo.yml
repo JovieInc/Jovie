@@ -120,6 +120,36 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/merge-queue-speed.mjs --hours 24 --max-jobs 200 >> "$GITHUB_STEP_SUMMARY" || true
 
+      # Recurring queue-ejection signature ledger (TIM-239): failed
+      # merge-group receipts grouped into classes (failing check x workflow x
+      # path-class). Advisory like its sibling measures: a deferral writes an
+      # unknown snapshot (never zero) instead of failing the SLO run. Budget
+      # guard inside: reads stop under the 1,500-core-call reserve. Read-only
+      # on the queue: ejection issues are read, nothing is dequeued/enqueued.
+      - name: Measure queue ejection signatures
+        id: queue-ejection
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          node --test scripts/lib/__tests__/queue-ejection-ledger.test.mjs || echo "::warning::queue-ejection ledger contract test failed"
+          node scripts/queue-ejection-ledger.mjs collect --days 14 \
+            --write --json "$RUNNER_TEMP/queue-ejection.json" \
+            --stage-events "$RUNNER_TEMP/queue-ejection-stage-events.ndjson" || true
+          RECURRING=$(jq '.queue_ejection_recurring_class_count // 0' "$RUNNER_TEMP/queue-ejection.json" 2>/dev/null || echo 0)
+          echo "recurring=$RECURRING" >> "$GITHUB_OUTPUT"
+
+      - name: Publish queue-ejection stage events
+        # stage-manifest source queue-ejection-ledger (kind: events, artifact).
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: queue-ejection-ledger
+          path: ${{ runner.temp }}/queue-ejection-stage-events.ndjson
+          retention-days: 28
+          if-no-files-found: ignore
+
       - name: Measure and evaluate
         id: slo
         env:
@@ -183,6 +213,7 @@ jobs:
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           git switch -c "$BRANCH"
           git add docs/metrics/shipping-slo-latest.json docs/metrics/blog-publish-latency-latest.json docs/metrics/stage-timings-latest.json
+          git add docs/metrics/queue-ejection-latest.json docs/metrics/queue-ejection-ledger.ndjson 2>/dev/null || true
           [ ! -f docs/metrics/merge-queue-speed-latest.json ] || git add docs/metrics/merge-queue-speed-latest.json
           git add docs/metrics/review-escapes-latest.json 2>/dev/null || true
           git add docs/metrics/merge-to-live-latest.json 2>/dev/null || true
@@ -234,6 +265,17 @@ jobs:
             --report "$REPORT" --repo "${{ github.repository }}" \
             --run-url "$RUN_URL" \
             --receipt "$RUNNER_TEMP/shipping-slo-intake.json"
+
+      # One deduped Linear issue per recurring class (threshold: distinct PRs),
+      # fingerprint-upserted so a recurrence updates instead of refiling.
+      # Capped per run; the rest recur on the next scheduled collection.
+      - name: File recurring queue-ejection issues
+        if: ${{ always() && steps.queue-ejection.outputs.recurring != '0' && steps.queue-ejection.outputs.recurring != '' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: |
+          node scripts/queue-ejection-ledger.mjs file-issues \
+            --snapshot "$RUNNER_TEMP/queue-ejection.json" || true
 
       - name: Preserve shipping SLO delivery receipt
         if: ${{ always() }}
