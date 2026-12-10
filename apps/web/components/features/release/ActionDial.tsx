@@ -258,7 +258,7 @@ export function ActionDial({
 
   // Non-passive so the wheel can claim the scroll, only while the dial can move.
   useEffect(() => {
-    const root = picker ? listboxRef.current : rootRef.current;
+    const root: HTMLElement | null = (picker ? listboxRef : rootRef).current;
     if (!root || count < 2) return;
     const onWheel = (event: WheelEvent) => {
       const engine = engineRef.current;
