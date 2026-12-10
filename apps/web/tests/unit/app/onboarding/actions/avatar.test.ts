@@ -110,7 +110,7 @@ describe('remote avatar source policy in the action', () => {
 
   it('still accepts a local HTTP avatar outside production', async () => {
     const fetchMock = vi.fn(
-      async () =>
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
         new Response(
           new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
           { status: 200, headers: { 'content-type': 'image/png' } }
