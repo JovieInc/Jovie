@@ -98,7 +98,7 @@ export const ENTITY_RAIL_ENTITY_TABLE = {
     ['Overview', 'Activity'],
     [CANONICAL_METRICS.ticket_clicks.label, 'ticket-link analytics'],
     ['Views', 'profile analytics'],
-    ['Days to show', 'calendar events']
+    ['Ranked Cities', 'ticket-link city analytics']
   ),
   task: entity(
     'Task',
