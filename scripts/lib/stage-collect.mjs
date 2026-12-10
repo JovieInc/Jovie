@@ -17,7 +17,14 @@ const ACTIONS_APP_ID = 15368;
 const PR_PAGE = 25;
 const NODE_BATCH = 40;
 const RUN_PAGE_CAP = 10;
-const FEED_MAX_BYTES = 8 * 1024 * 1024;
+
+import {
+  FEED_MAX_BYTES,
+  fetchStageFeed as fetchFeed,
+} from './stage-collect-feed.mjs';
+
+export { FEED_TIMEOUT_MS } from './stage-collect-feed.mjs';
+
 // Artifact sources (one artifact per producer run) are sampled evenly across
 // the window: automation-liveness alone uploads ~58 a day, and each download
 // takes ~2s inside the 35-minute job.
@@ -261,17 +268,6 @@ export function attachJobs({ gh, runs }) {
   }
   return runs;
 }
-async function fetchText(fetchImpl, url, headers = {}) {
-  const response = await fetchImpl(url, {
-    headers,
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const text = await response.text();
-  if (text.length > FEED_MAX_BYTES) throw new Error('feed exceeds size cap');
-  return text;
-}
-
 function parseTimingsBody(text) {
   try {
     const body = JSON.parse(text);
@@ -576,16 +572,19 @@ export async function collectStageRaw({
       continue;
     }
     if (source.kind === 'events') {
-      const text = await settle(sources, id, () =>
-        fetchText(fetchImpl, source.url)
+      const res = await settle(sources, id, () =>
+        fetchFeed(fetchImpl, source.url)
       );
-      if (text !== null) {
-        const parsed = parseStageEventFeed(text, manifest);
+      if (res !== null) {
+        const parsed = parseStageEventFeed(res.text, manifest);
         feeds[id] = parsed;
         sources[id] = {
           ok: true,
           n: parsed.events.length,
           rejected: parsed.rejected.length,
+          ...(res.complete
+            ? {}
+            : { complete: false, partial: true, readErrors: res.readErrors }),
         };
       }
     } else if (source.kind === 'timings') {
@@ -594,15 +593,15 @@ export async function collectStageRaw({
         sources[id] = { ok: false, n: 0, error: `${source.auth} not set` };
         continue;
       }
-      const text = await settle(sources, id, () =>
-        fetchText(
+      const res = await settle(sources, id, () =>
+        fetchFeed(
           fetchImpl,
           source.url,
           secret ? { authorization: `Bearer ${secret}` } : {}
         )
       );
-      if (text !== null) {
-        const body = parseTimingsBody(text);
+      if (res !== null) {
+        const body = parseTimingsBody(res.text);
         if (body.error) {
           sources[id] = { ok: false, n: 0, error: body.error };
           continue;

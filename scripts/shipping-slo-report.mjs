@@ -4,10 +4,6 @@
  *
  *   node scripts/shipping-slo-report.mjs validate
  *       Validate docs/metrics/shipping-slo-baseline.json. Exit 1 on error.
- *   node scripts/shipping-slo-report.mjs refresh-latest
- *       Regenerate conflicting latest snapshots from origin/main and live
- *       evidence without changing the baseline or its daily history.
- *
  *   node scripts/shipping-slo-report.mjs report [--input raw.json]
  *          [--workflows ci.yml,...] [--days 21] [--write-latest]
  *          [--ratchet] [--json out.json] [--lanes lanes-view.json]
@@ -21,13 +17,6 @@
  *       Exit 0 always on success; the verdict object carries regressions so
  *       the workflow can decide whether to file slo-regression issues.
  *
- * Raw input shape (produced by `collect` / consumed by `report`):
- *   { collectedAt, runs: {pull_request:[], merge_group:[], main:[]},
- *     mergedPrs: [{number,title,headRefName,createdAt,mergedAt,mergeCommitSha}],
- *     ciGateEvidence: { basis, collectedAt, cohorts },
- *     timelines: { <prNumber>: [{type, at}] },
- *     deployments: [{status, createdAt, sha}],
- *     productionVerifications: [{sha, verifiedAt}] }
  */
 
 import { execFileSync } from 'node:child_process';
@@ -68,7 +57,10 @@ import {
   throughputTrend,
   validateBaseline,
 } from './lib/shipping-slo.mjs';
-import { markdownSummary } from './lib/shipping-slo-markdown.mjs';
+import {
+  markdownSummary,
+  wireSummerPickupIntoShippingSlo,
+} from './lib/shipping-slo-markdown.mjs';
 
 export {
   markdownSummary,
@@ -616,16 +608,21 @@ export function buildReport(
     });
   }
   const gistSlo = buildGistSloBlock(flat, evaluation, { now: nowMs });
+  wireSummerPickupIntoShippingSlo({
+    raw,
+    mergedPrs: merged,
+    metrics,
+    gistSlo,
+    evaluation,
+    gateTiming,
+    nowMs,
+  });
   gistSlo.manualQueueJumps = manualJumps;
   gistSlo.ciGateTiming = gateTiming;
   gistSlo.leadTimeByProvider = metrics.leadTimeByProvider;
   if (stageTimings) gistSlo.stages = buildStageSummary(stageTimings);
-  // DORA four keys and per-lane flow in the one central snapshot. The lanes
-  // block is filled from the lanes doctor's view (work_lane.py `view()`).
   gistSlo.dora = doraGistBlock(metrics.dora, flat);
   gistSlo.lanes = lanesFlowBlock(lanesView, { nowMs });
-  // Escape tracking (scripts/review-escapes.mjs) writes its snapshot before
-  // this report runs; Summer reads it through the same lanes status feed.
   if (existsSync(ESCAPES_PATH)) {
     try {
       const {
