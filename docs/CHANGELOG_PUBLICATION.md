@@ -66,9 +66,9 @@ No runtime LLM judge runs in the publication path. Quality is enforced once, det
 Run the local deterministic check anytime:
 
 ```bash
-node scripts/changelog-writing-eval.mjs --calibrate
-node scripts/changelog-writing-eval.mjs --published --strict
-node scripts/changelog-writing-eval.mjs --published --audience developers --strict
+node scripts/changelog-writing-check.mjs --calibrate
+node scripts/changelog-writing-check.mjs --published --strict
+node scripts/changelog-writing-check.mjs --published --audience developers --strict
 node scripts/check-customer-changelog-editorial.mjs
 ```
 

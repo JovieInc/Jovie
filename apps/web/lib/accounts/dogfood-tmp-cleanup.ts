@@ -23,6 +23,7 @@ import {
   FOUNDER_REVIEW_SOURCE,
   FOUNDER_REVIEW_UPLOAD_LEASE_SOURCE,
 } from '@/lib/founder-review/contract';
+import { ORDINARY_RUN_PUBLICATION_OWNER } from '@/lib/profile/ordinary-run-publication';
 import { PRODCERT_NEW_USER_EMAIL_PATTERN } from '@/lib/synthetic/prodcert-identities';
 import {
   DOGFOOD_ACCOUNT_EMAIL_TAG,
@@ -216,6 +217,12 @@ export async function runDogfoodTmpCleanup(
       ? lt(users.createdAt, cutoff)
       : lte(users.createdAt, cutoff),
     drizzleSql`lower(${users.email}) like ${family.like}`,
+    drizzleSql`not exists (
+      select 1 from ${testAccountLeases}
+      where ${testAccountLeases.email} = lower(${USERS_EMAIL})
+        and ${testAccountLeases.owner} = ${ORDINARY_RUN_PUBLICATION_OWNER}
+        and ${testAccountLeases.purpose} = 'walk'
+    )`,
     family.extraGuard?.(now)
   );
 

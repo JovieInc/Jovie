@@ -85,7 +85,10 @@ function NavRow({
 
 function GroupLabel({ children }: { readonly children: string }) {
   return (
-    <span className={cn(OPERATOR_NAV_GROUP_LABEL, SHELL_RAIL_LABEL)}>
+    <span
+      data-seam=''
+      className={cn(OPERATOR_NAV_GROUP_LABEL, SHELL_RAIL_LABEL)}
+    >
       {children}
     </span>
   );

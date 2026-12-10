@@ -118,7 +118,10 @@ vi.mock('@/lib/db', () => ({
     execute: mockDbExecute,
     select: mockDbSelect,
     insert: mockDbInsert,
+    transaction: async (operation: (tx: unknown) => Promise<unknown>) =>
+      operation({ execute: async () => ({ rows: [] }) }),
   },
+  applyRlsTransactionUser: async () => {},
   withRetry: vi.fn((operation: () => Promise<unknown>) => operation()),
 }));
 

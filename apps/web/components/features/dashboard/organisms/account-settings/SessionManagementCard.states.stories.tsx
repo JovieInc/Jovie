@@ -150,6 +150,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Partial: Better Auth client session is still hydrating, so listSessions stays off. */
+export const PartialAwaitingClientSession: Story = {
+  args: { sessionsEnabled: false },
+};
+
 /** Offline: the session list request cannot reach the network. */
 export const OfflineListFailed: Story = {
   decorators: [sessionsFetch('offline')],
