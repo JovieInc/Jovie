@@ -1,18 +1,6 @@
-// Recurring queue-ejection signature ledger (TIM-239, RSI shortlist #1 of the
-// 2026-12-10 loop inventory: the eject sensor fires daily, the dedup/ratchet
-// stage was manual). Main Red Eject already posts structured evidence on every
-// ejection and TIM-161's supervisor logs failed merge-group receipts, but
-// nothing groups those receipts into recurring failure classes, so the
-// 2026-11-19 cancel-cause analysis had to be done by hand.
-//
-// Dedup key (JOV-6 sign-off 2026-12-10): failing check x workflow x path-class.
-// One fingerprint per class; a threshold files exactly one Linear issue per
-// recurring class through the repo's existing fingerprint-dedup helper, and
-// a recurrence updates that issue instead of refiling.
-//
-// This module is the pure half; the CLI half (scripts/queue-ejection-ledger.mjs)
-// does all GitHub and Linear I/O. Read-only on the queue: no dequeue, enqueue
-// or label writes anywhere in this loop.
+// Recurring queue-ejection signature ledger (TIM-239).
+// Dedup key: failing check x workflow x path-class. Pure half; the CLI does I/O.
+// Read-only on the queue.
 import { createHash } from 'node:crypto';
 import { parseQueueRef } from './merge-queue-cancel-causes.mjs';
 
