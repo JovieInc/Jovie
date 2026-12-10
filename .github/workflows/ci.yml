@@ -505,6 +505,8 @@ jobs:
       # for coalesced heads. Downstream exact-diff gates must use this same SHA.
       path_diff_base_sha: ${{ steps.detect.outputs.path_diff_base_sha || '' }}
       path_diff_head_sha: ${{ steps.detect.outputs.path_diff_head_sha || '' }}
+      migration_guard_base_sha: ${{ steps.migration-guard-scope.outputs.base_sha }}
+      migration_guard_paths_changed: ${{ steps.migration-guard-scope.outputs.paths_changed }}
       run_jovie_product: ${{ steps.detect.outputs.run_jovie_product || 'false' }}
       # Missing selector output fails closed. Only exact source-PR evidence may
       # bypass the multi-gigabyte dependency bootstrap in ci-fast typecheck.
@@ -521,6 +523,22 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      - name: Pin combined Migration Guard range
+        id: migration-guard-scope
+        if: github.event_name == 'merge_group'
+        shell: bash
+        env:
+          QUEUE_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$QUEUE_HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$(git rev-parse HEAD)" == "$QUEUE_HEAD_SHA" ]]
+          MAIN_SHA=$(git rev-parse --verify 'refs/remotes/origin/main^{commit}')
+          BASE_SHA=$(git merge-base --all "$MAIN_SHA" "$QUEUE_HEAD_SHA")
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          CHANGED=$(git diff --name-only --no-ext-diff --no-renames "$BASE_SHA" "$QUEUE_HEAD_SHA" -- apps/web/drizzle/)
+          paths_changed=false
+          if [[ -n "$CHANGED" ]]; then paths_changed=true; fi
+          printf 'base_sha=%s\npaths_changed=%s\n' "$BASE_SHA" "$paths_changed" >> "$GITHUB_OUTPUT"
       - name: Run deterministic brand safety scan
         if: ${{ github.event_name != 'workflow_dispatch' }}
         shell: bash
@@ -3126,17 +3144,18 @@ jobs:
     outputs:
       run_full_ci: ${{ steps.check_changes.outputs.run_full_ci }}
     steps:
+      - name: Check for relevant changes
+        id: check_changes
+        shell: bash
+        run: echo "run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle == 'true' || needs.ci-path-changes.outputs.migration_guard_paths_changed == 'true' }}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: needs.ci-path-changes.outputs.run_drizzle == 'true'
+        if: steps.check_changes.outputs.run_full_ci == 'true'
         with:
+          ref: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.sha }}
           fetch-depth: 0
           # Tags are unused by the guard and can exhaust the 3m job
           # budget on this large repo (hundreds of release tags).
           fetch-tags: false
-      - name: Check for relevant changes
-        id: check_changes
-        shell: bash
-        run: echo "run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle }}" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.check_changes.outputs.run_full_ci == 'true'
         with:
@@ -3158,10 +3177,20 @@ jobs:
           # Run migration guard and validation from apps/web directory
           cd apps/web
 
-          ./scripts/check-migrations.sh
-          ./scripts/validate-migrations.sh
+          case "$GITHUB_EVENT_NAME" in
+            merge_group) MIGRATION_BASE_SHA="$QUEUE_BASE_SHA"; MIGRATION_HEAD_SHA="$QUEUE_HEAD_SHA" ;;
+            pull_request) MIGRATION_BASE_SHA="$PR_BASE_SHA"; MIGRATION_HEAD_SHA="$GITHUB_SHA" ;;
+            push) MIGRATION_BASE_SHA="$PUSH_BASE_SHA"; MIGRATION_HEAD_SHA="$GITHUB_SHA" ;;
+            *) echo "::error::Unsupported Migration Guard event: $GITHUB_EVENT_NAME"; exit 1 ;;
+          esac
+          ./scripts/check-migrations.sh --ci "$MIGRATION_BASE_SHA" "$MIGRATION_HEAD_SHA"
+          BASE_BRANCH="$MIGRATION_BASE_SHA" ./scripts/validate-migrations.sh
           pnpm exec tsx scripts/online-index-migrate.ts --validate-only
         env:
+          QUEUE_BASE_SHA: ${{ needs.ci-path-changes.outputs.migration_guard_base_sha }}
+          QUEUE_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BASE_SHA: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           GITHUB_REPOSITORY: ${{ github.repository }}
