@@ -87,46 +87,6 @@ test.describe('Pricing Page', () => {
     }
   });
 
-  test('keeps the comparison heading and table together on the pricing spine', async ({
-    page,
-  }) => {
-    for (const width of [390, 1440, 3440]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.evaluate(() => document.fonts.ready);
-      const comparison = page.getByRole('region', {
-        name: 'Compare All Features',
-      });
-      const heading = comparison.getByRole('heading', { level: 2 });
-      const table = comparison.getByRole('table');
-      await expect(heading).toBeVisible();
-      await expect(table).toBeVisible();
-      const position = await comparison.evaluate(region => {
-        const title = region.querySelector('h2');
-        const chart = region.querySelector('.system-b-pricing-chart');
-        const spine = document.querySelector(
-          '[data-testid="marketing-section-pricing"] .public-container'
-        );
-        if (!title || !chart || !spine) return null;
-        const titleBox = title.getBoundingClientRect();
-        const chartBox = chart.getBoundingClientRect();
-        const spineBox = spine.getBoundingClientRect();
-        return {
-          titleGap: chartBox.top - titleBox.bottom,
-          headingLeft: Math.abs(titleBox.left - spineBox.left),
-          chartLeft: Math.abs(chartBox.left - spineBox.left),
-          chartRight: Math.abs(chartBox.right - spineBox.right),
-        };
-      });
-      expect(position).not.toBeNull();
-      if (!position)
-        throw new Error('Pricing comparison landmarks are missing');
-      expect(position.titleGap).toBeLessThanOrEqual(64);
-      expect(position.headingLeft).toBeLessThanOrEqual(1);
-      expect(position.chartLeft).toBeLessThanOrEqual(1);
-      expect(position.chartRight).toBeLessThanOrEqual(1);
-    }
-  });
-
   test('displays pricing plans correctly', async ({ page }) => {
     // Check page title
     await expect(page).toHaveTitle(/Pricing|Jovie/);

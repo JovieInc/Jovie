@@ -102,7 +102,7 @@ export function PricingRecipeBody({
             <div className='grid gap-2'>
               <h2
                 id='pricing-compare-heading'
-                className='marketing-type-section'
+                className='marketing-type-section text-balance'
               >
                 Compare All Features
               </h2>
