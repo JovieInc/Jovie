@@ -69,6 +69,12 @@
       "semantic": "shrink-only",
       "check": "node scripts/skill-lint.mjs --base origin/main",
       "tighten": "node scripts/skill-lint.mjs --tighten"
+    },
+    {
+      "id": "marketing-optical-grid-debt",
+      "baseline": "apps/web/tests/product-screenshots/route-dom-marketing-optical-grid.baseline.json",
+      "semantic": "shrink-only",
+      "check": "pnpm --filter @jovie/web exec playwright test --config=playwright.config.screenshots.ts tests/product-screenshots/route-dom-certification.spec.ts"
     }
   ],
   "combineSafe": {
