@@ -391,6 +391,7 @@ describe('ProfileCompactSurface', () => {
     expect(menu).not.toHaveClass('profile-top-chrome-icon');
     expect(back).toHaveClass('bg-transparent', 'text-primary-token/78');
     expect(menu).toHaveClass('bg-transparent', 'text-primary-token/78');
+    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
   it('shows the back control on the public profile root for a signed-in session', () => {

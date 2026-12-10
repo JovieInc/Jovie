@@ -122,5 +122,6 @@ describe('DesktopTitlebar', () => {
       'utf8'
     );
     expect(source).toContain('electron-titlebar-inbox-bell');
+    expect(source).not.toContain('isOperatorSection');
   });
 });

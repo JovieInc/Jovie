@@ -1,21 +1,135 @@
 /**
  * Whether the typecheck lane group may start its tsc children concurrently.
- * Override with CI_FAST_TYPECHECK_OVERLAP=true|false.
  *
- * merge_group / workflow_dispatch keep overlap on runners that can hold three
- * ~5.6GB tsc processes. pull_request Source Validation twins share a ~7GB
- * ubuntu job with unit tests — three concurrent tsc processes thrash until the
- * 30m timeout (#26276).
+ * The group runs three graphs as three separate processes: the product program
+ * (`tsc -p tsconfig.typecheck.json`), the web-tests program and the web-stories
+ * program. Each one declares its own V8 heap ceiling in
+ * apps/web/package.json, so concurrency here is a memory decision, not a
+ * decision about which event triggered CI.
  *
- * @param {string | undefined} [eventName]
+ * Measured evidence (2026-12-08): with the three lanes overlapped, nine of
+ * eighteen merge_group builds lost `ci-fast (typecheck)` to an external
+ * SIGTERM (exit 143) 141-190 s into the lane, with no lane output — the lock
+ * file kills the whole lane tree, so the group throws away all 70-101 of its
+ * jobs. A green run finishes that lane in ~139 s, so the kill lands exactly on
+ * the graph's RSS peak. `pull_request`, which serialized these lanes, did not
+ * fail that way. The three declared ceilings fit no 16 GB runner:
+ * 3 x 8192 MB > 16384 MB before node, turbo and pnpm overhead.
+ *
+ * Overlap is therefore opt-in and budget-checked. `CI_FAST_TYPECHECK_OVERLAP=true`
+ * only overlaps when the declared ceilings fit the runner budget; anything else
+ * serializes, which costs a few minutes of wall time on a job that is not the
+ * group's critical path and keeps the other lanes green.
+ */
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** GitHub-hosted `ubuntu-latest`: 4 vCPU / 16 GB. */
+export const RUNNER_MEMORY_MB = 16 * 1024;
+/** Kernel, turbo, pnpm and node_modules metadata outside the V8 heaps. */
+export const RUNNER_MEMORY_RESERVE_MB = 2 * 1024;
+
+const LANE_SCRIPTS = Object.freeze({
+  web: 'typecheck',
+  tests: 'typecheck:tests',
+  stories: 'typecheck:stories',
+});
+
+const heapOf = script => {
+  const mb = Number(
+    /--max-old-space-size=(\d+)(?=\s|$)/.exec(String(script ?? ''))?.[1]
+  );
+  return Number.isSafeInteger(mb) && mb > 0 ? mb : Infinity;
+};
+
+/**
+ * Declared heap ceilings per typecheck lane, read from the package.json the
+ * scripts actually run, so a raised ceiling cannot silently outgrow the runner.
+ * @returns {Record<'web' | 'tests' | 'stories', number>}
+ */
+export function typecheckHeapCeilingsMb() {
+  let scripts = {};
+  try {
+    scripts =
+      JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, '..', '..', 'apps', 'web', 'package.json'),
+          'utf8'
+        )
+      ).scripts ?? {};
+  } catch {
+    scripts = {};
+  }
+  return /** @type {Record<'web' | 'tests' | 'stories', number>} */ ({
+    web: heapOf(scripts[LANE_SCRIPTS.web]),
+    tests: heapOf(scripts[LANE_SCRIPTS.tests]),
+    stories: heapOf(scripts[LANE_SCRIPTS.stories]),
+  });
+}
+
+/** @param {Record<string, number>} [ceilingsMb] */
+export function typecheckHeapTotalMb(ceilingsMb = typecheckHeapCeilingsMb()) {
+  return Object.values(ceilingsMb).reduce((sum, ceiling) => sum + ceiling, 0);
+}
+
+/**
+ * Overlapping three heaps is only safe when their sum fits the runner budget.
+ * @param {Record<string, number>} [ceilingsMb]
+ * @param {number} [budgetMb]
+ */
+export function overlapFitsRunnerMemory(
+  ceilingsMb = typecheckHeapCeilingsMb(),
+  budgetMb = RUNNER_MEMORY_MB - RUNNER_MEMORY_RESERVE_MB
+) {
+  return typecheckHeapTotalMb(ceilingsMb) <= budgetMb;
+}
+
+/**
+ * The runner's memory budget, overridable for a larger runner:
+ * `CI_FAST_TYPECHECK_MEMORY_MB` declares the memory this job actually has.
  * @param {NodeJS.ProcessEnv} [env]
  */
+export function runnerMemoryBudgetMb(env = process.env) {
+  const declared = Number(env.CI_FAST_TYPECHECK_MEMORY_MB);
+  if (!Number.isSafeInteger(declared) || declared < RUNNER_MEMORY_RESERVE_MB)
+    return RUNNER_MEMORY_MB - RUNNER_MEMORY_RESERVE_MB;
+  return declared - RUNNER_MEMORY_RESERVE_MB;
+}
+
+/**
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {Record<string, number>} [ceilingsMb]
+ * @returns {boolean}
+ */
 export function shouldOverlapTypecheckLanes(
-  eventName = process.env.GITHUB_EVENT_NAME,
-  env = process.env
+  env = process.env,
+  ceilingsMb = typecheckHeapCeilingsMb()
 ) {
-  const override = env.CI_FAST_TYPECHECK_OVERLAP;
-  if (override === 'true') return true;
-  if (override === 'false') return false;
-  return eventName === 'merge_group' || eventName === 'workflow_dispatch';
+  if (env.CI_FAST_TYPECHECK_OVERLAP !== 'true') return false;
+  return overlapFitsRunnerMemory(ceilingsMb, runnerMemoryBudgetMb(env));
+}
+
+/**
+ * One line for the lane log, so the next killed typecheck lane names its
+ * concurrency decision instead of leaving an empty log.
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {Record<string, number>} [ceilingsMb]
+ */
+export function typecheckOverlapReason(
+  env = process.env,
+  ceilingsMb = typecheckHeapCeilingsMb()
+) {
+  const total = typecheckHeapTotalMb(ceilingsMb);
+  const budget = runnerMemoryBudgetMb(env);
+  if (!Number.isFinite(total)) {
+    return 'serial (one or more typecheck heap ceilings are unknown)';
+  }
+  if (shouldOverlapTypecheckLanes(env, ceilingsMb)) {
+    return `overlapped (declared heaps ${total} MB within the ${budget} MB budget)`;
+  }
+  if (env.CI_FAST_TYPECHECK_OVERLAP === 'true') {
+    return `serial (CI_FAST_TYPECHECK_OVERLAP=true refused: declared heaps ${total} MB exceed the ${budget} MB budget)`;
+  }
+  return `serial (overlap not requested; declared heaps ${total} MB, runner budget ${budget} MB)`;
 }
