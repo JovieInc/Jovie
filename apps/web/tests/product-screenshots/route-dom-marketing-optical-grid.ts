@@ -41,14 +41,24 @@ export async function collectMarketingOpticalGrid(page: Page) {
       const start = getComputedStyle(element).gridColumnStart;
       return /^\d+$/.test(start) ? Number(start) : null;
     };
+    const overlayTemplate = grid.querySelector<HTMLTemplateElement>(
+      ':scope > template[data-marketing-grid-overlay-template]'
+    );
+    const temporaryOverlay = grid.querySelector(
+      ':scope > [data-marketing-grid-overlay]'
+    )
+      ? undefined
+      : overlayTemplate?.content.firstElementChild?.cloneNode(true);
+    if (temporaryOverlay) grid.append(temporaryOverlay);
     const overlay = [
       ...grid.querySelectorAll(
-        '[data-marketing-grid-overlay] > [data-marketing-grid-column]'
+        ':scope > [data-marketing-grid-overlay] > [data-marketing-grid-column]'
       ),
     ]
       .filter(column => column.getClientRects().length)
       .map(rect)
       .sort((a, b) => a.x - b.x);
+    if (temporaryOverlay) grid.removeChild(temporaryOverlay);
     const children = [
       ...grid.querySelectorAll<HTMLElement>(
         ':scope > [data-marketing-grid-band] > *'

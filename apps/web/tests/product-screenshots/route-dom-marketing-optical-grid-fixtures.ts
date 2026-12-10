@@ -25,9 +25,9 @@ export function registerMarketingOpticalGridFixtures() {
     </style>
     <main data-marketing-grid><section data-marketing-grid-band>
       <div data-marketing-grid-cell="intro"><h1 data-marketing-display><span>Find the beat</span></h1></div>
-    </section><aside data-marketing-grid-overlay aria-hidden="true">
+    </section><template data-marketing-grid-overlay-template><aside data-marketing-grid-overlay aria-hidden="true">
       <span data-marketing-grid-column></span><span data-marketing-grid-column></span>
-    </aside></main></html>`);
+    </aside></template></main></html>`);
     const ink = page.locator('h1 span');
     await ink.evaluate(async element => {
       await document.fonts.ready;
@@ -42,6 +42,7 @@ export function registerMarketingOpticalGridFixtures() {
     const phone = await collectMarketingOpticalGrid(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     const wide = await collectMarketingOpticalGrid(page);
+    await expect(page.locator('[data-marketing-grid-overlay]')).toHaveCount(0);
     const route = '/synthetic-optical-grid';
     expect(evaluateMarketingOpticalRoute(route, [phone, wide])).toEqual({
       status: 'measured',
