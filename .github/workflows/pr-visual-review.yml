@@ -350,6 +350,7 @@ jobs:
         with:
           system_deps: 'true'
           cache: restore
+          product_screenshots: 'true'
 
       # Reuse only compiler work from main's existing cache producer. Next
       # still builds the exact PR head with this lane's capture environment;
@@ -361,20 +362,14 @@ jobs:
         run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
       - name: Restore Next build cache (read-only)
         if: needs.route.outputs.has_routes == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/ci-workspace-setup
         with:
-          path: apps/web/.next/cache/turbopack
-          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
-          restore-keys: |
+          cache_mode: restore
+          cache_path: apps/web/.next/cache/turbopack
+          cache_key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          cache_restore_keys: |
             ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
             ${{ runner.os }}-next-build-web-v1-
-
-      - name: Restore product screenshots and public assets (Git LFS)
-        if: needs.route.outputs.has_routes == 'true'
-        uses: ./.github/actions/lfs-pull
-        with:
-          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
-          cache: 'restore'
 
       - name: Build web app for deterministic capture
         id: build
@@ -425,44 +420,6 @@ jobs:
           test -f pr-visual-artifacts/manifest.json
           test -f pr-visual-artifacts/shell-geometry.json
 
-      # Marketing DOM invariants (nested surfaces, stranded copy, heading
-      # hierarchy, clipped headings, misaligned stacks, placeholder copy)
-      # previously ran only after merge in screenshots.yml. Gate marketing
-      # PRs on the same detector while the server is already up. New taste
-      # kinds are ratcheted by route-dom-marketing-baseline.json.
-      - name: Certify marketing route DOM invariants
-        id: marketing_dom
-        if: needs.route.outputs.has_routes == 'true' && steps.build.outcome == 'success' && steps.server.outcome == 'success'
-        working-directory: apps/web
-        env:
-          BASE_URL: http://127.0.0.1:3100
-          EXPECTED_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
-          ROUTE_DOM_CERTIFICATION_SCOPE: marketing
-          ROUTE_DOM_CERTIFICATION_OUTPUT_DIR: ${{ github.workspace }}/pr-visual-artifacts/route-dom-certification
-        run: |
-          set -euo pipefail
-          marketing_surface='^(apps/web/(app/\((marketing|home)\)/|components/(marketing|site|homepage)/|data/marketing/|styles/|tests/e2e/utils/route-dom-[a-z-]+\.ts|tests/product-screenshots/route-dom-)|packages/ui/)'
-          # JOV-7710: the composed shell main plane must read as one material.
-          shell_surface='^(apps/web/(app/demo/|components/(organisms|molecules|atoms|features|shell)/|styles/|tests/e2e/utils/shell-material-detector\.ts|tests/product-screenshots/(route-dom-|shell-material-))|packages/ui/)'
-          tests=
-          if grep -Eq "$marketing_surface" "$RUNNER_TEMP/changed-files.txt"; then
-            tests='certifies every marketing route'
-          fi
-          if grep -Eq "$shell_surface" "$RUNNER_TEMP/changed-files.txt"; then
-            tests="${tests:+$tests|}single-material main plane"
-          fi
-          if [ -z "$tests" ]; then
-            echo "No marketing or shell surface changed; DOM certification skipped."
-            exit 0
-          fi
-          pnpm exec playwright test \
-            tests/product-screenshots/route-dom-certification.spec.ts \
-            --config=playwright.config.screenshots.ts \
-            --project=screenshots \
-            --workers=1 \
-            --retries=0 \
-            -g "deliberate-red|$tests"
-
       # Marketing visual critic (rubric: docs/design-system/marketing-critic-rubric.json).
       # Warn-only by construction: the script exits 0 while
       # marketing-critic.config.json is in shadow mode, and posts findings as
@@ -482,12 +439,23 @@ jobs:
             --out pr-visual-artifacts/marketing-critic \
             --source pr
 
+      # Marketing DOM invariants (nested surfaces, stranded copy, heading
+      # hierarchy, clipped headings, misaligned stacks, placeholder copy)
+      # previously ran only after merge in screenshots.yml. Gate marketing
+      # PRs on the same detector while the server is already up. New taste
+      # kinds are ratcheted by route-dom-marketing-baseline.json.
+      #
       # The exact-route capture (console errors, HTTP/request failures,
       # registered axe quality checks per marketing route) ran only on main
       # push in screenshots.yml, so failing feature pages merged untested and
       # re-reddened main. Run the same spec, config and flags here, on the
       # server above, for any PR that changes marketing inputs. Nothing is
       # skipped or excluded; the merge queue repeats it in ci.yml.
+      #
+      # The two suites are independent readers of the same running app, so
+      # they run concurrently on this runner. Each keeps its own Playwright
+      # output root, both always finish, and either failing fails the step
+      # before evidence upload.
       - name: Capture exact marketing routes (marketing-routes.spec.ts)
         id: marketing_routes
         if: needs.route.outputs.has_routes == 'true' && steps.build.outcome == 'success' && steps.server.outcome == 'success'
@@ -498,35 +466,81 @@ jobs:
           # guard files it as unknown-binary and adds a second, misleading red.
           # The guard still redacts it and fails if a secret survives.
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          marketing_surface='^(apps/web/(app/\((marketing|home)\)/|components/(marketing|site|homepage)/|data/marketing/|styles/|lib/agent-os/visual-qa/|tests/product-screenshots/(marketing-routes|helpers|source-provenance)|tests/visual-qa/)|packages/ui/|\.github/workflows/pr-visual-review\.yml)'
-          if ! grep -Eq "$marketing_surface" "$RUNNER_TEMP/changed-files.txt"; then
+          source "$GITHUB_WORKSPACE/.github/scripts/pr-visual-run-pair.sh"
+          routes_surface='^(apps/web/(app/\((marketing|home)\)/|components/(marketing|site|homepage)/|data/marketing/|styles/|lib/agent-os/visual-qa/|tests/product-screenshots/(marketing-routes|helpers|source-provenance)|tests/visual-qa/)|packages/ui/|\.github/workflows/pr-visual-review\.yml)'
+          marketing_surface='^(apps/web/(app/\((marketing|home)\)/|components/(marketing|site|homepage)/|data/marketing/|styles/|tests/e2e/utils/route-dom-[a-z-]+\.ts|tests/product-screenshots/route-dom-)|packages/ui/)'
+          # JOV-7710: the composed shell main plane must read as one material.
+          shell_surface='^(apps/web/(app/demo/|components/(organisms|molecules|atoms|features|shell)/|styles/|tests/e2e/utils/shell-material-detector\.ts|tests/product-screenshots/(route-dom-|shell-material-))|packages/ui/)'
+          dom_tests=
+          if grep -Eq "$marketing_surface" "$RUNNER_TEMP/changed-files.txt"; then
+            dom_tests='certifies every marketing route'
+          fi
+          if grep -Eq "$shell_surface" "$RUNNER_TEMP/changed-files.txt"; then
+            dom_tests="${dom_tests:+$dom_tests|}single-material main plane"
+          fi
+          run_routes=false
+          if grep -Eq "$routes_surface" "$RUNNER_TEMP/changed-files.txt"; then
+            run_routes=true
+          fi
+          if [ -z "$dom_tests" ]; then
+            echo "No marketing or shell surface changed; DOM certification skipped."
+          fi
+          if [ "$run_routes" != true ]; then
             echo "No marketing input changed; exact route capture skipped."
+          fi
+          if [ -z "$dom_tests" ] && [ "$run_routes" != true ]; then
             exit 0
           fi
-          # Exact-head provenance refuses a dirty tree and the build can dirty
-          # tracked files. Restore cleanliness, keeping this lane's own
-          # evidence and the test output out of git's view.
-          printf 'pr-visual-artifacts/\napps/web/test-results/\n' >> .git/info/exclude
-          git checkout -- .
-          git clean -fd -e pr-visual-artifacts -e apps/web/test-results
-          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
-            echo "::error::Source tree is dirty after restore; exact-route capture requires a clean checkout."
-            git status --porcelain --untracked-files=all
-            exit 1
+          if [ "$run_routes" = true ]; then
+            # Exact-head provenance refuses a dirty tree and the build can dirty
+            # tracked files. Restore cleanliness, keeping this lane's own
+            # evidence and the test output out of git's view.
+            printf 'pr-visual-artifacts/\napps/web/test-results/\n' >> .git/info/exclude
+            git checkout -- .
+            git clean -fd -e pr-visual-artifacts -e apps/web/test-results
+            if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+              echo "::error::Source tree is dirty after restore; exact-route capture requires a clean checkout."
+              git status --porcelain --untracked-files=all
+              exit 1
+            fi
           fi
-          cd apps/web
-          # Same Playwright artifact guard as every other producer step, so
-          # no reviewed exemption is needed for this step. Markdown evidence is
-          # allowed (scanned and redacted) via the step env above.
-          node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
-            pnpm exec playwright test \
-              tests/product-screenshots/marketing-routes.spec.ts \
-              --config=playwright.config.screenshots.ts \
-              --project=screenshots \
-              --workers=4 \
-              --retries=0
+          certify_marketing_dom() {
+            cd "$GITHUB_WORKSPACE/apps/web"
+            EXPECTED_COMMIT_SHA="$PR_HEAD_SHA" \
+            ROUTE_DOM_CERTIFICATION_SCOPE=marketing \
+            ROUTE_DOM_CERTIFICATION_OUTPUT_DIR="$GITHUB_WORKSPACE/pr-visual-artifacts/route-dom-certification" \
+              pnpm exec playwright test \
+                tests/product-screenshots/route-dom-certification.spec.ts \
+                --config=playwright.config.screenshots.ts \
+                --project=screenshots \
+                --workers=1 \
+                --retries=0 \
+                --output="$RUNNER_TEMP/route-dom-test-results" \
+                -g "deliberate-red|$dom_tests"
+          }
+          capture_marketing_routes() {
+            cd "$GITHUB_WORKSPACE/apps/web"
+            # Same Playwright artifact guard as every other producer step, so
+            # no reviewed exemption is needed for this step. Markdown evidence is
+            # allowed (scanned and redacted) via the step env above.
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+              pnpm exec playwright test \
+                tests/product-screenshots/marketing-routes.spec.ts \
+                --config=playwright.config.screenshots.ts \
+                --project=screenshots \
+                --workers=4 \
+                --retries=0
+          }
+          if [ -n "$dom_tests" ] && [ "$run_routes" = true ]; then
+            run_pr_visual_pair certify_marketing_dom capture_marketing_routes
+          elif [ -n "$dom_tests" ]; then
+            certify_marketing_dom
+          else
+            capture_marketing_routes
+          fi
 
       - name: Certify rendered onboarding checkout
         if: contains(fromJSON(needs.route.outputs.routes), '/onboarding/checkout') && steps.build.outcome == 'success' && steps.server.outcome == 'success'

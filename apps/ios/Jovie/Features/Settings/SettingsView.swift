@@ -133,6 +133,12 @@ struct SettingsView: View {
   var workspaceMode: MobileWorkspaceMode = .jovie
   var onSelectWorkspace: (MobileWorkspaceMode) -> Void = { _ in }
 
+  /// App Review 5.1.1(v) requires account deletion inside the app; the web
+  /// keeps it as a sibling of account management under /app/settings.
+  private var deleteAccountURL: URL {
+    accountURL.deletingLastPathComponent().appending(path: "data-privacy")
+  }
+
   @State private var isLoggingOut = false
   @State private var isShowingLogoutConfirmation = false
   @AppStorage(BiometricLockSettings.enabledStorageKey)
@@ -222,6 +228,17 @@ struct SettingsView: View {
         destination: accountURL
       )
       .jovieSurface(radius: JovieRadius.medium, interactive: true)
+
+      // App Review 5.1.1(v): people who can create an account here must be
+      // able to start deleting it here, not only on the web.
+      SettingsLinkRow(
+        title: "Delete Account",
+        systemImage: "trash",
+        destination: deleteAccountURL,
+        isDestructive: true
+      )
+      .jovieSurface(radius: JovieRadius.medium, interactive: true)
+      .accessibilityIdentifier("settings-delete-account")
 
       if showsWorkspaceSwitch {
         Button {
@@ -337,6 +354,7 @@ private struct SettingsLinkRow: View {
   let title: String
   let systemImage: String
   let destination: URL
+  var isDestructive: Bool = false
 
   var body: some View {
     Link(destination: destination) {
@@ -353,14 +371,14 @@ private struct SettingsLinkRow: View {
           .foregroundStyle(JovieColor.textTertiary)
       }
       .font(JovieFont.body(size: 14, weight: .medium))
-      .foregroundStyle(JovieColor.textPrimary)
+      .foregroundStyle(isDestructive ? JovieColor.statusDanger : JovieColor.textPrimary)
       .padding(.horizontal, JovieSpacing.medium)
       .padding(.vertical, JovieSpacing.medium)
     }
     // No custom ButtonStyle here: any custom style on a List-row Link/Button
     // swallows the tap on iOS 26 (UITest-verified), so rows keep the native
     // press feedback.
-    .tint(JovieColor.textPrimary)
+    .tint(isDestructive ? JovieColor.statusDanger : JovieColor.textPrimary)
     .accessibilityLabel(title)
   }
 }

@@ -4,7 +4,9 @@ import {
   getCspMediaSrcDomains,
 } from '@/constants/platforms/cdn-domains';
 import { isDevelopment } from '@/lib/utils/platform-detection/environment';
+import { CSP_BASELINE_DIRECTIVES } from './csp-baseline';
 import { CSP_REPORT_GROUP, getCspReportUri } from './csp-reporting';
+import { isVercelToolbarEnabled } from './vercel-toolbar';
 
 export const SCRIPT_NONCE_HEADER = 'x-nonce';
 
@@ -68,9 +70,9 @@ const INLINE_SCRIPT_HASHES = {
 const STATIC_CSP_PARTS = {
   // Directives that never change
   defaultSrc: "default-src 'self'",
-  baseUri: "base-uri 'self'",
-  objectSrc: "object-src 'none'",
-  frameAncestors: "frame-ancestors 'none'",
+  baseUri: CSP_BASELINE_DIRECTIVES.baseUri,
+  objectSrc: CSP_BASELINE_DIRECTIVES.objectSrc,
+  frameAncestors: CSP_BASELINE_DIRECTIVES.frameAncestors,
   formAction: "form-action 'self'",
   // Google Fonts (fonts.googleapis.com for the stylesheet, fonts.gstatic.com
   // for the woff2 files) were added for the retired static HTML pitch deck
@@ -176,7 +178,10 @@ const STATIC_CSP_PARTS = {
 const buildCspDirectives = ({
   nonce,
   isDev = isDevelopment(),
-  enableToolbar = !process.env.NEXT_DISABLE_TOOLBAR,
+  // Same predicate as the toolbar plugin in next.config.js: preview deploys
+  // or an explicit NEXT_ENABLE_TOOLBAR=1 opt-in. Production must not ship
+  // 'unsafe-eval' or a vercel.live frame just because the opt-out is unset.
+  enableToolbar = isVercelToolbarEnabled(),
   allowTestRuntimeRelaxations = false,
 }: BuildCspOptions): string[] => {
   // 'unsafe-eval' is only needed when @vercel/toolbar is active (its client

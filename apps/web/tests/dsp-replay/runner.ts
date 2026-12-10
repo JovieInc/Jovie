@@ -125,6 +125,13 @@ async function resetProviderTokenCache(): Promise<void> {
   }
 }
 
+async function resetProviderCaches(): Promise<void> {
+  const { resetProviderCachesForTests } = await import(
+    '@/lib/music-resolver/provider-read'
+  );
+  resetProviderCachesForTests();
+}
+
 async function loadPipeline(): Promise<PipelineModules> {
   const [publicRead, inHouse, sources, projection] = await Promise.all([
     import('@/lib/music-resolver/public-read'),
@@ -317,6 +324,7 @@ export async function runCorpus(options: CorpusRunOptions): Promise<CorpusRun> {
       // case before it, so reordering or filtering the corpus cannot change a
       // single result.
       clock.advanceTo(previousCaseEnd + 1_001);
+      await resetProviderCaches();
       const startedAt = clock.now();
       const tracker = new ReplayTracker({
         clock,

@@ -7,6 +7,7 @@ describe('home-survey app fixture routing', () => {
   it.each([
     'apps/web/components/features/opportunity-inbox/HomeSetupComplete.tsx',
     'apps/web/components/features/opportunity-inbox/OpportunityInboxEmptyState.tsx',
+    'apps/web/components/features/opportunity-inbox/useHomeSetup.ts',
     'apps/web/components/features/dashboard/organisms/LiquidGlassMenu.tsx',
   ])('routes %s to the home-survey surface', file => {
     const routing = routeChangedFiles([file]);
