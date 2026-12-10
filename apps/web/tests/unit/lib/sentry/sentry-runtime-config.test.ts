@@ -20,6 +20,23 @@ describe('Sentry runtime instrumentation', () => {
       outputs: false,
     });
   });
+  it('does not suppress thrown task entitlement errors', async () => {
+    await import('../../../../sentry.server.config');
+    const ignored = sdk.init.mock.calls[0]?.[0].ignoreErrors as Array<
+      string | RegExp
+    >;
+    for (const message of [
+      'TasksUpgradeRequiredError: Tasks requires a Pro plan.',
+      'Tasks requires a Pro plan.',
+      'Release plans require a Pro plan.',
+    ]) {
+      expect(
+        ignored.some(rule =>
+          typeof rule === 'string' ? message.includes(rule) : rule.test(message)
+        )
+      ).toBe(false);
+    }
+  });
   it('retains Node AI instrumentation with explicit input/output privacy', async () => {
     await import('../../../../sentry.server.config');
     expect(sdk.vercelAIIntegration).toHaveBeenCalledWith({

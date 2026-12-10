@@ -7,6 +7,7 @@ import {
   getTaskStats,
   getTasks,
 } from '@/app/app/(shell)/dashboard/tasks/task-actions';
+import { isEntitlementDenied } from '@/lib/entitlements/action-result';
 import { queryKeys, STANDARD_CACHE } from '@/lib/queries';
 import type { TaskFilters } from '@/lib/tasks/types';
 
@@ -17,7 +18,7 @@ const TASK_STATS_CACHE = {
 
 /** Never auto-retry expected plan gates (JOV-3861 retry-loop fix). */
 function shouldRetryTaskQuery(failureCount: number, error: unknown): boolean {
-  if (isTasksUpgradeQueryError(error)) {
+  if (isEntitlementDenied(error) || isTasksUpgradeQueryError(error)) {
     return false;
   }
   return failureCount < 3;
@@ -96,6 +97,7 @@ export function useTaskStatsQuery(
     queryKey: [...queryKeys.tasks.stats(profileId), options?.seenAt ?? null],
     // eslint-disable-next-line @jovie/require-abort-signal -- server action, signal not passable
     queryFn: () => getTaskStats({ newerThan: options?.seenAt ?? null }),
+    select: result => (isEntitlementDenied(result) ? null : result),
     ...TASK_STATS_CACHE,
     enabled: Boolean(profileId) && (options?.enabled ?? true),
     retry: shouldRetryTaskQuery,

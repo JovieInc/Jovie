@@ -20,3 +20,10 @@ Full bar: [docs/REVIEW_BAR.md](../../docs/REVIEW_BAR.md).
 Each metric has exactly one named writer. See the
 [writer registry](../../docs/analytics/METRIC_WRITERS.md). Analytics PRs cite the
 registry and update it when changing counter ownership.
+
+## Entitlement boundaries
+
+Entitlement checks in server actions return typed results; gate UI on entitlement
+before querying. Use `lib/entitlements/action-result.ts` for expected denials.
+Unexpected exceptions must remain visible to Sentry; do not classify denials by
+error name or message after the server-action serialization boundary.

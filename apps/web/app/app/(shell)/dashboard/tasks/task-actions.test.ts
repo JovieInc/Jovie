@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   tx: { marker: 'trusted-transaction' },
   auth: vi.fn(),
   access: vi.fn(),
+  canAccess: vi.fn(),
+  denial: vi.fn(),
   profile: vi.fn(),
   select: vi.fn(),
   atomic: vi.fn(),
@@ -31,7 +33,11 @@ vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: mocks.auth }));
 vi.mock('@/lib/db/legacy-transaction', () => ({
   runAtomicDbOperation: mocks.atomic,
 }));
+vi.mock('@/lib/entitlements/demand-signal', () => ({
+  logEntitlementDenial: mocks.denial,
+}));
 vi.mock('@/lib/entitlements/tasks-gate', () => ({
+  canAccessTasksWorkspace: mocks.canAccess,
   requireTasksWorkspaceAccess: mocks.access,
 }));
 vi.mock('../requireProfileId', () => ({ requireProfileId: mocks.profile }));
@@ -54,6 +60,7 @@ import {
 describe('task mutation server boundary', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.canAccess.mockResolvedValue(true);
     mocks.auth.mockResolvedValue({ userId: 'user-1' });
     mocks.profile.mockResolvedValue('profile-1');
     mocks.atomic.mockImplementation(
@@ -147,13 +154,14 @@ describe('task mutation server boundary', () => {
 describe('Tasks navigation count in the screen fixture', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.canAccess.mockResolvedValue(true);
     vi.stubEnv('CI', 'true');
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
     vi.stubEnv('VERCEL_ENV', 'development');
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-06T22:00:00Z'));
     mocks.profile.mockResolvedValue(SCREEN_CERT_APP_SHELL_PROFILE_ID);
-    mocks.access.mockRejectedValue(new Error('Tasks unavailable'));
+    mocks.canAccess.mockRejectedValue(new Error('Tasks unavailable'));
   });
 
   afterEach(() => {
@@ -176,7 +184,7 @@ describe('Tasks navigation count in the screen fixture', () => {
     await expect(
       getTaskStats({ newerThan: '2026-12-02T10:00:00Z' })
     ).resolves.toMatchObject({ newActiveTodoCount: 5 });
-    expect(mocks.access).not.toHaveBeenCalled();
+    expect(mocks.canAccess).not.toHaveBeenCalled();
   });
 
   it('leaves the unseen count empty when the cutoff is invalid', async () => {
@@ -191,12 +199,12 @@ describe('Tasks navigation count in the screen fixture', () => {
   it('requires paid access for an ordinary profile in fixture mode', async () => {
     mocks.profile.mockResolvedValue('profile-1');
     await expect(getTaskStats()).rejects.toThrow('Tasks unavailable');
-    expect(mocks.access).toHaveBeenCalledOnce();
+    expect(mocks.canAccess).toHaveBeenCalledOnce();
   });
 
   it('uses database totals after paid access for an ordinary profile', async () => {
     mocks.profile.mockResolvedValue('profile-1');
-    mocks.access.mockResolvedValue(undefined);
+    mocks.canAccess.mockResolvedValue(true);
     const grouped = [
       { status: 'todo', count: 3 },
       { status: 'in_progress', count: 1 },
@@ -217,14 +225,47 @@ describe('Tasks navigation count in the screen fixture', () => {
       done: 2,
       newActiveTodoCount: 2,
     });
-    expect(mocks.access).toHaveBeenCalledOnce();
+    expect(mocks.canAccess).toHaveBeenCalledOnce();
     expect(mocks.select).toHaveBeenCalledTimes(2);
   });
 
   it('checks paid access first in production even for the reserved profile', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     await expect(getTaskStats()).rejects.toThrow('Tasks unavailable');
-    expect(mocks.access).toHaveBeenCalledOnce();
+    expect(mocks.canAccess).toHaveBeenCalledOnce();
     expect(mocks.profile).not.toHaveBeenCalled();
+  });
+});
+
+describe('task stats entitlement result', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.profile.mockResolvedValue('profile-1');
+  });
+
+  it('returns a serialized locked result before reading task data for a free user', async () => {
+    mocks.canAccess.mockResolvedValue(false);
+    // Deliberate-red fixture: the old throwing gate must not run.
+    mocks.access.mockRejectedValue(
+      Object.assign(new Error('Tasks requires a Pro plan.'), {
+        name: 'TasksUpgradeRequiredError',
+        code: 'TASKS_WORKSPACE_LOCKED',
+      })
+    );
+    await expect(getTaskStats()).resolves.toEqual({
+      status: 'locked',
+      code: 'TASKS_WORKSPACE_LOCKED',
+    });
+    expect(mocks.profile).not.toHaveBeenCalled();
+    expect(mocks.select).not.toHaveBeenCalled();
+    expect(mocks.access).not.toHaveBeenCalled();
+    expect(mocks.denial).toHaveBeenCalledOnce();
+  });
+
+  it('propagates unexpected entitlement failures instead of hiding them as locked', async () => {
+    const failure = new Error('Billing unavailable');
+    mocks.canAccess.mockRejectedValue(failure);
+    await expect(getTaskStats()).rejects.toBe(failure);
+    expect(mocks.select).not.toHaveBeenCalled();
   });
 });
