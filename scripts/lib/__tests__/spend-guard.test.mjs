@@ -277,6 +277,10 @@ if (args.includes('budgets')) {
   console.log(JSON.stringify({ breakdown: { data } }));
 } else if (args.includes('--group-by')) {
   if (process.env.FIXTURE_READ === 'project' && args.includes('2026-12-08')) process.exit(42);
+  if (args.includes('--since') && args[args.indexOf('--since') + 1] === '2026-12-08') {
+    console.error("Error: Billing cost data is unavailable for 2026-12-08 through 2026-12-08. This does not mean usage was zero.");
+    process.exit(1);
+  }
   console.log(JSON.stringify({ groupBy: { data: [] } }));
 } else {
   console.log(JSON.stringify({ projects: [], deployments: [] }));

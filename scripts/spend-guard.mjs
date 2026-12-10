@@ -98,16 +98,24 @@ function vercel(rest) {
  * `vercel billing usage` with identical flags and JSON; trying both keeps one
  * CLI generation from blinding the guard (TIM-284).
  */
+const CLI_WITHOUT_COMMAND =
+  /unknown command|unknown subcommand|not a vercel command/i;
 function usage(rest) {
-  let failure;
+  let first;
+  let last;
   for (const shape of usageCommandShapes(rest)) {
     try {
       return vercel(shape);
     } catch (error) {
-      failure = error;
+      if (!first) first = error;
+      last = error;
     }
   }
-  throw failure;
+  // The newest command's answer is the real one: a missing billing day or a
+  // denied token reads the same through both shapes, and reporting the fallback
+  // attempt's "unknown command" would hide it. Only when the CLI does not know
+  // the new command at all is the older shape's answer the meaningful one.
+  throw CLI_WITHOUT_COMMAND.test(String(first?.message)) ? last : first;
 }
 /** Vercel usage days are midnight to midnight Los Angeles time. */
 const isoDay = d =>
@@ -172,11 +180,27 @@ const baseline = projectTotals(
     '--json',
   ])
 );
-// An unavailable read is not evidence of zero usage. Let the existing workflow
-// report protection failure instead of evaluating an invented empty map.
-const todayTotals = projectTotals(
-  usage(['--group-by', 'project', '--since', isoDay(now), '--json'])
-);
+// An unavailable read is not evidence of zero usage: a failed read must reach
+// the workflow's protection-failure path instead of evaluating an invented
+// empty map. The current billing day is the one exception, and only when the
+// provider says so in its own words: a partial day can have no rows yet, while
+// the baseline read in the line above proved the provider is reachable
+// (2026-12-10: the guard went blind every hour on exactly this window).
+const PARTIAL_DAY_READ =
+  /billing cost data is unavailable|no active subscription|before the team's billing data starts/i;
+let todayTotals;
+let todayReadUnavailable = null;
+try {
+  todayTotals = projectTotals(
+    usage(['--group-by', 'project', '--since', isoDay(now), '--json'])
+  );
+} catch (error) {
+  if (!PARTIAL_DAY_READ.test(String(error?.message))) throw error;
+  todayTotals = {};
+  todayReadUnavailable = `current billing day has no settled rows yet: ${String(
+    error.message
+  ).slice(0, 300)}`;
+}
 const la = new Date(
   now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })
 );
@@ -305,5 +329,5 @@ const priorSpend =
     : `$${previousClosedDay.spentUsd.toFixed(2)}`;
 const message = `${alertMessage} | ${pace} | ${previousDay} PT charges: ${priorSpend}`;
 process.stdout.write(
-  `${JSON.stringify({ ...report, periodEnd, registryUsd, paceTargetUsd: PACE_TARGET_USD, paceProjection, budgetDrift, previousClosedDay, unprotectedProjects: unprotected, message, webhookConfigured: Boolean(team.webhookUrl) })}\n`
+  `${JSON.stringify({ ...report, periodEnd, registryUsd, paceTargetUsd: PACE_TARGET_USD, paceProjection, budgetDrift, previousClosedDay, unprotectedProjects: unprotected, todayReadUnavailable, message, webhookConfigured: Boolean(team.webhookUrl) })}\n`
 );
