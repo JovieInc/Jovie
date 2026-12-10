@@ -63,6 +63,9 @@ test('company size guard rejects growth introduced only by merging main', () => 
     git(['init', '-q', '--initial-branch=main']);
     git(['config', 'user.name', 'Size Fixture']);
     git(['config', 'user.email', 'size@example.invalid']);
+    // The branch lands on the cap and main adds one more line, so the merged
+    // tree is over. Both facts are reported: the branch's own landing at the
+    // cap owes a split (TIM-265), and the merged tree is over the cap.
     const base = Array.from({ length: 499 }, (_, i) => `// line ${i}`);
     write(base);
     commit('base');
@@ -76,6 +79,7 @@ test('company size guard rejects growth introduced only by merging main', () => 
 
     assert.deepEqual(run({ cwd }).fails, []);
     assert.deepEqual(run({ cwd, baseRef: 'main' }).fails, [
+      'source.mjs: 500 lines, 0 of headroom under the 500-line cap: split this file, do not baseline it',
       'merged tree: source.mjs: 501 lines, over 500 and not baselined',
     ]);
     // Removing the branch's addition leaves a valid 500-line merge.
@@ -342,6 +346,20 @@ test('the size guard names the cap headroom it has left', () => {
   ]);
   // Growth inside the band is the poison event; standing still is not.
   assert.deepEqual(guardHeadroom({ [file]: 495 }, { [file]: 495 }, {}), []);
+  // At the cap there is no headroom left, so a change that does not shrink the
+  // file owes the split: this is the exact state that cost 21 merge groups.
+  assert.deepEqual(guardHeadroom({ [file]: 500 }, { [file]: 500 }, {}), [
+    `${file}: 500 lines, 0 of headroom under the 500-line cap: split this file, do not baseline it`,
+  ]);
+  assert.deepEqual(guardHeadroom({ [file]: 500 }, {}, {}), [
+    `${file}: 500 lines, 0 of headroom under the 500-line cap: split this file, do not baseline it`,
+  ]);
+  // A split is still the way out, and a baselined file keeps its own budget.
+  assert.deepEqual(guardHeadroom({ [file]: 498 }, { [file]: 500 }, {}), []);
+  assert.deepEqual(
+    guardHeadroom({ [file]: 500 }, { [file]: 500 }, { [file]: 500 }),
+    []
+  );
   // A baselined file has a budget of its own; the band does not touch it.
   assert.deepEqual(guardHeadroom({ [file]: 495 }, {}, { [file]: 520 }), []);
   assert.deepEqual(headroom({ [file]: 492, 'other.mjs': 499 }, {}, 2), [

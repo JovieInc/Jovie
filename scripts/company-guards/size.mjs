@@ -82,6 +82,11 @@ export function compare(current, baseline) {
  * grandfathered unless this change grows them further, so a one-line repair
  * does not owe a refactor while the next added line has to pay for one.
  *
+ * The cap itself counts as the band: a file already at exactly LIMIT has no
+ * headroom to give, so any change that leaves it at LIMIT has to be a split
+ * too. Growth to LIMIT and growth from LIMIT are the same ejection, and a
+ * rule that turns away at the worst case is the rule failing at its purpose.
+ *
  * @param {Record<string, number>} current files at or above SPLIT_AT
  * @param {Record<string, number>} previous the same files before this change
  * @param {Record<string, number>} baseline
@@ -91,7 +96,10 @@ export function guardHeadroom(current, previous, baseline) {
   const fails = [];
   for (const [file, lines] of Object.entries(current)) {
     if (file in baseline || lines > LIMIT) continue;
-    if (lines <= (previous[file] ?? 0)) continue;
+    const before = previous[file] ?? 0;
+    // Below the cap only growth is rejected; at the cap any change that does
+    // not shrink the file is rejected, because there is no headroom left.
+    if (lines < LIMIT ? lines <= before : lines < before) continue;
     fails.push(
       `${file}: ${lines} lines, ${LIMIT - lines} of headroom under the ${LIMIT}-line cap: split this file, do not baseline it`
     );

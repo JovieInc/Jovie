@@ -201,6 +201,12 @@ test('growth into the last ten lines of the cap is a split, never a baseline', (
 
   // Standing still inside the band is pre-existing debt, not this change's.
   assert.deepEqual(inspectGrowth(495, 495), []);
+  // At exactly the cap there is no headroom to spend, so a rewrite in place
+  // owes the split too: this is the case that actually cost 21 merge groups.
+  const [atCap] = inspectGrowth(500, 500);
+  assert.equal(atCap.done, false);
+  assert.match(atCap.hint, /500 lines, 0 of headroom under the 500-line cap/);
+  assert.deepEqual(inspectGrowth(498, 500), []);
   // Shrinking out of the band is the fix.
   assert.deepEqual(inspectGrowth(480, 495), []);
   assert.deepEqual(inspectGrowth(489, 495), []);
