@@ -235,9 +235,58 @@ test('PR visual review lane runs the same exact marketing route spec on PRs, uns
     capture.continueOnError ?? capture['continue-on-error'],
     undefined
   );
+  const routeSuite = capture.run.match(
+    /capture_marketing_routes\(\) \{\n([\s\S]*?)\n\}\n/
+  )?.[1];
+  assert.ok(routeSuite, 'exact-route suite must stay in its own function');
   assert.doesNotMatch(
-    capture.run,
+    routeSuite,
     /--grep|-g |--grep-invert|--project=(?!screenshots)/
+  );
+  const domSuite = capture.run.match(
+    /certify_marketing_dom\(\) \{\n([\s\S]*?)\n\}\n/
+  )?.[1];
+  assert.ok(domSuite, 'DOM certification must stay in its own function');
+  for (const part of [
+    'tests/product-screenshots/route-dom-certification.spec.ts',
+    '--config=playwright.config.screenshots.ts',
+    '--project=screenshots',
+    '--workers=1',
+    '--retries=0',
+    '-g "deliberate-red|$dom_tests"',
+    'ROUTE_DOM_CERTIFICATION_SCOPE=marketing',
+    'ROUTE_DOM_CERTIFICATION_OUTPUT_DIR="$GITHUB_WORKSPACE/pr-visual-artifacts/route-dom-certification"',
+  ]) {
+    assert.ok(domSuite.includes(part), `DOM certification lost ${part}`);
+  }
+  assert.ok(
+    !routeSuite.includes('--output') && domSuite.includes('--output='),
+    'concurrent suites need separate Playwright output roots'
+  );
+  assert.ok(
+    capture.run.includes(
+      'source "$GITHUB_WORKSPACE/.github/scripts/ci/run-pr-visual-pair.sh"'
+    )
+  );
+  assert.ok(
+    capture.run.includes(
+      'run_pr_visual_pair certify_marketing_dom capture_marketing_routes'
+    )
+  );
+  assert.ok(
+    capture.run.indexOf('git clean -fd') <
+      capture.run.indexOf('run_pr_visual_pair certify_marketing_dom'),
+    'exact-head cleanup must finish before either suite starts'
+  );
+  const stepNames = lane.steps.map(step => step.name);
+  assert.ok(
+    !stepNames.includes('Certify marketing route DOM invariants'),
+    'DOM certification runs inside the concurrent capture step'
+  );
+  assert.ok(
+    stepNames.indexOf(capture.name) <
+      stepNames.indexOf('Upload visual evidence'),
+    'both suites must finish before evidence upload'
   );
   const production = load(
     readFileSync(
@@ -252,13 +301,13 @@ test('PR visual review lane runs the same exact marketing route spec on PRs, uns
     '--workers=4',
   ]) {
     assert.ok(production.run.includes(part), `screenshots.yml lost ${part}`);
-    assert.ok(capture.run.includes(part), `PR-time capture lost ${part}`);
+    assert.ok(routeSuite.includes(part), `PR-time capture lost ${part}`);
   }
-  assert.match(capture.run, /--retries=0/);
+  assert.match(routeSuite, /--retries=0/);
   // Artifact secret boundary: same guard as every other Playwright producer
   // (artifact boundary policy test); never an exemption.
   assert.match(
-    capture.run,
+    routeSuite,
     /guard-playwright-artifacts\.mjs" --run --\s*\\?\s+pnpm exec playwright test/
   );
 });

@@ -130,9 +130,9 @@
       "kind": "suite"
     },
     {
-      "key": "node --test .github/scripts/marketing-dom-workflow.test.mjs .github/scripts/rendered-ui-comment.test.mjs",
+      "key": "node --test .github/scripts/marketing-dom-workflow.test.mjs .github/scripts/ci/run-pr-visual-pair.test.mjs .github/scrip",
       "part": "operationsParts",
-      "seconds": 0.9,
+      "seconds": 0.39,
       "kind": "suite"
     },
     {

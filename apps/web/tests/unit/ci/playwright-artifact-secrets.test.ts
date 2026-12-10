@@ -106,9 +106,21 @@ const unguardedProducerSteps = new Map([
     'nightly-testing-agent.yml:mutation-hotspots',
     'Normalize mutation telemetry',
   ],
-  // JOV-7737: pull_request job with no secrets; uploads
-  // pr-visual-artifacts/ raw. Route it through the guard, then drop this.
-  ['pr-visual-review.yml:capture', 'Certify marketing route DOM invariants'],
+]);
+// Unguarded producer commands inside an otherwise guarded step: `file:job` →
+// step name and the one command it may leave unwrapped.
+const unguardedProducerCommands = new Map([
+  // JOV-7737: pull_request job with no secrets; uploads pr-visual-artifacts/
+  // raw. The DOM suite runs concurrently with the guarded exact-route suite
+  // and the guard's single producer stage cannot be entered twice at once.
+  // Route it through the guard, then drop this.
+  [
+    'pr-visual-review.yml:capture',
+    {
+      step: 'Capture exact marketing routes (marketing-routes.spec.ts)',
+      command: 'tests/product-screenshots/route-dom-certification.spec.ts',
+    },
+  ],
 ]);
 // Producer jobs whose safe uploads predate the staged-producer receipt.
 const producerStageExempt = new Set([
@@ -1054,9 +1066,13 @@ describe('Playwright artifact secret boundary', () => {
       producerSteps(job).flatMap(({ step }) => {
         const exempt = unguardedProducerSteps.get(`${file}:${id}`);
         if (exempt === '*' || exempt === step.name) return [];
-        return unguardedProducerLines(String(step.run)).map(
-          line => `${file}:${id}:${step.name}:${line}`
-        );
+        const command = unguardedProducerCommands.get(`${file}:${id}`);
+        return unguardedProducerLines(String(step.run))
+          .filter(
+            line =>
+              !(command?.step === step.name && line.includes(command.command))
+          )
+          .map(line => `${file}:${id}:${step.name}:${line}`);
       })
     );
     expect(violations).toEqual([]);
