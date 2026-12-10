@@ -236,12 +236,12 @@ describe('LinksPageClient', () => {
     expect(tabs.map(tab => tab.textContent)).toEqual([
       'Overview',
       'Destinations',
-      'Where To Share',
+      'Share',
       'Activity',
     ]);
 
     expect(screen.getByTestId('entity-rail-overview')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /open entity/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open release' })).toHaveAttribute(
       'href',
       '/app/releases/release-9'
     );
@@ -263,7 +263,7 @@ describe('LinksPageClient', () => {
       )
     ).toHaveClass('truncate');
 
-    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+    await user.click(screen.getByRole('tab', { name: 'Share', exact: true }));
     const shareTab = screen.getByTestId('links-inspector-tab-share');
     const copyTracked = within(shareTab).getByTestId('links-copy-tracked-link');
     expect(copyTracked).toHaveAttribute('data-action-id', 'copy-tracked-link');
@@ -298,7 +298,7 @@ describe('LinksPageClient', () => {
     await user.click(
       screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
     );
-    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+    await user.click(screen.getByRole('tab', { name: 'Share', exact: true }));
     await user.click(screen.getByRole('button', { name: 'Copy Tracked Link' }));
 
     expect(copyToClipboardMock).toHaveBeenCalled();
@@ -327,7 +327,7 @@ describe('LinksPageClient', () => {
     const values = within(inspector).getAllByTestId('stat-tile-value');
     expect(values[0]).toHaveAttribute('data-state', 'not-measured');
     expect(
-      screen.queryByRole('link', { name: /open entity/i })
+      screen.queryByRole('link', { name: 'Open release' })
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Destinations' }));

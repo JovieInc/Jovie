@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { expect, fn, within } from 'storybook/test';
 import { EntityRail } from './EntityRail';
 import {
   type EntityRailEntityType,
@@ -20,12 +20,28 @@ type Story = StoryObj<typeof meta>;
 // Reuse one interaction fixture across all entity types; the configuration
 // table supplies the type-specific tabs, stat labels, and measuring sources.
 function railStory(entityType: EntityRailEntityType): Story {
-  const { label } = getEntityRailConfig(entityType);
+  const { label, tabs } = getEntityRailConfig(entityType);
   const title =
     entityType === 'release'
       ? 'Lost in the Light'
       : `Example ${label.toLowerCase()}`;
   return {
+    play: async ({ canvasElement }) => {
+      const tablist = within(canvasElement.ownerDocument.body).getByRole(
+        'tablist',
+        { name: `${label} tabs` }
+      );
+      const triggers = within(tablist).getAllByRole('tab');
+      await expect(triggers).toHaveLength(tabs.length);
+      const bounds = triggers
+        .map(tab => tab.getBoundingClientRect())
+        .sort((a, b) => a.left - b.left);
+      for (const [index, box] of bounds.entries()) {
+        await expect(box.width).toBeGreaterThan(0);
+        const next = bounds[index + 1];
+        if (next) await expect(next.left - box.right).toBeGreaterThanOrEqual(4);
+      }
+    },
     args: {
       entityType,
       isOpen: true,

@@ -41,4 +41,31 @@ describe('LinksPageClient inspector metrics', () => {
       expect(Boolean(within(stats).queryByText('Last 7 days'))).toBe(period);
     }
   );
+
+  it('uses only the actual last scan for source links', async () => {
+    const user = userEvent.setup();
+    renderLinksWorkspace(
+      <LinksPageClient
+        rows={[
+          {
+            ...linksBaseRow,
+            clicks: 9,
+            clicksLabel: 'scans',
+            lastScannedAt: '2026-09-05T07:00:00.000Z',
+          },
+        ]}
+      />
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
+    );
+
+    const stats = screen.getByTestId('entity-rail-stat-row');
+    expect(stats).toHaveTextContent('Last scan');
+    expect(within(stats).getByText('Sep 5, 2026')).toHaveAttribute(
+      'data-state',
+      'value'
+    );
+    expect(within(stats).queryByText('Last click')).not.toBeInTheDocument();
+  });
 });
