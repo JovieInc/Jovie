@@ -127,10 +127,12 @@ import { getAccentCssVars } from '@/lib/ui/accent-palette';
 import { cn } from '@/lib/utils';
 import { TaskBoard } from './TaskBoard';
 import {
+  getAssigneeFilterForTaskSubview,
+  getTaskSubviewForAssigneeFilter,
   type TaskSubviewId,
   type TaskSubviewOption,
-  TaskWorkspaceHeaderBar,
-} from './TaskWorkspaceHeaderBar';
+  TasksPageWorkspaceToolbar,
+} from './TasksPageWorkspaceToolbar';
 import { TaskWorkspaceLoadingRows } from './TaskWorkspaceLoadingRows';
 import {
   buildTaskActionMenuItems,
@@ -192,34 +194,6 @@ const MOBILE_TASK_SCOPE_OPTIONS = [
   ['open', 'Open'],
   ['done', 'Closed'],
 ] as const satisfies ReadonlyArray<readonly [MobileTaskScope, string]>;
-
-function getTaskSubviewForAssigneeFilter(
-  assigneeFilter: TaskAssigneeKind | 'all'
-): TaskSubviewId {
-  if (assigneeFilter === 'human') {
-    return 'mine';
-  }
-
-  if (assigneeFilter === 'jovie') {
-    return 'jovie';
-  }
-
-  return 'all';
-}
-
-function getAssigneeFilterForTaskSubview(
-  subview: TaskSubviewId
-): TaskAssigneeKind | 'all' {
-  if (subview === 'mine') {
-    return 'human';
-  }
-
-  if (subview === 'jovie') {
-    return 'jovie';
-  }
-
-  return 'all';
-}
 
 function isTaskClosed(task: Readonly<TaskView>): boolean {
   return task.status === 'done' || task.status === 'cancelled';
@@ -1348,6 +1322,13 @@ export function TasksPageClient() {
     '(min-width: 1720px)'
   );
   const [headerMode, setHeaderMode] = useState<'default' | 'create'>('default');
+  const draftInputRef = useRef<HTMLInputElement>(null);
+
+  // Entering create mode is the explicit user action (New Task), so focus
+  // moves to the draft field then, not on every mount.
+  useEffect(() => {
+    if (headerMode === 'create') draftInputRef.current?.focus();
+  }, [headerMode]);
   const [pills, setPills] = useState<FilterPill[]>([]);
   const [statusFilter, setStatusFilter] = useState<TaskStatus | 'all'>('all');
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | 'all'>(
@@ -2310,6 +2291,36 @@ export function TasksPageClient() {
   const activeIsError = isBoardMode ? isBoardError : isError;
   const refetchActiveTasks = isBoardMode ? refetchBoard : refetch;
 
+  const taskToolbar = (
+    <TasksPageWorkspaceToolbar
+      headerMode={headerMode}
+      setHeaderMode={setHeaderMode}
+      draftTitle={draftTitle}
+      setDraftTitle={setDraftTitle}
+      draftInputRef={draftInputRef}
+      onCreateTask={handleCreateTask}
+      createTaskPending={createTaskMutation.isPending}
+      taskSubviewOptions={taskSubviewOptions}
+      activeTaskSubview={activeTaskSubview}
+      onTaskSubviewChange={setTaskSubview}
+      isBoardMode={isBoardMode}
+      visibleBoardTaskCount={visibleBoardTaskCount}
+      visibleTasks={visibleTasks}
+      taskFilterCategories={taskFilterCategories}
+      onClearFilters={clearFilters}
+      viewMode={viewMode}
+      onViewModeChange={setViewMode}
+      showCancelledColumn={showCancelledColumn}
+      onShowCancelledColumnChange={setShowCancelledColumn}
+      isDesktopTaskLayout={isDesktopTaskLayout}
+      selectedTask={selectedTask}
+      onSelectPreviousTask={selectPreviousTask}
+      onSelectNextTask={selectNextTask}
+      canSelectPrevious={canSelectPrevious}
+      canSelectNext={canSelectNext}
+    />
+  );
+
   return (
     <>
       <NavigationDestinationReady
@@ -2326,39 +2337,7 @@ export function TasksPageClient() {
         surfaceClassName='p-0'
         data-testid='tasks-workspace'
         data-interactive-ready={isTaskLayoutReady}
-        toolbar={
-          <TaskWorkspaceHeaderBar
-            mode={headerMode}
-            draftTitle={draftTitle}
-            taskCount={
-              isBoardMode ? visibleBoardTaskCount : visibleTasks.length
-            }
-            subviews={taskSubviewOptions}
-            activeSubview={activeTaskSubview}
-            onSubviewChange={setTaskSubview}
-            onDraftTitleChange={setDraftTitle}
-            onCancelCreate={() => {
-              setDraftTitle('');
-              setHeaderMode('default');
-            }}
-            onSubmitCreate={handleCreateTask}
-            createPending={createTaskMutation.isPending}
-            filterCategories={taskFilterCategories}
-            onClearFilters={clearFilters}
-            onCreateTask={() => setHeaderMode('create')}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            showCancelledColumn={showCancelledColumn}
-            onShowCancelledColumnChange={setShowCancelledColumn}
-            showTaskNavigation={
-              !isBoardMode && isDesktopTaskLayout && Boolean(selectedTask)
-            }
-            canSelectPrevious={canSelectPrevious}
-            canSelectNext={canSelectNext}
-            onSelectPrevious={selectPreviousTask}
-            onSelectNext={selectNextTask}
-          />
-        }
+        toolbar={taskToolbar}
       >
         <section
           className={cn(

@@ -558,11 +558,13 @@ vi.mock('@/components/organisms/table', () => ({
   PageToolbar: ({
     start,
     end,
+    'data-testid': testId,
   }: {
     start: React.ReactNode;
     end?: React.ReactNode;
+    'data-testid'?: string;
   }) => (
-    <div>
+    <div data-testid={testId}>
       {start}
       {end}
     </div>

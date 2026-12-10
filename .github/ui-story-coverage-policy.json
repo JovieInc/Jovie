@@ -338,6 +338,10 @@
       "linearIssue": "JOV-8847"
     },
     {
+      "path": "apps/web/components/features/dashboard/tasks/TasksPageWorkspaceToolbar.tsx",
+      "linearIssue": "JOV-16949"
+    },
+    {
       "path": "apps/web/components/features/demo/DemoAudienceWorkspace.tsx",
       "linearIssue": "JOV-8847"
     },

@@ -4,6 +4,7 @@ import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs
 import { registerCertStateStoryRoutes } from './pr-visual-story-capture-cert-states.mjs';
 import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
+import { registerTasksToolbarStoryRoutes } from './pr-visual-story-capture-tasks-toolbar.mjs';
 
 const stories = [
   [
@@ -318,6 +319,7 @@ for (const file of [
 
 registerGrowthStoryRoutes(storyRoutes);
 registerCertStateStoryRoutes(storyRoutes);
+registerTasksToolbarStoryRoutes(storyRoutes);
 
 // Costs is operator-only. Capture the actual ledger with synthetic readings.
 const companyBurnRoute =

@@ -76,7 +76,7 @@
 - `border-subtle`, `border-default`, `border-strong`
 - `focus-ring-themed` or `focus-visible:*` on interactive elements
 
-## Design Tokens (300 contract tokens; 654 total in CSS)
+## Design Tokens (301 contract tokens; 655 total in CSS)
 
 Contract tokens below are the semantic surface for AI edits. DSP brand colors and extended accent palettes live in `apps/web/styles/design-system.css` only.
 
@@ -412,6 +412,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--duration-ov-blink-close`: 90ms
 - `--duration-ov-blink-hold`: 40ms
 - `--duration-ov-blink-open`: 170ms
+- `--duration-sidebar-shortcut-reveal`: 120ms
 - `--duration-slow`: 250ms
 - `--duration-slower`: 350ms
 - `--duration-slowest`: 350ms

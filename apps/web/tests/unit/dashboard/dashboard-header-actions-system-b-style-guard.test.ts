@@ -13,9 +13,7 @@ describe('dashboard header action System B styling', () => {
     readSource(
       'components/features/dashboard/organisms/release-provider-matrix/NewReleaseHeaderAction.tsx'
     ),
-    readSource(
-      'components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx'
-    ),
+    readSource('components/features/dashboard/tasks/TasksPageClient.tsx'),
     readSource('components/features/admin/ImpersonationBanner.tsx'),
     readSource('app/app/(shell)/admin/ops/HudDashboardClient.tsx'),
   ];
