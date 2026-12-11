@@ -16,7 +16,7 @@ const TOKEN_BUDGET = /github-token-budget:\s*\d+/;
 const SCHEDULED_WORKFLOW = /^\.github\/workflows\/[^/]+\.ya?ml$/;
 const SOURCE = /\.(?:ts|tsx|js|mjs|cjs|mts|cts|py|sh|bash)$/;
 const NOT_CONSUMER =
-  /(?:\.test\.|\.spec\.|\.stories\.|\.gen\.|\.d\.ts$|(?:^|\/)(?:__tests__|__mocks__|tests?|fixtures|node_modules|dist|build)\/|^packages\/api-client\/|^scripts\/apiclient\/)/;
+  /(?:\.test\.|\.spec\.|\.stories\.|\.gen\.|\.d\.ts$|(?:^|\/)(?:__tests__|__mocks__|tests?|fixtures|node_modules|dist|build)\/|^packages\/api-client\/|^apps\/web\/lib\/api-client\/|^scripts\/apiclient\/)/;
 const CLIENT_USE =
   /@jovie\/api-client|packages\/api-client|\bfrom\s+apiclient|\bimport\s+apiclient|\bcreate(?:GitHub|Linear|Api)Client\b|\brun_gh\b|\bGitHubClient\b|\bLinearClient\b|\brunGh\(/;
 

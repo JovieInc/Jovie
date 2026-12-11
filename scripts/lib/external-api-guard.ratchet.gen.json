@@ -276,12 +276,6 @@
     "apps/web/lib/hud/ai-ops.ts": {
       "provider-host": 1
     },
-    "apps/web/lib/hud/github-rate-limits.ts": {
-      "provider-host": 2
-    },
-    "apps/web/lib/hud/linear-actions.ts": {
-      "provider-host": 1
-    },
     "apps/web/lib/hud/ovie-mac-hud.server.ts": {
       "provider-host": 1
     },

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const { env } = vi.hoisted(() => ({
+const { env, graphql } = vi.hoisted(() => ({
   env: { LINEAR_API_KEY: undefined as string | undefined },
+  graphql: vi.fn(),
 }));
 
 // Mock server-only so the module can be tested in vitest (node env)
@@ -9,6 +10,10 @@ vi.mock('server-only', () => ({}));
 
 // Mock the env module before importing the module under test
 vi.mock('@/lib/env-server', () => ({ env }));
+
+vi.mock('@/lib/api-client/server', () => ({
+  createWebLinearClient: vi.fn(() => ({ graphql })),
+}));
 
 // Mock the logger
 vi.mock('@/lib/utils/logger', () => ({
@@ -34,6 +39,7 @@ describe('fetchTimActionIssues', () => {
 
   it('keeps open issues across pages, drops closed issues, and sorts the full queue', async () => {
     env.LINEAR_API_KEY = 'lin_api_test';
+
     const node = (
       id: string,
       type: string,
@@ -49,59 +55,36 @@ describe('fetchTimActionIssues', () => {
       createdAt,
       state: { type },
     });
-    const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
-      const { variables } = JSON.parse(String(init.body));
+
+    graphql.mockImplementation(async (_query, variables) => {
       const first = variables.after === null;
       return {
-        ok: true,
-        status: 200,
-        statusText: 'OK',
-        json: async () => ({
-          data: {
-            issues: {
-              pageInfo: {
-                hasNextPage: first,
-                endCursor: first ? 'page-2' : null,
-              },
-              nodes: first
-                ? [
-                    node(
-                      'completed-1',
-                      'completed',
-                      1,
-                      '2026-01-01T00:00:00.000Z'
-                    ),
-                    node('started-1', 'started', 2, '2026-01-04T00:00:00.000Z'),
-                    node('triage-1', 'triage', 1, '2026-01-03T00:00:00.000Z'),
-                    node(
-                      'canceled-1',
-                      'canceled',
-                      1,
-                      '2026-01-02T00:00:00.000Z'
-                    ),
-                    node(
-                      'unstarted-1',
-                      'unstarted',
-                      2,
-                      '2026-01-02T00:00:00.000Z'
-                    ),
-                  ]
-                : [node('backlog-1', 'backlog', 3, '2026-01-05T00:00:00Z')],
-            },
+        issues: {
+          pageInfo: {
+            hasNextPage: first,
+            endCursor: first ? 'page-2' : null,
           },
-        }),
+          nodes: first
+            ? [
+                node('completed-1', 'completed', 1, '2026-01-01T00:00:00.000Z'),
+                node('started-1', 'started', 2, '2026-01-04T00:00:00.000Z'),
+                node('triage-1', 'triage', 1, '2026-01-03T00:00:00.000Z'),
+                node('canceled-1', 'canceled', 1, '2026-01-02T00:00:00.000Z'),
+                node('unstarted-1', 'unstarted', 2, '2026-01-02T00:00:00.000Z'),
+              ]
+            : [node('backlog-1', 'backlog', 3, '2026-01-05T00:00:00Z')],
+        },
       };
     });
-    vi.stubGlobal('fetch', fetcher);
+
     try {
       const { fetchTimActionIssues } = await import('./linear-actions');
       const result = await fetchTimActionIssues();
       expect(result.observation).toBe('ok');
-      expect(
-        fetcher.mock.calls.map(
-          ([, init]) => JSON.parse(String(init.body)).variables.after
-        )
-      ).toEqual([null, 'page-2']);
+      expect(graphql.mock.calls.map(([, vars]) => vars.after)).toEqual([
+        null,
+        'page-2',
+      ]);
       expect(result.issues.map(issue => issue.stateType)).toEqual([
         'triage',
         'unstarted',
@@ -116,7 +99,7 @@ describe('fetchTimActionIssues', () => {
       ]);
     } finally {
       env.LINEAR_API_KEY = undefined;
-      vi.unstubAllGlobals();
+      graphql.mockReset();
     }
   });
 });

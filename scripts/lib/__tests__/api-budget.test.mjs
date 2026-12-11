@@ -79,6 +79,9 @@ describe('new consumer guard', () => {
     ).toBe(false);
     expect(isNewConsumer('scripts/a.test.mjs', client)).toBe(false);
     expect(isNewConsumer('packages/api-client/x.ts', client)).toBe(false);
+    expect(isNewConsumer('apps/web/lib/api-client/server.ts', client)).toBe(
+      false
+    );
   });
   it('accepts the headroom publisher budget', () => {
     const text = readFileSync(

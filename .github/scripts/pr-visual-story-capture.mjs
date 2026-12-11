@@ -8,6 +8,7 @@ import {
 } from './pr-visual-story-capture-data.mjs';
 import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
+import { registerHudShipperStoryRoutes } from './pr-visual-story-capture-hud-shipper.mjs';
 
 const featurePath = ([file, id]) => [
   `apps/web/components/features/${file}`,
@@ -47,6 +48,7 @@ storyRoutes.set(
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
 registerDesignReviewInboxStoryRoutes(storyRoutes);
+registerHudShipperStoryRoutes(storyRoutes);
 
 for (const file of [
   'app/app/(shell)/admin/inbox/page.tsx',
