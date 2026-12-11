@@ -52,7 +52,7 @@ test.describe('release listening surface uses the shared provider wheel', () => 
         page.getByRole('listbox', { name: 'Choose a streaming service' })
       ).toBeVisible();
       await expect(
-        page.getByRole('button', { name: 'Stream Now' })
+        page.getByRole('link', { name: /^Stream Now with / })
       ).toHaveCount(1);
 
       // The replaced docked row: no swipe coach, no detached preference caption.
