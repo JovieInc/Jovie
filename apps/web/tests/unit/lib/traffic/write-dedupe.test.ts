@@ -78,4 +78,23 @@ describe('claimTrafficWrite', () => {
       { value: 1, attributes: { surface: 'px', claim: 'unavailable' } },
     ]);
   });
+
+  it.each([
+    { store: storeReturning('OK'), claim: 'claimed' },
+    { store: storeReturning(null), claim: 'duplicate' },
+    { store: null, claim: 'unavailable' },
+    {
+      store: { set: vi.fn().mockRejectedValue(new Error('Redis unavailable')) },
+      claim: 'unavailable',
+    },
+  ])('preserves $claim when the counter throws', async ({ store, claim }) => {
+    count.mockImplementationOnce(() => {
+      throw new Error('Metrics unavailable');
+    });
+
+    await expect(
+      claimTrafficWrite(['px', 'profile'], 60_000, store)
+    ).resolves.toBe(claim);
+    expect(count).toHaveBeenCalledTimes(1);
+  });
 });

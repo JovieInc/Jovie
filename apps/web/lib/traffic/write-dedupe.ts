@@ -33,10 +33,13 @@ export type WriteClaim = 'claimed' | 'duplicate' | 'unavailable';
  * `recordAnonymousBotMetric`).
  */
 function countClaim(surface: string, claim: WriteClaim): void {
-  if (!('metrics' in Sentry)) return;
-  Sentry.metrics.count('traffic.write_claim', 1, {
-    attributes: { surface, claim },
-  });
+  try {
+    Sentry.metrics?.count('traffic.write_claim', 1, {
+      attributes: { surface, claim },
+    });
+  } catch {
+    return;
+  }
 }
 
 function hashedKey(parts: readonly string[]): string {

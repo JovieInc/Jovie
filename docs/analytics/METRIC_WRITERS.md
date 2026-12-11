@@ -9,8 +9,8 @@ A daily profile view comes from a visit that passes the bot, self and IP rate
 limits and records a non-bot audience member visit. Click events can arrive
 without a visit and never add to this metric.
 
-`traffic.write_claim` is the only writer of that counter and carries the
-`surface` (`px` or `acquisition`) and the `claim` (`claimed`, `duplicate` or
-`unavailable`). It exists to size the dedupe window from measured duplicates
-rather than a guess; a rising `unavailable` share means the dedupe is failing
-open and the window is not being applied.
+`write-dedupe.ts` is the sole writer of `traffic.write_claim`. The counter
+carries `surface` (`px` or `acquisition`) and `claim` (`claimed`, `duplicate`
+or `unavailable`). It measures whether the current window avoids enough
+database work to justify the Redis and metrics costs. An `unavailable` claim
+means dedupe failed open and did not suppress a write.

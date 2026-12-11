@@ -7,7 +7,7 @@ import ts from 'typescript';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const BASELINE = 'scripts/invariants/table-chip-ratchet.baseline.json';
-const WEB = 'apps/web';
+const WEB_TSX = ':(glob)apps/web/**/*.tsx';
 const canonical = new Set([
   'StackableBadgeGroup',
   'DspBadge',
@@ -105,13 +105,14 @@ export function compare(found, baseline) {
 }
 
 function scan() {
-  const files = execFileSync('git', ['ls-files', '-z', WEB], {
+  const files = execFileSync('git', ['ls-files', '-z', '--', WEB_TSX], {
     cwd: ROOT,
     encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
   }).split('\0');
   const found = {};
   for (const file of files) {
-    if (!file.endsWith('.tsx') || excluded.test(file)) continue;
+    if (!file || excluded.test(file)) continue;
     let text;
     try {
       text = readFileSync(resolve(ROOT, file), 'utf8');
