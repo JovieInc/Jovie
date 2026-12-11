@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
 
 const mocks = vi.hoisted(() => ({
   profile: vi.fn(),
@@ -273,11 +274,11 @@ describe('per-request public authority', () => {
     expect(mocks.profile).toHaveBeenCalledTimes(1);
   });
 
-  it('bypasses the production cache for the explicit QA path', async () => {
+  it('bypasses the production body cache without bypassing publication authority', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     expect((await getProfileAndLinks('testartist')).status).toBe('ok');
     expect(mocks.cache).not.toHaveBeenCalled();
-    expect(mocks.authority).not.toHaveBeenCalled();
+    expect(mocks.authority).toHaveBeenCalledOnce();
   });
 });
 
@@ -292,6 +293,24 @@ describe('fresh public authority after a warm response', () => {
         return retained.get(key);
       }
     );
+  });
+
+  it('rejects the dedicated fixture even if a previous writer left published data', async () => {
+    mocks.profile.mockResolvedValue({
+      ...profile(),
+      id: PRIVATE_LAUNCH_FIXTURE.profileId,
+      username: PRIVATE_LAUNCH_FIXTURE.handle,
+      usernameNormalized: PRIVATE_LAUNCH_FIXTURE.handle,
+    });
+    mocks.authority.mockResolvedValue([
+      { id: PRIVATE_LAUNCH_FIXTURE.profileId, isPublic: true },
+    ]);
+    expect(
+      (await getProfileAndLinks(PRIVATE_LAUNCH_FIXTURE.handle)).status
+    ).toBe('not_found');
+    expect(mocks.cache).not.toHaveBeenCalled();
+    expect(mocks.profile).not.toHaveBeenCalled();
+    expect(mocks.authority).not.toHaveBeenCalled();
   });
 
   it('serves the warm body without re-reading it while publication holds', async () => {

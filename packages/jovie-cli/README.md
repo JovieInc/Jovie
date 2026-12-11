@@ -7,7 +7,7 @@ server, and an agent skill.
 
 ## Install
 
-Requires Node.js 24.22.3 or newer (tested on 24 and 26; Node 22.13+ also runs;
+Requires Node.js 24.24.0 or newer (tested on 24 and 26; Node 22.13+ also runs;
 behind a proxy on Node 22.21+, set `NODE_USE_ENV_PROXY=1`). Make a smart link
 without installing the CLI globally:
 
@@ -34,8 +34,8 @@ automated install. A repository build is not proof that npm has the package.
 
 | Command | Request |
 | --- | --- |
-| `link <query>` (alias `link create <query>`) | `POST /api/links` with `{ query, kind? }`; an ISRC, a UPC, or a Spotify, Apple Music, YouTube/YouTube Music, Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. Prints the short link, then the claim link. `--kind track\|artist` narrows a name |
-| `music resolve <input>` | Read-only `resolve` tool on `/api/music/mcp`; artist names/URLs/MBIDs, track URLs/ISRCs, album URLs/UPCs, and artist/title searches |
+| `link <query>` (alias `link create <query>`) | `POST /api/links` with `{ query, kind? }`; an ISRC, a UPC, or a Spotify, Apple Music, or Deezer track, album, or artist URL. Prints the short link, then the claim link. `--kind track\|artist` narrows a name |
+| `music resolve <input>` | Read-only `resolve` tool on `/api/music/mcp`; artist names/URLs/MBIDs, Spotify/Apple Music/Deezer track and album URLs, ISRCs, UPCs, and artist/title searches |
 | `creator lookup <url-or-handle>` | `GET /api/agents/creator-lookup`; YouTube channel URL or `youtube:handle` for extraction; YouTube, Instagram, TikTok, or Linktree URL or `platform:handle` for existing Jovie profiles. See source limits below. |
 | `profile create <url>` | `POST /api/agents/profiles` with a Spotify artist URL |
 | `artist get <username>` | `GET /api/v1/{username}` |
@@ -104,9 +104,13 @@ jovie link --batch < inputs.txt          # one input per line on stdin
 jovie music resolve --input inputs.txt   # or a file; - means stdin
 ```
 
-Each line is `{"index":0,"input":"USRC17607839","ok":true,"result":{...}}`, or
+Use UTF-8 plain text or one `{"input":"..."}` object per line. Blank lines are
+ignored. A batch accepts up to 10,000 inputs, 16 MiB total and 16 KiB per line.
+Malformed input stops the batch before any requests and exits `2`.
+
+Each result is `{"index":0,"input":"USRC17607839","ok":true,"result":{...}}`, or
 `"ok":false` with the `--json` error object. Identical inputs share one request,
-at most 3 run at once (`--concurrency 1-8`), and a 429 pauses the whole batch
+3 run at once by default (`--concurrency 1-8`), and a 429 can pause the batch
 for its `Retry-After`. Exit code is `0` when every line succeeded, else `1`.
 
 `creator lookup` is read-only and never creates or changes a Jovie profile.
@@ -143,10 +147,17 @@ Errors are one line on stderr that says what to do next (for example
 `Could not resolve jov.ie. Check your internet connection or --base-url.`). Add
 `--debug` to also print the stack and cause chain; secrets are redacted either way.
 Closing the output pipe early (`jovie docs llms | head`) exits quietly.
+On Unix, interrupting an ordinary command with SIGINT or SIGTERM uses the
+shell's signal status (`130` or `143`); an interrupted command does not
+write an error envelope.
 
 Every command accepts `--base-url <url>` for a compatible deployment origin.
 The value must be an `http` or `https` origin without a path, credentials, or
 query parameters.
+
+The CLI honors `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`. Use an `http` or
+`https` proxy origin. If Node reports an invalid proxy before the CLI starts
+with `NODE_USE_ENV_PROXY=1`, unset that switch and rerun for a CLI diagnostic.
 
 ## Proxies
 

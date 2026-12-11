@@ -1,5 +1,8 @@
+import { cookies } from 'next/headers';
+import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { linkOnboardingSessionReplaysToUser } from '@/lib/analytics/signup-replay.server';
 import { captureError } from '@/lib/error-tracking';
+import { ACQUISITION_COOKIE_NAME } from '@/lib/tracking/consent';
 import { isWaitlistGateEnabled } from '@/lib/waitlist/settings';
 
 const CLAIM_ERROR_CONTEXT = {
@@ -27,4 +30,17 @@ export async function isClaimAccessControlled(): Promise<boolean> {
     );
     return true;
   });
+}
+
+/** Journey-keyed golden-path stage. Never throws; no consent cookie, no row. */
+export async function recordClaimedStage(): Promise<void> {
+  try {
+    const cookieStore = await cookies();
+    await recordArtistOfferStage(
+      cookieStore.get(ACQUISITION_COOKIE_NAME)?.value,
+      'claimed'
+    );
+  } catch {
+    // Measurement only: a request without a cookie store records nothing.
+  }
 }

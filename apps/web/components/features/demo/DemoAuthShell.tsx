@@ -34,6 +34,7 @@ import type { ReleaseViewModel } from '@/lib/discography/types';
 import { queryKeys } from '@/lib/queries';
 import type { BillingStatusData } from '@/lib/queries/useBillingStatusQuery';
 import type { ChatUsageData } from '@/lib/queries/useChatUsageQuery';
+import type { TaskStats } from '@/lib/tasks/types';
 import { DemoPlayerCapture } from './DemoPlayerCapture';
 import {
   DEMO_DASHBOARD_DATA,
@@ -74,6 +75,15 @@ function createDemoQueryClient(
 
   // Pre-seed the releases query so the sidebar badge shows the count
   client.setQueryData(queryKeys.releases.matrix(profileId), releasesForQuery);
+  client.setQueryData<TaskStats>([...queryKeys.tasks.stats(profileId), null], {
+    backlog: 0,
+    todo: 0,
+    inProgress: 0,
+    done: 0,
+    cancelled: 0,
+    activeTodoCount: 0,
+    newActiveTodoCount: 0,
+  });
   client.setQueryData<BillingStatusData>(queryKeys.billing.status(), {
     isPro: true,
     plan: 'max',

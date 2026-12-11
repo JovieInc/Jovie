@@ -53,6 +53,7 @@ function makeProfile(overrides: Partial<CreatorProfile> = {}): CreatorProfile {
     bandsintownArtistName: null,
     bandsintownApiKey: null,
     isPublic: true,
+    ownerPublicationChoice: null,
     isVerified: false,
     isFeatured: false,
     marketingOptOut: false,
@@ -118,6 +119,11 @@ const readinessCases: {
     name: 'ordinary private profile',
     overrides: { isPublic: false },
     ready: false,
+  },
+  {
+    name: 'finished profile deliberately made private by its owner',
+    overrides: { isPublic: false, ownerPublicationChoice: false },
+    ready: true,
   },
   {
     name: 'unfinished private profile waiting for ownership proof',

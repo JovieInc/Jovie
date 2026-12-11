@@ -8,6 +8,7 @@ import {
   applyCustomerChangelogEditorialToRelease,
   groupCustomerChangelogByDay,
   projectCustomerChangelogArchive,
+  projectDeveloperChangelog,
   resolveCustomerChangelogFragment,
   splitCustomerChangelogOutcome,
 } from './customer-changelog';
@@ -318,8 +319,12 @@ describe('committed overlay against the published changelog', () => {
   const releases = parseChangelogDocument(
     readFileSync(resolveMonorepoPath('CHANGELOG.md'), 'utf8')
   ).sourceReleases;
-  const unedited = projectCustomerChangelogArchive(releases, { editorial: {} });
+  const unedited = projectCustomerChangelogArchive(releases, {
+    editorial: {},
+    audience: 'all',
+  });
   const published = projectCustomerChangelogArchive(releases);
+  const developerUpdates = projectDeveloperChangelog(releases);
 
   it('keys every overlay entry to a real published entry id', () => {
     const known = new Set(unedited.entries.map(entry => entry.id));
@@ -337,6 +342,26 @@ describe('committed overlay against the published changelog', () => {
     ).toEqual([]);
   });
 
+  it('separates artist updates on /changelog from developer updates on /developers', () => {
+    expect(published.entries.every(entry => entry.audience === 'artists')).toBe(
+      true
+    );
+    expect(published.entries.map(entry => entry.id)).not.toContain(
+      'customer-update:public-agent-api-discovery'
+    );
+    expect(published.entries.map(entry => entry.id)).not.toContain(
+      'customer-update:public-artist-profile-discovery-fields'
+    );
+
+    expect(
+      developerUpdates.every(entry => entry.audience === 'developers')
+    ).toBe(true);
+    expect(developerUpdates.map(entry => entry.id)).toEqual([
+      'customer-update:public-agent-api-discovery',
+      'customer-update:public-artist-profile-discovery-fields',
+    ]);
+  });
+
   it('gives What’s New and the date pages the same headlines', () => {
     const titles = new Set(published.entries.map(entry => entry.title));
     for (const entry of projectWhatsNew(releases, 'https://jov.ie').entries) {
@@ -347,18 +372,23 @@ describe('committed overlay against the published changelog', () => {
     expect(
       latest && applyCustomerChangelogEditorialToRelease(latest).sections.fixed
     ).toEqual([
-      expect.stringMatching(/^\*\*QR codes, drawn on your device\*\* /),
+      expect.stringMatching(/^\*\*Profile QR codes load right away\*\* /),
     ]);
   });
 
-  it('turns every withdrawn entry into a tombstone', () => {
-    const hidden = Object.entries(overlay)
-      .filter(([, edit]) => edit.hide)
+  it('turns every withdrawn and developer-reclassified entry into a tombstone on /changelog', () => {
+    const excludedFromArtistFeed = Object.entries(overlay)
+      .filter(([, edit]) => edit.hide || edit.audience === 'developers')
       .map(([id]) => id)
       .sort();
     expect(published.tombstones.map(tombstone => tombstone.id).sort()).toEqual(
-      hidden
+      excludedFromArtistFeed
     );
-    expect(hidden).toContain('customer-update:homepage-music-forward-invite');
+    expect(excludedFromArtistFeed).toContain(
+      'customer-update:homepage-music-forward-invite'
+    );
+    expect(excludedFromArtistFeed).toContain(
+      'customer-update:public-agent-api-discovery'
+    );
   });
 });

@@ -126,7 +126,16 @@ export async function readResponseBytesWithLimit(
  */
 export async function fetchWithRedirects(
   initialUrl: string,
-  options: { timeoutMs: number; maxBytes: number }
+  options: {
+    timeoutMs: number;
+    maxBytes: number;
+    /**
+     * Caller-owned host policy applied to every hop. A redirect that fails it
+     * is refused before the next request, so a chain cannot leave the set the
+     * caller allowlisted (DSP CDNs, provider image hosts).
+     */
+    isAllowedUrl?: (url: string) => boolean;
+  }
 ): Promise<{ response: Response; finalUrl: string }> {
   let current = initialUrl;
   for (let redirect = 0; redirect <= MAX_REDIRECTS; redirect += 1) {
@@ -153,6 +162,9 @@ export async function fetchWithRedirects(
         }
         if (await isPrivateHostname(parsed.hostname)) {
           throw new TypeError('Invalid redirect host');
+        }
+        if (options.isAllowedUrl && !options.isAllowedUrl(parsed.toString())) {
+          throw new TypeError('Redirect host not allowed');
         }
         current = parsed.toString();
         continue;

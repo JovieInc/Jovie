@@ -20,6 +20,10 @@ import {
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { Icon } from '@/components/atoms/Icon';
 import { CreditList } from '@/components/molecules/CreditList';
+import {
+  buildVerifiedProfileClaimHref,
+  VERIFIED_PROFILE_CLAIM_SUPPORT,
+} from '@/data/marketingCtaIntents';
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import {
   AlbumArtworkContextMenu,
@@ -146,12 +150,10 @@ function SmartLinkClaimBanner({
             Is this your music?
           </p>
           <p className='text-muted-foreground mt-1 text-2xs leading-relaxed'>
-            Claim this profile to unlock analytics and manage your releases.
+            {VERIFIED_PROFILE_CLAIM_SUPPORT}
           </p>
           <Link
-            href={
-              claimHref ?? `/${encodeURIComponent(username)}/claim?next=auth`
-            }
+            href={claimHref ?? buildVerifiedProfileClaimHref(username)}
             className='text-foreground/90 hover:text-foreground relative mt-2 inline-flex items-center gap-1 rounded-sm text-2xs font-semibold transition-colors focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
           >
             Claim profile

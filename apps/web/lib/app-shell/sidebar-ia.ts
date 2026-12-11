@@ -16,6 +16,18 @@ import type { AppShellMode } from '@/types/app-shell';
 /** Canonical shell sidebar contract version (JOV-16959). */
 export const SHELL_SIDEBAR_IA_VERSION = 'shell-sidebar-ia/v1' as const;
 
+/** Fixed shell sidebar slots — workspaces may vary data only (JOV-17154). */
+export const SHELL_SIDEBAR_SLOTS = [
+  'titlebar',
+  'primary',
+  'followUp',
+  'groups',
+  'spacer',
+  'footer',
+] as const;
+
+export type ShellSidebarSlot = (typeof SHELL_SIDEBAR_SLOTS)[number];
+
 /**
  * Shared primary slot ids across Jovie and Ovie workspaces. Labels resolve per
  * workspace; structure and order are identical (canon/PRODUCT mirror).

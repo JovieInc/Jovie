@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { UNMAPPED_SURFACE } from './fixtures/unrouted-paths.mjs';
 
 // Changed files that map to a rendered page the capture can open: global
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
@@ -8,6 +9,7 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 test('captures public pricing when either feature copy source changes', () => {
   for (const file of [
+    'apps/web/lib/billing/offer-truth.ts',
     'apps/web/lib/billing/public-pricing-features.ts',
     'apps/web/lib/entitlements/registry.ts',
   ]) {
@@ -347,7 +349,7 @@ test('the dashboards list captures its own signed-in page', () => {
       review_status: 'advisory',
     }
   );
-  const neighbor = 'apps/web/components/features/views/ViewRenderer.tsx';
+  const neighbor = UNMAPPED_SURFACE; // permanently unrouted, see fixtures
   assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
     { file: neighbor, reason: 'unsupported-surface' },
   ]);

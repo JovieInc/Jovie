@@ -1,4 +1,3 @@
-import { SUPPORT_EMAIL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
 
@@ -12,7 +11,7 @@ export const ABOUT_FACTS = {
   founder: 'Tim White',
   operator: 'Jovie Technology Inc.',
   city: 'Los Angeles, California',
-  supportEmail: SUPPORT_EMAIL,
+  supportEmail: COMPANY_IDENTITY.supportEmail,
   supportPath: '/support',
   /**
    * Verified identity links only (checked 2026-10-26). The GitHub organization
@@ -71,7 +70,7 @@ export const ABOUT_COPY = {
     label: 'Related',
     links: [
       { label: 'Product', href: APP_ROUTES.PRODUCT },
-      { label: 'Values', href: APP_ROUTES.VALUES },
+      { label: 'Creator outcomes', href: APP_ROUTES.VALUES },
       { label: 'Pricing', href: APP_ROUTES.PRICING },
       { label: 'Changelog', href: APP_ROUTES.CHANGELOG },
     ],

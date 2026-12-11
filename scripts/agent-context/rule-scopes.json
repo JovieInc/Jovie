@@ -12,7 +12,7 @@
   {
     "file": ".claude/rules/ci-branching.md",
     "paths": [".github/**", "scripts/ci-*", "scripts/lib/ci-*"],
-    "bodySha256": "c108e493c10d516ce508f7c55ab3f051b0082848fbc1855e12e93e445c78cc1c"
+    "bodySha256": "9d0da6a4161e54bb2f7b2969ed26918515ed39185fc662fc02ab2f1d26748a62"
   },
   {
     "file": ".claude/rules/code-style.md",
@@ -40,7 +40,7 @@
       "scripts/setup*",
       ".codex/**"
     ],
-    "bodySha256": "f852825ab0fa8450f0a0d65c1e9de8ebfd7d5d24393ed2c7a84654e9bafb6635"
+    "bodySha256": "eed2813b9e128715bad391a633c48dbdd5d55a34a42c21c54bb676614b0d335f"
   },
   {
     "file": ".claude/rules/event-driven.md",
@@ -63,7 +63,7 @@
       "workers/**",
       "tools/**"
     ],
-    "bodySha256": "493b88d740d609d8a646d8b43bc3cb4f6759be8d3bf5e56d894819ac3b56674a"
+    "bodySha256": "352bc86e21f93544c7cb70920021b42d5cff3aa49a69b13893bc05e93a6cdbb4"
   },
   {
     "file": ".claude/rules/gstack.md",
@@ -92,7 +92,7 @@
       ".github/actions/**",
       ".github/scripts/**"
     ],
-    "bodySha256": "bc62cf8f075ebef2862467117d0fa78d1483e27b8a82c8ccf7fc44771c24b737"
+    "bodySha256": "637d9e11cb7877e8f3a73d36cccc648a96ef2adbd3aa340d98eb39f06bf652e9"
   },
   {
     "file": ".claude/rules/infra.md",
@@ -192,7 +192,7 @@
       ".github/**",
       "scripts/**"
     ],
-    "bodySha256": "4509b7d4d9a9d8510773d769e4991dee6049d0da0d5221c50fcf0895a5184522"
+    "bodySha256": "4a5355bb4e1199821420533fcd3bce0982e25706f8680fd9942140143f85bad3"
   },
   {
     "file": ".claude/rules/source-of-truth.md",
@@ -229,7 +229,7 @@
       "**/vitest.config.*",
       "**/playwright.config.*"
     ],
-    "bodySha256": "44e87934ad88433f125cae3c7666c7eece49b4043e2d459ebffb60a91e0c6383"
+    "bodySha256": "28e4ea3340da04850ab152cb6321d13f05d87b41721d79a4b35dea0e16eaccb0"
   },
   {
     "file": ".claude/rules/ui.md",
