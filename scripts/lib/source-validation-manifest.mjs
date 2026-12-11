@@ -241,6 +241,11 @@ export const NOT_LOCAL = Object.freeze([
     match: 'source-guard-action-snapshot',
     reason: 'CI merged-source transaction',
   },
+  {
+    match: 'source-generation-preserve',
+    reason:
+      'same-shard $RUNNER_TEMP generation cache with a reinstall fallback; its regression suite covers capture/restore and every fallback path locally',
+  },
   { match: 'node --input-type=module', reason: 'CI merged-source transaction' },
   {
     match: 'agent-context/merge-budget',
