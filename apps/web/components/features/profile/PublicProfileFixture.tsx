@@ -9,8 +9,10 @@ import {
   HOMEPAGE_PROFILE_PREVIEW_SOCIAL_LINKS,
   HOMEPAGE_PROFILE_PREVIEW_TOUR_DATES,
 } from '@/components/features/home/homepage-profile-preview-fixture';
+import type { ProfileUtilities } from '@/features/profile/contracts';
 import { ProfileCompactTemplate } from '@/features/profile/templates/ProfileCompactTemplate';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
+import { PublicProfileUtilities } from './PublicProfileUtilities';
 
 export interface PublicProfileFixtureProps {
   readonly displayName?: string;
@@ -22,6 +24,7 @@ export interface PublicProfileFixtureProps {
   readonly preview?: boolean;
   readonly state?: string;
   readonly tourDates?: readonly TourDateViewModel[];
+  readonly utilities?: ProfileUtilities;
 }
 
 /**
@@ -40,6 +43,7 @@ export function PublicProfileFixture({
   preview = false,
   state = 'unclaimed',
   tourDates = HOMEPAGE_PROFILE_PREVIEW_TOUR_DATES,
+  utilities,
 }: Readonly<PublicProfileFixtureProps>) {
   const artist = {
     ...HOMEPAGE_PROFILE_PREVIEW_ARTIST,
@@ -50,7 +54,7 @@ export function PublicProfileFixture({
     handle: 'unfazed',
   };
 
-  return (
+  const profile = (
     <ProfileCompactTemplate
       mode='profile'
       artist={artist}
@@ -107,5 +111,14 @@ export function PublicProfileFixture({
       }
       embeddedPreview={preview}
     />
+  );
+  return (
+    <PublicProfileUtilities
+      handle={artist.handle}
+      artistName={artist.name}
+      utilities={preview ? undefined : utilities}
+    >
+      {profile}
+    </PublicProfileUtilities>
   );
 }

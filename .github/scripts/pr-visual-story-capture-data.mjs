@@ -177,3 +177,121 @@ export const pageStories = [
     'pages-fan-notifications--subscribe-confirmation',
   ],
 ];
+
+/**
+ * State-story routes for the certification consumer PRs (TIM-87 / JOVI-82).
+ *
+ * Registered here, in one table, so two consumers never edit the same rows at
+ * once. Paths are relative to `apps/web/components/features/`, like `stories`.
+ *
+ * `unlandedStories` names the story id each entry does not yet derive from a
+ * file on `main`, with the pull request that adds it. A mapping leaves that
+ * list the moment its story file lands, and
+ * `pr-visual-story-capture-registration.test.mjs` fails if a record outlives
+ * its story so the allowance can never silently widen.
+ */
+export const certConsumerStories = [
+  // 28587: the dev specimen's composed and long-content states.
+  [
+    'dev/NoirIonSpecimen.stories.tsx',
+    'design-system-noir-ion-specimen--long-content',
+  ],
+  ['dev/NoirIonSpecimen.tsx', 'design-system-noir-ion-specimen--long-content'],
+
+  // 28609: release, claim and consent surfaces.
+  [
+    'release/AudioWaveformEditor.states.stories.tsx',
+    'features-release-audiowaveformeditor-states--partial-snippet',
+  ],
+  [
+    'release/AudioWaveformEditor.tsx',
+    'features-release-audiowaveformeditor-states--partial-snippet',
+  ],
+  [
+    'release/audio-waveform-geometry.ts',
+    'features-release-audiowaveformeditor-states--partial-snippet',
+  ],
+  [
+    'release/ReleaseAudioAssetPanel.states.stories.tsx',
+    'features-release-releaseaudioassetpanel-states--partial-attached-audio',
+  ],
+  [
+    'release/ReleaseCreditsDialog.states.stories.tsx',
+    'release-releasecreditsdialog-states--long-content-credits',
+  ],
+  [
+    'release/ReleaseCreditsDialog.tsx',
+    'release-releasecreditsdialog-states--long-content-credits',
+  ],
+  [
+    'smart-links/SmartLinkClaimView.states.stories.tsx',
+    'features-smartlinks-smartlinkclaimview-states--long-content-names',
+  ],
+  [
+    'tracking/ConsentBanner.states.stories.tsx',
+    'tracking-consentbanner-states--long-content-page',
+  ],
+  [
+    'tracking/ConsentBanner.tsx',
+    'tracking-consentbanner-states--long-content-page',
+  ],
+
+  // 28610: the shared view surfaces.
+  [
+    'views/DashboardsTable.states.stories.tsx',
+    'features-views-dashboardstable-states--long-content-rows',
+  ],
+  [
+    'views/SaveViewAction.states.stories.tsx',
+    'features-views-saveviewaction-states--long-content-toolbar',
+  ],
+  [
+    'views/SharedViewPage.states.stories.tsx',
+    'features-views-sharedviewpage-states--long-content-title',
+  ],
+  [
+    'views/ViewAnalytics.states.stories.tsx',
+    'features-views-viewsignupcard-states--long-content-context',
+  ],
+  [
+    'views/ViewRenderer.states.stories.tsx',
+    'features-views-viewrenderer-states--long-content-blocks',
+  ],
+  [
+    'views/ViewRenderer.tsx',
+    'features-views-viewrenderer-states--long-content-blocks',
+  ],
+  [
+    'views/ViewTable.states.stories.tsx',
+    'features-views-viewtable-states--long-content-cells',
+  ],
+
+  // 28692 / TIM-162: the two keyboard stories carrying the filter focus diff.
+  [
+    'dashboard/organisms/DashboardAudienceClient.stories.tsx',
+    'dashboard-organisms-dashboardaudienceclient--keyboard-segments',
+  ],
+  [
+    'dashboard/tasks/TasksPageClient.stories.tsx',
+    'features-dashboard-tasks-taskspageclient--keyboard-status-filter',
+  ],
+];
+
+/** Story ids in {@link certConsumerStories} whose file is not on `main` yet. */
+export const unlandedStories = {
+  'design-system-noir-ion-specimen--long-content': '#28587',
+  'features-release-audiowaveformeditor-states--partial-snippet': '#28609',
+  'features-release-releaseaudioassetpanel-states--partial-attached-audio':
+    '#28609',
+  'release-releasecreditsdialog-states--long-content-credits': '#28609',
+  'features-smartlinks-smartlinkclaimview-states--long-content-names': '#28609',
+  'tracking-consentbanner-states--long-content-page': '#28609',
+  'features-views-dashboardstable-states--long-content-rows': '#28610',
+  'features-views-saveviewaction-states--long-content-toolbar': '#28610',
+  'features-views-sharedviewpage-states--long-content-title': '#28610',
+  'features-views-viewsignupcard-states--long-content-context': '#28610',
+  'features-views-viewrenderer-states--long-content-blocks': '#28610',
+  'features-views-viewtable-states--long-content-cells': '#28610',
+  'dashboard-organisms-dashboardaudienceclient--keyboard-segments': '#28692',
+  'features-dashboard-tasks-taskspageclient--keyboard-status-filter': '#28692',
+};

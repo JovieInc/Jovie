@@ -1,3 +1,9 @@
+export {
+  buildSpotifyArtistStartPath,
+  parseSpotifyArtistUrl,
+  spotifyArtistNameFromTitle,
+} from './spotify-artist';
+
 export type ExtensionPageKind =
   | 'unsupported'
   | 'artist'
@@ -87,10 +93,10 @@ export interface ExtensionEntitySummary {
 }
 
 export interface ExtensionDiscoverySuggestion {
-  readonly id: string;
-  readonly title: string;
-  readonly body: string;
-  readonly actionLabel: string;
+  readonly artistId: string;
+  readonly artistName: string;
+  readonly artistUrl: string;
+  readonly hasProfile: boolean;
 }
 
 export interface ExtensionShellCopy {
