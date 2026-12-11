@@ -1,5 +1,14 @@
 // Authentication sessions and routing data emit no markup.
+//
+// The CSP and security-header builders are folded in from
+// pr-visual-non-rendering-security.mjs because they are non-rendering for
+// the same reason: they return header strings on the request path. The
+// aggregator sits at its size-500 ceiling, so the new list is spread here
+// rather than there.
+import { SECURITY_HEADER_FILES } from './pr-visual-non-rendering-security.mjs';
+
 export const AUTH_DATA_FILES = [
+  ...SECURITY_HEADER_FILES,
   'apps/web/lib/auth/agent-api-key.ts',
   'apps/web/lib/auth/api-key-plugin.ts',
   // JOV-16861: byte-level native session exchange and routing state.
@@ -9,4 +18,11 @@ export const AUTH_DATA_FILES = [
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
+  // JOVI-191: the final-response decorator sets CSP and consent cookies on
+  // an existing response; it renders nothing. The CSP policy suites cover it.
+  'apps/web/lib/auth/final-response.ts',
+  // JOV-230: the HUD gate returns a decision, never markup. The optional
+  // hasSessionCookie short-circuit reuses the same cookie-presence check the
+  // proxy runs, so a cookieless request is refused before any render path.
+  'apps/web/lib/auth/hud.ts',
 ];

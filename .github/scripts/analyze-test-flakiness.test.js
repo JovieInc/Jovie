@@ -2,13 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  buildAttemptOneOutcomes,
+  analyzeFlakiness,
   buildWorkflowRunsApiPath,
   calculateMetrics,
   extractTestExecutions,
   MAIN_BRANCH,
   normalizeJobName,
-  shouldCountAsRetry,
 } = require('./analyze-test-flakiness');
 
 test('buildWorkflowRunsApiPath scopes flakiness analysis to main branch', () => {
@@ -39,11 +38,16 @@ test('extractTestExecutions keeps packages/ui step history under Unit Tests', ()
   };
 
   assert.deepEqual(extractTestExecutions(job), [
-    { name: 'Unit Tests › Run packages/ui unit tests', conclusion: 'success' },
+    {
+      name: 'Unit Tests › Run packages/ui unit tests',
+      job: 'Unit Tests (packages/ui)',
+      step: 'Run packages/ui unit tests',
+      conclusion: 'success',
+    },
   ]);
 });
 
-test('extractTestExecutions normalizes matrix job names in step-level output', () => {
+test('extractTestExecutions normalizes the display name but keeps the exact shard identity', () => {
   const job = {
     name: 'Unit Tests (3/3)',
     conclusion: 'failure',
@@ -51,7 +55,12 @@ test('extractTestExecutions normalizes matrix job names in step-level output', (
   };
 
   assert.deepEqual(extractTestExecutions(job), [
-    { name: 'Unit Tests › Run unit tests', conclusion: 'failure' },
+    {
+      name: 'Unit Tests › Run unit tests',
+      job: 'Unit Tests (3/3)',
+      step: 'Run unit tests',
+      conclusion: 'failure',
+    },
   ]);
 });
 
@@ -67,9 +76,16 @@ test('extractTestExecutions prefers explicit test run steps', () => {
   };
 
   assert.deepEqual(extractTestExecutions(job), [
-    { name: 'Unit Tests › Run unit tests', conclusion: 'success' },
+    {
+      name: 'Unit Tests › Run unit tests',
+      job: 'Unit Tests',
+      step: 'Run unit tests',
+      conclusion: 'success',
+    },
     {
       name: 'Unit Tests › Run quarantined unit tests (retries)',
+      job: 'Unit Tests',
+      step: 'Run quarantined unit tests (retries)',
       conclusion: 'failure',
     },
   ]);
@@ -83,7 +99,7 @@ test('extractTestExecutions falls back to job-level outcome when no test steps e
   };
 
   assert.deepEqual(extractTestExecutions(job), [
-    { name: 'E2E Tests', conclusion: 'success' },
+    { name: 'E2E Tests', job: 'E2E Tests', conclusion: 'success' },
   ]);
 });
 
@@ -101,63 +117,6 @@ test('extractTestExecutions returns empty when test steps exist but are skipped/
 
   // Test steps exist but were skipped — should NOT fall back to job-level failure
   assert.deepEqual(extractTestExecutions(job), []);
-});
-
-test('shouldCountAsRetry only attributes workflow retries to failed attempt-1 steps', () => {
-  assert.equal(
-    shouldCountAsRetry({
-      attemptOneConclusion: 'failure',
-      runAttempt: 2,
-      conclusion: 'success',
-    }),
-    true
-  );
-  assert.equal(
-    shouldCountAsRetry({
-      attemptOneConclusion: 'success',
-      runAttempt: 2,
-      conclusion: 'success',
-    }),
-    false
-  );
-  assert.equal(
-    shouldCountAsRetry({
-      attemptOneConclusion: undefined,
-      runAttempt: 2,
-      conclusion: 'success',
-    }),
-    false
-  );
-});
-
-test('buildAttemptOneOutcomes records only first workflow attempts', () => {
-  const unitJob = {
-    name: 'Unit Tests (1/6)',
-    conclusion: 'success',
-    steps: [
-      { name: 'Run unit tests', conclusion: 'failure' },
-      { name: 'Run packages/ui unit tests', conclusion: 'success' },
-    ],
-  };
-
-  const outcomes = buildAttemptOneOutcomes([
-    {
-      run: { head_sha: 'sha-a', run_attempt: 1 },
-      jobs: [unitJob],
-    },
-    {
-      run: { head_sha: 'sha-a', run_attempt: 2 },
-      jobs: [unitJob],
-    },
-  ]);
-
-  assert.deepEqual(
-    [...outcomes.get('sha-a').entries()],
-    [
-      ['Unit Tests › Run unit tests', 'failure'],
-      ['Unit Tests › Run packages/ui unit tests', 'success'],
-    ]
-  );
 });
 
 test('calculateMetrics does not flag stable steps with workflow-only retries', () => {
@@ -355,6 +314,43 @@ function withFakeGitHub(routes, fn) {
   });
 }
 
+test('an older completed CI rerun outside the rolling run list still yields filing evidence', async () => {
+  const routes = p => {
+    if (!p.includes('/jobs')) return { body: { workflow_runs: [] } };
+    assert.match(p, /\/runs\/123\/attempts\/[12]\/jobs\?/);
+    return {
+      body: {
+        jobs: [
+          {
+            name: 'Unit Tests (1/2)',
+            steps: [
+              {
+                name: 'Run unit tests',
+                conclusion: p.includes('/attempts/1/') ? 'failure' : 'success',
+              },
+            ],
+          },
+        ],
+      },
+    };
+  };
+  await withFakeGitHub(routes, async () => {
+    const report = await analyzeFlakiness('t', 'JovieInc', 'Jovie', {
+      focus: { id: 123, run_attempt: 2 },
+    });
+    assert.equal(report.totalRuns, 0);
+    assert.deepEqual(report.observedWorkflowReruns, [
+      {
+        runId: 123,
+        job: 'Unit Tests (1/2)',
+        step: 'Run unit tests',
+        failedAttempt: 1,
+        passedAttempt: 2,
+      },
+    ]);
+  });
+});
+
 test('a repeat wake reads only the run list; a new run costs only its own evidence', async () => {
   const fs = require('node:fs');
   const os = require('node:os');
@@ -362,7 +358,11 @@ test('a repeat wake reads only the run list; a new run costs only its own eviden
   const flakiness = require('./analyze-test-flakiness');
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flaky-cache-'));
   flakiness.setRunEvidenceCacheDir(cacheDir);
-  let runs = [1, 2].map(id => ({ id, run_attempt: 1, conclusion: 'success' }));
+  let runs = [1, 2].map(id => ({
+    id,
+    run_attempt: 1,
+    conclusion: 'success',
+  }));
   const routes = p =>
     p.includes('/actions/workflows/ci.yml/runs?')
       ? { body: { workflow_runs: runs } }
@@ -390,7 +390,7 @@ test('a repeat wake reads only the run list; a new run costs only its own eviden
     });
     assert.deepEqual(third.filter(p => !runLists.includes(p)).sort(), [
       '/repos/JovieInc/Jovie/actions/runs/3/artifacts?per_page=100',
-      '/repos/JovieInc/Jovie/actions/runs/3/jobs',
+      '/repos/JovieInc/Jovie/actions/runs/3/attempts/1/jobs?per_page=100&page=1',
     ]);
     // A rerun is new evidence: attempt 2 of run 1 is read again.
     runs = runs.map(r => (r.id === 1 ? { ...r, run_attempt: 2 } : r));
@@ -463,7 +463,7 @@ for (const failure of ['mkdir', 'write']) {
       fs.writeFileSync(dir, 'not a directory');
     } else {
       fs.mkdirSync(dir);
-      for (const kind of ['jobs', 'artifacts']) {
+      for (const kind of ['attemptJobs', 'artifacts']) {
         fs.mkdirSync(path.join(dir, `${kind}-27-1.json`));
       }
     }
@@ -473,7 +473,7 @@ for (const failure of ['mkdir', 'write']) {
     const routes = p =>
       p.includes('/actions/workflows/ci.yml/runs?')
         ? { body: { workflow_runs: [run] } }
-        : p.endsWith('/jobs')
+        : p.includes('/jobs?')
           ? {
               body: {
                 jobs: [
@@ -506,7 +506,11 @@ for (const failure of ['mkdir', 'write']) {
         assert.ok(
           paths.some(p => p.includes('/workflows/source-validation.yml/runs?'))
         );
-        assert.ok(paths.includes('/repos/JovieInc/Jovie/actions/runs/27/jobs'));
+        assert.ok(
+          paths.includes(
+            '/repos/JovieInc/Jovie/actions/runs/27/attempts/1/jobs?per_page=100&page=1'
+          )
+        );
         assert.ok(
           paths.includes(
             '/repos/JovieInc/Jovie/actions/runs/27/artifacts?per_page=100'

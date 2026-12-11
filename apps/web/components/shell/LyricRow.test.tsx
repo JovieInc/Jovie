@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { LyricRow } from './LyricRow';
 
@@ -43,7 +44,9 @@ describe('LyricRow', () => {
     expect(frame).toContainElement(screen.getByTitle(/Stamp this line/));
     expect(input).toHaveAttribute('data-host-drawn');
     expect(input.className).not.toContain('outline-none');
-    expect(screen.getByTitle(/Stamp this line/)).toBeInTheDocument();
+    const stamp = screen.getByTitle(/Stamp this line/);
+    expect(stamp).toBeInTheDocument();
+    expect(stamp.getAttribute('title')).not.toMatch(/enter/i);
     expect(screen.getByText('0:30')).toBeInTheDocument();
   });
 
@@ -103,5 +106,23 @@ describe('LyricRow muted text token', () => {
   it('renders muted text with text-tertiary-token and no quaternary text class', () => {
     render(<LyricRow {...baseProps} editing />);
     expectTertiaryNotQuaternary();
+  });
+});
+
+describe('LyricRow accessibility', () => {
+  it('has no axe violations in display and edit modes', async () => {
+    const view = render(
+      <ul>
+        <LyricRow {...baseProps} />
+      </ul>
+    );
+    await expectNoA11yViolations(view.container);
+    view.unmount();
+    const editing = render(
+      <ul>
+        <LyricRow {...baseProps} editing />
+      </ul>
+    );
+    await expectNoA11yViolations(editing.container);
   });
 });

@@ -1,0 +1,46 @@
+export function isAutomaticQueueRemoval(event) {
+  const reason = String(event?.reason || '').toLowerCase();
+  const actor = event?.actor;
+  return (
+    reason === 'failed_checks' ||
+    (reason === 'manual' &&
+      (actor?.__typename === 'Bot' ||
+        /\[bot\]$/i.test(String(actor?.login || ''))))
+  );
+}
+
+export function countAutomaticQueueRemovals(events, headCommittedAt) {
+  return (Array.isArray(events) ? events : []).filter(
+    event =>
+      event?.__typename === 'RemovedFromMergeQueueEvent' &&
+      (!headCommittedAt || event.createdAt > headCommittedAt) &&
+      isAutomaticQueueRemoval(event)
+  ).length;
+}
+
+export function automaticEjectionReenrollment({
+  removedUnchangedHead,
+  automaticRemoval,
+  humanDequeued,
+  failureBeforeReenroll,
+  failure,
+  automaticRemovalsOnHead,
+  maxRemovals,
+  lastRemoval,
+  dwellMs,
+  now = Date.now(),
+}) {
+  return (
+    Boolean(removedUnchangedHead) &&
+    automaticRemoval &&
+    !humanDequeued &&
+    failureBeforeReenroll === 'allow' &&
+    failure.action === 'block' &&
+    [
+      'removed-without-recovery-intent',
+      'no-current-admission-recovery',
+    ].includes(failure.reason) &&
+    automaticRemovalsOnHead < maxRemovals &&
+    now - Date.parse(lastRemoval) >= dwellMs
+  );
+}

@@ -1,14 +1,14 @@
 /**
  * ci-fast (structural lanes) runs as four matrix legs on separate runners
- * (Wave 2): each leg runs one pytest shard a|b|c|d into
+ * (Wave 2): each leg runs a pair of pytest shards into
  * jovie-lanes-<group>.coverage; the lanes-coverage report job merges all four
  * and enforces the unchanged per-module floors on the full suite.
  */
 export const LANES_COVERAGE_GROUP_SHARDS = Object.freeze({
-  a: Object.freeze(['a']),
-  b: Object.freeze(['b']),
-  c: Object.freeze(['c']),
-  d: Object.freeze(['d']),
+  a: Object.freeze(['a1', 'e']),
+  b: Object.freeze(['b1', 'f']),
+  c: Object.freeze(['c1', 'g']),
+  d: Object.freeze(['d1', 'h']),
 });
 export const lanesCoverageGroupCommands = (allShards, run, wrap) =>
   Object.freeze(
@@ -218,7 +218,7 @@ export const LANES_RETRY_FUNCTION =
 
 /** @param {{ id: string, files: readonly string[], keyword?: string }} shard */
 const lanesCoverageShard = ({ id, files, keyword }) =>
-  `{ lanes_log="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.log"; PYTEST_ADDOPTS=-rf COVERAGE_FILE="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.coverage" python3 -m coverage run --branch -m pytest ${files.join(' ')} -q -p no:cacheprovider --basetemp="\${RUNNER_TEMP:-/tmp}/jovie-lanes-pytest-${id}"${keyword ? ` -k "${keyword}"` : ''} > "$lanes_log" 2>&1; lanes_rc=$?; cat "$lanes_log"; lanes_retry ${id} "$lanes_rc" "$lanes_log"; }`;
+  `{ lanes_log="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.log"; PYTEST_ADDOPTS=-rf COVERAGE_FILE="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.coverage" python3 -m coverage run --branch -m pytest ${files.join(' ')} -q -p no:cacheprovider --basetemp="\${RUNNER_TEMP:-/tmp}/jovie-lanes-pytest-${id}"${keyword ? ` -k "${keyword}"` : ''} --durations=20 > "$lanes_log" 2>&1; lanes_rc=$?; cat "$lanes_log"; lanes_retry ${id} "$lanes_rc" "$lanes_log"; }`;
 
 /**
  * Run one set of lanes coverage shards concurrently, then combine the set's
@@ -241,63 +241,85 @@ export const lanesCoverageRun = (shards, combinedName) => {
   if (shards.length === 1 && `jovie-lanes-${shards[0].id}` === combinedName) {
     return runShards;
   }
+  if (shards.some(shard => `jovie-lanes-${shard.id}` === combinedName)) {
+    throw new Error(`lanes coverage output overlaps an input: ${combinedName}`);
+  }
   return `${runShards} && COVERAGE_FILE="\${RUNNER_TEMP:-/tmp}/${combinedName}.coverage" python3 -m coverage combine ${shards.map(shard => `"\${RUNNER_TEMP:-/tmp}/jovie-lanes-${shard.id}.coverage"`).join(' ')}`;
 };
 
 /** Files of the lanes coverage suite (one coverage map, sharded below). */
 export const LANES_PYTEST_FILES = Object.freeze(
-  'scripts/tests/test_factory_signals.py scripts/tests/test_factory_intake.py scripts/tests/test_backlog_admission.py scripts/tests/test_backlog_writer_guard.py scripts/tests/test_board_intake.py scripts/tests/test_capacity_limit.py scripts/tests/test_checkout_capacity.py scripts/tests/test_claude_lane.py scripts/tests/test_cloud_lane.py scripts/tests/test_codex_lane.py scripts/tests/test_conftest_host_isolation.py scripts/tests/test_continuity_clock.py scripts/tests/test_design_gate.py scripts/tests/test_devin_free_policy.py scripts/tests/test_disk_guard.py scripts/tests/test_doctor.py scripts/tests/test_doctor_keys.py scripts/tests/test_doctor_p0.py scripts/tests/test_public_feed.py scripts/tests/test_health_checks.py scripts/tests/test_main_health.py scripts/tests/test_epics.py scripts/tests/test_fix_red_statement_merge.py scripts/tests/test_execution_attempt.py scripts/tests/test_execution_attempt_matrix.py scripts/tests/test_gh_app_token.py scripts/tests/test_hud.py scripts/tests/test_hyperagent_cli.py scripts/tests/test_hyperagent_lane.py scripts/tests/test_issue_routing.py scripts/tests/test_lane_runner.py scripts/tests/test_process_stop_grace.py scripts/tests/test_model_families.py scripts/tests/test_model_pools.py scripts/tests/test_model_pool_guard.py scripts/tests/test_model_pool_calls.py scripts/tests/test_model_radar.py scripts/tests/test_pr_events.py scripts/tests/test_pr_events_repair_evidence.py scripts/tests/test_pr_events_blast_radius.py scripts/tests/test_pr_events_red_repair.py scripts/tests/test_pr_body_markup.py scripts/tests/test_priority_admission.py scripts/tests/test_qualification_guard.py scripts/tests/test_reason_lane.py scripts/tests/test_reason_publication.py scripts/tests/test_reason_dispatch.py scripts/tests/test_reason_events.py scripts/tests/test_incident_stage_events.py scripts/tests/test_remediation.py scripts/tests/test_repair_order.py scripts/tests/test_repair_win.py scripts/tests/test_service_census.py scripts/tests/test_shipping_attribution.py scripts/tests/test_shipping_origin.py scripts/tests/test_telegram_archive.py scripts/tests/test_worktree_pool.py scripts/tests/test_worktree_sweep.py scripts/tests/test_fix_red_coverage_include.py scripts/tests/test_hyperagent_board_bridge.py scripts/tests/test_revert_first.py scripts/tests/test_intake_linear_relay.py scripts/tests/test_conflict_sweep.py'.split(
+  'scripts/tests/test_factory_signals.py scripts/tests/test_factory_intake.py scripts/tests/test_backlog_admission.py scripts/tests/test_backlog_writer_guard.py scripts/tests/test_board_intake.py scripts/tests/test_capacity_limit.py scripts/tests/test_checkout_capacity.py scripts/tests/test_claude_lane.py scripts/tests/test_cloud_lane.py scripts/tests/test_codex_lane.py scripts/tests/test_conftest_host_isolation.py scripts/tests/test_continuity_clock.py scripts/tests/test_design_gate.py scripts/tests/test_devin_free_policy.py scripts/tests/test_disk_guard.py scripts/tests/test_doctor.py scripts/tests/test_doctor_keys.py scripts/tests/test_doctor_p0.py scripts/tests/test_public_feed.py scripts/tests/test_health_checks.py scripts/tests/test_main_health.py scripts/tests/test_epics.py scripts/tests/test_fix_red_statement_merge.py scripts/tests/test_execution_attempt.py scripts/tests/test_execution_attempt_matrix.py scripts/tests/test_gh_app_token.py scripts/tests/test_hud.py scripts/tests/test_hyperagent_cli.py scripts/tests/test_hyperagent_lane.py scripts/tests/test_issue_routing.py scripts/tests/test_lane_runner.py scripts/tests/test_process_stop_grace.py scripts/tests/test_model_families.py scripts/tests/test_model_pools.py scripts/tests/test_model_pool_guard.py scripts/tests/test_model_pool_calls.py scripts/tests/test_model_radar.py scripts/tests/test_pr_events.py scripts/tests/test_pr_events_repair_evidence.py scripts/tests/test_pr_events_blast_radius.py scripts/tests/test_pr_events_red_repair.py scripts/tests/test_pr_body_markup.py scripts/tests/test_priority_admission.py scripts/tests/test_qualification_guard.py scripts/tests/test_reason_lane.py scripts/tests/test_reason_publication.py scripts/tests/test_reason_dispatch.py scripts/tests/test_reason_events.py scripts/tests/test_incident_stage_events.py scripts/tests/test_remediation.py scripts/tests/test_repair_order.py scripts/tests/test_repair_win.py scripts/tests/test_service_census.py scripts/tests/test_shipping_attribution.py scripts/tests/test_shipping_origin.py scripts/tests/test_slo_freshness.py scripts/tests/test_telegram_archive.py scripts/tests/test_worktree_pool.py scripts/tests/test_worktree_sweep.py scripts/tests/test_fix_red_coverage_include.py scripts/tests/test_hyperagent_board_bridge.py scripts/tests/test_revert_first.py scripts/tests/test_intake_linear_relay.py scripts/tests/test_conflict_sweep.py'.split(
     ' '
   )
 );
 
-/**
- * The lanes coverage pytest is ci-fast (remaining)'s long pole: 308.5s of
- * the job's 5.2 min in merge group 39479966697 (2026-10-20). The old split
- * (`-k UpdateTest` vs the rest) had drifted to ~5% / ~95% of the suite as it
- * grew, so the second shard ran almost serially. Four concurrent shards on
- * the 4 vCPU runner, balanced on a serial --durations run (378s local):
- *  - a / b: test_lane_runner.py (138s) with `-k EXPR` and `-k "not (EXPR)"`
- *    over that one file, so each of its tests runs exactly once. EXPR names
- *    its four slowest classes (~83s); a rename that empties shard a fails it
- *    (pytest exit 5).
- *  - c / d: every other file exactly once. Measured concurrently (4 shards,
- *    2026-10-20): a 111s, b 88s, c 140s, d 179s before test_worktree_pool.py
- *    moved to c; serial was 405s.
- * `coverage combine` merges the four branch-coverage maps before the
- * unchanged per-module thresholds read them.
- */
-export const LANES_PYTEST_SHARD_EXPRESSION =
-  'DependencyOnlyGateTest or RunAgentTest or PreservedRecoveryTest or UpdateTest';
-
 const LANES_RUNNER_FILE = 'scripts/tests/test_lane_runner.py';
-const LANES_SHARD_C_FILES = Object.freeze([
+/**
+ * test_lane_runner.py is the one file too large for a whole-file shard, so its
+ * tests form four disjoint buckets. Each bucket's `-k` expression also excludes
+ * every earlier bucket, so a test that matches two class names still runs once.
+ * Ordered by measured local duration (2026-12-10, coverage run with the exact
+ * lane recipe): the single staged-release self-test dominated its shard at
+ * 814s, the four original classes were ~82s together, the seven next slowest
+ * classes ~35s, the remaining 744 tests ~40s. Every shard prints
+ * `--durations=20` so the next rebalance uses hosted numbers.
+ */
+export const LANES_RUNNER_BUCKETS = Object.freeze([
+  'test_update_installs_tested_release_and_only_moves_the_symlink',
+  'DependencyOnlyGateTest or RunAgentTest or PreservedRecoveryTest or UpdateTest',
+  [
+    'TimerInstallerNodePathTests',
+    'StagingGateAdmissionTest',
+    'WorktreePublicationTest',
+    'FleetObservationChildTest',
+    'RepositoryBindingTest',
+    'NoHumanHoldTest',
+    'LifecycleOwnershipTest',
+  ].join(' or '),
+]);
+
+const LANES_SHARD_G_FILES = Object.freeze([
   'scripts/tests/test_checkout_capacity.py',
   'scripts/tests/test_remediation.py',
-  'scripts/tests/test_execution_attempt.py',
   'scripts/tests/test_execution_attempt_matrix.py',
   'scripts/tests/test_codex_lane.py',
-  'scripts/tests/test_worktree_sweep.py',
   'scripts/tests/test_worktree_pool.py',
+]);
+const LANES_SHARD_E_FILES = Object.freeze([
+  'scripts/tests/test_worktree_sweep.py',
+]);
+const LANES_SHARD_F_FILES = Object.freeze([
+  'scripts/tests/test_execution_attempt.py',
 ]);
 
 /** @type {ReadonlyArray<{ id: string, files: readonly string[], keyword?: string }>} */
 export const LANES_PYTEST_SHARDS = Object.freeze([
+  ...['a1', 'b1', 'c1', 'd1'].map((id, index) => {
+    const selected = LANES_RUNNER_BUCKETS[index];
+    const prior = `not (${LANES_RUNNER_BUCKETS.slice(0, index).join(' or ')})`;
+    return {
+      id,
+      files: [LANES_RUNNER_FILE],
+      keyword:
+        index === 0
+          ? selected
+          : selected
+            ? `(${selected}) and ${prior}`
+            : prior,
+    };
+  }),
+  { id: 'e', files: LANES_SHARD_E_FILES },
+  { id: 'f', files: LANES_SHARD_F_FILES },
+  { id: 'g', files: LANES_SHARD_G_FILES },
   {
-    id: 'a',
-    files: [LANES_RUNNER_FILE],
-    keyword: LANES_PYTEST_SHARD_EXPRESSION,
-  },
-  {
-    id: 'b',
-    files: [LANES_RUNNER_FILE],
-    keyword: `not (${LANES_PYTEST_SHARD_EXPRESSION})`,
-  },
-  { id: 'c', files: LANES_SHARD_C_FILES },
-  {
-    id: 'd',
+    id: 'h',
     files: LANES_PYTEST_FILES.filter(
-      file => file !== LANES_RUNNER_FILE && !LANES_SHARD_C_FILES.includes(file)
+      file =>
+        file !== LANES_RUNNER_FILE &&
+        !LANES_SHARD_E_FILES.includes(file) &&
+        !LANES_SHARD_F_FILES.includes(file) &&
+        !LANES_SHARD_G_FILES.includes(file)
     ),
   },
 ]);

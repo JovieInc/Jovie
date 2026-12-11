@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
-# github-token-budget: 241 calls/run - mutually exclusive cleanup <=211 or 37 metadata workers <=222, plus PR Ready/rerun PR/labels <=15; retries and quota probes included, tool downloads budgeted separately.
+# github-token-budget: 253 calls/run - mutually exclusive cleanup <=211 or 37 metadata workers <=222, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -170,6 +170,8 @@ jobs:
       fail-fast: true
       matrix:
         lane: [types, test-types, stories-scripts, lint, components, control-contracts, cli, workflows]
+    env:
+      SOURCE_PROOF_ONLY_LANE: ${{ matrix.lane == 'test-types' || matrix.lane == 'stories-scripts' || matrix.lane == 'lint' || matrix.lane == 'cli' }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 45
     permissions:
@@ -280,6 +282,7 @@ jobs:
           fi
           printf 'reuse=%s\nproof_run=%s\n' "$reuse" "$proof" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           # Merge bases need full commit history, not every historical blob:
@@ -300,7 +303,7 @@ jobs:
       # node_modules restore starts immediately after tip-pack checkout.
       # Control re-runs the same history fetch after restore (below).
       - name: Fetch head and base history only
-        if: matrix.lane != 'control-contracts'
+        if: matrix.lane != 'control-contracts' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -309,7 +312,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
-        if: matrix.lane != 'workflows'
+        if: matrix.lane != 'workflows' && (env.SOURCE_PROOF_ONLY_LANE != 'true' || steps.reuse.outputs.reuse != 'true')
         with:
           # CI-100 / JOV-16231: control-contracts is Node/script Vitest only —
           # Aff-proven lean inputs (#27464). Skip Chromium/FFmpeg on miss installs
@@ -374,16 +377,6 @@ jobs:
           else
             echo "No brand-scrub paths changed."
           fi
-      # Actionlint needs no workspace packages. Keep pinned Node for its
-      # authenticated release-download fallback, without restoring dependencies.
-      - name: Prime workflow download runtime
-        if: matrix.lane == 'workflows' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
-        uses: ./.github/actions/prime-node-toolcache
-      - name: Setup workflow download runtime
-        if: matrix.lane == 'workflows'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
       # Body/label-dependent policy always runs, including exact-head proof reuse.
       # PR fleet rules are decided by the Fleet Rules Evidence workflow (base code
       # only, dedicated CI App budget); PR Ready reads its status below.
@@ -647,9 +640,36 @@ jobs:
       # that fails it there ejects the whole group (#23060: an unquoted
       # run-name with " #" was read as a YAML comment). Lint at PR time so
       # the author sees it before enqueue. Same checksum-pinned toolchain.
+      - name: Select changed workflow and action files
+        id: actionlint_scope
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git fetch --no-tags origin "$BASE_BRANCH"
+          base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
+          changed="$(git diff --name-only "$base_sha" HEAD -- .github/workflows .github/actions)"
+          if [[ -z "$changed" ]]; then
+            echo "No workflow or action changes; actionlint not applicable."
+            echo 'applicable=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'applicable=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prime workflow download runtime
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup workflow download runtime
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       # Same main-written, sha256-verified download cache as ci-fast; read-only.
       - name: Restore pinned actionlint downloads
-        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/jovie-pinned-downloads
@@ -657,17 +677,15 @@ jobs:
           restore-keys: |
             pinned-downloads-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up Go for source-pinned actionlint
-        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: '1.26.10'
           cache: false
       - name: Lint changed workflows and actions (actionlint)
-        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true') && steps.actionlint_scope.outputs.applicable == 'true'
         shell: bash
         env:
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-          BASE_BRANCH: ${{ github.base_ref }}
           # Read-only token for the release-download fallback.
           RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
           PINNED_DOWNLOAD_CACHE_DIR: /tmp/jovie-pinned-downloads
@@ -675,13 +693,6 @@ jobs:
             --exclude=SC2001,SC2016,SC2028,SC2034,SC2086,SC2126,SC2129,SC2329
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "$BASE_BRANCH"
-          base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
-          if [ -z "$(git diff --name-only "$base_sha" HEAD -- .github/workflows .github/actions)" ]; then
-            echo "No workflow or action changes; actionlint not applicable."
-            exit 0
-          fi
           bash .github/scripts/run-actionlint.sh
       # Read-only restore of the web tsc incremental state that
       # tsc-cache-warm.yml writes on main. A pull_request can read that
@@ -705,6 +716,7 @@ jobs:
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', 'apps/web/tsconfig.json', 'apps/web/tsconfig.typecheck.json', 'apps/web/tsconfig.test.json', 'apps/web/tsconfig.stories.json') }}-
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-
       - name: Run deterministic source contract
+        id: deterministic-contract
         if: steps.reuse.outputs.reuse != 'true'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -737,7 +749,7 @@ jobs:
             node scripts/workflow-expression-budget.mjs --ref HEAD --merge-with "origin/${{ github.base_ref }}"
             node scripts/workflow-token-scope.mjs
             node --test scripts/workflow-token-scope.test.mjs
-            node scripts/lockfile-specifier-preflight.mjs
+            node scripts/lockfile-specifier-preflight.mjs --github-proof
             node scripts/ci-release-incident-contract.mjs
             node apps/web/scripts/a11y-wcag-standard-check.cjs
             pnpm ci:harness:check
@@ -764,6 +776,32 @@ jobs:
           if selected control-contracts; then
             pnpm ci:control:test
           fi
+      - name: Guard script tests against ambient GitHub inputs
+        if: (matrix.lane == 'types') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          SOURCE_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          if [[ -f scripts/ci-test-hermeticity.mjs ]]; then
+            node scripts/ci-test-hermeticity.mjs --base "$SOURCE_EVENT_BASE"
+            node --test scripts/ci-test-hermeticity.test.mjs
+          else
+            guard_dir="$(mktemp -d "$PWD/.ci-hermeticity.XXXXXX")"
+            trap 'rm -rf -- "$guard_dir"' EXIT
+            for file in ci-test-hermeticity.mjs ci-test-hermeticity.py; do
+              git show "origin/$BASE_REF:scripts/$file" > "$guard_dir/$file"
+            done
+            node "$guard_dir/ci-test-hermeticity.mjs" --base "$SOURCE_EVENT_BASE"
+          fi
+      - name: Lockfile source proof ${{ steps.deterministic-contract.outputs.lockfile_key }}
+        if: matrix.lane == 'types' && steps.deterministic-contract.outcome == 'success' && steps.deterministic-contract.outputs.lockfile_key != ''
+        env:
+          LOCKFILE_KEY: ${{ steps.deterministic-contract.outputs.lockfile_key }}
+        run: '[[ "$LOCKFILE_KEY" =~ ^[0-9a-f]{64}$ ]]'
       # A PR that removes a data-pen-contract node a required layout spec still
       # locates only failed in the merge group (#23332: FAQ removed from /about,
       # three ejections). Fail it on its own PR instead.
@@ -1196,11 +1234,12 @@ jobs:
       # the merge group's Build + Layout; PR code never writes it.
       - name: Restore Next build cache (read-only)
         if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/ci-workspace-setup
         with:
-          path: apps/web/.next/cache/turbopack
-          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
-          restore-keys: |
+          cache_mode: restore
+          cache_path: apps/web/.next/cache/turbopack
+          cache_key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          cache_restore_keys: |
             ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
             ${{ runner.os }}-next-build-web-v1-
       # The product screenshot catalog is in Git LFS; sync-standalone-assets
@@ -1469,6 +1508,7 @@ jobs:
           CI_FAST_LANE_GROUP: remaining
           CI_FAST_LANE_SHARD: ${{ matrix.parity_shard }}
           CI_FAST_LANE_BASE: ${{ needs.source-base.outputs.sha }}
+          DESIGN_RATCHET_MERGE_BASE: ${{ needs.source-base.outputs.sha }}
           CI_FAST_SKIP_STRUCTURAL: 'true'
           # Guard workers verify these against the actual merged tree with trusted
           # guard code. Repeating them on this raw head can compare an old
@@ -1863,12 +1903,16 @@ jobs:
       # a status named anything, but only main's copy of the workflow can
       # produce a pull_request_target run of fleet-rules-evidence.yml. The
       # newest run for this head must have completed after this PR event
-      # (stale pre-edit verdicts read as missing). Missing or in-flight evidence
-      # exits 75. A client exit 75 is a deferred lookup, not an empty run list:
-      # substituting one reported a passing verdict as missing after the evidence
-      # run had already succeeded. The evidence workflow re-runs this job when a
-      # verdict lands later. A lone PR Ready failure with that deferral in the log
-      # is rerun by the fix-red classifier, so nothing polls.
+      # (stale pre-edit verdicts read as missing). A client exit 75 is a deferred
+      # lookup, not an empty run list: substituting one reported a passing
+      # verdict as missing after the evidence run had already succeeded.
+      # A deferral is also not a verdict on this PR, so it must not cost the head
+      # its first attempt (TIM-248: the step exited 75 on attempt 1 and only the
+      # Fleet Rules Ready Re-run hop, a minute after the evidence landed, turned
+      # it green). The step holds inside this job for EVIDENCE_WAIT_SECONDS and
+      # re-reads the run list, so the attempt lands on the real verdict. A
+      # completed/failure still fails here and an expired window still exits 75,
+      # so the wait can never turn a real red green.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ always() && github.event_name == 'pull_request' }}
         with:
@@ -1899,6 +1943,8 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EVENT_UPDATED_AT: ${{ github.event.pull_request.updated_at }}
+          EVIDENCE_WAIT_SECONDS: ${{ vars.FLEET_EVIDENCE_WAIT_SECONDS || '240' }}
+          EVIDENCE_POLL_SECONDS: ${{ vars.FLEET_EVIDENCE_POLL_SECONDS || '20' }}
         run: |
           set -euo pipefail
           [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::Fleet rule evidence needs an exact head sha'; exit 1; }
@@ -1914,36 +1960,50 @@ jobs:
           # carries the BASE sha as its head_sha (#24184), so the head_sha filter hid
           # every post-edit verdict. Bind by PR title, head branch/repo and the floor.
           ref_q="$(jq -rn --arg r "$HEAD_REF" '$r | @uri')"
-          # Exit 75 is the client's quota deferral. An empty list is a real answer
-          # (no matching run) and must not be invented from a failed lookup.
-          rc=0
-          runs="$(node packages/api-client/cli.ts gh --priority default -- api "repos/$REPOSITORY/actions/workflows/fleet-rules-evidence.yml/runs?branch=$ref_q&event=pull_request_target&per_page=20")" || rc=$?
-          if [ "$rc" -eq 75 ]; then
-            echo "::error::Fleet rule evidence lookup was github-quota-deferred; not a verdict on this PR. It re-runs when the lookup can complete."
-            exit 75
-          fi
-          # A failed lookup is not an empty answer. Substituting an empty run list
-          # read as "missing" and hid the real cause (#28392, 2026-12-08: a
-          # completed passing run for the head existed, yet this step reported
-          # missing). Exit 75 keeps the check fail-closed and re-runnable.
-          if [ "$rc" -ne 0 ]; then
-            echo "::error::Fleet rule evidence lookup failed (client exit $rc); not a verdict on this PR. It re-runs when the lookup can complete."
-            exit 75
-          fi
           # A run that carries an earlier head of this PR is stale: the bot moved the head while it ran, so
           # it failed closed and must not decide (#24903, a second newer than the current head's run).
           # Edited-event runs carry the base sha (#24184), which is not a PR commit, so they still count.
           # A failed commits lookup drops nothing, so it can only keep PR Ready red, never turn it green.
+          # Read once for every attempt below: HEAD_SHA is this event's head, so staleness cannot change here.
           stale='[]'
           if commits="$(node packages/api-client/cli.ts gh --priority default -- api "repos/$REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" 2>/dev/null)"; then
             stale="$(jq -c --arg sha "$HEAD_SHA" '[.[].sha | select(. != $sha)]' <<<"$commits" 2>/dev/null || echo '[]')"
           fi
-          # Two evidence runs can share a created_at second (bot merges main and drops a label at once).
-          # Ties go to the run for the current head, so the stale-head run's id cannot win (#24886).
-          row="$(jq -r --argjson floor "$floor" --arg title "fleet-rules #$PR_NUMBER base=main" --arg ref "$HEAD_REF" --argjson repo "$HEAD_REPO_ID" --arg sha "$HEAD_SHA" --argjson stale "$stale" '[.workflow_runs[] | select(.path == ".github/workflows/fleet-rules-evidence.yml" and .display_title == $title and .head_branch == $ref and .head_repository.id == $repo and (.created_at | fromdateiso8601) >= ($floor - 10) and .conclusion != "cancelled" and ((.head_sha // "") | IN($stale[]) | not))] | sort_by([.created_at, (.head_sha == $sha), .id]) | last // {status: "missing"} | "\(.status)\t\(.conclusion // "")\t\(.html_url // "")"' <<<"$runs" 2>/dev/null || echo 'missing')"
-          IFS=$'\t' read -r status conclusion url <<<"$row"
-          case "$status/$conclusion" in
-            completed/success) echo "Fleet rules passed: $url" ;;
-            completed/failure) echo "::error::Fleet rules did not pass or were deferred (read the Fleet Rules Evidence run: $url)"; exit 1 ;;
-            *) echo "::error::Fleet rule evidence is ${status:-missing} (github-quota-deferred or not yet complete); not a verdict on this PR. It re-runs automatically when the evidence run finishes."; exit 75 ;;
-          esac
+          [[ "${EVIDENCE_WAIT_SECONDS:-}" =~ ^[0-9]+$ ]] || EVIDENCE_WAIT_SECONDS=240
+          [[ "${EVIDENCE_POLL_SECONDS:-}" =~ ^[1-9][0-9]*$ ]] || EVIDENCE_POLL_SECONDS=20
+          max_attempts=$(( EVIDENCE_WAIT_SECONDS / EVIDENCE_POLL_SECONDS + 1 ))
+          # TIM-248: a deferral is not a verdict, so it must not spend the head's
+          # first attempt. Hold here for the verdict instead of going red; the
+          # window below is the bound, never a licence to pass.
+          for attempt in $(seq 1 "$max_attempts"); do
+            # Exit 75 is the client's quota deferral. An empty list is a real answer
+            # (no matching run) and must not be invented from a failed lookup.
+            rc=0
+            runs="$(node packages/api-client/cli.ts gh --priority default -- api "repos/$REPOSITORY/actions/workflows/fleet-rules-evidence.yml/runs?branch=$ref_q&event=pull_request_target&per_page=20")" || rc=$?
+            # A failed lookup is not an empty answer. Substituting an empty run list
+            # read as "missing" and hid the real cause (#28392, 2026-12-08: a
+            # completed passing run for the head existed, yet this step reported
+            # missing). A deferral is a reason to re-read, never a verdict: once
+            # the window is spent this still exits 75 and fails closed.
+            if [ "$rc" -eq 75 ]; then
+              deferred='Fleet rule evidence lookup was github-quota-deferred'
+            elif [ "$rc" -ne 0 ]; then
+              deferred="Fleet rule evidence lookup failed (client exit $rc)"
+            else
+              # Two evidence runs can share a created_at second (bot merges main and drops a label at once).
+              # Ties go to the run for the current head, so the stale-head run's id cannot win (#24886).
+              row="$(jq -r --argjson floor "$floor" --arg title "fleet-rules #$PR_NUMBER base=main" --arg ref "$HEAD_REF" --argjson repo "$HEAD_REPO_ID" --arg sha "$HEAD_SHA" --argjson stale "$stale" '[.workflow_runs[] | select(.path == ".github/workflows/fleet-rules-evidence.yml" and .display_title == $title and .head_branch == $ref and .head_repository.id == $repo and (.created_at | fromdateiso8601) >= ($floor - 10) and .conclusion != "cancelled" and ((.head_sha // "") | IN($stale[]) | not))] | sort_by([.created_at, (.head_sha == $sha), .id]) | last // {status: "missing"} | "\(.status)\t\(.conclusion // "")\t\(.html_url // "")"' <<<"$runs" 2>/dev/null || echo 'missing')"
+              IFS=$'\t' read -r status conclusion url <<<"$row"
+              case "$status/$conclusion" in
+                completed/success) echo "Fleet rules passed: $url"; exit 0 ;;
+                completed/failure) echo "::error::Fleet rules did not pass or were deferred (read the Fleet Rules Evidence run: $url)"; exit 1 ;;
+                *) deferred="Fleet rule evidence is ${status:-missing} (github-quota-deferred or not yet complete)" ;;
+              esac
+            fi
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "::notice::${deferred}; not a verdict on this PR. Reading the runs again in ${EVIDENCE_POLL_SECONDS}s (attempt $(( attempt + 1 ))/${max_attempts})."
+              sleep "$EVIDENCE_POLL_SECONDS"
+            fi
+          done
+          echo "::error::${deferred} after ${max_attempts} read(s) over ${EVIDENCE_WAIT_SECONDS}s; not a verdict on this PR. It re-runs when the lookup can complete."
+          exit 75

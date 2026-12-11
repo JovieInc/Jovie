@@ -7,14 +7,28 @@ import {
   workflowConcurrency,
 } from './lib/__tests__/helpers/green-enroll-concurrency.mjs';
 import {
+  dequeueFixture,
+  heldPR,
+  labelEvent,
+} from './lib/__tests__/helpers/green-enroll-dequeue.mjs';
+import {
+  blockedGreen,
   candidate,
   current,
   fixture,
+  fullFirstPage,
   greenSourceChecks,
+  laterReady,
   mainSha,
+  paginatedBlockedWake,
+  paginatedOtherRequired,
+  paginatedReady,
+  requiredGreenWake,
   script,
   sha,
+  sourcePage,
   sourceRules,
+  withFetch,
   workflow,
 } from './lib/__tests__/helpers/green-enroll-fixture.mjs';
 import {
@@ -23,7 +37,6 @@ import {
 } from './merge-group-failure-hold.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
-const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 /**
  * Deterministic stand-ins for wall-clock time (JOV-10086). Tests must never
  * assert on how long a run took: a loaded runner turns that into a flake.
@@ -255,7 +268,20 @@ test('preserves live holds, rejected heads, conflicts, drafts, queue membership 
     10: { state: 'CLOSED' },
     11: { timelineItems: { nodes: [{ createdAt: '2026-10-02T13:00:00Z' }] } },
   };
-  assert.deepEqual((await fixture({ roster, overrides })).mutations, []);
+  // Membership is proved against the live queue, so entry 5 is really there.
+  const queueEntries = [
+    {
+      id: 'MQE_5',
+      state: 'QUEUED',
+      position: 1,
+      enqueuedAt: new Date(Date.now() - 60000).toISOString(),
+      pullRequest: { number: 5, labels: { nodes: [] } },
+    },
+  ];
+  assert.deepEqual(
+    (await fixture({ roster, overrides, queueEntries })).mutations,
+    []
+  );
 });
 
 test('admits every required-green merge state and refuses blocked or conflicting ones', async () => {
@@ -314,35 +340,6 @@ test('an UNKNOWN merge state after main moves is re-read instead of dropping the
   });
   assert.deepEqual(settled.reads, [1]);
 });
-
-const blockedGreen = (extra = {}) => ({
-  1: { mergeStateStatus: 'BLOCKED', ...extra },
-});
-const requiredGreenWake = {
-  eventName: 'workflow_run',
-  payload: {
-    workflow_run: {
-      event: 'pull_request',
-      conclusion: 'success',
-      head_sha: sha,
-      head_branch: 'codex/jov-8817',
-      pull_requests: [{ number: 1 }],
-    },
-  },
-};
-async function withFetch(run) {
-  const previous = globalThis.fetch;
-  const calls = [];
-  globalThis.fetch = async (...args) => {
-    calls.push(args);
-    return new Response(null, { status: 204 });
-  };
-  try {
-    return { result: await run(), calls };
-  } finally {
-    globalThis.fetch = previous;
-  }
-}
 
 test('a required-green BLOCKED head is re-read and, if it stays BLOCKED, dispatched once', async () => {
   // 2026-10-22: enroll 39795233391 skipped #22618 BLOCKED at 14:23Z, nine
@@ -506,6 +503,118 @@ test('a BLOCKED head needs complete current evidence from each required check', 
     assert.deepEqual(result.result.mutations, [], name);
     assert.deepEqual(result.calls, [], name);
   }
+});
+
+test('a BLOCKED head rechecks when all required checks are green across more than 100 contexts', async () => {
+  const firstPageWithoutReady = [
+    ...paginatedOtherRequired,
+    ...fullFirstPage.slice(greenSourceChecks.length),
+    { ...laterReady, name: 'Another optional check' },
+  ];
+  const { result, calls, cursors } = await paginatedBlockedWake(
+    after =>
+      after == null
+        ? sourcePage(firstPageWithoutReady, { endCursor: 'second-page' })
+        : sourcePage([{ ...laterReady, databaseId: 2001 }]),
+    {
+      readCurrentSnapshot: (number, readCount) => ({
+        ...current(number),
+        mergeStateStatus: readCount === 1 ? 'BLOCKED' : 'CLEAN',
+      }),
+    }
+  );
+  assert.deepEqual(result.reads, [1, 1]);
+  assert.deepEqual(cursors, [null, 'second-page']);
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+  assert.deepEqual(calls, []);
+});
+
+test('a BLOCKED head does not recheck from red, missing, or incomplete later source pages', async () => {
+  /** @type {[string, ReturnType<typeof sourcePage> | null, number?][]} */
+  const cases = [
+    [
+      'latest required rerun failed',
+      sourcePage([{ ...laterReady, conclusion: 'FAILURE' }]),
+    ],
+    [
+      'latest required rerun queued',
+      sourcePage([
+        {
+          ...laterReady,
+          status: 'QUEUED',
+          startedAt: null,
+          completedAt: null,
+          conclusion: null,
+        },
+      ]),
+    ],
+    ['missing page', null],
+    ['missing pageInfo', sourcePage([laterReady], { pageInfo: null })],
+    ['truncated final page', sourcePage([])],
+    ['changed total', sourcePage([laterReady], { totalCount: 102 })],
+    [
+      'wrong revision on later page',
+      { ...sourcePage([laterReady]), oid: mainSha },
+    ],
+    ['duplicate context hiding a missing result', sourcePage([paginatedReady])],
+    [
+      'non-progressing cursor',
+      sourcePage([laterReady], { endCursor: 'second-page' }),
+      102,
+    ],
+  ];
+  for (const [name, laterPage, totalCount = 101] of cases) {
+    const { result, calls, cursors } = await paginatedBlockedWake(after =>
+      after === null
+        ? sourcePage(fullFirstPage, { totalCount, endCursor: 'second-page' })
+        : laterPage
+    );
+    assert.deepEqual(cursors, [null, 'second-page'], name);
+    assert.deepEqual(result.reads, [1], name);
+    assert.deepEqual(result.mutations, [], name);
+    assert.deepEqual(calls, [], name);
+  }
+});
+
+test('a BLOCKED head never fetches a sixth source page', async () => {
+  const { result, calls, cursors } = await paginatedBlockedWake(after => {
+    const page = Number(after ?? 0) + 1;
+    return sourcePage(
+      Array.from({ length: 99 }, (_, i) => ({
+        ...paginatedReady,
+        databaseId: page * 100 + i,
+      })),
+      { totalCount: 500, endCursor: String(page) }
+    );
+  });
+  assert.deepEqual(cursors, [null, '1', '2', '3', '4']);
+  assert.deepEqual(result.reads, [1]);
+  assert.deepEqual(result.mutations, []);
+  assert.deepEqual(calls, []);
+});
+
+test('a BLOCKED re-read checks fresh source pages before dispatching', async () => {
+  let snapshots = 0;
+  const { result, calls, cursors } = await paginatedBlockedWake(after => {
+    if (after === null) {
+      snapshots += 1;
+      return sourcePage(fullFirstPage, { endCursor: 'second-page' });
+    }
+    return sourcePage([
+      snapshots < 3 ? laterReady : { ...laterReady, conclusion: 'FAILURE' },
+    ]);
+  });
+  assert.deepEqual(cursors, [
+    null,
+    'second-page',
+    null,
+    'second-page',
+    null,
+    'second-page',
+  ]);
+  assert.deepEqual(result.reads, [1, 1, 1]);
+  assert.deepEqual(result.mutations, []);
+  assert.deepEqual(calls, []);
 });
 
 test('a required-green BLOCKED recheck stops at four follow-ups and ignores drafts, holds, and sweeps', async () => {
@@ -1880,100 +1989,6 @@ for (const boundary of ['statuses', 'reservation']) {
   });
 }
 
-const dequeueScript = workflow.jobs['dequeue-held'].steps.find(
-  step => step.with?.script
-).with.script;
-const runDequeue = new AsyncFunction(
-  'github',
-  'context',
-  'core',
-  dequeueScript
-);
-const labelEvent = (label = 'hold') => ({
-  pull_request: { number: 7, head: { sha } },
-  label: { name: label },
-});
-/** @param {Record<string, unknown>} overrides */
-const heldPR = (overrides = {}) => ({
-  id: 'PR_7',
-  state: 'OPEN',
-  headRefOid: sha,
-  isInMergeQueue: true,
-  labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: 'hold' }] },
-  ...overrides,
-});
-
-/**
- * @param {{ payload?: object, currentPR?: unknown, readError?: Error,
- * mutationError?: Error, beforeReadResponse?: () => Promise<void> }} options
- */
-async function dequeueFixture({
-  payload = labelEvent(),
-  currentPR = heldPR(),
-  readError,
-  mutationError,
-  beforeReadResponse,
-} = {}) {
-  /** @type {Record<string, unknown>[]} */
-  const reads = [];
-  /** @type {Record<string, unknown>[]} */
-  const mutations = [];
-  /** @type {string[]} */
-  const warnings = [];
-  /** @type {string[]} */
-  const notices = [];
-  /** @type {{ issue_number: number, body: string }[]} */
-  const comments = [];
-  await runDequeue(
-    {
-      rest: {
-        issues: {
-          createComment: async (
-            /** @type {{ issue_number: number, body: string }} */ args
-          ) => {
-            comments.push(args);
-            return {};
-          },
-        },
-      },
-      graphql: async (
-        /** @type {string} */ query,
-        /** @type {Record<string, unknown>} */ variables
-      ) => {
-        if (query.includes('mutation(')) {
-          assert.match(query, /dequeuePullRequest/);
-          assert.doesNotMatch(
-            query,
-            /enqueuePullRequest|disablePullRequestAutoMerge/
-          );
-          mutations.push(variables);
-          if (mutationError) throw mutationError;
-          return { dequeuePullRequest: { clientMutationId: null } };
-        }
-        reads.push(variables);
-        assert.deepEqual(variables, {
-          owner: 'JovieInc',
-          repo: 'Jovie',
-          number: 7,
-        });
-        if (readError) throw readError;
-        await beforeReadResponse?.();
-        return { repository: { pullRequest: currentPR } };
-      },
-    },
-    {
-      repo: { owner: 'JovieInc', repo: 'Jovie' },
-      payload: { sender: { login: 'some-agent' }, ...payload },
-    },
-    {
-      info() {},
-      notice: (/** @type {string} */ message) => notices.push(message),
-      warning: (/** @type {string} */ message) => warnings.push(message),
-    }
-  );
-  return { reads, mutations, warnings, notices, comments };
-}
-
 for (const label of [
   'hold',
   'gated',
@@ -2600,5 +2615,40 @@ test('marketing retains intake order while existing entries keep their positions
   assert.deepEqual(
     sweep.mutations.map(m => m.id),
     ['PR_2', 'PR_1']
+  );
+});
+
+test('a stale isInMergeQueue receipt is corrected against the live queue', async () => {
+  // #28739, 2026-12-10: the PR was ejected, `isInMergeQueue` stayed true, and
+  // every sweep skipped it as `already-enqueued:position-preserved` for six
+  // hours while the queue held no entry. The flag is a receipt; the live queue
+  // is the proof.
+  const result = await fixture({
+    overrides: { 1: { isInMergeQueue: true } },
+    queueEntries: [],
+  });
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+  assert.ok(
+    result.warnings.some(w => w.includes('absent from the live merge queue')),
+    'the disagreement is logged'
+  );
+});
+
+test('a live queue entry past the first page still preserves its position', async () => {
+  // The queue ran 65 deep on 2026-12-10 while the read asked for 50, so a real
+  // entry past the page boundary looked absent and its head was re-admitted.
+  const page = (from, count) =>
+    Array.from({ length: count }, (_, i) =>
+      stableQueueEntry(from + i, from + i - 100)
+    );
+  const result = await fixture({
+    overrides: { 1: { isInMergeQueue: true } },
+    queuePages: [page(101, 100), [stableQueueEntry(1, 201)]],
+  });
+  assert.deepEqual(result.mutations, []);
+  assert.equal(
+    result.queueReads.length,
+    2,
+    'the read follows the end cursor past the first page'
   );
 });

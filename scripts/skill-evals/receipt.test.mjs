@@ -100,6 +100,54 @@ test('the workflow verifier exits red when a due eval was skipped', t => {
   }
 });
 
+test('the workflow verifier surfaces relay causes when a due eval could not run', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'skill-eval-receipt-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const receipts = join(dir, 'receipts.json');
+  const outcome = join(dir, 'outcome.json');
+  const output = join(dir, 'output');
+  writeFileSync(
+    receipts,
+    JSON.stringify([
+      {
+        schema: RECEIPT_SCHEMA,
+        skill: 'copywriting',
+        verdict: 'error',
+        results: [
+          {
+            id: 'hero-rewrite',
+            attempt: 1,
+            with: { pass: false, error: 'workers-ai relay 403: forbidden' },
+            without: { pass: false, error: 'workers-ai relay 403: forbidden' },
+          },
+        ],
+        errors: [
+          'hero-rewrite attempt 1 with: workers-ai relay 403: forbidden',
+        ],
+      },
+    ])
+  );
+  writeFileSync(output, '');
+  const child = spawnSync(
+    process.execPath,
+    ['scripts/skill-evals/receipt.mjs', 'verify', receipts, outcome],
+    {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        DECISION: 'run',
+        EVAL_STEP_OUTCOME: 'failure',
+        MAX_RUNS: '24',
+        GITHUB_OUTPUT: output,
+        GITHUB_STEP_SUMMARY: join(dir, 'summary'),
+      },
+    }
+  );
+  assert.equal(child.status, 1, child.stderr);
+  assert.match(child.stderr, /Relay causes: copywriting: /);
+  assert.equal(JSON.parse(readFileSync(outcome, 'utf8')).status, 'not-run');
+});
+
 test('a scheduled skip preserves the prior receipt and manual dispatch runs', t => {
   const dir = mkdtempSync(join(tmpdir(), 'skill-eval-receipt-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

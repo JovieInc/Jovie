@@ -8,19 +8,28 @@ describe('ShellLoader', () => {
     expect(container.firstChild).toBeInTheDocument();
     const root = container.firstChild as HTMLElement;
     expect(root.getAttribute('aria-hidden')).toBe('true');
-    // jsdom normalizes rgba(6,7,10,1) → rgb(6, 7, 10).
-    expect(root.style.backgroundColor.replaceAll(' ', '')).toContain(
-      'rgb(6,7,10)'
-    );
+    // The canvas is the page token, not a literal colour.
+    expect(root.getAttribute('class') ?? '').toContain('bg-page');
+    expect(root.style.opacity).toBe('1');
+    const mark = root.firstElementChild as HTMLElement;
+    expect(mark.style.transform).toBe('scale(1)');
+    expect(mark.style.opacity).toBe('1');
   });
 
-  it('renders the reveal phase with the bg fading to transparent', () => {
+  it('renders the mark from the molecules/JovieMarkSpark owner', () => {
+    const { container } = render(<ShellLoader phase='bloom' />);
+    const artwork = container.querySelector('svg');
+    expect(artwork).not.toBeNull();
+    expect(artwork?.getAttribute('viewBox')).toBe('0 0 100 100');
+  });
+
+  it('renders the reveal phase with the overlay fading out and scaling up', () => {
     const { container } = render(<ShellLoader phase='reveal' />);
     const root = container.firstChild as HTMLElement;
-    // jsdom keeps the alpha channel when alpha < 1.
-    expect(root.style.backgroundColor.replaceAll(' ', '')).toContain(
-      'rgba(6,7,10,0)'
-    );
+    expect(root.style.opacity).toBe('0');
+    const mark = root.firstElementChild as HTMLElement;
+    expect(mark.style.transform).toBe('scale(1.08)');
+    expect(mark.style.opacity).toBe('0');
   });
 
   it('returns null when phase is done', () => {

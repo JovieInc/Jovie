@@ -32,11 +32,12 @@ const markerKey = (sha, generation) =>
 const RECOVERY_FILE = 'production-generation-recovery.json';
 const RELEASE_RISK_FILE = 'release-risk-receipt.json';
 const MARKER_RECOVERY_PATH = '.github/workflows/production-marker-recovery.yml';
-const CONTROLLER_PROMOTE_JOB = 'Production Release / Promote to Production';
+export const CONTROLLER_PROMOTE_JOB =
+  'Production Release / Promote to Production';
 const CONTROLLER_BOUNDARY_JOB =
   'Production Release / Check current main before release';
-const CONTROLLER_VERIFIED_JOB = 'Production Verified';
-const CONTROLLER_ROLLBACK_SUFFIX = 'Centralized production rollback';
+export const CONTROLLER_VERIFIED_JOB = 'Production Verified';
+export const CONTROLLER_ROLLBACK_SUFFIX = 'Centralized production rollback';
 // Jobs that run only after Production Verified succeeded and never touch
 // production. Their failure files its own remediation; it must not turn a
 // verified generation into an interrupted one and freeze every later release
@@ -347,7 +348,7 @@ function validateArtifact(artifact, expectedName) {
   );
 }
 
-function validateMarkerPayload(payload, context, artifact) {
+export function validateMarkerPayload(payload, context, artifact) {
   const identityMatches =
     payload &&
     typeof payload === 'object' &&
@@ -1335,19 +1336,28 @@ function normalizeArtifacts(payload, expectedName) {
   }));
 }
 
-function downloadJsonArtifact(
+export function downloadJsonArtifact(
   repo,
   artifactId,
   expectedFile,
-  optionalFiles = []
+  optionalFiles = [],
+  report = false
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'jovie-production-marker-'));
   const archive = join(directory, 'artifact.zip');
   try {
-    const body = runZip('gh', [
-      'api',
-      `repos/${repo}/actions/artifacts/${artifactId}/zip`,
-    ]);
+    const args = ['api', `repos/${repo}/actions/artifacts/${artifactId}/zip`];
+    const body = report
+      ? runZip(process.execPath, [
+          'packages/api-client/cli.ts',
+          'gh',
+          '--priority',
+          'report',
+          '--once',
+          '--',
+          ...args,
+        ])
+      : runZip('gh', args);
     writeFileSync(archive, body);
     const entries = runText('unzip', ['-Z1', archive])
       .split('\n')

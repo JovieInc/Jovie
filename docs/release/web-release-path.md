@@ -28,6 +28,29 @@ runbook against a newer controller.
 | [`scripts/lib/release-risk-policy.mjs`](../../scripts/lib/release-risk-policy.mjs) | [`9d22d29b724ca10399c4f5320bf2a494b1b24f7c`](https://github.com/JovieInc/Jovie/blob/9d22d29b724ca10399c4f5320bf2a494b1b24f7c/scripts/lib/release-risk-policy.mjs) |
 | [`vercel.json`](../../vercel.json) | [`b44c2e21ba809819960d0d6704527fdbae07a9f4`](https://github.com/JovieInc/Jovie/blob/b44c2e21ba809819960d0d6704527fdbae07a9f4/vercel.json) |
 
+## Release clocks and blocker receipts
+
+Shipping SLO separates last observed promotion, last observed verification and
+the age of the oldest merged, unverified main PR in the collection window.
+Holds and quarantines stay in that window. Promotion requires the exact
+controller attempt's successful promotion step and deployment-bound provenance.
+Verification also requires the durable marker bytes, their exact upload step,
+and the same repository, source SHA, run, attempt and deployment ID. The artifact
+creation time is the verification endpoint, not the job completion time.
+Each endpoint covers only that commit and its proven first-parent predecessors
+on main. These are historical receipts, not assertions about what the alias
+serves now. A healthy alias on a different deployment ID, even at the same SHA,
+does not verify the controller's deployment.
+
+Unavailable, expired or contradictory evidence is unknown, not green. Verified
+samples remain visible, but unknown coverage does not drive the SLO ratchet.
+Marker recovery without same-attempt deployment provenance is not credited by
+this observer. Production Continuity retains the first actionable blocker per
+stage, opaque config generation (or explicit `unknown`) and gate. It records the
+owner and exact attempt/job, refreshes only when the cause changes, and never
+clears a receipt on unknown evidence. The report-only state is retained as a
+90-day Actions artifact; no repair, rerun, promotion or rollback is initiated.
+
 ## Staging admission and canary
 
 1. A completed successful `CI` push run on `main` wakes **Staging Controller**.
