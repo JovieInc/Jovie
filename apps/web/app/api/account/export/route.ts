@@ -4,6 +4,8 @@ import { appUserIdFilter } from '@/lib/auth/app-user-id';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { userSettings, users } from '@/lib/db/schema/auth';
+import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
+import { feedbackItems } from '@/lib/db/schema/feedback';
 import { socialLinks } from '@/lib/db/schema/links';
 import { creatorContacts, creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
@@ -23,6 +25,14 @@ export const runtime = 'nodejs';
  *
  * Identity is `users.id` via `appUserIdFilter`. Protected reads run on
  * the same transaction handle after transaction-local RLS setup.
+ *
+ * Payload covers the `account-export` classes in the lifecycle registry
+ * (`lib/privacy/data-classes.ts`): identity/settings, profiles with their
+ * links/contacts, chat transcripts (role/content/createdAt per message —
+ * internal `tool_calls` payloads and assistant bookkeeping are excluded),
+ * and feedback items (message/source/status/vote; `context` blobs that hold
+ * upload-lease metadata are excluded). Raw messages stay lean; nothing in
+ * the export is secret-scoped.
  */
 export async function GET() {
   const { userId } = await getCachedAuth({ session: 'fresh' });
@@ -127,6 +137,56 @@ export async function GET() {
           contactsByProfile.set(contact.creatorProfileId, arr);
         }
 
+        const [conversations, feedback] = await Promise.all([
+          tx
+            .select({
+              id: chatConversations.id,
+              title: chatConversations.title,
+              createdAt: chatConversations.createdAt,
+              updatedAt: chatConversations.updatedAt,
+            })
+            .from(chatConversations)
+            .where(eq(chatConversations.userId, user.id)),
+          tx
+            .select({
+              id: feedbackItems.id,
+              message: feedbackItems.message,
+              source: feedbackItems.source,
+              status: feedbackItems.status,
+              vote: feedbackItems.vote,
+              createdAt: feedbackItems.createdAt,
+            })
+            .from(feedbackItems)
+            .where(eq(feedbackItems.userId, user.id)),
+        ]);
+
+        const conversationIds = conversations.map(
+          conversation => conversation.id
+        );
+        const allChatMessages =
+          conversationIds.length > 0
+            ? await tx
+                .select({
+                  id: chatMessages.id,
+                  conversationId: chatMessages.conversationId,
+                  role: chatMessages.role,
+                  content: chatMessages.content,
+                  createdAt: chatMessages.createdAt,
+                })
+                .from(chatMessages)
+                .where(inArray(chatMessages.conversationId, conversationIds))
+            : [];
+
+        const messagesByConversation = new Map<
+          string,
+          typeof allChatMessages
+        >();
+        for (const message of allChatMessages) {
+          const arr = messagesByConversation.get(message.conversationId) ?? [];
+          arr.push(message);
+          messagesByConversation.set(message.conversationId, arr);
+        }
+
         const profileData = profiles.map(profile => ({
           id: profile.id,
           creatorType: profile.creatorType,
@@ -170,6 +230,14 @@ export async function GET() {
                 }
               : null,
             profiles: profileData,
+            conversations: conversations.map(conversation => ({
+              id: conversation.id,
+              title: conversation.title,
+              createdAt: conversation.createdAt,
+              updatedAt: conversation.updatedAt,
+              messages: messagesByConversation.get(conversation.id) ?? [],
+            })),
+            feedback,
           },
         };
       },

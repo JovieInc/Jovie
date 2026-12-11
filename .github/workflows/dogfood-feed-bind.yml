@@ -1,7 +1,10 @@
 name: Dogfood Feed Bind
 # accountable-writer: Summer
 # necessary-trust-boundary: workflow_dispatch only on canonical JovieInc/Jovie
-#   refs/heads/main under GitHub environment "Production – jovie". Writes solely
+#   refs/heads/main. Deliberately NOT bound to GitHub environment
+#   "Production – jovie": this job deploys nothing, and an environment binding
+#   made GitHub stamp a production deployment record for main's tip that never
+#   reached jov.ie. Writes solely
 #   to ovie_operating_kv key jovie:certification:v1:dogfood-receipts via existing
 #   CAS helpers and Doppler jovie-web/prd DATABASE_URL. No deploy, alias, marker,
 #   merge, or GitHub mutation. Never mounts a raw DATABASE_URL or CRON_SECRET
@@ -46,8 +49,10 @@ jobs:
     if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment:
-      name: Production – jovie
+    # Not a deployment: this job only needs DOPPLER_TOKEN_PRD, which is a
+    # repo-level secret. Binding the production environment here made GitHub
+    # stamp a "Production – jovie" deployment for main's tip, naming a commit
+    # that was never live.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

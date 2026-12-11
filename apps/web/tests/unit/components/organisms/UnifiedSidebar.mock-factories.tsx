@@ -55,20 +55,28 @@ export function clerkSafeMock() {
   return { useAuthSafe: () => ({ signOut: signOutMock }) };
 }
 
+/** Records the rail/bell ownership the sidebar hands to the shared nav. */
+export const dashboardNavPropsMock = vi.fn();
+
 export function dashboardNavMock() {
   return {
     DashboardNav: ({
       children,
       penRail,
+      headerOwnsInbox,
     }: {
       readonly children?: ReactNode;
       readonly penRail?: boolean;
+      readonly headerOwnsInbox?: boolean;
       readonly canSwitchWorkspaces?: boolean;
-    }) => (
-      <div data-testid='dashboard-nav'>
-        {penRail ? <button type='button'>Search Sidebar</button> : children}
-      </div>
-    ),
+    }) => {
+      dashboardNavPropsMock({ headerOwnsInbox, penRail });
+      return (
+        <div data-testid='dashboard-nav'>
+          {penRail ? <button type='button'>Search Sidebar</button> : children}
+        </div>
+      );
+    },
   };
 }
 

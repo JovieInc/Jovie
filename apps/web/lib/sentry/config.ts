@@ -67,11 +67,18 @@ import {
   isUpstashQuotaSentryEvent,
   UPSTASH_QUOTA_IGNORE_ERRORS,
 } from '@/lib/sentry/non-actionable-issues';
+import {
+  SENSITIVE_HEADERS,
+  SENSITIVE_QUERY_PARAMS,
+  scrubEventDeep,
+} from '@/lib/sentry/scrub-event';
 import { isRedisQuotaFailure } from '@/lib/utils/errors';
 import {
   resolveSentryEnvironment,
   resolveSentryRelease,
 } from './build-config.cjs';
+
+export { SENSITIVE_HEADERS };
 
 /**
  * Sentry Event type alias for cleaner code
@@ -156,32 +163,6 @@ export const TRACES_SAMPLE_RATE = isProduction ? 0.1 : 1.0;
  */
 export const REPLAY_SESSION_SAMPLE_RATE = isProduction ? 0.1 : 1.0;
 export const REPLAY_ERROR_SAMPLE_RATE = 1.0;
-
-/**
- * Sensitive headers that should be scrubbed from request data
- * before being sent to Sentry.
- *
- * This list is used by the `scrubPii` function in the `beforeSend` hook
- * to filter out authentication credentials and tokens.
- *
- * @remarks
- * The scrubbing is applied consistently to both lite and full SDK variants,
- * ensuring that sensitive data is never sent to Sentry regardless of which
- * SDK is active or how initialization occurred.
- */
-export const SENSITIVE_HEADERS = [
-  'authorization',
-  'cookie',
-  'x-api-key',
-  'x-auth-token',
-] as const;
-
-/**
- * Query parameter names that may contain sensitive data.
- * Matches the param name and its value (up to the next & or end of string).
- */
-const SENSITIVE_QUERY_PARAMS =
-  /(^|[?&])(token|key|secret|password|pwd|api_key|auth|session_id|credit_card)=[^&]*/gi;
 
 /**
  * Pattern matching ReferenceErrors from deployment transitions.
@@ -518,6 +499,8 @@ export function scrubPii(
       '$1$2=[Filtered]'
     );
   }
+
+  scrubEventDeep(event);
 
   return event;
 }
