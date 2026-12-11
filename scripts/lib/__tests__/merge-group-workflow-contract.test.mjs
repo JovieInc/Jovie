@@ -4913,11 +4913,16 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     // and admission never runs from a cron (JOV-INV-042).
     expect(ENROLL).toContain("failureBeforeReenroll === 'allow'");
     expect(ENROLL).toContain("reason: 'ejection-reenroll'");
-    expect(ENROLL).toContain('removalsOnHead < REENROLL_MAX_REMOVALS');
+    expect(ENROLL).toContain('automaticRemovalsOnHead < REENROLL_MAX_REMOVALS');
+    expect(ENROLL).toContain('actor { __typename login }');
+    expect(ENROLL).toContain('failurePolicy.countAutomaticQueueRemovals(');
+    expect(ENROLL).toContain('failurePolicy.isAutomaticQueueRemoval(');
+    expect(ENROLL).toContain('failurePolicy.automaticEjectionReenrollment(');
     expect(ENROLL).toContain('!humanDequeued');
     expect(ENROLL).not.toMatch(/^\s{2}schedule:/m);
     for (const runtimePath of [
       'scripts/merge-group-failure-hold.mjs',
+      'scripts/lib/merge-queue-ejection-reenrollment.mjs',
       'scripts/lib/merge-queue-guard.mjs',
       'scripts/lib/pre-land-changelog.mjs',
       'scripts/version-fanout-guard.mjs',
