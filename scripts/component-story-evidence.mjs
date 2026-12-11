@@ -10,7 +10,7 @@
  *   node scripts/component-story-evidence.mjs --base-url http://localhost:6006 \
  *     --out-dir /tmp/story-evidence [--index index.json] [--reuse-dir prior] \
  *     [--shard 1/2] [--component packages/ui/atoms/button.tsx] [--local]
- *   node scripts/component-story-evidence.mjs --index index.json --reuse-dir prior --plan 20
+ *   node scripts/component-story-evidence.mjs --index index.json --reuse-dir prior --plan 64
  *       (no browser: prints {shards, matrix, capture, reused, renders} as JSON)
  *   node scripts/component-story-evidence.mjs --list        (selection only, no browser)
  *   node scripts/component-story-evidence.mjs --merge --reuse-dir prior \
@@ -40,6 +40,7 @@ import {
   captureStoryJobs,
   completedStoryWork,
   mergeStoryCosts,
+  STORY_TARGET_MS,
   STORY_WORKERS,
   storyCostKey,
 } from './lib/component-story-budget.mjs';
@@ -276,6 +277,16 @@ if (values.plan) {
     log(
       `projected shard p95 ${Math.ceil((estimates[Math.ceil(shards * 0.95) - 1] ?? 0) / 1000)}s; ${Object.keys(current).length} measured story/theme costs`
     );
+    // A shard that cannot finish inside the capture deadline is rejected and
+    // its work is discarded, so a saturated plan silently buys nothing and
+    // repeats on every push. Say so instead of planning doomed shards.
+    const over = allocation.filter(
+      shard => shard.estimateMs > STORY_TARGET_MS
+    ).length;
+    if (over)
+      log(
+        `::warning::story shard plan is saturated: ${over}/${shards} shards exceed the ${STORY_TARGET_MS / 60_000} minute target at a ${max} shard cap, so most work will be rejected at the capture deadline. Raise MAX_SHARDS or shrink RENDERS_PER_SHARD.`
+      );
   }
   console.log(
     JSON.stringify({

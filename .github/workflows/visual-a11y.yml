@@ -266,7 +266,7 @@ jobs:
             --index "$RUNNER_TEMP/story-plan/index.json" \
             --reuse-dir "$prior" --retry-dir "$RUNNER_TEMP/story-retry" \
             --shard-plan "$RUNNER_TEMP/story-plan/shards.json" \
-            --prepare-reuse-dir "$RUNNER_TEMP/story-plan/prior" --plan 20)
+            --prepare-reuse-dir "$RUNNER_TEMP/story-plan/prior" --plan 64)
           echo "$plan"
           {
             echo "matrix=$(jq -c .matrix <<<"$plan")"

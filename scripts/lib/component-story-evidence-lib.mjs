@@ -20,7 +20,15 @@ export const UI_PREFIX = 'packages/ui/';
 export const STORY_PREFIXES = Object.freeze(['packages/', 'apps/web/']);
 /** Capture budget per shard: about 400 story x theme renders (~3 min). */
 export const RENDERS_PER_SHARD = 400;
-export const MAX_SHARDS = 20;
+/**
+ * Hard ceiling on shard count. It must stay above the number the budget
+ * planner needs for a cold capture of the whole inventory: when the cap
+ * saturates below that, every shard overruns its target, is rejected at the
+ * capture deadline, and the evidence set is never saved, so the next push
+ * pays a full cold capture again. scripts/lib/__tests__/
+ * component-story-evidence.test.mjs pins that headroom.
+ */
+export const MAX_SHARDS = 64;
 /** The theme key the Storybook preview's ThemeProvider reads (preview.tsx). */
 export const THEME_STORAGE_KEY = 'jovie-theme-storybook';
 const STORY_FILE_RE = /^(.+)\.stories\.(tsx|ts|jsx|js)$/i;

@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load as parseYaml } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
+import { MAX_SHARDS } from '../../../../../scripts/lib/component-story-evidence-lib.mjs';
 
 // Companion to visual-a11y-workflow.test.ts (kept under its size cap): the
 // story-capture producer job that feeds the component certificate's visual
@@ -231,7 +232,7 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
     );
     expect(out.status, out.stderr).toBe(0);
     expect(out.calls).toContain(
-      `node scripts/component-story-evidence.mjs --index ${out.root}/story-plan/index.json --reuse-dir ${out.root}/.local/state/jovie-story-evidence --retry-dir ${out.root}/story-retry --shard-plan ${out.root}/story-plan/shards.json --prepare-reuse-dir ${out.root}/story-plan/prior --plan 20`
+      `node scripts/component-story-evidence.mjs --index ${out.root}/story-plan/index.json --reuse-dir ${out.root}/.local/state/jovie-story-evidence --retry-dir ${out.root}/story-retry --shard-plan ${out.root}/story-plan/shards.json --prepare-reuse-dir ${out.root}/story-plan/prior --plan ${MAX_SHARDS}`
     );
     const outputs = readFileSync(join(out.root, 'outputs.txt'), 'utf8');
     expect(outputs).toContain('matrix=[1,2]');

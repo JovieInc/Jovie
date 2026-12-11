@@ -2,7 +2,12 @@ import { STORY_THEMES } from './component-story-evidence-lib.mjs';
 
 export const STORY_WORKERS = 4;
 const SETUP_MS = 120_000;
-const TARGET_MS = 20 * 60_000;
+/**
+ * Per-shard capture target, including shard setup. It is deliberately below
+ * the capture job's 23 minute deadline and matches the workflow's documented
+ * 15 minute cold-run budget so a planned shard always finishes and uploads.
+ */
+export const STORY_TARGET_MS = 15 * 60_000;
 const DEFAULT_RENDER_MS = 6520;
 
 export function storyCostKey(storyId, theme) {
@@ -60,7 +65,7 @@ export function budgetStoryShards(components, costs, maxShards) {
         );
     }
     result = shards;
-    if (shards.every(shard => shard.estimateMs <= TARGET_MS)) break;
+    if (shards.every(shard => shard.estimateMs <= STORY_TARGET_MS)) break;
   }
   return result.map(({ paths, estimateMs }) => ({ paths, estimateMs }));
 }
