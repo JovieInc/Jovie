@@ -168,6 +168,9 @@ struct MobileAuthBrowserDependencies {
   ) -> MobileAuthBrowserSession
 
   static var live: Self {
+#if os(macOS)
+    externalBrowser { NSWorkspace.shared.open($0) }
+#else
     Self(makeVerifier: MobileAuthCoordinator.makeCodeVerifier,
       waitForPresentation: MobileAuthCoordinator.waitForForegroundActivePresentationWindow,
       hasPresentationAnchor: { MobileAuthPresentationAnchor.current() != nil },
@@ -184,7 +187,19 @@ struct MobileAuthBrowserDependencies {
         session.prefersEphemeralWebBrowserSession = false
         return MobileAuthBrowserSession(start: { session.start() }, cancel: { session.cancel() })
       })
+#endif
   }
+
+#if os(macOS)
+  static func externalBrowser(open: @escaping @MainActor (URL) -> Bool) -> Self {
+    Self(makeVerifier: MobileAuthCoordinator.makeCodeVerifier,
+      waitForPresentation: {}, hasPresentationAnchor: { true },
+      makeSession: { url, _, _ in
+        // The Mac app receives the callback through its registered URL scheme.
+        MobileAuthBrowserSession(start: { open(url) }, cancel: {})
+      })
+  }
+#endif
 }
 
 @MainActor
@@ -537,7 +552,11 @@ final class MobileAuthCoordinator: NSObject, ASWebAuthenticationPresentationCont
       MobileAuthDiagnostics.record("auth_session_start_failed")
       completion(.failure(MobileAuthCoordinatorError.sessionStartFailed))
     } else {
+#if os(macOS)
+      MobileAuthDiagnostics.record("auth_browser_dispatched")
+#else
       MobileAuthDiagnostics.record("auth_session_opened")
+#endif
     }
   }
 
@@ -580,6 +599,12 @@ final class MobileAuthCoordinator: NSObject, ASWebAuthenticationPresentationCont
         context: ["route": "auth_error", "url": url])
       presentUnprovenMobileAuthError(route: appState.route,
         hasFinalizeInFlight: authReturnSlot.task != nil) {
+#if os(macOS)
+        if producerPending == pending {
+          retireBrowserProducer()
+          isOpening = false
+        }
+#endif
         authErrorMessage = providerError.userMessage
         MobileAuthDiagnostics.record("auth_callback_provider_error", detail: providerError.error)
 #if DEBUG && os(iOS)
