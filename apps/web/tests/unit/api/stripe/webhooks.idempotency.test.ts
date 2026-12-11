@@ -159,13 +159,13 @@ describe('/api/stripe/webhooks - Idempotency Handling', () => {
     // The processing catch captures the specific race error
     expect(mockCaptureCriticalError).toHaveBeenCalledWith(
       'Stripe webhook processing failed',
+      expect.any(Error),
       expect.objectContaining({
-        message: expect.stringContaining('Webhook record disappeared'),
-      }),
-      expect.objectContaining({
-        eventId: 'evt_disappear',
+        route: '/api/stripe/webhooks',
       })
     );
+    const capturedError = mockCaptureCriticalError.mock.calls[0]?.[1] as Error;
+    expect(capturedError.message).toMatch(/webhook record disappeared/i);
   });
 
   it('keeps an overlapping duplicate retryable while another request holds the lease', async () => {

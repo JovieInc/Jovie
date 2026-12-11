@@ -27,7 +27,6 @@
 
 import { eq } from 'drizzle-orm';
 import type { NextRequest } from 'next/server';
-import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { db } from '@/lib/db';
 import { tips } from '@/lib/db/schema/analytics';
@@ -35,17 +34,29 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { processTipCompleted } from '@/lib/services/tips/process-tip-completed';
-import { stripe } from '@/lib/stripe/client';
 import {
-  captureStripeEventForReconciliation,
+  beginStripeWebhookLedger,
+  constructVerifiedStripeEvent,
+  finalizeStripeWebhookEventRecord,
+  markStripeEventReplayProcessed,
+  readBoundedStripeWebhookBody,
+  releaseStripeWebhookLease,
+  runStripeWebhookHandler,
+  StripeWebhookBodyTooLargeError,
+  shortCircuitStripeEventReplayIfSeen,
+  stripeWebhookErrorResponse,
+  stripeWebhookReceivedResponse,
+} from '@/lib/stripe/webhooks/ingress';
+import {
   isStripeReconciliationRequiredError,
+  markStripeEventNeedsReconciliation,
   StripeReconciliationRequiredError,
 } from '@/lib/stripe/webhooks/reconciliation';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
 
-const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
+const ROUTE = '/api/webhooks/stripe-tips';
 
 export async function POST(req: NextRequest) {
   try {
@@ -54,76 +65,113 @@ export async function POST(req: NextRequest) {
       await captureCriticalError(
         'STRIPE_WEBHOOK_SECRET_TIPS is not configured',
         new Error('Missing STRIPE_WEBHOOK_SECRET_TIPS environment variable'),
-        { route: '/api/webhooks/stripe-tips' }
+        { route: ROUTE }
       );
-      return NextResponse.json(
-        { error: 'Webhook not configured' },
-        { status: 500, headers: NO_STORE_HEADERS }
-      );
+      return stripeWebhookErrorResponse('Webhook not configured', 500);
     }
 
-    const body = await req.text();
+    let body: string;
+    try {
+      body = await readBoundedStripeWebhookBody(req);
+    } catch (error) {
+      if (error instanceof StripeWebhookBodyTooLargeError) {
+        return stripeWebhookErrorResponse('Payload too large', 413);
+      }
+      throw error;
+    }
+
     const signature = req.headers.get('stripe-signature');
 
     if (!signature) {
-      return NextResponse.json(
-        { error: 'No signature' },
-        { status: 400, headers: NO_STORE_HEADERS }
-      );
+      return stripeWebhookErrorResponse('No signature', 400);
     }
 
     let event: Stripe.Event;
 
     try {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
+      event = constructVerifiedStripeEvent(body, signature, webhookSecret);
     } catch (err) {
       logger.error('Invalid Stripe signature for tip webhook', err);
-      return NextResponse.json(
-        { error: 'Invalid signature' },
-        { status: 400, headers: NO_STORE_HEADERS }
-      );
+      return stripeWebhookErrorResponse('Invalid signature', 400);
     }
 
-    switch (event.type) {
-      case 'checkout.session.completed': {
-        try {
-          await handleCheckoutCompleted(
-            event.data.object as Stripe.Checkout.Session
-          );
-        } catch (error) {
-          if (!isStripeReconciliationRequiredError(error)) throw error;
-          // Throws on failure → outer catch → 500 → Stripe retries.
-          await captureStripeEventForReconciliation({
-            event,
-            route: '/api/webhooks/stripe-tips',
-            error,
-          });
-          return NextResponse.json(
-            { received: true, reconciliation: 'needs_reconciliation' },
-            { headers: NO_STORE_HEADERS }
-          );
+    const replayShortCircuit = await shortCircuitStripeEventReplayIfSeen(
+      event.id
+    );
+    if (replayShortCircuit) {
+      return replayShortCircuit;
+    }
+
+    const ledger = await beginStripeWebhookLedger(event);
+    if (ledger.status === 'already_processed') {
+      await markStripeEventReplayProcessed(event.id);
+      return stripeWebhookReceivedResponse();
+    }
+    if (ledger.status === 'processing_in_flight') {
+      return stripeWebhookErrorResponse('Webhook processing in progress', 503, {
+        'Retry-After': '5',
+      });
+    }
+
+    const { webhookRecordId, leaseStartedAt } = ledger;
+
+    try {
+      await runStripeWebhookHandler(ROUTE, async () => {
+        switch (event.type) {
+          case 'checkout.session.completed': {
+            await handleCheckoutCompleted(
+              event.data.object as Stripe.Checkout.Session
+            );
+            break;
+          }
+          case 'charge.refunded': {
+            await handleChargeRefunded(event.data.object as Stripe.Charge);
+            break;
+          }
+          default: {
+            logger.info(`Unhandled tip webhook event type: ${event.type}`);
+          }
         }
-        break;
+      });
+
+      await finalizeStripeWebhookEventRecord({
+        webhookRecordId,
+        leaseStartedAt,
+      });
+    } catch (error) {
+      if (isStripeReconciliationRequiredError(error)) {
+        try {
+          await markStripeEventNeedsReconciliation({
+            webhookRecordId,
+            stripeEventId: event.id,
+            eventType: event.type,
+            route: ROUTE,
+            error,
+            leaseStartedAt,
+          });
+          await markStripeEventReplayProcessed(event.id);
+          return stripeWebhookReceivedResponse({
+            reconciliation: 'needs_reconciliation',
+          });
+        } catch (captureError) {
+          logger.warn('Tip webhook reconciliation capture failed', {
+            eventId: event.id,
+            error: captureError,
+          });
+        }
       }
-      case 'charge.refunded': {
-        await handleChargeRefunded(event.data.object as Stripe.Charge);
-        break;
-      }
-      default: {
-        logger.info(`Unhandled tip webhook event type: ${event.type}`);
-      }
+      await releaseStripeWebhookLease({ webhookRecordId, leaseStartedAt });
+      throw error;
     }
 
-    return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
+    await markStripeEventReplayProcessed(event.id);
+    return stripeWebhookReceivedResponse();
   } catch (error) {
     logger.error('Tip webhook error:', error);
     await captureCriticalError('Tip webhook error', error, {
-      route: '/api/webhooks/stripe-tips',
+      route: ROUTE,
     });
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500, headers: NO_STORE_HEADERS }
-    );
+    return stripeWebhookErrorResponse('Internal server error', 500);
   }
 }
 

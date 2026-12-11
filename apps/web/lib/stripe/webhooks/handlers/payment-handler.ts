@@ -15,6 +15,7 @@ import {
   sendPaymentRecoveredEmail,
   shouldSendDunningEmail,
 } from '@/lib/stripe/dunning';
+import { withStripeRetry } from '@/lib/stripe/retry';
 import { logger } from '@/lib/utils/logger';
 
 import { BaseSubscriptionHandler } from '../base-handler';
@@ -405,7 +406,9 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     invoice: Stripe.Invoice
   ): Promise<Stripe.Subscription> {
     try {
-      return await stripe.subscriptions.retrieve(subscriptionId);
+      return await withStripeRetry('subscriptions.retrieve', () =>
+        stripe.subscriptions.retrieve(subscriptionId)
+      );
     } catch (error) {
       if (!isStripeResourceMissing(error)) throw error;
       throw new StripeReconciliationRequiredError(
