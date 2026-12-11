@@ -135,7 +135,8 @@ export async function updateExistingProfile(
         usernameNormalized: normalizedUsername,
         displayName: nextDisplayName,
         onboardingCompletedAt: profile.onboardingCompletedAt ?? new Date(),
-        isPublic: true,
+        isPublic: drizzleSql`CASE ${creatorProfiles.ownerPublicationChoice}
+          WHEN false THEN false WHEN true THEN ${creatorProfiles.isPublic} ELSE true END`,
         isClaimed: true,
         claimedAt: profile.claimedAt ?? new Date(),
         updatedAt: new Date(),

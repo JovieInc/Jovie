@@ -15,6 +15,7 @@
  */
 export const COMPANY_IDENTITY = {
   productName: 'Jovie',
+  supportEmail: 'support@jov.ie',
   headline: 'Presence, relationships, and growth.',
   support: 'One product for any creator.',
   definition:
