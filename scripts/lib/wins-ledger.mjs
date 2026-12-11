@@ -2,7 +2,11 @@
 // every measured engineering result. Wins are data, never prose. Posts, pages
 // and Summer read numbers from here only.
 import { readFileSync } from 'node:fs';
-import { isNeedsProbeWin, isQueryableWin } from './wins-measure/classify.mjs';
+import {
+  classifyMetric,
+  isNeedsProbeWin,
+  isQueryableWin,
+} from './wins-measure/classify.mjs';
 
 export const WIN_SCHEMA = 'jovie.win/v1';
 export const WINS_PATH = 'canon/wins/wins.jsonl';
@@ -53,6 +57,8 @@ export function validateWin(win) {
     if (m.after !== null && !num(m.after)) p.push(`${m.name}: after`);
   }
   if (!text(win?.verifyLink)) p.push('verifyLink required');
+  if (win?.probe !== undefined && !text(win.probe))
+    p.push('probe must be one line of how the after-value gets measured');
   for (const r of win?.receipts ?? []) {
     if (!num(r.value) || !r.at || !text(r.metric) || !text(r.evidence))
       p.push('receipt needs metric, value, at and evidence');
@@ -193,6 +199,7 @@ export function parseWinSection(body) {
     area: field('Area'),
     theme: field('Theme'),
     verifyLink: field('Verify'),
+    probe: field('Probe'),
     pendingAfter: /^(yes|true|pending)\b/i.test(field('Pending') ?? ''),
     perMerge: /^(yes|true)\b/i.test(field('Per-merge') ?? ''),
     metrics,
@@ -222,6 +229,7 @@ export function winFromPr({ repo, number, mergedAt }, win) {
       ? win.metrics.map(m => ({ ...m, perMerge: true }))
       : win.metrics,
     verifyLink: win.verifyLink,
+    ...(win.probe ? { probe: win.probe } : {}),
     ...(win.pendingAfter ? { pendingAfter: true } : {}),
     receipts: [],
     notes: null,
@@ -238,6 +246,7 @@ export function winSectionErrors(body) {
   const problems = validateWin({ ...rec, id: 'win-2026-01-01-check' }).filter(
     msg => !msg.startsWith('id ')
   );
+  problems.push(...winProbeErrors(rec));
   for (const m of w.metrics)
     if (m.after === null && !w.pendingAfter)
       problems.push(
@@ -261,8 +270,12 @@ export const WIN_TEMPLATE = `## Win
 - Theme: merge-throughput
 - Metric: <name> | s | lower | <before> | <after> | <source> | <exact command or query that reproduces it>
 - Verify: <run or query URL>
+- Probe: <how the after-value gets measured when the source has no adapter: the run, query or walk that produces it>
 - Per-merge: yes   <!-- only when every merge pays the saving; feeds the investor rollup -->
 - Pending: yes   <!-- only when the after-value is measured once live; remove otherwise -->`;
+
+const QUERYABLE_HINT =
+  'name a queryable source (committed metrics JSON field path, "Gateway report feature:<tag>", "grep -n <CONST> <tracked file>", or "gh run list --workflow=<file>") or add "- Probe: <how you will measure the after-value>"';
 
 /** Fleet Rules errors for a PR that owes a win. */
 export function requiredWinErrors({ title, labels, body }) {
@@ -272,6 +285,55 @@ export function requiredWinErrors({ title, labels, body }) {
   return [
     `win: this PR is compounding/throughput/CI/perf work and needs a measured win (metric, before, after, method, evidence). Paste into the PR body:\n${WIN_TEMPLATE}`,
   ];
+}
+
+/**
+ * A metric query that already names a tracked script is the probe. Repair
+ * wins are generated this way (`node packages/api-client/cli.ts …`,
+ * `python3 scripts/lanes/repair_win.py …`). Prose sources still need a Probe.
+ */
+export function isReproductionCommand(query) {
+  const q = (query ?? '').trim();
+  return /^(?:node|nodejs|pnpm|npx|npm|yarn|bun|deno|gh|git|python3?|bash|sh|jq|curl|grep|uv|mise|docker)\s+\S/.test(
+    q
+  );
+}
+
+/**
+ * The Probe a drafted win needs: the author's own query, when no v1 adapter
+ * reads it and a before-value is already measured. `metric` is one
+ * `name|unit|better|before|source|query` field string.
+ */
+export function probeForMetric(metric) {
+  if (!metric) return null;
+  const [name, unit, , before, source, ...query] = metric
+    .split('|')
+    .map(s => s.trim());
+  const reproduction = query.join('|').trim();
+  if (!reproduction || !before || before === '?') return null;
+  return classifyMetric({ name, unit, source, query: reproduction }).adapter ===
+    'needs-probe'
+    ? reproduction
+    : null;
+}
+
+/** The verification and probe lines of a drafted Win section. */
+export function winEvidenceLines({ verify, metric }) {
+  const probe = probeForMetric(metric);
+  return [`- Verify: ${verify}`, ...(probe ? [`- Probe: ${probe}`] : [])];
+}
+
+/** A metric with a before-value must name a queryable source or an explicit probe. */
+export function winProbeErrors(win) {
+  const measured = (win.metrics ?? []).filter(m => m.before !== null);
+  if (!measured.length) return [];
+  const unmeasured = measured.filter(
+    m =>
+      classifyMetric(m).adapter === 'needs-probe' &&
+      !win.probe &&
+      !isReproductionCommand(m.query)
+  );
+  return unmeasured.map(m => `${m.name}: ${QUERYABLE_HINT}`);
 }
 
 /** Metric movement. Positive gain means better, whichever direction is better. */

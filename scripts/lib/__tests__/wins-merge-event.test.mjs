@@ -24,7 +24,8 @@ const historicalWin = {
 - Area: ci
 - Theme: merge-throughput
 - Metric: open bot/wins-ledger PRs red on Source Validation | count | lower | 9 | 0 | biome check at each bot head; the sole failing command was pnpm biome:check on docs/metrics/wins-weekly.json | node scripts/wins-ledger.mjs summary --write, then node scripts/wins-ledger.mjs rollup --write, then biome check docs/metrics/
-- Verify: https://github.com/JovieInc/Jovie/actions/runs/41000490939`,
+- Verify: https://github.com/JovieInc/Jovie/actions/runs/41000490939
+- Probe: Source Validation workflow runs on each bot head, count red PRs`,
   },
 };
 
@@ -44,6 +45,7 @@ const pendingWin = {
 - Theme: fix-ci-skip-github-lineage-calls-when-local-git-can-prove-it-jov-12717
 - Metric: GitHub commits REST calls on the mirror-free equality replay | calls | lower | 1 | ? | workflow-contract fixture on exact base fdd04159 | same SHA with first-page fallback stub; candidate 0, hosted effect pending
 - Verify: https://github.com/JovieInc/Jovie/pull/28111
+- Probe: workflow-contract fixture count of commits REST calls on the hosted effect
 - Pending: yes`,
   },
 };
