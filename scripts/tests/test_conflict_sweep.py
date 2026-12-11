@@ -376,5 +376,42 @@ lockfile.write_text(f"regenerated dep@{dependency}\\n")
         self.assertEqual([(r["pr"], r["result"]) for r in rows], [(7, "resolved")])
 
 
+SHARD = Path(__file__).resolve().parent / "fixtures" / "conflict-sweep" / "registry-shard-28912"
+SHARD_PATH = ".github/scripts/pr-visual-non-rendering-auth.mjs"
+
+
+class RegistryShardConflictTest(unittest.TestCase):
+    """JovieInc/Jovie#28912: main grew a registry shard's header while the PR appended entries.
+
+    The fixtures are the exact bytes of origin/main, the PR head and the tree the
+    sweep pushed for that PR (`0b6d0bea33`), so this pins the shape that the tree
+    tier's insert-union has to keep resolving with no model.
+    """
+
+    def side(self, name):
+        return (SHARD / name).read_text()
+
+    def conflicted(self, head=None):
+        main = self.side("main.mjs.txt").splitlines(keepends=True)
+        head = (head or self.side("head.mjs.txt")).splitlines(keepends=True)
+        return "".join(main[:20]) + _diff3("".join(main[20:23]), "", "".join(head[11:16])) + main[23]
+
+    def test_the_real_shard_conflict_resolves_to_the_tree_the_sweep_pushed(self):
+        self.assertEqual(sweep.resolve_file_text(SHARD_PATH, self.conflicted()),
+                         (self.side("merged.mjs.txt"), {"insert-union"}))
+
+    def test_a_shard_whose_sides_add_the_same_entry_stays_unresolved(self):
+        head = self.side("head.mjs.txt").replace(
+            "  'apps/web/lib/auth/ba-secret-columns.ts',\n",
+            "  'apps/web/lib/auth/ba-secret-columns.ts',\n  'apps/web/lib/auth/final-response.ts',\n")
+        self.assertIsNone(sweep.resolve_file_text(SHARD_PATH, self.conflicted(head)))
+
+    def test_the_entry_union_alone_does_not_cover_the_shard_header(self):
+        # The header (import, spread row, opener) only resolves through the tree tier's
+        # insert-union; the entry-only union refuses a side that carries it.
+        self.assertIsNone(sweep.merge_additive_quoted_entries(self.side("head.mjs.txt"),
+                                                              self.side("main.mjs.txt")))
+
+
 if __name__ == "__main__":
     unittest.main()

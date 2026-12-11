@@ -189,6 +189,7 @@ export async function fixture(
     effectSink,
     env = {},
     queueEntries = [],
+    queuePages,
     files = [{ filename: 'apps/web/page.tsx' }],
     requiredRules = sourceRules,
     readSourceEvidence = () => ({
@@ -213,8 +214,10 @@ export async function fixture(
   const gets = [];
   const mainReads = [];
   const labelRemovals = [];
+  const queueReads = [];
   const effects = {
     labelRemovals,
+    queueReads,
     mainReads,
     reads,
     mutations,
@@ -313,8 +316,27 @@ export async function fixture(
         };
       }
       if (query.includes('mergeQueue(branch')) {
+        queueReads.push(params.after ?? null);
+        if (!queuePages) {
+          return {
+            repository: { mergeQueue: { entries: { nodes: queueEntries } } },
+          };
+        }
+        const index = Number(params.after ?? 0);
+        const nodes = queuePages[index] ?? [];
+        const hasNextPage = index + 1 < queuePages.length;
         return {
-          repository: { mergeQueue: { entries: { nodes: queueEntries } } },
+          repository: {
+            mergeQueue: {
+              entries: {
+                pageInfo: {
+                  hasNextPage,
+                  endCursor: hasNextPage ? String(index + 1) : null,
+                },
+                nodes,
+              },
+            },
+          },
         };
       }
       if (query.includes('dequeuePullRequest')) {

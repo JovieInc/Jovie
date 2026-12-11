@@ -313,7 +313,7 @@ jobs:
         with:
           conclusion: ${{ contains(steps.verified.outputs.advisory_failures, 'Storybook Surface Matrix') && 'failure' || 'success' }}
           fingerprint: merge-queue-advisory-storybook
-          detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; staging shipped, production holds until a clean run."
+          detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; the queue proof still holds, so staging and production both shipped. Advisory lane only — repair the red lane, no release is held."
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
   # Manual diagnostics retain the secretless routing observer, but no automated
@@ -1384,11 +1384,11 @@ jobs:
           echo "Visual compare build verified: $(du -sh apps/web/.next | cut -f1)"
       - name: Package visual compare build
         if: needs.ci-path-changes.outputs.run_homepage_visual == 'true' || needs.ci-path-changes.outputs.run_marketing_dom == 'true'
-        # Ship only what the standalone server needs. The restored Turbopack
-        # cache under .next/cache is compiler state for the BUILD, never read
-        # by the served runtime, and can dwarf the standalone output.
+        # The server boots from the standalone tree, with its copied static
+        # and public assets. The outer server, static and cache trees are
+        # build outputs, not inputs to the server the suites start.
         run: |
-          tar -cf "${{ runner.temp }}/visual-compare-build.tar" --exclude='.next/cache' -C apps/web .next
+          tar -cf "${{ runner.temp }}/visual-compare-build.tar" -C apps/web .next/BUILD_ID .next/standalone
           echo "Visual compare build artifact: $(du -sh "${{ runner.temp }}/visual-compare-build.tar" | cut -f1)"
       # Verify the extracted runtime actually starts: unpack the archive to a
       # scratch dir and boot the standalone server from THAT tree (not the
@@ -7508,7 +7508,7 @@ jobs:
             echo "| Migration Guard | $MIGRATION_RESULT |"
             echo "| Database Certification (isolated Neon) | $DATABASE_CERTIFICATION_RESULT |"
             echo
-            echo "Storybook Surface Matrix and MG Lighthouse run off this fan-in (Wave 1). They do not block staging; a red Storybook still holds production (production-controller) and production-controller lighthouse-ci owns Lighthouse."
+            echo "Storybook Surface Matrix and MG Lighthouse run off this fan-in (Wave 1). They are advisory: they do not block staging and they do not hold production (production-controller admits the sealed aggregate without an advisory hold). A red Storybook keeps the lane red and files a repair issue; production-controller lighthouse-ci owns Lighthouse."
             echo "Only risk-selected database changes provision expiring Neon; preview/A11y evidence remains explicit opt-in or post-merge."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -8529,7 +8529,8 @@ jobs:
             .provenance.sha == $sha and .provenance.runId == $run and .aggregatePassed == true
           ' "$root/source/final.json" >/dev/null
           # queueAdvisoryFailures: advisory merge-group jobs that failed on a
-          # queue-proven head. Staging ships; production-controller holds on Storybook.
+          # queue-proven head. They are diagnostic: staging ships and
+          # production-controller admits this receipt without reading them.
           jq --arg admission_run "$source_run_id" --arg main_run "$GITHUB_RUN_ID" --arg source_artifact "$artifact_id" \
             --argjson advisory "$ADVISORY_FAILURES" \
             '. + {queueAdvisoryFailures: $advisory, releaseRouting: {admissionRunId: $admission_run, sourceMainRunId: $main_run, sourceArtifactId: $source_artifact}}' \

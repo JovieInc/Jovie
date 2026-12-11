@@ -27,6 +27,8 @@ import {
   createRateLimitHeaders,
 } from '@/lib/rate-limit';
 
+import { eraseBetterAuthIdentity, eraseChatHistory } from './erasure';
+
 export const runtime = 'nodejs';
 
 interface DeleteAccountBody {
@@ -69,11 +71,21 @@ async function deleteFounderReviewBlobs(
  * `users.deletedAt` is written first as an erasure fence so a pre-issued
  * private-upload callback cannot create new retained data during deletion.
  * The remaining steps are retry-safe when a partial failure follows the fence.
+ * `users.better_auth_user_id` survives the fence (only `users.email` and
+ * display fields are nulled), so it is captured at lookup and drives the
+ * Better Auth identity erasure on every attempt.
  *
  * RLS contract: existence checks run in `withDbSession` (read-only). The
  * destructive delete chain runs inside `withDbSessionTx` so `app.clerk_user_id`
  * is set on the same connection as every DELETE/UPDATE. All cross-table deletes
  * must filter by the resolved `user.id` — never rely on RLS alone.
+ *
+ * Erasure chain: public user fields + ban fence, creator profiles (cascading
+ * photos/attributes/claims), pre-save tokens, iOS push devices, feedback,
+ * email suppressions, chat history (conversations cascade turns/messages/
+ * insights; audit rows deleted by user id), and the connected Better Auth
+ * identity (sessions/accounts/passkeys/OAuth grants cascade; pending
+ * verifications removed by identifier).
  */
 export async function POST(request: Request) {
   const { userId: clerkUserId } = await getCachedAuth({ session: 'fresh' });
@@ -119,7 +131,11 @@ export async function POST(request: Request) {
     const lookup = await withDbSession(
       async sessionClerkUserId => {
         const [row] = await db
-          .select({ id: users.id, deletedAt: users.deletedAt })
+          .select({
+            id: users.id,
+            deletedAt: users.deletedAt,
+            betterAuthUserId: users.betterAuthUserId,
+          })
           .from(users)
           .where(eq(users.id, sessionClerkUserId))
           .limit(1);
@@ -213,6 +229,18 @@ export async function POST(request: Request) {
         await tx
           .delete(emailSuppressions)
           .where(eq(emailSuppressions.createdBy, user.id));
+
+        // Chat erasure: conversations cascade turns/messages/insights; the
+        // audit log keeps profile-edit values behind a set-null conversation
+        // reference, so it is deleted by user id in the same chain.
+        await eraseChatHistory(tx, user.id);
+
+        // Better Auth identity erasure. `betterAuthUserId` comes from the
+        // pre-fence lookup (the fence nulls users.email but keeps the link),
+        // so retries re-resolve the same identity row.
+        if (user.betterAuthUserId) {
+          await eraseBetterAuthIdentity(tx, user.betterAuthUserId);
+        }
 
         return profileRows;
       },
