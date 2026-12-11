@@ -17,8 +17,8 @@ import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-pho
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
-import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { SERVER_DATA_FILES } from './pr-visual-non-rendering-server-data.mjs';
+import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { TASK_SERVER_FILES } from './pr-visual-non-rendering-task-server.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
