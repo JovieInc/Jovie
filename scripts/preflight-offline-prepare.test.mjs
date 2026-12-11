@@ -1,119 +1,17 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import {
   chmodSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
-  rmSync,
   writeFileSync,
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fixture, lockText } from './preflight-offline-prepare.fixture.mjs';
 import { main } from './preflight-offline-prepare.mjs';
-
-const lockText = "lockfileVersion: '9.0'\nimporters: {}\n";
-const sha = value => createHash('sha256').update(value).digest('hex');
-
-/**
- * @param {{ pnpmVersion?: string, installStatus?: number, npmrc?: string, pnpmfile?: boolean }} [options]
- */
-function fixture(t, options = {}) {
-  const {
-    pnpmVersion = '9.15.9',
-    installStatus = 0,
-    npmrc,
-    pnpmfile = false,
-  } = options;
-  const temp = mkdtempSync(
-    path.join(os.tmpdir(), 'jovie-offline-preflight-test-')
-  );
-  t.after(() => rmSync(temp, { recursive: true, force: true }));
-  const remote = path.join(temp, 'repo.git');
-  const seed = path.join(temp, 'seed');
-  const repo = path.join(temp, 'worktree');
-  const store = path.join(temp, 'store');
-  const bin = path.join(temp, 'bin');
-  mkdirSync(bin);
-  mkdirSync(path.join(store, 'files'), { recursive: true });
-  assert.equal(spawnSync('git', ['init', '--bare', remote]).status, 0);
-  assert.equal(spawnSync('git', ['clone', remote, seed]).status, 0);
-  const files = {
-    '.nvmrc': `${process.version.slice(1)}\n`,
-    '.npmrc': npmrc ?? 'engine-strict=false\n',
-    '.gitignore': 'node_modules\n',
-    'package.json': JSON.stringify({
-      packageManager: 'pnpm@9.15.9',
-      engines: { node: '>=24.24.0 <25' },
-    }),
-    'pnpm-lock.yaml': lockText,
-    'pnpm-workspace.yaml': 'packages:\n  - apps/*\n',
-    'apps/web/package.json': JSON.stringify({
-      name: '@jovie/web',
-      version: '1.0.0',
-    }),
-    'scripts/source.mjs': 'export const value = 1;\n',
-  };
-  if (pnpmfile)
-    files['.pnpmfile.cjs'] = 'throw new Error("must not execute");\n';
-  for (const [file, body] of Object.entries(files)) {
-    const target = path.join(seed, file);
-    mkdirSync(path.dirname(target), { recursive: true });
-    writeFileSync(target, body);
-  }
-  assert.equal(
-    spawnSync('git', ['config', 'user.email', 'test@example.invalid'], {
-      cwd: seed,
-    }).status,
-    0
-  );
-  assert.equal(
-    spawnSync('git', ['config', 'user.name', 'fixture'], { cwd: seed }).status,
-    0
-  );
-  assert.equal(spawnSync('git', ['add', '.'], { cwd: seed }).status, 0);
-  assert.equal(
-    spawnSync('git', ['commit', '-m', 'fixture'], { cwd: seed }).status,
-    0
-  );
-  assert.equal(
-    spawnSync('git', ['worktree', 'add', repo, 'HEAD'], { cwd: seed }).status,
-    0
-  );
-  const head = spawnSync('git', ['rev-parse', 'HEAD'], {
-    cwd: repo,
-    encoding: 'utf8',
-  }).stdout.trim();
-  const receipt = path.join(temp, 'pnpm-receipt');
-  writeFileSync(
-    path.join(bin, 'pnpm'),
-    `#!/bin/bash
-if [[ "$*" == "--version" ]]; then echo "${pnpmVersion}"; exit 0; fi
-printf '%s\\n' "$*" > "${receipt}"
-env | sort > "${receipt}.env"
-if [[ -n "\${DOPPLER_TOKEN:-}\${GH_TOKEN:-}\${GITHUB_TOKEN:-}" ]]; then exit 31; fi
-if [[ "$*" != "install --offline --frozen-lockfile --ignore-scripts --store-dir ${store}" ]]; then exit 32; fi
-if [[ "${installStatus}" != "0" ]]; then exit "${installStatus}"; fi
-mkdir -p "$PWD/node_modules/.pnpm" "$PWD/apps/web/node_modules"
-cp "$PWD/pnpm-lock.yaml" "$PWD/node_modules/.pnpm/lock.yaml"
-`
-  );
-  chmodSync(path.join(bin, 'pnpm'), 0o755);
-  const args = [
-    '--repo',
-    repo,
-    '--head',
-    head,
-    '--lock-sha256',
-    sha(lockText),
-    '--store-dir',
-    store,
-  ];
-  return { temp, repo, store, bin, head, args, receipt };
-}
 
 test('installs only the exact frozen lock offline without scripts or inherited secrets', t => {
   const f = fixture(t);
@@ -217,6 +115,297 @@ test('refuses unrecognized project npm configuration', t => {
     }),
     1
   );
+});
+
+test('isolates Git probes and refuses dependency inputs hidden by caller config', t => {
+  const f = fixture(t);
+  const excluded = path.join(f.temp, 'caller-excludes');
+  const missingFsmonitor = path.join(f.temp, 'missing-fsmonitor-command');
+  const missingHooks = path.join(f.temp, 'missing-hooks');
+  writeFileSync(excluded, 'shadow/package.json\n');
+  assert.equal(
+    spawnSync('git', ['config', 'extensions.worktreeConfig', 'true'], {
+      cwd: f.repo,
+    }).status,
+    0
+  );
+  for (const [key, value] of [
+    ['core.fsmonitor', missingFsmonitor],
+    ['core.hooksPath', missingHooks],
+    ['core.excludesFile', excluded],
+  ])
+    assert.equal(
+      spawnSync('git', ['config', '--worktree', key, value], {
+        cwd: f.repo,
+      }).status,
+      0
+    );
+  mkdirSync(path.join(f.repo, 'shadow'));
+  writeFileSync(
+    path.join(f.repo, 'shadow/package.json'),
+    JSON.stringify({ name: 'hidden-dependency-input' })
+  );
+  const callerEnv = {
+    PATH: `${f.bin}:${process.env.PATH}`,
+    HOME: path.join(f.temp, 'caller-home'),
+    GIT_CONFIG_GLOBAL: path.join(f.temp, 'caller.gitconfig'),
+    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'core.fsmonitor',
+    GIT_CONFIG_VALUE_0: missingFsmonitor,
+    GIT_CONFIG_PARAMETERS: `core.fsmonitor=${missingFsmonitor}`,
+    GIT_ALTERNATE_OBJECT_DIRECTORIES: path.join(f.temp, 'caller-objects'),
+    GIT_DIR: path.join(f.temp, 'caller-git'),
+    GIT_WORK_TREE: path.join(f.temp, 'caller-worktree'),
+    GIT_INDEX_FILE: path.join(f.temp, 'caller-index'),
+  };
+  const gitCalls = [];
+  const output = [];
+  const result = main(f.args, {
+    env: callerEnv,
+    runCommand(command, args, options) {
+      if (command === 'git')
+        gitCalls.push({ args, env: options.env, cwd: options.cwd });
+      return spawnSync(command, args, options);
+    },
+    log: message => output.push(message),
+  });
+  assert.equal(result, 1);
+  assert.match(
+    output.join('\n'),
+    /Dependency inputs differ from HEAD: shadow\/package\.json/u
+  );
+  assert.equal(existsSync(f.receipt), false);
+  assert.ok(gitCalls.some(({ args }) => args.includes('status')));
+  for (const { args, env } of gitCalls) {
+    assert.notEqual(env.HOME, callerEnv.HOME);
+    assert.equal(env.GIT_CONFIG_GLOBAL, path.join(env.HOME, 'empty.gitconfig'));
+    assert.equal(env.GIT_CONFIG_SYSTEM, os.devNull);
+    assert.equal(env.GIT_CONFIG_NOSYSTEM, '1');
+    assert.equal(env.GIT_OPTIONAL_LOCKS, '0');
+    assert.equal(env.GIT_NO_LAZY_FETCH, '1');
+    assert.equal(env.GIT_DIR, f.gitDir);
+    assert.equal(env.GIT_WORK_TREE, f.repo);
+    for (const name of [
+      'GIT_CONFIG_COUNT',
+      'GIT_CONFIG_KEY_0',
+      'GIT_CONFIG_VALUE_0',
+      'GIT_CONFIG_PARAMETERS',
+      'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+      'GIT_INDEX_FILE',
+    ])
+      assert.equal(Object.hasOwn(env, name), false, `${name} must be omitted`);
+    if (args[0] === 'config' && args.includes('--file')) continue;
+    for (const override of [
+      'core.fsmonitor=false',
+      `core.hooksPath=${os.devNull}`,
+      'core.sshCommand=',
+      'core.askPass=',
+      'core.pager=cat',
+      'credential.helper=',
+      `core.excludesFile=${os.devNull}`,
+      `core.attributesFile=${os.devNull}`,
+      'core.ignoreCase=false',
+      'core.sparseCheckout=false',
+    ])
+      assert.ok(args.includes(override), `${override} must be neutralized`);
+  }
+});
+
+test('refuses configured external Git filters without executing them', t => {
+  const f = fixture(t);
+  assert.equal(
+    spawnSync('git', ['config', 'extensions.worktreeConfig', 'true'], {
+      cwd: f.repo,
+    }).status,
+    0
+  );
+  assert.equal(
+    spawnSync(
+      'git',
+      [
+        'config',
+        '--worktree',
+        'filter.synthetic.clean',
+        path.join(f.temp, 'missing-filter'),
+      ],
+      { cwd: f.repo }
+    ).status,
+    0
+  );
+  const output = [];
+  const result = main(f.args, {
+    env: { PATH: `${f.bin}:${process.env.PATH}` },
+    log: message => output.push(message),
+  });
+  assert.equal(result, 1);
+  assert.match(
+    output.join('\n'),
+    /Unsupported external Git integration.*filter\.synthetic\.clean/u
+  );
+  assert.equal(existsSync(f.receipt), false);
+});
+
+test('supports linked worktrees with enabled but absent worktree config', t => {
+  const f = fixture(t);
+  const commonDir = path.resolve(
+    f.gitDir,
+    readFileSync(path.join(f.gitDir, 'commondir'), 'utf8').trim()
+  );
+  assert.equal(
+    spawnSync(
+      'git',
+      [
+        'config',
+        '--file',
+        path.join(commonDir, 'config'),
+        'extensions.worktreeConfig',
+        'true',
+      ],
+      { cwd: f.repo }
+    ).status,
+    0
+  );
+  assert.equal(
+    main(f.args, {
+      env: { PATH: `${f.bin}:${process.env.PATH}` },
+      log: () => {},
+    }),
+    0
+  );
+});
+
+test('refuses include and includeIf before any repository probe', t => {
+  const f = fixture(t);
+  const commonDir = path.resolve(
+    f.gitDir,
+    readFileSync(path.join(f.gitDir, 'commondir'), 'utf8').trim()
+  );
+  const commonConfig = path.join(commonDir, 'config');
+  const included = path.join(f.temp, 'missing-included.gitconfig');
+  for (const key of ['include.path', `includeIf.gitdir:${f.repo}/.git.path`])
+    assert.equal(
+      spawnSync('git', ['config', '--file', commonConfig, key, included], {
+        cwd: f.repo,
+      }).status,
+      0
+    );
+  const gitCalls = [];
+  const output = [];
+  assert.equal(
+    main(f.args, {
+      env: { PATH: `${f.bin}:${process.env.PATH}` },
+      runCommand(command, args, options) {
+        if (command === 'git') gitCalls.push(args);
+        return spawnSync(command, args, options);
+      },
+      log: message => output.push(message),
+    }),
+    1
+  );
+  assert.match(
+    output.join('\n'),
+    /Unsupported Git config includes:.*include\.path.*includeif/u
+  );
+  assert.equal(
+    gitCalls.some(args => args.includes('rev-parse')),
+    false
+  );
+  assert.equal(existsSync(f.receipt), false);
+});
+
+test('refuses unapproved repository and extension config', t => {
+  const cases = [
+    ['core.worktree', 'not-the-candidate'],
+    ['core.bare', 'true'],
+    ['core.repositoryformatversion', '1'],
+    ['extensions.objectFormat', 'sha256'],
+  ];
+  for (const [key, value] of cases) {
+    const f = fixture(t);
+    const commonDir = path.resolve(
+      f.gitDir,
+      readFileSync(path.join(f.gitDir, 'commondir'), 'utf8').trim()
+    );
+    const configuredValue =
+      key === 'core.worktree' ? path.join(f.temp, value) : value;
+    assert.equal(
+      spawnSync(
+        'git',
+        [
+          'config',
+          '--file',
+          path.join(commonDir, 'config'),
+          key,
+          configuredValue,
+        ],
+        { cwd: f.repo }
+      ).status,
+      0
+    );
+    const output = [];
+    assert.equal(
+      main(f.args, {
+        env: { PATH: `${f.bin}:${process.env.PATH}` },
+        log: message => output.push(message),
+      }),
+      1,
+      key
+    );
+    assert.match(
+      output.join('\n'),
+      /Unsupported local Git config|Only SHA-1 Git repository format|Candidate Git repository must be non-bare/u,
+      key
+    );
+    assert.equal(existsSync(f.receipt), false, key);
+  }
+});
+
+test('allows only a worktree core.worktree path matching the candidate', t => {
+  const configure = (f, value) => {
+    const commonDir = path.resolve(
+      f.gitDir,
+      readFileSync(path.join(f.gitDir, 'commondir'), 'utf8').trim()
+    );
+    const commonConfig = path.join(commonDir, 'config');
+    const worktreeConfig = path.join(f.gitDir, 'config.worktree');
+    assert.equal(
+      spawnSync(
+        'git',
+        ['config', '--file', commonConfig, 'extensions.worktreeConfig', 'true'],
+        { cwd: f.repo }
+      ).status,
+      0
+    );
+    assert.equal(
+      spawnSync(
+        'git',
+        ['config', '--file', worktreeConfig, 'core.worktree', value],
+        { cwd: f.repo }
+      ).status,
+      0
+    );
+  };
+  const accepted = fixture(t);
+  configure(accepted, accepted.repo);
+  assert.equal(
+    main(accepted.args, {
+      env: { PATH: `${accepted.bin}:${process.env.PATH}` },
+      log: () => {},
+    }),
+    0
+  );
+  const refused = fixture(t);
+  configure(refused, path.join(refused.temp, 'redirected-worktree'));
+  const output = [];
+  assert.equal(
+    main(refused.args, {
+      env: { PATH: `${refused.bin}:${process.env.PATH}` },
+      log: message => output.push(message),
+    }),
+    1
+  );
+  assert.match(output.join('\n'), /core\.worktree must match --repo/u);
+  assert.equal(existsSync(refused.receipt), false);
 });
 
 test('does not retry an incomplete offline store through a network-enabled mode', t => {
