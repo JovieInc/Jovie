@@ -2,7 +2,7 @@
   "framework": "nextjs",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "buildCommand": "pnpm run build",
-  "ignoreCommand": "bash -c 'R=$VERCEL_GIT_COMMIT_REF;if [[ $R == main || $R == production ]]; then git diff HEAD^ HEAD --quiet -- . ../../packages ../../pnpm-lock.yaml ../../docs/FEATURE_REGISTRY.md ../../apps/web/constants/routes.ts; else exit 0; fi'",
+  "ignoreCommand": "bash -c 'R=$VERCEL_GIT_COMMIT_REF;if [[ $R == main || $R == production ]]; then T=$(git rev-parse --show-toplevel);B=${VERCEL_GIT_PREVIOUS_SHA:-HEAD^};if [[ -n $T ]] && git diff \"$B\" HEAD --quiet -- \"$T/apps/docs\" \"$T/packages\" \"$T/pnpm-lock.yaml\" \"$T/docs/FEATURE_REGISTRY.md\" \"$T/apps/web/constants/routes.ts\"; then exit 0; else exit 1; fi; else exit 0; fi'",
   "git": {
     "deploymentEnabled": {
       "backup/**": false,
