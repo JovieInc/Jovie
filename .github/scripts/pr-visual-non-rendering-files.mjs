@@ -60,6 +60,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
+
+  // Inbox page-client fixtures: both names, because a rename lands as a delete.
+  'apps/web/components/features/opportunity-inbox/opportunity-inbox-page-client-mocks.ts',
+  'apps/web/components/features/opportunity-inbox/opportunity-inbox-page-client.test-helpers.ts',
   // GitHub App installation permission helpers return token payloads, not UI.
   'apps/web/lib/github/hud-token.server.ts',
   // Metric definitions, calculations, queries and wire contracts return data.
