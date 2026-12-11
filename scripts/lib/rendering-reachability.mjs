@@ -52,7 +52,7 @@ function walk(root, rel) {
   const out = [];
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    const parent = String(entry.parentPath ?? entry.path ?? abs);
+    const parent = String(entry.parentPath ?? abs);
     const normalized = join(rel, relative(abs, join(parent, entry.name)));
     if (SKIP_DIR.test(normalized)) continue;
     out.push(normalized);
