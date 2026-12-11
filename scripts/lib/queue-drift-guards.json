@@ -69,6 +69,13 @@
       "semantic": "shrink-only",
       "check": "node scripts/skill-lint.mjs --base origin/main",
       "tighten": "node scripts/skill-lint.mjs --tighten"
+    },
+    {
+      "id": "node-environment-dom-free-off-node",
+      "baseline": "apps/web/tests/node-environment-dom-free-off-node-baseline.json",
+      "semantic": "shrink-only",
+      "check": "pnpm --filter @jovie/web exec vitest run --config vitest.config.ci-contracts.mts tests/unit/ci/node-environment-dom-free-admission.test.ts",
+      "tighten": "TIGHTEN_BASELINES=1 pnpm --filter @jovie/web exec vitest run --config vitest.config.ci-contracts.mts tests/unit/ci/node-environment-dom-free-admission.test.ts"
     }
   ],
   "combineSafe": {

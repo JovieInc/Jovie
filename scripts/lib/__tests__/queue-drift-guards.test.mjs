@@ -104,6 +104,7 @@ test('only shrink-only guards are tightened, by a command that cannot raise a ba
       'size-500',
       'test-hygiene',
       'skill-lint',
+      'node-environment-dom-free-off-node',
     ]
   );
   for (const { id, tighten } of commands) {
