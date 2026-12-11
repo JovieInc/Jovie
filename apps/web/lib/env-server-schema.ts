@@ -350,6 +350,8 @@ export const ServerEnvSchema = z.object({
 
   // AI Gateway auth (required for chat completions)
   AI_GATEWAY_API_KEY: z.string().optional(),
+  /** UTC-day hard cap (USD) for Gateway inference reservations; overrides providers.json. */
+  AI_GATEWAY_DAILY_HARD_CAP_USD: z.string().optional(),
   /** Optional Helicone proxy base URL (e.g. Cloudflare Worker) for cost/rate observability. */
   HELICONE_GATEWAY_BASE_URL: z.string().url().optional(),
   /** Helicone API key sent as `Helicone-Auth` when routing through the proxy. */
@@ -371,6 +373,8 @@ export const ServerEnvSchema = z.object({
 
   // ElevenLabs (voice clone, promo TTS, voice pipeline webhooks)
   ELEVENLABS_API_KEY: z.string().optional(),
+  /** UTC-day hard cap (USD) for ElevenLabs tool spend; overrides providers.json. */
+  ELEVENLABS_DAILY_HARD_CAP_USD: z.string().optional(),
   ELEVENLABS_WEBHOOK_SECRET: z.string().optional(),
 
   /** Set to `1` to allow local Sentry bootstrap in dev/test/E2E. */
@@ -704,6 +708,7 @@ export const ENV_KEYS = [
   'VERCEL_PRODUCTION_DEPLOY_HOOK',
   'STATSIG_SERVER_SECRET',
   'AI_GATEWAY_API_KEY',
+  'AI_GATEWAY_DAILY_HARD_CAP_USD',
   'HELICONE_GATEWAY_BASE_URL',
   'HELICONE_API_KEY',
   'WORKERS_AI_TOKEN',
@@ -712,6 +717,7 @@ export const ENV_KEYS = [
   'HUD_AGENT_RUNS_FIXTURES',
   'OPENAI_API_KEY',
   'ELEVENLABS_API_KEY',
+  'ELEVENLABS_DAILY_HARD_CAP_USD',
   'ELEVENLABS_WEBHOOK_SECRET',
   'JOVIE_ENABLE_LOCAL_SENTRY',
   'AGNOST_ORG_ID',

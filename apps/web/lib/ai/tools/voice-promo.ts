@@ -1,33 +1,22 @@
 import { tool } from 'ai';
 import { z } from 'zod';
+import {
+  ElevenLabsBudgetExceededError,
+  elevenLabsTextToSpeech,
+  isElevenLabsBudgetExceededError,
+} from '@/lib/ai/elevenlabs-paid-call';
 
 /**
  * Voice Promo Tool (promotion.voice-promo per ai-skills-system.md design)
  *
  * Generates short promotional audio drops / radio station liners from a user's
  * cloned voice (ElevenLabs voice ID) + text/prompt.
- *
- * HOT ZONE for gh-9808: promo audio generation pipeline extension from cloned voice.
- * Reuses chat tool factory pattern (explicit, DRY with other tools).
- * 11Labs direct fetch (no new deps, pragmatic, complete for end-to-end gen).
- * Premium skill (aligns with design doc cost tier).
- *
- * Principles applied (verbatim from plan + gstack 6):
- * 1. Choose completeness: full execute path with error handling, metadata, usable output.
- * 2. Boil lakes: strictly this generation step only (no full clone UI, no F-04, no merch).
- * 3. Pragmatic: direct API call, base64 return for immediate play (storage follow-up).
- * 4. DRY: follows exact create*Tool + zod pattern from profile-edit / import-bio.
- * 5. Explicit: clear schema, comments, voice settings for promo (stability/clarity tuned).
- * 6. Bias toward action: small, testable, shippable unit; async job extension noted for later.
  */
 
 export interface VoicePromoContext {
   readonly profileId: string;
   readonly artistName?: string | null;
-  // Future: pass clonedVoiceId from profile if stored; for now tool accepts voiceId param.
 }
-
-const ELEVENLABS_API_URL = 'https://api.elevenlabs.io/v1/text-to-speech';
 
 export const voicePromoInputSchema = z.object({
   voiceId: z
@@ -70,7 +59,7 @@ export type VoicePromoInput = z.infer<typeof voicePromoInputSchema>;
 
 export interface VoicePromoResult {
   success: boolean;
-  audioBase64?: string; // data:audio/mpeg;base64,...
+  audioBase64?: string;
   mimeType?: string;
   durationSecondsEstimate?: number;
   voiceIdUsed: string;
@@ -81,12 +70,8 @@ export interface VoicePromoResult {
   note?: string;
 }
 
-/**
- * Creates the voice-promo tool.
- * Called from chat route buildChatTools for paid plans.
- * "clone my voice" or "voice promo" or "radio drop" in user message triggers via system prompt.
- */
 export function createVoicePromoTool(context: VoicePromoContext) {
+  void context;
   return tool({
     description:
       "Generate short promotional audio (radio station drop / liner) using the artist's cloned voice via ElevenLabs. " +
@@ -107,7 +92,6 @@ export function createVoicePromoTool(context: VoicePromoContext) {
         };
       }
 
-      // Build the text with optional style/station personalization (explicit, product-obsessed)
       let finalText = args.text.trim();
       if (args.targetStation || args.style) {
         const extras = [
@@ -121,9 +105,7 @@ export function createVoicePromoTool(context: VoicePromoContext) {
         }
       }
 
-      // ElevenLabs TTS request (pragmatic direct fetch, no SDK dep)
-      // Voice settings tuned for clear promo/radio drop (stability + clarity + style)
-      const body = {
+      const body = JSON.stringify({
         text: finalText,
         model_id: args.modelId,
         voice_settings: {
@@ -132,66 +114,19 @@ export function createVoicePromoTool(context: VoicePromoContext) {
           style: 0.6,
           use_speaker_boost: true,
         },
-      };
+      });
 
       try {
-        const res = await fetch(
-          `${ELEVENLABS_API_URL}/${encodeURIComponent(args.voiceId)}`,
-          {
-            method: 'POST',
-            headers: {
-              'xi-api-key': apiKey,
-              'Content-Type': 'application/json',
-              Accept: 'audio/mpeg',
-            },
-            body: JSON.stringify(body),
-            // 30s timeout reasonable for short promo (<30s audio)
-            signal: AbortSignal.timeout(30000),
-          }
-        );
+        const { audioBase64, mimeType } = await elevenLabsTextToSpeech({
+          voiceId: args.voiceId,
+          body,
+        });
 
-        if (!res.ok) {
-          const errText = await res.text().catch(() => 'unknown');
-          // Common 11Labs errors surfaced explicitly
-          if (res.status === 401 || res.status === 403) {
-            return {
-              success: false,
-              voiceIdUsed: args.voiceId,
-              textUsed: finalText,
-              modelUsed: args.modelId,
-              costTier: 'premium',
-              error: `ElevenLabs auth error (${res.status}). Confirm API key has TTS + voice access and clone consent was granted for this voice.`,
-            };
-          }
-          if (res.status === 404) {
-            return {
-              success: false,
-              voiceIdUsed: args.voiceId,
-              textUsed: finalText,
-              modelUsed: args.modelId,
-              costTier: 'premium',
-              error: `Voice ${args.voiceId} not found or not accessible. Re-clone or check ElevenLabs dashboard for the voice ID.`,
-            };
-          }
-          return {
-            success: false,
-            voiceIdUsed: args.voiceId,
-            textUsed: finalText,
-            modelUsed: args.modelId,
-            costTier: 'premium',
-            error: `ElevenLabs TTS failed (${res.status}): ${errText.slice(0, 200)}`,
-          };
-        }
-
-        const arrayBuf = await res.arrayBuffer();
-        const audioBase64 = Buffer.from(arrayBuf).toString('base64');
-        const mimeType = 'audio/mpeg';
-
-        // Rough duration estimate (promo clips are short; 11Labs returns no duration header easily)
-        const bytesPerSecApprox = 16000; // ~128kbps mpeg rough
+        const bytesPerSecApprox = 16_000;
+        const byteLength = Buffer.byteLength(audioBase64, 'base64');
         const durationSecondsEstimate = Math.max(
           3,
-          Math.round(arrayBuf.byteLength / bytesPerSecApprox)
+          Math.round(byteLength / bytesPerSecApprox)
         );
 
         return {
@@ -206,8 +141,43 @@ export function createVoicePromoTool(context: VoicePromoContext) {
           note: 'Playable promo audio generated. For production: persist to release_assets + CDN + async job (see gh-9808 plan for webhook/cron extension). Cost tracked via ElevenLabs usage.',
         };
       } catch (err: unknown) {
-        const e = err as { name?: string; message?: string };
-        if (e.name === 'TimeoutError' || e.name === 'AbortError') {
+        if (isElevenLabsBudgetExceededError(err)) {
+          const budget = err as ElevenLabsBudgetExceededError;
+          return {
+            success: false,
+            voiceIdUsed: args.voiceId,
+            textUsed: finalText,
+            modelUsed: args.modelId,
+            costTier: 'premium',
+            error: `ElevenLabs daily spend cap reached. ${budget.message}`,
+          };
+        }
+        const status =
+          err && typeof err === 'object' && 'status' in err
+            ? (err as { status?: number }).status
+            : undefined;
+        const message = err instanceof Error ? err.message : String(err);
+        if (status === 401 || status === 403) {
+          return {
+            success: false,
+            voiceIdUsed: args.voiceId,
+            textUsed: finalText,
+            modelUsed: args.modelId,
+            costTier: 'premium',
+            error: `ElevenLabs auth error (${status}). Confirm API key has TTS + voice access and clone consent was granted for this voice.`,
+          };
+        }
+        if (status === 404) {
+          return {
+            success: false,
+            voiceIdUsed: args.voiceId,
+            textUsed: finalText,
+            modelUsed: args.modelId,
+            costTier: 'premium',
+            error: `Voice ${args.voiceId} not found or not accessible. Re-clone or check ElevenLabs dashboard for the voice ID.`,
+          };
+        }
+        if (err instanceof Error && err.name === 'ServerFetchTimeoutError') {
           return {
             success: false,
             voiceIdUsed: args.voiceId,
@@ -224,7 +194,7 @@ export function createVoicePromoTool(context: VoicePromoContext) {
           textUsed: finalText,
           modelUsed: args.modelId,
           costTier: 'premium',
-          error: `Voice promo generation error: ${e.message || String(err)}`,
+          error: `Voice promo generation error: ${message}`,
         };
       }
     },

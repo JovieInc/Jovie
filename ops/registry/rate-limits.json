@@ -258,6 +258,19 @@
       "notes": "Check runway with scripts/credentials-spend-check.mjs; a priced call passes priceUsd."
     },
     {
+      "id": "elevenlabs-tts",
+      "provider": "elevenlabs",
+      "label": "ElevenLabs API",
+      "limit": null,
+      "unit": "usd",
+      "window": "day",
+      "scope": "per API key for chat voice promo and clone tools",
+      "basis": "spend",
+      "source": "packages/api-client/providers.json pricing.dailyCapUsd",
+      "consumers": ["apps/web lib/ai/tools voice promo and clone"],
+      "notes": "Priced outbound calls via api-client; UTC-day hard cap in Redis ledger."
+    },
+    {
       "id": "cloudflare-api",
       "provider": "cloudflare",
       "label": "Cloudflare API",
