@@ -21,6 +21,11 @@ export interface DrawerPropertyRowProps {
   readonly className?: string;
 }
 
+export function hasDrawerPropertyValue(value: ReactNode): boolean {
+  if (typeof value === 'string') return value.trim().length > 0;
+  return value != null && typeof value !== 'boolean';
+}
+
 export function DrawerPropertyRow({
   definitionList = false,
   label,
@@ -62,6 +67,8 @@ export function DrawerPropertyRow({
     }),
     [labelWidth]
   );
+
+  if (!hasDrawerPropertyValue(value)) return null;
 
   return (
     <Wrapper

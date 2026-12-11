@@ -443,5 +443,51 @@
     },
     "sampledRuns": 94,
     "totalRuns": 375
+  },
+  "queue_ejection.recurring_class_count": 13,
+  "queueEjection": {
+    "schema": "jovie-queue-ejection-ledger/v1",
+    "at": "2026-12-10T13:55:42.872Z",
+    "windowDays": 14,
+    "queue_ejection_recurring_class_count": 13,
+    "recurringShareOfReceipts": 0.848,
+    "note": "14-day budget-bounded sample, not the full failure census. Baseline before automation was 0.",
+    "topClasses": [
+      {
+        "check": "Company guards",
+        "workflow": ".github/workflows/company-guards.yml",
+        "pathClass": "apps/web",
+        "failedRuns": 21,
+        "distinctPrs": 9
+      },
+      {
+        "check": "ci-fast (typecheck)",
+        "workflow": ".github/workflows/ci.yml",
+        "pathClass": "apps/web",
+        "failedRuns": 12,
+        "distinctPrs": 8
+      },
+      {
+        "check": "Company guards",
+        "workflow": ".github/workflows/company-guards.yml",
+        "pathClass": "scripts",
+        "failedRuns": 12,
+        "distinctPrs": 5
+      },
+      {
+        "check": "Build + Layout (combined)",
+        "workflow": ".github/workflows/ci.yml",
+        "pathClass": "apps/web",
+        "failedRuns": 10,
+        "distinctPrs": 5
+      },
+      {
+        "check": "ci-fast (structural web)",
+        "workflow": ".github/workflows/ci.yml",
+        "pathClass": "apps/web",
+        "failedRuns": 7,
+        "distinctPrs": 7
+      }
+    ]
   }
 }

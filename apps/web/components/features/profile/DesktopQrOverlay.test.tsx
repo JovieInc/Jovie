@@ -201,6 +201,26 @@ describe('DesktopQrOverlay', () => {
     window.history.pushState({}, '', '/');
   });
 
+  it('can dismiss the pay mode card without reintroducing a floating launcher', async () => {
+    window.history.pushState({}, '', '/testartist?mode=pay');
+    try {
+      render(<DesktopQrOverlay handle='testartist' showLauncher={false} />);
+      const code = await screen.findByAltText(
+        'Scan To Open This Profile On Your Phone'
+      );
+      expect(code.closest('[popover="manual"]')).toHaveAttribute(
+        'data-modal-companion'
+      );
+      fireEvent.click(screen.getByLabelText('Close'));
+      expect(code).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Open On Phone' })
+      ).toBeNull();
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  });
+
   it('opens QR code when icon is clicked', async () => {
     render(<DesktopQrOverlay handle='tim' />);
     fireEvent.click(screen.getByLabelText('Open On Phone'));

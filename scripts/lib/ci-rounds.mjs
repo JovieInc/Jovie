@@ -91,5 +91,6 @@ export function flattenCiRounds(m) {
     'ci_rounds.per_merged_pr.mean': m?.roundsMean ?? null,
     'ci_rounds.per_merged_pr.p95': m?.roundsP95 ?? null,
     'source_validation.first_push_pass_rate': m?.firstPushPassRate ?? null,
+    'source_validation.first_push_samples': m?.firstPushSamples ?? null,
   };
 }
