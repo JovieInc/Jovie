@@ -17,6 +17,7 @@ import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-pho
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
+import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
 import { SERVER_DATA_FILES } from './pr-visual-non-rendering-server-data.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { TASK_SERVER_FILES } from './pr-visual-non-rendering-task-server.mjs';
@@ -29,6 +30,7 @@ export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...AUDIENCE_DATA_FILES,
   ...AUTH_DATA_FILES,
+  ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
