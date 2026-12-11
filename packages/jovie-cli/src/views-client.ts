@@ -21,26 +21,34 @@ const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '[::1]'];
 
 async function readSpec(input: PublishViewInput): Promise<unknown> {
   if (Boolean(input.file) === Boolean(input.spec))
-    throw new JovieInputError('Pass exactly one of --file or --spec.');
+    throw new JovieInputError(
+      'Missing or conflicting view input. Pass either `--file <file>` or `--spec <spec>`.'
+    );
   let raw = input.spec ?? '';
   if (input.file) {
     // A local file read is a CLI-only convenience; an MCP caller passes the spec.
     if (input.channel !== 'cli')
-      throw new JovieInputError('--file is only supported by the CLI.');
+      throw new JovieInputError(
+        'The file option requires the CLI. Pass the spec inline instead.'
+      );
     try {
       raw = await readFile(input.file, 'utf8');
     } catch {
-      throw new JovieInputError('Could not read the --file path.');
+      throw new JovieInputError(
+        'Could not read the view spec. Check the `--file` path.'
+      );
     }
   }
   if (Buffer.byteLength(raw) > MAX_SPEC_BYTES)
-    throw new JovieInputError('View spec exceeds 512 KB.');
+    throw new JovieInputError(
+      'The view spec exceeds 512 KB. Reduce it to 512 KB or less.'
+    );
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw 0;
     return parsed;
   } catch {
-    throw new JovieInputError('The view spec must be a JSON object.');
+    throw new JovieInputError('Invalid view spec. Pass a JSON object.');
   }
 }
 
@@ -53,14 +61,14 @@ export async function publishView(
   const token = env.JOVIE_OVIE_TOKEN?.trim();
   if (!token)
     throw new JovieInputError(
-      'JOVIE_OVIE_TOKEN is required to publish a view.'
+      'JOVIE_OVIE_TOKEN is required to publish a view. Export your Ovie token.'
     );
   const spec = await readSpec(input);
   const origin = normalizeBaseUrl(options.baseUrl);
   const url = new URL(origin);
   if (url.protocol !== 'https:' && !LOOPBACK_HOSTS.includes(url.hostname))
     throw new JovieInputError(
-      'Publishing a view requires HTTPS (HTTP only on loopback).'
+      'Publishing a view requires HTTPS. Pass an HTTPS origin with `--base-url`.'
     );
   const timeout = AbortSignal.timeout(options.timeoutMs ?? 30_000);
   const signal = options.signal
@@ -94,7 +102,7 @@ export async function publishView(
     });
   } catch {
     throw new JovieRequestError(
-      'View publish transport unavailable.',
+      'Could not reach the view publisher. Check the dashboard before retrying.',
       endpoint
     );
   }
@@ -103,7 +111,7 @@ export async function publishView(
     payload = JSON.parse(await readResponseBody(response, signal));
   } catch {
     throw new JovieRequestError(
-      'Invalid view publish response.',
+      'The view publisher returned invalid JSON. Check the dashboard before retrying.',
       endpoint,
       response.status
     );
@@ -126,7 +134,7 @@ export async function publishView(
       ? `: ${displayValue(body.error.message)}`
       : '';
   throw new JovieRequestError(
-    `View publish failed (HTTP ${response.status})${reason}.`,
+    `View publish failed (HTTP ${response.status})${reason}. Check the dashboard before retrying.`,
     endpoint,
     response.status,
     undefined,

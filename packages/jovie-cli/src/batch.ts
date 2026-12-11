@@ -275,7 +275,7 @@ async function collectBatchInputs(
     if (input) {
       if (inputs.length === MAX_BATCH_INPUTS)
         throw new JovieInputError(
-          `Batch mode accepts at most ${MAX_BATCH_INPUTS} inputs; split the file and run it again.`
+          `Batch accepts at most ${MAX_BATCH_INPUTS} inputs. Split the input and rerun.`
         );
       inputs.push(input);
     }
@@ -341,7 +341,7 @@ export async function readBatchInputs(
     signal?.throwIfAborted();
     if (error instanceof JovieInputError) throw error;
     throw new JovieInputError(
-      `Cannot read batch input file ${JSON.stringify(source.slice(0, 200))}.`
+      'Cannot read batch input file. Check the `--input` path.'
     );
   }
 }
