@@ -76,7 +76,7 @@ import { isRedisQuotaFailure } from '@/lib/utils/errors';
 import {
   resolveSentryEnvironment,
   resolveSentryRelease,
-} from './build-config.cjs';
+} from './build-config.mjs';
 
 export { SENSITIVE_HEADERS };
 

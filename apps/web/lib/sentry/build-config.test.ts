@@ -4,7 +4,7 @@ import {
   getSentryBuildConfig,
   resolveSentryEnvironment,
   usableSentryAuthToken,
-} from './build-config.cjs';
+} from './build-config.mjs';
 
 describe('resolveSentryEnvironment', () => {
   it.each([
