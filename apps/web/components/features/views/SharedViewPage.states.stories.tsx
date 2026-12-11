@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type React from 'react';
 import { SharedViewPage } from './SharedViewPage';
 import { ViewRenderer } from './ViewRenderer';
-import { SAMPLE_VIEW_SPEC } from './ViewRenderer.stories';
+import { STATE_VIEW_SPEC } from './ViewRenderer.states.stories';
 
 /**
  * Rendered states of the shared view page. The default stories live in
@@ -21,9 +21,9 @@ const meta = {
   args: {
     token: 'a'.repeat(32),
     initialViewerState: 'anonymous',
-    title: SAMPLE_VIEW_SPEC.title,
+    title: STATE_VIEW_SPEC.title,
     updatedAt: '2026-11-22T00:00:00.000Z',
-    children: <ViewRenderer spec={SAMPLE_VIEW_SPEC} />,
+    children: <ViewRenderer spec={STATE_VIEW_SPEC} />,
   },
 } satisfies Meta<typeof SharedViewPage>;
 
@@ -44,7 +44,7 @@ export const LongContentTitle: Story = {
   args: {
     title:
       'Fan growth by city, source and release for the last thirty days, shared by your agent',
-    children: <ViewRenderer spec={SAMPLE_VIEW_SPEC} />,
+    children: <ViewRenderer spec={STATE_VIEW_SPEC} />,
   },
 };
 

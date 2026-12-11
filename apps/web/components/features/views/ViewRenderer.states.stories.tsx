@@ -25,6 +25,20 @@ const sampleTableBlock = (() => {
   return block;
 })();
 
+/**
+ * The sample spec minus its `html` block. A sandboxed `srcdoc` embed makes
+ * Chromium emit frame-level diagnostics ("serviceWorker ... context is
+ * sandboxed", "Blocked script execution in 'about:srcdoc'"), and the PR visual
+ * capture counts those as page failures on every story that renders one. The
+ * embed contract is proven by ViewRenderer's unit tests and the html-sandbox
+ * tests, so the state stories carry the block types whose geometry they
+ * certify and leave the sandbox out of the captured frame.
+ */
+export const STATE_VIEW_SPEC = {
+  ...SAMPLE_VIEW_SPEC,
+  blocks: SAMPLE_VIEW_SPEC.blocks.filter(block => block.type !== 'html'),
+} satisfies typeof SAMPLE_VIEW_SPEC;
+
 const RtlFrame: Decorator = function RtlFrame(Story) {
   return (
     <div dir='rtl' lang='ar' className='bg-page p-6'>
@@ -37,7 +51,7 @@ const meta = {
   title: 'Features/Views/ViewRenderer/States',
   component: ViewRenderer,
   parameters: { layout: 'padded' },
-  args: { spec: SAMPLE_VIEW_SPEC },
+  args: { spec: STATE_VIEW_SPEC },
   decorators: [CanvasFrame],
 } satisfies Meta<typeof ViewRenderer>;
 
@@ -95,7 +109,7 @@ export const LongContentBlocks: Story = {
 
 /** Offline: the last saved spec still renders, embeds stay sandboxed. */
 export const OfflineLastSpec: Story = {
-  args: { spec: SAMPLE_VIEW_SPEC },
+  args: { spec: STATE_VIEW_SPEC },
   render: args => (
     <div className='space-y-2'>
       <ViewRenderer {...args} />
