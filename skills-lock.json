@@ -72,8 +72,8 @@
       "source": "vercel-labs/ai",
       "sourceType": "github",
       "skillPath": "skills/ai-sdk/SKILL.md",
-      "ref": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
-      "computedHash": "6556f1349bec9d03f03d974da34ea7065b0012023d426d99333313056b1ea3c6"
+      "ref": "79c87ff7263c3d067cadb7c569d3c21dd70bb15f",
+      "computedHash": "be86842a2e082f3f57c221e9568531e0a260558718579dbb80693c9862c81a45"
     },
     "eve": {
       "source": "vercel/eve",
