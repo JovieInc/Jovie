@@ -12,6 +12,36 @@ import { validateE2eMatrixTopology } from './invariants/e2e-matrix-topology.mjs'
 import { E2E_MATRIX_SHARD_COUNT } from './lib/e2e-matrix-topology.mjs';
 import { evaluateIf, jobName, loadPolicy, loadWorkflows, parityClock, requiredContexts, validateQueueParity } from './lib/queue-parity.mjs';
 
+test('both release controllers cover every permission requested by the reusable release workflow', () => {
+  /** @typedef {{permissions?: Record<string, string>, jobs: Record<string, {uses?: string, permissions?: Record<string, string>}>}} ReleaseWorkflow */
+  const readWorkflow = (file) => /** @type {ReleaseWorkflow} */ (yamlLoad(fs.readFileSync(`.github/workflows/${file}`, 'utf8')));
+  const reusable = readWorkflow('production-release.yml');
+  const rank = new Map([['none', 0], ['read', 1], ['write', 2]]);
+  const errors = [];
+  for (const file of ['staging-controller.yml', 'production-controller.yml']) {
+    const workflow = readWorkflow(file);
+    const calls = Object.entries(workflow.jobs).filter(([, job]) => job.uses === './.github/workflows/production-release.yml');
+    assert.equal(calls.length, 1, `${file} must call the reusable release workflow exactly once`);
+    const [[callerId, caller]] = calls;
+    const allowed = caller.permissions ?? workflow.permissions;
+    assert.ok(allowed && typeof allowed === 'object' && !Array.isArray(allowed), `${file}:${callerId} must have an explicit permission map`);
+    for (const [jobId, job] of Object.entries(reusable.jobs)) {
+      // An explicit job or workflow map defaults omitted scopes to none.
+      // When neither exists, the job inherits the caller's ceiling.
+      const requested = job.permissions ?? reusable.permissions ?? {};
+      assert.ok(typeof requested === 'object' && !Array.isArray(requested), `production-release.yml:${jobId} must not use a blanket permission grant`);
+      for (const [scope, level] of Object.entries(requested)) {
+        const ceiling = allowed[scope] ?? 'none';
+        const requestedRank = rank.get(level);
+        const allowedRank = rank.get(ceiling);
+        assert.ok(requestedRank !== undefined && allowedRank !== undefined, `Invalid ${scope} permission in release workflow`);
+        if (requestedRank > allowedRank) errors.push(`${file}:${callerId} allows ${scope}: ${ceiling}; production-release.yml:${jobId} requests ${scope}: ${level}`);
+      }
+    }
+  }
+  assert.deepEqual(errors, []);
+});
+
 test('Pen drafts share one editor across runs and retain pending frame jobs', () => {
   const workflow = /** @type {{jobs: {draft: {concurrency: unknown, strategy: {'max-parallel': number}}}, concurrency: {group: string}}} */ (yamlLoad(fs.readFileSync('.github/workflows/pen-draft.yml', 'utf8')));
   assert.deepEqual(workflow.jobs.draft.concurrency, {
