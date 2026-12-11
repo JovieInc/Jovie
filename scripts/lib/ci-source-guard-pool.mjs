@@ -220,9 +220,13 @@ export async function runSourceGuards(guards, opts = {}) {
  * invariants chain is split. SOURCE_GUARD_CONCURRENCY=1 remains the
  * documented serial debug switch for the whole Validate step.
  * @param {number | undefined} specConcurrency
+ * @param {number} [availableCpu]
  * @returns {number}
  */
-export function mergedWithBasePoolConcurrency(specConcurrency) {
+export function mergedWithBasePoolConcurrency(
+  specConcurrency,
+  availableCpu = availableParallelism()
+) {
   const nestedEnv = process.env.MERGED_WITH_BASE_POOL_CONCURRENCY;
   if (nestedEnv !== undefined && String(nestedEnv).trim() !== '') {
     const parsed = Number(String(nestedEnv).trim());
@@ -233,10 +237,7 @@ export function mergedWithBasePoolConcurrency(specConcurrency) {
   }
   return Math.max(
     1,
-    Math.min(
-      specConcurrency ?? MERGED_WITH_BASE_POOL_CONCURRENCY,
-      availableParallelism()
-    )
+    Math.min(specConcurrency ?? MERGED_WITH_BASE_POOL_CONCURRENCY, availableCpu)
   );
 }
 
