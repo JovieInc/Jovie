@@ -5,9 +5,8 @@
  * only path allowed to pass --update-snapshots and self-heal missing files.
  * Advisory success is never a valid compare outcome.
  *
- * JOV-5960: the compare job runs on every merge group and on source PRs that
- * touch the homepage surface. Source PR Ready must require it there — a
- * skipped compare is not green on a homepage PR.
+ * JOV-5960 / JOV-17165: compare runs when homepage/marketing paths select it.
+ * Source PR Ready must require it there — skipped is not green on a homepage PR.
  */
 
 export const VISUAL_COMPARE_MODE = 'compare';
@@ -278,8 +277,13 @@ export function assertVisualCompareWorkflowContract({
 
   const buildJob = forEveryVisualJob(VISUAL_COMPARE_BUILD_JOB, 'compare job');
   if (buildJob) {
-    if (!buildJob.includes("github.event_name == 'merge_group'")) {
-      issues.push('compare job must run on merge_group');
+    const mergeGroupVisualGate = [
+      "github.event_name == 'merge_group'",
+      `${HOMEPAGE_VISUAL_SELECTION_OUTPUT} == 'true'`,
+      'run_marketing_dom ==',
+    ];
+    if (!mergeGroupVisualGate.every(fragment => buildJob.includes(fragment))) {
+      issues.push('merge_group visual compare must be path-gated');
     }
     if (!buildJob.includes(`${HOMEPAGE_VISUAL_SELECTION_OUTPUT} == 'true'`)) {
       issues.push(
@@ -289,9 +293,7 @@ export function assertVisualCompareWorkflowContract({
     const buildContract = [
       './.github/actions/setup-node-pnpm',
       'pnpm turbo build --filter=@jovie/web',
-      // The handoff ships only what the standalone server needs; the restored
-      // Turbopack cache is build-only compiler state and must not ride along.
-      'tar -cf "${{ runner.temp }}/visual-compare-build.tar" --exclude=\'.next/cache\'',
+      'tar -cf "${{ runner.temp }}/visual-compare-build.tar" -C apps/web .next/BUILD_ID .next/standalone\n',
       'actions/upload-artifact@',
       VISUAL_COMPARE_BUILD_ARTIFACT,
     ];

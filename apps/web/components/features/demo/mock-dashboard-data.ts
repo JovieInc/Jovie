@@ -49,6 +49,7 @@ const DEFAULT_DEMO_PROFILE: CreatorProfile = {
   bandsintownArtistName: DEFAULT_PERSONA.bandsintownArtistName,
   bandsintownApiKey: null,
   isPublic: true,
+  ownerPublicationChoice: null,
   isVerified: true,
   isFeatured: DEFAULT_PERSONA.isFeaturedByDefault,
   marketingOptOut: false,

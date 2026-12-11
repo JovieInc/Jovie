@@ -98,6 +98,11 @@ import {
   OVIE_LINEAR_QUEUED_ACK,
   OVIE_QUEUED_ACK,
 } from '@/lib/ovie/ingest';
+import {
+  authorizeOvieMcpTool,
+  isOvieFounderTool,
+  isOvieWriteTool,
+} from '@/lib/ovie/mcp/authorize';
 import { handleOvieMcpRequest } from '@/lib/ovie/mcp/handler';
 import {
   getOvieOAuthIssuer,
@@ -113,12 +118,7 @@ import {
   memoryRecordBackend,
   type RecordBackend,
 } from '@/lib/ovie/mcp/store';
-import {
-  authorizeOvieMcpTool,
-  callOvieMcpTool,
-  isOvieFounderTool,
-  isOvieWriteTool,
-} from '@/lib/ovie/mcp/tools';
+import { callOvieMcpTool } from '@/lib/ovie/mcp/tools';
 import {
   OVIE_MCP_TOOLS,
   type OvieInitiative,
@@ -130,6 +130,7 @@ const founder = {
   authenticated: true,
   isAdmin: true,
   scopes: ['ovie:read', 'ovie:write'] as const,
+  via: 'oauth' as const,
 };
 const guest = { authenticated: false, isAdmin: false, scopes: [] as const };
 const user = {

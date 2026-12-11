@@ -404,7 +404,10 @@ test.describe('Tipping MVP', () => {
         await expect(
           page.getByRole('heading', { name: 'Pay', exact: true })
         ).toHaveCount(0);
-        await expect(page.getByRole('menuitem', { name: 'Pay' })).toBeVisible({
+        const payAction = page
+          .getByRole('group', { name: 'Profile Actions' })
+          .getByRole('button', { name: 'Pay', exact: true });
+        await expect(payAction).toBeVisible({
           timeout: SMOKE_TIMEOUTS.VISIBILITY,
         });
       });

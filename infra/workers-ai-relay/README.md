@@ -1,8 +1,10 @@
 # jovie-workers-ai
 
 OpenAI-compatible `/v1/chat/completions` (streaming, tools, vision) and `/v1/embeddings` on Cloudflare Workers, backed by the Workers AI
-`AI` binding. Jovie's second model provider: Workers AI is paid from Cloudflare startup credits, the Vercel AI Gateway
-is not. The binding means no Cloudflare API token exists in Vercel, CI or Doppler.
+`AI` binding. Jovie's second model provider. **Billing: Workers AI is not covered by Cloudflare Startup Program
+credits and has not been since 2026-12-01, so every call here bills the account's payment method; AI Gateway is also
+excluded from credits** ([cloudflare.com/forstartups](https://www.cloudflare.com/forstartups/), read 2026-12-10). The
+binding means no Cloudflare API token exists in Vercel, CI or Doppler.
 
 - Auth: one shared bearer, Worker secret `WORKERS_AI_BEARER` (`wrangler secret put`), mirrored as `WORKERS_AI_TOKEN`
   (Vercel `jovie` env, CI secret `GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN`). Never a var in `wrangler.toml`.

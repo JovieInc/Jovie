@@ -314,6 +314,7 @@ export function NavMenuItem({
       {item.iconName ? (
         <Icon
           name={item.iconName}
+          data-seam=''
           className={getSidebarNavIconClassName({
             calm,
             active: highlighted,
@@ -324,6 +325,7 @@ export function NavMenuItem({
         />
       ) : (
         <item.icon
+          data-seam=''
           className={getSidebarNavIconClassName({
             calm,
             active: highlighted,

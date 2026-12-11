@@ -189,8 +189,11 @@ describe('ProfileUnifiedDrawer certificate', () => {
       </div>
     );
 
-    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
-    await user.click(screen.getByRole('menuitem'));
+    const actions = within(
+      screen.getByRole('group', { name: 'Profile Actions' })
+    );
+    expect(actions.getAllByRole('button')).toHaveLength(1);
+    await user.click(actions.getByRole('button', { name: 'Share Profile' }));
     expect(onViewChange).toHaveBeenCalledWith('share');
     await expectNoA11yViolations(container);
   });

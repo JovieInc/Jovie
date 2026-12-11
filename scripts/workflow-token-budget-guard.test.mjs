@@ -319,7 +319,21 @@ test('source metadata workers preserve the declared controller budget including 
   const cleanup = 10 + 1 + 100 * 2; // pages, initial PR, live-head read + cancel
   // Rerun body: three attempts plus up to three free quota-reset probes.
   const otherReads = 2 * attempts + 6 + 1; // PR Ready, rerun body, migration labels
-  assert.equal(declaredBudget(source)?.calls, 241);
-  // Reusable visual has one retryable lookup, only on metadata events.
-  assert.ok(Math.max(cleanup, metadata + attempts) + otherReads <= 241);
+  // PR Ready's deferral wait re-reads the evidence run list instead of spending
+  // the head's first attempt (TIM-248). Read the window off the workflow so a
+  // longer wait without a matching budget fails here, not in production.
+  const waitSeconds = Number(
+    /vars\.FLEET_EVIDENCE_WAIT_SECONDS \|\| '(\d+)'/.exec(source)?.[1]
+  );
+  const pollSeconds = Number(
+    /vars\.FLEET_EVIDENCE_POLL_SECONDS \|\| '(\d+)'/.exec(source)?.[1]
+  );
+  assert.ok(waitSeconds > 0 && pollSeconds > 0);
+  const rereads = Math.floor(waitSeconds / pollSeconds);
+  assert.equal(rereads, 12);
+  const total = Math.max(cleanup, metadata + attempts) + otherReads + rereads;
+  const declared = declaredBudget(source);
+  assert.equal(declared?.calls, total);
+  // The reason has to name the wait, or the next reader budgets the old number.
+  assert.match(declared?.reason ?? '', /deferral wait re-reads/);
 });
