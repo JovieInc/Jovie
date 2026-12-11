@@ -13,6 +13,13 @@ describe('ShellLoader', () => {
     expect(overlay?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('renders the mark from the molecules/JovieMarkSpark owner', () => {
+    const { container } = render(<ShellLoader phase='bloom' />);
+    const artwork = container.querySelector('svg');
+    expect(artwork).not.toBeNull();
+    expect(artwork?.getAttribute('viewBox')).toBe('0 0 100 100');
+  });
+
   it('fades the canvas and scales the mark during the reveal', () => {
     const { container } = render(<ShellLoader phase='reveal' />);
     const overlay = container.firstElementChild as HTMLElement | null;
