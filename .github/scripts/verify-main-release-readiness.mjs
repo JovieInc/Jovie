@@ -534,7 +534,7 @@ export async function runMainQueueProvenance() {
   else console.log(described.line);
   for (const name of result.advisoryFailures ?? []) {
     console.error(
-      `::warning::Advisory queue job "${name}" failed for ${sha}. Staging still ships; production holds on a red Storybook Surface Matrix.`
+      `::warning::Advisory queue job "${name}" failed for ${sha}. Staging still ships and production still admits the sealed aggregate; the lane stays red until repaired.`
     );
   }
   return result;
