@@ -26,7 +26,7 @@ export const RENDERS_PER_SHARD = 400;
  * saturates below that, every shard overruns its target, is rejected at the
  * capture deadline, and the evidence set is never saved, so the next push
  * pays a full cold capture again. scripts/lib/__tests__/
- * component-story-evidence.test.mjs pins that headroom.
+ * component-story-shard-cap.test.mjs pins that headroom.
  */
 export const MAX_SHARDS = 64;
 /** The theme key the Storybook preview's ThemeProvider reads (preview.tsx). */
