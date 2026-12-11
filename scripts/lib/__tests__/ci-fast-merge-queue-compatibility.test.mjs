@@ -224,6 +224,22 @@ describe('merge-queue critical-path compatibility', () => {
     }
   });
 
+  it('routes every folded admission consumer through the consolidated gate', () => {
+    expect(WORKFLOW).not.toMatch(/needs\.ci-merge-group-admission/);
+    const structuralLanes = JSON.stringify(jobs['ci-fast-structural-lanes']);
+    expect(structuralLanes).toContain('needs.ci-merge-group-gates.result');
+    expect(structuralLanes).toContain(
+      "needs.ci-merge-group-gates.outputs.admitted == 'true'"
+    );
+    const productReceipt = JSON.stringify(jobs['ci-product-lane-receipt']);
+    expect(productReceipt).toContain(
+      'needs.ci-merge-group-gates.outputs.source_head_sha'
+    );
+    expect(productReceipt).toContain(
+      'needs.ci-merge-group-gates.outputs.pr_number'
+    );
+  });
+
   it('admits expensive combined-head web jobs only after the cheap risk verdict', () => {
     for (const id of [
       'ci-build-layout',

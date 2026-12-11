@@ -2836,14 +2836,14 @@ jobs:
     timeout-minutes: 5
     if: >-
       always() &&
-      needs.ci-lockfile-preflight.result == 'success' &&
+      (needs.ci-lockfile-preflight.result == 'success' || needs.ci-lockfile-preflight.result == 'skipped') &&
       needs.ci-path-changes.result == 'success' &&
       (
         github.event_name != 'merge_group' ||
         (
           needs.ci-merge-group-workspace.result == 'success' &&
-          needs.ci-merge-group-admission.result == 'success' &&
-          needs.ci-merge-group-admission.outputs.admitted == 'true'
+          needs.ci-merge-group-gates.result == 'success' &&
+          needs.ci-merge-group-gates.outputs.admitted == 'true'
         )
       )
     steps:
@@ -4137,8 +4137,8 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'merge_group' && vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true' && steps.lockfile-proof-runtime.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-admission.outputs.source_head_sha }}
-          SOURCE_PR_NUMBER: ${{ needs.ci-merge-group-admission.outputs.pr_number }}
+          SOURCE_HEAD_SHA: ${{ needs.ci-merge-group-gates.outputs.source_head_sha }}
+          SOURCE_PR_NUMBER: ${{ needs.ci-merge-group-gates.outputs.pr_number }}
           COMBINED_LOCKFILE_KEY: ${{ needs.ci-lockfile-preflight.outputs.lockfile_key }}
           COMBINED_LOCKFILE_RESULT: ${{ needs.ci-lockfile-preflight.outputs.lockfile_result }}
           PROOF_STAGE_EVENTS: ${{ runner.temp }}/lockfile-proof-stage-events.ndjson
