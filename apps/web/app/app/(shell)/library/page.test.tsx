@@ -105,6 +105,19 @@ describe('Library page metadata', () => {
     expect(result.type).toBe(ApprovedPhotosView);
     expect(result.props).toEqual({ cursor });
   });
+
+  it('opens only the synthetic cull preview without loading profile data', async () => {
+    const { PhotoCullFixtureView } = await import(
+      './cull/PhotoCullFixtureView'
+    );
+    const result = (await LibraryPage({
+      searchParams: Promise.resolve({ view: 'cull-preview' }),
+    })) as ReactElement;
+
+    expect(result.type).toBe(PhotoCullFixtureView);
+    expect(mocks.loadAppShellRouteContext).not.toHaveBeenCalled();
+    expect(mocks.loadLibraryDocuments).not.toHaveBeenCalled();
+  });
 });
 
 const profileId = '22222222-2222-4222-8222-222222222222';
