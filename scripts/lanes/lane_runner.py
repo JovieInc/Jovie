@@ -8296,8 +8296,23 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
     # Preserve the existing bounded recovery envelope and repeated-failure fingerprint.
     target_unavailable = (receipt.get("verdict") == "reconcile-unavailable"
                           and receipt.get("cancellation", {}).get("reason") == "target-state-unavailable")
+    preserved_queue_pause = False
+    if receipt.get("verdict") == "cancelled" and receipt.get("cancellation", {}).get("reason") == "target-pr-queued":
+        try:
+            marker = maintenance_json(worktree / disk_guard.PRESERVED_REPAIR, limit=16384)
+            preserved_queue_pause = (
+                isinstance(marker, dict)
+                and marker.get("schema") == "jovie-preserved-repair/v1"
+                and marker.get("runId") == run_id
+                and marker.get("pr") == pr["number"]
+                and marker.get("headBefore") == pr["headRefOid"]
+            )
+        except (OSError, ValueError, TypeError):
+            preserved_queue_pause = False
     if pushed:
         result, failure_class = "succeeded", None
+    elif preserved_queue_pause:
+        result, failure_class = "failed_known", "repair_queue_paused"
     elif receipt.get("verdict") in ("cancelled", "revoked"):
         result, failure_class = "canceled", "repair_canceled"
     elif execution_failed:
@@ -8311,7 +8326,8 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
     receipt["execution"] = execution_attempt.finish(
         runs / "execution-attempts.jsonl", ident, claimed["fencingToken"], result,
         {"failureClass": failure_class,
-         "failureFingerprint": None if pushed else execution_attempt.digest(receipt.get("reasons", ["no-head-change"])),
+         "failureFingerprint": None if pushed else execution_attempt.digest(
+             {"queuePause": run_id} if preserved_queue_pause else receipt.get("reasons", ["no-head-change"])),
          "evidenceDigest": execution_attempt.digest(evidence),
          "costs": {"apiCalls": 1}, "mutationsPerformed": ["source_push"] if pushed else [],
          "confidence": "unknown" if target_unavailable else "high",

@@ -26,6 +26,39 @@ class RepairStatusTerminalTest(unittest.TestCase):
         self.assertEqual((row["terminalState"], row["failureClass"]), ("canceled", "repair_canceled"))
         self.assertEqual(attempt.status_state(row), "failure")
 
+    def test_queued_preserved_repair_is_red_but_admits_its_successor(self):
+        fixture = lane_fixture.PreservedRecoveryTest(
+            "test_published_preserved_checkout_is_retired_and_the_repair_does_work"
+        )
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+
+        prior = fixture.cancelled_predecessor()
+        self.assertEqual(prior["cancellation"]["reason"], "target-pr-queued")
+        attempts_path = fixture.host.state / "runs" / "execution-attempts.jsonl"
+        paused = lane.execution_attempt._rows(attempts_path)[-1]
+        self.assertEqual(
+            (paused["result"], paused["failureClass"], paused["terminalState"], paused["retryDecision"]),
+            ("failed_known", "repair_queue_paused", None, "retry"),
+        )
+        self.assertEqual(lane.execution_attempt.status_state(paused), "failure")
+
+        ran = []
+
+        def agent(cmd, cwd, log, timeout, **kwargs):
+            ran.append(cwd)
+            return lane_fixture.SimpleNamespace(returncode=0)
+
+        with lane_fixture.patch.object(lane, "run_agent", side_effect=agent):
+            receipt = lane.fix_red_pr(
+                fixture.host, "codex", {"cmd": ["true"]}, fixture.pr
+            )
+
+        self.assertEqual(receipt["verdict"], "fix-no-change")
+        self.assertEqual(len(ran), 1)
+        finished = lane.execution_attempt._rows(attempts_path)[-1]
+        self.assertEqual(finished["attempt"], 2)
+
     def test_periodic_doctor_sweeps_without_an_idle_worker(self):
         sha = "a" * 40
         def live(head):

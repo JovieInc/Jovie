@@ -10,7 +10,7 @@ import lifecycle  # noqa: E402
 import execution_mirror  # noqa: E402
 SCHEMA, GITHUB_LEDGER_ANCHOR = "jovie-execution-attempt/v1", "cd29469b1fa2c433135f23bbfca273e674934676"
 TERMINAL = frozenset({"succeeded", "no_op_stale", "canceled", "failed_known", "failed_unknown", "budget_exhausted", "quarantined", "superseded", "dead_lettered"})
-RETRYABLE = frozenset({"provider_outage", "flaky_infra", "repair_incomplete", "repair_execution_failed", "target_state_unavailable"})
+RETRYABLE = frozenset({"provider_outage", "flaky_infra", "repair_incomplete", "repair_execution_failed", "repair_queue_paused", "target_state_unavailable"})
 def digest(value) -> str: return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 def identity(domain: str, work: dict, generation) -> dict:
     work_key, generation = f"{domain}:{digest(work)}", digest(generation)
@@ -78,7 +78,7 @@ def status_state(row: dict) -> str:
     terminal = row.get("terminalState")
     if terminal in SUCCESS_TERMINAL: return "success"
     if terminal: return "failure"
-    if row.get("event") == "attempt_finished" and row.get("failureClass") == "repair_execution_failed": return "failure"
+    if row.get("event") == "attempt_finished" and row.get("failureClass") in {"repair_execution_failed", "repair_queue_paused"}: return "failure"
     return "pending" if row.get("event") in PENDING_EVENTS else "success"
 def _status_rows(statuses: list[dict], ident: dict, *, strict=False, coordination=None) -> tuple[list[dict], int | str | None]:
     context, children = f"jovie-execution/{ident['identityDigest']}", {}
