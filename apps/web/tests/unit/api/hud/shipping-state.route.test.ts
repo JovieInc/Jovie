@@ -96,6 +96,27 @@ describe('GET /api/hud/shipping-state', () => {
     expect(mockReadCached).not.toHaveBeenCalled();
   });
 
+  it('answers an anonymous poll from cookie presence alone, before any auth work', async () => {
+    mockAuthorizeHud.mockResolvedValue({ ok: false, reason: 'unauthorized' });
+
+    const { GET } = await import('@/app/api/hud/shipping-state/route');
+    const response = await GET(
+      new NextRequest('http://localhost/api/hud/shipping-state')
+    );
+
+    expect(mockAuthorizeHud).toHaveBeenCalledWith(null, {
+      hasSessionCookie: false,
+    });
+    expect(response.status).toBe(401);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    await expect(response.json()).resolves.toEqual({
+      error: 'Unauthorized',
+      state: 'unauthorized',
+    });
+    expect(mockPublish).not.toHaveBeenCalled();
+    expect(mockReadCached).not.toHaveBeenCalled();
+  });
+
   it('rejects path and actuation query parameters without reading sources or dispatching', async () => {
     mockAuthorizeHud.mockResolvedValue({ ok: true, mode: 'admin' });
     const { GET } = await import('@/app/api/hud/shipping-state/route');

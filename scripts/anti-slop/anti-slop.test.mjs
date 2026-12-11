@@ -39,6 +39,10 @@ test('re-audit watches registered check implementations after landing, never on 
     workflow.on.push.paths.some(pattern => matchesGlob(path, pattern));
   assert.ok(watches('docs/design-system/DESIGN_LEARNING_LEDGER.md'));
   assert.ok(watches('docs/design-system/anti-slop-rules.json'));
+  assert.ok(
+    watches('docs/design-system/interface-rules.md'),
+    'docs/design-system/interface-rules.md does not trigger a re-audit'
+  );
   assert.ok(watches('apps/web/styles/design-system.css'));
   assert.ok(watches('scripts/vision/art-evaluator.mjs'));
   for (const rule of loadRegistry().rules) {
@@ -60,12 +64,69 @@ test('re-audit watches registered check implementations after landing, never on 
     assert.ok(webScripts[script], `${rule.id}: ${script} is not a script`);
     for (const [, file] of webScripts[script].matchAll(
       /scripts\/([\w./-]+\.(?:[cm]?js|tsx?))\b/gu
-    ))
+    )) {
+      const scriptPath = `apps/web/scripts/${file}`;
       assert.ok(
-        watches(`apps/web/scripts/${file}`),
-        `${rule.id}: apps/web/scripts/${file} does not trigger a re-audit`
+        watches(scriptPath),
+        `${rule.id}: ${scriptPath} does not trigger a re-audit`
       );
+      for (const [, baseline] of readFileSync(
+        join(REPO_ROOT, scriptPath),
+        'utf8'
+      ).matchAll(/'([\w./-]+\.baseline\.json)'/gu))
+        assert.ok(
+          watches(`apps/web/${baseline}`),
+          `${rule.id}: apps/web/${baseline} does not trigger a re-audit`
+        );
+    }
   }
+  // Guard owners whose inputs already wake this audit must wake it themselves.
+  // The census and exception-registry inputs (surfaceCensus.json, the design
+  // allowlist and baselines) are watched, but on 2026-12-10 a push changing
+  // only those owners (edcaa1cdd5, the census merge-base fix) stayed dark and
+  // the audit woke from an unrelated allowlist row in the same push.
+  for (const owner of [
+    'scripts/design-surface-census.mjs',
+    'scripts/design-exception-registry.mjs',
+    'scripts/lib/design-exception-metadata.mjs',
+    'scripts/lib/surface-recertify.mjs',
+  ])
+    assert.ok(watches(owner), `${owner} does not trigger a re-audit`);
+});
+
+test('re-audit watches the input files an owner script reads', () => {
+  const workflow = /** @type {{on: {push: {paths: string[]}}}} */ (
+    parseYaml(
+      readFileSync(
+        join(REPO_ROOT, '.github/workflows/taste-guardrail-reaudit.yml'),
+        'utf8'
+      )
+    )
+  );
+  const watches = path =>
+    workflow.on.push.paths.some(pattern => matchesGlob(path, pattern));
+  const webScripts = JSON.parse(
+    readFileSync(join(REPO_ROOT, 'apps/web/package.json'), 'utf8')
+  ).scripts;
+  const inputs = new Set();
+  for (const rule of readInterfaceRules()) {
+    const script = /^`?(lint:[\w-]+)/u.exec(rule.owner)?.[1];
+    if (!script) continue;
+    for (const [, file] of webScripts[script].matchAll(
+      /scripts\/([\w./-]+\.(?:[cm]?js|tsx?))\b/gu
+    ))
+      for (const [, input] of readFileSync(
+        join(REPO_ROOT, 'apps/web/scripts', file),
+        'utf8'
+      ).matchAll(/join\(webRoot,\s*'([\w./-]+)'\)/gu))
+        inputs.add(`apps/web/${input}`);
+  }
+  assert.ok(inputs.size > 0, 'no owner-script input was found to check');
+  for (const input of inputs)
+    assert.ok(
+      watches(input),
+      `${input} is read by an owner script and does not trigger a re-audit`
+    );
 });
 
 const put = (root, rel, text) => {
