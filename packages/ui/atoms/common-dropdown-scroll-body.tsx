@@ -17,6 +17,37 @@ export function MenuScrollBody({
   readonly children: React.ReactNode;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const { fadeTop, fadeBottom, measure, scrollStyle } = useMenuScrollEdges(ref);
+
+  return (
+    <div
+      ref={ref}
+      data-slot='common-dropdown-scroll-body'
+      data-fade-top={fadeTop}
+      data-fade-bottom={fadeBottom}
+      onScroll={measure}
+      className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-1'
+      style={scrollStyle}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Height of the list's edge fade; focused rows scroll clear of it. */
+export const MENU_SCROLL_FADE_SIZE = '1.5rem';
+
+export interface MenuScrollEdges {
+  readonly top: boolean;
+  readonly bottom: boolean;
+}
+
+/**
+ * Edge state for any scrolling list that uses the menu fade contract. Lives
+ * here so the dropdown scroll body and every other list share one measurement;
+ * attach the returned props to the scrolling element.
+ */
+export function useMenuScrollEdges(ref: React.RefObject<HTMLElement | null>) {
   const [edges, setEdges] = React.useState<MenuScrollEdges>({
     top: false,
     bottom: false,
@@ -31,45 +62,62 @@ export function MenuScrollBody({
         ? current
         : next
     );
-  }, []);
+  }, [ref]);
 
-  // Re-measure when rows change (filtering) or the surface resizes.
+  // Rows can outgrow a height-capped list without resizing it, so a size
+  // observer alone misses overflow: measure after every commit, and keep the
+  // observer for changes that arrive without a render. Portalled surfaces
+  // (dialogs, popovers) mount their children after this component's effects,
+  // so catch up on the next frame when the node is not there yet.
   React.useLayoutEffect(() => {
     measure();
+    if (ref.current) return;
+    const frame = requestAnimationFrame(measure);
+    return () => cancelAnimationFrame(frame);
+  });
+
+  React.useLayoutEffect(() => {
     const node = ref.current;
     if (!node || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [measure, children]);
+  }, [measure, ref]);
 
   const mask = getMenuScrollMask(edges);
 
-  return (
-    <div
-      ref={ref}
-      data-slot='common-dropdown-scroll-body'
-      data-fade-top={edges.top ? 'true' : undefined}
-      data-fade-bottom={edges.bottom ? 'true' : undefined}
-      onScroll={measure}
-      className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-1'
-      style={{
-        maskImage: mask,
-        WebkitMaskImage: mask,
-        scrollPaddingBlock: MENU_SCROLL_FADE_SIZE,
-      }}
-    >
-      {children}
-    </div>
-  );
+  return {
+    edges,
+    mask,
+    measure,
+    fadeTop: edges.top ? 'true' : undefined,
+    fadeBottom: edges.bottom ? 'true' : undefined,
+    scrollStyle: {
+      maskImage: mask,
+      WebkitMaskImage: mask,
+      scrollPaddingBlock: MENU_SCROLL_FADE_SIZE,
+    } as React.CSSProperties,
+  };
 }
 
-/** Height of the list's edge fade; focused rows scroll clear of it. */
-export const MENU_SCROLL_FADE_SIZE = '1.5rem';
-
-export interface MenuScrollEdges {
-  readonly top: boolean;
-  readonly bottom: boolean;
+/**
+ * Keeps the active option inside the scrollport's fade padding so keyboard
+ * selection never sits under an edge blur or below the fold.
+ */
+export function keepRowInScrollPadding(
+  container: HTMLElement | null,
+  row: HTMLElement | null
+) {
+  if (!container || !row) return;
+  const styles = getComputedStyle(container);
+  const padStart = Number.parseFloat(styles.scrollPaddingBlockStart) || 0;
+  const padEnd = Number.parseFloat(styles.scrollPaddingBlockEnd) || 0;
+  const view = container.getBoundingClientRect();
+  const box = row.getBoundingClientRect();
+  const above = view.top + padStart - box.top;
+  const below = box.bottom - (view.bottom - padEnd);
+  if (above > 0) container.scrollTop -= above;
+  else if (below > 0) container.scrollTop += below;
 }
 
 /** Which edges still have rows clipped behind them. 1px slack for subpixel layout. */

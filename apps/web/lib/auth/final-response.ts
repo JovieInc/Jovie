@@ -26,6 +26,7 @@ import {
   buildContentSecurityPolicyReportOnly,
   SCRIPT_NONCE_HEADER,
 } from '@/lib/security/content-security-policy';
+import { BASELINE_CONTENT_SECURITY_POLICY } from '@/lib/security/csp-baseline';
 import {
   buildReportingEndpointsHeader,
   buildReportToHeader,
@@ -106,6 +107,16 @@ export function buildFinalResponse(
         );
       }
     }
+  } else if (!res.headers.has('Content-Security-Policy')) {
+    // Routes outside the nonce set (public profiles, marketing, smart links)
+    // previously shipped no CSP at all. The baseline directives need no nonce
+    // and repeat identically inside the nonce policy, so every response now
+    // carries one. An earlier owner (next.config.js headers) wins if it set
+    // the header first.
+    res.headers.set(
+      'Content-Security-Policy',
+      BASELINE_CONTENT_SECURITY_POLICY
+    );
   }
 
   const geo = getGeoFromRequest(req);
