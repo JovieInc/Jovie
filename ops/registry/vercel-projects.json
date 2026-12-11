@@ -16,11 +16,13 @@
   "projects": {
     "jovie": {
       "repo": "JovieInc/Jovie",
-      "ignoreCommand": "bash -c 'R=$VERCEL_GIT_COMMIT_REF;if [[ $R == main || $R == production ]]; then exit 1; fi;exit 0'"
+      "ignoreCommand": "bash -c 'R=$VERCEL_GIT_COMMIT_REF;if [[ $R == main || $R == production ]]; then exit 1; fi;exit 0'",
+      "configPath": "vercel.json"
     },
     "jovie-docs": {
       "repo": "JovieInc/Jovie",
-      "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../../packages ../../pnpm-lock.yaml"
+      "ignoreCommand": "bash -c 'R=$VERCEL_GIT_COMMIT_REF;if [[ $R == main || $R == production ]]; then T=$(git rev-parse --show-toplevel);B=${VERCEL_GIT_PREVIOUS_SHA:-HEAD^};if [[ -n $T ]] && git diff \"$B\" HEAD --quiet -- \"$T/apps/docs\" \"$T/packages\" \"$T/pnpm-lock.yaml\" \"$T/docs/FEATURE_REGISTRY.md\" \"$T/apps/web/constants/routes.ts\"; then exit 0; else exit 1; fi; else exit 0; fi'",
+      "configPath": "apps/docs/vercel.json"
     },
     "shouldimake": {
       "repo": "JovieInc/Jovie",
