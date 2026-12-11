@@ -44,7 +44,7 @@ export const SCREEN_CERT_LINKS_FIXTURE: readonly LinkRow[] = [
     clicksLabel: '7d clicks',
     campaign: 'Fall Tour',
     utmSummary: 'qr_code / print',
-    entityHref: '/app/releases/screen-cert-release-1',
+    entityHref: '/app/releases/screen-cert-release-1/tasks',
     createdAt: '2026-11-01T00:00:00.000Z',
   },
   {

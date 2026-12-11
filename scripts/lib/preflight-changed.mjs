@@ -370,6 +370,12 @@ export const PR_BODY_SKELETON = [
   CUSTOMER_MARKER,
   '',
   TEMPLATES['blast-radius']([]),
+  '',
+  '## Red-before-green',
+  '',
+  '<!-- Required when the title starts with fix:. Delete this section otherwise. -->',
+  '- Failing command: `<cmd that failed before the fix>`',
+  '- Failing run (before fix): <https://github.com/JovieInc/Jovie/actions/runs/ID>',
 ].join('\n');
 
 export { CUSTOMER_MARKER, heading };
