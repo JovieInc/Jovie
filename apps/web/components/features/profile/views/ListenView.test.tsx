@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LISTEN_COOKIE } from '@/constants/app';
@@ -36,13 +42,15 @@ describe('ListenView', () => {
       <ListenView artist={PROFILE_STORY_ARTIST} dsps={LISTEN_VIEW_DSPS} />
     );
 
-    const nav = screen.getByRole('navigation', {
-      name: 'Listen On Streaming Services',
+    const listbox = screen.getByRole('listbox', {
+      name: 'Streaming services',
     });
-    expect(within(nav).getAllByRole('link')).toHaveLength(2);
+    expect(within(listbox).getAllByRole('option')).toHaveLength(2);
     await expectNoA11yViolations(container);
 
-    await user.click(screen.getByRole('link', { name: 'Listen on Spotify' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Listen with Spotify' })
+    );
     await waitFor(() =>
       expect(open).toHaveBeenCalledWith(
         LISTEN_VIEW_DSPS.find(dsp => dsp.key === 'spotify')?.url,
@@ -66,9 +74,10 @@ describe('ListenView', () => {
     );
 
     expect(
-      screen.getByText("Streaming links aren't available for this profile yet.")
+      screen.getByText('Streaming links aren’t available for this profile yet.')
     ).toBeVisible();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -83,9 +92,22 @@ describe('ListenView', () => {
       </div>
     );
 
-    expect(screen.getAllByRole('link')).toHaveLength(
-      LISTEN_VIEW_MANY_DSPS.length
+    const listbox = screen.getByRole('listbox', { name: 'Streaming services' });
+    const visited = new Set<string>();
+    for (let i = 0; i < LISTEN_VIEW_MANY_DSPS.length; i++) {
+      const option = within(listbox).getByRole('option', { selected: true });
+      expect(option).toHaveAttribute('aria-posinset', String(i + 1));
+      expect(option).toHaveAttribute(
+        'aria-setsize',
+        String(LISTEN_VIEW_MANY_DSPS.length)
+      );
+      visited.add(option.textContent ?? '');
+      fireEvent.keyDown(listbox, { key: 'ArrowDown' });
+    }
+    expect(visited).toEqual(
+      new Set(LISTEN_VIEW_MANY_DSPS.map(dsp => dsp.name))
     );
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(LISTEN_VIEW_MANY_DSPS.length).toBeGreaterThan(4);
     await expectNoA11yViolations(container);
   });

@@ -1,3 +1,4 @@
+import { smartLinkStoryRoute } from './pr-visual-smart-link-capture.mjs';
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import { certStateRoute } from './pr-visual-story-capture-cert-states.mjs';
 
@@ -58,6 +59,8 @@ const artistClaimInputs = new Set([
 ]);
 
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  const smartLinkStory = smartLinkStoryRoute(file);
+  if (smartLinkStory) return smartLinkStory;
   if (file === 'apps/web/app/api/creator/route.ts')
     return '/iframe.html?id=features-creator-creatorprofile-states--error-load-failed&viewMode=story';
   if (audienceInsightsFiles.has(file))

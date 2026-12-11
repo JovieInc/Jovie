@@ -41,7 +41,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Spotify and Apple Music rows. */
+/** Spotify and Apple Music in the streaming selector. */
 export const Default: Story = {};
 
 /** Empty: no streaming links, so the empty note shows. */
@@ -54,7 +54,7 @@ export const ManyServices: Story = {
   args: { dsps: LISTEN_VIEW_MANY_DSPS },
 };
 
-/** RTL: the service rows in a right-to-left document. */
+/** RTL: the selector in a right-to-left document. */
 export const RtlServices: Story = {
   decorators: [withRtlStage],
 };

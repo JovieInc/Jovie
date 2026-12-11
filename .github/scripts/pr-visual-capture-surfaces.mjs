@@ -37,6 +37,7 @@ import {
   profileCaptureRoute,
   profileLinkRoutes,
 } from './pr-visual-presence-route.mjs';
+import { smartLinkCaptureRoutes } from './pr-visual-smart-link-capture.mjs';
 import { resolveStoryCaptureRoute } from './pr-visual-story-capture-resolve.mjs';
 import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
@@ -288,25 +289,7 @@ const EXACT_CAPTURE_ROUTES = [
   ],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
-  [
-    new Set([
-      'apps/web/app/[username]/[slug]/page.tsx',
-      'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
-      'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
-      'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
-      'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
-      'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
-      'apps/web/app/l/[code]/page.tsx',
-      'apps/web/app/l/[code]/claim/page.tsx',
-      // Storybook covers the claim list states; this route covers the shared chrome.
-      'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
-      'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
-      'apps/web/components/features/release/MusicServiceDial.tsx',
-      'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
-      'apps/web/lib/growth/loop-links.ts',
-    ]),
-    '/jovie-screen-fixture/screen-cert-release',
-  ],
+  ...smartLinkCaptureRoutes,
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
   [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
   [RECORDING_HOST_CAPTURE_FILES, RECORDING_HOST_CAPTURE_ROUTE],

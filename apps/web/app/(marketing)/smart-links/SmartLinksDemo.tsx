@@ -70,6 +70,7 @@ export function SmartLinksDemo() {
       </div>
       <div className='mt-3'>
         <ActionDial
+          layout='picker'
           options={options}
           selectedId={selectedId}
           preferredId={preferredId}
@@ -79,7 +80,6 @@ export function SmartLinksDemo() {
           }}
           actionLabel='Open live Smart Link'
           groupLabel='Try the streaming service dial'
-          hint='Pick a service. Your choice carries to the next release.'
         />
       </div>
       <div className='mt-2 flex items-center justify-center border-t border-white/10 pt-4'>
