@@ -667,8 +667,6 @@ interface OnboardingMessageRegionProps {
   readonly entryMode: OnboardingEntryMode;
   readonly entryProfile: StartEntryProfile | null;
   readonly onTryAnotherName: () => void;
-  /** Sends the selected default-walkthrough prompt through the real submit path. */
-  readonly onSuggestionSelect: (prompt: string) => void;
   readonly composerPickerOpen: boolean;
 }
 
@@ -691,7 +689,6 @@ function OnboardingMessageRegion({
   selectedArtistId,
   shouldDockComposer,
   pinThreadToTop,
-  onSuggestionSelect,
 }: OnboardingMessageRegionProps) {
   if (shouldDockComposer) {
     return (
@@ -727,7 +724,6 @@ function OnboardingMessageRegion({
               mode={entryMode}
               entryProfile={entryProfile}
               onTryAnotherName={onTryAnotherName}
-              onSuggestionSelect={onSuggestionSelect}
             />
           </div>
         }
@@ -738,7 +734,6 @@ function OnboardingMessageRegion({
           className='relative isolate w-full'
           data-testid='onboarding-centered-composer'
         >
-          {entryMode === 'blank' ? <OnboardingComposerAmbientMark /> : null}
           <div className='relative z-10'>{onboardingComposerSurface}</div>
         </div>
       </ChatEmptyStateComposerRegion>
@@ -1300,6 +1295,8 @@ export function OnboardingChat({
   const hasConversationStarted = messages.length > 0 || hasSentFirst;
   const shouldDockComposer =
     chatError !== null || userTurnCount > 1 || selectedArtist !== null;
+  const showBlankEntry =
+    entryMode === 'blank' && !hasConversationStarted && !shouldDockComposer;
   const isSecurityCheckRecovery = chatError?.errorCode === 'TURNSTILE_REQUIRED';
   // Withdrawing the starter banner (token usable, automation bypass, first
   // send) used to collapse the bottom-anchored composer box ~24px after first
@@ -1436,30 +1433,47 @@ export function OnboardingChat({
             // column by 64px with no input, which Chromium 1280×720 scores
             // as 0.1503125. The docked composer is the later width change.
             shouldDockComposer ? 'max-w-[44rem]' : 'max-w-[52rem]',
-            !shouldDockComposer && 'h-full justify-center'
+            !showBlankEntry && !shouldDockComposer && 'h-full justify-center'
           )}
         >
-          <OnboardingMessageRegion
-            composerPickerOpen={composerPickerOpen}
-            displayMessages={displayMessages}
-            entryMode={entryMode}
-            entryProfile={entryProfile}
-            onTryAnotherName={focusComposer}
-            hasConversationStarted={hasConversationStarted}
-            isBusy={isBusy}
-            isStreaming={isStreaming}
-            lastAssistantMessageId={lastAssistantMessageId}
-            onboardingComposerSurface={onboardingComposerSurface}
-            onHandleCandidateChange={setHandleDraft}
-            onConfirmHandle={handleConfirmHandle}
-            onAttachAccount={handleAttachAccount}
-            onNoneOfTheseArtists={handleNoneOfTheseArtists}
-            onSelectArtist={handleArtistSelect}
-            selectedArtistId={profileBuilderState.artist?.id ?? null}
-            shouldDockComposer={shouldDockComposer}
-            pinThreadToTop={hasInitialStarterPrompt}
-            onSuggestionSelect={handleSuggestionSelect}
-          />
+          {showBlankEntry ? (
+            <OnboardingChatEmptyIntro
+              mode='blank'
+              composer={
+                <div
+                  className='relative isolate w-full'
+                  data-testid='onboarding-centered-composer'
+                >
+                  <OnboardingComposerAmbientMark />
+                  <div className='relative z-10'>
+                    {onboardingComposerSurface}
+                  </div>
+                </div>
+              }
+              onSuggestionSelect={handleSuggestionSelect}
+            />
+          ) : (
+            <OnboardingMessageRegion
+              composerPickerOpen={composerPickerOpen}
+              displayMessages={displayMessages}
+              entryMode={entryMode}
+              entryProfile={entryProfile}
+              onTryAnotherName={focusComposer}
+              hasConversationStarted={hasConversationStarted}
+              isBusy={isBusy}
+              isStreaming={isStreaming}
+              lastAssistantMessageId={lastAssistantMessageId}
+              onboardingComposerSurface={onboardingComposerSurface}
+              onHandleCandidateChange={setHandleDraft}
+              onConfirmHandle={handleConfirmHandle}
+              onAttachAccount={handleAttachAccount}
+              onNoneOfTheseArtists={handleNoneOfTheseArtists}
+              onSelectArtist={handleArtistSelect}
+              selectedArtistId={profileBuilderState.artist?.id ?? null}
+              shouldDockComposer={shouldDockComposer}
+              pinThreadToTop={hasInitialStarterPrompt}
+            />
+          )}
         </div>
       </section>
 

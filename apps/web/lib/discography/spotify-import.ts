@@ -7,6 +7,7 @@ import {
   discogReleaseTracks,
   discogTracks,
 } from '@/lib/db/schema/content';
+import { settleSpotifyImportSuccess } from '@/lib/discography/spotify-import-skip';
 import { captureError, captureWarning } from '@/lib/error-tracking';
 import { ensureImportedReleasePublishedByDefault } from '@/lib/library/approval-status.server';
 import { scheduleAfter } from '@/lib/next/schedule-after';
@@ -182,6 +183,8 @@ export interface SpotifyImportResult {
   updated: number;
   failed: number;
   total: number;
+  sharedAlbums: number;
+  inFlightAlbums: number;
   releases: ReleaseWithProviders[];
   errors: string[];
 }
@@ -274,14 +277,16 @@ async function importAlbumBatch(
   for (const album of albumsToImport) {
     try {
       const fullAlbum = fullAlbumMap.get(album.id);
-      const imported = await importSingleRelease(
+      const outcome = await importSingleRelease(
         creatorProfileId,
         album,
         fullAlbum,
         maxTracksPerRelease,
         ownerSpotifyId
       );
-      if (imported) result.imported++;
+      if (outcome === 'imported') result.imported++;
+      else if (outcome === 'shared') result.sharedAlbums++;
+      else if (outcome === 'in_flight') result.inFlightAlbums++;
     } catch (error) {
       result.failed++;
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -394,6 +399,8 @@ export async function importReleasesFromSpotify(
     updated: 0,
     failed: 0,
     total: 0,
+    sharedAlbums: 0,
+    inFlightAlbums: 0,
     releases: [],
     errors: [],
   };
@@ -589,7 +596,7 @@ export async function importReleasesFromSpotify(
         result.releases = await getReleasesForProfile(creatorProfileId, {
           includeDrafts: true,
         });
-        result.success = result.failed === 0;
+        result.success = settleSpotifyImportSuccess(result);
 
         span.setAttribute('spotify.imported_count', result.imported);
         span.setAttribute('spotify.failed_count', result.failed);
@@ -969,7 +976,7 @@ async function importSingleRelease(
   fullAlbum: SpotifyAlbumFull | undefined,
   maxTracksPerRelease: number,
   ownerSpotifyId: string
-): Promise<boolean> {
+): Promise<'imported' | 'shared' | 'in_flight'> {
   const metadata = sanitizeAlbumMetadata(album, fullAlbum);
   const normalizedTitle = normalizeReleaseIdentity(metadata.sanitizedTitle);
 
@@ -998,7 +1005,7 @@ async function importSingleRelease(
       profileId: creatorProfileId,
       identities,
     });
-    if (ownership.kind !== 'create') return false;
+    if (ownership.kind !== 'create') return ownership.kind;
   }
 
   const effectiveAlbumType = fullAlbum?.album_type ?? album.album_type;
@@ -1106,7 +1113,7 @@ async function importSingleRelease(
     creatorProfileId,
     releaseId: release.id,
   });
-  return true;
+  return 'imported';
 }
 
 /**
@@ -1170,6 +1177,8 @@ export async function syncReleasesFromSpotify(
       updated: 0,
       failed: 0,
       total: 0,
+      sharedAlbums: 0,
+      inFlightAlbums: 0,
       releases: [],
       errors: [
         'No Spotify artist connected. Please connect your Spotify artist profile first.',

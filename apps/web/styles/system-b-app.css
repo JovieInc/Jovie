@@ -212,6 +212,13 @@
   line-height: 1.5;
 }
 
+.system-b-onboarding-session:has(
+    .system-b-onboarding-chat [data-entry-mode="blank"]
+  )
+  .system-b-onboarding-step-rail-panel {
+  display: none;
+}
+
 @media (max-width: 30rem) {
   .system-b-onboarding-step-rail-item:not([data-status="active"])
     .system-b-onboarding-step-rail-label {

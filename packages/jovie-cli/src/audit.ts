@@ -101,7 +101,7 @@ function auditToken(env: AuditEnv): string {
   const token = env.FLEET_AUDIT_READ_TOKEN?.trim();
   if (!token)
     throw new JovieInputError(
-      'FLEET_AUDIT_READ_TOKEN is not set. Export the fleet audit read token (Doppler) and retry.'
+      'FLEET_AUDIT_READ_TOKEN is not set. Export the fleet audit read token.'
     );
   return token;
 }
@@ -175,14 +175,14 @@ async function auditGet<T extends { ok: true }>(
     text = await readResponseBody(response, signal);
   } catch {
     throw new JovieRequestError(
-      'Fleet audit response could not be read.',
+      'Could not read the fleet audit response. Check your connection and retry.',
       origin,
       response.status
     );
   }
   if (response.status === 401 || response.status === 403)
     throw new JovieRequestError(
-      'Fleet audit rejected FLEET_AUDIT_READ_TOKEN.',
+      'Fleet audit rejected FLEET_AUDIT_READ_TOKEN. Export a valid read token.',
       origin,
       response.status
     );
@@ -199,7 +199,7 @@ async function auditGet<T extends { ok: true }>(
     (payload as { ok?: unknown }).ok === true;
   if (!ok)
     throw new JovieRequestError(
-      `Fleet audit request failed (${response.status}).`,
+      `Fleet audit request failed (HTTP ${response.status}). Check FLEET_AUDIT_URL.`,
       origin,
       response.status,
       displayValue(text, 200)
@@ -245,20 +245,20 @@ function eventRows(events: readonly AuditEvent[]): string[][] {
     cell(event.ts, 24),
     cell(event.actor_agent, 24),
     cell(event.host, 16),
-    `${event.danger ? '! ' : ''}${cell(event.action, 32)}`,
+    `${event.danger ? 'Danger: ' : ''}${cell(event.action, 32)}`,
     cell(event.target, 48),
     cell(event.reason, 60),
   ]);
 }
 
-const EVENT_HEADERS = ['TS', 'AGENT', 'HOST', 'ACTION', 'TARGET', 'REASON'];
+const EVENT_HEADERS = ['Time', 'Agent', 'Host', 'Action', 'Target', 'Reason'];
 
 function unattributedBlock(items: readonly AuditCorrelation[]): string {
   if (!items.length) return 'No unattributed changes.';
   return [
-    `UNATTRIBUTED (${items.length}): GitHub changes with no matching agent record`,
+    `Unattributed GitHub changes (${items.length})`,
     table(
-      ['OBSERVED', 'REPO', 'TARGET', 'CHANGE', 'GITHUB ACTOR'],
+      ['Observed', 'Repo', 'Target', 'Change', 'GitHub actor'],
       items.map(item => [
         cell(item.observed_at, 24),
         cell(item.repo, 32),
@@ -285,9 +285,9 @@ export function formatWho(result: AuditWho): string {
 export function formatSummary(summary: AuditSummary): string {
   const { budget, counts } = summary;
   return [
-    `Events: ${counts.events_24h} in 24h, ${counts.events_7d} in 7d. Storage budget: ${budget.pct.toFixed(1)}% of month (${budget.bytes_month} / ${budget.limit_bytes} bytes).`,
+    `Events: ${counts.events_24h} in 24h, ${counts.events_7d} in 7d. Storage: ${budget.pct.toFixed(1)}% this month (${budget.bytes_month}/${budget.limit_bytes} bytes).`,
     summary.dangerous.length
-      ? `DANGEROUS ACTIONS, last 7d (${summary.dangerous.length})\n${table(EVENT_HEADERS, eventRows(summary.dangerous))}`
+      ? `Dangerous actions in the last 7 days (${summary.dangerous.length})\n${table(EVENT_HEADERS, eventRows(summary.dangerous))}`
       : 'No dangerous actions in the last 7d.',
     unattributedBlock(summary.unattributed),
   ].join('\n\n');
