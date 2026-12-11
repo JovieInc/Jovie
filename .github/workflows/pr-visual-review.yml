@@ -179,10 +179,11 @@ jobs:
           fi
           export BASE_SHA
           merge_base_available=true
-          if ! git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt" 2> "$RUNNER_TEMP/merge-base-error.txt"; then
+          # A deleted path cannot render, so it is not a surface to capture.
+          if ! git diff --no-renames --diff-filter=d --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt" 2> "$RUNNER_TEMP/merge-base-error.txt"; then
             merge_base_available=false
             # Divergent/stacked history is unavailable evidence, not a UI defect.
-            git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt" || :
+            git diff --no-renames --diff-filter=d --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt" || :
           fi
           export MERGE_BASE_AVAILABLE="$merge_base_available"
           mkdir -p "$PR_VISUAL_OUT"
