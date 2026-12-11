@@ -1216,6 +1216,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/inbound-loop/inbound-loop.test.mjs',
   'scripts/lanes/ops-report.test.mjs',
   'scripts/merge-queue-green-enroll.test.mjs',
+  'scripts/preflight-runner-parity.test.mjs', // TIM-248 unit 5 sandbox A self-test.
   'scripts/merge-queue-guard-hold.test.mjs',
   'scripts/lib/__tests__/merge-group-victim-rearm.test.mjs',
   'scripts/lib/__tests__/pr-unacquired-runner-rerun.test.mjs scripts/lib/__tests__/main-release-runner-rerun.test.mjs',
@@ -1331,6 +1332,7 @@ export const VALIDATION_LIFECYCLE_COVERAGE_COMMAND =
 export const RELEASE_LINEAGE_CONTRACT_COMMAND =
   'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/recheck-main-lineage-auth.test.mjs lib/__tests__/recheck-main-lineage-advancing.test.mjs lib/__tests__/production-release-supersession.test.mjs lib/__tests__/staging-controller-supersession.test.mjs lib/__tests__/staging-receipt-fetch-real-gh.test.mjs lib/__tests__/staging-generation-lineage.test.mjs lib/__tests__/release-lineage-gate.test.mjs lib/__tests__/release-lineage-yield-outputs.test.mjs lib/__tests__/release-risk-policy.test.mjs lib/__tests__/release-range-risk.test.mjs lib/__tests__/vitest-retry-reporter.test.mjs';
 export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
+  'scripts/lib/__tests__/preflight-parity.test.mjs', // TIM-248 unit 5 selection + reporting.
   'scripts/lib/__tests__/merge-group-failure-hold.test.mjs scripts/lib/__tests__/instruction-contract-errors.test.mjs',
   'scripts/lib/__tests__/mesh-host-ack.test.mjs',
   'scripts/lib/__tests__/changed-test-coverage-diagnostics.test.mjs',
