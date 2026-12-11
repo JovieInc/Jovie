@@ -230,12 +230,25 @@ describe('main', () => {
     expect(io.calls.some(c => c.startsWith('CANCEL'))).toBe(false);
   });
 
-  it('never probes when nothing is dead', () => {
+  it('skips recent main and the quota probe when all eligible runs are live', () => {
     const io = fakeIo({
       runs: { workflow_runs: [run(2, LIVE)] },
     });
     expect(main(env, io, quiet)).toEqual({ cancelled: [] });
+    expect(io.calls).toContain('ls-remote');
+    expect(io.calls).not.toContain(
+      `GET repos/${REPO}/commits?sha=main&per_page=100`
+    );
     expect(io.calls).not.toContain('quota-probe');
+  });
+
+  it('checks recent main for runs whose refs are gone before applying the cancel cap', () => {
+    const io = fakeIo({
+      runs: { workflow_runs: [run(1, DEAD), run(2, branch('203', '3'))] },
+      commits: [{ sha: run(1, DEAD).head_sha }],
+    });
+    expect(main(env, io, quiet)).toEqual({ cancelled: [2] });
+    expect(io.calls).not.toContain('CANCEL 1');
   });
 });
 
