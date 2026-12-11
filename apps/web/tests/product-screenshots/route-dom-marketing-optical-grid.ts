@@ -15,8 +15,8 @@ import baseline from './route-dom-marketing-optical-grid.baseline.json';
 
 export async function collectMarketingOpticalGrid(page: Page) {
   const testOverlay = await mountTestOnlyMarketingGridOverlay(page);
-  try {
-    return await page.evaluate(async () => {
+  const collect = () =>
+    page.evaluate(async () => {
       const roots = document.querySelectorAll<HTMLElement>(
         '[data-marketing-grid]'
       );
@@ -168,6 +168,8 @@ export async function collectMarketingOpticalGrid(page: Page) {
         },
       };
     });
+  try {
+    return await collect();
   } finally {
     if (testOverlay.mounted) {
       await removeTestOnlyMarketingGridOverlay(page);
