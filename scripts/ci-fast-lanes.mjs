@@ -46,9 +46,9 @@ export {
   LANES_COVERAGE_FLOORS,
   LANES_COVERAGE_GROUP_SHARDS,
   LANES_PYTEST_FILES,
-  LANES_PYTEST_SHARD_EXPRESSION,
   LANES_PYTEST_SHARDS,
   LANES_RETRY_FUNCTION,
+  LANES_RUNNER_BUCKETS,
   lanesReceiptRanSuite,
   selectStructuralShard,
 } from './lib/ci-structural-shards.mjs';
@@ -910,8 +910,26 @@ export function webCiContractTestsCommand(
     .join('');
   return `pnpm --filter @jovie/web exec vitest run --config=vitest.config.ci-contracts.mts tests/unit/ci${excludes}`;
 }
-const STRUCTURAL_RUNNER_COVERAGE_COMMAND =
-  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/ci-fast-lanes.test.mjs lib/__tests__/ci-fast-source-guard-inventory.test.mjs lib/__tests__/ci-fast-public-openapi-guard.test.mjs lib/__tests__/ci-source-guard-pool.test.mjs lib/__tests__/ci-source-guard-pool.path-gates.test.mjs lib/__tests__/ci-fast-workflow-contract.test.mjs lib/__tests__/ci-fast-workflow-contract-argv.test.mjs lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs lib/__tests__/ci-fast-shard-fanin-contract.test.mjs --coverage --coverage.include=ci-fast-lanes.mjs --coverage.include=invariants/scanned-paths.mjs --coverage.include=lib/ci-repo-lanes.mjs --coverage.include=lib/ci-failure-excerpts.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-ci-fast-structural-coverage" --coverage.thresholds.statements=30 --coverage.thresholds.lines=32 --coverage.thresholds.branches=24 --coverage.thresholds.functions=27';
+const STRUCTURAL_RUNNER_TEST_FILES = Object.freeze([
+  'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
+  'scripts/lib/__tests__/ci-fast-source-guard-inventory.test.mjs',
+  'scripts/lib/__tests__/ci-fast-public-openapi-guard.test.mjs',
+  'scripts/lib/__tests__/ci-source-guard-pool.test.mjs',
+  'scripts/lib/__tests__/ci-source-guard-pool.path-gates.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
+  'scripts/lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs',
+  'scripts/lib/__tests__/ci-fast-shard-fanin-contract.test.mjs',
+]);
+const STRUCTURAL_RUNNER_COVERAGE_COMMAND = `pnpm exec vitest --root scripts --config vitest.config.mts run ${STRUCTURAL_RUNNER_TEST_FILES.map(file => file.replace(/^scripts\//u, '')).join(' ')} --coverage --coverage.include=ci-fast-lanes.mjs --coverage.include=invariants/scanned-paths.mjs --coverage.include=lib/ci-repo-lanes.mjs --coverage.include=lib/ci-failure-excerpts.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="\${RUNNER_TEMP:-/tmp}/jovie-ci-fast-structural-coverage" --coverage.thresholds.statements=30 --coverage.thresholds.lines=32 --coverage.thresholds.branches=24 --coverage.thresholds.functions=27`;
+export const STRUCTURAL_CI_CONTRACTS = Object.freeze({
+  vitest: STRUCTURAL_RUNNER_TEST_FILES,
+  node: [
+    'scripts/ci-release-trigger-contract.test.mjs',
+    '.github/scripts/analyze-test-flakiness.test.js',
+    '.github/scripts/flakiness-retry-evidence.test.js',
+  ],
+});
 
 /**
  * Script contracts that no other CI command ran (orphan sweep). The
@@ -1045,7 +1063,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/sentry-build-config.test.mjs',
   'scripts/next-telemetry.test.mjs',
   'scripts/lib/__tests__/orphan-screenshot-guard.test.mjs',
-  'scripts/lib/__tests__/pr-visual-routing-boundaries.test.mjs scripts/lib/__tests__/pr-visual-mac-approvals.test.mjs scripts/lib/__tests__/pr-visual-claim-boundaries.test.mjs scripts/lib/__tests__/pr-visual-merch-routing.test.mjs scripts/lib/__tests__/pr-visual-checkout-funnel-routing.test.mjs scripts/lib/__tests__/pr-visual-routing-pages.test.mjs scripts/lib/__tests__/pr-visual-routing-native.test.mjs scripts/lib/__tests__/pr-visual-routing-resolver.test.mjs scripts/lib/__tests__/pr-visual-agent-distribution-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-task-states.test.mjs scripts/lib/__tests__/pr-visual-capture-shell.test.mjs scripts/lib/__tests__/pr-visual-capture-signin.test.mjs scripts/lib/__tests__/pr-visual-blog-capture-surfaces.test.mjs scripts/lib/__tests__/pr-visual-marketing-route-derivation.test.mjs',
+  'scripts/lib/__tests__/pr-visual-routing-boundaries.test.mjs scripts/lib/__tests__/pr-visual-mac-approvals.test.mjs scripts/lib/__tests__/pr-visual-claim-boundaries.test.mjs scripts/lib/__tests__/pr-visual-merch-routing.test.mjs scripts/lib/__tests__/pr-visual-checkout-funnel-routing.test.mjs scripts/lib/__tests__/pr-visual-routing-pages.test.mjs scripts/lib/__tests__/pr-visual-routing-native.test.mjs scripts/lib/__tests__/pr-visual-routing-resolver.test.mjs scripts/lib/__tests__/pr-visual-agent-distribution-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-task-states.test.mjs scripts/lib/__tests__/pr-visual-capture-shell.test.mjs scripts/lib/__tests__/pr-visual-capture-signin.test.mjs scripts/lib/__tests__/pr-visual-blog-capture-surfaces.test.mjs scripts/lib/__tests__/pr-visual-marketing-route-derivation.test.mjs scripts/lib/__tests__/pr-visual-music-resolver-routing.test.mjs',
   'scripts/lib/__tests__/pr-visual-capture-onboarding.test.mjs scripts/lib/__tests__/pr-visual-ios-auth.test.mjs scripts/lib/__tests__/pr-visual-voice-navigation-routing.test.mjs scripts/lib/__tests__/pr-visual-capture-account.test.mjs',
   'scripts/lib/__tests__/spend-guard.test.mjs scripts/lib/__tests__/spend-guard-anomalies.test.mjs',
   'scripts/lib/__tests__/wins-ledger.test.mjs scripts/lib/__tests__/usage-ledger.test.mjs',
@@ -1212,6 +1230,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/fleet-rules-lane-evidence.test.mjs',
   'scripts/lib/__tests__/fleet-rules-verdict-retry.test.mjs',
   'scripts/lib/__tests__/pr-ready-evidence-pick.test.mjs',
+  'scripts/lib/__tests__/pr-ready-evidence-wait.test.mjs', // TIM-248 deferral wait.
   'scripts/lib/__tests__/quota-deferred-heads.test.mjs',
   'scripts/hold-contract.test.mjs',
   'scripts/invariants/art-direction/surface-media.test.mjs',
@@ -1495,6 +1514,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/rolling-ci-remediation-concurrency.test.mjs',
   'scripts/lib/__tests__/safe-pr-remediation.test.mjs',
   'scripts/lib/__tests__/dependabot-pin-sync.test.mjs',
+  'scripts/lib/__tests__/pnpm-build-allowlist.test.mjs',
   'scripts/lib/__tests__/merge-to-live.test.mjs',
   'scripts/lib/__tests__/scope-governor.test.mjs',
   'scripts/lib/__tests__/optional-destructured-dependency-repair.test.mjs',
@@ -2931,7 +2951,7 @@ export async function runStructural(opts = {}) {
     MESH_RUNTIME_BUNDLE_COVERAGE_COMMAND,
     MESH_CURRENT_WIRE_COVERAGE_COMMAND,
     'pnpm ci:control:test',
-    'pnpm exec vitest --config scripts/vitest.config.mts run lib/__tests__/pr-visual-review.test.mjs lib/__tests__/pr-visual-capture-surfaces.test.mjs lib/__tests__/pr-visual-pay-capture-surfaces.test.mjs lib/__tests__/pr-visual-work-ia-capture.test.mjs lib/__tests__/pr-visual-capture-surfaces-release-email.test.mjs lib/__tests__/pr-visual-social-icons.test.mjs lib/__tests__/pr-visual-capture-path.test.mjs lib/__tests__/pr-visual-app-fixture-routing.test.mjs lib/__tests__/pr-visual-home-survey-capture-routing.test.mjs lib/__tests__/pr-visual-capture-app-fixtures.test.mjs lib/__tests__/pr-visual-capture-not-found.test.mjs lib/__tests__/pr-visual-capture-root-chrome.test.mjs lib/__tests__/pr-visual-product-shots-routing.test.mjs lib/__tests__/pr-visual-demo-releases-routing.test.mjs lib/__tests__/pr-visual-account-capture-routing.test.mjs --maxWorkers=1 --coverage --coverage.allowExternal --coverage.include="$PWD/.github/scripts/pr-visual-evidence-gate.mjs" --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-pr-visual-policy-coverage"',
+    'pnpm exec vitest --config scripts/vitest.config.mts run lib/__tests__/pr-visual-review.test.mjs lib/__tests__/pr-visual-first-party-status.test.mjs lib/__tests__/pr-visual-capture-surfaces.test.mjs lib/__tests__/pr-visual-pay-capture-surfaces.test.mjs lib/__tests__/pr-visual-work-ia-capture.test.mjs lib/__tests__/pr-visual-capture-surfaces-release-email.test.mjs lib/__tests__/pr-visual-social-icons.test.mjs lib/__tests__/pr-visual-capture-path.test.mjs lib/__tests__/pr-visual-app-fixture-routing.test.mjs lib/__tests__/pr-visual-home-survey-capture-routing.test.mjs lib/__tests__/pr-visual-capture-app-fixtures.test.mjs lib/__tests__/pr-visual-capture-not-found.test.mjs lib/__tests__/pr-visual-capture-root-chrome.test.mjs lib/__tests__/pr-visual-product-shots-routing.test.mjs lib/__tests__/pr-visual-demo-releases-routing.test.mjs lib/__tests__/pr-visual-account-capture-routing.test.mjs --maxWorkers=1 --coverage --coverage.allowExternal --coverage.include="$PWD/.github/scripts/pr-visual-evidence-gate.mjs" --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-pr-visual-policy-coverage"',
     // merge-group-workflow-contract runs in ci:control:test's Vitest run.
     RELEASE_LINEAGE_CONTRACT_COMMAND,
     "pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/ci/production-marker-state.test.ts --coverage --coverage.include='**/production-marker-state.mjs' --coverage.allowExternal=true --coverage.thresholds.lines=82 --coverage.thresholds.branches=79 --coverage.thresholds.functions=97",

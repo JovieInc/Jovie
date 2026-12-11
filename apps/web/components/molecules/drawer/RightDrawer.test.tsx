@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { RightDrawer } from './RightDrawer';
@@ -109,6 +110,22 @@ describe('RightDrawer', () => {
     expect(screen.getByLabelText('Details')).toHaveClass(
       'shadow-(--app-shell-drawer-shadow)'
     );
+  });
+
+  it('never sends the mobile portal during hydration, only the in-flow rail', () => {
+    // `useBreakpointDown` reports the desktop snapshot for the hydration render,
+    // so the client settles the breakpoint by re-rendering inside the same
+    // commit. Portaling there swaps the container React is still reconciling
+    // against the server HTML and it deletes already-detached nodes with
+    // `Cannot read properties of null (reading 'parentNode')` (TIM-253).
+    mockUseBreakpointDown.mockReturnValue(true);
+    const html = renderToString(
+      <RightDrawer isOpen width={360} ariaLabel='Details'>
+        Content
+      </RightDrawer>
+    );
+    expect(html).toContain('<aside');
+    expect(html).not.toContain('z-sheet');
   });
 
   it('hands Escape to its keyboard handler while open', async () => {

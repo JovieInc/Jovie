@@ -53,7 +53,7 @@ const artworkFaceReviewFiles = new Set([
 
 const artistClaimInputs = new Set([
   'apps/web/lib/claim/finalize.ts',
-  'apps/web/lib/synthetic/private-launch-fixture.mts',
+  'apps/web/lib/synthetic/private-launch-fixture.ts',
   'apps/web/lib/synthetic/prodcert-identities.ts',
 ]);
 
@@ -64,7 +64,9 @@ export function resolveStoryCaptureRoute(file, changedFiles = []) {
     return `/iframe.html?id=${audienceInsightsStory}&viewMode=story`;
   if (artworkFaceReviewFiles.has(file))
     return '/iframe.html?id=' + artworkFaceReviewStory + '&viewMode=story';
-  if (artistClaimInputs.has(file))
+  // Renaming the fixture module leaves a deletion of the old `.mts` path in the
+  // diff, so resolve that legacy path to the same claim capture.
+  if (artistClaimInputs.has(file.replace(/\.mts$/, '.ts')))
     return '/iframe.html?id=features-dashboard-onboarding-onboardingv2steps--artist-confirm&viewMode=story';
   // A track-tag change exercises TrackViewModel through the Library inspector.
   // Other edits to this shared catalog contract still capture the release demo.

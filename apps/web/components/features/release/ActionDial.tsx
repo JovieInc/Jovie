@@ -17,15 +17,14 @@ import {
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import {
   ActionDialIconTrack,
+  ActionDialPickerHighlight,
+  ActionDialRows,
   ActionDialSelectionCue,
   actionDialStreamIcon,
 } from '@/lib/dial/action-dial-chrome';
 import { DialEngine, type DialState } from '@/lib/dial/dial-engine';
 import {
   DIAL_HINT_SEEN_KEY,
-  DIAL_ICON_OPTICAL_CLASS,
-  DIAL_ICON_PINNED_CLASS,
-  DIAL_LABEL_CLASS,
   type DialGesture,
   dialBrowserScheduler,
   isWheelNotch,
@@ -34,7 +33,6 @@ import {
   NO_HAPTIC,
   normalizeWheel,
   PAGE_STEP,
-  ROW_ORIGIN_TOP_PX,
   ROW_STEP_PX,
   readHintSeen,
   rowIsTappable,
@@ -69,6 +67,7 @@ interface ActionDialProps {
   readonly hint?: string | null;
   readonly className?: string;
   readonly disabled?: boolean;
+  readonly layout?: 'docked' | 'picker';
 }
 
 export function ActionDial({
@@ -82,8 +81,10 @@ export function ActionDial({
   hint = 'Swipe to switch.',
   className,
   disabled = false,
+  layout = 'docked',
 }: Readonly<ActionDialProps>) {
   const count = options.length;
+  const picker = layout === 'picker';
   const selectedIndex = Math.max(
     0,
     options.findIndex(option => option.id === selectedId)
@@ -96,6 +97,7 @@ export function ActionDial({
   const [restIndex, setRestIndex] = useState(selectedIndex);
   const [showHint, setShowHint] = useState(false);
   const hintId = `${uid}-hint`;
+  const labelId = `${uid}-label`;
   const hintGlyphRef = useRef<HTMLSpanElement | null>(null);
   const usedRef = useRef(false);
 
@@ -124,11 +126,11 @@ export function ActionDial({
     if (usedRef.current) return;
     usedRef.current = true;
     setShowHint(false);
-    writeHintSeen();
-  }, []);
+    if (!picker) writeHintSeen();
+  }, [picker]);
 
   useEffect(() => {
-    if (count < 2 || readHintSeen()) {
+    if (picker || count < 2 || readHintSeen()) {
       usedRef.current = true;
       return;
     }
@@ -148,32 +150,35 @@ export function ActionDial({
         { duration: 1100, easing: 'ease-in-out', delay: 600 }
       );
     }
-  }, [count]);
+  }, [count, picker]);
 
-  const paint = useCallback((position: number, state: DialState) => {
-    positionRef.current = position;
-    const root = rootRef.current;
-    if (root) {
-      root.dataset.position = String(Number(position.toFixed(3)));
-      root.dataset.state = state;
-    }
-    for (const [index, row] of rowRefs.current) {
-      const distance = index - position;
-      const layout = rowLayout(distance);
-      row.style.transform = `translate3d(0, ${layout.y}px, 0) scale(${layout.scale})`;
-      row.style.opacity = String(layout.opacity);
-      const tappable = rowIsTappable(distance);
-      if (tappableRef.current.get(row) !== tappable) {
-        tappableRef.current.set(row, tappable);
-        row.style.pointerEvents = tappable ? 'auto' : 'none';
+  const paint = useCallback(
+    (position: number, state: DialState) => {
+      positionRef.current = position;
+      const root = rootRef.current;
+      if (root) {
+        root.dataset.position = String(Number(position.toFixed(3)));
+        root.dataset.state = state;
       }
-    }
-    for (const [index, icon] of iconRefs.current) {
-      const distance = index - position;
-      icon.style.transform = `translate3d(0, ${distance * 100}%, 0)`;
-      icon.style.opacity = String(Math.max(0, 1 - Math.abs(distance)));
-    }
-  }, []);
+      for (const [index, row] of rowRefs.current) {
+        const distance = index - position;
+        const layout = rowLayout(distance, !picker);
+        row.style.transform = `translate3d(0, ${layout.y}px, 0) scale(${layout.scale})`;
+        row.style.opacity = String(layout.opacity);
+        const tappable = rowIsTappable(distance);
+        if (tappableRef.current.get(row) !== tappable) {
+          tappableRef.current.set(row, tappable);
+          row.style.pointerEvents = tappable ? 'auto' : 'none';
+        }
+      }
+      for (const [index, icon] of iconRefs.current) {
+        const distance = index - position;
+        icon.style.transform = `translate3d(0, ${distance * 100}%, 0)`;
+        icon.style.opacity = String(Math.max(0, 1 - Math.abs(distance)));
+      }
+    },
+    [picker]
+  );
 
   const pulse = useCallback(() => {
     const action = actionRef.current;
@@ -210,10 +215,12 @@ export function ActionDial({
         const now = performance.now();
         if (now - lastHapticRef.current >= MIN_HAPTIC_GAP_MS) {
           lastHapticRef.current = now;
-          // Selection tick per item (vibrate on Android; native engine in the iOS app).
           live.current.selectionHaptic();
         }
-        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        if (
+          !picker &&
+          !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        ) {
           pulse();
         }
       },
@@ -231,7 +238,7 @@ export function ActionDial({
       engine.destroy();
       engineRef.current = null;
     };
-  }, [count, reducedMotion, paint, pulse]);
+  }, [count, reducedMotion, paint, pulse, picker]);
 
   useLayoutEffect(() => {
     paint(positionRef.current, engineRef.current?.currentState ?? 'idle');
@@ -251,7 +258,7 @@ export function ActionDial({
 
   // Non-passive so the wheel can claim the scroll, only while the dial can move.
   useEffect(() => {
-    const root = rootRef.current;
+    const root: HTMLElement | null = (picker ? listboxRef : rootRef).current;
     if (!root || count < 2) return;
     const onWheel = (event: WheelEvent) => {
       const engine = engineRef.current;
@@ -273,89 +280,89 @@ export function ActionDial({
     };
     root.addEventListener('wheel', onWheel, { passive: false });
     return () => root.removeEventListener('wheel', onWheel);
-  }, [count, markUsed]);
+  }, [count, markUsed, picker]);
 
-  const onPointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLFieldSetElement>) => {
-      const engine = engineRef.current;
-      if (!engine || gestureRef.current) return;
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      const caught = engine.currentState === 'release';
-      suppressClickRef.current = false;
-      gestureRef.current = {
-        id: event.pointerId,
-        startY: event.clientY,
-        moved: false,
-        caught,
-      };
-      engine.grab(event.timeStamp);
-    },
-    []
-  );
-
-  const onPointerMove = useCallback(
-    (event: ReactPointerEvent<HTMLFieldSetElement>) => {
-      const gesture = gestureRef.current;
-      const engine = engineRef.current;
-      if (!gesture || !engine || gesture.id !== event.pointerId) return;
-      const travel = event.clientY - gesture.startY;
-      if (!gesture.moved) {
-        if (Math.abs(travel) <= TAP_SLOP_PX) return;
-        gesture.moved = true;
-        markUsed();
-        // Capture only once it is a drag so a tap still reaches the link or row.
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      }
-      engine.drag(-travel / ROW_STEP_PX, event.timeStamp);
-    },
-    [markUsed]
-  );
-
-  const endGesture = useCallback(
-    (event: ReactPointerEvent<HTMLFieldSetElement>, canceled: boolean) => {
-      const gesture = gestureRef.current;
-      const engine = engineRef.current;
-      if (!gesture || !engine || gesture.id !== event.pointerId) return;
-      gestureRef.current = null;
-      if (gesture.moved || gesture.caught) {
-        // A drag, or a touch that only stopped momentum, must not also activate.
-        suppressClickRef.current = true;
-        setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 60);
-      }
-      if (canceled) engine.cancel(event.timeStamp);
-      else engine.release(event.timeStamp);
-    },
-    []
-  );
-
-  const moveBy = useCallback((delta: number) => {
+  const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     const engine = engineRef.current;
-    if (engine) engine.moveTo(engine.targetIndex + delta);
-  }, []);
+    if (!engine || gestureRef.current) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const caught = engine.currentState === 'release';
+    suppressClickRef.current = false;
+    gestureRef.current = {
+      id: event.pointerId,
+      startY: event.clientY,
+      moved: false,
+      caught,
+    };
+    engine.grab(event.timeStamp);
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const gesture = gestureRef.current;
+    const engine = engineRef.current;
+    if (!gesture || !engine || gesture.id !== event.pointerId) return;
+    const travel = event.clientY - gesture.startY;
+    if (!gesture.moved) {
+      if (Math.abs(travel) <= TAP_SLOP_PX) return;
+      gesture.moved = true;
+      markUsed();
+      // Capture only once it is a drag so a tap still reaches the link or row.
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    engine.drag(-travel / ROW_STEP_PX, event.timeStamp);
+  };
+
+  const endGesture = (
+    event: ReactPointerEvent<HTMLElement>,
+    canceled: boolean
+  ) => {
+    const gesture = gestureRef.current;
+    const engine = engineRef.current;
+    if (!gesture || !engine || gesture.id !== event.pointerId) return;
+    gestureRef.current = null;
+    if (gesture.moved || gesture.caught) {
+      // A drag, or a touch that only stopped momentum, must not also activate.
+      suppressClickRef.current = true;
+      setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 60);
+    }
+    if (canceled) engine.cancel(event.timeStamp);
+    else engine.release(event.timeStamp);
+  };
+
+  const gestureHandlers = {
+    onPointerDown,
+    onPointerMove,
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) =>
+      endGesture(event, false),
+    onPointerCancel: (event: ReactPointerEvent<HTMLElement>) =>
+      endGesture(event, true),
+  };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const engine = engineRef.current;
     if (!engine || event.altKey || event.ctrlKey || event.metaKey) return;
+    const move = (index: number) =>
+      engine.moveTo(index, event.timeStamp, picker);
     switch (event.key) {
       case 'ArrowDown':
-        moveBy(1);
+        move(engine.targetIndex + 1);
         break;
       case 'ArrowUp':
-        moveBy(-1);
+        move(engine.targetIndex - 1);
         break;
       case 'PageDown':
-        moveBy(PAGE_STEP);
+        move(engine.targetIndex + PAGE_STEP);
         break;
       case 'PageUp':
-        moveBy(-PAGE_STEP);
+        move(engine.targetIndex - PAGE_STEP);
         break;
       case 'Home':
-        engine.moveTo(0);
+        move(0);
         break;
       case 'End':
-        engine.moveTo(count - 1);
+        move(count - 1);
         break;
       default: {
         if (event.key.length !== 1 || event.key === ' ') return;
@@ -371,7 +378,7 @@ export function ActionDial({
           const index = (from + step) % count;
           if (options[index]?.label.toLowerCase().startsWith(buffer.text)) {
             markUsed();
-            engine.moveTo(index);
+            move(index);
             break;
           }
         }
@@ -395,9 +402,7 @@ export function ActionDial({
 
   if (!active) return null;
 
-  const position = activeIndex;
   const settled = options[restIndex] ?? active;
-  // Caption follows the centered option (what Stream Now opens); status waits for rest.
   const isPreferred = Boolean(preferredId && active.id === preferredId);
   const settledPreferred = Boolean(preferredId && settled.id === preferredId);
   const actionIcon = actionDialStreamIcon(
@@ -406,155 +411,150 @@ export function ActionDial({
     <ActionDialIconTrack
       windowed={windowed}
       activeIndex={activeIndex}
-      position={position}
+      position={activeIndex}
       iconRefs={iconRefs}
     />
   );
 
   const handleActivate = () => {
-    const chosen = options[activeIndexRef.current] ?? active;
+    const chosen = picker
+      ? active
+      : (options[activeIndexRef.current] ?? active);
     onActivate?.(chosen.id);
   };
+
+  const pick = (index: number, keyboardTime?: number) => {
+    if (keyboardTime !== undefined) {
+      engineRef.current?.moveTo(index, keyboardTime, picker);
+      return;
+    }
+    if (suppressClickRef.current) return;
+    markUsed();
+    engineRef.current?.moveTo(index);
+    listboxRef.current?.focus({ preventScroll: true });
+  };
+
+  const action = (
+    <div
+      ref={actionRef}
+      className={cn(
+        !picker && 'absolute inset-x-3 z-10',
+        !picker && (count === 1 ? 'top-3' : 'top-20')
+      )}
+    >
+      <SmartLinkProviderButton
+        label={actionLabel}
+        icon={actionIcon}
+        href={active.href}
+        providerKey={active.id}
+        primary
+        disabled={disabled}
+        ariaLabel={`${actionLabel} with ${active.label}`}
+        className={cn(
+          'w-full gap-3 tracking-tight [&_svg]:h-7 [&_svg]:w-7',
+          picker &&
+            'focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-btn-primary-foreground'
+        )}
+        onClick={event => {
+          if (!picker && suppressClickRef.current) {
+            event.preventDefault();
+            return;
+          }
+          handleActivate();
+        }}
+      />
+    </div>
+  );
 
   return (
     <fieldset
       ref={rootRef}
       className={cn(
-        'm-0 w-full touch-none select-none border-0 p-0',
+        'm-0 w-full select-none border-0 p-0',
+        picker ? 'grid min-w-0 gap-2' : 'touch-none',
         className
       )}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={event => endGesture(event, false)}
-      onPointerCancel={event => endGesture(event, true)}
+      {...(!picker ? gestureHandlers : undefined)}
       data-testid='action-dial'
+      data-action-dial-layout={layout}
       data-position={selectedIndex}
       data-state='idle'
       data-preferred={isPreferred ? 'true' : 'false'}
     >
       <legend className='sr-only'>{groupLabel}</legend>
+      {picker ? action : null}
       <div
         className={cn(
-          'relative overflow-hidden',
-          count === 1 ? 'h-19 min-h-19' : 'h-53 min-h-53'
+          !picker && 'relative overflow-hidden',
+          !picker && (count === 1 ? 'h-19 min-h-19' : 'h-53 min-h-53'),
+          picker && count === 1 && 'hidden'
         )}
       >
+        {picker && count > 1 ? (
+          <p
+            id={labelId}
+            className='mb-1 px-3 text-xs font-medium text-secondary-token'
+          >
+            {groupLabel}
+          </p>
+        ) : null}
         {count > 1 ? (
           <div
             ref={listboxRef}
             role='listbox'
             tabIndex={0}
-            aria-label={groupLabel}
+            aria-label={picker ? undefined : groupLabel}
+            aria-labelledby={picker ? labelId : undefined}
             aria-orientation='vertical'
             aria-activedescendant={`${uid}-${activeIndex}`}
             aria-describedby={hintId}
             onKeyDown={handleKeyDown}
-            className='absolute inset-0 rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-focus'
+            {...(picker ? gestureHandlers : undefined)}
+            className={cn(
+              'rounded-3xl',
+              picker
+                ? 'relative h-40 touch-none overflow-hidden bg-surface-1 ring-1 ring-inset ring-on-media/15 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus'
+                : 'absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-focus'
+            )}
             data-testid='action-dial-listbox'
           >
-            {windowed.map(([index, option]) => {
-              const layout = rowLayout(index - position);
-              const preferredRow = Boolean(
-                preferredId && option.id === preferredId
-              );
-              return (
-                <div
-                  key={option.id}
-                  id={`${uid}-${index}`}
-                  ref={node => {
-                    if (node) rowRefs.current.set(index, node);
-                    else rowRefs.current.delete(index);
-                  }}
-                  role='option'
-                  tabIndex={-1}
-                  aria-selected={index === activeIndex}
-                  aria-posinset={index + 1}
-                  aria-setsize={count}
-                  data-dial-offset={index - activeIndex}
-                  data-preferred={preferredRow ? 'true' : undefined}
-                  className='absolute inset-x-3 flex h-12 min-h-12 items-center justify-center rounded-full text-sm font-normal tracking-tight text-foreground will-change-transform'
-                  style={{
-                    top: ROW_ORIGIN_TOP_PX,
-                    transform: `translate3d(0, ${layout.y}px, 0) scale(${layout.scale})`,
-                    opacity: layout.opacity,
-                    pointerEvents: rowIsTappable(index - position)
-                      ? 'auto'
-                      : 'none',
-                  }}
-                  onClick={() => {
-                    if (suppressClickRef.current) return;
-                    markUsed();
-                    engineRef.current?.moveTo(index);
-                    listboxRef.current?.focus({ preventScroll: true });
-                  }}
-                  onKeyDown={event => {
-                    if (event.key !== 'Enter' && event.key !== ' ') return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    engineRef.current?.moveTo(index);
-                  }}
-                >
-                  {option.icon ? (
-                    <span
-                      className={cn(
-                        DIAL_ICON_PINNED_CLASS,
-                        DIAL_ICON_OPTICAL_CLASS
-                      )}
-                      aria-hidden='true'
-                    >
-                      {option.icon}
-                    </span>
-                  ) : null}
-                  <span className={DIAL_LABEL_CLASS}>{option.label}</span>
-                </div>
-              );
-            })}
+            {picker ? <ActionDialPickerHighlight /> : null}
+            <ActionDialRows
+              windowed={windowed}
+              activeIndex={activeIndex}
+              count={count}
+              uid={uid}
+              preferredId={preferredId}
+              picker={picker}
+              rowRefs={rowRefs}
+              onPick={pick}
+            />
           </div>
         ) : null}
-        <div
-          ref={actionRef}
-          className={cn(
-            'absolute inset-x-3 z-10',
-            count === 1 ? 'top-3' : 'top-20'
-          )}
-        >
-          <SmartLinkProviderButton
-            label={actionLabel}
-            icon={actionIcon}
-            href={active.href}
-            providerKey={active.id}
-            primary
-            disabled={disabled}
-            ariaLabel={`${actionLabel} with ${active.label}`}
-            className='w-full gap-3 tracking-tight [&_svg]:h-7 [&_svg]:w-7'
-            onClick={event => {
-              if (suppressClickRef.current) {
-                event.preventDefault();
-                return;
-              }
-              handleActivate();
-            }}
-          />
-        </div>
+        {picker ? null : action}
       </div>
       {count > 1 ? (
         <p id={hintId} className='sr-only'>
-          {hint}
+          {picker ? 'Use the Up and Down arrow keys to change services.' : hint}
         </p>
       ) : null}
-      <ActionDialSelectionCue
-        label={active.label}
-        isPreferred={isPreferred}
-        showHint={showHint}
-        hintGlyphRef={hintGlyphRef}
-        multi={count > 1}
-        hintId={hintId}
-        hint={hint}
-      />
-      <p className='sr-only' role='status' aria-live='polite'>
-        {settled.label} selected
-        {settledPreferred ? ', remembered' : ''}
-      </p>
+      {picker ? null : (
+        <>
+          <ActionDialSelectionCue
+            label={active.label}
+            isPreferred={isPreferred}
+            showHint={showHint}
+            hintGlyphRef={hintGlyphRef}
+            multi={count > 1}
+            hintId={hintId}
+            hint={hint}
+          />
+          <p className='sr-only' role='status' aria-live='polite'>
+            {settled.label} selected
+            {settledPreferred ? ', remembered' : ''}
+          </p>
+        </>
+      )}
     </fieldset>
   );
 }
