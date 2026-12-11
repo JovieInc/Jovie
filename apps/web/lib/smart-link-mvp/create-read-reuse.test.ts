@@ -116,6 +116,14 @@ function fixtureResolver(calls: { n: number }): SmartLinkResolver {
       calls.n += 1;
       return { ok: true, value: release() };
     },
+    async resolveAlbumUrl() {
+      calls.n += 1;
+      return { ok: true, value: release() };
+    },
+    async resolveAlbumUpc() {
+      calls.n += 1;
+      return { ok: true, value: release() };
+    },
     async searchTracks() {
       calls.n += 1;
       return { ok: true, value: [] };

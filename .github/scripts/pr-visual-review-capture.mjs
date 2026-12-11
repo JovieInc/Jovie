@@ -26,6 +26,7 @@ import {
   warmStorybook,
   writeEyesCaptures,
 } from './pr-visual-capture-browser.mjs';
+import { watchDeadInternalRoutes } from './pr-visual-capture-first-party-status.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
@@ -236,6 +237,11 @@ try {
             status: response.status(),
             url: response.url(),
           });
+      });
+      watchDeadInternalRoutes(page, runtimeFailures, {
+        baseUrl,
+        route,
+        expectsMiss: isNotFoundCaptureRoute,
       });
       const expected = new URL(route, storyId ? storybook.origin : baseUrl);
       const isBillingSuccess = route === BILLING_SUCCESS_CAPTURE_ROUTE;
