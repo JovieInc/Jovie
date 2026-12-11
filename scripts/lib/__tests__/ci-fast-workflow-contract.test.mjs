@@ -1748,9 +1748,10 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(
       svKey.replace(/h\$\{\{ steps\.tsc-cache-hour\.outputs\.hour }}$/, '')
     ).toBe(ciKey.replace('${{ github.sha }}', ''));
-    expect(
-      sourceValidation.match(/uses: actions\/cache\/save@/g) ?? []
-    ).toHaveLength(0);
+    const svCacheSaves =
+      sourceValidation.match(/uses: actions\/cache\/save@/g) ?? [];
+    expect(svCacheSaves).toHaveLength(1);
+    expect(sourceValidation).toContain('Save V8 node compile cache');
 
     // The gate itself is unchanged: turbo never replays a cached verdict.
     expect(CI_FAST_SOURCE).toContain('pnpm turbo typecheck --affected --force');
