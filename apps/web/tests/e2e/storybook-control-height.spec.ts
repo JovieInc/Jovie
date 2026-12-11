@@ -21,7 +21,7 @@ const CONTROL_PADDING_X_PX = 10;
 const FIXTURES = [
   '[data-control-fixture="composite-field"]',
   '[data-control-fixture="toolbar-button"]',
-  '[data-testid="control-fixture-header-action"]',
+  'button[aria-label="Add release"]',
 ] as const;
 
 test.describe('compact control height', () => {

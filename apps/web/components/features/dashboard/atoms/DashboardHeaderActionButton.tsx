@@ -63,7 +63,6 @@ export function DashboardHeaderActionButton({
         aria-label={ariaLabel}
         aria-pressed={pressed}
         disabled={disabled}
-        data-testid={dataTestId}
         className={cn(
           DASHBOARD_HEADER_ACTION_TEXT_BUTTON_CLASS,
           pressed && DASHBOARD_HEADER_ACTION_TEXT_BUTTON_ACTIVE_CLASS,

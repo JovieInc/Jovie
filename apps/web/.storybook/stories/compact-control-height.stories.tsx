@@ -51,9 +51,9 @@ export const ComposedControls: Story = {
         data-control-fixture='composite-field'
       >
         <input
-          aria-label='Handle'
+          aria-label='Artist handle'
           className='min-w-0 flex-1 bg-transparent text-app text-primary-token outline-none'
-          placeholder='jovie handle'
+          placeholder='artist handle'
         />
       </CompositeField>
       <button
@@ -67,7 +67,6 @@ export const ComposedControls: Story = {
         ariaLabel='Add release'
         icon={<Plus aria-hidden='true' />}
         label='Add release'
-        dataTestId='control-fixture-header-action'
       />
     </ControlCanvas>
   ),
