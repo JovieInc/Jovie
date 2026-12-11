@@ -13,163 +13,157 @@ import {
 } from './route-dom-certification-support';
 import baseline from './route-dom-marketing-optical-grid.baseline.json';
 
+async function readMarketingOpticalGrid(page: Page) {
+  return page.evaluate(async () => {
+    const roots = document.querySelectorAll<HTMLElement>(
+      '[data-marketing-grid]'
+    );
+    if (roots.length === 0) return null;
+    const [grid] = roots;
+    if (!grid || roots.length !== 1)
+      throw new Error('Expected one marketing optical grid');
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+
+    const rect = (element: Element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    const css = getComputedStyle(grid);
+    const pixels = (length: string) => {
+      const value = Number.parseFloat(length);
+      if (length.endsWith('px')) return value;
+      if (length.endsWith('rem')) {
+        return (
+          value *
+          Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+        );
+      }
+      return null;
+    };
+    const columnStart = (element: Element) => {
+      const start = getComputedStyle(element).gridColumnStart;
+      return /^\d+$/.test(start) ? Number(start) : null;
+    };
+    const overlayTemplate = grid.querySelector<HTMLTemplateElement>(
+      ':scope > template[data-marketing-grid-overlay-template]'
+    );
+    const temporaryOverlay = grid.querySelector(
+      ':scope > [data-marketing-grid-overlay]'
+    )
+      ? undefined
+      : overlayTemplate?.content.firstElementChild?.cloneNode(true);
+    if (temporaryOverlay) grid.append(temporaryOverlay);
+    const overlay = [
+      ...grid.querySelectorAll(
+        ':scope > [data-marketing-grid-overlay] > [data-marketing-grid-column]'
+      ),
+    ]
+      .filter(column => column.getClientRects().length)
+      .map(rect)
+      .sort((a, b) => a.x - b.x);
+    if (temporaryOverlay) grid.removeChild(temporaryOverlay);
+    const children = [
+      ...grid.querySelectorAll<HTMLElement>(
+        ':scope > [data-marketing-grid-band] > *'
+      ),
+    ].map((child, index) => ({
+      id: child.dataset.marketingGridCell ?? `cell-${index}`,
+      box: rect(child),
+      column: columnStart(child),
+    }));
+    const canvas = document.createElement('canvas').getContext('2d');
+    const text = [
+      ...grid.querySelectorAll<HTMLElement>(
+        'h1,h2,h3,h4,h5,h6,p,figcaption,[data-marketing-grid-text]'
+      ),
+    ]
+      .filter(element => element.getClientRects().length)
+      .map((element, index) => {
+        const cell = element.closest<HTMLElement>('[data-marketing-grid-cell]');
+        const id = `${cell?.dataset.marketingGridCell ?? 'grid'}:${index}`;
+        const top = rect(element).y;
+        if (!element.hasAttribute('data-marketing-display')) {
+          return { id, top, display: false };
+        }
+        const column = cell ? columnStart(cell) : null;
+        const ink = element.querySelector(
+          '[data-marketing-display-measured="true"]'
+        );
+        const node = ink?.firstChild;
+        if (
+          !canvas ||
+          !ink ||
+          node?.nodeType !== Node.TEXT_NODE ||
+          !node.textContent
+        ) {
+          return { id, top, display: true, column, fontLoaded: false };
+        }
+        const raw = node.textContent;
+        const trimmed = raw.trimStart();
+        const glyph = new Intl.Segmenter(undefined, {
+          granularity: 'grapheme',
+        })
+          .segment(trimmed)
+          .containing(0)?.segment;
+        if (!glyph)
+          return { id, top, display: true, column, fontLoaded: false };
+        const style = getComputedStyle(ink);
+        const firstFace = style.fontFamily.split(',')[0]?.trim();
+        const unquote = (family: string) =>
+          family.replace(/^['"]|['"]$/g, '').toLowerCase();
+        const prefix = `${style.fontStyle} ${style.fontWeight} ${style.fontSize}`;
+        const fontLoaded = Boolean(
+          firstFace &&
+            [...document.fonts].some(
+              face =>
+                face.status === 'loaded' &&
+                unquote(face.family) === unquote(firstFace)
+            ) &&
+            document.fonts.check(`${prefix} ${firstFace}`, glyph)
+        );
+        canvas.font = `${prefix} ${style.fontFamily}`;
+        const range = document.createRange();
+        const start = raw.length - trimmed.length;
+        range.setStart(node, start);
+        range.setEnd(node, start + glyph.length);
+        return {
+          id,
+          top,
+          display: true,
+          column,
+          fontLoaded,
+          inkLeft:
+            range.getBoundingClientRect().left -
+            canvas.measureText(glyph).actualBoundingBoxLeft,
+        };
+      });
+    const theme = document.documentElement.classList.contains('dark')
+      ? 'dark'
+      : 'light';
+    return {
+      theme,
+      maxWidth: pixels(css.getPropertyValue('--ds-public-content-max').trim()),
+      baseline: pixels(
+        css.getPropertyValue('--marketing-grid-baseline').trim()
+      ),
+      sample: {
+        viewportWidth: innerWidth,
+        box: rect(grid),
+        columnCount: Number(css.getPropertyValue('--marketing-grid-columns')),
+        gutter: pixels(css.columnGap),
+        overlay,
+        children,
+        text,
+      },
+    };
+  });
+}
+
 export async function collectMarketingOpticalGrid(page: Page) {
   const testOverlay = await mountTestOnlyMarketingGridOverlay(page);
-  const collect = () =>
-    page.evaluate(async () => {
-      const roots = document.querySelectorAll<HTMLElement>(
-        '[data-marketing-grid]'
-      );
-      if (roots.length === 0) return null;
-      const [grid] = roots;
-      if (!grid || roots.length !== 1)
-        throw new Error('Expected one marketing optical grid');
-      await document.fonts.ready;
-      await new Promise<void>(resolve =>
-        requestAnimationFrame(() => resolve())
-      );
-
-      const rect = (element: Element) => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        return { x, y, width, height };
-      };
-      const css = getComputedStyle(grid);
-      const pixels = (length: string) => {
-        const value = Number.parseFloat(length);
-        if (length.endsWith('px')) return value;
-        if (length.endsWith('rem')) {
-          return (
-            value *
-            Number.parseFloat(
-              getComputedStyle(document.documentElement).fontSize
-            )
-          );
-        }
-        return null;
-      };
-      const columnStart = (element: Element) => {
-        const start = getComputedStyle(element).gridColumnStart;
-        return /^\d+$/.test(start) ? Number(start) : null;
-      };
-      const overlayTemplate = grid.querySelector<HTMLTemplateElement>(
-        ':scope > template[data-marketing-grid-overlay-template]'
-      );
-      const temporaryOverlay = grid.querySelector(
-        ':scope > [data-marketing-grid-overlay]'
-      )
-        ? undefined
-        : overlayTemplate?.content.firstElementChild?.cloneNode(true);
-      if (temporaryOverlay) grid.append(temporaryOverlay);
-      const overlay = [
-        ...grid.querySelectorAll(
-          ':scope > [data-marketing-grid-overlay] > [data-marketing-grid-column]'
-        ),
-      ]
-        .filter(column => column.getClientRects().length)
-        .map(rect)
-        .sort((a, b) => a.x - b.x);
-      if (temporaryOverlay) grid.removeChild(temporaryOverlay);
-      const children = [
-        ...grid.querySelectorAll<HTMLElement>(
-          ':scope > [data-marketing-grid-band] > *'
-        ),
-      ].map((child, index) => ({
-        id: child.dataset.marketingGridCell ?? `cell-${index}`,
-        box: rect(child),
-        column: columnStart(child),
-      }));
-      const canvas = document.createElement('canvas').getContext('2d');
-      const text = [
-        ...grid.querySelectorAll<HTMLElement>(
-          'h1,h2,h3,h4,h5,h6,p,figcaption,[data-marketing-grid-text]'
-        ),
-      ]
-        .filter(element => element.getClientRects().length)
-        .map((element, index) => {
-          const cell = element.closest<HTMLElement>(
-            '[data-marketing-grid-cell]'
-          );
-          const id = `${cell?.dataset.marketingGridCell ?? 'grid'}:${index}`;
-          const top = rect(element).y;
-          if (!element.hasAttribute('data-marketing-display')) {
-            return { id, top, display: false };
-          }
-          const column = cell ? columnStart(cell) : null;
-          const ink = element.querySelector(
-            '[data-marketing-display-measured="true"]'
-          );
-          const node = ink?.firstChild;
-          if (
-            !canvas ||
-            !ink ||
-            node?.nodeType !== Node.TEXT_NODE ||
-            !node.textContent
-          ) {
-            return { id, top, display: true, column, fontLoaded: false };
-          }
-          const raw = node.textContent;
-          const trimmed = raw.trimStart();
-          const glyph = new Intl.Segmenter(undefined, {
-            granularity: 'grapheme',
-          })
-            .segment(trimmed)
-            .containing(0)?.segment;
-          if (!glyph)
-            return { id, top, display: true, column, fontLoaded: false };
-          const style = getComputedStyle(ink);
-          const firstFace = style.fontFamily.split(',')[0]?.trim();
-          const unquote = (family: string) =>
-            family.replace(/^['"]|['"]$/g, '').toLowerCase();
-          const prefix = `${style.fontStyle} ${style.fontWeight} ${style.fontSize}`;
-          const fontLoaded = Boolean(
-            firstFace &&
-              [...document.fonts].some(
-                face =>
-                  face.status === 'loaded' &&
-                  unquote(face.family) === unquote(firstFace)
-              ) &&
-              document.fonts.check(`${prefix} ${firstFace}`, glyph)
-          );
-          canvas.font = `${prefix} ${style.fontFamily}`;
-          const range = document.createRange();
-          const start = raw.length - trimmed.length;
-          range.setStart(node, start);
-          range.setEnd(node, start + glyph.length);
-          return {
-            id,
-            top,
-            display: true,
-            column,
-            fontLoaded,
-            inkLeft:
-              range.getBoundingClientRect().left -
-              canvas.measureText(glyph).actualBoundingBoxLeft,
-          };
-        });
-      const theme = document.documentElement.classList.contains('dark')
-        ? 'dark'
-        : 'light';
-      return {
-        theme,
-        maxWidth: pixels(
-          css.getPropertyValue('--ds-public-content-max').trim()
-        ),
-        baseline: pixels(
-          css.getPropertyValue('--marketing-grid-baseline').trim()
-        ),
-        sample: {
-          viewportWidth: innerWidth,
-          box: rect(grid),
-          columnCount: Number(css.getPropertyValue('--marketing-grid-columns')),
-          gutter: pixels(css.columnGap),
-          overlay,
-          children,
-          text,
-        },
-      };
-    });
   try {
-    return await collect();
+    return await readMarketingOpticalGrid(page);
   } finally {
     if (testOverlay.mounted) {
       await removeTestOnlyMarketingGridOverlay(page);
