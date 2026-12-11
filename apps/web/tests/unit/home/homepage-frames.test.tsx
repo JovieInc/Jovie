@@ -5,8 +5,22 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), page: vi.fn() }));
+vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
+  useArtistSearchQuery: () => ({
+    results: [],
+    state: 'idle',
+    search: vi.fn(),
+    clear: vi.fn(),
+  }),
+}));
+vi.mock('@/components/atoms/InvisibleTurnstile', () => ({
+  InvisibleTurnstile: () => null,
+  isTurnstileClientBypassed: () => true,
+  isTurnstileClientConfigured: () => false,
+}));
 vi.mock('@/lib/content-records/store.server', async () => {
   const { MARKETING_PAGE_KIND } = await import(
     '@/lib/content-records/marketing-page'

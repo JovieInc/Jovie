@@ -9,7 +9,8 @@
   "seeds": ["apps/web/app/layout.tsx", "apps/web/app/manifest.ts", "apps/web/app/llms.txt/route.ts", "apps/web/app/llms-full.txt/route.ts", "apps/web/data/companyIdentity.ts", "apps/web/data/marketingNavigation.ts", "apps/web/lib/billing/offer-truth.ts", "apps/web/lib/config/plan-prices.ts"],
   "followPrefixes": ["apps/web/app/(home)/", "apps/web/app/(marketing)/", "apps/web/app/brand/", "apps/web/app/layout.tsx", "apps/web/app/manifest.ts", "apps/web/app/llms.txt/", "apps/web/app/llms-full.txt/", "apps/web/components/homepage/", "apps/web/components/marketing/", "apps/web/components/site/", "apps/web/components/organisms/", "apps/web/components/features/home/", "apps/web/data/", "apps/web/content/", "apps/web/lib/billing/offer-truth.ts", "apps/web/lib/config/plan-prices.ts"],
   "allowedPhrases": [
-    {"phrase": "Artist Presence", "reason": "Plan name from offer truth (plan-prices, offer-truth). A product noun, not audience targeting; the rest of the line is still checked."}
+    {"phrase": "Artist Presence", "reason": "Plan name from offer truth (plan-prices, offer-truth). A product noun, not audience targeting; the rest of the line is still checked."},
+    {"phrase": "growth loops with your fans", "reason": "Pen cukwe locked homepage hero subhead (Tim 2026-12-07)."}
   ],
   "audienceAllowlist": [
     {"path": "apps/web/app/(marketing)/solutions/", "reason": "solutions/[audience] landing pages"},
@@ -21,13 +22,16 @@
     {"path": "apps/web/data/artistNotificationsCopy.ts", "reason": "Copy rendered by the artist-notifications route"},
     {"path": "apps/web/data/youtubeThumbnailsCopy.ts", "reason": "Copy rendered by the YouTube-thumbnails route"},
     {"path": "apps/web/app/investor-portal/", "reason": "Dedicated investor audience portal"},
-    {"path": "apps/web/data/investorAnswerReuseCopy.ts", "reason": "Investor-audience answers"}
+    {"path": "apps/web/data/investorAnswerReuseCopy.ts", "reason": "Investor-audience answers"},
+    {"path": "apps/web/components/features/home/HeroSpotifySearch.tsx", "reason": "Pen cukwe hero name search; Spotify artist lookup is the primary `/` action."},
+    {"path": "apps/web/components/features/home/HeroSpotifyResults.tsx", "reason": "Spotify artist result list for the Pen cukwe hero search."}
   ],
   "editorialOutOfScope": [
     {"path": "apps/web/app/(marketing)/blog/", "reason": "Editorial. The article subject chooses the nouns."},
     {"path": "apps/web/content/blog/", "reason": "Editorial posts."},
     {"path": "apps/web/app/(marketing)/engineering/", "reason": "Engineering notes follow the subject of the note."},
     {"path": "apps/web/content/engineering/", "reason": "Engineering notes."},
-    {"path": "apps/web/data/featuredArtistConsent.ts", "reason": "Verbatim consent quotes from people featured on `/`. A record kept as written, never rendered."}
+    {"path": "apps/web/data/featuredArtistConsent.ts", "reason": "Verbatim consent quotes from people featured on `/`. A record kept as written, never rendered."},
+    {"path": "apps/web/data/homepageCertifiedOptimization.ts", "reason": "Internal certified homepage experiment contract metadata; not visitor-facing copy."}
   ]
 }

@@ -21,8 +21,8 @@ import type { ContentKindDefinition } from './kind';
  * - Prices, plan names, and included features. Those come from offer truth
  *   and the entitlement registry (same price everywhere); copy slots reject
  *   currency and price-period text.
- * - Locked lines. The homepage headline ("Make your work easy to find.",
- *   Tim 2026-11-29) has no slot.
+ * - Locked lines. The homepage headline ("Your catalog, always on.", Pen
+ *   cukwe / Tim 2026-12-07) has no slot.
  */
 
 // 2026-11-07: the editorial invite-only homepage replaced the artist-profile
@@ -42,7 +42,7 @@ const line = (max: number) =>
 const HeroSection = z
   .object({
     section: z.literal('hero'),
-    variant: z.literal('left-none'),
+    variant: z.literal('centered-search'),
     copy: z
       .object({
         subhead: line(220),
@@ -122,7 +122,7 @@ function homeEntry(
 }
 
 export const SPEC_SECTION_REGISTRY: readonly SpecSectionRegistryEntry[] = [
-  homeEntry('hero', 'left-none', 'HomepageStoryHero'),
+  homeEntry('hero', 'centered-search', 'HomepageStoryHero'),
   homeEntry('feature-split', 'phone-right', 'HomepageProfileChapter'),
   homeEntry('product-gallery', 'release-rail', 'HomepageReleasesChapter'),
   homeEntry('cta', 'final-single-claim', 'HomepageInviteClose'),
@@ -173,6 +173,7 @@ const LegacySectionsSchema = z
       MarketingPageSectionSchema,
       RetiredHeroSection,
       HeroSection.extend({ variant: z.literal('centered-none') }),
+      HeroSection.extend({ variant: z.literal('left-none') }),
       HeroSection.extend({
         variant: z.literal('split-claim-card'),
         copy: z.object({ subhead: line(220), claimAction: line(24) }).strict(),
@@ -273,7 +274,7 @@ export const DEFAULT_HOME_SPEC: MarketingPageSpec = {
   sections: [
     {
       section: 'hero',
-      variant: 'left-none',
+      variant: 'centered-search',
       copy: {
         subhead: HOMEPAGE_EDITORIAL_COPY.hero.subhead,
         // Open signup (Tim, 2026-11-12: "Switch it"): the fallback copy

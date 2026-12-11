@@ -1,8 +1,26 @@
 // @coverage-via apps/web/tests/unit/home/HomepageEditorialHero.test.tsx
-import {
-  HeroSpotifySearch,
-  type HeroSpotifySearchProps,
-} from '@/components/features/home/HeroSpotifySearch';
+'use client';
+
+import dynamic from 'next/dynamic';
+import type { HeroSpotifySearchProps } from '@/components/features/home/HeroSpotifySearch';
+
+/** Placeholder while the client-only hero search chunk hydrates. */
+export function HomepagePrimaryActionLoading() {
+  return <div className='min-h-14 w-full' aria-hidden />;
+}
+
+const HeroSpotifySearch = dynamic(
+  () =>
+    import('@/components/features/home/HeroSpotifySearch').then(
+      module => module.HeroSpotifySearch
+    ),
+  {
+    // Static prerender of `/` must not execute the Spotify search query hook
+    // without the marketing layout's QueryClientProvider in the tree.
+    ssr: false,
+    loading: () => <HomepagePrimaryActionLoading />,
+  }
+);
 
 /**
  * Certified homepage conversion (JOV-5864 / JOV-5085).
@@ -12,3 +30,5 @@ import {
 export function HomepagePrimaryAction(props: HeroSpotifySearchProps) {
   return <HeroSpotifySearch {...props} />;
 }
+
+export type { HeroSpotifySearchProps };

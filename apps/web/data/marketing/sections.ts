@@ -442,14 +442,24 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
         status: 'active',
       },
       {
+        id: 'centered-search',
+        layout: 'centered',
+        media: 'screenshot',
+        alignment: 'centered',
+        chooseWhen:
+          'route=/ and Pen cukwe: centered headline, name search, releases workspace capture',
+        exemplar: { route: '/', section: 'hero' },
+        status: 'active',
+      },
+      {
         id: 'centered-phone',
         layout: 'centered',
         media: 'phone',
         alignment: 'centered',
         chooseWhen:
-          'audience=artist AND recipe=artist-lp AND assetClass=product-screenshot tier≥1 (fallback when not claim-handle)',
+          'legacy phone hero retired; live routes bind left-phone (JOV-14242)',
         exemplar: { route: '/artist-profiles', section: 'hero' },
-        status: 'active',
+        status: 'deprecated',
       },
       {
         id: 'left-phone',

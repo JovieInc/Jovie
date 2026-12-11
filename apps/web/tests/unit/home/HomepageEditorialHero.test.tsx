@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import '@/tests/helpers/homepage-primary-action-dynamic-mock';
 import { HomepageEditorialHero } from '@/components/homepage/HomepageEditorialHero';
 import { HomepagePrimaryAction } from '@/components/homepage/HomepagePrimaryAction';
 import {

@@ -321,13 +321,12 @@ export function CoreProviders({
   // shell. It now opts into the shared theme policy so the footer preference
   // control can resolve system/light/dark on the declared marketing surface.
   // Other public routes keep their existing provider boundaries.
-  // With theme switching off (production), the homepage skips the provider
-  // tree, so it mounts Web Analytics itself; otherwise no homepage landing
-  // would ever be counted.
+  // With theme switching off (production), keep the homepage query context
+  // without the full provider tree and mount Web Analytics directly.
   if (isHomepageVariant && !themeEnabled) {
     return (
       <>
-        {children}
+        <QueryProvider>{children}</QueryProvider>
         {enableAnalytics ? <DeferredAnalytics /> : null}
       </>
     );

@@ -59,9 +59,19 @@
     padding-top: 7.5rem;
   }
 
+  .hv3-hero--cukwe {
+    height: auto;
+    padding-top: 3.5rem;
+  }
+
   .hv3-hero__copy {
     grid-template-columns: 1fr;
     row-gap: 1.25rem;
+  }
+
+  .hv3-hero--cukwe .hv3-hero__copy {
+    row-gap: 1.25rem;
+    padding-inline: 1.5rem;
   }
 
   .hv3-ctas {
@@ -80,6 +90,13 @@
     height: 35rem;
   }
 
+  .hv3-hero--cukwe .hv3-stage--hero {
+    position: relative;
+    inset: auto;
+    height: 26.25rem;
+    margin: 1.25rem 1.5rem 0;
+  }
+
   /* The rig now scales from its top-left corner, so the offset that kept the
      approved 390 crop (sidebar edge into the list) when it scaled from its
      top centre gains 39rem x (1 - 0.72) = 10.92rem. */
@@ -87,6 +104,24 @@
     top: 0.625rem;
     left: calc(-9.705rem - var(--hv3-gutter));
     transform: var(--hv3-cam) scale(0.72);
+  }
+
+  .hv3-hero--cukwe .hv3-rig--workspace {
+    inset: 0;
+    width: auto;
+    height: auto;
+    transform: none;
+  }
+
+  .hv3-hero--cukwe .hv3-rig--workspace .hv3-window {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .hv3-hero--cukwe .hv3-rig--workspace .hv3-capture.imagery-stage__img {
+    object-position: right top;
+    transform: scale(1.9);
+    transform-origin: right top;
   }
 
   /* The 390 crop shows the sidebar edge into the list: the beam lands there. */
@@ -101,6 +136,14 @@
      where overflow clips it: take it out, so its cover is never fetched. */
   .hv3-rig--hero .hv3-lift--page {
     display: none;
+  }
+
+  .hv3-keylight--cukwe {
+    top: -7.5rem;
+    left: -8.75rem;
+    width: 35rem;
+    height: 35rem;
+    transform: none;
   }
 
   .hv3-stage--hero .hv3-callout {

@@ -281,9 +281,9 @@ const SECTION_RESOLUTIONS = {
         rootBinding: "sectionVariant='centered-none'",
       },
       {
-        variantId: 'left-none',
+        variantId: 'centered-search',
         componentPath: 'apps/web/components/homepage/HomepageEditorial.tsx',
-        rootBinding: "data-marketing-variant='left-none'",
+        rootBinding: "data-marketing-variant='centered-search'",
       },
       {
         variantId: 'left-none',
