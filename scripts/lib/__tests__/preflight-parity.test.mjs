@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyOutcome,
   classifySuite,
+  envLeaksCredentials,
   firstMeaningfulLine,
   isEnvironmentSensitive,
+  isNetworkDependent,
+  NETWORK_SKIP_REASON,
+  resolveSandboxGit,
   sandboxAEnv,
   selectParitySuites,
   summarizeSandboxA,
@@ -11,6 +15,11 @@ import {
 
 // Pure-function fixtures: these paths are never touched, so they are spelled
 // as the sandbox would spell them rather than as a real temporary directory.
+//
+// This file names a database variable in its fixtures, so a runner-parity run
+// skips it with "reaches a live service". That skip is the conservative scan
+// working as designed: it reads source, cannot tell a fixture from a call, and
+// reports what it cannot judge instead of running it.
 const paths = {
   home: '/sandbox/home',
   configHome: '/sandbox/home/.config',
@@ -235,6 +244,109 @@ describe('runner-parity reporting', () => {
       'runner-parity: sandbox A (no git identity) SKIPPED (0 selected)'
     );
     expect(summary.exitCode).toBe(0);
+  });
+});
+
+describe('sandbox A is not a security sandbox', () => {
+  it('keeps only the variables a process needs to start', () => {
+    const env = sandboxAEnv(
+      {
+        PATH: '/usr/bin',
+        TZ: 'UTC',
+        EDITOR: 'vim',
+        npm_config_registry: 'https://example.test',
+        SOME_HOST_FLAG: '1',
+      },
+      paths
+    );
+    expect(env.PATH).toBe('/usr/bin');
+    expect(env.TZ).toBe('UTC');
+    expect(
+      sandboxAEnv({ PATH: '/usr/bin' }, { ...paths, bin: '/sandbox/bin' }).PATH
+    ).toBe('/sandbox/bin:/usr/bin');
+    expect(sandboxAEnv({}, { ...paths, bin: '/sandbox/bin' }).PATH).toBe(
+      '/sandbox/bin'
+    );
+    for (const dropped of ['EDITOR', 'npm_config_registry', 'SOME_HOST_FLAG'])
+      expect(env).not.toHaveProperty(dropped);
+  });
+
+  it('catches a credential that survived the allowlist', () => {
+    expect(
+      envLeaksCredentials(sandboxAEnv({ PATH: '/usr/bin' }, paths))
+    ).toEqual([]);
+    expect(
+      envLeaksCredentials({
+        PATH: '/usr/bin',
+        GITHUB_TOKEN: 'x',
+        AWS_REGION: 'x',
+      })
+    ).toEqual(['AWS_REGION', 'GITHUB_TOKEN']);
+  });
+
+  it('skips a suite that reaches a live service instead of running it here', () => {
+    const sources = {
+      'scripts/live.test.mjs':
+        "const url = process.env.DATABASE_URL; execFileSync('git', ['status']);",
+      'scripts/api.test.mjs':
+        "await fetch('http://127.0.0.1:9/probe'); spawnSync('git');",
+    };
+    const { selected, skipped } = selectParitySuites(Object.keys(sources), {
+      readFile: file => sources[file],
+    });
+    expect(selected).toEqual([]);
+    expect(skipped.map(row => row.reason)).toEqual([
+      NETWORK_SKIP_REASON,
+      NETWORK_SKIP_REASON,
+    ]);
+    expect(isNetworkDependent('spawnSync("git", ["commit"])')).toBe(false);
+  });
+
+  it('names the trust decision when a host git cannot be sandboxed', () => {
+    const wrapperOnly = resolveSandboxGit({
+      path: '/usr/bin',
+      isWrapper: file => file === '/usr/bin/git',
+      existsSync: file => file === '/usr/bin/git',
+    });
+    expect(wrapperOnly.ok).toBe(false);
+    expect(wrapperOnly.reason).toContain('no binary sibling');
+
+    const scriptedSibling = resolveSandboxGit({
+      path: '/usr/bin',
+      isWrapper: file => file === '/usr/bin/git',
+      isTrustedBinary: () => ({
+        ok: false,
+        reason: '/usr/bin/git.real is not a compiled binary',
+      }),
+      existsSync: () => true,
+    });
+    expect(scriptedSibling).toEqual({
+      ok: false,
+      wrapper: true,
+      real: '/usr/bin/git.real',
+      reason: '/usr/bin/git.real is not a compiled binary',
+    });
+
+    const trusted = resolveSandboxGit({
+      path: '/usr/bin',
+      isWrapper: file => file === '/usr/bin/git',
+      isTrustedBinary: () => ({ ok: true }),
+      existsSync: () => true,
+    });
+    expect(trusted).toEqual({
+      ok: true,
+      wrapper: true,
+      real: '/usr/bin/git.real',
+    });
+
+    expect(
+      resolveSandboxGit({ path: '/nowhere', existsSync: () => false })
+    ).toEqual({
+      ok: false,
+      wrapper: false,
+      real: 'git',
+      reason: 'no git executable on PATH',
+    });
   });
 });
 

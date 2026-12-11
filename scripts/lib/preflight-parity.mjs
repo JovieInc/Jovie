@@ -7,7 +7,15 @@
  * (#28935): every dev machine has `user.name`/`user.email`, so a fixture that
  * shells out to `git commit` passes here and dies on a runner with
  * `fatal: empty ident name`. Sandbox A reproduces that: no host identity, no
- * HOME config, no network prompt, no credentials.
+ * HOME config, no credentials, no prompt.
+ *
+ * What A is not: a security sandbox. It removes configuration a suite could
+ * read and points HOME/PATH into a throwaway tree, and that is all — it does
+ * not confine the network, the filesystem outside that tree, or the process's
+ * other capabilities. So a suite that could reach a live service is skipped
+ * with that reason instead of being handed the host network, and a host whose
+ * `git` cannot be shown to be a real binary fails the whole selection closed
+ * rather than silently running with an injected identity.
  *
  * Pure functions only. The CLI in scripts/preflight-runner-parity.mjs owns
  * process spawning, and every sandbox limitation is a reported SKIP, never a
@@ -41,6 +49,33 @@ const ENVIRONMENT_MARKERS = [
 export function isEnvironmentSensitive(source) {
   if (typeof source !== 'string' || source.length === 0) return false;
   return ENVIRONMENT_MARKERS.some(marker => marker.test(source));
+}
+
+/**
+ * Markers that mean a suite talks to something outside this machine. Sandbox A
+ * does not emulate or confine the network, so running one of these would either
+ * hit a live service from a developer machine or collect a failure that says
+ * nothing about the head. Both are skipped, visibly, with this reason.
+ */
+const NETWORK_MARKERS = [
+  /DATABASE_URL/,
+  /doppler run/,
+  /api\.github\.com/,
+  /api\.stripe\.com/,
+  /stripe\.com\/v1/,
+  /\.neon\.tech/,
+  /api\.vercel\.com/,
+  /\.jov\.ie\b/,
+  /httpbin\.org/,
+  /fetch\(\s*['"`]https?:/,
+];
+
+export const NETWORK_SKIP_REASON =
+  'reaches a live service; sandbox A does not emulate or confine the network';
+
+export function isNetworkDependent(source) {
+  if (typeof source !== 'string' || source.length === 0) return false;
+  return NETWORK_MARKERS.some(marker => marker.test(source));
 }
 
 const SKIPPED_RUNNER = 'runner unknown for this suite kind';
@@ -138,6 +173,10 @@ export function selectParitySuites(files, options = {}) {
       continue;
     }
     if (!isEnvironmentSensitive(source)) continue;
+    if (isNetworkDependent(source)) {
+      skipped.push({ file, reason: NETWORK_SKIP_REASON });
+      continue;
+    }
     const runner = classifySuite(file, source);
     if (runner.kind === 'skipped') {
       skipped.push({ file, reason: runner.reason });
@@ -160,15 +199,38 @@ export function selectParitySuites(files, options = {}) {
  * are removed rather than overridden, so a suite that silently depended on a
  * host token fails here instead of on a runner.
  */
-const DROPPED_EXACT = new Set([
-  'EMAIL',
-  'GIT_DIR',
-  'GIT_WORK_TREE',
-  'GIT_INDEX_FILE',
+/**
+ * The environment is an allowlist, not a denylist: a host variable this list
+ * does not name cannot reach a suite, so a credential added on some machine
+ * tomorrow is excluded by default instead of by remembering to name it. The
+ * variables kept are the ones a process needs to start at all.
+ */
+const PASSTHROUGH = new Set([
+  'PATH',
+  'TMPDIR',
+  'TMP',
+  'TEMP',
+  'LANG',
+  'LANGUAGE',
+  'LC_ALL',
+  'LC_CTYPE',
+  'LC_MESSAGES',
+  'TZ',
 ]);
-const DROPPED_PREFIXES = ['GIT_AUTHOR_', 'GIT_COMMITTER_', 'GIT_CONFIG_'];
-const CREDENTIAL =
-  /(?:^|_)(?:KEY|TOKEN|SECRET|PASSWORD)$|_KEY$|_TOKEN$|_SECRET$|DATABASE_URL|DOPPLER|_DSN$/;
+
+/** Names that look like a credential, so a leak cannot pass as configuration. */
+export const CREDENTIAL_NAME =
+  /(?:^|_)(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|CREDENTIALS|AUTH)$|_KEY$|_TOKEN$|_SECRET$|_PASSWORD$|DATABASE_URL|DOPPLER|_DSN$|^AWS_|^GITHUB_|^GH_|^VERCEL_|^STRIPE_|^NEON_|^OPENAI_|^ANTHROPIC_/;
+
+/**
+ * Defence in depth over the allowlist: if a credential-shaped name survived
+ * into the child environment, the caller fails closed and runs nothing.
+ */
+export function envLeaksCredentials(env) {
+  return Object.keys(env)
+    .filter(name => CREDENTIAL_NAME.test(name))
+    .sort();
+}
 
 /**
  * @returns {Record<string, string>} the child environment, host values excluded.
@@ -176,13 +238,8 @@ const CREDENTIAL =
 export function sandboxAEnv(source, paths) {
   /** @type {Record<string, string>} */
   const env = {};
-  for (const [name, value] of Object.entries(source)) {
-    if (value === undefined) continue;
-    if (DROPPED_EXACT.has(name)) continue;
-    if (DROPPED_PREFIXES.some(prefix => name.startsWith(prefix))) continue;
-    if (CREDENTIAL.test(name)) continue;
-    env[name] = String(value);
-  }
+  for (const name of PASSTHROUGH)
+    if (typeof source[name] === 'string') env[name] = source[name];
   env.HOME = paths.home;
   env.XDG_CONFIG_HOME = paths.configHome;
   env.GIT_CONFIG_GLOBAL = paths.gitConfig;
@@ -195,7 +252,10 @@ export function sandboxAEnv(source, paths) {
   env.GIT_CONFIG_COUNT = '1';
   env.GIT_CONFIG_KEY_0 = 'user.useConfigOnly';
   env.GIT_CONFIG_VALUE_0 = 'true';
-  if (paths.bin) env.PATH = `${paths.bin}:${env.PATH ?? ''}`;
+  // A shim directory with no PATH behind it would leave the empty trailing
+  // entry, which shells read as the current directory.
+  if (paths.bin)
+    env.PATH = env.PATH ? `${paths.bin}:${env.PATH}` : String(paths.bin);
   if (paths.realGit) env.PARITY_REAL_GIT = paths.realGit;
   return env;
 }
@@ -208,22 +268,70 @@ export function sandboxAEnv(source, paths) {
  * the suites see an ordinary `git`, the host's injection is out of the path,
  * and identity is genuinely absent, which is the condition a runner has.
  */
-export function resolveSandboxGit({
-  path = process.env.PATH ?? '',
-  isWrapper,
-  siblingExists,
-  existsSync,
-}) {
-  for (const dir of path.split(':')) {
+/**
+ * Resolve the git this sandbox may put in front of a suite. The resolution is a
+ * trust decision, not a lookup: the candidate has to be a regular, non-world-
+ * writable compiled binary, and a wrapper with no such sibling means the host
+ * re-injects an identity the sandbox cannot remove. In that case the caller
+ * fails closed — skipping every selected suite with the reason — because a
+ * parity run that quietly ran with an identity would pass the exact fixtures it
+ * exists to catch.
+ *
+ * @param {{
+ *   path?: string,
+ *   isWrapper?: (file: string) => boolean,
+ *   isTrustedBinary?: (file: string) => {ok: boolean, reason?: string},
+ *   existsSync?: (file: string) => boolean,
+ * }} [options]
+ * @returns {{ok: boolean, wrapper: boolean, real: string, reason?: string}}
+ */
+export function resolveSandboxGit(options = {}) {
+  const {
+    path = process.env.PATH ?? '',
+    isWrapper = () => false,
+    isTrustedBinary = () => ({ ok: true }),
+    existsSync = () => false,
+  } = options;
+  /** @type {(file: string) => {ok: boolean, reason?: string}} */
+  const trusted = file => {
+    const verdict = isTrustedBinary(file);
+    return verdict ?? { ok: false, reason: `${file} is not trusted` };
+  };
+  for (const dir of String(path).split(':')) {
     if (!dir) continue;
     const candidate = `${dir}/git`;
     if (!existsSync(candidate)) continue;
-    if (!isWrapper(candidate)) return { wrapper: false, real: candidate };
+    if (!isWrapper(candidate)) {
+      const verdict = trusted(candidate);
+      return {
+        ok: verdict.ok,
+        wrapper: false,
+        real: candidate,
+        ...(verdict.ok ? {} : { reason: verdict.reason }),
+      };
+    }
     const real = `${candidate}.real`;
-    if (siblingExists(real)) return { wrapper: true, real };
-    return { wrapper: false, real: candidate };
+    if (!existsSync(real))
+      return {
+        ok: false,
+        wrapper: true,
+        real: candidate,
+        reason: `${candidate} injects a git identity and has no binary sibling to run instead`,
+      };
+    const verdict = trusted(real);
+    return {
+      ok: verdict.ok,
+      wrapper: true,
+      real,
+      ...(verdict.ok ? {} : { reason: verdict.reason }),
+    };
   }
-  return { wrapper: false, real: 'git' };
+  return {
+    ok: false,
+    wrapper: false,
+    real: 'git',
+    reason: 'no git executable on PATH',
+  };
 }
 
 /**
@@ -239,17 +347,20 @@ export function createSandboxA(root, fs) {
   fs.mkdirSync(configHome, { recursive: true });
   fs.writeFileSync(gitConfig, '');
   fs.mkdirSync(bin, { recursive: true });
-  const resolved = resolveSandboxGit({
+  const git = resolveSandboxGit({
     path: fs.path ?? process.env.PATH ?? '',
     isWrapper: fs.isWrapper,
-    siblingExists: fs.existsSync,
+    isTrustedBinary: fs.isTrustedBinary,
     existsSync: fs.existsSync,
   });
-  fs.writeFileSync(`${bin}/git`, sandboxGitShim(resolved.real), {
-    mode: 0o755,
-  });
-  fs.chmodSync(`${bin}/git`, 0o755);
-  return { home, configHome, gitConfig, bin, realGit: resolved.real };
+  // No shim at all when the host cannot be trusted: a shim over an untrusted
+  // binary would make the run look sandboxed while an injected identity leaked
+  // back in. The caller skips its selection and says why.
+  if (git.ok) {
+    fs.writeFileSync(`${bin}/git`, sandboxGitShim(git.real), { mode: 0o755 });
+    fs.chmodSync(`${bin}/git`, 0o755);
+  }
+  return { home, configHome, gitConfig, bin, git, realGit: git.real };
 }
 
 export function sandboxGitShim(realGit) {

@@ -15,11 +15,13 @@ import {
   chmodSync,
   closeSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
   readSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -31,6 +33,7 @@ import {
   DEFAULT_MAX_SUITES,
   DEFAULT_TIMEOUT_MS,
   derivedSuites,
+  envLeaksCredentials,
   formatSkippedSelection,
   SANDBOX_A_LABEL,
   sandboxAEnv,
@@ -142,6 +145,59 @@ function isWrapperScript(file) {
   }
 }
 
+function firstBytes(file, length) {
+  const handle = openSync(file, 'r');
+  try {
+    const head = Buffer.alloc(length);
+    const read = readSync(handle, head, 0, length, 0);
+    return head.subarray(0, read);
+  } finally {
+    closeSync(handle);
+  }
+}
+
+/**
+ * Whether a file is a git worth handing to a suite: a compiled ELF or Mach-O
+ * binary, reachable through a path that is not a symlink chain into somewhere
+ * else, executable and not world-writable. Anything else — a shell script, a
+ * group-writable helper, a dangling symlink — is refused rather than shimmed,
+ * because the shim is what decides which identity a fixture sees.
+ */
+function trustedGitBinary(file) {
+  let target;
+  try {
+    target = realpathSync(file);
+  } catch {
+    return { ok: false, reason: `${file} is not resolvable` };
+  }
+  let stat;
+  try {
+    stat = lstatSync(target);
+  } catch {
+    return { ok: false, reason: `${target} is not readable` };
+  }
+  if (!stat.isFile())
+    return { ok: false, reason: `${target} is not a regular file` };
+  if ((stat.mode & 0o111) === 0)
+    return { ok: false, reason: `${target} is not executable` };
+  if ((stat.mode & 0o002) !== 0)
+    return { ok: false, reason: `${target} is world-writable` };
+  const magic = firstBytes(target, 4);
+  if (magic.length < 4)
+    return { ok: false, reason: `${target} is not a compiled binary` };
+  const elf = magic[0] === 0x7f && magic.toString('latin1', 1, 4) === 'ELF';
+  const header = magic.readUInt32BE(0);
+  const machO =
+    header === 0xfeedface ||
+    header === 0xfeedfacf ||
+    header === 0xcefaedfe ||
+    header === 0xcffaedfe ||
+    header === 0xcafebabe;
+  if (!elf && !machO)
+    return { ok: false, reason: `${target} is not a compiled binary` };
+  return { ok: true };
+}
+
 function main(argv) {
   const base = argValue(argv, '--base', 'origin/main');
   const maxSuites = positiveInt(
@@ -179,12 +235,29 @@ function main(argv) {
     writeFileSync,
     existsSync,
     isWrapper: isWrapperScript,
+    isTrustedBinary: trustedGitBinary,
   });
   const env = sandboxAEnv(process.env, sandbox);
   const setupMs = Date.now() - setupStarted;
 
+  // Fail closed, twice: a host whose git cannot be shown to be a binary is not
+  // a host this sandbox can trust with an identity claim, and a credential that
+  // survived the allowlist means the environment is not the one described. Both
+  // skip the selection with their reason rather than running it.
+  const refusal = !sandbox.git.ok
+    ? `cannot isolate the host git identity: ${sandbox.git.reason}`
+    : envLeaksCredentials(env).length > 0
+      ? `environment guard refused a run carrying ${envLeaksCredentials(env).join(', ')}`
+      : null;
+
   const started = Date.now();
-  const rows = selected.map(row => runSuite(row, env, timeoutMs));
+  const rows = refusal
+    ? selected.map(row => ({
+        file: row.file,
+        outcome: 'skipped',
+        reason: refusal,
+      }))
+    : selected.map(row => runSuite(row, env, timeoutMs));
   const runMs = Date.now() - started;
   rmSync(root, { recursive: true, force: true });
 
@@ -200,7 +273,10 @@ function main(argv) {
   const summary = summarizeSandboxA(rows);
   for (const line of summary.lines) console.log(line);
   console.log(
-    `runner-parity: ${SANDBOX_A_LABEL} setup ${setupMs} ms, suites ${runMs} ms, total ${Date.now() - started + setupMs} ms`
+    `runner-parity: ${SANDBOX_A_LABEL} network: not confined (suites that reach a live service are skipped, not sandboxed)`
+  );
+  console.log(
+    `runner-parity: ${SANDBOX_A_LABEL} sandbox build ${setupMs} ms; suites ran ${runMs} ms of this run's own wall; total ${Date.now() - started + setupMs} ms`
   );
   return summary.exitCode;
 }
