@@ -12,11 +12,14 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import {
   keyMatches,
+  packSourceReadTests,
   pathKeys,
   pathSelectsWebSourceReadGuard,
   selectSourceReadTests,
   sourceReadRunnerArgs,
   sourceReadTests,
+  sourceReadTestWeight,
+  WEB_SOURCE_READ_DURATIONS,
   WEB_SOURCE_READ_GUARD_INPUTS,
 } from '../web-source-read-tests.mjs';
 import { commitMutationFixture } from './fixtures/mutation-git-receipt.mjs';
@@ -87,17 +90,82 @@ test('publication source-read uses the CI test budget', () => {
   assert.equal(args.at(-1), 'tests/unit/ci/deploy-workflow.test.ts');
 });
 
-test('a source shard splits only the runner file set, keeping every budget flag', () => {
-  const selected = ['tests/unit/first.test.ts', 'tests/unit/second.test.ts'];
-  const unsharded = sourceReadRunnerArgs(selected, {});
-  const sharded = sourceReadRunnerArgs(selected, {}, { index: 3, count: 8 });
+test('a source shard hands its packed bin to the runner without re-splitting it', () => {
+  const selected = [
+    'tests/unit/slow.test.ts',
+    'tests/unit/fast.test.ts',
+    'tests/unit/medium.test.ts',
+  ];
+  const durations = {
+    defaultFileMs: 1,
+    files: {
+      'tests/unit/slow.test.ts': 900,
+      'tests/unit/medium.test.ts': 500,
+    },
+  };
+  const bins = packSourceReadTests(selected, 2, durations);
+  assert.deepEqual(bins, [
+    ['tests/unit/slow.test.ts'],
+    ['tests/unit/fast.test.ts', 'tests/unit/medium.test.ts'],
+  ]);
+  const bin = bins[0];
+  const args = sourceReadRunnerArgs(bin, {});
+  // Forwarding --shard would split the bin again and drop half the contracts.
+  assert.equal(args.filter(arg => arg.startsWith('--shard=')).length, 0);
+  assert.deepEqual(args.slice(-bin.length), bin);
   assert.deepEqual(
-    sharded.filter(arg => arg !== '--shard=3/8'),
-    unsharded
+    args.filter(arg => arg.startsWith('--testTimeout=')),
+    ['--testTimeout=60000']
   );
-  assert.equal(sharded.filter(arg => arg.startsWith('--shard=')).length, 1);
-  assert.ok(sharded.includes('--shard=3/8'));
-  assert.deepEqual(sharded.slice(-2), selected);
+  assert.deepEqual(
+    sourceReadRunnerArgs(bin, { VITEST_LOCAL_MAX_WORKERS: '2' }).filter(arg =>
+      arg.startsWith('--maxWorkers=')
+    ),
+    ['--maxWorkers=2']
+  );
+});
+
+test('the packed bins are an exact partition of the selected suite', () => {
+  const selected = sourceReadTests().map(test =>
+    test.slice('apps/web/'.length)
+  );
+  assert.ok(
+    selected.length >= 60,
+    `expected the disk-read suite, got ${selected.length}`
+  );
+  const bins = packSourceReadTests(selected, 8);
+  assert.equal(bins.length, 8);
+  const union = bins.flat();
+  assert.equal(union.length, selected.length, 'a file is packed twice');
+  assert.deepEqual([...union].sort(), [...selected].sort());
+  for (const bin of bins) {
+    assert.deepEqual(bin, [...bin].sort(), 'bin order is not deterministic');
+  }
+  // Packing is independent of the input order every shard happens to see.
+  const reversed = packSourceReadTests([...selected].reverse(), 8);
+  assert.deepEqual(reversed, bins);
+  // LPT invariant: no file can move to a lighter bin and improve the balance.
+  const weight = file => sourceReadTestWeight(file);
+  const loads = bins.map(bin => bin.reduce((ms, file) => ms + weight(file), 0));
+  const lightest = Math.min(...loads);
+  bins.forEach((bin, index) => {
+    for (const file of bin) {
+      assert.ok(
+        loads[index] - weight(file) <= lightest + 1e-9,
+        `${file} could move to a lighter contract shard`
+      );
+    }
+  });
+});
+
+test('the duration ledger only lists disk-read tests that still exist', () => {
+  const known = new Set(
+    sourceReadTests().map(test => test.slice('apps/web/'.length))
+  );
+  const stale = Object.keys(WEB_SOURCE_READ_DURATIONS.files).filter(
+    file => !known.has(file)
+  );
+  assert.deepEqual(stale, [], 'drop renamed ledger entries');
 });
 
 test('the CLI never reads --shard as a changed path and rejects an invalid shard', () => {
