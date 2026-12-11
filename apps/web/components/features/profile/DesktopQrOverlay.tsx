@@ -4,20 +4,20 @@ import { IconButton } from '@jovie/ui';
 import { Smartphone, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getQrCodeDataUrl, QRCode } from '@/components/molecules/QRCode';
+import { PROFILE_PHONE_TRANSFER_MEDIA_QUERY } from '@/features/profile/contracts';
 import { PROFILE_Z } from '@/lib/profile/z-index-constants';
 import './DesktopQrOverlay.glow.css';
 
 interface DesktopQrOverlayProps {
   readonly handle: string;
+  readonly showLauncher?: boolean;
 }
 
 function resolveDesktopQrPresentation(handle: string): {
   mode: 'hidden' | 'icon' | 'open';
   url: string;
 } {
-  const isMdUp = globalThis.matchMedia('(min-width: 768px)').matches;
-  const hasFinePointer = globalThis.matchMedia('(any-pointer: fine)').matches;
-  if (!isMdUp || !hasFinePointer) {
+  if (!globalThis.matchMedia(PROFILE_PHONE_TRANSFER_MEDIA_QUERY).matches) {
     return { mode: 'hidden', url: '' };
   }
 
@@ -29,7 +29,10 @@ function resolveDesktopQrPresentation(handle: string): {
   };
 }
 
-export function DesktopQrOverlay({ handle }: Readonly<DesktopQrOverlayProps>) {
+export function DesktopQrOverlay({
+  handle,
+  showLauncher = true,
+}: Readonly<DesktopQrOverlayProps>) {
   const [mode, setMode] = useState<'hidden' | 'icon' | 'open'>('hidden');
   const [url, setUrl] = useState('');
   const openCardRef = useRef<HTMLDivElement>(null);
@@ -39,6 +42,7 @@ export function DesktopQrOverlay({ handle }: Readonly<DesktopQrOverlayProps>) {
   // hold the load event; the gate stays because the generation effect and the
   // card's own render both belong after load on a cold visit.
   const [pageLoaded, setPageLoaded] = useState(false);
+  const shouldWarmQr = showLauncher || mode === 'open';
 
   useEffect(() => {
     if (globalThis.document?.readyState === 'complete') {
@@ -51,21 +55,19 @@ export function DesktopQrOverlay({ handle }: Readonly<DesktopQrOverlayProps>) {
   }, []);
 
   useEffect(() => {
-    if (!pageLoaded || !url) {
+    if (!pageLoaded || !url || !shouldWarmQr) {
       return;
     }
     void getQrCodeDataUrl(url, 120).catch(() => null);
-  }, [pageLoaded, url]);
+  }, [pageLoaded, shouldWarmQr, url]);
 
   useEffect(() => {
     if (typeof globalThis.matchMedia !== 'function') return;
 
     const onOpen = () => {
-      const isMdUp = globalThis.matchMedia('(min-width: 768px)').matches;
-      const hasFinePointer = globalThis.matchMedia(
-        '(any-pointer: fine)'
-      ).matches;
-      if (!isMdUp || !hasFinePointer) return;
+      if (!globalThis.matchMedia(PROFILE_PHONE_TRANSFER_MEDIA_QUERY).matches) {
+        return;
+      }
       setMode('open');
       setUrl(`${globalThis.location.origin}/${handle}`);
     };
@@ -76,36 +78,25 @@ export function DesktopQrOverlay({ handle }: Readonly<DesktopQrOverlayProps>) {
     };
   }, [handle]);
 
-  useEffect(() => {
-    if (typeof globalThis.matchMedia !== 'function') return;
-
-    const presentation = resolveDesktopQrPresentation(handle);
-    setMode(presentation.mode);
-    setUrl(presentation.url);
-  }, [handle]);
-
   // React to viewport resizes: show on desktop if not dismissed, hide on mobile
   useEffect(() => {
     if (typeof globalThis.matchMedia !== 'function') return;
 
-    const mqlMd = globalThis.matchMedia('(min-width: 768px)');
-    const mqlPointer = globalThis.matchMedia('(any-pointer: fine)');
+    const media = globalThis.matchMedia(PROFILE_PHONE_TRANSFER_MEDIA_QUERY);
 
-    const onChange = (_e: MediaQueryListEvent | MediaQueryList) => {
+    const onChange = () => {
       const presentation = resolveDesktopQrPresentation(handle);
       setMode(presentation.mode);
       setUrl(presentation.url);
     };
 
     // Initial sync in case state drifted
-    onChange(mqlMd);
+    onChange();
 
-    mqlMd.addEventListener('change', onChange);
-    mqlPointer.addEventListener('change', onChange);
+    media.addEventListener('change', onChange);
 
     return () => {
-      mqlMd.removeEventListener('change', onChange);
-      mqlPointer.removeEventListener('change', onChange);
+      media.removeEventListener('change', onChange);
     };
   }, [handle]);
 
@@ -188,7 +179,7 @@ export function DesktopQrOverlay({ handle }: Readonly<DesktopQrOverlayProps>) {
         </div>
       )}
 
-      {mode === 'icon' && (
+      {showLauncher && mode === 'icon' && (
         <div
           key='reopen'
           className={`fixed bottom-4 right-4 ${PROFILE_Z.DRAWER_CONTENT} animate-in fade-in slide-in-from-bottom-3 duration-cinematic ease-out motion-reduce:animate-none`}

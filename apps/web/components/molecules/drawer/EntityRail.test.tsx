@@ -174,6 +174,19 @@ describe('EntityRail', () => {
     expect(statusRow?.querySelector('button')).toBeNull();
   });
 
+  it('does not reserve property wrappers for an empty value', () => {
+    renderReleaseRail({
+      overviewProperties: [
+        { label: 'Empty', value: null },
+        { label: 'Measured', value: 0 },
+      ],
+    });
+    expect(screen.getByTestId('entity-rail-property-row')).toHaveTextContent(
+      'Measured0'
+    );
+    expect(screen.queryByText('Empty')).not.toBeInTheDocument();
+  });
+
   it('keeps supplied overview content and opens the full shared activity feed', () => {
     renderReleaseRail({ overviewContent: <p>Existing entity controls</p> });
     expect(screen.getByText('Existing entity controls')).toBeVisible();
@@ -236,6 +249,11 @@ describe('EntityRail', () => {
     expect(
       screen.getByText(/select a release to see details/i)
     ).toBeInTheDocument();
+  });
+
+  it('allows a domain to preserve its empty-state instruction', () => {
+    renderReleaseRail({ isEmpty: true, emptyMessage: 'Select a draft.' });
+    expect(screen.getByText('Select a draft.')).toBeInTheDocument();
   });
 
   it('applies the wide (480) variant for document editors', () => {

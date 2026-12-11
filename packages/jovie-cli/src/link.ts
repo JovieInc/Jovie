@@ -11,6 +11,7 @@ import {
  * Mirrors apps/web/lib/smart-link-mvp/contract.ts (JOV-16518). The CLI ships
  * on its own, so it copies the wire contract instead of importing it. Keep the
  * two in step: same query bound, kinds, error codes and result fields.
+ * link-contract-drift.test.ts fails the CLI lane the moment they disagree.
  */
 export const LINK_QUERY_MAX = 300;
 export const LINK_KINDS = ['track', 'artist'] as const;
@@ -41,17 +42,21 @@ export interface LinkCandidate {
   readonly artworkUrl: string | null;
 }
 
+export const LINK_STATUSES = [
+  'created',
+  'existing',
+  'needs_choice',
+  'not_found',
+  'error',
+] as const;
+export type LinkStatus = (typeof LINK_STATUSES)[number];
+
 /**
  * `code` is the short-link code on created/existing results and a machine
  * error code on error results.
  */
 export interface LinkResult {
-  readonly status:
-    | 'created'
-    | 'existing'
-    | 'needs_choice'
-    | 'not_found'
-    | 'error';
+  readonly status: LinkStatus;
   readonly code?: string;
   readonly shortUrl?: string | null;
   readonly pageUrl?: string | null;
@@ -184,7 +189,7 @@ export function linkErrorMessage(
     case 'RATE_LIMITED':
       return `Too many link requests. ${retryWhen(retryAfterSeconds, 'Retry in a minute.')}`;
     case 'UNSUPPORTED_INPUT':
-      return 'Jovie cannot make a link from that input. Pass an ISRC, a UPC, or a Spotify, Apple Music, YouTube, Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL.';
+      return 'Jovie cannot make a link from that input. Pass an ISRC, a UPC, or a Spotify, Apple Music, or Deezer track, album, or artist URL.';
     case 'NOT_FOUND':
       return 'No release matches that input. Check the ISRC, UPC, or URL.';
     case 'FEATURE_DISABLED':

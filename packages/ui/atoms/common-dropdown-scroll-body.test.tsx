@@ -8,6 +8,7 @@ import {
   getMenuScrollEdges,
   getMenuScrollMask,
   getScrollBodyWidth,
+  keepRowInScrollPadding,
   MENU_SCROLL_BODY,
   MENU_SCROLL_FADE_SIZE,
 } from './common-dropdown-scroll-body';
@@ -99,6 +100,81 @@ describe('getMenuScrollMask', () => {
     expect(getMenuScrollMask({ top: true, bottom: false })).toBe(
       `linear-gradient(to bottom, transparent, black ${MENU_SCROLL_FADE_SIZE}, black calc(100% - 0px), transparent)`
     );
+  });
+});
+
+describe('keepRowInScrollPadding', () => {
+  function fakeList(
+    scrollTop: number,
+    top: number,
+    height: number,
+    pad: string
+  ) {
+    const list = document.createElement('div');
+    list.scrollTop = scrollTop;
+    list.getBoundingClientRect = () =>
+      ({
+        top,
+        bottom: top + height,
+        height,
+        left: 0,
+        right: 100,
+        width: 100,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    const computed = vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      () =>
+        ({
+          scrollPaddingBlockStart: pad,
+          scrollPaddingBlockEnd: pad,
+        }) as CSSStyleDeclaration
+    );
+    return { list, restore: () => computed.mockRestore() };
+  }
+
+  function row(top: number, height: number) {
+    const el = document.createElement('div');
+    el.getBoundingClientRect = () =>
+      ({
+        top,
+        bottom: top + height,
+        height,
+        left: 0,
+        right: 100,
+        width: 100,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    return el;
+  }
+
+  it('scrolls a row below the fade padding into view', () => {
+    const { list, restore } = fakeList(0, 100, 200, '24px');
+    keepRowInScrollPadding(list, row(280, 32));
+    restore();
+    // 280 + 32 bottom vs 300 visible, minus 24px end padding -> 312 - 276
+    expect(list.scrollTop).toBe(36);
+  });
+
+  it('leaves a row already inside the padded viewport untouched', () => {
+    const { list, restore } = fakeList(50, 100, 200, '24px');
+    keepRowInScrollPadding(list, row(160, 32));
+    restore();
+    expect(list.scrollTop).toBe(50);
+  });
+
+  it('scrolls a row clipped by the top fade back down', () => {
+    const { list, restore } = fakeList(120, 100, 200, '24px');
+    keepRowInScrollPadding(list, row(110, 32));
+    restore();
+    expect(list.scrollTop).toBe(106);
+  });
+
+  it('ignores a missing list or row', () => {
+    expect(() => keepRowInScrollPadding(null, null)).not.toThrow();
   });
 });
 
