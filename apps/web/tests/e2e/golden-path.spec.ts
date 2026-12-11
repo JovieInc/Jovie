@@ -9,6 +9,7 @@ import {
   hasAdminCredentials,
 } from '../helpers/auth';
 import {
+  assertNoForeignImportResidue,
   selectGoldenPathArtist,
   teardownGoldenPathRun,
 } from './helpers/claim-dogfood-fixtures';
@@ -1089,6 +1090,9 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // JOV-9758 / JOV-9771: the real onboarding import must land without a
     // manual Spotify sync. In Preview, leave the browser on the automatic
     // offer so the journey can prove its first impression before navigating.
+    if (previewCertification) {
+      await assertNoForeignImportResidue(sql, TEST_SPOTIFY_ARTIST.id);
+    }
     await expect
       .poll(
         async () => {

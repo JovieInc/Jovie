@@ -18,7 +18,7 @@ A changed fingerprint requires review of its related documentation; it does not 
 - `.nvmrc` — Local manifest or workflow; review related instructions when changed (SHA-256 `c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4`)
 - `pnpm-workspace.yaml` — Local manifest or workflow; review related instructions when changed (SHA-256 `a44a810c60e53213e6d3720322c545cb93c523a5ed8b68e27bdf031c66fc87b9`)
 - `canon/OPERATING_SYSTEM.md` — Company canon; review portable repository contract after changes (SHA-256 `336cc0eaea868b17b19503880d323151179213adf718298604b937bb0f135fb5`)
-- `canon/ENGINEERING.md` — Company engineering canon; review portable repository contract after changes (SHA-256 `37e134e317b710e8b5e39f8643b1b843eb8912e0cb30cb65db703a64298e68ba`)
+- `canon/ENGINEERING.md` — Company engineering canon; review portable repository contract after changes (SHA-256 `4d482c8eca78ef39fc8c82d87856190d2aef54521d965dc3d31a92ff986ddca4`)
 - `canon/FLEET.md` — Company fleet canon; review portable repository contract after changes (SHA-256 `5ab1233e02d9be4b652229b570bd31d774eb0404bb84d04dc7044e0f1da5feaa`)
 - `docs/company/REPOSITORY_SOURCE_CONTRACT.md` — Portable shared source; independently update pinned consumers after review (SHA-256 `f6bb8cdfdc317ed4ac3b99f8d2fc18a9647124c4fb807b1eef274892447b184f`)
 

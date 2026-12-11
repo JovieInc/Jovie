@@ -6,6 +6,12 @@ import {
   SHARED_E2E_ARTIST_POOL,
   selectUnclaimedCertArtist,
 } from '@/lib/synthetic/prodcert-artist-fixture';
+import {
+  assertNoForeignImportResidue,
+  releaseGoldenPathImportResidue,
+} from './golden-path-import-residue';
+
+export { assertNoForeignImportResidue, releaseGoldenPathImportResidue };
 
 /**
  * Fixture artists for the $12 claim dogfood (never real artists).
@@ -381,9 +387,14 @@ export async function selectGoldenPathArtist(
         (_, index) => index % 2 === (track === 'paid' ? 0 : 1)
       )
     : SHARED_E2E_ARTIST_POOL;
-  return selectUnclaimedCertArtist(pool, async spotifyId => {
+  const artist = await selectUnclaimedCertArtist(pool, async spotifyId => {
     const rows =
       await sql`SELECT 1 FROM creator_profiles WHERE spotify_id = ${spotifyId} LIMIT 1`;
     return rows.length > 0;
-  }).then(a => ({ id: a.spotifyId, name: a.name, url: a.url }));
+  });
+  if (track) {
+    await releaseGoldenPathImportResidue(sql, artist.spotifyId);
+    await assertNoForeignImportResidue(sql, artist.spotifyId);
+  }
+  return { id: artist.spotifyId, name: artist.name, url: artist.url };
 }
