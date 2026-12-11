@@ -1000,11 +1000,14 @@ jobs:
           owner: JovieInc
           repositories: Ops
           permission-contents: read
+      # ops-ref: ef9b9beaf09bbd843bd1b2dbeace609d832defde
+      # Explicit ref skips GET /repos/JovieInc/Ops (installation default-branch lookup).
       - name: Checkout private privacy lists
         if: steps.reuse.outputs.reuse != 'true' && !github.event.pull_request.head.repo.fork
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: JovieInc/Ops
+          ref: ef9b9beaf09bbd843bd1b2dbeace609d832defde
           token: ${{ steps.privacy-lists-token.outputs.token }}
           path: ops-private
           sparse-checkout: jovie-private/privacy
