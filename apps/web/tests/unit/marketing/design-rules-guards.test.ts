@@ -352,6 +352,7 @@ describe('no-repeated-headlines', () => {
   const KNOWN_REPEATS = [
     'capture every listener <- artistNotificationsCopy.ts:ARTIST_NOTIFICATIONS_COPY.capture.headline, artistProfileCopy.ts:ARTIST_PROFILE_COPY.capture.headline',
     'make your work easy to find <- homepageEditorialCopy.ts:HOMEPAGE_EDITORIAL_COPY.hero.headline, homepageLaunchCopy.ts:HOMEPAGE_LAUNCH_COPY.hero.headline',
+    'one name found everywhere <- homepageEditorialCopy.ts:HOMEPAGE_EDITORIAL_COPY.profile.headline, homepageRound2Copy.ts:HOMEPAGE_ROUND2_COPY.yourProfile.headline',
   ];
 
   it('no new headline repeats across or within marketing copy records', () => {

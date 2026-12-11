@@ -26,6 +26,14 @@
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/47256924858/job/144786424454 records the fixture as server-rendered on demand. Its colocated route test verifies production denial even with fixture flags and no admin request in the admitted fixture.",
       "expiresOn": "2026-12-18"
     },
+    "/renders/surfaces/homepage-round-2": {
+      "owner": "@itstimwhite",
+      "reason": "The homepage round-2 section stack render fixture admits only in CI/E2E via the same runtime gate as other /renders surfaces; it must stay server-rendered on demand.",
+      "issue": "JOV-17142",
+      "removalCondition": "Remove once the protected route snapshot records dynamic for this fixture or the surface moves under an existing admitted /renders prefix.",
+      "evidence": "Colocated route test mirrors founder-funnel production denial; preview at /renders/surfaces/homepage-round-2 for marketing section QA.",
+      "expiresOn": "2026-12-18"
+    },
     "/l/[code]": {
       "owner": "@itstimwhite",
       "reason": "Unclaimed Jovie Link reader and claim pages look up the short code and click/principal state on every request; static or ISR would serve stale or empty link state.",
@@ -327,6 +335,7 @@
     "/renders/profile-admission": "dynamic",
     "/renders/surfaces/[surface]": "dynamic",
     "/renders/surfaces/founder-funnel": "dynamic",
+    "/renders/surfaces/homepage-round-2": "dynamic",
     "/report": "dynamic",
     "/robots.txt": "static",
     "/sandbox": "static html=21440",
