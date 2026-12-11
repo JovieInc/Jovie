@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compare, countSource } from './table-chip-ratchet.mjs';
+import {
+  compare,
+  countSource,
+  listTrackedWebFiles,
+  WEB_INVENTORY_MAX_BUFFER,
+} from './table-chip-ratchet.mjs';
+
+test('allows the tracked web inventory to exceed Node’s default buffer', () => {
+  const inventory = `${'apps/web/components/Component.tsx\0'.repeat(60_000)}`;
+  let options;
+  const files = listTrackedWebFiles((_command, _args, receivedOptions) => {
+    options = receivedOptions;
+    return inventory;
+  });
+  assert.equal(files.length, 60_001);
+  assert.equal(options.maxBuffer, WEB_INVENTORY_MAX_BUFFER);
+  assert.ok(options.maxBuffer > Buffer.byteLength(inventory));
+});
 
 test('counts legacy components, aliases and inline pills in table renderers', () => {
   assert.equal(
