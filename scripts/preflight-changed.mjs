@@ -601,6 +601,15 @@ export async function main({
       return '';
     }
   };
+  // The size headroom rule is about growth, so it needs the file at the diff
+  // base. A path the base cannot show is unknown, not empty.
+  const readBaseFile = p => {
+    const result = spawnSync('git', ['show', `${mergeBase}:${p}`], {
+      cwd,
+      encoding: 'utf8',
+    });
+    return result.status === 0 ? result.stdout : null;
+  };
   const migrationChanged = paths.some(p =>
     /^apps\/web\/(?:drizzle\/|scripts\/(?:check-migrations|validate-migrations)\.sh|scripts\/online-index-migrate\.ts)/.test(
       p
@@ -891,7 +900,9 @@ export async function main({
     body.template = PR_BODY_SKELETON;
   }
 
-  const companion = companionChecklist(files, readFile).filter(i => !i.done);
+  const companion = companionChecklist(files, readFile, readBaseFile).filter(
+    i => !i.done
+  );
 
   log('\n== preflight:changed summary');
   const red = results.filter(r => r.status === 'FAIL');

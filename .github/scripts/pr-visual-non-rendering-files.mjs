@@ -6,6 +6,7 @@ import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { CONTENT_CATALOG_FILES } from './pr-visual-non-rendering-content-catalog.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
@@ -16,7 +17,9 @@ import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-pho
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
+import { SERVER_DATA_FILES } from './pr-visual-non-rendering-server-data.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
+import { TASK_SERVER_FILES } from './pr-visual-non-rendering-task-server.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the JOV-15384/JOV-8731 failures. Keep this explicit: a
@@ -145,27 +148,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/teleprompter/takes/upload-token/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
-  'apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts',
-  'apps/web/app/app/(shell)/dashboard/releases/task-actions.ts',
-  'apps/web/app/app/(shell)/dashboard/tasks/recording-actions.ts',
-  'apps/web/app/app/(shell)/dashboard/tasks/saved-release-plan-actions.ts',
-  'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
   'apps/web/lib/a11y/modal-focus-boundary.ts', // focus trap: no paint
-  'apps/web/lib/actions/execution-ledger.server.ts',
-  'apps/web/lib/actions/fleet/dispatcher.ts',
-  'apps/web/lib/actions/fleet/worker-identity.ts',
-  'apps/web/lib/actions/owner/dispatcher.ts',
-  'apps/web/lib/actions/owner/http.ts',
-  // Outbound fetch wrappers (timeout, Retry-After retries); bounded-fetch tests prove behavior.
-  'apps/web/lib/http/bounded-fetch.ts',
-  'apps/web/lib/http/server-fetch.ts',
-  'apps/web/lib/actions/owner/model.ts',
-  'apps/web/lib/actions/owner/retention.ts',
-  'apps/web/lib/actions/owner/tasks.ts',
-  'apps/web/lib/actions/task-agents/authority.server.ts',
-  'apps/web/lib/actions/task-agents/discovery.ts',
-  'apps/web/lib/actions/task-agents/http.ts',
-  'apps/web/lib/actions/task-agents/operations.server.ts',
   // Public discovery documents return text/plain or negotiated Markdown.
   // Their route suites verify the links, format, and guidance.
   'apps/web/app/llms-full.txt/route.ts',
@@ -190,11 +173,6 @@ export const NON_RENDERING_FILES = new Set([
   // markup; PostKeepEnrichmentChips / OnboardingChat callers paint on /start.
   'apps/web/lib/onboarding/onboarding-enrichment-cta-bridge.ts',
   'apps/web/components/features/onboarding/usePostKeepEnrichmentCtaBridge.ts',
-  'apps/web/lib/billing/webhook-replay.ts',
-  // Billing status JSON + Redis stale cache; TasksRoute/tasks-gate callers
-  // capture the painted mount/upgrade surface on /app/tasks.
-  'apps/web/app/api/billing/status/route.ts',
-  'apps/web/lib/billing/status-cache.ts',
   // Test-account lease service, its cron-bearer routes and the scheduled
   // cleanup job: HTTP and SQL only, certified by their PGlite proof tests.
   'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
@@ -277,21 +255,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/leads/buyer-signals.ts',
   'apps/web/lib/leads/public-link-observation.ts',
   'apps/web/lib/leads/public-link-page-parsers.ts',
-  'apps/web/lib/privacy/data-classes.ts',
-  'apps/web/lib/db/client/connection.ts',
-  'apps/web/lib/db/client/schema-db.ts',
-  'apps/web/lib/db/client/types.ts',
   'apps/web/lib/db/creator-documents/task-recording.ts',
   // JOV-16787 maps selection positions and keeps quotes without rendering.
   'apps/web/lib/creator-documents/comment-anchor.ts',
-  'apps/web/lib/db/fleet-task-scope.ts',
-  'apps/web/lib/db/schema/action-executions.ts',
-  'apps/web/lib/db/schema/api-keys.ts',
-  'apps/web/lib/db/schema/creator-person-facts.ts',
-  'apps/web/lib/db/schema/enums.ts',
-  'apps/web/lib/db/schema/index.ts',
-  'apps/web/lib/db/schema/profile-creation-attributions.ts',
-  'apps/web/lib/db/schema/tasks.ts',
   // Read-only daily dogfood probe; its route suite and unit tests prove it.
   'apps/web/lib/dogfood/account-truth.ts',
   'apps/web/lib/dogfood/presence-truth.ts',
@@ -315,34 +281,15 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/flags/registry.ts',
   'apps/web/lib/flags/server.ts',
   ...INGESTION_FLOW_FILES,
+  'apps/web/lib/ingestion/flows/profile-creation.ts',
+  'apps/web/lib/ingestion/flows/social-platform-flow.ts',
+  'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
   // Repository guidance; no rendered route or application import consumes it.
   'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',
-  'apps/web/lib/rate-limit/agent-profile-config.ts',
-  'apps/web/lib/rate-limit/agent-profile-limiters.ts',
-  'apps/web/lib/rate-limit/ai-egress.ts',
-  'apps/web/lib/rate-limit/config.ts',
-  'apps/web/lib/rate-limit/index.ts',
-  'apps/web/lib/rate-limit/limiters.ts',
-  'apps/web/lib/rate-limit/outage-policy.ts',
-  'apps/web/lib/rate-limit/utils.ts', // HTTP response headers and quota helpers
   // SEO certify debt baseline: read only by the seo-certify script and its
   // sweep test, which prove it; no route renders it.
   'apps/web/lib/seo/seo-certify-baseline.json',
-  // Server env schema: validation only, renders nothing.
-  'apps/web/lib/env-server-schema.ts',
-  'apps/web/lib/screenshots/registry.ts',
-  'apps/web/lib/stripe/customer-sync.ts',
-  'apps/web/lib/stripe/customer-sync/billing-info.ts',
-  'apps/web/lib/stripe/customer-sync/index.ts',
-  'apps/web/lib/stripe/customer-sync/queries.ts',
-  'apps/web/lib/stripe/customer-sync/types.ts',
-  'apps/web/lib/stripe/customer-sync/update-status.ts',
-  'apps/web/lib/stripe/webhooks/base-handler.ts',
-  'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
-  'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
-  'apps/web/lib/stripe/webhooks/reconciliation.ts',
-  'apps/web/lib/stripe/webhooks/utils.ts',
   // Synthetic fixture plans, SQL reconciliation and DB-host validation only.
   // PGlite/guard suites and the exact-deployment semantic canary prove them.
   'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
@@ -352,67 +299,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/synthetic/provision-private-launch-fixture.server.ts',
   // Used by the standalone /you seed CLI and its tests.
   'apps/web/lib/synthetic/you-proof-db-store.ts',
-  'apps/web/lib/tasks/agent-assignment-contract.ts',
-  'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
-  'apps/web/lib/tasks/agent-assignment.server.ts',
-  'apps/web/lib/tasks/agent-connection-state.server.ts',
-  'apps/web/lib/tasks/agent-connections.server.ts',
-  'apps/web/lib/tasks/agent-execution-state.server.ts',
-  'apps/web/lib/tasks/agent-execution.server.ts',
-  'apps/web/lib/tasks/agent-mutation-guard.server.ts',
-  'apps/web/lib/tasks/agent-results.server.ts',
-  'apps/web/lib/tasks/agent-retirement.server.ts',
-  'apps/web/lib/tasks/dedupe-release-tasks.ts',
-  'apps/web/lib/tasks/errors.ts',
-  'apps/web/lib/tasks/mutation-validation.server.ts',
-  'apps/web/lib/tasks/mutations.server.ts',
-  'apps/web/lib/tasks/playbooks/instantiate.ts',
-  'apps/web/lib/tasks/playbooks/materialize-release-plan.server.ts',
-  'apps/web/lib/tasks/playbooks/saved-release-plan.server.ts',
-  'apps/web/lib/tasks/playbooks/saved-release-plan.ts',
-  'apps/web/lib/tasks/playbooks/types.ts',
-  'apps/web/lib/tasks/readers.server.ts',
-  'apps/web/lib/tasks/recording-attention-contract.ts',
-  'apps/web/lib/tasks/recording-attention-queue.ts',
-  'apps/web/lib/tasks/recording-attention-recipient.server.ts',
-  'apps/web/lib/tasks/recording-attention.server.ts',
-  'apps/web/lib/tasks/recording-intent.server.ts',
-  'apps/web/lib/tasks/recording-lease.ts',
-  'apps/web/lib/tasks/recording-state.server.ts',
-  'apps/web/lib/tasks/recording-takes.server.ts',
-  'apps/web/lib/tasks/recording-workflow.server.ts',
-  'apps/web/lib/tasks/task-move-helpers.server.ts',
-  'apps/web/lib/tasks/task-update.ts',
-  'apps/web/lib/tasks/task-view.ts',
-  'apps/web/lib/tasks/types.ts',
-  'apps/web/lib/teleprompter/takes/route-error.ts',
-  'apps/web/lib/teleprompter/takes/server.ts',
   // Address normalization and send-block predicates; no component, copy or
   // formatting for display (JOV-13012).
   'apps/web/lib/utils/email.ts',
-  // Book discovery: catalog fetchers, pure parsers, author matching, ISBN math
-  // and store URL building. No caller renders it yet; the book smart link page
-  // that does is its own surface.
-  'apps/web/lib/book-discovery/__fixtures__/quiet-advantage.ts',
-  'apps/web/lib/book-discovery/author-match.ts',
-  'apps/web/lib/book-discovery/discover.ts',
-  'apps/web/lib/book-discovery/isbn.ts',
-  'apps/web/lib/book-discovery/sources.ts',
-  'apps/web/lib/book-discovery/store-links.ts',
-  'apps/web/lib/book-discovery/types.ts',
-  // Work Files panel attach-elsewhere helpers: pure functions moved out of
-  // LibraryFilesPanel.tsx, which renders their result and carries the capture.
-  'apps/web/components/features/library/library-attach-elsewhere.ts',
-  // Add Version rules and its browser upload (hash, length, blob, POST): the
-  // LibraryAddVersion row renders their result and carries the Work capture.
-  'apps/web/components/features/library/library-add-version-upload.ts',
-  'apps/web/components/features/library/library-add-version.ts',
-  // Merch phrase choice: wearability scoring, catalog source candidates and the
-  // chat tool that picks one. No component; the shirt mockups are attached to
-  // the PR as evidence instead.
-  'apps/web/lib/chat/tools/merch-tools.ts',
-  'apps/web/lib/merch/phrase-wearability.ts',
-  'apps/web/lib/merch/source-candidates.ts',
   // Server-only generation, receipt logging, and Printful persistence.
   // Merch cards that display the results retain their own visual routing.
   'apps/web/lib/merch/design-generation.ts',
@@ -421,18 +310,6 @@ export const NON_RENDERING_FILES = new Set([
   // Today email HTML and signed review links have no browser route.
   'apps/web/lib/content-universe/review-token.ts',
   'apps/web/lib/content-universe/today-email.ts',
-  // Smart link catalog sources: data only (JOV-16519).
-  'apps/web/lib/music-resolver/in-house-contracts.ts',
-  'apps/web/lib/music-resolver/in-house-sources.ts',
-  'apps/web/lib/music-resolver/in-house.ts',
-  'apps/web/lib/music-resolver/match-confidence.ts',
-  'apps/web/lib/music-resolver/track-name-match.ts',
-  'apps/web/lib/music-resolver/version-classifier.ts',
-  'apps/web/lib/music-resolver/waterfall/adapters.ts',
-  'apps/web/lib/music-resolver/waterfall/identity.ts',
-  'apps/web/lib/music-resolver/waterfall/metadata.ts',
-  'apps/web/lib/music-resolver/waterfall/public-http.ts',
-  'apps/web/lib/music-resolver/waterfall/runner.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The
@@ -488,6 +365,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/parse-input.ts',
   'apps/web/lib/youtube-library/isrc.ts',
   ...SMART_LINK_FILES,
+  ...TASK_SERVER_FILES,
+  ...SERVER_DATA_FILES,
+  ...CONTENT_CATALOG_FILES,
   ...PIPELINE_BACKEND_FILES,
   ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,
