@@ -1668,9 +1668,19 @@ jobs:
         shell: bash
         env:
           SOURCE_PRESERVE_MODE: capture
+          SOURCE_GUARD_TRUSTED_REF: ${{ steps.source_guard_merge.outputs.trusted_ref }}
           SOURCE_PRESERVE_DIR: ${{ runner.temp }}/source-generation-preserved
           SOURCE_EXPECTED_DIGEST: ${{ steps.source_guard_merge.outputs.head_digest }}
-        run: node scripts/lib/source-generation-preserve.mjs
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_GUARD_TRUSTED_REF" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          root="$(mktemp -d "$RUNNER_TEMP/source-generation-helper.XXXXXX")"
+          trap 'rm -rf "$root"' EXIT
+          if ! git --no-replace-objects cat-file blob "$SOURCE_GUARD_TRUSTED_REF:scripts/lib/source-generation-preserve.mjs" > "$root/source-generation-preserve.mjs"; then
+            printf 'captured=false\nrestored=false\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$root/source-generation-preserve.mjs"
       - name: Preserve merged action generation
         if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_guard_actions
@@ -1795,10 +1805,20 @@ jobs:
         shell: bash
         env:
           SOURCE_PRESERVE_MODE: restore
+          SOURCE_GUARD_TRUSTED_REF: ${{ steps.source_guard_merge.outputs.trusted_ref }}
           SOURCE_PRESERVE_DIR: ${{ runner.temp }}/source-generation-preserved
           SOURCE_EXPECTED_DIGEST: ${{ steps.source_guard_merge.outputs.head_digest }}
           SOURCE_DEPENDENCY_HELPER: ${{ steps.source_guard_merge.outputs.helper_root }}/scripts/lib/ci-dependency-workspace.mjs
-        run: node scripts/lib/source-generation-preserve.mjs
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_GUARD_TRUSTED_REF" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          root="$(mktemp -d "$RUNNER_TEMP/source-generation-helper.XXXXXX")"
+          trap 'rm -rf "$root"' EXIT
+          if ! git --no-replace-objects cat-file blob "$SOURCE_GUARD_TRUSTED_REF:scripts/lib/source-generation-preserve.mjs" > "$root/source-generation-preserve.mjs"; then
+            printf 'captured=false\nrestored=false\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$root/source-generation-preserve.mjs"
       - name: Restore source head dependencies
         if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true' && steps.source_generation_restore.outputs.restored != 'true')
         id: source_head_dependencies
