@@ -21,6 +21,10 @@ export const AUTH_DATA_FILES = [
   // JOVI-191: the final-response decorator sets CSP and consent cookies on
   // an existing response; it renders nothing. The CSP policy suites cover it.
   'apps/web/lib/auth/final-response.ts',
+  // JOV-230: the HUD gate returns a decision, never markup. The optional
+  // hasSessionCookie short-circuit reuses the same cookie-presence check the
+  // proxy runs, so a cookieless request is refused before any render path.
+  'apps/web/lib/auth/hud.ts',
   // Better Auth secrets at rest: cipher helpers, the column allowlist and the
   // ba_* table definitions. Server data only; no component renders them.
   'apps/web/lib/auth/ba-token-encryption.ts',

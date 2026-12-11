@@ -9,7 +9,17 @@ import { eq } from 'drizzle-orm';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { creatorProfiles, profilePhotos } from '@/lib/db/schema/profiles';
 import { publicEnv } from '@/lib/env-public';
-import { isAllowedAvatarHostname } from '@/lib/images/avatar-hosts';
+import { env } from '@/lib/env-server';
+import {
+  type AvatarHostPolicyInput,
+  buildAvatarAllowedHostnames,
+  resolveAvatarImageUrl,
+} from '@/lib/images/avatar-source-policy';
+import { AVATAR_MAX_FILE_SIZE_BYTES } from '@/lib/images/config';
+import {
+  downloadImage,
+  readResponseBytesWithLimit,
+} from '@/lib/ingestion/avatar/http-client';
 import { applyProfileEnrichment } from '@/lib/ingestion/profile';
 import { buildThemeWithProfileAccent } from '@/lib/profile/profile-theme.server';
 import type { AvatarFetchResult, AvatarUploadResult } from './types';
@@ -18,68 +28,32 @@ import type { AvatarFetchResult, AvatarUploadResult } from './types';
 const VERCEL_PROJECT_PREFIXES = ['jovie-', 'shouldimake-'] as const;
 
 /**
- * Builds the set of allowed hostnames for avatar uploads.
- * Includes:
- * - localhost for development
- * - The hostname from NEXT_PUBLIC_APP_URL (e.g., jov.ie)
- * - The normalized NEXT_PUBLIC_PROFILE_HOSTNAME
- * - Known OAuth provider hostnames (Google, GitHub, Clerk, etc.)
+ * Host policy inputs for remote avatar fetches and uploads.
+ * Loopback hosts and plain HTTP are development conveniences only: a deployed
+ * environment never fetches them.
+ */
+function avatarHostPolicy(): AvatarHostPolicyInput {
+  return {
+    appUrl: publicEnv.NEXT_PUBLIC_APP_URL,
+    profileHostname: publicEnv.NEXT_PUBLIC_PROFILE_HOSTNAME,
+    isProduction: env.NODE_ENV === 'production',
+  };
+}
+
+/**
+ * Builds the set of allowed hostnames for avatar uploads and fetches.
+ * Known OAuth provider hostnames (Google, GitHub, Spotify, etc.) are checked
+ * separately by the policy module against the CDN registry.
  */
 function buildAllowedHostnames(): Set<string> {
-  const allowed = new Set<string>(['localhost']);
-
-  // Add hostname from NEXT_PUBLIC_APP_URL
-  const appUrl = publicEnv.NEXT_PUBLIC_APP_URL;
-  if (appUrl) {
-    try {
-      const parsed = new URL(appUrl);
-      allowed.add(parsed.hostname);
-    } catch {
-      // Invalid URL, skip
-    }
-  }
-
-  // Add NEXT_PUBLIC_PROFILE_HOSTNAME — normalize in case it includes protocol/port
-  const profileHostname = publicEnv.NEXT_PUBLIC_PROFILE_HOSTNAME;
-  if (profileHostname) {
-    try {
-      const parsed = new URL(`https://${profileHostname}`);
-      allowed.add(parsed.hostname);
-    } catch {
-      // Already a bare hostname — use as-is
-      allowed.add(profileHostname);
-    }
-  }
-
-  return allowed;
+  return buildAvatarAllowedHostnames(avatarHostPolicy());
 }
 
 /**
  * Validates and normalizes the remote avatar image URL to prevent SSRF.
- * Only allows HTTP(S) URLs whose hostnames are in the allowed set.
  */
 function getSafeImageUrl(imageUrl: string): string {
-  let url: URL;
-  try {
-    url = new URL(imageUrl);
-  } catch {
-    throw new TypeError('Invalid avatar image URL');
-  }
-
-  // Only allow HTTP(S) schemes
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new TypeError('Invalid avatar image URL protocol');
-  }
-
-  const allowedHostnames = buildAllowedHostnames();
-  if (
-    !allowedHostnames.has(url.hostname) &&
-    !isAllowedAvatarHostname(url.hostname)
-  ) {
-    throw new TypeError('Avatar image host is not allowed');
-  }
-
-  return url.toString();
+  return resolveAvatarImageUrl({ ...avatarHostPolicy(), imageUrl });
 }
 
 /**
@@ -121,14 +95,39 @@ export async function getSafeUploadUrl(): Promise<string> {
   return uploadUrl.toString();
 }
 
+function toArrayBuffer(buffer: Buffer): ArrayBuffer {
+  return buffer.buffer.slice(
+    buffer.byteOffset,
+    buffer.byteOffset + buffer.byteLength
+  ) as ArrayBuffer;
+}
+
 /**
- * Fetches the remote avatar image and validates content type.
+ * Keeps the existing no-retry classification for a body that is not a
+ * supported image, which the shared transport reports by its own names.
  */
-async function fetchAvatarImage(imageUrl: string): Promise<AvatarFetchResult> {
-  const safeImageUrl = getSafeImageUrl(imageUrl);
+function normalizeDownloadError(error: unknown): unknown {
+  if (
+    error instanceof TypeError &&
+    (error.message === 'Unsupported image content type' ||
+      error.message === 'Invalid image bytes')
+  ) {
+    return new TypeError('Invalid content type: not a supported image');
+  }
+  return error;
+}
+
+/**
+ * Development-only fetch for plain HTTP avatar URLs. The hardened transport is
+ * HTTPS-only, so a local avatar server keeps working without weakening a
+ * deployed environment; the byte cap still applies.
+ */
+async function fetchDevelopmentHttpAvatar(
+  safeImageUrl: string
+): Promise<AvatarFetchResult> {
   const source = await fetch(safeImageUrl, {
-    redirect: 'follow', // OAuth providers (Google, GitHub) commonly redirect avatar URLs
-    signal: AbortSignal.timeout(15_000), // 15s timeout — cold starts + OAuth CDNs can be slow
+    redirect: 'follow',
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!source.ok) {
@@ -142,24 +141,32 @@ async function fetchAvatarImage(imageUrl: string): Promise<AvatarFetchResult> {
     throw new TypeError(`Invalid content type: ${contentType}`);
   }
 
-  if (source.bodyUsed) {
-    throw new Error('Response body has already been consumed');
+  const buffer = await readResponseBytesWithLimit(
+    source,
+    AVATAR_MAX_FILE_SIZE_BYTES
+  );
+  return { buffer: toArrayBuffer(buffer), contentType };
+}
+
+/**
+ * Fetches the remote avatar image through the hardened transport.
+ */
+async function fetchAvatarImage(imageUrl: string): Promise<AvatarFetchResult> {
+  const safeImageUrl = getSafeImageUrl(imageUrl);
+
+  if (new URL(safeImageUrl).protocol !== 'https:') {
+    return fetchDevelopmentHttpAvatar(safeImageUrl);
   }
 
-  let buffer: ArrayBuffer;
   try {
-    buffer = await source.arrayBuffer();
+    const downloaded = await downloadImage(safeImageUrl);
+    return {
+      buffer: toArrayBuffer(downloaded.buffer),
+      contentType: downloaded.contentType,
+    };
   } catch (error) {
-    if (
-      error instanceof TypeError &&
-      error.message.includes('detached ArrayBuffer')
-    ) {
-      throw new Error('Response body was detached before reading');
-    }
-    throw error;
+    throw normalizeDownloadError(error);
   }
-
-  return { buffer, contentType };
 }
 
 /**

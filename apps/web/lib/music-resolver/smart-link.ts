@@ -56,6 +56,7 @@ export type SmartLinkCreationResult =
       readonly status: 'not_found';
       readonly retryable: false;
     }
+  | { readonly status: 'unsupported'; readonly retryable: false }
   | {
       readonly status: 'upstream_failure';
       readonly retryable: true;
@@ -83,6 +84,9 @@ function toQuery(input: SmartLinkCreationQuery): InHouseQuery {
 function fromResolution(resolved: InHouseResolution): SmartLinkCreationResult {
   if (resolved.status === 'upstream_error') {
     return { status: 'upstream_failure', retryable: true };
+  }
+  if (resolved.status === 'unsupported') {
+    return { status: 'unsupported', retryable: false };
   }
   if (resolved.status === 'ambiguous') {
     return {
