@@ -25,14 +25,22 @@ class RepairStatusTerminalTest(unittest.TestCase):
         row = lane.end_abandoned_attempt(self.host, opened, lane.RunStopped("signal:15"))
         self.assertEqual((row["terminalState"], row["failureClass"]), ("canceled", "repair_canceled"))
         self.assertEqual(attempt.status_state(row), "failure")
+        path = self.host.state / "runs" / "execution-attempts.jsonl"
+        retry = attempt.claim(path, ident, ledger_fixture.owner(), ledger_fixture.policy(), {}, coordination=coord)
+        self.assertEqual((retry["admitted"], retry["reason"]), (False, "generation_terminal"))
+        with self.assertRaisesRegex(RuntimeError, "stale-fencing-token"):
+            attempt.finish(path, ident, claim["fencingToken"], "succeeded", {}, coordination=coord)
 
-    def test_queued_preserved_repair_is_red_but_admits_its_successor(self):
+    def recovery_fixture(self):
         fixture = lane_fixture.PreservedRecoveryTest(
             "test_published_preserved_checkout_is_retired_and_the_repair_does_work"
         )
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
+        return fixture
 
+    def test_queued_preserved_repair_is_red_but_admits_its_successor(self):
+        fixture = self.recovery_fixture()
         prior = fixture.cancelled_predecessor()
         self.assertEqual(prior["cancellation"]["reason"], "target-pr-queued")
         attempts_path = fixture.host.state / "runs" / "execution-attempts.jsonl"
@@ -58,6 +66,38 @@ class RepairStatusTerminalTest(unittest.TestCase):
         self.assertEqual(len(ran), 1)
         finished = lane.execution_attempt._rows(attempts_path)[-1]
         self.assertEqual(finished["attempt"], 2)
+        self.assertEqual(finished["identityDigest"], paused["identityDigest"])
+        self.assertNotEqual(finished["fencingToken"], paused["fencingToken"])
+
+    def test_queue_pause_without_a_matching_preserved_marker_is_terminal(self):
+        fixture = self.recovery_fixture()
+        preserve = lane.preserve_repair
+
+        def mismatch(worktree, receipt):
+            preserve(worktree, receipt)
+            (worktree / lane.disk_guard.PRESERVED_REPAIR).write_text('{"runId":"unrelated"}')
+
+        with patch.object(lane, "preserve_repair", side_effect=mismatch):
+            prior = fixture.cancelled_predecessor()
+        self.assertEqual(prior["execution"]["terminalState"], "canceled")
+        self.assertEqual(attempt.status_state(prior["execution"]), "failure")
+
+    def test_queued_but_superseded_head_does_not_reopen_a_generation(self):
+        fixture = self.recovery_fixture()
+        live = {**fixture.live, "isInMergeQueue": True, "headRefOid": "a" * 40}
+        stopped = lane.RepairStopped("target-pr-queued", live, "agent-running")
+        with patch.object(lane, "run_agent", side_effect=stopped):
+            prior = lane.fix_red_pr(fixture.host, "codex", {"cmd": ["true"]}, fixture.pr)
+        self.assertEqual(prior["execution"]["terminalState"], "canceled")
+        self.assertEqual(attempt.status_state(prior["execution"]), "failure")
+
+    def test_repeat_queue_pause_still_quarantines_the_same_failure(self):
+        fixture = self.recovery_fixture()
+        first = fixture.cancelled_predecessor()
+        second = fixture.cancelled_predecessor()
+        self.assertEqual(first["execution"]["failureFingerprint"], second["execution"]["failureFingerprint"])
+        self.assertEqual(second["execution"]["terminalState"], "quarantined")
+        self.assertEqual(attempt.status_state(second["execution"]), "failure")
 
     def test_periodic_doctor_sweeps_without_an_idle_worker(self):
         sha = "a" * 40
