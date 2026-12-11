@@ -274,6 +274,7 @@
     "preflight": "node scripts/preflight.mjs",
     "ai:usage-report": "node scripts/ai-gateway-report.mjs --usage",
     "preflight:changed": "node scripts/preflight-changed.mjs",
+    "preflight:runner-parity": "node scripts/preflight-runner-parity.mjs",
     "preflight:remote": "node scripts/preflight-remote.mjs",
     "pr:comment": "node scripts/pr-comment.mjs",
     "media:baseline": "node scripts/marketing/media-baseline.mjs",
