@@ -131,6 +131,7 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
             scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
@@ -232,6 +233,7 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
             scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
@@ -538,7 +540,7 @@ jobs:
                       breakerEvents: timelineItems(last: 100, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT, LABELED_EVENT]) {
                         nodes {
                           __typename
-                          ... on RemovedFromMergeQueueEvent { createdAt reason }
+                          ... on RemovedFromMergeQueueEvent { createdAt reason actor { __typename login } }
                           ... on LabeledEvent { createdAt label { name } }
                         }
                       }
@@ -931,20 +933,21 @@ jobs:
               // 'allow' before the recovery-intent check) is still green and
               // CLEAN, so it is admitted again instead of waiting for a human.
               // Bounded: never a human dequeue, at most REENROLL_MAX_REMOVALS
-              // removals on this head, and REENROLL_DWELL_MS after the last
+              // automatic removals on this head, and REENROLL_DWELL_MS after the last
               // removal. A merge-group failure at the head writes a failure
               // hold, which still blocks above (JOV-6620 is untouched).
               const REENROLL_MAX_REMOVALS = 3, REENROLL_DWELL_MS = 5 * 60 * 1000;
-              const removalsOnHead = (pr.breakerEvents?.nodes || []).filter(event =>
-                event.__typename === 'RemovedFromMergeQueueEvent' &&
-                (!headCommittedAt || event.createdAt > headCommittedAt)).length;
-              const automaticRemoval = removalReason === 'failed_checks' ||
-                (removalReason === 'manual' && (removalActor?.__typename === 'Bot' || /\[bot\]$/i.test(String(removalActor?.login || ''))));
-              const ejectionReenroll = Boolean(removedUnchangedHead) && automaticRemoval && !humanDequeued &&
-                failureBeforeReenroll === 'allow' && failure.action === 'block' &&
-                ['removed-without-recovery-intent', 'no-current-admission-recovery'].includes(failure.reason) &&
-                removalsOnHead < REENROLL_MAX_REMOVALS &&
-                Date.now() - Date.parse(lastRemoval) >= REENROLL_DWELL_MS;
+              const automaticRemovalsOnHead = failurePolicy.countAutomaticQueueRemovals(
+                pr.breakerEvents?.nodes || [], headCommittedAt);
+              const automaticRemoval = failurePolicy.isAutomaticQueueRemoval({
+                reason: removalReason, actor: removalActor,
+              });
+              const ejectionReenroll = failurePolicy.automaticEjectionReenrollment({
+                removedUnchangedHead, automaticRemoval, humanDequeued,
+                failureBeforeReenroll, failure, automaticRemovalsOnHead,
+                maxRemovals: REENROLL_MAX_REMOVALS, lastRemoval,
+                dwellMs: REENROLL_DWELL_MS,
+              });
               // JOV-12617: Company guards is required on the group but has no
               // failure hold of its own, so check an unheld automatic ejection
               // for a guard verdict on this head before re-admitting it. Only a
@@ -953,7 +956,7 @@ jobs:
               if (Boolean(removedUnchangedHead) && automaticRemoval && !humanDequeued &&
                   failureBeforeReenroll === 'allow' && failure.action === 'block' &&
                   ['removed-without-recovery-intent', 'no-current-admission-recovery'].includes(failure.reason) &&
-                  removalsOnHead < REENROLL_MAX_REMOVALS) {
+                  automaticRemovalsOnHead < REENROLL_MAX_REMOVALS) {
                 const guardHold = await guardPolicy.guardEjectionHold({
                   repository: `${owner}/${repo}`, prNumber: pr.number, headSha: pr.headRefOid, statuses,
                   since: guardPolicy.guardWindowStart({ headCommittedAt, removedAt: lastRemoval,
