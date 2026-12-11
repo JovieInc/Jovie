@@ -64,6 +64,18 @@ final class PRVisualUITests: XCTestCase {
     capture("pr-visual-shell", app: app)
   }
 
+  func testSettings() {
+    let app = launch("-ui-testing-settings")
+    let deleteAccount = app.descendants(matching: .any).matching(
+      NSPredicate(format: "label == %@", "Delete Account")
+    ).firstMatch
+    XCTAssertTrue(
+      deleteAccount.waitForExistence(timeout: 8),
+      "Settings did not render the Delete Account row.\n\(app.debugDescription)"
+    )
+    capture("pr-visual-settings", app: app)
+  }
+
   private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [argument, "-ui-testing-allow-exit"] + extraArguments

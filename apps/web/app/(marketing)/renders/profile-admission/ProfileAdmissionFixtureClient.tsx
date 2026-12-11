@@ -50,6 +50,7 @@ export function ProfileAdmissionFixtureClient({
       return Array.isArray(value) ? value[0] : value;
     },
   };
+  const ask = searchParams.get('ask');
 
   if (searchParams.get('violation') === 'phantom-banner') {
     return (
@@ -90,6 +91,13 @@ export function ProfileAdmissionFixtureClient({
             preview={searchParams.get('layout') === 'preview'}
             state={searchParams.get('state')}
             tourDates={searchParams.get('events') === 'empty' ? [] : undefined}
+            utilities={
+              ask === 'on'
+                ? 'phone-and-ask'
+                : ask === 'off'
+                  ? 'phone'
+                  : undefined
+            }
           />
         </div>
       ) : (
