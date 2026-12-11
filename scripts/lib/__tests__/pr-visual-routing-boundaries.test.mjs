@@ -372,7 +372,7 @@ test('external-assignee routing keeps the task and release renderers distinct', 
     routeChangedFiles([
       'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
     ]).routes,
-    ['/app/tasks', externalRoute, '/app/tasks?capture=recording-prepared']
+    ['/app/tasks']
   );
   assert.equal(
     routeChangedFiles([

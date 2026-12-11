@@ -97,6 +97,15 @@ shared footer's hard hairlines. The command reports its denominator; exit 0
 means clean, 1 means findings, 2 means the scan failed. The matching red/pass
 examples live in `scripts/design-frontend-skill-check.test.mjs`.
 
+## Public profile observations
+
+- A profile overflow dialog with ordinary action buttons must not announce an ARIA
+  menu. The [viewport sweep](../../apps/web/tests/e2e/profile/viewport-sweep.spec.ts)
+  reproduces the old role mismatch and verifies the named group, Tab order,
+  activation, and Escape focus return across compact and desktop layouts with
+  both motion preferences. This records a profile-specific check, not a new
+  global rule.
+
 ## Logo normalization ownership
 
 - Math/API: `packages/ui/media/logo-normalization.ts`
@@ -226,3 +235,18 @@ one place. The Pen lint checks the new line.
   the back of the car.” The door-frame heel at head depth is a passing case.
 
 Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).
+
+## Creator Home (2026-12-10)
+
+- **Put the creator’s next action before product research.** Home renders the
+  optional survey after creator work in visual and keyboard order. Its first
+  setup action uses the same outstanding profile step as the sidebar; a
+  public social link does not count as a music platform. This is a local Home
+  invariant, not a new global taste rule. Source: #28783 (`9bd7be0f9b`), where
+  `useHomeSetup.ts` reads `profileCompletion.steps` (the earlier
+  `connectedDSPs.length > 0` test counted any generic link, because
+  `getCanonicalProfileDSPs` keeps every non-DSP link) and
+  `OpportunityInboxPageClient.tsx` renders the survey after the creator
+  sections. Matched renders live in the captain-product JOVI-172 report,
+  outside this repository; regression: `OpportunityInboxPageClient.setup.test.tsx`
+  (admitted, activated, complete and recently dismissed states).

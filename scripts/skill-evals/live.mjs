@@ -103,6 +103,14 @@ export function proxyLabel(model) {
   return `${family} proxy, not a Claude result`;
 }
 
+/** The GitHub run URL when CI provides one, else null. */
+export function runUrl(env = process.env) {
+  const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = env;
+  return GITHUB_SERVER_URL && GITHUB_REPOSITORY && GITHUB_RUN_ID
+    ? `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`
+    : null;
+}
+
 /** The prompt for one run: the task, with the skill's instructions when given. */
 export function buildPrompt({ task, skillText }) {
   const ask = `Answer the task. Reply as JSON {"answer": "..."}.\n\nTask:\n${task}`;
@@ -318,6 +326,23 @@ async function main(argv) {
     } else {
       console.log(`::error title=skill eval ${skill}::${line}`);
       process.exitCode = 1;
+    }
+  }
+  const red = receipts.filter(
+    ({ verdict }) => verdict !== 'earns-its-place' && verdict !== 'inconclusive'
+  );
+  if (red.length && out) {
+    const ref = runUrl() ?? '<the failing run>';
+    for (const { skill, verdict, errors } of red) {
+      if (verdict === 'no-lift') {
+        console.log(
+          `[skill-evals] papercut ${skill}: node scripts/skill-evals/record.mjs --from-receipt ${out} --ref ${ref}, then fix the skill body`
+        );
+      } else {
+        console.log(
+          `[skill-evals] ${skill} verdict ${verdict}${errors.length ? ` (${errors.join('; ')})` : ''}: re-run the eval; record with --from-receipt ${out} --ref ${ref} only once the cause is a skill defect`
+        );
+      }
     }
   }
 }

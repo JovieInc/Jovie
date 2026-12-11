@@ -35,11 +35,6 @@ function AuthModalBoundaryHarness() {
 }
 
 describe('AuthModalShell', () => {
-  // Snapshot native dialog prototype methods at module load so we can restore
-  // them between tests — otherwise the vi.fn() replacements would leak into
-  // any later test file in the same worker process.
-  const originalShowModal = HTMLDialogElement.prototype.showModal;
-  const originalClose = HTMLDialogElement.prototype.close;
   const originalLocation = window.location;
 
   beforeEach(() => {
@@ -50,16 +45,6 @@ describe('AuthModalShell', () => {
       configurable: true,
       value: { assign: mockAssign },
     });
-    // jsdom doesn't implement the native dialog API used by showModal().
-    HTMLDialogElement.prototype.showModal = vi.fn(function showModalMock(
-      this: HTMLDialogElement
-    ) {
-      // Native showModal opens the dialog before focusing its contents.
-      // A closed dialog correctly rejects focus in jsdom 30.1.2.
-      this.open = true;
-      this.querySelector<HTMLElement>('button')?.focus();
-    });
-    HTMLDialogElement.prototype.close = vi.fn();
   });
 
   afterEach(() => {
@@ -67,8 +52,6 @@ describe('AuthModalShell', () => {
     document.body.style.removeProperty('overscroll-behavior');
     document.documentElement.style.removeProperty('overflow');
     document.documentElement.style.removeProperty('overscroll-behavior');
-    HTMLDialogElement.prototype.showModal = originalShowModal;
-    HTMLDialogElement.prototype.close = originalClose;
     Object.defineProperty(window, 'location', {
       configurable: true,
       value: originalLocation,
@@ -85,7 +68,6 @@ describe('AuthModalShell', () => {
       </AuthModalShell>
     );
 
-    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalled();
     expect(screen.getByText('Modal auth form')).toBeInTheDocument();
     expect(
       screen.getByText('Continuing with “Test prompt”')
@@ -93,7 +75,7 @@ describe('AuthModalShell', () => {
     expect(
       container.querySelector('.auth-showcase-panel')
     ).not.toBeInTheDocument();
-    expect(container.querySelector('[data-auth-modal-shell]')).toHaveAttribute(
+    expect(document.querySelector('[data-auth-modal-shell]')).toHaveAttribute(
       'data-auth-shell-kind',
       'intercepted-modal'
     );
@@ -115,13 +97,13 @@ describe('AuthModalShell', () => {
   });
 
   it('paints the modal surface with the defined bg-base theme token', () => {
-    const { container } = render(
+    render(
       <AuthModalShell ariaLabel='Create your Jovie account'>
         <div>Modal auth form</div>
       </AuthModalShell>
     );
 
-    const shell = container.querySelector('[data-auth-modal-shell]');
+    const shell = document.querySelector('[data-auth-modal-shell]');
     // bg-background has no --color-background token and emits no CSS, which
     // left the modal without a page background.
     expect(shell).toHaveClass('bg-base', 'sm:bg-(--color-bg-base)/96');
@@ -130,16 +112,16 @@ describe('AuthModalShell', () => {
   });
 
   it('dismisses through router.back when the backdrop is clicked', () => {
-    const { container } = render(
+    render(
       <AuthModalShell ariaLabel='Create your Jovie account'>
         <div>Modal auth form</div>
       </AuthModalShell>
     );
 
-    const dialog = container.querySelector('dialog');
-    expect(dialog).not.toBeNull();
+    const backdrop = document.querySelector('[data-modal-backdrop]');
+    expect(backdrop).not.toBeNull();
 
-    fireEvent.mouseDown(dialog!);
+    fireEvent.mouseDown(backdrop!);
 
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
@@ -261,17 +243,17 @@ describe('AuthModalShell', () => {
   it('keeps Escape dismissal separate from destination navigation', () => {
     // Escape/backdrop are modal-DISMISSAL (history pop of the intercepted
     // route) and must never navigate to the back destination.
-    const { container } = render(
+    render(
       <AuthModalShell backDestination='/start'>
         <div>body</div>
       </AuthModalShell>
     );
 
-    const dialog = container.querySelector('dialog');
-    expect(dialog).not.toBeNull();
+    const backdrop = document.querySelector('[data-modal-backdrop]');
+    expect(backdrop).not.toBeNull();
 
-    fireEvent(dialog!, new Event('cancel', { cancelable: true }));
-    fireEvent.mouseDown(dialog!);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.mouseDown(backdrop!);
 
     expect(mockBack).toHaveBeenCalledTimes(2);
     expect(mockPush).not.toHaveBeenCalled();
@@ -279,8 +261,6 @@ describe('AuthModalShell', () => {
   });
 
   it('defaults the back control to an explicit Back to homepage destination', () => {
-    // jsdom's <dialog> without `open` hides descendants from the
-    // accessibility tree, so query by label rather than by role.
     render(
       <AuthModalShell>
         <div>body</div>
@@ -327,22 +307,23 @@ describe('AuthModalShell', () => {
   });
 
   it('isolates background focus with the shared modal boundary and restores focus on close', async () => {
-    const { container } = render(<AuthModalBoundaryHarness />);
+    render(<AuthModalBoundaryHarness />);
     const trigger = screen.getByRole('button', { name: 'Open auth modal' });
     trigger.focus();
 
     fireEvent.click(trigger);
 
-    const dialog = container.querySelector('[data-auth-modal-shell]');
+    const dialog = document.querySelector('[data-auth-modal-shell]');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(dialog).toHaveAttribute('open');
     expect(document.body.style.overflow).toBe('hidden');
     expect(document.documentElement.style.overscrollBehavior).toBe('contain');
 
     const backButton = screen.getByLabelText('Back to homepage');
     await waitFor(() => expect(backButton).toHaveFocus());
-    expect(trigger).toHaveAttribute('inert');
-    expect(trigger).toHaveAttribute('aria-hidden', 'true');
+    // The shell portals to the body, so isolation lands on the route's own
+    // container above the trigger; `inert` inherits down to the trigger.
+    expect(trigger.closest('[inert]')).not.toBeNull();
+    expect(trigger.closest('[aria-hidden="true"]')).not.toBeNull();
 
     trigger.focus();
     await waitFor(() => expect(backButton).toHaveFocus());
@@ -351,11 +332,11 @@ describe('AuthModalShell', () => {
 
     await waitFor(() =>
       expect(
-        container.querySelector('[data-auth-modal-shell]')
+        document.querySelector('[data-auth-modal-shell]')
       ).not.toBeInTheDocument()
     );
-    expect(trigger).not.toHaveAttribute('inert');
-    expect(trigger).not.toHaveAttribute('aria-hidden');
+    expect(trigger.closest('[inert]')).toBeNull();
+    expect(trigger.closest('[aria-hidden="true"]')).toBeNull();
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(document.body.style.overflow).toBe('');
     expect(document.documentElement.style.overscrollBehavior).toBe('');

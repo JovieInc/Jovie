@@ -104,7 +104,7 @@ export function useEmailManagement(
 
       setSyncingEmailId(verifiedEmail.id);
       await user.update({ primaryEmailAddressId: verifiedEmail.id });
-      await syncEmailToDatabase(verifiedEmail.emailAddress);
+      await syncEmailToDatabase();
       await user.reload();
       resetEmailForm();
       setSyncingEmailId(null);
@@ -122,7 +122,7 @@ export function useEmailManagement(
 
     try {
       await user.update({ primaryEmailAddressId: email.id });
-      await syncEmailToDatabase(email.emailAddress);
+      await syncEmailToDatabase();
       await user.reload();
       notifications.success('Primary email updated');
     } catch (error) {

@@ -1,6 +1,7 @@
 // OpenAI-compatible /v1/chat/completions and /v1/embeddings backed by the Workers AI binding, so
-// Jovie's model calls draw on Workers AI (Cloudflare startup credits) with no
-// Cloudflare API token anywhere. One shared bearer secret, a model allowlist
+// Jovie's model calls draw on Workers AI (billed to the account, not covered by
+// Startup credits since 2026-12-01) with no Cloudflare API token anywhere. One
+// shared bearer secret, a model allowlist
 // and a rate limit. Same relay shape as Summer's summer-workers-ai worker.
 
 export const ALLOWED_MODELS: ReadonlySet<string> = new Set([

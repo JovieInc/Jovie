@@ -72,7 +72,12 @@ export interface ResolvedLink {
 export interface EntityResolution {
   readonly contract: typeof ENTITY_RESOLVER_CONTRACT;
   readonly kind: EntityKind;
-  readonly status: 'resolved' | 'ambiguous' | 'no_match' | 'upstream_error';
+  readonly status:
+    | 'resolved'
+    | 'ambiguous'
+    | 'no_match'
+    | 'unsupported'
+    | 'upstream_error';
   readonly displayName: string | null;
   readonly identifiers: readonly Identifier[];
   readonly links: readonly ResolvedLink[];

@@ -52,12 +52,19 @@ import {
   writeSnapshot,
 } from './route-dom-certification-support';
 import { registerClassificationFixtures } from './route-dom-classification-fixtures';
+import {
+  certifyMarketingOpticalRoute,
+  collectMarketingOpticalGrid,
+  type OpticalViewport,
+} from './route-dom-marketing-optical-grid';
+import { registerMarketingOpticalGridFixtures } from './route-dom-marketing-optical-grid-fixtures';
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.
 // Deliberate red: rejects overlap, text dumps, duplicate heroes, semantic duplicates, narrow sheets, clipped content, raw controls, and low image-aware contrast behind glyphs and header controls.
 
 test.describe.configure({ retries: 0 });
+registerMarketingOpticalGridFixtures();
 
 test.describe('Route DOM detector deliberate-red fixtures', () => {
   test('rejects an inset header strip on the main plane (JOV-7207)', async ({
@@ -674,6 +681,7 @@ test('certifies every marketing route and public-profile open state', async ({
   for (const target of certificationScope === 'public-profile'
     ? []
     : MARKETING_EXACT_PUBLIC_ROUTE_TARGETS) {
+    const opticalViewports: OpticalViewport[] = [];
     for (const viewport of target.viewports) {
       // Release requests and renderer state after every viewport receipt.
       const page = await context.newPage();
@@ -715,6 +723,9 @@ test('certifies every marketing route and public-profile open state', async ({
             const imageContrast = await inspectImageContrast(page);
             phase = 'layout shift';
             const layoutShift = await measureLayoutShift(page);
+            phase = 'optical grid';
+            const opticalGrid = await collectMarketingOpticalGrid(page);
+            opticalViewports.push(opticalGrid);
             phase = 'receipt';
             const findings = [
               ...snapshot.findings,
@@ -737,6 +748,7 @@ test('certifies every marketing route and public-profile open state', async ({
               ...snapshot,
               findings,
               imageContrast,
+              opticalGrid,
             });
             receipts.push({
               route: target.url,
@@ -781,6 +793,7 @@ test('certifies every marketing route and public-profile open state', async ({
         );
       }
     }
+    await certifyMarketingOpticalRoute(target.url, opticalViewports);
   }
   if (updateTasteBaseline && certificationScope !== 'public-profile') {
     await writeFile(

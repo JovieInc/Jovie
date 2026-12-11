@@ -8,6 +8,14 @@ const tabUrl = 'https://distrokid.com/new-release';
 const nextUrl = 'https://distrokid.com/edit-release';
 const sameTab = { id: 10, windowId: 1, active: true, url: tabUrl };
 const nextTab = { ...sameTab, id: 20, url: nextUrl };
+const artistId = '6M2wZ9GZgrQXHCFfjv46we';
+const artistUrl = `https://open.spotify.com/artist/${artistId}`;
+const artistName = 'Night Shift & Friends';
+const spotifyTab = {
+  ...sameTab,
+  url: `https://open.spotify.com/intl-en/artist/${artistId}?si=tracking#tab`,
+  title: `${artistName} | Spotify`,
+};
 const entity: ExtensionEntitySummary = {
   id: 'release',
   kind: 'release',
@@ -44,6 +52,22 @@ function summary(
     suggestion: status === 'ready' ? entity : null,
     entities: status === 'ready' ? [entity] : [],
     discoverySuggestions: [],
+  } satisfies ExtensionSummaryResponse;
+}
+
+function artistSummary(hasProfile: boolean) {
+  return {
+    ...summary(artistName),
+    context: {
+      pageKind: 'discovery',
+      host: 'open.spotify.com',
+      url: artistUrl,
+      title: artistName,
+      statusLabel: 'Review artist',
+    },
+    suggestion: null,
+    entities: [],
+    discoverySuggestions: [{ artistId, artistUrl, artistName, hasProfile }],
   } satisfies ExtensionSummaryResponse;
 }
 
@@ -134,8 +158,15 @@ function harness() {
     throw new Error('Unexpected endpoint');
   });
   const clipboard = { writeText: vi.fn(async () => {}) };
+  const createTab = vi.fn(async (_options: { url: string }) => ({}));
   vi.stubGlobal('chrome', {
-    tabs: { query: async () => [tab], sendMessage, onActivated, onUpdated },
+    tabs: {
+      query: async () => [tab],
+      create: createTab,
+      sendMessage,
+      onActivated,
+      onUpdated,
+    },
     storage: {
       local: {
         get: async () => ({ apiBaseUrl: apiOrigin }),
@@ -151,6 +182,7 @@ function harness() {
   return {
     actionLog,
     clipboard,
+    createTab,
     fetch,
     fetchFlags,
     fetchSummary,
@@ -192,6 +224,67 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('Spotify artist capture', () => {
+  it.each([
+    { hasProfile: false, label: 'Start onboarding on Jovie' },
+    { hasProfile: true, label: 'Open in Jovie' },
+  ])(
+    'opens the reviewed artist after $label',
+    async ({ hasProfile, label }) => {
+      const app = harness();
+      app.setTab(spotifyTab);
+      app.setOrigin('https://staging.jov.ie');
+      app.fetchSummary.mockImplementation(async () =>
+        Response.json(artistSummary(hasProfile))
+      );
+      await import('./sidepanel');
+      await vi.waitFor(() => expect(button(label)?.disabled).toBe(false));
+
+      const card = document.querySelector('.discovery-card');
+      expect(card?.textContent).toContain('Spotify');
+      expect(card?.querySelector('h2')?.textContent).toBe(artistName);
+      expect(card?.textContent).toContain(artistUrl);
+      expect(app.fetchSummary).toHaveBeenCalledWith(artistUrl);
+      expect(app.createTab).not.toHaveBeenCalled();
+
+      await click(label);
+      await vi.waitFor(() => expect(app.createTab).toHaveBeenCalledOnce());
+      const url = new URL(app.createTab.mock.calls[0]?.[0].url ?? '');
+      expect(url.origin + url.pathname).toBe('https://staging.jov.ie/start');
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        starter_prompt: `Help me set up my artist profile using ${artistUrl}`,
+        spotify_url: artistUrl,
+        artist_name: artistName,
+      });
+      expect(app.sendMessage).not.toHaveBeenCalled();
+      expect(app.actionLog).not.toHaveBeenCalled();
+    }
+  );
+
+  it('shows capture when returning after sign-in and refuses a stale account', async () => {
+    const app = harness();
+    app.setTab(spotifyTab);
+    app.setSubject(null);
+    app.fetchSummary.mockImplementation(async () =>
+      Response.json(artistSummary(false))
+    );
+    await import('./sidepanel');
+    await vi.waitFor(() => expect(button('Sign In')?.disabled).toBe(false));
+    expect(app.fetchSummary).not.toHaveBeenCalled();
+
+    app.setSubject('account-a');
+    app.onActivated.dispatch({ windowId: 1, tabId: spotifyTab.id });
+    await vi.waitFor(() =>
+      expect(button('Start onboarding on Jovie')?.disabled).toBe(false)
+    );
+
+    app.setSubject(null);
+    await click('Start onboarding on Jovie');
+    await vi.waitFor(() => expect(button('Sign In')?.disabled).toBe(false));
+    expect(app.createTab).not.toHaveBeenCalled();
+  });
+});
 
 describe('side panel binding and recovery', () => {
   it('refreshes after tab activation and discards an older summary response', async () => {

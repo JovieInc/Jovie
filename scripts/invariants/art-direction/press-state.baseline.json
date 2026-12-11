@@ -1,7 +1,6 @@
 {
   "schema": "jovie.art-direction-press-state/v1",
   "ids": [
-    "raw-clickable:apps/web/components/auth/AuthModalShell.tsx#1",
     "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx#1",
     "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx#2",
     "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx#3",
@@ -68,13 +67,6 @@
     "raw-clickable:apps/web/components/features/tracking/ConsentBanner.tsx#2",
     "raw-clickable:apps/web/components/features/tracking/ConsentBanner.tsx#3",
     "raw-clickable:apps/web/components/organisms/PlaylistDetailContent.tsx#1",
-    "raw-clickable:apps/web/components/shell/DrawerHero.tsx#1",
-    "raw-clickable:apps/web/components/shell/DrawerHero.tsx#2",
-    "raw-clickable:apps/web/components/shell/HeaderSearchSurface.tsx#1",
-    "raw-clickable:apps/web/components/shell/LyricRow.tsx#1",
-    "raw-clickable:apps/web/components/shell/LyricRow.tsx#2",
-    "raw-clickable:apps/web/components/shell/ShellDropdown.tsx#1",
-    "raw-clickable:apps/web/components/shell/ThreadAudioCard.tsx#1",
     "raw-clickable:packages/ui/atoms/common-dropdown-renderer.tsx#1",
     "raw-clickable:packages/ui/atoms/common-dropdown.tsx#1",
     "raw-clickable:packages/ui/atoms/common-dropdown.tsx#2",

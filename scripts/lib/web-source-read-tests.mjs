@@ -18,14 +18,24 @@
  * `join(...)`/`resolve(...)` (`join(ROOT, 'app', 'app', '(shell)')`).
  * Single bare words (`'app'`) are not keys: they would select everything.
  *
- * Usage: node scripts/lib/web-source-read-tests.mjs [--list] [changed paths...]
- * With no paths it reads the PR/merge diff via ci-fast-lanes.mjs.
+ * Usage: node scripts/lib/web-source-read-tests.mjs [--list] [--shard=I/N] [changed paths...]
+ * With no paths it reads the PR/merge diff via ci-fast-lanes.mjs. Source
+ * Validation runs this guard on every source shard with `--shard=I/N`, which
+ * selects this shard's bin from the selected suite: the union across shards is
+ * exactly the same selected suite, and `--list` is never sharded.
+ *
+ * Bins are packed by measured per-file duration (longest-processing-time)
+ * rather than the sorted round-robin Vitest's own `--shard` applies, so the
+ * eight contract shards converge instead of one carrying every slow file
+ * (TIM-234). `--shard` is therefore consumed here and never forwarded to
+ * Vitest, which would split the already-split bin a second time.
  */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSourceGuardShard } from './ci-source-guard-shard.mjs';
 
 // The CLI runs from the checkout root; Source Validation may load this file
 // from a trusted base archive elsewhere on disk.
@@ -208,10 +218,95 @@ export function selectSourceReadTests(changed, options = {}) {
 }
 
 /**
+ * Measured per-file durations for the disk-read suite, web-relative. Read at
+ * module init so a shard's bin never depends on how many files a checkout
+ * happens to contain, but tolerant of a missing ledger: unmeasured files then
+ * pack at `defaultFileMs` and every worker still agrees on the same bins.
+ * @type {{defaultFileMs: number, files: Record<string, number>}}
+ */
+export const WEB_SOURCE_READ_DURATIONS = (() => {
+  const fallback = { defaultFileMs: 700, files: {} };
+  try {
+    const ledger = JSON.parse(
+      readFileSync(
+        new URL('./web-source-read-durations.json', import.meta.url),
+        'utf8'
+      )
+    );
+    const files = Object.fromEntries(
+      Object.entries(ledger.files ?? {}).filter(
+        ([, ms]) => Number.isFinite(ms) && ms > 0
+      )
+    );
+    return {
+      defaultFileMs:
+        Number.isFinite(ledger.defaultFileMs) && ledger.defaultFileMs > 0
+          ? ledger.defaultFileMs
+          : fallback.defaultFileMs,
+      files,
+    };
+  } catch {
+    return fallback;
+  }
+})();
+
+/**
+ * Packing weight for one file: its measured duration, floored at the ledger's
+ * per-file default so sub-default reporter numbers (a trivial file's own test
+ * time, not its load cost) never understate what the file costs a shard.
+ * @param {string} file web-relative test path
+ * @param {{defaultFileMs: number, files: Record<string, number>}} [durations]
+ */
+export function sourceReadTestWeight(
+  file,
+  durations = WEB_SOURCE_READ_DURATIONS
+) {
+  return Math.max(durations.files[file] ?? 0, durations.defaultFileMs);
+}
+
+/**
+ * Longest-processing-time packing of `selected` into `count` bins: deepest
+ * files first, each onto the currently lightest bin. Deterministic, so every
+ * shard computes the same bins from the same selection.
+ * @param {readonly string[]} selected web-relative test paths
+ * @param {number} count
+ * @param {{defaultFileMs: number, files: Record<string, number>}} [durations]
+ * @returns {string[][]} exactly `count` bins, in shard order
+ */
+export function packSourceReadTests(
+  selected,
+  count,
+  durations = WEB_SOURCE_READ_DURATIONS
+) {
+  const bins = Array.from({ length: Math.max(1, count) }, () => []);
+  // Ordinal, not locale, compare: every machine must compute identical bins.
+  const byPath = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const ordered = [...new Set(selected)].sort(
+    (a, b) =>
+      sourceReadTestWeight(b, durations) - sourceReadTestWeight(a, durations) ||
+      byPath(a, b)
+  );
+  /** @type {number[]} */
+  const loads = bins.map(() => 0);
+  for (const file of ordered) {
+    let lightest = 0;
+    for (let index = 1; index < bins.length; index += 1)
+      if (loads[index] < loads[lightest]) lightest = index;
+    bins[lightest].push(file);
+    loads[lightest] += sourceReadTestWeight(file, durations);
+  }
+  // Runner order stays deterministic per bin as well as across workers.
+  for (const bin of bins) bin.sort(byPath);
+  return bins;
+}
+
+/**
  * test:fast allows 5s locally and 12s in CI. This guard is the publication
  * hook, so it uses a CI-or-heavier budget. A loaded hook timed out
  * production-config reads at 5s; git-heavy iOS TestFlight selection timed
  * out at 12s when preflight ran this suite alongside script-contracts.
+ * Takes an already sharded file set: `--shard` is consumed by `main()`, so
+ * forwarding it here would re-split the bin and drop the rest of its files.
  * @param {readonly string[]} selected web-relative test paths
  * @param {Record<string, string | undefined>} [env]
  */
@@ -255,6 +350,9 @@ function quarantinedPaths(root) {
 /** @param {string[]} args */
 async function main(args) {
   const list = args.includes('--list');
+  const shard = parseSourceGuardShard(
+    args.find(arg => arg.startsWith('--shard='))?.slice('--shard='.length)
+  );
   /** @type {string[] | null} */
   let changed = args.filter(arg => !arg.startsWith('--'));
   if (args.includes('--worktree')) {
@@ -292,14 +390,28 @@ async function main(args) {
     .map(test => test.slice(WEB.length))
     .filter(test => !quarantined.has(test));
   console.log(
-    `[web-source-read-tests] ${selected.length} disk-reading web test(s) name a changed path`
+    `[web-source-read-tests] ${selected.length} disk-reading web test(s) name a changed path${shard ? ` (shard ${shard.index}/${shard.count})` : ''}`
   );
   if (list) {
     for (const test of selected) console.log(test);
     return 0;
   }
   if (selected.length === 0) return 0;
-  const result = spawnSync('pnpm', sourceReadRunnerArgs(selected), {
+  const bin = shard
+    ? packSourceReadTests(selected, shard.count)[shard.index - 1]
+    : selected;
+  if (bin.length === 0) {
+    console.log(
+      `[web-source-read-tests] shard ${shard.index}/${shard.count} owns no file`
+    );
+    return 0;
+  }
+  if (shard) {
+    console.log(
+      `[web-source-read-tests] shard ${shard.index}/${shard.count} runs ${bin.length}/${selected.length} packed file(s)`
+    );
+  }
+  const result = spawnSync('pnpm', sourceReadRunnerArgs(bin, process.env), {
     cwd: REPO_ROOT,
     stdio: 'inherit',
   });
