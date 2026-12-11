@@ -2375,55 +2375,10 @@ jobs:
         run: |
           echo "::warning::Staging freshness exceeded 10 minutes (SLO alarm, not a gate). Next: inspect this controller's staging build/canary timings. Proof: staging-deployment-${{ inputs.expected_sha }}."
 
-  publish-production-ledger:
-    name: Publish the production deployment ledger record
-    # GitHub stamps a Deployment for every job that declares an environment,
-    # using the run's head SHA. For a controller-dispatched release that head is
-    # main's tip at dispatch, not the generation promoted, so the environment's
-    # public ledger names commits that were never live. This job writes the
-    # record that names the SHA actually serving jov.ie. It is separate from
-    # promote-production on purpose: rollback-production keys off that job
-    # succeeding, so a rejected ledger write must never be able to strand the
-    # rollback path, and a soft failure here would hide a broken ledger.
-    needs: [promote-production]
-    if: ${{ always() && needs.promote-production.result == 'success' && needs.promote-production.outputs.promotion_sha == inputs.expected_sha }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    permissions:
-      contents: read
-      deployments: write
-    steps:
-      - name: Checkout the ledger publisher and its client
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.expected_sha }}
-          persist-credentials: false
-          sparse-checkout: |
-            .github/scripts/publish-production-deployment.mjs
-            .github/actions/prime-node-toolcache
-            packages/api-client
-            .nvmrc
-          sparse-checkout-cone-mode: false
-      - name: Prime Node toolcache (no GitHub API manifest call)
-        uses: ./.github/actions/prime-node-toolcache
-      - name: Setup Node.js
-        # The publisher imports the TypeScript client layer, which needs the
-        # repo's Node (.nvmrc); a runner default older than 22.18 cannot strip
-        # types.
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: '.nvmrc'
-      - name: Publish the record for the promoted SHA
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          PRODUCTION_ENVIRONMENT: Production – jovie
-          PROMOTED_SHA: ${{ inputs.expected_sha }}
-          PROMOTION_SHA: ${{ needs.promote-production.outputs.promotion_sha }}
-          PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.production_deployment_id }}
-          PRODUCTION_DEPLOYMENT_URL: https://jov.ie
-        run: node .github/scripts/publish-production-deployment.mjs
-
+  # JOV-17209: The experimental GitHub ledger publisher is deferred. Its
+  # deployments: write request prevented both controllers from starting.
+  # Production Verified and exact alias/build receipts remain authoritative;
+  # do not restore ledger publication inside this reusable workflow.
   sentry-error-gate:
     name: Sentry Error Gate (production)
     needs: [promote-production]
