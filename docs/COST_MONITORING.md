@@ -31,7 +31,16 @@ project against `ops/registry/vercel-projects.json` (ignored-build policy). Aler
 the remediation intake (`vercel-spend-guard` fingerprint), which routes to Summer. Allowed
 auto-remediation is limited to reversible actions (set an ignored-build command, report a
 missing one; throttling branch automation and pausing non-critical crons are planned, not
-applied); budgets are never raised. `scripts/vercel-log-errors.mjs` polls `vercel logs` (no log
+applied); budgets are never raised.
+
+A guard that cannot read Vercel is a **different event from a breach**, and the two never
+share a red (TIM-284). A blind read sets `guard_status=unavailable`, evaluates no threshold,
+clears the breach outputs, posts its own Slack message, and files `vercel-spend-guard-unavailable`
+for its stated owner, Summer. The run stays red, but on a title that says which event fired, and
+the hourly clock keeps running so the rest of the evidence still lands. PROVIDER reads are pinned
+to `scripts/lib/vercel-cli.mjs` (`vercel@68.9.0`) and accept both `vercel billing usage` and the
+pre-68 `vercel usage`: CLI 68 moved the subcommand, and the unpinned `@latest` read failed every
+hour from 2026-12-10T15:46Z while spend climbed from about $17 to $25 a day. `scripts/vercel-log-errors.mjs` polls `vercel logs` (no log
 drain, no paid ingestion), clusters by signature, and files new or rising signatures and route
 spikes. `workers/prod-liveness` probes jov.ie and summer.jov.ie every minute from Cloudflare.
 Vercel's own budget webhook (`POST /summer/v1/events/vercel` on Summer) is the event-driven path.

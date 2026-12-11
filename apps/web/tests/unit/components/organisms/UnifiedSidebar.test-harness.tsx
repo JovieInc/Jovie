@@ -16,6 +16,7 @@ import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
 import { resetDashboardNavTestMocks } from '@/tests/utils/dashboard-nav-test-support';
 import {
+  dashboardNavPropsMock,
   electronRuntimeMock,
   nowPlayingBridgePropsMock,
   signOutMock,
@@ -25,6 +26,7 @@ import {
 import { dashboardData } from './unified-sidebar-dashboard-data';
 
 export {
+  dashboardNavPropsMock,
   electronRuntimeMock,
   nowPlayingBridgePropsMock,
   signOutMock,
@@ -39,6 +41,7 @@ export function resetUnifiedSidebarTestState() {
   signOutMock.mockReset();
   userButtonPropsMock.mockReset();
   nowPlayingBridgePropsMock.mockReset();
+  dashboardNavPropsMock.mockReset();
   resetDashboardNavTestMocks();
   unifiedPathnameMock.mockReset();
   unifiedPathnameMock.mockReturnValue(APP_ROUTES.CHAT);

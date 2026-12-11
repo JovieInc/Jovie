@@ -20,6 +20,7 @@ import {
   remediationItems,
   routeSpikes,
 } from './lib/log-signatures.mjs';
+import { vercelBin } from './lib/vercel-cli.mjs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => {
@@ -32,7 +33,7 @@ const projects = opt(
 ).split(',');
 const since = opt('--since', '1h');
 const statePath = opt('--state');
-const bin = (process.env.VERCEL_BIN || 'npx -y vercel@latest').split(' ');
+const bin = vercelBin();
 const scope = process.env.VERCEL_SCOPE || 'jovie';
 const previous =
   statePath && existsSync(statePath)

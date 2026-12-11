@@ -1657,6 +1657,20 @@ jobs:
           [ "$changed" != true ] || echo 'PLAYWRIGHT_BROWSERS_PATH=' >> "$GITHUB_ENV"
       # Local post actions reload their metadata after source restoration.
       # Retain only this generation's action closure until job cleanup.
+      # TIM-210: the merged install below overwrites the head generation that
+      # this shard installed at job start, and the reset further down then
+      # reinstalls it. Keep the head generation aside instead, outside the
+      # workspace so no install or build can reach it. Any failed verification
+      # leaves the reinstall steps in charge.
+      - name: Preserve source dependency generation
+        id: source_generation_preserve
+        if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        shell: bash
+        env:
+          SOURCE_PRESERVE_MODE: capture
+          SOURCE_PRESERVE_DIR: ${{ runner.temp }}/source-generation-preserved
+          SOURCE_EXPECTED_DIGEST: ${{ steps.source_guard_merge.outputs.head_digest }}
+        run: node scripts/lib/source-generation-preserve.mjs
       - name: Preserve merged action generation
         if: matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_guard_actions
@@ -1775,12 +1789,22 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           echo 'restored=true' >> "$GITHUB_OUTPUT"
           [ "$SOURCE_DEPENDENCY_CHANGED" != true ] || echo 'PLAYWRIGHT_BROWSERS_PATH=' >> "$GITHUB_ENV"
+      - name: Restore preserved source dependency generation
+        id: source_generation_restore
+        if: matrix.role == 'source-contracts' && (always() && steps.source_generation_preserve.outputs.captured == 'true' && steps.source_guard_restore.outputs.restored == 'true')
+        shell: bash
+        env:
+          SOURCE_PRESERVE_MODE: restore
+          SOURCE_PRESERVE_DIR: ${{ runner.temp }}/source-generation-preserved
+          SOURCE_EXPECTED_DIGEST: ${{ steps.source_guard_merge.outputs.head_digest }}
+          SOURCE_DEPENDENCY_HELPER: ${{ steps.source_guard_merge.outputs.helper_root }}/scripts/lib/ci-dependency-workspace.mjs
+        run: node scripts/lib/source-generation-preserve.mjs
       - name: Restore source head dependencies
-        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true' && steps.source_generation_restore.outputs.restored != 'true')
         id: source_head_dependencies
         uses: ./.github/actions/setup-node-pnpm
       - name: Restore source head browsers
-        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_head_dependencies.outcome == 'success')
+        if: matrix.role == 'source-contracts' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && (steps.source_head_dependencies.outcome == 'success' || steps.source_generation_restore.outputs.restored == 'true'))
         id: source_head_browsers
         uses: ./.github/actions/setup-playwright
       - name: Restore exact source dependency proof
