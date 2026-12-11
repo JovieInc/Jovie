@@ -28,9 +28,9 @@ scripts/desktop-release-assets.mjs	forward-only	comparison.commits.at(-1)?.sha =
 scripts/fleet-gate/evaluate-fleet-gate.sh	forward-only	if [[ "$main_sha" != "$EXPECTED_SHA" ]]; then
 scripts/fleet-gate/fleet_admission_receipt.py	exact-generation	or signals["main"].get("sha") != repair["mainSha"]
 scripts/fleet-gate/fleet_admission_receipt.py	exact-generation	if not review["allowed"] or review["headSha"] != repair["mainSha"]:
-scripts/lib/production-lane-range.mjs	forward-only	if (markerState === 'none' && deployedSha !== currentSha) {
+scripts/lib/production-lane-range.mjs	exact-generation	(deployedSha !== currentSha || requiresConfigBind)
 scripts/lib/production-lane-range.mjs	forward-only	if (deployedSha === currentSha) {
-scripts/lib/production-lane-range.mjs	forward-only	} else if (deployedSha !== currentSha) {
+scripts/lib/production-lane-range.mjs	exact-generation	} else if (deployedSha !== currentSha || requiresConfigBind) {
 scripts/lib/production-lane-range.mjs	forward-only	if (deployedSha !== currentSha) {
 scripts/lib/production-lane-range.mjs	exact-generation	currentReceipt.provenance?.sha !== currentSha ||
 scripts/lib/production-lane-range.mjs	exact-generation	if (head !== currentSha) {
