@@ -78,7 +78,7 @@
     }
   ],
   "combineSafe": {
-    "reason": "Read on 2026-11-11: the checker fails growth and reports a shrink without failing, or keeps one entry per file. Each has its own update command; none is wired into scripts/baselines-tighten.mjs yet.",
+    "reason": "Read on 2026-11-11: the checker fails growth and reports a shrink without failing, or keeps one entry per file. Each has its own update command; none is wired into scripts/baselines-tighten.mjs yet. The visual-surface ratchet is shrink-only: --write retains only baseline rows still found by unsupportedSurfaces() and can never add a row; new surface gaps fail instead.",
     "baselines": [
       "apps/web/composite-field.baseline.json",
       "apps/web/contrast-ratchet.baseline.json",
@@ -113,6 +113,7 @@
       "scripts/invariants/shell-geometry.baseline.json",
       "scripts/invariants/table-chip-ratchet.baseline.json",
       "scripts/invariants/type-safety-ratchet.baseline.json",
+      "scripts/invariants/visual-surface-ratchet.baseline.json",
       "scripts/shared-ui-visual-arbitrary.baseline.json"
     ]
   },

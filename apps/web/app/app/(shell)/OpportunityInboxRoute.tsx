@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { FlagStatusRegister } from '@/components/features/feature-flags/FlagStatusRegister';
 import { OpportunityInboxPageClient } from '@/components/features/opportunity-inbox/OpportunityInboxPageClient';
 import { PmfSurveyCard } from '@/components/features/pmf-survey/PmfSurveyCard';
 import { APP_ROUTES } from '@/constants/routes';
@@ -9,6 +10,7 @@ import {
   loadOpportunityInboxTourDateSections,
 } from '@/lib/connectors/opportunity-inbox-data';
 import type { AvailableDSP } from '@/lib/dsp';
+import { describeCodeFlagStatuses } from '@/lib/flags/flag-status';
 import { shouldShowPmfSurvey } from '@/lib/pmf/prompt.server';
 import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import { logger } from '@/lib/utils/logger';
@@ -143,6 +145,11 @@ export async function OpportunityInboxRoute({
           <div className='h-24 shrink-0 px-6 py-2'>
             <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
           </div>
+        ) : null
+      }
+      statusRegister={
+        isAdmin ? (
+          <FlagStatusRegister rows={describeCodeFlagStatuses()} />
         ) : null
       }
       survey={

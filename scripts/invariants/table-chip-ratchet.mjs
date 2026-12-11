@@ -8,6 +8,7 @@ import ts from 'typescript';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const BASELINE = 'scripts/invariants/table-chip-ratchet.baseline.json';
 const WEB = 'apps/web';
+export const WEB_INVENTORY_MAX_BUFFER = 64 * 1024 * 1024;
 const canonical = new Set([
   'StackableBadgeGroup',
   'DspBadge',
@@ -104,11 +105,16 @@ export function compare(found, baseline) {
   return { violations, shrinkable };
 }
 
-function scan() {
-  const files = execFileSync('git', ['ls-files', '-z', WEB], {
+export function listTrackedWebFiles(run = execFileSync) {
+  return run('git', ['ls-files', '-z', WEB], {
     cwd: ROOT,
     encoding: 'utf8',
+    maxBuffer: WEB_INVENTORY_MAX_BUFFER,
   }).split('\0');
+}
+
+function scan() {
+  const files = listTrackedWebFiles();
   const found = {};
   for (const file of files) {
     if (!file.endsWith('.tsx') || excluded.test(file)) continue;
