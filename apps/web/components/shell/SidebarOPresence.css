@@ -85,7 +85,8 @@
 .sidebar-identity-footer {
   box-sizing: border-box;
   min-height: 60px;
-  padding: var(--space-1-5) var(--app-shell-sidebar-inset);
+  padding-block: var(--space-1-5);
+  padding-inline: 0;
 }
 
 .sidebar-footer-player,
@@ -94,7 +95,6 @@
   height: 44px;
 }
 
-.sidebar-footer-account,
 .sidebar-footer-player {
   display: flex;
   align-items: center;
@@ -103,10 +103,12 @@
 }
 
 .sidebar-footer-account {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
   box-sizing: border-box;
   height: 48px;
-  justify-content: flex-start;
-  padding-inline: var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-xl);
   background: transparent;

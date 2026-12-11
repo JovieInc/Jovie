@@ -64,7 +64,7 @@ const CLOUDFLARE_ACCOUNT_ID = 'fd8a6fcfa0ff0b708dbae942af18c49b';
 
 /**
  * Workers AI usage by day from Cloudflare's GraphQL analytics (neurons x list
- * price; billed against the startup credits). Optional: needs CLOUDFLARE_API_TOKEN
+ * price; billed to the account, not to Startup credits since 2026-12-01). Optional: needs CLOUDFLARE_API_TOKEN
  * or a local wrangler login, so CI without either reports null.
  */
 export async function readWorkersAiByDay(days, fetchImpl, env = process.env) {

@@ -6,6 +6,8 @@ paths: ["apps/web/app/api/**", "apps/web/lib/**", "packages/**", ".github/**", "
 
 CSP, webhooks, secrets, email, fail-closed persistence, biome-ignore, environment variables.
 
+Secret scans of real changes must not publish matched text or surrounding source in logs. Use Gitleaks verbose output only in synthetic fixture tests. Fully redact history scans, including retries. The staged scan must not emit finding records: pinned Gitleaks redacts before comparing findings with the exact public-digest baseline, so keep the staged comparison unredacted internally and publish only scanner status and diagnostics.
+
 ## Public/Webhook Coordination Must Be Durable
 
 - **NEVER** rely on in-memory rate-limit, dedupe, or coordination state for public endpoints, webhooks, or automation triggers.
@@ -45,6 +47,7 @@ Distinguish **intentional no-Redis** from **Redis expected but down**:
 - Helpers performing persistence-critical writes must throw on failure; they must not swallow errors and return `undefined`, `null`, or empty-success sentinels.
 - User-facing success responses must only be returned after the critical write succeeds.
 - If a follow-up side effect is optional, isolate it explicitly so the primary success path stays truthful.
+- Never write `users.email` from a request body or query parameter; persist only the verified Better Auth session email.
 
 ## CSP Domains Must Stay In Sync With Providers
 

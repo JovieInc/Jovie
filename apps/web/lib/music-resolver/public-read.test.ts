@@ -200,6 +200,49 @@ describe('shared public resolver boundary', () => {
     expect(result.artistMetadata).toBeUndefined();
   });
 
+  it.each([
+    { input: 'https://tidal.com/browse/track/42', kind: 'track' },
+    { input: 'https://music.youtube.com/watch?v=dQw4w9WgXcQ', kind: 'track' },
+    { input: 'https://soundcloud.com/artist/song', kind: 'track' },
+    {
+      input: 'https://music.amazon.com/albums/B00XYZ',
+      kind: 'album',
+    },
+  ])(
+    'answers unsupported catalog input for %j instead of an outage',
+    async input => {
+      expect(await resolvePublicMusic(musicResolveSchema.parse(input))).toEqual(
+        { error: { code: 'UNSUPPORTED_INPUT', retryable: false } }
+      );
+      expect(resolve).not.toHaveBeenCalled();
+    }
+  );
+
+  it('resolves a catalog URL it can verify', async () => {
+    resolve.mockResolvedValue({ ...richResult, status: 'no_match' });
+    await resolvePublicMusic(
+      musicResolveSchema.parse({
+        input: 'https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r',
+        kind: 'track',
+      })
+    );
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(
+      {
+        kind: 'track',
+        url: 'https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r',
+        territory: undefined,
+      },
+      expect.anything()
+    );
+  });
+
+  it('reports an unimplemented provider reached inside the resolver as unsupported input', async () => {
+    resolve.mockResolvedValue({ ...richResult, status: 'unsupported' });
+    expect(
+      await resolvePublicMusic(musicResolveSchema.parse({ input: mbid }))
+    ).toEqual({ error: { code: 'UNSUPPORTED_INPUT', retryable: false } });
+  });
+
   it('reports provider failure without a successful result', async () => {
     resolve.mockResolvedValue({ ...richResult, status: 'upstream_error' });
     expect(

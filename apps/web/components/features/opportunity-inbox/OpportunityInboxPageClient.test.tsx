@@ -167,20 +167,20 @@ describe('OpportunityInboxPageClient', () => {
   it('keeps route notices inside the same scroll pane as the Home content', () => {
     render(
       <OpportunityInboxPageClient
-        inbox={{
-          cards: [],
-          availability: HEALTHY_AVAILABILITY,
-          emptyActionCards: [],
-        }}
-        notices={<button type='button'>Send answer</button>}
+        inbox={{ ...ONE_CARD_INBOX, cards: [] }}
+        notices={<p>Admin notice</p>}
+        survey={<button type='button'>Send answer</button>}
       />
     );
     const scroll = screen.getByTestId('opportunity-inbox-scroll');
-    expect(scroll).toContainElement(
-      screen.getByRole('button', { name: 'Send answer' })
-    );
-    expect(scroll).toContainElement(
-      screen.getByTestId('opportunity-inbox-content')
+    const content = screen.getByTestId('opportunity-inbox-content');
+    const chat = screen.getByRole('link', { name: 'Start Chat' });
+    const survey = screen.getByRole('button', { name: 'Send answer' });
+    expect(scroll).toContainElement(content);
+    expect(scroll).toContainElement(screen.getByText('Admin notice'));
+    expect(scroll).toContainElement(survey);
+    expect(chat.compareDocumentPosition(survey)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
     );
   });
 

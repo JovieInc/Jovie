@@ -1,0 +1,70 @@
+.marketing-optical-grid {
+  --marketing-grid-columns: var(--marketing-grid-mobile-columns);
+  --marketing-grid-gutter: var(--space-4);
+  --marketing-grid-baseline: var(--space-1);
+  --marketing-grid-tracks: repeat(
+    var(--marketing-grid-columns),
+    minmax(0, 1fr)
+  );
+
+  display: grid;
+  position: relative;
+  grid-template-columns: var(--marketing-grid-tracks);
+  column-gap: var(--marketing-grid-gutter);
+  row-gap: var(--space-12);
+}
+
+.marketing-optical-grid__band,
+.marketing-optical-grid__overlay {
+  display: grid;
+  grid-column: 1 / -1;
+  column-gap: inherit;
+}
+
+.marketing-optical-grid__band {
+  grid-template-columns: subgrid;
+  row-gap: var(--marketing-grid-gutter);
+}
+
+@supports not (grid-template-columns: subgrid) {
+  .marketing-optical-grid__band {
+    grid-template-columns: var(--marketing-grid-tracks);
+  }
+}
+
+.marketing-optical-grid__cell {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
+.marketing-optical-grid__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  grid-template-columns: var(--marketing-grid-tracks);
+}
+
+.marketing-optical-grid__overlay > span {
+  background-color: var(--color-border-subtle);
+}
+
+.marketing-optical-grid__overlay > [data-desktop-only] {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .marketing-optical-grid {
+    --marketing-grid-columns: var(--marketing-grid-desktop-columns);
+    --marketing-grid-gutter: var(--space-6);
+    row-gap: var(--space-16);
+  }
+
+  .marketing-optical-grid__cell {
+    grid-column: var(--marketing-grid-placement, 1 / -1);
+  }
+
+  .marketing-optical-grid__overlay > [data-desktop-only] {
+    display: block;
+  }
+}
