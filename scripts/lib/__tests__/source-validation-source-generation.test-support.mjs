@@ -47,13 +47,26 @@ export function stripSourceGenerationFallback(ifExpr) {
     );
 }
 
-/** @param {string} name */
-export function isSourceGenerationFallbackStep(name) {
-  return name === REINSTALL_DEPS || name === REINSTALL_BROWSERS;
-}
-
 /** @param {Step} step @returns {Step} */
-export function normalizeSourceGenerationFallback(step) {
+export function normalizeSourceGenerationStep(step) {
+  if (
+    [PRESERVE_SOURCE_GENERATION, RESTORE_SOURCE_GENERATION].includes(
+      step.name
+    ) &&
+    step.run === PRESERVE_SCRIPT &&
+    step.env?.SOURCE_GUARD_TRUSTED_REF ===
+      '${{ steps.source_guard_merge.outputs.trusted_ref }}'
+  ) {
+    const env = { ...step.env };
+    delete env.SOURCE_GUARD_TRUSTED_REF;
+    return {
+      ...step,
+      env,
+      run: 'node scripts/lib/source-generation-preserve.mjs',
+    };
+  }
+  if (step.name !== REINSTALL_DEPS && step.name !== REINSTALL_BROWSERS)
+    return step;
   return {
     ...step,
     if: stripSourceGenerationFallback(String(step.if ?? '')),
