@@ -10,4 +10,34 @@ describe('Profile (presence) command discovery', () => {
     expect(identity).toMatchObject({ kind: 'nav', href: APP_ROUTES.PRESENCE });
     expect(identity).not.toHaveProperty('requiredFlag');
   });
+
+  it('lists only the canonical Profile destination in Go To', () => {
+    const navigation = commandsForSurface('cmdk').filter(
+      command => command.kind === 'nav'
+    );
+    expect(navigation.filter(command => command.label === 'Profile')).toEqual([
+      expect.objectContaining({ id: 'go-presence', href: APP_ROUTES.PRESENCE }),
+    ]);
+    expect(navigation.map(command => command.href)).not.toContain(
+      APP_ROUTES.CHAT_PROFILE_PANEL
+    );
+  });
+
+  it('keeps registered labels unique within each Cmd+K group', () => {
+    const commands = commandsForSurface('cmdk', {
+      youtubeWorkspaceNav: true,
+      jovieWorkNav: true,
+    });
+    for (const group of ['nav', 'skill'] as const) {
+      const labels = commands
+        .filter(command => command.kind === group)
+        .map(command =>
+          command.label.trim().replace(/\s+/g, ' ').toLowerCase()
+        );
+      expect(
+        labels.filter((label, index) => labels.indexOf(label) < index),
+        group
+      ).toEqual([]);
+    }
+  });
 });

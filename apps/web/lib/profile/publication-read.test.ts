@@ -6,6 +6,7 @@ const { queryMock, neonMock } = vi.hoisted(() => {
 });
 vi.mock('@neondatabase/serverless', () => ({ neon: neonMock }));
 
+import { PRIVATE_LAUNCH_FIXTURE } from '../synthetic/private-launch-fixture.ts';
 import { readProfilePublished } from './publication-read';
 
 beforeEach(() => {
@@ -14,11 +15,32 @@ beforeEach(() => {
 });
 
 describe('readProfilePublished', () => {
+  it('does not authorize the private launch handle from a retained public bit', async () => {
+    queryMock.mockResolvedValue([{ is_public: true }]);
+    await expect(
+      readProfilePublished(PRIVATE_LAUNCH_FIXTURE.handle, {
+        databaseUrl: 'postgres://x',
+      })
+    ).resolves.toBe(false);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
+  it('does not authorize the registered fixture row at a different handle', async () => {
+    queryMock.mockResolvedValue([
+      { id: PRIVATE_LAUNCH_FIXTURE.profileId, is_public: true },
+    ]);
+    await expect(
+      readProfilePublished('old-launch-handle', { databaseUrl: 'postgres://x' })
+    ).resolves.toBe(false);
+  });
+
   it.each([
-    [[{ is_public: true }], true],
-    [[{ is_public: 't' }], true],
-    [[{ is_public: false }], false],
-    [[{ is_public: null }], false],
+    [[{ is_public: true, run_allowed: true }], true],
+    [[{ is_public: 't', run_allowed: true }], true],
+    [[{ is_public: false, run_allowed: true }], false],
+    [[{ is_public: null, run_allowed: true }], false],
+    [[{ is_public: true, run_allowed: false }], false],
+    [[{ is_public: true }], false],
     [[], false],
   ])('maps %j to %s with one parameterized query', async (rows, expected) => {
     queryMock.mockResolvedValueOnce(rows);
@@ -34,6 +56,18 @@ describe('readProfilePublished', () => {
         fetchOptions: expect.objectContaining({ signal: expect.anything() }),
       })
     );
+  });
+
+  it('never approves cacheable discovery for a run-owned profile', async () => {
+    queryMock.mockResolvedValue([
+      { is_public: true, run_allowed: true, run_scoped: true },
+    ]);
+    await expect(
+      readProfilePublished('run-profile', {
+        databaseUrl: 'postgres://x',
+        denyRunScoped: true,
+      })
+    ).resolves.toBe(false);
   });
 
   it('throws (so callers fail closed) on storage errors and missing config', async () => {

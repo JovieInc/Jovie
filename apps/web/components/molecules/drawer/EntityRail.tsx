@@ -6,7 +6,7 @@ import { Check, Copy } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import { useClipboard } from '@/hooks/useClipboard';
-import { DrawerPropertyRow } from './DrawerPropertyRow';
+import { DrawerPropertyRow, hasDrawerPropertyValue } from './DrawerPropertyRow';
 import { DrawerTabs } from './DrawerTabs';
 import { EntityHeader } from './EntityHeader';
 import {
@@ -17,6 +17,8 @@ import { EntitySidebarShell } from './EntitySidebarShell';
 import {
   ENTITY_RAIL_OVERVIEW_TAB_ID,
   type EntityRailEntityType,
+  type EntityRailStat,
+  type EntityRailStatTuple,
   getEntityRailConfig,
   RAIL_WIDTH,
   RAIL_WIDTH_WIDE,
@@ -48,8 +50,9 @@ export interface EntityRailProps {
   readonly primaryAction?: ReactNode;
   readonly contextMenuItems?: CommonDropdownItem[];
   /** Defaults to the entity table's 3 stats, unmeasured until wired. */
-  readonly stats?: readonly EntityRailStatValue[];
+  readonly stats?: EntityRailStatTuple<EntityRailStatValue>;
   readonly overviewProperties?: readonly EntityRailProperty[];
+  readonly overviewContent?: ReactNode;
   readonly activityItems?: readonly EntityRailActivityItem[];
   readonly activeTab?: string;
   readonly onTabChange?: (tabId: string) => void;
@@ -58,6 +61,7 @@ export interface EntityRailProps {
   readonly footer?: ReactNode;
   readonly children?: ReactNode;
   readonly isEmpty?: boolean;
+  readonly emptyMessage?: string;
   readonly 'data-testid'?: string;
 }
 
@@ -97,7 +101,7 @@ function RailPropertyList({
   readonly properties: readonly EntityRailProperty[];
 }) {
   return (
-    <div data-slot='entity-rail-properties' className='space-y-1'>
+    <div data-slot='entity-rail-properties' className='space-y-1 px-3'>
       {properties.map(property => (
         <div
           key={property.label}
@@ -139,6 +143,7 @@ export function EntityRail({
   contextMenuItems,
   stats,
   overviewProperties,
+  overviewContent,
   activityItems,
   activeTab,
   onTabChange,
@@ -146,6 +151,7 @@ export function EntityRail({
   footer,
   children,
   isEmpty = false,
+  emptyMessage,
   'data-testid': testId,
 }: EntityRailProps) {
   const [internalTab, setInternalTab] = useState(ENTITY_RAIL_OVERVIEW_TAB_ID);
@@ -158,22 +164,31 @@ export function EntityRail({
     setInternalTab(tabId);
     onTabChange?.(tabId);
   };
-  const resolvedStats: readonly EntityRailStatValue[] =
-    stats ??
-    config.stats.map(stat => ({
-      label: stat.label,
-      state: 'not-measured' as const,
-      notMeasuredSource: stat.measuredBy,
-    }));
+  const notMeasured = (stat: EntityRailStat): EntityRailStatValue => ({
+    label: stat.label,
+    state: 'not-measured',
+    notMeasuredSource: stat.measuredBy,
+  });
+  const [first, second, third] = config.stats;
+  const resolvedStats = stats ?? [
+    notMeasured(first),
+    notMeasured(second),
+    notMeasured(third),
+  ];
   const hasActivityTab = config.tabs.some(tab => tab.id === 'activity');
+  const visibleProperties = overviewProperties?.filter(property =>
+    hasDrawerPropertyValue(property.value)
+  );
   const overviewBody = (
     <div data-testid='entity-rail-overview' className='space-y-2'>
-      {overviewProperties && overviewProperties.length > 0 ? (
-        <RailPropertyList properties={overviewProperties} />
+      {visibleProperties && visibleProperties.length > 0 ? (
+        <RailPropertyList properties={visibleProperties} />
       ) : null}
+      {overviewContent}
       {activityItems && activityItems.length > 0 ? (
         <div className='space-y-1'>
           <EntityRailActivityFeed
+            className='px-3'
             items={activityItems.slice(0, ACTIVITY_PREVIEW_LIMIT)}
           />
           {hasActivityTab ? (
@@ -225,27 +240,37 @@ export function EntityRail({
         />
       }
       entityHeader={
-        <EntityHeader
-          layout='grid'
-          eyebrow={eyebrow}
-          title={title}
-          subtitle={subtitle}
-          statusGlyph={statusGlyph}
-          badge={badge}
-          thumbnail={thumbnail}
-          footer={<StatRow stats={resolvedStats} />}
-        />
+        <>
+          <EntityHeader
+            layout='grid'
+            stableLayout
+            titleLineClamp={1}
+            subtitleLineClamp={1}
+            reserveMetaSlot={false}
+            eyebrow={eyebrow}
+            title={title}
+            subtitle={subtitle}
+            statusGlyph={statusGlyph}
+            badge={badge}
+            thumbnail={thumbnail}
+          />
+          <StatRow className='mt-3' stats={resolvedStats} />
+        </>
       }
       footer={footer}
       isEmpty={isEmpty}
-      emptyMessage={`Select a ${config.label.toLowerCase()} to see details.`}
+      emptyMessage={
+        emptyMessage ?? `Select a ${config.label.toLowerCase()} to see details.`
+      }
       data-testid={testId}
     >
-      {isEmpty
-        ? null
-        : activeTabId === ENTITY_RAIL_OVERVIEW_TAB_ID
-          ? overviewBody
-          : children}
+      {isEmpty ? null : activeTabId === ENTITY_RAIL_OVERVIEW_TAB_ID ? (
+        overviewBody
+      ) : activeTabId === 'activity' && !children ? (
+        <EntityRailActivityFeed className='px-3' items={activityItems ?? []} />
+      ) : (
+        children
+      )}
     </EntitySidebarShell>
   );
 }

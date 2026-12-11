@@ -65,6 +65,14 @@ function runStep(
   roots.push(root);
   const bin = join(root, 'bin');
   mkdirSync(bin);
+  const shardScript = 'scripts/run-component-story-shard.sh';
+  if (run.includes(shardScript)) {
+    mkdirSync(join(root, 'scripts'));
+    writeFileSync(
+      join(root, shardScript),
+      readFileSync(join(repoRoot, shardScript))
+    );
+  }
   for (const [tool, body] of Object.entries(stubs))
     writeFileSync(
       join(bin, tool),
@@ -223,7 +231,7 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
     );
     expect(out.status, out.stderr).toBe(0);
     expect(out.calls).toContain(
-      `node scripts/component-story-evidence.mjs --index ${out.root}/story-plan/index.json --reuse-dir ${out.root}/story-plan/prior --plan 20`
+      `node scripts/component-story-evidence.mjs --index ${out.root}/story-plan/index.json --reuse-dir ${out.root}/.local/state/jovie-story-evidence --retry-dir ${out.root}/story-retry --shard-plan ${out.root}/story-plan/shards.json --prepare-reuse-dir ${out.root}/story-plan/prior --plan 20`
     );
     const outputs = readFileSync(join(out.root, 'outputs.txt'), 'utf8');
     expect(outputs).toContain('matrix=[1,2]');
@@ -236,8 +244,16 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
 
   it('gates each shard on a live Storybook and captures only its part', async () => {
     const run = String(step(capture, 'Capture story evidence').step.run);
-    const stubs = { curl: 'exit 0', node: 'echo producer-ok', sleep: 'exit 0' };
-    const env = { SHARD: '2', SHARDS: '5' };
+    const emit = 'mkdir -p "$RUNNER_TEMP/story-shard"';
+    const stubs = { curl: 'exit 0', node: emit, sleep: 'exit 0' };
+    const env = {
+      SHARD: '2',
+      SHARDS: '5',
+      STORY_CAPTURE_DEADLINE: '1000',
+      GITHUB_RUN_ID: '200',
+      GITHUB_RUN_ATTEMPT: '2',
+      GITHUB_OUTPUT: 'outputs.txt',
+    };
     const missing = runStep(run, stubs, env);
     expect(missing.status).not.toBe(0);
     expect(missing.stderr).toContain('Storybook dev server was not started');
@@ -254,7 +270,7 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
         'curl -sf http://localhost:6006/index.json'
       );
       expect(ready.calls).toContain(
-        `node scripts/component-story-evidence.mjs --base-url http://localhost:6006 --index ${ready.root}/story-plan/index.json --reuse-dir ${ready.root}/story-plan/prior --shard 2/5 --out-dir ${ready.root}/story-shard`
+        `node scripts/component-story-evidence.mjs --base-url http://localhost:6006 --index ${ready.root}/story-plan/index.json --shard-plan ${ready.root}/story-plan/shards.json --reuse-dir ${ready.root}/story-plan/prior --deadline-ms 1000 --shard 2/5 --out-dir ${ready.root}/story-shard`
       );
       expect(ready.calls).not.toContain('--local');
       expect((await exited)[1]).toBe('SIGTERM');
@@ -267,6 +283,26 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
         { ...env, STORYBOOK_PID: pid }
       );
       expect(failed.status).toBe(3);
+      expect((await exited)[1]).toBe('SIGTERM');
+    });
+    await withLiveServer(async (pid, exited) => {
+      const deadline = runStep(
+        run,
+        { ...stubs, node: `${emit}; exit 75` },
+        {
+          ...env,
+          STORYBOOK_PID: pid,
+        }
+      );
+      expect(deadline.status, deadline.stderr).toBe(0);
+      expect(readFileSync(join(deadline.root, 'outputs.txt'), 'utf8')).toBe(
+        'incomplete=true\n'
+      );
+      expect(
+        JSON.parse(
+          readFileSync(join(deadline.root, 'story-shard/attempt.json'), 'utf8')
+        )
+      ).toBe('200-2');
       expect((await exited)[1]).toBe('SIGTERM');
     });
     // Spawns the shipped shell with stub tools several times.

@@ -97,6 +97,15 @@ shared footer's hard hairlines. The command reports its denominator; exit 0
 means clean, 1 means findings, 2 means the scan failed. The matching red/pass
 examples live in `scripts/design-frontend-skill-check.test.mjs`.
 
+## Public profile observations
+
+- A profile overflow dialog with ordinary action buttons must not announce an ARIA
+  menu. The [viewport sweep](../../apps/web/tests/e2e/profile/viewport-sweep.spec.ts)
+  reproduces the old role mismatch and verifies the named group, Tab order,
+  activation, and Escape focus return across compact and desktop layouts with
+  both motion preferences. This records a profile-specific check, not a new
+  global rule.
+
 ## Logo normalization ownership
 
 - Math/API: `packages/ui/media/logo-normalization.ts`
@@ -226,3 +235,13 @@ one place. The Pen lint checks the new line.
   the back of the car.” The door-frame heel at head depth is a passing case.
 
 Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).
+
+## Creator Home (2026-12-10)
+
+- **Put the creator’s next action before product research.** Home renders the
+  optional survey after creator work in visual and keyboard order. Its first
+  setup action uses the same outstanding profile step as the sidebar; a
+  public social link does not count as a music platform. This is a local Home
+  invariant, not a new global taste rule. Evidence: [JOVI-172 matched renders](drive://captain-product/reports/JOVI-172.md);
+  regression: `OpportunityInboxPageClient.setup.test.tsx` (admitted,
+  activated, complete and recently dismissed states).

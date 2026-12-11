@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({
   image: vi.fn(),
   font: vi.fn(),
   response: vi.fn(),
+  published: vi.fn(),
+}));
+vi.mock('@/lib/profile/publication-read', () => ({
+  readProfilePublished: mocks.published,
 }));
 vi.mock('@/lib/services/profile', () => ({
   getProfileWithLinks: mocks.profile,
@@ -30,6 +34,7 @@ vi.mock('next/og', () => ({
   },
 }));
 
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
 import Image from './opengraph-image';
 
 function renderedText(node: ReactNode): string {
@@ -51,6 +56,7 @@ function render(username = 'maya-vale') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.published.mockResolvedValue(true);
   mocks.profile.mockResolvedValue({
     isPublic: true,
     displayName: 'Maya Vale',
@@ -67,6 +73,40 @@ beforeEach(() => {
 });
 
 describe('profile share image disclosure', () => {
+  it.each([PRIVATE_LAUNCH_FIXTURE.handle, 'old-launch-handle'])(
+    'does not disclose the launch fixture at a formerly handed-out image URL: %s',
+    async handle => {
+      const launch = PRIVATE_LAUNCH_FIXTURE.handle;
+      mocks.profile.mockResolvedValue({
+        isPublic: true,
+        displayName: 'Retained fixture payload',
+        username: launch,
+        usernameNormalized: launch,
+      });
+      if (handle !== launch)
+        mocks.opaque.mockResolvedValue({ action: 'redirect', handle: launch });
+      await render(handle);
+      const [node, options] = mocks.response.mock.calls[0];
+      expect(renderedText(node)).not.toContain('Retained fixture payload');
+      expect(options).toMatchObject({
+        status: 404,
+        headers: { 'Cache-Control': 'no-store' },
+      });
+      expect(mocks.profile).not.toHaveBeenCalled();
+    }
+  );
+  it('refuses the original image once current publication authority denies', async () => {
+    mocks.published.mockResolvedValue(false);
+    await render();
+    const [node, options] = mocks.response.mock.calls[0];
+    expect(renderedText(node)).toContain('Profile unavailable');
+    expect(renderedText(node)).not.toContain('Maya Vale');
+    expect(options).toMatchObject({
+      status: 404,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  });
+
   it.each([
     null,
     {

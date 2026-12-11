@@ -6,6 +6,7 @@ import { dirname, join, matchesGlob } from 'node:path';
 import test from 'node:test';
 import { stripVTControlCharacters } from 'node:util';
 import { load as parseYaml } from 'js-yaml';
+import { readInterfaceRules } from '../pen-review/interface-rules.mjs';
 import { BRAND_NAME_COVERAGE_COMMAND } from './brand-name.mjs';
 import {
   checkDashboardColor,
@@ -38,6 +39,10 @@ test('re-audit watches registered check implementations after landing, never on 
     workflow.on.push.paths.some(pattern => matchesGlob(path, pattern));
   assert.ok(watches('docs/design-system/DESIGN_LEARNING_LEDGER.md'));
   assert.ok(watches('docs/design-system/anti-slop-rules.json'));
+  assert.ok(
+    watches('docs/design-system/interface-rules.md'),
+    'docs/design-system/interface-rules.md does not trigger a re-audit'
+  );
   assert.ok(watches('apps/web/styles/design-system.css'));
   assert.ok(watches('scripts/vision/art-evaluator.mjs'));
   for (const rule of loadRegistry().rules) {
@@ -49,6 +54,31 @@ test('re-audit watches registered check implementations after landing, never on 
         watches(file),
         `${rule.id}: ${file} does not trigger a re-audit`
       );
+  }
+  const webScripts = JSON.parse(
+    readFileSync(join(REPO_ROOT, 'apps/web/package.json'), 'utf8')
+  ).scripts;
+  for (const rule of readInterfaceRules()) {
+    const script = /^`?(lint:[\w-]+)/u.exec(rule.owner)?.[1];
+    if (!script) continue;
+    assert.ok(webScripts[script], `${rule.id}: ${script} is not a script`);
+    for (const [, file] of webScripts[script].matchAll(
+      /scripts\/([\w./-]+\.(?:[cm]?js|tsx?))\b/gu
+    )) {
+      const scriptPath = `apps/web/scripts/${file}`;
+      assert.ok(
+        watches(scriptPath),
+        `${rule.id}: ${scriptPath} does not trigger a re-audit`
+      );
+      for (const [, baseline] of readFileSync(
+        join(REPO_ROOT, scriptPath),
+        'utf8'
+      ).matchAll(/'([\w./-]+\.baseline\.json)'/gu))
+        assert.ok(
+          watches(`apps/web/${baseline}`),
+          `${rule.id}: apps/web/${baseline} does not trigger a re-audit`
+        );
+    }
   }
 });
 

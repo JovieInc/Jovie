@@ -80,9 +80,9 @@ describe('corpus runner', () => {
     expect(byId.get('S8-0001')?.silentFailure).toBe(true);
     // MusicBrainz hangs but contributes nothing, so the answer is unchanged.
     expect(byId.get('S8-0002')?.silentFailure).toBe(false);
-    // Every catalogue down currently reads as "no such track".
-    expect(byId.get('S8-0004')?.observed.status).toBe('no_match');
-    expect(byId.get('S8-0004')?.silentFailure).toBe(true);
+    // Every catalogue down is an upstream error, never a clean absence.
+    expect(byId.get('S8-0004')?.observed.status).toBe('upstream_error');
+    expect(byId.get('S8-0004')?.silentFailure).toBe(false);
     expect(run.scorecard.guardrailsTripped).toContain('B5');
   });
 

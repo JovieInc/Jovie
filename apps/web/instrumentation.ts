@@ -1,5 +1,4 @@
 // Track instrumentation lifecycle for cold start detection
-import { BASE_URL } from '@/constants/domains';
 
 const INSTRUMENTATION_START_TIME = Date.now();
 let firstValidationAttemptTime: number | null = null;
@@ -181,29 +180,16 @@ export async function register() {
       throw error;
     }
 
-    // Release event hook for recovery emails (JOV-12766): stamp shipped
-    // fixes' deploy time once per production server boot. On Vercel a lambda
-    // boots only when the new deployment first serves traffic, so boot is the
-    // release event — and boot-time work never lands in a request trace.
-    // The stamp itself is idempotent (setIfAbsent). Never on the build-info
-    // request path: that public receipt is read by monitors on every probe
-    // and must not touch the database.
-    //
-    // This must stay a fetch, not an import: instrumentation.ts is bundled
-    // into every serverless function, so importing probes.server here traces
-    // its whole database dependency graph (drizzle-orm,
-    // @neondatabase/serverless, ws, the full schema barrel) into every
-    // function and pushed auth/ios/complete past Vercel's 250 MB
-    // uncompressed-function-size limit. The stamp route owns that graph in
-    // its own function; instrumentation-boot.test.ts guards this contract.
-    if (process.env.VERCEL_ENV === 'production' && process.env.CRON_SECRET) {
-      void fetch(`${BASE_URL}/api/internal/ovie/fix-deploy-stamp`, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
-        cache: 'no-store',
-        signal: AbortSignal.timeout(10_000),
-      }).catch(() => undefined);
-    }
+    // The shipped-fix deploy stamp (JOV-12766) is not fired here. Booting every
+    // production function instance fired one POST per cold start, and that
+    // POST boots the stamp function, whose own boot fired another: 8,623
+    // stamp requests and equal database writes in one day (2026-12-09) for an
+    // idempotent release receipt. /api/cron/frequent now fires it every 30
+    // minutes on one shared cold start. instrumentation-boot.test.ts guards
+    // that this hook stays free of the stamp and of the recovery/database
+    // chain (calling it directly traces drizzle-orm, @neondatabase/serverless
+    // and the schema barrel into every function, past Vercel's 250 MB
+    // uncompressed-function-size limit).
 
     const { musicResolverCutoverReceipt } = await import(
       '@/lib/music-resolver/musicfetch-gate'

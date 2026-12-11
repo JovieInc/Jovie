@@ -128,8 +128,15 @@ function main(args) {
   const summary = `Skill eval: ${receipt.status} (${receipt.tasks} completed tasks)`;
   appendFileSync(GITHUB_STEP_SUMMARY, `${summary}\n`);
   if (!passed && receipt.status !== 'skipped-not-due') {
+    const causes = rows
+      .flatMap(row =>
+        (row?.errors ?? []).map(error => `${row.skill}: ${error}`)
+      )
+      .slice(0, 3);
     throw new Error(
-      `${summary}. A due eval requires a complete live receipt with no decisive regression.`
+      `${summary}. A due eval requires a complete live receipt with no decisive regression.${
+        causes.length ? ` Relay causes: ${causes.join(' | ')}` : ''
+      }`
     );
   }
   console.log(summary);

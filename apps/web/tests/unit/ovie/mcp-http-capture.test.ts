@@ -10,6 +10,7 @@ const founder = {
   authenticated: true,
   isAdmin: true,
   scopes: ['ovie:read', 'ovie:write'] as const,
+  via: 'oauth' as const,
 };
 const guest = { authenticated: false, isAdmin: false, scopes: [] as const };
 

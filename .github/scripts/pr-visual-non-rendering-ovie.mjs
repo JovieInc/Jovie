@@ -15,6 +15,14 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/ovie/mcp/oauth-claims.ts',
   'apps/web/lib/ovie/mcp/oauth-grant-store.ts',
   'apps/web/lib/ovie/mcp/oauth-server.ts',
+  // Ovie MCP dispatch: scope authorization, passkey step-up, JSON-RPC
+  // envelopes and principal resolution. Server-only; no route renders them,
+  // and the mcp unit suites plus the write-step-up guard prove the paths.
+  'apps/web/lib/ovie/mcp/authorize.ts',
+  'apps/web/lib/ovie/mcp/handler.ts',
+  'apps/web/lib/ovie/mcp/principal.ts',
+  'apps/web/lib/ovie/mcp/protocol.ts',
+  'apps/web/lib/ovie/mcp/step-up.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
   // JOV-16675: native API transport, push registration, and device persistence.
