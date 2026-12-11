@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -104,17 +104,57 @@ export function compare(found, baseline) {
   return { violations, shrinkable };
 }
 
-function scan() {
-  const files = execFileSync('git', ['ls-files', '-z', WEB], {
-    cwd: ROOT,
-    encoding: 'utf8',
-  }).split('\0');
+export async function* parseNulDelimited(stream) {
+  let remainder = Buffer.alloc(0);
+  for await (const chunk of stream) {
+    const bytes = remainder.length ? Buffer.concat([remainder, chunk]) : chunk;
+    let start = 0;
+    let end;
+    while ((end = bytes.indexOf(0, start)) !== -1) {
+      if (end > start) yield bytes.subarray(start, end).toString('utf8');
+      start = end + 1;
+    }
+    remainder = bytes.subarray(start);
+  }
+
+  if (remainder.length) {
+    throw new Error('NUL-delimited tracked-file output ended mid-path');
+  }
+}
+
+export async function* listTrackedFiles(root = ROOT) {
+  const child = spawn('git', ['ls-files', '-z', WEB], {
+    cwd: root,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const exit = new Promise(resolveExit => {
+    child.once('error', error => resolveExit({ error }));
+    child.once('close', (code, signal) => resolveExit({ code, signal }));
+  });
+  let stderr = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', chunk => {
+    stderr = `${stderr}${chunk}`.slice(-4096);
+  });
+
+  for await (const file of parseNulDelimited(child.stdout)) yield file;
+
+  const { code, signal, error } = await exit;
+  if (error) throw error;
+  if (code !== 0) {
+    throw new Error(
+      `git ls-files -z ${WEB} failed (${signal ?? code}): ${stderr.trim()}`
+    );
+  }
+}
+
+export async function scanFiles(files, readSource) {
   const found = {};
-  for (const file of files) {
+  for await (const file of files) {
     if (!file.endsWith('.tsx') || excluded.test(file)) continue;
     let text;
     try {
-      text = readFileSync(resolve(ROOT, file), 'utf8');
+      text = readSource(file);
     } catch (error) {
       if (error.code === 'ENOENT') continue;
       throw error;
@@ -126,8 +166,14 @@ function scan() {
   return found;
 }
 
-function main() {
-  const found = scan();
+async function scan() {
+  return scanFiles(listTrackedFiles(), file =>
+    readFileSync(resolve(ROOT, file), 'utf8')
+  );
+}
+
+async function main() {
+  const found = await scan();
   const path = resolve(ROOT, BASELINE);
   const baseline = JSON.parse(readFileSync(path, 'utf8'));
   const { violations, shrinkable } = compare(found, baseline);
@@ -159,5 +205,8 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  main();
+  main().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }

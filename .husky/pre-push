@@ -47,6 +47,21 @@ EOF
   if [ "$scratch_only" = "1" ]; then exit 0; fi
 fi
 
+# Defensive recursion budget (JOV-17184): nested scratch-only pushes exit above;
+# any other re-entry into pre-push fails closed instead of recursing until OOM.
+pre_push_depth="${JOVIE_PRE_PUSH_DEPTH:-0}"
+case "$pre_push_depth" in
+  ''|*[!0-9]*)
+    echo "[pre-push] FAIL: invalid JOVIE_PRE_PUSH_DEPTH='$pre_push_depth'; refusing recursive hook entry." >&2
+    exit 1
+    ;;
+esac
+if [ "$pre_push_depth" -ge 1 ]; then
+  echo "[pre-push] FAIL: recursive pre-push hook invocation blocked (depth=$pre_push_depth)." >&2
+  exit 1
+fi
+export JOVIE_PRE_PUSH_DEPTH="$((pre_push_depth + 1))"
+
 # NOTE: git holds the ssh receive-pack connection open across this hook.
 # GitHub kills it after ~10 idle minutes, and a long gate then surfaces as
 # `git push` dying with SIGPIPE (exit 141) right after the last check —

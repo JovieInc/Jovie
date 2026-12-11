@@ -200,6 +200,15 @@ if (process.env.SOURCE_FIXTURE_FAIL_GUARD === 'true') process.exitCode = 43;
   );
   // Fixture archive ships a serial pool stub (same run-all / first-failure).
   write('scripts/lib/fixture-serial-pool.mjs', SOURCE_GUARD_POOL_SERIAL_STUB);
+  // TIM-210: the generation preserve/restore step resolves and runs, but the
+  // fixture has no real dependency generation, so it reports no capture and the
+  // guard transaction keeps its reinstall path.
+  write(
+    'scripts/lib/source-generation-preserve.mjs',
+    readFileSync(
+      'scripts/lib/__tests__/fixtures/source-generation-preserve-stub.mjs'
+    )
+  );
   write(
     'scripts/lib/ci-source-guard-shard.mjs',
     readFileSync('scripts/lib/ci-source-guard-shard.mjs')

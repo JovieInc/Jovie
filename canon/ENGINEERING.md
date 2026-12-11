@@ -138,6 +138,11 @@ does not create a parallel app, repository, native rewrite or second shell
   communications or closure-health registries.
 - Plans that add a repo or app must name the shell they extend in the IA
   preflight below; "new repo" is not an answer to "where does this live".
+- Customer code in `apps/web` must not grow imports into the operator trees
+  (`lib/ovie`, `components/features/admin`, admin/ovie/hud routes).
+  `scripts/invariants/operator-boundary-ratchet.mjs` (in `invariants:check`)
+  holds a shrink-only edge count so the `apps/ovie` deploy boundary can be
+  commissioned later without untangling new coupling first.
 
 ### Native / web / Electron boundary
 
