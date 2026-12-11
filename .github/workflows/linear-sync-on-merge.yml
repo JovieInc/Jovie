@@ -77,6 +77,8 @@ jobs:
             .github/scripts/gh-api-hold.sh
             .github/ci-harness/manifest.json
             .github/scripts/production-marker-state.mjs
+            .github/scripts/production-marker-alias-lease.mjs
+            .github/actions/check-production-alias-lease/check-invalidation.sh
             .github/scripts/production-controller-attempt-identity.mjs
             scripts/lib/linear-sync-on-merge.mjs
             scripts/lib/linear-conflict-holds.mjs
@@ -212,6 +214,7 @@ jobs:
       - name: Evaluate the validation lifecycle
         id: evaluate
         env:
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
           LINEAR_SYNC_GITHUB_CACHE_DIR: .linear-sync-github-cache
           LINEAR_SYNC_CURSOR_DIR: ${{ (github.event_name != 'repository_dispatch' || !github.event.client_payload.issue_identifier) && '.linear-sync-cursor' || '' }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
@@ -246,6 +249,7 @@ jobs:
         id: evaluate_retry
         if: ${{ steps.quota_hold.outcome == 'success' }}
         env:
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
           LINEAR_SYNC_GITHUB_CACHE_DIR: .linear-sync-github-cache
           LINEAR_SYNC_CURSOR_DIR: ${{ (github.event_name != 'repository_dispatch' || !github.event.client_payload.issue_identifier) && '.linear-sync-cursor' || '' }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}

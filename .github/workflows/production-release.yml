@@ -944,9 +944,11 @@ jobs:
       # verify chain when preflight deferred. A late block still surfaces when
       # those earlier subtypes are empty.
       failure_subtype: ${{ steps.domain-guard.outputs.failure_subtype || steps.journey-preflight.outputs.failure_subtype || steps.stage-production.outputs.failure_subtype || steps.performance-gate.outputs.failure_subtype || steps.promote.outputs.failure_subtype || steps.verify-production.outputs.failure_subtype || steps.journey-gate.outputs.failure_subtype }}
+      alias_lease_failure_subtype: ${{ steps.alias-lease.outputs.failure_subtype }}
       production_deployment_id: ${{ steps.stage-production.outputs.production_deployment_id }}
       production_deployment_url_b64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
       previous_production_deployment_id: ${{ steps.promote.outputs.previous_production_deployment_id }}
+      previous_production_sha: ${{ steps.promote.outputs.previous_production_sha }}
       # The build may run for up to 30 minutes. Only the final pre-promote
       # observation owns supersession semantics for downstream/result jobs.
       # The final-current fallback is populated only for a proven supersession.
@@ -1007,6 +1009,15 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
           sparse-checkout: |
+            .nvmrc
+            .github/actions/check-production-alias-lease
+            .github/actions/prime-node-toolcache
+            .github/scripts/production-alias-lease.mjs
+            .github/scripts/promote-production-deployment.sh
+            .github/scripts/promotion-alias-observation.sh
+            .github/scripts/recheck-main-lineage.sh
+            .github/scripts/gh-api-hold.sh
+            .github/scripts/verify-production-alias.sh
             scripts/promotion-gate-ci.mjs
             scripts/promotion-journey-gate.mjs
             scripts/lib/release-range-risk.mjs
@@ -1015,16 +1026,10 @@ jobs:
             scripts/lib/golden-path-commissioning.mjs
             .github/ci-harness/golden-path-commissioning.json
             .github/ci-harness/manifest.json
-            packages/api-client/package.json
-            packages/api-client/cache.ts
-            packages/api-client/client.ts
-            packages/api-client/contract.ts
-            packages/api-client/gh.ts
-            packages/api-client/headers.ts
-            packages/api-client/policy.ts
-            packages/api-client/providers.json
-            packages/api-client/store.ts
-            packages/api-client/types.ts
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            packages/api-client
           sparse-checkout-cone-mode: false
       - name: Fail-fast pre-promotion journey range check
         id: journey-preflight
@@ -1291,6 +1296,7 @@ jobs:
 
           deploy_json=""
           export VERCEL_GIT_COMMIT_SHA="$EXPECTED_SHA"
+          echo "lease_input_digest=$input_receipt_digest" >> "$GITHUB_OUTPUT"
           export NEXT_PUBLIC_BUILD_SHA="$expected"
           # Return after Vercel accepts the deployment; the exact-ID inspect
           # below owns readiness, while this loop retries pre-acceptance errors.
@@ -1301,6 +1307,8 @@ jobs:
               --env NEXT_PUBLIC_BUILD_SHA \
               "${runtime_env_args[@]}" \
               --meta "githubCommitSha=${EXPECTED_SHA}" \
+              --meta "jovieControllerRun=${GITHUB_RUN_ID}" \
+              --meta "jovieControllerAttempt=${GITHUB_RUN_ATTEMPT}" \
               --meta "jovieInputReceipt=${input_receipt_digest}" \
               --meta "jovieArtifactDigest=${artifact_digest}" \
               "${scope_args[@]}")"; then
@@ -1723,6 +1731,15 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
           sparse-checkout: |
+            .nvmrc
+            .github/actions/check-production-alias-lease
+            .github/actions/prime-node-toolcache
+            .github/scripts/production-alias-lease.mjs
+            .github/scripts/promote-production-deployment.sh
+            .github/scripts/promotion-alias-observation.sh
+            .github/scripts/recheck-main-lineage.sh
+            .github/scripts/gh-api-hold.sh
+            .github/scripts/verify-production-alias.sh
             scripts/promotion-gate-ci.mjs
             scripts/promotion-journey-gate.mjs
             scripts/lib/release-range-risk.mjs
@@ -1731,16 +1748,10 @@ jobs:
             scripts/lib/golden-path-commissioning.mjs
             .github/ci-harness/golden-path-commissioning.json
             .github/ci-harness/manifest.json
-            packages/api-client/package.json
-            packages/api-client/cache.ts
-            packages/api-client/client.ts
-            packages/api-client/contract.ts
-            packages/api-client/gh.ts
-            packages/api-client/headers.ts
-            packages/api-client/policy.ts
-            packages/api-client/providers.json
-            packages/api-client/store.ts
-            packages/api-client/types.ts
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            packages/api-client
           sparse-checkout-cone-mode: false
       - name: Pre-promotion auth/billing journey gate
         id: journey-gate
@@ -1806,6 +1817,43 @@ jobs:
           --repo "$GITHUB_REPOSITORY" --predecessor-sha "$PREDECESSOR_SHA"
           --release-sha "$RELEASE_SHA" --boundary promote
 
+      - name: Restore trusted promotion lease tools
+        if: ${{ steps.final-current.outputs.is_current == 'true' && steps.journey-gate.outcome == 'success' }}
+        env:
+          POLICY_SHA: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          git -C promotion-gate-tooling archive "$POLICY_SHA" \
+            .github/actions/check-production-alias-lease \
+            .github/scripts/promote-production-deployment.sh \
+            .github/scripts/promotion-alias-observation.sh \
+            .github/scripts/recheck-main-lineage.sh \
+            .github/scripts/gh-api-hold.sh \
+            .github/scripts/verify-production-alias.sh | tar -x
+
+      - name: Acquire the exact predecessor and candidate lease
+        if: ${{ steps.final-current.outputs.is_current == 'true' && steps.journey-gate.outcome == 'success' }}
+        continue-on-error: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE != 'true' }}
+        env:
+          EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
+          PRODUCTION_ALIAS_LEASE_PATH: ${{ runner.temp }}/production-alias-lease.json
+          PRODUCTION_ALIAS_INPUT_DIGEST: ${{ steps.stage-production.outputs.lease_input_digest }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+        run: node promotion-gate-tooling/.github/scripts/production-alias-lease.mjs write
+
+      - name: Preserve the controller alias lease
+        if: ${{ steps.final-current.outputs.is_current == 'true' && steps.journey-gate.outcome == 'success' }}
+        continue-on-error: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-alias-lease-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-alias-lease.json
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Promote staged production deployment
         id: promote
         # JOV-1958 lineage predicate. Quoted, not a second condition: characters
@@ -1818,6 +1866,10 @@ jobs:
           EXPECTED_MAIN_SHA: ${{ inputs.expected_sha }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PRODUCTION_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
+          PRODUCTION_ALIAS_LEASE_PATH: ${{ runner.temp }}/production-alias-lease.json
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          PRODUCTION_ALIAS_LEASE_POLICY_ROOT: ${{ github.workspace }}/promotion-gate-tooling
+          PRODUCTION_ALIAS_INPUT_DIGEST: ${{ steps.stage-production.outputs.lease_input_digest }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -1828,11 +1880,39 @@ jobs:
         if: ${{ steps.final-current.outputs.is_current == 'true' && steps.promote.outputs.promotion_sha == inputs.expected_sha }}
         timeout-minutes: 8
         env:
+          PRODUCTION_ALIAS_LEASE_PATH: ${{ runner.temp }}/production-alias-lease.json
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          PRODUCTION_ALIAS_LEASE_POLICY_ROOT: ${{ github.workspace }}/promotion-gate-tooling
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
           EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
         run: bash .github/scripts/verify-production-alias.sh
+
+      - name: Detect an alias mismatch recorded before promotion completed
+        id: recorded-alias-mismatch
+        if: ${{ !cancelled() && steps.promote.outcome == 'failure' }}
+        run: |
+          if [ -s "$RUNNER_TEMP/production-alias-observed-invalid.json" ]; then
+            echo 'observed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check ownership after canonical convergence
+        id: alias-lease
+        if: ${{ !cancelled() && (steps.promote.outputs.promotion_sha == inputs.expected_sha || steps.recorded-alias-mismatch.outputs.observed == 'true') }}
+        uses: ./.github/actions/check-production-alias-lease
+        env:
+          PRODUCTION_ALIAS_LEASE_PATH: ${{ runner.temp }}/production-alias-lease.json
+          EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          PRODUCTION_ALIAS_LEASE_POLICY_ROOT: ${{ github.workspace }}/promotion-gate-tooling
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
 
       - name: Save bounded production Next build cache
         # Keep this after exact production verification. It is intentionally
@@ -2432,8 +2512,11 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
     environment:
       name: Production – jovie
+    env:
+      PRODUCTION_ALIAS_LEASE_POLICY_ROOT: ${{ github.workspace }}/promotion-gate-tooling
     outputs:
       gate_status: ${{ steps.sentry-gate.outputs.gate_status }}
       baseline_errors: ${{ steps.sentry-gate.outputs.baseline_errors }}
@@ -2444,9 +2527,49 @@ jobs:
           ref: ${{ inputs.expected_sha }}
           fetch-depth: 1
           persist-credentials: false
+      - &checkout-production-postcheck-policy
+        name: Checkout trusted production postcheck policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: promotion-gate-tooling
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/check-production-alias-lease
+            .github/actions/prime-node-toolcache
+            .github/actions/sentry-error-gate
+            .github/scripts/production-alias-lease.mjs
+            .github/scripts/sentry-read-json.sh
+            .github/scripts/verify-production-alias.sh
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            packages/api-client
+      - &restore-production-postcheck-policy
+        name: Restore trusted production postcheck tools
+        env:
+          POLICY_SHA: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          git -C promotion-gate-tooling archive "$POLICY_SHA" \
+            .github/actions/check-production-alias-lease \
+            .github/actions/sentry-error-gate \
+            .github/scripts/sentry-read-json.sh \
+            .github/scripts/verify-production-alias.sh | tar -x
       - name: Observe production Sentry error rate
         id: sentry-gate
         uses: ./.github/actions/sentry-error-gate
+        env: &production-lease-env
+          EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.production_deployment_id }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
         with:
           sentry-auth-token: ${{ secrets.SENTRY_AUTH_TOKEN }}
           deployment_url: https://jov.ie
@@ -2456,6 +2579,11 @@ jobs:
           min_baseline_errors: 5
           expected_sha: ${{ inputs.expected_sha }}
 
+      - name: Check ownership at Sentry postcheck
+        if: ${{ always() }}
+        uses: ./.github/actions/check-production-alias-lease
+        env: *production-lease-env
+
   production-oauth-gate:
     name: Production OAuth Gate (observational)
     needs: [promote-production]
@@ -2464,8 +2592,10 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      PRODUCTION_ALIAS_LEASE_POLICY_ROOT: ${{ github.workspace }}/promotion-gate-tooling
     outputs:
       gate_status: ${{ steps.gate-result.outputs.gate_status }}
       ba_health: ${{ steps.gate-result.outputs.ba_health }}
@@ -2477,8 +2607,14 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - uses: ./.github/actions/setup-node-pnpm
+      - *checkout-production-postcheck-policy
+      - *restore-production-postcheck-policy
+      - name: Check ownership before OAuth postcheck
+        uses: ./.github/actions/check-production-alias-lease
+        env: *production-lease-env
       - name: Bind canonical OAuth probe to exact deployment and full SHA
         env:
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
           EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
           EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.production_deployment_id }}
           PRODUCTION_DEPLOYMENT_URL_B64: ${{ needs.promote-production.outputs.production_deployment_url_b64 }}
@@ -2686,6 +2822,10 @@ jobs:
             echo "::error::OAuth probe was inconclusive; no confirmed regression flag emitted."
           fi
           exit 1
+      - name: Check ownership after OAuth postcheck
+        if: ${{ always() }}
+        uses: ./.github/actions/check-production-alias-lease
+        env: *production-lease-env
       - name: Resolve observational OAuth gate
         id: gate-result
         if: ${{ always() }}
@@ -2726,35 +2866,74 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read
     environment:
       name: Production – jovie
       url: https://jov.ie
     outputs:
-      rolled_back: ${{ steps.rollback.outputs.rolled_back }}
+      rolled_back: ${{ steps.rollback.outputs.rolled_back || steps.guarded-rollback.outputs.rolled_back }}
+      recovery_action: ${{ steps.guarded-rollback.outputs.recovery_action }}
+      recovery_sha: ${{ steps.guarded-rollback.outputs.recovery_sha }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout trusted rollback and incident tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - name: Set up trusted rollback tooling
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
+        with: { node-version-file: .nvmrc }
+      - name: Veto a rollback destination with revoked or unproven credentials
+        id: rotation-veto
+        env:
+          AUTHORIZED_PREDECESSOR_SHA: ${{ inputs.predecessor_sha }}
+          PRODUCTION_CONFIG_STATE: ${{ vars.PRODUCTION_CONFIG_STATE }}
+          PRODUCTION_REBUILD_REQUEST_PATH: ${{ runner.temp }}/production-rebuild-request.json
+          PREVIOUS_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.previous_production_deployment_id }}
+          CURRENT_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.production_deployment_id }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: node .github/scripts/rollback-rotation-veto.mjs
+      - name: Preserve the rotation veto recovery request (no dispatch)
+        if: ${{ !cancelled() && steps.rotation-veto.outputs.rotation_veto_fingerprint != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-rebuild-request-${{ steps.rotation-veto.outputs.rotation_veto_fingerprint }}
+          path: ${{ runner.temp }}/production-rebuild-request.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: File one incident for the rotation cutoff veto
+        if: ${{ !cancelled() && steps.rotation-veto.outputs.rotation_veto_fingerprint != '' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          REMEDIATION_MODE: monitor
+          REMEDIATION_FINGERPRINT: production-rollback-cutoff-${{ steps.rotation-veto.outputs.rotation_veto_fingerprint }}
+          REMEDIATION_SOURCE: production-release.yml
+          REMEDIATION_CONCLUSION: failure
+          REMEDIATION_DETAIL: Recorded rollback destination predates the 2026-12-09 Neon leak-triggered credential rotation or has unproven immutable age. No alias write; see the rebuild-request artifact.
+          REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/remediation-signal-intake.mjs
+
+      - name: Checkout the legacy rollback candidate
+        if: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE != 'true' && steps.rotation-veto.outcome == 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.expected_sha }}
           fetch-depth: 1
           persist-credentials: false
       - uses: ./.github/actions/setup-node-pnpm
-      - name: Checkout trusted rotation veto
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: promotion-gate-tooling
-          fetch-depth: 1
-          persist-credentials: false
-
+        if: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE != 'true' && steps.rotation-veto.outcome == 'success' }}
       - name: Roll back explicitly to recorded previous deployment
         id: rollback
+        if: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE != 'true' && steps.rotation-veto.outcome == 'success' }}
         env:
           PREVIOUS_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.previous_production_deployment_id }}
           CURRENT_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.production_deployment_id }}
-          AUTHORIZED_PREDECESSOR_SHA: ${{ inputs.predecessor_sha }}
-          PRODUCTION_CONFIG_STATE: ${{ vars.PRODUCTION_CONFIG_STATE }}
-          PRODUCTION_REBUILD_REQUEST_PATH: ${{ runner.temp }}/production-rebuild-request.json
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -2772,8 +2951,6 @@ jobs:
             echo "::error::Rollback target must differ from the failed deployment."
             exit 1
           fi
-          node promotion-gate-tooling/.github/scripts/rollback-rotation-veto.mjs
-
           # Keep ownership proof and mutation in one step. The caller's fixed
           # production-mutation lease blocks every newer production generation
           # through this soak. Main may advance meanwhile, so exact canonical
@@ -2822,31 +2999,57 @@ jobs:
           echo "::error::Rollback command completed but canonical production did not converge to the recorded previous deployment."
           exit 1
 
-      - name: Preserve the rotation veto recovery request (no dispatch)
-        if: ${{ !cancelled() && steps.rollback.outputs.rotation_veto_fingerprint != '' }}
+      - name: Check ownership before guarded rollback
+        uses: ./.github/actions/check-production-alias-lease
+        id: alias-lease
+        if: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE == 'true' && steps.rotation-veto.outcome == 'success' }}
+        env: &rollback-alias-lease-env
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.production_deployment_id }}
+          PREVIOUS_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.previous_production_deployment_id }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+
+      - name: Verify the immutable rollback destination and reconcile one rollback
+        id: guarded-rollback
+        if: ${{ !cancelled() && vars.PRODUCTION_ALIAS_LEASE_ENFORCE == 'true' && steps.rotation-veto.outcome == 'success' && (steps.alias-lease.outcome == 'success' || steps.alias-lease.outcome == 'failure') }}
+        env:
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          PRODUCTION_ALIAS_LEASE_OUTCOME: ${{ steps.alias-lease.outcome }}
+          EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.production_deployment_id }}
+          PREVIOUS_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.previous_production_deployment_id }}
+          PREVIOUS_PRODUCTION_SHA: ${{ needs.promote-production.outputs.previous_production_sha }}
+          AUTHORIZED_PREDECESSOR_SHA: ${{ inputs.predecessor_sha }}
+          PRODUCTION_CONFIG_STATE: ${{ vars.PRODUCTION_CONFIG_STATE }}
+          PRODUCTION_REBUILD_REQUEST_PATH: ${{ runner.temp }}/production-rebuild-request.json
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node .github/scripts/rollback-production.mjs
+      - name: Record late rollback alias ownership loss
+        if: ${{ !cancelled() && steps.rotation-veto.outcome == 'success' && steps.guarded-rollback.outputs.alias_recheck == 'true' }}
+        uses: ./.github/actions/check-production-alias-lease
+        env: *rollback-alias-lease-env
+      - name: Preserve controller rebuild request (no dispatch)
+        if: ${{ always() && steps.guarded-rollback.outputs.recovery_fingerprint != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: production-rebuild-request-${{ steps.rollback.outputs.rotation_veto_fingerprint }}
+          name: production-rebuild-request-${{ steps.guarded-rollback.outputs.recovery_fingerprint }}
           path: ${{ runner.temp }}/production-rebuild-request.json
           if-no-files-found: error
           retention-days: 7
-      - name: File one incident for the rotation cutoff veto
-        if: ${{ !cancelled() && steps.rollback.outputs.rotation_veto_fingerprint != '' }}
-        env:
-          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
-          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-          REMEDIATION_MODE: monitor
-          REMEDIATION_FINGERPRINT: production-rollback-cutoff-${{ steps.rollback.outputs.rotation_veto_fingerprint }}
-          REMEDIATION_SOURCE: production-release.yml
-          REMEDIATION_CONCLUSION: failure
-          REMEDIATION_DETAIL: Recorded rollback destination predates the 2026-12-09 Neon leak-triggered credential rotation or has unproven immutable age. No alias write; see the rebuild-request artifact.
-          REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: node promotion-gate-tooling/scripts/remediation-signal-intake.mjs
+
 
   remediation-vercel-deploy:
     name: File Vercel production deploy remediation
     needs: [promote-production]
-    if: ${{ always() && inputs.release_mode == 'production' && needs.promote-production.result != 'skipped' }}
+    if: ${{ always() && inputs.release_mode == 'production' && needs.promote-production.result != 'skipped' && !(vars.PRODUCTION_ALIAS_LEASE_ENFORCE == 'true' && contains(fromJSON('["external_alias_mutation","production_alias_lease_revoked"]'), needs.promote-production.outputs.alias_lease_failure_subtype)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
