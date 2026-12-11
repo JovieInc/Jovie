@@ -1,0 +1,15 @@
+{
+  "schema": "jovie-sync-output-buffer-baseline/v1",
+  "sites": [
+    "scripts/deprecation-intake.test.mjs:138:spawnSync",
+    "scripts/design-authority-guard.test.mjs:183:spawnSync",
+    "scripts/lib/__tests__/component-certificate-delivery.test.mjs:228:spawnSync",
+    "scripts/lib/__tests__/component-certificate-delivery.test.mjs:361:spawnSync",
+    "scripts/lib/__tests__/component-certificate-producer.test.mjs:197:spawnSync",
+    "scripts/lib/__tests__/component-certificate-workflow.test.mjs:352:spawnSync",
+    "scripts/lib/__tests__/component-render-receipts.test.mjs:199:execFileSync",
+    "scripts/lineage-comparison-guard.mjs:64:execFileSync",
+    "scripts/node-runtime-bump.test.mjs:202:spawnSync",
+    "scripts/truth/dream-model.mjs:122:execFileSync"
+  ]
+}

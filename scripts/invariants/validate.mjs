@@ -27,6 +27,7 @@ import {
   validateQualityRatchet,
 } from './quality-ratchet.mjs';
 import { validateSonarRepairContract } from './sonar-repair-contract.mjs';
+import { validateSyncOutputBuffer } from './sync-output-buffer.mjs';
 import {
   readWritingSurfacesRegistry,
   validateWritingSurfaces,
@@ -143,6 +144,7 @@ const designCiJudgeRouterErrors = evaluateDesignCiJudgeRouterContract();
 // JOV-6475 composes the writing-surface coverage registry the same way: it
 // validates that every named delivery surface maps to a contract and owner.
 const writingErrors = validateWritingSurfaces(readWritingSurfacesRegistry());
+const syncOutputBuffer = validateSyncOutputBuffer();
 const errors = [
   ...result.errors,
   ...harnessErrors.map(error => `harness-contract: ${error}`),
@@ -160,6 +162,9 @@ const errors = [
   ...overlayLayerErrors.map(error => `overlay-layer-contract: ${error}`),
   ...designCiJudgeRouterErrors.map(error => `design-ci-judge-router: ${error}`),
   ...writingErrors.map(error => `writing-surfaces: ${error}`),
+  ...syncOutputBuffer.unexpected.map(
+    site => `sync-output-buffer: new unbounded sync capture ${site}`
+  ),
 ];
 
 // H-06 ships in shadow under ENGINEERING.md; findings never join gate errors.
