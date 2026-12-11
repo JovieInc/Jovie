@@ -4,10 +4,24 @@ import {
   type StackableBadgeItem,
 } from './stackable-badge-group';
 
+/**
+ * Production marks are SVG brand glyphs (`ProviderIcon`, lucide marks). A
+ * letter placeholder would render *text* inside the mark, which the axe lane
+ * correctly fails on contrast as soon as the mark rests muted; the fixtures
+ * use a glyph for the same reason production does.
+ */
+function Mark() {
+  return (
+    <svg viewBox='0 0 12 12' className='size-3' aria-hidden='true'>
+      <circle cx='6' cy='6' r='5' fill='currentColor' />
+    </svg>
+  );
+}
+
 const ITEMS: readonly StackableBadgeItem[] = [
-  { id: 'spotify', label: 'Spotify', icon: <span>Sp</span>, tone: 'success' },
-  { id: 'apple', label: 'Apple Music', icon: <span>Am</span>, tone: 'info' },
-  { id: 'youtube', label: 'YouTube', icon: <span>Yt</span>, tone: 'error' },
+  { id: 'spotify', label: 'Spotify', icon: <Mark />, tone: 'success' },
+  { id: 'apple', label: 'Apple Music', icon: <Mark />, tone: 'info' },
+  { id: 'youtube', label: 'YouTube', icon: <Mark />, tone: 'error' },
 ];
 
 const meta: Meta<typeof StackableBadgeGroup> = {
@@ -42,7 +56,7 @@ export const LongPrimaryLabel: Story = {
       {
         id: 'long',
         label: 'Spotify for Artists with a deliberately long label',
-        icon: <span>Sp</span>,
+        icon: <Mark />,
         tone: 'success',
       },
       ...ITEMS.slice(1),
@@ -62,8 +76,8 @@ export const OverflowDisclosure: Story = {
   args: {
     items: [
       ...ITEMS,
-      { id: 'soundcloud', label: 'SoundCloud', icon: <span>Sc</span> },
-      { id: 'bandcamp', label: 'Bandcamp', icon: <span>Bc</span> },
+      { id: 'soundcloud', label: 'SoundCloud', icon: <Mark /> },
+      { id: 'bandcamp', label: 'Bandcamp', icon: <Mark /> },
     ],
     maxVisible: 1,
     width: 'standard',
@@ -96,11 +110,11 @@ export const Empty: Story = {
 export const ErrorState: Story = {
   args: {
     items: [
-      { id: 'sync', label: 'Sync failed', icon: <span>!</span>, tone: 'error' },
+      { id: 'sync', label: 'Sync failed', icon: <Mark />, tone: 'error' },
       {
         id: 'deezer',
         label: 'Deezer rejected the release',
-        icon: <span>Dz</span>,
+        icon: <Mark />,
         tone: 'error',
       },
       ITEMS[0],
@@ -145,12 +159,12 @@ export const Rtl: Story = {
           {
             id: 'anghami',
             label: 'أنغامي للفنانين المستقلين',
-            icon: <span>An</span>,
+            icon: <Mark />,
             tone: 'success',
           },
-          { id: 'spotify', label: 'سبوتيفاي', icon: <span>Sp</span> },
-          { id: 'apple', label: 'آبل ميوزك', icon: <span>Am</span> },
-          { id: 'youtube', label: 'يوتيوب', icon: <span>Yt</span> },
+          { id: 'spotify', label: 'سبوتيفاي', icon: <Mark /> },
+          { id: 'apple', label: 'آبل ميوزك', icon: <Mark /> },
+          { id: 'youtube', label: 'يوتيوب', icon: <Mark /> },
         ]}
         maxVisible={3}
       />

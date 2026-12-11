@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -28,6 +30,72 @@ const entry = (container: HTMLElement, id: string) => {
 };
 
 const mouse = { pointerType: 'mouse' } as const;
+/**
+ * Noir Ion dark surfaces, darkest first. The axe lane measured chip labels on
+ * the canvas; the lightest surface is the worst case, so check all of them.
+ */
+const DARK_SURFACES = ['#030406', '#07080a', '#131417', '#1a1b1e', '#232427'];
+
+const rgb = (hex: string) =>
+  [1, 3, 5].map(index => Number.parseInt(hex.slice(index, index + 2), 16));
+
+const relativeLuminance = (hex: string) =>
+  rgb(hex)
+    .map(channel => channel / 255)
+    .map(channel =>
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    )
+    .reduce(
+      (sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index],
+      0
+    );
+
+const contrastRatio = (foreground: string, background: string) => {
+  const [high, low] = [
+    relativeLuminance(foreground),
+    relativeLuminance(background),
+  ].sort((a, b) => b - a);
+  return (high + 0.05) / (low + 0.05);
+};
+
+const composite = (foreground: string, background: string, alpha: number) => {
+  const fg = rgb(foreground);
+  const bg = rgb(background);
+  return `#${fg
+    .map((channel, index) =>
+      Math.round(bg[index] + (channel - bg[index]) * alpha)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`;
+};
+
+/**
+ * Resolve the shipped dark text token from the shared stylesheet so a token
+ * change cannot silently drop the chip label below the floor. The last hex
+ * definition in cascade order is the one the app theme applies.
+ */
+const repoFile = (relativePath: string) => {
+  let directory = process.cwd();
+  for (;;) {
+    const candidate = join(directory, relativePath);
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(directory);
+    if (parent === directory) throw new Error(`missing ${relativePath}`);
+    directory = parent;
+  }
+};
+
+const darkToken = (fallback: string) => {
+  const css = readFileSync(
+    repoFile('apps/web/styles/design-system.css'),
+    'utf8'
+  );
+  const definitions = [
+    ...css.matchAll(/--noir-ion-text-muted:\s*(#[0-9a-fA-F]{6})/g),
+  ];
+  return definitions.at(-1)?.[1] ?? fallback;
+};
 
 afterEach(() => {
   vi.useRealTimers();
@@ -90,7 +158,7 @@ describe('StackableBadgeGroup', () => {
     expect(entry(container, 'deezer')).toHaveAttribute('data-expanded', 'true');
   });
 
-  it('rests muted and restores color on group hover or focus', () => {
+  it('rests the decorative mark muted and restores color on group hover or focus', () => {
     const { container, rerender } = render(
       <StackableBadgeGroup items={ITEMS} />
     );
@@ -98,13 +166,56 @@ describe('StackableBadgeGroup', () => {
     const group = screen.getByRole('group');
     expect(group).toHaveClass('group/muted');
     expect(group).toHaveAttribute('data-muted', 'true');
-    const mark = entry(container, 'spotify');
+    const mark = entry(container, 'spotify').querySelector('[aria-hidden]');
     expect(mark).toHaveClass('saturate-30', 'opacity-70');
     expect(mark).toHaveClass('group-hover/muted:saturate-100');
     expect(mark).toHaveClass('group-focus-within/muted:saturate-100');
 
     rerender(<StackableBadgeGroup items={ITEMS} muted={false} />);
-    expect(entry(container, 'spotify')).not.toHaveClass('saturate-30');
+    expect(
+      entry(container, 'spotify').querySelector('[aria-hidden]')
+    ).not.toHaveClass('saturate-30');
+  });
+
+  it('keeps the visible label above the 4.5:1 floor at rest (JOV-15001)', () => {
+    render(
+      <StackableBadgeGroup
+        items={[{ id: 'spotify', label: 'Spotify', icon: <span>Sp</span> }]}
+      />
+    );
+
+    const label = screen.getByText('Spotify');
+    const chain: Element[] = [];
+    for (
+      let node: Element | null = label;
+      node && node !== document.body;
+      node = node.parentElement
+    ) {
+      chain.push(node);
+    }
+
+    const classesOf = (node: Element) =>
+      typeof node.className === 'string'
+        ? node.className
+        : (node.getAttribute('class') ?? '');
+
+    // An at-rest mute on any ancestor composites the visible label below the
+    // WCAG AA floor: `opacity-70` measured 4.02:1 at 10px on the axe canvas.
+    expect(chain.some(node => classesOf(node).includes('saturate-30'))).toBe(
+      false
+    );
+    const effectiveOpacity = chain.reduce((alpha, node) => {
+      const match = classesOf(node).match(/(?:^|\s)opacity-(\d+)/);
+      return match ? alpha * (Number(match[1]) / 100) : alpha;
+    }, 1);
+    expect(effectiveOpacity).toBe(1);
+
+    const foreground = darkToken('#9da2ac');
+    for (const surface of DARK_SURFACES) {
+      expect(
+        contrastRatio(composite(foreground, surface, effectiveOpacity), surface)
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('preserves input order and supports duplicate icons and labels', async () => {
