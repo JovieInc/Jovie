@@ -166,8 +166,9 @@ new Mac product surfaces default to SwiftUI, not new Electron chrome.
 **Shared layer stays server-authoritative.** Entitlements, billing state, action
 policy, auth verification, and health/safety dispositions are owned by shared
 server contracts. Clients present and collect; they do not invent a second
-business-rule implementation. One Ovie remains web on the shared shell
-(`canon/PRODUCT.md`); do not grow a native Ovie.
+business-rule implementation. Ovie remains one web deploy on the shared shell,
+with authorized clients governed by `canon/PRODUCT.md`; do not add a second
+deploy, repository or worker queue, or a client-side execution bridge.
 
 **Evidence before migration.** Inspect the current experience and code first.
 A rewrite needs a measured user problem, a named owner/runtime, rollback, and
