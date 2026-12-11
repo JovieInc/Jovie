@@ -224,7 +224,7 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
   it('writes the plan as job outputs and a summary line', () => {
     const run = String(step(plan, 'Plan shards').step.run);
     const json =
-      '{"shards":2,"matrix":[1,2],"capture":30,"reused":1249,"renders":600}';
+      '{"shards":2,"matrix":[1,2],"capture":30,"reused":1249,"renders":600,"waves":1,"budget":18}';
     const out = runStep(
       run,
       { node: `echo '${json}'` },
@@ -238,8 +238,10 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
     expect(outputs).toContain('matrix=[1,2]');
     expect(outputs).toContain('shards=2');
     expect(outputs).toContain('capture=30');
+    expect(outputs).toContain('budget=18');
+    expect(outputs).toContain('waves=1');
     expect(readFileSync(join(out.root, 'summary.md'), 'utf8')).toContain(
-      '30 components to capture (600 renders) on 2 shards, 1249 reused'
+      '30 components to capture (600 renders) on 2 shards, 1249 reused, 1 wave(s) at max-parallel 20'
     );
   });
 
@@ -327,31 +329,34 @@ describe('component story evidence producer lane (visual-a11y.yml)', () => {
     );
   });
 
-  it('warns, never fails, when a run is over its budget', () => {
+  it('warns, never fails, when a run is over its wave-aware budget', () => {
     const run = String(step(evidence, 'Report run budget').step.run);
     const now = shellEpochSeconds();
+    // The budget is the planner's own wave-aware target plus start-up slack, so
+    // an incremental run (one wave, 18 min target) gets 23 minutes and a cold
+    // run that batches into two waves gets 41.
     const quick = runStep(
       run,
       {},
-      { CAPTURE: '40', STARTED: String(now - 60) }
+      { CAPTURE: '40', STARTED: String(now - 60), PLANNED_BUDGET: '18' }
     );
     expect(quick.status, quick.stderr).toBe(0);
     expect(quick.stdout).not.toContain('::warning::');
     const slow = runStep(
       run,
       {},
-      { CAPTURE: '40', STARTED: String(now - 600) }
+      { CAPTURE: '40', STARTED: String(now - 3600), PLANNED_BUDGET: '18' }
     );
     expect(slow.status, slow.stderr).toBe(0);
-    expect(slow.stdout).toContain('over its 6 min budget');
+    expect(slow.stdout).toContain('over its 23 min budget');
     const cold = runStep(
       run,
       {},
-      { CAPTURE: '1279', STARTED: String(now - 600) }
+      { CAPTURE: '1279', STARTED: String(now - 600), PLANNED_BUDGET: '36' }
     );
     expect(cold.stdout).not.toContain('::warning::');
     expect(readFileSync(join(cold.root, 'summary.md'), 'utf8')).toContain(
-      'budget 15 min'
+      'budget 41 min'
     );
   });
 });

@@ -424,6 +424,8 @@ describe('retrying an incomplete story matrix', () => {
       capture: 0,
       reused: 1,
       renders: 0,
+      waves: 1,
+      budget: 18,
     });
     assert.equal(
       cli('--index', join(root, 'index.json'), '--reuse-dir', prior, '--list'),

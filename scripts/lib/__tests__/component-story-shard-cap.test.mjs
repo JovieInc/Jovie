@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { describe, it } from 'vitest';
 import {
   budgetStoryShards,
+  MAX_CONCURRENT_SHARDS,
   STORY_TARGET_MS,
 } from '../component-story-budget.mjs';
 import {
@@ -58,6 +59,35 @@ describe('shard cap versus the real story inventory', () => {
     assert.ok(
       allocation.length < MAX_SHARDS,
       `the ${MAX_SHARDS} shard cap is saturated for ${renders} renders; leave headroom for inventory growth`
+    );
+  });
+});
+
+describe('story capture concurrency bound', () => {
+  // The lane used a fixed 20 shard matrix before the cap was raised. Extra
+  // shards must batch rather than widen peak runner demand, or the lane trades
+  // a deadline failure for runner starvation elsewhere in the queue.
+  const WORKFLOW = resolve(
+    import.meta.dirname,
+    '..',
+    '..',
+    '..',
+    '.github',
+    'workflows',
+    'visual-a11y.yml'
+  );
+
+  it('batches capture shards at the matrix concurrency the planner assumes', () => {
+    const text = readFileSync(WORKFLOW, 'utf8');
+    const capture = text.slice(text.indexOf('story-evidence-capture:'));
+    const job = capture.slice(
+      0,
+      capture.indexOf('\n  component-story-evidence:')
+    );
+    assert.match(
+      job,
+      new RegExp(`max-parallel:\\s*${MAX_CONCURRENT_SHARDS}\\b`),
+      `visual-a11y.yml story-evidence-capture must set max-parallel: ${MAX_CONCURRENT_SHARDS} so a wider shard matrix batches instead of widening peak concurrency`
     );
   });
 });

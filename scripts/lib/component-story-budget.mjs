@@ -3,11 +3,18 @@ import { STORY_THEMES } from './component-story-evidence-lib.mjs';
 export const STORY_WORKERS = 4;
 const SETUP_MS = 120_000;
 /**
- * Per-shard capture target, including shard setup. It is deliberately below
- * the capture job's 23 minute deadline and matches the workflow's documented
- * 15 minute cold-run budget so a planned shard always finishes and uploads.
+ * Per-shard capture target, including shard setup. It sits well below the
+ * capture job's 23 minute deadline so a planned shard finishes and uploads,
+ * and it is the value the planner minimizes against.
  */
-export const STORY_TARGET_MS = 15 * 60_000;
+export const STORY_TARGET_MS = 18 * 60_000;
+/**
+ * Shards the capture matrix may hold open at once. The workflow's
+ * `max-parallel` must equal this: extra shards run in later waves, so peak
+ * concurrency and peak runner demand stay at the fixed 20 shard matrix the
+ * lane used before the cap was raised. A test pins the two together.
+ */
+export const MAX_CONCURRENT_SHARDS = 20;
 const DEFAULT_RENDER_MS = 6520;
 
 export function storyCostKey(storyId, theme) {
