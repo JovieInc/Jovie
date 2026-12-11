@@ -120,6 +120,24 @@ export const OfflineLastSpec: Story = {
   ),
 };
 
+/**
+ * The sandboxed embed state, kept as its own fixture. This is the one reachable
+ * state with no captured evidence: Chromium reports a sandboxed `srcdoc` frame's
+ * own diagnostics as a page error ("serviceWorker ... context is sandboxed"),
+ * and the PR visual capture treats any page error on a story route as blocking.
+ * Nothing here weakens the sandbox or suppresses that error; the state is
+ * rendered here and its missing capture evidence is tracked separately.
+ */
+export const SandboxedHtmlEmbed: Story = {
+  args: {
+    spec: {
+      schema: 'jovie.view.v1',
+      title: 'Sandboxed embed',
+      blocks: SAMPLE_VIEW_SPEC.blocks.filter(block => block.type === 'html'),
+    },
+  },
+};
+
 /** Right-to-left layout mirrors the blocks inside the same grid. */
 export const RtlOverflow: Story = {
   decorators: [RtlFrame],
