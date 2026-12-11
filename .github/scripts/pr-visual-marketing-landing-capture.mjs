@@ -9,6 +9,11 @@ export const PAY_LANDING_CAPTURE_FILE =
   /^apps\/web\/(?:components\/features\/pay\/PayLanding\.tsx|app\/\(marketing\)\/pay\/)/;
 const COMMAND_PALETTE_LANDING_CAPTURE_FILE =
   /^apps\/web\/(?:lib\/marketing\/CommandPaletteSurface\.tsx|app\/\(marketing\)\/product\/command-palette\/(?:CommandPaletteLanding|page)\.tsx)$/;
+// /pricing is a public marketing route: its comparison component, its page and
+// the stylesheet that draws it all belong to that capture, not the homepage.
+const PRICING_CAPTURE_FILE =
+  /^apps\/web\/(?:components\/features\/pricing\/|components\/marketing\/artist-profile\/ArtistProfileLandingPage\.css$|app\/\(marketing\)\/pricing\/)/;
+const PRICING_CAPTURE_ROUTE = '/pricing';
 
 export function marketingLandingCaptureRoute(file) {
   if (BLOG_ARTICLE_CAPTURE_FILES.has(file)) return BLOG_ARTICLE_CAPTURE_ROUTE;
@@ -23,6 +28,7 @@ export function marketingLandingCaptureRoute(file) {
   if (PAY_LANDING_CAPTURE_FILE.test(file)) return '/pay';
   if (COMMAND_PALETTE_LANDING_CAPTURE_FILE.test(file))
     return '/product/command-palette';
+  if (PRICING_CAPTURE_FILE.test(file)) return PRICING_CAPTURE_ROUTE;
   return null;
 }
 

@@ -1,6 +1,12 @@
 'use client';
 
-import { HostDrawnSelect } from '@jovie/ui';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@jovie/ui';
 import { Fragment, useState } from 'react';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
@@ -111,22 +117,25 @@ export function PricingComparisonChart() {
       data-offer-contract={ARTIST_VISIBILITY_OFFER_CONTRACT_ID}
     >
       <div className='system-b-pricing-mobile-selector'>
-        <HostDrawnSelect
-          aria-label='Select Plan To Compare'
+        <Select
           value={selectedPlan}
-          onChange={event => {
-            const value = event.target.value;
-            if (planOptions.some(option => option.id === value)) {
-              setSelectedPlan(value as PlanColumn);
+          onValueChange={value => {
+            if (value === 'free' || value === 'pro') {
+              setSelectedPlan(value);
             }
           }}
         >
-          {planOptions.map(option => (
-            <option key={option.id} value={option.id}>
-              {option.name} - {option.price}
-            </option>
-          ))}
-        </HostDrawnSelect>
+          <SelectTrigger aria-label='Select Plan To Compare'>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {planOptions.map(option => (
+              <SelectItem key={option.id} value={option.id}>
+                {option.name} - {option.price}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className='system-b-pricing-table-shell' data-variant='desktop'>
