@@ -19,7 +19,16 @@ export const RESTORE_SOURCE_GENERATION =
 
 const REINSTALL_DEPS = 'Restore source head dependencies';
 const REINSTALL_BROWSERS = 'Restore source head browsers';
-const PRESERVE_SCRIPT = 'node scripts/lib/source-generation-preserve.mjs';
+const PRESERVE_SCRIPT = `set -euo pipefail
+[[ "$SOURCE_GUARD_TRUSTED_REF" =~ ^[0-9a-f]{40}$ ]] || exit 1
+root="$(mktemp -d "$RUNNER_TEMP/source-generation-helper.XXXXXX")"
+trap 'rm -rf "$root"' EXIT
+if ! git --no-replace-objects cat-file blob "$SOURCE_GUARD_TRUSTED_REF:scripts/lib/source-generation-preserve.mjs" > "$root/source-generation-preserve.mjs"; then
+  printf 'captured=false\\nrestored=false\\n' >> "$GITHUB_OUTPUT"
+  exit 0
+fi
+node "$root/source-generation-preserve.mjs"
+`;
 
 /**
  * TIM-210: the generation restore inserts one fallback clause into the
@@ -76,7 +85,11 @@ export function assertSourceGenerationPreserve(unitSteps) {
         `${step.name} must be gated on the source-contracts role`
       );
     }
-    if (step.run !== PRESERVE_SCRIPT) {
+    if (
+      step.run !== PRESERVE_SCRIPT ||
+      step.env?.SOURCE_GUARD_TRUSTED_REF !==
+        '${{ steps.source_guard_merge.outputs.trusted_ref }}'
+    ) {
       throw new Error(`${step.name} must run ${PRESERVE_SCRIPT}`);
     }
   }
