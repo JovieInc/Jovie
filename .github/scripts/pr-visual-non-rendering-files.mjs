@@ -17,8 +17,8 @@ import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-pho
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
-import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { SERVER_DATA_FILES } from './pr-visual-non-rendering-server-data.mjs';
+import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { TASK_SERVER_FILES } from './pr-visual-non-rendering-task-server.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
@@ -276,17 +276,14 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-distribution/readiness.ts',
   'apps/web/lib/agent-distribution/trust-surface-visual.ts',
   'apps/web/lib/domain/write-registry.json',
-<<<<<<< HEAD
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.
   'apps/web/lib/flags/registry.ts',
   'apps/web/lib/flags/server.ts',
   ...INGESTION_FLOW_FILES,
-=======
   'apps/web/lib/ingestion/flows/profile-creation.ts',
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
   'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
->>>>>>> 41fae51f8d (fix(ci): give near-cap guard files headroom and reject growth into the cap (TIM-265))
   // Repository guidance; no rendered route or application import consumes it.
   'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',
@@ -367,13 +364,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/audio/match-audio-upload.ts',
   'apps/web/lib/smart-link-mvp/parse-input.ts',
   'apps/web/lib/youtube-library/isrc.ts',
-<<<<<<< HEAD
   ...SMART_LINK_FILES,
-=======
   ...TASK_SERVER_FILES,
   ...SERVER_DATA_FILES,
   ...CONTENT_CATALOG_FILES,
->>>>>>> 41fae51f8d (fix(ci): give near-cap guard files headroom and reject growth into the cap (TIM-265))
   ...PIPELINE_BACKEND_FILES,
   ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,
