@@ -242,9 +242,14 @@ Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).
   optional survey after creator work in visual and keyboard order. Its first
   setup action uses the same outstanding profile step as the sidebar; a
   public social link does not count as a music platform. This is a local Home
-  invariant, not a new global taste rule. Evidence: [JOVI-172 matched renders](drive://captain-product/reports/JOVI-172.md);
-  regression: `OpportunityInboxPageClient.setup.test.tsx` (admitted,
-  activated, complete and recently dismissed states).
+  invariant, not a new global taste rule. Source: #28783 (`9bd7be0f9b`), where
+  `useHomeSetup.ts` reads `profileCompletion.steps` (the earlier
+  `connectedDSPs.length > 0` test counted any generic link, because
+  `getCanonicalProfileDSPs` keeps every non-DSP link) and
+  `OpportunityInboxPageClient.tsx` renders the survey after the creator
+  sections. Matched renders live in the captain-product JOVI-172 report,
+  outside this repository; regression: `OpportunityInboxPageClient.setup.test.tsx`
+  (admitted, activated, complete and recently dismissed states).
 
 ## Blank public start (2026-12-10)
 

@@ -159,6 +159,14 @@ describe('OnboardingChatEmptyIntro states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('sizes the ambient mark through the molecules/JovieMarkSpark owner', () => {
+    const { container } = render(<OnboardingComposerAmbientMark />);
+    const artwork = container.querySelector('svg');
+    expect(artwork).toHaveAttribute('width', '560');
+    expect(artwork).toHaveAttribute('height', '560');
+    expect(artwork?.getAttribute('viewBox')).toBe('0 0 100 100');
+  });
+
   it('walks the blank entry through the default starter suggestions', async () => {
     // Fix B (signup-intent A/B): a blank /start — no homepage intent, no
     // entry profile — must offer the default less-personalized walkthrough

@@ -47,6 +47,7 @@ Distinguish **intentional no-Redis** from **Redis expected but down**:
 - Helpers performing persistence-critical writes must throw on failure; they must not swallow errors and return `undefined`, `null`, or empty-success sentinels.
 - User-facing success responses must only be returned after the critical write succeeds.
 - If a follow-up side effect is optional, isolate it explicitly so the primary success path stays truthful.
+- Never write `users.email` from a request body or query parameter; persist only the verified Better Auth session email.
 
 ## CSP Domains Must Stay In Sync With Providers
 

@@ -6,8 +6,8 @@ import { Button } from '@jovie/ui';
 import { type ReactNode, useId } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { ImageWithFallback } from '@/components/atoms/ImageWithFallback';
-import { JovieMarkElectric } from '@/components/atoms/JovieMarkElectric';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { JovieMarkElectric } from '@/components/molecules/JovieMarkSpark';
 import {
   ONBOARDING_ENTRY_SUPPORT,
   ONBOARDING_ENTRY_TITLE,

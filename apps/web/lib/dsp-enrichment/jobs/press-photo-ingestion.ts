@@ -29,6 +29,10 @@ import {
   profilePhotos,
 } from '@/lib/db/schema/profiles';
 import { captureError } from '@/lib/error-tracking';
+import {
+  fetchWithRedirects,
+  readResponseBytesWithLimit,
+} from '@/lib/ingestion/avatar/http-client';
 import { logger } from '@/lib/utils/logger';
 
 // ============================================================================
@@ -92,7 +96,9 @@ function isAllowedImageUrl(url: string): boolean {
 // Image Download
 // ============================================================================
 
-async function downloadImage(url: string): Promise<Buffer | null> {
+export async function downloadPressPhotoImage(
+  url: string
+): Promise<Buffer | null> {
   if (!isAllowedImageUrl(url)) {
     logger.warn('[press-photo-ingestion] Blocked non-allowlisted URL', {
       url: url.slice(0, 100),
@@ -101,94 +107,44 @@ async function downloadImage(url: string): Promise<Buffer | null> {
   }
 
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      IMAGE_DOWNLOAD_TIMEOUT_MS
-    );
+    // Every hop goes through the shared redirect transport with the DSP CDN
+    // allowlist applied per hop: a chain may start on an allowlisted CDN and
+    // route elsewhere, so validating only the first response is not enough.
+    const { response } = await fetchWithRedirects(url, {
+      timeoutMs: IMAGE_DOWNLOAD_TIMEOUT_MS,
+      maxBytes: MAX_IMAGE_BYTES,
+      isAllowedUrl: isAllowedImageUrl,
+    });
 
-    let response: Response;
-
-    try {
-      const firstResponse = await fetch(url, {
-        signal: controller.signal,
-        redirect: 'manual',
-        headers: { 'User-Agent': 'Jovie/1.0 (press-photo-ingestion)' },
+    if (!response.ok) {
+      logger.warn('[press-photo-ingestion] Download failed', {
+        url: url.slice(0, 100),
+        status: response.status,
       });
-
-      response = firstResponse;
-      if (firstResponse.status >= 300 && firstResponse.status < 400) {
-        const redirectUrl = firstResponse.headers.get('location');
-        if (!redirectUrl) {
-          logger.warn(
-            '[press-photo-ingestion] Redirect missing location header',
-            {
-              url: url.slice(0, 100),
-            }
-          );
-          return null;
-        }
-
-        const resolvedRedirectUrl = new URL(redirectUrl, url).toString();
-        if (!isAllowedImageUrl(resolvedRedirectUrl)) {
-          logger.warn('[press-photo-ingestion] Redirect blocked by allowlist', {
-            url: url.slice(0, 100),
-            redirectUrl: resolvedRedirectUrl.slice(0, 100),
-          });
-          return null;
-        }
-
-        response = await fetch(resolvedRedirectUrl, {
-          signal: controller.signal,
-          headers: { 'User-Agent': 'Jovie/1.0 (press-photo-ingestion)' },
-        });
-      }
-
-      if (!response.ok) {
-        logger.warn('[press-photo-ingestion] Download failed', {
-          url: url.slice(0, 100),
-          status: response.status,
-        });
-        return null;
-      }
-
-      const contentType = response.headers.get('content-type') ?? '';
-      if (!contentType.startsWith('image/')) {
-        logger.warn('[press-photo-ingestion] Non-image content type', {
-          url: url.slice(0, 100),
-          contentType,
-        });
-        return null;
-      }
-
-      const contentLength = response.headers.get('content-length');
-      if (
-        contentLength &&
-        Number.parseInt(contentLength, 10) > MAX_IMAGE_BYTES
-      ) {
-        logger.warn('[press-photo-ingestion] Image too large, skipping', {
-          url: url.slice(0, 100),
-          contentLength,
-        });
-        return null;
-      }
-
-      const arrayBuffer = await response.arrayBuffer();
-      if (arrayBuffer.byteLength > MAX_IMAGE_BYTES) {
-        logger.warn(
-          '[press-photo-ingestion] Image too large after download, skipping',
-          {
-            url: url.slice(0, 100),
-            byteLength: arrayBuffer.byteLength,
-          }
-        );
-        return null;
-      }
-
-      return Buffer.from(arrayBuffer);
-    } finally {
-      clearTimeout(timeout);
+      return null;
     }
+
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!contentType.startsWith('image/')) {
+      logger.warn('[press-photo-ingestion] Non-image content type', {
+        url: url.slice(0, 100),
+        contentType,
+      });
+      return null;
+    }
+
+    const contentLength = response.headers.get('content-length');
+    if (contentLength && Number.parseInt(contentLength, 10) > MAX_IMAGE_BYTES) {
+      logger.warn('[press-photo-ingestion] Image too large, skipping', {
+        url: url.slice(0, 100),
+        contentLength,
+      });
+      return null;
+    }
+
+    // Streamed with a hard byte cap, so a lying content-length cannot buffer
+    // an unbounded body.
+    return await readResponseBytesWithLimit(response, MAX_IMAGE_BYTES);
   } catch (error) {
     logger.warn('[press-photo-ingestion] Download error', {
       url: url.slice(0, 100),
@@ -229,7 +185,7 @@ async function processCandidate(
   clerkUserId: string
 ): Promise<PreparedPressPhoto | null> {
   const platform = candidate.sourcePlatform;
-  const imageBuffer = await downloadImage(candidate.avatarUrl);
+  const imageBuffer = await downloadPressPhotoImage(candidate.avatarUrl);
   if (!imageBuffer) return null;
 
   const sizeBuffers = await processPressPhotoBufferToSizes(imageBuffer);

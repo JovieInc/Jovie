@@ -1,14 +1,13 @@
 'use client';
 
-import { type CSSProperties, useId } from 'react';
+import type { CSSProperties } from 'react';
 import {
   JOVIE_ICON_PATH,
   JOVIE_ICON_VIEW_BOX,
 } from '@/components/atoms/jovie-icon-path';
-import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import { cn } from '@/lib/utils';
 
-interface JovieMarkElectricProps {
+interface JovieMarkElectricArtworkProps {
   /**
    * Pixel size for both width and height. When omitted, the SVG fills its
    * container (use the optional `style` prop or a wrapper to size it).
@@ -16,40 +15,38 @@ interface JovieMarkElectricProps {
   readonly size?: number;
   readonly className?: string;
   readonly style?: CSSProperties;
-  readonly idSeed?: string;
   /**
-   * Whether to animate the electric spark traveling around the perimeter.
-   * Defaults to true; falls back to false when prefers-reduced-motion is set.
-   * Pass false explicitly to render the static outline (used for reduced-motion
-   * fallbacks that still need the same visual idiom).
+   * Stable suffix for the SVG filter, style and keyframe ids. The stateful
+   * owner supplies a per-instance value; two instances that share one are
+   * visually identical because the filter and keyframes are identical too.
    */
-  readonly spark?: boolean;
-  /**
-   * Keep a dim electric trace visible after the one-shot entrance spark.
-   * Used by the Start composer, where the mark remains ambient until the
-   * first message instead of resolving to an entirely monochrome outline.
-   */
+  readonly safeId?: string;
+  /** Render the travelling electric spark. */
+  readonly showSpark?: boolean;
+  /** Keep a dim electric trace visible without the entrance spark. */
   readonly settledSpark?: boolean;
 }
 
 const ASPECT_RATIO = 1;
+const DEFAULT_SAFE_ID = 'jovie-mark';
 
-export function JovieMarkElectric({
+/**
+ * The hook-free Jovie mark artwork: the canonical outline, the dim electric
+ * trace and the entrance spark. State (reduced motion, per-instance ids) is
+ * owned by `molecules/JovieMarkElectric`; this primitive renders exactly the
+ * props it is given so it stays usable in static markup and SSR.
+ */
+export function JovieMarkElectricArtwork({
   size,
   className,
   style,
-  idSeed,
-  spark = true,
+  safeId = DEFAULT_SAFE_ID,
+  showSpark = true,
   settledSpark = false,
-}: JovieMarkElectricProps) {
-  const reactId = useId();
-  const safeId = (idSeed ?? reactId).replace(/[^a-zA-Z0-9_-]/g, '');
+}: JovieMarkElectricArtworkProps) {
   const filterId = `jve-filter-${safeId}`;
   const styleId = `jve-style-${safeId}`;
   const sparkAnimationName = `jve-pulse-${safeId}`;
-
-  const prefersReducedMotion = useReducedMotion();
-  const showSpark = spark && !prefersReducedMotion;
   const sparkDuration = 'calc(var(--ds-motion-cinematic-duration) * 3.5)';
   const sparkDelay = 'calc(var(--ds-motion-subtle-duration) * 1.6)';
 
@@ -86,7 +83,8 @@ export function JovieMarkElectric({
         <path
           d={JOVIE_ICON_PATH}
           fill='none'
-          stroke='rgba(255,255,255,0.065)'
+          stroke='currentColor'
+          strokeOpacity={0.065}
           strokeWidth='1.15'
         />
         {settledSpark && (
@@ -95,7 +93,8 @@ export function JovieMarkElectric({
             pathLength='1000'
             d={JOVIE_ICON_PATH}
             fill='none'
-            stroke='rgba(78,190,255,0.46)'
+            stroke='var(--color-accent)'
+            strokeOpacity={0.46}
             strokeWidth='2.2'
             strokeDasharray='62 938'
             strokeDashoffset='-580'
@@ -108,7 +107,8 @@ export function JovieMarkElectric({
               pathLength='1000'
               d={JOVIE_ICON_PATH}
               fill='none'
-              stroke='rgba(78,190,255,0.82)'
+              stroke='var(--color-accent)'
+              strokeOpacity={0.82}
               strokeWidth='3.2'
               strokeDasharray='86 914'
               strokeLinecap='round'
@@ -126,7 +126,8 @@ export function JovieMarkElectric({
               pathLength='1000'
               d={JOVIE_ICON_PATH}
               fill='none'
-              stroke='rgba(236,250,255,0.88)'
+              stroke='currentColor'
+              strokeOpacity={0.88}
               strokeWidth='1.05'
               strokeDasharray='34 966'
               strokeLinecap='round'

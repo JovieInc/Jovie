@@ -51,9 +51,7 @@ export const PartialNoDigest: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByText(
-        "We couldn't load this page. Give it another try, or head home."
-      )
+      canvas.getByText("We couldn't load this page. Give it another try.")
     ).toBeVisible();
   },
 };

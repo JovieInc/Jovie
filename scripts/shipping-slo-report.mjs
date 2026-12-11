@@ -49,6 +49,7 @@ import { formatBiomeJson } from './lib/format-biome-json.mjs';
 import { collectManualJumpReceipts } from './lib/manual-queue-jump-receipts.mjs';
 import { summarizeManualQueueJumps } from './lib/manual-queue-jumps.mjs';
 import { digestBlock } from './lib/merge-queue-speed.mjs';
+import { snapshotSummary as queueEjectionSummary } from './lib/queue-ejection-ledger.mjs';
 import {
   appendDailyHistory,
   buildGistSloBlock,
@@ -345,6 +346,7 @@ export function buildReport(
     collectionId = null,
     lanesView = null,
     previousCiGateTiming = null,
+    queueEjection = null,
   } = {}
 ) {
   const nowMs = typeof now === 'number' ? now : Date.parse(now);
@@ -437,6 +439,13 @@ export function buildReport(
   }
   flat.throughput_wow_growth = metrics.throughput.wowGrowth;
   flat.throughput_growth_trend = metrics.throughput.growthTrend;
+  // Queue-ejection ledger (TIM-239): the recurring-class count rides the
+  // same snapshot; an unread ledger stays null (unknown), never zero.
+  flat['queue_ejection.recurring_class_count'] = Number.isFinite(
+    queueEjection?.queue_ejection_recurring_class_count
+  )
+    ? queueEjection.queue_ejection_recurring_class_count
+    : null;
 
   // PRs/hour from the last 24h and the last 7d windows — a finer-grain
   // throughput signal for the daily history row.
@@ -485,6 +494,11 @@ export function buildReport(
   }
   const gistSlo = buildGistSloBlock(flat, evaluation, { now: nowMs });
   gistSlo.manualQueueJumps = manualJumps;
+  // Recurring queue-ejection signature classes (queue-ejection-ledger.mjs),
+  // same trimmed-block pattern as testQuality: full classes live in
+  // docs/metrics/queue-ejection-latest.json.
+  if (queueEjection)
+    gistSlo.queueEjection = queueEjectionSummary(queueEjection);
   gistSlo.ciGateTiming = gateTiming;
   gistSlo.leadTimeByProvider = metrics.leadTimeByProvider;
   gistSlo.productionClocks = clocks;
@@ -712,6 +726,8 @@ export async function main(args = process.argv.slice(2)) {
   };
   const ciCapacity = readOptionalSnapshot('ci-capacity-latest.json');
   const mergeQueueSpeed = readOptionalSnapshot('merge-queue-speed-latest.json');
+  // Written by the queue-ejection step earlier in this same measure job.
+  const queueEjection = readOptionalSnapshot('queue-ejection-latest.json');
   // Lanes doctor view ({team: {at, lanes}}), written where the doctor runs.
   let lanesView = null;
   const lanesPath = argValue(args, '--lanes', null);
@@ -734,6 +750,7 @@ export async function main(args = process.argv.slice(2)) {
     collectionId: runId ? `${runId}/${runAttempt ?? '1'}` : null,
     lanesView,
     previousCiGateTiming,
+    queueEjection,
   });
 
   let baselineDoc = baseline;

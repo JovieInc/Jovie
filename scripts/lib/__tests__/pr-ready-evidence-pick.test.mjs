@@ -265,6 +265,10 @@ test('a deferred evidence lookup is exit 75 and is not read as an empty run list
         HEAD_REPO_ID: '1',
         REPOSITORY: 'JovieInc/Jovie',
         EVENT_UPDATED_AT: '2026-11-10T12:46:53Z',
+        // The step holds for the verdict (TIM-248); a spent window is the
+        // deferral this case pins, so give it no window rather than sleep.
+        EVIDENCE_WAIT_SECONDS: '0',
+        EVIDENCE_POLL_SECONDS: '1',
       },
     });
     assert.equal(deferred.status, 75, deferred.stdout + deferred.stderr);

@@ -312,7 +312,6 @@
     "tests/unit/chat/ChatInput.test.tsx": 1979,
     "tests/unit/chat/album-art-capability.test.ts": 2080,
     "tests/unit/ci/deploy-workflow.test.ts": 9280,
-    "tests/unit/ci/ios-testflight-authorization.test.ts": 29875,
     "tests/unit/ci/ios-testflight-superseded-yield.test.ts": 4165,
     "tests/unit/ci/lighthouse-background-build.test.ts": 11304,
     "tests/unit/ci/lighthouse-install-scope.test.ts": 1706,
