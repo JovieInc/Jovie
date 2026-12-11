@@ -29,8 +29,8 @@ import {
   LANE_COMMANDS,
   LANE_GROUPS,
   LANES_PYTEST_FILES,
-  LANES_PYTEST_SHARD_EXPRESSION,
   LANES_PYTEST_SHARDS,
+  LANES_RUNNER_BUCKETS,
   listAllChangedFiles,
   MARKETING_CERTIFICATION_COMMAND,
   NODE_RUNTIME_CONTRACT_COMMAND,
@@ -413,13 +413,7 @@ describe('ci-fast bounded parallel workflow', () => {
     );
   });
 
-  it('partitions the lanes coverage suite into four balanced concurrent shards', () => {
-    // The lanes pytest is the remaining job's long pole (308.5s in merge group
-    // 39479966697). Every lanes test file must run exactly once across the
-    // shards: the two keyword shards split test_lane_runner.py with
-    // complementary -k expressions over that one file, and the other shards
-    // own disjoint whole files. All four maps are combined before any
-    // per-module threshold reads the data file.
+  it('covers the lanes suite exactly once across four pairs of shards', () => {
     const [command] = STRUCTURAL_PYTHON_REGRESSION_COMMANDS;
     const shards = [
       ...command.matchAll(
@@ -432,14 +426,18 @@ describe('ci-fast bounded parallel workflow', () => {
       keyword,
     }));
     expect(shards).toHaveLength(LANES_PYTEST_SHARDS.length);
-    expect(shards).toHaveLength(4);
+    expect(shards).toHaveLength(8);
     const keyed = shards.filter(shard => shard.keyword);
+    const [isolated, formerLongPole, otherSlowClasses] = LANES_RUNNER_BUCKETS;
     expect(keyed.map(shard => shard.keyword)).toEqual([
-      LANES_PYTEST_SHARD_EXPRESSION,
-      `not (${LANES_PYTEST_SHARD_EXPRESSION})`,
+      isolated,
+      `(${formerLongPole}) and not (${isolated})`,
+      `(${otherSlowClasses}) and not (${isolated} or ${formerLongPole})`,
+      `not (${isolated} or ${formerLongPole} or ${otherSlowClasses})`,
     ]);
-    expect(keyed[1].files).toEqual(keyed[0].files);
-    expect(keyed[0].files).toEqual(['scripts/tests/test_lane_runner.py']);
+    for (const shard of keyed) {
+      expect(shard.files).toEqual(['scripts/tests/test_lane_runner.py']);
+    }
     // Whole-file shards plus the keyed file cover the suite exactly once.
     const whole = shards.filter(shard => !shard.keyword).flatMap(s => s.files);
     expect(new Set(whole).size).toBe(whole.length);
@@ -473,8 +471,8 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(command).toContain(
       'coverage report --include="*/scripts/lanes/model_radar.py" --fail-under=90'
     );
-    expect(new Set(shards.map(shard => shard.basetemp)).size).toBe(4);
-    expect(new Set(shards.map(shard => shard.data)).size).toBe(4);
+    expect(new Set(shards.map(s => s.basetemp)).size).toBe(shards.length);
+    expect(new Set(shards.map(s => s.data)).size).toBe(shards.length);
     const combine = command.indexOf(
       `python3 -m coverage combine ${shards.map(shard => `"${shard.data}"`).join(' ')}`
     );
@@ -489,7 +487,7 @@ describe('ci-fast bounded parallel workflow', () => {
 
   it('fails the lanes coverage command when any shard fails', () => {
     const [command] = STRUCTURAL_PYTHON_REGRESSION_COMMANDS;
-    for (const failing of ['a', 'b', 'c', 'd', '']) {
+    for (const failing of [...LANES_PYTEST_SHARDS.map(shard => shard.id), '']) {
       const root = mkdtempSync(join(tmpdir(), 'lanes-shards-'));
       try {
         const bin = join(root, 'bin');
@@ -509,7 +507,7 @@ describe('ci-fast bounded parallel workflow', () => {
         });
         const calls = readFileSync(join(root, 'calls.log'), 'utf8');
         // Every shard runs, even when an earlier one failed.
-        for (const id of ['a', 'b', 'c', 'd'])
+        for (const { id } of LANES_PYTEST_SHARDS)
           expect(calls).toContain(`jovie-lanes-${id}.coverage -m coverage run`);
         if (failing) {
           // The failing shard's own exit status (9) is propagated.
@@ -533,6 +531,7 @@ describe('ci-fast bounded parallel workflow', () => {
     const run = ({ failedLines, retryRc }) => {
       const root = mkdtempSync(join(tmpdir(), 'lanes-retry-'));
       try {
+        const [{ id }] = LANES_PYTEST_SHARDS;
         const bin = join(root, 'bin');
         mkdirSync(bin);
         const failures = failedLines
@@ -540,7 +539,7 @@ describe('ci-fast bounded parallel workflow', () => {
           .join('\n');
         writeFileSync(
           join(bin, 'python3'),
-          `#!/bin/sh\necho "$COVERAGE_FILE $*" >> "${root}/calls.log"\ncase "$*" in *"coverage run -a --branch"*) exit ${retryRc} ;; esac\ncase "$COVERAGE_FILE" in *jovie-lanes-a.coverage) ${failures || ':'}; [ -n "${failedLines.length}" ] && [ "${failedLines.length}" != 0 ] && exit 1 ;; esac\nexit 0\n`,
+          `#!/bin/sh\necho "$COVERAGE_FILE $*" >> "${root}/calls.log"\ncase "$*" in *"coverage run -a --branch"*) exit ${retryRc} ;; esac\ncase "$COVERAGE_FILE" in *jovie-lanes-${id}.coverage) ${failures || ':'}; [ -n "${failedLines.length}" ] && [ "${failedLines.length}" != 0 ] && exit 1 ;; esac\nexit 0\n`,
           { mode: 0o755 }
         );
         const [command] = STRUCTURAL_PYTHON_REGRESSION_COMMANDS;
@@ -564,7 +563,7 @@ describe('ci-fast bounded parallel workflow', () => {
       });
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout).toContain(
-        '::warning title=lanes pytest retry::shard a retried 1 failed node(s) once: scripts/tests/test_x.py::T::flaky'
+        `::warning title=lanes pytest retry::shard ${LANES_PYTEST_SHARDS[0].id} retried 1 failed node(s) once: scripts/tests/test_x.py::T::flaky`
       );
       expect(calls).toContain(
         'coverage run -a --branch -m pytest scripts/tests/test_x.py::T::flaky'

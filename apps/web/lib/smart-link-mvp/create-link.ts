@@ -202,6 +202,13 @@ export async function createSmartLink(
     if (reused) return reused;
   }
 
+  if (parsed.kind === 'album' && parsed.source === 'url') {
+    const reused = await reuseOrCanonical(input.store, input.origin, {
+      providerKey: parsed.providerKey,
+    });
+    if (reused) return reused;
+  }
+
   if (parsed.kind === 'artist' && parsed.source === 'url') {
     const providerKey = providerKeyForUrl(parsed.url);
     if (providerKey) {
@@ -210,6 +217,26 @@ export async function createSmartLink(
       });
       if (reused) return reused;
     }
+  }
+
+  if (parsed.kind === 'album') {
+    const resolved =
+      parsed.source === 'url'
+        ? await input.resolver.resolveAlbumUrl(parsed.url)
+        : await input.resolver.resolveAlbumUpc(parsed.upc);
+    if (!resolved.ok) return failure(resolved.code, input.origin);
+    return persist(
+      input,
+      {
+        ...resolved.value,
+        providerKey: providerKeyFromRelease(
+          resolved.value,
+          parsed.source === 'url' ? parsed.providerKey : null
+        ),
+      },
+      input.query.trim(),
+      'track'
+    );
   }
 
   if (parsed.kind === 'artist') {
