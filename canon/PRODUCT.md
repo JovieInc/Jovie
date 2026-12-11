@@ -216,27 +216,39 @@ possible in terms of DS and IA."
   One-click answers execute immediately with a five-second undo. Ovie Home is
   dashboard-dense on a MacBook Pro.
 
-### One Ovie: web on the shared shell
+### One Ovie: one deploy, many clients
 
 **EVENT:** Tim White, 2026-10-28: "The native Ovie Mac app shouldn't exist. That
 was a failure of agents creating multiple versions of Ovie. Just as Jovie runs
 my closed-loop creator career, Ovie should run my closed-loop company, with
 Jovie also run from Ovie, with as much parity as possible."
 
-- Exactly one Ovie exists: the web Ovie in the Jovie monorepo at `/app/ov`, on
-  the shared Jovie/Ovie shell. Packaged doors (Electron) and the office wall
-  (a Chrome kiosk window) only load that URL.
+**AMENDED** Tim White, 2026-12-10: one Ovie *deploy*, many Ovie *clients*. The
+2026-10-28 EVENT ruled out several competing Ovies; it did not rule out a
+native client of the one Ovie. Each app that touches Ovie declares its role
+(`deploy`, `door` or `client`) in `canon/product-surfaces.json`.
+
+- Exactly one Ovie deploy exists: the web Ovie in the Jovie monorepo at
+  `/app/ov`, on the shared Jovie/Ovie shell. Packaged doors (Electron) and the
+  office wall (a Chrome kiosk window) only load that URL.
 - [JOV-16905](https://linear.app/jovie/issue/JOV-16905) authorizes separate
   private Mac and iOS launch entries for the existing Ovie deploy. Installed
   entries load the same hosted shell and use its server authorization. A signed
   envelope requires its own product identity and release review. Public Ovie
   distribution and client-side execution bridges are out of scope.
-- Native Ovie screens and a second repo or worker queue remain prohibited. The
-  `JovieInc/ovie` repository is archived and removed from the Symphony and
-  gem registries. Unique capabilities move into web Ovie via issues, never a
-  second implementation.
+- A client with its own native surface is permitted when it (i) declares the
+  `client` Ovie role in `canon/product-surfaces.json`, (ii) loads the Ovie
+  deploy at `/app/ov` rather than a second backend, and (iii) uses that deploy's
+  server authorization. Permitted is not required: a client earns nothing by
+  existing, and native parity with Jovie is the bar.
+- A second deploy, a second worker queue and a second repo remain prohibited.
+  The `JovieInc/ovie` repository is archived and removed from the Symphony and
+  gem registries. Unique capabilities move into the one Ovie deploy via issues,
+  never a second implementation.
 - Guard: `canon/product-surfaces.json` and `pnpm run surfaces:check` (see
-  `canon/ENGINEERING.md`, "One surface per product").
+  `canon/ENGINEERING.md`, "One surface per product"). The guard reads behaviour,
+  not paths: any app that renders or routes Ovie must declare an `ovie` role,
+  wherever it lives.
 
 ### Dogfood Jovie with the founder's own careers (founder decision, 2026-10-28)
 

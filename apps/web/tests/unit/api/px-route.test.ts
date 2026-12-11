@@ -13,7 +13,7 @@ const mockDbSelect = vi.hoisted(() => vi.fn());
 const mockDbInsert = vi.hoisted(() => vi.fn());
 const mockCaptureError = vi.hoisted(() => vi.fn());
 const mockForwardEvent = vi.hoisted(() => vi.fn());
-const mockEnsureClaimRetargetingCreatives = vi.hoisted(() => vi.fn());
+const mockClaimTrafficWrite = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/rate-limit', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/rate-limit')>();
@@ -37,12 +37,12 @@ vi.mock('@/lib/error-tracking', () => ({
   captureError: mockCaptureError,
 }));
 
-vi.mock('@/lib/retargeting/claim-creatives', () => ({
-  ensureClaimRetargetingCreatives: mockEnsureClaimRetargetingCreatives,
-}));
-
 vi.mock('@/lib/tracking/forwarding', () => ({
   forwardEvent: mockForwardEvent,
+}));
+
+vi.mock('@/lib/traffic/write-dedupe', () => ({
+  claimTrafficWrite: mockClaimTrafficWrite,
 }));
 
 vi.mock('@/lib/utils/bot-detection', () => ({
@@ -64,10 +64,15 @@ vi.mock('@/lib/utils/logger', () => ({
 
 const { POST } = await import('@/app/api/px/route');
 
-function buildRequest() {
+function buildRequest(headers: Record<string, string> = {}) {
   return new NextRequest('http://localhost/api/px', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'User-Agent':
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+      ...headers,
+    },
     body: JSON.stringify({
       profileId: '550e8400-e29b-41d4-a716-446655440000',
       sessionId: 'session-id',
@@ -80,6 +85,7 @@ function buildRequest() {
 describe('POST /api/px', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockClaimTrafficWrite.mockResolvedValue('claimed');
     mockPublicVisitLimiterLimit.mockResolvedValue({
       success: true,
       limit: 100,
@@ -164,5 +170,65 @@ describe('POST /api/px', () => {
         profileId: '550e8400-e29b-41d4-a716-446655440000',
       })
     );
+  });
+
+  it('drops an unattributed write with no User-Agent before the durable limiter', async () => {
+    const response = await POST(buildRequest({ 'User-Agent': '' }));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      success: true,
+      filtered: true,
+    });
+    expect(mockPublicVisitLimiterLimit).not.toHaveBeenCalled();
+    expect(mockClaimTrafficWrite).not.toHaveBeenCalled();
+    expect(mockDbSelect).not.toHaveBeenCalled();
+    expect(mockDbInsert).not.toHaveBeenCalled();
+  });
+
+  it('collapses a re-fired beacon into one insert without changing the response', async () => {
+    mockClaimTrafficWrite.mockResolvedValue('duplicate');
+
+    const response = await POST(buildRequest());
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ success: true });
+    expect(mockClaimTrafficWrite).toHaveBeenCalledWith([
+      'px',
+      '550e8400-e29b-41d4-a716-446655440000',
+      'session-id',
+      'page_view',
+      '',
+      'consented',
+    ]);
+    expect(mockDbSelect).not.toHaveBeenCalled();
+    expect(mockDbInsert).not.toHaveBeenCalled();
+    expect(mockForwardEvent).not.toHaveBeenCalled();
+  });
+
+  it('still writes the event when the dedupe store is unavailable', async () => {
+    mockClaimTrafficWrite.mockResolvedValue('unavailable');
+    mockDbSelect.mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          limit: vi.fn().mockResolvedValue([
+            {
+              id: '550e8400-e29b-41d4-a716-446655440000',
+              isPublic: true,
+              username: 'dualipa',
+            },
+          ]),
+        }),
+      }),
+    });
+    const mockReturning = vi.fn().mockResolvedValue([]);
+    mockDbInsert.mockReturnValue({
+      values: vi.fn().mockReturnValue({ returning: mockReturning }),
+    });
+
+    const response = await POST(buildRequest());
+
+    expect(response.status).toBe(200);
+    expect(mockDbInsert).toHaveBeenCalledTimes(1);
   });
 });

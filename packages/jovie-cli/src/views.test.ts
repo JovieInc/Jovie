@@ -51,13 +51,18 @@ describe('publishView', () => {
     ).resolves.toMatchObject({ id: 'v1' });
     await expect(
       publishView({ file, channel: 'mcp' }, { fetchImpl }, env)
-    ).rejects.toThrow('only supported by the CLI');
+    ).rejects.toThrow('Pass the spec inline instead.');
   });
 
   it.each([
     ['no token', {}, { spec }, 'JOVIE_OVIE_TOKEN'],
-    ['no spec', env, {}, 'exactly one'],
-    ['both', env, { spec, file: 'x' }, 'exactly one'],
+    ['no spec', env, {}, 'Pass either `--file <file>` or `--spec <spec>`.'],
+    [
+      'both',
+      env,
+      { spec, file: 'x' },
+      'Pass either `--file <file>` or `--spec <spec>`.',
+    ],
     ['bad json', env, { spec: '[1]' }, 'JSON object'],
   ])('rejects %s before any request', async (_n, e, input, message) => {
     const fetchImpl = vi.fn(async () => ok());

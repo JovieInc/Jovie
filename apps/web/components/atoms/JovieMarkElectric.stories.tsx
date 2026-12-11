@@ -1,33 +1,33 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { JovieMarkElectric } from './JovieMarkElectric';
+import { JovieMarkElectricArtwork } from './JovieMarkElectric';
 
+/**
+ * The hook-free Jovie mark artwork. The stateful owner that reads reduced
+ * motion and mints ids lives in `molecules/JovieMarkElectric`; these stories
+ * exercise the primitive's own props.
+ */
 const meta = {
-  title: 'Atoms/JovieMarkElectric',
-  component: JovieMarkElectric,
+  title: 'Atoms/JovieMarkElectricArtwork',
+  component: JovieMarkElectricArtwork,
   parameters: {
     layout: 'centered',
     backgrounds: { default: 'dark' },
   },
   args: {
     size: 128,
-    idSeed: 'storybook-jovie-mark',
+    safeId: 'storybook-jovie-mark-artwork',
   },
-} satisfies Meta<typeof JovieMarkElectric>;
+} satisfies Meta<typeof JovieMarkElectricArtwork>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Spark: Story = { args: { showSpark: true } };
 
 export const SettledTrace: Story = {
-  args: {
-    settledSpark: true,
-  },
+  args: { showSpark: false, settledSpark: true },
 };
 
 export const Static: Story = {
-  args: {
-    spark: false,
-    settledSpark: true,
-  },
+  args: { showSpark: false, settledSpark: false },
 };

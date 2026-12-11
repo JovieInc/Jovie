@@ -46,12 +46,14 @@ test('scratch retries with no ref changes do not recurse, but real refs still ru
       path.join(root, 'scripts/hooks/pre-push-gate.sh'),
       'exit 9\n'
     );
+    const baseEnv = { ...process.env };
+    delete baseEnv.JOVIE_PRE_PUSH_DEPTH;
     const invoke = input =>
       spawnSync('sh', [hook], {
         cwd: root,
         input,
         env: {
-          ...process.env,
+          ...baseEnv,
           PATH: `${root}${path.delimiter}${process.env.PATH}`,
           JOVIE_PREFLIGHT_SCRATCH_PUSH: '1',
         },

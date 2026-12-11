@@ -182,18 +182,26 @@ describe('batch usage errors', () => {
   it.each(['0x2', '2e0', '2.0', '+2', ' 2', '2\n'])(
     'rejects non-decimal concurrency %j before making calls',
     async concurrency => {
+      const stdout = createOutput();
       const stderr = createOutput();
       const { fetchImpl, calls } = stubFetch();
       const result = await runCli(
         ['link', '--batch', `--concurrency=${concurrency}`],
         {
+          stdout: stdout.output,
           stderr: stderr.output,
           stdin: Readable.from('a\n'),
           fetchImpl,
         }
       );
       expect(result).toBe(2);
-      expect(stderr.read()).toContain('--concurrency must be a whole number');
+      expect(stderr.read()).toBe('');
+      expect(JSON.parse(stdout.read())).toEqual({
+        error: {
+          code: 'USAGE_ERROR',
+          message: 'Invalid `--concurrency`. Pass a whole number from 1 to 8.',
+        },
+      });
       expect(calls).toEqual([]);
     }
   );
@@ -209,28 +217,34 @@ describe('batch usage errors', () => {
       fetchImpl,
     });
     expect(result).toBe(2);
-    expect(stderr.read()).toContain('Batch input line 2 is not valid JSON.');
-    expect(stdout.read()).toBe('');
+    expect(stderr.read()).toBe('');
+    expect(JSON.parse(stdout.read())).toEqual({
+      error: {
+        code: 'INVALID_INPUT',
+        message: expect.stringContaining(
+          'Batch input line 2 is not valid JSON.'
+        ),
+      },
+    });
     expect(calls).toEqual([]);
   });
 
   it.each([
     {
       args: ['link', '--batch', '--input', 'x'],
-      message: 'Use --batch (stdin) or --input <file>, not both.',
+      message: 'Use `--batch` for stdin or `--input <file>` for a file.',
     },
     {
       args: ['link', '--batch', 'isrc'],
-      message:
-        'Batch mode reads inputs from stdin or --input; drop the extra argument.',
+      message: 'Pass inputs through stdin or `--input <file>`.',
     },
     {
       args: ['link', '--batch', '--concurrency', '9'],
-      message: '--concurrency must be a whole number from 1 to 8.',
+      message: 'Pass a whole number from 1 to 8.',
     },
     {
       args: ['link', '--batch', '--concurrency', '0'],
-      message: '--concurrency must be a whole number from 1 to 8.',
+      message: 'Pass a whole number from 1 to 8.',
     },
     {
       args: ['link', 'isrc', '--concurrency', '2'],
@@ -241,25 +255,41 @@ describe('batch usage errors', () => {
       message: '--batch is not supported by artist get',
     },
   ])('rejects %j', async ({ args, message }) => {
+    const stdout = createOutput();
     const stderr = createOutput();
     const result = await runCli(args, {
+      stdout: stdout.output,
       stderr: stderr.output,
       stdin: Readable.from('a\n'),
       fetchImpl: stubFetch().fetchImpl,
     });
     expect(result).toBe(2);
-    expect(stderr.read()).toContain(message);
+    if (args.includes('--batch')) {
+      expect(stderr.read()).toBe('');
+      const payload = JSON.parse(stdout.read());
+      expect(payload.error.code).toBe('USAGE_ERROR');
+      expect(payload.error.message).toContain(message);
+    } else {
+      expect(stdout.read()).toBe('');
+      expect(stderr.read()).toContain(message);
+    }
   });
 
   it('requires at least one input line', async () => {
+    const stdout = createOutput();
     const stderr = createOutput();
     const result = await runCli(['link', '--batch'], {
+      stdout: stdout.output,
       stderr: stderr.output,
       stdin: Readable.from('\n\n'),
     });
     expect(result).toBe(2);
-    expect(stderr.read()).toContain(
-      'Batch mode needs at least one input line.'
-    );
+    expect(stderr.read()).toBe('');
+    expect(JSON.parse(stdout.read())).toEqual({
+      error: {
+        code: 'USAGE_ERROR',
+        message: 'Batch input is empty. Provide one value per line.',
+      },
+    });
   });
 });

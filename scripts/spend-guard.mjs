@@ -26,6 +26,7 @@ import {
   topDriver,
   totalCost,
 } from './lib/spend-guard.mjs';
+import { usageCommandShapes, vercelBin } from './lib/vercel-cli.mjs';
 
 // JOV-17077 sets the advisory monthly target separately from the provider cap.
 const PACE_TARGET_USD = 100;
@@ -50,7 +51,7 @@ const opt = n => {
 };
 const now = opt('--now') ? new Date(opt('--now')) : new Date();
 const scope = process.env.VERCEL_SCOPE || policyFile.team;
-const bin = (process.env.VERCEL_BIN || 'npx -y vercel@latest').split(' ');
+const bin = vercelBin();
 
 function vercel(rest) {
   try {
@@ -68,15 +69,53 @@ function vercel(rest) {
       {
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'ignore'],
+        // stderr is captured, never inherited: the CLI's own message names the
+        // renamed subcommand or the failing endpoint, which is the one thing a
+        // blind-guard red has to carry. `error.message` is deliberately unused
+        // because execFileSync embeds the argv, and argv carries --token.
+        stdio: ['ignore', 'pipe', 'pipe'],
       }
     );
     const start = out.search(/[[{]/u);
     return JSON.parse(out.slice(start));
-  } catch {
-    // Child-process errors include the command line and its token.
-    throw new Error(`Vercel ${rest[0]} read or command failed`);
+  } catch (error) {
+    const token = process.env.VERCEL_TOKEN;
+    const stderr = String(error?.stderr ?? '');
+    const cause = (token ? stderr.split(token).join('[redacted]') : stderr)
+      .split('\n')
+      .map(line => line.trim())
+      .filter(Boolean)
+      .slice(-2)
+      .join(' | ');
+    throw new Error(
+      `Vercel ${rest.join(' ')} read or command failed${cause ? `: ${cause}` : ''}`
+    );
   }
+}
+
+/**
+ * Usage reads, newest command shape first. CLI 68 renamed `vercel usage` to
+ * `vercel billing usage` with identical flags and JSON; trying both keeps one
+ * CLI generation from blinding the guard (TIM-284).
+ */
+const CLI_WITHOUT_COMMAND =
+  /unknown command|unknown subcommand|not a vercel command/i;
+function usage(rest) {
+  let first;
+  let last;
+  for (const shape of usageCommandShapes(rest)) {
+    try {
+      return vercel(shape);
+    } catch (error) {
+      if (!first) first = error;
+      last = error;
+    }
+  }
+  // The newest command's answer is the real one: a missing billing day or a
+  // denied token reads the same through both shapes, and reporting the fallback
+  // attempt's "unknown command" would hide it. Only when the CLI does not know
+  // the new command at all is the older shape's answer the meaningful one.
+  throw CLI_WITHOUT_COMMAND.test(String(first?.message)) ? last : first;
 }
 /** Vercel usage days are midnight to midnight Los Angeles time. */
 const isoDay = d =>
@@ -119,12 +158,10 @@ const start = cycleStart(now, policyFile.budget.cycleStartDay);
 const spentUsd = Number.isFinite(team.currentSpend)
   ? team.currentSpend
   : totalCost(
-      vercel(['usage', '--since', start.toISOString().slice(0, 10), '--json'])
-        .services
+      usage(['--since', start.toISOString().slice(0, 10), '--json']).services
     ) * policyFile.spentCalibration.factor;
 const series = dailySeries(
-  vercel([
-    'usage',
+  usage([
     '--breakdown',
     'daily',
     '--since',
@@ -133,8 +170,7 @@ const series = dailySeries(
   ])
 );
 const baseline = projectTotals(
-  vercel([
-    'usage',
+  usage([
     '--group-by',
     'project',
     '--since',
@@ -144,11 +180,27 @@ const baseline = projectTotals(
     '--json',
   ])
 );
-// An unavailable read is not evidence of zero usage. Let the existing workflow
-// report protection failure instead of evaluating an invented empty map.
-const todayTotals = projectTotals(
-  vercel(['usage', '--group-by', 'project', '--since', isoDay(now), '--json'])
-);
+// An unavailable read is not evidence of zero usage: a failed read must reach
+// the workflow's protection-failure path instead of evaluating an invented
+// empty map. The current billing day is the one exception, and only when the
+// provider says so in its own words: a partial day can have no rows yet, while
+// the baseline read in the line above proved the provider is reachable
+// (2026-12-10: the guard went blind every hour on exactly this window).
+const PARTIAL_DAY_READ =
+  /billing cost data is unavailable|no active subscription|before the team's billing data starts/i;
+let todayTotals;
+let todayReadUnavailable = null;
+try {
+  todayTotals = projectTotals(
+    usage(['--group-by', 'project', '--since', isoDay(now), '--json'])
+  );
+} catch (error) {
+  if (!PARTIAL_DAY_READ.test(String(error?.message))) throw error;
+  todayTotals = {};
+  todayReadUnavailable = `current billing day has no settled rows yet: ${String(
+    error.message
+  ).slice(0, 300)}`;
+}
 const la = new Date(
   now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })
 );
@@ -277,5 +329,5 @@ const priorSpend =
     : `$${previousClosedDay.spentUsd.toFixed(2)}`;
 const message = `${alertMessage} | ${pace} | ${previousDay} PT charges: ${priorSpend}`;
 process.stdout.write(
-  `${JSON.stringify({ ...report, periodEnd, registryUsd, paceTargetUsd: PACE_TARGET_USD, paceProjection, budgetDrift, previousClosedDay, unprotectedProjects: unprotected, message, webhookConfigured: Boolean(team.webhookUrl) })}\n`
+  `${JSON.stringify({ ...report, periodEnd, registryUsd, paceTargetUsd: PACE_TARGET_USD, paceProjection, budgetDrift, previousClosedDay, unprotectedProjects: unprotected, todayReadUnavailable, message, webhookConfigured: Boolean(team.webhookUrl) })}\n`
 );

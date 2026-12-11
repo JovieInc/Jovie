@@ -346,7 +346,7 @@ async function main(): Promise<void> {
       [join(stagingDist, 'cli.js'), '--version'],
       { cwd: stagingRoot, maxBuffer: 10 * 1024 * 1024 }
     );
-    if (versionOutput.trim() !== releaseVersion.trim()) {
+    if (versionOutput.trim() !== JSON.stringify({ version: releaseVersion })) {
       throw new Error(
         `Staged CLI version ${versionOutput.trim()} does not match ${releaseVersion.trim()}.`
       );
@@ -436,23 +436,19 @@ async function main(): Promise<void> {
     const installedCli = join(installRoot, 'node_modules', '.bin', 'jovie');
     const { stdout: installedHelp } = await execFileAsync(
       installedCli,
-      ['--help'],
+      ['--help', '--text'],
       { cwd: installRoot, maxBuffer: 10 * 1024 * 1024 }
     );
-    if (!installedHelp.includes('Jovie for agents')) {
+    if (!installedHelp.startsWith('Usage: jovie <command> [options]')) {
       throw new Error('Installed CLI did not expose the expected help output.');
     }
 
-    const { stdout: installedVersion } = await execFileAsync(
+    await assertInstalledCommand(
       installedCli,
-      ['--version'],
-      { cwd: installRoot, maxBuffer: 10 * 1024 * 1024 }
+      installRoot,
+      ['--version', '--text'],
+      releaseVersion
     );
-    if (installedVersion.trim() !== releaseVersion.trim()) {
-      throw new Error(
-        `Installed CLI version ${installedVersion.trim()} does not match ${releaseVersion.trim()}.`
-      );
-    }
 
     const { stdout: installedImport } = await execFileAsync(
       process.execPath,
@@ -482,7 +478,7 @@ async function main(): Promise<void> {
       await assertInstalledCommand(
         installedCli,
         installRoot,
-        ['artist', 'llms', 'demo', '--base-url', origin],
+        ['artist', 'llms', 'demo', '--text', '--base-url', origin],
         '# artist guide\n'
       );
       await assertInstalledCommand(
@@ -494,13 +490,13 @@ async function main(): Promise<void> {
       await assertInstalledCommand(
         installedCli,
         installRoot,
-        ['docs', 'llms', '--base-url', origin],
+        ['docs', 'llms', '--text', '--base-url', origin],
         '# site guide\n'
       );
       await assertInstalledCommand(
         installedCli,
         installRoot,
-        ['docs', 'llms', '--full', '--base-url', origin],
+        ['docs', 'llms', '--full', '--text', '--base-url', origin],
         '# full guide\n'
       );
       await assertInstalledCommand(
