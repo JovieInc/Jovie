@@ -53,8 +53,11 @@ export function measureSubmenuPlacement(
     0,
     viewportWidth - 2 * OVERLAY_COLLISION_PADDING
   );
-  // Two adjacent surfaces cannot fit on a phone. Keep the submenu readable
-  // over its parent instead of reducing action labels to an icon-only sliver.
+  // Two adjacent surfaces cannot fit on a phone, so the submenu covers its
+  // parent. It starts at the viewport edge its reading direction begins from,
+  // not at the parent's edge: a parent sitting mid-screen would leave the
+  // submenu less room than its own width, the collision pass would flip it,
+  // and each nested level would land further off the opposite edge.
   const mustOverlap =
     parentBox &&
     usableWidth > 0 &&
@@ -63,7 +66,9 @@ export function measureSubmenuPlacement(
       OVERLAY_SIDE_OFFSET <
       Math.min(triggerBox.width, usableWidth);
   const sideOffset = mustOverlap
-    ? parentInset - parentBox.width
+    ? opensLeft
+      ? triggerBox.left - (viewportWidth - OVERLAY_COLLISION_PADDING)
+      : OVERLAY_COLLISION_PADDING - triggerBox.right
     : OVERLAY_SIDE_OFFSET + Math.max(0, parentInset);
   const computed = view?.getComputedStyle(content);
   const topInset =

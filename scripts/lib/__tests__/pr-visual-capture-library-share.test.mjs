@@ -15,21 +15,26 @@ const RELEASE = 'Take Me Over';
 const OPENED = {
   state: 'library-work-share-menu',
   selectedWork: RELEASE,
-  sharePath: ['Share', 'Smart Link', 'Instagram', 'Story'],
+  sharePath: ['Share', 'Smart Link', 'TikTok', 'Story'],
   presentationOnly: true,
 };
 
 /** A page whose menu items appear once their parent item is hovered, unless
  * `hoverOpens` is false, when only the keyboard (ArrowRight) opens a submenu.
- * `width` sets the viewport.
- * @param {{ hoverOpens?: boolean, missing?: string, width?: number }} [options] */
-function menuPage({ hoverOpens = true, missing, width = 1440 } = {}) {
+ * `width` sets the viewport; `offscreen` lists menu surfaces past its edges.
+ * @param {{ hoverOpens?: boolean, missing?: string, width?: number, offscreen?: string[] }} [options] */
+function menuPage({
+  hoverOpens = true,
+  missing,
+  width = 1440,
+  offscreen = [],
+} = {}) {
   const events = [];
   const shown = new Set(['Share']);
   const children = {
     Share: 'Smart Link',
-    'Smart Link': 'Instagram',
-    Instagram: 'Story',
+    'Smart Link': 'TikTok',
+    TikTok: 'Story',
   };
   const locator = (name, onClick) => {
     const self = {
@@ -62,6 +67,7 @@ function menuPage({ hoverOpens = true, missing, width = 1440 } = {}) {
         throw new Error('untimed page.keyboard.press used');
       }),
     },
+    evaluate: vi.fn(async () => offscreen),
     getByRole: (role, { name }) => locator(name),
     viewportSize: () => ({ width, height: 844 }),
   };
@@ -72,7 +78,7 @@ function menuPage({ hoverOpens = true, missing, width = 1440 } = {}) {
 }
 
 describe('library row Share menu capture', () => {
-  it('right-clicks the release and opens Share → Smart Link → Instagram without choosing an item', async () => {
+  it('right-clicks the release and opens Share → Smart Link → TikTok without choosing an item', async () => {
     const { page, surface } = menuPage();
     const observed = await prepareLibraryWorkShare(page, surface, RELEASE, 50);
     expect(observed).toEqual(OPENED);
@@ -92,7 +98,7 @@ describe('library row Share menu capture', () => {
     expect(page.events.filter(event => event.startsWith('key:'))).toEqual([
       'key:Share:ArrowRight:50',
       'key:Smart Link:ArrowRight:50',
-      'key:Instagram:ArrowRight:50',
+      'key:TikTok:ArrowRight:50',
     ]);
     expect(page.keyboard.press).not.toHaveBeenCalled();
   });
@@ -107,15 +113,27 @@ describe('library row Share menu capture', () => {
     ).toEqual([
       'key:Share:ArrowRight:50',
       'key:Smart Link:ArrowRight:50',
-      'key:Instagram:ArrowRight:50',
+      'key:TikTok:ArrowRight:50',
     ]);
   });
 
-  it('fails when Instagram offers no placements', async () => {
+  it('fails when TikTok offers no placements', async () => {
     const { page, surface } = menuPage({ missing: 'Story' });
     await expect(
       prepareLibraryWorkShare(page, surface, RELEASE, 50)
     ).rejects.toThrow('Missing menuitem:Story');
+  });
+
+  it('fails when an open menu surface leaves the phone viewport', async () => {
+    // The first green phone capture showed the menus clipped off the left
+    // edge; a clipped screenshot must fail, not pass as proof.
+    const { page, surface } = menuPage({
+      width: 390,
+      offscreen: ['-170..196'],
+    });
+    await expect(
+      prepareLibraryWorkShare(page, surface, RELEASE, 50)
+    ).rejects.toThrow('share menu leaves the 390px viewport: -170..196');
   });
 
   it('accepts only the full open path on the share route', () => {

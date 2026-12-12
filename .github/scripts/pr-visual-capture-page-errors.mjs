@@ -8,9 +8,6 @@
 const PAGE_NOTES = 100;
 const STACK_FRAMES = 30;
 const PAGE_STACK_LIMIT = 80;
-const FOCUS_MOVES = 16;
-const FOCUS_CALLS = 3;
-const FOCUS_CALL_FRAMES = 10;
 const TRACE_SETUP_MS = 5_000;
 const SOURCE_FRAMES = 6;
 const SOURCE_RADIUS = 120;
@@ -64,66 +61,14 @@ async function defaultFetch(url) {
 }
 
 /**
- * Lengthens the page's error stacks (V8 keeps 10 frames by default, too few
- * to show a cycle), logs the first focus moves, and logs who calls `focus()`
- * on an element outside the open menu, so a focus fight shows which elements
- * trade focus and which code starts it.
+ * Lengthens the page's error stacks: V8 keeps 10 frames by default, too few to
+ * show a cycle such as a focus fight or a layout feedback loop.
  */
-export async function traceFocus(page) {
+export async function lengthenPageStacks(page) {
   if (typeof page.evaluate !== 'function') return;
-  const setup = page.evaluate(
-    ({ stackLimit, moves, calls, callFrames }) => {
-      Error.stackTraceLimit = stackLimit;
-      const describe = element => {
-        if (!element?.tagName) return String(element);
-        const role = element.getAttribute('role') ?? '';
-        const slot = element.dataset.slot ?? '';
-        const text = (element.textContent ?? '').trim().slice(0, 24);
-        const name = `${element.tagName.toLowerCase()}[${role}|${slot}|${text}]`;
-        if (text) return name;
-        return `${name} ${element.outerHTML.slice(0, 160)}`;
-      };
-      let logged = 0;
-      for (const type of ['focusin', 'focusout']) {
-        document.addEventListener(
-          type,
-          /** @param {FocusEvent} event */
-          event => {
-            if (logged++ >= moves) return;
-            const from = describe(event.target);
-            console.warn(
-              `focus ${type} ${from} -> ${describe(event.relatedTarget)}`
-            );
-          },
-          true
-        );
-      }
-      const menu = '[data-slot="common-dropdown-content"]';
-      const focus = HTMLElement.prototype.focus;
-      let called = 0;
-      HTMLElement.prototype.focus = function tracedFocus(options) {
-        if (
-          called < calls &&
-          document.querySelector(menu) &&
-          !this.closest(menu)
-        ) {
-          called += 1;
-          console.warn(`focus() call ${called} on ${describe(this)}`);
-          const frames = (new Error().stack ?? '').split('\n').slice(2);
-          for (const frame of frames.slice(0, callFrames)) {
-            console.warn(`focus() call ${called} ${frame.trim()}`);
-          }
-        }
-        return focus.call(this, options);
-      };
-    },
-    {
-      stackLimit: PAGE_STACK_LIMIT,
-      moves: FOCUS_MOVES,
-      calls: FOCUS_CALLS,
-      callFrames: FOCUS_CALL_FRAMES,
-    }
-  );
+  const setup = page.evaluate(stackLimit => {
+    Error.stackTraceLimit = stackLimit;
+  }, PAGE_STACK_LIMIT);
   let timer;
   const expired = new Promise(resolve => {
     timer = setTimeout(resolve, TRACE_SETUP_MS);

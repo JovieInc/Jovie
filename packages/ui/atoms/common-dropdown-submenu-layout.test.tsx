@@ -131,16 +131,27 @@ describe('submenu surface placement', () => {
     }
   );
 
-  it('aligns the right outer edge when a narrow right-to-left submenu opens left', () => {
+  it('aligns the right viewport edge when a narrow right-to-left submenu opens left', () => {
     vi.stubGlobal('innerWidth', 320);
     const { trigger, content } = fixture();
     trigger.style.direction = 'rtl';
     content.dataset.side = 'left';
     const result = measureSubmenuPlacement(trigger, content);
-    expect(13 - result.sideOffset).toBe(248);
+    expect(13 - result.sideOffset).toBe(312);
     expect(
       13 - result.sideOffset - trigger.getBoundingClientRect().width
     ).toBeGreaterThanOrEqual(8);
+  });
+
+  it('starts at the viewport edge when the parent sits mid-screen on a phone', () => {
+    // Real capture geometry: a long-press near the middle of a 390px phone
+    // put the parent at 150..380, so a submenu anchored to the parent's left
+    // edge had less room than its width and flipped off the left edge.
+    vi.stubGlobal('innerWidth', 390);
+    const { parent, trigger, content } = fixture({ left: 155, right: 375 });
+    parent.getBoundingClientRect = () => box(150, 380);
+    const result = measureSubmenuPlacement(trigger, content);
+    expect(375 + result.sideOffset).toBe(8);
   });
 });
 

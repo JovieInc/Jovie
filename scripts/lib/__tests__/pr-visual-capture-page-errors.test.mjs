@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  lengthenPageStacks,
   logStackSource,
   notePageErrors,
   parseStackFrames,
-  traceFocus,
 } from '../../../.github/scripts/pr-visual-capture-page-errors.mjs';
 
 const CHUNK = 'http://127.0.0.1:3100/_next/static/chunks/menu.js';
@@ -51,21 +51,18 @@ describe('PR visual capture page errors', () => {
     expect(log).not.toHaveBeenCalledWith('[share capture] renderer crashed');
   });
 
-  it('sets up focus tracing in the page with a longer stack limit', async () => {
+  it('lengthens the page stack limit so a cycle shows in the stack', async () => {
     const evaluate = vi.fn(async () => {});
-    await traceFocus({ evaluate });
-    expect(evaluate).toHaveBeenCalledWith(expect.any(Function), {
-      stackLimit: 80,
-      moves: 16,
-      calls: 3,
-      callFrames: 10,
-    });
+    await lengthenPageStacks({ evaluate });
+    expect(evaluate).toHaveBeenCalledWith(expect.any(Function), 80);
   });
 
   it('does not wait forever when the page never answers the setup', async () => {
     vi.useFakeTimers();
     try {
-      const traced = traceFocus({ evaluate: () => new Promise(() => {}) });
+      const traced = lengthenPageStacks({
+        evaluate: () => new Promise(() => {}),
+      });
       await vi.advanceTimersByTimeAsync(5_000);
       await expect(traced).resolves.toBeUndefined();
     } finally {
