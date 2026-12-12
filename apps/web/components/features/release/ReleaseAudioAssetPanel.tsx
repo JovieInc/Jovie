@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, ProgressBar } from '@jovie/ui';
+import { Button, HostDrawnInput, ProgressBar } from '@jovie/ui';
 import { uploadPresigned } from '@vercel/blob/client';
 import { FileAudio2, Upload } from 'lucide-react';
 import {
@@ -305,17 +305,20 @@ export function ReleaseAudioAssetPanel({
             {uploadRejection.message}
           </p>
           <div className='mt-2 flex flex-wrap items-center gap-2'>
-            <button
+            <Button
               type='button'
+              variant='secondary'
+              size='sm'
               onClick={() => handleRejectionCta(uploadRejection)}
-              className='focus-ring-themed rounded-md border border-subtle bg-surface-1 px-2 py-1 text-2xs font-medium text-primary-token transition-colors duration-subtle hover:bg-surface-0'
               data-testid='upload-rejection-cta'
             >
               {uploadRejection.cta.label}
-            </button>
+            </Button>
             {uploadRejection.code === 'audio.supported_types' ? (
-              <button
+              <Button
                 type='button'
+                variant='ghost'
+                size='sm'
                 onClick={() =>
                   handleRequestType({
                     ...uploadRejection,
@@ -325,11 +328,10 @@ export function ReleaseAudioAssetPanel({
                     },
                   })
                 }
-                className='focus-ring-themed rounded-md px-2 py-1 text-2xs font-medium text-secondary-token transition-colors duration-subtle hover:text-primary-token'
                 data-testid='upload-request-type-cta'
               >
                 Request This Type
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>
@@ -346,8 +348,9 @@ export function ReleaseAudioAssetPanel({
     const formats = SUPPORTED_AUDIO_FORMAT_LABELS.join(', ');
     return (
       <div data-testid={dropzoneTestId}>
-        <button
+        <Button
           type='button'
+          variant='secondary'
           onClick={openFilePicker}
           onDragEnter={event => {
             event.preventDefault();
@@ -364,36 +367,38 @@ export function ReleaseAudioAssetPanel({
           onDrop={handleDrop}
           disabled={!isEditable || isUploading}
           tabIndex={disabledTabIndex}
-          className={cn(
-            'flex min-h-30 w-full flex-col items-center justify-center rounded-lg border border-dashed border-subtle bg-surface-0 px-3 py-4 text-center transition-[background-color,border-color,color] duration-subtle ease-subtle',
-            isDragging &&
-              'border-(--linear-border-focus) bg-[color-mix(in_oklab,var(--linear-border-focus)_8%,var(--linear-bg-surface-0))]',
-            isEditable &&
-              !isUploading &&
-              'hover:border-default hover:bg-surface-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--linear-border-focus)/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--app-shell-content-surface)'
-          )}
+          className='w-full'
           aria-busy={isUploading || undefined}
         >
-          <Upload
-            className='h-5 w-5 text-tertiary-token'
-            aria-hidden='true'
-            strokeWidth={2.25}
-          />
-          <span className='mt-2 text-xs font-medium text-primary-token'>
-            Drop audio
+          {/* Drop feedback lives on a plain host: the Button keeps its own
+              variant, the dashed target asks for a file over the whole card. */}
+          <span
+            className={cn(
+              'flex min-h-30 w-full flex-col items-center justify-center rounded-lg border border-dashed border-subtle px-3 py-4 text-center transition-colors duration-subtle ease-subtle',
+              isDragging && 'border-(--linear-border-focus) bg-on-media/5'
+            )}
+          >
+            <Upload
+              className='h-5 w-5 text-tertiary-token'
+              aria-hidden='true'
+              strokeWidth={2.25}
+            />
+            <span className='mt-2 text-xs font-medium text-primary-token'>
+              Drop audio
+            </span>
+            <span className='mt-1 text-2xs leading-4 text-tertiary-token'>
+              {formats}. Max 150 MB.
+            </span>
           </span>
-          <span className='mt-1 text-2xs leading-4 text-tertiary-token'>
-            {formats}. Max 150 MB.
-          </span>
-        </button>
-        <input
+        </Button>
+        <HostDrawnInput
           ref={inputRef}
           type='file'
           accept={AUDIO_FILE_ACCEPT}
           onChange={handleInputChange}
           disabled={!isEditable || isUploading}
           tabIndex={disabledTabIndex}
-          className='sr-only'
+          visuallyHidden
           aria-label={`Upload audio for ${releaseTitle}`}
         />
         {uploadFeedback}
@@ -425,7 +430,6 @@ export function ReleaseAudioAssetPanel({
             size='sm'
             variant='ghost'
             tabIndex={disabledTabIndex}
-            className='rounded-md px-2 py-1 text-2xs font-medium text-secondary-token transition-colors duration-subtle hover:text-primary-token'
             data-testid={`${testIdPrefix}-audio-replace`}
             onClick={openFilePicker}
             disabled={isUploading}
@@ -434,14 +438,14 @@ export function ReleaseAudioAssetPanel({
           </Button>
         ) : null}
       </div>
-      <input
+      <HostDrawnInput
         ref={inputRef}
         type='file'
         accept={AUDIO_FILE_ACCEPT}
         onChange={handleInputChange}
         disabled={!isEditable || isUploading}
         tabIndex={disabledTabIndex}
-        className='sr-only'
+        visuallyHidden
         aria-label={`Replace audio for ${releaseTitle}`}
       />
 
