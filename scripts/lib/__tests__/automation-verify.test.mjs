@@ -684,6 +684,29 @@ describe('service census qualification plumbing', () => {
 });
 
 describe('lane coverage full fallback', () => {
+  it('selects the exact TIM-212 staged proof pair and keeps unknown Python peers full', () => {
+    const stagedProofInputs = [
+      'scripts/tests/test_lane_runner.py',
+      'scripts/tests/tim212_phase_timing.py',
+    ];
+    const plan = buildAffectedTestPlan(stagedProofInputs);
+    expect(plan.mode).toBe('selected');
+    expect(plan.lanePythonCoverage).toBe(true);
+    expect(buildSelectedTestCommands(plan, '1')).toContainEqual([
+      'env',
+      ['CI=true', 'bash', '-c', STRUCTURAL_PYTHON_REGRESSION_COMMANDS[0]],
+    ]);
+
+    const withUnknownPeer = buildAffectedTestPlan([
+      ...stagedProofInputs,
+      'scripts/tests/tim212_unknown_peer.py',
+    ]);
+    expect(withUnknownPeer.mode).toBe('full');
+    expect(withUnknownPeer.fallbackReason).toBe(
+      'unmapped Python peer mixed with lane coverage'
+    );
+  });
+
   it('qualifies service ownership evidence through the real branch-coverage selector', () => {
     const plan = buildAffectedTestPlan([
       'scripts/lanes/service_census.py',

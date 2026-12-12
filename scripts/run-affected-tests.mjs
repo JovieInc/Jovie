@@ -1248,6 +1248,7 @@ const LANE_PYTHON_COVERAGE_INPUTS = new Set([
   'scripts/lanes/merge_evidence.py',
   // Immutable dependency classification is covered by the real lane gate tests.
   'scripts/lanes/dependency_diff.py',
+  'scripts/tests/tim212_phase_timing.py',
 ]);
 
 // Service ownership and maintenance qualification changes are Python controls.
