@@ -10,8 +10,28 @@ import { withSessionMarker } from './pr-wip-gate.mjs';
 
 const REPOSITORY = 'JovieInc/Jovie';
 
+/** @param {string} flag @param {() => string} nextValue @param {object} args */
+export function applyStackCliFlag(flag, nextValue, args) {
+  if (flag === '--stack-on') args.stackOn = Number(nextValue());
+  else if (flag === '--stack-integrator') args.stackIntegrator = nextValue();
+  else if (flag === '--stack-deadline') args.stackDeadline = nextValue();
+  else if (flag === '--force-stack-land') args.forceStackLand = true;
+  else return false;
+  return true;
+}
+
+/** @param {import('./pr-stack.mjs').GithubRunner} github @param {string} repo @param {object} a @param {string} headSha */
+export function guardOpenPublication(github, repo, a, headSha) {
+  prepareStackPublication(github, repo, a);
+  if (a.expectedHead && headSha !== a.expectedHead) {
+    throw new Error(
+      'publication-head: checkout does not match --expected-head'
+    );
+  }
+}
+
 /** @param {import('./pr-stack.mjs').GithubRunner} github @param {string} repo @param {object} a */
-export function prepareStackPublication(github, repo, a) {
+function prepareStackPublication(github, repo, a) {
   if (a.stackOn && (!Number.isInteger(a.stackOn) || a.stackOn <= 0)) {
     throw new Error('stack: --stack-on requires a positive PR number');
   }
@@ -65,4 +85,13 @@ export function finalizeStackChildPr(github, repo, a, { body, bodyFile, url }) {
   if (stackedEdit.status !== 0) return stackedEdit.status ?? 1;
   linkPullRequestToStack(github, repo, a.stackOn, childNumber);
   return 0;
+}
+
+/** @returns exit code; 0 when stack finalization is not needed */
+export function maybeFinalizeStackChild(github, repo, a, made, body, bodyFile) {
+  if (made.status !== 0 || !a.stackOn) return 0;
+  const url = made.stdout.trim().split('\n').pop();
+  return url
+    ? finalizeStackChildPr(github, repo, a, { body, bodyFile, url })
+    : 0;
 }

@@ -6,9 +6,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { shipIntent } from './lib/auto-ready-provenance.mjs';
+import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
 import {
-  finalizeStackChildPr,
-  prepareStackPublication,
+  guardOpenPublication,
+  maybeFinalizeStackChild,
 } from './lib/pr-open-stack.mjs';
 import { scrubPrText } from './lib/pr-prose.mjs';
 import {
@@ -20,13 +21,11 @@ import {
   recordPublication,
 } from './lib/pr-publication.mjs';
 import { wipGate, withSessionMarker } from './lib/pr-wip-gate.mjs';
-import { isRepairPr } from './lib/preflight-changed.mjs';
+import { CUSTOMER_MARKER, isRepairPr } from './lib/preflight-changed.mjs';
 import { requiresWin } from './lib/wins-ledger.mjs';
 import { gate, PR_URL_PLACEHOLDER } from './pr-body-lint.mjs';
 import { isLockedArea, section } from './pr-fleet-rules.mjs';
 
-export const CUSTOMER_MARKER =
-  '<!-- customer-changelog/v1 {"releaseWorthy":false} -->';
 const REPOSITORY = 'JovieInc/Jovie';
 
 export function commonDirectories(paths) {
@@ -261,8 +260,8 @@ export function missingEvidence(input) {
   return needs;
 }
 
-/** The PR body gate lives in scripts/pr-body-lint.mjs (also `pnpm pr:body-lint`), so the local command and pr-open can never disagree. Re-exported for existing importers/tests. */
-export { gate };
+/** Re-exported body gate + changelog marker for existing importers/tests. */
+export { CUSTOMER_MARKER, gate };
 
 /** @typedef {{status: number | null, stdout: string, stderr: string, error?: Error}} CommandResult */
 /** @typedef {(command: string, args: string[], options?: object) => CommandResult} Command */
@@ -349,50 +348,6 @@ export function diffGates(
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-}
-
-function parse(argv) {
-  const a = { cmd: argv[0], labels: [], base: 'main', repo: process.cwd() };
-  for (let i = 1; i < argv.length; i += 1) {
-    const f = argv[i];
-    const v = () => argv[++i];
-    if (f === '--title') a.title = v();
-    else if (f === '--base') a.base = v();
-    else if (f === '--repo') a.repo = path.resolve(v());
-    else if (f === '--summary') a.summary = v();
-    else if (f === '--blast-radius-proof') a.blastRadiusProof = v();
-    else if (f === '--label') a.labels.push(v());
-    else if (f === '--metric') a.metric = v();
-    else if (f === '--metric-after') a.metricAfter = v();
-    else if (f === '--verify-link') a.verifyLink = v();
-    else if (f === '--claim') a.claim = v();
-    else if (f === '--area') a.area = v();
-    else if (f === '--theme') a.theme = v();
-    else if (f === '--per-merge') a.perMerge = true;
-    else if (f === '--failing-command') a.failingCommand = v();
-    else if (f === '--failing-run') a.failingRun = v();
-    else if (f === '--failing-log') a.failingLogPath = v();
-    else if (f === '--customer-visible') a.customerVisible = v();
-    else if (f === '--body-file') a.bodyFile = v();
-    else if (f === '--ready') a.ready = true;
-    else if (f === '--auto-merge') a.autoMerge = true;
-    else if (f === '--draft') a.draft = true;
-    else if (f === '--park') a.park = true;
-    else if (f === '--on-green') a.onGreen = true;
-    else if (f === '--wip-override') a.wipOverride = v();
-    else if (f === '--dry-run') a.dryRun = true;
-    else if (f === '--no-push') a.noPush = true;
-    else if (f === '--expected-head') a.expectedHead = v() ?? '';
-    else if (f === '--no-repair-reserve') a.noRepairReserve = true;
-    else if (f.startsWith('--no-repair-reserve='))
-      a.priorityError = '--no-repair-reserve takes no value';
-    else if (f === '--stack-on') a.stackOn = Number(v());
-    else if (f === '--stack-integrator') a.stackIntegrator = v();
-    else if (f === '--stack-deadline') a.stackDeadline = v();
-    else if (f === '--force-stack-land') a.forceStackLand = true;
-    else if (!f.startsWith('--')) a.number = f;
-  }
-  return a;
 }
 
 const PR_FIELDS =
@@ -626,14 +581,12 @@ export async function main(
     return 2;
   }
   try {
-    prepareStackPublication(github, a.repo, a);
-    if (
-      a.expectedHead &&
-      git(['rev-parse', 'HEAD']).stdout.trim() !== a.expectedHead
-    )
-      throw new Error(
-        'publication-head: checkout does not match --expected-head'
-      );
+    guardOpenPublication(
+      github,
+      a.repo,
+      a,
+      git(['rev-parse', 'HEAD']).stdout.trim()
+    );
     let pr;
     if (a.number || (!a.bodyFile && a.cmd !== 'open')) {
       const target =
@@ -860,14 +813,15 @@ export async function main(
       );
       log((made.stdout || made.stderr).trim());
       const url = made.stdout.trim().split('\n').pop();
-      if (made.status === 0 && a.stackOn && url) {
-        const stackStatus = finalizeStackChildPr(github, a.repo, a, {
-          body,
-          bodyFile,
-          url,
-        });
-        if (stackStatus !== 0) return stackStatus;
-      }
+      const stackStatus = maybeFinalizeStackChild(
+        github,
+        a.repo,
+        a,
+        made,
+        body,
+        bodyFile
+      );
+      if (stackStatus) return stackStatus;
       if (made.status === 0 && body.includes(PR_URL_PLACEHOLDER)) {
         writeFileSync(bodyFile, body.replaceAll(PR_URL_PLACEHOLDER, url));
         const edited = github(a.repo, [
