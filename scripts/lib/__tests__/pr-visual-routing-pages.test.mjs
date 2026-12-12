@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { RELEASE_FIXTURE_CAPTURE_FILES } from './fixtures/release-fixture-capture-files.mjs';
 import { UNMAPPED_SURFACE } from './fixtures/unrouted-paths.mjs';
 
 // Changed files that map to a rendered page the capture can open: global
@@ -368,15 +369,7 @@ test('the marketing-page content record captures the public home', () => {
 });
 
 test('released smartlink components capture the reserved release fixture', () => {
-  const files = [
-    'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
-    'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
-    'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
-    'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
-    'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
-    'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
-    'apps/web/lib/growth/loop-links.ts',
-  ];
+  const files = RELEASE_FIXTURE_CAPTURE_FILES;
   for (const input of [...files.map(file => [file]), files]) {
     assert.deepEqual(routeChangedFiles(input), {
       shouldReview: true,
