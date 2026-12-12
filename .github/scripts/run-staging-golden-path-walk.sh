@@ -24,12 +24,13 @@
 # A zero exit is a recorded outcome, never a substitute for state=passed.
 #
 # Secrets (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, DOPPLER_TOKEN,
-# STAGING_DOPPLER_TOKEN, PLAYWRIGHT_VERCEL_BYPASS_SECRET) arrive through the caller's env only and are
+# STAGING_DOPPLER_TOKEN) arrive through the caller's env only and are
 # never printed.
 # Callers run this with `bash -e`; every failure below is handled explicitly so
 # that it lands in the result file instead of aborting the script.
 set +e
 set -uo pipefail
+unset PLAYWRIGHT_VERCEL_BYPASS_SECRET VERCEL_AUTOMATION_BYPASS_SECRET
 
 GITHUB_WORKSPACE="${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}"
 REPO_ROOT="$GITHUB_WORKSPACE"
@@ -106,13 +107,20 @@ read_staging_sha() {
   CANARY_BASE_URL="$CANARY_BASE_URL" node -e '
     (async () => {
       const res = await fetch(`${process.env.CANARY_BASE_URL}/api/health/build-info`, {
+        redirect: "manual",
+        cache: "no-store",
         signal: AbortSignal.timeout(30000),
       });
-      if (!res.ok) process.exit(1);
+      if (res.status !== 200 || res.redirected) process.exit(1);
       const build = await res.json();
       const sha = build.commitSha || "";
-      if (process.env.WALK_EXPECTED_SHA && sha === process.env.WALK_EXPECTED_SHA && (build.deploymentId !== process.env.PROD_CERT_DEPLOYMENT_ID || build.environment !== "preview")) process.exit(78);
-      if (!/^[0-9a-f]{40}$/.test(sha)) process.exit(1);
+      if (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha)) process.exit(1);
+      if (process.env.WALK_EXPECTED_SHA) {
+        if (build.environment !== "preview" || typeof build.deploymentId !== "string" ||
+            !/^dpl_[A-Za-z0-9]+$/.test(build.deploymentId)) process.exit(78);
+        if (sha === process.env.WALK_EXPECTED_SHA &&
+            build.deploymentId !== process.env.PROD_CERT_DEPLOYMENT_ID) process.exit(78);
+      }
       process.stdout.write(sha);
     })().catch(() => process.exit(1));
   '
@@ -126,7 +134,10 @@ alias_moved_on() {
   now="$(read_staging_sha)"
   status=$?
   [ "$status" -ne 78 ] || fail runtime-binding
-  [ "$status" -eq 0 ] || return 1
+  if [ "$status" -ne 0 ]; then
+    [ "${1:-}" != required ] || fail runtime-binding
+    return 1
+  fi
   observed_sha="$now"
   [ "$now" != "$WALK_EXPECTED_SHA" ]
 }
@@ -139,13 +150,20 @@ const host = process.env.CANARY_BASE_URL.replace(/\/$/, '');
 const price = process.env.CANARY_TEST_PRICE;
 if (!price) throw new Error('Stripe test price is missing from Preview – jovie configuration.');
 const get = async (path) => {
-  const res = await fetch(`${host}${path}`, { signal: AbortSignal.timeout(30_000) });
+  const identity = path === '/api/health/build-info';
+  const res = await fetch(`${host}${path}`, {
+    signal: AbortSignal.timeout(30_000),
+    ...(identity ? { redirect: 'manual', cache: 'no-store' } : {}),
+  });
+  if (identity && (res.status !== 200 || res.redirected)) throw new Error(`Staging identity HTTP ${res.status}`);
   if (!res.ok) throw new Error(`${path} HTTP ${res.status}`);
   return res;
 };
 if (process.env.WALK_EXPECTED_SHA) {
   const before = await (await get('/api/health/build-info')).json();
-  if (before.commitSha !== process.env.WALK_EXPECTED_SHA || before.deploymentId !== process.env.PROD_CERT_DEPLOYMENT_ID || before.environment !== 'preview') {
+  if (!/^[0-9a-f]{40}$/.test(process.env.WALK_EXPECTED_SHA) ||
+      !/^dpl_[A-Za-z0-9]+$/.test(process.env.PROD_CERT_DEPLOYMENT_ID ?? '') ||
+      before.commitSha !== process.env.WALK_EXPECTED_SHA || before.deploymentId !== process.env.PROD_CERT_DEPLOYMENT_ID || before.environment !== 'preview') {
     throw new Error('Canary surface did not start on the exact preview deployment.');
   }
 }
@@ -181,7 +199,7 @@ if (process.env.WALK_EXPECTED_SHA && (bi.deploymentId !== process.env.PROD_CERT_
   process.exit(1);
 }
 const sha = bi.commitSha || '';
-if (!sha) {
+if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha)) {
   console.error('::error::Canary TEST surface build-info missing commitSha.');
   process.exit(1);
 }
@@ -357,7 +375,7 @@ fi
 
 # The alias must still serve the candidate after the walk: a pass observed
 # across two builds proves neither.
-if alias_moved_on; then
+if alias_moved_on required; then
   state=superseded
 fi
 finish
