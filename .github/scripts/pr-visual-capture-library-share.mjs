@@ -13,7 +13,10 @@
  */
 
 import { markCaptureStep } from './pr-visual-capture-deadline.mjs';
-import { notePageErrors } from './pr-visual-capture-page-errors.mjs';
+import {
+  notePageErrors,
+  traceFocus,
+} from './pr-visual-capture-page-errors.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 
@@ -29,8 +32,10 @@ const SUBMENU_OPEN_MS = 2_000;
 const PHONE_MAX_WIDTH = 640;
 
 export async function prepareLibraryWorkShare(page, surface, title, timeout) {
-  notePageErrors(page, 'share capture');
-  const phone = (page.viewportSize?.()?.width ?? Infinity) < PHONE_MAX_WIDTH;
+  const width = page.viewportSize?.()?.width ?? Infinity;
+  const phone = width < PHONE_MAX_WIDTH;
+  notePageErrors(page, `share capture ${width}px`);
+  await traceFocus(page);
   markCaptureStep(page, `share:right-click:${title}`);
   await visible(surface.getByText(title, { exact: true })).click({
     button: 'right',

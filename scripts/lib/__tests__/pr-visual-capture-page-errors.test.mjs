@@ -3,6 +3,7 @@ import {
   logStackSource,
   notePageErrors,
   parseStackFrames,
+  traceFocus,
 } from '../../../.github/scripts/pr-visual-capture-page-errors.mjs';
 
 const CHUNK = 'http://127.0.0.1:3100/_next/static/chunks/menu.js';
@@ -39,14 +40,34 @@ describe('PR visual capture page errors', () => {
     const page = { on: (event, handler) => (handlers[event] = handler) };
     const log = vi.fn();
     notePageErrors(page, 'share capture', log);
-    for (let index = 0; index < 25; index++) {
+    for (let index = 0; index < 65; index++) {
       handlers.pageerror({ message: 'Maximum call stack size exceeded.' });
     }
     handlers.crash();
     const notes = log.mock.calls.filter(([line]) =>
       line.startsWith('[share capture] pageerror')
     );
-    expect(notes).toHaveLength(20);
+    expect(notes).toHaveLength(60);
     expect(log).not.toHaveBeenCalledWith('[share capture] renderer crashed');
+  });
+
+  it('sets up focus tracing in the page with a longer stack limit', async () => {
+    const evaluate = vi.fn(async () => {});
+    await traceFocus({ evaluate });
+    expect(evaluate).toHaveBeenCalledWith(expect.any(Function), {
+      stackLimit: 80,
+      moves: 40,
+    });
+  });
+
+  it('does not wait forever when the page never answers the setup', async () => {
+    vi.useFakeTimers();
+    try {
+      const traced = traceFocus({ evaluate: () => new Promise(() => {}) });
+      await vi.advanceTimersByTimeAsync(5_000);
+      await expect(traced).resolves.toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

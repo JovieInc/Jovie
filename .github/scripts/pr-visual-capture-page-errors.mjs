@@ -5,8 +5,11 @@
  * chunks are minified and a bare line:column says nothing.
  */
 
-const PAGE_NOTES = 20;
-const STACK_FRAMES = 10;
+const PAGE_NOTES = 60;
+const STACK_FRAMES = 30;
+const PAGE_STACK_LIMIT = 80;
+const FOCUS_MOVES = 40;
+const TRACE_SETUP_MS = 5_000;
 const SOURCE_FRAMES = 6;
 const SOURCE_RADIUS = 120;
 const FETCH_TIMEOUT_MS = 5_000;
@@ -56,6 +59,49 @@ async function defaultFetch(url) {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   return response.ok ? response.text() : '';
+}
+
+/**
+ * Lengthens the page's error stacks (V8 keeps 10 frames by default, too few
+ * to show a cycle) and logs the first focus moves, so a focus fight between
+ * two components shows which elements trade focus.
+ */
+export async function traceFocus(page) {
+  if (typeof page.evaluate !== 'function') return;
+  const setup = page.evaluate(
+    ({ stackLimit, moves }) => {
+      Error.stackTraceLimit = stackLimit;
+      const describe = element => {
+        if (!element?.tagName) return String(element);
+        const role = element.getAttribute('role') ?? '';
+        const slot = element.dataset.slot ?? '';
+        const text = (element.textContent ?? '').trim().slice(0, 24);
+        return `${element.tagName.toLowerCase()}[${role}|${slot}|${text}]`;
+      };
+      let logged = 0;
+      for (const type of ['focusin', 'focusout']) {
+        document.addEventListener(
+          type,
+          /** @param {FocusEvent} event */
+          event => {
+            if (logged++ >= moves) return;
+            const from = describe(event.target);
+            console.warn(
+              `focus ${type} ${from} -> ${describe(event.relatedTarget)}`
+            );
+          },
+          true
+        );
+      }
+    },
+    { stackLimit: PAGE_STACK_LIMIT, moves: FOCUS_MOVES }
+  );
+  let timer;
+  const expired = new Promise(resolve => {
+    timer = setTimeout(resolve, TRACE_SETUP_MS);
+  });
+  await Promise.race([setup.catch(() => undefined), expired]);
+  clearTimeout(timer);
 }
 
 /** Notes console errors, uncaught errors and crashes, up to a cap. */
