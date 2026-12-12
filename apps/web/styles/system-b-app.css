@@ -2479,34 +2479,9 @@
   backdrop-filter: blur(var(--space-6));
 }
 
-:where(.system-b-shell-dropdown-filter-shell) {
-  display: flex;
-  height: calc(var(--space-6) + var(--space-1));
-  align-items: center;
-  gap: var(--space-1-5);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: color-mix(in oklab, var(--surface-0) 60%, transparent);
-  padding-inline: var(--space-2);
-  transition: border-color var(--duration-fast) var(--ease-subtle);
-}
-
-:where(.system-b-shell-dropdown-filter-shell:focus-within) {
-  border-color: var(--system-b-app-shell-border);
-}
-
-:where(.system-b-shell-dropdown-filter-shell > input) {
-  min-width: 0;
+:where(.system-b-shell-dropdown-filter input[data-host-drawn]) {
   flex: 1;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-primary-token);
   font-size: var(--text-xs);
-  outline: none;
-}
-
-:where(.system-b-shell-dropdown-filter-shell > input::placeholder) {
-  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-shell-dropdown-filter-clear) {
