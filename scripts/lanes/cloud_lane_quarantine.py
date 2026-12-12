@@ -246,13 +246,14 @@ def authorize(patch, base_sha, objects_dir):
         # 2. Quarantine scaffold: bare temp repo, alternates read-only at the clone.
         tmp = Path(tempfile.mkdtemp(prefix="cloud-quarantine-"))
         root = tmp / "quarantine.git"
+        home = tmp / "home"
+        home.mkdir(mode=0o700)
         _qgit({"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LANG": "C",
-               "HOME": str(tmp / "home"), "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"},
+               "HOME": str(home), "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"},
               ["init", "--bare", str(root)])
-        (tmp / "home").mkdir()
         (root / "objects/info").mkdir(parents=True, exist_ok=True)
         atomic_write_text(root / "objects/info/alternates", str(objects_dir) + "\n")
-        env = _quarantine_env(root, tmp / "home")
+        env = _quarantine_env(root, home)
 
         # 3. Resolve and record the pinned base, then stage it into a temporary index.
         resolved = _qgit(env, ["rev-parse", f"{base_sha}^{{tree}}"])
