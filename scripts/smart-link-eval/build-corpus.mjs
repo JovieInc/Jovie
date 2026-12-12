@@ -97,7 +97,17 @@ export function creditName(recording) {
     .trim();
 }
 
+const MAX_ATTEMPTS = 6;
 const lastCall = new Map();
+
+/** Backoff for a refused request: the provider's Retry-After, else 2^n s, capped at 30 s. */
+export function retryDelayMs(attempt, retryAfter) {
+  const told = Number(retryAfter);
+  const backoff = Math.min(30_000, 1000 * 2 ** attempt);
+  return Number.isFinite(told) && told > 0
+    ? Math.min(60_000, Math.max(told * 1000, backoff))
+    : backoff;
+}
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function getJson(rawUrl) {
@@ -105,7 +115,7 @@ async function getJson(rawUrl) {
   const file = path.join(CACHE, `${key}.json`);
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
   const host = new URL(rawUrl).hostname;
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     const wait = (lastCall.get(host) ?? 0) + (HOST_SPACING_MS[host] ?? 500);
     if (Date.now() < wait) await sleep(wait - Date.now());
     lastCall.set(host, Date.now());
@@ -116,12 +126,14 @@ async function getJson(rawUrl) {
         signal: AbortSignal.timeout(15_000),
       });
     } catch (error) {
-      if (attempt === 3) throw error;
-      await sleep(1000 * attempt);
+      if (attempt === MAX_ATTEMPTS) throw error;
+      await sleep(retryDelayMs(attempt, null));
       continue;
     }
     if (response.status === 503 || response.status === 429) {
-      await sleep(2000 * attempt);
+      // Hosted runners share egress IPs, so MusicBrainz often answers 503
+      // for someone else's traffic: wait as told, then back off further.
+      await sleep(retryDelayMs(attempt, response.headers.get('retry-after')));
       continue;
     }
     const body =
@@ -159,6 +171,41 @@ async function deezerRecord(identity) {
     title: track.title ?? hit.title,
     readable: track.readable !== false,
     url: `https://www.deezer.com/track/${track.id}`,
+  };
+}
+
+/** Lucene phrase for a MusicBrainz search field; quotes and backslashes escaped. */
+function phrase(value) {
+  return `"${String(value ?? '').replace(/["\\]/g, ' ')}"`;
+}
+
+/**
+ * Identity from a MusicBrainz recording search, for tracks Deezer search
+ * misses (often non-Latin titles or artists Deezer does not carry). Deezer
+ * presence is then checked by ISRC.
+ */
+async function musicBrainzIdentity(identity) {
+  const query = `artist:${phrase(identity.artist)} AND recording:${phrase(identity.title)}`;
+  const search = await getJson(
+    `https://musicbrainz.org/ws/2/recording?query=${encodeURIComponent(query)}&limit=10&fmt=json`
+  );
+  const rows = (search?.recordings ?? []).filter(row => row?.isrcs?.length);
+  const hit = pickMatch(identity, rows, row => ({
+    artist: creditName(row),
+    title: row?.title,
+  }));
+  if (!hit) return null;
+  const isrc = String(hit.isrcs[0]).toUpperCase();
+  const onDeezer = await getJson(`https://api.deezer.com/track/isrc:${isrc}`);
+  const found = onDeezer?.id && !onDeezer?.error;
+  return {
+    id: found ? String(onDeezer.id) : null,
+    isrc,
+    artist: creditName(hit),
+    title: hit.title,
+    readable: found ? onDeezer.readable !== false : false,
+    url: found ? `https://www.deezer.com/track/${onDeezer.id}` : null,
+    source: 'musicbrainz search + deezer isrc',
   };
 }
 
@@ -220,11 +267,19 @@ function unverified(source) {
 /** Rebuilds one positive case; returns { case } or { excluded: reason }. */
 export async function rebuildCase(testCase, date, fetchers) {
   const recalled = testCase.expected.identity;
-  const deezer = await fetchers.deezer(recalled);
-  if (!deezer)
+  const deezer =
+    (await fetchers.deezer(recalled)) ??
+    (await fetchers.musicBrainzIdentity?.(recalled)) ??
+    null;
+  if (!deezer) {
     return {
-      excluded: 'no Deezer record matches the recalled artist and title',
+      excluded:
+        'no Deezer or MusicBrainz record matches the recalled artist and title',
     };
+  }
+  const identitySource = deezer.source
+    ? `live: ${deezer.source} (${date})`
+    : SOURCE(date);
   const identity = {
     isrc: deezer.isrc,
     artist: deezer.artist,
@@ -232,9 +287,12 @@ export async function rebuildCase(testCase, date, fetchers) {
       ? { artistAliases: recalled.artistAliases }
       : {}),
     title: deezer.title,
-    source: SOURCE(date),
+    source: identitySource,
   };
-  const mb = await fetchers.musicBrainz(recalled, deezer.isrc);
+  // A MusicBrainz outage loses only the links it would add, not the case.
+  const mb = await fetchers
+    .musicBrainz(recalled, deezer.isrc)
+    .catch(() => null);
   if (mb) identity.confirmedBy = `musicbrainz recording ${mb.id}`;
   const links = mb?.links ?? {};
 
@@ -243,10 +301,10 @@ export async function rebuildCase(testCase, date, fetchers) {
   let inputSource = null;
   if (isIsrcInput) {
     input = deezer.isrc;
-    inputSource = SOURCE(date);
+    inputSource = identitySource;
   } else if (testCase.bucket === 'deezer') {
     input = deezer.url;
-    inputSource = SOURCE(date);
+    inputSource = identitySource;
   } else if (testCase.bucket === 'apple_music') {
     input = await fetchers.apple(recalled);
     inputSource = `live: itunes search, artist and title match (${date})`;
@@ -288,13 +346,15 @@ export async function rebuildCase(testCase, date, fetchers) {
       : testCase.bucket === 'tidal' && !isIsrcInput
         ? present(input, inputSource)
         : unverified('no MusicBrainz url-rel'),
-    deezer: deezer.readable
-      ? present(deezer.url, SOURCE(date))
-      : {
-          status: 'absent',
-          url: null,
-          source: `live: Deezer reports readable: false in this region (${date})`,
-        },
+    deezer: !deezer.url
+      ? unverified('no Deezer track for this ISRC; another version may exist')
+      : deezer.readable
+        ? present(deezer.url, identitySource)
+        : {
+            status: 'absent',
+            url: null,
+            source: `live: Deezer reports readable: false in this region (${date})`,
+          },
   };
   return {
     case: {
@@ -313,6 +373,7 @@ export async function main(argv = process.argv.slice(2)) {
   const fetchers = {
     deezer: deezerRecord,
     musicBrainz: musicBrainzRecording,
+    musicBrainzIdentity,
     apple: appleLink,
     linkIsRecording,
   };

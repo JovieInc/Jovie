@@ -11,6 +11,7 @@ import {
   needsRebuild,
   pickMatch,
   rebuildCase,
+  retryDelayMs,
 } from './build-corpus.mjs';
 import { HOLDOUT_SHARE, isHoldout, selectSplit } from './split.mjs';
 
@@ -156,7 +157,7 @@ describe('rebuildCase', () => {
       DATE,
       stubs({ deezer: async () => null })
     );
-    assert.match(none.excluded, /no Deezer record/);
+    assert.match(none.excluded, /no Deezer or MusicBrainz record/);
     const noLink = await rebuildCase(
       positive('tidal', 'https://tidal.com/browse/track/999000001'),
       DATE,
@@ -176,6 +177,50 @@ describe('rebuildCase', () => {
     );
     assert.equal(kept.case.input, link);
     assert.match(kept.case.inputSource, /url lookup confirms recall/);
+  });
+});
+
+describe('provider resilience', () => {
+  it('waits as long as the provider asks, else backs off, within caps', () => {
+    assert.equal(retryDelayMs(1, null), 2000);
+    assert.equal(retryDelayMs(5, null), 30_000);
+    assert.equal(retryDelayMs(1, '10'), 10_000);
+    assert.equal(retryDelayMs(1, '600'), 60_000);
+    assert.equal(retryDelayMs(3, 'not a number'), 8000);
+  });
+
+  it('falls back to a MusicBrainz identity when Deezer search misses', async () => {
+    const { case: rebuilt } = await rebuildCase(
+      positive('isrc', 'ZZEVL2600001'),
+      DATE,
+      stubs({
+        deezer: async () => null,
+        musicBrainzIdentity: async () => ({
+          ...deezerRow,
+          url: null,
+          readable: false,
+          source: 'musicbrainz search + deezer isrc',
+        }),
+      })
+    );
+    assert.equal(rebuilt.input, 'GBDUW0000059');
+    assert.match(rebuilt.expected.identity.source, /musicbrainz search/);
+    assert.equal(rebuilt.expected.providers.deezer.status, 'unverified');
+  });
+
+  it('keeps the case when MusicBrainz is down, losing only its links', async () => {
+    const { case: rebuilt } = await rebuildCase(
+      positive('deezer', 'https://www.deezer.com/track/999000001'),
+      DATE,
+      stubs({
+        musicBrainz: async () => {
+          throw new Error('provider kept refusing (429/503)');
+        },
+      })
+    );
+    assert.equal(rebuilt.input, deezerRow.url);
+    assert.equal(rebuilt.expected.identity.confirmedBy, undefined);
+    assert.equal(rebuilt.expected.providers.youtube.status, 'unverified');
   });
 });
 
