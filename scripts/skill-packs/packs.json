@@ -33,10 +33,10 @@
       "source": "vercel-labs/ai",
       "upstreamPath": "skills/ai-sdk",
       "localPaths": [".claude/skills/ai-sdk", ".agents/skills/ai-sdk"],
-      "ref": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
+      "ref": "f8c7da41b65fd473397384dec47013fad0afbdcd",
       "lockName": "ai-sdk",
       "note": "Upstream renamed skills/use-ai-sdk to skills/ai-sdk (vercel-labs/ai #25224); hand-merged onto the new path 2026-11-29, keeping the Jovie Repository Override.",
-      "previousRef": "baee8388b935746407dd7091b2403b66c979a6d7",
+      "previousRef": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
       "resolvedAt": "2026-11-29"
     },
     {
@@ -108,7 +108,7 @@
       "source": "vercel/vercel-plugin",
       "upstreamPath": "skills",
       "localPaths": ["docs/vendor/vercel/plugin"],
-      "ref": "6364ee41088f127fc88e96b130869d8e0247c659",
+      "ref": "da184e1938fcaa2c2740f09d43e0f8b09f89cfb5",
       "scope": {
         "include": [
           "access-protected-vercel-deployment/**/*.md",
@@ -152,7 +152,8 @@
         ]
       },
       "note": "Reviewed Markdown reference material only, loaded through vercel-ecosystem. Only named skill directories are admitted; new skills require catalog review. No upstream hooks, plugin configuration, executables or runtime installs are imported. Local overlay: firewall and Sandbox sample IPs use RFC 5737 documentation ranges so private-data checks stay active.",
-      "computedHash": "98a74c103892b1b39c184ebfdea5bc81683595f8ea66ac7143080b9edcd705c5"
+      "computedHash": "5b40e7d951b0d526975151d342d5fef18697681a7bd62c65344da8b2923b4270",
+      "previousRef": "6364ee41088f127fc88e96b130869d8e0247c659"
     },
     {
       "name": "next-workflows-reference",
