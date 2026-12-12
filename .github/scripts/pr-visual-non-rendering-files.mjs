@@ -8,6 +8,7 @@ import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.m
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
+import { FLAG_RETIREMENT_FILES } from './pr-visual-non-rendering-flag-retirement.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { INGESTION_FLOW_FILES } from './pr-visual-non-rendering-ingestion.mjs';
 import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
@@ -33,6 +34,7 @@ export const NON_RENDERING_FILES = new Set([
   ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   ...ROUTE_ERROR_RECOVERY_FILES,
+  ...FLAG_RETIREMENT_FILES,
   // Document APIs emit no markup. Library surfaces have rendered stories.
   'apps/web/app/api/library/documents/releases/route.ts',
   'apps/web/app/api/library/documents/route.ts',
