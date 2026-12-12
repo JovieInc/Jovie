@@ -332,6 +332,7 @@ export async function rebuildCase(testCase, date, fetchers) {
     ? `live: ${deezer.source} (${date})`
     : SOURCE(date);
   const artistAliases = mergeAliases(recalled, deezer.artist);
+  /** @type {{ isrc: string, artist: string, artistAliases?: string[], title: string, source: string, confirmedBy?: string }} */
   const identity = {
     isrc: deezer.isrc,
     artist: deezer.artist,

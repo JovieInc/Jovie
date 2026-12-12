@@ -73,6 +73,8 @@ describe('placeholder detection', () => {
     const live = positive('deezer', 'https://www.deezer.com/track/1');
     live.expected.identity = {
       isrc: 'GBDUW0000059',
+      artist: 'Daft Punk',
+      title: 'One More Time',
       source: `live: deezer (${DATE})`,
     };
     assert.equal(needsRebuild(live), false);
