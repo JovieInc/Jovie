@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "883ae3efe53bbf5a6e95d5aaf6109e115bf602e1e3b1a21222bdf8e394362c62",
-  "at": "2026-12-09T05:07:30.388Z",
-  "ref": "JOV-9832: footer stacks logo above link columns; product column drops duplicate Pricing and audience Artist profiles label; marketing product-updates signup is an inline footer strip. Verified MarketingFooter + site-chrome vitest and changelog-email-signup contract tests."
+  "sha256": "72c488a06a882004d2e63e56f2005793f6619f5bd6be75ea3ae1e3babc5aa22f",
+  "at": "2026-12-12T05:07:53.927Z",
+  "ref": "JOV-16765: removed the dead about-footer-refresh flag branch from MarketingFooter; the flag was false on main, so the rendered footer keeps the same columns (columns ?? MARKETING_FOOTER_COLUMNS). Verified with MarketingFooter.test.tsx; no browser capture."
 }

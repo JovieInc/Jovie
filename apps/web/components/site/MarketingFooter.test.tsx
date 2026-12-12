@@ -98,7 +98,7 @@ describe('MarketingFooter', () => {
     expect(screen.queryByRole('link', { name: 'Blog' })).toBeNull();
   });
 
-  it('keeps the current footer columns while the about refresh flag is off', () => {
+  it('renders the default site-chrome footer columns on /about', () => {
     mockUsePathname.mockReturnValue('/about');
     render(<MarketingFooter />);
 

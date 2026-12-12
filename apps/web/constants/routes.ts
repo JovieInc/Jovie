@@ -168,7 +168,6 @@ export const APP_ROUTES = {
   ADMIN_CERTIFICATIONS: '/app/ov/certifications',
   ADMIN_OUTBOUND: '/app/ov/outbound',
   /** Legacy feature-flags route. Redirect-only; use ADMIN_FEATURES. */
-  LEGACY_FEATURE_FLAGS: '/app/feature-flags',
 
   // System
   UNAVAILABLE: '/unavailable',
@@ -199,7 +198,6 @@ export const APP_ROUTES = {
   BLOG_THE_MYSPACE_PROBLEM: '/blog/the-myspace-problem',
   COMPARE: '/compare',
   DEMO: '/demo',
-  DEMO_VIDEO: '/demovideo',
   DEVELOPERS: '/developers',
   DEVELOPERS_AGENTS: '/developers/agents',
   PROOF_METHODOLOGY: '/proof/methodology',

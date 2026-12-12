@@ -1189,15 +1189,14 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (min-width: 1180px) {
-  /* Public desktop owns a deliberate wide composition only when the build
-     ships the desktop surface (NEXT_PUBLIC_FEATURE_PROFILE_DESKTOP_SURFACE,
-     rendered as .profile-viewport--desktop-surface). CSS hides the compact
-     surface visually before hydration so the phone card never flashes.
-     Compact stays in the accessibility tree until JS marks the desktop
-     surface ready (JOV-6434). Embedded editor/demo previews remain compact.
-     Without the flag (the default, Tim 2026-09-26) none of this applies and
-     the compact shell keeps its base 430px phone-column width, centered on
-     the profile stage like the md card. */
+  /* Public desktop owns a deliberate wide composition when the viewport
+     renders the desktop surface (.profile-viewport--desktop-surface). CSS
+     hides the compact surface visually before hydration so the phone card
+     never flashes. Compact stays in the accessibility tree until JS marks
+     the desktop surface ready (JOV-6434). Embedded editor/demo previews have
+     no desktop surface, so none of this applies and the compact shell keeps
+     its base 430px phone-column width, centered on the profile stage like
+     the md card. */
   /* JOV-11623 + Smooth CLS: top-align here for every frame modifier
      (--compact on SSR, --desktop after hydration). SSR keeps
      data-layout=compact until JS marks desktop; waiting for that flip

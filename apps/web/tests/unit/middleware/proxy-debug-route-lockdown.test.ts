@@ -381,16 +381,4 @@ describe('proxy debug/test route lockdown', () => {
       ).toBe('/404');
     }
   });
-
-  it('keeps the demo video sales routes reachable outside development', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('VERCEL_ENV', 'production');
-
-    for (const pathname of ['/demo/video', '/demovideo']) {
-      const req = createTestRequest({ pathname, hostname: 'jov.ie' });
-      const response = await callMiddleware(req);
-
-      expect(response.headers.get('x-middleware-rewrite')).toBeNull();
-    }
-  });
 });

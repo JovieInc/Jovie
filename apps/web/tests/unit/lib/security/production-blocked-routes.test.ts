@@ -113,6 +113,7 @@ describe('production-blocked debug routes', () => {
     ).toBe(true);
     for (const route of [
       '/demo/other',
+      '/demo/video',
       '/demo/showcase/not-a-catalog-surface',
       '/demo/',
       '/demo%2faudience',
@@ -139,8 +140,6 @@ describe('production-blocked debug routes', () => {
 
   it.each([
     '/',
-    '/demo/video',
-    '/demovideo',
     '/hud',
     '/hud-tv',
     '/sidebar-demo',

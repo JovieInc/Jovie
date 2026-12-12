@@ -50,7 +50,7 @@ export async function auditPublicProfileLayout(page: Page) {
     const layout = root?.dataset.layout ?? null;
     const isDesktopViewport = window.innerWidth >= desktopBreakpoint;
     const ownsDesktop = isDesktopViewport && layout === 'desktop';
-    // Opted-out builds (NEXT_PUBLIC_FEATURE_PROFILE_DESKTOP_SURFACE=0)
+    // Viewports without the desktop surface (embedded previews)
     // keep desktop widths on the compact profile, centered in
     // a phone-width column. That column is the admitted desktop presentation
     // only while the layout honestly reports `compact`; a shell that claims

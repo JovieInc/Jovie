@@ -16,7 +16,6 @@ import {
 import {
   expectDesktopSurfaceBuildMatches,
   expectedPublicProfileLayout,
-  PROFILE_DESKTOP_SURFACE_SHIPPED,
 } from './utils/profile-desktop-surface';
 import { certifyProfileModeHistory } from './utils/profile-mode-history';
 import { registerProfileNameAdmissionTests } from './utils/profile-name-admission';
@@ -27,9 +26,6 @@ import {
   installPublicRouteMocks,
   runDspInteraction,
 } from './utils/public-surface-helpers';
-
-const DESKTOP_SURFACE_ONLY =
-  'Exercises the canonical desktop surface (default build); opt-out builds (NEXT_PUBLIC_FEATURE_PROFILE_DESKTOP_SURFACE=0/false/empty) skip it';
 
 const diagnostics = new WeakMap<object, () => Promise<void>>();
 
@@ -297,7 +293,6 @@ test.describe('public profile browser admission', () => {
   test('1512px public route blocks the founder-reported compact desktop hybrid', async ({
     page,
   }, testInfo) => {
-    test.skip(!PROFILE_DESKTOP_SURFACE_SHIPPED, DESKTOP_SURFACE_ONLY);
     await page.setViewportSize({ width: 1512, height: 932 });
     const response = await page.goto(
       '/renders/profile-admission?layout=public&state=unclaimed',
@@ -778,7 +773,6 @@ test.describe('public profile browser admission', () => {
   test('deliberate red detects reserved space without a rendered banner', async ({
     page,
   }) => {
-    test.skip(!PROFILE_DESKTOP_SURFACE_SHIPPED, DESKTOP_SURFACE_ONLY);
     await installPublicRouteMocks(page);
     await page.setViewportSize({ width: 1512, height: 932 });
     await page.goto('/renders/profile-admission?layout=public&state=claimed');
@@ -794,7 +788,6 @@ test.describe('public profile browser admission', () => {
   });
 
   test('live resize transfers ownership exactly at 1180', async ({ page }) => {
-    test.skip(!PROFILE_DESKTOP_SURFACE_SHIPPED, DESKTOP_SURFACE_ONLY);
     await installPublicRouteMocks(page);
     await page.setViewportSize({ width: 1179, height: 932 });
     await page.goto('/renders/profile-admission?layout=public', {
@@ -923,7 +916,6 @@ test.describe('public profile browser admission', () => {
   test('deliberate red detects a desktop artist name escaping its cover', async ({
     page,
   }) => {
-    test.skip(!PROFILE_DESKTOP_SURFACE_SHIPPED, DESKTOP_SURFACE_ONLY);
     await installPublicRouteMocks(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/renders/profile-admission?layout=public&name=long', {

@@ -296,7 +296,6 @@ export const APP_SCREEN_SOURCES = [
   'apps/web/app/app/(shell)/dashboard/tour-dates/page.tsx',
   'apps/web/app/app/(shell)/dashboards/page.tsx',
   'apps/web/app/app/(shell)/earnings/page.tsx',
-  'apps/web/app/app/(shell)/feature-flags/page.tsx',
   'apps/web/app/app/(shell)/insights/page.tsx',
   'apps/web/app/app/(shell)/jovie-work/page.tsx',
   'apps/web/app/app/(shell)/library/page.tsx',
@@ -339,7 +338,6 @@ const LEGACY_SOURCES = new Set<string>([
   'apps/web/app/app/(shell)/audience/page.tsx',
   'apps/web/app/app/(shell)/contact/page.tsx',
   'apps/web/app/app/(shell)/insights/page.tsx',
-  'apps/web/app/app/(shell)/feature-flags/page.tsx',
   'apps/web/app/app/(shell)/profiles/page.tsx',
   'apps/web/app/app/(shell)/profile/page.tsx',
   'apps/web/app/app/(shell)/releases/page.tsx',
@@ -385,10 +383,6 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
   'apps/web/app/app/(shell)/jovie-work/page.tsx': {
     conceptId: '/app',
     redirectTo: '/app?view=done',
-  },
-  'apps/web/app/app/(shell)/feature-flags/page.tsx': {
-    conceptId: '/app/admin/features',
-    redirectTo: '/app/ov/features',
   },
   'apps/web/app/app/(shell)/profiles/page.tsx': {
     conceptId: '/app/presence',

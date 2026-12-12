@@ -408,7 +408,6 @@
       "apps/web/tests/e2e/chat.spec.ts": 1,
       "apps/web/tests/e2e/contrast-inventory.spec.ts": 1,
       "apps/web/tests/e2e/cookie-consent-geo.spec.ts": 1,
-      "apps/web/tests/e2e/demo-video.spec.ts": 2,
       "apps/web/tests/e2e/drawer-profile-editing.spec.ts": 7,
       "apps/web/tests/e2e/dropdown-parity.spec.ts": 5,
       "apps/web/tests/e2e/homepage-hydration-visual.spec.ts": 1,
