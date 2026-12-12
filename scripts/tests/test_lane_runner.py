@@ -11362,46 +11362,7 @@ class StagingGateAdmissionTest(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "linux", "Linux inherited flock lifetime")
     def test_launcher_death_keeps_staging_reserved_until_its_inherited_child_exits(self):
-        ready, finish = self.root / "ready", self.root / "finish"
-        child_code = ("import pathlib,time; "
-                      f"pathlib.Path({str(ready)!r}).write_text('ready'); "
-                      f"finish=pathlib.Path({str(finish)!r}); "
-                      "deadline=time.monotonic()+30\n"
-                      "while not finish.exists() and time.monotonic()<deadline: time.sleep(.01)\n")
-        worker_code = (f"import sys,os,subprocess; sys.path.insert(0,{str(ROOT / 'scripts/lanes')!r}); "
-                       "import lane_runner as lane; from pathlib import Path; "
-                       f"host=lane.Host(state=Path({str(self.host.state)!r}),gate_slots=2)\n"
-                       "with lane.gate_admission(host,staging=True) as locks:\n"
-                       f" child=subprocess.Popen([sys.executable,'-c',{child_code!r}], "
-                       "pass_fds=tuple(lock.handle.fileno() for lock in locks), "
-                       "stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
-                       " os._exit(0)\n")
-        worker = subprocess.Popen([sys.executable, "-c", worker_code], stderr=subprocess.PIPE, text=True)
-        try:
-            _, error = worker.communicate(timeout=15)
-            self.assertEqual(worker.returncode, 0, error)
-            deadline = time.monotonic() + 15
-            while not ready.exists() and time.monotonic() < deadline:
-                time.sleep(.01)
-            self.assertTrue(ready.exists())
-            with self.assertRaisesRegex(lane.RepairStopped, "gate-admission-busy"):
-                lane.gate_slot(self.host)
-            with self.assertRaisesRegex(lane.lifecycle.AdmissionHeld, "gate-admission-busy"):
-                with lane.gate_admission(self.host, staging=True):
-                    self.fail("launcher death released a surviving proof child")
-        finally:
-            finish.touch()
-            if worker.poll() is None:
-                worker.communicate(timeout=15)
-        deadline = time.monotonic() + 15
-        while True:
-            try:
-                with lane.gate_admission(self.host, staging=True):
-                    break
-            except lane.lifecycle.AdmissionHeld:
-                if time.monotonic() >= deadline:
-                    self.fail("naturally exited child left an unreclaimable reservation")
-                time.sleep(.01)
+        tim212_phase_timing.assert_launcher_death_keeps_staging_reserved(self, lane, ROOT)
 
 
 class LifecycleOwnershipTest(unittest.TestCase):

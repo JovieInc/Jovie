@@ -117,3 +117,145 @@ def wrap_proof(real_run, driver, path, proof_calls, elapsed_calls):
         return real_run(argv, *args, **kwargs)
 
     return private_proof
+
+
+def assert_launcher_death_keeps_staging_reserved(test_case, lane, root):
+    import select
+    import subprocess
+    import sys
+    import threading
+    from unittest.mock import patch
+
+    ready_read, ready_write = os.pipe()
+    release_read, release_write = os.pipe()
+    fast_forward_polls = threading.Event()
+    staging_wait_started = threading.Event()
+    staging_entered = threading.Event()
+    staging_errors = []
+    sleep_intervals = []
+    staging_thread = None
+    worker = None
+    child_code = (
+        f"import os,select; ready_fd={ready_write}; release_fd={release_read}\n"
+        "os.write(ready_fd, str(os.getpid()).encode() + b'\\n')\n"
+        "readable, _, _ = select.select([release_fd], [], [], 30)\n"
+        "if not readable:\n    raise SystemExit(1)\n"
+        "if os.read(release_fd, 1) != b'x':\n    raise SystemExit(2)\n"
+        "os.write(ready_fd, b'exited\\n')\n")
+    worker_code = (f"import sys,os,subprocess; sys.path.insert(0,{str(root / 'scripts/lanes')!r}); "
+                   "import lane_runner as lane; from pathlib import Path; "
+                   f"host=lane.Host(state=Path({str(test_case.host.state)!r}),gate_slots=2)\n"
+                   "with lane.gate_admission(host,staging=True) as locks:\n"
+                   f" child=subprocess.Popen([sys.executable,'-c',{child_code!r}], "
+                   f"pass_fds=tuple(lock.handle.fileno() for lock in locks)+({ready_write},{release_read}), "
+                   "stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
+                   " os._exit(0)\n")
+    try:
+        worker = subprocess.Popen([sys.executable, "-c", worker_code],
+                                  pass_fds=(ready_write, release_read),
+                                  stderr=subprocess.PIPE, text=True)
+        os.close(ready_write)
+        ready_write = None
+        os.close(release_read)
+        release_read = None
+        _, error = worker.communicate(timeout=15)
+        test_case.assertEqual(worker.returncode, 0, error)
+        readable, _, _ = select.select([ready_read], [], [], 15)
+        test_case.assertTrue(readable, "inherited child did not signal readiness")
+        child_pid = int(os.read(ready_read, 64).strip())
+        test_case.assertGreater(child_pid, 0)
+        os.kill(child_pid, 0)
+        test_case.assertFalse(select.select([ready_read], [], [], 0)[0],
+                              "inherited child exited before its release signal")
+        lock_paths = [test_case.host.state / "locks/gate-admission.lock",
+                      *(test_case.host.state / "slots" / f"gate.{i}.lock" for i in range(2))]
+        for path in lock_paths:
+            probe = lane.Locked(path, blocking=False)
+            try:
+                test_case.assertFalse(probe.held, f"inherited child did not retain {path.name}")
+            finally:
+                probe.release()
+        with test_case.assertRaisesRegex(lane.RepairStopped, "gate-admission-busy"):
+            lane.gate_slot(test_case.host)
+
+        def event_driven_sleep(seconds):
+            sleep_intervals.append(seconds)
+            staging_wait_started.set()
+            fast_forward_polls.wait(timeout=seconds)
+
+        def attempt_staging():
+            try:
+                with lane.gate_admission(test_case.host, staging=True):
+                    staging_entered.set()
+            except BaseException as error:
+                staging_errors.append(error)
+
+        with patch.object(lane.time, "sleep", side_effect=event_driven_sleep):
+            staging_thread = threading.Thread(target=attempt_staging)
+            staging_thread.start()
+            test_case.assertTrue(staging_wait_started.wait(timeout=15),
+                                 "staging admission did not wait on the inherited reservation")
+            test_case.assertTrue(staging_thread.is_alive())
+            test_case.assertFalse(staging_entered.is_set(),
+                                  "staging admission entered while the inherited child was alive")
+            test_case.assertEqual(staging_errors, [])
+            test_case.assertEqual(lane.STAGING_ADMISSION_WAIT_S, 20.0)
+            fast_forward_polls.set()
+            staging_thread.join(timeout=15)
+            test_case.assertFalse(staging_thread.is_alive(),
+                                  "staging admission did not finish its bounded wait")
+            test_case.assertEqual(sleep_intervals, [0.25] * int(lane.STAGING_ADMISSION_WAIT_S / 0.25))
+            test_case.assertFalse(staging_entered.is_set(),
+                                  "staging admission entered while the inherited child was alive")
+            test_case.assertEqual(len(staging_errors), 1)
+            test_case.assertIsInstance(staging_errors[0], lane.lifecycle.AdmissionHeld)
+            test_case.assertRegex(str(staging_errors[0]), "gate-admission-busy")
+            os.kill(child_pid, 0)
+            test_case.assertFalse(select.select([ready_read], [], [], 0)[0],
+                                  "inherited child exited before its release signal")
+            for path in lock_paths:
+                probe = lane.Locked(path, blocking=False)
+                try:
+                    test_case.assertFalse(probe.held, f"inherited child did not retain {path.name}")
+                finally:
+                    probe.release()
+            os.write(release_write, b"x")
+            os.close(release_write)
+            release_write = None
+            exited = bytearray()
+            deadline = time.monotonic() + 15
+            while True:
+                remaining = max(0.0, deadline - time.monotonic())
+                readable, _, _ = select.select([ready_read], [], [], remaining)
+                test_case.assertTrue(readable, "inherited child did not exit after its release signal")
+                chunk = os.read(ready_read, 64)
+                if not chunk:
+                    break
+                exited.extend(chunk)
+            test_case.assertEqual(bytes(exited), b"exited\n")
+    finally:
+        if release_write is not None:
+            try:
+                os.write(release_write, b"x")
+            except OSError:
+                pass
+            os.close(release_write)
+        for descriptor in (ready_write, release_read):
+            if descriptor is not None:
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
+        if worker is not None and worker.poll() is None:
+            worker.communicate(timeout=15)
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            readable, _, _ = select.select([ready_read], [], [], max(0.0, deadline - time.monotonic()))
+            if not readable or not os.read(ready_read, 4096):
+                break
+        os.close(ready_read)
+        fast_forward_polls.set()
+        if staging_thread is not None:
+            staging_thread.join(timeout=15)
+    with lane.gate_admission(test_case.host, staging=True):
+        pass
