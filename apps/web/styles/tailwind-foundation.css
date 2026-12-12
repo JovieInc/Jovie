@@ -51,6 +51,14 @@
      --container-* theme entries. Keep the values sourced from DS_FOUNDATION_V1. */
   --container-public-content: var(--ds-public-content-max);
   --container-prose-canonical: var(--ds-prose-max);
+  /* Compact app control: Tailwind v4 emits h-/w-/max-h-/min-h-/size-*- from
+     the --spacing-* namespace, so the 28px control token has to be declared
+     here. It lived only in the legacy tailwind.config.js theme, which v4 does
+     not load without an @config directive, so `h-app-control-sm` produced no
+     rule and single-token consumers (CompositeField size='sm') collapsed to
+     their content height. Sourced from the one runtime token, not copied. */
+  --spacing-app-control-sm: var(--app-shell-control-height-sm);
+  --spacing-app-control-x: var(--app-shell-control-padding-x);
   --color-gray-50: #f9fafb;
   --color-gray-100: #f3f4f6;
   --color-gray-200: #e5e7eb;
