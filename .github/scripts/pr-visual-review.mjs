@@ -513,7 +513,9 @@ async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (command === 'route') {
     const files = JSON.parse(await readFile(args[0], 'utf8'));
-    process.stdout.write(`${JSON.stringify(routeChangedFiles(files))}\n`);
+    process.stdout.write(
+      `${JSON.stringify(routeChangedFiles(files, { root: process.cwd() }))}\n`
+    );
     return;
   }
   if (command === 'prompt') {
