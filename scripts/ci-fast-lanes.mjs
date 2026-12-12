@@ -1297,7 +1297,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/web-ai-health-intake.test.mjs',
   'scripts/weekly-agent-readiness.test.mjs',
   'scripts/lib/__tests__/pr-fleet-rules-workflow.test.mjs',
-  'scripts/lib/__tests__/wake-fanout-contract.test.mjs',
+  'scripts/lib/__tests__/wake-fanout-contract.test.mjs scripts/lib/__tests__/merge-queue-runner-yield.test.mjs scripts/lib/__tests__/merge-queue-stall-guard.test.mjs',
   'scripts/design-system-source-ratchet.test.mjs',
   'scripts/review-escapes.test.mjs',
   'scripts/test-quality/test-duration-ratchet.test.mjs',

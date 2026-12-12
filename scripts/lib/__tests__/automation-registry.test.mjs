@@ -16,11 +16,11 @@ import {
   parseLanesClocks,
   parseWranglerCrons,
   REGISTRY_SCHEMA,
-  runStageEvents,
   runsPerDay,
   validateRegistry,
   validateScheduling,
 } from '../automation-registry.mjs';
+import { runStageEvents } from '../liveness-stage-events.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const registry = loadRegistry(repoRoot);

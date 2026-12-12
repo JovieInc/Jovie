@@ -451,6 +451,20 @@ runtime behavior, or Summer commissioning.
 
 ## Monitoring and troubleshooting
 
+- **Main stall guard (JOV-INV-049):** When the native merge queue is non-empty,
+  `main` must advance (a merge lands) at least once every **60 minutes**. The
+  `Merge Queue Stall Guard` workflow fails red on breach; `automation-liveness`
+  fails the heartbeat job on the same `github:jovie:merge-queue-progress`
+  budget; `scripts/lanes/throughput_sentinel.py` alarms
+  `throughput-queue-no-merge` on the same condition. Registry:
+  `canon/automation-registry.jsonl` (`maxSilenceMinutes: 60`).
+- **Fleet runner yield (JOV-17135):** While any `merge_group` run is queued or
+  in progress, non-required fleet workflows listed in
+  `.github/fleet-merge-queue-yield.json` defer their jobs via
+  `.github/actions/merge-queue-runner-yield`. Set repository variable
+  `FLEET_YIELD_TO_MERGE_QUEUE=false` to disable yield fleet-wide. Merge Queue
+  Green Enroll and every required PR check stay subscribed; nothing skips
+  `merge_group` CI.
 - Queue state: GitHub's repository merge queue UI or
   `node scripts/merge-queue-backend.mjs list-state` with authenticated `gh`.
 - PR not entering: inspect the exact-head Merge when ready request, current

@@ -220,7 +220,7 @@ test('a red check wakes the lane host immediately', () => {
   const job = workflow.jobs['wake-red'];
   assert.match(JSON.stringify(job['runs-on']), /jovie-fixed/);
   assert.match(job.if, /"failure","timed_out","startup_failure"/);
-  assert.equal(job.needs, 'rerun-unacquired');
+  assert.deepEqual(job.needs, ['rerun-unacquired', 'merge-queue-yield']);
   assert.equal(
     job.steps.some(step => /sleep/.test(step.run ?? '')),
     false

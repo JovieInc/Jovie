@@ -32,12 +32,48 @@ concurrency:
   group: fleet-rules-ready-rerun-${{ github.event.workflow_run.id }}
 
 jobs:
+  merge-queue-yield:
+    name: Merge queue runner yield
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      defer: ${{ steps.yield.outputs.defer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            package.json
+            .github/actions/merge-queue-runner-yield/action.yml
+            .github/actions/prime-node-toolcache
+            packages/api-client
+          sparse-checkout-cone-mode: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Merge queue runner yield
+        id: yield
+        uses: ./.github/actions/merge-queue-runner-yield
+        with:
+          github-token: ${{ github.token }}
+
   rerun-ready:
     name: Re-run PR Ready after evidence completes
+    needs: merge-queue-yield
     # The evidence run is complete here (unlike the step inside it), so PR Ready
     # reads a final verdict. Only PR-event runs: the workflow_run twins of
     # Source Validation are excluded here and handled by `recover`.
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request_target' && github.event.workflow_run.path == '.github/workflows/fleet-rules-evidence.yml' && (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
+    if: >-
+      needs.merge-queue-yield.outputs.defer != 'true' &&
+      github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request_target' && github.event.workflow_run.path == '.github/workflows/fleet-rules-evidence.yml' && (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
@@ -113,7 +149,10 @@ jobs:
 
   recover:
     name: Re-run Source Validation after a verdict
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/source-validation.yml' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
+    needs: merge-queue-yield
+    if: >-
+      needs.merge-queue-yield.outputs.defer != 'true' &&
+      github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/source-validation.yml' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:

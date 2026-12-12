@@ -494,14 +494,14 @@ test('the relay skips the model-lane label only when a rerun was requested', () 
   );
   assert.equal(workflow.on.workflow_dispatch, null);
   const relay = workflow.jobs.relay;
-  assert.equal(relay.needs, 'rerun-unacquired');
+  assert.deepEqual(relay.needs, ['rerun-unacquired', 'merge-queue-yield']);
   const debounce = relay.steps[0];
   assert.equal(debounce.name, 'Debounce repeated workflow completions');
   assert.equal(debounce.run, 'sleep 20');
   assert.ok(relay.steps.findIndex(step => step.id === 'read-token') > 0);
   assert.match(
     relay.if,
-    /^always\(\) && needs\.rerun-unacquired\.outputs\.requested != 'true' && \(/
+    /^always\(\) && needs\.rerun-unacquired\.outputs\.requested != 'true' &&\s+needs\.merge-queue-yield\.outputs\.defer != 'true' && \(/
   );
   // Green wakes are Source Validation's alone (the slowest required producer).
   assert.match(
