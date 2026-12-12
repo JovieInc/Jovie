@@ -150,6 +150,60 @@ an artifact upload alone is insufficient. If main advanced, proof remains bound
 to the deployed generation and does not certify the newer main SHA. Intentional
 supersession before promotion leaves `released=false` and writes no success marker.
 
+## Configuration and credential changes without a Git change
+
+This path ships **off** (`PRODUCTION_CONFIG_GENERATION_ENABLED` unset). Only
+enable it after Tim approves the rollout, older controller runs have drained,
+Jovie Bot has repository Variables read access, and downstream SHA-only marker
+readers have been checked for the tuple artifact suffix. In this mode legacy
+marker re-proof cannot certify a release; investigate interrupted verification
+against the exact deployment instead.
+
+1. An authorized operator sets the metadata-only `PRODUCTION_CONFIG_STATE`
+   record to `{"generation":"v<updatedAt in epoch milliseconds>","mode":"rotating"}`
+   before a planned change. The generation refers to the approved provider
+   revision, not a hash of the credential. Keep the hold while the authorized
+   owners synchronize Doppler `prd` (the build, migration, and runtime input)
+   and Vercel. Never put credential values, connection URLs or their hashes in
+   either GitHub input. Each distinct revision gets a fresh `v` + 13-digit ID;
+   never restore the old revision pointer to repair a release.
+2. After provider synchronization, publish the **new** revision with mode
+   `ready` for a planned overlap, or `revoked` when the old identity cannot
+   overlap. For a leak, revoke immediately; do not wait for staging, an
+   in-progress release, or a new credential's verification before revoking.
+   In `rotating` the controller holds all production releases. In `revoked`
+   it holds ordinary automation and rollback and admits only an authenticated
+   forward request for the approved current tuple.
+3. For the exact current `main` SHA, identify the successful Staging Controller
+   run carrying matching source CI and staging evidence. The supported
+   post-rotation release entry is the controller, **not** Vercel CLI promotion
+   or deployment. A repo-authorized CLI operator or agent uses:
+
+   ```sh
+   gh workflow run production-controller.yml --ref main \
+     -f reason=rotation -f expected_sha="$SHA" \
+     -f config_generation="$REVISION" -f staging_run_id="$STAGING_RUN_ID"
+   ```
+
+   A forward rebuild request uses `reason=rebuild` with the same inputs (record
+   fields `sourceSha` and `configGeneration`). The FIFO rechecks the trusted
+   revision; stale, unknown and held requests cannot authorize a build. One
+   release build claim per tuple survives duplicate dispatches and failed
+   builds; a separately requested forward rebuild is bounded to one claim.
+   A verified tuple that still owns production never builds twice. No scheduler
+   creates paid builds. Treat exhausted claims, or a verified tuple that no
+   longer owns the alias, as an incident; do not delete receipts to force it.
+
+4. Require the exact candidate's DB/semantic probes and `Production Verified`
+   tuple marker (`production-generation-verified-<sha>-<revision>`) before
+   resuming ordinary automation. For an emergency, keep `revoked` until that
+   check passes and Tim clears the hold to `ready` for the same revision.
+   Deployment metadata, input provenance and verification all carry the same
+   revision. Unlabeled and earlier-generation deployments cannot be controller
+   fallback or rollback targets, including after the hold is cleared. For
+   planned overlap, verify a compatible fallback before retiring the old
+   identity; the controller does not assume cross-generation compatibility.
+
 ## Centralized rollback and promotion cleanup
 
 The sole post-promotion rollback owner is `rollback-production` in

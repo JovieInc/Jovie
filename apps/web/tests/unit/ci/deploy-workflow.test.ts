@@ -552,14 +552,13 @@ describe('deploy workflow Vercel env resolution', () => {
   it('gives every main SHA CI evidence and a production-controller opportunity', () => {
     const workflow = readCiWorkflowShellSource(workflowPath);
     const controller = readFileSync(productionControllerWorkflowPath, 'utf8');
-    // Every main push runs CI (no path filter) and every completed main
-    // Staging Controller run reaches the production controller.
     const ciPush = workflowTriggers(workflow).push;
     expect(filterList(ciPush.branches)).toEqual(['main']);
     expect(ciPush).not.toHaveProperty('paths');
     expect(ciPush).not.toHaveProperty('paths-ignore');
     const controllerOn = workflowTriggers(controller);
-    expect(triggerNames(controllerOn)).toEqual(['workflow_run']);
+    const sources = triggerNames(controllerOn);
+    expect(sources).toEqual(['workflow_dispatch', 'workflow_run']);
     expect(filterList(controllerOn.workflow_run.workflows)).toEqual([
       'Staging Controller',
     ]);
@@ -4920,7 +4919,7 @@ describe('production promotion exact-artifact contract', () => {
     expect(health).toContain('polling-exception:');
     expect(health).toContain('safety net only');
     expect(controller).toContain(
-      'run-name: Production Controller ${{ github.event.workflow_run.display_title }}'
+      'run-name: Production Controller ${{ github.event.workflow_run.display_title || inputs.expected_sha }}'
     );
     const staging = readFileSync(
       resolve(repoRoot, '.github/workflows/staging-controller.yml'),
@@ -5315,10 +5314,10 @@ describe('in-band interrupted marker heal (JOV-7773)', () => {
     }
   }
 
-  it('runs after every verified generation with only dispatch scope', () => {
+  it('heals only verified legacy generations with dispatch scope', () => {
     const job = healStep();
     expect(job.if).toBe(
-      "${{ always() && needs.production-verified.outputs.verified == 'true' }}"
+      "${{ always() && needs.production-verified.outputs.verified == 'true' && needs.authorize-production.outputs.config_generation == '' }}"
     );
     expect(job.needs).toEqual([
       'authorize-production',

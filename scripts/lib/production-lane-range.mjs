@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isConfigGeneration } from '../../.github/scripts/production-config-generation.mjs';
 import { readExactGithubListing } from './exact-github-listing.mjs';
 import { classifyProductLanes } from './product-lane-classifier.mjs';
 
@@ -42,13 +43,17 @@ export function classifyProductionBaseEvidence({
   markerState,
   deployedSha,
   currentSha,
+  requiresConfigBind = false,
 }) {
   exactSha(deployedSha, 'deployedSha');
   exactSha(currentSha, 'currentSha');
   if (markerState === 'verified') {
     return PRODUCTION_BASE_EVIDENCE.verifiedMarker;
   }
-  if (markerState === 'none' && deployedSha !== currentSha) {
+  if (
+    markerState === 'none' &&
+    (deployedSha !== currentSha || requiresConfigBind)
+  ) {
     return PRODUCTION_BASE_EVIDENCE.canonicalBootstrap;
   }
   throw new Error(
@@ -88,19 +93,23 @@ function uniqueStrings(values, label) {
  * and every later first-parent commit is proven by classification not to touch
  * the Web product lane.
  *
- * Live bind is occupancy of current main on jov.ie, not "web files changed."
- * An iOS/Mac/operations-only range with deployedSha !== currentSha still
- * selects Web/Promote so skip-promote cannot fail-closed forever (JOV-5821).
- * Skip-promote remains fail-closed while unbound (JOV-5458 / JOV-5807).
+ * Live bind means the current main SHA and approved config are on jov.ie.
  */
 export function planProductionLaneRange({
   deployedSha,
   currentSha,
+  configGeneration = '',
+  deployedConfigGeneration = '',
   cumulativeChangedPaths,
   commitsNewestFirst,
 }) {
   exactSha(deployedSha, 'deployedSha');
   exactSha(currentSha, 'currentSha');
+  if (configGeneration && !isConfigGeneration(configGeneration))
+    throw new Error('invalid production config generation');
+  const requiresConfigBind = Boolean(
+    configGeneration && configGeneration !== deployedConfigGeneration
+  );
   const cumulativePaths = uniqueStrings(
     cumulativeChangedPaths,
     'cumulativeChangedPaths'
@@ -162,7 +171,7 @@ export function planProductionLaneRange({
     }
     webEvidenceSha = evidenceCommit.sha;
     webBindReason = WEB_BIND_REASONS.selectedLane;
-  } else if (deployedSha !== currentSha) {
+  } else if (deployedSha !== currentSha || requiresConfigBind) {
     // Sealed product-lane receipts stay honest (ios/mac/operations). Web still
     // runs so Production Release can bind jov.ie to current main.
     runWeb = true;
@@ -180,6 +189,7 @@ export function planProductionLaneRange({
     runWeb,
     webEvidenceSha,
     webBindReason,
+    ...(configGeneration ? { configGeneration, requiresConfigBind } : {}),
   };
 }
 
@@ -729,6 +739,7 @@ export function runProductionLaneRange(argv = process.argv.slice(2)) {
   }
   let currentReceipt;
   let plan;
+  let baseEvidence;
   let laterTipShas = [];
   if (mode === 'marker-recovery') {
     collectProductionGitRange(args['deployed-sha'], args['current-sha']);
@@ -739,11 +750,6 @@ export function runProductionLaneRange(argv = process.argv.slice(2)) {
       currentReceipt,
     });
   } else {
-    const baseEvidence = classifyProductionBaseEvidence({
-      markerState: args['deployed-marker-state'],
-      deployedSha: args['deployed-sha'],
-      currentSha: args['current-sha'],
-    });
     const gitRange = collectProductionGitRange(
       args['deployed-sha'],
       args['current-sha']
@@ -751,9 +757,16 @@ export function runProductionLaneRange(argv = process.argv.slice(2)) {
     plan = planProductionLaneRange({
       deployedSha: args['deployed-sha'],
       currentSha: args['current-sha'],
+      configGeneration: process.env.CONFIG_GENERATION,
+      deployedConfigGeneration: process.env.DEPLOYED_CONFIG_GENERATION,
       ...gitRange,
     });
-    plan.productionBaseEvidence = baseEvidence;
+    baseEvidence = classifyProductionBaseEvidence({
+      markerState: args['deployed-marker-state'],
+      deployedSha: plan.deployedSha,
+      currentSha: plan.currentSha,
+      requiresConfigBind: plan.requiresConfigBind,
+    });
     // Tips strictly newer than the Web evidence anchor, newest first (the
     // promoted head is index 0). Empty unless the anchor is a historical head.
     const anchorIndex = gitRange.commitsNewestFirst.findIndex(
@@ -813,6 +826,7 @@ export function runProductionLaneRange(argv = process.argv.slice(2)) {
 
   const output = {
     ...plan,
+    ...(baseEvidence ? { productionBaseEvidence: baseEvidence } : {}),
     webEvidence,
     ...(webEvidenceFallback
       ? {

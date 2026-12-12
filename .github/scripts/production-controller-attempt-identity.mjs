@@ -52,7 +52,10 @@ export function validateControllerRun(run, context, attempt) {
     headBinds(run.head_sha, context) &&
     run.head_branch === 'main' &&
     run.head_repository?.full_name === context.repo &&
-    run.event === 'workflow_run' &&
+    (run.event === 'workflow_run' ||
+      (context.configGeneration &&
+        run.event === 'workflow_dispatch' &&
+        run.head_sha === context.sha)) &&
     exactString(run.status) !== null &&
     (typeof run.conclusion === 'string' || run.conclusion === null)
   );

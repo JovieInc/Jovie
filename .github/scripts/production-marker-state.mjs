@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isConfigGeneration } from './production-config-generation.mjs';
 import {
   CONTROLLER_PATH,
   exactString,
@@ -26,6 +27,8 @@ import {
 } from './production-controller-attempt-identity.mjs';
 
 const MARKER_FILE = 'production-generation-verified.json';
+const markerKey = (sha, generation) =>
+  generation ? `${sha}-${generation}` : sha;
 const RECOVERY_FILE = 'production-generation-recovery.json';
 const RELEASE_RISK_FILE = 'release-risk-receipt.json';
 const MARKER_RECOVERY_PATH = '.github/workflows/production-marker-recovery.yml';
@@ -350,7 +353,10 @@ export function validateMarkerPayload(payload, context, artifact) {
     payload &&
     typeof payload === 'object' &&
     payload.sha === context.sha &&
+    (payload.configGeneration ?? null) === (context.configGeneration ?? null) &&
     typeof payload.deploymentId === 'string' &&
+    (!context.configGeneration ||
+      /^dpl_[A-Za-z0-9]+$/.test(payload.deploymentId)) &&
     sameInteger(payload.controllerRun, artifact.workflowRunId) &&
     positiveInteger(payload.controllerAttempt) !== null;
   if (!identityMatches) return false;
@@ -517,7 +523,7 @@ function validateMarkerRecoveryRun(run, context, attempt, jobs) {
 function classifyRecoveredMarkerEntry(entry, context) {
   const artifact = entry.artifact;
   const payload = entry.payload;
-  const expectedName = `production-generation-verified-${context.sha}`;
+  const expectedName = `production-generation-verified-${markerKey(context.sha, context.configGeneration)}`;
   if (
     !validateArtifact(artifact, expectedName) ||
     artifact.expired ||
@@ -628,14 +634,14 @@ function classifyMarkerEntry(entry, context) {
   }
   const artifact = entry.artifact;
   const attempt = positiveInteger(entry.payload?.controllerAttempt);
+  const key = markerKey(context.sha, context.configGeneration);
   // ponytail: upload naming follows marker_recovery, not GitHub's run_attempt.
   // A full retry before the first marker exists still publishes the normal name.
   const normalRerun =
-    attempt === 2 &&
-    artifact?.name === `production-generation-verified-${context.sha}`;
+    attempt === 2 && artifact?.name === `production-generation-verified-${key}`;
   const expectedName = normalRerun
     ? artifact.name
-    : markerNameForAttempt(context.sha, attempt);
+    : markerNameForAttempt(key, attempt);
   if (
     !expectedName ||
     !validateArtifact(artifact, expectedName) ||
@@ -733,13 +739,21 @@ function classifyMarkerEntry(entry, context) {
 export function classifyProductionMarkerEvidence(evidence) {
   try {
     const sha = exactString(evidence?.sha);
+    const configGeneration = evidence?.configGeneration ?? null;
     const repo = exactString(evidence?.repo);
     const controllerWorkflowId = positiveInteger(
       evidence?.controllerWorkflowId
     );
-    if (!sha || !/^[0-9a-f]{40}$/.test(sha) || !repo || !controllerWorkflowId) {
+    if (
+      !sha ||
+      !/^[0-9a-f]{40}$/.test(sha) ||
+      !repo ||
+      !controllerWorkflowId ||
+      (configGeneration !== null && !isConfigGeneration(configGeneration))
+    ) {
       return manual('invalid_context');
     }
+    const key = markerKey(sha, configGeneration);
     const descendantHeads = evidence.descendantHeads ?? [];
     if (
       !Array.isArray(descendantHeads) ||
@@ -752,6 +766,7 @@ export function classifyProductionMarkerEvidence(evidence) {
     }
     const context = {
       sha,
+      configGeneration,
       repo,
       controllerWorkflowId,
       descendantHeads: new Set(descendantHeads),
@@ -760,7 +775,7 @@ export function classifyProductionMarkerEvidence(evidence) {
       return manual('malformed_marker_listing');
     }
     if (evidence.markers.length === 0) {
-      const recoveryName = `production-generation-recovery-${sha}`;
+      const recoveryName = `production-generation-recovery-${key}`;
       if (
         !Array.isArray(evidence.recoveryArtifacts) ||
         !evidence.recoveryArtifacts.every(artifact =>
@@ -839,7 +854,7 @@ export function classifyProductionMarkerEvidence(evidence) {
     const recovery = classified.find(
       entry => entry.attempt === 2 && !entry.recovered && !entry.normalRerun
     );
-    const recoveryName = `production-generation-recovery-${sha}`;
+    const recoveryName = `production-generation-recovery-${key}`;
     const recoveryArtifacts = evidence.recoveryArtifacts;
     if (!Array.isArray(recoveryArtifacts)) {
       return manual('malformed_recovery_listing');
@@ -1408,13 +1423,18 @@ function parseArgs(argv) {
 
 export function inspectOnline(args) {
   const sha = args.sha;
+  const configGeneration = args['config-generation'] ?? null;
   const repo = args.repo;
   const controllerWorkflowId = positiveInteger(args['controller-workflow-id']);
   if (!sha || !repo || !controllerWorkflowId) {
     throw new Error('--sha, --repo, and --controller-workflow-id are required');
   }
+  if (configGeneration !== null && !isConfigGeneration(configGeneration))
+    return manual('invalid_config_generation');
+  const key = markerKey(sha, configGeneration);
   const evidence = {
     sha,
+    configGeneration,
     repo,
     controllerWorkflowId,
     actor:
@@ -1424,8 +1444,8 @@ export function inspectOnline(args) {
   };
   evidence.markers = [];
   for (const markerName of [
-    `production-generation-verified-${sha}`,
-    `production-generation-verified-recovery-${sha}`,
+    `production-generation-verified-${key}`,
+    `production-generation-verified-recovery-${key}`,
   ]) {
     const artifacts = normalizeArtifacts(
       ghJson(
@@ -1436,7 +1456,7 @@ export function inspectOnline(args) {
     // Two normal-name artifacts may be the bounded recovery/retry race. Do
     // not pick the newest: download and classify both complete evidence chains.
     const limit =
-      markerName === `production-generation-verified-${sha}` ? 2 : 1;
+      markerName === `production-generation-verified-${key}` ? 2 : 1;
     if (artifacts.length > limit) return manual('duplicate_marker_name');
     if (artifacts.some(artifact => artifact.expired))
       return manual('expired_marker');
@@ -1485,7 +1505,7 @@ export function inspectOnline(args) {
     }
   }
 
-  const recoveryName = `production-generation-recovery-${sha}`;
+  const recoveryName = `production-generation-recovery-${key}`;
   evidence.recoveryArtifacts = normalizeArtifacts(
     ghJson(
       `repos/${repo}/actions/artifacts?name=${encodeURIComponent(recoveryName)}&per_page=100`
@@ -1552,8 +1572,8 @@ export function inspectOnline(args) {
     const snapshot = artifacts =>
       JSON.stringify([...artifacts].sort((left, right) => left.id - right.id));
     for (const name of [
-      `production-generation-verified-${sha}`,
-      `production-generation-verified-recovery-${sha}`,
+      `production-generation-verified-${key}`,
+      `production-generation-verified-recovery-${key}`,
       recoveryName,
     ]) {
       const before =

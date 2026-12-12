@@ -6,14 +6,17 @@ import { pathToFileURL } from 'node:url';
 import { readJson as readObservedJson } from '../../scripts/lib/github-json-read.mjs';
 import { prodDeployPausedSkipFromEnv } from './prod-deploy-paused-env.mjs';
 import { continuityEndpointObservations } from './prod-deploy-paused-observation.mjs';
+import { holdsProductionAutomation } from './production-config-generation.mjs';
 import { readMainArrival } from './production-continuity-arrival.mjs';
 import {
   DEFAULT_TARGETS,
+  parseCliArgs,
   parseTargets,
 } from './production-continuity-targets.mjs';
 
 export {
   DEFAULT_TARGETS,
+  parseCliArgs,
   parseTargets,
 } from './production-continuity-targets.mjs';
 
@@ -491,6 +494,9 @@ export function planBudgetContinuityAction({
   ackWindowExpired = false,
   approvedEmergencyCeilingUsd = null,
   budgetAmountUsd,
+  configState = /** @type {{generation?: string, mode?: string} | undefined} */ (
+    undefined
+  ),
   currentSpendUsd,
   incidentKey,
   maximumStageIncreaseUsd = null,
@@ -528,6 +534,13 @@ export function planBudgetContinuityAction({
     reason: 'founder-primary',
   };
 
+  if (configState !== undefined && holdsProductionAutomation(configState)) {
+    return {
+      ...base,
+      agentAction: 'contain-and-wait',
+      reason: 'config-forward-release-required',
+    };
+  }
   if (threshold < 100 && !productionAtRisk) return base;
   if (acknowledgedByFounder) {
     return {
@@ -588,27 +601,6 @@ export function planBudgetContinuityAction({
       'record-spend-and-runtime-receipts',
     ],
   };
-}
-
-export function parseCliArgs(argv) {
-  const args = { targets: [], output: null, githubOutput: null };
-  for (let index = 0; index < argv.length; index += 1) {
-    const flag = argv[index];
-    const value = argv[index + 1];
-    if (flag === '--target' && value) {
-      args.targets.push(value);
-      index += 1;
-    } else if (flag === '--output' && value) {
-      args.output = value;
-      index += 1;
-    } else if (flag === '--github-output' && value) {
-      args.githubOutput = value;
-      index += 1;
-    } else {
-      throw new Error(`unsupported production continuity argument: ${flag}`);
-    }
-  }
-  return args;
 }
 
 export async function runCli({

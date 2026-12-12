@@ -16,6 +16,14 @@ on:
         description: Exact current main SHA authorized for release.
         required: true
         type: string
+      config_generation:
+        description: Approved production config metadata revision (empty in legacy mode).
+        type: string
+        default: ''
+      config_reason:
+        description: Authenticated controller dispatch reason, if any.
+        type: string
+        default: ''
       release_mode:
         description: Run exactly one mutation phase (staging or production).
         required: true
@@ -870,6 +878,14 @@ jobs:
           --release-sha "$RELEASE_SHA" --boundary migrate
       - uses: ./.github/actions/setup-node-pnpm
       - uses: ./.github/actions/setup-doppler
+      - name: Recheck production config before database work
+        if: ${{ inputs.config_generation != '' }}
+        uses: ./.github/actions/check-production-config
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          generation: ${{ inputs.config_generation }}
+          reason: ${{ inputs.config_reason }}
       - name: Require production migration credential
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
@@ -1092,9 +1108,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.next/cache
-          key: jovie-production-next-cache-v1-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js', 'apps/web/vercel.json') }}
-          restore-keys: |
-            jovie-production-next-cache-v1-${{ runner.os }}-
+          key: ${{ inputs.config_generation != '' && format('jovie-production-next-config-{0}-{1}-{2}', runner.os, inputs.expected_sha, inputs.config_generation) || format('jovie-production-next-cache-v1-{0}-{1}', runner.os, hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js', 'apps/web/vercel.json')) }}
+          restore-keys: ${{ inputs.config_generation == '' && format('jovie-production-next-cache-v1-{0}-', runner.os) || '' }}
       # EVENT 2026-10-20 (Tim): on-demand Vercel builds for jovie prod/staging
       # on a fixed Standard machine, hard cap $10/mo, cutoff $8, alert $5.
       # The ledger is the only writer of the on-demand flag and runs before
@@ -1116,6 +1131,14 @@ jobs:
         with:
           include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
           cache: 'true'
+      - name: Recheck production config before staging a candidate
+        if: ${{ steps.mutation-head.outputs.is_current == 'true' && inputs.config_generation != '' }}
+        uses: ./.github/actions/check-production-config
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          generation: ${{ inputs.config_generation }}
+          reason: ${{ inputs.config_reason }}
       - name: Build and stage production deployment
         id: stage-production
         if: ${{ steps.mutation-head.outputs.is_current == 'true' }}
@@ -1123,6 +1146,7 @@ jobs:
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          CONFIG_GENERATION: ${{ inputs.config_generation }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -1290,6 +1314,10 @@ jobs:
             fail_stage "Production input receipt digest is invalid." production_artifact_failed
 
           deploy_json=""
+          config_meta=()
+          if [ -n "$CONFIG_GENERATION" ]; then
+            config_meta+=(--meta "jovieConfigGeneration=$CONFIG_GENERATION")
+          fi
           export VERCEL_GIT_COMMIT_SHA="$EXPECTED_SHA"
           export NEXT_PUBLIC_BUILD_SHA="$expected"
           # Return after Vercel accepts the deployment; the exact-ID inspect
@@ -1303,6 +1331,7 @@ jobs:
               --meta "githubCommitSha=${EXPECTED_SHA}" \
               --meta "jovieInputReceipt=${input_receipt_digest}" \
               --meta "jovieArtifactDigest=${artifact_digest}" \
+              "${config_meta[@]}" \
               "${scope_args[@]}")"; then
               break
             fi
@@ -1806,6 +1835,14 @@ jobs:
           --repo "$GITHUB_REPOSITORY" --predecessor-sha "$PREDECESSOR_SHA"
           --release-sha "$RELEASE_SHA" --boundary promote
 
+      - name: Recheck production config before promotion
+        if: ${{ steps.final-current.outputs.is_current == 'true' && steps.journey-gate.outcome == 'success' && inputs.config_generation != '' }}
+        uses: ./.github/actions/check-production-config
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          generation: ${{ inputs.config_generation }}
+          reason: ${{ inputs.config_reason }}
       - name: Promote staged production deployment
         id: promote
         # JOV-1958 lineage predicate. Quoted, not a second condition: characters
@@ -2702,6 +2739,19 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Require a current and compatible fallback generation
+        if: ${{ inputs.config_generation != '' }}
+        uses: ./.github/actions/check-production-config
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          generation: ${{ inputs.config_generation }}
+          reason: ${{ inputs.config_reason }}
+          rollback-deployment-id: ${{ needs.promote-production.outputs.previous_production_deployment_id }}
+          rollback: 'true'
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
       - name: Roll back explicitly to recorded previous deployment
         id: rollback
         env:

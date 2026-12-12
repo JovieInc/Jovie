@@ -6,7 +6,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -25,6 +24,7 @@ import {
   generateSbom,
   sourceSnapshot,
 } from './production-input-provenance.mjs';
+import { fixture } from './production-input-provenance-fixture.mjs';
 
 test('workflow reads deployment API metadata before binding rather than the inspect display projection', t => {
   const f = fixture(t);
@@ -108,91 +108,6 @@ printf '%s' "$production_deploy_json"
   }
 });
 
-function fixture(t) {
-  const base = realpathSync(
-    mkdtempSync(resolve(tmpdir(), 'jovie-input-proof-'))
-  );
-  const root = resolve(base, 'repo');
-  mkdirSync(root);
-  t.after(() => rmSync(base, { recursive: true, force: true }));
-  const git = (...args) =>
-    execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
-  git('init', '-q');
-  git('config', 'user.email', 'test@example.invalid');
-  git('config', 'user.name', 'Fixture');
-  writeFileSync(resolve(root, 'page.tsx'), 'canonical page\n');
-  writeFileSync(resolve(root, '.gitignore'), '.vercel/\n.env.local\n');
-  mkdirSync(resolve(root, 'apps/web'), { recursive: true });
-  for (const [path, contents] of [
-    ['pnpm-lock.yaml', "lockfileVersion: '9.0'\n"],
-    ['pnpm-workspace.yaml', "packages:\n  - 'apps/*'\n"],
-    ['package.json', '{"name":"fixture","packageManager":"pnpm@9.15.9"}\n'],
-    ['.npmrc', 'engine-strict=false\n'],
-    ['.nvmrc', '22.23.2\n'],
-    ['apps/web/package.json', '{"name":"@jovie/web"}\n'],
-    ['apps/web/next.config.js', 'export default {}\n'],
-    ['apps/web/vercel.json', '{}\n'],
-  ])
-    writeFileSync(resolve(root, path), contents);
-  git('add', '.');
-  git('-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
-  const sha = git('rev-parse', 'HEAD');
-  const input = resolve(base, 'inputs.json'),
-    artifact = resolve(base, 'artifact.json'),
-    bound = resolve(base, 'deployment.json'),
-    sbom = resolve(base, 'sbom.cdx.json');
-  writeFileSync(
-    sbom,
-    JSON.stringify(
-      buildSbom(
-        {
-          MIT: [
-            { name: '@fixture/runtime', versions: ['1.2.3'], license: 'MIT' },
-          ],
-        },
-        sha
-      )
-    )
-  );
-  const capture = (expectedSha = sha) =>
-    captureInputs(root, expectedSha, input, sbom, {
-      os: 'Linux',
-      arch: 'X64',
-      name: 'fixture-runner',
-      environment: 'github-hosted',
-      image: 'ubuntu24',
-    });
-  const makeOutput = () => {
-    mkdirSync(resolve(root, '.vercel/output'), { recursive: true });
-    writeFileSync(resolve(root, '.vercel/output/config.json'), '{"version":3}');
-  };
-  const ready = receipt => ({
-    id: 'dpl_fixture123',
-    url: 'fixture.vercel.app',
-    target: 'production',
-    readyState: 'READY',
-    meta: {
-      githubCommitSha: sha,
-      jovieInputReceipt: receipt.digest,
-      jovieArtifactDigest: receipt.artifact.digest,
-      gitDirty: '1',
-    },
-  });
-  return {
-    root,
-    sha,
-    base,
-    input,
-    artifact,
-    bound,
-    sbom,
-    git,
-    makeOutput,
-    ready,
-    captureInputs: capture,
-  };
-}
-
 test('captures dependency evidence through a symlinked checkout without accepting escapes', t => {
   const f = fixture(t);
   const alias = resolve(f.base, 'repo-alias');
@@ -270,6 +185,48 @@ test('captures preexisting untracked inputs, deleted tracked paths, staged edits
     'removed-during-build'
   );
   assert.deepEqual(compareSources(snapshot, snapshot), []);
+});
+
+test('refuses a READY candidate from a different config revision at the same SHA', t => {
+  const f = fixture(t);
+  const generation = 'v1796850600000';
+  const inputs = captureInputs(f.root, f.sha, f.input, f.sbom, {
+    configGeneration: generation,
+  });
+  f.makeOutput();
+  const artifact = captureArtifact(f.root, f.sha, f.input, f.artifact, f.sbom);
+  assert.equal(inputs.configGeneration, generation);
+  assert.equal(artifact.configGeneration, generation);
+  const ready = f.ready(artifact);
+  for (const staleGeneration of [undefined, 'v1796850240000']) {
+    assert.throws(
+      () =>
+        bindDeployment(
+          f.root,
+          f.sha,
+          f.artifact,
+          {
+            ...ready,
+            meta: { ...ready.meta, jovieConfigGeneration: staleGeneration },
+          },
+          f.bound
+        ),
+      /Deployment provenance mismatch/
+    );
+  }
+  assert.equal(
+    bindDeployment(
+      f.root,
+      f.sha,
+      f.artifact,
+      {
+        ...ready,
+        meta: { ...ready.meta, jovieConfigGeneration: generation },
+      },
+      f.bound
+    ).configGeneration,
+    generation
+  );
 });
 
 test('rejects wrong checkout SHA before recording inputs', t => {
