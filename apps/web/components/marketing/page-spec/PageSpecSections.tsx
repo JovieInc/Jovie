@@ -1,5 +1,5 @@
 // @coverage-via apps/web/lib/content-records/page-spec.test.tsx
-import { Button } from '@jovie/ui';
+import { Button, Input } from '@jovie/ui';
 import {
   Bell,
   Calendar,
@@ -106,11 +106,12 @@ function SingleFieldForm({
       className='mt-6 w-full max-w-md'
     >
       <div className='flex flex-col gap-3 sm:flex-row'>
-        <input
+        <Input
           aria-label={isEmail ? 'Email address' : 'Your handle'}
           autoComplete={isEmail ? 'email' : 'username'}
-          className='h-11 min-w-0 flex-1 rounded-full border border-subtle bg-surface-1 px-4 text-primary-token placeholder:text-tertiary-token focus-visible:outline-2 focus-visible:outline-offset-2'
+          className='min-w-0 flex-1'
           inputMode={isEmail ? 'email' : 'text'}
+          inputSize='lg'
           name={field}
           required
           type={isEmail ? 'email' : 'text'}
