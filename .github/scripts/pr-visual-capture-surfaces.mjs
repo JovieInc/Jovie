@@ -42,6 +42,7 @@ import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
+  LIBRARY_WORK_SHARE_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
 import {
@@ -316,6 +317,12 @@ const EXACT_CAPTURE_ROUTES = [
     EXTERNAL_TASK_CAPTURE_ROUTE,
   ],
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
+  [
+    // The Share menu capture branches off the Work page capture, so a change to
+    // it shows both the closed page and the open menu.
+    new Set(['.github/scripts/pr-visual-capture-library-share.mjs']),
+    [LIBRARY_WORK_CAPTURE_ROUTE, LIBRARY_WORK_SHARE_CAPTURE_ROUTE],
+  ],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
