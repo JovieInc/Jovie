@@ -318,29 +318,38 @@ describe('source PR path-output reachability contract', () => {
   });
 });
 
-describe('CI Neon connection artifact contract', () => {
-  it('binds every producer and consumer to the current run attempt', () => {
+describe('CI Neon branch handoff', () => {
+  it('only passes the branch identity between jobs in both workflows', () => {
     const workflow = readCiWorkflowShellSource(workflowPath);
-    const artifactLines = workflow
-      .split('\n')
-      .filter(line => line.includes('name: neon-db-connection-'));
-
-    expect(artifactLines.length).toBeGreaterThan(1);
-    expect(artifactLines).toEqual(
-      artifactLines.map(
-        () =>
-          '          name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}'
+    const visual = readFileSync(
+      resolve(repoRoot, '.github/workflows/visual-regression.yml'),
+      'utf8'
+    );
+    for (const source of [workflow, visual]) {
+      expect(source).not.toMatch(
+        /neon-db-connection-|visual-regression-neon-|neon-db-artifact|visual-neon\/connection/
+      );
+      expect(source).not.toMatch(/path:.*(?:connection\.json|neon-connection)/);
+      expect(source).not.toMatch(
+        /^      (?:db_url|db_url_pooled|database_url):/im
+      );
+    }
+    const neon = getJobBlock(workflow, 'neon-db');
+    expect(neon).toContain('SUFFIX="${RUN_ID}-${RUN_ATTEMPT}"');
+    expect(neon).toContain(
+      'branch_id: ${{ steps.create-branch.outputs.branch_id }}'
+    );
+    expect(visual).toContain(
+      'branch_id: ${{ steps.neon-branch.outputs.branch_id }}'
+    );
+    expect(visual).toContain(
+      'branch_id: ${{ needs.visual-baseline-setup.outputs.branch_id }}'
+    );
+    expect(
+      workflow.match(
+        /branch_id: \$\{\{ needs\.neon-db\.outputs\.branch_id \}\}/g
       )
-    );
-    expect(workflow).not.toMatch(
-      /name: neon-db-connection-\$\{\{ github\.run_id \}\}\s*$/m
-    );
-
-    const neonJob = getJobBlock(workflow, 'neon-db');
-    expect(neonJob).toContain('SUFFIX="${RUN_ID}-${RUN_ATTEMPT}"');
-    expect(neonJob).toContain(
-      'name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}'
-    );
+    ).toHaveLength(13);
   });
 });
 
@@ -3529,7 +3538,7 @@ describe('CI Golden Path Neon workflow', () => {
     // Its own ephemeral branch on every run: no shared neon-db artifact, so
     // the lane needs nothing from main CI (JOV-16161).
     expect(goldenPathJob).not.toContain(
-      'Resolve DATABASE_URL from Neon artifact'
+      'Resolve DATABASE_URL for the isolated Neon branch'
     );
     const ephemeralResolver = getStepBlock(
       goldenPathJob,
@@ -3625,13 +3634,9 @@ describe('CI public lighthouse workflow', () => {
   it('uses seeded isolated Neon fixtures instead of the stable main DB', () => {
     const workflow = readCiWorkflowShellSource(workflowPath);
     const lighthouseJob = getJobBlock(workflow, 'ci-lighthouse-pr');
-    const downloadArtifactStep = getStepBlock(
-      lighthouseJob,
-      'Download Neon DB connection artifact'
-    );
     const resolveDbStep = getStepBlock(
       lighthouseJob,
-      'Resolve DATABASE_URL from Neon artifact'
+      'Resolve DATABASE_URL for the isolated Neon branch'
     );
     const exportStep = getStepBlock(
       lighthouseJob,
@@ -3655,16 +3660,11 @@ describe('CI public lighthouse workflow', () => {
       'Wait for shared Neon seed (lighthouse shard > 0)'
     );
 
-    expect(downloadArtifactStep).toContain(
-      'name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}'
-    );
     expect(resolveDbStep).toContain(
-      'connection_file: ${{ runner.temp }}/neon-db-connection/connection.json'
+      'branch_id: ${{ needs.neon-db.outputs.branch_id }}'
     );
-    // credential_source only fills missing username/password; ephemeral host
-    // still comes from the neon-db artifact (see resolve-neon-database-url).
-    expect(resolveDbStep).toContain('credential_source_url:');
-    expect(resolveDbStep).toContain('secrets.DATABASE_URL_MAIN');
+    expect(resolveDbStep).toContain("pooled: 'true'");
+    expect(resolveDbStep).not.toContain('secrets.DATABASE_URL_MAIN');
     expect(verifyDbStep).toContain('tests/e2e/verify-neon-db-connectivity.ts');
     expect(failClosedStep).toContain(
       'Refusing to run public Lighthouse against staging/production DBs'
@@ -3728,13 +3728,9 @@ describe('CI mobile overflow workflow', () => {
   it('uses seeded isolated Neon fixtures instead of the stable main DB', () => {
     const workflow = readCiWorkflowShellSource(workflowPath);
     const mobileOverflowJob = getJobBlock(workflow, 'ci-mobile-overflow');
-    const downloadArtifactStep = getStepBlock(
-      mobileOverflowJob,
-      'Download Neon DB connection artifact'
-    );
     const resolveDbStep = getStepBlock(
       mobileOverflowJob,
-      'Resolve DATABASE_URL from Neon artifact'
+      'Resolve DATABASE_URL for the isolated Neon branch'
     );
     const exportStep = getStepBlock(
       mobileOverflowJob,
@@ -3761,11 +3757,8 @@ describe('CI mobile overflow workflow', () => {
       'Wait for shared Neon seed (mobile overflow width > 320)'
     );
 
-    expect(downloadArtifactStep).toContain(
-      'name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}'
-    );
     expect(resolveDbStep).toContain(
-      'connection_file: ${{ runner.temp }}/neon-db-connection/connection.json'
+      'branch_id: ${{ needs.neon-db.outputs.branch_id }}'
     );
     expect(resolveDbStep).not.toContain('credential_source_url');
     expect(verifyDbStep).toContain('tests/e2e/verify-neon-db-connectivity.ts');
@@ -3913,7 +3906,7 @@ describe('CI Neon endpoint pool concurrency (JOV-2497)', () => {
     expect(createBranchStep).toContain("expires_in_hours: '2'");
   });
 
-  it('admits the shared Neon endpoint before publishing its connection artifact', () => {
+  it('admits the shared Neon endpoint before running database certification', () => {
     const workflow = readCiWorkflowShellSource(workflowPath);
     const neonDbJob = getJobBlock(workflow, 'neon-db');
     const prepareIndex = neonDbJob.indexOf(
@@ -3922,17 +3915,10 @@ describe('CI Neon endpoint pool concurrency (JOV-2497)', () => {
     const admissionIndex = neonDbJob.indexOf(
       '- name: Verify shared Neon branch admission before publish'
     );
-    const persistIndex = neonDbJob.indexOf(
-      '- name: Persist Neon DB connection artifact'
-    );
-    const uploadIndex = neonDbJob.indexOf(
-      '- name: Upload Neon DB connection artifact'
-    );
-
+    const resolveIndex = neonDbJob.indexOf('id: resolve-certification-db-url');
     expect(prepareIndex).toBeGreaterThanOrEqual(0);
     expect(admissionIndex).toBeGreaterThan(prepareIndex);
-    expect(persistIndex).toBeGreaterThan(admissionIndex);
-    expect(uploadIndex).toBeGreaterThan(persistIndex);
+    expect(resolveIndex).toBeGreaterThan(admissionIndex);
     expect(neonDbJob).toContain(
       'run: bash scripts/ci/verify-neon-branch-admission.sh'
     );
@@ -3997,13 +3983,9 @@ describe('CI public a11y workflow', () => {
   it('uses seeded isolated Neon fixtures instead of the stable main DB', () => {
     const workflow = readCiWorkflowShellSource(workflowPath);
     const a11yJob = getJobBlock(workflow, 'ci-a11y');
-    const downloadArtifactStep = getStepBlock(
-      a11yJob,
-      'Download Neon DB connection artifact'
-    );
     const resolveDbStep = getStepBlock(
       a11yJob,
-      'Resolve DATABASE_URL from Neon artifact'
+      'Resolve DATABASE_URL for the isolated Neon branch'
     );
     const exportStep = getStepBlock(
       a11yJob,
@@ -4022,17 +4004,11 @@ describe('CI public a11y workflow', () => {
     expect(a11yJob).toContain(
       'needs: [ci-build-public, ci-path-changes, neon-db]'
     );
-    expect(downloadArtifactStep).toContain(
-      "if: steps.check_changes.outputs.run_full_ci == 'true'"
-    );
-    expect(downloadArtifactStep).toContain(
-      'name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}'
-    );
     expect(resolveDbStep).toContain(
       "if: steps.check_changes.outputs.run_full_ci == 'true'"
     );
     expect(resolveDbStep).toContain(
-      'connection_file: ${{ runner.temp }}/neon-db-connection/connection.json'
+      'branch_id: ${{ needs.neon-db.outputs.branch_id }}'
     );
     expect(exportStep).toContain(
       "if: steps.check_changes.outputs.run_full_ci == 'true'"
@@ -4058,13 +4034,9 @@ describe('CI PR neon migrate workflow', () => {
   it('uses seeded isolated Neon fixtures instead of the stable main DB', () => {
     const workflow = readCiWorkflowShellSource(workflowPath);
     const migrateJob = getJobBlock(workflow, 'ci-pr-neon-migrate');
-    const downloadArtifactStep = getStepBlock(
-      migrateJob,
-      'Download Neon DB connection artifact'
-    );
     const resolveDbStep = getStepBlock(
       migrateJob,
-      'Resolve DATABASE_URL from Neon artifact'
+      'Resolve DATABASE_URL for the isolated Neon branch'
     );
     const exportStep = getStepBlock(
       migrateJob,
@@ -4083,13 +4055,10 @@ describe('CI PR neon migrate workflow', () => {
       'Run migrations (ephemeral Neon)'
     );
 
-    expect(downloadArtifactStep).toContain(
-      'name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}'
-    );
     expect(resolveDbStep).toContain(
-      'connection_file: ${{ runner.temp }}/neon-db-connection/connection.json'
+      'branch_id: ${{ needs.neon-db.outputs.branch_id }}'
     );
-    expect(resolveDbStep).toContain('candidate_json_key: db_url');
+    expect(resolveDbStep).toContain("pooled: 'false'");
     expect(resolveDbStep).not.toContain('credential_source_url');
     expect(verifyDbStep).toContain('tests/e2e/verify-neon-db-connectivity.ts');
     expect(failClosedStep).toContain(

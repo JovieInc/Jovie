@@ -1,0 +1,39 @@
+name: Load isolated Neon branch
+description: Obtain a connection for this workflow's branch inside the consuming job
+inputs:
+  project_id:
+    description: Neon project ID
+    required: true
+  api_key:
+    description: Neon API key
+    required: true
+  branch_id:
+    description: Branch ID from the setup job
+    required: true
+  pooled:
+    description: Use the connection pooler
+    required: true
+  scope:
+    description: Expected branch naming scheme (ci or visual)
+    required: true
+outputs:
+  database_url:
+    description: Masked connection for use within this job
+    value: ${{ steps.load.outputs.database_url }}
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/prime-node-toolcache
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: '.nvmrc'
+        package-manager-cache: false
+    - id: load
+      shell: bash
+      env:
+        NEON_PROJECT_ID: ${{ inputs.project_id }}
+        NEON_API_KEY: ${{ inputs.api_key }}
+        NEON_BRANCH_ID: ${{ inputs.branch_id }}
+        NEON_POOLED: ${{ inputs.pooled }}
+        NEON_SCOPE: ${{ inputs.scope }}
+      run: node "$GITHUB_ACTION_PATH/load.mjs"

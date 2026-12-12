@@ -76,6 +76,8 @@ concurrency:
 jobs:
   visual-baseline-setup:
     name: Visual Regression (Neon seed + build)
+    outputs:
+      branch_id: ${{ steps.neon-branch.outputs.branch_id }}
     if: ${{ !inputs.approved_homepage_baselines && inputs.lfs_upload_glob == '' }}
     environment: Preview – jovie
     runs-on: ubuntu-24.04
@@ -150,7 +152,7 @@ jobs:
           NEXT_IGNORE_TYPECHECK: '1'
           NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
 
-      - name: Package build and Neon connection for the suites
+      - name: Package the standalone build for the suites
         # Same shared-Neon + build-artifact hand-off as ci.yml's mobile
         # overflow and Full E2E shards: one branch, one seed, one build.
         run: |
@@ -163,23 +165,12 @@ jobs:
           # standalone. Ship that runtime tree without the outer build output
           # and Turbopack cache, which no suite needs to start the server.
           tar -cf "$RUNNER_TEMP/nextjs-build.tar" -C apps/web .next/standalone
-          mkdir -p "$RUNNER_TEMP/visual-neon"
-          jq -n --arg url "$DATABASE_URL" '{db_url: $url, db_url_pooled: $url}' \
-            > "$RUNNER_TEMP/visual-neon/connection.json"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-regression-build-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/nextjs-build.tar
-          retention-days: 1
-          if-no-files-found: error
-
-      - name: Upload Neon DB connection artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: visual-regression-neon-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/visual-neon/connection.json
           retention-days: 1
           if-no-files-found: error
 
@@ -242,21 +233,16 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
 
-      - name: Download Neon DB connection artifact
-        if: ${{ matrix.server == 'app' }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: visual-regression-neon-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/visual-neon
-
-      - name: Resolve DATABASE_URL from Neon artifact
+      - name: Resolve DATABASE_URL for the isolated Neon branch
         if: ${{ matrix.server == 'app' }}
         id: resolve-suite-db-url
-        uses: ./.github/actions/resolve-neon-database-url
+        uses: ./.github/actions/load-neon-branch
         with:
-          connection_file: ${{ runner.temp }}/visual-neon/connection.json
-          candidate_json_key: db_url
-          fallback_json_key: db_url_pooled
+          branch_id: ${{ needs.visual-baseline-setup.outputs.branch_id }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          scope: visual
+          pooled: 'false'
 
       - name: Download build artifact
         if: ${{ matrix.server == 'app' }}

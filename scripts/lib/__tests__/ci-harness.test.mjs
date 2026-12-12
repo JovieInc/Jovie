@@ -347,19 +347,15 @@ describe('ci-harness manifest', () => {
     expect(e2e).not.toContain('E2E Smoke (PR to Preview)');
     expect(e2e).not.toContain('E2E Auth Smoke (PR Gate)');
     expect(e2e).toMatch(
-      /strategy:\n\s+fail-fast: true\n\s+# Run all four E2E shards concurrently; each reuses the shared Neon artifact\.\n\s+max-parallel: 4\n\s+matrix:\n\s+shard: \[1, 2, 3, 4\]/
+      /strategy:\n\s+fail-fast: true\n\s+# Run all four E2E shards concurrently; each reuses the shared Neon branch\.\n\s+max-parallel: 4\n\s+matrix:\n\s+shard: \[1, 2, 3, 4\]/
     );
     expect(e2e).toContain('echo "SHARD_TOTAL=4" >> "$GITHUB_ENV"');
     expect(e2e).toContain(
       'echo "SHARD_INDEX=${{ matrix.shard }}" >> "$GITHUB_ENV"'
     );
-    expect(e2e).toContain(
-      'name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}'
-    );
-    expect(e2e).toContain(
-      'connection_file: ${{ runner.temp }}/neon-db-connection/connection.json'
-    );
-    expect(e2e).toContain('RESOLVED_DB_SOURCE=neon-artifact');
+    expect(e2e).toContain('uses: ./.github/actions/load-neon-branch');
+    expect(e2e).toContain('branch_id: ${{ needs.neon-db.outputs.branch_id }}');
+    expect(e2e).toContain('RESOLVED_DB_SOURCE=neon-branch');
     expect(e2e).toContain('guard-playwright-artifacts.mjs');
     expect(e2e).toContain('--shard=${SHARD_INDEX}/${SHARD_TOTAL}');
     expect(e2e).toContain(
@@ -368,7 +364,7 @@ describe('ci-harness manifest', () => {
     expect(e2e).not.toContain('neon-create-branch-with-retry');
     expect(neonDb).toContain('uses: ./.github/actions/neon-branch-cleanup');
     expect(neonDb).toContain(
-      'name: neon-db-connection-${{ github.run_id }}-${{ github.run_attempt }}'
+      'branch_id: ${{ steps.create-branch.outputs.branch_id }}'
     );
 
     // Matrix fan-out preserves Playwright workers and the smoke override.
