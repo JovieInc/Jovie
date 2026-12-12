@@ -617,17 +617,20 @@ test.describe('sidebar attention and Settings header', () => {
     page,
   }) => {
     await openStory(page, 'organisms-unifiedsidebar--legacy-admin', 'light');
-    // Operator sections render the flat pen rail, so the fallback Home bell
-    // lives in the sidebar header's action row (bell + collapse) instead of
-    // the collapsed search slot (#28569). It keeps the qualified Home name
-    // (never bare exact "Home").
+    // #29002 keeps legacy admin off the flat pen rail, so its fallback Home
+    // bell is the search-slot command, not the header action row (the colocated
+    // UnifiedSidebar.test.tsx owner table asserts the same split). It keeps the
+    // qualified Home name (never bare exact "Home").
+    await expect(
+      page.locator('[data-sidebar-search-slot]').getByRole('link', {
+        name: /Home —/,
+      })
+    ).toHaveAttribute('href', '/app');
     await expect(
       page.locator('[data-sidebar-header-actions]').getByRole('link', {
         name: /Home —/,
       })
-    ).toHaveAttribute('href', '/app');
-    // The flat rail stages the search slot and its divider out entirely.
-    await expect(page.locator('[data-sidebar-search-slot]')).toHaveCount(0);
+    ).toHaveCount(0);
     await expect(page.locator('[data-sidebar-search-divider]')).toHaveCount(0);
   });
 
