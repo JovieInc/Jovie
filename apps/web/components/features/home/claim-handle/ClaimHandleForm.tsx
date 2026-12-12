@@ -194,7 +194,7 @@ export function ClaimHandleForm({
             aria-describedby={helperState.text ? 'handle-hint' : undefined}
             // No ring of its own: the CompositeField row draws it around the
             // whole field. route-quality accepts a focus change on the closest
-            // [data-component="composite-field"] ancestor (#23562).
+            // [data-component="composite-field"] ancestor (PR 23562).
             className='system-b-claim-handle-input min-w-0 flex-1'
             data-size={size}
             data-available={isAvailable ? 'true' : 'false'}
