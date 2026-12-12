@@ -1,7 +1,12 @@
 // @coverage-via apps/web/tests/unit/ClaimHandleForm.test.tsx
 'use client';
 
-import { Button, HostDrawnInput, Spinner as LoadingSpinner } from '@jovie/ui';
+import {
+  Button,
+  CompositeField,
+  HostDrawnInput,
+  Spinner as LoadingSpinner,
+} from '@jovie/ui';
 import { ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
@@ -148,22 +153,17 @@ export function ClaimHandleForm({
   return (
     <form
       onSubmit={onSubmit}
-      className='w-full'
+      className='system-b-claim-handle-form w-full'
       noValidate
       aria-busy={checkingAvail || navigating}
       data-testid='claim-handle-form'
+      data-size={size}
+      data-available={isAvailable ? 'true' : 'false'}
     >
-      {/* Input row */}
-      <div
-        className={cn(
-          'claim-input-row',
-          'system-b-claim-handle-row',
-          'relative flex w-full items-center gap-2',
-          isAvailable && 'claim-input-row--available'
-        )}
-        data-size={size}
-        data-available={isAvailable ? 'true' : 'false'}
-      >
+      {/* Input row: CompositeField owns the focus ring so it follows the
+          row's radius. home.css (.system-b-claim-handle-form > row) draws
+          the frame from the form's data-size and data-available. */}
+      <CompositeField shape='md' surface='none' className='w-full'>
         <div
           className={cn(
             'flex min-w-0 flex-1 items-center gap-0',
@@ -192,15 +192,10 @@ export function ClaimHandleForm({
             aria-label='Choose Your Handle'
             aria-invalid={unavailable ? 'true' : undefined}
             aria-describedby={helperState.text ? 'handle-hint' : undefined}
-            className={cn(
-              'system-b-claim-handle-input',
-              // JOV-INV-019: the shared box-shadow ring is the only focus style
-              // that survives here — outline utilities collapse under
-              // tailwind-merge and the global input reset paints over them.
-              // The locked route-quality focus check reads this input's own
-              // computed styles, so the ring must live on the input itself.
-              'min-w-0 flex-1 focus-ring-themed'
-            )}
+            // No ring of its own: the CompositeField row draws it around the
+            // whole field. route-quality accepts a focus change on the closest
+            // [data-component="composite-field"] ancestor (#23562).
+            className='system-b-claim-handle-input min-w-0 flex-1'
             data-size={size}
             data-available={isAvailable ? 'true' : 'false'}
           />
@@ -226,7 +221,7 @@ export function ClaimHandleForm({
             {buttonContent}
           </span>
         </Button>
-      </div>
+      </CompositeField>
 
       {/* Helper text — minimal, surgical */}
       {!hideHelperText && (

@@ -39,16 +39,18 @@ function getInput() {
 }
 
 describe('ClaimHandleForm', () => {
-  it('draws the handle field as a host-drawn input that keeps its own focus ring', async () => {
+  it('draws the handle field inside a CompositeField that owns the focus ring', async () => {
     const { container } = render(<ClaimHandleForm />);
 
     const input = getInput();
     expect(input).toHaveAttribute('data-host-drawn');
-    // JOV-INV-019: the ring lives on the input itself.
-    expect(input).toHaveClass(
-      'focus-ring-themed',
-      'system-b-claim-handle-input'
-    );
+    expect(input).toHaveClass('system-b-claim-handle-input');
+    // The row owns the ring, so it follows the row radius; the input paints
+    // no square ring of its own.
+    expect(input).not.toHaveClass('focus-ring-themed');
+    const row = input.closest('[data-component="composite-field"]');
+    expect(row).not.toBeNull();
+    expect(row?.parentElement).toBe(screen.getByTestId('claim-handle-form'));
     expect(input.className).not.toMatch(/bg-|text-|placeholder:/);
     await expectNoA11yViolations(container);
   });

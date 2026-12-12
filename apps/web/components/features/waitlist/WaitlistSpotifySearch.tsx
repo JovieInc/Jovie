@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, HostDrawnInput, HostDrawnSelect, Spinner } from '@jovie/ui';
+import { CompositeField } from '@jovie/ui/atoms/composite-field';
 import { BadgeCheck, Link2 } from 'lucide-react';
 import Image from 'next/image';
 import {
@@ -12,6 +13,7 @@ import {
 } from 'react';
 import { AuthTextInput } from '@/components/atoms/AuthTextInput';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { formatFollowers } from '@/components/features/home/hero-spotify-search-utils';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { AUTH_SURFACE, FORM_LAYOUT } from '@/lib/auth/constants';
 import { type SpotifyArtistResult, useArtistSearchQuery } from '@/lib/queries';
@@ -31,13 +33,6 @@ interface WaitlistSpotifySearchProps {
 }
 
 const LOADING_SKELETON_KEYS = ['skeleton-1', 'skeleton-2', 'skeleton-3'];
-
-function formatFollowers(count: number | undefined): string {
-  if (!count) return '';
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M followers`;
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K followers`;
-  return `${count} followers`;
-}
 
 export function WaitlistSpotifySearch({
   spotifyUrl,
@@ -286,7 +281,7 @@ export function WaitlistSpotifySearch({
       <label htmlFor='spotify-artist-search' className='sr-only'>
         Search Spotify artists
       </label>
-      <div className={cn(AUTH_SURFACE.fieldShell, 'gap-3')}>
+      <CompositeField shape='pill' size='md' surface='field'>
         <div className='flex items-center justify-center w-6 h-6 rounded-full bg-brand-spotify/15 shrink-0'>
           <SocialIcon
             platform='spotify'
@@ -328,7 +323,7 @@ export function WaitlistSpotifySearch({
         {state === 'loading' && (
           <Spinner size='sm' tone='muted' label='Searching' />
         )}
-      </div>
+      </CompositeField>
 
       {shouldShowDropdown && (
         <ContentSurfaceCard className='absolute top-full z-50 mt-2 w-full overflow-hidden p-1'>

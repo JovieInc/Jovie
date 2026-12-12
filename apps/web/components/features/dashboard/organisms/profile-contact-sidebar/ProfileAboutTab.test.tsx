@@ -153,6 +153,10 @@ describe('ProfileAboutTab (colocated cert)', () => {
 
     await user.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
     const textarea = screen.getByRole('textbox', { name: 'Bio' });
+    // The CompositeField frame owns the radius-following focus ring.
+    expect(
+      textarea.closest('[data-component="composite-field"]')
+    ).toHaveAttribute('data-surface', 'shell');
     await user.clear(textarea);
     await user.type(textarea, 'Kept draft');
 
