@@ -3,9 +3,11 @@ import { hasAppFixtureCaptureState } from '../../../.github/scripts/pr-visual-ca
 import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 import {
   hasLibraryWorkShareState,
+  LIBRARY_WORK_SHARE_MENU_PATH,
   prepareLibraryWorkShare,
 } from '../../../.github/scripts/pr-visual-capture-library-share.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { UTM_PRESET_CATEGORIES } from '../../../apps/web/lib/utm/presets.ts';
 
 const WORK = '/renders/surfaces/library-work';
 const SHARE = `${WORK}?capture=share`;
@@ -13,7 +15,7 @@ const RELEASE = 'Take Me Over';
 const OPENED = {
   state: 'library-work-share-menu',
   selectedWork: RELEASE,
-  sharePath: ['Share', 'Smart Link', 'TikTok', 'Story'],
+  sharePath: ['Share', 'Smart Link', 'Instagram', 'Story'],
   presentationOnly: true,
 };
 
@@ -25,8 +27,8 @@ function menuPage({ hoverOpens = true, missing } = {}) {
   const shown = new Set(['Share']);
   const children = {
     Share: 'Smart Link',
-    'Smart Link': 'TikTok',
-    TikTok: 'Story',
+    'Smart Link': 'Instagram',
+    Instagram: 'Story',
   };
   let focused;
   const locator = (name, onClick) => {
@@ -69,7 +71,7 @@ function menuPage({ hoverOpens = true, missing } = {}) {
 }
 
 describe('library row Share menu capture', () => {
-  it('right-clicks the release and opens Share → Smart Link → TikTok without choosing an item', async () => {
+  it('right-clicks the release and opens Share → Smart Link → Instagram without choosing an item', async () => {
     const { page, surface } = menuPage();
     const observed = await prepareLibraryWorkShare(page, surface, RELEASE, 50);
     expect(observed).toEqual(OPENED);
@@ -89,7 +91,7 @@ describe('library row Share menu capture', () => {
     expect(page.keyboard.press).toHaveBeenCalledWith('ArrowRight');
   });
 
-  it('fails when TikTok offers no placements', async () => {
+  it('fails when Instagram offers no placements', async () => {
     const { page, surface } = menuPage({ missing: 'Story' });
     await expect(
       prepareLibraryWorkShare(page, surface, RELEASE, 50)
@@ -111,6 +113,16 @@ describe('library row Share menu capture', () => {
     expect(hasAppFixtureCaptureState(SHARE, OPENED)).toBe(true);
     expect(hasLaunchCaptureState(SHARE, OPENED)).toBe(true);
     expect(hasLaunchCaptureState(WORK, OPENED)).toBe(false);
+  });
+
+  it('walks to a placement the shipped preset library really offers', () => {
+    // The placement tree names a social preset "<Channel> <Placement>"; a
+    // path to a placement no preset has would time out in CI, not here.
+    const [, , channel, placement] = LIBRARY_WORK_SHARE_MENU_PATH;
+    const social = UTM_PRESET_CATEGORIES.find(c => c.id === 'social');
+    expect(social?.presets.map(preset => preset.label)).toContain(
+      `${channel} ${placement}`
+    );
   });
 
   it.each([

@@ -1,17 +1,24 @@
 /**
  * Work page row Share menu capture. The menu paints only while open, so the
  * Files screenshot cannot show it: this producer right-clicks a release on the
- * real LibrarySurface fixture, then walks Share → Smart Link → TikTok so the
- * screenshot holds the assets the row offers and TikTok's placements.
+ * real LibrarySurface fixture, then walks Share → Smart Link → Instagram so
+ * the screenshot holds the assets the row offers and Instagram's placements
+ * (Story first). TikTok has no Story preset, so Instagram shows the full
+ * channel → placement path.
  * Opening menus is presentation only: no item is chosen, so nothing is copied
  * or sent.
  */
 
 const visible = locator => locator.filter({ visible: true }).first();
 
-const SHARE_PATH = ['Share', 'Smart Link', 'TikTok'];
+const SHARE_PATH = ['Share', 'Smart Link', 'Instagram'];
 const SHARE_PLACEMENT = 'Story';
-const FULL_PATH = [...SHARE_PATH, SHARE_PLACEMENT];
+/** Share → asset → channel → placement, as the menu labels them. */
+export const LIBRARY_WORK_SHARE_MENU_PATH = Object.freeze([
+  ...SHARE_PATH,
+  SHARE_PLACEMENT,
+]);
+const FULL_PATH = LIBRARY_WORK_SHARE_MENU_PATH;
 const SUBMENU_OPEN_MS = 2_000;
 
 export async function prepareLibraryWorkShare(page, surface, title, timeout) {
