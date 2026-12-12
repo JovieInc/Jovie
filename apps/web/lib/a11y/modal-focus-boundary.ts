@@ -23,6 +23,14 @@ const MODAL_SELECTOR = [
   'dialog[aria-modal="true"]',
 ].join(',');
 
+/**
+ * Menus, popovers, selects and tooltips render in a portaled popper layer
+ * outside the modal. They own their focus while open (Radix traps it) and hand
+ * it back on close, so the boundary must neither make them inert nor pull
+ * focus out of them: two traps fighting over focus overflow the stack.
+ */
+const FLOATING_LAYER_SELECTOR = '[data-radix-popper-content-wrapper]';
+
 const modalStack: HTMLElement[] = [];
 let scrollLockCount = 0;
 let previousBodyOverflow = '';
@@ -57,6 +65,13 @@ function isModalCompanion(element: Element): boolean {
   );
 }
 
+function isInFloatingLayer(element: unknown): boolean {
+  return (
+    element instanceof Element &&
+    element.closest(FLOATING_LAYER_SELECTOR) !== null
+  );
+}
+
 function getModalBackgroundElements(modal: HTMLElement): HTMLElement[] {
   const background: HTMLElement[] = [];
   let current: HTMLElement | null = modal;
@@ -67,7 +82,8 @@ function getModalBackgroundElements(modal: HTMLElement): HTMLElement[] {
         sibling !== current &&
         sibling instanceof HTMLElement &&
         sibling.dataset.modalBackdrop === undefined &&
-        sibling.dataset.modalCompanion === undefined
+        sibling.dataset.modalCompanion === undefined &&
+        !sibling.matches(FLOATING_LAYER_SELECTOR)
       ) {
         background.push(sibling);
       }
@@ -210,6 +226,7 @@ export function useModalFocusBoundary(
         return;
       }
       if (event.key !== 'Tab') return;
+      if (isInFloatingLayer(document.activeElement)) return;
       const focusable = getFocusableElements(modal);
       if (focusable.length === 0) {
         event.preventDefault();
@@ -244,6 +261,7 @@ export function useModalFocusBoundary(
         return;
       }
       if (target instanceof Element && isModalCompanion(target)) return;
+      if (isInFloatingLayer(target)) return;
       const containing = getContainingModal(target);
       if (containing && containing !== modal) return;
       focusInto();

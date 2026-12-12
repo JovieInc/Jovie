@@ -69,13 +69,30 @@ describe('submenu surface placement', () => {
     expect(100 + result.alignOffset + 3).toBe(100);
   });
 
-  it('uses the actual left edge after RTL or collision placement flips left', () => {
+  it('uses the left edge when the menu reads right to left', () => {
     const { trigger, content } = fixture({ left: 16, right: 243 });
+    trigger.style.direction = 'rtl';
     content.dataset.side = 'left';
     const result = measureSubmenuPlacement(trigger, content);
     expect(16 - result.sideOffset - 8).toBe(-OVERLAY_SIDE_OFFSET);
     expect(result.alignOffset).toBe(-5);
   });
+
+  it.each([
+    [1024, 'beside'],
+    [390, 'over'],
+  ])(
+    'keeps one offset whichever side a collision flip picks at %ipx (%s the parent)',
+    width => {
+      // An offset that follows data-side feeds back into the flip that sets
+      // it; with uneven row insets the panel then flips forever.
+      vi.stubGlobal('innerWidth', width);
+      const { trigger, content } = fixture({ left: 13, right: 228 });
+      const right = measureSubmenuPlacement(trigger, content);
+      content.dataset.side = 'left';
+      expect(measureSubmenuPlacement(trigger, content)).toEqual(right);
+    }
+  );
 
   it('accounts for scaled spacing and border widths', () => {
     const { trigger, content } = fixture({ right: 238, padding: 8, border: 2 });
@@ -114,9 +131,10 @@ describe('submenu surface placement', () => {
     }
   );
 
-  it('aligns the right outer edge when a narrow submenu opens left', () => {
+  it('aligns the right outer edge when a narrow right-to-left submenu opens left', () => {
     vi.stubGlobal('innerWidth', 320);
     const { trigger, content } = fixture();
+    trigger.style.direction = 'rtl';
     content.dataset.side = 'left';
     const result = measureSubmenuPlacement(trigger, content);
     expect(13 - result.sideOffset).toBe(248);
@@ -182,7 +200,7 @@ describe('submenu portal layout lifecycle', () => {
     );
   });
 
-  it('remeasures the chosen side and removes observers when closed', async () => {
+  it('ignores side flips and removes observers when closed', async () => {
     const { trigger, content } = fixture({ left: 16 });
     const disconnect = vi.fn();
     const originalResize = globalThis.ResizeObserver;
@@ -208,7 +226,7 @@ describe('submenu portal layout lifecycle', () => {
     await act(async () => {
       content.dataset.side = 'left';
     });
-    await waitFor(() => expect(result.current.placement.sideOffset).toBe(12));
+    expect(result.current.placement.sideOffset).toBe(9);
     rerender({ open: false });
     expect(disconnect).toHaveBeenCalledOnce();
     act(() => result.current.setContentRef(null));
