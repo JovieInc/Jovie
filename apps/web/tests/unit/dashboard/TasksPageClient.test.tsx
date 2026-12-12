@@ -2384,3 +2384,7 @@ describe('TasksPageClient metadata controls (JOV-12567)', () => {
     expect(source).not.toContain('-mx-1 relative inline-flex h-8');
   });
 });
+
+describe('Compact Tasks (TIM-180)', async () => {
+  (await import('./compact-tasks')).focus(renderPage, x => (mockIsXlUp = x));
+});

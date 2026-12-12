@@ -16,6 +16,7 @@ import {
   DisplayMenuDropdown,
   type ViewMode,
 } from '@/components/organisms/table/molecules/DisplayMenuDropdown';
+import type { TaskAssigneeKind } from '@/lib/tasks/types';
 import { cn } from '@/lib/utils';
 
 const TASK_DESKTOP_CONTROL_HIT_TARGET_CLASSNAME =
@@ -33,6 +34,34 @@ const TASK_TOOLBAR_ICON_BUTTON_CLASSNAME = cn(
 );
 
 export type TaskSubviewId = 'all' | 'mine' | 'jovie';
+
+export function getTaskSubviewForAssigneeFilter(
+  assigneeFilter: TaskAssigneeKind | 'all'
+): TaskSubviewId {
+  if (assigneeFilter === 'human') {
+    return 'mine';
+  }
+
+  if (assigneeFilter === 'jovie') {
+    return 'jovie';
+  }
+
+  return 'all';
+}
+
+export function getAssigneeFilterForTaskSubview(
+  subview: TaskSubviewId
+): TaskAssigneeKind | 'all' {
+  if (subview === 'mine') {
+    return 'human';
+  }
+
+  if (subview === 'jovie') {
+    return 'jovie';
+  }
+
+  return 'all';
+}
 
 export interface TaskSubviewOption {
   readonly id: TaskSubviewId;
@@ -55,6 +84,7 @@ export interface TaskWorkspaceHeaderBarProps {
   readonly onClearFilters: () => void;
   readonly onCreateTask: () => void;
   readonly viewMode: ViewMode;
+  readonly showBoardOptions?: boolean;
   readonly onViewModeChange: (viewMode: ViewMode) => void;
   readonly showCancelledColumn: boolean;
   readonly onShowCancelledColumnChange: (showCancelledColumn: boolean) => void;
@@ -77,6 +107,7 @@ export function TaskWorkspaceHeaderBar({
   onClearFilters,
   onCreateTask,
   viewMode,
+  showBoardOptions = true,
   onViewModeChange,
   showCancelledColumn,
   onShowCancelledColumnChange,
@@ -164,28 +195,30 @@ export function TaskWorkspaceHeaderBar({
           buttonClassName={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
         />
         {primaryAction}
-        <DisplayMenuDropdown
-          viewMode={viewMode}
-          availableViewModes={['board', 'list']}
-          onViewModeChange={onViewModeChange}
-          availableColumns={[{ id: 'cancelled', label: 'Cancelled' }]}
-          columnVisibility={{ cancelled: showCancelledColumn }}
-          onColumnVisibilityChange={(columnId, visible) => {
-            if (columnId === 'cancelled') {
-              onShowCancelledColumnChange(visible);
+        {showBoardOptions ? (
+          <DisplayMenuDropdown
+            viewMode={viewMode}
+            availableViewModes={['board', 'list']}
+            onViewModeChange={onViewModeChange}
+            availableColumns={[{ id: 'cancelled', label: 'Cancelled' }]}
+            columnVisibility={{ cancelled: showCancelledColumn }}
+            onColumnVisibilityChange={(columnId, visible) => {
+              if (columnId === 'cancelled') {
+                onShowCancelledColumnChange(visible);
+              }
+            }}
+            trigger={
+              <PageToolbarActionButton
+                ariaLabel='Display Options'
+                label='Display Options'
+                tooltipLabel='Display'
+                iconOnly
+                icon={<Settings2 className='h-3.5 w-3.5' />}
+                className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
+              />
             }
-          }}
-          trigger={
-            <PageToolbarActionButton
-              ariaLabel='Display Options'
-              label='Display Options'
-              tooltipLabel='Display'
-              iconOnly
-              icon={<Settings2 className='h-3.5 w-3.5' />}
-              className={TASK_TOOLBAR_ICON_BUTTON_CLASSNAME}
-            />
-          }
-        />
+          />
+        ) : null}
         {showTaskNavigation ? (
           <div className='flex items-center gap-0.5'>
             <PageToolbarActionButton
