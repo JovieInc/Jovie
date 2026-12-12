@@ -53,6 +53,20 @@ clears a receipt on unknown evidence. The report-only state is retained as a
 
 ## Staging admission and canary
 
+**Latest-green shadow comparison.** At FIFO pickup, before a new mutation,
+both controllers log a `jovie-release-train-shadow/v1` JSON record in the
+“Observe latest-green train” step. `fifoSha` is the source the FIFO admitted
+(not proof of a deployment); `selected` is the receipt-backed alternative on
+the same first-parent chain. `wouldSupersede` lists older queued first attempts,
+never the writer. A later wake rereads main and upstream evidence instead of
+relying on event order. An unknown observation is missing data, not agreement.
+
+These are read-only samples inside the existing workflow-level locks, **not**
+an upstream dispatcher. Compare matched run IDs and verified markers, count
+superseded/open items separately, and include observer time before estimating
+a latency win. No record authorizes a cancellation, promotion, or rollback;
+moving selection ahead of the actual locks requires separate activation approval.
+
 1. A completed successful `CI` push run on `main` wakes **Staging Controller**.
    `authorize-staging` validates the repository, workflow path, full SHA, run ID,
    attempt, and sealed `product-lane-release-<sha>-<attempt>` receipt. A missing
