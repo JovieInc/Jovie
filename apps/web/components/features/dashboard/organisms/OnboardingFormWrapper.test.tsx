@@ -95,7 +95,9 @@ describe('OnboardingFormWrapper', () => {
       )
     );
     expect(handleInput()).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    // The CTA stays live on an empty field and refuses on submit, so the
+    // handle claim never renders as a grey disabled button.
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
     expect(v2Props).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
@@ -108,13 +110,13 @@ describe('OnboardingFormWrapper', () => {
 
     await waitFor(
       () =>
-        expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled(),
+        expect(fetchMock).toHaveBeenCalledWith(
+          '/api/handle/check?handle=sashawaves',
+          expect.anything()
+        ),
       { timeout: 3000 }
     );
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/handle/check?handle=sashawaves',
-      expect.anything()
-    );
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
     await expectNoA11yViolations(container);
   });
 

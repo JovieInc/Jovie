@@ -30,9 +30,11 @@ describe('onboarding conversion action System B styling', () => {
     expect(handleSource).not.toContain('hover:bg-accent-hover');
     expect(handleSource).not.toContain('text-accent-foreground');
 
-    expect(handleSource).toContain('h-10 w-10');
-    expect(handleSource).toContain('bg-btn-primary');
-    expect(handleSource).toContain('text-btn-primary-foreground');
-    expect(handleSource).toContain('hover:bg-btn-primary-hover');
+    // The submit is the DS Button now, so the neutral primary tokens are the
+    // atom's `primary` variant (BUTTON_VARIANT_CLASSES in @jovie/ui) rather
+    // than a class string at this call site.
+    expect(handleSource).toContain("size='icon-lg'");
+    expect(handleSource).toContain("variant='primary'");
+    expect(handleSource).toContain('disabled={isBusy}');
   });
 });
