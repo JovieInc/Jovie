@@ -179,6 +179,10 @@ describe('shared cert floors', () => {
     );
 
     const input = await screen.findByRole('textbox', { name: 'First Name' });
+    // The pearl pill is a CompositeField, so its focus ring wraps input and Save.
+    const pill = input.closest('[data-component="composite-field"]');
+    expect(pill).not.toBeNull();
+    expect(pill).toContainElement(screen.getByRole('button', { name: 'Save' }));
     await user.type(input, 'Kept');
 
     rerender(

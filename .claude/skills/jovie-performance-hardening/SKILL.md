@@ -1,9 +1,9 @@
 ---
 name: jovie-performance-hardening
 description: |
-  Measurement-first performance hardening for Jovie. Use when app runtime,
-  database, bundle, CI, Vitest, Playwright, or route-budget performance needs
-  continuous optimization with validated before/after metrics.
+  Measurement-first performance hardening for Jovie. Use for app runtime,
+  database, bundle, CI, Vitest, Playwright, or route-budget performance.
+  Use to attribute a slow CI test's phases before optimizing, or validate before/after metrics.
 version: 2026-05-07
 owner: ops-agent
 scope: JovieInc/Jovie
