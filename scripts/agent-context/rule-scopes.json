@@ -6,8 +6,13 @@
   },
   {
     "file": ".claude/rules/auth.md",
-    "paths": ["apps/web/**/auth/**", "apps/web/proxy.ts", "apps/web/tests/**"],
-    "bodySha256": "fcab8fb978756731636d4353d09538a012e9257162bdbb5ced4ad95600bf3abe"
+    "paths": [
+      "apps/web/**/auth/**",
+      "apps/web/proxy.ts",
+      "apps/web/tests/**",
+      "apps/web/scripts/backfill-ba-account-tokens.ts"
+    ],
+    "bodySha256": "86589d4c701c278c1a279ebd6b6a1d5cb8229cfa336fcc4440dba61aee2319d1"
   },
   {
     "file": ".claude/rules/ci-branching.md",

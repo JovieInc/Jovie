@@ -306,6 +306,8 @@ export const baAccounts = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => baUsers.id, { onDelete: 'cascade' }),
+    // access/refresh: account.encryptOAuthTokens. id_token: account write
+    // hook (Better Auth 1.7.25 setTokenUtil does not cover idToken).
     accessToken: text('access_token'),
     refreshToken: text('refresh_token'),
     idToken: text('id_token'),
