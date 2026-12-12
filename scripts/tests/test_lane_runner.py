@@ -39,6 +39,7 @@ REGISTRY_HEADER = '{"schema": "jovie-automation-registry/v1"}\n'
 sys.path.insert(0, str(ROOT / "scripts/lanes"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import git_housekeeping  # noqa: E402
+import tim212_phase_timing  # noqa: E402
 
 git_housekeeping.install_process_fixture_env()
 git_housekeeping.install_isolated_tempdirs()
@@ -9707,6 +9708,9 @@ with patch.object(shipping_origin, "collect", return_value=result) as collect:
                 self.assertEqual(lane.guarded_main(["prove-staging", str(staging)]), 0)
 
     def test_update_installs_tested_release_and_only_moves_the_symlink(self):
+        phase_file, phase_seconds = tim212_phase_timing.phase_file(), {}
+        self.addCleanup(tim212_phase_timing.publish, phase_file, phase_seconds)
+        setup_started = time.monotonic()
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp).resolve()  # macOS /var -> /private/var must match .resolve() below
             origin, clone = tmp / "origin.git", tmp / "clone"
@@ -9747,29 +9751,24 @@ with patch.object(shipping_origin, "collect", return_value=result) as collect:
                                     "proof compiles the mesh runtime with the checkout's pinned esbuild/zod")
                     (clone / rel).parent.mkdir(parents=True, exist_ok=True)
                     (clone / rel).symlink_to((ROOT / rel).resolve(), target_is_directory=True)
+                phase_seconds["fixture_preparation_s"] = time.monotonic() - setup_started
                 # Run the real staged installer/selector, but keep this private
                 # installation fixture out of the persistent host's /proc census.
                 # Dedicated cleanup tests exercise actual process custody below.
                 real_run, private_proofs = lane.lifecycle.run, []
-                driver = (
-                    "import sys; from pathlib import Path; from unittest.mock import patch\n"
-                    "sys.path.insert(0, str(Path(sys.argv[1]).parent))\n"
-                    "import lane_runner\n"
-                    "assert Path(lane_runner.__file__).resolve() == Path(sys.argv[1]).resolve()\n"
-                    "with patch.object(lane_runner, 'reap_selftest_processes', return_value=0):\n"
-                    "    sys.exit(lane_runner.main(sys.argv[2:]))\n"
-                )
+                driver = tim212_phase_timing.staged_proof_driver()
+                proof_process_seconds = []
+                private_proof = tim212_phase_timing.wrap_proof(
+                    real_run, driver, phase_file, private_proofs, proof_process_seconds)
 
-                def private_proof(argv, *args, **kwargs):
-                    if len(argv) > 2 and argv[2] == "prove-staging":
-                        private_proofs.append(argv)
-                        argv = [argv[0], "-c", driver, *argv[1:]]
-                    return real_run(argv, *args, **kwargs)
-
+                installer_started = time.monotonic()
                 with patch.object(lane.time, "time", return_value=refused["at"] + lane.UPDATE_RETRY_S + 1), \
                         patch.object(lane.lifecycle, "run", side_effect=private_proof):
                     self.assertEqual(lane.update(host), 0)
+                installer_elapsed = time.monotonic() - installer_started
                 self.assertEqual(len(private_proofs), 1)
+                phase_seconds.update(tim212_phase_timing.proof_phases(
+                    phase_file, proof_process_seconds, installer_elapsed))
                 current = (host.state / "current").resolve()
                 self.assertTrue((current / "lane_runner.py").exists())
                 self.assertTrue((current.parent / "promotion-loss-metrics.mjs").exists())  # HUD PROMOTION line
@@ -9794,6 +9793,7 @@ with patch.object(shipping_origin, "collect", return_value=result) as collect:
                 self.assertEqual(lane.update(host), 0)
                 self.assertEqual((host.state / "current").resolve(), current)
                 policy = clone / "scripts/lib/source-admission-policy.mjs"
+                policy_started = time.monotonic()
                 policy.write_text(policy.read_text() + "\n// policy-only activation regression\n")
                 self.git("add", str(policy), cwd=clone)
                 self.git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "policy", cwd=clone)
@@ -9819,6 +9819,7 @@ with patch.object(shipping_origin, "collect", return_value=result) as collect:
                 self.assertNotEqual(newer, current, "policy-only change must activate a new bundle")
                 self.assertTrue(current.exists(), "existing workers retain their old immutable bundle")
                 self.assertEqual((newer.parent / "lib/source-admission-policy.mjs").read_text(), policy.read_text())
+                phase_seconds["policy_only_phase_s"] = time.monotonic() - policy_started
             finally:
                 if old_env is None:
                     os.environ.pop("LANES_SELFTEST", None)

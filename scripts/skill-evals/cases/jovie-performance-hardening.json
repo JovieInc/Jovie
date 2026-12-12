@@ -14,6 +14,12 @@
       {
         "prompt": "The route budget for bundle size is over, fix it with measurements",
         "source": "golden"
+      },
+      {
+        "prompt": "Attribute a slow CI test's phases before optimizing it",
+        "source": "failure",
+        "ref": "JOV-181",
+        "added": "2026-12-12"
       }
     ],
     "shouldNot": [
