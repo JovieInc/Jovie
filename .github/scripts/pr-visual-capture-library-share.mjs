@@ -13,6 +13,7 @@
  */
 
 import { markCaptureStep } from './pr-visual-capture-deadline.mjs';
+import { notePageErrors } from './pr-visual-capture-page-errors.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 
@@ -26,27 +27,9 @@ export const LIBRARY_WORK_SHARE_MENU_PATH = Object.freeze([
 const FULL_PATH = LIBRARY_WORK_SHARE_MENU_PATH;
 const SUBMENU_OPEN_MS = 2_000;
 const PHONE_MAX_WIDTH = 640;
-const PAGE_NOTES = 20;
-
-/** Streams the page's errors to the job log while the menus open. */
-function notePageErrors(page) {
-  if (typeof page.on !== 'function') return;
-  let noted = 0;
-  const note = text => {
-    if (noted++ < PAGE_NOTES) console.error(`[share capture] ${text}`);
-  };
-  page.on('console', message => {
-    const type = message.type();
-    if (type === 'error' || type === 'warning') {
-      note(`${type}: ${message.text().slice(0, 300)}`);
-    }
-  });
-  page.on('pageerror', error => note(`pageerror: ${error.message}`));
-  page.on('crash', () => note('renderer crashed'));
-}
 
 export async function prepareLibraryWorkShare(page, surface, title, timeout) {
-  notePageErrors(page);
+  notePageErrors(page, 'share capture');
   const phone = (page.viewportSize?.()?.width ?? Infinity) < PHONE_MAX_WIDTH;
   markCaptureStep(page, `share:right-click:${title}`);
   await visible(surface.getByText(title, { exact: true })).click({
