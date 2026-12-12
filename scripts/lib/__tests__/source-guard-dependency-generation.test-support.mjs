@@ -42,7 +42,12 @@ const fixtureEnv = Object.fromEntries(
 export function fixture(
   t,
   change,
-  { conflict = false, actionGeneration = 'unchanged', shardSupport = true } = {}
+  {
+    conflict = false,
+    actionGeneration = 'unchanged',
+    shardSupport = true,
+    olderHead = false,
+  } = {}
 ) {
   const root = mkdtempSync(join(tmpdir(), 'source-dependency-generation-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -200,15 +205,14 @@ if (process.env.SOURCE_FIXTURE_FAIL_GUARD === 'true') process.exitCode = 43;
   );
   // Fixture archive ships a serial pool stub (same run-all / first-failure).
   write('scripts/lib/fixture-serial-pool.mjs', SOURCE_GUARD_POOL_SERIAL_STUB);
-  // TIM-210: the generation preserve/restore step resolves and runs, but the
-  // fixture has no real dependency generation, so it reports no capture and the
-  // guard transaction keeps its reinstall path.
-  write(
-    'scripts/lib/source-generation-preserve.mjs',
-    readFileSync(
-      'scripts/lib/__tests__/fixtures/source-generation-preserve-stub.mjs'
-    )
-  );
+  const preserve = 'scripts/lib/source-generation-preserve.mjs';
+  if (!olderHead)
+    write(
+      preserve,
+      readFileSync(
+        'scripts/lib/__tests__/fixtures/source-generation-preserve-stub.mjs'
+      )
+    );
   write(
     'scripts/lib/ci-source-guard-shard.mjs',
     readFileSync('scripts/lib/ci-source-guard-shard.mjs')
@@ -235,6 +239,7 @@ export async function runSourceGuards(guards, opts = {}) {
   git('commit', '-qm', 'PR source');
   const head = git('rev-parse', 'HEAD');
   git('switch', '-q', 'main');
+  if (olderHead) write(preserve, readFileSync(preserve));
   write('base-only.txt', 'new main source\n');
   if (conflict) write('shared.txt', 'main conflict\n');
   change?.(write);

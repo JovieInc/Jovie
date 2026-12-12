@@ -52,8 +52,7 @@ import {
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 import {
   assertSourceGenerationPreserve,
-  isSourceGenerationFallbackStep,
-  normalizeSourceGenerationFallback,
+  normalizeSourceGenerationStep,
   PRESERVE_SOURCE_GENERATION,
   RESTORE_SOURCE_GENERATION,
 } from './source-validation-source-generation.test-support.mjs';
@@ -171,10 +170,7 @@ function normalizeUnitJob(job, opts = {}) {
         if (next.name === SETUP_NODE || next.name === SETUP_PLAYWRIGHT) {
           return normalizeSetupNodeStep(next, opts);
         }
-        if (isSourceGenerationFallbackStep(next.name)) {
-          return normalizeSourceGenerationFallback(next);
-        }
-        return next;
+        return normalizeSourceGenerationStep(next);
       }),
   };
 }
@@ -360,8 +356,11 @@ export function assertOriginalJobsRetained(current, baseline) {
         continue;
       }
       assert.deepEqual(
-        added.map(normalizeWebPartition),
-        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
+        added.map(normalizeSourceGenerationStep).map(normalizeWebPartition),
+        kept
+          .map(normalizeFirstAttemptEventBase)
+          .map(normalizeSourceGenerationStep)
+          .map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }
