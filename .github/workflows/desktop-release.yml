@@ -1529,6 +1529,7 @@ jobs:
       - name: Package production desktop app
         if: env.ENVIRONMENT == 'production' && steps.prepare-production.outputs.prepared == 'true' && steps.prepare-production.outputs.quota_deferred != 'true'
         env:
+          JOVIE_DESKTOP_SENTRY_DSN: ${{ vars.JOVIE_DESKTOP_SENTRY_DSN }}
           JOVIE_DESKTOP_SOURCE_REVISION: ${{ env.RELEASE_SHA }}
           JOVIE_RELEASE_DMG: 'true'
           ELECTRON_ENV: ${{ env.ENVIRONMENT }}
@@ -1887,6 +1888,7 @@ jobs:
       - name: Package production desktop app
         if: env.ENVIRONMENT == 'production' && steps.prepare-production.outputs.prepared == 'true' && steps.prepare-production.outputs.quota_deferred != 'true'
         env:
+          JOVIE_DESKTOP_SENTRY_DSN: ${{ vars.JOVIE_DESKTOP_SENTRY_DSN }}
           JOVIE_DESKTOP_SOURCE_REVISION: ${{ env.RELEASE_SHA }}
           JOVIE_RELEASE_DMG: 'true'
           ELECTRON_ENV: ${{ env.ENVIRONMENT }}

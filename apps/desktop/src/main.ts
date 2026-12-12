@@ -105,6 +105,12 @@ import {
 } from './desktop-permissions';
 import { createDesktopSecurityReporter } from './desktop-security-reporting';
 import { APP_ENV, APP_URL } from './env';
+import { JOVIE_DESKTOP_SENTRY_DSN } from './sentry-dsn.generated';
+import {
+  installDesktopCrashReportingHandlers,
+  startDesktopCrashReporter,
+  type DesktopCrashReportingContext,
+} from './desktop-crash-reporting';
 import {
   decideHudBuildReload,
   fetchHudBuildFingerprint,
@@ -205,6 +211,18 @@ import {
   createWindowStateStore,
   WINDOW_STATE_SHUTDOWN_FLUSH_MS,
 } from './window-state-store';
+
+const desktopCrashReportingContext: DesktopCrashReportingContext = {
+  dsn: JOVIE_DESKTOP_SENTRY_DSN,
+  appEnv: APP_ENV,
+  getRelease: () => app.getVersion(),
+  fetchImpl: (input, init) =>
+    net
+      .fetch(input, init)
+      .then(response => ({ ok: response.ok, status: response.status })),
+};
+
+startDesktopCrashReporter(desktopCrashReportingContext);
 
 // Separate userData for non-production shells: no shared cookies or corrupted
 // renderer state across channels.
@@ -412,9 +430,12 @@ let startupMaintenance: ReturnType<typeof createStartupMaintenanceGate> | null =
 let summerRuntimeBridge: SummerRuntimeBridge | null = null;
 let mainLivenessMonitor: MainLivenessMonitor | null = null;
 
-// Observe async rejections instead of relying on Node's default warning; the
-// summary is bounded and redacted, and observing never marks the app healthy —
-// the liveness probe below is the only responsiveness verdict.
+installDesktopCrashReportingHandlers({
+  context: desktopCrashReportingContext,
+  app,
+  summarizeUnhandledRejection,
+});
+
 process.on('unhandledRejection', reason => {
   console.error('[Jovie Desktop] Unhandled rejection', {
     reason: summarizeUnhandledRejection(reason),

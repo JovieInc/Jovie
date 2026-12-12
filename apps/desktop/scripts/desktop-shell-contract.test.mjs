@@ -1406,6 +1406,10 @@ test('desktop dev defaults to the local app shell and packaged builds keep produ
     /write-env\.mjs --require-provenance && pnpm run prepare:assets"/
   );
   const envGeneratedPath = join(desktopRoot, 'src/env.generated.ts');
+  const sentryDsnGeneratedPath = join(
+    desktopRoot,
+    'src/sentry-dsn.generated.ts'
+  );
   const identityGeneratedPath = join(
     desktopRoot,
     'src/build-identity.generated.ts'
@@ -1414,6 +1418,10 @@ test('desktop dev defaults to the local app shell and packaged builds keep produ
   const originalEnvGenerated = await readFile(envGeneratedPath, 'utf8').catch(
     () => null
   );
+  const originalSentryDsnGenerated = await readFile(
+    sentryDsnGeneratedPath,
+    'utf8'
+  ).catch(() => null);
   const originalIdentityGenerated = await readFile(
     identityGeneratedPath,
     'utf8'
@@ -1495,6 +1503,8 @@ test('desktop dev defaults to the local app shell and packaged builds keep produ
           DESKTOP_VERSION: stagingVersion,
           JOVIE_DESKTOP_BUILT_AT: '2026-08-31T18:45:00.000Z',
           JOVIE_DESKTOP_SOURCE_REVISION: 'b'.repeat(40),
+          JOVIE_DESKTOP_SENTRY_DSN:
+            'https://fixture@o1.ingest.sentry.io/123456',
         },
       }
     );
@@ -1522,6 +1532,8 @@ test('desktop dev defaults to the local app shell and packaged builds keep produ
               JOVIE_DESKTOP_DISABLE_GIT: '1',
               GITHUB_SHA: '',
               JOVIE_DESKTOP_SOURCE_REVISION: '',
+              JOVIE_DESKTOP_SENTRY_DSN:
+                'https://fixture@o1.ingest.sentry.io/123456',
             },
           }
         ),
@@ -1536,6 +1548,7 @@ test('desktop dev defaults to the local app shell and packaged builds keep produ
   } finally {
     for (const [filePath, original] of [
       [envGeneratedPath, originalEnvGenerated],
+      [sentryDsnGeneratedPath, originalSentryDsnGenerated],
       [identityGeneratedPath, originalIdentityGenerated],
       [identityJsonPath, originalIdentityJson],
     ]) {

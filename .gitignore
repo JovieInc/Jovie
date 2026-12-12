@@ -233,6 +233,10 @@ apps/desktop/src/*
 !apps/desktop/src/desktop-notifications.ts
 !apps/desktop/src/desktop-permissions.ts
 !apps/desktop/src/desktop-security-reporting.ts
+!apps/desktop/src/desktop-sentry-dsn.ts
+!apps/desktop/src/desktop-sentry-ingest.ts
+!apps/desktop/src/desktop-crash-ledger.ts
+!apps/desktop/src/desktop-crash-reporting.ts
 !apps/desktop/src/window-state.ts
 !apps/desktop/src/window-chrome.ts
 !apps/desktop/src/visual-activity.ts
