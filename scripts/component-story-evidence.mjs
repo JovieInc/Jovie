@@ -10,7 +10,7 @@
  *   node scripts/component-story-evidence.mjs --base-url http://localhost:6006 \
  *     --out-dir /tmp/story-evidence [--index index.json] [--reuse-dir prior] \
  *     [--shard 1/2] [--component packages/ui/atoms/button.tsx] [--local]
- *   node scripts/component-story-evidence.mjs --index index.json --reuse-dir prior --plan 20
+ *   node scripts/component-story-evidence.mjs --index index.json --reuse-dir prior --plan 64
  *       (no browser: prints {shards, matrix, capture, reused, renders} as JSON)
  *   node scripts/component-story-evidence.mjs --list        (selection only, no browser)
  *   node scripts/component-story-evidence.mjs --merge --reuse-dir prior \
@@ -39,7 +39,9 @@ import {
   budgetStoryShards,
   captureStoryJobs,
   completedStoryWork,
+  MAX_CONCURRENT_SHARDS,
   mergeStoryCosts,
+  STORY_TARGET_MS,
   STORY_WORKERS,
   storyCostKey,
 } from './lib/component-story-budget.mjs';
@@ -276,7 +278,21 @@ if (values.plan) {
     log(
       `projected shard p95 ${Math.ceil((estimates[Math.ceil(shards * 0.95) - 1] ?? 0) / 1000)}s; ${Object.keys(current).length} measured story/theme costs`
     );
+    // A shard that cannot finish inside the capture deadline is rejected and
+    // its work is discarded, so a saturated plan silently buys nothing and
+    // repeats on every push. Say so instead of planning doomed shards.
+    const over = allocation.filter(
+      shard => shard.estimateMs > STORY_TARGET_MS
+    ).length;
+    if (over)
+      log(
+        `::warning::story shard plan is saturated: ${over}/${shards} shards exceed the ${STORY_TARGET_MS / 60_000} minute target at a ${max} shard cap, so most work will be rejected at the capture deadline. Raise MAX_SHARDS or shrink RENDERS_PER_SHARD.`
+      );
   }
+  // Shards beyond the matrix concurrency run in later waves, so a cold run
+  // takes a multiple of the per-shard target. Report it so the budget check
+  // measures the run it will actually get, not one wave of it.
+  const waves = Math.max(1, Math.ceil(shards / MAX_CONCURRENT_SHARDS));
   console.log(
     JSON.stringify({
       shards,
@@ -284,6 +300,8 @@ if (values.plan) {
       capture: pending.size,
       reused: reuse.size,
       renders,
+      waves,
+      budget: Math.ceil((waves * STORY_TARGET_MS) / 60_000),
     })
   );
   process.exit(0);

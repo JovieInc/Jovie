@@ -266,14 +266,16 @@ jobs:
             --index "$RUNNER_TEMP/story-plan/index.json" \
             --reuse-dir "$prior" --retry-dir "$RUNNER_TEMP/story-retry" \
             --shard-plan "$RUNNER_TEMP/story-plan/shards.json" \
-            --prepare-reuse-dir "$RUNNER_TEMP/story-plan/prior" --plan 20)
+            --prepare-reuse-dir "$RUNNER_TEMP/story-plan/prior" --plan 64)
           echo "$plan"
           {
             echo "matrix=$(jq -c .matrix <<<"$plan")"
             echo "shards=$(jq -r .shards <<<"$plan")"
             echo "capture=$(jq -r .capture <<<"$plan")"
+            echo "budget=$(jq -r .budget <<<"$plan")"
+            echo "waves=$(jq -r .waves <<<"$plan")"
           } >> "$GITHUB_OUTPUT"
-          jq -r '"Story evidence plan: \(.capture) components to capture (\(.renders) renders) on \(.shards) shards, \(.reused) reused."' \
+          jq -r '"Story evidence plan: \(.capture) components to capture (\(.renders) renders) on \(.shards) shards, \(.reused) reused, \(.waves) wave(s) at max-parallel 20."' \
             <<<"$plan" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -289,6 +291,13 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
+      # Plan for whatever shard count fits the capture budget, but never hold
+      # more runners at once than the fixed 20 shard matrix did before the cap
+      # was raised: extra shards run in later waves, so peak concurrency and
+      # peak runner demand stay flat while each shard gets a deadline it can
+      # actually finish inside. Each shard's STORY_CAPTURE_DEADLINE is measured
+      # from its own job start, so a later wave is never cut short.
+      max-parallel: 20
       matrix:
         shard: ${{ fromJSON(needs.story-evidence-plan.outputs.matrix) }}
     env:
@@ -387,12 +396,14 @@ jobs:
         env:
           CAPTURE: ${{ needs.story-evidence-plan.outputs.capture }}
           STARTED: ${{ needs.story-evidence-plan.outputs.started }}
+          PLANNED_BUDGET: ${{ needs.story-evidence-plan.outputs.budget }}
         run: |
           set -euo pipefail
           minutes=$(( ( $(date +%s) - STARTED ) / 60 ))
-          # Budget: a cold run (every component) within 15 minutes, an
-          # incremental run within 6. Over budget warns; it never fails.
-          if [ "$CAPTURE" -ge 1000 ]; then budget=15; else budget=6; fi
+          # Budget is the planner's own wave-aware target: the per-shard target
+          # times the number of waves the max-parallel cap forces, plus start-up
+          # slack. Over budget warns; it never fails.
+          budget=$(( ${PLANNED_BUDGET:-18} + 5 ))
           echo "Story evidence took ${minutes} min for ${CAPTURE} captured components (budget ${budget} min)." >> "$GITHUB_STEP_SUMMARY"
           if [ "$minutes" -gt "$budget" ]; then
             echo "::warning::Story evidence took ${minutes} min, over its ${budget} min budget"
