@@ -5,10 +5,12 @@
  * chunks are minified and a bare line:column says nothing.
  */
 
-const PAGE_NOTES = 60;
+const PAGE_NOTES = 100;
 const STACK_FRAMES = 30;
 const PAGE_STACK_LIMIT = 80;
-const FOCUS_MOVES = 40;
+const FOCUS_MOVES = 16;
+const FOCUS_CALLS = 3;
+const FOCUS_CALL_FRAMES = 10;
 const TRACE_SETUP_MS = 5_000;
 const SOURCE_FRAMES = 6;
 const SOURCE_RADIUS = 120;
@@ -63,20 +65,23 @@ async function defaultFetch(url) {
 
 /**
  * Lengthens the page's error stacks (V8 keeps 10 frames by default, too few
- * to show a cycle) and logs the first focus moves, so a focus fight between
- * two components shows which elements trade focus.
+ * to show a cycle), logs the first focus moves, and logs who calls `focus()`
+ * on an element outside the open menu, so a focus fight shows which elements
+ * trade focus and which code starts it.
  */
 export async function traceFocus(page) {
   if (typeof page.evaluate !== 'function') return;
   const setup = page.evaluate(
-    ({ stackLimit, moves }) => {
+    ({ stackLimit, moves, calls, callFrames }) => {
       Error.stackTraceLimit = stackLimit;
       const describe = element => {
         if (!element?.tagName) return String(element);
         const role = element.getAttribute('role') ?? '';
         const slot = element.dataset.slot ?? '';
         const text = (element.textContent ?? '').trim().slice(0, 24);
-        return `${element.tagName.toLowerCase()}[${role}|${slot}|${text}]`;
+        const name = `${element.tagName.toLowerCase()}[${role}|${slot}|${text}]`;
+        if (text) return name;
+        return `${name} ${element.outerHTML.slice(0, 160)}`;
       };
       let logged = 0;
       for (const type of ['focusin', 'focusout']) {
@@ -93,8 +98,31 @@ export async function traceFocus(page) {
           true
         );
       }
+      const menu = '[data-slot="common-dropdown-content"]';
+      const focus = HTMLElement.prototype.focus;
+      let called = 0;
+      HTMLElement.prototype.focus = function tracedFocus(options) {
+        if (
+          called < calls &&
+          document.querySelector(menu) &&
+          !this.closest(menu)
+        ) {
+          called += 1;
+          console.warn(`focus() call ${called} on ${describe(this)}`);
+          const frames = (new Error().stack ?? '').split('\n').slice(2);
+          for (const frame of frames.slice(0, callFrames)) {
+            console.warn(`focus() call ${called} ${frame.trim()}`);
+          }
+        }
+        return focus.call(this, options);
+      };
     },
-    { stackLimit: PAGE_STACK_LIMIT, moves: FOCUS_MOVES }
+    {
+      stackLimit: PAGE_STACK_LIMIT,
+      moves: FOCUS_MOVES,
+      calls: FOCUS_CALLS,
+      callFrames: FOCUS_CALL_FRAMES,
+    }
   );
   let timer;
   const expired = new Promise(resolve => {

@@ -40,14 +40,14 @@ describe('PR visual capture page errors', () => {
     const page = { on: (event, handler) => (handlers[event] = handler) };
     const log = vi.fn();
     notePageErrors(page, 'share capture', log);
-    for (let index = 0; index < 65; index++) {
+    for (let index = 0; index < 105; index++) {
       handlers.pageerror({ message: 'Maximum call stack size exceeded.' });
     }
     handlers.crash();
     const notes = log.mock.calls.filter(([line]) =>
       line.startsWith('[share capture] pageerror')
     );
-    expect(notes).toHaveLength(60);
+    expect(notes).toHaveLength(100);
     expect(log).not.toHaveBeenCalledWith('[share capture] renderer crashed');
   });
 
@@ -56,7 +56,9 @@ describe('PR visual capture page errors', () => {
     await traceFocus({ evaluate });
     expect(evaluate).toHaveBeenCalledWith(expect.any(Function), {
       stackLimit: 80,
-      moves: 40,
+      moves: 16,
+      calls: 3,
+      callFrames: 10,
     });
   });
 
