@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SAMPLE_VIEW_SPEC } from './ViewRenderer.stories';
 
 const track = vi.hoisted(() => vi.fn());
@@ -115,5 +116,15 @@ describe('SharedViewPage', () => {
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeVisible();
     expect(screen.getByTestId('view-renderer')).toBeVisible();
     expect(track).not.toHaveBeenCalled();
+  });
+});
+describe('SharedViewPage certificate', () => {
+  it('has no axe violations for a shared view', async () => {
+    fetchMock.mockResolvedValue({ state: 'can-save' });
+    const { container } = renderSharedView();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+    );
+    await expectNoA11yViolations(container, { iframes: false });
   });
 });

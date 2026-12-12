@@ -153,7 +153,7 @@ describe('ReleasesView', () => {
 });
 
 describe('ReleasesView text contrast contract (JOV-8873)', () => {
-  it('raises release metadata to white/64', async () => {
+  it('raises release metadata to the on-media/65 AA level', async () => {
     const { readFileSync } = await import('node:fs');
     const { resolve } = await import('node:path');
     const webRoot = process.cwd().endsWith('/apps/web')
@@ -163,8 +163,9 @@ describe('ReleasesView text contrast contract (JOV-8873)', () => {
       resolve(webRoot, 'components/features/profile/views/ReleasesView.tsx'),
       'utf8'
     );
-    expect(source).toContain('tracking-tight text-white/64');
+    expect(source).toContain('tracking-tight text-on-media/65');
     expect(source).not.toContain('text-white/42');
+    expect(source).not.toContain('text-on-media/42');
   });
 });
 
