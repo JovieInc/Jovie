@@ -37,7 +37,7 @@ export const MUTANTS = [
   {
     name: 'stack trace on a request failure',
     file: 'cli.js',
-    from: 'writeLine(stderr, payload.message);',
+    from: 'writeLine(stderr, displayValue(payload.message, 320));',
     to: 'writeLine(stderr, error instanceof Error ? error.stack : payload.message);',
     scenario: 'artist-not-found',
   },
@@ -54,6 +54,20 @@ export const MUTANTS = [
     from: 'return value.replace(',
     to: 'return value || value.replace(',
     scenario: 'injected-escapes-and-secrets',
+  },
+  {
+    name: 'oversized proxy body hides the HTTP failure',
+    file: 'client.js',
+    from: 'if (response.ok || canceledByCaller())',
+    to: 'if (true)',
+    scenario: 'large-proxy-error-json',
+  },
+  {
+    name: 'malformed JSONL is sent as a literal input',
+    file: 'batch.js',
+    from: 'parsed = JSON.parse(line);',
+    to: 'return line;',
+    scenario: 'batch-stdin-boundaries',
   },
 ];
 
@@ -90,6 +104,7 @@ function main() {
           join(here, 'chaos-blackbox.mjs'),
           '--bin',
           join(root, 'cli.js'),
+          '--boundary-checks',
           '--only',
           mutant.scenario,
           '--report',

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { DspStatusEntry } from '@/components/atoms/DspBadge';
 import type { ProviderKey } from '@/lib/discography/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ReleaseEntityHeader } from './ReleaseSidebarSections';
@@ -112,23 +113,13 @@ vi.mock('@/components/shell/DropDateChip', () => ({
   DropDateChip: () => null,
 }));
 
-vi.mock('@/components/shell/DspAvatarStack', () => ({
-  DspAvatarStack: ({
-    dsps,
-  }: {
-    readonly dsps?: ReadonlyArray<{
-      readonly glyph: string;
-      readonly id: string;
-    }>;
-  }) => (
-    <div>
-      {dsps?.map(dsp => (
-        <span key={dsp.id} data-testid={`dsp-glyph-${dsp.id}`}>
-          {dsp.glyph}
-        </span>
-      ))}
-    </div>
-  ),
+vi.mock('@/components/atoms/DspBadge', () => ({
+  DspStatusBadgeStack: ({ entries }: { readonly entries: DspStatusEntry[] }) =>
+    entries.map(e => (
+      <i key={e.id} data-testid={`dsp-${e.id}`} data-status={e.status}>
+        {e.label}
+      </i>
+    )),
 }));
 
 vi.mock('@/components/shell/MetaPill', () => ({
@@ -368,7 +359,7 @@ describe('ReleaseSidebarSections', () => {
     expect(screen.queryByTestId('icon-Disc3')).toBeNull();
   });
 
-  it('takes the provider glyph from the first letter or digit', () => {
+  it('passes each linked and unresolved DSP to the canonical DSP stack', () => {
     render(
       <ReleaseEntityHeader
         release={
@@ -413,8 +404,11 @@ describe('ReleaseSidebarSections', () => {
       />
     );
 
-    expect(screen.getByTestId('dsp-glyph-spotify')).toHaveTextContent('S');
-    expect(screen.getByTestId('dsp-glyph-tidal')).toHaveTextContent('T');
+    expect(screen.getByTestId('dsp-spotify')).toHaveTextContent('Spotify');
+    expect(screen.getByTestId('dsp-tidal')).toHaveAttribute(
+      'data-status',
+      'live'
+    );
   });
 
   it('keeps editable release artwork on the same xl artwork contract', () => {

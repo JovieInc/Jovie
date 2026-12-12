@@ -23,6 +23,12 @@ is retained as historical context only; it includes stale and unverified claims
 that must not be copied into current messaging. If it conflicts with this file,
 this file governs, subject to the higher canon above.
 
+## Offer positioning
+
+Use the [JOV-9709 offer record](https://linear.app/jovie/issue/JOV-9709/single-source-offer-record-pricing-and-plan-display-as-audited-data) for the current offer and its scope.
+The [homepage recipe](../docs/marketing/RECIPE_CATALOG.md#recipe-homepage)
+applies that direction to the artist-profile homepage.
+
 ## Audience and context
 
 Jovie serves musicians and other creators managing a creative life with real
@@ -62,7 +68,7 @@ availability guarantee.
 
 | Audience or surface | Lead message | Supporting role | AI role |
 | --- | --- | --- | --- |
-| Company homepage (jov.ie) | Jovie's generic identity: a lab-grade company and product statement for founders, investors and first-time visitors | Audience-neutral; no single-ICP proof (music, artist tours, “fund the next release”) on the homepage. A Customers menu routes to ICP landing pages. | May lead with the mechanism at investor depth (“AI leverage for human creators”), with the same authorship, oversight and evidence rules. |
+| Company homepage (jov.ie) | Artist-profile promise | Profile proof and the claim action from the homepage recipe | Mention only where it clarifies a proven capability. |
 | ICP landing pages, outreach destinations, and creator-facing campaigns | “Jovie has your back.” | Make a specific, capability-backed outcome legible; “Your creative life, in motion.” may frame the territory. | Mention only when it clarifies how a proven feature works or builds trust. |
 | Product pages, onboarding, and in-product help | The immediate task and user benefit | “Jovie helps you move through the work.” | Use “AI assistance, with you in control.” only where the person can understand, review, and control the relevant assistance. |
 | Product interaction | The next user action | “Jovie. Just ask.” | Do not turn the CTA into a company-wide identity claim. |
@@ -188,9 +194,8 @@ with cross-model review on 2026-10-03.
    term is Tasks.)
 5. Ovie is the company robot dog. Music is the strongest proof, not the
    boundary.
-6. The main pages (homepage, product, pricing, about) are ICP-agnostic. They
-   carry no music language and should feel like a frontier AI lab's homepage:
-   clean, confident, and universal. Music specifics live only on music pages.
+6. The September direction was for audience-neutral main pages. The October
+   homepage decision superseded that guidance for the artist-profile offer.
 7. "Launch like a rockstar I honestly think is the move. For startups, for
    podcasts, for artists, for authors. Then focus on launches that close the
    loop: iterative launches that improve over time and keep growing the
@@ -269,12 +274,13 @@ Neither principle may appear in customer copy until the product supports it
 
 | Surface | Audience | What it carries | What it never carries |
 | --- | --- | --- | --- |
-| Main pages: homepage, product, pricing, about | Founders, investors, first-time visitors of any kind | The throughline, lead headline, one sentence, and three-line story. Clean, confident, universal, in the register of a frontier AI lab homepage. | Music language or music proof (releases, streams, tours, listeners, "artist"), single-ICP examples, AI-first identity claims |
+| Homepage | Artists and first-time visitors | Artist-profile promise, profile proof, and claim CTA | AI-first identity claims |
+| Other main pages | Founders, investors, first-time visitors of any kind | The throughline, lead headline, one sentence, and three-line story as appropriate to the page | AI-first identity claims |
 | ICP pages: music, video, podcast, books, founders | People arriving from outreach and campaigns | The same throughline in that audience's nouns, its proof, and "Jovie has your back." beneath the headline | Claims about capabilities that ICP doesn't have yet |
-| Music pages only | Musicians | Release, listener, show, and catalog specifics. Music is the strongest proof story here, and only here. | Anything implying Jovie is only for music |
+| Music pages only | Musicians | Release, listener, show, and catalog specifics. Use proof relevant to the music audience. | Anything implying Jovie is only for music |
 | Product UI | Signed-in users | The task at hand, Tasks and its templates, "Jovie. Just ask." | Headlines or slogans |
 
-The customer menu routes from the main pages to the ICP pages. Outreach lands
+The customer menu routes visitors to the ICP pages. Outreach lands
 on ICP pages, never on the homepage.
 
 ### Headline test (2026-10-03)

@@ -23,8 +23,12 @@ describe('CommandPalettePanel', () => {
       'true'
     );
     expect(screen.getByRole('option', { name: /^Work/ })).toBeVisible();
-    expect(screen.getByRole('option', { name: /^Profile/ })).toBeVisible();
-    // Profile takes a slot in the top-five navigation group.
+    expect(screen.getByRole('option', { name: /^Audience/ })).toBeVisible();
+    expect(screen.queryByRole('option', { name: /^Contacts/ })).toBeNull();
+    expect(
+      screen.getByRole('option', { name: /^Profile/ })
+    ).toHaveAccessibleName(/^Profile.*Who you are and how you are represented/);
+    expect(screen.getByRole('option', { name: /^Insights/ })).toBeVisible();
     expect(
       screen.getByRole('option', { name: /^Generate pitch/ })
     ).toBeVisible();

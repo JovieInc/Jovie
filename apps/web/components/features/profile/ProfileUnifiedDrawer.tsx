@@ -41,6 +41,7 @@ import type { PublicRelease } from './releases/types';
 import { StaticListenInterface } from './StaticListenInterface';
 import { MenuView } from './views/MenuView';
 import { PayView } from './views/PayView';
+import { ProfilePhoneTransferSlot } from './views/ProfilePhoneTransfer';
 import { ReleasesView } from './views/ReleasesView';
 import { PROFILE_VIEW_REGISTRY } from './views/registry';
 
@@ -397,6 +398,7 @@ export function ProfileUnifiedDrawer({
               }
             />
           )}
+          {renderedView === 'menu' && <ProfilePhoneTransferSlot />}
 
           {renderedView === 'share' && (
             <PublicShareActionList

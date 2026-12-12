@@ -19,6 +19,7 @@ import {
   contactRoleEnum,
   creatorDistributionEventTypeEnum,
   creatorDistributionPlatformEnum,
+  creatorRoleEnum,
   creatorTypeEnum,
   ingestionSourceTypeEnum,
   ingestionStatusEnum,
@@ -110,14 +111,11 @@ export interface FitScoreBreakdown {
   };
 }
 
-// Creator profiles table
 export const creatorProfiles = pgTable(
   'creator_profiles',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    // @deprecated — ownership now tracked via userProfileClaims join table.
-    // Kept for backward compatibility during migration. Will be removed once
-    // all consumers are migrated to use userProfileClaims/activeProfileId.
+    // @deprecated Use userProfileClaims and activeProfileId for ownership.
     userId: uuid('user_id').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -128,6 +126,7 @@ export const creatorProfiles = pgTable(
       }
     ),
     creatorType: creatorTypeEnum('creator_type').notNull(),
+    roles: creatorRoleEnum('roles').array().notNull().default([]),
     username: text('username').notNull(),
     usernameNormalized: text('username_normalized').notNull(),
     displayName: text('display_name'),
@@ -151,6 +150,7 @@ export const creatorProfiles = pgTable(
     bandsintownArtistName: text('bandsintown_artist_name'), // For Bandsintown sync
     bandsintownApiKey: text('bandsintown_api_key'), // Encrypted user-provided API key
     isPublic: boolean('is_public').default(true),
+    ownerPublicationChoice: boolean('owner_publication_choice'),
     isVerified: boolean('is_verified').default(false),
     isFeatured: boolean('is_featured').default(false),
     marketingOptOut: boolean('marketing_opt_out').default(false),
@@ -226,9 +226,7 @@ export const creatorProfiles = pgTable(
     stripeConnectLastSyncedAt: timestamp('stripe_connect_last_synced_at'),
     stripeConnectLastEventAt: timestamp('stripe_connect_last_event_at'),
     nextTaskNumber: integer('next_task_number').default(1).notNull(),
-    // Monotonic compare-and-swap token for dashboard profile edits. This is
-    // intentionally separate from updatedAt so JSON timestamp precision can
-    // never turn a valid edit into a false conflict.
+    // Compare-and-swap token independent of JSON timestamp precision.
     profileEditVersion: integer('profile_edit_version').default(1).notNull(),
     smsAccessRequestedAt: timestamp('sms_access_requested_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),

@@ -19,7 +19,10 @@ import {
 } from '@/lib/agent-room/store.server';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
-import { linearGraphql } from '@/lib/ovie/linear-coordination-live';
+import {
+  LinearRateLimitError,
+  linearGraphql,
+} from '@/lib/ovie/linear-coordination-live';
 import { getRedis } from '@/lib/redis';
 import {
   OVIE_FLEET_HOME_THREADS,
@@ -118,6 +121,30 @@ const str = (value: unknown): string | null =>
 
 type IssueRef = LinearRoomComment['issue'];
 
+function fleetRoomWebhookIgnoreReason(
+  payload: FleetRoomWebhookPayload
+): string | null {
+  if (payload.type !== 'Comment') return 'not-a-comment';
+  if (payload.action !== 'create' && payload.action !== 'update')
+    return 'not-an-upsert';
+  const data = (payload.data ?? {}) as WebhookCommentData;
+  const id = str(data.id);
+  const body = str(data.body);
+  const createdAt = str(data.createdAt);
+  if (!id || !body || !createdAt) return 'incomplete-comment';
+  const userId = str(data.userId) ?? str(data.user?.id);
+  const attributed =
+    parseSpeakerPrefix(body) || resolveRosterUser(OVIE_FLEET_ROSTER, userId);
+  return attributed ? null : 'unattributed';
+}
+
+/** Pure admission check used before the webhook route claims durable work. */
+export function isFleetRoomWebhookCandidate(
+  payload: FleetRoomWebhookPayload
+): boolean {
+  return fleetRoomWebhookIgnoreReason(payload) === null;
+}
+
 async function issueRefFor(
   data: WebhookCommentData,
   payloadUrl: string | null,
@@ -168,23 +195,16 @@ export async function ingestFleetRoomLinearWebhook(
   payload: FleetRoomWebhookPayload,
   injected?: FleetRoomDeps
 ): Promise<FleetRoomIngestResult> {
-  if (payload.type !== 'Comment')
-    return { status: 'ignored', reason: 'not-a-comment' };
-  if (payload.action !== 'create' && payload.action !== 'update')
-    return { status: 'ignored', reason: 'not-an-upsert' };
+  const ignoreReason = fleetRoomWebhookIgnoreReason(payload);
+  if (ignoreReason) return { status: 'ignored', reason: ignoreReason };
   const data = (payload.data ?? {}) as WebhookCommentData;
   const id = str(data.id);
   const body = str(data.body);
   const createdAt = str(data.createdAt);
+  // The shared admission check establishes these fields before any I/O.
   if (!id || !body || !createdAt)
     return { status: 'ignored', reason: 'incomplete-comment' };
   const userId = str(data.userId) ?? str(data.user?.id);
-  // Cheap attribution check before any provider read.
-  if (
-    !parseSpeakerPrefix(body) &&
-    !resolveRosterUser(OVIE_FLEET_ROSTER, userId)
-  )
-    return { status: 'ignored', reason: 'unattributed' };
   // Deps are built only for attributed comments: most webhooks cost nothing.
   const deps = injected ?? configuredFleetRoomDeps();
   if (!deps.redis) return { status: 'ignored', reason: 'redis-unavailable' };
@@ -271,7 +291,10 @@ export type FleetRoomSyncReceipt =
     }
   | {
       readonly status: 'unavailable';
-      readonly reason: 'redis-unavailable' | 'linear-unconfigured';
+      readonly reason:
+        | 'redis-unavailable'
+        | 'linear-unconfigured'
+        | 'linear-rate-limited';
     };
 
 type SyncIssues = {
@@ -310,7 +333,11 @@ async function readSyncIssues(
       ),
     };
   } catch (error) {
-    if (OVIE_FLEET_HOME_THREADS.length === 0) throw error;
+    if (
+      error instanceof LinearRateLimitError ||
+      OVIE_FLEET_HOME_THREADS.length === 0
+    )
+      throw error;
   }
   const fleet = await linear<SyncResponse>(fleetRoomSyncQuery([]), { since });
   const homes = await Promise.all(
@@ -321,7 +348,8 @@ async function readSyncIssues(
           home0: ref,
         });
         return data.home0 as SyncIssueNode | null | undefined;
-      } catch {
+      } catch (error) {
+        if (error instanceof LinearRateLimitError) throw error;
         return null;
       }
     })
@@ -340,7 +368,14 @@ export async function syncOvieFleetRoom(
   const since = new Date(
     now.getTime() - SYNC_WINDOW_DAYS * 24 * 60 * 60_000
   ).toISOString();
-  const data = await readSyncIssues(deps.linear, since);
+  let data: SyncIssues;
+  try {
+    data = await readSyncIssues(deps.linear, since);
+  } catch (error) {
+    if (error instanceof LinearRateLimitError)
+      return { status: 'unavailable', reason: 'linear-rate-limited' };
+    throw error;
+  }
 
   // A home thread can also carry the `fleet` label; merge its comments.
   const issues = new Map<string, SyncIssueNode>();

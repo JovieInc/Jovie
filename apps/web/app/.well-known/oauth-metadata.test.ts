@@ -93,6 +93,7 @@ describe('issuer discovery metadata', () => {
       issuer: `${origin}${OVIE_OAUTH_ISSUER_PATH}`,
       authorization_endpoint: `${origin}${OVIE_OAUTH_ISSUER_PATH}/authorize`,
       token_endpoint: `${origin}${OVIE_OAUTH_ISSUER_PATH}/token`,
+      revocation_endpoint: `${origin}${OVIE_OAUTH_ISSUER_PATH}/revoke`,
       registration_endpoint: `${origin}${OVIE_OAUTH_ISSUER_PATH}/register`,
       response_types_supported: ['code'],
       grant_types_supported: ['authorization_code', 'refresh_token'],

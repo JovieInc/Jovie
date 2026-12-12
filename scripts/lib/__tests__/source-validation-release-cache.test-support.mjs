@@ -1,4 +1,20 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+
+/** @param {string} cwd */
+export function readSourceValidationBase(cwd) {
+  const options = { cwd, encoding: /** @type {const} */ ('utf8') };
+  const base = execFileSync(
+    'git',
+    ['merge-base', 'HEAD', 'origin/main'],
+    options
+  ).trim();
+  return execFileSync(
+    'git',
+    ['show', `${base}:.github/workflows/source-validation.yml`],
+    options
+  );
+}
 
 const restoreName = 'Restore pinned validation tool releases';
 const cachePath = '/tmp/jovie-validation-releases';
@@ -14,16 +30,21 @@ const keyPrefix = 'validation-releases-${{ runner.os }}-${{ runner.arch }}-';
 export function withValidationReleaseCaches(baseline) {
   const expected = structuredClone(baseline);
   const { jobs } =
-    /** @type {{jobs: Record<string, {steps: Array<{name?: string, id?: string, if?: string, env?: Record<string, string>, uses?: string, with?: Record<string, string>}>}>}} */ (
+    /** @type {{jobs: Record<string, {steps: Array<{name?: string, id?: string, if?: string, env?: Record<string, string>, uses?: string, run?: string, with?: Record<string, string>}>}>}} */ (
       /** @type {unknown} */ (expected)
     );
   const scanner = jobs.security.steps.find(
     step => step.name === 'Restore pinned scanner binaries'
   );
   assert.ok(scanner?.with);
-  scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
-  scanner.with.key =
+  const scannerCacheKey =
     "secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}";
+  // Only normalize the older cache shape. Once main uses the new cache key,
+  // compare the full path list so newer scanner entries stay under contract.
+  if (scanner.with.key !== scannerCacheKey) {
+    scanner.with.path = '/tmp/trufflehog-3.99.8\n/tmp/gitleaks-8.21.2\n';
+    scanner.with.key = scannerCacheKey;
+  }
 
   const consumers = [
     ['migration', 'Lint added or changed migration SQL', ''],
@@ -57,6 +78,75 @@ export function withValidationReleaseCaches(baseline) {
         'restore-keys': `${keyPrefix}\n`,
       },
     });
+  }
+  // The coverage build reads the same Next compiler archive through the shared
+  // composite action instead of a bare actions/cache/restore. Normalize the
+  // older shape so path, key and restore-keys stay pinned by this contract.
+  const coverageRestore = jobs.coverage.steps.find(
+    step => step.name === 'Restore Next build cache (read-only)'
+  );
+  assert.ok(coverageRestore);
+  if (coverageRestore.uses !== './.github/actions/ci-workspace-setup') {
+    coverageRestore.uses = './.github/actions/ci-workspace-setup';
+    coverageRestore.with = {
+      cache_mode: 'restore',
+      cache_path: 'apps/web/.next/cache/turbopack',
+      cache_key:
+        "${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}",
+      cache_restore_keys:
+        "${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-\n${{ runner.os }}-next-build-web-v1-\n",
+    };
+  }
+  const migration = jobs.migration.steps;
+  if (!migration.some(step => step.id === 'migration-scope')) {
+    const reuseGate = "steps.reuse.outputs.reuse != 'true'";
+    const scopeGate = `${reuseGate} && steps.migration-scope.outputs.applicable == 'true'`;
+    const setup = migration.findIndex(
+      step => step.uses === './.github/actions/setup-node-pnpm'
+    );
+    assert.ok(setup >= 0);
+    migration.splice(setup, 0, {
+      name: 'Select migration-affecting diff',
+      id: 'migration-scope',
+      if: reuseGate,
+      env: { BASE_REF: '${{ github.base_ref }}' },
+      run: [
+        'set -euo pipefail',
+        'base_sha="$(git merge-base "refs/remotes/origin/$BASE_REF" HEAD)"',
+        'changed="$(git diff --name-only "$base_sha" HEAD -- apps/web/drizzle apps/web/scripts/check-migrations.sh apps/web/scripts/validate-migrations.sh apps/web/scripts/online-index-migrate.ts)"',
+        'echo "base=$base_sha" >> "$GITHUB_OUTPUT"',
+        'if [[ -n "$changed" ]]; then',
+        '  echo \'applicable=true\' >> "$GITHUB_OUTPUT"',
+        'else',
+        "  echo 'No migration surface changed; non-applicable receipt recorded.'",
+        'fi',
+        '',
+      ].join('\n'),
+    });
+    migration[setup + 1] = {
+      ...migration[setup + 1],
+      name: 'Setup Node.js and pnpm for migration checks',
+    };
+    const validate = migration.find(
+      step => step.name === 'Validate changed migration surfaces'
+    );
+    const cache = migration.find(step => step.name === restoreName);
+    const lint = migration.find(
+      step => step.name === 'Lint added or changed migration SQL'
+    );
+    assert.ok(validate?.run && cache && lint);
+    for (const step of [migration[setup + 1], validate, cache, lint]) {
+      step.if = scopeGate;
+    }
+    const validateFrom = validate.run.indexOf('cd apps/web');
+    assert.ok(validateFrom > 0);
+    validate.run = `set -euo pipefail\n${validate.run.slice(validateFrom)}`;
+    lint.env = {
+      ...lint.env,
+      BASE_SHA: '${{ steps.migration-scope.outputs.base }}',
+    };
+    lint.run =
+      'set -euo pipefail\nnode scripts/db/lint-changed-migrations.mjs --base "$BASE_SHA"\n';
   }
   return expected;
 }

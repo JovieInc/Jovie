@@ -45,7 +45,7 @@ test.describe('Opportunity Inbox', () => {
         0
       );
       await expect(
-        emptyState.getByRole('link', { name: 'Start A Chat' })
+        emptyState.getByRole('link', { name: 'Start Chat' })
       ).toHaveAttribute('href', APP_ROUTES.CHAT);
       if (
         (await emptyState.getAttribute('data-home-setup-state')) === 'complete'
@@ -55,9 +55,18 @@ test.describe('Opportunity Inbox', () => {
         await expect(emptyState.getByText(/setup complete/i)).toHaveCount(0);
       } else {
         await expect(emptyState.getByRole('progressbar')).toBeVisible();
-        const setupLink = emptyState.getByRole('link', {
-          name: /Complete Your Profile/,
-        });
+        const setupLink = emptyState
+          .getByRole('list')
+          .getByRole('link')
+          .first();
+        await expect(setupLink).not.toHaveAccessibleName(/— Complete/);
+        const setupLabel = await setupLink.innerText();
+        await expect(setupLink).toHaveAttribute(
+          'href',
+          setupLabel.startsWith('Add Your Music Platforms')
+            ? APP_ROUTES.SETTINGS_PROFILE_MUSIC
+            : APP_ROUTES.SETTINGS_PROFILE
+        );
         await setupLink.focus();
         await expect(setupLink).toBeFocused();
       }

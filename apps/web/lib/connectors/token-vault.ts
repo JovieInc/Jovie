@@ -69,8 +69,11 @@ const REFRESH_LOCK_DURATION_MS = 60_000;
 export async function storeTokens(params: StoreTokensParams): Promise<void> {
   const { connectorAccountId, accessToken, refreshToken, expiresAt } = params;
 
-  // Encrypt tokens — encryptPII throws in prod if PII_ENCRYPTION_KEY is missing.
-  const encryptedAccessToken = encryptPII(accessToken);
+  const encryptedAccessToken = encryptPII(accessToken, [
+    'connector_accounts',
+    connectorAccountId,
+    'access_token',
+  ]);
   if (!encryptedAccessToken) {
     throw new Error('storeTokens: access token encryption produced no value');
   }
@@ -91,7 +94,11 @@ export async function storeTokens(params: StoreTokensParams): Promise<void> {
     if (refreshToken.length === 0) {
       throw new Error('storeTokens: refreshToken must be non-empty when set');
     }
-    const encryptedRefreshToken = encryptPII(refreshToken);
+    const encryptedRefreshToken = encryptPII(refreshToken, [
+      'connector_accounts',
+      connectorAccountId,
+      'refresh_token',
+    ]);
     if (!encryptedRefreshToken) {
       throw new Error(
         'storeTokens: refresh token encryption produced no value'
@@ -141,14 +148,22 @@ export async function loadDecryptedToken(
 
   const row = rows[0];
 
-  const accessToken = decryptPII(row.encryptedAccessToken);
+  const accessToken = decryptPII(row.encryptedAccessToken, [
+    'connector_accounts',
+    connectorAccountId,
+    'access_token',
+  ]);
   if (!accessToken) {
     // Decryption failure — treat as no token (triggers reauth path).
     return null;
   }
 
   const refreshToken = row.encryptedRefreshToken
-    ? decryptPII(row.encryptedRefreshToken)
+    ? decryptPII(row.encryptedRefreshToken, [
+        'connector_accounts',
+        connectorAccountId,
+        'refresh_token',
+      ])
     : null;
 
   const expiresAt = row.tokenExpiresAt ?? new Date(0);

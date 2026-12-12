@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { ContactSupport } from '@/components/ContactSupport';
+import { HELP_CENTER_TITLE } from '@/lib/help-center-home.mjs';
 
 export const metadata: Metadata = {
-  title: 'Contact Support',
+  title: `Contact Support | ${HELP_CENTER_TITLE}`,
   description:
     'Contact the Jovie support team with the page and search context that failed you already attached.',
 };

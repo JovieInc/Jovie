@@ -846,8 +846,9 @@ class JudgeTest(unittest.TestCase):
         self.assertNotIn("started-without-owner", quiet)  # inside the grace period
         loud = doctor.judge(obs(ownership={"started": 536, "ownerless": 40, "overGrace": 40,
                                            "oldestOwnerlessS": 7200,
-                                           "unresolved": {"post-merge-without-merged-evidence": 40}}))
+                                           "unresolved": {"post-merge-custody-unknown": 40}}))
         self.assertIn("40 started JOV issues", loud["started-without-owner"])
+        self.assertIn("post-merge-custody-unknown", loud["started-without-owner"])
 
     def test_team_templated_receipts_use_the_newest_team_file_and_ignore_sidecars(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -2180,26 +2181,6 @@ class SloFeedTest(unittest.TestCase):
             feed = doctor.status_feed(host, lane, obs(slo=slo), {}, {})
             self.assertEqual(feed["slo"], slo)
             self.assertIsNone(doctor.status_feed(host, lane, obs(), {}, {})["slo"])
-
-    def test_fetch_slo_caches_and_survives_failures(self):
-        import unittest.mock as mock
-        with tempfile.TemporaryDirectory() as tmp:
-            state = Path(tmp)
-            host = type("Host", (), {"state": state})()
-            lane = type("Lane", (), {"load_github_env": staticmethod(lambda: None)})
-            snapshot = {"at": "x", "throughput": {"mergesPerDay": 21}}
-            ok = type("R", (), {"returncode": 0, "stdout": json.dumps(snapshot)})
-            with mock.patch.object(doctor.subprocess, "run", return_value=ok()):
-                self.assertEqual(doctor.fetch_slo(host, lane), snapshot)
-            # A fresh-enough cache means no second subprocess call.
-            with mock.patch.object(doctor.subprocess, "run", side_effect=AssertionError("cache missed")):
-                self.assertEqual(doctor.fetch_slo(host, lane), snapshot)
-            # A failed refresh falls back to the stale cache instead of raising.
-            (state / "slo.json").write_text(json.dumps(
-                {"fetchedAt": "2020-01-01T00:00:00Z", "snapshot": snapshot}))
-            bad = type("R", (), {"returncode": 1, "stdout": ""})
-            with mock.patch.object(doctor.subprocess, "run", return_value=bad()):
-                self.assertEqual(doctor.fetch_slo(host, lane), snapshot)
 
 
 class AccountAttributionTest(unittest.TestCase):

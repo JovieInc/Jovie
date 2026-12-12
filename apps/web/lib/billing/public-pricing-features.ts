@@ -7,7 +7,7 @@ import { PRICING_COMPARISON } from '@/lib/entitlements/registry';
 const PUBLIC_PRICING_FEATURE_NAMES = new Set([
   'Public Jovie profile page',
   'Audience email capture',
-  'Release notifications (email to your audience)',
+  'Release emails to subscribers who opted in',
   'Pre-release & countdown pages',
 ]);
 

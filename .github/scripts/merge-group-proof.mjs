@@ -1,13 +1,14 @@
 // What counts as merge-queue proof that lets main skip re-running the queue's
 // lanes, and which merge-group jobs may fail without voiding that proof.
 // A queue run proves main when it tested the exact tree main now has and every
-// required job passed. These advisory jobs do not block staging when they
-// fail, but main still names them, alerts on them, and production still holds
-// on a red Storybook Surface Matrix (see production-controller.yml).
+// required job passed. These advisory jobs do not block staging or production
+// when they fail (production-controller.yml admits the sealed aggregate and
+// never reads Storybook, per production-drift.test.mjs); main still names them
+// so a red lane files a repair issue instead of rotting silently.
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 
 const ADVISORY_QUEUE_JOBS = [
-  /^Lighthouse \(dashboard gate\)$/,
+  // Lighthouse (dashboard gate) runs post-merge on main (JOV-17045), not here.
   /^Storybook Surface Matrix \(combined\)(?: \(.+\))?$/,
 ];
 
@@ -48,8 +49,8 @@ const advisory = job =>
   ADVISORY_QUEUE_JOBS.some(pattern => pattern.test(String(job?.name ?? '')));
 
 /**
- * Names of advisory jobs without a confirmed pass. Pending Storybook
- * must retain the existing production hold.
+ * Names of advisory jobs without a confirmed pass. They are reported, not
+ * enforced: nothing downstream holds a release on them.
  * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
  */
 export function advisoryQueueFailures(jobs) {

@@ -15,6 +15,7 @@ Jovie canon anchors:
 - She is not an artist. She is the operator artists wish they had on their team.
 - Visual identity: stunning in a movie-star way, not influencer-template; the camera is lucky to catch her.
 - Wardrobe stays grayscale: black, white, gray, charcoal, matte silver or gunmetal hardware, no logos.
+- Keep the wardrobe freshly steamed through the loop. Allow natural drape, fabric rolls and soft folds, with no sharp storage fold lines, closet creases or unironed wrinkle patterns. Keep her boots on throughout.
 - Color anchors: blue eyes, pink lips, blonde hair.
 - Character design brief: 27-year-old Scandinavian-coded woman, exactly 5'11", long natural blonde hair with movement, bright blue eyes, natural full pink lips, believable skin texture, lean athletic model-proportioned frame.
 - Prompt anchors: muted background, grayscale environment, subject is the only real color in frame, RED Komodo / Cooke 85mm language, subtle Kodak grain, blue-eyes / pink-lips / blonde-hair triad.

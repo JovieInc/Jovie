@@ -105,6 +105,8 @@ export function ChatAvatarUploadCard() {
 
   const handleFile = useCallback(
     (file: File) => {
+      if (pendingRef.current.profileId) return;
+
       if (!selectedProfileId) {
         setState('error');
         setError('Select a profile before uploading a photo.');
@@ -171,44 +173,6 @@ export function ChatAvatarUploadCard() {
     [handleFile]
   );
 
-  const handleRetry = useCallback(() => {
-    setState('idle');
-    setError(null);
-    fileInputRef.current?.click();
-  }, []);
-
-  if (state === 'success') {
-    return (
-      <div className='system-b-chat-avatar-upload-state-card system-b-chat-avatar-upload-state-card-success'>
-        <div className='flex items-center gap-2 text-success'>
-          <Check className='h-4 w-4' aria-hidden='true' />
-          <span className='text-sm font-medium'>Profile photo updated</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (state === 'error') {
-    return (
-      <div className='system-b-chat-avatar-upload-state-card system-b-chat-avatar-upload-state-card-error'>
-        <div className='flex items-center justify-between gap-2'>
-          <div className='flex min-w-0 items-center gap-2 text-error'>
-            <X className='h-4 w-4 shrink-0' aria-hidden='true' />
-            <span className='text-sm break-words'>{error}</span>
-          </div>
-          <PlainButton
-            type='button'
-            onClick={handleRetry}
-            className='chat-avatar-upload-retry flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-error'
-          >
-            <RotateCw className='h-3 w-3' aria-hidden='true' />
-            Retry
-          </PlainButton>
-        </div>
-      </div>
-    );
-  }
-
   const uploading = state === 'uploading';
 
   return (
@@ -222,55 +186,93 @@ export function ChatAvatarUploadCard() {
         tabIndex={-1}
         aria-label='Choose Profile Photo File'
       />
-      <div className='system-b-chat-avatar-upload-card'>
-        <PlainButton
-          type='button'
-          onClick={handleClick}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          disabled={uploading || !selectedProfileId}
-          data-uploading={uploading ? '' : undefined}
-          className={cn(
-            'chat-avatar-upload-dropzone system-b-chat-avatar-upload-dropzone',
-            isDragOver && 'system-b-chat-avatar-upload-dropzone-active'
-          )}
-        >
-          <div className='flex flex-col items-center gap-3'>
-            {uploading ? (
-              <>
-                <Loader2
-                  className='h-8 w-8 animate-spin text-accent'
-                  aria-hidden='true'
-                />
-                <span className='text-sm text-secondary-token'>
-                  Uploading...
-                </span>
-              </>
-            ) : (
-              <>
-                <span className='system-b-chat-avatar-upload-icon-shell'>
-                  <ImagePlus
-                    className={cn(
-                      'h-5 w-5',
-                      isDragOver ? 'text-accent' : 'text-tertiary-token'
-                    )}
+      <div role='status' className='sr-only'>
+        {uploading && 'Uploading profile photo…'}
+        {state === 'success' && 'Profile photo updated'}
+      </div>
+      {state === 'success' && (
+        <div className='system-b-chat-avatar-upload-state-card system-b-chat-avatar-upload-state-card-success'>
+          <div
+            aria-hidden='true'
+            className='flex items-center gap-2 text-success'
+          >
+            <Check className='h-4 w-4' aria-hidden='true' />
+            <span className='text-sm font-medium'>Profile photo updated</span>
+          </div>
+        </div>
+      )}
+      {state === 'error' && (
+        <div className='system-b-chat-avatar-upload-state-card system-b-chat-avatar-upload-state-card-error'>
+          <div className='flex items-center justify-between gap-2'>
+            <div className='flex min-w-0 items-center gap-2 text-error'>
+              <X className='h-4 w-4 shrink-0' aria-hidden='true' />
+              <span role='alert' className='text-sm break-words'>
+                {error}
+              </span>
+            </div>
+            <PlainButton
+              type='button'
+              onClick={handleClick}
+              disabled={!selectedProfileId}
+              className='chat-avatar-upload-retry flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-error'
+            >
+              <RotateCw className='h-3 w-3' aria-hidden='true' />
+              Retry
+            </PlainButton>
+          </div>
+        </div>
+      )}
+      {(state === 'idle' || uploading) && (
+        <div className='system-b-chat-avatar-upload-card'>
+          <PlainButton
+            type='button'
+            onClick={handleClick}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            disabled={uploading || !selectedProfileId}
+            data-uploading={uploading ? '' : undefined}
+            className={cn(
+              'chat-avatar-upload-dropzone system-b-chat-avatar-upload-dropzone',
+              isDragOver && 'system-b-chat-avatar-upload-dropzone-active'
+            )}
+          >
+            <div className='flex flex-col items-center gap-3'>
+              {uploading ? (
+                <>
+                  <Loader2
+                    className='h-8 w-8 animate-spin text-accent'
                     aria-hidden='true'
                   />
-                </span>
-                <div>
-                  <span className='text-sm font-medium text-primary-token'>
-                    Drop your photo here or click to upload
+                  <span className='text-sm text-secondary-token'>
+                    Uploading…
                   </span>
-                  <p className='mt-1 text-xs text-tertiary-token'>
-                    JPEG, PNG, WebP, or HEIC
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-        </PlainButton>
-      </div>
+                </>
+              ) : (
+                <>
+                  <span className='system-b-chat-avatar-upload-icon-shell'>
+                    <ImagePlus
+                      className={cn(
+                        'h-5 w-5',
+                        isDragOver ? 'text-accent' : 'text-tertiary-token'
+                      )}
+                      aria-hidden='true'
+                    />
+                  </span>
+                  <div>
+                    <span className='text-sm font-medium text-primary-token'>
+                      Drop your photo here or click to upload
+                    </span>
+                    <p className='mt-1 text-xs text-tertiary-token'>
+                      JPEG, PNG, WebP, or HEIC
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+          </PlainButton>
+        </div>
+      )}
     </>
   );
 }

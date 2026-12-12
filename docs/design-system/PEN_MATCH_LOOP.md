@@ -1,7 +1,8 @@
 # Pen match loop
 
-Pen is the master design canvas (`DESIGN.md`). This loop makes production
-match the locked Pen frames and keeps it matching. Any worker can run it:
+Optional parity loop (not an agent ship prerequisite — see
+[`INVARIANTS_TO_CODE.md`](./INVARIANTS_TO_CODE.md)). Where locked bindings
+exist, production should match committed Pen stills. Any worker can run it:
 Claude, Codex or Summer. Tim only locks frames; everything else is the loop's.
 
 ## Homepage hero handoff
@@ -53,7 +54,7 @@ itself on the first run where every judged surface matches.
 
 1. **Find.** Read the loop issue. Take the surface at the top of the list.
 2. **Load.** `pnpm design:pen-refs --surface <surface>` (or `--route`, or
-   no argument to resolve from your diff). Open every still it lists before
+   no argument to resolve from your diff). Open every still it lists when doing
    touching code. Exit 2 means no locked frame: send Tim a lock request with
    screenshots, and do not design it in code. Exit 1 means a reference is
    broken: repair the binding first.

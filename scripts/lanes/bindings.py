@@ -44,6 +44,7 @@ from pathlib import Path
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import append_json_object, atomic_write_text  # noqa: E402
+import checkout_capacity, checkout_recovery  # noqa: E402
 
 POLICY = Path(__file__).resolve().parent / "routing.json"
 REPAIR_STATES = frozenset({"BEHIND", "DIRTY"})
@@ -801,6 +802,7 @@ def run(lane, host, binding: Binding, name: str, spec: dict, *, issue=None, pr=N
             return ran.stdout.strip()
         try:
             lane.require_disk(host, "binding-checkout")
+            checkout_capacity.reserve(binding.repo, worktree)
             worktree.parent.mkdir(parents=True, exist_ok=True)
             if pr is not None:
                 fetch(lane, host, binding, log, "main", branch)
@@ -838,7 +840,7 @@ def run(lane, host, binding: Binding, name: str, spec: dict, *, issue=None, pr=N
                 receipt.update(verdict="not-shippable", reasons=[declined])
             elif receipt["verdict"] == "no-change" and agent.returncode != 0:
                 receipt.update(verdict="provider-error", reasons=[f"agent-exit:{agent.returncode}"])
-        except lane.DiskAdmissionError as error:
+        except (lane.DiskAdmissionError, checkout_capacity.CheckoutCapacityError) as error:
             receipt.update(verdict="disk-held", reasons=[str(error)])
         except Exception as error:  # a broken run must still leave a receipt and free its issue
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
@@ -914,22 +916,7 @@ def _publish_repair(lane, branch: str, worktree: Path, git, pr: dict) -> dict:
 
 
 def cleanup(lane, binding: Binding, worktree: Path, branch: str | None, receipt: dict) -> None:
-    """Unpublished or uncommitted work is preserved; a clean, pushed checkout is removed."""
-    if not worktree.exists():
-        return
-    if receipt.get("verdict") != "disk-held":
-        lane.reap_run_processes(worktree, receipt)
-    status = lane.sh(["git", "status", "--porcelain", *lane.disk_guard.SOURCE_PATHSPEC], cwd=worktree)
-    unpushed = lane.sh(["git", "rev-list", "--count", "HEAD", "--not", "--remotes=origin"], cwd=worktree)
-    # No agent ran in a setup failure, so the checkout holds no work worth preserving.
-    if not setup_failed(receipt) and (
-            receipt.get("verdict") == "disk-held" or status.returncode or status.stdout.strip()
-            or unpushed.returncode or unpushed.stdout.strip() != "0"):
-        lane.preserve_repair(worktree, receipt)
-        return
-    lane.sh(["git", "worktree", "remove", "--force", str(worktree)], cwd=binding.repo)
-    if branch:
-        lane.sh(["git", "branch", "-D", branch], cwd=binding.repo)
+    checkout_recovery.cleanup_binding(lane, binding.repo, worktree, branch, receipt, setup_failed)
 
 
 def finish_issue(lane, host, binding: Binding, name: str, linear, issue, receipt: dict) -> None:

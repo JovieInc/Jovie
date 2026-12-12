@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { SummerCardInput } from './summer-cards';
+import type { SummerCard, SummerCardInput } from './summer-cards';
 
 /**
  * Id and payload digests stay out of `summer-cards.ts`. HUD stories import
@@ -35,10 +35,19 @@ export function summerCardPayloadDigest(input: SummerCardInput): string {
       : []),
     // Appended only when filed, for the same replay reason.
     ...(input.facts?.length ? [input.facts] : []),
+    ...(input.buyerScreenshot ? [input.buyerScreenshot] : []),
     // Appended only when declared, for the same replay reason.
     ...(input.risk || input.confidence
       ? [input.risk ?? null, input.confidence ?? null]
       : []),
   ]);
   return createHash('sha256').update(canonical).digest('hex');
+}
+
+/** Any change to the stored card (feedback, deadline) is a new revision. */
+export function summerCardRevision(card: SummerCard): string {
+  return createHash('sha256')
+    .update(JSON.stringify(card))
+    .digest('hex')
+    .slice(0, 32);
 }

@@ -329,3 +329,103 @@ test('FS-010 flags colour grades and forced colour overrides on finished UI', ()
   ])
     assert.deepEqual(ids(line), [], line);
 });
+
+test('marketing CSS audit rejects small type and hard footer rules, then passes their fixes', () => {
+  const root = mkdtempSync(join(tmpdir(), 'frontend-skill-marketing-'));
+  const footer = 'apps/web/components/site/MarketingFooter.css';
+  const pricing = 'apps/web/components/features/pricing/Labels.css';
+  const write = (file, source) => {
+    const path = join(root, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, source);
+  };
+  const audit = () =>
+    spawnSync(process.execPath, [SCRIPT, '--marketing-css', '--json'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+  try {
+    const empty = audit();
+    assert.equal(empty.status, 2);
+    assert.equal(empty.stdout, '');
+    assert.match(empty.stderr, /No marketing stylesheets found/);
+    write(pricing, '.amount {');
+    const malformed = audit();
+    assert.equal(malformed.status, 2);
+    assert.equal(malformed.stdout, '');
+    assert.match(malformed.stderr, /Unclosed block/);
+
+    write(
+      footer,
+      `.marketing-footer-premium {
+  --mf-fade-rule: linear-gradient(to right, transparent, var(--mf-hairline), black);
+  border-top: var(--space-px) solid var(--mf-hairline);
+}
+@media (width < 480px) {
+  .marketing-footer-premium .mf-baseband { border-block-start: solid 1px currentColor; }
+}`
+    );
+    write(
+      pricing,
+      `.amount {
+  font-size: 11.99px;
+  font-size: .6875rem;
+  font: 500
+    .7rem/1 var(--font-sans);
+}`
+    );
+    write(
+      'apps/web/components/features/chat/Labels.css',
+      '.amount {font-size: 10px}'
+    );
+    const red = audit();
+    assert.equal(red.status, 1, red.stderr);
+    const report = JSON.parse(red.stdout);
+    assert.equal(report.scannedFiles, 2);
+    assert.deepEqual(
+      report.findings.map(({ id, file, line }) => [id, file, line]),
+      [
+        ['ASR-005', pricing, 2],
+        ['ASR-005', pricing, 3],
+        ['ASR-005', pricing, 4],
+        ['ASR-051', footer, 2],
+        ['ASR-051', footer, 3],
+        ['ASR-051', footer, 6],
+      ]
+    );
+
+    write(
+      footer,
+      `.marketing-footer-premium {
+  --mf-fade-rule: linear-gradient(to right, transparent, var(--mf-hairline), transparent);
+  border-top: var(--space-px) solid transparent;
+  border-image: var(--mf-fade-rule) 1;
+}
+.marketing-footer-premium .mf-baseband {
+  border-block-start: 1px solid var(--mf-hairline);
+  border-image: linear-gradient(90deg, transparent 5%, var(--mf-hairline), transparent 95%) 1;
+}
+.marketing-footer-premium .mf-link, .selection-card { border-top: 1px solid currentColor; }`
+    );
+    write(
+      pricing,
+      `.amount {
+  /* font-size: 1px */
+  font-size: 12px;
+  font-size: .75rem;
+  font-size: var(--text-xs);
+  font: 500 80% / 11px var(--font-sans);
+  font: 500 .75rem/1 var(--font-sans);
+}`
+    );
+    const green = audit();
+    assert.equal(green.status, 0, green.stderr);
+    assert.deepEqual(JSON.parse(green.stdout), {
+      schema: 'jovie.frontend-skill-check/v1',
+      scannedFiles: 2,
+      findings: [],
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

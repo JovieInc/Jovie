@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
+import type { PlaybackState } from './track-audio-state';
+
+export type { PlaybackState } from './track-audio-state';
 
 export interface AudioTrackSource {
   readonly id: string;
@@ -27,34 +30,6 @@ export interface AudioTrackSource {
 export interface ToggleTrackOptions {
   /** Ordered playable context for next/previous transport in the shell player. */
   readonly queue?: readonly AudioTrackSource[];
-}
-
-export interface PlaybackState {
-  readonly activeTrackId: string | null;
-  readonly isPlaying: boolean;
-  readonly playbackStatus: 'idle' | 'loading' | 'playing' | 'paused' | 'error';
-  readonly lastErrorReason:
-    | 'play_rejected'
-    | 'media_error'
-    | 'missing_source'
-    | null;
-  readonly currentTime: number;
-  readonly duration: number;
-  readonly trackTitle: string | null;
-  readonly releaseTitle: string | null;
-  readonly artistName: string | null;
-  readonly artworkUrl: string | null;
-  readonly hasLyrics: boolean;
-  /** Analyzed tempo for the active track, when known. Null when absent — never fabricated. */
-  readonly bpm: number | null;
-  /** Musical/Camelot key for the active track, when known. Null when absent — never fabricated. */
-  readonly musicalKey: string | null;
-  readonly queueLength: number;
-  readonly queueIndex: number;
-  readonly hasNext: boolean;
-  readonly hasPrevious: boolean;
-  /** Bumps per user-started track, never on auto-advance or next/previous. */
-  readonly userStartSeq: number;
 }
 
 let _audio: HTMLAudioElement | null = null;
@@ -130,6 +105,8 @@ function getQueueTrackAt(index: number): AudioTrackSource | null {
 /** The fields that describe no loaded track (failure and stop share them). */
 const NO_TRACK = {
   activeTrackId: null,
+  volume: 1,
+  muted: false,
   currentTime: 0,
   duration: 0,
   trackTitle: null,
@@ -315,6 +292,26 @@ function seekToTime(time: number): void {
   if (!audio || !Number.isFinite(time)) return;
   if (!Number.isFinite(audio.duration) || audio.duration === 0) return;
   audio.currentTime = Math.max(0, Math.min(time, audio.duration));
+}
+
+function setVolume(volume: number): void {
+  const audio = getAudio();
+  if (!audio || !Number.isFinite(volume)) return;
+  audio.volume = Math.max(0, Math.min(1, volume));
+  audio.muted = false;
+  setState({ volume: audio.volume, muted: audio.muted });
+}
+
+function toggleMute(): void {
+  const audio = getAudio();
+  if (!audio) return;
+  audio.muted = !audio.muted;
+  setState({ muted: audio.muted });
+}
+
+function seekBy(seconds: number): void {
+  const audio = getAudio();
+  if (audio && state.activeTrackId) seekToTime(audio.currentTime + seconds);
 }
 
 function notifyPlaybackError(reason: PlaybackState['lastErrorReason']): void {
@@ -709,6 +706,9 @@ export function useTrackAudioPlayer(watch = true) {
     playNext,
     playPrevious,
     seek,
+    seekBy,
+    setVolume,
+    toggleMute,
     stop,
     onError,
     pauseForInterruption: pausePlaybackForInterruption,

@@ -38,6 +38,11 @@ export const NearDeadline: Story = {
   args: DECISION_CARD_STORY_STATES.NearDeadline,
 };
 
+/** A design candidate: the new Pen frame leads, the live page beside it. */
+export const DesignCandidate: Story = {
+  args: DECISION_CARD_STORY_STATES.DesignCandidate,
+};
+
 /** Tim decided; the action slot holds the outcome. */
 export const Decided: Story = { args: DECISION_CARD_STORY_STATES.Decided };
 

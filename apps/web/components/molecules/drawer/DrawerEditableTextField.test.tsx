@@ -85,7 +85,7 @@ describe('DrawerEditableTextField', () => {
     });
   });
 
-  it('resets the draft when the backing value changes mid-edit', () => {
+  it('preserves the draft when the backing value changes mid-edit', () => {
     const { rerender } = render(
       <DrawerEditableTextField label='Label' value='Original' editable />
     );
@@ -99,9 +99,12 @@ describe('DrawerEditableTextField', () => {
       <DrawerEditableTextField label='Label' value='Replacement' editable />
     );
 
-    expect(
-      screen.queryByRole('textbox', { name: 'Edit Label' })
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Edit Label' })).toHaveValue(
+      'Unsaved draft'
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Discard draft for Label' })
+    );
     expect(screen.getByText('Replacement')).toBeInTheDocument();
   });
 

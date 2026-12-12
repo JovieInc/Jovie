@@ -395,3 +395,15 @@ export function findLastAssistantIndex(
   }
   return -1;
 }
+
+export function quoteDocumentSelection(
+  title: string,
+  text: string,
+  draft: string
+) {
+  const quote = text
+    .split(/\r?\n/)
+    .map(line => `> ${line}`)
+    .join('\n');
+  return `From “${title}”:\n${quote}\n\n${draft}`;
+}

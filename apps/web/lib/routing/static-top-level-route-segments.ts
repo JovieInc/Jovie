@@ -93,6 +93,7 @@ export const STATIC_TOP_LEVEL_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'product',
   'product-screenshots',
   'product-shots',
+  'profile-personalization',
   'proof',
   'r',
   'renders',

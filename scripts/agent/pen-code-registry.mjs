@@ -14,6 +14,10 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { posix, resolve } from 'node:path';
+
+export const UI_PUBLIC_INDEX_PATH = 'packages/ui/index.ts';
 
 export const CODE_REGISTRY_PATH =
   'apps/web/data/marketing/componentRegistry.ts';
@@ -72,4 +76,37 @@ export function deriveCodeRegisteredIdentities({ cwd = process.cwd() } = {}) {
     );
   }
   return { ids, byKind, total };
+}
+
+export function hasPublicExports(repoRoot, component) {
+  const { component: componentExport, props } = component.publicExports ?? {};
+  if (
+    typeof componentExport !== 'string' ||
+    typeof props !== 'string' ||
+    !existsSync(resolve(repoRoot, UI_PUBLIC_INDEX_PATH))
+  ) {
+    return false;
+  }
+
+  const owner = component.source.replace(/\.tsx?$/, '');
+  const valueExports = new Set();
+  const typeExports = new Set();
+  const index = readFileSync(resolve(repoRoot, UI_PUBLIC_INDEX_PATH), 'utf8');
+  for (const [, typeOnly, names, target] of index.matchAll(
+    /^export\s+(type\s+)?\{([^}]+)\}\s+from\s+['"](\.\/[^'"]+)['"]/gm
+  )) {
+    if (posix.join('packages/ui', target) !== owner) continue;
+    for (const namedExport of names.split(',')) {
+      const [name, alias] = namedExport
+        .trim()
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/);
+      const exports =
+        typeOnly || /^\s*type\s+/.test(namedExport)
+          ? typeExports
+          : valueExports;
+      if (name === (alias ?? name)) exports.add(name);
+    }
+  }
+  return valueExports.has(componentExport) && typeExports.has(props);
 }

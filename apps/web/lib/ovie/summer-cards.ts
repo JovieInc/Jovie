@@ -41,6 +41,36 @@ const optionalText = (max: number) =>
     .optional()
     .transform(value => (value ? value : null));
 
+/** An existing private Visual QA capture. The image route applies operator access. */
+export const summerBuyerScreenshotSchema = z
+  .object({
+    screenId: z
+      .string()
+      .regex(/^[a-z0-9-]+\/[a-z0-9-]+$/u)
+      .max(100),
+    screenName: z.string().trim().min(1).max(100),
+    capturedAt: z.iso.datetime(),
+    runId: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/u),
+    surfaceId: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/u),
+  })
+  .strict();
+
+export type SummerBuyerScreenshot = z.infer<typeof summerBuyerScreenshotSchema>;
+
+export function summerBuyerScreenshotHref(
+  capture: SummerBuyerScreenshot
+): string {
+  return `/api/admin/hud/visual-qa/${capture.runId}/${capture.surfaceId}/after`;
+}
+
+export function isFreshSummerBuyerScreenshot(
+  capture: SummerBuyerScreenshot,
+  now: Date
+): boolean {
+  const age = now.getTime() - Date.parse(capture.capturedAt);
+  return age >= 0 && age < 7 * 24 * 60 * 60 * 1000;
+}
+
 export const summerCardInputSchema = z
   .object({
     idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,128}$/u),
@@ -74,6 +104,7 @@ export const summerCardInputSchema = z
       .array(z.string().trim().min(1).max(DECISION_CARD_COPY_LIMITS.fact))
       .max(DECISION_CARD_COPY_LIMITS.facts)
       .default([]),
+    buyerScreenshot: summerBuyerScreenshotSchema.optional(),
     /** When the default applies. Omitted: 48 hours after filing; capped at 14 days. */
     decideBy: z
       .string()
@@ -112,6 +143,17 @@ export const summerCardInputSchema = z
         'declare either risk and confidence or decideBy, defaultDecision and defaultIfSilent, not both; the ship policy writes the silence copy',
     }
   )
+  .refine(
+    card =>
+      !card.buyerScreenshot ||
+      (card.kind === 'taste' &&
+        card.product === 'jov' &&
+        card.defaultDecision === 'none'),
+    {
+      path: ['buyerScreenshot'],
+      message: 'buyer screenshots require a Jovie taste card with no default',
+    }
+  )
   .refine(card => card.kind !== 'spend' || card.preflightReceiptId, {
     path: ['preflightReceiptId'],
     message: 'spend cards require a purchase-admission preflight receipt',
@@ -143,7 +185,7 @@ export type SummerCardInput = Omit<
 export const summerCardDecisionSchema = z
   .object({
     decision: z.enum(['approve', 'reject']),
-    comment: z.string().trim().max(2000).optional(),
+    comment: z.string().max(2000).optional(),
   })
   .strict();
 
@@ -176,6 +218,7 @@ export type SummerCard = {
   readonly evidence: readonly string[];
   /** Filed facts; empty on cards filed before the copy contract. */
   readonly facts?: readonly string[];
+  readonly buyerScreenshot?: SummerBuyerScreenshot;
   readonly status: SummerCardStatus;
   readonly comment: string | null;
   readonly createdAt: string;
@@ -188,6 +231,26 @@ export type SummerCard = {
   readonly feedback: readonly SummerCardFeedback[];
   readonly feedbackAt: string | null;
 };
+
+/** One fresh, unanswered buyer check enters the queue at a time. */
+export function pendingSummerInboxCards(
+  cards: readonly SummerCard[],
+  now: Date
+): SummerCard[] {
+  const pending = cards.filter(card => card.status === 'pending');
+  const buyer = pending
+    .filter(
+      card =>
+        card.buyerScreenshot &&
+        Date.parse(card.decideBy) > now.getTime() &&
+        isFreshSummerBuyerScreenshot(card.buyerScreenshot, now)
+    )
+    .sort(
+      (a, b) =>
+        a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)
+    )[0];
+  return pending.filter(card => !card.buyerScreenshot || card === buyer);
+}
 
 export type SummerCardFeedback = {
   readonly comment: string;

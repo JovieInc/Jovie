@@ -21,7 +21,7 @@ describe('profile miss destination', () => {
     expect(html).toContain('We can&#x27;t find that page.');
   });
 
-  it('leaves the single noindex tag to Next', () => {
-    expect(metadata).toEqual({ title: { absolute: 'Jovie' } });
+  it('clears inherited indexing directives and leaves noindex to Next', () => {
+    expect(metadata).toEqual({ title: { absolute: 'Jovie' }, robots: null });
   });
 });

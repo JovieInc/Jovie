@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 type Step = {
   name?: string;
   run?: string;
+  uses?: string;
   if?: string;
   env?: Record<string, string>;
+  with?: Record<string, string>;
   'continue-on-error'?: boolean;
 };
 type Workflow = { jobs: Record<string, { steps: Step[] }> };
@@ -47,6 +49,47 @@ describe('build-output performance ratchets are wired as blocking steps', () => 
       const budget = steps.find(step => step.name === BUDGET_STEP);
       const render = steps.find(step => step.name === RENDER_STEP);
       expect(budget?.run).toBe(BUDGET_RUN);
+      const retention = steps.find(
+        step => step.name === 'Retain route JS attribution'
+      );
+      if (build === 'Build exact combined head') {
+        const stage = steps.find(
+          step => step.name === 'Stage route JS attribution'
+        );
+        expect(stage?.if).toBe(
+          "failure() && steps.route-js-budget.outcome == 'failure' && hashFiles('route-js-attribution.json') != ''"
+        );
+        expect(stage?.run).toBe(
+          'node .github/scripts/guard-playwright-artifacts.mjs --run -- true'
+        );
+        expect(stage?.env?.PLAYWRIGHT_ARTIFACT_PATHS).toBe(
+          budget?.env?.ROUTE_JS_DIAGNOSTIC_ARTIFACT
+        );
+        expect(names.indexOf('Stage route JS attribution')).toBeGreaterThan(
+          names.indexOf(BUDGET_STEP)
+        );
+        expect(names.indexOf('Retain route JS attribution')).toBeGreaterThan(
+          names.indexOf('Stage route JS attribution')
+        );
+        expect(retention?.if).toBe(
+          "failure() && steps.stage-route-js-attribution.outcome == 'success' && hashFiles('route-js-attribution.json') != ''"
+        );
+        expect(retention?.uses).toBe(
+          './.github/actions/upload-safe-playwright-artifact'
+        );
+        expect(retention?.with?.['if-no-files-found']).toBe('error');
+      } else {
+        expect(retention?.if).toBe(
+          "failure() && steps.route-js-budget.outcome == 'failure'"
+        );
+      }
+      expect(retention?.with?.path).toBe(
+        budget?.env?.ROUTE_JS_DIAGNOSTIC_ARTIFACT
+      );
+      expect(retention?.with?.path).toMatch(/route-js-attribution\.json$/);
+      expect(names.indexOf('Retain route JS attribution')).toBeGreaterThan(
+        names.indexOf(BUDGET_STEP)
+      );
       expect(render?.run).toBe(RENDER_RUN);
       expect(names.indexOf(BUDGET_STEP)).toBeGreaterThan(names.indexOf(build));
       expect(names.indexOf(RENDER_STEP)).toBeGreaterThan(

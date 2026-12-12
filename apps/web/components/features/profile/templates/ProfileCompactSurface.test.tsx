@@ -11,6 +11,7 @@ import {
 import type { DynamicOptions } from 'next/dist/shared/lib/app-dynamic';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import {
   COMPACT_PROFILE_ARTIST as artist,
   DISCORD_PROFILE_LINK,
@@ -348,7 +349,7 @@ describe('ProfileCompactSurface', () => {
     });
     expect(link).toHaveAttribute(
       'href',
-      `/?utm_source=profile&utm_artist=${artist.handle}`
+      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${artist.handle}`
     );
   });
 
@@ -390,6 +391,7 @@ describe('ProfileCompactSurface', () => {
     expect(menu).not.toHaveClass('profile-top-chrome-icon');
     expect(back).toHaveClass('bg-transparent', 'text-primary-token/78');
     expect(menu).toHaveClass('bg-transparent', 'text-primary-token/78');
+    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
   it('shows the back control on the public profile root for a signed-in session', () => {

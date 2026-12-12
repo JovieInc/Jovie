@@ -1,17 +1,6 @@
 /**
- * Changelog Auto-Filter Rules
- *
- * Safety net that catches internal entries even when developers forget
- * to add the [internal] prefix. Mirror of the TypeScript copy at
- * apps/web/lib/changelog-filter-rules.ts — the two copies must stay
- * rule-for-rule identical; the parity test in
- * apps/web/lib/__tests__/changelog-parser.test.ts compares both rule lists
- * and their classification behavior.
- */
-
-/**
- * Vendor names that should never appear in public changelog entries.
- * Exported for the cross-language parity test.
+ * Changelog auto-filter and deterministic writing rules (parity-pinned with
+ * apps/web/lib/changelog-filter-rules.ts).
  */
 export const VENDOR_NAMES = [
   'Clerk',
@@ -178,6 +167,28 @@ function hasVendorLeak(entry) {
  * @param {string} entry - The entry text (without the leading "- ")
  * @returns {boolean} true if the entry should be hidden from public changelog
  */
+/** Normalize legacy "public" markers/receipts to the artist audience. */
+export function normalizeChangelogAudience(value) {
+  if (value === 'artists' || value === 'public') return 'artists';
+  if (value === 'developers') return 'developers';
+  return null;
+}
+
+/** Public API/CLI/MCP/agent-tool patterns (developer surfaces only). */
+export const DEVELOPER_AUDIENCE_PATTERNS = [
+  /\b(?:OpenAPI|MCP|SDK|CLI|GraphQL|REST API|JSON Schema|JSON-LD)\b/,
+  /\bpublic API(?:\s+contract)?\b/i,
+  /\b(?:AI )?agents? can discover\b/i,
+  /\bagent tools?\b/i,
+  /\bpublic tool list\b/i,
+  /\bstable platform IDs?\b/i,
+  /\bHTTP\s+(?:GET|POST|PUT|PATCH|DELETE|header|status|429|503)\b/i,
+];
+
+export function isDeveloperOnlyCopy(entry) {
+  return DEVELOPER_AUDIENCE_PATTERNS.some(pattern => pattern.test(entry));
+}
+
 export function isInternalEntry(entry) {
   if (hasVendorLeak(entry)) return true;
   for (const pattern of INTERNAL_PATTERNS) {
@@ -188,7 +199,7 @@ export function isInternalEntry(entry) {
   return false;
 }
 
-/** A customer outcome must not publish test, agent, or source-maintenance copy. */
+/** A public changelog outcome must not publish test, agent, or source-maintenance copy. */
 export function isCustomerCopy(entry) {
   return (
     !isInternalEntry(entry) &&
@@ -198,15 +209,12 @@ export function isCustomerCopy(entry) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Customer changelog copy rules (deterministic; no model, no network).
-//
-// One headline rule for two owners: the `customer-changelog/v1` marker in a
-// source PR body (Source Validation) and the editorial overlay in
-// apps/web/data/customer-changelog-editorial.json. The web projection applies
-// the same rule in apps/web/lib/customer-changelog-editorial.ts; the parity
-// test in __tests__/changelog-source-guard.test.mjs keeps the two in step.
-// ---------------------------------------------------------------------------
+/** Artist-facing copy must also keep developer/API/agent-tool details out. */
+export function isArtistCopy(entry) {
+  return isCustomerCopy(entry) && !isDeveloperOnlyCopy(entry);
+}
+
+// Deterministic copy rules (marker + editorial overlay; parity-tested).
 
 export const HEADLINE_MAX = 60;
 /** Markers in PRs created from this instant must pass the copy lint. */
@@ -251,23 +259,17 @@ export function splitHeadline(text) {
     : null;
 }
 
-/**
- * Words that describe how we build, not what a customer gets. Each entry is
- * [pattern, what to write instead].
- * @type {[RegExp, string][]}
- */
+/** @type {[RegExp, string][]} */
 const INTERNAL_WORDS = [
-  [/\bPRs?\b/, 'drop the pull request; say what changed for the customer'],
+  [/\bPRs?\b/, 'drop the pull request; say what changed for the reader'],
   [/\bdeploy(?:s|ed|ment|ments|ing)?\b/i, 'say "now" or "today", not a deploy'],
   [/\bCI\b/, 'leave the build pipeline out'],
   [/\b(?:feature )?flags?\b/i, 'say who has it: availability carries rollout'],
-  [/\bAPIs?\b/, 'name what the customer or their tools can do'],
-  [/\bendpoints?\b/i, 'name what the customer or their tools can do'],
   [/\bregress(?:ion|ions|ed)\b/i, 'describe how it works now'],
   [/\bstaging\b/i, 'leave environments out'],
   [/\bJOV-\d+\b/, 'leave issue ids out'],
   [
-    /\b(?:refactor(?:ed|ing)?|cron|webhooks?|backend|frontend|middleware)\b/i,
+    /\b(?:refactor(?:ed|ing)?|cron|backend|frontend|middleware)\b/i,
     'describe the outcome, not the implementation',
   ],
   [
@@ -276,10 +278,19 @@ const INTERNAL_WORDS = [
   ],
 ];
 
-/**
- * Phrases that read as an apology. Each entry is [pattern, the fix].
- * @type {[RegExp, string][]}
- */
+const DEV_AUDIENCE_HINT =
+  'belongs on the developer changelog (set "audience": "developers"), not the artist changelog';
+/** @type {[RegExp, string][]} */
+const ARTIST_ONLY_TECHNICAL_WORDS = [
+  [/\bAPIs?\b/, DEV_AUDIENCE_HINT],
+  [/\bendpoints?\b/i, DEV_AUDIENCE_HINT],
+  [/\bwebhooks?\b/i, DEV_AUDIENCE_HINT],
+  ...DEVELOPER_AUDIENCE_PATTERNS.map(
+    pattern => /** @type {[RegExp, string]} */ ([pattern, DEV_AUDIENCE_HINT])
+  ),
+];
+
+/** @type {[RegExp, string][]} */
 const UNFLATTERING_PHRASES = [
   [/\bagain\b/i, 'say what works now; "again" says it was broken'],
   [/\bfinally\b/i, 'drop "finally"'],
@@ -298,8 +309,9 @@ const UNFLATTERING_PHRASES = [
  * Lint the `text` of a release-worthy marker. Returns fix-it lines; empty
  * when the copy is publishable.
  */
-export function lintCustomerNoteCopy(text) {
+export function lintCustomerNoteCopy(text, { audience = 'artists' } = {}) {
   const value = String(text ?? '');
+  const resolvedAudience = normalizeChangelogAudience(audience) ?? 'artists';
   const problems = [];
   const split = splitHeadline(value);
   if (!split) {
@@ -320,6 +332,12 @@ export function lintCustomerNoteCopy(text) {
     const match = pattern.exec(value);
     if (match) problems.push(`internal word "${match[0]}": ${fix}.`);
   }
+  if (resolvedAudience === 'artists') {
+    for (const [pattern, fix] of ARTIST_ONLY_TECHNICAL_WORDS) {
+      const match = pattern.exec(value);
+      if (match) problems.push(`developer term "${match[0]}": ${fix}.`);
+    }
+  }
   for (const [pattern, fix] of UNFLATTERING_PHRASES) {
     const match = pattern.exec(value);
     if (match) problems.push(`unflattering phrasing "${match[0]}": ${fix}.`);
@@ -337,7 +355,141 @@ export function isCopyLintApplicable(createdAt) {
  * internal, or predates the lint (older PRs keep their admission contract).
  */
 export function customerNoteCopyProblems(note, createdAt) {
-  return note?.releaseWorthy === true && isCopyLintApplicable(createdAt)
-    ? lintCustomerNoteCopy(note.text)
+  if (note?.releaseWorthy !== true || !isCopyLintApplicable(createdAt))
+    return [];
+  const audience = normalizeChangelogAudience(note.audience) ?? 'artists';
+  const problems = lintCustomerNoteCopy(note.text, { audience });
+  if (!isWritingLintApplicable(createdAt)) return problems;
+  // v2 repeats some v1 checks on the rendered split; report each phrase once.
+  for (const problem of lintCustomerNoteWriting(note.text, { audience })) {
+    const phrase = /"([^"]+)"/.exec(problem)?.[1];
+    const repeated = phrase
+      ? problems.some(seen => seen.includes(phrase))
+      : problems.includes(problem);
+    if (!repeated && !problem.startsWith('headline ')) problems.push(problem);
+  }
+  return problems;
+}
+
+// Deterministic writing rules (rendered headline + lead; zero LLM).
+export const COPY_LINT_V2_FROM = '2026-11-30T00:00:00Z';
+export const LEAD_MAX = 240;
+const LEAD_MAX_SENTENCES = 2;
+/** A lead must add at least this many content words the headline lacks. */
+const LEAD_MIN_NEW_WORDS = 2;
+
+const STOPWORDS = new Set(
+  'the and for you your with from that this now are can its into onto when after before about than then them they their our out all any was were has have had who what how why where which while also just more most less over under per not but get gets new'.split(
+    ' '
+  )
+);
+
+function contentStems(text) {
+  /** @type {string[]} */
+  const words =
+    String(text)
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) ?? [];
+  return new Set(
+    words
+      .filter(w => w.length >= 3 && !STOPWORDS.has(w))
+      .map(w => w.slice(0, 5))
+  );
+}
+
+/** @type {[RegExp, string][]} */
+const WRITING_PATTERNS = [
+  [/[—–]|\s-\s/, 'no em or en dashes: use a comma, a colon or two sentences'],
+  [/\bno longer\b/i, 'say what works now, not what used to go wrong'],
+  [
+    /\b(?:zero|anytime|instantly|guarantee[sd]?|always|never|everyone|everywhere|anywhere|100 ?%)\b|\bany (?:window|device|screen|browser|size)\b|\b(?:every|all) creators?\b/i,
+    'absolute claim: say exactly what was shipped and where it applies',
+  ],
+  [
+    /\b(?:eligible|seamless(?:ly)?|effortless(?:ly)?|simply|easily|various|robust|powerful|enhanced|improved experience|better experience)\b/i,
+    'vague word: name the thing or the step instead',
+  ],
+  [
+    /,\s+not\s+(?:a|an|the|just|only)\b/i,
+    'say what it does; drop the "not X" contrast',
+  ],
+  [
+    /\b(?:[Ww]e|[Ww]e're|[Ww]e've|[Oo]ur|[Oo]urs|us)\b/,
+    'write to the customer; leave "we" and "our" out',
+  ],
+];
+
+/**
+ * Every v2 writing problem for one rendered entry; empty when it passes.
+ * `lead` may be empty when the whole sentence is the headline.
+ */
+export function changelogWritingProblems({
+  headline,
+  lead,
+  audience = 'artists',
+}) {
+  const head = String(headline ?? '').trim();
+  const body = String(lead ?? '').trim();
+  const resolvedAudience = normalizeChangelogAudience(audience) ?? 'artists';
+  const problems = [];
+  for (const problem of headlineProblems(head))
+    problems.push(`headline ${problem}`);
+  if (body) {
+    if (body.length > LEAD_MAX)
+      problems.push(`lead is ${body.length} characters (max ${LEAD_MAX})`);
+    if (!/^[\p{Lu}\p{N}"“]/u.test(body))
+      problems.push('lead must start with a capital letter');
+    if (!/[.!?]["”]?$/.test(body))
+      problems.push('lead must end as a full sentence, with a period');
+    const sentences = body.split(/(?<=[.!?])\s+(?=[\p{Lu}\p{N}])/u).length;
+    if (sentences > LEAD_MAX_SENTENCES)
+      problems.push(
+        `lead has ${sentences} sentences (max ${LEAD_MAX_SENTENCES})`
+      );
+    const headStems = contentStems(head);
+    const added = [...contentStems(body)].filter(stem => !headStems.has(stem));
+    if (added.length < LEAD_MIN_NEW_WORDS)
+      problems.push(
+        'lead restates the headline: use it to add what changed, where, or for whom'
+      );
+  }
+  const text = `${head} ${body}`;
+  for (const [pattern, fix] of WRITING_PATTERNS) {
+    const match = pattern.exec(text);
+    if (match) problems.push(`"${match[0].trim() || match[0]}": ${fix}`);
+  }
+  for (const [pattern, fix] of INTERNAL_WORDS) {
+    const match = pattern.exec(text);
+    if (match) problems.push(`internal word "${match[0]}": ${fix}`);
+  }
+  if (resolvedAudience === 'artists') {
+    for (const [pattern, fix] of ARTIST_ONLY_TECHNICAL_WORDS) {
+      const match = pattern.exec(text);
+      if (match) problems.push(`developer term "${match[0]}": ${fix}`);
+    }
+  }
+  for (const [pattern, fix] of UNFLATTERING_PHRASES) {
+    const match = pattern.exec(text);
+    if (match) problems.push(`unflattering phrasing "${match[0]}": ${fix}`);
+  }
+  if (isInternalEntry(text))
+    problems.push('reads as internal: a vendor or tooling detail leaked in');
+  return problems;
+}
+
+/** v2 problems for a marker's `text`, split the way the page renders it. */
+export function lintCustomerNoteWriting(text, { audience = 'artists' } = {}) {
+  const split = splitHeadline(text);
+  return split
+    ? changelogWritingProblems({
+        headline: split.headline,
+        lead: split.explanation,
+        audience,
+      })
     : [];
+}
+
+/** True when a PR created at `createdAt` is held to the v2 writing rules. */
+export function isWritingLintApplicable(createdAt) {
+  return Date.parse(createdAt) >= Date.parse(COPY_LINT_V2_FROM);
 }

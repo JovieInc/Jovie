@@ -36,7 +36,6 @@ import {
   runDesignConformance,
   runMergeGroupGuards,
   runStructural,
-  SCRIPT_CONTRACT_NODE_TESTS,
   SCRIPT_CONTRACT_VITEST_COMMAND,
   SOURCE_GUARDS,
   STRUCTURAL_DEFAULT_CONCURRENCY,
@@ -49,6 +48,7 @@ import {
   VALIDATION_LIFECYCLE_COVERAGE_COMMAND,
   webCiContractTestsCommand,
 } from '../../ci-fast-lanes.mjs';
+import { WEB_SOURCE_READ_GUARD_INPUTS } from '../web-source-read-tests.mjs';
 
 it('selects capacity behavior and coverage on collector, fixture and registry changes', () => {
   for (const file of [
@@ -296,7 +296,7 @@ const WEB_CI_CONTRACT_TESTS_COMMAND = webCiContractTestsCommand(
   ['tests/unit/ci/deploy-workflow.test.ts']
 );
 const STRUCTURAL_RUNNER_COVERAGE_COMMAND =
-  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/ci-fast-lanes.test.mjs lib/__tests__/ci-fast-public-openapi-guard.test.mjs lib/__tests__/ci-source-guard-pool.test.mjs lib/__tests__/ci-source-guard-pool.path-gates.test.mjs lib/__tests__/ci-fast-workflow-contract.test.mjs lib/__tests__/ci-fast-workflow-contract-argv.test.mjs lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs lib/__tests__/ci-fast-shard-fanin-contract.test.mjs --coverage --coverage.include=ci-fast-lanes.mjs --coverage.include=invariants/scanned-paths.mjs --coverage.include=lib/ci-repo-lanes.mjs --coverage.include=lib/ci-failure-excerpts.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-ci-fast-structural-coverage" --coverage.thresholds.statements=30 --coverage.thresholds.lines=32 --coverage.thresholds.branches=24 --coverage.thresholds.functions=27';
+  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/ci-fast-lanes.test.mjs lib/__tests__/ci-fast-source-guard-inventory.test.mjs lib/__tests__/ci-fast-public-openapi-guard.test.mjs lib/__tests__/ci-source-guard-pool.test.mjs lib/__tests__/ci-source-guard-pool.path-gates.test.mjs lib/__tests__/ci-fast-workflow-contract.test.mjs lib/__tests__/ci-fast-workflow-contract-argv.test.mjs lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs lib/__tests__/ci-fast-shard-fanin-contract.test.mjs --coverage --coverage.include=ci-fast-lanes.mjs --coverage.include=invariants/scanned-paths.mjs --coverage.include=lib/ci-repo-lanes.mjs --coverage.include=lib/ci-failure-excerpts.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-ci-fast-structural-coverage" --coverage.thresholds.statements=30 --coverage.thresholds.lines=32 --coverage.thresholds.branches=24 --coverage.thresholds.functions=27';
 const SUMMER_BRIDGE_COVERAGE_COMMAND =
   'pnpm --dir apps/web exec vitest run --config vitest.config.fast.mts app/api/internal/ovie/summer-bottleneck/route.test.ts --coverage --coverage.include=app/api/internal/ovie/summer-bottleneck/route.ts --coverage.include=lib/ovie/summer-admissions.ts --coverage.include=lib/ovie/summer-ci-audit.ts';
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
@@ -2240,22 +2240,20 @@ describe('source-read guard selection', () => {
       ? ['domain-write-guard']
       : [];
 
-  it.each(['pull_request', 'merge_group', 'push'])(
-    'runs profile conformance for adapters on %s',
-    event => {
-      expect(
-        selected(event, ['apps/web/lib/connectors/new-social/profile.ts'])
-      ).toContain('artist-profile-conformance');
-    }
-  );
+  const webTestGuards = [
+    'merge-group-unit-guards',
+    'node-environment-files',
+    'anti-slop',
+  ];
 
+  const registry = ['automation-registry', 'anti-slop'];
   it.each([
     [
       'scripts/lib/ci-schedule-inventory.mjs',
       ['ci-schedule-inventory', 'anti-slop'],
     ],
-    ['canon/automation-registry.jsonl', ['automation-registry', 'anti-slop']],
-    ['scripts/lanes/continuity_clock.py', ['automation-registry', 'anti-slop']],
+    ['canon/automation-registry.jsonl', ['agent-context', ...registry]],
+    ['scripts/lanes/continuity_clock.py', registry],
     [
       'scripts/lib/__tests__/ci-schedule-inventory.test.mjs',
       ['ci-schedule-inventory', 'anti-slop'],
@@ -2264,7 +2262,7 @@ describe('source-read guard selection', () => {
     ['.github/scripts/run-actionlint.sh', ['anti-slop']],
     [
       'apps/web/tests/unit/lib/auth/redis-command-budget.test.ts',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
+      webTestGuards,
     ],
     [
       'apps/web/app/api/cron/example/route.test.ts',
@@ -2278,25 +2276,17 @@ describe('source-read guard selection', () => {
         'anti-slop',
       ],
     ],
-    [
-      'apps/web/eslint-rules/rule.test.js',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
-    ],
-    [
-      'apps/web/scripts/tool.test.mjs',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
-    ],
-    [
-      'apps/web/tests/node-environment-files.json',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
-    ],
+    ['apps/web/eslint-rules/rule.test.js', webTestGuards],
+    ['apps/web/scripts/tool.test.mjs', webTestGuards],
+    ['apps/web/tests/node-environment-files.json', webTestGuards],
     [
       'apps/web/tests/setup-optimized.ts',
-      ['merge-group-unit-guards', 'node-environment-files', 'anti-slop'],
+      ['shared-shell-client-imports', ...webTestGuards],
     ],
     [
       'apps/web/vitest.config.fast.mts',
       [
+        'shared-shell-client-imports',
         'merge-group-unit-guards',
         'node-environment-files',
         'static-revalidate-policy',
@@ -2306,6 +2296,7 @@ describe('source-read guard selection', () => {
     [
       'apps/web/lib/queries/fetch.ts',
       [
+        'shared-shell-client-imports',
         'artist-profile-conformance',
         'merge-group-unit-guards',
         'static-revalidate-policy',
@@ -2315,6 +2306,7 @@ describe('source-read guard selection', () => {
     [
       'apps/web/app/(marketing)/download/page.tsx',
       [
+        'shared-shell-client-imports',
         'artist-launch-contract',
         'outcome-coverage',
         'privacy-input-route-trackers',
@@ -2347,6 +2339,7 @@ describe('source-read guard selection', () => {
     [
       'apps/web/components/features/admin/outbound/OutboundRail.tsx',
       [
+        'shared-shell-client-imports',
         'merge-group-unit-guards',
         'static-revalidate-policy',
         'art-direction',
@@ -2361,10 +2354,13 @@ describe('source-read guard selection', () => {
       id => id !== 'art-direction' || guards.includes(id)
     );
     expect(picked).toEqual([
+      ...(path.startsWith('apps/web/') ? ['launch-core-flag-ratchet'] : []),
       ...guards,
       ...apiGuard(path),
       ...domainGuard(path),
-      'web-source-read-tests',
+      ...(WEB_SOURCE_READ_GUARD_INPUTS.test(path)
+        ? ['web-source-read-tests']
+        : []),
       'script-contracts',
       ...(/^(?:apps\/web\/components\/|packages\/ui\/)/u.test(path)
         ? ['ui-story-coverage-allowlist']
@@ -2383,27 +2379,6 @@ describe('source-read guard selection', () => {
     ]);
   });
 
-  it.each([
-    'scripts/installation-budget-sentinel.mjs',
-    'scripts/installation-budget-sentinel.test.mjs',
-    '.github/workflows/automation-liveness.yml',
-  ])('runs budget sample coverage before queue admission for %s', path => {
-    for (const event of ['pull_request', 'merge_group', 'push']) {
-      expect(selected(event, [path])).toContain('automation-registry');
-    }
-    const guard = SOURCE_GUARDS.find(
-      entry => entry.id === 'automation-registry'
-    );
-    expect(guard.command).toContain(
-      'scripts/installation-budget-sentinel.test.mjs'
-    );
-    expect(guard.command).toContain('--test-coverage-lines=95');
-    expect(guard.command).toContain('--test-coverage-branches=90');
-    expect(SCRIPT_CONTRACT_NODE_TESTS).toContain(
-      'scripts/installation-budget-sentinel.test.mjs'
-    );
-  });
-
   it('keeps web unit guards on PRs and runs profile conformance on every head', () => {
     for (const path of [
       'apps/web/lib/queries/fetch.ts',
@@ -2412,6 +2387,7 @@ describe('source-read guard selection', () => {
       expect(classifyProductLanes([path]).selectedLanes).toContain('web');
       const expected = path.startsWith('apps/web/lib/')
         ? [
+            'shared-shell-client-imports',
             'artist-profile-conformance',
             'anti-slop',
             ...apiGuard(path),
@@ -2424,26 +2400,15 @@ describe('source-read guard selection', () => {
     }
   });
 
-  it('runs native validation, compilation and regression tests on playbook-only changes', () => {
-    const path = 'docs/playbooks/growth-presence-repair-offer.playbook.md';
-    for (const event of ['pull_request', 'merge_group', 'push']) {
-      expect(selected(event, [path])).toContain('playbook-authoring');
-    }
-    const guard = SOURCE_GUARDS.find(
-      entry => entry.id === 'playbook-authoring'
-    );
-    expect(guard.command).toContain('playbooks:validate');
-    expect(guard.command).toContain('playbooks:compile');
-    expect(guard.command).not.toContain('--register');
-  });
-
   it('fails closed onto guards for manual, local, and unreadable diffs', () => {
     const all = SOURCE_GUARDS.map(guard => guard.id);
     // Manual dispatch runs web Unit Tests and structural, which carry the rest.
     const failClosed = [
       'capacity-forecast',
       'native-design-system',
+      'shared-shell-client-imports',
       'product-spec-contract',
+      'golden-path-commissioning-transition',
       'artist-launch-contract',
       'outcome-coverage',
       'privacy-input-route-trackers',
@@ -2469,9 +2434,9 @@ describe('source-read guard selection', () => {
     expect(selected('pull_request', [])).toEqual(all);
     expect(selected('merge_group', null)).toEqual(failClosed);
   });
-
   it('points every guard at a test file that exists', () => {
     for (const guard of SOURCE_GUARDS) {
+      if (guard.id === 'agent-context') continue;
       if (guard.id === 'capacity-forecast') {
         const modules = [
           ...guard.command.matchAll(/scripts\.tests\.test_[a-z_]+/gu),
@@ -2640,7 +2605,6 @@ describe('source-read guard selection', () => {
         );
         continue;
       }
-
       if (guard.id === 'art-direction') {
         expect(guard.command).toContain(
           'scripts/invariants/art-direction/run.mjs'
@@ -2697,6 +2661,39 @@ describe('source-read guard selection', () => {
       }
       if (guard.id === 'script-contracts') {
         expect(guard.command).toContain('/lib/script-contract-affected.mjs');
+        continue;
+      }
+      if (guard.id === 'runner-routing-python') {
+        expect(guard.command).toContain('/lib/source-runner-routing.sh');
+        continue;
+      }
+      if (guard.id === 'launch-core-flag-ratchet') {
+        expect(guard.prOnly).toBe(true);
+        expect(guard.command).toContain('launch-core-flag-check.mjs --ratchet');
+        expect(
+          readFileSync(
+            join(
+              REPO_ROOT,
+              'apps/web/tests/unit/ci/launch-core-flag-check.test.ts'
+            ),
+            'utf8'
+          )
+        ).toContain('prelaunch ratchet');
+        continue;
+      }
+      if (guard.id === 'golden-path-commissioning-transition') {
+        expect(guard.prOnly).toBe(false);
+        expect(guard.command).toContain('golden-path-commissioning.mjs');
+        expect(guard.command).toMatch(/ check$/u);
+        expect(
+          readFileSync(
+            join(
+              REPO_ROOT,
+              'scripts/lib/__tests__/golden-path-commissioning.test.mjs'
+            ),
+            'utf8'
+          )
+        ).toContain('commissioningTransitionProblem');
         continue;
       }
       if (guard.id === 'gate-weakening-detector') {

@@ -4,13 +4,13 @@
   "private": true,
   "sideEffects": false,
   "engines": {
-    "node": ">=24.22.3"
+    "node": ">=24.24.0"
   },
   "scripts": {
     "dev": "next dev --turbopack",
     "prebuild": "node scripts/materialize-proof.mjs && pnpm run validate:articles",
     "build": "next build",
-    "postbuild": "node scripts/build-pagefind.mjs",
+    "postbuild": "node scripts/check-contact-trace.mjs && node scripts/build-pagefind.mjs",
     "start": "next start",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",

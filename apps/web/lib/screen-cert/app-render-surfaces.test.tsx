@@ -1,6 +1,9 @@
+import { TooltipProvider } from '@jovie/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { isAppRenderSurfaceId } from './app-render-surfaces';
+import { ChatToolResultRenderFixture } from './ChatToolResultRenderFixture';
 import { LibraryCatalogRenderFixture } from './LibraryCatalogRenderFixture';
 import { MetadataAgentRenderFixture } from './MetadataAgentRenderFixture';
 import { ReferralLinkRenderFixture } from './ReferralLinkRenderFixture';
@@ -9,12 +12,44 @@ const DEAD_END = /unavailable|not available|coming soon/i;
 
 describe('app render surfaces for PR visual capture (JOV-5459)', () => {
   it('admits only the registered fixture ids', () => {
+    expect(isAppRenderSurfaceId('chat-tool-result')).toBe(true);
     expect(isAppRenderSurfaceId('library-catalog')).toBe(true);
     expect(isAppRenderSurfaceId('library-work')).toBe(true);
     expect(isAppRenderSurfaceId('metadata-agent')).toBe(true);
     expect(isAppRenderSurfaceId('referral-link')).toBe(true);
     expect(isAppRenderSurfaceId('settings-connectors')).toBe(true);
     expect(isAppRenderSurfaceId('profile')).toBe(false);
+  });
+
+  it('renders the revenue tool card and the saved merch preview in chat', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <ChatToolResultRenderFixture />
+        </TooltipProvider>
+      </QueryClientProvider>
+    );
+    const thread = within(
+      screen.getByTestId('chat-tool-result-render-fixture')
+    );
+    expect(thread.getByText('Show me the revenue trend.')).toBeInTheDocument();
+    expect(await thread.findByTestId('entity-mention-span')).toHaveTextContent(
+      'Northstar Records'
+    );
+    const card = within(thread.getByTestId('chat-ops-data-card'));
+    expect(card.getByTestId('chat-ops-data-card-hero-delta')).toHaveTextContent(
+      '+100%'
+    );
+    expect(card.getByTestId('chat-ops-data-card-facts')).toHaveTextContent(
+      'Paying'
+    );
+    expect(card.getByTestId('chat-ops-data-card-chart')).toHaveTextContent(
+      '30 days ago'
+    );
+    expect(
+      thread.getByRole('img', { name: 'Never Say a Word Tee design' })
+    ).toBeVisible();
+    expect(thread.getByRole('button', { name: 'Select' })).toBeEnabled();
   });
 
   it('renders the real catalog columns with every row state and no dataless column', () => {

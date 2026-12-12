@@ -136,7 +136,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         if: steps.lineage.outputs.outcome == 'not_applicable'
-        with: {node-version: 24.22.3}
+        with: {node-version: 24.24.0}
       - id: routing
         env: {INITIAL_OUTCOME: "${{ steps.lineage.outputs.outcome }}", EXPECTED_SHA: "${{ github.event.workflow_run.head_sha }}", SOURCE_CI_RUN_ID: "${{ github.event.workflow_run.id }}", REPOSITORY: "${{ github.repository }}", GH_TOKEN: "${{ github.token }}"}
         run: |
@@ -212,8 +212,11 @@ jobs:
             echo "::error::Staging blocker: the Golden Path walk did not pass on staging.jov.ie for $EXACT_SHA, so no staging receipt exists and production promotion is held. Next: open the repair issue labelled golden-path-repair (golden-path-staging-walk). Proof: golden-path-gate-$EXACT_SHA."; exit 1
           elif [ "$RELEASE_RESULT" != success ] || [ "$STAGING_DEPLOYED" != true ]; then
             echo "::error::Staging blocker: exact environment mutation or verification failed. Next: inspect build, canary, alias, and build-info proof. Proof: staging-deployment-$EXACT_SHA."; exit 1
-          else
+          elif [[ "${GOLDEN_PATH_DECISION:-}" =~ ^(pass|uncommissioned|bypass)$ ]]; then
             outcome=deployed
+          else
+            echo "::error::Staging blocker: unknown Golden Path admission ${GOLDEN_PATH_DECISION:-none}."
+            exit 1
           fi
           # Terminal data reconciles late completion and no-op outcomes.
           jq -n --arg repository '${{ github.repository }}' --arg sha "$EXACT_SHA" --arg outcome "$outcome" \

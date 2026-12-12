@@ -3,7 +3,12 @@
  * (apps/web/data/customer-changelog-editorial.json) against the published
  * CHANGELOG.md. See docs/CHANGELOG_PUBLICATION.md ("Headlines").
  */
-import { headlineProblems, splitHeadline } from './changelog-filter-rules.mjs';
+import {
+  headlineProblems,
+  isDeveloperOnlyCopy,
+  normalizeChangelogAudience,
+  splitHeadline,
+} from './changelog-filter-rules.mjs';
 import { extractDailyReceipts } from './daily-changelog.mjs';
 
 export const HEADLINE_WINDOW_DAYS = 30;
@@ -24,7 +29,13 @@ function publishedEntries(markdown, migrations) {
               candidate.sourceIds.every(id => story.sourceIds.includes(id)))
       );
       const entryId = story.entryId ?? migrated?.entryId;
-      if (entryId) entries.push({ entryId, date, summary: story.summary });
+      if (entryId)
+        entries.push({
+          entryId,
+          date,
+          summary: story.summary,
+          audience: normalizeChangelogAudience(story.audience),
+        });
     }
   }
   return entries;
@@ -55,7 +66,7 @@ export function checkEditorialOverlay({ markdown, overlay, migrations }) {
     if (edit?.hide === true) {
       if (!edit.reason)
         errors.push(`${entryId}: a hidden entry needs a reason.`);
-      if (edit.headline || edit.lead || edit.media)
+      if (edit.headline || edit.lead || edit.media || edit.audience)
         errors.push(`${entryId}: a hidden entry carries only its reason.`);
       continue;
     }
@@ -63,6 +74,11 @@ export function checkEditorialOverlay({ markdown, overlay, migrations }) {
       errors.push(`${entryId}: needs a headline or hide: true.`);
       continue;
     }
+    if (
+      edit.audience !== undefined &&
+      !['artists', 'developers'].includes(edit.audience)
+    )
+      errors.push(`${entryId}: audience must be "artists" or "developers".`);
     for (const problem of headlineProblems(edit.headline))
       errors.push(`${entryId}: headline "${edit.headline}" ${problem}.`);
     if (edit.lead !== undefined && !/^[\p{Lu}\p{N}]/u.test(edit.lead))
@@ -110,4 +126,69 @@ export function checkEditorialOverlay({ markdown, overlay, migrations }) {
 export function publicationEditorialFindings({ content, overlay, migrations }) {
   return checkEditorialOverlay({ markdown: content, overlay, migrations })
     .errors;
+}
+
+const AREA_LABEL_MAX_WORDS = 3;
+
+/**
+ * Headline and lead as /changelog renders one approved sentence: the same
+ * split, area-label rule and overlay precedence as resolveEntryCopy in
+ * apps/web/lib/customer-changelog-copy.ts.
+ */
+export function renderEntryCopy(summary, edit) {
+  const text = String(summary ?? '').trim();
+  const split = splitHeadline(text);
+  const valid = split && split.headline.length <= 140;
+  const explanation = valid
+    ? split.explanation.charAt(0).toUpperCase() + split.explanation.slice(1)
+    : '';
+  if (edit?.headline)
+    return {
+      headline: edit.headline,
+      lead: edit.lead ?? (explanation || text),
+    };
+  if (!valid) return { headline: text, lead: '' };
+  const areaLabel =
+    split.headline.split(/\s+/).length <= AREA_LABEL_MAX_WORDS &&
+    /^\p{Ll}/u.test(split.explanation);
+  return areaLabel
+    ? { headline: text, lead: '' }
+    : { headline: split.headline, lead: explanation };
+}
+
+/**
+ * Every entry rendered for `audience` ("artists" by default, matching /changelog;
+ * pass "developers" for /developers or "all" for both), newest first.
+ */
+export function renderedCustomerEntries({
+  markdown,
+  overlay,
+  migrations,
+  audience = 'artists',
+}) {
+  const edits = overlay?.entries ?? {};
+  return publishedEntries(markdown, migrations)
+    .filter(entry => {
+      const edit = edits[entry.entryId];
+      if (edit?.hide === true) return false;
+      const resolved =
+        edit?.audience ??
+        entry.audience ??
+        (isDeveloperOnlyCopy(entry.summary) ? 'developers' : 'artists');
+      return audience === 'all' || resolved === audience;
+    })
+    .map(entry => {
+      const edit = edits[entry.entryId];
+      const resolvedAudience =
+        edit?.audience ??
+        entry.audience ??
+        (isDeveloperOnlyCopy(entry.summary) ? 'developers' : 'artists');
+      return {
+        id: entry.entryId,
+        date: entry.date,
+        audience: resolvedAudience,
+        ...renderEntryCopy(entry.summary, edit),
+      };
+    })
+    .sort((a, b) => b.date.localeCompare(a.date));
 }

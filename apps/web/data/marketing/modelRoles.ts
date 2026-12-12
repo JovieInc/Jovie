@@ -10,6 +10,8 @@
  * `no_claude` rule (Tim White, 2026-09-29). Engineering routes are unchanged.
  */
 
+import { CINEMATIC_STILL_IMAGE_MODEL } from '@/lib/constants/ai-models';
+
 export const MARKETING_MODEL_ROLES = [
   'strategist',
   'copywriter',
@@ -154,6 +156,14 @@ export const MARKETING_ROLE_MODEL_CANDIDATES: Readonly<
       channel: 'subscription',
       pool: 'codex',
       quality: 88,
+      modalities: ['image'],
+    },
+    {
+      id: CINEMATIC_STILL_IMAGE_MODEL,
+      family: 'bfl',
+      channel: 'gateway',
+      pool: 'vercel-gateway',
+      quality: 74,
       modalities: ['image'],
     },
     {

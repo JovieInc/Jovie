@@ -10,6 +10,7 @@ import 'server-only';
 import { count, desc } from 'drizzle-orm';
 import { z } from 'zod';
 import { gateway, generateText } from '@/lib/ai/sdk';
+import { buildAiTelemetry } from '@/lib/ai/telemetry';
 import { CHAT_MODEL_LIGHT } from '@/lib/constants/ai-models';
 import { db } from '@/lib/db';
 import { joviePlaylists } from '@/lib/db/schema/playlists';
@@ -115,6 +116,9 @@ export async function generatePlaylistConcept(options?: {
       const result = await withTimeout(
         generateText({
           model: gateway(CHAT_MODEL_LIGHT),
+          experimental_telemetry: buildAiTelemetry({
+            functionId: 'jovie-playlist-concept',
+          }),
           maxOutputTokens: 2000,
           prompt,
         }),

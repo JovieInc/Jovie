@@ -8,7 +8,7 @@ const meta = {
   tags: ['autodocs'],
   args: {
     label: 'Daily net flow',
-    series: [{ id: 'flow', values: [6, 2, -2, 3, 4, 2], emphasis: true }],
+    series: [{ id: 'flow', values: [6, 2, -2, 3, 4, 2], metric: 'other' }],
     width: 400,
     height: 200,
   },
@@ -22,7 +22,7 @@ export const Default: Story = {};
 export const AreaWithGap: Story = {
   args: {
     form: 'area',
-    series: [{ id: 'flow', values: [6, 2, null, -3, -1], emphasis: true }],
+    series: [{ id: 'flow', values: [6, 2, null, -3, -1], metric: 'other' }],
   },
 };
 

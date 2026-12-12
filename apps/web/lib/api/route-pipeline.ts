@@ -62,6 +62,8 @@ export interface BodyStage<TBody> {
   maxBodySize?: number;
   /** Treat an empty body as `{}` before validation. */
   allowEmptyBody?: boolean;
+  /** Keep malformed sensitive payloads out of JSON parser diagnostics. */
+  redactParseErrors?: boolean;
   /** Override the validation failure body. Status stays 400. */
   invalidBody?: (error: ZodError) => unknown;
 }
@@ -158,6 +160,7 @@ export function defineRoute<TAuth, TBody = undefined, TContext = unknown>(
           headers: cacheMode === 'none' ? undefined : responseHeaders,
           maxBodySize: config.body.maxBodySize,
           allowEmptyBody: config.body.allowEmptyBody,
+          redactParseErrors: config.body.redactParseErrors,
         });
         if (!parsed.ok) return parsed.response;
         const validated = config.body.schema.safeParse(parsed.data);

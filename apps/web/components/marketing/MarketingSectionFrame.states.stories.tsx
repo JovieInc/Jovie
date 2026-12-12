@@ -40,8 +40,8 @@ export const LongContentCopy: Story = {
           shared view.
         </h2>
         <p className='mt-4 max-w-xl text-mid leading-relaxed text-secondary-token'>
-          Keep the next drop, the next fan, the next show and the next action in
-          one shared view instead of scattering them across a stack of tools
+          Keep the next launch, the next fan, the next show and the next action
+          in one shared view instead of scattering them across a stack of tools
           that never agree on what is live.
         </p>
       </div>

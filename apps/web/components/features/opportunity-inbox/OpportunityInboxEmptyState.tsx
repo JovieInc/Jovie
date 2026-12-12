@@ -3,6 +3,7 @@
 import { Button, ProgressBar } from '@jovie/ui';
 import { ArrowRight, Check, Circle } from 'lucide-react';
 import Link from 'next/link';
+import type { ProfileCompletionStep } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { APP_ROUTES } from '@/constants/routes';
 import { HomeSetupComplete, type HomeSetupStep } from './HomeSetupComplete';
@@ -11,6 +12,8 @@ export interface HomeSetupProgress {
   readonly profileComplete: boolean;
   readonly musicConnected: boolean;
   readonly linksAdded: boolean;
+  readonly profileAction?: ProfileCompletionStep;
+  readonly musicAction?: ProfileCompletionStep;
 }
 
 /** Home setup uses only verified profile, music and link facts. Chat history
@@ -25,26 +28,31 @@ export function OpportunityInboxEmptyState({
     return (
       <EmptyState
         heading='Your Inbox Is Clear'
-        action={{ href: APP_ROUTES.CHAT, label: 'Start A Chat' }}
+        action={{ href: APP_ROUTES.CHAT, label: 'Start Chat' }}
         testId='opportunity-inbox-empty-state'
       />
     );
   }
 
-  const steps: readonly HomeSetupStep[] = [
+  const steps: (HomeSetupStep & { readonly href: string })[] = [
     {
       label: 'Complete Your Profile',
-      description: 'Add your name, photo, handle, and music.',
+      description: 'Add your name, photo, and handle.',
+      href: APP_ROUTES.SETTINGS_PROFILE,
+      ...setup.profileAction,
       complete: setup.profileComplete,
     },
     {
-      label: 'Connect Your Music',
+      label: 'Add Your Music Platforms',
       description: 'Add Spotify or another music platform.',
+      href: APP_ROUTES.SETTINGS_PROFILE_MUSIC,
+      ...setup.musicAction,
       complete: setup.musicConnected,
     },
     {
       label: 'Add Your Links',
       description: 'Add the places listeners can find you.',
+      href: APP_ROUTES.SETTINGS_PROFILE,
       complete: setup.linksAdded,
     },
   ];
@@ -54,21 +62,25 @@ export function OpportunityInboxEmptyState({
     return <HomeSetupComplete />;
   }
 
+  const orderedSteps = steps.toSorted(
+    (a, b) => Number(a.complete) - Number(b.complete)
+  );
+
   return (
     <section
       aria-labelledby='home-setup-heading'
-      className='w-full max-w-xl space-y-8'
+      className='w-full space-y-8'
       data-testid='opportunity-inbox-empty-state'
       data-home-setup='true'
       data-home-setup-state='incomplete'
     >
       <header className='space-y-2'>
-        <h1
+        <h2
           id='home-setup-heading'
           className='text-balance text-lg font-semibold text-primary-token'
         >
           Make Jovie Yours
-        </h1>
+        </h2>
         <p className='text-pretty text-sm text-secondary-token'>
           Bring your profile, music, and plans together so Jovie can help with
           your next release.
@@ -92,10 +104,10 @@ export function OpportunityInboxEmptyState({
           aria-label='Setup Completion'
         />
         <ol className='mt-3 divide-y divide-subtle'>
-          {steps.map(step => (
+          {orderedSteps.map(step => (
             <li key={step.label}>
               <Link
-                href={APP_ROUTES.SETTINGS_PROFILE}
+                href={step.href}
                 className='focus-ring-themed flex min-h-12 items-center gap-3 rounded-md py-3 hover:bg-surface-1'
               >
                 {step.complete ? (
@@ -140,15 +152,14 @@ export function OpportunityInboxEmptyState({
           </p>
         </div>
         <Button asChild variant='primary'>
-          <Link href={APP_ROUTES.CHAT}>Start A Chat</Link>
+          <Link href={APP_ROUTES.CHAT}>Start Chat</Link>
         </Button>
       </section>
-      <Link
-        href={`${APP_ROUTES.DASHBOARD}?view=done`}
-        className='focus-ring-themed inline-flex min-h-12 items-center rounded-md text-app text-secondary-token hover:text-primary-token'
-      >
-        View Completed Work
-      </Link>
+      <Button asChild variant='link' size='sm'>
+        <Link href={`${APP_ROUTES.DASHBOARD}?view=done`}>
+          View Completed Work
+        </Link>
+      </Button>
     </section>
   );
 }

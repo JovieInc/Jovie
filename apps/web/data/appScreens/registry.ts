@@ -227,6 +227,7 @@ export const APP_SCREEN_SOURCES = [
   'apps/web/app/app/(shell)/admin/chat-playground/page.tsx',
   'apps/web/app/app/(shell)/admin/costs/page.tsx',
   'apps/web/app/app/(shell)/admin/creators/page.tsx',
+  'apps/web/app/app/(shell)/admin/design-review/page.tsx',
   'apps/web/app/app/(shell)/admin/feature-registry/page.tsx',
   'apps/web/app/app/(shell)/admin/features/page.tsx',
   'apps/web/app/app/(shell)/admin/feedback/page.tsx',
@@ -290,8 +291,6 @@ export const APP_SCREEN_SOURCES = [
   'apps/web/app/app/(shell)/dashboard/profile/page.tsx',
   'apps/web/app/app/(shell)/dashboard/release-plan/page.tsx',
   'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/downloads/page.tsx',
-  'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx',
-  'apps/web/app/app/(shell)/dashboard/releases/page.tsx',
   'apps/web/app/app/(shell)/dashboard/tasks/page.tsx',
   'apps/web/app/app/(shell)/dashboard/tipping/page.tsx',
   'apps/web/app/app/(shell)/dashboard/tour-dates/page.tsx',
@@ -319,6 +318,7 @@ export const APP_SCREEN_SOURCES = [
   'apps/web/app/app/(shell)/settings/contacts/page.tsx',
   'apps/web/app/app/(shell)/settings/data-privacy/page.tsx',
   'apps/web/app/app/(shell)/settings/delete-account/page.tsx',
+  'apps/web/app/app/(shell)/settings/notifications/page.tsx',
   'apps/web/app/app/(shell)/settings/page.tsx',
   'apps/web/app/app/(shell)/settings/payments/page.tsx',
   'apps/web/app/app/(shell)/settings/profile/page.tsx',
@@ -338,6 +338,7 @@ const LEGACY_PREFIXES = ['apps/web/app/app/(shell)/dashboard/'] as const;
 const LEGACY_SOURCES = new Set<string>([
   'apps/web/app/app/(shell)/audience/page.tsx',
   'apps/web/app/app/(shell)/contact/page.tsx',
+  'apps/web/app/app/(shell)/insights/page.tsx',
   'apps/web/app/app/(shell)/feature-flags/page.tsx',
   'apps/web/app/app/(shell)/profiles/page.tsx',
   'apps/web/app/app/(shell)/profile/page.tsx',
@@ -352,6 +353,7 @@ const ALIAS_SOURCES = new Set<string>([
   'apps/web/app/app/(shell)/settings/admin/page.tsx',
   'apps/web/app/app/(shell)/settings/artist-profile/page.tsx',
   'apps/web/app/app/(shell)/settings/delete-account/page.tsx',
+  'apps/web/app/app/(shell)/settings/notifications/page.tsx',
   'apps/web/app/app/(shell)/settings/page.tsx',
 ]);
 
@@ -433,8 +435,12 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
     redirectTo: '/app/settings/profile?tab=earn#pay',
   },
   'apps/web/app/app/(shell)/dashboard/insights/page.tsx': {
-    conceptId: '/app/insights',
-    redirectTo: '/app/insights',
+    conceptId: '/app/contacts',
+    redirectTo: '/app/contacts?tab=insights',
+  },
+  'apps/web/app/app/(shell)/insights/page.tsx': {
+    conceptId: '/app/contacts',
+    redirectTo: '/app/contacts?tab=insights',
   },
   'apps/web/app/app/(shell)/dashboard/library/page.tsx': {
     conceptId: '/app/library',
@@ -467,17 +473,6 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
       conceptId: '/app/dashboard/releases/[releaseId]/downloads',
       redirectTo: null,
     },
-  // Thin delegate to the canonical ReleaseTasksRoute component.
-  'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx': {
-    conceptId: '/app/releases/[releaseId]/tasks',
-    redirectTo: null,
-  },
-  // Thin delegate to the shared ReleasesRoute; canonical design lives on the
-  // library releases view (/app/releases redirects there).
-  'apps/web/app/app/(shell)/dashboard/releases/page.tsx': {
-    conceptId: '/app/library',
-    redirectTo: null,
-  },
   'apps/web/app/app/(shell)/dashboard/tasks/page.tsx': {
     conceptId: '/app/tasks',
     redirectTo: '/app/tasks',
@@ -497,6 +492,10 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
   'apps/web/app/app/(shell)/settings/delete-account/page.tsx': {
     conceptId: '/app/settings/data-privacy',
     redirectTo: '/app/settings/data-privacy',
+  },
+  'apps/web/app/app/(shell)/settings/notifications/page.tsx': {
+    conceptId: '/app/settings/account',
+    redirectTo: '/app/settings/account#notifications',
   },
   'apps/web/app/app/(shell)/settings/page.tsx': {
     conceptId: '/app/settings/account',

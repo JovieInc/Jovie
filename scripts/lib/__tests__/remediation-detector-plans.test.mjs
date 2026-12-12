@@ -478,7 +478,7 @@ describe('login matrix producer clearance', () => {
     );
     expect(workflow.jobs['e2e-full-matrix'].strategy.matrix).toEqual({
       browser: ['chromium', 'firefox'],
-      shard: [1, 2, 3, 4],
+      shard: [1, 2, 3, 4, 5, 6, 7, 8],
     });
     const local = workflow.jobs['e2e-full-matrix'].steps.find(
       step => step.name === 'File login-timeout remediation'

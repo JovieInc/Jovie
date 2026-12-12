@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -22,6 +23,7 @@ import {
   sourceValidationWorkflow,
 } from './source-proof-reuse.test-support.mjs';
 import { assertAffTipPackAdmissionStep } from './source-validation-aff-tip-pack.test-support.mjs';
+import { assertPrivacyListAdmissionStep } from './source-validation-privacy-lists.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 
@@ -607,11 +609,9 @@ test('trusted context guard works for old heads and still rejects oversized merg
   const git = (...args) =>
     execFileSync('/usr/bin/git', args, { cwd: repo, encoding: 'utf8' }).trim();
   try {
-    for (const name of ['check.mjs', 'merge-budget.mjs'])
-      writeFileSync(
-        join(repo, 'scripts/agent-context', name),
-        readFileSync(`scripts/agent-context/${name}`)
-      );
+    cpSync('scripts/agent-context', join(repo, 'scripts/agent-context'), {
+      recursive: true,
+    });
     writeFileSync(join(repo, 'CLAUDE.md'), 'small context\n');
     writeFileSync(join(repo, 'DESIGN.md'), 'small design\n');
     writeFileSync(join(repo, 'docs/agent-context/README.md'), 'small index\n');
@@ -792,6 +792,8 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           expected = `matrix.proof == 'coverage' && ${gate} && steps.coverage_plan.outputs.selection != 'not-selected'`;
         } else if (step.uses === './.github/actions/setup-node-pnpm') {
           expected = `${gate} && ((matrix.proof == 'coverage' && steps.coverage_plan.outputs.selection != 'not-selected') || (matrix.proof == 'build' && steps.scope.outputs.build == 'true'))`;
+        } else if (step.name === 'Retain route JS attribution') {
+          expected = "failure() && steps.route-js-budget.outcome == 'failure'";
         } else if (buildProofs.includes(step.name)) {
           expected = `matrix.proof == 'build' && ${gate} && steps.scope.outputs.build == 'true'`;
         }
@@ -812,11 +814,15 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           ) {
             assert.equal(
               step.if,
-              `matrix.role == 'guard-unit' && ${gate}`,
+              `matrix.role == 'source-contracts' && ${gate}`,
               step.name
             );
           } else {
-            assert.match(step.if, /matrix\.role == 'guard-unit'/, step.name);
+            assert.match(
+              step.if,
+              /matrix\.role == 'source-contracts'/,
+              step.name
+            );
           }
           continue; // Executable matrix/cleanup coverage lives in the generation suite.
         }
@@ -831,13 +837,12 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           );
           continue;
         }
-        if (step.name === 'Setup Playwright warm path after units') {
-          // Aff/guard-unit warms after jsdom units when web=true (JOV-16231).
-          // Scripts-only Aff (web=false) skips Chromium+LFS; browser contracts
-          // still ride apps/web / .github paths that set web=true.
+        if (
+          step.name === 'Setup Playwright warm path before source contracts'
+        ) {
           assert.equal(
             step.if,
-            "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'"
+            "steps.reuse.outputs.reuse != 'true' && matrix.role == 'source-contracts'"
           );
           continue;
         }
@@ -862,22 +867,24 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
                   event: { pull_request: { user: { login }, base: { ref } } },
                 },
               });
-              const expected =
-                reuse !== 'true' &&
-                !(login === 'dependabot[bot]' && ref === 'main');
               assert.equal(
                 actual,
-                expected,
+                reuse !== 'true' &&
+                  !(login === 'dependabot[bot]' && ref === 'main'),
                 `${step.name}: reuse=${reuse}, author=${login}, base=${ref}`
               );
             }
         continue;
       }
+      if (assertPrivacyListAdmissionStep(job, step, gate)) continue;
       assert.ok(
         step.if === gate ||
           (job === 'coverage' &&
             step.if === `${gate} && steps.scope.outputs.build == 'true'`) ||
-          (job === 'unit' && step.if?.startsWith(`${gate} && `)),
+          (job === 'unit' && step.if?.startsWith(`${gate} && `)) ||
+          (job === 'migration' &&
+            step.if ===
+              `${gate} && steps.migration-scope.outputs.applicable == 'true'`),
         `${job}: ${step.name ?? step.uses}`
       );
     }
@@ -944,9 +951,14 @@ test('affected unit tests gate PR Ready and select only unit-affecting diffs (JO
   // enqueue instead of ejecting the PR from the merge queue.
   assert.ok(workflow.jobs.ready.needs.includes('unit'));
   assert.equal(workflow.on.pull_request.types.includes('synchronize'), true);
-  assert.deepEqual(
-    job.strategy.matrix.shard,
-    Array.from({ length: 8 }, (_, i) => `${i + 1}/8`)
+  assert.equal(
+    job.strategy.matrix.include.filter(row => row.role === 'guard-unit').length,
+    8
+  );
+  assert.equal(
+    job.strategy.matrix.include.filter(row => row.role === 'source-contracts')
+      .length,
+    8
   );
   const names = job.steps.map(step => step.name);
   for (const name of [

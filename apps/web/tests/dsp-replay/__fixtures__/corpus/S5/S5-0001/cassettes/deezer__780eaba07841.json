@@ -1,0 +1,42 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:deezer:sha256:780eaba07841e3a6fafbf633044ce033b495a6a8aa9fb96cd371f1f45456c903",
+  "request": {
+    "method": "GET",
+    "url": "https://api.deezer.com/search?q=Radiohead%20Creep&limit=8"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "data": [
+        {
+          "title": "Creep (Live at Glastonbury)",
+          "artist": {
+            "name": "Radiohead"
+          },
+          "link": "https://www.deezer.com/track/9001",
+          "isrc": "GBAYE9400101"
+        },
+        {
+          "title": "Creep (Acoustic)",
+          "artist": {
+            "name": "Radiohead"
+          },
+          "link": "https://www.deezer.com/track/9002",
+          "isrc": "GBAYE9400102"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "deezer",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}

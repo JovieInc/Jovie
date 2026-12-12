@@ -70,6 +70,11 @@ export interface PublicPageShellProps {
   readonly pageContract?: MarketingPageContract;
   readonly showHomepageCenterNav?: boolean;
   readonly skipToContent?: boolean;
+  /**
+   * Chrome between `<main>` and the footer (product-update signup strips). Kept
+   * outside `<main>` so route DOM certification does not treat it as page narrative.
+   */
+  readonly preFooter?: ReactNode;
 }
 
 export function PublicPageShell({
@@ -95,6 +100,7 @@ export function PublicPageShell({
   pageContract,
   showHomepageCenterNav,
   skipToContent = true,
+  preFooter,
 }: Readonly<PublicPageShellProps>) {
   return (
     <div
@@ -125,6 +131,7 @@ export function PublicPageShell({
       />
       <main
         id='main-content'
+        tabIndex={skipToContent ? -1 : undefined}
         className={cn(
           'flex flex-1 flex-col',
           mainOffset
@@ -136,6 +143,7 @@ export function PublicPageShell({
         <MarketingPageContractMarkers contract={pageContract} />
         {children}
       </main>
+      {preFooter}
       <MarketingFooter
         className={footerClassName}
         columns={chrome?.footerColumns}

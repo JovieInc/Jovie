@@ -7,7 +7,10 @@ import { APP_ROUTES } from '@/constants/routes';
 import { getAdminCosts, getCostsLastRefreshedAt } from '@/lib/admin/costs';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { captureError } from '@/lib/error-tracking';
+import { readCompanyCosts } from '@/lib/ovie/cost-ledger/company-burn.server';
+import { CompanyBurnLedger } from './CompanyBurnLedger';
 import { CostsTable } from './CostsTable';
+import { CostToDeliver } from './CostToDeliver';
 
 export const metadata: Metadata = {
   title: 'Costs | Admin',
@@ -18,9 +21,10 @@ export const runtime = 'nodejs';
 export default async function AdminCostsPage() {
   await requireCurrentAdminPageAccess();
 
-  const [costsResult, refreshedResult] = await Promise.allSettled([
+  const [costsResult, refreshedResult, burnResult] = await Promise.allSettled([
     getAdminCosts(),
     getCostsLastRefreshedAt(),
+    readCompanyCosts(),
   ]);
   if (costsResult.status === 'rejected') {
     await captureError(
@@ -35,6 +39,15 @@ export default async function AdminCostsPage() {
     await captureError(
       'Admin costs page failed to load refresh time',
       refreshedResult.reason,
+      {
+        route: 'admin/costs',
+      }
+    );
+  }
+  if (burnResult.status === 'rejected') {
+    await captureError(
+      'Company burn ledger read failed',
+      new Error('Ledger unavailable'),
       {
         route: 'admin/costs',
       }
@@ -60,7 +73,7 @@ export default async function AdminCostsPage() {
   return (
     <AdminPage
       title='Costs'
-      description='Manual 30-day line-item view of company infra + AI spend. Lagging data only (v1).'
+      description='Company burn and manually tracked operating costs.'
       testId='admin-costs-page'
       actions={
         <Button variant='secondary' size='sm' asChild>
@@ -68,6 +81,19 @@ export default async function AdminCostsPage() {
         </Button>
       }
     >
+      <CompanyBurnLedger
+        ledger={
+          burnResult.status === 'fulfilled' ? burnResult.value.ledger : null
+        }
+      />
+      <CostToDeliver
+        delivery={
+          burnResult.status === 'fulfilled' ? burnResult.value.delivery : null
+        }
+      />
+      <h2 className='line-clamp-2 text-base font-semibold text-primary-token'>
+        Manual Cost Records
+      </h2>
       {costsResult.status === 'rejected' ? (
         <AdminReadUnavailable message='Manual cost records could not be read. Spend is unknown, not zero.' />
       ) : (

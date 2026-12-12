@@ -4,6 +4,11 @@ paths: [".github/**", "scripts/ci-*", "scripts/lib/ci-*"]
 
 # CI Branching (24/7 Agent Development)
 
+Release and monitor checks target the isolated build or a preview. Production
+gets the smoke budget of 25 HTTP requests per release plus the one purchase
+walk. Every production request carries a caller tag. In review, verify that each
+new CI job declares its target host and request budget.
+
 > **Default is small sibling PRs straight to `main`** — see the canonical
 > [`docs/PR_FLOW.md`](../../docs/PR_FLOW.md). The integration-branch / train model
 > below is an **option** for a coordinated multi-agent wave on one domain, not the
@@ -52,6 +57,7 @@ After a train merges to `main`, reset the integration branch from `main` before 
    coordinated multi-agent wave (>3 agents, one domain, same window).
 2. **One PR = one Linear issue** — no drive-by refactors.
 3. **PR labels never allocate heavyweight CI.** Use a hosted manual/scheduled/event lane when deep evidence is explicitly required.
+   Full browser matrix (`e2e-full-matrix.yml`) is clock/manual only — topology in `scripts/lib/e2e-matrix-topology.mjs` + `docs/agents/ci-and-checks.md`.
 4. **Local verify before integration merge:** `typecheck`, `biome`, focused `vitest`.
 5. **Train PRs to `main` only from lead/orchestrator** — coders use `scripts/loop-integration-ship.sh`.
 6. **Max 5 open PRs per integration branch** — open a train when the batch is full or the domain is idle.
@@ -73,6 +79,9 @@ PR/issue labels, Linear state) are event-driven. The Gem lanes tick
   `CRON_ALLOWLIST` in `scripts/lib/ci-schedule-inventory.mjs`. The allowlist,
   `ADMISSION_CRON_DEBT`, and `POLLING_DEBT` only shrink: removing a cron deletes
   its entry and lowers the ceiling.
+- For periodic evals on an existing schedule, decide when to run from the
+  last executed receipt. Treat an overdue skip or a due run without results
+  as a failure, and keep fresh-receipt skips out of recovery evidence.
 - Never hold a runner polling GitHub, git, or queue state. React to the
   completion event. A capped retry (at most 5 attempts) of one transient call
   is the only allowed wait.

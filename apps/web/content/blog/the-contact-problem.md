@@ -46,7 +46,7 @@ A brand wants to partner with you on a campaign. They pull your contact from an 
 
 This compounds over time. Every month you go with stale contacts in the world, you're leaking opportunities you can't measure. There's no dashboard for emails that went to the wrong person.
 
-I experienced this firsthand, and I've talked to dozens of artists who have the same story. One DJ switched agencies and lost an entire festival season of inquiries. One indie artist learned that an old manager was still accepting meetings and making promises months after being let go. One rapper had press email bounce for six weeks after a publicist quit during an album rollout.
+I experienced this firsthand, and I've talked to dozens of artists who have the same story. One DJ switched agencies and lost an entire festival season of inquiries. One indie artist learned that an old manager was still accepting meetings and making promises months after being let go. One rapper had press email bounce for six weeks after a publicist quit during an album launch.
 
 The pattern is always the same. You build all these contact points pointing to specific people. People leave. The contact points stay. Opportunities leak.
 

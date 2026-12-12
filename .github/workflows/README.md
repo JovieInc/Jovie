@@ -121,9 +121,9 @@ is owned by the lanes fix loop, not this monitor.
 
 ## Synthetic Monitoring
 
-The `synthetic-monitoring.yml` workflow runs production canaries against jov.ie at `17 */6 * * *` UTC plus manual dispatch.
+The `synthetic-monitoring.yml` workflow is available via manual dispatch while its JOV-16969 production schedule and scheduled heartbeat checks are paused.
 
-JOV-6813's dead-man check runs in the existing Automation Liveness backstop
+When scheduled monitoring is active, JOV-6813's dead-man check runs in the existing Automation Liveness backstop
 (about every 25 minutes, driven by Production Continuity Guard; no new cron).
 It reads scheduled `main` runs and the **Production Synthetic Tests** job for
 the current attempt. A missed heartbeat after seven hours (six-hour interval
@@ -165,6 +165,11 @@ active, green-source Auto-Ready undrafts a draft only after
 PR Ready + required checks are SUCCESS and mergeability is CLEAN, and
 The finishing agent requests native Merge when ready against the exact head.
 An unchanged `ready_for_review` event never launches another CI flight.
+
+The Product Lane Receipt job checks that the intake receipt and the locally
+recorded job results name the same Actions SHA, run ID, and run attempt before
+evaluating the lane results. This is defense in depth on top of the same-run
+artifact download, not a response to an observed cross-run mix-up.
 
 <!-- ci-harness:start -->
 ## CI Agent Harness

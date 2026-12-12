@@ -966,11 +966,14 @@ export function ProfileCompactTemplate({
     historyWakeTick,
   ]);
 
+  const selectProfileMode = (nextMode: ProfileMode) => {
+    clearCloseResetTimer();
+    setRequestedMode(nextMode);
+  };
   const profileHref = useMemo(
     () => getProfileModeHref(artist.handle, 'profile', searchSuffix),
     [artist.handle, searchSuffix]
   );
-
   const openDrawerMode = useCallback(
     (nextView: DrawerView) => {
       clearCloseResetTimer();
@@ -1209,10 +1212,7 @@ export function ProfileCompactTemplate({
                 drawerOpen={drawerOpen && isHydrated && !isDesktopLayout}
                 drawerView={drawerView}
                 activeMode={requestedMode}
-                onModeSelect={nextMode => {
-                  clearCloseResetTimer();
-                  setRequestedMode(nextMode);
-                }}
+                onModeSelect={selectProfileMode}
                 onDrawerOpenChange={handleDrawerOpenChange}
                 onDrawerViewChange={handleDrawerViewChange}
                 onBack={handleBack}
@@ -1226,10 +1226,7 @@ export function ProfileCompactTemplate({
                 onTogglePref={handleTogglePref}
                 onUnsubscribe={handleUnsubscribe}
                 isUnsubscribing={unsubMutation.isPending}
-                onManageNotifications={() => {
-                  clearCloseResetTimer();
-                  setRequestedMode('subscribe');
-                }}
+                onManageNotifications={() => selectProfileMode('subscribe')}
                 onRegisterReveal={fn => {
                   revealNotificationsRef.current = fn;
                 }}
@@ -1279,10 +1276,13 @@ export function ProfileCompactTemplate({
                 drawerOpen={drawerOpen}
                 drawerView={drawerView}
                 activeMode={requestedMode}
-                onModeSelect={nextMode => {
-                  clearCloseResetTimer();
-                  setRequestedMode(nextMode);
-                }}
+                getPrimaryTabHref={
+                  embeddedPreview
+                    ? undefined
+                    : tab =>
+                        getProfileModeHref(artist.handle, tab, searchSuffix)
+                }
+                onModeSelect={selectProfileMode}
                 onAlertsModalClose={() => setRequestedMode('profile')}
                 hideJovieBranding={hideJovieBranding || embeddedPreview}
                 onDrawerOpenChange={handleDrawerOpenChange}

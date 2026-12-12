@@ -392,9 +392,18 @@ HOUSE VOICE: ${options.voice}`;
 
 /** Append-only snapshots with a hash chain: locks and their exact bytes are inspectable. */
 export function readHistory(dir: string): Project[] {
-  const rows = readFileSync(join(dir, 'project.jsonl'), 'utf8')
-    .trimEnd()
-    .split('\n');
+  return verifyHistory(readHistoryArtifact(dir));
+}
+
+function readHistoryArtifact(dir: string): string {
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+    readFileSync(join(dir, 'project.jsonl'))
+  );
+}
+
+/** Verify incoming JSONL with the same checks used by the authoring CLI. */
+function verifyHistory(history: string): Project[] {
+  const rows = history.trimEnd().split('\n');
   let parent: Project | undefined;
   return rows.map(row => {
     const entry = JSON.parse(row) as { digest: string; project: Project };
@@ -421,6 +430,23 @@ export function readHistory(dir: string): Project[] {
     parent = project;
     return project;
   });
+}
+
+/** Build the verified payload for a private document revision import. */
+export function prepareContentImport(history: string): {
+  history: string;
+  revisionDigest: string;
+  project: Project;
+} {
+  const project = verifyHistory(history).at(-1);
+  requireValue(project, 'Project history is empty.');
+  return { history, revisionDigest: digest(project), project };
+}
+
+export function exportContentProject(dir: string): string {
+  const history = readHistoryArtifact(dir);
+  verifyHistory(history);
+  return history;
 }
 
 export function saveRevision(dir: string, project: Project): void {

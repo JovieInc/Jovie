@@ -21,9 +21,23 @@ describe('buildAiTelemetry', () => {
         userId: 'user_123',
         sessionId: 'conv_456',
         model: 'anthropic/claude-sonnet',
+        accountClass: 'real',
       },
     });
   });
+
+  it.each(['test', 'dogfood'] as const)(
+    'keeps the supplied %s account class',
+    accountClass => {
+      const telemetry = buildAiTelemetry({
+        functionId: 'jovie-chat',
+        identity: { userId: 'user_123', accountClass },
+        metadata: { accountClass: 'real' },
+      });
+
+      expect(telemetry.metadata.accountClass).toBe(accountClass);
+    }
+  );
 
   it('omits null identity fields', () => {
     const telemetry = buildAiTelemetry({
@@ -31,6 +45,6 @@ describe('buildAiTelemetry', () => {
       identity: { userId: null, sessionId: undefined },
     });
 
-    expect(telemetry.metadata).toEqual({});
+    expect(telemetry.metadata).toEqual({ accountClass: 'system' });
   });
 });

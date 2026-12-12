@@ -6,7 +6,7 @@ measuredBaseline:
   checkRecords: 487
 budgets:
   blockingPrChecks: 12
-  normalPrCheckRecords: 28
+  normalPrCheckRecords: 29
   normalPrExternalAllowance: 8
   mainShaWorkflowRuns: 72
 authoritativeOwners:
@@ -56,7 +56,7 @@ inactiveWorkflows:
   - Rolling CI Dispatch
   - Stuck Draft Auto-Close
 generatedAt: deterministic
-normalPrCheckRecords: 28
+normalPrCheckRecords: 29
 nodes:
   - name: Workflow Lint
     path: .github/workflows/actionlint.yml
@@ -126,29 +126,6 @@ nodes:
       - workflow_run
     terminalReceipt: job:report-outcome
     jobCount: 2
-  - name: Assistant-bar A/B
-    path: .github/workflows/assistant-bar-eval.yml
-    active: true
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - push
-      - workflow_dispatch
-    terminalReceipt: job:ab
-    jobCount: 1
-  - name: Assistants scheduled check
-    path: .github/workflows/assistants-scheduled-check.yml
-    active: true
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - workflow_dispatch
-    terminalReceipt: job:assistants-scheduled-check
-    jobCount: 1
   - name: Auto-Merge Base Guard
     path: .github/workflows/auto-merge-base-guard.yml
     active: true
@@ -206,17 +183,6 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:canary-health-gate
-    jobCount: 1
-  - name: Chat first-token sample
-    path: .github/workflows/chat-first-token-sample.yml
-    active: true
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - workflow_dispatch
-    terminalReceipt: job:chat-first-token-sample
     jobCount: 1
   - name: Chat Media Prod Smoke
     path: .github/workflows/chat-media-prod-smoke.yml
@@ -277,7 +243,6 @@ nodes:
       - desktop-dogfood
       - Fleet Gate Refresh
       - Lane Fix Relay
-      - Main Red Eject
       - Merge Queue Green Enroll
       - Mutation Diff
       - PR Conflict Handler
@@ -289,7 +254,7 @@ nodes:
       - push
       - workflow_dispatch
     terminalReceipt: job:main-release-ready
-    jobCount: 73
+    jobCount: 74
   - name: Claim Checkout Dogfood
     path: .github/workflows/claim-checkout-dogfood.yml
     active: true
@@ -298,11 +263,9 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - pull_request
-      - workflow_dispatch
       - workflow_run
     terminalReceipt: job:layout-budget
-    jobCount: 3
+    jobCount: 2
   - name: CLI Chaos Nightly
     path: .github/workflows/cli-chaos-nightly.yml
     active: true
@@ -444,6 +407,7 @@ nodes:
       - telemetry-aggregation
     allowedConsumers: []
     triggeringStateTransition:
+      - pull_request_target
       - repository_dispatch
       - workflow_run
     terminalReceipt: job:receipt
@@ -567,7 +531,7 @@ nodes:
       - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 5
   - name: Eve Pilot
     path: .github/workflows/eve-pilot.yml
     active: true
@@ -628,9 +592,8 @@ nodes:
       - Fleet Rules Ready Re-run
     triggeringStateTransition:
       - pull_request_target
-      - workflow_run
-    terminalReceipt: job:rerun
-    jobCount: 2
+    terminalReceipt: job:evidence
+    jobCount: 1
   - name: Fleet Rules Ready Re-run
     path: .github/workflows/fleet-rules-ready-rerun.yml
     active: true
@@ -640,8 +603,8 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - workflow_run
-    terminalReceipt: job:rerun-ready
-    jobCount: 1
+    terminalReceipt: job:recover
+    jobCount: 2
   - name: Fork PR Gate
     path: .github/workflows/fork-pr-gate.yml
     active: true
@@ -688,11 +651,12 @@ nodes:
     authoritativeProducer: Lane Fix Relay
     authoritativeFor: []
     allowedConsumers:
+      - Prod deploy paused skip
       - Lane Fix Relay
     triggeringStateTransition:
       - workflow_dispatch
     terminalReceipt: job:probe-and-autofix
-    jobCount: 1
+    jobCount: 2
   - name: Golden Path
     path: .github/workflows/golden-path.yml
     active: true
@@ -716,41 +680,6 @@ nodes:
       - push
     terminalReceipt: job:affected-articles
     jobCount: 1
-  - name: Helpfulness live CI-subset
-    path: .github/workflows/helpfulness-live-ci-subset.yml
-    active: true
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - workflow_dispatch
-    terminalReceipt: job:helpfulness-ci-subset
-    jobCount: 1
-  - name: Hermes CLI Worker
-    path: .github/workflows/hermes-cli-worker.yml
-    active: true
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - repository_dispatch
-      - workflow_dispatch
-    terminalReceipt: job:report-outcome
-    jobCount: 2
-  - name: Homepage Buyer Pair
-    path: .github/workflows/homepage-buyer-pair.yml
-    active: true
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - push
-      - workflow_dispatch
-    terminalReceipt: job:report-outcome
-    jobCount: 2
   - name: Interaction latency audit
     path: .github/workflows/interaction-latency-audit.yml
     active: true
@@ -868,10 +797,8 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - pull_request
       - repository_dispatch
       - workflow_dispatch
-      - workflow_run
     terminalReceipt: job:sync_done
     jobCount: 1
   - name: M2 Revenue-Path Canary
@@ -880,13 +807,14 @@ nodes:
     category: production-verification
     authoritativeProducer: Production Controller
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - schedule
       - workflow_call
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 2
+    jobCount: 3
   - name: Mac Lane Route
     path: .github/workflows/mac-lane-route.yml
     active: true
@@ -946,6 +874,7 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - pull_request_target
+      - repository_dispatch
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:land
@@ -974,14 +903,24 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:sweep
     jobCount: 1
+  - name: Merge Group Proof Shadow
+    path: .github/workflows/merge-group-proof-shadow.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - merge_group
+    terminalReceipt: job:merge-group-proof-shadow
+    jobCount: 1
   - name: Merge Queue Green Enroll
     path: .github/workflows/merge-queue-green-enroll.yml
     active: true
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers:
-      - Main Red Eject
+    allowedConsumers: []
     triggeringStateTransition:
       - pull_request_target
       - push
@@ -1120,12 +1059,13 @@ nodes:
     category: production-verification
     authoritativeProducer: Production Controller
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:canary
-    jobCount: 1
+    jobCount: 2
   - name: Pen draft accept
     path: .github/workflows/pen-draft-accept.yml
     active: true
@@ -1206,13 +1146,14 @@ nodes:
     category: release-orchestration
     authoritativeProducer: Production Controller
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - repository_dispatch
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:notify-failure
-    jobCount: 15
+    jobCount: 16
   - name: PR Conflict Handler
     path: .github/workflows/pr-conflict-handler.yml
     active: false
@@ -1285,6 +1226,7 @@ nodes:
     triggeringStateTransition:
       - merge_group
       - pull_request
+      - pull_request_review
     terminalReceipt: job:size
     jobCount: 4
   - name: PR targets main
@@ -1321,6 +1263,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:gate
     jobCount: 1
+  - name: Privacy Audit
+    path: .github/workflows/privacy-audit.yml
+    active: true
+    category: telemetry-aggregation
+    authoritativeProducer: Delivery Control Receipts
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Private Data Guard
     path: .github/workflows/private-data-guard.yml
     active: true
@@ -1333,6 +1287,17 @@ nodes:
       - pull_request
       - push
     terminalReceipt: job:guard
+    jobCount: 1
+  - name: Prod deploy paused skip
+    path: .github/workflows/prod-deploy-paused-skip.yml
+    active: true
+    category: release-orchestration
+    authoritativeProducer: Production Controller
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_call
+    terminalReceipt: job:gate
     jobCount: 1
   - name: Product crawl
     path: .github/workflows/product-crawl.yml
@@ -1353,26 +1318,28 @@ nodes:
     authoritativeFor: []
     allowedConsumers:
       - Automation Liveness
+      - Prod deploy paused skip
     triggeringStateTransition:
       - push
       - repository_dispatch
       - schedule
       - workflow_dispatch
       - workflow_run
-    terminalReceipt: job:observe-drift
-    jobCount: 6
+    terminalReceipt: job:dedupe-drift-blocker
+    jobCount: 8
   - name: Production Controller Health
     path: .github/workflows/production-controller-health.yml
     active: true
     category: telemetry-aggregation
     authoritativeProducer: Delivery Control Receipts
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:recover
-    jobCount: 1
+    jobCount: 2
   - name: Production Controller
     path: .github/workflows/production-controller.yml
     active: true
@@ -1387,7 +1354,6 @@ nodes:
       - desktop-release
       - iOS TestFlight
       - Lane Fix Relay
-      - Linear Sync on Merge
       - Post-Deploy Probes
       - Production Continuity Guard
       - Production Release
@@ -1553,6 +1519,17 @@ nodes:
       - workflow_run
     terminalReceipt: job:report-outcome
     jobCount: 5
+  - name: Sample label copy (advisory)
+    path: .github/workflows/sample-label-copy.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+    terminalReceipt: job:sample-label-copy
+    jobCount: 1
   - name: Product Screenshots
     path: .github/workflows/screenshots.yml
     active: true
@@ -1610,8 +1587,7 @@ nodes:
     category: remediation-dispatch
     authoritativeProducer: Lane Fix Relay
     authoritativeFor: []
-    allowedConsumers:
-      - Linear Sync on Merge
+    allowedConsumers: []
     triggeringStateTransition:
       - repository_dispatch
       - schedule
@@ -1687,11 +1663,12 @@ nodes:
       - Auto-Ready Agent Drafts
       - Dependabot Pin Sync
       - Flake Ledger
-      - Fleet Rules Evidence
+      - Fleet Rules Ready Re-run
       - Lane Fix Relay
       - Merge Queue Green Enroll
       - Rendered UI Comment
       - PR Visual Review
+      - Summer PR No-Stall
     triggeringStateTransition:
       - pull_request
     terminalReceipt: job:ready
@@ -1767,13 +1744,14 @@ nodes:
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
       - pull_request
       - schedule
       - workflow_dispatch
     terminalReceipt: job:check
-    jobCount: 2
+    jobCount: 3
   - name: Summer PR No-Stall
     path: .github/workflows/summer-pr-no-stall.yml
     active: true
@@ -1784,6 +1762,7 @@ nodes:
     triggeringStateTransition:
       - push
       - workflow_dispatch
+      - workflow_run
     terminalReceipt: job:reclaim
     jobCount: 1
   - name: Surface Recertify
@@ -1815,12 +1794,23 @@ nodes:
     category: telemetry-aggregation
     authoritativeProducer: Delivery Control Receipts
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Prod deploy paused skip
     triggeringStateTransition:
-      - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 9
+    jobCount: 10
+  - name: Taste guardrail re-audit
+    path: .github/workflows/taste-guardrail-reaudit.yml
+    active: true
+    category: telemetry-aggregation
+    authoritativeProducer: Delivery Control Receipts
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+    terminalReceipt: job:audit
+    jobCount: 1
   - name: Teleprompter Prod Smoke
     path: .github/workflows/teleprompter-prod-smoke.yml
     active: true
@@ -2056,12 +2046,15 @@ edges:
   - from: CI
     to: Fleet Gate Refresh
     type: workflow_run
-  - from: Source Validation
-    to: Fleet Rules Evidence
-    type: workflow_run
   - from: Fleet Rules Evidence
     to: Fleet Rules Ready Re-run
     type: workflow_run
+  - from: Source Validation
+    to: Fleet Rules Ready Re-run
+    type: workflow_run
+  - from: Golden Path Prod Autofix
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: iOS CI
     to: Mac Lane Route
     type: workflow_call
@@ -2107,12 +2100,9 @@ edges:
   - from: Lane Fix Relay
     to: Security Suppression Audit
     type: workflow_call
-  - from: Production Controller
-    to: Linear Sync on Merge
-    type: workflow_run
-  - from: Sentry Autofix Recurrence
-    to: Linear Sync on Merge
-    type: workflow_run
+  - from: M2 Revenue-Path Canary
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: Mac Lane
     to: iOS CI
     type: workflow_call
@@ -2125,13 +2115,7 @@ edges:
   - from: Mac CI
     to: Mac Lane Route
     type: workflow_call
-  - from: CI
-    to: Main Red Eject
-    type: workflow_run
   - from: Main Health
-    to: Main Red Eject
-    type: workflow_run
-  - from: Merge Queue Green Enroll
     to: Main Red Eject
     type: workflow_run
   - from: Source Validation
@@ -2152,18 +2136,30 @@ edges:
   - from: Publish @jovie/cli to npm
     to: CLI Chaos
     type: workflow_call
+  - from: Ovie Summer Canary
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: Pen draft missing frames
     to: Pen draft pictures to Linear
     type: workflow_run
   - from: Production Controller
     to: Post-Deploy Probes
     type: workflow_run
+  - from: Post-Deploy Probes
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: Staging Controller
     to: Production Continuity Guard
     type: workflow_run
   - from: Production Controller
     to: Production Continuity Guard
     type: workflow_run
+  - from: Production Continuity Guard
+    to: Prod deploy paused skip
+    type: workflow_call
+  - from: Production Controller Health
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: Staging Controller
     to: Production Controller
     type: workflow_run
@@ -2197,6 +2193,15 @@ edges:
   - from: Staging Controller
     to: Staging profile mirror
     type: workflow_run
+  - from: Summer Eve identity check
+    to: Prod deploy paused skip
+    type: workflow_call
+  - from: Source Validation
+    to: Summer PR No-Stall
+    type: workflow_run
+  - from: Production Synthetic Monitoring
+    to: Prod deploy paused skip
+    type: workflow_call
   - from: CI
     to: Test Flakiness Report
     type: workflow_run

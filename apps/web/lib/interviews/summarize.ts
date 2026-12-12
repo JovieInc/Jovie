@@ -1,6 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { gateway, generateText } from '@/lib/ai/sdk';
+import { buildAiTelemetry } from '@/lib/ai/telemetry';
 import { CHAT_MODEL_LIGHT } from '@/lib/constants/ai-models';
 import type {
   InterviewSummaryStructured,
@@ -83,6 +84,9 @@ export async function summarizeInterview(
   const result = await withTimeout(
     generateText({
       model: gateway(MODEL_ID),
+      experimental_telemetry: buildAiTelemetry({
+        functionId: 'jovie-interview-summary',
+      }),
       maxOutputTokens: 800,
       prompt,
     }),

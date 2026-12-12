@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AppSearchField } from './AppSearchField';
 
 describe('AppSearchField', () => {
@@ -23,6 +24,10 @@ describe('AppSearchField', () => {
     expect(container.firstElementChild?.className).not.toContain(
       'focus-within:ring-'
     );
+    const input = screen.getByRole('searchbox', { name: 'Search library' });
+    expect(input).toHaveAttribute('data-host-drawn');
+    expect(input.className).not.toMatch(/\bborder\b/);
+    expect(input.className).not.toMatch(/focus-visible:ring-/);
   });
 
   it.each(['pointer', 'keyboard'])(
@@ -107,5 +112,24 @@ describe('AppSearchField', () => {
     ).not.toBeInTheDocument();
     view.unmount();
     expect(cleanup).toHaveBeenCalledOnce();
+  });
+});
+
+describe('AppSearchField accessibility', () => {
+  it('has no axe violations empty, filled and with the clear action', async () => {
+    const empty = render(
+      <AppSearchField ariaLabel='Search library' onChange={vi.fn()} value='' />
+    );
+    await expectNoA11yViolations(empty.container);
+    empty.unmount();
+
+    const filled = render(
+      <AppSearchField
+        ariaLabel='Search library'
+        onChange={vi.fn()}
+        value='Artwork'
+      />
+    );
+    await expectNoA11yViolations(filled.container);
   });
 });

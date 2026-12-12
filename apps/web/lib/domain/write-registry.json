@@ -10,6 +10,7 @@
   },
   "coreTables": {
     "creatorProfiles": "creator_profiles",
+    "creatorPersonFacts": "creator_person_facts",
     "discogReleases": "discog_releases",
     "discogTracks": "discog_tracks",
     "discogRecordings": "discog_recordings",
@@ -23,6 +24,13 @@
     "users": "users"
   },
   "domains": [
+    {
+      "id": "synthetic.private-launch-fixture",
+      "entity": "operator-only private launch fixture",
+      "module": "apps/web/lib/synthetic/provision-private-launch-fixture.server.ts",
+      "exports": ["provisionPrivateLaunchFixture"],
+      "tables": ["creatorProfiles"]
+    },
     {
       "id": "release.catalog",
       "entity": "release",
@@ -38,12 +46,20 @@
       "tables": ["discogReleases", "discogTracks", "discogRecordings"]
     },
     {
+      "id": "recording.tags",
+      "entity": "recording",
+      "module": "apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts",
+      "exports": ["saveTrackTag"],
+      "tables": ["discogRecordings"]
+    },
+    {
       "id": "release.metadata",
       "entity": "release",
       "module": "apps/web/lib/chat/release-writes.ts",
       "exports": [
         "updateOwnedReleaseMetadata",
-        "updateOwnedReleaseGeneratedPitches"
+        "updateOwnedReleaseGeneratedPitches",
+        "mergeOwnedArtworkMetadata"
       ],
       "tables": ["discogReleases"]
     },
@@ -106,6 +122,13 @@
       "module": "apps/web/lib/domain/profile.ts",
       "exports": ["applyProfileUpdate"],
       "tables": ["creatorProfiles"]
+    },
+    {
+      "id": "profile.person-facts",
+      "entity": "profile",
+      "module": "apps/web/lib/profile/person-facts/person-facts.server.ts",
+      "exports": ["setPersonFact", "setProfileRoles"],
+      "tables": ["creatorProfiles", "creatorPersonFacts"]
     },
     {
       "id": "profile.test-cleanup",
@@ -197,6 +220,16 @@
       "module": "apps/web/lib/synthetic/canary-reset.server.ts",
       "exports": ["executeCanaryReset"],
       "tables": ["creatorProfiles", "userProfileClaims"]
+    },
+    {
+      "id": "profile.ordinary-run-withdrawal",
+      "entity": "ordinary synthetic run profile publication",
+      "module": "apps/web/lib/profile/ordinary-run-withdrawal.server.ts",
+      "exports": [
+        "withdrawExpiredOrdinaryRunProfiles",
+        "completeOrdinaryRunInvalidation"
+      ],
+      "tables": ["creatorProfiles"]
     },
     {
       "id": "claim.finalize",

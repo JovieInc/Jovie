@@ -5,13 +5,40 @@ function fmtSeconds(s) {
   return m ? `${m}m${r ? ` ${r}s` : ''}` : `${r}s`;
 }
 
+/**
+ * One line on how current the snapshot is: when it was collected, when a
+ * reader should call it stale, how old the snapshot it replaced was (a missed
+ * scheduled run publishes nothing, so the gap is the only trace of it), and
+ * which sources this run could not collect.
+ */
+export function snapshotFreshnessLine(freshness) {
+  if (!freshness) return null;
+  const hours = seconds => `${(seconds / 3600).toFixed(1)}h`;
+  const skipped = freshness.missedCollections
+    ? ` (${freshness.missedCollections} whole daily collection${freshness.missedCollections === 1 ? '' : 's'} skipped)`
+    : '';
+  const gap =
+    freshness.gapSeconds === null
+      ? 'first published snapshot (no previous `at` to compare)'
+      : `previous snapshot ${hours(freshness.gapSeconds)} old` +
+        (freshness.gapExceededStaleAfter
+          ? ` — past the publisher contract, a scheduled run published nothing${skipped} ⚠️`
+          : skipped);
+  const unavailable = freshness.collection?.unavailableSources ?? [];
+  const partial = unavailable.length
+    ? ` · **partial collection, missing ${unavailable.join(', ')}** ⚠️`
+    : '';
+  return (
+    `**Snapshot freshness:** collected ${freshness.collectedAt} · stale after ` +
+    `${hours(freshness.staleAfterSeconds)} (${freshness.expiresAt}) · ${gap}${partial}`
+  );
+}
+
 export function markdownSummary(report) {
-  const lines = [
-    '## Shipping SLO — rolling 7d',
-    '',
-    '| Metric | p50 | p95 | Samples |',
-    '| --- | --- | --- | --- |',
-  ];
+  const lines = ['## Shipping SLO — rolling 7d', ''];
+  const freshnessLine = snapshotFreshnessLine(report.gistSlo?.freshness);
+  if (freshnessLine) lines.push(freshnessLine, '');
+  lines.push('| Metric | p50 | p95 | Samples |', '| --- | --- | --- | --- |');
   const rows = [
     ['Source PR Ready (bounded sample)', report.metrics.ci?.pull_request],
     ['Combined-tree PR Ready (bounded sample)', report.metrics.ci?.merge_group],
@@ -25,6 +52,10 @@ export function markdownSummary(report) {
       report.metrics.remediation?.mainRedToGreen,
     ],
     ['Remediation · promote hold', report.metrics.remediation?.promoteHold],
+    [
+      'Production lag (merged→promoted)',
+      report.metrics.productionLag?.promotedLag,
+    ],
     ['Production lag (merged→verified)', report.metrics.productionLag?.lag],
   ];
   for (const [label, stat] of rows)
@@ -41,10 +72,23 @@ export function markdownSummary(report) {
     );
   }
   const t = report.metrics.throughput ?? {};
+  const clocks = report.metrics.productionLag?.clocks;
+  if (clocks) {
+    const openAge =
+      clocks.state === 'unknown'
+        ? 'unknown'
+        : clocks.unverifiedEligibleCount === 0
+          ? 'none in window'
+          : fmtSeconds(clocks.oldestUnverifiedEligibleAgeSeconds);
+    lines.push(
+      '',
+      `**Production receipt coverage:** ${clocks.state} · last observed promotion ${clocks.promotedAt ?? '—'} · last observed verification ${clocks.verifiedAt ?? '—'} · oldest unverified eligible merge ${openAge}`
+    );
+  }
   lines.push(
     '',
     `**Throughput:** ${Number(t.mergesPerDay ?? 0).toFixed(1)} merges/day ` +
-      `(verified ${Number(t.verifiedPerDay ?? 0).toFixed(1)}/day) · ` +
+      `(verified ${clocks?.state === 'unknown' ? 'unknown' : `${Number(t.verifiedPerDay ?? 0).toFixed(1)}/day`}) · ` +
       `WoW growth ${t.wowGrowth === null ? 'n/a' : `${(t.wowGrowth * 100).toFixed(1)}%`} ` +
       `(target +8%) · trend ${t.growthTrend ?? 'unknown'}`,
     `**Queue ejection rate:** ${report.metrics.mergeQueue?.ejectionRate === null || report.metrics.mergeQueue?.ejectionRate === undefined ? 'n/a' : (report.metrics.mergeQueue.ejectionRate * 100).toFixed(1) + '%'}`

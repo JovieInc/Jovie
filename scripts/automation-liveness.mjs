@@ -64,6 +64,7 @@ import {
 } from './lib/green-enqueue-admission.mjs';
 import { projectJsonHeartbeat } from './lib/json-heartbeat-receipt.mjs';
 import { lostStatePrevious } from './lib/liveness-lost-state.mjs';
+import { cacheLivenessRunLists } from './lib/liveness-run-list-cache.mjs';
 import * as redGate from './lib/red-monitor-owner-gate.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -424,17 +425,41 @@ async function readUnshippedRange(url, { client, fetchImpl, token }) {
   return read(publicClient, '', 1);
 }
 
+/** A blip the next in-process build-info read can clear (a 4xx never is). */
+function buildInfoFailureIsTransient(read) {
+  return (
+    read?.reason === 'transport' ||
+    read?.reason === 'timeout' ||
+    /^http-5/.test(read?.reason ?? '')
+  );
+}
+
 /**
  * Production promotion heartbeat, independent of the continuity guard's own
  * verdict: production carrying main is a fresh proof; otherwise the proof is
  * as old as the oldest missing commit has been on main. Unreadable is unknown
  * (red), never healthy.
+ *
+ * JOV-9997: one bounded in-process retry rides a transient build-info blip
+ * (a 5xx, a timeout, a transport drop) instead of filing silence that the
+ * gate's next 20-minute bucket would have cleared anyway. A persistent
+ * failure, or any 4xx answer, still fails closed.
  */
-async function observeProductionFreshnessProof(
+export async function observeProductionFreshnessProof(
   receipt,
-  { fetchImpl, token, nowMs, githubClient, apiUrl = GITHUB_API, lsRemote }
+  {
+    fetchImpl,
+    token,
+    nowMs,
+    githubClient,
+    apiUrl = GITHUB_API,
+    lsRemote,
+    buildInfoAttempts = 2,
+  }
 ) {
-  const build = await readJson(fetchImpl, receipt.buildInfoUrl);
+  let build = await readJson(fetchImpl, receipt.buildInfoUrl);
+  if (!build.ok && buildInfoAttempts > 1 && buildInfoFailureIsTransient(build))
+    build = await readJson(fetchImpl, receipt.buildInfoUrl);
   const live = build.ok ? build.body?.commitSha : null;
   if (!SHA_RE.test(live ?? ''))
     return { ok: false, reason: 'live-sha-unreadable' };
@@ -896,7 +921,7 @@ export async function main({
   }
   const { report, events, startedAt } = await runLiveness({
     registry,
-    fetchImpl,
+    fetchImpl: cacheLivenessRunLists(fetchImpl, env, GITHUB_API),
     token: env.GH_TOKEN ?? env.GITHUB_TOKEN ?? '',
     linear: env.LINEAR_API_KEY
       ? createLinearClient({

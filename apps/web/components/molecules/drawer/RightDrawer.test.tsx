@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { RightDrawer } from './RightDrawer';
@@ -29,6 +34,57 @@ function Rails({
   );
 }
 
+function InspectorFixture() {
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState('info');
+
+  return (
+    <>
+      <button type='button' data-rail-toggle='right'>
+        Rail toggle
+      </button>
+      <button type='button' onClick={() => setOpen(true)}>
+        Open first record
+      </button>
+      <button type='button' onClick={() => setOpen(true)}>
+        Open second record
+      </button>
+      <button type='button'>Outside action</button>
+      <RightDrawer
+        isOpen={open}
+        width={360}
+        ariaLabel='Record inspector'
+        onKeyDown={event => {
+          if (event.key === 'Escape') setOpen(false);
+        }}
+      >
+        {open ? (
+          <div role='tablist' aria-label='Inspector views'>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={tab === 'info'}
+              aria-controls='info-panel'
+              onClick={() => setTab('info')}
+            >
+              Info
+            </button>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={tab === 'territories'}
+              aria-controls='territories-panel'
+              onClick={() => setTab('territories')}
+            >
+              Territories
+            </button>
+          </div>
+        ) : null}
+      </RightDrawer>
+    </>
+  );
+}
+
 describe('RightDrawer', () => {
   beforeEach(() => {
     mockUseBreakpointDown.mockReset();
@@ -54,6 +110,22 @@ describe('RightDrawer', () => {
     expect(screen.getByLabelText('Details')).toHaveClass(
       'shadow-(--app-shell-drawer-shadow)'
     );
+  });
+
+  it('never sends the mobile portal during hydration, only the in-flow rail', () => {
+    // `useBreakpointDown` reports the desktop snapshot for the hydration render,
+    // so the client settles the breakpoint by re-rendering inside the same
+    // commit. Portaling there swaps the container React is still reconciling
+    // against the server HTML and it deletes already-detached nodes with
+    // `Cannot read properties of null (reading 'parentNode')` (TIM-253).
+    mockUseBreakpointDown.mockReturnValue(true);
+    const html = renderToString(
+      <RightDrawer isOpen width={360} ariaLabel='Details'>
+        Content
+      </RightDrawer>
+    );
+    expect(html).toContain('<aside');
+    expect(html).not.toContain('z-sheet');
   });
 
   it('hands Escape to its keyboard handler while open', async () => {
@@ -134,5 +206,53 @@ describe('RightDrawer', () => {
     expect(first).toHaveAttribute('aria-hidden', 'true');
     expect(first.inert).toBe(true);
     await expectNoA11yViolations(second);
+  });
+
+  it('collapses closed drawer width so the shell grid cannot overflow', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'components/molecules/drawer/RightDrawer.tsx'),
+      'utf8'
+    );
+    expect(source).toMatch(/width: isOpen \? width : 0/);
+    expect(source).toMatch(/width: Math\.max\(0, width - 2\)/);
+    expect(source).toMatch(/overflow-x-clip/);
+  });
+
+  it('returns Escape focus from a tab to the opener of each presentation', async () => {
+    const user = userEvent.setup();
+    render(<InspectorFixture />);
+
+    for (const name of ['Open first record', 'Open second record']) {
+      const opener = screen.getByRole('button', { name });
+      opener.focus();
+      await user.keyboard('{Enter}');
+      const territories = screen.getByRole('tab', { name: 'Territories' });
+      await user.click(territories);
+      expect(territories).toHaveFocus();
+      expect(territories).toHaveAttribute('aria-selected', 'true');
+      await user.keyboard('{Escape}');
+
+      expect(screen.getByLabelText('Record inspector')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      );
+      expect(opener).toHaveFocus();
+    }
+  });
+
+  it('leaves focus on an outside action that already owns it', async () => {
+    const user = userEvent.setup();
+    render(<InspectorFixture />);
+    await user.click(screen.getByRole('button', { name: 'Open first record' }));
+    await user.click(screen.getByRole('tab', { name: 'Territories' }));
+    const outside = screen.getByRole('button', { name: 'Outside action' });
+    await user.click(outside);
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByLabelText('Record inspector')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    expect(outside).toHaveFocus();
   });
 });

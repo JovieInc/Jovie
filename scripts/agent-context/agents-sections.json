@@ -1,0 +1,57 @@
+[
+  {
+    "heading": "## Agent PR first-attempt invariants",
+    "sha256": "adba9373e33ccfe81420576c885972610af18cd914ad6c33ab148fe17e7a8b32",
+    "shard": "docs/agents/ci-and-checks.md"
+  },
+  {
+    "heading": "## Every-layer fixes",
+    "sha256": "de6bd5640d612114670db80ab91eeb7d561627d9eb2fac0b7fb3b0ba5543c98e",
+    "shard": "AGENTS.md"
+  },
+  {
+    "heading": "## Execute the task",
+    "sha256": "bb42f272ce97c283b0444c121e6f91d8b6ae5fb03bf57b8754c9af8d1ca61166",
+    "shard": "docs/agents/workflow.md"
+  },
+  {
+    "heading": "## Finish line",
+    "sha256": "bf5885a49927edafc659aa61949c18a5466b3c227c043473dd5e7c6e6b5b57be",
+    "shard": "docs/agents/ci-and-checks.md"
+  },
+  {
+    "heading": "## Load context on demand",
+    "sha256": "0333d33b36bb57848609e07dcfab81e8d13197cddd49635f213cf4b3ecbedbf8",
+    "shard": "docs/agents/project-context.md"
+  },
+  {
+    "heading": "## Observability remediation",
+    "sha256": "9622d2b287e9230abdaf90d2b79878a427a88f5e358efbaf500b976a1686cdca",
+    "shard": "docs/agents/observability-remediation.md"
+  },
+  {
+    "heading": "## Pre-generation",
+    "sha256": "25f1703a49bbb744ae9070d327f3c910c4512cadad15fdf9a0e03f0d4508de21",
+    "shard": "AGENTS.md"
+  },
+  {
+    "heading": "## Release rings",
+    "sha256": "bbec7fb273604a77470b02551e4c3d4fe7f9ebc74664bdbade467ea48e1a6ab8",
+    "shard": "AGENTS.md"
+  },
+  {
+    "heading": "## Smart links",
+    "sha256": "94dfd26ef4406f4881374acc412dac3d7d7612ef5eca7ec2fe5528b8646fcbcd",
+    "shard": "docs/agents/smart-links.md"
+  },
+  {
+    "heading": "## Task essentials",
+    "sha256": "1c5bf67befddb55046a40893acfcb9cc6607ae8d698484fd803000503a703494",
+    "shard": "AGENTS.md"
+  },
+  {
+    "heading": "## Tools and workflow",
+    "sha256": "327c9d6601bf75126c44c13537992c728d8e6e62aaaaa776588b9c7104c3f3cc",
+    "shard": "docs/agents/workflow.md"
+  }
+]

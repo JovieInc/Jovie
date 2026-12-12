@@ -10,6 +10,9 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lanes"))
 import conflict_sweep as sweep  # noqa: E402
 
+PRESS_BASELINE = "scripts/invariants/art-direction/press-state.baseline.json"
+PRESS_SCHEMA = "jovie.art-direction-press-state/v1"
+
 
 def _git(cwd, *args):
     return subprocess.run(
@@ -170,6 +173,57 @@ class RepairEndToEndTest(unittest.TestCase):
         os.environ.update(self._environ)
         self.tmp.cleanup()
 
+    def _press_state_conflict(self, head_rows):
+        path = self.repo / PRESS_BASELINE
+        path.parent.mkdir(parents=True)
+
+        def write(rows):
+            ids = [f"raw-clickable:apps/web/components/{row}.tsx#1" for row in rows]
+            path.write_text(json.dumps({"schema": PRESS_SCHEMA, "ids": ids}, indent=2) + "\n")
+
+        write("ABCDEF")
+        _git(self.repo, "add", PRESS_BASELINE)
+        _git(self.repo, "commit", "-qm", "record baseline")
+        _git(self.repo, "checkout", "-qb", "press")
+        write(head_rows)
+        _git(self.repo, "commit", "-qam", "feature resolves adjacent ids")
+        head = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "checkout", "-q", "main")
+        write("ADEF")
+        _git(self.repo, "commit", "-qam", "main resolves adjacent ids")
+        main = _git(self.repo, "rev-parse", "HEAD")
+        merged = sweep.tree_merge(self.repo, head, main)
+        self.assertIsNotNone(merged)
+        self.assertEqual(merged[1], [PRESS_BASELINE])
+        return head, main, merged
+
+    def test_press_state_conflict_keeps_both_parents_deletions(self):
+        head, main, merged = self._press_state_conflict("ABEF")
+        resolution = sweep.resolve_tree(self.repo, head, main, "merge", merged)
+        self.assertIsNotNone(resolution)
+        commit, _ = resolution
+        self.assertEqual(_git(self.repo, "rev-list", "--parents", "-n1", commit).split()[1:], [head, main])
+        baseline = json.loads(_git(self.repo, "show", f"{commit}:{PRESS_BASELINE}"))
+        self.assertEqual(baseline, {
+            "schema": PRESS_SCHEMA,
+            "ids": [f"raw-clickable:apps/web/components/{row}.tsx#1" for row in "AEF"],
+        })
+
+    def test_press_state_conflict_with_added_id_needs_review(self):
+        head, main, merged = self._press_state_conflict("ABXEF")
+        self.assertIsNone(sweep.resolve_tree(self.repo, head, main, "merge", merged))
+
+    def test_press_state_worktree_repair_uses_the_same_deletion_rule(self):
+        head, main, _ = self._press_state_conflict("ABEF")
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", main)
+        _git(self.repo, "checkout", "-q", "press")
+        with patch.object(sweep, "resolve_hunks_text", side_effect=AssertionError("used additive resolver")) as additive:
+            self.assertTrue(sweep.fix_red_source_edits.resolve_additive_list_conflict(
+                self.repo, "press", sys.stderr, sh=sweep.git_only, merge_entries=additive, push=False))
+        self.assertEqual(_git(self.repo, "rev-list", "--parents", "-n1", "HEAD").split()[1:], [head, main])
+        baseline = json.loads(_git(self.repo, "show", f"HEAD:{PRESS_BASELINE}"))
+        self.assertEqual(baseline["ids"], [f"raw-clickable:apps/web/components/{row}.tsx#1" for row in "AEF"])
+
     def test_dry_run_resolves_and_push_fast_forwards_the_branch(self):
         self.assertEqual(sweep.conflicted_files(self.repo, self.head), ["lanes.mjs"])
         dry = sweep.repair(self.repo, self.pr, sys.stderr, push=False)
@@ -320,6 +374,43 @@ lockfile.write_text(f"regenerated dep@{dependency}\\n")
         self.assertEqual(sweep.main(["--repo", str(self.repo), "--prs", str(prs), "--receipt", str(receipt)]), 0)
         rows = json.loads(receipt.read_text())
         self.assertEqual([(r["pr"], r["result"]) for r in rows], [(7, "resolved")])
+
+
+SHARD = Path(__file__).resolve().parent / "fixtures" / "conflict-sweep" / "registry-shard-28912"
+SHARD_PATH = ".github/scripts/pr-visual-non-rendering-auth.mjs"
+
+
+class RegistryShardConflictTest(unittest.TestCase):
+    """JovieInc/Jovie#28912: main grew a registry shard's header while the PR appended entries.
+
+    The fixtures are the exact bytes of origin/main, the PR head and the tree the
+    sweep pushed for that PR (`0b6d0bea33`), so this pins the shape that the tree
+    tier's insert-union has to keep resolving with no model.
+    """
+
+    def side(self, name):
+        return (SHARD / name).read_text()
+
+    def conflicted(self, head=None):
+        main = self.side("main.mjs.txt").splitlines(keepends=True)
+        head = (head or self.side("head.mjs.txt")).splitlines(keepends=True)
+        return "".join(main[:20]) + _diff3("".join(main[20:23]), "", "".join(head[11:16])) + main[23]
+
+    def test_the_real_shard_conflict_resolves_to_the_tree_the_sweep_pushed(self):
+        self.assertEqual(sweep.resolve_file_text(SHARD_PATH, self.conflicted()),
+                         (self.side("merged.mjs.txt"), {"insert-union"}))
+
+    def test_a_shard_whose_sides_add_the_same_entry_stays_unresolved(self):
+        head = self.side("head.mjs.txt").replace(
+            "  'apps/web/lib/auth/ba-secret-columns.ts',\n",
+            "  'apps/web/lib/auth/ba-secret-columns.ts',\n  'apps/web/lib/auth/final-response.ts',\n")
+        self.assertIsNone(sweep.resolve_file_text(SHARD_PATH, self.conflicted(head)))
+
+    def test_the_entry_union_alone_does_not_cover_the_shard_header(self):
+        # The header (import, spread row, opener) only resolves through the tree tier's
+        # insert-union; the entry-only union refuses a side that carries it.
+        self.assertIsNone(sweep.merge_additive_quoted_entries(self.side("head.mjs.txt"),
+                                                              self.side("main.mjs.txt")))
 
 
 if __name__ == "__main__":

@@ -124,3 +124,30 @@ struct AppConfiguration: Sendable {
     return load()
   }
 }
+
+#if os(macOS)
+enum MacNativeEnvironment: String {
+  case staging
+  case production
+
+  static let bundled = (Bundle.main.object(forInfoDictionaryKey: "JovieMacEnvironment") as? String)
+    .flatMap(Self.init(rawValue:))
+
+  var baseURL: URL {
+    switch self {
+    case .staging: URL(string: "https://staging.jov.ie")!
+    case .production: URL(string: "https://jov.ie")!
+    }
+  }
+
+  var storagePrefix: String { "ie.jov.JovieMac.Development." + rawValue }
+
+  var configuration: AppConfiguration {
+    AppConfiguration(
+      apiBaseURL: baseURL, webBaseURL: baseURL, sentryDSN: nil,
+      observabilityIngestURL: nil, observabilityIngestSecret: nil,
+      observabilityEnvironment: rawValue
+    )
+  }
+}
+#endif

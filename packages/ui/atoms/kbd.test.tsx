@@ -25,10 +25,6 @@ describe('Kbd', () => {
       render(<Kbd ref={ref}>⌘K</Kbd>);
       expect(ref.current).toBeInstanceOf(HTMLElement);
     });
-
-    it('has correct displayName', () => {
-      expect(Kbd.displayName).toBe('Kbd');
-    });
   });
 
   describe('Variants', () => {

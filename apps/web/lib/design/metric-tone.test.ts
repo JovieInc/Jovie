@@ -37,8 +37,7 @@ describe('metric tone (ASR-041)', () => {
     expect(parsePolarity('neutral')).toBe('neutral');
   });
 
-  it('uses the contrast-safe -text tokens, never the neon fills', () => {
-    expect(DELTA_TEXT_CLASS.positive).toBe('text-success-text');
-    expect(DELTA_TEXT_CLASS.negative).toBe('text-error-text');
+  it('uses neutral delta text regardless of direction and polarity', () => {
+    expect(DELTA_TEXT_CLASS).toBe('text-tertiary-token');
   });
 });

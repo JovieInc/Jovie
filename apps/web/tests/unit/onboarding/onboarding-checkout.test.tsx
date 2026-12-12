@@ -492,7 +492,9 @@ describe('OnboardingCheckoutClient', () => {
     render(<OnboardingCheckoutClient {...defaultProps} />);
     expect(screen.queryByText(/monitoring/i)).not.toBeInTheDocument();
     expect(
-      screen.getByText('Email your verified subscribers when new music drops')
+      screen.getByText(
+        'Email your verified subscribers when new music launches'
+      )
     ).toBeInTheDocument();
   });
 });

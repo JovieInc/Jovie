@@ -1,14 +1,19 @@
 import '../../styles/system-b-app.css';
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Music } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
+import { DashboardStoryProviders } from '@/.storybook/dashboard-fixtures';
 import SettingsLayout from '@/app/app/(shell)/settings/layout';
 import { RailToggleButton } from '@/components/atoms/RailToggleButton';
+import { NavMenuItem } from '@/components/features/dashboard/dashboard-nav/NavMenuItem';
 import { DashboardHeader } from '@/components/features/dashboard/organisms/DashboardHeader';
 import { SettingsSection } from '@/components/features/dashboard/organisms/SettingsSection';
 import { RightDrawer } from '@/components/molecules/drawer/RightDrawer';
 import { useRailPreview } from '@/components/shell/useRailPreview';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
+import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
 import { AppShellContentPanel } from './AppShellContentPanel';
 import { AppShellFrame } from './AppShellFrame';
 import { Sidebar, SidebarProvider } from './sidebar';
@@ -29,7 +34,44 @@ const meta: Meta<typeof AppShellFrame> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Desktop elevation matrix sets `data-desktop-runtime=electron`, which mounts
+ * `DesktopTitlebar` and inbox navigation from `DashboardDataContext`. */
+function withDashboardShell(children: ReactNode) {
+  return <DashboardStoryProviders>{children}</DashboardStoryProviders>;
+}
+
 export const Default: Story = {};
+
+export const SidebarShortcutReveal: Story = {
+  args: {
+    containerClassName: 'h-dvh',
+    sidebar: (
+      <ul className='w-60 list-none p-3'>
+        <NavMenuItem
+          item={{
+            id: 'library',
+            name: 'Library',
+            href: '/app/library',
+            icon: Music,
+            badge: <time className='text-2xs'>27d</time>,
+          }}
+          shortcut={NAV_SHORTCUTS.library}
+          isActive={false}
+        />
+        <NavMenuItem
+          item={{
+            id: 'history',
+            name: 'History',
+            href: '/app/history',
+            icon: Music,
+            badge: <time className='text-2xs'>9d</time>,
+          }}
+          isActive={false}
+        />
+      </ul>
+    ),
+  },
+};
 
 export const ChatAmbientGradient: Story = {
   args: { chatAmbientGradient: true, containerClassName: 'h-dvh' },
@@ -73,60 +115,63 @@ export const TableSurfaceFullBleed: Story = {
 };
 
 export const HeaderAlignment: Story = {
-  render: () => (
-    <SidebarProvider>
-      <AppShellFrame
-        sidebar={
-          // Icon collapsible matches the production UnifiedSidebar contract:
-          // collapsing leaves a visible icon rail rather than a 0-width mount,
-          // which is the composition the desktop titlebar geometry targets.
-          <Sidebar collapsible='icon'>
-            <div className='p-3'>Jovie</div>
-          </Sidebar>
-        }
-        header={
-          <DashboardHeader
-            breadcrumbs={[{ label: 'New Chat' }]}
-            action={<Button type='button'>Help</Button>}
-          />
-        }
-        main={<div className='p-4'>Main content</div>}
-      />
-    </SidebarProvider>
-  ),
+  render: () =>
+    withDashboardShell(
+      <SidebarProvider>
+        <AppShellFrame
+          sidebar={
+            // Icon collapsible matches the production UnifiedSidebar contract:
+            // collapsing leaves a visible icon rail rather than a 0-width mount,
+            // which is the composition the desktop titlebar geometry targets.
+            <Sidebar collapsible='icon'>
+              <div className='p-3'>Jovie</div>
+            </Sidebar>
+          }
+          header={
+            <DashboardHeader
+              breadcrumbs={[{ label: 'New Chat' }]}
+              action={<Button type='button'>Help</Button>}
+            />
+          }
+          main={<div className='p-4'>Main content</div>}
+        />
+      </SidebarProvider>
+    ),
 };
 
 export const RouteOwnedHeader: Story = {
-  render: () => (
-    <SidebarProvider>
-      <AppShellFrame
-        sidebar={<Sidebar collapsible='offcanvas'>Jovie</Sidebar>}
-        main={<Button type='button'>Route header action</Button>}
-      />
-    </SidebarProvider>
-  ),
+  render: () =>
+    withDashboardShell(
+      <SidebarProvider>
+        <AppShellFrame
+          sidebar={<Sidebar collapsible='offcanvas'>Jovie</Sidebar>}
+          main={<Button type='button'>Route header action</Button>}
+        />
+      </SidebarProvider>
+    ),
 };
 
 export const SettingsHeaderAlignment: Story = {
-  render: () => (
-    <SidebarProvider>
-      <AppShellFrame
-        sidebar={<Sidebar collapsible='offcanvas'>Jovie</Sidebar>}
-        main={
-          <SettingsLayout>
-            <SettingsSection
-              id='account'
-              title='Account'
-              description='Security, theme, and notifications.'
-              headerAction={<Button type='button'>Save</Button>}
-            >
-              <p>Account settings</p>
-            </SettingsSection>
-          </SettingsLayout>
-        }
-      />
-    </SidebarProvider>
-  ),
+  render: () =>
+    withDashboardShell(
+      <SidebarProvider>
+        <AppShellFrame
+          sidebar={<Sidebar collapsible='offcanvas'>Jovie</Sidebar>}
+          main={
+            <SettingsLayout>
+              <SettingsSection
+                id='account'
+                title='Account'
+                description='Security, theme, and notifications.'
+                headerAction={<Button type='button'>Save</Button>}
+              >
+                <p>Account settings</p>
+              </SettingsSection>
+            </SettingsLayout>
+          }
+        />
+      </SidebarProvider>
+    ),
 };
 
 function InspectorFixture({

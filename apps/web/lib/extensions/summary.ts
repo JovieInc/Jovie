@@ -1,11 +1,12 @@
-import type {
-  ExtensionContextSummary,
-  ExtensionDiscoverySuggestion,
-  ExtensionEntitySummary,
-  ExtensionPageKind,
-  ExtensionPrimaryAction,
-  ExtensionShellCopy,
-  ExtensionSummaryResponse,
+import {
+  type ExtensionContextSummary,
+  type ExtensionEntitySummary,
+  type ExtensionPageKind,
+  type ExtensionPrimaryAction,
+  type ExtensionShellCopy,
+  type ExtensionSummaryResponse,
+  parseSpotifyArtistUrl,
+  spotifyArtistNameFromTitle,
 } from '@jovie/extension-contracts';
 import { and, asc, desc, eq, gte } from 'drizzle-orm';
 import { getSessionContext } from '@/lib/auth/session';
@@ -28,17 +29,10 @@ function classifyPage(url: URL): SupportedPage {
 }
 
 function getShellCopy(
-  status: ExtensionSummaryResponse['status'],
+  status: 'ready' | 'no_match',
   pageKind: ExtensionPageKind,
   displayName: string
 ): ExtensionShellCopy {
-  if (status === 'unsupported') {
-    return {
-      title: 'Open A Supported Form',
-      body: 'Open a distributor or publisher form to autofill release metadata from Jovie.',
-    };
-  }
-
   if (status === 'no_match') {
     return {
       title: 'No Releases Ready Yet',
@@ -138,24 +132,56 @@ function formatDisplayDate(value: Date | string | null | undefined): string {
   }).format(date);
 }
 
-function hasPlatformLink(
-  links: readonly { platform: string }[],
-  platform: string
-): boolean {
-  return links.some(link => link.platform.toLowerCase() === platform);
-}
-
 export async function buildExtensionSummary(params: {
-  pageUrl: string;
+  subject: string;
+  pageUrl: URL;
   pageTitle: string | null;
 }): Promise<ExtensionSummaryResponse> {
-  const url = new URL(params.pageUrl);
-  const supportedPage = classifyPage(url);
-  const session = await getSessionContext({ requireProfile: true });
-  const profile = session.profile;
+  const url = params.pageUrl;
+  const { profile } = await getSessionContext({
+    clerkUserId: params.subject,
+    requireProfile: false,
+  });
 
-  if (!profile) {
-    throw new Error('Profile not found');
+  const artist = parseSpotifyArtistUrl(url);
+  if (artist) {
+    const artistName = spotifyArtistNameFromTitle(params.pageTitle);
+    return {
+      subject: params.subject,
+      status: 'ready',
+      context: buildContext(new URL(artist.artistUrl), artistName, {
+        kind: 'discovery',
+        label: 'Review artist',
+      }),
+      shellCopy: {
+        title: 'Review this artist',
+        body: 'Check the Spotify identity before opening Jovie.',
+      },
+      suggestion: null,
+      entities: [],
+      discoverySuggestions: [{ ...artist, artistName, hasProfile: !!profile }],
+    };
+  }
+
+  const supportedPage = classifyPage(url);
+  if (!profile || !supportedPage) {
+    return {
+      subject: params.subject,
+      status: 'unsupported',
+      context: buildContext(url, params.pageTitle, null),
+      shellCopy: profile
+        ? {
+            title: 'Open A Supported Form',
+            body: 'Open a distributor or publisher form to autofill release metadata from Jovie.',
+          }
+        : {
+            title: 'Finish setting up your profile',
+            body: 'Continue setup at jov.ie/start, then return here to autofill from Jovie.',
+          },
+      suggestion: null,
+      entities: [],
+      discoverySuggestions: [],
+    };
   }
 
   const displayName =
@@ -163,19 +189,7 @@ export async function buildExtensionSummary(params: {
     profile.username ??
     profile.usernameNormalized ??
     'Jovie';
-
   const context = buildContext(url, params.pageTitle, supportedPage);
-
-  if (!supportedPage) {
-    return {
-      status: 'unsupported',
-      context,
-      shellCopy: getShellCopy('unsupported', 'unsupported', displayName),
-      suggestion: null,
-      entities: [],
-      discoverySuggestions: [],
-    };
-  }
 
   const [releases, upcomingTourDates, activeLinks] = await Promise.all([
     getReleasesForProfile(profile.id),
@@ -339,51 +353,27 @@ export async function buildExtensionSummary(params: {
     return [profileEntity, ...releaseEntities, ...tourEntities];
   })();
 
-  const discoverySuggestions: ExtensionDiscoverySuggestion[] = [];
-
-  if (
-    supportedPage.kind === 'discovery' &&
-    !hasPlatformLink(activeLinks, 'instagram')
-  ) {
-    discoverySuggestions.push({
-      id: 'instagram-link',
-      title: 'Add This Instagram',
-      body: 'Jovie can connect this Instagram profile to your artist identity.',
-      actionLabel: 'Add Link',
-    });
-  }
-
-  if (
-    url.hostname.toLowerCase() === 'open.spotify.com' &&
-    !hasPlatformLink(activeLinks, 'spotify')
-  ) {
-    discoverySuggestions.push({
-      id: 'spotify-link',
-      title: 'Add This Spotify Profile',
-      body: 'We found a Spotify surface that is not connected to your profile yet.',
-      actionLabel: 'Review Link',
-    });
-  }
-
   const suggestion = orderedEntities[0] ?? null;
 
   if (!suggestion) {
     return {
+      subject: params.subject,
       status: 'no_match',
       context,
       shellCopy: getShellCopy('no_match', supportedPage.kind, displayName),
       suggestion: null,
       entities: [],
-      discoverySuggestions,
+      discoverySuggestions: [],
     };
   }
 
   return {
+    subject: params.subject,
     status: 'ready',
     context,
     shellCopy: getShellCopy('ready', supportedPage.kind, displayName),
     suggestion,
     entities: orderedEntities,
-    discoverySuggestions,
+    discoverySuggestions: [],
   };
 }

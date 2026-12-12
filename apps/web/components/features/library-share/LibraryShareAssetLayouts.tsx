@@ -19,7 +19,7 @@ export function LibraryShareAssetLayouts({
         className='rounded-2xl border border-dashed border-subtle px-6 py-16 text-center text-sm text-secondary-token'
         data-testid='library-share-empty'
       >
-        No assets in this drop yet.
+        No assets in this share yet.
       </div>
     );
   }

@@ -10,11 +10,11 @@ import {
   readOvieOAuthHandoff,
 } from '@/lib/ovie/mcp/authorization-request';
 import {
-  getOvieOAuthIssuer,
   isOvieOAuthFounder,
   ovieFounderLoginLocation,
-  ovieIssuerSecret,
 } from '@/lib/ovie/mcp/oauth';
+import { OvieOAuthStorageUnavailableError } from '@/lib/ovie/mcp/oauth-grant-store';
+import { getDurableOvieOAuthIssuer } from '@/lib/ovie/mcp/oauth-server';
 import { requireOvieApiAccess } from '@/lib/ovie/privacy-lock/access';
 
 export const dynamic = 'force-dynamic';
@@ -81,6 +81,9 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (!founder) {
     return recoveryRedirect(entitlements.isAuthenticated ? 'reset' : 'signin');
   }
+  if (!entitlements.userId) {
+    return NextResponse.json({ error: 'access_denied' }, { status: 403 });
+  }
 
   const denied = await requireOvieApiAccess({ privileged: true });
   if (denied) {
@@ -91,11 +94,11 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   try {
-    const code = getOvieOAuthIssuer(ovieIssuerSecret()).issueCode({
+    const code = await getDurableOvieOAuthIssuer().issueCode({
       clientId,
       redirectUri,
       codeChallenge: challenge,
-      subject: entitlements.userId ?? entitlements.email ?? 'founder',
+      subject: entitlements.userId,
       email: entitlements.email ?? undefined,
       isAdmin: true,
     });
@@ -110,7 +113,13 @@ export async function GET(request: Request): Promise<NextResponse> {
     });
     if (cookieName) response.cookies.delete(cookieName);
     return response;
-  } catch {
+  } catch (error) {
+    if (error instanceof OvieOAuthStorageUnavailableError) {
+      return NextResponse.json(
+        { error: 'temporarily_unavailable' },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: 'access_denied' }, { status: 403 });
   }
 }

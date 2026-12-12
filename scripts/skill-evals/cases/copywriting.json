@@ -37,5 +37,200 @@
       ],
       "source": "golden"
     }
+  ],
+  "copyChecks": [
+    {
+      "id": "stock-opener",
+      "before": "Thrilled to announce your new profile.",
+      "after": "Your new profile is ready.",
+      "detect": "banned-phrase"
+    },
+    {
+      "id": "empty-transition",
+      "before": "Without further ado, open your profile.",
+      "after": "Open your profile.",
+      "detect": "banned-phrase"
+    },
+    {
+      "id": "stock-promise",
+      "before": "Unlock your full potential with Jovie.",
+      "after": "Keep your work in one place.",
+      "detect": "banned-phrase"
+    },
+    {
+      "id": "stock-intensifier",
+      "before": "Let that sink in.",
+      "after": "See what changed.",
+      "detect": "banned-phrase"
+    },
+    {
+      "id": "stock-instruction",
+      "before": "Dive into your profile settings.",
+      "after": "Open profile settings.",
+      "detect": "banned-phrase"
+    },
+    {
+      "id": "stock-comparison",
+      "before": "A game changer for your profile.",
+      "after": "Update your profile in one place.",
+      "detect": "banned-phrase"
+    },
+    {
+      "id": "dash",
+      "before": "Your profile is ready — share its link.",
+      "after": "Your profile is ready. Share its link.",
+      "detect": "em-dash"
+    },
+    {
+      "id": "negative-parallelism",
+      "before": "It's not a directory, it's a profile.",
+      "after": "Give people one place to find you.",
+      "detect": "negative-parallelism"
+    },
+    {
+      "id": "chatbot-opener",
+      "before": "Great question. Open settings.",
+      "after": "Open settings.",
+      "detect": "model-residue"
+    },
+    {
+      "id": "template",
+      "before": "Hello [your name].",
+      "after": "Hello.",
+      "detect": "template-residue"
+    },
+    {
+      "id": "urgency",
+      "before": "Only 3 spots left.",
+      "after": "See available dates.",
+      "detect": "fake-scarcity"
+    },
+    {
+      "id": "guarantee",
+      "before": "Guaranteed growth for your profile.",
+      "after": "See how people find your profile.",
+      "detect": "guaranteed-results"
+    },
+    {
+      "id": "absolute-safety",
+      "before": "Your account is 100% secure.",
+      "after": "Manage your account security.",
+      "detect": "risk-free"
+    },
+    {
+      "id": "superlative",
+      "before": "The best profile in the world.",
+      "after": "A profile you can share anywhere.",
+      "detect": "unsubstantiated-superlative"
+    },
+    {
+      "id": "brand-casing",
+      "before": "Create your profile on JOVIE.",
+      "after": "Create your profile on Jovie.",
+      "detect": "brand-casing"
+    },
+    {
+      "id": "lowercase-brand",
+      "before": "Share your jovie profile.",
+      "after": "Share your Jovie profile.",
+      "detect": "brand-casing"
+    },
+    {
+      "id": "hero-budget",
+      "before": "Give everyone a simple way to find all your work.",
+      "after": "Give people one place to find your work.",
+      "detect": "hero-word-budget",
+      "heading": "hero"
+    },
+    {
+      "id": "homepage-headline",
+      "before": "Control how the world sees you.",
+      "after": "Make your work easy to find.",
+      "heading": "hero",
+      "source": {
+        "commit": "edfae597d6a6fc72c88d7f044f28e52a524ef91f",
+        "path": "apps/web/data/homepageEditorialCopy.ts"
+      }
+    },
+    {
+      "id": "streaming-links-title",
+      "before": "Every service, one tap.",
+      "after": "Streaming links in one place.",
+      "heading": "h3",
+      "source": {
+        "commit": "1304e3e031a08eb2e7ed3d26b4bdc787eb364be0",
+        "path": "apps/web/data/homepageEditorialCopy.ts"
+      }
+    },
+    {
+      "id": "h1-lines",
+      "before": "Find\nYour\nWork",
+      "after": "Find your work.",
+      "heading": "hero",
+      "detect": "heading-line-budget"
+    },
+    {
+      "id": "h2-lines",
+      "before": "Find\nYour\nWork",
+      "after": "Keep work moving.",
+      "heading": "h2",
+      "detect": "heading-line-budget"
+    },
+    {
+      "id": "h3-lines",
+      "before": "Find\nYour\nWork\nToday",
+      "after": "Manage your links.",
+      "heading": "h3",
+      "detect": "heading-line-budget"
+    },
+    {
+      "id": "eyebrow-lines",
+      "before": "Find\nYour",
+      "after": "Your profile",
+      "heading": "eyebrow",
+      "detect": "heading-line-budget"
+    },
+    {
+      "id": "model-self-reference",
+      "before": "As an AI, I can help update your profile.",
+      "after": "Update your profile in settings.",
+      "detect": "model-residue"
+    },
+    {
+      "id": "stock-reveal",
+      "before": "Here's the truth: your profile is ready.",
+      "after": "Your profile is ready.",
+      "detect": "banned-phrase"
+    },
+    {
+      "id": "stock-ending",
+      "before": "At the end of the day, keep your links current.",
+      "after": "Keep your links current.",
+      "detect": "banned-phrase"
+    },
+    {
+      "id": "double-exclamation",
+      "before": "Your profile is ready!!",
+      "after": "Your profile is ready.",
+      "detect": "multi-exclamation"
+    },
+    {
+      "id": "stock-advice",
+      "before": "Read that again.",
+      "after": "Check your profile.",
+      "detect": "banned-phrase"
+    },
+    {
+      "id": "absolute-guarantee",
+      "before": "Your profile is risk-free.",
+      "after": "Preview your profile.",
+      "detect": "risk-free"
+    },
+    {
+      "id": "stock-warm-up",
+      "before": "To be clear, you can edit your links.",
+      "after": "Edit your links.",
+      "detect": "banned-phrase"
+    }
   ]
 }

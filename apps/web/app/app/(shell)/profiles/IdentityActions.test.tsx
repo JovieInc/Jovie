@@ -354,6 +354,39 @@ describe('Identity actions', () => {
     expect(consumePendingChatPrompt()).toBeNull();
   });
 
+  it('routes an observed display name to a supervised field-specific draft', async () => {
+    const id = '33333333-3333-4333-8333-333333333333';
+    vi.mocked(fetch).mockImplementation(async input =>
+      String(input).endsWith(`/profile-surfaces/${id}/source`)
+        ? Response.json({
+            status: 'available',
+            displayName: 'Observed Artist Name',
+            pageTitle: null,
+            sourceUrl: external.url,
+            photo: { kind: 'missing', url: null },
+          })
+        : Response.json({ success: true, suggestions: [] })
+    );
+    const user = userEvent.setup();
+    renderIdentity({ ...data, rows: [{ ...external, id }] }, editableArtist);
+    await user.click(
+      await screen.findByRole('row', { name: /Observed Artist Name/ })
+    );
+    const rail = renderRail();
+    const content = within(rail.getByTestId('profiles-rail-content'));
+    expect(content.getByText('Observed Artist Name')).toBeInTheDocument();
+    expect(content.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(
+      content.queryByRole('button', { name: 'Fix Profile Photo With Jovie' })
+    ).not.toBeInTheDocument();
+    await user.click(
+      content.getByRole('button', { name: 'Fix Display Name With Jovie' })
+    );
+    expect(consumePendingChatDraft(data.profileId)).toMatch(
+      /soundcloud\.com\/tim.*Review the observed display name/
+    );
+  });
+
   it('fails visibly before navigating when the founder selected Ovie', async () => {
     founderDoor.chatMode = 'ov';
     renderIdentity();

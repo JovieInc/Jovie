@@ -621,7 +621,8 @@ describe('JOV-INV-018 screen-certification/v2', () => {
     ]);
   });
 
-  it('registers the canonical Links workspace and its legacy redirect', () => {
+  it('binds the Links workspace to its rendered proof route', () => {
+    assert.equal(SCREEN_PROOF_ROUTES['web.links'], '/app/links');
     const sources = [
       'apps/web/app/app/(shell)/links/page.tsx',
       'apps/web/app/app/(shell)/dashboard/links/page.tsx',

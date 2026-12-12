@@ -148,6 +148,7 @@ async function executeCanonicalMerchGeneration(
     readonly clerkUserId: string;
     readonly conversationId?: string | null;
     readonly turnId?: string | null;
+    readonly requestDeadlineAt?: number;
     readonly fallbackPrompt: string;
   },
   input: {
@@ -182,6 +183,7 @@ async function executeCanonicalMerchGeneration(
     clerkUserId: params.clerkUserId,
     prompt: generationPrompt.prompt,
     source: sourceResolution.source,
+    requestDeadlineAt: params.requestDeadlineAt,
     conversationId: params.conversationId ?? null,
     turnId: params.turnId ?? null,
   });
@@ -202,6 +204,7 @@ async function executeCanonicalMerchGeneration(
  * merch creation access.
  */
 export function createMerchGenerateTool(params: {
+  readonly requestDeadlineAt?: number;
   readonly profileId: string | null;
   readonly clerkUserId: string;
   readonly conversationId?: string | null;
@@ -226,6 +229,7 @@ export function createMerchGenerateTool(params: {
  * Shows design concepts without committing to a full publish flow.
  */
 export function createMerchPreviewTool(params: {
+  readonly requestDeadlineAt?: number;
   readonly profileId: string | null;
   readonly clerkUserId: string;
   readonly conversationId?: string | null;

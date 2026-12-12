@@ -10,6 +10,62 @@ import { isFormElement } from '@/lib/utils/keyboard';
 
 export { isFormElement } from '@/lib/utils/keyboard';
 
+const CONTROL_ROLES = new Set([
+  'button',
+  'checkbox',
+  'combobox',
+  'link',
+  'listbox',
+  'menu',
+  'menubar',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'option',
+  'radio',
+  'scrollbar',
+  'searchbox',
+  'slider',
+  'spinbutton',
+  'switch',
+  'tab',
+  'textbox',
+  'tree',
+  'treeitem',
+]);
+
+export function isTableRowEventTarget(
+  target: EventTarget | null,
+  row: Element
+): boolean {
+  if (!(target instanceof Element) || !row.contains(target)) return false;
+  for (
+    let element: Element | null = target;
+    element;
+    element = element.parentElement
+  ) {
+    if (element === row) return true;
+    if (
+      element.matches(
+        'tr, [role~="row"], a[href], area[href], button, input, label, select, textarea, summary, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"])'
+      ) ||
+      element
+        .getAttribute('role')
+        ?.split(/\s+/)
+        .some(role => CONTROL_ROLES.has(role))
+    ) {
+      return false;
+    }
+  }
+  return false;
+}
+
+function hasNestedRowControl(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const row = target.closest('tr, [role~="row"]');
+  return row !== null && !isTableRowEventTarget(target, row);
+}
+
 export type TableNavAction =
   | 'next'
   | 'prev'
@@ -27,6 +83,7 @@ export type TableNavAction =
  *
  * All navigation keys return null when target is a form element
  * so they don't conflict with typing in search inputs.
+ * Activation also yields to controls inside rows, including for ambient listeners.
  * Escape is always available for closing drawers/panels.
  */
 export function resolveTableNavAction(
@@ -49,10 +106,10 @@ export function resolveTableNavAction(
     case 'End':
       return 'last';
     case 'Enter':
-      return 'activate';
+      return hasNestedRowControl(target) ? null : 'activate';
     case ' ':
     case 'Spacebar':
-      return 'toggle';
+      return hasNestedRowControl(target) ? null : 'toggle';
     case 'x':
       return 'select';
     default:

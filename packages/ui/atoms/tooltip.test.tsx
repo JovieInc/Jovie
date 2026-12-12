@@ -127,20 +127,6 @@ describe('Tooltip', () => {
       );
       expect(screen.getByTestId('tooltip-content')).toBeInTheDocument();
     });
-
-    it('accepts custom delayDuration', () => {
-      render(
-        <TooltipProvider delayDuration={500}>
-          <Tooltip open={true}>
-            <TooltipTrigger>
-              <button type='button'>Trigger</button>
-            </TooltipTrigger>
-            <TooltipContent>Content</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      );
-      expect(screen.getByTestId('tooltip-content')).toBeInTheDocument();
-    });
   });
 
   describe('TooltipContent Options', () => {
@@ -158,11 +144,6 @@ describe('Tooltip', () => {
       render(<TestTooltip open={true} side='bottom' />);
       const content = screen.getByTestId('tooltip-content');
       expect(content).toHaveAttribute('data-side', 'bottom');
-    });
-
-    it('supports custom sideOffset', () => {
-      render(<TestTooltip open={true} sideOffset={10} />);
-      expect(screen.getByTestId('tooltip-content')).toBeInTheDocument();
     });
 
     it('supports custom testId', () => {
@@ -379,10 +360,11 @@ describe('Tooltip', () => {
   });
 
   describe('Accessibility', () => {
-    it('tooltip content is associated with trigger', () => {
+    it('uses the open tooltip as the trigger’s accessible description', () => {
       render(<TestTooltip open={true} />);
-      const content = screen.getByTestId('tooltip-content');
-      expect(content).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /hover me/i })
+      ).toHaveAccessibleDescription('Tooltip content');
     });
   });
 

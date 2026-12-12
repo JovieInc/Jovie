@@ -118,7 +118,9 @@ describe('GenrePicker', () => {
       />
     );
     await user.click(screen.getByText('Edit genres'));
-    const input = screen.getByPlaceholderText('Search genres...');
+    const input = screen.getByPlaceholderText('Search genres…');
+    // The rounded container draws the focus ring, never the bare input.
+    expect(input.closest('[data-component="composite-field"]')).not.toBeNull();
     await user.type(input, 'jazz');
     expect(input).toHaveValue('jazz');
     expect(input).toHaveFocus();
@@ -129,8 +131,8 @@ describe('GenrePicker', () => {
         trigger={<button type='button'>Edit genres</button>}
       />
     );
-    expect(screen.getByPlaceholderText('Search genres...')).toHaveValue('jazz');
-    expect(screen.getByPlaceholderText('Search genres...')).toHaveFocus();
+    expect(screen.getByPlaceholderText('Search genres…')).toHaveValue('jazz');
+    expect(screen.getByPlaceholderText('Search genres…')).toHaveFocus();
     await user.keyboard('{Escape}');
     // Escape blurs; value must still match until the popover close clears it.
     expect(onChange).not.toHaveBeenCalled();
@@ -140,7 +142,7 @@ describe('GenrePicker', () => {
     const user = userEvent.setup();
     renderPicker();
     await user.click(screen.getByText('Edit genres'));
-    const search = screen.getByPlaceholderText('Search genres...');
+    const search = screen.getByPlaceholderText('Search genres…');
     expect(search.getAttribute('data-host-drawn')).toBe('');
     const option = screen.getAllByTestId('genre-picker-option')[0];
     expect(option?.getAttribute('data-slot')).toBe('plain-button');

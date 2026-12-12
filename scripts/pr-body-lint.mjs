@@ -2,7 +2,13 @@
 // and the advisory PR-body lint lane runs the same implementation. The rules
 // themselves are not copied here — evaluateFleetRules (scripts/pr-fleet-rules.mjs)
 // stays the server-side authority and is used as-is.
+
 import { proseOnly } from './lib/pr-prose.mjs';
+import {
+  HOMEPAGE_PACK_REMEDIATION,
+  isHomepageRenderingSource,
+  readReferencePackEntry,
+} from './lib/pr-reference-pack-body.mjs';
 import { lintPrBody } from './lib/preflight-changed.mjs';
 import { evaluateFleetRules } from './pr-fleet-rules.mjs';
 
@@ -11,7 +17,15 @@ export const PR_URL_PLACEHOLDER = '<PR URL, set after open>';
 /** @param {{ title: string, body: string, labels?: string[], files: Array<{ filename: string, status?: string, patch?: string, previous_filename?: string }>, extra?: string[] }} input */
 export function gate({ title, body, labels = [], files, extra = [] }) {
   const lint = lintPrBody({ body, title, labels, files, evaluateFleetRules });
+  const packRequired = files.some(
+    ({ filename, previous_filename }) =>
+      isHomepageRenderingSource(filename) ||
+      (previous_filename && isHomepageRenderingSource(previous_filename))
+  );
   const errors = [
+    ...(packRequired && !readReferencePackEntry(body)
+      ? [HOMEPAGE_PACK_REMEDIATION]
+      : []),
     ...lint.errors.map(e => e.message),
     ...extra,
     ...[...proseOnly(body).matchAll(/<[^<>\n]{3,}>/g)]

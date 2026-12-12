@@ -8,12 +8,14 @@ import { pathToFileURL } from 'node:url';
 import { shipIntent } from './lib/auto-ready-provenance.mjs';
 import { scrubPrText } from './lib/pr-prose.mjs';
 import {
+  armShipping,
   runGithub as gh,
+  keepPublicationDraft,
   publicationPriority,
   publishHead,
   recordPublication,
 } from './lib/pr-publication.mjs';
-import { wipGate, withSessionMarker } from './lib/pr-wip-gate.mjs';
+import { wipGateWithClaim, withSessionMarker } from './lib/pr-wip-gate.mjs';
 import { isRepairPr } from './lib/preflight-changed.mjs';
 import { requiresWin } from './lib/wins-ledger.mjs';
 import { gate, PR_URL_PLACEHOLDER } from './pr-body-lint.mjs';
@@ -401,11 +403,21 @@ const prViewArgs = number => [
 function githubJson(cwd, args, github) {
   const result = github(cwd, args);
   if (result.status !== 0)
-    throw new Error(
-      `github: ${(result.stderr || result.stdout || result.error || 'request failed').toString().trim()}`
+    throw Object.assign(
+      new Error(
+        `github: ${(result.stderr || result.stdout || result.error || 'request failed').toString().trim()}`
+      ),
+      { exitCode: result.status }
     );
   return JSON.parse(result.stdout);
 }
+
+const EVIDENCE_WORKFLOW_PATHS = new Set([
+  '.github/workflows/ci.yml',
+  '.github/workflows/source-validation.yml',
+  '.github/workflows/pr-fleet-rules.yml',
+  '.github/workflows/fleet-rules-evidence.yml',
+]);
 
 async function readLinearIssue(id) {
   const { linearRequest } = await import('./lib/linear-cooldown.mjs');
@@ -421,11 +433,13 @@ export async function deriveEvidence(
   cwd,
   pr,
   github = gh,
-  readIssue = readLinearIssue
+  readIssue = readLinearIssue,
+  failingRun = ''
 ) {
   const evidence = evidenceFromBody(pr.body);
   // Never reuse measurements from a body accidentally copied from another PR.
   if (targetErrors(pr.body ?? '', pr.number).length) return {};
+  const providedFailingRun = failingRun || evidence.failingRun;
   if (!evidence.metric) {
     for (const issue of pr.closingIssuesReferences ?? []) {
       const body = githubJson(
@@ -457,38 +471,24 @@ export async function deriveEvidence(
       if (found.metric) Object.assign(evidence, found);
     }
   }
+  if (providedFailingRun) evidence.failingRun = providedFailingRun;
   if (!evidence.failingRun) {
-    const runs = githubJson(
+    const { workflow_runs: runs } = githubJson(
       cwd,
       [
-        'run',
-        'list',
-        '--repo',
-        REPOSITORY,
-        '--branch',
-        pr.headRefName,
-        '--status',
-        'failure',
-        '--limit',
-        '100',
-        '--json',
-        'url,workflowName,createdAt,event',
+        'api',
+        `repos/${REPOSITORY}/actions/runs?branch=${encodeURIComponent(pr.headRefName)}&status=failure&per_page=100&exclude_pull_requests=true`,
       ],
       github
     );
     const last = runs
       .filter(
         r =>
-          [
-            'CI',
-            'Source Validation',
-            'PR Fleet Rules',
-            'Fleet Rules Evidence',
-          ].includes(r.workflowName) &&
+          EVIDENCE_WORKFLOW_PATHS.has(r.path?.split('@', 1)[0]) &&
           ['pull_request', 'pull_request_target', 'push'].includes(r.event)
       )
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-    if (last) evidence.failingRun = last.url;
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    if (last) evidence.failingRun = last.html_url;
   }
   return evidence;
 }
@@ -598,7 +598,7 @@ export async function main(
   };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (--ready, --auto-merge arm shipping after green gates); --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -704,8 +704,15 @@ export async function main(
     let derived = {};
     if (pr && !a.bodyFile) {
       try {
-        derived = await deriveEvidence(a.repo, pr, github);
+        derived = await deriveEvidence(
+          a.repo,
+          pr,
+          github,
+          undefined,
+          a.failingRun
+        );
       } catch (error) {
+        if (error.exitCode === 75) throw error;
         diagnose(`Evidence lookup incomplete: ${error.message}`);
         derived = targetErrors(pr.body ?? '', pr.number).length
           ? {}
@@ -808,24 +815,23 @@ export async function main(
       priority: capacityPriority,
       noRepairReserve: a.noRepairReserve === true,
     });
-    const wip = wipGate(
+    const wip = wipGateWithClaim(
       { ...a, capacityPriority },
       git(['branch', '--show-current']).stdout.trim(),
-      {
-        execute,
-        log,
-        record,
-      }
+      files.map(f => f.filename),
+      body,
+      { execute, log, record }
     );
     if (wip.refused) return wip.deferred ? 75 : 3;
     if (wip.override) labels.push('wip-override');
     const dir = mkdtempSync(path.join(tmpdir(), 'pr-open-create-'));
     try {
       const bodyFile = path.join(dir, 'body.md');
-      writeFileSync(bodyFile, withSessionMarker(body));
+      writeFileSync(bodyFile, withSessionMarker(wip.publishBody));
       const published = publishHead(git, a);
       if ('status' in published) return published.status;
       const { branch } = published;
+      const keepDraft = keepPublicationDraft({ body, branch, title, labels });
       const made = github(
         a.repo,
         [
@@ -841,7 +847,7 @@ export async function main(
           title,
           '--body-file',
           bodyFile,
-          ...(a.draft ? ['--draft'] : []),
+          ...(a.draft || keepDraft ? ['--draft'] : []),
           ...labels.flatMap(l => ['--label', l]),
         ],
         { once: true, priority: capacityPriority }
@@ -861,33 +867,26 @@ export async function main(
         ]);
         if (edited.status !== 0) return edited.status ?? 1;
       }
-      if (made.status === 0 && armShipping(github, a, url, log)) return 1;
+      if (
+        made.status === 0 &&
+        !keepDraft &&
+        armShipping(
+          github,
+          { ...a, ready: a.draft || a.ready, autoMerge: true },
+          url,
+          log
+        )
+      )
+        return 1;
       return made.status ?? 1;
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   } catch (error) {
-    log(`FAIL  ${error.message}`);
-    return 1;
+    const deferred = error.exitCode === 75;
+    log(`${deferred ? 'DEFER' : 'FAIL'}  ${error.message}`);
+    return deferred ? 75 : 1;
   }
-}
-
-/** `--ready` marks the draft ready, `--auto-merge` arms squash auto-merge; both run only after every gate passes. */
-function armShipping(github, a, target, log) {
-  const steps = [];
-  if (a.ready) steps.push(['pr', 'ready', target]);
-  if (a.autoMerge) steps.push(['pr', 'merge', target, '--auto', '--squash']);
-  for (const step of steps) {
-    const r = github(a.repo, [...step, '--repo', REPOSITORY]);
-    if (r.status !== 0) {
-      log(
-        `FAIL  ${step[1]}: ${(r.stderr || r.stdout || 'request failed').toString().trim()}`
-      );
-      return 1;
-    }
-    log(`armed ${step[1]} for ${target}`);
-  }
-  return 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

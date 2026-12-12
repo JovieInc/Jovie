@@ -96,6 +96,14 @@ export function scanCaptureFacts(args: ScanArgs): CaptureFacts {
     }
     const style = window.getComputedStyle(node);
     if (style.display === 'none' || style.visibility === 'hidden') continue;
+    // Tailwind's sr-only box is one pixel with an empty paint clip.
+    if (
+      rect.width === 1 &&
+      rect.height === 1 &&
+      style.clipPath === 'inset(50%)'
+    ) {
+      continue;
+    }
     let ownText = false;
     for (const child of Array.from(node.childNodes)) {
       if (child.nodeType === 3 && (child.textContent ?? '').trim() !== '') {

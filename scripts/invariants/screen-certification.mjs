@@ -165,6 +165,7 @@ export const SCREEN_PROOF_ROUTES = Object.freeze({
   // — see apps/web/lib/screen-cert/app-shell-fixture-gate.ts.
   'web.tasks': '/app/tasks',
   'web.contacts': '/app/contacts',
+  'web.links': '/app/links',
   // JOV-8170: anonymous public screens share one multi-screen producer —
   // tests/product-screenshots/public-screens-proof.spec.ts captures every
   // route below in a single run, then the workflow emits and uploads one

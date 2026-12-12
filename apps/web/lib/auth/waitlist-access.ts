@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { sql as drizzleSql, eq } from 'drizzle-orm';
-import { db } from '@/lib/db';
+import { type DbOrTransaction, db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
 import { normalizeEmail } from '@/lib/utils/email';
@@ -22,7 +22,8 @@ export interface WaitlistAccessResult {
  * import the session gate (and create an import cycle).
  */
 export async function getWaitlistAccess(
-  email: string
+  email: string,
+  client: DbOrTransaction = db
 ): Promise<WaitlistAccessResult> {
   const normalizedEmail = normalizeEmail(email);
 
@@ -30,7 +31,7 @@ export async function getWaitlistAccess(
   // a single email has multiple entries. Previously the query relied on
   // arbitrary ordering, which could surface a stale `'new'` row even after
   // the user had been invited or claimed access.
-  const [entry] = await db
+  const [entry] = await client
     .select({
       id: waitlistEntries.id,
       status: waitlistEntries.status,

@@ -33,8 +33,8 @@ jobs:
     if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment:
-      name: Production – jovie
+    # Observes production, deploys nothing. DOPPLER_TOKEN_PRD is repo-level, so
+    # the environment binding only added a false deployment record.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,11 +48,8 @@ jobs:
           visual_baselines: 'false'
       - uses: ./.github/actions/setup-doppler
 
-      - name: Check Chrome and ffmpeg
-        run: |
-          set -euo pipefail
-          google-chrome --version
-          ffmpeg -hide_banner -version | head -1
+      - name: Check Chrome
+        run: google-chrome --version
 
       - name: Send an image and a video in chat as the returning canary
         env:

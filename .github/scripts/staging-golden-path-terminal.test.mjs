@@ -54,8 +54,8 @@ function runTerminal(gate) {
   }
 }
 
-test('a passed or absent Golden Path decision deploys', () => {
-  for (const gate of ['passed', '', undefined]) {
+test('a measured pass, audited bypass or uncommissioned admission deploys', () => {
+  for (const gate of ['pass', 'uncommissioned', 'bypass']) {
     const run = runTerminal(gate);
     assert.equal(run.status, 0, `gate=${gate}`);
     assert.match(run.output, /^outcome=deployed$/m);
@@ -73,4 +73,12 @@ test('a blocked Golden Path decision holds staging with a repair pointer', () =>
   assert.equal(run.status, 1);
   assert.match(run.stdout, /Golden Path walk did not pass on staging\.jov\.ie/);
   assert.equal(run.output, '');
+});
+
+test('missing and unknown decisions never masquerade as admission', () => {
+  for (const gate of ['', undefined, 'passed', 'future-mode']) {
+    const run = runTerminal(gate);
+    assert.equal(run.status, 1);
+    assert.equal(run.output, '');
+  }
 });

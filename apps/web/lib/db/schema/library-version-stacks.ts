@@ -122,7 +122,7 @@ export const versionStacks = pgTable(
     }),
     check(
       'version_stacks_work_type_check',
-      drizzleSql`${t.workType} IN ('release', 'recording')`
+      drizzleSql`${t.workType}::text IN ('release', 'recording', 'photo')`
     ),
     check(
       'version_stacks_master_scope_check',

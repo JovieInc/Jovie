@@ -1,4 +1,8 @@
 import Foundation
+#if os(iOS) && !targetEnvironment(simulator)
+import LocalAuthentication
+import Security
+#endif
 
 enum IOSPushEnvironment: String, Encodable, Sendable {
   case sandbox
@@ -64,6 +68,7 @@ struct APIClient: APIClientProtocol, ProfileCompleting, Sendable {
     let token: String
     let environment: IOSPushEnvironment
     let timezone: String
+    var approvalPublicKey: String? = nil
   }
 
   private struct UnregisterPushDeviceRequest: Encodable {
@@ -153,13 +158,17 @@ struct APIClient: APIClientProtocol, ProfileCompleting, Sendable {
     timezone: String,
     authorization: NativeRequestAuthorization
   ) async throws {
+    var registration = RegisterPushDeviceRequest(
+      token: token,
+      environment: environment,
+      timezone: timezone
+    )
+#if os(iOS) && !targetEnvironment(simulator)
+    registration.approvalPublicKey = await ApprovalDeviceKey.shared.publicKey()
+#endif
     try await sendPushDeviceRequest(
       method: "PUT",
-      body: RegisterPushDeviceRequest(
-        token: token,
-        environment: environment,
-        timezone: timezone
-      ),
+      body: registration,
       forceRefresh: false,
       pinnedAuthorization: authorization
     )
@@ -598,3 +607,71 @@ struct APIClient: APIClientProtocol, ProfileCompleting, Sendable {
     }
   }
 }
+
+#if os(iOS) && !targetEnvironment(simulator)
+/// Serializes load and creation for overlapping APNs registration callbacks.
+private actor ApprovalDeviceKey {
+  static let shared = ApprovalDeviceKey()
+
+  private let tag = Data("ie.jov.jovie.approval-signing.v1".utf8)
+
+  func publicKey() -> String? {
+    let context = LAContext()
+    guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil),
+          context.biometryType == .faceID else { return nil }
+    context.interactionNotAllowed = true
+
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassKey,
+      kSecAttrApplicationTag as String: tag,
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave,
+      kSecUseAuthenticationContext as String: context,
+      kSecReturnRef as String: true
+    ]
+    var result: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &result)
+    let privateKey: SecKey?
+    switch status {
+    case errSecSuccess:
+      guard let result, CFGetTypeID(result) == SecKeyGetTypeID() else { return nil }
+      privateKey = (result as! SecKey)
+    case errSecItemNotFound:
+      privateKey = createKey()
+    default:
+      return nil
+    }
+
+    guard let privateKey,
+          let publicKey = SecKeyCopyPublicKey(privateKey),
+          let point = SecKeyCopyExternalRepresentation(publicKey, nil) as Data?
+    else { return nil }
+
+    return point.base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
+  }
+
+  private func createKey() -> SecKey? {
+    guard let access = SecAccessControlCreateWithFlags(
+      nil,
+      kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly,
+      [.privateKeyUsage, .biometryCurrentSet],
+      nil
+    ) else { return nil }
+
+    let attributes: [String: Any] = [
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrKeySizeInBits as String: 256,
+      kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave,
+      kSecPrivateKeyAttrs as String: [
+        kSecAttrIsPermanent as String: true,
+        kSecAttrApplicationTag as String: tag,
+        kSecAttrAccessControl as String: access
+      ]
+    ]
+    return SecKeyCreateRandomKey(attributes as CFDictionary, nil)
+  }
+}
+#endif

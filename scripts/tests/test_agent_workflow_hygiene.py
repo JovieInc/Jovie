@@ -505,6 +505,7 @@ def test_merge_gated_secret_scans_use_clean_hosted_runners() -> None:
 def test_gated_secret_scan_fetches_only_the_exact_event_range() -> None:
     """The fast gate must not fetch every branch and tag to scan one diff."""
     block = _job_block("ci.yml", "ci-secret-scan")
+    assert "needs.main-queue-provenance.outputs.is_current" not in block.split("steps:", 1)[0]
 
     assert "fetch-depth: 1" in block
     assert "fetch-depth: 0" not in block
@@ -713,7 +714,6 @@ def test_standalone_health_monitors_have_independent_bounded_schedules() -> None
     """Critical monitors must not depend on the disabled Agent Tick monolith."""
     schedules = {
         "runner-health-monitor.yml": "'2,12,22,32,42,52 * * * *'",
-        "synthetic-monitoring.yml": "'17 */6 * * *'",
     }
     for workflow, cron in schedules.items():
         content = (WORKFLOWS / workflow).read_text(encoding="utf-8")

@@ -97,27 +97,14 @@ test('Merge Queue Green Enroll does not wake on pull_request_target synchronize'
 
 test('Merge Queue Green Enroll ignores main-branch workflow_run completions', () => {
   const text = read('merge-queue-green-enroll.yml');
-  // Staged landing (2026-11-19 bookkeeping-noop audit): agent tokens cannot
-  // write .github/workflows, so the branches-ignore filter ships as a staged
-  // diff for a workflows-capable writer (Tim / the Mac gh lane). While the
-  // filter is absent this test stays dormant — CI on main pushes is the only
-  // main-branch completion class of the three subscribed workflows, and it
-  // can never reach a real-work job here. Once the filter lands it must keep
-  // ignoring main; deleting the filter while the audit marker stays re-reddens.
   const block = text.match(
     /\n {2}workflow_run:\n {4}workflows: \[(.*?)\]\n {4}types: \[(.*?)\]\n(?: {4}#.*\n)* {4}branches-ignore: \[(.*?)\]/
   );
-  if (block) {
-    assert.ok(
-      block[3].split(',').some(x => x.trim().replace(/^'|'$/g, '') === 'main'),
-      'main is ignored'
-    );
-  } else {
-    assert.ok(
-      !text.includes('~38/day, 2026-11-19 audit'),
-      'branches-ignore was removed but the 2026-11-19 audit marker stays: restore the main-branch filter'
-    );
-  }
+  assert.ok(block, 'workflow_run branches-ignore filter exists');
+  assert.ok(
+    block[3].split(',').some(x => x.trim().replace(/^'|'$/g, '') === 'main'),
+    'main is ignored'
+  );
 });
 
 test('Merge Queue Green Enroll keeps every real-work trigger path', () => {
@@ -204,17 +191,30 @@ test('Lane Fix Relay keeps every real-work trigger path', () => {
   assert.ok(relayRun[2] === 'completed', 'workflow_run types stay [completed]');
 });
 
-test('Main Red Eject keeps its full wake surface (2026-11-19 audit: no safe on: filter)', () => {
+test('Main Red Eject uses the Gem clock for dwell and keeps actionable wakes', () => {
   const text = read('main-red-eject.yml');
-  // Every wake class is either real work (Main Health red/green, merge-group
-  // CI red, stuck/unmergeable queue heads) or the designed ~1/min Green Enroll
-  // dwell clock; the pull_request_target closed wake feeds the revert
-  // re-land. The gate job already drops no-op conclusions before any runner.
   const block = text.match(/\n {2}workflow_run:\n {4}workflows: \[(.*?)\]/);
   assert.ok(block, 'workflow_run subscription list exists');
   assert.deepEqual(
     block[1].split(',').map(x => x.trim().replace(/^'|'$/g, '')),
-    ['CI', 'Main Health', 'Merge Queue Green Enroll']
+    ['Main Health']
+  );
+  assert.match(text, /branches: \[main\]/);
+  assert.match(
+    text,
+    /repository_dispatch:\n    types: \[clock_main_red_eject\]/
+  );
+  assert.match(
+    text,
+    /"\$EVENT" == repository_dispatch \|\| "\$WAKE_NAME" == "Main Health"[^\n]*\n[^]*?event=merge_group[^]*?emit true red-groups/
+  );
+  assert.match(
+    text,
+    /if \[\[ "\$EVENT" == repository_dispatch \]\]; then\s+age=.*\n\s+\(\( age > 2700 \)\)/
+  );
+  assert.match(
+    text,
+    /name: Free a stuck queue head\n\s+if: .*github\.event_name == 'repository_dispatch'/
   );
   assert.ok(text.includes('types: [closed]'));
   // Manual stuck-head / reopen commands and the plan/apply dispatches are

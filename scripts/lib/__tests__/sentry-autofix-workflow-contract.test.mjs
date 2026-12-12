@@ -50,7 +50,6 @@ describe('Sentry recurrence observation workflow contract', () => {
     );
     expect(RECURRENCE).toContain('node scripts/sentry-autofix-recurrence.mjs');
     expect(RECURRENCE).toContain('secrets.SENTRY_AUTH_TOKEN');
-    expect(RECURRENCE).not.toContain('secrets.LINEAR_API_KEY');
     expect(SCRIPT_CONTRACT_VITEST_TESTS).toContain(
       'scripts/lib/__tests__/sentry-validation-observation.test.mjs'
     );
@@ -149,42 +148,24 @@ describe('Sentry recurrence observation workflow contract', () => {
   );
 
   it.each([
-    { hasKey: true, dopplerExit: 0, nodeExit: 0, expected: 0 },
-    { hasKey: true, dopplerExit: 0, nodeExit: 17, expected: 17 },
-    { hasKey: false, dopplerExit: 0, nodeExit: 0, expected: 32 },
-    { hasKey: false, dopplerExit: 23, nodeExit: 0, expected: 23 },
+    { hasKey: true, nodeExit: 0, expected: 0 },
+    { hasKey: true, nodeExit: 17, expected: 17 },
+    { hasKey: false, nodeExit: 0, expected: 1 },
   ])(
-    'isolates runtime production credentials and propagates exit $expected',
-    ({ hasKey, dopplerExit, nodeExit, expected }) => {
+    'scopes production credentials to the observation step and propagates exit $expected',
+    ({ hasKey, nodeExit, expected }) => {
       const step = recurrenceJob.steps.find(
         step => step.name === 'Run registered Sentry validation observations'
       );
       if (!step?.run || !step.env)
         throw new Error('Missing maintained recurrence shell');
-      expect(recurrenceJob.steps).toContainEqual({
-        uses: './.github/actions/setup-doppler',
-      });
-      expect(step.env.DOPPLER_TOKEN).toBe('${{ secrets.DOPPLER_TOKEN_PRD }}');
-      expect(step.env).not.toHaveProperty('LINEAR_API_KEY');
+      expect(RECURRENCE).not.toMatch(/doppler/i);
+      expect(step.env.LINEAR_API_KEY).toBe('${{ secrets.LINEAR_API_KEY }}');
       const root = mkdtempSync(resolve(tmpdir(), 'sentry-recurrence-shell-'));
       try {
         writeFileSync(
           resolve(root, 'git'),
           '#!/bin/bash\nprintf fixture-sha\n',
-          { mode: 0o755 }
-        );
-        writeFileSync(
-          resolve(root, 'doppler'),
-          `#!/bin/bash
-set -euo pipefail
-[[ "$*" == 'run --project jovie-web --config prd --only-secrets=LINEAR_API_KEY --no-fallback -- env -u DOPPLER_TOKEN node scripts/sentry-autofix-recurrence.mjs' ]]
-[[ "$DOPPLER_TOKEN" == 'fixture-doppler-token' ]]
-if [[ "$TEST_DOPPLER_EXIT" != 0 ]]; then exit "$TEST_DOPPLER_EXIT"; fi
-if [[ "$TEST_HAS_KEY" == true ]]; then export LINEAR_API_KEY=fixture-linear-key; fi
-while [[ "$1" != '--' ]]; do shift; done
-shift
-exec "$@"
-`,
           { mode: 0o755 }
         );
         writeFileSync(
@@ -211,20 +192,16 @@ exit "$TEST_NODE_EXIT"
             env: {
               PATH: `${root}${delimiter}${process.env.PATH}`,
               RUNNER_TEMP: root,
-              DOPPLER_TOKEN: 'fixture-doppler-token',
+              LINEAR_API_KEY: hasKey ? 'fixture-linear-key' : '',
               GH_TOKEN: 'fixture-gh',
               SENTRY_AUTH_TOKEN: 'fixture-sentry',
-              TEST_HAS_KEY: String(hasKey),
-              TEST_DOPPLER_EXIT: String(dopplerExit),
               TEST_NODE_EXIT: String(nodeExit),
             },
           }
         );
         expect(result.error).toBeUndefined();
         expect(result.status, result.stderr).toBe(expected);
-        expect(existsSync(resolve(root, 'node-started'))).toBe(
-          dopplerExit === 0
-        );
+        expect(existsSync(resolve(root, 'node-started'))).toBe(hasKey);
         expect(
           readFileSync(
             resolve(root, 'sentry-recurrence-source-revision.txt'),
@@ -232,14 +209,17 @@ exit "$TEST_NODE_EXIT"
           )
         ).toBe('fixture-sha');
         expect(result.stdout + result.stderr).not.toContain(
-          'fixture-doppler-token'
+          'fixture-linear-key'
         );
-        expect(
-          readFileSync(
-            resolve(root, 'sentry-recurrence-observation.json'),
-            'utf8'
-          )
-        ).not.toContain('fixture-linear-key');
+        const receipt = resolve(root, 'sentry-recurrence-observation.json');
+        if (hasKey) {
+          expect(readFileSync(receipt, 'utf8')).toBe(
+            '{"fixture":"observed"}\n'
+          );
+        } else {
+          expect(result.stdout).toContain('LINEAR_API_KEY is required');
+          expect(existsSync(receipt)).toBe(false);
+        }
       } finally {
         rmSync(root, { recursive: true, force: true });
       }

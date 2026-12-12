@@ -159,7 +159,10 @@ jobs:
             echo "::error::Standalone server not found — visual regression cannot start."
             exit 1
           fi
-          tar -cf "$RUNNER_TEMP/nextjs-build.tar" -C apps/web .next
+          # The build's postbuild step copies public and static assets into
+          # standalone. Ship that runtime tree without the outer build output
+          # and Turbopack cache, which no suite needs to start the server.
+          tar -cf "$RUNNER_TEMP/nextjs-build.tar" -C apps/web .next/standalone
           mkdir -p "$RUNNER_TEMP/visual-neon"
           jq -n --arg url "$DATABASE_URL" '{db_url: $url, db_url_pooled: $url}' \
             > "$RUNNER_TEMP/visual-neon/connection.json"

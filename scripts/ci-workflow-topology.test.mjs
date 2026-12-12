@@ -8,7 +8,39 @@ import test from 'node:test';
 import { load as yamlLoad } from 'js-yaml';
 import { buildTopology, findCycle, syncTopology, validateTopology } from './ci-workflow-topology.mjs';
 import { scan as scanAiReviewBoundary } from './company-guards/ai-review-boundary.mjs';
+import { validateE2eMatrixTopology } from './invariants/e2e-matrix-topology.mjs';
+import { E2E_MATRIX_SHARD_COUNT } from './lib/e2e-matrix-topology.mjs';
 import { evaluateIf, jobName, loadPolicy, loadWorkflows, parityClock, requiredContexts, validateQueueParity } from './lib/queue-parity.mjs';
+
+test('both release controllers cover every permission requested by the reusable release workflow', () => {
+  /** @typedef {{permissions?: Record<string, string>, jobs: Record<string, {uses?: string, permissions?: Record<string, string>}>}} ReleaseWorkflow */
+  const readWorkflow = (file) => /** @type {ReleaseWorkflow} */ (yamlLoad(fs.readFileSync(`.github/workflows/${file}`, 'utf8')));
+  const reusable = readWorkflow('production-release.yml');
+  const rank = new Map([['none', 0], ['read', 1], ['write', 2]]);
+  const errors = [];
+  for (const file of ['staging-controller.yml', 'production-controller.yml']) {
+    const workflow = readWorkflow(file);
+    const calls = Object.entries(workflow.jobs).filter(([, job]) => job.uses === './.github/workflows/production-release.yml');
+    assert.equal(calls.length, 1, `${file} must call the reusable release workflow exactly once`);
+    const [[callerId, caller]] = calls;
+    const allowed = caller.permissions ?? workflow.permissions;
+    assert.ok(allowed && typeof allowed === 'object' && !Array.isArray(allowed), `${file}:${callerId} must have an explicit permission map`);
+    for (const [jobId, job] of Object.entries(reusable.jobs)) {
+      // An explicit job or workflow map defaults omitted scopes to none.
+      // When neither exists, the job inherits the caller's ceiling.
+      const requested = job.permissions ?? reusable.permissions ?? {};
+      assert.ok(typeof requested === 'object' && !Array.isArray(requested), `production-release.yml:${jobId} must not use a blanket permission grant`);
+      for (const [scope, level] of Object.entries(requested)) {
+        const ceiling = allowed[scope] ?? 'none';
+        const requestedRank = rank.get(level);
+        const allowedRank = rank.get(ceiling);
+        assert.ok(requestedRank !== undefined && allowedRank !== undefined, `Invalid ${scope} permission in release workflow`);
+        if (requestedRank > allowedRank) errors.push(`${file}:${callerId} allows ${scope}: ${ceiling}; production-release.yml:${jobId} requests ${scope}: ${level}`);
+      }
+    }
+  }
+  assert.deepEqual(errors, []);
+});
 
 test('Pen drafts share one editor across runs and retain pending frame jobs', () => {
   const workflow = /** @type {{jobs: {draft: {concurrency: unknown, strategy: {'max-parallel': number}}}, concurrency: {group: string}}} */ (yamlLoad(fs.readFileSync('.github/workflows/pen-draft.yml', 'utf8')));
@@ -22,6 +54,10 @@ test('Pen drafts share one editor across runs and retain pending frame jobs', ()
   assert.match(workflow.concurrency.group, /github\.sha/);
   // Each PR push plans only its own changes, so it must not replace a queued push.
   assert.match(workflow.concurrency.group, /github\.event\.pull_request\.head\.sha/);
+});
+
+test('e2e full matrix topology stays within shard wall-budget contract', () => {
+  assert.deepEqual(validateE2eMatrixTopology(), []);
 });
 
 test('full matrix timeouts preserve artifact scanning and fail the test step', {
@@ -47,8 +83,8 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
     fs.mkdirSync(path.join(root, 'apps/web'), { recursive: true });
     fs.writeFileSync(path.join(root, 'pnpm'), '#!/bin/bash\nprintf "<%s>\\n" "$@"\nexec sleep 60\n', { mode: 0o755 });
     const cases = [
-      { filter: '', expectedArg: '--shard=2/4', temp: 'shard' },
-      { filter: 'diagnostic spec', expectedArg: 'diagnostic spec', temp: 'filtered' },
+      { filter: '', expectedArg: `--shard=2/${E2E_MATRIX_SHARD_COUNT}`, temp: 'shard' },
+      { filter: 'tests/e2e/diagnostic.spec.ts', expectedArg: 'tests/e2e/diagnostic.spec.ts', temp: 'filtered' },
     ];
     for (const { filter, expectedArg, temp } of cases) {
       const runnerTemp = path.join(root, temp);
@@ -56,7 +92,6 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
       const run = step.run
         .replaceAll(hardDeadline[0], 'timeout --verbose --signal=KILL 2s')
         .replaceAll('$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs', guard)
-        .replaceAll('${{ github.event.inputs.test_filter }}', filter)
         .replaceAll('${{ matrix.browser }}', 'firefox')
         .replaceAll('${{ matrix.shard }}', '2');
       const result = spawnSync('bash', ['-e', '-c', run], {
@@ -65,6 +100,7 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
           PATH: [root, path.dirname(process.execPath), process.env.PATH].join(path.delimiter),
           GITHUB_WORKSPACE: root,
           RUNNER_TEMP: runnerTemp,
+          TEST_FILTER: filter,
           LC_ALL: 'C',
         },
         encoding: 'utf8',
@@ -80,6 +116,70 @@ test('full matrix timeouts preserve artifact scanning and fail the test step', {
     }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('workflow dispatch inputs never become shell source', () => {
+  for (const file of fs.readdirSync('.github/workflows').filter(file => /\.ya?ml$/.test(file))) {
+    const workflow = /** @type {{on: string | string[] | Record<string, unknown>, jobs: Record<string, {steps?: Array<{name?: string, run?: string}>}>}} */ (
+      yamlLoad(fs.readFileSync(`.github/workflows/${file}`, 'utf8'))
+    );
+    const triggers = workflow.on;
+    const dispatch = Array.isArray(triggers) ? triggers.includes('workflow_dispatch')
+      : typeof triggers === 'string' ? triggers === 'workflow_dispatch'
+        : Object.hasOwn(triggers, 'workflow_dispatch');
+    if (!dispatch) continue;
+    for (const [jobName, job] of Object.entries(workflow.jobs)) {
+      for (const step of job.steps ?? []) {
+        if (!step.run) continue;
+        assert.doesNotMatch(
+          step.run,
+          /\$\{\{[^}]*\binputs\s*[.\[]/,
+          `${file}:${jobName}:${step.name ?? 'unnamed'} interpolates a dispatch input into shell source`
+        );
+      }
+    }
+  }
+});
+
+test('manual Neon cleanup validates decimal values before passing credentials', {
+  skip: process.platform === 'win32',
+}, t => {
+  const workflow = /** @type {{jobs: {'scheduled-cleanup': {steps: Array<{id?: string, run?: string, uses?: string}>}}}} */ (
+    yamlLoad(fs.readFileSync('.github/workflows/neon-scheduled-cleanup.yml', 'utf8'))
+  );
+  const steps = workflow.jobs['scheduled-cleanup'].steps;
+  const validator = steps.find(step => step.id === 'cleanup-inputs');
+  assert.ok(validator?.run);
+  const cleanup = steps.find(step => step.uses === './.github/actions/neon-branch-cleanup');
+  assert.ok(cleanup);
+  assert.ok(steps.indexOf(validator) < steps.indexOf(cleanup));
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'jovie-cleanup-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const outputFile = path.join(root, 'output');
+  const cases = [
+    { threshold: '5', age: '45', output: 'threshold=5\nminimum-age=45\n' },
+    { threshold: '0', age: '008', output: 'threshold=0\nminimum-age=8\n' },
+    { threshold: '-1', age: '45' },
+    { threshold: '5', age: '1.5' },
+    { threshold: '5', age: '10000000000000000' },
+  ];
+  for (const { threshold, age, output } of cases) {
+    fs.writeFileSync(outputFile, '');
+    const result = spawnSync('bash', ['-e', '-c', validator.run], {
+      env: { ...process.env, CLEANUP_THRESHOLD: threshold, MINIMUM_BRANCH_AGE_MINUTES: age, GITHUB_OUTPUT: outputFile },
+      encoding: 'utf8',
+    });
+    assert.ifError(result.error);
+    if (output === undefined) {
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /^::error::/);
+      assert.equal(fs.readFileSync(outputFile, 'utf8'), '');
+    } else {
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(fs.readFileSync(outputFile, 'utf8'), output);
+    }
   }
 });
 

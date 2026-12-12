@@ -79,5 +79,32 @@ fi
       'git fetch --no-tags origin "${{ github.base_ref }}"\nbase_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"\n'
     );
   }
+  // Privacy lint (2026-12-06): three added steps and the Betterleaks cache
+  // path. They only add a blocking check, so strip them before comparing the
+  // rest of the job with origin/main.
+  const privacySteps = [
+    'Mint private privacy-list read token',
+    'Checkout private privacy lists',
+    'Privacy lint (added lines)',
+  ];
+  const security = current.jobs.security;
+  const lint = security.steps.find(step => step.name === privacySteps[2]);
+  if (
+    lint &&
+    !baseline.jobs.security.steps.some(step => step.name === privacySteps[2])
+  ) {
+    assert.equal(lint['continue-on-error'], undefined);
+    assert.match(lint.run, /privacy-lint\.mjs --base "\$base_sha"/);
+    security.steps = security.steps.filter(
+      step => !privacySteps.includes(step.name)
+    );
+    for (const step of security.steps) {
+      if (typeof step.with?.path === 'string')
+        step.with.path = step.with.path.replace(
+          '/tmp/betterleaks-1.10.1\n',
+          ''
+        );
+    }
+  }
   return current;
 }

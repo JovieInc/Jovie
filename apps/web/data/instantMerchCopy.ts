@@ -52,7 +52,7 @@ export const INSTANT_MERCH_COPY = {
     ],
   },
   cta: {
-    title: 'Have an idea for the next drop?',
+    title: 'Have an idea for the next launch?',
     body: 'Open the authenticated Jovie conversation and start with the words you already have.',
     primaryCta: 'Start creating merch',
   },

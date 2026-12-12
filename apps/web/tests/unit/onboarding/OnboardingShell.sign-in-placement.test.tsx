@@ -52,7 +52,7 @@ describe('onboarding sign-in placement', () => {
     );
     expect(
       await screen.findByRole('menuitem', { name: 'Sign in' })
-    ).toHaveAttribute('href', APP_ROUTES.SIGNIN);
+    ).toHaveAttribute('href', `${APP_ROUTES.SIGNIN}?redirect_url=%2Fstart`);
   });
 
   it('keeps sign-in reachable when a taken handle tells the owner to sign in (JOV-7753)', async () => {
@@ -74,7 +74,7 @@ describe('onboarding sign-in placement', () => {
     );
     expect(
       await screen.findByRole('menuitem', { name: 'Sign in' })
-    ).toHaveAttribute('href', APP_ROUTES.SIGNIN);
+    ).toHaveAttribute('href', `${APP_ROUTES.SIGNIN}?redirect_url=%2Fstart`);
   });
 
   it('hides sign-in after the server resolves an authenticated session', () => {

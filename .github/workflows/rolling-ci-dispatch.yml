@@ -14,6 +14,7 @@ on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
+    branches-ignore: [main, 'gh-readonly-queue/**']
 
 permissions: {}
 
@@ -67,13 +68,18 @@ jobs:
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
+            scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs
             scripts/ci-fast-lanes.mjs
+            scripts/lib/ci-context.mjs
+            scripts/lib/web-source-read-tests.mjs
+            scripts/lib/web-source-read-durations.json
             scripts/lib/ci-typecheck-overlap.mjs
+            scripts/lib/ci-typecheck-lane-process.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
             scripts/lib/ci-source-guard-shard.mjs
@@ -582,13 +588,18 @@ jobs:
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
+            scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs
             scripts/ci-fast-lanes.mjs
+            scripts/lib/ci-context.mjs
+            scripts/lib/web-source-read-tests.mjs
+            scripts/lib/web-source-read-durations.json
             scripts/lib/ci-typecheck-overlap.mjs
+            scripts/lib/ci-typecheck-lane-process.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
             scripts/lib/ci-source-guard-shard.mjs
@@ -881,13 +892,18 @@ jobs:
             scripts/lib/ci-repo-lanes.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
             scripts/lib/pr-size-exclusions.mjs
             scripts/lib/native-queue-policy-evidence.mjs
             scripts/lib/pre-land-changelog.mjs
             scripts/lib/pr-size-guard-policy.mjs
             scripts/lib/repo-hygiene-limits.mjs
             scripts/ci-fast-lanes.mjs
+            scripts/lib/ci-context.mjs
+            scripts/lib/web-source-read-tests.mjs
+            scripts/lib/web-source-read-durations.json
             scripts/lib/ci-typecheck-overlap.mjs
+            scripts/lib/ci-typecheck-lane-process.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
             scripts/lib/ci-source-guard-shard.mjs
@@ -917,6 +933,7 @@ jobs:
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
+            scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -1039,13 +1056,18 @@ jobs:
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
+            scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
             scripts/lib/trusted-test-planner-snapshot.mjs
             scripts/lib/test-planner-contract-tests.mjs
             scripts/ci-fast-lanes.mjs
+            scripts/lib/ci-context.mjs
+            scripts/lib/web-source-read-tests.mjs
+            scripts/lib/web-source-read-durations.json
             scripts/lib/ci-typecheck-overlap.mjs
+            scripts/lib/ci-typecheck-lane-process.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
             scripts/lib/ci-source-guard-shard.mjs

@@ -73,6 +73,17 @@ const SETTINGS_ALIAS_ROUTES = [
       )
     ),
   },
+  {
+    route: 'settings notifications',
+    expectedDestination: 'APP_ROUTES.SETTINGS_ACCOUNT',
+    filePath: findSourceFile(
+      resolve(process.cwd(), 'app/app/(shell)/settings/notifications/page.tsx'),
+      resolve(
+        process.cwd(),
+        'apps/web/app/app/(shell)/settings/notifications/page.tsx'
+      )
+    ),
+  },
 ] as const;
 
 const SETTINGS_APPEARANCE_PAGE_CANDIDATES = [
@@ -260,7 +271,6 @@ describe('settings shell normalization', () => {
     expect(sidebarSource).toContain(
       '<SettingsNavigation pathname={pathname} section={section} />'
     );
-    expect(sidebarSource).toContain("from './SettingsNavGroup'");
     // Keep Settings in the shared shell, with default SSR and a real import
     // boundary so operator routes do not eagerly ship Settings-only code.
     expect(sidebarSource).toMatch(
@@ -288,7 +298,12 @@ describe('settings shell normalization', () => {
 
       const source = readFileSync(aliasRoute.filePath, 'utf8');
       expect(source).toContain("import { redirect } from 'next/navigation'");
-      expect(source).toContain(`redirect(${aliasRoute.expectedDestination})`);
+      if (aliasRoute.route === 'settings notifications') {
+        expect(source).toContain('APP_ROUTES.SETTINGS_ACCOUNT');
+        expect(source).toContain('#notifications');
+      } else {
+        expect(source).toContain(`redirect(${aliasRoute.expectedDestination})`);
+      }
       expect(source).not.toContain('getDashboardData');
       expect(source).not.toContain('getCachedAuth');
       expect(source).not.toContain('DashboardSettings');

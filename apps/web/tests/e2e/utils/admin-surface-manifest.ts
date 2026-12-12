@@ -12,6 +12,7 @@ export interface AdminSurfaceDescriptor {
   readonly path: string;
   readonly rootTestId: string;
   readonly snapshotSlug: string;
+  readonly snapshotPath?: string;
   readonly primaryWorkspace: boolean;
   readonly utilityRoot: boolean;
   readonly includeInFastHealth: boolean;
@@ -221,6 +222,8 @@ const renderSurfaces = [
     path: APP_ROUTES.ADMIN_GROWTH,
     rootTestId: 'admin-growth-page',
     snapshotSlug: 'admin-growth',
+    // Keep the acquisition baseline. PR Visual Review captures the Board.
+    snapshotPath: buildAdminGrowthHref('leads'),
     utilityRoot: false,
     includeInFastHealth: true,
   },

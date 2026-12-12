@@ -12,8 +12,10 @@ same-repository PR:
 1. Tree tier, no checkout: `git merge-tree` with diff3 markers and histogram
    alignment, then per hunk: two insertions over an empty base are unioned (main
    first); a hunk that only touches comments takes main; any other hunk goes to the
-   lane text resolvers (quoted lists, packed test paths). Every hunk must resolve and
-   the file must still parse (json, compile(), node --check), or the PR is left alone.
+   lane text resolvers (quoted lists, packed test paths). The press-state ratchet
+   instead merges its whole ID set, keeping deletions made by either parent.
+   Every hunk must resolve and the file must still parse (json, compile(),
+   node --check), or the PR is left alone.
 2. The lane worktree ladder (&& chains, identifier lists, node:test blocks,
    contained-by-main edits) for what is left, inside a time budget. The hosted run
    passes --tree-only: the ladder needs a full checkout, and the lane host runs it
@@ -51,10 +53,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fix_red_classes  # noqa: E402
+import checkout_capacity, checkout_recovery  # noqa: E402
 from atomic_state import atomic_write_text  # noqa: E402
 from conflict_sweep_lockfiles import regenerate_lockfiles  # noqa: E402
 import fix_red_source_edits  # noqa: E402
 from fix_red_conflict_resolvers import merge_additive_quoted_entries  # noqa: E402
+from press_state_merge import PRESS_STATE_BASELINE, resolve_press_state_baseline  # noqa: E402
 
 HOLD_LABELS = frozenset({"do-not-ready", "queue-poison", "wip-override", "needs-outside-review"})
 CONFLICT_LABEL = "lane-fix-conflict"
@@ -279,6 +283,17 @@ def resolve_tree(repo: Path, head: str, main_sha: str, message: str,
         listed = git_only(["git", "ls-tree", tree, "--", path], cwd=repo).stdout.split()
         if len(listed) < 4 or listed[1] != "blob" or listed[0] not in ("100644", "100755"):
             return None  # deleted, renamed or binary on one side: not a text hunk
+        if path == PRESS_STATE_BASELINE:
+            bases = git_only(["git", "merge-base", "--all", main_sha, head], cwd=repo)
+            refs = bases.stdout.split()
+            if bases.returncode or len(refs) != 1:
+                return None
+            text = resolve_press_state_baseline(repo, git_only, (refs[0], main_sha, head))
+            if text is None:
+                return None
+            resolved[path] = (listed[0], text.encode())
+            used.add("shrink-only-ids")
+            continue
         blob = subprocess.run(["git", "cat-file", "blob", listed[2]], cwd=repo, capture_output=True, check=False)
         try:
             text = blob.stdout.decode("utf-8")
@@ -403,8 +418,14 @@ def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, 
     if not ladder:
         return unresolved
     worktree = repo.parent / f"conflict-sweep-{number}"
-    git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
+    if not checkout_capacity.enabled():
+        git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
+    try:
+        checkout_capacity.reserve(repo, worktree)
+    except checkout_capacity.CheckoutCapacityError as error:
+        return {**unresolved, "reason": str(error)}
     if git_only(["git", "worktree", "add", "--detach", str(worktree), sha], cwd=repo).returncode:
+        checkout_capacity.release(repo, worktree)
         return {"pr": number, "result": "error", "detail": "worktree", "files": files}
     try:
         for name, resolver in _ladder():
@@ -424,7 +445,12 @@ def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, 
             return _deliver(worktree, pr, "HEAD", name, files, push=push, claimed=claimed)
         return {"pr": number, "result": "unresolved", "files": files}
     finally:
-        git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
+        if checkout_capacity.enabled():
+            removed, detail = checkout_recovery.retire(repo, worktree)
+            if not removed:
+                log.write(f"Gem worktree cleanup held: {detail}\n")
+        else:
+            git_only(["git", "worktree", "remove", "--force", str(worktree)], cwd=repo)
 
 
 def lane_claimed(pr: dict) -> bool:

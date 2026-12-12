@@ -5,7 +5,6 @@
  */
 
 import {
-  invalidateHomepageCache,
   invalidateProfileCache,
   invalidateUsernameChange,
 } from '@/lib/cache/profile';
@@ -82,7 +81,6 @@ export async function finalizeProfileResponse({
     } else {
       await invalidateProfileCache(updatedProfile.usernameNormalized);
     }
-    await invalidateHomepageCache();
   }
 
   // Release caches (JOV-6272): the unified release key family is keyed by

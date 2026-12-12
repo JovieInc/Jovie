@@ -4,6 +4,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  changelogWritingProblems,
+  normalizeChangelogAudience,
+  splitHeadline,
+} from './lib/changelog-filter-rules.mjs';
 import { publicationEditorialFindings } from './lib/customer-changelog-editorial.mjs';
 import { collectCustomerCandidates } from './lib/daily-changelog-collector.mjs';
 import { lintDailyDigestStories } from './lib/daily-changelog-copy-gate.mjs';
@@ -229,6 +234,44 @@ if (copyFindings.length > 0) {
   throw new Error(
     `Daily digest copy fails @jovie/copy (${copyFindings.length} blocking); reword the story copy at the source note.`
   );
+}
+// Deterministic writing & audience gate (docs/CHANGELOG_PUBLICATION.md):
+// every story about to publish must pass the deterministic writing rules for
+// its audience (artists vs developers) with zero runtime LLM dependency.
+if (plan.status === 'publish' && plan.result?.stories?.length) {
+  const evaluated = plan.result.stories.map(story => {
+    const summary = String(story?.summary ?? '').trim();
+    const split = splitHeadline(summary);
+    const audience = normalizeChangelogAudience(story?.audience) ?? 'artists';
+    const fixes = changelogWritingProblems({
+      headline: split?.headline ?? summary,
+      lead: split?.explanation ?? '',
+      audience,
+    });
+    return {
+      entry: {
+        id: story?.id ?? story?.entryId ?? '(unnamed)',
+        audience,
+        headline: split?.headline ?? summary,
+        lead: split?.explanation ?? '',
+      },
+      status: fixes.length ? 'revise' : 'pass',
+      fixes,
+    };
+  });
+  writeFileSync(
+    resolve(output, 'writing-eval.json'),
+    `${JSON.stringify(evaluated, null, 2)}\n`
+  );
+  const held = evaluated.filter(result => result.status !== 'pass');
+  for (const result of held)
+    console.error(
+      `[writing-eval] ${result.entry.id} ${result.status}: ${result.fixes.join(' | ')}`
+    );
+  if (held.length)
+    throw new Error(
+      `Customer changelog writing rules held ${held.length} of ${evaluated.length} stories; reword the source marker text (see writing-eval.json).`
+    );
 }
 writeFileSync(
   resolve(output, 'plan.json'),

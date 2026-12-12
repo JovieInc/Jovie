@@ -7,7 +7,6 @@ import { load as loadYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { prepareLaunchCapture } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
-import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('Contacts surface route', () => {
@@ -135,38 +134,38 @@ describe('Contacts surface route', () => {
   });
 });
 
-describe('Missing surface coverage', () => {
-  it('keeps unsupported native/admin coverage missing beside a valid homepage capture', async () => {
-    const files = [
-      'apps/ios/Jovie/ContactsView.swift',
-      'apps/macos/Jovie/ContactsView.swift',
-      'apps/web/app/(admin)/page.tsx',
-      'apps/web/app/(home)/page.tsx',
+describe('Chat tool result capture', () => {
+  const route = '/renders/surfaces/chat-tool-result';
+  const card = 'apps/web/components/jovie/components/ChatOpsDataCard.tsx';
+
+  it.each([
+    card,
+    'apps/web/components/jovie/tool-ui.tsx',
+    'apps/web/lib/chat/tool-ui-registry.ts',
+    'apps/web/lib/chat/tool-events.ts',
+    'apps/web/lib/ovie/ops-card.ts',
+    'apps/web/lib/ovie/summer-chart-cards.ts',
+    'apps/web/lib/ovie/summer-chart-cards.server.ts',
+  ])('captures a populated conversation for %s', file => {
+    expect(routeChangedFiles([file])).toMatchObject({
+      routes: [route],
+      review_status: 'advisory',
+    });
+  });
+
+  it('keeps unknown chat data and operator surfaces fail-closed', () => {
+    const gaps = [
+      'apps/web/lib/chat/unknown-card.ts',
+      'apps/web/app/app/(shell)/admin/ExampleOpsPanel.tsx',
     ];
-    const routing = routeChangedFiles(files);
-    expect(routing.routes).toEqual(['/']);
-    expect(routing.missingCoverage.map(item => item.file)).toEqual(
-      files.slice(0, 3)
-    );
-    const dir = await mkdtemp(join(tmpdir(), 'visual-missing-surface-'));
-    try {
-      await writeFile(join(dir, 'routing.json'), JSON.stringify(routing));
-      await writeFile(
-        join(dir, 'manifest.json'),
-        JSON.stringify({ captures: [{ route: '/', status: 'captured' }] })
-      );
-      const result = evaluateVisualEvidence({
-        artifactDir: dir,
-        stages: { capture: 'success' },
-      });
-      expect(result.ok).toBe(false);
-      expect(result.status).toBe('unavailable');
-      expect(result.missingEvidence).toContain(
-        `unsupported-surface:${files[0]}`
-      );
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    expect(routeChangedFiles([card, ...gaps])).toMatchObject({
+      routes: [route],
+      review_status: 'unavailable',
+      missingCoverage: gaps.map(file => ({
+        file,
+        reason: 'unsupported-surface',
+      })),
+    });
   });
 });
 
@@ -293,21 +292,22 @@ describe('launch presentation producers', () => {
     });
     return { page: locator('page'), events };
   }
-
-  it('opens the actual key disclosure and requires a populated read-only list', async () => {
+  it('requires the live Account identity and sessions without moving the viewport', async () => {
+    const route = '/app/settings/account';
     const { page, events } = pageFixture();
-    expect(await prepareLaunchCapture(page, '/app/settings/account')).toEqual({
-      state: 'account-api-keys-loaded',
-      selectedKey: 'Release planning agent',
+    expect(await prepareLaunchCapture(page, route)).toEqual({
+      state: 'account-signed-in',
       presentationOnly: true,
     });
-    expect(events).toEqual(['page/summary']);
-    await expect(
-      prepareLaunchCapture(
-        pageFixture({ missing: 'listitem' }).page,
-        '/app/settings/account'
-      )
-    ).rejects.toThrow('Missing listitem');
+    expect(events).toEqual([]);
+    const required = ['account-identity-email', 'session-row'];
+    for (const missing of required) {
+      const pending = prepareLaunchCapture(
+        pageFixture({ missing }).page,
+        route
+      );
+      await expect(pending).rejects.toThrow(`Missing ${missing}`);
+    }
   });
 
   it('selects the actual task and requires an enabled action and current document link', async () => {
@@ -492,7 +492,7 @@ describe('dashboard shell profile payload capture', () => {
   ])('captures the loaded authenticated shell for %s', file => {
     expect(routeChangedFiles([`apps/web/app/app/(shell)/${file}`])).toEqual({
       shouldReview: true,
-      routes: ['/app/chat'],
+      routes: ['/app/chat', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     });

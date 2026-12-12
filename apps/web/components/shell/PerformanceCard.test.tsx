@@ -84,11 +84,10 @@ describe('PerformanceCard', () => {
         delta={-15}
       />
     );
-    // A drop in a higher-is-better metric reads as bad news.
-    expect(container.innerHTML).toContain('text-error-text');
+    expect(container.innerHTML).toContain('text-tertiary-token');
   });
 
-  it('reads a drop as good news when lower is better', () => {
+  it('uses neutral text even when a drop is good news', () => {
     const { container } = render(
       <PerformanceCard
         title='Skips'
@@ -99,8 +98,8 @@ describe('PerformanceCard', () => {
         delta={-15}
       />
     );
-    expect(container.innerHTML).toContain('text-success-text');
-    expect(container.innerHTML).toContain('var(--color-success-text)');
+    expect(container.innerHTML).toContain('text-tertiary-token');
+    expect(container.innerHTML).toContain('var(--metric-other)');
   });
 
   it('falls back to the first surfaced range when initialRange is missing', () => {
@@ -129,7 +128,7 @@ describe('JOV-5466 token retire', () => {
     expect(source).not.toMatch(/--linear-app-/);
   });
 
-  it('colours the trend with semantic tokens and keeps tabs axe-clean', async () => {
+  it('keeps both delta directions neutral and keeps tabs axe-clean', async () => {
     const props = {
       title: 'Smart Link',
       metricLabel: 'clicks',
@@ -140,13 +139,13 @@ describe('JOV-5466 token retire', () => {
       <PerformanceCard {...props} trend='up' />
     );
     const up = screen.getByText('12%');
-    expect(up).toHaveClass('text-success-text');
+    expect(up).toHaveClass('text-tertiary-token');
     expect(up.className).not.toMatch(/cyan/);
     await expectNoA11yViolations(container);
 
     rerender(<PerformanceCard {...props} trend='down' />);
     const down = screen.getByText('12%');
-    expect(down).toHaveClass('text-error-text');
+    expect(down).toHaveClass('text-tertiary-token');
     expect(down.className).not.toMatch(/rose/);
 
     const tab = screen.getByRole('tab', { name: '30d' });

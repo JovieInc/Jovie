@@ -6,8 +6,6 @@ import { captureError } from '@/lib/error-tracking';
 import { trackingClicksLimiter } from '@/lib/rate-limit';
 
 const hoisted = vi.hoisted(() => {
-  const writeDailyProfileViewsMock = vi.fn().mockResolvedValue(undefined);
-  const doesTableExistMock = vi.fn().mockResolvedValue(true);
   const detectBotMock = vi.fn().mockReturnValue({ isBot: false, reason: null });
   const selectLimitMock = vi.fn().mockResolvedValue([{ id: 'profile_123' }]);
   const selectWhereMock = vi.fn().mockReturnValue({
@@ -42,8 +40,6 @@ const hoisted = vi.hoisted(() => {
     );
 
   return {
-    writeDailyProfileViewsMock,
-    doesTableExistMock,
     detectBotMock,
     selectMock,
     selectWhereMock,
@@ -63,11 +59,6 @@ vi.mock('@/lib/db', () => ({
     select: hoisted.selectMock,
     update: hoisted.updateMock,
   },
-  doesTableExist: hoisted.doesTableExistMock,
-}));
-
-vi.mock('@/lib/analytics/daily-profile-views', () => ({
-  writeDailyProfileViews: hoisted.writeDailyProfileViewsMock,
 }));
 
 vi.mock('@/lib/utils/bot-detection', () => ({
@@ -194,6 +185,43 @@ describe('POST /api/track', () => {
     limitSpy.mockRestore();
   });
 
+  it('waits for the social click counter before acknowledging the event', async () => {
+    const updateStarted = Promise.withResolvers<void>();
+    const updateFinished = Promise.withResolvers<void>();
+    hoisted.updateWhereMock.mockImplementationOnce(() => {
+      updateStarted.resolve();
+      return updateFinished.promise;
+    });
+
+    const request = new NextRequest('http://localhost/api/track', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: 'jv_cc={"essential":true,"analytics":false,"marketing":false}',
+      },
+      body: JSON.stringify({
+        handle: 'artist123',
+        linkType: 'social',
+        target: 'https://example.com',
+        linkId: 'link_abc123',
+      }),
+    });
+    const acknowledged = vi.fn();
+    const response = POST(request).then(result => {
+      acknowledged();
+      return result;
+    });
+
+    await updateStarted.promise;
+    try {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(acknowledged).not.toHaveBeenCalled();
+    } finally {
+      updateFinished.resolve();
+    }
+    expect((await response).status).toBe(200);
+  });
+
   it('logs errors when social link click updates fail', async () => {
     const request = new NextRequest('http://localhost/api/track', {
       method: 'POST',
@@ -212,9 +240,6 @@ describe('POST /api/track', () => {
     const response = await POST(request as unknown as NextRequest);
 
     expect(response.status).toBe(200);
-
-    await Promise.resolve();
-    await Promise.resolve();
 
     expect(captureError).toHaveBeenCalledWith(
       'Failed to update social link click count',
@@ -484,83 +509,6 @@ describe('POST /api/track', () => {
       })
     );
     expect(recordAudienceEvent).not.toHaveBeenCalled();
-  });
-
-  it('increments daily_profile_views when a non-bot click is recorded (click-implies-view)', async () => {
-    const clickValuesMock = vi.fn().mockReturnValue({
-      returning: vi.fn().mockResolvedValue([{ id: 'click_event_123' }]),
-    });
-
-    hoisted.withSystemIngestionSession.mockImplementationOnce(async callback =>
-      callback({
-        insert: vi.fn().mockReturnValue({
-          values: clickValuesMock,
-        }),
-      })
-    );
-
-    const request = new NextRequest('http://localhost/api/track', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Cookie: 'jv_cc={"essential":true,"analytics":false,"marketing":false}',
-      },
-      body: JSON.stringify({
-        handle: 'artist123',
-        linkType: 'listen',
-        target: 'https://open.spotify.com/artist/example',
-      }),
-    });
-
-    const response = await POST(request as unknown as NextRequest);
-
-    expect(response.status).toBe(200);
-    expect(hoisted.doesTableExistMock).toHaveBeenCalledWith(
-      'daily_profile_views'
-    );
-    expect(hoisted.writeDailyProfileViewsMock).toHaveBeenCalledWith(
-      expect.anything(),
-      'profile_123',
-      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-      expect.any(Date),
-      { route: 'api/track' }
-    );
-  });
-
-  it('does not increment daily_profile_views for bot clicks', async () => {
-    hoisted.detectBotMock.mockReturnValueOnce({
-      isBot: true,
-      reason: 'User-Agent match',
-    });
-
-    const clickValuesMock = vi.fn().mockReturnValue({
-      returning: vi.fn().mockResolvedValue([{ id: 'click_event_123' }]),
-    });
-
-    hoisted.withSystemIngestionSession.mockImplementationOnce(async callback =>
-      callback({
-        insert: vi.fn().mockReturnValue({
-          values: clickValuesMock,
-        }),
-      })
-    );
-
-    const request = new NextRequest('http://localhost/api/track', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        handle: 'artist123',
-        linkType: 'other',
-        target: 'https://example.com',
-      }),
-    });
-
-    const response = await POST(request as unknown as NextRequest);
-
-    expect(response.status).toBe(200);
-    expect(hoisted.writeDailyProfileViewsMock).not.toHaveBeenCalled();
   });
 
   it('decodes percent-encoded x-vercel-ip-city before storing click events', async () => {

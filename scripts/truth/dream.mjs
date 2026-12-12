@@ -64,7 +64,11 @@ export function harvestQuotes(files, read = f => readFileSync(f, 'utf8')) {
     lines.forEach((line, i) => {
       const window = lines.slice(Math.max(0, i - 2), i + 1).join(' ');
       if (!FOUNDER.test(window)) return;
-      const date = window.match(DATE)?.[1];
+      // The quote's own line wins over a nearby header date (a "Last updated"
+      // line above a quote is not when Tim said it).
+      const date = [line, lines[i - 1] ?? '', lines[i - 2] ?? '']
+        .map(l => l.match(DATE)?.[1])
+        .find(Boolean);
       for (const m of line.matchAll(QUOTE))
         quotes.push({
           text: m[1],
@@ -159,6 +163,8 @@ export function validateFindings(raw, corpus, { rejected = new Set() } = {}) {
     }
     kept.push({
       ...f,
+      // Show Tim the words as the source has them, never the model's splice.
+      quote: source.text,
       date: source.date ?? f.date ?? null,
       where: source.where,
       route: routeFor(f),
@@ -318,6 +324,7 @@ function gate() {
   const launches = frontierLaunches(before, after);
   const out = {
     launch: launches.length > 0,
+    launches,
     reason: launches.length
       ? `launch: ${launches.map(l => l.to).join(', ')}`
       : 'canon change',
@@ -326,7 +333,7 @@ function gate() {
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `launch=${out.launch}\nreason=${out.reason}\n`
+      `launch=${out.launch}\nreason=${out.reason}\nlaunches=${JSON.stringify(launches)}\n`
     );
   }
 }
@@ -336,6 +343,7 @@ async function main() {
   const dryRun = process.argv.includes('--dry-run');
   const model = arg('--model', relayRoute(ROUTE_ID).model);
   const reason = arg('--reason', process.env.DREAM_REASON || 'manual');
+  const launches = JSON.parse(process.env.DREAM_LAUNCHES || '[]');
   const truth = loadTruth();
   const extra = [];
   const corpusFile = arg('--corpus');
@@ -360,8 +368,9 @@ async function main() {
     ...rejectedFromLinear.rejected,
   ]);
 
-  const output = arg('--model-output')
-    ? readFileSync(arg('--model-output'), 'utf8')
+  const modelOutput = arg('--model-output');
+  const output = modelOutput
+    ? readFileSync(modelOutput, 'utf8')
     : await dream(buildPrompt(truth, corpus, repoMap()), { model });
   const { ranked, dropped } = validateFindings(
     parseModelOutput(output),
@@ -373,7 +382,9 @@ async function main() {
 
   const receipt = {
     reason,
+    launches,
     model,
+    modelRoute: modelOutput ? null : ROUTE_ID,
     corpus: corpus.length,
     kept: ranked.length,
     dropped: dropped.map(d => ({ title: d.finding?.title, why: d.why })),
@@ -386,7 +397,11 @@ async function main() {
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `## Dream pass (${reason})\n\n${ranked.map((f, i) => `${i + 1}. ${f.title} → ${f.route}`).join('\n') || 'Nothing new.'}\n\nDropped ${dropped.length}. ${notes.join('; ')}\n`
+      `## Dream pass (${reason})\n\n` +
+        (modelOutput
+          ? 'Model output fixture'
+          : `Model: ${model} via ${ROUTE_ID}`) +
+        `\n\n${ranked.map((f, i) => `${i + 1}. ${f.title} → ${f.route}`).join('\n') || 'Nothing new.'}\n\nDropped ${dropped.length}. ${notes.join('; ')}\n`
     );
   }
   if (!dryRun && routed.filed?.some(r => !r.ok)) process.exit(1);

@@ -35,6 +35,11 @@ normal Merge when ready records intent and owns admission.
 
 Branch protection pins aggregate contexts only—never individual CI jobs.
 
+When changing a protected aggregate's `needs`, update its exact inventory in
+`scripts/lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs` in the same PR.
+Source Validation runs this inventory through `pnpm ci:control:test`; combined
+heads run it again against the actual queue tree.
+
 | Context           | Source PR                                                                                                                | Native `merge_group`                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PR Ready`        | Path selection, risk classification, `ci-fast` (including the portable iOS contract), diff secret scan, Golden Path Lock | Path selection, risk classification, `ci-fast`, 14 web unit shards + `packages/ui`, one hosted build + layout workspace, diff secret scan, Golden Path Lock; emits `Merge Suite Scope / full_web_units` so main may skip duplicate lanes (JOV-10687). An `ordinary_admission` scope must not authorize that skip. Path-selected iOS/Mac Fast Unit is deferred off the queue (hosted macOS pool) and recovered on queue-proven main via `ci-apple-post-queue`. |
@@ -69,10 +74,16 @@ posts that status. `ci-merge-group-ready` still runs with `always()` and fails
 the lanes already in flight finish. No job in `ci.yml` holds `statuses: write`.
 `scripts/lib/__tests__/merge-group-fail-fast.test.mjs` locks that.
 
-Preview, Neon, E2E, Lighthouse, a11y, Storybook, golden-path, and extended-smoke
-lanes are hosted manual, scheduled, repository-event, or post-merge work. They
+Preview, Neon, E2E, dashboard Lighthouse (main push, JOV-17045), a11y, Storybook,
+golden-path, and extended-smoke lanes are hosted manual, scheduled,
+repository-event, or post-merge work. They
 never start from the source-PR event and are not required source `PR Ready`
-leaves. No PR label fans out CI. Full security and CodeQL scans remain
+leaves. On `merge_group`, **Storybook Surface Matrix** runs only when
+`run_storybook_a11y` selects UI/story paths (not every `run_web` diff), and
+**Visual Snapshot Compare** runs only when `run_homepage_visual` or
+`run_marketing_dom` is true (JOV-17165). Main push and nightly/scheduled lanes
+still own full-surface Storybook and visual proof when the queue skipped them.
+No PR label fans out CI. Full security and CodeQL scans remain
 post-merge/nightly;
 the fast diff secret scan gates source and combined heads.
 The full iOS simulator UI and screenshot regression runs only for an authorized
@@ -109,6 +120,29 @@ reuse step spends no extra GraphQL. REST proof lookup runs only on same-tree
 candidates (~3/10 groups in the Nov 19 sample), against the workflow-scoped
 `actions/workflows/source-validation.yml/runs` endpoint (`per_page=100`) so
 other PR workflows cannot hide the green proof.
+
+### Exact-input proof comparison (TIM-184)
+
+`MERGE_GROUP_LOCKFILE_PROOF_COMPARE=true` enables comparison only. The
+`Lockfile Specifier Preflight` always executes, and its existing name and
+dependencies remain required. Source Validation records a proof marker only
+after its actual `types` contract passes. The queue uses the admitted PR
+number and head, the latest matching first-attempt same-repository source
+run, and the marker from the executed `types` job. A skip, missing marker,
+lookup error, or different key never counts as a match.
+
+The key binds the checker bytes, Node runtime, workspace declaration,
+lockfile and ordered workspace manifests. The checker computes its key and
+verdict from the same in-memory inputs. The `merge-group-lockfile-proof`
+artifact reports comparison latency and result; matching keys with different
+verdicts fail the product receipt. Opting in also requires the comparison
+runtime and its artifact upload to succeed. A missing artifact is not a match.
+
+This pilot does not accelerate the queue. Do not extrapolate lockfile hits to
+affected Turbo tasks, structural suites, or other base-sensitive checks.
+Before proposing a live switch, review the producer trust boundary, shadow
+false positives, missingness, and required-path replay. Reuse activation
+requires Tim's approval and a separate change.
 
 ## Queue parity: the queue is a re-check, not a first check
 
@@ -219,8 +253,10 @@ Tim: lanes are path-selected per member and member policy validates the newest
 member, so an earlier member can land on a head build that did not run its own
 lanes. Mitigations in code: `merge-group-failure-hold` still holds
 deterministic-source failures at any position and any failure of the last queued
-entry, and only leaves a non-deterministic failure of an intermediate entry
-queued; the queue breaker ignores failed builds of an entry still queued on that
+entry. A product-test failure at position one on a proven main base writes the
+exact-source hold even with successors: those entries inherit the failed tree,
+they do not prove it healthy. Intermediate entries retain the HEADGREEN
+exception; the queue breaker ignores failed builds of an entry still queued on that
 same synthetic commit. A poison PR ahead of others now ejects the entries
 behind it one head at a time until it is last, so watch queue breaker trips.
 **Re-evaluate when:** the group failure rate stays under 10% and the repo
@@ -253,8 +289,11 @@ GitHub owns queue membership, combined-head checks, and merge ordering. A
 one-shot `gh pr merge --auto --match-head-commit` request is not a queue receipt;
 read `mergeQueueEntry` before claiming admission.
 
-Green Enroll appends entries through native admission. Keep the queue in FIFO
-order, including PRs labeled `compounding`. Green Enroll warns and saves a
+Green Enroll appends entries through native admission. Ordinary product PRs stay
+FIFO. Verified `compounding` PRs sort ahead on roster sweeps and may use bounded
+`jump: true` through the single enroll mutation site (`scripts/lib/compounding-queue-jump.mjs`:
+`MAX_JUMPED` 2 per `JUMP_BATCH_S` 3600s, anti-starvation for a young non-compounding
+head, main-red revert exempt from the cap). Green Enroll warns and saves a
 receipt when a newer entry from another actor is ahead of an older entry.
 Shipping SLO deduplicates those receipts by native entry ID and reports
 `manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.
@@ -317,7 +356,16 @@ next enroll read: the same success wake if the label is already gone,
 otherwise the next push-to-main sweep. Adding the label to a queued PR
 dequeues that PR.
 An UNKNOWN read right after main moves is
-re-read twice before the wake is dropped. An unchanged head removed from the
+re-read twice before the wake is dropped. For an otherwise eligible,
+mergeable `BLOCKED` PR, per-PR wakes read the active `main` requirements and
+the exact source SHA's check contexts before each bounded recheck (never on a
+sweep). Evidence covers up to five pages of 100 contexts per read. Missing or
+repeated pages, a changed total, a non-advancing cursor, a mismatched SHA, or
+more than 500 contexts fail closed; the workflow warns at 350 contexts so
+operators can investigate before that limit. A required check's latest
+failure or pending rerun on any page prevents recheck. Green evidence only
+permits re-reading or scheduling a follow-up; `BLOCKED` never authorizes enqueue.
+An unchanged head removed from the
 queue stays out unless a typed retry/recovery applies, or the removal was
 `manual` and a blocking label (`hold`, `queue-poison`, ...) was removed after
 it. A head with a merge-group failure hold needs a person's label removal (see
@@ -504,11 +552,21 @@ writer. `QUEUE_FREEZE=1` stops that dispatch; the retarget and rebase still run.
 
 ## Runner pool variables
 
-Control-plane and the cheap required `PR Ready` job read their pool from repo
-variables so a saturated hosted pool can be relieved without a PR. Unset means
-`ubuntu-latest`. Values are JSON:
+The cheap required `PR Ready` job and (temporarily) Merge Queue Green Enroll read
+optional pool overrides from repo variables. Unset means hosted defaults. Values
+are JSON.
 
-- `RUNNER_CONTROL_PLANE`: Green Enroll, Lane Fix Relay, PR Fleet Rules (fork PRs stay hosted) and PR targets main (non-merge-group events). Gem: `["self-hosted","Linux","X64","jovie-fixed"]`.
+**Shipping custody is pinned hosted** (`ubuntu-24.04`): Lane Fix Relay control
+jobs, PR Fleet Rules, PR targets main on pull_request events, merge-group dead
+run sweep, and Summer PR no-stall **ignore** `RUNNER_CONTROL_PLANE` so Gem
+outages cannot stall labels or policy gates. See
+[`docs/operations/SHIPPING_CLOUD_CUSTODY.md`](../docs/operations/SHIPPING_CLOUD_CUSTODY.md).
+
+- `RUNNER_CONTROL_PLANE`: **Merge Queue Green Enroll only** (until enroll jobs
+  are pinned hosted). Gem: `["self-hosted","Linux","X64","jovie-fixed"]`. Does
+  not move relay/fleet/base-guard off hosted.
+- `MERGE_GATE_POOL=fixed`: optional `jovie-fixed` for merge_group gates (CI, PR
+  Size Guard, PR targets main on merge_group).
 - `RUNNER_READY`: the `PR Ready` job in Source Validation.
 
 - `RUNNER_SOURCE_VALIDATION`: the six Source Validation jobs except `PR Ready`. Fork PRs always stay on their hosted label. Gem has 5 slots (one job each) against Source Validation's ~26 average concurrent hosted jobs, so only flip this for a measured subset; compare per-job time before and after.

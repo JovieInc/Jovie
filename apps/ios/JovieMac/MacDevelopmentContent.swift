@@ -6,10 +6,14 @@ enum MacDevelopmentContent: Equatable {
   #if DEBUG
   case fixture(MobileConversationSummary, [MobileConversationMessage])
   case localDraft
+  case approvalPreview
   #endif
 
   static func resolve(arguments: [String]) -> Self {
     #if DEBUG
+    if arguments.contains("--jovie-development-approvals") {
+      return .approvalPreview
+    }
     if arguments.contains("--jovie-development-composer") {
       return .localDraft
     }

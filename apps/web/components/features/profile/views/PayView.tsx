@@ -63,6 +63,7 @@ export function PayView({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          attemptId: globalThis.crypto.randomUUID(),
           profileId: checkoutProfileId,
           handle: artistHandle,
           amountCents: Math.round(amount * 100),

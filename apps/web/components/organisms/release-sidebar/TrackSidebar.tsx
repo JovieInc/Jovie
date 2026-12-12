@@ -8,6 +8,7 @@ import { SeekBar } from '@/components/atoms/SeekBar';
 import { toast } from '@/components/feedback';
 import {
   DrawerBackButton,
+  DrawerEditableTextField,
   DrawerSurfaceCard,
   EntityHeaderThumbnail,
   ShareableLinkRow,
@@ -22,6 +23,7 @@ import {
   type InspectorTabId,
   LIBRARY_INSPECTOR_TABS,
 } from '@/components/molecules/inspector';
+import type { TrackTags } from '@/lib/discography/track-tags';
 import type {
   PreviewSource,
   PreviewVerification,
@@ -31,10 +33,16 @@ import type {
 } from '@/lib/discography/types';
 import { formatDuration } from '@/lib/utils/formatDuration';
 import { getBaseUrl } from '@/lib/utils/platform-detection';
+import { TrackTagRows } from './TrackMetaSummary';
 import { TrackPlatformLinksSection } from './TrackPlatformLinksSection';
+import { partitionProvidersByConfidence } from './track-provider-confidence';
 import { useTrackAudioPlayer } from './useTrackAudioPlayer';
+import { useTrackTagEditor } from './useTrackTagEditor';
 
 export interface TrackSidebarData {
+  profileId?: string;
+  recordingId?: string;
+  tags?: TrackTags;
   id: string;
   title: string;
   slug: string;
@@ -130,43 +138,6 @@ function getPlaybackAnnouncement(params: {
   return '';
 }
 
-function partitionProvidersByConfidence(
-  providers: TrackSidebarData['providers']
-): {
-  canonicalProviders: TrackSidebarData['providers'];
-  fallbackProviders: TrackSidebarData['providers'];
-  unverifiedProviders: TrackSidebarData['providers'];
-} {
-  return providers.reduce(
-    (groups, provider) => {
-      if (provider.confidence === 'search_fallback') {
-        groups.fallbackProviders.push(provider);
-        return groups;
-      }
-
-      if (
-        provider.confidence === 'canonical' ||
-        provider.confidence === 'manual_override'
-      ) {
-        groups.canonicalProviders.push(provider);
-        return groups;
-      }
-
-      groups.unverifiedProviders.push(provider);
-      return groups;
-    },
-    {
-      canonicalProviders: [],
-      fallbackProviders: [],
-      unverifiedProviders: [],
-    } as {
-      canonicalProviders: TrackSidebarData['providers'];
-      fallbackProviders: TrackSidebarData['providers'];
-      unverifiedProviders: TrackSidebarData['providers'];
-    }
-  );
-}
-
 export function TrackSidebar({
   track,
   isOpen,
@@ -174,6 +145,7 @@ export function TrackSidebar({
   onClose,
   onBackToRelease,
 }: TrackSidebarProps) {
+  const editor = useTrackTagEditor(track);
   const [isSmartLinkCopied, setIsSmartLinkCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<InspectorTabId>('details');
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -330,7 +302,22 @@ export function TrackSidebar({
             <EntityHeader
               data-testid='track-entity-header'
               className='px-3 pt-3'
-              title={track.title}
+              title={
+                editor ? (
+                  <DrawerEditableTextField
+                    label='Title'
+                    value={track.title}
+                    editable
+                    density='inline'
+                    displayClassName='text-sm font-semibold text-primary-token'
+                    onSave={nextValue =>
+                      editor.commit('title', nextValue ?? '')
+                    }
+                  />
+                ) : (
+                  track.title
+                )
+              }
               stableLayout
               titleLineClamp={1}
               subtitleLineClamp={1}
@@ -342,7 +329,7 @@ export function TrackSidebar({
                 <span className='flex items-center gap-1.5'>
                   <span className='tabular-nums'>{trackLabel}.</span>
                   {track.releaseTitle}
-                  {track.isExplicit ? (
+                  {track.isExplicit && !editor ? (
                     <span className='rounded bg-surface-1 px-1 text-3xs font-caption text-tertiary-token'>
                       E
                     </span>
@@ -413,10 +400,14 @@ export function TrackSidebar({
             }
           />
           <InspectorRow label='ISRC' value={track.isrc ?? 'No ISRC'} />
-          <InspectorRow
-            label='Explicit'
-            value={track.isExplicit ? 'Yes' : 'No'}
-          />
+          {editor ? (
+            <TrackTagRows editor={editor} isExplicit={track.isExplicit} />
+          ) : (
+            <InspectorRow
+              label='Explicit'
+              value={track.isExplicit ? 'Yes' : 'No'}
+            />
+          )}
         </InspectorSection>
       ) : activeTab === 'assets' && track ? (
         <DrawerSurfaceCard
@@ -451,7 +442,6 @@ export function TrackSidebar({
                   duration={duration}
                   onSeek={seek}
                   disabled={!isThisTrack}
-                  className='h-1 w-full'
                 />
                 <div className='flex items-center justify-between text-3xs tabular-nums text-tertiary-token'>
                   <span>{formatDuration(Math.round(currentTime) * 1000)}</span>

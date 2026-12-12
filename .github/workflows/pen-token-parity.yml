@@ -12,6 +12,8 @@ on:
       - 'design.tokens.json'
       - 'docs/pen-stills/PEN_VARIABLES.md'
       - 'docs/pen-stills/pen-variables.json'
+      - 'docs/pen-stills/pen-variables.desired.json'
+      - 'scripts/design/design-token-export.mjs'
       - 'docs/pen-stills/pen-variable-aliases.json'
       - 'docs/pen-stills/pen-variable-baseline.json'
       - 'scripts/invariants/pen-token-parity.mjs'
@@ -24,6 +26,8 @@ on:
     paths:
       - 'design.tokens.json'
       - 'docs/pen-stills/pen-variables.json'
+      - 'docs/pen-stills/pen-variables.desired.json'
+      - 'scripts/design/design-token-export.mjs'
       - 'docs/pen-stills/pen-variable-aliases.json'
       - 'docs/pen-stills/pen-variable-baseline.json'
       - 'scripts/invariants/pen-token-parity.mjs'

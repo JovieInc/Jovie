@@ -1,6 +1,6 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
-# capability-gap: A failed main run has no PR or reviewer to surface it, so one job with only issues:write opens or updates a single standing issue per lane (GOVERNANCE.md: nothing fails silently).
+# capability-gap: A failed main run has no PR or reviewer to surface it, so one job opens or updates a single standing issue per lane (GOVERNANCE.md: nothing fails silently). The same allocation checkpoints completed story pairs for retry, not certification.
 # removal-trigger: Remove the report-scheduled-failure job when a shared main-failure reporter covers every evidence workflow.
 name: Visual & A11y Tests
 
@@ -16,6 +16,8 @@ on:
     paths:
       - 'apps/web/**'
       - '!apps/web/app/api/**'
+      - 'apps/web/app/api/images/upload/lib/blob-upload.ts'
+      - 'apps/web/app/api/images/upload/lib/constants.ts'
       - '!apps/web/app/actions/**'
       - '!apps/web/tests/**'
       - 'apps/web/tests/fixtures/**'
@@ -53,6 +55,10 @@ on:
       - 'scripts/component-story-evidence.mjs'
       - 'scripts/component-ship-policy.mjs'
       - 'scripts/lib/component-story-evidence-lib.mjs'
+      - 'scripts/lib/component-story-browser.mjs'
+      - 'scripts/lib/component-story-budget.mjs'
+      - 'scripts/lib/component-story-checkpoint.mjs'
+      - 'scripts/run-component-story-shard.sh'
       - 'scripts/lib/component-evidence.mjs'
       - 'scripts/lib/component-story-receipts.mjs'
       - 'scripts/lib/component-render-inputs.mjs'
@@ -79,7 +85,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # Keep HEAD and its parents for single-commit pushes and git show.
+          fetch-depth: 2
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
         uses: ./.github/actions/prime-node-toolcache
@@ -98,12 +105,24 @@ jobs:
           import { appendFileSync } from 'node:fs';
           import { storyEvidenceEligibility } from './scripts/lib/component-render-inputs.mjs';
           const { EVENT_NAME, BASE_SHA, HEAD_SHA, GITHUB_OUTPUT } = process.env;
-          const args = BASE_SHA && !/^0+$/.test(BASE_SHA)
-            ? ['diff', '--no-renames', '--name-only', '-z', BASE_SHA, HEAD_SHA]
-            : ['show', '--no-renames', '--format=', '--name-only', '-z', HEAD_SHA];
-          const paths = execFileSync('git', args, { encoding: 'utf8' }).split('\0').filter(Boolean);
-          const result = EVENT_NAME === 'workflow_dispatch'
-            ? { visual: true, render: true } : storyEvidenceEligibility(paths);
+          const isManual = EVENT_NAME === 'workflow_dispatch';
+          let result = { visual: true, render: true };
+          if (!isManual) {
+            const hasBase = BASE_SHA && !/^0+$/.test(BASE_SHA);
+            if (hasBase) {
+              try {
+                execFileSync('git', ['cat-file', '-e', BASE_SHA + '^{commit}'], { stdio: 'ignore' });
+              } catch {
+                // Multi-commit and force pushes can put the base outside the shallow checkout.
+                execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', BASE_SHA], { stdio: 'inherit' });
+              }
+            }
+            const args = hasBase
+              ? ['diff', '--no-renames', '--name-only', '-z', BASE_SHA, HEAD_SHA]
+              : ['show', '--no-renames', '--format=', '--name-only', '-z', HEAD_SHA];
+            const paths = execFileSync('git', args, { encoding: 'utf8' }).split('\0').filter(Boolean);
+            result = storyEvidenceEligibility(paths);
+          }
           appendFileSync(GITHUB_OUTPUT, `has_visual_changes=${result.visual}\nhas_render_changes=${result.render}\n`);
           NODE
 
@@ -225,6 +244,13 @@ jobs:
           path: ~/.local/state/jovie-story-evidence
           key: component-story-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: component-story-evidence-
+      - name: Restore story retry checkpoint
+        if: ${{ github.ref_name == 'main' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/story-retry
+          key: story-evidence-retry-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: story-evidence-retry-v1-
       - name: Build static story index
         working-directory: apps/web
         run: |
@@ -236,11 +262,11 @@ jobs:
         run: |
           set -euo pipefail
           prior="$HOME/.local/state/jovie-story-evidence"
-          mkdir -p "$prior" "$RUNNER_TEMP/story-plan/prior"
-          cp -R "$prior/." "$RUNNER_TEMP/story-plan/prior/"
           plan=$(node scripts/component-story-evidence.mjs \
             --index "$RUNNER_TEMP/story-plan/index.json" \
-            --reuse-dir "$RUNNER_TEMP/story-plan/prior" --plan 20)
+            --reuse-dir "$prior" --retry-dir "$RUNNER_TEMP/story-retry" \
+            --shard-plan "$RUNNER_TEMP/story-plan/shards.json" \
+            --prepare-reuse-dir "$RUNNER_TEMP/story-plan/prior" --plan 20)
           echo "$plan"
           {
             echo "matrix=$(jq -c .matrix <<<"$plan")"
@@ -269,6 +295,8 @@ jobs:
       CI: true
       JOVIE_STORYBOOK_MANUAL_AXE: '1'
     steps:
+      - name: Reserve time for receipt upload
+        run: echo "STORY_CAPTURE_DEADLINE=$((($(date +%s) + 23 * 60) * 1000))" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -299,31 +327,8 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
       - name: Capture story evidence
-        run: |
-          set -euo pipefail
-          : "${STORYBOOK_PID:?Storybook dev server was not started}"
-          trap 'kill "$STORYBOOK_PID" 2>/dev/null || true
-            echo "::group::Storybook dev server log"
-            cat "$RUNNER_TEMP/storybook-dev.log" 2>/dev/null || true
-            echo "::endgroup::"' EXIT
-          for ((attempt = 1; attempt <= 150; attempt++)); do
-            kill -0 "$STORYBOOK_PID" 2>/dev/null || {
-              echo "::error::Storybook dev server died"
-              exit 1
-            }
-            if curl -sf http://localhost:6006/index.json >/dev/null 2>&1; then
-              node scripts/component-story-evidence.mjs \
-                --base-url http://localhost:6006 \
-                --index "$RUNNER_TEMP/story-plan/index.json" \
-                --reuse-dir "$RUNNER_TEMP/story-plan/prior" \
-                --shard "$SHARD/$SHARDS" \
-                --out-dir "$RUNNER_TEMP/story-shard"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "::error::Storybook dev server failed to start within 300s"
-          exit 1
+        id: capture
+        run: bash scripts/run-component-story-shard.sh
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ needs.story-evidence-plan.outputs.shards }}
@@ -332,6 +337,9 @@ jobs:
           name: story-shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/story-shard
           retention-days: 3
+      - name: Reject incomplete shard for canonical publication
+        if: ${{ steps.capture.outputs.incomplete == 'true' }}
+        run: exit 1
 
   component-story-evidence:
     # Merges the shards with every reused receipt into the evidence set that
@@ -404,7 +412,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       issues: write
+    env:
+      RECOVER_STORY_CHECKPOINT: ${{ needs.story-evidence-plan.result == 'success' && (needs.story-evidence-capture.result == 'failure' || needs.story-evidence-capture.result == 'cancelled') }}
     steps:
       - name: Open or update standing issue
         env:
@@ -431,3 +442,36 @@ jobs:
             gh issue create --title "$TITLE" --body "$BODY" --label "design-governance" \
               || gh issue create --title "$TITLE" --body "$BODY"
           fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ env.RECOVER_STORY_CHECKPOINT == 'true' }}
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+        if: ${{ env.RECOVER_STORY_CHECKPOINT == 'true' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ env.RECOVER_STORY_CHECKPOINT == 'true' }}
+        with:
+          node-version-file: '.nvmrc'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ env.RECOVER_STORY_CHECKPOINT == 'true' }}
+        with:
+          pattern: story-*
+          path: ${{ runner.temp }}/story
+      - name: Collect retry checkpoint
+        id: checkpoint
+        if: ${{ env.RECOVER_STORY_CHECKPOINT == 'true' }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          node scripts/lib/component-story-checkpoint.mjs "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            "$RUNNER_TEMP/story/story-plan/prior" "$RUNNER_TEMP/story-retry" \
+            "$RUNNER_TEMP"/story/story-shard-* >> "$GITHUB_STEP_SUMMARY"
+          if [ -s "$RUNNER_TEMP/story-retry/receipts.json" ]; then
+            echo "saved=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save story retry checkpoint
+        if: ${{ steps.checkpoint.outputs.saved == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/story-retry
+          key: story-evidence-retry-v1-${{ github.run_id }}-${{ github.run_attempt }}

@@ -14,6 +14,7 @@ import { PublicClaimBanner } from '@/app/[username]/_components/PublicClaimBanne
 import { AboutSection } from '@/components/features/profile/AboutSection';
 import { ProfileDrawerShell } from '@/components/features/profile/ProfileDrawerShell';
 import type { PublicRelease } from '@/components/features/profile/releases/types';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import type { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import {
   DISCORD_PROFILE_LINK,
@@ -1014,7 +1015,7 @@ describe('ProfileCompactTemplate', () => {
       within(branding).getByRole('link', { name: /Made with Jovie/i })
     ).toHaveAttribute(
       'href',
-      `/?utm_source=profile&utm_artist=${mockArtist.handle}`
+      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=${mockArtist.handle}`
     );
   });
 

@@ -51,7 +51,7 @@ const TABLE_STYLES_PATH = join(
  * Text tiers follow the product-token semantics documented in DESIGN.md
  * (Noir Ion table): tertiary = muted, quaternary = tertiary anchor.
  */
-const TOKEN_MAP = {
+export const TOKEN_MAP = {
   'surface.canvas': '--noir-ion-canvas',
   'surface.shell': '--noir-ion-shell',
   'surface.panel': '--noir-ion-card',
@@ -157,6 +157,23 @@ export function loadTableSizes(
 
 const dimension = px => ({ $value: `${px}px`, $type: 'dimension' });
 
+/** @param {string} source */
+export function loadLogoSizes(source) {
+  const block = source.match(/BRAND_MARK_SIZE\s*=\s*\{([^}]+)\}\s*as const/);
+  if (!block) throw new Error('BRAND_MARK_SIZE not found in brand tokens');
+  return Object.fromEntries(
+    block[1]
+      .trim()
+      .split(/,\s*/)
+      .filter(Boolean)
+      .map(entry => {
+        const match = entry.match(/^(\w+):\s*(\d+)$/);
+        if (!match) throw new Error('Invalid brand mark size: ' + entry);
+        return [match[1], dimension(Number(match[2]))];
+      })
+  );
+}
+
 /** @returns {string} serialized design.tokens.json */
 export function generate(
   anchors = loadAnchors(),
@@ -201,6 +218,9 @@ export function generate(
       avatar: dimension(24),
       'status-dot': dimension(8),
     },
+    logoSize: loadLogoSizes(
+      readFileSync(join(REPO_ROOT, 'apps/web/lib/brand/tokens.ts'), 'utf8')
+    ),
     size: {
       headerHeight: dimension(tableSizes.headerHeight),
       ...Object.fromEntries(

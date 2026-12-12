@@ -56,6 +56,24 @@ function mapRow(
   };
 }
 
+async function ignoreMissingNextCacheContext(
+  operation: () => Promise<unknown>
+): Promise<void> {
+  try {
+    await operation();
+  } catch (error) {
+    // The standalone seed CLI has no Next.js cache context.
+    if (
+      !(error instanceof Error) ||
+      !error.message.startsWith(
+        'Invariant: static generation store missing in revalidateTag('
+      )
+    ) {
+      throw error;
+    }
+  }
+}
+
 export function createYouProofDbStore(database: YouProofDb): YouProofSeedStore {
   return {
     async loadHandleRow() {
@@ -117,7 +135,9 @@ export function createYouProofDbStore(database: YouProofDb): YouProofSeedStore {
     async updateProfile(profileId, set) {
       const updates = profileSetToUpdateData(set);
       if (Object.keys(updates).length === 0) return;
-      await updateProfileById(profileId, updates);
+      await ignoreMissingNextCacheContext(() =>
+        updateProfileById(profileId, updates)
+      );
     },
     async insertSocialLink(input) {
       await createLink(input.profileId, {
@@ -130,8 +150,12 @@ export function createYouProofDbStore(database: YouProofDb): YouProofSeedStore {
         state: 'active',
         sourceType: 'manual',
       });
-      await invalidateSocialLinksCache(input.profileId, YOU_PROOF_HANDLE);
-      await invalidateProfileCache(YOU_PROOF_HANDLE);
+      await ignoreMissingNextCacheContext(() =>
+        invalidateSocialLinksCache(input.profileId, YOU_PROOF_HANDLE)
+      );
+      await ignoreMissingNextCacheContext(() =>
+        invalidateProfileCache(YOU_PROOF_HANDLE)
+      );
     },
   };
 }

@@ -1,123 +1,53 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
+import {
+  certConsumerStories,
+  pageStories,
+  stories,
+} from './pr-visual-story-capture-data.mjs';
+import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
+import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
 
-const stories = [
-  [
-    'admin/FunnelMetricsStrip.tsx',
-    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
-  ],
-  [
-    'admin/FunnelMetricsStrip.states.stories.tsx',
-    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
-  ],
-  [
-    'admin/hud/FounderConversionHud.tsx',
-    'admin-hud-founderconversionhud--default',
-  ],
-  [
-    'admin/hud/FounderConversionHud.stories.tsx',
-    'admin-hud-founderconversionhud--default',
-  ],
-  ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
-  [
-    'admin/hud/HudKpiSubgrid.stories.tsx',
-    'features-admin-hud-hudkpisubgrid--default',
-  ],
-  [
-    'admin/hud/OvieComposerDock.tsx',
-    'features-admin-hud-oviecomposerdock--pending',
-  ],
-  [
-    'admin/hud/HudShipperPanels.tsx',
-    'features-admin-hud-hudshipperpanels--partial',
-  ],
-  [
-    'admin/table/AdminTableShell.states.stories.tsx',
-    'features-admin-admintableshell-states--long-content-scrolling-body',
-  ],
-  [
-    'admin/wiki/WikiPageArticle.states.stories.tsx',
-    'features-admin-wiki-wikipagearticle-states--rtl-article',
-  ],
-  [
-    'dashboard/dashboard-nav/CustomerNavMoreMenu.states.stories.tsx',
-    'dashboard-nav-customernavmoremenu-states--rtl-trigger',
-  ],
-  [
-    'dashboard/atoms/CopyLinkInput.tsx',
-    'dashboard-atoms-copylinkinput--default',
-  ],
-  [
-    'dashboard/molecules/MatchConfidenceBreakdown.tsx',
-    'dashboard-molecules-matchconfidencebreakdown--medium-confidence',
-  ],
-  [
-    'dashboard/molecules/UniversalLinkInputPlatformSelector.tsx',
-    'features-dashboard-molecules-universallinkinputplatformselector--rtl-open-menu',
-  ],
-  [
-    'dashboard/organisms/SettingsTouringSection.tsx',
-    'dashboard-organisms-settingstouringsection-states--partial',
-  ],
-  [
-    'dashboard/organisms/releases/cells/AvailabilityCell.stories.tsx',
-    'features-dashboard-organisms-releases-cells-availabilitycell--offline',
-  ],
-  [
-    'dashboard/organisms/onboarding/OnboardingHandleStep.tsx',
-    'features-dashboard-organisms-onboarding-onboardinghandlestep--default',
-  ],
-  [
-    'dashboard/organisms/socials-form/VerificationModal.tsx',
-    'dashboard-organisms-socialsform-verificationmodal--error-dns-not-found',
-  ],
-  [
-    'dashboard/tasks/TaskDescriptionHelper.tsx',
-    'features-dashboard-tasks-taskdescriptionhelper-states--long-content-bullets',
-  ],
-  [
-    'demo/DemoVideoPlayer.stories.tsx',
-    'features-demo-demovideoplayer--empty-no-video-url',
-  ],
-  [
-    'demo/ProductDemoCarousel.tsx',
-    'features-demo-productdemocarousel--rtl-carousel',
-  ],
-  [
-    'home/HeroSpotifyResults.states.stories.tsx',
-    'marketing-sections-herospotifyresults-states--long-content-name',
-  ],
-  [
-    'home/HeroSpotifyResults.stories.tsx',
-    'marketing-sections-herospotifyresults--results',
-  ],
-  [
-    'home/HeroSpotifyResults.tsx',
-    'marketing-sections-herospotifyresults--results',
-  ],
-  [
-    'home/HeroSpotifySearch.states.stories.tsx',
-    'marketing-sections-herospotifysearch-states--long-content-name',
-  ],
+const featurePath = ([file, id]) => [
+  `apps/web/components/features/${file}`,
+  id,
 ];
+
 const storyRoutes = new Map(
-  stories.map(([file, id]) => [
-    `apps/web/components/features/${file}`,
-    `/iframe.html?id=${id}&viewMode=story`,
-  ])
+  stories
+    .map(featurePath)
+    .concat(certConsumerStories.map(featurePath))
+    .concat(pageStories)
+    .map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
 );
+
+// The populated usage chart renders the shared neutral delta.
+storyRoutes.set(
+  'apps/web/lib/design/metric-tone.ts',
+  storyRoutes.get('apps/web/components/features/admin/MetricsChart.tsx')
+);
+
+for (const [file, route] of interactionStoryRoutes)
+  storyRoutes.set(file, route);
 
 const companyOverviewRoute =
   '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
 for (const file of [
   'components/features/admin/hud/OvieCeoOverview.stories.tsx',
   'lib/ovie/company-operations.ts',
-]) {
+])
   storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
-}
+
+storyRoutes.set(
+  'apps/web/lib/queries/useOvieListsQuery.ts',
+  '/iframe.html?id=features-admin-lists-ovielistworkspace--members-and-suggestions&viewMode=story'
+);
 
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
+registerDesignReviewInboxStoryRoutes(storyRoutes);
+
 for (const file of [
   'app/app/(shell)/admin/inbox/page.tsx',
   'components/features/admin/hud/OvieInbox.stories.tsx',
@@ -130,8 +60,28 @@ for (const file of [
   'lib/ovie/inbox.ts',
   'lib/ovie/read-operator-asks.ts',
   'lib/ovie/summer-cards.server.ts',
-]) {
+])
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
+
+// The buyer-check contract and its digest feed the screenshot-backed Inbox card.
+const buyerCheckRoute =
+  '/iframe.html?id=features-admin-hud-ovieinbox--buyer-check&viewMode=story';
+for (const file of [
+  'lib/ovie/summer-card-digest.ts',
+  'lib/ovie/summer-cards.ts',
+])
+  storyRoutes.set(`apps/web/${file}`, buyerCheckRoute);
+
+// JOV-16727: the design candidate state shows the frame-first image pair.
+const designCandidateRoute =
+  '/iframe.html?id=features-admin-decisioncard--design-candidate&viewMode=story';
+for (const file of [
+  'components/features/admin/decision-card/DecisionCard.stories.tsx',
+  'components/features/admin/decision-card/DecisionCard.tsx',
+  'components/features/admin/decision-card/fixtures.ts',
+  'lib/ovie/decision-card-view.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, designCandidateRoute);
 }
 
 // Reuse the exact stories that paint the audience actions and share states.
@@ -165,7 +115,6 @@ const audienceAndLibraryStories = [
     'library-librarysharedropcreator--link-ready',
   ],
 ];
-
 for (const [file, id] of audienceAndLibraryStories) {
   const route = `/iframe.html?id=${id}&viewMode=story`;
   storyRoutes.set(`apps/web/components/features/${file}.stories.tsx`, route);
@@ -188,6 +137,75 @@ for (const file of [
   storyRoutes.set(file, chartConsumersRoute);
 }
 
+const faceApprovalTaskStory =
+  '/iframe.html?id=features-dashboard-release-tasks-releasetaskrow--face-approval-review&viewMode=story';
+for (const file of [
+  'apps/web/lib/release-tasks/default-template.ts',
+  'apps/web/components/features/dashboard/release-tasks/ReleaseTaskRow.stories.tsx',
+]) {
+  storyRoutes.set(file, faceApprovalTaskStory);
+}
+registerGrowthStoryRoutes(storyRoutes);
+
+// Costs is operator-only. Capture the actual ledger with synthetic readings.
+const companyBurnRoute =
+  '/iframe.html?id=admin-costs-company-burn-ledger--with-alerts&viewMode=story';
+for (const file of [
+  'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
+  'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+  'apps/web/app/app/(shell)/admin/costs/CostToDeliver.tsx',
+  'apps/web/app/app/(shell)/admin/costs/page.tsx',
+  'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
+  'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+  'apps/web/lib/ovie/cost-ledger/provider-delivery.fixture.ts',
+  'apps/web/lib/ovie/cost-ledger/provider-delivery.ts',
+]) {
+  storyRoutes.set(file, companyBurnRoute);
+}
+
+// Capture the shortcut catalog and the dock control that consumes its hint.
+storyRoutes.set(
+  'apps/web/lib/keyboard-shortcuts.ts',
+  '/iframe.html?id=organisms-keyboardshortcutssheet--default&viewMode=story'
+);
+for (const file of [
+  'apps/web/lib/shortcuts.ts',
+  'apps/web/components/shell/AudioBar.tsx',
+  'apps/web/components/shell/AudioBar.stories.tsx',
+]) {
+  storyRoutes.set(
+    file,
+    '/iframe.html?id=shell-audiobar--volume&viewMode=story'
+  );
+}
+
+storyRoutes.set(
+  'apps/web/lib/queries/usePipelineBottleneckQuery.ts',
+  '/iframe.html?id=features-home-pipelinebottleneckbanner--state-transitions&viewMode=story'
+);
+
+const documentsWorkspace = 'apps/web/app/app/(shell)/library/';
+const documentsStory =
+  '/iframe.html?id=app-library-release-document-attachment';
+for (const file of [
+  'DocumentHeaderMetadata.tsx',
+  'DocumentReleasePicker.tsx',
+]) {
+  storyRoutes.set(
+    `${documentsWorkspace}${file}`,
+    `${documentsStory}--attached-draft&viewMode=story`
+  );
+}
+for (const file of [
+  'ReleaseDocumentsPanel.tsx',
+  'WorkInspectorDocumentsAndActivity.tsx',
+]) {
+  storyRoutes.set(
+    `${documentsWorkspace}${file}`,
+    `${documentsStory}--release-inspector&viewMode=story`
+  );
+}
+
 export function storyCaptureRoute(file) {
   return storyRoutes.get(file);
 }
@@ -196,9 +214,12 @@ export function captureStoryId(route) {
   return /^\/iframe\.html\?id=([a-z0-9-]+)&viewMode=story$/.exec(route)?.[1];
 }
 
-export async function startCaptureStorybook(routes) {
+export async function startCaptureStorybook(
+  routes,
+  { discover = false, managed = false } = {}
+) {
   const ids = routes.map(captureStoryId).filter(Boolean);
-  if (ids.length === 0) return null;
+  if (ids.length === 0 && !discover) return null;
   const origin = 'http://127.0.0.1:6016';
   const server = spawn(
     'pnpm',
@@ -217,7 +238,7 @@ export async function startCaptureStorybook(routes) {
       '--ci',
     ],
     {
-      detached: true,
+      detached: !managed,
       stdio: ['ignore', 'inherit', 'inherit'],
     }
   );
@@ -229,7 +250,7 @@ export async function startCaptureStorybook(routes) {
     if (!server.pid || server.exitCode !== null || server.signalCode !== null)
       return;
     try {
-      process.kill(-server.pid, 'SIGTERM');
+      process.kill(managed ? server.pid : -server.pid, 'SIGTERM');
     } catch (error) {
       if (error.code !== 'ESRCH') throw error;
     }
@@ -250,7 +271,7 @@ export async function startCaptureStorybook(routes) {
           if (entries?.[id]?.type !== 'story')
             throw new Error(`Capture Storybook is missing story ${id}`);
         }
-        return { origin, stop };
+        return { origin, stop, entries };
       }
       await delay(2_000);
     }

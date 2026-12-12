@@ -19,7 +19,14 @@ describe('ContentChartState', () => {
     expect(screen.getByText('Loading revenue chart')).toHaveClass('sr-only');
     const placeholder = status.querySelector('svg');
     expect(placeholder).toHaveAttribute('aria-hidden', 'true');
-    expect(placeholder?.querySelectorAll('path[stroke]')).toHaveLength(3);
+    const strokes = Array.from(
+      placeholder?.querySelectorAll('path[stroke]') ?? []
+    );
+    expect(strokes.map(path => path.getAttribute('stroke'))).toEqual([
+      'var(--metric-other)',
+      'var(--metric-other)',
+      'var(--metric-other)',
+    ]);
   });
 
   it('keeps empty chart copy inside the same stable frame', () => {

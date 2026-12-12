@@ -1,6 +1,12 @@
 // Tests for skill routing evals and the live ablation runner.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -11,10 +17,13 @@ import {
   pickModel,
   planRuns,
   proxyLabel,
+  RECEIPT_SCHEMA,
   runRelay,
+  runUrl,
 } from './live.mjs';
-import { recordCase } from './record.mjs';
+import { recordCase, recordFromReceipt } from './record.mjs';
 import { buildRanker, loadCases, runRouting, tokens } from './route.mjs';
+import { shouldRun } from './schedule.mjs';
 
 const CATALOG = [
   { name: 'copywriting', description: 'Write or rewrite landing page copy.' },
@@ -163,10 +172,22 @@ test('evaluateSkill compares runs with and without the skill', async () => {
   });
   try {
     const receipt = await evaluateSkill({ root, skill: 'a', model: 'm', run });
-    assert.deepEqual(receipt.summary, { with: 1, without: 0, lift: 1 });
+    assert.deepEqual(receipt.summary, {
+      with: 1,
+      without: 0,
+      lift: 1,
+      noiseBand: 0.25,
+    });
+    assert.deepEqual(
+      receipt.results.map(row => row.attempt),
+      [1, 2, 3]
+    );
+    assert.equal(receipt.repeats, 3);
     assert.equal(receipt.verdict, 'earns-its-place');
+    assert.equal(receipt.status, 'executed');
+    assert.ok(Number.isFinite(Date.parse(receipt.ranAt)));
     assert.equal(receipt.route, 'dev.evals');
-    assert.equal(receipt.costUsd, 1);
+    assert.equal(receipt.costUsd, 3);
     assert.equal(receipt.proxy, 'm proxy, not a Claude result');
     const flat = await evaluateSkill({
       root,
@@ -174,7 +195,18 @@ test('evaluateSkill compares runs with and without the skill', async () => {
       model: 'm',
       run: async () => ({ text: 'ok' }),
     });
-    assert.equal(flat.verdict, 'no-lift');
+    assert.equal(flat.verdict, 'inconclusive');
+    let withCalls = 0;
+    const imperfect = await evaluateSkill({
+      root,
+      skill: 'a',
+      model: 'm',
+      run: async ({ prompt }) => ({
+        text: prompt.includes('<skill>') && ++withCalls <= 2 ? 'ok' : 'miss',
+      }),
+    });
+    assert.equal(imperfect.summary.with, 2 / 3);
+    assert.equal(imperfect.verdict, 'earns-its-place');
     const broken = await evaluateSkill({
       root,
       skill: 'a',
@@ -185,14 +217,17 @@ test('evaluateSkill compares runs with and without the skill', async () => {
       },
     });
     assert.equal(broken.verdict, 'error');
-    assert.deepEqual(broken.errors, ['t with: truncated']);
+    assert.deepEqual(
+      broken.errors,
+      [1, 2, 3].map(i => `t attempt ${i} with: truncated`)
+    );
     assert.equal(broken.results[0].without.pass, true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('planRuns counts two runs per task and refuses past the cap', () => {
+test('planRuns counts both arms and repeats against the cap', () => {
   const task = { id: 't', prompt: 'go', expect: [{ includes: 'ok' }] };
   const root = fixture({
     'scripts/skill-evals/cases/a.json': JSON.stringify({
@@ -208,11 +243,14 @@ test('planRuns counts two runs per task and refuses past the cap', () => {
     }),
   });
   try {
-    assert.deepEqual(planRuns({ root, maxRuns: 4 }), {
+    assert.deepEqual(planRuns({ root, maxRuns: 4, repeats: 1 }), {
       skills: ['a'],
       runs: 4,
     });
-    assert.throws(() => planRuns({ root, maxRuns: 3 }), /4 runs planned/);
+    assert.throws(() => planRuns({ root, maxRuns: 11 }), /12 runs planned/);
+    assert.equal(planRuns({ root, skill: 'a' }).runs, 12);
+    assert.throws(() => planRuns({ root, maxRuns: 25 }), /at most 24/);
+    assert.throws(() => planRuns({ root, repeats: 0 }), /--repeats/);
     assert.throws(() => planRuns({ root, maxRuns: Number.NaN }), /positive/);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -252,4 +290,145 @@ test('recordCase adds a failure case once and refuses secrets', () => {
     /needs an --expect/
   );
   rmSync(root, { recursive: true, force: true });
+});
+
+test('recordFromReceipt sources a red receipt onto the cases that caught it', () => {
+  const root = fixture({
+    'scripts/skill-evals/cases/a.json': JSON.stringify({
+      schema: 'jovie-skill-eval/v1',
+      skill: 'a',
+      routing: {},
+      tasks: [
+        {
+          id: 't',
+          prompt: 'go',
+          expect: [{ includes: 'ok' }],
+          source: 'golden',
+        },
+        {
+          id: 'u',
+          prompt: 'stop',
+          expect: [{ includes: 'ok' }],
+          source: 'golden',
+        },
+      ],
+    }),
+  });
+  const ref = 'https://github.com/JovieInc/Jovie/actions/runs/1';
+  const red = {
+    schema: RECEIPT_SCHEMA,
+    skill: 'a',
+    verdict: 'no-lift',
+    results: [
+      { id: 't', with: { pass: false }, without: { pass: true } },
+      { id: 'u', with: { pass: true }, without: { pass: true } },
+    ],
+    errors: [],
+  };
+  try {
+    const first = recordFromReceipt({ root, receipts: red, ref });
+    assert.deepEqual(first.recorded, [{ skill: 'a', id: 't', ref }]);
+    assert.equal(first.proposals[0].verdict, 'no-lift');
+    const data = JSON.parse(
+      readFileSync(join(root, 'scripts/skill-evals/cases/a.json'), 'utf8')
+    );
+    assert.equal(data.tasks[0].failureRef, ref);
+    assert.ok(data.tasks[0].failureAt);
+    assert.equal(data.tasks[1].failureRef, undefined);
+    assert.equal(
+      recordFromReceipt({ root, receipts: red, ref }).recorded.length,
+      0,
+      'the same ref never records twice'
+    );
+    const transport = recordFromReceipt({
+      root,
+      receipts: {
+        ...red,
+        verdict: 'error',
+        results: [
+          {
+            id: 't',
+            with: { pass: false, error: 'relay 403' },
+            without: { pass: false, error: 'relay 403' },
+          },
+        ],
+      },
+      ref,
+    });
+    assert.deepEqual(transport.recorded, []);
+    assert.match(transport.proposals[0].cause, /re-run/);
+    assert.equal(transport.proposals[0].verdict, 'error');
+    const earned = recordFromReceipt({
+      root,
+      receipts: { ...red, verdict: 'earns-its-place' },
+      ref,
+    });
+    assert.deepEqual(earned, { recorded: [], proposals: [] });
+    assert.throws(
+      () => recordFromReceipt(/** @type {any} */ ({ root, receipts: red })),
+      /--ref is required/
+    );
+    assert.throws(
+      () => recordFromReceipt({ root, receipts: { schema: 'other' }, ref }),
+      /not a skill eval receipt/
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('runUrl composes the GitHub run URL only in CI', () => {
+  const base = {
+    GITHUB_SERVER_URL: 'https://github.com',
+    GITHUB_REPOSITORY: 'JovieInc/Jovie',
+  };
+  assert.equal(
+    runUrl({ ...base, GITHUB_RUN_ID: '42' }),
+    'https://github.com/JovieInc/Jovie/actions/runs/42'
+  );
+  assert.equal(runUrl(base), null);
+  assert.equal(runUrl({ GITHUB_RUN_ID: '42' }), null);
+});
+
+test('Tuesday delivery runs when the last executed eval is at least six days old', () => {
+  const now = new Date('2026-12-08T00:14:00Z');
+  const executed = ranAt => ({
+    schema: RECEIPT_SCHEMA,
+    status: 'executed',
+    ranAt,
+    results: [{ id: 'case' }],
+  });
+  const old = executed('2026-12-01T00:14:00Z');
+  const recent = executed('2026-12-06T00:14:00Z');
+  const skip = {
+    schema: RECEIPT_SCHEMA,
+    status: 'skipped-not-due',
+    ranAt: '2026-12-07T00:14:00Z',
+  };
+
+  assert.equal(shouldRun({ now, previous: old }), true);
+  assert.equal(shouldRun({ now, previous: recent }), false);
+  assert.equal(shouldRun({ now, previous: [old, skip] }), true);
+  assert.equal(shouldRun({ now, previous: [old, recent] }), false);
+  assert.equal(
+    shouldRun({ now, previous: [recent, { ...recent, verdict: 'error' }] }),
+    true
+  );
+  assert.equal(shouldRun({ now, previous: skip }), true);
+  assert.equal(shouldRun({ now }), true);
+  assert.equal(
+    shouldRun({ now, previous: executed('2026-12-02T00:14:00Z') }),
+    true
+  );
+  assert.equal(
+    shouldRun({ now, previous: executed('2026-12-02T00:14:01Z') }),
+    false
+  );
+  assert.equal(
+    shouldRun({ now, previous: { ...recent, status: undefined } }),
+    false
+  );
+  assert.equal(shouldRun({ now, previous: old, weekday: '1' }), false);
+  assert.equal(shouldRun({ now, previous: recent, weekday: '2' }), true);
+  assert.equal(shouldRun({ now, previous: recent, force: true }), true);
 });

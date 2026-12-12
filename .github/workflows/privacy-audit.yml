@@ -1,0 +1,170 @@
+name: Privacy Audit
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# capability-gap: PR checks see only the lines a PR adds; a model upgrade or a new rule has to re-read the whole public tree, which no per-PR job does.
+# removal-trigger: Remove when the privacy paydown leaves the full-tree sweep at zero findings for 30 days and Security Evidence runs the same sweep on main pushes.
+
+# Public-repo privacy audit (Tim 2026-12-06): "make it a contious loop to audit
+# this stuff and every model upgrade triggers a nnew praivacy audit".
+#
+# Event-driven, no schedule. It runs when main changes a model pin (every
+# model upgrade), a privacy rule, the audit itself or its eval cases. The
+# private data guard already blocks new private paths and transcript markers on
+# every PR; this job re-reads the whole public tree with the pinned audit model
+# (scripts/privacy/config.json, task privacy-audit in ops/models/task-registry.json)
+# so a better model or a new rule also finds what is already in the tree.
+#
+# Order: lint eval (Betterleaks rules, recall and precision 1) -> model eval
+# (fails below the floor in config.json, so a weaker model can't pass
+# silently) -> lint sweep of the whole tree -> model sweep. Any finding fails
+# the run; report-outcome turns it into one remediation issue (the paydown
+# job). Each fix moves the file to JovieInc/Ops jovie-private/ and adds an eval
+# case there. Logs print rule, path and category only, never content.
+#
+# Credential: short-lived Vercel OIDC token (Token Pass credit), as in
+# agent-commit-review.yml. Cost cap per run: maxUsdPerRun in config.json.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ops/models/task-registry.json'
+      - 'scripts/backlog-orchestrator/config/model-registry.json'
+      - 'scripts/lanes/providers.json'
+      - 'scripts/lanes/model-pools.json'
+      - 'scripts/lanes/reason.json'
+      - 'apps/web/lib/constants/ai-models.ts'
+      - 'scripts/privacy/**'
+      - '.github/workflows/private-data-guard.yml'
+      - '.github/workflows/privacy-audit.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: privacy-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Privacy audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Mint private privacy-list read token
+        id: lists-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          owner: JovieInc
+          repositories: Ops
+          permission-contents: read
+
+      - name: Checkout private privacy lists
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: JovieInc/Ops
+          token: ${{ steps.lists-token.outputs.token }}
+          path: ops-private
+          sparse-checkout: jovie-private/privacy
+          persist-credentials: false
+
+      - name: Unit tests
+        run: node --test scripts/privacy/privacy-audit.test.mjs scripts/privacy/privacy-lint.test.mjs
+
+      - name: Lint eval
+        env:
+          JOVIE_PRIVATE_DIR: ${{ github.workspace }}/ops-private/jovie-private
+          PRIVACY_LINT_REQUIRE_PRIVATE: 'true'
+        run: node scripts/privacy/privacy-lint.mjs --eval
+
+      - name: Vercel OIDC sign-in
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_bpNDbti6srVLYPKdmQLu4UgT
+          VERCEL_PROJECT_ID: prj_HPZm5iGtARQ2qef6g2xtjgFIGDVY
+        run: |
+          set -uo pipefail
+          umask 077
+          pulled="$RUNNER_TEMP/vercel-oidc.env"
+          if [ -z "${VERCEL_TOKEN:-}" ]; then
+            echo "::error::VERCEL_TOKEN is not available; the model audit cannot run."
+            exit 1
+          fi
+          npx --yes vercel@56.3.2 env pull "$pulled" --yes --environment=development > /dev/null 2>&1 || true
+          token=$(sed -n 's/^VERCEL_OIDC_TOKEN="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$pulled" 2>/dev/null | head -1)
+          rm -f "$pulled"
+          if [ -z "$token" ]; then
+            echo "::error::Could not get a Vercel OIDC token; the model audit cannot run."
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          printf '%s' "$token" > "$RUNNER_TEMP/privacy-oidc"
+
+      - name: Model eval
+        env:
+          JOVIE_PRIVATE_DIR: ${{ github.workspace }}/ops-private/jovie-private
+        run: |
+          PRIVACY_AUDIT_GATEWAY_TOKEN="$(cat "$RUNNER_TEMP/privacy-oidc")" \
+            node scripts/privacy/privacy-audit.mjs --eval --model
+
+      # The model sweep still runs when the lint sweep finds something, so one
+      # run lists everything the paydown has to move; either one failing fails
+      # the job.
+      - name: Lint sweep (whole tree)
+        id: lint-sweep
+        env:
+          JOVIE_PRIVATE_DIR: ${{ github.workspace }}/ops-private/jovie-private
+          PRIVACY_LINT_REQUIRE_PRIVATE: 'true'
+        run: node scripts/privacy/privacy-lint.mjs --full --report "$RUNNER_TEMP/privacy-lint.json"
+
+      - name: Model sweep
+        if: ${{ !cancelled() && (steps.lint-sweep.outcome == 'success' || steps.lint-sweep.outcome == 'failure') }}
+        run: |
+          PRIVACY_AUDIT_GATEWAY_TOKEN="$(cat "$RUNNER_TEMP/privacy-oidc")" \
+            node scripts/privacy/privacy-audit.mjs --sweep --out "$RUNNER_TEMP/privacy-audit.json"
+
+      - name: Remove the model token
+        if: always()
+        run: rm -f "$RUNNER_TEMP/privacy-oidc"
+
+  report-outcome:
+    name: Report outcome
+    needs: [audit]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          detail: Public-repo privacy audit found private material or its eval fell below the floor; see the run summary (paths only).
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

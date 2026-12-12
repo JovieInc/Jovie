@@ -27,8 +27,8 @@ describe('ContentMetricDelta', () => {
       </div>
     );
 
-    expect(screen.getByTestId('up')).toHaveClass('text-success-text');
-    expect(screen.getByTestId('down')).toHaveClass('text-error-text');
+    expect(screen.getByTestId('up')).toHaveClass('text-tertiary-token');
+    expect(screen.getByTestId('down')).toHaveClass('text-tertiary-token');
     expect(screen.getByTestId('flat')).toHaveClass('text-tertiary-token');
     expect(screen.getByText('+12.5%')).toBeInTheDocument();
     expect(screen.getByText('-4.0%')).toBeInTheDocument();
@@ -77,8 +77,8 @@ describe('ContentMetricDelta', () => {
       </div>
     );
 
-    expect(screen.getByTestId('cost-down')).toHaveClass('text-success-text');
-    expect(screen.getByTestId('cost-up')).toHaveClass('text-error-text');
+    expect(screen.getByTestId('cost-down')).toHaveClass('text-tertiary-token');
+    expect(screen.getByTestId('cost-up')).toHaveClass('text-tertiary-token');
     expect(screen.getByTestId('neutral')).toHaveClass('text-tertiary-token');
   });
 });

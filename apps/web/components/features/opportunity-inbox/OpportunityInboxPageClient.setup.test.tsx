@@ -19,14 +19,19 @@ vi.mock(
   })
 );
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
   DashboardDataContext,
   type DashboardDataContextValue,
 } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { PmfSurveyCard } from '@/components/features/pmf-survey/PmfSurveyCard';
+import { APP_ROUTES } from '@/constants/routes';
+import { ProfileCompletionCard } from '@/features/dashboard/molecules/ProfileCompletionCard';
 import type { OpportunityInboxData } from '@/lib/connectors/opportunity-inbox-types';
+import { isPmfSurveyEligible } from '@/lib/pmf/eligibility';
+import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import { OpportunityInboxPageClient } from './OpportunityInboxPageClient';
 
 const mutateMock = vi.fn();
@@ -167,7 +172,23 @@ const HEALTHY_AVAILABILITY = {
 // Only the fields consumed by Home are needed in this context fixture.
 const firstRunData = {
   selectedProfile: { id: 'setup-profile' },
-  profileCompletion: { percentage: 50 },
+  profileCompletion: {
+    percentage: 50,
+    steps: [
+      {
+        id: 'avatar',
+        label: 'Add A Profile Photo',
+        description: 'Help fans recognize you.',
+        href: APP_ROUTES.SETTINGS_PROFILE,
+      },
+      {
+        id: 'music-links',
+        label: 'Add Your Music Platforms',
+        description: 'Help listeners stream your music on major platforms',
+        href: APP_ROUTES.SETTINGS_PROFILE_MUSIC,
+      },
+    ],
+  },
   hasMusicLinks: false,
   hasSocialLinks: false,
 } as DashboardDataContextValue;
@@ -183,26 +204,129 @@ function FirstRunHome({
   initialView = 'needs',
   initialLinks = [],
   profileId = 'setup-profile',
+  surveyDue = false,
+  showSidebar = false,
 }: {
   profileId?: string | null;
   initialLinks?: import('@/app/app/(shell)/dashboard/actions/social-links').ProfileSocialLink[];
   data?: DashboardDataContextValue;
   inbox?: OpportunityInboxData;
   initialView?: 'needs' | 'done';
+  surveyDue?: boolean;
+  showSidebar?: boolean;
 }) {
   return (
     <DashboardDataContext.Provider value={data}>
+      {showSidebar ? (
+        <aside aria-label='Workspace sidebar'>
+          <ProfileCompletionCard />
+        </aside>
+      ) : null}
       <OpportunityInboxPageClient
         inbox={inbox}
         profileId={profileId}
         initialView={initialView}
         initialLinks={initialLinks}
+        connectedDSPs={getCanonicalProfileDSPs({}, initialLinks)}
+        survey={
+          surveyDue ? (
+            <PmfSurveyCard
+              onDismiss={async () => ({ ok: true })}
+              onSubmit={async () => ({ ok: true })}
+            />
+          ) : null
+        }
       />
     </DashboardDataContext.Provider>
   );
 }
 
 describe('data-backed Home setup', () => {
+  it.each([
+    [false, false, false, 'Add Your Music Platforms', false],
+    [true, false, false, 'Add Your Music Platforms', true],
+    [true, true, false, 'Start Chat', true],
+    [true, false, true, 'Add Your Music Platforms', false],
+  ] as const)(
+    'keeps the creator action first (activated=%s, complete=%s, dismissed=%s)',
+    (activated, complete, dismissed, action, showSurvey) => {
+      const now = new Date('2026-12-10T00:00:00Z');
+      render(
+        <FirstRunHome
+          data={{
+            ...firstRunData,
+            profileCompletion: {
+              ...firstRunData.profileCompletion,
+              percentage: complete ? 100 : 75,
+              steps: complete
+                ? []
+                : firstRunData.profileCompletion.steps.slice(1),
+            },
+          }}
+          initialLinks={[
+            {
+              id: 'instagram',
+              platform: 'instagram',
+              platformType: 'social',
+              url: 'https://www.instagram.com/miravale',
+              sortOrder: 0,
+              state: 'active',
+              isActive: true,
+            },
+          ]}
+          surveyDue={isPmfSurveyEligible({
+            activated,
+            admitted: true,
+            now,
+            state: dismissed
+              ? { answeredAt: null, dismissCount: 1, lastDismissedAt: now }
+              : null,
+          })}
+          showSidebar
+        />
+      );
+
+      const setup = screen.getByTestId('opportunity-inbox-empty-state');
+      const firstAction = within(setup).getAllByRole('link')[0];
+      expect(firstAction).toHaveAccessibleName(
+        new RegExp(`^${action}(?!\\s*— Complete)`)
+      );
+      expect(firstAction).toHaveAttribute(
+        'href',
+        complete ? APP_ROUTES.CHAT : APP_ROUTES.SETTINGS_PROFILE_MUSIC
+      );
+      const sidebar = within(
+        screen.getByRole('complementary', { name: 'Workspace sidebar' })
+      );
+      if (!complete) {
+        expect(
+          sidebar.getByRole('link', { name: new RegExp(action) })
+        ).toHaveAttribute('href', firstAction.getAttribute('href'));
+      } else {
+        expect(sidebar.queryByRole('link')).not.toBeInTheDocument();
+      }
+      const survey = screen.queryByTestId('pmf-survey-card');
+      if (showSurvey && survey) {
+        expect(
+          firstAction.compareDocumentPosition(survey) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+        expect(screen.getByTestId('opportunity-inbox-scroll')).toContainElement(
+          survey
+        );
+      } else {
+        expect(survey !== null).toBe(showSurvey);
+      }
+    }
+  );
+
+  it('centers home setup content in the opportunity inbox column', () => {
+    render(<FirstRunHome />);
+    expect(screen.getByTestId('opportunity-inbox-content')).toHaveClass(
+      'system-b-opportunity-inbox-page'
+    );
+  });
+
   it('keeps chat available without linking to a profile editor when no profile exists', () => {
     render(
       <FirstRunHome
@@ -211,7 +335,7 @@ describe('data-backed Home setup', () => {
       />
     );
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toBeVisible();
   });
 
   it.each([
@@ -247,7 +371,7 @@ describe('data-backed Home setup', () => {
     render(<FirstRunHome initialView='done' />);
     await userEvent.click(screen.getByRole('button', { name: 'Needs You' }));
     expect(
-      screen.getByRole('link', { name: /Complete Your Profile/ })
+      screen.getByRole('link', { name: /Add A Profile Photo/ })
     ).toHaveFocus();
   });
 
@@ -259,6 +383,7 @@ describe('data-backed Home setup', () => {
           profileCompletion: {
             ...firstRunData.profileCompletion,
             percentage: 100,
+            steps: [],
           },
           hasMusicLinks: true,
         }}
@@ -323,7 +448,7 @@ describe('data-backed Home setup', () => {
     rerender(<FirstRunHome />);
     await waitFor(() =>
       expect(
-        screen.getByRole('link', { name: /Complete Your Profile/ })
+        screen.getByRole('link', { name: /Add A Profile Photo/ })
       ).toHaveFocus()
     );
   });
@@ -350,6 +475,6 @@ describe('data-backed Home setup', () => {
     review.focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveFocus();
   });
 });

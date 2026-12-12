@@ -70,12 +70,23 @@ export default async function LibraryPage({
   readonly searchParams: Promise<{
     readonly promotion?: string;
     readonly section?: string | string[] | undefined;
+    readonly cursor?: string | string[] | undefined;
     readonly view?: string | string[] | undefined;
     readonly document?: string | string[];
   }>;
 }) {
-  const { view, promotion } = await searchParams;
-  const requestedDocument = (await searchParams).document;
+  const {
+    view,
+    promotion,
+    cursor,
+    document: requestedDocument,
+  } = await searchParams;
+  if (view === 'approved-photos') {
+    const { ApprovedPhotosView } = await import(
+      './approved-photos/ApprovedPhotosView'
+    );
+    return <ApprovedPhotosView cursor={cursor} />;
+  }
   const requestedId =
     typeof requestedDocument === 'string' && isCanonicalUuid(requestedDocument)
       ? requestedDocument.toLowerCase()
@@ -134,7 +145,8 @@ export default async function LibraryPage({
         });
         const privateDocuments = await loadLibraryDocuments(
           profileId,
-          requestedId
+          requestedId,
+          routeContext.userId
         );
         return {
           documents: [...privateDocuments.documents],

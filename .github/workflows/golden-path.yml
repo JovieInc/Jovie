@@ -126,6 +126,15 @@ jobs:
           GIT_BRANCH: pr-${{ github.event.pull_request.number }}
           ALLOW_PROD_MIGRATIONS: 'true'
 
+      - name: Reset inherited Golden Path catalog fixtures (ephemeral branch only)
+        run: pnpm --filter=@jovie/web exec tsx scripts/prepare-golden-path-catalog-fixture.ts
+        env:
+          NODE_OPTIONS: --conditions=react-server
+          NODE_ENV: test
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+          GOLDEN_PATH_NEON_BRANCH_ID: ${{ steps.neon-branch.outputs.branch_id }}
+          GOLDEN_PATH_NEON_CONNECTION_FILE: ${{ steps.neon-branch.outputs.connection_file }}
+
       - name: Seed required premade profile claim fixture
         run: pnpm --filter=@jovie/web run seed:test-data
         env: { DATABASE_URL: "${{ env.DATABASE_URL }}", NODE_ENV: test }
@@ -133,11 +142,29 @@ jobs:
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
 
+      # Read the compiler cache warmed on main by next-build-cache-warm.yml.
+      # Turbopack revalidates it against this checkout and the real-auth build inputs.
+      - name: Resolve Next build cache hour
+        id: next-build-cache-hour
+        run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Next build cache (read-only)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache/turbopack
+          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          restore-keys: |
+            ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
+            ${{ runner.os }}-next-build-web-v1-
+
       - name: Build real-Clerk golden-path artifact
         # NEXT_PUBLIC_* values are compile-time inputs. Do not reuse the
         # bypass artifact consumed by smoke/mobile jobs.
         run: pnpm turbo build --filter=@jovie/web --force
         env:
+          # The standalone output is consumed only by this job.
+          TURBO_CACHE: local:r
+          TURBO_ENGINE_READ_ONLY: '1'
           NEXT_PUBLIC_APP_URL: http://localhost:3250
           NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3250
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
@@ -396,9 +423,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # The isolated journey still runs during a production deploy pause.
       - name: Probe live $199 revenue path
         id: canonical_revenue
-        if: ${{ always() && !cancelled() }}
+        if: ${{ always() && !cancelled() && vars.PRODUCTION_DEPLOYMENTS_PAUSED != 'true' }}
         env:
           M2_CANARY_RECEIPT_PATH: ${{ runner.temp }}/canonical-artist-site/m2-receipt.json
         run: pnpm --filter=@jovie/web exec tsx scripts/m2-revenue-path-canary.ts --base-url https://jov.ie --receipt "$M2_CANARY_RECEIPT_PATH"
@@ -415,7 +443,7 @@ jobs:
 
       - name: Probe live canonical Tim White profile
         id: canonical_profile
-        if: ${{ always() && !cancelled() }}
+        if: ${{ always() && !cancelled() && vars.PRODUCTION_DEPLOYMENTS_PAUSED != 'true' }}
         env:
           PROFILE_CERT_DIR: ${{ runner.temp }}/canonical-artist-site/profile
           PROFILE_RESULT: ${{ runner.temp }}/canonical-artist-site/profile-result.json
@@ -423,7 +451,7 @@ jobs:
 
       - name: Verify live canonical profile navigation
         id: canonical_navigation
-        if: ${{ always() && !cancelled() && steps.canonical_profile.outcome == 'success' }}
+        if: ${{ always() && !cancelled() && steps.canonical_profile.outcome == 'success' && vars.PRODUCTION_DEPLOYMENTS_PAUSED != 'true' }}
         env:
           BASE_URL: https://jov.ie
           CANONICAL_CANDIDATE_ID: acquisition:premade-artist-profile:tim-white:${{ github.run_id }}-${{ github.run_attempt }}
@@ -442,7 +470,7 @@ jobs:
 
       - name: Certify canonical outbound artist journey
         id: canonical_certification
-        if: ${{ always() && !cancelled() }}
+        if: ${{ always() && !cancelled() && vars.PRODUCTION_DEPLOYMENTS_PAUSED != 'true' }}
         env:
           CERT_DIR: ${{ runner.temp }}/canonical-artist-site
           CLAIM_CONTRACT_STATUS: ${{ steps.canonical_claim_contract.outcome || 'skipped' }}
@@ -455,10 +483,9 @@ jobs:
           WAITLIST_STATUS: ${{ steps.canonical_waitlist.outcome || 'skipped' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # Checkout is depth 1 and has no credentials. Read ancestors from the
-          # commits API. Actions runs bash -e, which ignores failures inside an
-          # if test, so a page failure sets failed and clears the file. Binding
-          # then falls back to exact SHA equality and the receipt is still written.
+          # Skip the REST lineage read when exact equality or local Git proves
+          # ancestry. A negative in a shallow checkout isn't proof of drift;
+          # keep the existing bounded REST fallback in that case.
           HISTORY="$CERT_DIR/source-history.txt"
           mkdir -p "$CERT_DIR"
           : > "$HISTORY"
@@ -474,18 +501,25 @@ jobs:
               if (typeof sha === "string" && /^[0-9a-f]{7,40}$/i.test(sha)) process.stdout.write(sha.toLowerCase());
             } catch {}
           ' "$CERT_DIR/profile-result.json")"
-          for page in 1 2 3 4 5; do
-            node packages/api-client/cli.ts gh --priority deploy -- api "repos/${{ github.repository }}/commits?sha=${{ github.sha }}&per_page=100&page=${page}" --jq '.[].sha' >> "$HISTORY" || failed=1
-            if [ -n "$LIVE_BUILD" ] && grep -q "^$LIVE_BUILD" "$HISTORY"; then break; fi
-            if [ "$failed" -ne 0 ]; then break; fi
-          done
-          if [ "$failed" -ne 0 ]; then
-            : > "$HISTORY"
+          SOURCE_BUILD="${{ github.sha }}"
+          if [ "$LIVE_BUILD" = "$SOURCE_BUILD" ] ||
+            { [[ "$LIVE_BUILD" =~ ^[0-9a-f]{40}$ ]] &&
+              git --no-lazy-fetch merge-base --is-ancestor "$LIVE_BUILD" "$SOURCE_BUILD" 2>/dev/null; }; then
+            printf '%s\n' "$SOURCE_BUILD" "$LIVE_BUILD" > "$HISTORY"
+          else
+            for page in 1 2 3 4 5; do
+              node packages/api-client/cli.ts gh --priority deploy -- api "repos/${{ github.repository }}/commits?sha=${{ github.sha }}&per_page=100&page=${page}" --jq '.[].sha' >> "$HISTORY" || failed=1
+              if [ -n "$LIVE_BUILD" ] && grep -q "^$LIVE_BUILD" "$HISTORY"; then break; fi
+              if [ "$failed" -ne 0 ]; then break; fi
+            done
+            if [ "$failed" -ne 0 ]; then
+              : > "$HISTORY"
+            fi
           fi
           pnpm --filter=@jovie/web exec tsx scripts/certify-canonical-artist-site.ts --candidate-id "acquisition:premade-artist-profile:tim-white:${{ github.run_id }}-${{ github.run_attempt }}" --run-id "${{ github.run_id }}-${{ github.run_attempt }}" --source-revision "${{ github.sha }}" --run-url "$RUN_URL" --golden-path-status "$JOURNEY_STATUS" --claim-contract-status "$CLAIM_CONTRACT_STATUS" --waitlist-status "$WAITLIST_STATUS" --m2-status "$M2_STATUS" --m2-receipt "$CERT_DIR/m2-receipt.json" --profile-status "$PROFILE_STATUS" --navigation-status "$NAVIGATION_STATUS" --profile-result "$CERT_DIR/profile-result.json" --source-history "$CERT_DIR/source-history.txt" --journey-report "${{ runner.temp }}/journey-evidence/playwright-report.json" --output "$CERT_DIR/certificate.json"
 
       - name: Upload canonical artist-site certification
-        if: ${{ always() }}
+        if: ${{ always() && vars.PRODUCTION_DEPLOYMENTS_PAUSED != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: canonical-artist-site-certification-${{ github.run_id }}-${{ github.run_attempt }}
@@ -563,13 +597,13 @@ jobs:
         # Certification ran, so its artifact must exist: a missing one fails
         # here. When the lane died before certifying, this step is skipped and
         # the intake below files the missing certificate against the producer.
-        if: ${{ needs.ci-golden-path.outputs.certification_outcome != '' }}
+        if: ${{ needs.ci-golden-path.outputs.certification_outcome != '' && vars.PRODUCTION_DEPLOYMENTS_PAUSED != 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: canonical-artist-site-certification-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/canonical-artist-site-certification
       - name: File canonical artist-site defects
-        if: ${{ always() && !cancelled() }}
+        if: ${{ always() && !cancelled() && vars.PRODUCTION_DEPLOYMENTS_PAUSED != 'true' }}
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}

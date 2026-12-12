@@ -14,6 +14,10 @@
  */
 
 import { Button, Dialog, DialogContent } from '@jovie/ui';
+import {
+  keepRowInScrollPadding,
+  useMenuScrollEdges,
+} from '@jovie/ui/atoms/common-dropdown-scroll-body';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useRouter } from 'next/navigation';
 import {
@@ -27,27 +31,9 @@ import {
   useState,
 } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
-import { filterSkillsHidingBrokenAlbumArt } from '@/lib/chat/album-art-capability';
-import { type EntityRef } from '@/lib/commands/entities';
 import { resolveEntityHref } from '@/lib/commands/entity-routing';
-import { rankPaletteReleases } from '@/lib/commands/palette-ranking';
-import {
-  type Command,
-  commandsForSurface,
-  type NavCommand,
-  type SkillCommand,
-} from '@/lib/commands/registry';
-import { useAppFlag } from '@/lib/flags/client';
-import { useArtistSearchQuery } from '@/lib/queries/useArtistSearchQuery';
-import { useChatCapabilitiesQuery } from '@/lib/queries/useChatCapabilitiesQuery';
-import { useReleasesQuery } from '@/lib/queries/useReleasesQuery';
+import { cn } from '@/lib/utils';
 import { isFormElement } from '@/lib/utils/keyboard';
-import {
-  artistResultToEntityRef,
-  type ReleaseLikeRow,
-  releaseRowMatches,
-  releaseRowToEntityRef,
-} from '../jovie/components/entity-mappers';
 import { pickerItemKey } from '../jovie/components/picker-rows';
 import {
   CmdKMainPlaneSearchInput,
@@ -55,13 +41,13 @@ import {
 } from './CmdKMainPlaneSearchInput';
 import {
   applyPaletteDefaultLimits,
-  buildRegistrySections,
   filterAdditionalSections,
   flattenSections,
   hasHiddenPaletteDefaults,
   PaletteList,
   type PaletteSection,
 } from './SharedCommandPalette';
+import { useCmdkData } from './useCmdkData';
 
 interface CmdKPaletteProps {
   readonly profileId: string;
@@ -86,111 +72,6 @@ interface CmdKPaletteProps {
   readonly onHeaderChange?: (header: ReactNode | null) => void;
 }
 
-function useCmdkData(
-  profileId: string,
-  query: string,
-  open: boolean,
-  operatorMode = false
-) {
-  const youtubeWorkspaceNav = useAppFlag('YOUTUBE_WORKSPACE_NAV');
-  const jovieWorkNav = useAppFlag('JOVIE_WORK_NAV');
-  const commands = useMemo<readonly Command[]>(
-    () => commandsForSurface('cmdk', { youtubeWorkspaceNav, jovieWorkNav }),
-    [youtubeWorkspaceNav, jovieWorkNav]
-  );
-  const { data: chatCapabilities } = useChatCapabilitiesQuery({
-    profileId,
-    enabled: open,
-  });
-  const skills = useMemo(
-    () =>
-      filterSkillsHidingBrokenAlbumArt(
-        commands.filter((c): c is SkillCommand => c.kind === 'skill'),
-        chatCapabilities?.tools.albumArt
-      ),
-    [chatCapabilities?.tools.albumArt, commands]
-  );
-  const navs = useMemo(
-    () => commands.filter((c): c is NavCommand => c.kind === 'nav'),
-    [commands]
-  );
-
-  const releases = useReleasesQuery(profileId, { enabled: open });
-  const releaseData = releases.data;
-  const releaseEntities = useMemo<EntityRef[]>(
-    () =>
-      rankPaletteReleases(
-        (releaseData ?? []).filter(r =>
-          releaseRowMatches(r as ReleaseLikeRow, query.trim().toLowerCase())
-        )
-      ).map(r =>
-        releaseRowToEntityRef(r as ReleaseLikeRow, {
-          includeWorkflowStatus: true,
-        })
-      ),
-    [releaseData, query]
-  );
-
-  const artistSearch = useArtistSearchQuery({ limit: 8, minQueryLength: 1 });
-  const artistSearchSearch = artistSearch.search;
-  const artistSearchClear = artistSearch.clear;
-  useEffect(() => {
-    if (!open) return;
-    artistSearchSearch(query);
-  }, [query, artistSearchSearch, open]);
-  useEffect(() => {
-    if (!open) artistSearchClear();
-  }, [open, artistSearchClear]);
-  const artistEntities = useMemo<EntityRef[]>(
-    () =>
-      artistSearch.results
-        .map(artistResultToEntityRef)
-        .filter(entity => resolveEntityHref(entity) !== null),
-    [artistSearch.results]
-  );
-
-  const sections = useMemo(
-    () =>
-      buildRegistrySections(
-        query,
-        skills,
-        navs,
-        releaseEntities,
-        artistEntities
-      ),
-    [query, skills, navs, releaseEntities, artistEntities]
-  );
-
-  const hasArtistQuery = query.trim().length > 0;
-  const isSearching =
-    releases.isLoading ||
-    releases.isFetching ||
-    (hasArtistQuery &&
-      (artistSearch.query.trim() !== query.trim() ||
-        artistSearch.isPending ||
-        artistSearch.state === 'loading'));
-  const hasSearchError =
-    releases.isError || (hasArtistQuery && artistSearch.state === 'error');
-  const retrySearch = () => {
-    if (releases.isError) void releases.refetch();
-    if (hasArtistQuery && artistSearch.state === 'error') {
-      artistSearch.searchImmediate(query);
-    }
-  };
-
-  // The operator palette runs no customer queries; their error or pending
-  // state must never leak into it ("Some results could not load", JOV-9020).
-  if (operatorMode) {
-    return {
-      sections,
-      isSearching: false,
-      hasSearchError: false,
-      retrySearch,
-    };
-  }
-  return { sections, isSearching, hasSearchError, retrySearch };
-}
-
 export function CmdKPalette({
   profileId,
   open,
@@ -208,13 +89,17 @@ export function CmdKPalette({
   const generatedListId = useId();
   const paletteDescriptionId = `${generatedListId}-description`;
 
-  // Reset when closing so the next open starts clean.
-  useEffect(() => {
+  // Reset on the closing edge, derived from the prop so a parent that closes
+  // the palette from outside also starts the next open clean. This is render
+  // time on purpose: an effect keyed on `open` would wipe a draft re-render.
+  const [lastOpen, setLastOpen] = useState(open);
+  if (lastOpen !== open) {
+    setLastOpen(open);
     if (!open) {
       setQuery('');
       setSelectedIndex(0);
     }
-  }, [open]);
+  }
 
   useLayoutEffect(() => {
     if (presentation === 'dialog' && open) inputRef.current?.focus();
@@ -233,6 +118,7 @@ export function CmdKPalette({
   );
   const pendingMessage =
     query.trim().length > 0 ? 'Searching…' : 'Loading results…';
+  const statusMessage = hasSearchError || isSearching;
   const filteredAdditional = useMemo(
     () => filterAdditionalSections(query, additionalSectionsAfter),
     [query, additionalSectionsAfter]
@@ -415,6 +301,24 @@ export function CmdKPalette({
   }, [handleKeyboardCommand]);
 
   const resultsRef = useRef<HTMLDivElement>(null);
+  const {
+    fadeTop: resultsFadeTop,
+    fadeBottom: resultsFadeBottom,
+    measure: measureScrollEdges,
+    scrollStyle: resultsScrollStyle,
+  } = useMenuScrollEdges(resultsRef);
+
+  // Selection moves through `aria-activedescendant`, which does not scroll on
+  // its own: without this, ArrowDown could select a row below the fold and
+  // leave it invisible.
+  useLayoutEffect(() => {
+    if (!open || !activeRowId) return;
+    keepRowInScrollPadding(
+      resultsRef.current,
+      resultsRef.current?.querySelector<HTMLElement>(`[id="${activeRowId}"]`) ??
+        null
+    );
+  }, [activeRowId, open]);
 
   // The context-mounted header delegates directly. Global handling belongs
   // to this palette's dialog input or result composite. Escape also dismisses
@@ -510,7 +414,13 @@ export function CmdKPalette({
       <div
         role='status'
         aria-live='polite'
-        className='flex h-10 shrink-0 items-center gap-2 px-4 text-sm text-secondary-token'
+        data-idle={statusMessage ? undefined : 'true'}
+        className={cn(
+          'flex shrink-0 items-center gap-2 px-4 text-sm text-secondary-token',
+          // Stay mounted so search state is announced, but never reserve an
+          // empty band between the search divider and the first group.
+          statusMessage ? 'h-10' : 'h-0'
+        )}
       >
         {hasSearchError ? (
           <>
@@ -533,7 +443,11 @@ export function CmdKPalette({
       </div>
       <div
         ref={resultsRef}
-        className='min-h-0 flex-1 overflow-y-auto pb-2 pt-1.5'
+        onScroll={measureScrollEdges}
+        data-fade-top={resultsFadeTop}
+        data-fade-bottom={resultsFadeBottom}
+        className='max-h-96 min-h-0 overflow-y-auto overscroll-contain pb-2 pt-1'
+        style={resultsScrollStyle}
         role='listbox'
         aria-label='Command Palette Results'
         aria-busy={isSearching}
@@ -550,11 +464,11 @@ export function CmdKPalette({
           listId={generatedListId}
         />
       </div>
-      {hasHiddenDefaults ? (
-        <p className='shrink-0 border-t border-(--app-shell-frame-seam) px-3.5 py-2 text-2xs text-tertiary-token'>
-          Showing top five per group. Type to search all results.
-        </p>
-      ) : null}
+      <p
+        className={`shrink-0 border-t border-(--app-shell-frame-seam) px-3.5 py-2 text-2xs text-tertiary-token ${hasHiddenDefaults ? '' : 'invisible'}`}
+      >
+        Showing top five per group. Type to search all results.
+      </p>
     </>
   );
 
@@ -572,7 +486,11 @@ export function CmdKPalette({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent variant='fullscreen' hideClose testId='cmdk-full-page'>
+      <DialogContent
+        hideClose
+        testId='cmdk-dialog'
+        className='flex w-overlay-viewport max-w-2xl flex-col overflow-hidden'
+      >
         <DialogPrimitive.Title className='sr-only'>
           Command palette
         </DialogPrimitive.Title>
@@ -580,7 +498,7 @@ export function CmdKPalette({
           Search routes, skills, releases, and recent conversations.
         </DialogPrimitive.Description>
         <div
-          className='mx-auto flex h-full w-full max-w-2xl flex-col'
+          className='flex w-full min-w-0 flex-col'
           data-testid='shared-command-palette'
           data-surface='cmdk'
         >

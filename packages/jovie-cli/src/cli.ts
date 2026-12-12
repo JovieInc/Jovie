@@ -1,35 +1,33 @@
 #!/usr/bin/env node
 
 import { readFileSync, realpathSync } from 'node:fs';
-import * as http from 'node:http';
-import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-
+import { runBatchCommand } from './batch-cli.js';
+import { usage } from './cli-usage.js';
 import {
-  DEFAULT_BASE_URL,
   displayValue,
   type FetchImplementation,
   JovieInputError,
   JovieRequestError,
   normalizeBaseUrl,
+  type ResourceOptions,
   safeDiagnostic,
 } from './client.js';
 import { closedPipeListener, isClosedPipeError } from './closed-pipe.js';
-import { COMMANDS, type CommandSpec, findCommand } from './commands.js';
-import { installSkill } from './init.js';
-import { CliOutcome, LINK_HELP, LinkRequestError, linkAlias } from './link.js';
-import { serveMcp } from './mcp.js';
+import { COMMANDS, findCommand } from './commands.js';
+import { CliOutcome, LinkRequestError, linkAlias } from './link.js';
+import type { MeshDependencies } from './mesh.js';
+import { MESH_BOOLEAN_FLAG_NAMES, MESH_FLAG_NAMES } from './mesh-usage.js';
+import { applyProxyFromEnv, hasProxyConfiguration } from './proxy-env.js';
+import { UsageError } from './usage-error.js';
 import {
-  MESH_BOOLEAN_FLAG_NAMES,
-  MESH_FLAG_NAMES,
-  MESH_USAGE,
-  type MeshDependencies,
-  runMesh,
-} from './mesh.js';
-import { applyProxyFromEnv } from './proxy-env.js';
-import { SKILL_MD } from './skill.js';
+  commandFailure,
+  optionTokens,
+  wantsJson,
+  writeJson,
+} from './writing-contract.js';
 
 export { applyProxyFromEnv };
 
@@ -71,6 +69,7 @@ const CLI_VERSION = resolveCliVersion();
 
 export interface CliOutput {
   write(chunk: string): unknown;
+  readonly isTTY?: boolean;
 }
 
 export interface CliDependencies {
@@ -81,6 +80,7 @@ export interface CliDependencies {
   readonly homeDir?: string;
   readonly workerToken?: string;
   readonly mesh?: MeshDependencies;
+  readonly signal?: AbortSignal;
   /** Whole-request deadline; tests shorten it to exercise hangs quickly. */
   readonly timeoutMs?: number;
 }
@@ -98,8 +98,6 @@ type CliValues = {
   readonly version?: boolean;
 };
 
-const USAGE_HINT = 'Run `jovie --help` for usage.';
-
 /** `JOVIE_TIMEOUT_MS` bounds every request (1s-120s); CI shortens it. */
 export function timeoutFromEnv(
   value = process.env.JOVIE_TIMEOUT_MS
@@ -108,91 +106,25 @@ export function timeoutFromEnv(
   const ms = Number(value);
   if (!Number.isInteger(ms) || ms < 1_000 || ms > 120_000) {
     throw new UsageError(
-      'JOVIE_TIMEOUT_MS must be a whole number of milliseconds from 1000 to 120000.'
+      'Invalid JOVIE_TIMEOUT_MS',
+      'Set it to a whole number from 1000 to 120000'
     );
   }
   return ms;
 }
 
-class UsageError extends Error {
-  readonly code = 'USAGE_ERROR' as const;
-}
-
-function usage(
-  showFleet: boolean,
-  env: NodeJS.ProcessEnv = process.env
-): string {
-  const showOperator = Boolean(env.FLEET_AUDIT_READ_TOKEN);
-  const showMesh = showFleet || Boolean(env.JOVIE_MESH_TOKEN);
-  const width = 28;
-  const line = (name: string, summary: string) =>
-    name.length < width
-      ? `  ${name.padEnd(width)} ${summary}`
-      : `  ${name}\n  ${''.padEnd(width)} ${summary}`;
-  const row = (command: CommandSpec) =>
-    line(
-      [
-        ...(command.alias ? [command.alias] : command.path),
-        ...(command.arg ? [`<${command.arg.name}>`] : []),
-        ...(command.flags ?? [])
-          .filter(flag => flag.required)
-          .map(flag => `--${flag.name} <text>`),
-      ].join(' '),
-      command.summary
-    );
-  // Operator commands (fleet audit) and the agent mesh are for company agents.
-  // Artists' agents see only the public product surface unless asked.
-  const lines = COMMANDS.filter(
-    command =>
-      !command.internal && (!command.operator || showFleet || showOperator)
-  ).map(row);
-  const internal = showFleet
-    ? `\nInternal fleet (operators only; needs a scoped JOVIE_WORKER_TOKEN):\n${COMMANDS.filter(
-        command => command.internal
-      )
-        .map(row)
-        .join('\n')}\n`
-    : '';
-  return `Usage: jovie <command> [options]
-
-Jovie for agents: make music smart links, extract public creator data, create
-artist profiles from Spotify, and read public artist data.
-No login or API key is needed for public commands. Every command supports --json.
-
-Commands:
-${lines.join('\n')}
-${line('mcp', 'Run as an MCP server over stdio (same tools as above)')}
-${line('init', 'Install the Jovie skill into Claude, Codex, OpenClaw, Hermes')}
-${line('skill', 'Print the Jovie SKILL.md')}
-${line('help', 'Show this help')}
-${internal}${showMesh ? `\n${MESH_USAGE}\n` : ''}
-Options:
-  --base-url <url>       Compatible Jovie deployment origin (default: ${DEFAULT_BASE_URL})
-  --json                 Emit compact JSON; text resources use {"content":"..."}
-  --full                 Fetch /llms-full.txt (only with docs llms)
-  --fleet                With --help, also list company operator and mesh commands
-  --dir <path>           Skills directory for init (default: every installed agent)
-  --debug                Print error details (stack and cause) to stderr
-  -h, --help             Show this help
-  -v, --version          Show the installed CLI version
-
-Environment:
-${showFleet || showOperator ? '  FLEET_AUDIT_READ_TOKEN  Read token for jovie audit (FLEET_AUDIT_URL overrides jovie-fleet-audit worker)\n' : ''}  JOVIE_TIMEOUT_MS       Request deadline in ms, retries included (default 30000)
-
-${LINK_HELP}
-  jovie creator lookup https://www.youtube.com/@creator --json
-  jovie creator lookup youtube:@creator --json
-  jovie profile create https://open.spotify.com/artist/<id> --json
-  jovie artist get <username> --json
-  npx -y @jovie/cli mcp
-`;
-}
-
-function processAbortSignal(): AbortSignal {
+async function withProcessAbortSignal<T>(
+  run: (signal: AbortSignal) => Promise<T>
+): Promise<T> {
   const controller = new AbortController();
-  for (const name of ['SIGINT', 'SIGTERM'] as const)
-    process.once(name, () => controller.abort());
-  return controller.signal;
+  const abort = () => controller.abort();
+  const signals = ['SIGINT', 'SIGTERM'] as const;
+  for (const name of signals) process.once(name, abort);
+  try {
+    return await run(controller.signal);
+  } finally {
+    for (const name of signals) process.off(name, abort);
+  }
 }
 
 function writeLine(output: CliOutput, value: string): void {
@@ -203,7 +135,6 @@ function writeText(output: CliOutput, value: string): void {
   output.write(value.endsWith('\n') ? value : `${value}\n`);
 }
 
-/** Stack and cause chain, only behind --debug; secrets are still redacted. */
 export function debugDetail(error: unknown): string {
   const lines: string[] = [];
   for (let current = error, depth = 0; current && depth < 5; depth++) {
@@ -218,38 +149,61 @@ export function debugDetail(error: unknown): string {
   return safeDiagnostic(lines.filter(Boolean).join('\n'));
 }
 
-function errorPayload(error: unknown): Record<string, unknown> {
+function errorPayload(error: unknown) {
+  const message = displayValue(
+    error instanceof Error ? error.message : String(error),
+    1_000
+  );
   if (error instanceof JovieRequestError) {
     return {
       code: error.code,
-      message: error.message,
+      message,
       ...(error.apiCode ? { apiCode: error.apiCode } : {}),
       ...(error.retryable === undefined ? {} : { retryable: error.retryable }),
       ...(error.status === undefined ? {} : { status: error.status }),
-      ...(error.responseBody ? { responseBody: error.responseBody } : {}),
+      ...(error.responseBody
+        ? { responseBody: displayValue(error.responseBody, 1_000) }
+        : {}),
       ...(error.retryAfterSeconds === undefined
         ? {}
         : { retryAfterSeconds: error.retryAfterSeconds }),
     };
   }
 
-  if (error instanceof JovieInputError) {
-    return { code: error.code, message: error.message };
-  }
-
-  if (error instanceof UsageError) {
-    return { code: error.code, message: error.message };
-  }
-
+  if (error instanceof JovieInputError || error instanceof UsageError)
+    return { code: error.code, message };
   return {
     code: 'CLI_ERROR',
-    message: error instanceof Error ? error.message : String(error),
+    message: commandFailure(displayValue(message, 160)),
   };
+}
+
+function writeError(
+  error: unknown,
+  json: boolean,
+  stdout: CliOutput,
+  stderr: CliOutput
+): void {
+  const payload = errorPayload(error);
+  if (json) writeJson(stdout, { error: payload });
+  else writeLine(stderr, displayValue(payload.message, 320));
 }
 
 /** Command flags declared in the table (e.g. --title), parsed as strings. */
 const COMMAND_FLAG_NAMES = [
-  ...new Set(COMMANDS.flatMap(command => command.flags ?? []).map(f => f.name)),
+  ...new Set(
+    COMMANDS.flatMap(command => command.flags ?? [])
+      .filter(flag => !flag.boolean)
+      .map(flag => flag.name)
+  ),
+];
+/** Value-less command switches (e.g. --batch), parsed as booleans. */
+const COMMAND_BOOLEAN_FLAG_NAMES = [
+  ...new Set(
+    COMMANDS.flatMap(command => command.flags ?? [])
+      .filter(flag => flag.boolean)
+      .map(flag => flag.name)
+  ),
 ];
 
 function strayFlags(
@@ -280,6 +234,14 @@ function commandFamily(argv: readonly string[]): string | undefined {
   return undefined;
 }
 
+function machineOutput(argv: readonly string[], stdout?: CliOutput): boolean {
+  return wantsJson(
+    optionTokens(argv),
+    commandFamily(argv),
+    stdout === process.stdout ? stdout.isTTY !== true : stdout?.isTTY === false
+  );
+}
+
 function parseCliArgs(argv: readonly string[]): {
   readonly values: CliValues;
   readonly positionals: readonly string[];
@@ -294,12 +256,12 @@ function parseCliArgs(argv: readonly string[]): {
       full: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       json: { type: 'boolean' },
+      text: { type: 'boolean' },
       version: { type: 'boolean', short: 'v' },
       ...Object.fromEntries(
-        MESH_BOOLEAN_FLAG_NAMES.map(name => [
-          name,
-          { type: 'boolean' as const },
-        ])
+        [...MESH_BOOLEAN_FLAG_NAMES, ...COMMAND_BOOLEAN_FLAG_NAMES].map(
+          name => [name, { type: 'boolean' as const }]
+        )
       ),
       ...Object.fromEntries(
         [...COMMAND_FLAG_NAMES, ...MESH_FLAG_NAMES].map(name => [
@@ -327,11 +289,14 @@ function parseCliArgs(argv: readonly string[]): {
     values: {
       baseUrl: values['base-url'],
       debug: values.debug,
-      flags: Object.fromEntries(
-        COMMAND_FLAG_NAMES.filter(name => values[name] !== undefined).map(
+      flags: Object.fromEntries([
+        ...COMMAND_FLAG_NAMES.filter(name => values[name] !== undefined).map(
           name => [name, String(values[name])]
-        )
-      ),
+        ),
+        ...COMMAND_BOOLEAN_FLAG_NAMES.filter(name => values[name] === true).map(
+          name => [name, 'true']
+        ),
+      ]),
       meshFlags: Object.fromEntries([
         ...MESH_FLAG_NAMES.filter(name => values[name] !== undefined).map(
           name => [name, String(values[name])]
@@ -376,34 +341,45 @@ async function execute(
     )
       throw new UsageError('Unsupported option for mesh.');
     const watching = positionals[1] === 'watch';
-    const result = await runMesh(
-      positionals,
-      watching && values.json
-        ? { ...values.meshFlags, json: 'true' }
-        : values.meshFlags,
-      {
-        userAgent: `jovie-cli/${CLI_VERSION}`,
-        // Watch streams one line per message to stdout; Ctrl-C ends it.
-        ...(watching
-          ? {
-              emit: (line: string) =>
-                writeLine(dependencies.stdout ?? process.stdout, line),
-              signal: dependencies.mesh?.signal ?? processAbortSignal(),
-            }
-          : {}),
-        ...dependencies.mesh,
-      }
-    );
-    return watching ? undefined : result;
+    const { runMesh } = await import('./mesh.js');
+    const mesh = {
+      userAgent: `jovie-cli/${CLI_VERSION}`,
+      ...dependencies.mesh,
+    };
+    if (!watching) return runMesh(positionals, values.meshFlags, mesh);
+    const watch = (signal: AbortSignal) =>
+      runMesh(
+        positionals,
+        values.json ? { ...values.meshFlags, json: 'true' } : values.meshFlags,
+        {
+          emit: line => writeLine(dependencies.stdout ?? process.stdout, line),
+          ...mesh,
+          signal,
+        }
+      );
+    if (mesh.signal) await watch(mesh.signal);
+    else await withProcessAbortSignal(watch);
+    return undefined;
   }
   if (strayFlags(values.meshFlags, COMMAND_FLAG_NAMES))
     throw new UsageError('Mesh options are only supported by mesh commands.');
-  if (positionals.length === 1 && first === 'skill') return SKILL_MD;
+  if (positionals.length === 1 && first === 'skill') {
+    const { SKILL_MD } = await import('./skill.js');
+    return SKILL_MD;
+  }
   if (positionals.length === 1 && first === 'init') {
-    const result = installSkill(dependencies.homeDir ?? homedir(), values.dir);
+    const [{ installSkill }, os] = await Promise.all([
+      import('./init.js'),
+      import('node:os'),
+    ]);
+    const result = installSkill(
+      dependencies.homeDir ?? os.homedir(),
+      values.dir
+    );
     if (!result.installed.length)
       throw new UsageError(
-        'No supported agent found (~/.claude, ~/.codex, ~/.openclaw, ~/.hermes). Pass --dir <skills directory>.'
+        'No supported agent found',
+        'Pass `--dir <path>` to install in a skills directory'
       );
     return result;
   }
@@ -415,28 +391,41 @@ async function execute(
     );
     if (family.length && positionals.length === 1) {
       throw new UsageError(
-        `Missing subcommand for ${first}. Try: ${family
-          .map(entry => `jovie ${entry.path.join(' ')}`)
-          .join(', ')}`
+        `Missing subcommand for ${first}`,
+        `Run \`jovie ${family[0].path.join(' ')} --help\` to see its options`
       );
     }
     throw new UsageError(
       `Unknown command: ${displayValue(positionals.join(' '), 80)}`
     );
   }
-  const expectedLength = command.arg ? 3 : 2;
-  if (command.arg && positionals.length < expectedLength) {
+  const batchRequested =
+    command.batch === true &&
+    (values.flags.batch === 'true' || values.flags.input !== undefined);
+  if (batchRequested && positionals.length !== command.path.length) {
     throw new UsageError(
-      `Missing required argument <${command.arg.name}> for ${command.path.join(' ')}`
+      'Batch mode does not take a positional input',
+      'Pass inputs through stdin or `--input <file>`'
     );
   }
-  if (positionals.length !== expectedLength) {
+  const expectedLength = command.arg ? 3 : 2;
+  if (!batchRequested && command.arg && positionals.length < expectedLength) {
     throw new UsageError(
-      `Too many arguments for ${command.path.join(' ')}. Quote values that contain spaces.`
+      `Missing argument <${command.arg.name}>`,
+      `Run \`jovie ${command.path.join(' ')} <${command.arg.name}>\` with a value`
+    );
+  }
+  if (!batchRequested && positionals.length !== expectedLength) {
+    throw new UsageError(
+      `Too many arguments for ${command.path.join(' ')}`,
+      'Quote values that contain spaces or remove extra arguments'
     );
   }
   if (values.full && !command.acceptsFull) {
-    throw new UsageError('--full is only supported by docs llms');
+    throw new UsageError(
+      '`--full` is not supported here',
+      'Run `jovie docs llms --full`'
+    );
   }
   const declared = new Set((command.flags ?? []).map(flag => flag.name));
   const stray = Object.keys(values.flags).find(name => !declared.has(name));
@@ -445,6 +434,26 @@ async function execute(
       `--${stray} is not supported by ${command.path.join(' ')}`
     );
   }
+  if (batchRequested) {
+    if (values.flags.batch === 'true' && values.flags.input !== undefined)
+      throw new UsageError(
+        'Batch input sources conflict',
+        'Use `--batch` for stdin or `--input <file>` for a file'
+      );
+    return runBatchCommand({
+      command,
+      flags: values.flags,
+      source: values.flags.batch === 'true' ? undefined : values.flags.input,
+      concurrency: values.flags.concurrency,
+      options: resourceOptions(dependencies, baseUrl),
+      stdin: dependencies.stdin,
+      stdout: dependencies.stdout ?? process.stdout,
+    });
+  }
+  if (values.flags.concurrency !== undefined)
+    throw new UsageError(
+      '--concurrency is only supported with --batch or --input.'
+    );
   return command.run(
     {
       arg: positionals[2],
@@ -453,14 +462,22 @@ async function execute(
       flags: values.flags,
       meta: { channel: 'cli', version: CLI_VERSION },
     },
-    {
-      baseUrl,
-      workerToken: dependencies.workerToken ?? process.env.JOVIE_WORKER_TOKEN,
-      fetchImpl: dependencies.fetchImpl,
-      timeoutMs: dependencies.timeoutMs ?? timeoutFromEnv(),
-      userAgent: `jovie-cli/${CLI_VERSION}`,
-    }
+    resourceOptions(dependencies, baseUrl)
   );
+}
+
+function resourceOptions(
+  dependencies: CliDependencies,
+  baseUrl: string
+): ResourceOptions {
+  return {
+    baseUrl,
+    workerToken: dependencies.workerToken ?? process.env.JOVIE_WORKER_TOKEN,
+    fetchImpl: dependencies.fetchImpl,
+    signal: dependencies.signal,
+    timeoutMs: dependencies.timeoutMs ?? timeoutFromEnv(),
+    userAgent: `jovie-cli/${CLI_VERSION}`,
+  };
 }
 
 export async function runCli(
@@ -469,7 +486,7 @@ export async function runCli(
 ): Promise<number> {
   const stdout = dependencies.stdout ?? process.stdout;
   const stderr = dependencies.stderr ?? process.stderr;
-  const requestedJson = argv.includes('--json');
+  const requestedJson = machineOutput(argv, dependencies.stdout);
   let internalInvocation = COMMANDS.some(
     command => command.internal && command.path[0] === commandFamily(argv)
   );
@@ -483,25 +500,21 @@ export async function runCli(
     const usageError = new UsageError(
       message.replace(/^Unknown option '([^']+)'\..*$/s, 'Unknown option $1.')
     );
-    const payload = errorPayload(usageError);
-    if (requestedJson) {
-      writeLine(stdout, JSON.stringify({ error: payload }));
-    } else {
-      writeLine(stderr, `${payload.message}`);
-      writeLine(stderr, USAGE_HINT);
-    }
+    writeError(usageError, requestedJson, stdout, stderr);
     return internalInvocation ? 3 : 2;
   }
 
-  const { values, positionals } = parsed;
+  const { positionals } = parsed;
+  const values = {
+    ...parsed.values,
+    json: positionals[0] === 'mcp' ? parsed.values.json : requestedJson,
+  };
   internalInvocation = COMMANDS.some(
     command => command.internal && command.path[0] === positionals[0]
   );
   if (values.version) {
-    writeLine(
-      stdout,
-      values.json ? JSON.stringify({ version: CLI_VERSION }) : CLI_VERSION
-    );
+    if (requestedJson) writeJson(stdout, { version: CLI_VERSION });
+    else writeLine(stdout, CLI_VERSION);
     return 0;
   }
 
@@ -513,9 +526,9 @@ export async function runCli(
     const showFleet = Boolean(
       values.fleet ?? dependencies.workerToken ?? process.env.JOVIE_WORKER_TOKEN
     );
-    if (values.json)
-      writeLine(stdout, JSON.stringify({ content: usage(showFleet) }));
-    else writeText(stdout, usage(showFleet));
+    const content = usage(showFleet, process.env, positionals);
+    if (requestedJson) writeJson(stdout, { content });
+    else writeText(stdout, content);
     return 0;
   }
 
@@ -528,6 +541,7 @@ export async function runCli(
         Object.keys(values.flags).length
       )
         throw new UsageError('Unsupported option for mcp.');
+      const { serveMcp } = await import('./mcp.js');
       await serveMcp((dependencies.stdin ?? process.stdin) as never, stdout, {
         version: CLI_VERSION,
         workerToken: dependencies.workerToken ?? process.env.JOVIE_WORKER_TOKEN,
@@ -538,7 +552,7 @@ export async function runCli(
       });
       return 0;
     } catch (error) {
-      writeLine(stderr, errorPayload(error).message as string);
+      writeError(error, requestedJson, stdout, stderr);
       return 2;
     }
   }
@@ -548,12 +562,13 @@ export async function runCli(
     if (result instanceof CliOutcome) return result.write(stdout, stderr);
     if (typeof result === 'string') {
       if (values.json) {
-        writeLine(stdout, JSON.stringify({ content: result }));
+        writeJson(stdout, { content: result });
       } else {
         writeText(stdout, result);
       }
     } else if (result !== undefined) {
-      writeLine(stdout, JSON.stringify(result, null, values.json ? 0 : 2));
+      if (values.json) writeJson(stdout, result);
+      else writeLine(stdout, JSON.stringify(result, null, 2));
     }
     if (
       internalInvocation &&
@@ -572,13 +587,7 @@ export async function runCli(
     }
     return 0;
   } catch (error) {
-    const payload = errorPayload(error);
-    if (requestedJson || values.json) {
-      writeLine(stdout, JSON.stringify({ error: payload }));
-    } else {
-      writeLine(stderr, payload.message as string);
-      if (error instanceof UsageError) writeLine(stderr, USAGE_HINT);
-    }
+    writeError(error, requestedJson, stdout, stderr);
     if (values.debug) writeLine(stderr, debugDetail(error));
     if (internalInvocation) return 3;
     if (error instanceof LinkRequestError) return error.exitCode;
@@ -597,7 +606,7 @@ export function unsupportedNodeMessage(
   const major = Number.parseInt(version.split('.')[0] ?? '', 10);
   return major >= MIN_NODE_MAJOR
     ? undefined
-    : `Jovie CLI needs Node.js ${MIN_NODE_MAJOR} or newer (found v${version}). Install the current LTS from https://nodejs.org and retry.`;
+    : `Jovie needs Node.js ${MIN_NODE_MAJOR}+ (found v${version}). Install it from https://nodejs.org.`;
 }
 
 /**
@@ -646,18 +655,16 @@ export function reportFatal(
   stdout: CliOutput = process.stdout,
   stderr: CliOutput = process.stderr
 ): void {
-  const message = `Unexpected error: ${displayValue(
+  const message = `Jovie stopped: ${displayValue(
     error instanceof Error ? error.message : String(error),
     200
-  )}. Rerun with --debug and report it with \`jovie report bug\`.`;
+  )}. Rerun with \`--debug\` to see details.`;
   try {
-    if (argv.includes('--json')) {
-      writeLine(
-        stdout,
-        JSON.stringify({ error: { code: 'CLI_ERROR', message } })
-      );
-    } else writeLine(stderr, message);
-    if (argv.includes('--debug')) writeLine(stderr, debugDetail(error));
+    if (machineOutput(argv, stdout))
+      writeJson(stdout, { error: { code: 'CLI_ERROR', message } });
+    else writeLine(stderr, message);
+    if (optionTokens(argv).includes('--debug'))
+      writeLine(stderr, debugDetail(error));
   } catch {
     // Output is gone; the exit code still reports the failure.
   }
@@ -679,12 +686,19 @@ if (isEntrypoint(import.meta.url, process.argv[1])) {
   process.on('unhandledRejection', fatal);
   const unsupported = unsupportedNodeMessage();
   if (unsupported) {
-    writeLine(process.stderr, unsupported);
+    if (machineOutput(argv, process.stdout))
+      writeJson(process.stdout, {
+        error: { code: 'CLI_ERROR', message: unsupported },
+      });
+    else writeLine(process.stderr, unsupported);
     process.exitCode = 1;
   } else {
     try {
-      applyProxyFromEnv(http, process.env, process.stderr);
-      runCli(argv).then(code => {
+      if (hasProxyConfiguration(process.env)) {
+        const http = await import('node:http');
+        applyProxyFromEnv(http, process.env, process.stderr);
+      }
+      runCli(argv, { stdout: process.stdout }).then(code => {
         process.exitCode = code;
       }, fatal);
     } catch {
@@ -692,14 +706,12 @@ if (isEntrypoint(import.meta.url, process.argv[1])) {
       const error = new JovieInputError(
         'Invalid proxy configuration. Check HTTP_PROXY and HTTPS_PROXY.'
       );
-      if (argv.includes('--json')) {
-        writeLine(
-          process.stdout,
-          JSON.stringify({ error: errorPayload(error) })
-        );
-      } else {
-        writeLine(process.stderr, error.message);
-      }
+      writeError(
+        error,
+        machineOutput(argv, process.stdout),
+        process.stdout,
+        process.stderr
+      );
       process.exitCode = COMMANDS.some(
         command => command.internal && command.path[0] === commandFamily(argv)
       )

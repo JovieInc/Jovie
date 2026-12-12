@@ -42,6 +42,7 @@ import {
   deriveSpotifyImportStatus,
   queueSpotifyImportRetry,
   requeueFailedSpotifyImports,
+  spotifyImportSweepSince,
 } from '@/lib/onboarding/spotify-import-retry';
 
 const spotify403 = Object.assign(new Error('Spotify API error: 403'), {
@@ -226,6 +227,8 @@ describe('deriveSpotifyImportStatus', () => {
     updated: 0,
     failed: 0,
     total: 0,
+    sharedAlbums: 0,
+    inFlightAlbums: 0,
     releases: [],
     errors: ['Import failed: Spotify API error: 403'],
   };
@@ -238,6 +241,38 @@ describe('deriveSpotifyImportStatus', () => {
     expect(deriveSpotifyImportStatus({ ...empty, success: true })).toBe(
       'complete'
     );
+  });
+
+  it('treats an all-skipped catalog as failed so the retry machinery re-engages', () => {
+    // Residue owned by another profile silently skipped every album
+    // (Golden Path outage TIM-240): the status must say failed, not complete.
+    expect(
+      deriveSpotifyImportStatus({
+        ...empty,
+        total: 2,
+        sharedAlbums: 2,
+        errors: ['Skipped all 2 release(s)'],
+      })
+    ).toBe('failed');
+    expect(
+      deriveSpotifyImportStatus({
+        ...empty,
+        total: 2,
+        inFlightAlbums: 2,
+        errors: ['Skipped all 2 release(s)'],
+      })
+    ).toBe('failed');
+    // A mixed catalog that imported at least one album stays complete.
+    expect(
+      deriveSpotifyImportStatus({
+        ...empty,
+        success: true,
+        total: 2,
+        imported: 1,
+        sharedAlbums: 1,
+        errors: [],
+      })
+    ).toBe('complete');
   });
 });
 
@@ -268,6 +303,15 @@ describe('requeueFailedSpotifyImports', () => {
       expect.any(Error),
       { alert: 'spotify_signup_degraded', queued: 2 },
       'warning'
+    );
+  });
+
+  it('still reaches a sign-up that failed in an outage over a week before deploy', () => {
+    const now = new Date('2026-12-08T00:00:00Z');
+    const outageSignUp = new Date('2026-11-29T03:28:00Z');
+
+    expect(spotifyImportSweepSince(now).getTime()).toBeLessThan(
+      outageSignUp.getTime()
     );
   });
 

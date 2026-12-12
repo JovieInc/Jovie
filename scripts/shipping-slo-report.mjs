@@ -26,8 +26,7 @@
  *     mergedPrs: [{number,title,headRefName,createdAt,mergedAt,mergeCommitSha}],
  *     ciGateEvidence: { basis, collectedAt, cohorts },
  *     timelines: { <prNumber>: [{type, at}] },
- *     deployments: [{status, createdAt, sha}],
- *     productionVerifications: [{sha, verifiedAt}] }
+ *     stages: { releaseReceipts, prs, sources } }
  */
 
 import { execFileSync } from 'node:child_process';
@@ -39,6 +38,7 @@ import {
   findBlogQualificationRun,
   isStrictBlogContentPr,
 } from './lib/blog-publish-latency.mjs';
+import { readCiContext } from './lib/ci-context.mjs';
 import {
   ciGateSnapshot,
   readCiGateEvidence,
@@ -49,6 +49,7 @@ import { formatBiomeJson } from './lib/format-biome-json.mjs';
 import { collectManualJumpReceipts } from './lib/manual-queue-jump-receipts.mjs';
 import { summarizeManualQueueJumps } from './lib/manual-queue-jumps.mjs';
 import { digestBlock } from './lib/merge-queue-speed.mjs';
+import { snapshotSummary as queueEjectionSummary } from './lib/queue-ejection-ledger.mjs';
 import {
   appendDailyHistory,
   buildGistSloBlock,
@@ -68,6 +69,7 @@ import {
   throughputTrend,
   validateBaseline,
 } from './lib/shipping-slo.mjs';
+import { buildSnapshotFreshness } from './lib/shipping-slo-freshness.mjs';
 import { markdownSummary } from './lib/shipping-slo-markdown.mjs';
 
 export {
@@ -76,7 +78,7 @@ export {
 } from './lib/shipping-slo-markdown.mjs';
 
 import { collectStageRaw } from './lib/stage-collect.mjs';
-import { deriveStageEvents } from './lib/stage-derive.mjs';
+import { deriveReleaseClocks, deriveStageEvents } from './lib/stage-derive.mjs';
 import {
   buildStageSummary,
   compactStageTimings,
@@ -113,7 +115,6 @@ const STAGE_TIMINGS_PATH = resolve(
 );
 const API_CLIENT_CLI = resolve(REPO_ROOT, 'packages/api-client/cli.ts');
 const TIMELINE_PR_LIMIT = 80;
-const DEPLOYMENT_LIMIT = 60;
 
 function argValue(args, flag, fallback) {
   const i = args.indexOf(flag);
@@ -128,7 +129,7 @@ function gh(args, { parseJson = true } = {}) {
     env: { ...process.env, GH_PAGER: 'cat' },
   });
   // A streaming --jq filter prints NDJSON; JSON.parse on that threw and the
-  // callers' catch blocks silently dropped timelines, deployments and
+  // callers' catch blocks silently dropped timelines and
   // production verifications (null queue-wait and production-lag SLOs).
   return parseJson ? (parseGhOutput(out) ?? []) : out;
 }
@@ -150,7 +151,7 @@ export function parseGhOutput(out) {
 /**
  * `gh api --paginate --slurp` rejects `--jq` before sending any request, so
  * those calls always threw and their callers silently fell back (no PR files,
- * no blog qualification jobs, no Production Verified evidence). Slurp the
+ * no blog qualification jobs). Slurp the
  * pages and filter in JS instead.
  */
 function ghPages(endpoint) {
@@ -322,107 +323,6 @@ export function collectRaw({ workflows, days }) {
         // Missing evidence stays unknown, including an unreadable job page.
       }
     }
-
-    try {
-      const checks = gh([
-        'api',
-        `repos/${ghRepo}/commits/${pr.mergeCommitSha}/check-runs?per_page=100`,
-        '--jq',
-        '[.check_runs[] | select(.name == "Production Verified" and .conclusion == "success") | .completed_at]',
-      ]);
-      pr.productionVerifiedAt = checks.filter(Boolean).toSorted()[0] ?? null;
-    } catch {
-      pr.productionVerifiedAt = null;
-    }
-  }
-
-  const deployments = [];
-  try {
-    const list = gh([
-      'api',
-      `repos/${ghRepo}/deployments?environment=production&per_page=${DEPLOYMENT_LIMIT}`,
-      '--jq',
-      '.[] | {id, sha, created_at}',
-    ]);
-    const deps = Array.isArray(list) ? list : [list];
-    for (const dep of deps.filter(Boolean)) {
-      try {
-        const statuses = gh([
-          'api',
-          `repos/${ghRepo}/deployments/${dep.id}/statuses?per_page=10`,
-          '--jq',
-          '.[] | select(.state == "success") | {created_at}',
-        ]);
-        const arr = Array.isArray(statuses) ? statuses : [statuses];
-        const first = arr
-          .map(s => s?.created_at)
-          .filter(Boolean)
-          .sort()[0];
-        if (first)
-          deployments.push({
-            status: 'success',
-            createdAt: first,
-            sha: dep.sha,
-          });
-      } catch {
-        // skip unreadable deployment
-      }
-    }
-    deployments.sort(
-      (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)
-    );
-  } catch (error) {
-    console.error(
-      `[shipping-slo] warn: deployment fetch failed: ${error.message}`
-    );
-  }
-
-  // Vercel promotes never create GitHub Deployments, so the authoritative
-  // "verified" signal is the Production Controller's `Production Verified`
-  // job (JOV-8082). Each successful job completion verifies one generation
-  // (run head_sha) and every merge that is its ancestor.
-  const productionVerifications = [];
-  try {
-    const list = gh([
-      'api',
-      `repos/${ghRepo}/actions/workflows/production-controller.yml/runs?created=>=${encodeURIComponent(sinceIso)}&status=completed&per_page=50`,
-      '--jq',
-      '.workflow_runs[] | select(.conclusion == "success") | {id, head_sha}',
-    ]);
-    const controllerRuns = (Array.isArray(list) ? list : [list]).filter(
-      Boolean
-    );
-    for (const controllerRun of controllerRuns) {
-      try {
-        const jobs = ghPages(
-          `repos/${ghRepo}/actions/runs/${controllerRun.id}/jobs?per_page=100`
-        )
-          .flatMap(page => page?.jobs ?? [])
-          .filter(
-            job =>
-              job.name === 'Production Verified' && job.conclusion === 'success'
-          )
-          .map(job => ({ completedAt: job.completed_at }));
-        const first = jobs
-          .map(j => j?.completedAt)
-          .filter(Boolean)
-          .sort()[0];
-        if (first)
-          productionVerifications.push({
-            sha: controllerRun.head_sha ?? null,
-            verifiedAt: first,
-          });
-      } catch {
-        // Unreadable job list skips that run; other runs still count.
-      }
-    }
-    productionVerifications.sort(
-      (a, b) => Date.parse(a.verifiedAt) - Date.parse(b.verifiedAt)
-    );
-  } catch (error) {
-    console.error(
-      `[shipping-slo] warn: production-controller fetch failed: ${error.message}`
-    );
   }
 
   return {
@@ -432,8 +332,6 @@ export function collectRaw({ workflows, days }) {
     runs,
     mergedPrs,
     timelines,
-    deployments,
-    productionVerifications,
   };
 }
 
@@ -446,8 +344,13 @@ export function buildReport(
     stageManifest = null,
     ciCapacity = null,
     mergeQueueSpeed = null,
+    collectionId = null,
     lanesView = null,
     previousCiGateTiming = null,
+    queueEjection = null,
+    previousSnapshotAt = null,
+    event = null,
+    unavailableSources = [],
   } = {}
 ) {
   const nowMs = typeof now === 'number' ? now : Date.parse(now);
@@ -457,23 +360,7 @@ export function buildReport(
   const prRuns = [...(raw.runs?.pull_request ?? [])];
   const ci = summarizeCiGateEvidence(raw.ciGateEvidence, nowMs);
   const merged = raw.mergedPrs ?? [];
-  // Production verification evidence comes from GitHub Deployments, the
-  // Production Verified job, and check runs on merge commits.
-  const verifiedEvents = [
-    ...(raw.deployments ?? []),
-    ...(raw.productionVerifications ?? []).map(v => ({
-      status: 'success',
-      createdAt: v.verifiedAt,
-      sha: v.sha,
-    })),
-    ...merged
-      .filter(p => p?.productionVerifiedAt)
-      .map(p => ({
-        status: 'success',
-        createdAt: p.productionVerifiedAt,
-        sha: p.mergeCommitSha ?? null,
-      })),
-  ].filter(e => e && e.status === 'success' && e.createdAt);
+  const { covered, clocks } = deriveReleaseClocks(raw.stages, nowMs);
   const metrics = {
     ci,
     mergeQueue: mergeQueueStats(
@@ -490,16 +377,16 @@ export function buildReport(
       sinceMs,
       nowMs,
     }),
-    productionLag: productionLag(merged, verifiedEvents, sinceMs, nowMs),
+    productionLag: {
+      ...productionLag(merged, covered, sinceMs, nowMs),
+      clocks,
+    },
     ciRounds: ciRoundsMetrics(prRuns, merged, { sinceMs, nowMs }),
     throughput: throughputTrend(merged, nowMs, {
-      verifiedPredicate: p =>
-        Boolean(
-          p?.mergedAt &&
-            verifiedEvents.some(
-              e => Date.parse(e.createdAt) >= Date.parse(p.mergedAt)
-            )
-        ),
+      verifiedPredicate: p => {
+        const at = Date.parse(covered.get(p?.mergeCommitSha)?.verified);
+        return at >= Date.parse(p?.mergedAt) && at <= nowMs;
+      },
     }),
   };
   // DORA keys from the controller runs the stage collector already reads.
@@ -550,15 +437,19 @@ export function buildReport(
     ...flattenCiRounds(metrics.ciRounds),
     ...flattenDora(metrics.dora),
   };
-  // When no verification evidence was collected at all, a 0 is a collector
-  // gap, not a throughput signal — null the derived keys so the evaluator
-  // skips them instead of filing a phantom >20% regression (JOV-8082).
-  if (verifiedEvents.length === 0) {
+  if (clocks.state === 'unknown') {
     flat['production_lag.merged_to_verified.p95'] = null;
     flat['throughput.verified_per_day'] = null;
   }
   flat.throughput_wow_growth = metrics.throughput.wowGrowth;
   flat.throughput_growth_trend = metrics.throughput.growthTrend;
+  // Queue-ejection ledger (TIM-239): the recurring-class count rides the
+  // same snapshot; an unread ledger stays null (unknown), never zero.
+  flat['queue_ejection.recurring_class_count'] = Number.isFinite(
+    queueEjection?.queue_ejection_recurring_class_count
+  )
+    ? queueEjection.queue_ejection_recurring_class_count
+    : null;
 
   // PRs/hour from the last 24h and the last 7d windows — a finer-grain
   // throughput signal for the daily history row.
@@ -584,16 +475,6 @@ export function buildReport(
           }
         )
       : null;
-  if (stageTimings) {
-    // Stage derivation joins each merge to the production generation whose
-    // head is at or after its merge commit across the full window; the legacy
-    // join only saw the last 50 controller runs and inflated the lag.
-    const lag = stageTimings.entities.shipping?.endToEnd?.['merged->verified'];
-    if (lag?.['7d']?.n) {
-      metrics.productionLag.lag = lag['7d'];
-      flat['production_lag.merged_to_verified.p95'] = lag['7d'].p95;
-    }
-  }
   const gateTiming = ciGateSnapshot(
     ci,
     raw.ciGateEvidence,
@@ -616,9 +497,24 @@ export function buildReport(
     });
   }
   const gistSlo = buildGistSloBlock(flat, evaluation, { now: nowMs });
+  // Freshness rides with the snapshot it describes, next to `at`: a reader that
+  // only sees the committed JSON can still tell a live run from a cancelled one.
+  gistSlo.freshness = buildSnapshotFreshness({
+    collectedAt: new Date(nowMs).toISOString(),
+    previousCollectedAt: previousSnapshotAt,
+    collectionId,
+    event,
+    unavailableSources,
+  });
   gistSlo.manualQueueJumps = manualJumps;
+  // Recurring queue-ejection signature classes (queue-ejection-ledger.mjs),
+  // same trimmed-block pattern as testQuality: full classes live in
+  // docs/metrics/queue-ejection-latest.json.
+  if (queueEjection)
+    gistSlo.queueEjection = queueEjectionSummary(queueEjection);
   gistSlo.ciGateTiming = gateTiming;
   gistSlo.leadTimeByProvider = metrics.leadTimeByProvider;
+  gistSlo.productionClocks = clocks;
   if (stageTimings) gistSlo.stages = buildStageSummary(stageTimings);
   // DORA four keys and per-lane flow in the one central snapshot. The lanes
   // block is filled from the lanes doctor's view (work_lane.py `view()`).
@@ -654,12 +550,7 @@ export function buildReport(
   if (ciCapacity) gistSlo.ciCapacity = ciCapacity;
   // Merge-queue speed (scripts/merge-queue-speed.mjs): merges/h, group
   // success and merge-group p50 for Summer's digest.
-  const mqDigest = digestBlock(mergeQueueSpeed, {
-    now: nowMs,
-    collectionId: process.env.GITHUB_RUN_ID
-      ? `${process.env.GITHUB_RUN_ID}/${process.env.GITHUB_RUN_ATTEMPT || '1'}`
-      : null,
-  });
+  const mqDigest = digestBlock(mergeQueueSpeed, { now: nowMs, collectionId });
   if (mqDigest) gistSlo.mergeQueueSpeed = mqDigest;
 
   // Test-quality loop (mutation score per surface, survivors killed, test minutes,
@@ -699,8 +590,12 @@ export function buildReport(
         (raw.runs?.main?.length ?? 0),
       mergedPrs: merged.length,
       timelines: Object.keys(raw.timelines ?? {}).length,
-      deployments: (raw.deployments ?? []).length,
-      productionVerifications: (raw.productionVerifications ?? []).length,
+      deployments:
+        raw.stages?.releaseReceipts?.attempts.filter(row => row.promotion)
+          .length ?? null,
+      productionVerifications:
+        raw.stages?.releaseReceipts?.attempts.filter(row => row.verification)
+          .length ?? null,
       productionControllerRuns: controllers
         ? (controllers.production?.length ?? 0) +
           (controllers.productionUnsuccessful?.length ?? 0)
@@ -844,6 +739,8 @@ export async function main(args = process.argv.slice(2)) {
   };
   const ciCapacity = readOptionalSnapshot('ci-capacity-latest.json');
   const mergeQueueSpeed = readOptionalSnapshot('merge-queue-speed-latest.json');
+  // Written by the queue-ejection step earlier in this same measure job.
+  const queueEjection = readOptionalSnapshot('queue-ejection-latest.json');
   // Lanes doctor view ({team: {at, lanes}}), written where the doctor runs.
   let lanesView = null;
   const lanesPath = argValue(args, '--lanes', null);
@@ -855,15 +752,30 @@ export async function main(args = process.argv.slice(2)) {
         `[shipping-slo] warn: lanes view unreadable: ${error.message}`
       );
     }
-  const previousCiGateTiming = inputPath
+  const previousSnapshot = inputPath
     ? null
-    : (readOptionalSnapshot('shipping-slo-latest.json')?.ciGateTiming ?? null);
+    : readOptionalSnapshot('shipping-slo-latest.json');
+  const previousCiGateTiming = previousSnapshot?.ciGateTiming ?? null;
+  const { runId, runAttempt, eventName } = readCiContext(process.env);
+  // A source that failed or was skipped leaves its section out of the snapshot;
+  // naming those here is what makes a partial collection visible instead of
+  // reading as a quiet zero.
+  const unavailableSources = [];
+  if (!raw.stages) unavailableSources.push('stage-timings');
+  if (!existsSync(ESCAPES_PATH)) unavailableSources.push('review-escapes');
+  if (!ciCapacity) unavailableSources.push('ci-capacity');
+  if (!mergeQueueSpeed) unavailableSources.push('merge-queue-speed');
   const report = buildReport(raw, baseline, {
     stageManifest,
     ciCapacity,
     mergeQueueSpeed,
+    collectionId: runId ? `${runId}/${runAttempt ?? '1'}` : null,
     lanesView,
     previousCiGateTiming,
+    queueEjection,
+    previousSnapshotAt: previousSnapshot?.at ?? null,
+    event: eventName || null,
+    unavailableSources,
   });
 
   let baselineDoc = baseline;
@@ -906,6 +818,18 @@ export async function main(args = process.argv.slice(2)) {
 
   const jsonOut = argValue(args, '--json', null);
   if (jsonOut) writeFileSync(jsonOut, `${JSON.stringify(report, null, 2)}\n`);
+
+  // Annotations only: a stale or partial collection never changes the exit
+  // code, it just stops being silent in the run log.
+  const { freshness } = report.gistSlo;
+  if (freshness.gapExceededStaleAfter)
+    console.error(
+      `::warning::The previous shipping-slo snapshot was ${(freshness.gapSeconds / 3600).toFixed(1)}h old when this run replaced it, past the ${freshness.staleAfterSeconds / 3600}h publisher contract: a scheduled run published nothing (a cancelled run writes no snapshot).`
+    );
+  if (freshness.collection.status === 'partial')
+    console.error(
+      `::warning::Partial shipping-slo collection: ${freshness.collection.unavailableSources.join(', ')} unavailable; those sections are absent from the snapshot, not zero.`
+    );
 
   console.log(markdownSummary(report));
 }

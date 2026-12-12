@@ -46,7 +46,9 @@ describe('ConnectorCard certificate', () => {
     expect(
       screen.getByRole('list', { name: 'Gmail permissions' })
     ).toHaveTextContent('Read booking emails');
-    expect(screen.getByText(/Last synced Nov 10, 2026/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Last synced Nov 10, 2026 at 6:30 PM UTC')
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Disconnect Gmail' }));
     expect(onDisconnect).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);

@@ -1,25 +1,20 @@
 #!/usr/bin/env node
 /**
- * Load the locked Pen references for the work in hand, before any UI change.
+ * Resolve committed Pen reference stills for bound routes/surfaces (optional
+ * for agents; required context for parity work). See
+ * docs/design-system/INVARIANTS_TO_CODE.md.
  *
  *   pnpm design:pen-refs [--route /pricing ...] [--surface landing ...]
- *     [--changed-files FILE] [--base origin/main] [--json] [--out FILE]
- *
- * Pen is the master design canvas (DESIGN.md, founder-locked 2026-11-28).
- * Agents kept starting UI work without opening the locked frame, so this
- * resolves the exact references first and fails closed:
+ *     [--changed-files FILE] [--base origin/main] [--require-lock] [--json]
+ *     [--out FILE]
  *
  * - Merge-gate references: approved bindings in
- *   docs/design-system/pen-bindings.json. Each committed still is re-hashed;
- *   a missing still or a SHA-256 mismatch exits 1 (the reference is broken).
- * - Golden Path references: docs/pen-stills/golden-path/manifest.json frames
- *   (Pen node id + still path). Their stills are exported by
- *   scripts/invariants/pen-golden-path.mjs, so a still may not be on disk.
+ *   docs/design-system/pen-bindings.json (still SHA-256 verified).
+ * - Golden Path references: docs/pen-stills/golden-path/manifest.json frames.
  *
- * Exit 0: every affected route or surface has a locked reference (or nothing
- * UI-bound changed). Exit 2: something affected has no locked Pen design; stop
- * and propose it in Pen instead of inventing it in code. Exit 1: a reference
- * is broken or the arguments are wrong.
+ * Exit 0: ok, unlocked (no lock — ship invariants-first), or nothing UI-bound
+ * changed. Exit 2: unlocked and --require-lock (parity workers only). Exit 1:
+ * broken reference or bad arguments.
  *
  * Routes come from --route, --surface (Golden Path section prefix such as
  * `landing` or `checkout`), or the changed files (--changed-files, else
@@ -143,6 +138,16 @@ export function resolvePenRefs({
   return { schema: PEN_REFS_SCHEMA, verdict, refs, missing, broken };
 }
 
+/** Homepage Pen custody note when merge-gate or golden-path refs touch `/`. */
+export function includesHomepagePenCustodyContext(result) {
+  return result.refs.some(
+    ref =>
+      (ref.kind === 'merge-gate' && ref.route === '/') ||
+      (ref.kind === 'golden-path' &&
+        (ref.surface === 'landing/homepage' || ref.nodeId === 'cukwe'))
+  );
+}
+
 export function formatPenRefs(result) {
   const lines = [];
   if (result.refs.length === 0 && result.missing.length === 0)
@@ -180,8 +185,22 @@ export function formatPenRefs(result) {
   if (result.verdict === 'ok')
     lines.push(
       '',
-      'Open every still above before you change code. Done means it matches them.'
+      'Optional: open stills when matching a locked binding; parity CI uses them.'
     );
+  if (result.verdict === 'unlocked')
+    lines.push(
+      '',
+      'No locked Pen design for affected routes. Invariants-first code may proceed;',
+      'use --require-lock to fail closed for parity-only work.'
+    );
+  if (includesHomepagePenCustodyContext(result)) {
+    lines.push(
+      '',
+      'Homepage Pen custody: edit jovie-homepage-live.pen (profile jovie-canonical).',
+      'DSC-19 target frame cukwe: docs/design-system/pen-accepted/homepage.json + golden-path still.',
+      'Pen Diff merge-gate stills: home-canonical-v3 in pen-bindings.json until Tim re-locks after hero ship.'
+    );
+  }
   return lines.join('\n');
 }
 
@@ -241,11 +260,13 @@ export function main(argv = process.argv.slice(2)) {
       ? JSON.stringify(result, null, 2)
       : formatPenRefs(result)
   );
-  return result.verdict === 'broken'
-    ? 1
-    : result.verdict === 'unlocked'
-      ? 2
-      : 0;
+  return exitCodeForPenRefsResult(result, argv.includes('--require-lock'));
+}
+
+export function exitCodeForPenRefsResult(result, requireLock = false) {
+  if (result.verdict === 'broken') return 1;
+  if (result.verdict === 'unlocked' && requireLock) return 2;
+  return 0;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

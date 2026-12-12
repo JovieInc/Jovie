@@ -61,17 +61,24 @@ function parseDisabledDomains(): Set<string> {
   );
 }
 
-export function getExtensionFlags(signedIn: boolean): ExtensionFlagsResponse {
+function getExtensionDomainFlags(): readonly ExtensionDomainFlag[] {
   const disabled = parseDisabledDomains();
 
+  return BASE_DOMAINS.map(domain =>
+    disabled.has(domain.host.toLowerCase())
+      ? { ...domain, mode: 'off' as const }
+      : domain
+  );
+}
+
+export function getExtensionFlags(
+  subject: string | null
+): ExtensionFlagsResponse {
   return {
-    signedIn,
+    signedIn: subject !== null,
+    subject,
     chatPromptEnabled: false,
-    domains: BASE_DOMAINS.map(domain =>
-      disabled.has(domain.host.toLowerCase())
-        ? { ...domain, mode: 'off' as const }
-        : domain
-    ),
+    domains: getExtensionDomainFlags(),
   };
 }
 
@@ -94,7 +101,7 @@ export function getMatchingDomainFlag(host: string | null | undefined) {
   if (!host) return null;
 
   const normalizedHost = host.toLowerCase();
-  return getExtensionFlags(true).domains.find(
+  return getExtensionDomainFlags().find(
     (domain: ExtensionDomainFlag) =>
       normalizedHost === domain.host ||
       normalizedHost.endsWith(`.${domain.host}`)

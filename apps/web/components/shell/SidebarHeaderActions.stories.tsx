@@ -107,3 +107,12 @@ export const StatusUnavailable: Story = {
 export const ToggleOnly: Story = {
   args: { showActions: false },
 };
+
+/** Partial: Electron Pen keeps a text Home entry while the titlebar owns the bell. */
+export const PartialElectronHomeLink: Story = {
+  args: {
+    penRail: true,
+    titlebarOwnsBell: true,
+    inboxNavigation: { state: 'available', pendingCount: 2 },
+  },
+};

@@ -2,7 +2,7 @@
 
 // @coverage-via apps/web/tests/unit/chat/ChatInput.test.tsx
 
-import { Button } from '@jovie/ui';
+import { Button, HostDrawnTextarea } from '@jovie/ui';
 import { FileAudio2, Paperclip } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -193,9 +193,9 @@ function dictationErrorMessage(code: TranscriberErrorCode): string {
   }
 }
 
-// Canonical ghost Button (raw-button ratchet); text-2xs keeps the banner quiet.
-const DICTATION_BANNER_BUTTON_CLASS =
-  'h-auto shrink-0 px-2 py-1 text-2xs text-primary-token';
+// The banner's ghost Buttons take the canonical sm size; the banner row keeps
+// them from growing past their content.
+const DICTATION_BANNER_BUTTON_CLASS = 'shrink-0';
 
 function DictationStatusBanner({
   isListening,
@@ -1352,6 +1352,13 @@ function InputRow({
           data-testid='chat-input-inline-field'
           className={cn(
             'flex w-full min-w-0 flex-wrap items-start gap-x-2 gap-y-1.5',
+            // Type and colour live on the host; the bare composer control
+            // inherits them and paints nothing of its own (HostDrawnTextarea).
+            'text-mid leading-6 text-primary-token',
+            isHero ? 'min-h-7 font-book sm:text-base' : 'min-h-6',
+            isAtMaxHeight && '[&_textarea]:overflow-y-auto',
+            '[&_textarea]:outline-none [&_textarea]:shadow-none',
+            '[&_textarea::placeholder]:text-quaternary-token',
             useHeroPill
               ? 'min-h-8 flex-1 items-center px-1 pt-0'
               : 'px-1 pt-0.5'
@@ -1362,28 +1369,16 @@ function InputRow({
             <ChipTray chips={chips} onRemoveAt={onRemoveChipAt} />
           ) : null}
 
-          {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: combobox ARIA attributes are only rendered while `role='combobox'` is set (picker open). */}
-          <textarea
+          {/* The field host (`chat-input-inline-field`) draws the surface and
+              its focus affordance (border glow via isFocused→isExpanded), so
+              the control carries layout only: no outline, no ring, no fill. */}
+          <HostDrawnTextarea
             ref={internalTextareaRef}
             value={value}
             onChange={e => onChange(e.target.value)}
             placeholder={placeholder || undefined}
             rows={1}
-            className={cn(
-              'system-b-chat-composer-input min-w-[min(13rem,100%)] flex-1 resize-none bg-transparent px-1 py-1 placeholder:text-quaternary-token',
-              isHero
-                ? 'min-h-7 text-mid font-book leading-6 text-primary-token sm:text-base'
-                : 'min-h-6 text-mid leading-6 text-primary-token',
-              // Remove the browser's default focus outline. The surrounding
-              // surface provides the focus affordance (border glow via
-              // isFocused→isExpanded). Using focus-visible:outline-none keeps
-              // the suppress intentional for both mouse and keyboard paths since
-              // the surface-level glow IS the keyboard focus indicator for this
-              // compound widget.
-              'focus:outline-none! focus-visible:outline-none! focus-visible:ring-0! focus-visible:ring-0!',
-              'focus:shadow-none! focus-visible:shadow-none! shadow-none [outline:none]',
-              isAtMaxHeight ? 'overflow-y-auto' : 'overflow-hidden'
-            )}
+            className='system-b-chat-composer-input min-w-0 flex-1 resize-none'
             // Height snaps to the measured value on the same frame as the
             // keystroke — no spring — so the caret never waits on animation
             // (JOV-5325).

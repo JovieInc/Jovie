@@ -1,11 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetAudioChromeSnapshot } from '@/components/organisms/audio-chrome-state';
+import {
+  requestFullAudioPlayer,
+  resetAudioChromeSnapshot,
+} from '@/components/organisms/audio-chrome-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { PersistentAudioBar } from './PersistentAudioBar';
 
@@ -15,6 +16,8 @@ const player = vi.hoisted(() => ({
     isPlaying: false,
     playbackStatus: 'idle',
     lastErrorReason: null,
+    volume: 1,
+    muted: false,
     currentTime: 0,
     duration: 0,
     trackTitle: null as string | null,
@@ -118,19 +121,22 @@ describe('PersistentAudioBar', () => {
   });
 });
 
-describe('PersistentAudioBar transport axis (JOV-12568)', () => {
-  it('owns the dock padding once and centres the side blocks on the 44px band', () => {
-    const source = readFileSync(
-      resolve(__dirname, './PersistentAudioBar.tsx'),
-      'utf8'
-    );
+describe('PersistentAudioBar transport axis', () => {
+  it('keeps the volume and visibility controls on the dock transport band', () => {
+    player.state.activeTrackId = 'track-1';
+    player.state.trackTitle = 'Midnight Echo';
+    renderBar();
+    act(() => requestFullAudioPlayer());
 
-    expect(source).toContain("'flex items-end gap-3 px-4 py-1.5 lg:px-6'");
-    expect(source).toContain(
-      "'flex h-11 w-56 min-w-0 shrink-0 items-center gap-3'"
-    );
-    expect(source).toContain("'min-w-0 flex-1 px-0'");
-    expect(source).toContain("'flex h-11 shrink-0 items-center gap-1'");
-    expect(source).not.toContain("'min-w-0 flex-1 px-0 py-0'");
+    const dock = screen.getByTestId('audio-surface-expanded-shell');
+    const controls = within(dock);
+    expect(dock).toHaveClass('items-end', 'px-4', 'lg:px-6');
+    expect(controls.getByTestId('desktop-player-track')).toHaveClass('h-11');
+    expect(
+      controls.getByRole('slider', { name: 'Volume' }).parentElement
+    ).toHaveClass('h-11', 'opacity-0');
+    expect(
+      controls.getByRole('button', { name: 'Hide Player' }).parentElement
+    ).toHaveClass('h-11');
   });
 });

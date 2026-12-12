@@ -41,6 +41,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { optionalDestructuredDependencyRepair } from './lib/optional-destructured-dependency-repair.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -74,6 +75,9 @@ export function parseTscOutput(output) {
   /** @type {Map<string, string[]>} key `${file}::${code}` → raw error lines */
   const lines = new Map();
 
+  // Pretty-disabled tsc indents diagnostic details beneath their header.
+  /** @type {string[] | undefined} */
+  let diagnosticGroup;
   for (const rawLine of (output || '').split('\n')) {
     const line = rawLine.trim();
     const fileMatch = ERROR_LINE_PATTERN.exec(line);
@@ -85,12 +89,18 @@ export function parseTscOutput(output) {
       byCode.set(code, (byCode.get(code) ?? 0) + 1);
       const key = `${normalized}::${code}`;
       if (!lines.has(key)) lines.set(key, []);
-      lines.get(key).push(line);
+      diagnosticGroup = lines.get(key);
+      diagnosticGroup.push(line);
       continue;
     }
     if (GLOBAL_ERROR_PATTERN.test(line)) {
       globalErrors.push(line);
+    } else if (diagnosticGroup && /^\s+\S/.test(rawLine)) {
+      const last = diagnosticGroup.length - 1;
+      diagnosticGroup[last] += `\n${rawLine.trimEnd()}`;
+      continue;
     }
+    diagnosticGroup = undefined;
   }
   return { counts, globalErrors, lines };
 }
@@ -327,7 +337,7 @@ export function runTscProject({
   if (result.error) {
     return { status: 1, output: `${output}${result.error.message}\n` };
   }
-  return { status: result.status ?? 1, output };
+  return { status: result.status ?? 1, signal: result.signal, output };
 }
 
 function loadBaselineFile(path, prefix, updateCommand) {
@@ -440,7 +450,7 @@ export function evaluateTypecheckBaseline({
     for (const { file, code, count, baseline: base } of newErrors) {
       console.error(`  ${file}: ${code} ×${count} (baseline ×${base})`);
       for (const line of lines.get(`${file}::${code}`) ?? []) {
-        console.error(`    ${line}`);
+        console.error(line.replace(/^/gm, '    '));
       }
     }
     console.error(
@@ -455,6 +465,7 @@ export function evaluateTypecheckBaseline({
     for (const diagnose of [
       unknownJsonPropertyRepair,
       defaultOptionsPropertyRepair,
+      optionalDestructuredDependencyRepair,
       tupleInferenceRepair,
     ]) {
       const repair = diagnose(diagnosticLines);

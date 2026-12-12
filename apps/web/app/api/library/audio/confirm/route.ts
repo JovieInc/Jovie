@@ -2,11 +2,10 @@
  * Library Audio Confirm
  *
  * Called after a client-side Blob upload completes. Verifies release ownership
- * and attaches the public audio URL to the first recording on the release when
- * the catalog is missing audio.
+ * and attaches the public audio URL to the matching recording.
  */
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -14,7 +13,8 @@ import {
   verifyAudioBlob,
 } from '@/lib/audio/blob-verifier';
 import { resolveAudioUploadMime } from '@/lib/audio/constants';
-import { resolvePrimaryRecordingForRelease } from '@/lib/audio/resolve-release-recording';
+import { matchReleaseAudio } from '@/lib/audio/match-release-audio';
+import { listReleaseRecordings } from '@/lib/audio/resolve-release-recording';
 import { requireAuth } from '@/lib/auth/require-auth';
 import { getSessionContext } from '@/lib/auth/session';
 import { invalidateReleaseCaches } from '@/lib/cache/releases';
@@ -85,39 +85,62 @@ export async function POST(request: NextRequest) {
       maxSizeBytes: 157_286_400,
     });
 
-    const recording = await resolvePrimaryRecordingForRelease(
-      releaseId,
-      profile.id
-    );
-
-    if (!recording) {
+    const tracks = await listReleaseRecordings(releaseId, profile.id);
+    if (tracks.length === 0) {
       return NextResponse.json(
         { error: 'Release recording not found' },
         { status: 404, headers: NO_STORE_HEADERS }
       );
     }
 
-    if (recording.previewUrl) {
+    const recording = matchReleaseAudio(fileName, tracks);
+    if (!recording) {
+      return NextResponse.json(
+        {
+          error:
+            'Rename the audio file to match a unique track title on this release and try again.',
+        },
+        { status: 422, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const hasAudio = recording.previewUrl || recording.audioUrl;
+    const isRetry =
+      recording.previewUrl === verifiedBlob.url &&
+      recording.audioUrl === verifiedBlob.url;
+    if (hasAudio && !isRetry) {
       return NextResponse.json(
         { error: 'Release already has audio' },
         { status: 409, headers: NO_STORE_HEADERS }
       );
     }
 
-    await db
-      .update(discogRecordings)
-      .set({
-        previewUrl: verifiedBlob.url,
-        audioUrl: verifiedBlob.url,
-        audioFormat: verifiedBlob.canonicalMimeType,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(discogRecordings.id, recording.recordingId),
-          eq(discogRecordings.creatorProfileId, profile.id)
+    if (!isRetry) {
+      const [attached] = await db
+        .update(discogRecordings)
+        .set({
+          previewUrl: verifiedBlob.url,
+          audioUrl: verifiedBlob.url,
+          audioFormat: verifiedBlob.canonicalMimeType,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(discogRecordings.id, recording.recordingId),
+            eq(discogRecordings.creatorProfileId, profile.id),
+            isNull(discogRecordings.previewUrl),
+            isNull(discogRecordings.audioUrl)
+          )
         )
-      );
+        .returning({ id: discogRecordings.id });
+
+      if (!attached) {
+        return NextResponse.json(
+          { error: 'Release already has audio' },
+          { status: 409, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
 
     invalidateReleaseCaches(clerkUserId, profile.id);
 

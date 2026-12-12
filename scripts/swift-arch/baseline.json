@@ -20,10 +20,6 @@
   },
   "counts": {
     "combine-observation-wrapper": {
-      "apps/ios/Jovie/App/JovieApp.swift": 1,
-      "apps/ios/Jovie/App/LiveRootContainer.swift": 1,
-      "apps/ios/Jovie/Features/Auth/AuthScreen.swift": 1,
-      "apps/ios/Jovie/Features/Auth/MobileAuthCoordinator.swift": 2,
       "apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift": 5,
       "apps/macos/MenuMonitor/Sources/MenuMonitor/MenuMonitorApp.swift": 2,
       "apps/macos/MenuMonitor/Sources/MenuMonitor/ShippingStatusStore.swift": 7
@@ -43,7 +39,6 @@
       "apps/ios/Packages/JovieKit/Sources/JovieKit/AppReviewPolicy.swift": 2
     },
     "observable-object-type": {
-      "apps/ios/Jovie/Features/Auth/MobileAuthCoordinator.swift": 1,
       "apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift": 1,
       "apps/macos/MenuMonitor/Sources/MenuMonitor/ShippingStatusStore.swift": 1
     },

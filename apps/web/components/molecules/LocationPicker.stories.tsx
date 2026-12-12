@@ -32,7 +32,7 @@ export const Open: Story = {
     });
     await userEvent.click(trigger);
     await expect(
-      within(document.body).getByPlaceholderText('Search cities...')
+      within(document.body).getByPlaceholderText('Search cities…')
     ).toBeInTheDocument();
   },
 };
@@ -56,9 +56,7 @@ export const Empty: Story = {
       name: 'Choose a city',
     });
     await userEvent.click(trigger);
-    const search = within(document.body).getByPlaceholderText(
-      'Search cities...'
-    );
+    const search = within(document.body).getByPlaceholderText('Search cities…');
     await userEvent.type(search, 'zzzz-no-such-city');
     await expect(
       within(document.body).getByText(/Use \u201czzzz-no-such-city\u201d/)
@@ -114,7 +112,7 @@ export const Rtl: Story = {
     });
     await userEvent.click(trigger);
     await expect(
-      within(document.body).getByPlaceholderText('Search cities...')
+      within(document.body).getByPlaceholderText('Search cities…')
     ).toBeInTheDocument();
   },
 };

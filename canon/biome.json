@@ -1,0 +1,23 @@
+{
+  "root": false,
+  "extends": ["../biome.json"],
+  "files": {
+    "includes": [
+      "**/*",
+      "!**/.context/**",
+      "!**/*.html",
+      "!**/.next",
+      "!**/*.a11y-red.tsx",
+      "!design-refs/corpus.json",
+      "!design-refs/scout-seeds.json",
+      "!agent-identities.json",
+      "!ownership.json"
+    ]
+  },
+  "overrides": [
+    {
+      "includes": ["growth-tactic-sources.json"],
+      "json": { "formatter": { "expand": "never", "lineWidth": 320 } }
+    }
+  ]
+}

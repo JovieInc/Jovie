@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 import { OnboardingMessageRecoveryRow } from './OnboardingMessageRecoveryRow';
 
 const meta = {
@@ -28,6 +29,30 @@ export const RateLimited: Story = {
     handleRetry: () => {},
     isBusy: false,
     isSubmitted: false,
+  },
+};
+
+export const RetryAfterWait: Story = {
+  args: {
+    chatError: {
+      type: 'rate_limit',
+      message: 'Too many messages were sent.',
+      retryAfter: 5,
+      failedMessage: 'hello',
+    },
+    handleRetry: () => {},
+    isBusy: false,
+    isSubmitted: false,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const retry = await canvas.findByRole(
+      'button',
+      { name: 'Retry message' },
+      { timeout: 10_000 }
+    );
+    await expect(retry).toBeEnabled();
+    await expect(canvas.queryByText(/^Try again in /)).not.toBeInTheDocument();
   },
 };
 

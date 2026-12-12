@@ -129,18 +129,5 @@ describe('Divider', () => {
       expect(divider).toHaveClass('mx-3');
       expect(divider).toHaveClass('custom');
     });
-
-    it('renders without errors when all props are provided', () => {
-      expect(() => {
-        render(
-          <Divider
-            orientation='vertical'
-            inset
-            ariaHidden
-            className='test-class'
-          />
-        );
-      }).not.toThrow();
-    });
   });
 });

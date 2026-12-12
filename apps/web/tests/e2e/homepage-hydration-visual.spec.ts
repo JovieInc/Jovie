@@ -7,6 +7,7 @@
  * The client re-render flashes the first screen of the golden path.
  */
 import { expect, test } from '@playwright/test';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { isHydrationMismatch } from '../helpers/hydration-guard';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -30,9 +31,8 @@ test('homepage hydrates without a mismatch and keeps its chrome stable', async (
   expect(mismatches).toEqual([]);
   // The homepage owns its final CTA: no footer CTA section after hydration.
   await expect(page.getByTestId('marketing-footer-cta')).toHaveCount(0);
+  const claim = getClaimProfileIntent();
   await expect(
-    page
-      .getByTestId('header-nav')
-      .getByRole('link', { name: 'Claim your profile' })
-  ).toHaveAttribute('href', '/start');
+    page.getByTestId('header-nav').getByRole('link', { name: claim.label })
+  ).toHaveAttribute('href', claim.href);
 });

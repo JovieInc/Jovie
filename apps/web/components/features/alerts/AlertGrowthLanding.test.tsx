@@ -40,6 +40,10 @@ describe('AlertGrowthLanding', () => {
     expect(
       screen.getByRole('link', { name: 'Back To Mock Artist' })
     ).toBeVisible();
+    expect(
+      screen.getByText('Merch launches and major announcements')
+    ).toBeVisible();
+    expect(container).not.toHaveTextContent(/\bdrops?\b/i);
     await expectNoA11yViolations(container);
   });
 
@@ -69,6 +73,13 @@ describe('AlertGrowthLanding', () => {
     await user.click(screen.getByRole('button', { name: 'Get alerts' }));
     expect(screen.getByTestId('alerts-landing-error')).toHaveTextContent(
       'Please enter a valid US phone number.'
+    );
+    const phone = screen.getByLabelText('Mobile number');
+    const error = screen.getByRole('alert');
+    expect(phone).toHaveFocus();
+    expect(phone).toHaveAttribute('aria-invalid', 'true');
+    expect(phone.getAttribute('aria-describedby')?.split(' ')).toContain(
+      error.id
     );
     expect(mutateAsync).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);

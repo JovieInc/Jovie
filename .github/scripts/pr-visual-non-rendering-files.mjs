@@ -1,19 +1,69 @@
 // Non-rendering source paths for the PR visual capture router
-// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
-// the size-500 guard; the router imports this set unchanged.
+import { ACCOUNT_EMAIL_DATA_FILES } from './pr-visual-non-rendering-account-email.mjs';
+import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
+import { AUDIENCE_DATA_FILES } from './pr-visual-non-rendering-audience.mjs';
+import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
+import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
+import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
+import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
+import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { INGESTION_FLOW_FILES } from './pr-visual-non-rendering-ingestion.mjs';
+import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
+import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
+import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
+import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
+import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
+import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
+import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
+import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Reviewed non-rendering paths from the JOV-15384/JOV-8731 failures. Keep this explicit: a
+// library neighbor can contain presentation logic; each path still needs its functional check.
 export const NON_RENDERING_FILES = new Set([
+  ...ACCOUNT_EMAIL_DATA_FILES,
+  ...AI_BACKEND_FILES,
+  ...AUDIENCE_DATA_FILES,
+  ...AUTH_DATA_FILES,
+  ...SECURITY_REQUEST_INTEGRITY_FILES,
+  ...COMMAND_PALETTE_DATA_FILES,
+  ...CONTACT_ACCESS_FILES,
+  ...DISCOGRAPHY_DATA_FILES,
+  ...MOBILE_PHOTO_BACKEND_FILES,
+  ...ROUTE_ERROR_RECOVERY_FILES,
+  // Document APIs emit no markup. Library surfaces have rendered stories.
+  'apps/web/app/api/library/documents/releases/route.ts',
+  'apps/web/app/api/library/documents/route.ts',
+  'apps/web/lib/creator-documents/domain.ts',
+  'apps/web/lib/creator-documents/types.ts',
+  // JOV-16900: image URL versioning returns a string and renders nothing; unit suites cover it.
+  'apps/web/lib/images/versioning.ts',
+  'apps/web/lib/db/creator-documents/document-queries.ts',
+  'apps/web/lib/db/creator-documents/store.ts',
+  'apps/web/lib/db/schema/creator-documents.ts',
+  ...MARKETING_ASSEMBLER_FILES,
+  // JOV-16822: revision operations only manipulate typed board data.
+  'apps/web/lib/artboards/homepage-hero.ts',
+  // Release policy, revision events, and rights planning return data without markup.
+  'apps/web/lib/render-rights/publish-policy.ts',
+  'apps/web/lib/release-planning/plan-events.ts',
+  'apps/web/lib/release-rights/plan.ts',
+  // JOV-16684: intent resolution, tool results and router dispatch emit no markup.
+  'apps/web/lib/voice-gateway/navigation-request.ts',
+  'apps/web/lib/voice-gateway/navigation-tool.ts',
+  'apps/web/lib/voice-gateway/use-voice-navigation.ts',
+  // JOV-16685: alert growth validation hook wires ids/focus only; AlertGrowthLanding story captures pixels.
+  'apps/web/components/features/alerts/useAlertGrowthValidation.ts',
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
+  // GitHub App installation permission helpers return token payloads, not UI.
+  'apps/web/lib/github/hud-token.server.ts',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
@@ -35,8 +85,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
   'apps/web/lib/proof-stats/queries.server.ts',
-  // JOV-16117: agent skill discovery serves JSON and Markdown. The discovery
-  // route contract checks the response bytes and digest.
+  // JOV-16117: agent skill discovery serves JSON/Markdown; the route contract checks response bytes and digest.
   'apps/web/app/.well-known/agent-skills/[name]/SKILL.md/route.ts',
   'apps/web/app/.well-known/agent-skills/index.json/route.ts',
   'apps/web/lib/agent-ready/discovery.ts',
@@ -44,14 +93,20 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  // JOV-16672: the dashboard approval endpoint returns JSON; profile-approval-queue.test.ts proves decision behavior.
+  'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/revise/route.ts',
   'apps/web/app/api/dsp/catalog-scan/route.ts',
   'apps/web/app/api/dsp/matches/[id]/confirm/route.ts',
+  // Distributor coverage source metadata is read only by the DSP unit test.
+  'apps/web/lib/dsp-coverage/distributor-stores.json',
   'apps/web/app/api/link/[id]/route.ts',
   'apps/web/app/api/profile/pac-event/route.ts',
+  // JOV-17052: click ingestion returns JSON and writes analytics only.
+  'apps/web/app/api/track/route.ts',
   'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
   'apps/web/app/api/webhooks/sms/route.ts',
   'apps/web/app/api/youtube-thumbnails/preview/route.ts',
@@ -82,36 +137,9 @@ export const NON_RENDERING_FILES = new Set([
   // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
   'apps/web/lib/onboarding/script-aggregation.ts',
-  // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
-  'apps/web/lib/ovie/mcp/oauth.ts',
-  // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
-  // scripts/connector-outcome-probe.ts proves them against production.
-  'apps/web/app/api/connectors/google/authorize/route.ts',
-  'apps/web/app/api/connectors/spotify/authorize/route.ts',
-  'apps/web/app/api/connectors/youtube/authorize/route.ts',
-  // Settings Connections loaders/availability/token vault/types: server-only
-  // data. ConnectorsClient + ConnectorCard capture the painted surface.
-  'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
-  'apps/web/lib/connectors/availability.server.ts',
-  'apps/web/lib/connectors/token-vault.ts',
-  'apps/web/lib/connectors/types.ts',
-  // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
-  'apps/web/app/api/cron/billing-reconciliation/route.ts',
-  // Daily billing receipts and payment follow-through affect the ledger.
-  'apps/web/app/api/cron/daily-maintenance/route.ts',
-  'apps/web/lib/billing/subscription-conversion.server.ts',
-  'apps/web/lib/billing/trial-analytics.server.ts',
-  'apps/web/lib/stripe/webhooks/post-activation.ts',
-  'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
-  'apps/web/app/api/cron/process-workflow-runs/route.ts',
-  'apps/web/app/api/dashboard/first-ready/route.ts',
-  'apps/web/app/api/stripe/webhooks/route.ts',
-  // Checkout creation and subscription cancellation return JSON; exact-origin
-  // selection validates URLs. Their route and origin suites prove behavior,
-  // with no rendered markup.
-  'apps/web/app/api/stripe/cancel/route.ts',
-  'apps/web/app/api/stripe/checkout/route.ts',
-  'apps/web/lib/stripe/checkout-return-origin.ts',
+  // JOV-16647: pathname predicate for the no-profile redirect; returns a
+  // boolean, no markup. ProfileCompletionRedirect carries the capture.
+  'apps/web/app/app/(shell)/account-level-settings-routes.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
@@ -130,6 +158,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/fleet/worker-identity.ts',
   'apps/web/lib/actions/owner/dispatcher.ts',
   'apps/web/lib/actions/owner/http.ts',
+  // Outbound fetch wrappers (timeout, Retry-After retries); bounded-fetch tests prove behavior.
+  'apps/web/lib/http/bounded-fetch.ts',
+  'apps/web/lib/http/server-fetch.ts',
   'apps/web/lib/actions/owner/model.ts',
   'apps/web/lib/actions/owner/retention.ts',
   'apps/web/lib/actions/owner/tasks.ts',
@@ -143,25 +174,14 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/llms.txt/route.ts',
   'apps/web/lib/agent/homepage-markdown.ts',
   'apps/web/lib/agent/site-llms-guidance.ts',
-  // Model routing data and the Workers AI provider map: server-side model
-  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
-  'apps/web/lib/ai/routing.json',
-  'apps/web/lib/ai/workers-ai.ts',
-  'apps/web/lib/ai/tools/bio-text.ts',
-  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
-  'apps/web/lib/ai/tools/import-bio-from-url.ts',
   'apps/web/lib/api/public-agent-openapi.ts',
   'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
   'apps/web/lib/api/v1/openapi.ts',
-  'apps/web/lib/auth/agent-api-key.ts',
-  'apps/web/lib/auth/api-key-plugin.ts',
-  'apps/web/lib/auth/better-auth.ts',
-  'apps/web/lib/auth/profile-access.ts',
-  'apps/web/lib/auth/rate-limit-rules.ts',
   // Post-auth navigation bookkeeping (window.location); no markup. Its
   // callers in components/features/auth/ are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
+  'apps/web/lib/mobile/session-auth.ts',
   // ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact
   // AuthShell + EmailCodeAuthForm callers are captured on /signin and /start.
   'apps/web/lib/auth/onboarding-auth-cta-bridge.ts',
@@ -177,18 +197,6 @@ export const NON_RENDERING_FILES = new Set([
   // capture the painted mount/upgrade surface on /app/tasks.
   'apps/web/app/api/billing/status/route.ts',
   'apps/web/lib/billing/status-cache.ts',
-  'apps/web/lib/chat/request-validation.ts',
-  // Server turn execution and model constants; the assistant-bar A/B
-  // eval proves reply quality, a chat screenshot cannot.
-  'apps/web/lib/chat/run.ts',
-  // Which attachment parts a model receives (server-only model input);
-  // attachment-policy.test.ts and run.attachments.test.ts prove it.
-  'apps/web/lib/chat/attachment-policy.ts',
-  'apps/web/lib/constants/ai-models.ts',
-  'apps/web/lib/chat/system-prompt.ts',
-  'apps/web/lib/chat/tool-schemas.ts',
-  'apps/web/lib/chat/tools/tasks.ts',
-  'apps/web/lib/chat/types.ts',
   // Test-account lease service, its cron-bearer routes and the scheduled
   // cleanup job: HTTP and SQL only, certified by their PGlite proof tests.
   'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
@@ -201,6 +209,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/accounts/test-account-lease-client.ts',
   'apps/web/lib/accounts/test-account-lease.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
+  // Shipped-fix deploy stamp fired from the frequent cron: one idempotent
+  // bearer POST, no markup and no rendering consumer. The boot and cron
+  // suites prove both halves of the move.
+  'apps/web/lib/recovery/shipped-fix-stamp-cron.server.ts',
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
@@ -226,7 +238,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/hud/page.tsx',
   // Ovie Home ready timing records an analytics sample; it emits no markup.
   'apps/web/lib/ovie/home/home-ready-timing.ts',
-  // Local-dev session reset: a JSON route that clears cookies, no markup.
   'apps/web/app/api/dev/clear-session/route.ts',
   // The local dev toolbar and its admin toggle are unmounted and deleted. They
   // only ever painted under `next dev`, never in a capture build, and leave no
@@ -261,6 +272,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/summer-turn-admission.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
+  ...CONNECTOR_BILLING_FILES,
+  ...PUBLIC_METADATA_CACHE_FILES,
+  ...OVIE_DATA_FILES,
   // Lead intake and batch qualification parse and score data on the server.
   'apps/web/lib/leads/buyer-signals.ts',
   'apps/web/lib/leads/public-link-observation.ts',
@@ -270,9 +284,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/client/schema-db.ts',
   'apps/web/lib/db/client/types.ts',
   'apps/web/lib/db/creator-documents/task-recording.ts',
+  // JOV-16787 maps selection positions and keeps quotes without rendering.
+  'apps/web/lib/creator-documents/comment-anchor.ts',
   'apps/web/lib/db/fleet-task-scope.ts',
   'apps/web/lib/db/schema/action-executions.ts',
   'apps/web/lib/db/schema/api-keys.ts',
+  'apps/web/lib/db/schema/creator-person-facts.ts',
   'apps/web/lib/db/schema/enums.ts',
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
@@ -283,31 +300,25 @@ export const NON_RENDERING_FILES = new Set([
   // Email-signature icon key list and URL builder; the PNGs it names are
   // checked by tests/unit/lib/email-signature/social-icons.test.ts.
   'apps/web/lib/email-signature/social-icons.ts',
-  // Canonical-surface, design-taste and screenshot registries: data read by
-  // the catalog check and scripts; no route renders them (signed-in audit
-  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  // Canonical-surface, design-taste and screenshot registries (TRU-01 audit):
+  // no route renders them; check-screenshot-catalog.ts and suites prove them.
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
+  'apps/web/lib/agent-os/visual-defects/checklist.ts',
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
-  // Muse listing readiness + trust-surface-visual receipt emitter: JSON
-  // adapters over route-DOM artifacts; no route renders them. Unit suites
-  // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
+  // Muse listing readiness + trust-surface-visual receipt emitter: JSON data
+  // over route-DOM artifacts; no route renders them; suites + CLI prove (MAR-9).
   'apps/web/lib/agent-distribution/readiness.ts',
   'apps/web/lib/agent-distribution/trust-surface-visual.ts',
-  // Provider catalog import and release SQL writes (JOV-14403).
-  'apps/web/lib/discography/apple-music-catalog.ts',
-  'apps/web/lib/discography/apple-music-import.ts',
-  'apps/web/lib/discography/queries.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.
   'apps/web/lib/flags/registry.ts',
   'apps/web/lib/flags/server.ts',
-  'apps/web/lib/ingestion/flows/profile-creation.ts',
-  'apps/web/lib/ingestion/flows/social-platform-flow.ts',
-  'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
+  ...INGESTION_FLOW_FILES,
   // Repository guidance; no rendered route or application import consumes it.
+  'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',
   'apps/web/lib/rate-limit/agent-profile-config.ts',
   'apps/web/lib/rate-limit/agent-profile-limiters.ts',
@@ -339,6 +350,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
   'apps/web/lib/synthetic/crawl-content-fixture.ts',
   'apps/web/lib/synthetic/staging-release-fixture.ts',
+  // Provisioning is invoked only by the private launch operator CLI.
+  'apps/web/lib/synthetic/provision-private-launch-fixture.server.ts',
+  // Used by the standalone /you seed CLI and its tests.
+  'apps/web/lib/synthetic/you-proof-db-store.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
   'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
   'apps/web/lib/tasks/agent-assignment.server.ts',
@@ -400,18 +415,26 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/tools/merch-tools.ts',
   'apps/web/lib/merch/phrase-wearability.ts',
   'apps/web/lib/merch/source-candidates.ts',
-  // Release emails to fans: cron scheduling and sending, the monthly cap and
-  // its counter table, the test sink, and server-event and privacy registries.
-  // Only the crons and the email template consume them; no page renders them.
-  'apps/web/app/api/cron/schedule-release-notifications/route.ts',
-  'apps/web/app/api/cron/send-release-notifications/route.ts',
-  'apps/web/lib/db/schema/sender.ts',
-  'apps/web/lib/notifications/providers/recording-sink.ts',
-  'apps/web/lib/notifications/quota.ts',
-  'apps/web/lib/notifications/release-eligibility.ts',
-  'apps/web/lib/notifications/release-email-cap.ts',
-  'apps/web/lib/notifications/release-events.ts',
-  'apps/web/lib/notifications/service.ts',
+  // Server-only generation, receipt logging, and Printful persistence.
+  // Merch cards that display the results retain their own visual routing.
+  'apps/web/lib/merch/design-generation.ts',
+  'apps/web/lib/merch/generation-receipts.ts',
+  'apps/web/lib/merch/mockup-enrichment.ts',
+  // Today email HTML and signed review links have no browser route.
+  'apps/web/lib/content-universe/review-token.ts',
+  'apps/web/lib/content-universe/today-email.ts',
+  // Smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/music-resolver/in-house-contracts.ts',
+  'apps/web/lib/music-resolver/in-house-sources.ts',
+  'apps/web/lib/music-resolver/in-house.ts',
+  'apps/web/lib/music-resolver/match-confidence.ts',
+  'apps/web/lib/music-resolver/track-name-match.ts',
+  'apps/web/lib/music-resolver/version-classifier.ts',
+  'apps/web/lib/music-resolver/waterfall/adapters.ts',
+  'apps/web/lib/music-resolver/waterfall/identity.ts',
+  'apps/web/lib/music-resolver/waterfall/metadata.ts',
+  'apps/web/lib/music-resolver/waterfall/public-http.ts',
+  'apps/web/lib/music-resolver/waterfall/runner.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The
@@ -444,6 +467,8 @@ export const NON_RENDERING_FILES = new Set([
   // The Resend send call (server-only): a send budget, no markup. The transport
   // timeout and gateway wiring unit tests prove it.
   'apps/web/lib/email/gateway/resend-transport.ts',
+  // JOV-16631 adds comp card storage without any rendering consumers.
+  'apps/web/lib/db/schema/creator-comp-cards.ts',
   // Work version stacks (JOV-9226): the Drizzle table definitions. Nothing
   // renders them until the Files tab reads versions in a later change.
   'apps/web/lib/db/schema/library-version-stacks.ts',
@@ -456,40 +481,16 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/library/version-stacks.ts',
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
+  'apps/web/app/api/webhooks/resend/event-effects.ts',
+  'apps/web/app/api/webhooks/resend/route.ts',
   'apps/web/lib/youtube-library/classify.ts',
-  // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
-  // route, Drizzle table, and store/principal/resolve helpers. The /l/[code]
-  // and claim pages own paint; their route suites + create-read-reuse proof
-  // certify behavior.
-  'apps/web/app/api/links/route.ts',
-  'apps/web/lib/db/schema/smart-links.ts',
-  'apps/web/lib/smart-link-mvp/contract.ts',
-  'apps/web/lib/smart-link-mvp/page-metadata.ts',
-  'apps/web/lib/smart-link-mvp/principal.ts',
-  'apps/web/lib/smart-link-mvp/resolve.ts',
-  'apps/web/lib/smart-link-mvp/store.ts',
-  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
-  // server-side identity/grant store. Nothing renders them until the releases
-  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
-  'apps/web/lib/db/schema/work-access.ts',
-  'apps/web/lib/works/collaboration-policy.ts',
-  'apps/web/lib/works/shared-works.server.ts',
-  'apps/web/lib/works/work-identity.server.ts',
-  // Spotify outage resilience: the sign-up import retry and the claim reach
-  // hold. Queue jobs, the drain cron and server actions whose only UI-facing
-  // change is the message returned in the existing verification-pending state.
-  'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
-  'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
-  'apps/web/app/onboarding/actions/connect-spotify.ts',
-  'apps/web/lib/claim/claim-verification.server.ts',
-  // Pure claim/payment/proof records; their transition tests prove behavior.
-  'apps/web/lib/claim/claim-verification.ts',
-  'apps/web/lib/claim/reach-hold.ts',
-  'apps/web/lib/claim/reach-recheck-queue.server.ts',
-  'apps/web/lib/claim/reach-recheck.server.ts',
-  'apps/web/lib/ingestion/jobs/open-retry-job.ts',
-  'apps/web/lib/ingestion/jobs/spotify-import-retry.ts',
-  'apps/web/lib/ingestion/processor.ts',
-  'apps/web/lib/ingestion/scheduler.ts',
-  'apps/web/lib/onboarding/spotify-import-retry.ts',
+  // Audio upload matching and ISRC/query parsing (JOV-16718) compute data
+  // before any UI receives it. The matcher and parser unit suites cover them.
+  'apps/web/lib/audio/match-audio-upload.ts',
+  'apps/web/lib/smart-link-mvp/parse-input.ts',
+  'apps/web/lib/youtube-library/isrc.ts',
+  ...SMART_LINK_FILES,
+  ...PIPELINE_BACKEND_FILES,
+  ...PRIVACY_DATA_FILES,
+  ...EXTENSION_BACKEND_FILES,
 ]);

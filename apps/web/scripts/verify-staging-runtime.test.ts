@@ -139,7 +139,7 @@ describe('exact Preview runtime database attestation', () => {
           isolated => verifyStagingRuntime(isolated, f.fetchImpl),
           report
         )
-      ).resolves.toBe(1);
+      ).resolves.toBe(78);
       expect(delegate).not.toHaveBeenCalled();
       expect(report).toHaveBeenCalledExactlyOnceWith(
         'Preview runtime database proof failed; no journey started.'
@@ -245,7 +245,7 @@ describe('runtime proof before delegate execution', () => {
         },
         report
       )
-    ).resolves.toBe(1);
+    ).resolves.toBe(78);
     expect(delegate).not.toHaveBeenCalled();
     expect(JSON.stringify(report.mock.calls)).not.toContain(env.CRON_SECRET);
   });

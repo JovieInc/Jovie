@@ -106,9 +106,21 @@ const unguardedProducerSteps = new Map([
     'nightly-testing-agent.yml:mutation-hotspots',
     'Normalize mutation telemetry',
   ],
-  // JOV-7737: pull_request job with no secrets; uploads
-  // pr-visual-artifacts/ raw. Route it through the guard, then drop this.
-  ['pr-visual-review.yml:capture', 'Certify marketing route DOM invariants'],
+]);
+// Unguarded producer commands inside an otherwise guarded step: `file:job` →
+// step name and the one command it may leave unwrapped.
+const unguardedProducerCommands = new Map([
+  // JOV-7737: pull_request job with no secrets; uploads pr-visual-artifacts/
+  // raw. The DOM suite runs concurrently with the guarded exact-route suite
+  // and the guard's single producer stage cannot be entered twice at once.
+  // Route it through the guard, then drop this.
+  [
+    'pr-visual-review.yml:capture',
+    {
+      step: 'Capture exact marketing routes (marketing-routes.spec.ts)',
+      command: 'tests/product-screenshots/route-dom-certification.spec.ts',
+    },
+  ],
 ]);
 // Producer jobs whose safe uploads predate the staged-producer receipt.
 const producerStageExempt = new Set([
@@ -1018,35 +1030,6 @@ describe('Playwright artifact secret boundary', () => {
     }
   );
 
-  it('keeps every combined Storybook run on manual Axe with scanned Markdown evidence', () => {
-    const source = readCiWorkflowShellSource(join(workflowsRoot, 'ci.yml'));
-    const job = jobBlock(source, 'ci-storybook-surfaces');
-    const steps = workflowStepBlocks(job);
-    const surface = steps.find(step =>
-      step.startsWith(
-        '      - name: Run surface elevation matrix (Storybook)\n'
-      )
-    );
-    const upload = steps.find(step =>
-      step.startsWith(
-        '      - name: Upload combined Storybook failure evidence\n'
-      )
-    );
-
-    expect(surface).toContain("JOVIE_STORYBOOK_MANUAL_AXE: '1'");
-    expect(surface).not.toContain('JOVIE_LIVE_STORYBOOK_CERT');
-    expect(surface).toContain('guard-playwright-artifacts.mjs" --run --');
-    expect(surface).toContain('tests/e2e/storybook-sheet.spec.ts');
-    expect(surface).toContain("PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'");
-    expect(yamlPropertyBlock(job, 'env', 4)).not.toContain(
-      'PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN'
-    );
-    expect(upload).toContain(
-      'uses: ./.github/actions/upload-safe-playwright-artifact'
-    );
-    expect(upload).toContain("allow-markdown: 'true'");
-  });
-
   it('redacts smoke and full E2E error context and keeps golden-path keyframes off the failure upload', () => {
     const source = readCiWorkflowShellSource(join(workflowsRoot, 'ci.yml'));
     for (const [jobId, stepName] of [
@@ -1083,9 +1066,17 @@ describe('Playwright artifact secret boundary', () => {
       producerSteps(job).flatMap(({ step }) => {
         const exempt = unguardedProducerSteps.get(`${file}:${id}`);
         if (exempt === '*' || exempt === step.name) return [];
-        return unguardedProducerLines(String(step.run)).map(
-          line => `${file}:${id}:${step.name}:${line}`
-        );
+        const command = unguardedProducerCommands.get(`${file}:${id}`);
+        return unguardedProducerLines(String(step.run))
+          .filter(
+            line =>
+              !(
+                command !== undefined &&
+                command.step === step.name &&
+                line.includes(command.command)
+              )
+          )
+          .map(line => `${file}:${id}:${step.name}:${line}`);
       })
     );
     expect(violations).toEqual([]);
@@ -1985,7 +1976,6 @@ ${fixtureCheckout}
       expect(step?.run).toBeDefined();
       expect(step?.['continue-on-error']).toBeUndefined();
       const expressions: Record<string, string> = {
-        'github.event.inputs.test_filter': filter,
         'matrix.browser': 'firefox',
         'matrix.shard': '4',
       };
@@ -2037,6 +2027,7 @@ ${fixtureCheckout}
             PATH: `${bin}:${dirname(process.execPath)}:${process.env.PATH}`,
             PLAYWRIGHT_ARTIFACT_PATHS: 'apps/web/test-results',
             PIPELINE_TEST_OUTCOME: outcome,
+            TEST_FILTER: filter,
           }),
         }
       );

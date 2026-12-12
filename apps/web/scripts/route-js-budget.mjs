@@ -26,9 +26,9 @@ import { gzipSync } from 'node:zlib';
 
 import {
   budgetJsBytes,
-  chunkContributions,
   printGroupRows,
   printRows,
+  reportRouteContributions,
 } from './route-js-diagnostics.mjs';
 
 export { budgetJsBytes } from './route-js-diagnostics.mjs';
@@ -288,6 +288,16 @@ export function collectFirstLoadFiles(nextDir) {
   return [...routes.entries()].map(([route, files]) => ({ route, files }));
 }
 
+/** Use the same manifest for each route as the corresponding budget verdict. */
+export function collectDiagnosticFiles(nextDir) {
+  return [
+    ...collectRouteFiles(nextDir),
+    ...collectFirstLoadFiles(nextDir).filter(
+      row => !isAuthedAppRoute(row.route)
+    ),
+  ];
+}
+
 export function measureFirstLoadJs(nextDir) {
   return measureRouteJs(nextDir, collectFirstLoadFiles(nextDir));
 }
@@ -436,6 +446,7 @@ function parseArgs(argv) {
     json: false,
     write: false,
     explainRoute: undefined,
+    artifactPath: process.env.ROUTE_JS_DIAGNOSTIC_ARTIFACT,
   };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -443,6 +454,8 @@ function parseArgs(argv) {
     else if (arg === '--budgets') options.budgetsPath = resolve(argv[++index]);
     else if (arg === '--json') options.json = true;
     else if (arg === '--write') options.write = true;
+    else if (arg === '--diagnostic-artifact')
+      options.artifactPath = resolve(argv[++index]);
     else if (arg === '--explain-route') options.explainRoute = argv[++index];
     else throw new Error(`Unknown argument: ${arg}`);
   }
@@ -490,21 +503,15 @@ function main() {
   const explain = new Set([
     ...result.app.violations.map(row => row.route),
     ...result.first.violations.map(row => row.route),
+    ...(result.groups?.violations ?? []).map(row => row.route),
     ...(options.explainRoute ? [options.explainRoute] : []),
   ]);
-  if (explain.size) {
-    const files = [
-      ...collectRouteFiles(options.nextDir),
-      ...collectFirstLoadFiles(options.nextDir),
-    ];
-    for (const row of chunkContributions(options.nextDir, files, explain)) {
-      console.error(
-        `Initial JS contributors for ${row.route} (${row.gzipBytes} gzip bytes):`
-      );
-      for (const chunk of row.chunks.slice(0, 5))
-        console.error(`  ${chunk.gzipBytes} gzip bytes  ${chunk.file}`);
-    }
-  }
+  reportRouteContributions(
+    options.nextDir,
+    collectDiagnosticFiles,
+    explain,
+    options.artifactPath
+  );
   const forbidden = findForbiddenClientCode(options.nextDir);
   for (const hit of forbidden) {
     console.error(

@@ -80,5 +80,15 @@ describe('WaitlistIntakeChat', () => {
         name: 'What artist name should Jovie use for your release context?',
       })
     ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(
+      screen.getByRole('textbox', {
+        name: 'What are you working on or releasing next?',
+      })
+    ).toHaveAttribute(
+      'placeholder',
+      'A single, EP, tour, launch, or catalog update'
+    );
   });
 });

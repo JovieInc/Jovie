@@ -92,6 +92,29 @@ describe('NativeReturnPage (native auth bounce)', () => {
     expect(screen.queryByText('Jovie Desktop')).toBeNull();
   });
 
+  it('returns the Mac attempt to its own callback scheme', () => {
+    const attempt = 'a'.repeat(43);
+    setPathname('/auth/macos/complete');
+    setSearchParams(`code=${CODE}&state=${STATE}&native_attempt=${attempt}`);
+    render(<NativeReturnPage />);
+
+    expect(
+      screen.getByRole('link', { name: 'Return to Jovie' })
+    ).toHaveAttribute(
+      'href',
+      `ie.jov.jovie.mac://auth/complete?native_attempt=${attempt}&code=${CODE}&state=${STATE}`
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('does not launch a Mac callback from the Electron bounce path', () => {
+    setSearchParams(
+      `client=macos&code=${CODE}&state=${STATE}&native_attempt=${'a'.repeat(43)}`
+    );
+    render(<NativeReturnPage />);
+    expect(screen.queryByTestId('native-protocol-launcher')).toBeNull();
+  });
+
   it('shows the desktop return code for when the deep link cannot reach the app', () => {
     setSearchParams(
       `code=${CODE}&state=${STATE}&desktop_flow=${FLOW}&return_code=BCDFGHJK`

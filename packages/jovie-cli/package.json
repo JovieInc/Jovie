@@ -2,7 +2,7 @@
   "name": "@jovie/cli",
   "private": false,
   "type": "module",
-  "description": "Jovie for AI agents: extract public creator data, create Spotify artist profiles, and read public artist data. CLI + MCP server + agent skill.",
+  "description": "Make free smart links from an ISRC or music URL. Create artist profiles and look up public data.",
   "keywords": [
     "mcp",
     "mcp-server",
@@ -13,7 +13,11 @@
     "artist",
     "spotify",
     "link-in-bio",
-    "cli"
+    "cli",
+    "smart-link",
+    "isrc",
+    "music-links",
+    "release"
   ],
   "mcpName": "io.github.JovieInc/jovie",
   "license": "Apache-2.0",
@@ -48,11 +52,11 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=24.22.3"
+    "node": ">=24.24.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "chaos:gate": "node scripts/chaos-blackbox.mjs --bin dist/cli.js --profile pr && node scripts/chaos-mutation-proof.mjs --dist dist",
+    "chaos:gate": "node scripts/chaos-blackbox.mjs --bin dist/cli.js --profile pr --boundary-checks && node scripts/chaos-mutation-proof.mjs --dist dist",
     "dev": "tsx src/cli.ts",
     "lint": "biome check .",
     "pack:dry": "tsx scripts/pack-dry.ts",

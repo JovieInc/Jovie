@@ -43,3 +43,15 @@ compatibility tests. The existing canonical lane coverage selector also runs
 these tests and enforces 90% combined branch coverage on the managed CLI/installer.
 
 The board bridge answers authenticated DMs from `claude` and `summer` through the existing hosted agent: persist the response before send, use a stable reply correlation ID, and ack only after hub acceptance. An unknown runtime outcome is held for reconciliation rather than another paid thread. The existing 24/day cap covers direct and board work. `bash scripts/hyperagent/install-board-bridge.sh` installs it through launchd (macOS) or the systemd user unit (Linux). `doppler run --project agent-mesh --config prd --no-fallback` injects `MESH_HUB_TOKEN_HYPERAGENT`; no token files. Stop the old consumer only when idle, preserve run counters and pending reply state, and disable autostart before moving hosts. The installer retains the prior script as `.prev`. No OAuth, approval, model, or budget change.
+
+## Jovie checkout setup
+
+Set the Hyperagent post-checkout command for JovieInc/Jovie to
+`bash scripts/hyperagent/post-checkout.sh`. It runs the frozen dependency
+install, then checks that Git points at the tracked, executable pre-commit
+and pre-push hooks. Setup fails if the hooks are unavailable.
+
+The live rollout for JOV-13136 requires the audits on `cmwnun8kw` before
+editing agent settings. In a fresh Hyperagent checkout, confirm setup reports
+that both hooks are executable, then run a dry push from a scratch branch and
+confirm the pre-push gate runs.

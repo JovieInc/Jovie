@@ -27,6 +27,7 @@ The harness, not the model, owns:
 | Execution attempts: stable action phases fence boundary replay. The dual-format reader supports immutable candidate ownership and terminal recovery; its incompatible writer remains disabled pending verified reader/writer readiness. Enabled recovery publishes only the reserved winner and seals unknown boundaries without another attempt or grant | `execution_attempt.py` |
 | One open PR per issue: branch or `linear-issue-id` marker; an unreadable PR list claims nothing | `in_flight_issues()` |
 | Per-agent WIP cap (Tim 2026-11-22, finish before starting; supersedes the 2026-10-12 no-ceiling rule): a lane whose unheld open PRs fill its `pr-wip-policy.json` cap takes no new issue (`wip-cap`, with the PRs to land first) and spends its seats on repairs, which never consult the cap; `claude/` is capped on the lane's own dated PRs. Quota and CI capacity still gate first | `new_issue_budget()`, `pr_wip.admit()` |
+| Claim-key admission (JOV-17144): **Admit by claim key. Size each sub-lane from live idle seats. Gate a publish only on a conflict on the same claim key.** Marketing and design code sub-lanes use `live_idle_seats()` instead of a static Todo depth; `priority_admission` skips a candidate when another issue already holds its claim key; `pr-open` embeds `<!-- work-claim-key:… -->` and marketing-surface publishes bypass producer `wip-cap` unless another open PR owns the same key. Homepage composition (`HomepageEditorial.tsx`, `(home)/`) is one key; other homepage/marketing section components are separate keys (`lane_claim_key.py`) | `claim_admission.py`, `priority_admission.py`, `pr_wip.admit()`, doctor `claim-admission` |
 | Workstreams: one classifier for intake and backlog (`ws:<key>` label override, else ordered rules); exact normalized-title duplicates admit only the oldest (`duplicate-candidate:<JOV>`); order = explicit Urgent → dispatch-next in the admitted pool → tier (aged or CI/Symphony-throughput) → aged priority → workstream rank → age | `workstreams.py`, `pool_rejections()`, `admission_order()` |
 | File-overlap admission: declared paths, then the workstream map, are compared with the cached open-PR inventory and In Progress lane tasks; hot control-plane and duplicate migration-number collisions wait, shared/generated files sequence, other overlaps flag | `file_overlap.py`, `overlap_inventory()` |
 | Hotspot admission (JOV-7708): an issue whose predicted touch set (named file paths, else its workstream area; Symphony-throughput = the lanes harness) hits a hotspot an open, non-parked PR holds waits as `hotspot-held:<path>#<pr>`. Hotspots = a static seed (lanes harness, `code-flags.ts`, command/product-truth registries, `node-environment-files.json`, `destructive-red-drift.baseline.json`) plus any file two open PRs touch; an unreadable file list admits ungated | `pool_rejections()`, `hotspot_holds()`, `open_hotspot_holds()` |
@@ -707,6 +708,27 @@ Unset preserves existing placement. To roll back, remove only those three
 drop-ins and reload the user systemd configuration; active workers keep their
 existing environment until they finish. Security scans and disk guards are unchanged.
 
+Gem's SSH preflight runner also supports a dedicated workspace volume. Put a
+canonical absolute path in the owner-only `~/.config/jovie-lanes/remote-preflight-root`
+file (mode `600`), pointing to an existing directory on a separate filesystem
+owned by the runner user (mode `700`). Bundle uploads, checkouts, and temporary
+files share that root. The host-wide slot covers checkout, dependency installation,
+and checks. An unavailable volume or insufficient reserve returns the existing
+backend-handoff result, so the same checks can run on another backend.
+
+Gem shares ten checkout permits across lane, binding, maintenance and SSH
+preflight jobs. An idle lane keeps no installed checkout. When a worker exits,
+published work is removed and unpublished source is first verified in private
+recovery on `/srv/cache`. A failed removal keeps the permit occupied. The
+dispatcher reconciles interrupted permits. Old directories count toward the
+cap and are drained through approved operator manifests. Query current checkout
+directory pressure without creating anything with
+`python3 ~/.local/state/jovie-lanes/current/checkout_capacity.py observe`.
+For release proof, Gem can restore the pinned compiler packages under
+`/srv/cache/<runner>/jovie-release-dependencies/<pnpm-lock-sha256>` using an
+immutable Git export and a frozen pnpm install. The updater checks the owner,
+path, both lockfiles, tool versions and package pins before using this cache.
+
 The Linux wake service shares the main service's declarative environment and
 resource drop-ins through ordered `50-main-*.conf` links. Subscription pool and
 Claude-disabled policies therefore follow the same source files. The installer
@@ -819,11 +841,15 @@ admission ceiling, account scope, service, or purchasing policy changes here.
 (default 2) detached worktrees per repository, each installed and with a warm web
 `tsbuildinfo`, under `$JOVIE_CACHE_ROOT/worktree-pool/<hash of git common dir>/`
 (default `~/.cache/jovie`). Taking a slot is `git worktree move` + checkout of the new
-branch + an incremental install. A fill is one detached process per pool (flock), runs
-after every take, rebuilds slots older than 3 days, and never builds below
-`JOVIE_WORKTREE_POOL_MIN_FREE_GB` (default 30). `disk_guard` drains idle slots once free
-space is under that same floor, so a sweep and a refill never fight. Disk-cleanup agents
-must leave `~/.cache/jovie` and the pnpm store (`pnpm store path`) alone; use
+branch + an incremental install. Detached fills serialize across repositories sharing
+one cache root. A fill rebuilds slots older than three days and adds one slot at a time.
+The actual pool filesystem must retain the larger of
+`JOVIE_WORKTREE_POOL_MIN_FREE_GB` (default 30 GiB) and the dispatcher's disk floor plus
+1 GiB. A fresh slot also requires a 7 GiB build reserve before allocation. The filler
+checks retention again before publishing readiness and discards an unpublished slot if
+a concurrent writer spent the margin. Recycle and the disk pressure sweep use the
+retention floor, so a newly built slot can remain available when another refill cannot
+safely start. Disk-cleanup agents must leave `~/.cache/jovie` and the pnpm store (`pnpm store path`) alone; use
 `scripts/agent/worktree-new --drain` to reclaim pool space. Tests and
 `JOVIE_WORKTREE_POOL=0` never touch the pool.
 Per-slot directory locks span claim/move and recycle/ready publication; stale fill
@@ -935,6 +961,22 @@ Needs-human, obsolete and ladder-exhausted share one PR comment marked
 `<!-- symphony-surface pr=N head=SHA -->`. Hold nags are at most one per PR per head per 24h.
 Escalating, ladder-exhausted and surfaced PRs count toward the terminal cap (`slots × 4`)
 via `lane-fix-escalating` / `lane-fix-exhausted`.
+
+The existing `gem:lanes-tick` runs escalation reconciliation when due (by default every
+1,800 seconds). The six-hour progress window uses the newest timestamp from the exact current
+head commit, pending escalation, or rung for that head. Labels, comments, and other heads do
+not restart it. `updatedAt` is a fallback only when the head is valid and those timestamps are
+unavailable. A failed labeled-PR read does not advance the reconcile stamp; missing head
+identity, unreadable commit data, or a nonempty commit list that does not contain the head
+leaves that PR untouched and records the reason in the stamp.
+
+For a reconciliation repair, verify red/green with the existing
+`lanes-selftest-changed-tests` guard and `scripts/tests/test_escalation_reconcile.py`. To close
+the runtime ticket, match the installed Gem bundle digest/source revision and the PR's current
+head to the action in `runs/escalation-reconcile.jsonl`. For a bot-touched stalled head,
+require `progressAgeS` with a current-head `progressSource` (not `updatedAt`) and the applied
+`disposition` within one due interval of eligibility. The next ordinary reconcile stamp must
+confirm no repeat or error.
 
 Non-PR intake files one Linear issue immediately (JOV-13077, Tim 2026-11-19: Linear is the
 single source of truth): one issue per fingerprint, labeled `remediation`, `agent-ready` and

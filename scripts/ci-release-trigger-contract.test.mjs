@@ -91,7 +91,7 @@ test('CI prevention verifier runs for every source PR and exact merge-group head
   );
   assert.match(
     ciFastAggregateBlock,
-    /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
+    /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-fast-remaining-shards,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
   );
   assert.match(
     ciFastAggregateBlock,
@@ -100,6 +100,14 @@ test('CI prevention verifier runs for every source PR and exact merge-group head
   assert.match(
     ciFastAggregateBlock,
     /REMAINING_RESULT: \$\{\{ needs\.ci-fast-remaining\.result \}\}/
+  );
+  assert.match(
+    ciFastAggregateBlock,
+    /REMAINING_SHARDS_RESULT: \$\{\{ needs\.ci-fast-remaining-shards\.result \}\}/
+  );
+  assert.match(
+    ciFastAggregateBlock,
+    /if \[\[ "\$GITHUB_EVENT_NAME" == "merge_group" \]\]; then\n\s+REMAINING_RESULT="\$REMAINING_SHARDS_RESULT"\n\s+fi\n\s+if \[\[/
   );
   assert.match(
     ciFastAggregateBlock,
@@ -117,6 +125,18 @@ test('CI prevention verifier runs for every source PR and exact merge-group head
   assert.doesNotMatch(
     ciFastAggregateBlock,
     /name: Validate CI\/release incident prevention contract|ci-release-incident-contract/
+  );
+});
+
+test('desktop bundle budgets block Mac-selected merge groups on Linux', () => {
+  assert.match(
+    ciPathChangesBlock,
+    /run_desktop_bundle_budget: \$\{\{ steps\.detect\.outputs\.run_macos \|\| 'false' \}\}/
+  );
+  assert.match(ciFastRemainingBlock, /runs-on: ubuntu-24\.04/);
+  assert.match(
+    ciFastRemainingBlock,
+    /name: Fetch base-branch history[\s\S]*name: Check desktop bundle budget before merge\n\s+if: \$\{\{ github\.event_name == 'merge_group' && matrix\.shard == 2 && needs\.ci-path-changes\.outputs\.run_desktop_bundle_budget == 'true' \}\}\n\s+run: pnpm --filter @jovie\/desktop run test:bundle-size/
   );
 });
 

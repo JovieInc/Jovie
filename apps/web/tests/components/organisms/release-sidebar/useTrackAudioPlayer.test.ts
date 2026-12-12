@@ -385,7 +385,7 @@ describe('useTrackAudioPlayer', () => {
 
     expect(mockAudio.pause).toHaveBeenCalledTimes(pauseCallsBeforeStop + 1);
     expect(mockAudio.src).toBe('');
-    expect(firstMount.result.current.playbackState).toEqual({
+    expect(firstMount.result.current.playbackState).toMatchObject({
       activeTrackId: null,
       isPlaying: false,
       playbackStatus: 'idle',

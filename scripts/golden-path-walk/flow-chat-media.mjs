@@ -9,49 +9,99 @@
 //
 // Use Google Chrome (BROWSER_CHANNEL=chrome): Playwright's bundled Chromium
 // has no H.264 decoder, and real uploads are mostly H.264.
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import signInReturningCanary from './signin.mjs';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/iu;
 
-function makeFixtures() {
+// Chrome draws the fixtures itself, so the run needs no ffmpeg (runners don't
+// ship it) and no binary in the repo: a 640x360 PNG from a canvas, and a 6 s
+// H.264 MP4 recorded from that canvas with MediaRecorder.
+async function makeFixtures(page) {
+  const { png, mp4 } = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 360;
+    const ctx = canvas.getContext('2d');
+    const colors = [
+      '#e5e5e5',
+      '#d4c84a',
+      '#4ac8d4',
+      '#4ad46a',
+      '#c84ad4',
+      '#d44a4a',
+      '#4a5ad4',
+    ];
+    const draw = ms => {
+      colors.forEach((color, i) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(
+          (i * 640) / colors.length,
+          0,
+          640 / colors.length + 1,
+          360
+        );
+      });
+      ctx.fillStyle = '#111';
+      ctx.fillRect(0, 280, 640, 80);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 40px sans-serif';
+      ctx.fillText(`chat smoke ${(ms / 1000).toFixed(1)} s`, 24, 334);
+    };
+    const toBase64 = bytes => {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000)
+        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    };
+
+    draw(0);
+    const still = canvas.toDataURL('image/png').split(',')[1];
+
+    const mimeType = [
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+    ].find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) throw new Error('this Chrome cannot record an H.264 MP4');
+    const recorder = new MediaRecorder(canvas.captureStream(24), {
+      mimeType,
+      videoBitsPerSecond: 600_000,
+    });
+    const chunks = [];
+    recorder.ondataavailable = event => {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
+    const stopped = new Promise(resolve => {
+      recorder.onstop = resolve;
+    });
+    recorder.start(500);
+    const started = performance.now();
+    await new Promise(resolve => {
+      const timer = setInterval(() => {
+        const ms = performance.now() - started;
+        draw(ms);
+        if (ms >= 6000) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, 1000 / 24);
+    });
+    recorder.stop();
+    await stopped;
+    const clip = new Uint8Array(await new Blob(chunks).arrayBuffer());
+    if (clip.length < 1024)
+      throw new Error(`recorded MP4 is ${clip.length} bytes`);
+    return { png: still, mp4: toBase64(clip) };
+  });
+
   const dir = mkdtempSync(join(tmpdir(), 'chat-media-'));
   const image = join(dir, 'chat-smoke-still.png');
   const video = join(dir, 'chat-smoke-clip.mp4');
-  const ffmpeg = (...args) =>
-    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...args]);
-  ffmpeg(
-    '-f',
-    'lavfi',
-    '-i',
-    'testsrc2=size=640x360:rate=1',
-    '-frames:v',
-    '1',
-    image
-  );
-  ffmpeg(
-    '-f',
-    'lavfi',
-    '-i',
-    'testsrc2=size=640x360:rate=24:duration=6',
-    '-f',
-    'lavfi',
-    '-i',
-    'sine=frequency=440:duration=6',
-    '-c:v',
-    'libx264',
-    '-pix_fmt',
-    'yuv420p',
-    '-c:a',
-    'aac',
-    '-movflags',
-    '+faststart',
-    '-shortest',
-    video
-  );
+  writeFileSync(image, Buffer.from(png, 'base64'));
+  writeFileSync(video, Buffer.from(mp4, 'base64'));
   return { image, video };
 }
 
@@ -63,13 +113,13 @@ export default async function flowChatMedia({
   email,
   ORIGIN,
 }) {
-  const fixtures = makeFixtures();
   await signInReturningCanary({ page, snap, settle, otp, email, ORIGIN });
 
   await page.goto(`${ORIGIN}/app/chat`, { waitUntil: 'domcontentloaded' });
   const input = page.getByRole('textbox', { name: 'Chat Message Input' });
   await input.waitFor({ state: 'visible', timeout: 30000 });
   await settle(1500);
+  const fixtures = await makeFixtures(page);
 
   // The paperclip opens this hidden input; setting it directly is the same
   // path a picked file takes (useChatFileAttachments).

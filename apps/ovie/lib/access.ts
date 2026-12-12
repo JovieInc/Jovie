@@ -16,6 +16,10 @@ export function isPublicEntry(
   if (!['GET', 'HEAD'].includes(method)) return false;
   return (
     pathname === '/signin' ||
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/apple-touch-icon.png' ||
+    pathname === '/web-app-manifest-192x192.png' ||
+    pathname === '/web-app-manifest-512x512.png' ||
     pathname.startsWith('/_next/static/') ||
     pathname === '/_next/image' ||
     pathname === '/favicon.ico'

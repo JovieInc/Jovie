@@ -1,0 +1,24 @@
+{
+  "doc": "Session cost ceiling for Claude Code sessions. Policy: JovieInc/ci canon/AGENT-BUDGET.md. Hook: .claude/hooks/session-budget.mjs. Tim approved 300K context or $20 per session on 2026-12-06 (JOV-16737). List prices come from the repo model map (ops/registry/capacity.json modelFamilies); only the cache multipliers live here.",
+  "ceiling": {
+    "contextTokens": 300000,
+    "costUsd": 20
+  },
+  "escalateMultiple": 2,
+  "alertIssue": {
+    "identifier": "JOV-16737",
+    "id": "461b6150-4656-4070-97d4-88ac342bd7a0"
+  },
+  "cacheWriteMultiplier": {
+    "5m": 1.25,
+    "1h": 2
+  },
+  "cacheReadMultiplier": {
+    "default": 0.1,
+    "opus@5.5": 0.05,
+    "sonnet@5.5": 0.05,
+    "fable@5.1": 0.025,
+    "fable@5.2": 0.025
+  },
+  "cacheMultipliersAsOf": "2026-12-06, Claude API prompt-caching economics"
+}

@@ -69,6 +69,14 @@ describe('IsrcLanding', () => {
     fireEvent.change(invalid, { target: { value: 'NOPE' } });
     fireEvent.blur(invalid);
 
+    expect(await within(editor).findByRole('alert')).toHaveTextContent(
+      'ISRC must be 12 letters and digits'
+    );
+    expect(invalid).toHaveValue('NOPE');
+    fireEvent.click(
+      within(editor).getByRole('button', { name: 'Discard draft for ISRC' })
+    );
+
     await waitFor(() => {
       expect(
         within(editor).getByRole('button', { name: /Edit ISRC/ })

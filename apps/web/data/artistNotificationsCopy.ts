@@ -171,7 +171,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
   reactivation: {
     headline: 'Notify listeners for you.',
     subhead:
-      'When new music drops or a nearby show is coming up, Jovie brings the right listeners back.',
+      'When new music launches or a nearby show is coming up, Jovie brings the right listeners back.',
     workflow: {
       columns: ['Trigger', 'Audience', 'Message', 'Destination'],
       rows: [
@@ -191,29 +191,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
         },
       ],
     },
-    outputs: [
-      {
-        id: 'release-alerts',
-        label: 'Drive streams',
-        title: 'New music gets another listening moment.',
-        detail: 'Subscribers go straight to the latest release.',
-        destination: 'Email -> release page',
-      },
-      {
-        id: 'nearby-show-alerts',
-        label: 'Move ticket intent',
-        title: 'Nearby shows get another ticket window.',
-        detail: 'The right city sees the date while it still matters.',
-        destination: 'Alert -> ticket page',
-      },
-      {
-        id: 'thank-you',
-        label: 'Bring listeners back',
-        title: 'Every send creates a real reason to return.',
-        detail: 'No campaign writing. Just a clean next tap.',
-        destination: 'Repeat visit -> artist profile',
-      },
-    ],
+    outputs: [],
   },
   benefits: {
     headline: 'Bring listeners back when it matters.',
@@ -244,7 +222,7 @@ export const ARTIST_NOTIFICATIONS_COPY = {
       {
         question: 'How does Jovie bring listeners back?',
         answer:
-          'Jovie turns captured audience into repeat visits. When new music drops or a nearby show matters, subscribers get a clean notification that sends them back to the right release or ticket page.',
+          'Jovie turns captured audience into repeat visits. When new music launches or a nearby show matters, subscribers get a clean notification that sends them back to the right release or ticket page.',
       },
       {
         question: 'What kinds of moments can Jovie turn into notifications?',

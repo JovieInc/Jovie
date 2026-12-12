@@ -18,6 +18,7 @@ export async function bundleDesktopPreload({
     external: ['electron'],
     format: 'cjs',
     logLevel: 'info',
+    minifyWhitespace: true,
     outfile,
     platform: 'node',
     target: 'node22',

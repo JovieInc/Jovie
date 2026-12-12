@@ -13,12 +13,21 @@ vi.mock('./ViewTable', () => ({ ViewTable: () => <div /> }));
 vi.mock('@/components/shell/Sparkline', () => ({ Sparkline: () => <div /> }));
 
 import { SharedViewPage } from './SharedViewPage';
+import { ViewRenderer } from './ViewRenderer';
 
-const view = {
-  title: 'Weekly snapshot',
-  spec: SAMPLE_VIEW_SPEC,
-  updatedAt: new Date('2026-11-22T00:00:00Z'),
-};
+const title = 'Weekly snapshot';
+
+function renderSharedView() {
+  return render(
+    <SharedViewPage
+      title={title}
+      token={TOKEN}
+      updatedAt='2026-11-22T00:00:00.000Z'
+    >
+      <ViewRenderer spec={SAMPLE_VIEW_SPEC} />
+    </SharedViewPage>
+  );
+}
 
 describe('SharedViewPage', () => {
   beforeEach(() => {
@@ -27,12 +36,16 @@ describe('SharedViewPage', () => {
     fetchMock.mockReset();
   });
 
-  it('shows the signup prompt to signed-out visitors and tracks the click', () => {
-    render(<SharedViewPage view={view} token={TOKEN} signedIn={false} />);
+  it('shows the signup prompt to signed-out visitors and tracks the click', async () => {
+    fetchMock.mockResolvedValue({ state: 'anonymous' });
+    renderSharedView();
+    expect(screen.getByRole('heading', { name: title })).toBeVisible();
+    expect(screen.queryByTestId('view-signup-card')).toBeNull();
+    expect(track).not.toHaveBeenCalled();
+    const signUp = await screen.findByRole('link', { name: 'Sign up' });
     expect(track).toHaveBeenCalledWith('shared_view_viewed', {
       signedIn: false,
     });
-    const signUp = screen.getByRole('link', { name: 'Sign up' });
     expect(signUp.getAttribute('href')).toBe('/signup?ref=view');
     fireEvent.click(signUp);
     expect(track).toHaveBeenCalledWith('shared_view_signup_click');
@@ -40,14 +53,16 @@ describe('SharedViewPage', () => {
   });
 
   it('saves a view for signed-in users and routes to the copy', async () => {
-    fetchMock.mockResolvedValue({
+    fetchMock.mockResolvedValueOnce({ state: 'can-save' }).mockResolvedValue({
       url: 'https://jov.ie/v/n',
       token: 'n'.repeat(32),
       created: true,
     });
-    render(<SharedViewPage view={view} token={TOKEN} signedIn />);
+    renderSharedView();
     expect(screen.queryByTestId('view-signup-card')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Save as dashboard' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Save as dashboard' })
+    );
     expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith(`/v/${'n'.repeat(32)}`)
@@ -60,9 +75,13 @@ describe('SharedViewPage', () => {
   });
 
   it('shows an inline error and re-enables the button on failure', async () => {
-    fetchMock.mockRejectedValue(new Error('boom'));
-    render(<SharedViewPage view={view} token={TOKEN} signedIn />);
-    fireEvent.click(screen.getByRole('button', { name: 'Save as dashboard' }));
+    fetchMock
+      .mockResolvedValueOnce({ state: 'can-save' })
+      .mockRejectedValue(new Error('boom'));
+    renderSharedView();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Save as dashboard' })
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not save this view'
     );
@@ -72,15 +91,29 @@ describe('SharedViewPage', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('shows In your dashboards when the viewer owns the view', () => {
-    render(
-      <SharedViewPage view={view} token={TOKEN} signedIn viewerOwnsView />
-    );
-    expect(
-      screen.queryByRole('button', { name: 'Save as dashboard' })
-    ).toBeNull();
-    expect(
-      screen.getByRole('link', { name: 'In your dashboards' })
-    ).toHaveAttribute('href', '/app/dashboards');
+  it.each(['owner', 'saved'])(
+    'shows the dashboard link for a viewer with state %s',
+    async state => {
+      fetchMock.mockResolvedValue({ state });
+      renderSharedView();
+      expect(
+        await screen.findByRole('link', { name: 'In your dashboards' })
+      ).toHaveAttribute('href', '/app/dashboards');
+      expect(
+        screen.queryByRole('button', { name: 'Save as dashboard' })
+      ).toBeNull();
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/views/${TOKEN}`,
+        expect.objectContaining({ cache: 'no-store' })
+      );
+    }
+  );
+
+  it('keeps the view readable when viewer state is unavailable', async () => {
+    fetchMock.mockRejectedValue(new Error('offline'));
+    renderSharedView();
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeVisible();
+    expect(screen.getByTestId('view-renderer')).toBeVisible();
+    expect(track).not.toHaveBeenCalled();
   });
 });

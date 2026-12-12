@@ -19,6 +19,10 @@
  *   5. sub-nav       app routes render RouteSegmentControl with surface='ghost'
  *                    (the one flat sub-navigation treatment). Plate-rail uses
  *                    are ratcheted the same way.
+ *   6. app shells    each app declares the three-screen contract; existing
+ *                    pane and gesture gaps are ratcheted by app and rule.
+ *   7. primary focus registry targets exist in owner sources; route targets
+ *                    stay wired in primary-focus-registry.ts (JOV-16975).
  *
  * Usage: node scripts/invariants/shell-ia.mjs [--update] [--json]
  */
@@ -32,6 +36,7 @@ import {
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { reaches, routeFiles } from '../layout-guard-pen-contracts.mjs';
+import { checkPrimaryFocus } from './shell-ia-primary-focus.mjs';
 
 export const SHELL_IA_INVARIANT_ID = 'JOV-INV-047';
 const DEFAULT_ROOT = path.resolve(
@@ -81,9 +86,154 @@ export function readRegistry(root = DEFAULT_ROOT) {
 }
 
 function exportsName(text, name) {
-  return new RegExp(
-    `export\\s+(?:default\\s+)?(?:async\\s+)?(?:function|const|class|let)\\s+${name}\\b|export\\s*\\{[^}]*\\b${name}\\b[^}]*\\}`
+  const declared = new RegExp(
+    `export\\s+(?:default\\s+)?(?:async\\s+)?(?:function|const|class|let)\\s+${name}\\b`
   ).test(text);
+  return (
+    declared ||
+    [...text.matchAll(/\bexport\s*\{([^}]*)\}/g)].some(([, names]) =>
+      names.split(',').some(
+        entry =>
+          entry
+            .trim()
+            .split(/\s+as\s+/)
+            .at(-1) === name
+      )
+    )
+  );
+}
+
+const DEBT_KEYS = ['rawChrome', 'plateSubNav', 'threeScreen'];
+const REQUIRED_APP_SHELLS = {
+  ios: 'apps/ios',
+  macos: 'apps/macos',
+  ovie: 'apps/ovie',
+  desktop: 'apps/desktop',
+  'mobile-web': 'apps/web',
+};
+// Existing internal, documentation, browser-extension and separate product apps.
+const NON_SHELL_APPS = new Set([
+  'apps/console',
+  'apps/docs',
+  'apps/eve-pilot',
+  'apps/extension',
+  'apps/should-i-make',
+]);
+const IOS_POLICY = 'apps/ios/Jovie/Features/AppShell/AppShellTabBar.swift';
+const IOS_UI_TEST = 'apps/ios/JovieUITests/JovieUITests.swift';
+
+function readSource(root, source) {
+  if (
+    typeof source !== 'string' ||
+    !/^apps\/[\w/.-]+\.(?:swift|tsx?)$/.test(source) ||
+    source.split('/').includes('..')
+  )
+    return '';
+  const file = path.join(root, source);
+  if (!existsSync(file) || !statSync(file).isFile()) return '';
+  return readFileSync(file, 'utf8').replace(
+    /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm,
+    ''
+  );
+}
+
+function swiftDeclares(source, symbol) {
+  return new RegExp(
+    `^\\s*(?:(?:public|internal|package|final)\\s+)*(?:struct|class|enum|actor)\\s+${symbol}\\b`,
+    'm'
+  ).test(source);
+}
+
+function hasMobileWebSwipe(source) {
+  // The shell owns the gesture, and the touch-end handler drives both states.
+  const handler =
+    /\bfunction\s+handleShellSwipeEnd\([^)]*\)[^{]*\{([\s\S]*?)^ {2}\}/m.exec(
+      source
+    )?.[1] ?? '';
+  return (
+    /\bonTouchStart\s*=\s*\{\s*handleShellSwipeStart\s*\}/.test(source) &&
+    /\bonTouchEnd\s*=\s*\{\s*handleShellSwipeEnd\s*\}/.test(source) &&
+    /\bsetOpenMobile\(true\)/.test(handler) &&
+    /\bsetOpenMobile\(false\)/.test(handler) &&
+    /\bpreviewPanelState\.open\(\)/.test(handler) &&
+    /\bpreviewPanelState\.close\(\)/.test(handler)
+  );
+}
+
+export function checkThreeScreen({ root, registry }) {
+  const findings = [];
+  const debt = {};
+  const shells = registry.appShells ?? {};
+  const declaredApps = new Set();
+  for (const [id, app] of Object.entries(REQUIRED_APP_SHELLS)) {
+    if (shells[id]?.app !== app)
+      findings.push({
+        kind: 'missing-app-shell',
+        detail: `${app} requires registry entry ${id}`,
+      });
+  }
+  for (const [id, shell] of Object.entries(shells)) {
+    const app = shell?.app;
+    if (
+      typeof app !== 'string' ||
+      !/^apps\/[\w-]+$/.test(app) ||
+      declaredApps.has(app) ||
+      !statSync(path.join(root, app), { throwIfNoEntry: false })?.isDirectory()
+    ) {
+      findings.push({ kind: 'invalid-app-shell', detail: id });
+      continue;
+    }
+    declaredApps.add(app);
+    if (shell.launch !== 'main') debt[`${id}:launch-main`] = 1;
+    for (const pane of ['sidebar', 'main', 'rail']) {
+      const owner = shell.panes?.[pane];
+      const symbol = owner?.export;
+      const source = readSource(root, owner?.source);
+      if (owner && (typeof owner.opens !== 'string' || !owner.opens.trim()))
+        debt[`${id}:${pane}-opening-model`] = 1;
+      if (
+        !source ||
+        typeof symbol !== 'string' ||
+        !/^[A-Za-z_]\w*$/.test(symbol) ||
+        !(owner.source.endsWith('.swift')
+          ? swiftDeclares(source, symbol)
+          : exportsName(source, symbol))
+      ) {
+        debt[`${id}:${pane}-owner`] = 1;
+      }
+    }
+  }
+  for (const entry of readdirSync(path.join(root, 'apps'), {
+    withFileTypes: true,
+  })) {
+    const app = `apps/${entry.name}`;
+    if (
+      entry.isDirectory() &&
+      !declaredApps.has(app) &&
+      !NON_SHELL_APPS.has(app)
+    )
+      findings.push({ kind: 'missing-app-shell', detail: app });
+  }
+
+  const policy = /\benum AppShellGesturePolicy\s*\{([\s\S]*?)^\}/m.exec(
+    readSource(root, IOS_POLICY)
+  )?.[1];
+  if (!policy || /\b(?:AppShellTab|selectedTab)\b/.test(policy))
+    debt['ios:tab-independent-swipe'] = 1;
+  if (
+    !/^\s*func test(?:ThreeScreenSwipe|RootSurfacesOpenOnMainAndSwipeToBothPanes)[\w]*\s*\(/m.test(
+      readSource(root, IOS_UI_TEST)
+    )
+  )
+    debt['ios:three-screen-ui-test'] = 1;
+  const webShell = registry.surfaces.find(
+    surface => surface.id === 'app'
+  )?.shell;
+  const webOwner = registry.primitives[webShell]?.source;
+  if (!webOwner || !hasMobileWebSwipe(readSource(root, `apps/web/${webOwner}`)))
+    debt['mobile-web:swipe-both-panes'] = 1;
+
+  return { findings, debt };
 }
 
 export function checkPrimitives({ root, registry }) {
@@ -222,7 +372,7 @@ export function measureDebt({ root, registry }) {
  */
 export function compareDebt(current, baseline, notices = []) {
   const findings = [];
-  for (const key of ['rawChrome', 'plateSubNav']) {
+  for (const key of DEBT_KEYS) {
     const now = current[key] ?? {};
     const base = baseline[key] ?? {};
     for (const [file, count] of Object.entries(now)) {
@@ -258,12 +408,18 @@ export function validateShellIa({
   registry = readRegistry(root),
   baseline = readBaseline(root),
 } = {}) {
-  const debt = measureDebt({ root, registry });
+  const threeScreen = checkThreeScreen({ root, registry });
+  const debt = {
+    ...measureDebt({ root, registry }),
+    threeScreen: threeScreen.debt,
+  };
   const notices = [];
   const findings = [
     ...checkPrimitives({ root, registry }),
     ...checkReachability({ root, registry }),
     ...checkNavigationCaps({ root, registry }),
+    ...threeScreen.findings,
+    ...checkPrimaryFocus({ root, registry }),
     ...compareDebt(debt, baseline, notices),
   ];
   return { ok: findings.length === 0, findings, notices, debt };
@@ -280,13 +436,13 @@ export function main(
   root = DEFAULT_ROOT,
   log = console.log
 ) {
-  const registry = readRegistry(root);
-  if (argv.includes('--update')) {
-    const debt = measureDebt({ root, registry });
+  const result = validateShellIa({ root });
+  if (argv.includes('--update') && result.ok) {
     const baseline = {
-      _comment: `${SHELL_IA_INVARIANT_ID} shrink-only ratchet. Raw <nav>/<aside> outside registered chrome owners, and plate-rail RouteSegmentControl in app routes. Lower counts by moving chrome into the shell primitives, then run node scripts/invariants/shell-ia.mjs --update.`,
-      rawChrome: sorted(debt.rawChrome),
-      plateSubNav: sorted(debt.plateSubNav),
+      ...readBaseline(root),
+      ...Object.fromEntries(
+        DEBT_KEYS.map(key => [key, sorted(result.debt[key])])
+      ),
     };
     writeFileSync(
       path.join(root, BASELINE_PATH),
@@ -295,7 +451,6 @@ export function main(
     log(`${SHELL_IA_INVARIANT_ID}: baseline written`);
     return 0;
   }
-  const result = validateShellIa({ root, registry });
   if (argv.includes('--json')) log(JSON.stringify(result, null, 2));
   else if (result.ok) {
     for (const n of result.notices)

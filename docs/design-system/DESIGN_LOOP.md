@@ -12,7 +12,7 @@ existing loops: each stage is triggered by the event before it.
 |---|---|---|---|---|
 | 1 | **Score** | Every post-deploy certification (`postdeploy-probes.yml`) | Script, no model | Ranked queue `jovie.design-loop-queue/v1` |
 | 2 | **Redesign** | Queue changed and top item needs a new frame | Codex draws in Pen (Mac driver), Opus critiques | Candidate frames that passed critique |
-| 3 | **Review** | A candidate passes critique | Tim, in Ovie (swipe) | `jovie.approval/v1` decision, notes |
+| 3 | **Review** | A candidate passes critique | Tim, in Ovie (swipe) | Ovie taste card; `decision.json` with `locked`, notes |
 | 4 | **Ship** | Approval | Codex builds from the frame | Merged PR; prod screenshot matches Pen |
 | 5 | **Learn** | Same certification run | Script, no model | Funnel weights, notes become rules and eval cases |
 
@@ -81,9 +81,28 @@ The cloud and the Mac driver meet only through files. The loop folder is
 
 ### 3. Review
 
-Candidates land in Ovie's queue as `jovie.approval/v1` items with source
-`design`: the Pen frame next to the current production render (image first,
-no text dump). Yes ships. Notes are turned into rules or eval cases.
+Only a candidate whose `critique.json` says `"verdict": "pass"` reaches Tim.
+On the Mac, the driver runs
+
+```sh
+JOVIE_OVIE_TOKEN=<ovie bearer> node scripts/design/design-loop-request.mjs publish
+```
+
+which posts each one to `POST /api/ovie/design-candidates`
+(`jovie.design-loop-candidate-submission/v1`): the frame PNG and the first
+section's production render. The server keeps both in private Blob storage
+(Pen frames never get a public URL) and files one Ovie taste card per
+candidate, so it lands in the inbox and the swipe queue with the new frame
+first and the page as it ships today beside it. Sending the same candidate
+again replays; different images for the same candidate conflict (409).
+
+`publish` is safe to rerun. `sync` reads each answer back
+(`GET /api/ovie/design-candidates?requestId=&candidate=`,
+`jovie.design-loop-candidate-status/v1`) and writes it beside the candidate
+as `decision.json`. `locked: true` is the lock: Tim said yes, and that frame
+is now the target. Silence never locks a frame; at the deadline the card
+rejects and the surface stays in the redesign queue. Notes are turned into
+rules or eval cases.
 
 ### 4. Ship
 

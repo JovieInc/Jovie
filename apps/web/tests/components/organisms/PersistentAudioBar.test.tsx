@@ -66,7 +66,7 @@ let mockPlaybackState: MockPlaybackState = { ...basePlaybackState };
 
 vi.mock('@/components/organisms/release-sidebar/useTrackAudioPlayer', () => ({
   useTrackAudioPlayer: () => ({
-    playbackState: mockPlaybackState,
+    playbackState: { volume: 1, muted: false, ...mockPlaybackState },
     toggleTrack,
     playNext,
     playPrevious,

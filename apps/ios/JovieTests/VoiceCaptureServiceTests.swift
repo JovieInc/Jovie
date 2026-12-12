@@ -410,44 +410,6 @@ struct VoiceCaptureServiceTests {
     #expect(follower.nextWordIndex == 8)
   }
 
-  @Test func librarySurfacesOnlyCompletedVlogSessionsWithVideoOnDisk() throws {
-    let root = FileManager.default.temporaryDirectory
-      .appendingPathComponent(UUID().uuidString, isDirectory: true)
-    defer { try? FileManager.default.removeItem(at: root) }
-    let store = VlogSessionStore(rootURL: root)
-
-    let (completed, completedVideoURL) = try store.create(
-      scriptTitle: "Release day shout-out",
-      scriptText: "hello artists"
-    )
-    FileManager.default.createFile(atPath: completedVideoURL.path, contents: Data([0x00]))
-    var completedRecord = completed
-    completedRecord.status = .completed
-    try store.save(completedRecord)
-
-    let (recording, _) = try store.create(scriptTitle: "In progress", scriptText: "still talking")
-    let (missingFile, _) = try store.create(scriptTitle: "Lost file", scriptText: "gone")
-    var missingFileRecord = missingFile
-    missingFileRecord.status = .completed
-    try store.save(missingFileRecord)
-
-    let assets = LibraryVlogVideos.assets(
-      from: store.recent(),
-      store: store,
-      now: completedRecord.createdAt.addingTimeInterval(90)
-    )
-
-    #expect(assets.count == 1)
-    #expect(assets[0].id == "vlog-\(completedRecord.id.uuidString)")
-    #expect(assets[0].name == "Release day shout-out")
-    #expect(assets[0].type == .video)
-    #expect(assets[0].isPublic == false)
-    #expect(assets[0].localVideoURL == completedVideoURL)
-    #expect(assets[0].liveStatLabel == "Recorded 1m ago")
-    // Recording-in-progress sessions never surface.
-    #expect(assets.contains { $0.id == "vlog-\(recording.id.uuidString)" } == false)
-  }
-
   @MainActor
   @Test func teleprompterViewModelTracksEditsSeekAndSpeedOverride() {
     let root = FileManager.default.temporaryDirectory

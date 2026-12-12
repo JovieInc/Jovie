@@ -25,7 +25,7 @@ export const Default: Story = {
     icon: (
       <CalendarDays className='h-4 w-4' aria-hidden='true' strokeWidth={1.9} />
     ),
-    label: 'Next drop',
+    label: 'Next launch',
     value: 'Friday',
   },
 };

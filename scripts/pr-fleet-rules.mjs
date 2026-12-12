@@ -28,7 +28,8 @@ const text = value =>
     value.trim()
   );
 
-export function section(body, heading) {
+/** @param {string} body @param {string} heading @param {number} [level] */
+export function section(body, heading, level) {
   const lines = stripComments(body).split('\n');
   // A "# ..." line inside a code fence (shell comment, markdown in a log) is
   // not a heading, so it must not start or end a section.
@@ -43,6 +44,7 @@ export function section(body, heading) {
   const start = lines.findIndex(
     (line, index) =>
       isHeading[index] &&
+      (level === undefined || line.startsWith(`${'#'.repeat(level)} `)) &&
       line
         .replace(/^#+\s*/, '')
         .trim()

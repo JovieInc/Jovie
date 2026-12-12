@@ -42,6 +42,20 @@ Applies to **image**, **video**, and **music** lanes that already exist under
 5. **No production or paid generation from this brief.** Coordination and
    contract only; spend stays with the current homepage / media owner.
 
+## Editorial review for people
+
+Carry the [people and wardrobe rules](./MEDIA_GENERATION.md#people-and-wardrobe)
+through briefing, generation and selection. Review every candidate selected
+for ship, including existing imagery. A failure calls for a new render with
+the corrected brief. Keep the original as a labeled example and avoid retouching
+the defect.
+
+Run the vision checks in shadow at editorial review until the labeled cases
+meet the existing calibration floors. Capture the current findings as a baseline,
+then ratchet against new failures and run one reshoot batch for baseline failures,
+starting with the puddle-jumping image. Keep the generation path independent
+of this editorial review.
+
 ## Coordination handoff
 
 | Step | Owner | Artifact |

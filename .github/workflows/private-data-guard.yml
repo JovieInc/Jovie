@@ -22,7 +22,7 @@ jobs:
     name: Private data guard
     permissions:
       contents: read
-    uses: JovieInc/ci/.github/workflows/private-data-guard.yml@a26a5e2b62ec427b4d1bf465662adac0627b5102
+    uses: JovieInc/ci/.github/workflows/private-data-guard.yml@f9164dbcfe75b42536ff34b00ab9c8506285e71e
     with:
       extra-path-patterns: |
         ^STRATEGY\.md$

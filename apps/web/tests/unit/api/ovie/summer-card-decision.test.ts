@@ -7,6 +7,11 @@ const hoisted = vi.hoisted(() => ({
   decideClaim: vi.fn(),
   captureError: vi.fn(),
   requireOvieApiAccess: vi.fn(),
+  recordInboxDecision: vi.fn(),
+}));
+
+vi.mock('@/lib/ovie/inbox.server', () => ({
+  recordOvieInboxDecision: hoisted.recordInboxDecision,
 }));
 
 vi.mock('@/lib/ovie/privacy-lock/access', () => ({
@@ -66,6 +71,7 @@ describe('POST /api/ovie/summer-cards/[id]/decision', () => {
     vi.clearAllMocks();
     hoisted.resolvePrincipal.mockResolvedValue(admin);
     hoisted.requireOvieApiAccess.mockResolvedValue(null);
+    hoisted.recordInboxDecision.mockResolvedValue(null);
     hoisted.getCard.mockResolvedValue({
       id: CARD_ID,
       idempotencyKey: 'summer-outbound-123',
@@ -81,6 +87,36 @@ describe('POST /api/ovie/summer-cards/[id]/decision', () => {
     const response = await call({ decision: 'approve' });
     expect(response.status).toBe(200);
     expect(hoisted.decideClaim).not.toHaveBeenCalled();
+  });
+
+  it('records the decision on the approval queue and returns the new Inbox', async () => {
+    hoisted.decide.mockResolvedValue({
+      outcome: 'decided',
+      card: { id: CARD_ID, status: 'approved' },
+    });
+    const inbox = { cases: [], issues: [] };
+    hoisted.recordInboxDecision.mockResolvedValue(inbox);
+    const response = await call({ decision: 'approve' });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      card: { id: CARD_ID, status: 'approved' },
+      inbox,
+    });
+    expect(hoisted.recordInboxDecision).toHaveBeenCalledWith({
+      cardId: CARD_ID,
+      decision: 'approve',
+      via: 'web',
+    });
+  });
+
+  it('never touches the queue when the card was already decided', async () => {
+    hoisted.decide.mockResolvedValue({
+      outcome: 'already_decided',
+      card: { id: CARD_ID, status: 'rejected' },
+    });
+    const response = await call({ decision: 'approve' });
+    expect(response.status).toBe(409);
+    expect(hoisted.recordInboxDecision).not.toHaveBeenCalled();
   });
 
   it('applies a claim-verification decision before closing its card', async () => {

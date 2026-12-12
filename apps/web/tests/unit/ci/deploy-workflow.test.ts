@@ -44,7 +44,7 @@ function isTrustedGateToolingCheckout(step: CheckoutStep): boolean {
   return (
     step.with?.ref === '${{ job.workflow_sha }}' &&
     step.with?.repository === '${{ job.workflow_repository }}' &&
-    step.with?.path === 'promotion-gate-tooling' &&
+    /^(promotion|staging)-gate-tooling$/.test(step.with?.path ?? '') &&
     step.with?.['persist-credentials'] === false
   );
 }
@@ -193,7 +193,9 @@ describe('source PR path-output reachability contract', () => {
     const unitTests = getJobBlock(workflow, 'ci-unit-tests');
     const buildLayout = getJobBlock(workflow, 'ci-build-layout');
 
-    expect(provenanceHeader).not.toMatch(/^    if:/m);
+    expect(provenanceHeader.match(/^    if:.*$/gm)).toEqual([
+      "    if: ${{ github.event_name != 'merge_group' }}",
+    ]);
     expect(provenanceHeader).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
     expect(neutralProvenance).toContain(
       "github.event_name != 'push' || github.ref != 'refs/heads/main'"
@@ -210,12 +212,6 @@ describe('source PR path-output reachability contract', () => {
       {
         name: 'pull_request',
         ref: 'refs/pull/14484/merge',
-        neutral: true,
-        verifiesMain: false,
-      },
-      {
-        name: 'merge_group',
-        ref: 'refs/heads/gh-readonly-queue/main/pr-14484',
         neutral: true,
         verifiesMain: false,
       },
@@ -3260,24 +3256,26 @@ describe('CI E2E smoke workflow', () => {
     const signInFulfillIndex = authHelper.indexOf(
       'await route.fulfill({ response, body })'
     );
-    const navigationArmIndex = goldenPathSpec.indexOf(
-      'const automaticStartNavigationPromise = page.waitForURL('
-    );
     const claimArmIndex = goldenPathSpec.indexOf(
       'const claimResponsePromise = page.waitForResponse('
     );
     const otpSubmitIndex = goldenPathSpec.indexOf(
       'await preparedAuth.submit()'
     );
+    const handoffIndex = goldenPathSpec.indexOf('toHaveURL(');
     const disposeIndex = goldenPathSpec.indexOf('await preparedAuth.dispose()');
     expect(routeFetchIndex).toBeGreaterThan(-1);
     expect(prepareAppUserIndex).toBeGreaterThan(routeFetchIndex);
     expect(signInFulfillIndex).toBeGreaterThan(prepareAppUserIndex);
-    expect(navigationArmIndex).toBeGreaterThan(-1);
-    expect(navigationArmIndex).toBeLessThan(otpSubmitIndex);
-    expect(claimArmIndex).toBeGreaterThan(navigationArmIndex);
     expect(claimArmIndex).toBeLessThan(otpSubmitIndex);
+    // The post-claim handoff is the journey contract (useOnboardingClaim).
+    expect(handoffIndex).toBeGreaterThan(otpSubmitIndex);
+    expect(handoffIndex).toBeLessThan(disposeIndex);
     expect(disposeIndex).toBeGreaterThan(otpSubmitIndex);
+    expect(goldenPathSpec).toContain(
+      'url => url.pathname === APP_ROUTES.ONBOARDING_CHECKOUT'
+    );
+    expect(goldenPathSpec).not.toContain("url.pathname === '/start'");
     expect(goldenPathSpec).toContain(
       'without racing the start-route auth gate'
     );
@@ -5704,33 +5702,6 @@ exit 1
 });
 
 describe('full matrix authenticated release fixtures', () => {
-  it('seeds the prepared ready persona before browser tests on full runs', () => {
-    const workflow = readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../../../../../.github/workflows/e2e-full-matrix.yml'
-      ),
-      'utf8'
-    );
-    const job = getJobBlock(workflow, 'e2e-full-matrix');
-    const seedStep = getStepBlock(job, 'Seed authenticated release fixtures');
-    expect(seedStep).toContain('seed:test-data --ready-creator-releases-only');
-    expect(seedStep).toContain(
-      'DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}'
-    );
-    expect(seedStep).toContain("E2E_USE_TEST_AUTH_BYPASS: '1'");
-    expect(seedStep).toContain(
-      "github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == ''"
-    );
-    const seedIndex = job.indexOf(
-      '- name: Seed authenticated release fixtures'
-    );
-    expect(seedIndex).toBeGreaterThan(
-      job.indexOf('- name: Start standalone E2E server')
-    );
-    expect(seedIndex).toBeLessThan(job.indexOf('- name: Run E2E tests'));
-  });
-
   it('arms anonymous onboarding on the standalone server', () => {
     const workflow = readFileSync(
       resolve(

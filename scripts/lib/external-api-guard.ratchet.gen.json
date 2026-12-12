@@ -439,7 +439,7 @@
       "provider-host": 1
     },
     "scripts/lanes/doctor.py": {
-      "gh-subprocess": 3
+      "gh-subprocess": 2
     },
     "scripts/lanes/execution_attempt.py": {
       "gh-subprocess": 1
@@ -464,7 +464,7 @@
       "provider-host": 1
     },
     "scripts/lanes/pr_events.py": {
-      "gh-subprocess": 40
+      "gh-subprocess": 39
     },
     "scripts/lanes/shipping_attribution.py": {
       "gh-subprocess": 1

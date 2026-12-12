@@ -49,6 +49,24 @@ effects (glitch, scramble, plasma) stay rejected. Ledger rows `north-star` and
 `color-focal-point` carry the verbatim wording and the colour rules. Use it as
 the first criterion of design review, `llm-review` and the Pen review packet.
 
+## Requests for design review
+
+Lead with the scope, before the mockup or approval controls. Every request
+states:
+
+- **Review type:** Visual, IA/interaction, or copy. For mixed reviews, name
+  each type and which part of the artifact it applies to.
+- **Decision:** The one exact decision the reviewer is being asked to make.
+  Split independent decisions into separate requests.
+- **Open:** The specific variables the reviewer can change.
+- **Fixed / not for approval:** What is intentionally held constant and what
+  the reviewer is not signing off on, even if it appears in the artifact.
+
+Approval applies only to that decision, on the revision shown. For example:
+“Visual review: choose the crop for the homepage hero. Open: framing and scale.
+Fixed / not for approval: headline, copy, and navigation.” Seeing those other
+elements in the mockup does not approve them.
+
 ## Surface Classification
 
 > **Direction (2026-06-18, founder-locked): one design system, two languages.**
@@ -1073,20 +1091,21 @@ Quiet tool-call / streaming activity in the chat transcript is a first-class Sys
 
 ## Tooltip eligibility and input
 
-A tooltip supplies a hidden label, an actionable explanation, or a shortcut.
-Do not repeat an already readable row title. Recheck rendered title overflow
-when its container, fonts, title or typography changes, and close a hint that
-becomes ineligible. List hints open below/start; sidebar hints retain their seam.
-Mouse and hardware-keyboard hints remain available on hybrid devices. Actual
-touch activates the control first and leaves no sticky hint. Essential actions
-remain visible for coarse/no-hover input.
+A tooltip supplies a hidden label or a short actionable explanation. Do not
+repeat an already readable row title, and do not show keyboard shortcuts inside
+tooltips (shortcuts belong in the shortcuts sheet and sidebar metadata). Recheck
+rendered title overflow when its container, fonts, title or typography changes,
+and close a hint that becomes ineligible. List hints open below/start; sidebar
+hints retain their seam. Mouse and hardware-keyboard hints remain available on
+hybrid devices. Actual touch activates the control first and leaves no sticky
+hint. Essential actions remain visible for coarse/no-hover input.
 
 Tooltip content never outlives its trigger: the shared `@jovie/ui` root closes
 it when the trigger unmounts, hides, collapses to zero size, or leaves the
 viewport or its clipping container. Tooltip copy is a title of 6 words or fewer
 plus at most one sentence of 15 words or fewer, with no claims or how-it-works
-explanations; rich content is `Kbd` or a list of at most 3 items, never
-interactive. `pnpm design:tooltip-copy:check` fails new violations. See
+explanations; rich content is a list of at most 3 items, never interactive.
+`pnpm design:tooltip-copy:check` fails new violations. See
 `apps/web/components/atoms/Tooltip.README.md`.
 
 An open interactive menu belongs to its rail through the trigger's ARIA control

@@ -9,6 +9,8 @@ const ALLOWED_NODE_TYPES = new Set([
   'bulletList',
   'orderedList',
   'listItem',
+  'taskList',
+  'taskItem',
   'codeBlock',
   'hardBreak',
   'horizontalRule',

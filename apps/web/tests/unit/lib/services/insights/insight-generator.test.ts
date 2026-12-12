@@ -137,7 +137,13 @@ describe('insight-generator', () => {
     expect(generateObjectArg).toBeDefined();
     // Only Gateway reporting tags; no Anthropic-specific options.
     expect(generateObjectArg.providerOptions).toEqual({
-      gateway: { tags: ['feature:jovie-insight-generator', 'app:web'] },
+      gateway: {
+        tags: [
+          'feature:jovie-insight-generator',
+          'app:web',
+          'usage:web:system:jovie-insight-generator',
+        ],
+      },
     });
   });
 });

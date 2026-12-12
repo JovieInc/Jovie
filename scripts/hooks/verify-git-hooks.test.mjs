@@ -176,3 +176,39 @@ test('guarded push refuses an unarmed worktree and runs pre-push after setup', t
     `${run(['rev-parse', 'agent'])}\trefs/heads/agent`
   );
 });
+
+test('Hyperagent post-checkout verifies hooks after the frozen install', t => {
+  const { root, env } = gitRepo(t);
+  writeHook(root, 'pre-commit');
+  writeHook(root, 'pre-push');
+  writeInstaller(root);
+
+  const bin = join(root, 'bin');
+  const setupDir = join(root, 'scripts/hyperagent');
+  mkdirSync(bin);
+  mkdirSync(setupDir);
+  const pnpm = join(bin, 'pnpm');
+  const setup = join(setupDir, 'post-checkout.sh');
+  execFileSync('cp', [resolve(here, '../hyperagent/post-checkout.sh'), setup]);
+  writeFileSync(
+    pnpm,
+    '#!/bin/sh\n[ "$*" = "install --frozen-lockfile" ] || exit 2\nbash scripts/hooks/configure-git-hooks.sh\n',
+    { mode: 0o755 }
+  );
+  const runSetup = () =>
+    spawnSync('bash', [setup], {
+      cwd: setupDir,
+      env: { ...env, PATH: `${bin}:${process.env.PATH}` },
+      encoding: 'utf8',
+    });
+
+  const installed = runSetup();
+  assert.equal(installed.status, 0, installed.stderr);
+  assert.match(installed.stderr, /pre-commit \+ pre-push are executable/);
+
+  chmodSync(join(root, '.husky/pre-push'), 0o644);
+  writeFileSync(pnpm, '#!/bin/sh\nexit 0\n');
+  const unarmed = runSetup();
+  assert.equal(unarmed.status, 1);
+  assert.match(unarmed.stderr, /pre-push is not executable/);
+});

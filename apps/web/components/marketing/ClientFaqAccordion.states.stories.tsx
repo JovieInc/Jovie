@@ -35,7 +35,7 @@ export const LongContentWrapped: Story = {
         question:
           'What happens to my existing links, playlists and smart pages when I move my whole catalog to Jovie from another tool?',
         answer:
-          'Everything you already shared keeps working. Jovie imports your releases, matches each one to its streaming links and keeps the old URLs redirecting while the new pages roll out, so fans never hit a dead end and your analytics keep one continuous history across the move.',
+          'Everything you already shared keeps working. Jovie imports your releases, matches each one to its streaming links and keeps the old URLs redirecting while the new pages go live, so fans never hit a dead end and your analytics keep one continuous history across the move.',
       },
     ],
   },

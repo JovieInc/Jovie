@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createRightMetaCellRenderer } from '@/features/dashboard/organisms/release-provider-matrix/utils/release-table-renderers';
 import type { ReleaseViewModel } from '@/lib/discography/types';
@@ -105,10 +105,15 @@ describe('createRightMetaCellRenderer', () => {
 
     expect(screen.getByText('Scheduled')).toBeInTheDocument();
     expect(screen.getByText('Single')).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: /^View DSP Distribution Details/i })
-    );
-    expect(screen.getByText('Spotify')).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: /^Spotify, Apple Music/ })
+    ).toHaveAttribute('data-dsp-badge-stack');
+    fireEvent.click(screen.getByRole('button', { name: /^Show \d+ more$/ }));
+    expect(
+      within(screen.getByRole('list', { name: 'All items' })).getByText(
+        'Spotify'
+      )
+    ).toBeInTheDocument();
     expect(screen.getByText('/smart/release-1')).toBeInTheDocument();
   });
 });

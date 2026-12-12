@@ -197,6 +197,8 @@ describe('ReleaseStateBanners certificate', () => {
       });
 
       expect(screen.getByTestId('release-import-progress-slot')).toBe(slot);
+      expect(slot).not.toBeVisible();
+      expect(screen.getByRole('button', { name: 'Confirm' })).toBeVisible();
       expect(
         screen.getByTestId('spotify-import-progress-banner')
       ).toHaveAttribute('aria-hidden', 'true');

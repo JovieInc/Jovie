@@ -7,7 +7,11 @@
  * re-exports the public names.
  */
 
-import { escapeAnnotationMessage } from './ci-fast-annotations.mjs';
+import {
+  escapeAnnotationMessage,
+  escapeAnnotationProperty,
+  WEB_TEST_TYPECHECK_OOM,
+} from './ci-fast-annotations.mjs';
 
 const GIT_FETCH_NOISE_LINE =
   /^\s*(?:\* \[new (?:branch|tag)\]|[0-9a-f]+\.\.[0-9a-f]+\s)/u;
@@ -15,8 +19,8 @@ const GIT_FETCH_NOISE_LINE =
 // the word boundary still skips summary noise such as `errors: 0`.
 const DIAGNOSTIC_LINE =
   /\b(?:ERROR|\w*Error|error|FAIL|FAILED|failed|expected)\b/u;
-// Passing TAP tests whose names merely contain `failed`/`error` are not causes.
-const TAP_PASS_LINE = /^(?:ok \d+ - |# Subtest: )/u;
+// Passing test names can mention failures without describing an actual failure.
+const PASSING_TEST_LINE = /^(?:ok \d+ - |# Subtest: |✔ )/u;
 const ANSI_ESCAPE = new RegExp(
   `${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`,
   'gu'
@@ -42,7 +46,7 @@ export function extractDiagnosticLines(text, { max = 5, width = 200 } = {}) {
   const lines = [];
   for (const raw of stripGitFetchNoise(text).split('\n')) {
     const line = boundedLine(raw, width);
-    if (!line || !DIAGNOSTIC_LINE.test(line) || TAP_PASS_LINE.test(line)) {
+    if (!line || !DIAGNOSTIC_LINE.test(line) || PASSING_TEST_LINE.test(line)) {
       continue;
     }
     lines.push(line);
@@ -141,6 +145,27 @@ function nodeTestFailures(lines, max, width) {
   return failures;
 }
 
+/** Node's spec reporter prints each failed test again beside its location. */
+function nodeSpecFailures(lines, max, width) {
+  const failures = [];
+  for (
+    let index = 0;
+    index + 1 < lines.length && failures.length < max;
+    index += 1
+  ) {
+    const location = /^test at (.+:\d+:\d+)$/u.exec(
+      boundedLine(lines[index], Infinity)
+    );
+    if (!location) continue;
+    const test = /^✖ (.+?)(?: \(\d+(?:\.\d+)?ms\))?$/u.exec(
+      boundedLine(lines[index + 1], Infinity)
+    );
+    if (!test) continue;
+    failures.push(boundedLine(`not ok - ${location[1]} > ${test[1]}`, width));
+  }
+  return failures;
+}
+
 /** Vitest `FAIL file > suite > test` lines with their first error line. */
 function vitestFailures(lines, max, width) {
   const failures = [];
@@ -172,8 +197,13 @@ function vitestFailures(lines, max, width) {
 export function extractFailureIdentities(text, { max = 3, width = 200 } = {}) {
   const lines = stripGitFetchNoise(text).split('\n');
   const failures = nodeTestFailures(lines, max, width);
-  failures.push(...vitestFailures(lines, max - failures.length, width));
-  return failures.flat();
+  const specFailures = nodeSpecFailures(lines, max - failures.length, width);
+  const vitest = vitestFailures(
+    lines,
+    max - failures.length - specFailures.length,
+    width
+  );
+  return [...failures.flat(), ...specFailures, ...vitest.flat()];
 }
 
 /** Keep leading lines (the first always) while their total stays in `max`. */
@@ -307,4 +337,30 @@ export function structuralFailureExcerpt(command, output, index, count, code) {
     ...capLines(body, HEADER_BODY_MAX),
   ].join('\n');
   return `${header}\n\n${excerpt(output, 1200 - header.length - 3)}`;
+}
+
+/** pnpm can collapse the wrapper's exit code to 1. */
+export function isLaneInfrastructureFailure(laneId, output) {
+  return (
+    laneId === 'web-tests-typecheck' &&
+    output.split(/\r?\n/).includes(WEB_TEST_TYPECHECK_OOM)
+  );
+}
+
+export function annotateLaneFailure(lane, logExcerpt, infrastructureFailure) {
+  if (infrastructureFailure) {
+    const message = `${WEB_TEST_TYPECHECK_OOM} Re-run the job to obtain a typecheck result.`;
+    console.error(
+      `::error title=Web tests typecheck infrastructure failure::${escapeAnnotationMessage(message)}`
+    );
+    return;
+  }
+  // GitHub Actions annotation — visible on the PR Checks UI.
+  const msg = `${lane.name} failed. Fix: ${lane.nextLocalCommand}`;
+  console.error(
+    `::error title=${escapeAnnotationProperty(lane.name)}::${escapeAnnotationMessage(msg)}`
+  );
+  // Keep annotation body short; full log is in the step output.
+  const short = failureAnnotationMessage(lane, logExcerpt);
+  if (short) console.error(`::error::${short}`);
 }

@@ -223,7 +223,7 @@ export const GOLDEN_PATH_CLAIMS: readonly GoldenPathClaim[] = [
     step: 'upgrade',
     route: APP_ROUTES.ONBOARDING_CHECKOUT,
     source: CHECKOUT_CLIENT,
-    copy: 'Email your verified subscribers when new music drops',
+    copy: 'Email your verified subscribers when new music launches',
     nature: 'capability',
     capabilityIds: ['artist-notifications'],
   },

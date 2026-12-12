@@ -89,6 +89,12 @@ describe('committed product-shot provenance', () => {
       "title: 'Changed release'",
     ],
     [
+      'profile-hero-desktop',
+      'apps/web/lib/tim-white.ts',
+      "publicProfileHandle: 'tim'",
+      "publicProfileHandle: 'changed-handle'",
+    ],
+    [
       'setup-claim-handle',
       'apps/web/lib/tim-white.ts',
       "publicProfileHandle: 'tim'",

@@ -40,6 +40,72 @@ or after evidence was not captured, the entry must say so and cannot claim
 visual proof. Pen receipts establish Pen state only; they never establish source
 identity or propagation alone.
 
+## From Tim's note to the next audit
+
+**Intake:** Append one bullet under **New notes** below: date, surface, what
+to keep or change (and an example if useful). Only include public-safe
+product direction. No JSON, rule ID, ticket or verdict required. This is the
+human entry point to the existing learning ledger, not a second backlog.
+It is for steering future work, not approving today's release.
+
+### New notes
+
+<!-- Append public-safe product notes here. The encoding PR removes each bullet
+     after linking its original commit and line to the ledger or existing ASR. -->
+
+### Encoding and re-audit
+
+1. Verify the author and original context. Use `capture.mjs add --dry-run`
+   first; a word match is not agreement. Use `--candidate` for an exception,
+   contradiction or ambiguous match; `--rule ASR-nnn` only for a restatement.
+   Link the note's source commit and line to the existing ASR or ledger
+   candidate. Capture only public-safe product direction in git;
+   private verdicts and frames stay in the [taste library](TASTE_LIBRARY.md).
+   A local correction stays local unless it meets the lifecycle rules above.
+2. At the owning source, prefer a lint, type, shared component or token
+   constraint. Otherwise write a behavioral test or rendered invariant. If
+   neither can distinguish the cases, use dated canon and matched fail/pass
+   examples, not a regex for “looks better.” Follow
+   [review-findings encoding](REVIEW_FINDINGS_ENCODING.md). Keep one genuine
+   failure and one legitimate counterexample; run both through the real check.
+3. Run the guard across **all consumers in its declared scope**, not just the
+   diff or fixtures. Fix the source in a small PR. For large debt, deduplicate
+   in Linear by rule and owner. On the encoding PR or repair issue record
+   rule, exact SHA, command, scope/exclusions, counts before/after, false
+   positives, and repair links. A failed or empty scan is not a clean result.
+4. The post-main **Taste guardrail re-audit** workflow wakes the same worker
+   when rule inputs change without a note. Use the run's *before → head*
+   range to identify changed guards, including replacements/removals. Repeat
+   step 3 at the exact revision, using each guard's owning runner (never eval
+   commands from registry text). Add any new guard owner to the workflow's
+   path filter in its encoding PR. Replays reuse the same issue/PR and SHA
+   receipt; a receipt-only change isn't a new rule.
+
+**Shadow first.** A taste judgment never blocks merge or release, and a new
+pattern starts as an advisory finding. For subjective calls use actual
+matched renders in the existing certification packet: one UI journey and one
+marketing placement first, exact visible defect and highest-impact fix,
+revise, rerender and independently review. Promote only a calibrated,
+deterministic check in a separate reviewed change scoped to the affected
+surface. Never change unrelated correctness, accessibility or release gates.
+
+The first two re-audits reuse **ASR-005** (the dated type-floor contract)
+and **ASR-051** (the founder's two-ended separator). Their cited sources stay
+in the registry. `node scripts/design-frontend-skill-check.mjs --marketing-css
+--json` scans all in-scope stylesheets for literal undersized text and the
+shared footer's hard hairlines. The command reports its denominator; exit 0
+means clean, 1 means findings, 2 means the scan failed. The matching red/pass
+examples live in `scripts/design-frontend-skill-check.test.mjs`.
+
+## Public profile observations
+
+- A profile overflow dialog with ordinary action buttons must not announce an ARIA
+  menu. The [viewport sweep](../../apps/web/tests/e2e/profile/viewport-sweep.spec.ts)
+  reproduces the old role mismatch and verifies the named group, Tab order,
+  activation, and Escape focus return across compact and desktop layouts with
+  both motion preferences. This records a profile-specific check, not a new
+  global rule.
+
 ## Logo normalization ownership
 
 - Math/API: `packages/ui/media/logo-normalization.ts`
@@ -159,3 +225,37 @@ replacing "Control how the world sees you." The `homepage-h1-canonical` row keep
 its original wording (append-only); the guard test reads the locked constant in
 `correction-guards.ts` instead of pinning a string, so the copy change lands in
 one place. The Pen lint checks the new line.
+
+## People in generated media (2026-12-05)
+
+- ASR-066 · Tim White: “clothes should always look like they were freshly steamed.”
+- ASR-067 · Tim White’s puddle-jumping example pairs the same build, pose and
+  clothing fit. Give each person a distinct build and standout feature.
+- ASR-068 · Tim White’s foreground foot direction: “show the sleek hood, not
+  the back of the car.” The door-frame heel at head depth is a passing case.
+
+Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).
+
+## Creator Home (2026-12-10)
+
+- **Put the creator’s next action before product research.** Home renders the
+  optional survey after creator work in visual and keyboard order. Its first
+  setup action uses the same outstanding profile step as the sidebar; a
+  public social link does not count as a music platform. This is a local Home
+  invariant, not a new global taste rule. Source: #28783 (`9bd7be0f9b`), where
+  `useHomeSetup.ts` reads `profileCompletion.steps` (the earlier
+  `connectedDSPs.length > 0` test counted any generic link, because
+  `getCanonicalProfileDSPs` keeps every non-DSP link) and
+  `OpportunityInboxPageClient.tsx` renders the survey after the creator
+  sections. Matched renders live in the captain-product JOVI-172 report,
+  outside this repository; regression: `OpportunityInboxPageClient.setup.test.tsx`
+  (admitted, activated, complete and recently dismissed states).
+
+## Blank public start (2026-12-10)
+
+- **Blank public `/start` only — [JOVI-169 item 6](drive://captain-product/reports/JOVI-169.md):**
+  Keep progress in the toolbar and put the single task heading, input, and
+  secondary starter examples in one named group, in that reading order.
+  Recheck the group through keyboard focus and text scaling, not just its
+  appearance at rest. This does not set a layout rule for restored drafts,
+  conversations, profile reveals, or shared chat.

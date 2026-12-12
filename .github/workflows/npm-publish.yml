@@ -144,7 +144,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         # The engines floor, the next major, and the Node 22 line that still runs.
-        node: ['22.13.0', '24.22.3', '26']
+        node: ['22.13.0', '24.24.0', '26']
     # macOS cells try an idle self-hosted Mac first and fall back to hosted,
     # so the LYB-saturated hosted macOS pool never holds a CLI release.
     permissions:
@@ -204,8 +204,8 @@ jobs:
             echo "::error::This workflow may only publish from refs/heads/main."
             exit 1
           }
-          test "$(node --version)" = v24.22.3 || {
-            echo "::error::The release lane requires Node.js v24.22.3."
+          test "$(node --version)" = v24.24.0 || {
+            echo "::error::The release lane requires Node.js v24.24.0."
             exit 1
           }
 
@@ -470,8 +470,9 @@ jobs:
           printf 'install_root=%s\n' "$install_root" >> "$GITHUB_OUTPUT"
           installed_cli="$install_root/node_modules/.bin/jovie"
           test -x "$installed_cli"
-          test "$("$installed_cli" --version)" = "$RELEASE_VERSION"
-          "$installed_cli" --help | grep -F 'Jovie for agents'
+          installed_version=$("$installed_cli" --version --json | node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).version')
+          test "$installed_version" = "$RELEASE_VERSION"
+          "$installed_cli" --help --json | grep -Fq 'Usage: jovie'
           "$installed_cli" api openapi \
             --base-url https://jov.ie \
             --json \

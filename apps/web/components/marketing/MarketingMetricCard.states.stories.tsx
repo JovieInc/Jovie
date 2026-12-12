@@ -10,7 +10,7 @@ const meta = {
     icon: (
       <CalendarDays className='h-4 w-4' aria-hidden='true' strokeWidth={1.9} />
     ),
-    label: 'Next drop',
+    label: 'Next launch',
     value: 'Friday',
   },
   decorators: [
@@ -33,7 +33,7 @@ export const PartialValueOnly: Story = {};
 /** Long content: a long label, value, aside and description. */
 export const LongContentMetric: Story = {
   args: {
-    label: 'Next drop across every streaming service',
+    label: 'Next launch across every streaming service',
     value: 'Friday, January 15',
     valueAside: 'Presave is open in 42 countries',
     description:

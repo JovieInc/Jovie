@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { SearchParams } from 'nuqs/server';
 import { Suspense } from 'react';
+import { AudienceInsightsView } from '@/components/features/dashboard/audience/AudienceInsightsView';
 import { AppShellContentPanel } from '@/components/organisms/AppShellContentPanel';
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
@@ -10,6 +11,9 @@ import { LazyDashboardAudienceClient } from '@/features/dashboard/organisms/Lazy
 import { PageErrorState } from '@/features/feedback/PageErrorState';
 import { captureError } from '@/lib/error-tracking';
 import { audienceFilters, audienceSearchParams } from '@/lib/nuqs';
+import { queryKeys } from '@/lib/queries';
+import { HydrateClient } from '@/lib/queries/HydrateClient';
+import { getDehydratedState, getQueryClient } from '@/lib/queries/server';
 import { withTimeout } from '@/lib/resilience/primitives';
 import { throwIfRedirect } from '@/lib/utils/redirect-error';
 import {
@@ -24,6 +28,7 @@ import {
   requireAppShellDashboardUserId,
 } from '../app-shell-route-context';
 import { getAudienceServerData } from '../dashboard/audience/audience-data';
+import { loadContactsListForPrefetch } from '../dashboard/contacts/actions';
 import { loadUpcomingTourDates } from '../dashboard/tour-dates/actions';
 import { ContactsPageClient } from './ContactsPageClient';
 import { resolveContactsWorkspaceTab } from './contacts-workspace';
@@ -83,6 +88,23 @@ export default async function ContactsPage({
     );
   }
 
+  // Prefetch contacts into the shared QueryClient so cold /app/contacts paints
+  // hydrated rows instead of a 20-row skeleton→10-row fixture swap (CLS 0.625
+  // in contacts-screen-proof; tasks/settings already do this).
+  if (activeTab === 'contacts') {
+    const queryClient = getQueryClient();
+    try {
+      await queryClient.prefetchQuery({
+        queryKey: queryKeys.contacts.list(profile.id),
+        queryFn: () => loadContactsListForPrefetch(profile.id),
+      });
+    } catch (error) {
+      void captureError('Contacts prefetch failed on contacts page', error, {
+        route: APP_ROUTES.CONTACTS,
+      });
+    }
+  }
+
   return (
     <AppShellContentPanel
       frame='none'
@@ -91,7 +113,9 @@ export default async function ContactsPage({
       data-testid='contacts-workspace'
     >
       <div className='min-h-0 flex-1'>
-        {activeTab === 'audience' ? (
+        {activeTab === 'insights' ? (
+          <AudienceInsightsView />
+        ) : activeTab === 'audience' ? (
           <Suspense fallback={<AudienceTableLoadingShell />}>
             <ContactsAudienceWorkspaceContent
               routeContext={routeContext}
@@ -99,11 +123,13 @@ export default async function ContactsPage({
             />
           </Suspense>
         ) : (
-          <ContactsPageClient
-            profileId={profile.id}
-            artistName={profile.displayName?.trim() || profile.username}
-            artistHandle={profile.usernameNormalized ?? profile.username}
-          />
+          <HydrateClient state={getDehydratedState()}>
+            <ContactsPageClient
+              profileId={profile.id}
+              artistName={profile.displayName?.trim() || profile.username}
+              artistHandle={profile.usernameNormalized ?? profile.username}
+            />
+          </HydrateClient>
         )}
       </div>
     </AppShellContentPanel>

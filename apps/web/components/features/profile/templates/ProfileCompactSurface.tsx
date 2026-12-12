@@ -721,6 +721,7 @@ export function ProfileCompactSurface({
                   size='xl'
                   variant='pearlQuiet'
                   ariaLabel='Menu'
+                  aria-haspopup='dialog'
                 >
                   {/* The drawer is an overflow menu (Share / Pay / Contact), so
                       the trigger wears the overflow ellipsis — never a brand

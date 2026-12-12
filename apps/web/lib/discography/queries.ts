@@ -1200,41 +1200,26 @@ export async function setRecordingPreviewResolutionByIsrc(
     attemptedSources?: string[];
   }
 ): Promise<boolean> {
-  const [recording] = await db
-    .select({
-      id: discogRecordings.id,
-      metadata: discogRecordings.metadata,
-    })
-    .from(discogRecordings)
-    .where(
-      and(
-        eq(discogRecordings.creatorProfileId, creatorProfileId),
-        eq(discogRecordings.isrc, isrc)
-      )
-    )
-    .limit(1);
-
-  if (!recording) {
-    return false;
-  }
-
-  const nextMetadata = {
-    ...recording.metadata,
-    previewResolution: {
-      status: resolution.status,
-      source: resolution.source,
-      checkedAt: new Date().toISOString(),
-      attemptedSources: resolution.attemptedSources ?? [],
-    },
+  const previewResolution = {
+    status: resolution.status,
+    source: resolution.source,
+    checkedAt: new Date().toISOString(),
+    attemptedSources: resolution.attemptedSources ?? [],
   };
 
   const result = await db
     .update(discogRecordings)
     .set({
-      metadata: nextMetadata,
+      metadata: drizzleSql`coalesce(${discogRecordings.metadata}, '{}'::jsonb)
+        || ${JSON.stringify({ previewResolution })}::jsonb`,
       updatedAt: new Date(),
     })
-    .where(eq(discogRecordings.id, recording.id));
+    .where(
+      and(
+        eq(discogRecordings.creatorProfileId, creatorProfileId),
+        eq(discogRecordings.isrc, isrc)
+      )
+    );
 
   return (result.rowCount ?? 0) > 0;
 }
@@ -1436,7 +1421,10 @@ export async function upsertRecording(
     audioFormat: input.audioFormat ?? null,
     ...('lyrics' in input ? { lyrics: input.lyrics ?? null } : {}),
     sourceType: input.sourceType ?? 'ingested',
-    metadata: input.metadata ?? {},
+    metadata: drizzleSql`(${JSON.stringify(input.metadata ?? {})}::jsonb - 'userTrackTags')
+      || CASE WHEN ${discogRecordings.metadata} ? 'userTrackTags'
+        THEN jsonb_build_object('userTrackTags', ${discogRecordings.metadata}->'userTrackTags')
+        ELSE '{}'::jsonb END`,
     updatedAt: now,
   };
 

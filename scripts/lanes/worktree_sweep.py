@@ -896,6 +896,11 @@ def guarded_main(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import checkout_capacity
+
+    if checkout_capacity.enabled():
+        print("Gem legacy worktree cleanup requires an exact operator-approved batch", file=sys.stderr)
+        return 75
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--state", type=Path, default=Path(os.environ.get(
         "LANES_STATE", Path.home() / ".local/state/jovie-lanes")))

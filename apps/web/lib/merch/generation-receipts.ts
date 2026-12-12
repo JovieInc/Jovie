@@ -24,6 +24,7 @@ export function logMerchGenerationReceipt(
  * untracked fire-and-forget `Promise.allSettled` path.
  */
 export function schedulePrintfulMockupEnrichment(params: {
+  readonly requestDeadlineAt?: number;
   readonly generationId: string;
   readonly profileId: string;
   readonly startedAt: number;
@@ -77,6 +78,7 @@ export function schedulePrintfulMockupEnrichment(params: {
         disposition: 'ready',
         durationMs: Date.now() - params.startedAt,
       });
-    }
+    },
+    { requestDeadlineAt: params.requestDeadlineAt }
   );
 }

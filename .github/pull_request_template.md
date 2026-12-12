@@ -1,3 +1,10 @@
+## Red-before-green
+
+<!-- Required only when the title starts with fix: or the bug-fix box is checked.
+     Delete this whole section otherwise. Both lines must be filled. -->
+- Failing command: `<cmd that failed before the fix>`
+- Failing run (before fix): <https://github.com/JovieInc/Jovie/actions/runs/ID>
+
 ## Summary
 
 Before:
@@ -15,6 +22,12 @@ Customer changelog decision (required by Source Validation; see docs/CHANGELOG_P
 Keep the internal default below, or replace it with a customer outcome block when the change is user-visible.
 -->
 <!-- customer-changelog/v1 {"releaseWorthy":false} -->
+
+## Reference pack
+
+<!-- For changes to homepage-owned rendering source, run:
+     pnpm design:ref-pack --surface homepage --route / --json
+     Copy the packId into a bullet with the format "- homepage: PACK_ID". -->
 
 ## Guardrail
 

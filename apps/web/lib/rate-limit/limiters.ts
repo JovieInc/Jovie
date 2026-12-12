@@ -10,6 +10,12 @@ import { env } from '@/lib/env-server';
 import { RATE_LIMITERS } from './config';
 import { createPlanAwareRateLimiter } from './plan-aware-limiter';
 import {
+  appleMusicLookupLimiter,
+  deezerLookupLimiter,
+} from './provider-egress-limiters';
+import {
+  acquisitionCaptureGlobalLimiter,
+  acquisitionCaptureIpLimiter,
   handleCheckLimiter,
   publicProfileCaptureDismissalLimiter,
   publicProfilePacEventLimiter,
@@ -110,6 +116,8 @@ export const navigationTelemetryLimiter = createRateLimiter(
 export const onboardingLimiter = createRateLimiter(RATE_LIMITERS.onboarding);
 
 export {
+  acquisitionCaptureGlobalLimiter,
+  acquisitionCaptureIpLimiter,
   handleCheckLimiter,
   publicProfileCaptureDismissalLimiter,
   publicProfilePacEventLimiter,
@@ -1270,14 +1278,9 @@ export async function checkVerificationRequestRateLimit(
   );
 }
 
-// ============================================================================
-// Link Wrapping
-// ============================================================================
+// Link wrapping
 
-/**
- * Rate limiter for wrap-link (authenticated)
- * Limit: 50 requests per hour per user
- */
+/** Authenticated wrap-link limit: 50 requests per user per hour. */
 export const wrapLinkLimiter = createRateLimiter(RATE_LIMITERS.wrapLink);
 
 /**
@@ -1307,9 +1310,6 @@ export async function checkWrapLinkRateLimit(
   return result;
 }
 
-/**
- * Get a map of all limiters for monitoring/debugging
- */
 export function getAllLimiters(): Record<string, RateLimiter> {
   return {
     avatarUpload: avatarUploadLimiter,
@@ -1319,6 +1319,8 @@ export function getAllLimiters(): Record<string, RateLimiter> {
     api: apiLimiter,
     navigationTelemetry: navigationTelemetryLimiter,
     onboarding: onboardingLimiter,
+    acquisitionCaptureIp: acquisitionCaptureIpLimiter,
+    acquisitionCaptureGlobal: acquisitionCaptureGlobalLimiter,
     handleCheck: handleCheckLimiter,
     anonymousOnboardingChatIp: anonymousOnboardingChatIpLimiter,
     anonymousOnboardingChatAsn: anonymousOnboardingChatAsnLimiter,
@@ -1370,6 +1372,8 @@ export function getAllLimiters(): Record<string, RateLimiter> {
     aiChatWeeklyMax: _aiChatWeeklyMaxLimiter,
     bandsintownSync: bandsintownSyncLimiter,
     appleMusicSearch: appleMusicSearchLimiter,
+    appleMusicLookup: appleMusicLookupLimiter,
+    deezerLookup: deezerLookupLimiter,
     musicBrainzLookup: musicBrainzLookupLimiter,
     appleMusicRescanFree: _appleMusicRescanFreeLimiter,
     appleMusicRescanPaid: _appleMusicRescanPaidLimiter,

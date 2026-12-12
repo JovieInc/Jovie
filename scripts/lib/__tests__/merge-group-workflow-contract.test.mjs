@@ -54,6 +54,7 @@ import {
 } from './fixtures/merge-group-noop-paths.mjs';
 
 import { storybookShallowHistoryInput } from './fixtures/storybook-shallow-history.mjs';
+import { registerForkPrGateSecurityTests } from './fork-pr-gate-contract.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CI_WORKFLOW_PATH = resolve(REPO_ROOT, '.github/workflows/ci.yml');
@@ -1049,7 +1050,7 @@ describe('merge_group workflow contract', () => {
     expect(aggregate).toContain('ci-build-layout');
     expect(aggregate).toContain('ci-build-ovie');
     expect(aggregate).toContain('ci-typecheck-ovie');
-    // Wave 1: Storybook + MG Lighthouse off MG PR Ready fan-in.
+    // Wave 1: Storybook off MG PR Ready fan-in; dashboard Lighthouse is main-only (JOV-17045).
     expect(aggregate).not.toContain('ci-storybook-surfaces');
     expect(aggregate).not.toContain('ci-lighthouse-dashboard-pr');
     expect(aggregate).not.toContain('ci-lighthouse-onboarding-pr');
@@ -1189,11 +1190,11 @@ describe('merge_group workflow contract', () => {
     const migrationGuard = getJobBlock(CI_WORKFLOW, 'drizzle-migration-guard');
     expect(migrationGuard).toContain('name: Migration Guard');
     expect(migrationGuard).toMatch(
-      /- uses: actions\/checkout@[^\n]+\n\s+if: needs\.ci-path-changes\.outputs\.run_drizzle == 'true'\n\s+with:\n\s+fetch-depth: 0/
+      /- uses: actions\/checkout@[^\n]+\n\s+if: steps\.check_changes\.outputs\.run_full_ci == 'true'\n\s+with:\n\s+ref: [^\n]+\n\s+fetch-depth: 0/
     );
     expect(migrationGuard).toContain('timeout-minutes: 6');
     expect(migrationGuard).toContain(
-      'run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle }}'
+      "run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle == 'true' || needs.ci-path-changes.outputs.migration_guard_paths_changed == 'true' }}"
     );
     expect(migrationGuard).toMatch(
       /name: Skip notification\n\s+if: steps\.check_changes\.outputs\.run_full_ci != 'true'/
@@ -2010,12 +2011,7 @@ describe('merge_group workflow contract', () => {
       expect(finalJob).toContain(
         'path: ${{ runner.temp }}/product-lane-receipt/final.*'
       );
-      assertNoopFinalReceipt(
-        REPO_ROOT,
-        root,
-        receipt,
-        getStepRunScript(finalJob, 'Join exact lane results')
-      );
+      assertNoopFinalReceipt(REPO_ROOT, root, receipt, RAW_CI_WORKFLOW);
       const ready = getJobBlock(CI_WORKFLOW, 'ci-pr-ready');
       expect(ready).not.toContain('No-op receipt must skip');
     } finally {
@@ -3181,6 +3177,8 @@ ${selectedGateScript}`,
     expect(POSTDEPLOY_PROBES_WORKFLOW).toContain('#alerts-production');
   });
 
+  registerForkPrGateSecurityTests();
+
   it('revalidates submitted and dismissed reviews for main-bound forks', () => {
     const controller = getJobBlock(FORK_GATE_WORKFLOW, 'fork-gate');
     const jobCondition = controller.match(
@@ -3373,7 +3371,7 @@ ${selectedGateScript}`,
     expect(sizeGuard).toContain("MAX_LINES: ${{ vars.PR_MAX_LINES || '800' }}");
     expect(sizeGuard).not.toContain('members were size-checked as source PRs');
     const sourceSizeGuard = getJobBlock(SIZE_GUARD_WORKFLOW, 'size');
-    expect(sourceSizeGuard).toContain("github.event_name == 'pull_request'");
+    expect(sourceSizeGuard).toContain('name: skill-pack-review-gate');
     expect(sourceSizeGuard).toContain('name: Check out exact PR head');
     expect(sourceSizeGuard).toContain(
       'ref: ${{ github.event.pull_request.head.sha }}'
@@ -3568,10 +3566,29 @@ ${selectedGateScript}`,
     expect(mergeGroupWorkflows).toEqual([
       'ci.yml',
       'company-guards.yml',
+      'merge-group-proof-shadow.yml',
       'pr-size-guard.yml',
       'pr-targets-main.yml',
       'private-data-guard.yml',
     ]);
+    const shadowSource = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/merge-group-proof-shadow.yml'),
+      'utf8'
+    );
+    const shadow =
+      /** @type {{permissions: Record<string, string>, jobs: Record<string, {permissions: Record<string, string>}>}} */ (
+        load(shadowSource)
+      );
+    expect(shadow.permissions).toEqual({ actions: 'read', contents: 'read' });
+    expect(Object.keys(shadow.jobs)).toEqual(['merge-group-proof-shadow']);
+    expect(shadow.jobs['merge-group-proof-shadow'].permissions).toEqual(
+      shadow.permissions
+    );
+    expect(shadowSource).toContain(
+      'ref: ${{ github.event.merge_group.base_sha }}'
+    );
+    expect(shadowSource).toContain('persist-credentials: false');
+    expect(shadowSource).not.toMatch(/secrets\.[A-Z0-9_]+|secrets:\s*inherit/);
     const privateGuardSource = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/private-data-guard.yml'),
       'utf8'
@@ -3584,7 +3601,7 @@ ${selectedGateScript}`,
     expect(Object.keys(privateGuard.jobs)).toEqual(['guard']);
     expect(privateGuard.jobs.guard.permissions).toEqual({ contents: 'read' });
     expect(privateGuard.jobs.guard.uses).toBe(
-      'JovieInc/ci/.github/workflows/private-data-guard.yml@a26a5e2b62ec427b4d1bf465662adac0627b5102'
+      'JovieInc/ci/.github/workflows/private-data-guard.yml@f9164dbcfe75b42536ff34b00ab9c8506285e71e'
     );
     expect(privateGuardSource).not.toMatch(
       /secrets\.[A-Z0-9_]+|secrets:\s*inherit/
@@ -4896,11 +4913,16 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     // and admission never runs from a cron (JOV-INV-042).
     expect(ENROLL).toContain("failureBeforeReenroll === 'allow'");
     expect(ENROLL).toContain("reason: 'ejection-reenroll'");
-    expect(ENROLL).toContain('removalsOnHead < REENROLL_MAX_REMOVALS');
+    expect(ENROLL).toContain('automaticRemovalsOnHead < REENROLL_MAX_REMOVALS');
+    expect(ENROLL).toContain('actor { __typename login }');
+    expect(ENROLL).toContain('failurePolicy.countAutomaticQueueRemovals(');
+    expect(ENROLL).toContain('failurePolicy.isAutomaticQueueRemoval(');
+    expect(ENROLL).toContain('failurePolicy.automaticEjectionReenrollment(');
     expect(ENROLL).toContain('!humanDequeued');
     expect(ENROLL).not.toMatch(/^\s{2}schedule:/m);
     for (const runtimePath of [
       'scripts/merge-group-failure-hold.mjs',
+      'scripts/lib/merge-queue-ejection-reenrollment.mjs',
       'scripts/lib/merge-queue-guard.mjs',
       'scripts/lib/pre-land-changelog.mjs',
       'scripts/version-fanout-guard.mjs',
@@ -4922,6 +4944,7 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     expect(hold).toContain('permission-pull-requests: write');
     expect(hold).toContain('permission-statuses: write');
     expect(hold).not.toContain('permission-merge-queues:');
+    expect(ENROLL).not.toMatch(/permission-merge-queues:/);
     expect(hold).not.toContain('permission-administration:');
     expect(hold).toContain('Resource not accessible by integration');
     expect(hold).toContain('not in queue');

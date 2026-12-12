@@ -30,14 +30,34 @@ test('the liveness gate makes no GitHub API call and no setup-node', () => {
 
 test('the liveness job marks its bucket after the check, even when the check failed', () => {
   const steps = workflow.jobs.liveness.steps;
-  const save = steps.find(step => step.uses?.startsWith('actions/cache/save@'));
+  const save = steps.at(-1);
   assert.ok(save);
   assert.equal(save.if, '${{ always() }}');
   assert.match(save.with.key, /needs\.gate\.outputs\.bucket/);
-  assert.equal(steps.at(-1).uses?.startsWith('actions/cache/save@'), true);
+  assert.ok(save.uses?.startsWith('actions/cache/save@'));
   assert.equal(
     workflow.jobs.gate.outputs.bucket,
     '${{ steps.bucket.outputs.bucket }}'
+  );
+});
+
+test('liveness restores validators before reading and saves a new snapshot afterward', () => {
+  const steps = workflow.jobs.liveness.steps;
+  const restore = steps.findIndex(step => step.id === 'restore-run-lists');
+  const read = steps.findIndex(step => step.id === 'compare-receipts');
+  const save = steps.findIndex(
+    step => step.name === 'Save liveness run-list validators'
+  );
+  assert.ok(restore >= 0 && restore < read && read < save);
+  assert.match(steps[read].env.JOVIE_API_STATE_DIR, /automation-liveness-api/);
+  assert.match(steps[restore].with.key, /github\.run_id.*github\.run_attempt/);
+  assert.ok(
+    steps[restore].with.key.startsWith(steps[restore].with['restore-keys'])
+  );
+  assert.equal(steps[save].with.path, steps[restore].with.path);
+  assert.match(
+    steps[save].with.key,
+    /restore-run-lists\.outputs\.cache-primary-key/
   );
 });
 

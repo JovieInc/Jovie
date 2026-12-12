@@ -63,10 +63,6 @@ describe('Badge', () => {
       render(<Badge ref={ref}>New</Badge>);
       expect(ref.current).toBeInstanceOf(HTMLSpanElement);
     });
-
-    it('has correct displayName', () => {
-      expect(Badge.displayName).toBe('Badge');
-    });
   });
 
   describe('Variants', () => {

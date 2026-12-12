@@ -142,7 +142,7 @@ struct AppRouteManifestTests {
     #expect(source.contains(#".accessibilityIdentifier("shell-drawer-open")"#))
     #expect(source.contains(#".accessibilityIdentifier("shell-actions-menu")"#))
     #expect(source.contains("Text(selectedTab.title)"))
-    #expect(source.contains(#".accessibilityIdentifier("shell-vlog-open")"#))
+    #expect(source.contains("VlogShellActions(record: openQuickVlogMode)"))
     #expect(source.contains(#".accessibilityIdentifier("shell-talk-fab")"#))
     #expect(source.contains(#".accessibilityLabel("Open Settings")"#))
     #expect(!source.contains("TabView"), "chat-first shell must not mount a TabView")
@@ -179,6 +179,17 @@ struct AppRouteManifestTests {
     #expect(source.contains(#"Button("Done", action: onClose)"#))
     #expect(source.contains(#".accessibilityLabel("Close Settings")"#))
     #expect(source.contains(#".accessibilityIdentifier("settings-view")"#))
+  }
+
+  // Golden: App Review 5.1.1(v) — an account someone can create in the app has
+  // to be deletable from the app, and the row has to be a real link, not a stub.
+  @Test func settingsOffersAccountDeletion() throws {
+    let source = try Self.jovieSource("Jovie/Features/Settings/SettingsView.swift")
+    #expect(source.contains(#"title: "Delete Account""#))
+    #expect(source.contains(#"destination: deleteAccountURL"#))
+    #expect(source.contains(#".accessibilityIdentifier("settings-delete-account")"#))
+    #expect(AppRouteManifest.entry(id: "settings.deleteAccount")?.classification == .shipped)
+    #expect(AppRouteManifest.entry(id: "settings.deleteAccount")?.presentation == .externalLink)
   }
 
   // Golden: dashboard share uses the system share sheet, and root sheets the

@@ -19,6 +19,7 @@ import {
   resolveIngestOwnership,
   resolveWorkAccessRole,
   WORK_IDENTITY_RESERVATION_TTL_MS,
+  type WorkIdentity,
 } from './shared-works.server';
 
 /**
@@ -28,42 +29,54 @@ import {
 registerSharedWorksPglite();
 
 describe('atomic ingest: a release exists once', () => {
-  it('second credited artist gets the existing work, not a duplicate', async () => {
-    const owner = await seedProfile();
-    const erica = await seedProfile();
-    const ownerArtist = await seedArtist(
-      'Owner',
-      SPOTIFY_OWNER,
-      owner.profileId
-    );
-    const ericaArtist = await seedArtist(
-      'Erica',
-      SPOTIFY_ERICA,
-      erica.profileId
-    );
-    const releaseId = await ownerImports(owner.profileId, [
-      { artistId: ownerArtist, role: 'main_artist' },
-      { artistId: ericaArtist, role: 'main_artist' },
-    ]);
+  it.each<{ store: string; identities: WorkIdentity[] }>([
+    { store: 'Spotify', identities: IDS },
+    {
+      store: 'Apple Music',
+      identities: [
+        { kind: 'upc', value: '602445123456' },
+        { kind: 'apple_music_album', value: '1440000001' },
+      ],
+    },
+  ])(
+    'a second credited artist importing from $store shares the existing work',
+    async ({ identities }) => {
+      const owner = await seedProfile();
+      const erica = await seedProfile();
+      const ownerArtist = await seedArtist(
+        'Owner',
+        SPOTIFY_OWNER,
+        owner.profileId
+      );
+      const ericaArtist = await seedArtist(
+        'Erica',
+        SPOTIFY_ERICA,
+        erica.profileId
+      );
+      const releaseId = await ownerImports(owner.profileId, [
+        { artistId: ownerArtist, role: 'main_artist' },
+        { artistId: ericaArtist, role: 'main_artist' },
+      ]);
 
-    const outcome = await resolveIngestOwnership(db(), {
-      profileId: erica.profileId,
-      identities: IDS,
-    });
-
-    expect(outcome).toMatchObject({
-      kind: 'shared',
-      releaseId,
-      decision: 'available',
-    });
-    expect(await releaseCount()).toBe(1);
-    expect(
-      await resolveWorkAccessRole(db(), {
+      const outcome = await resolveIngestOwnership(db(), {
         profileId: erica.profileId,
+        identities,
+      });
+
+      expect(outcome).toMatchObject({
+        kind: 'shared',
         releaseId,
-      })
-    ).toBeNull();
-  });
+        decision: 'available',
+      });
+      expect(await releaseCount()).toBe(1);
+      expect(
+        await resolveWorkAccessRole(db(), {
+          profileId: erica.profileId,
+          releaseId,
+        })
+      ).toBeNull();
+    }
+  );
 
   it('two imports racing on the same work produce exactly one owner', async () => {
     const a = await seedProfile();

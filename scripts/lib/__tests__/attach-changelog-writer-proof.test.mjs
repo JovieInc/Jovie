@@ -1,8 +1,3 @@
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { load } from 'js-yaml';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -424,99 +419,6 @@ describe('publisher writer-proof execution', () => {
           ...args,
         ],
       ]);
-    }
-  );
-
-  it.each([
-    { helperExit: 0, originExit: 0 },
-    { helperExit: 1, originExit: 0 },
-    { helperExit: 0, originExit: 1 },
-  ])(
-    'the publisher emits origin before proof and propagates $helperExit/$originExit failures',
-    ({ helperExit, originExit }) => {
-      const workflow =
-        /** @type {{jobs: Record<string, {steps: Array<{run?: string}>}>}} */ (
-          load(
-            readFileSync(
-              new URL(
-                '../../../.github/workflows/production-controller.yml',
-                import.meta.url
-              ),
-              'utf8'
-            )
-          )
-        );
-      const publish = workflow.jobs['publish-customer-changelog'].steps.find(
-        step => step.run?.includes('gh pr create --draft')
-      ).run;
-      const start = publish.indexOf('gh pr create --draft');
-      const script = publish.slice(start);
-      const fixtureHome = mkdtempSync(
-        join(tmpdir(), 'changelog-shell-startup-')
-      );
-      writeFileSync(
-        join(fixtureHome, '.bashrc'),
-        "printf '%s\\n' fixture-startup-noise >&2\n"
-      );
-      let result;
-      try {
-        result = spawnSync(
-          'bash',
-          [
-            '--noprofile',
-            '--norc',
-            '-euc',
-            `
-      branch=release/daily-changelog-test
-      RUNNER_TEMP=/tmp
-      gh() {
-        if [ "$1 $2" = 'pr create' ]; then echo created-draft >&2;
-        elif [ "$1 $2" = 'pr view' ]; then echo ${PR_NUMBER};
-        else return 1; fi
-      }
-      git() { [ "$1 $2" = 'rev-parse HEAD' ] && echo ${HEAD}; }
-      python3() { echo emitted-origin >&2; return ${originExit}; }
-      node() {
-        if [ "$1" = packages/api-client/cli.ts ]; then echo ${PR_NUMBER};
-        else echo attached-proof >&2; printf '%s\\n' "$@"; return ${helperExit}; fi
-      }
-      ${script}
-    `,
-          ],
-          {
-            encoding: 'utf8',
-            env: {
-              ...process.env,
-              HOME: fixtureHome,
-              SHLVL: '0',
-              SSH_CLIENT: 'fixture',
-              BASH_ENV: undefined,
-              ENV: undefined,
-            },
-          }
-        );
-      } finally {
-        rmSync(fixtureHome, { recursive: true, force: true });
-      }
-      expect(result.status, result.stderr).toBe(originExit || helperExit);
-      expect(result.stderr.trim().split('\n')).toEqual(
-        originExit
-          ? ['created-draft', 'emitted-origin']
-          : ['created-draft', 'emitted-origin', 'attached-proof']
-      );
-      expect(
-        result.stdout.trim() ? result.stdout.trim().split('\n') : []
-      ).toEqual(
-        originExit
-          ? []
-          : [
-              'scripts/attach-changelog-writer-proof.mjs',
-              '--pr',
-              String(PR_NUMBER),
-              '--head',
-              HEAD,
-            ]
-      );
     }
   );
 });

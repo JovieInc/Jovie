@@ -212,6 +212,13 @@
   line-height: 1.5;
 }
 
+.system-b-onboarding-session:has(
+    .system-b-onboarding-chat [data-entry-mode="blank"]
+  )
+  .system-b-onboarding-step-rail-panel {
+  display: none;
+}
+
 @media (max-width: 30rem) {
   .system-b-onboarding-step-rail-item:not([data-status="active"])
     .system-b-onboarding-step-rail-label {
@@ -2488,7 +2495,7 @@
   border-color: var(--system-b-app-shell-border);
 }
 
-:where(.system-b-shell-dropdown-filter-input) {
+:where(.system-b-shell-dropdown-filter-shell > input) {
   min-width: 0;
   flex: 1;
   border: 0;
@@ -2498,7 +2505,7 @@
   outline: none;
 }
 
-:where(.system-b-shell-dropdown-filter-input::placeholder) {
+:where(.system-b-shell-dropdown-filter-shell > input::placeholder) {
   color: var(--color-text-tertiary-token);
 }
 
@@ -3063,20 +3070,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--color-text-primary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-lg);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
-}
-
-/* Green/red carry sentiment (ASR-041): direction combined with the metric's
-   polarity, in the -text tokens that hold contrast in light and dark. */
-:where(.system-b-opportunity-inbox-report-delta[data-sentiment="positive"]) {
-  color: var(--color-success-text);
-}
-
-:where(.system-b-opportunity-inbox-report-delta[data-sentiment="negative"]) {
-  color: var(--color-error-text);
 }
 
 :where(.system-b-opportunity-inbox-report-delta-icon) {
@@ -3152,18 +3149,6 @@
   margin-left: auto;
   color: var(--color-text-tertiary-token);
   font-variant-numeric: tabular-nums;
-}
-
-:where(
-  .system-b-opportunity-inbox-report-breakdown-delta[data-sentiment="positive"]
-) {
-  color: var(--color-success-text);
-}
-
-:where(
-  .system-b-opportunity-inbox-report-breakdown-delta[data-sentiment="negative"]
-) {
-  color: var(--color-error-text);
 }
 
 :where(.system-b-chat-generation-artifact-surface) {
@@ -5469,6 +5454,10 @@
   font-weight: var(--font-weight-medium);
   user-select: none;
   vertical-align: middle;
+}
+
+.system-b-entity-chip[data-entity-state="unavailable"] {
+  border-style: dashed;
 }
 
 .system-b-entity-chip[data-entity-variant="input"] {

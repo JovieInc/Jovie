@@ -393,11 +393,12 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
   consume instances. Do not create route-local masters.
 - Founder review contains only canonical masters and intentional variants. Put
   receipts, duplicates, mappings, and process copy in operator artifacts.
-- Pen is the master design canvas (DESIGN.md, 2026-11-28). Locked frames are
-  the approved bindings in `docs/design-system/pen-bindings.json`; load their
-  stills with `pnpm design:pen-refs` before UI work and match them. A route
-  with no approved binding has no locked design: propose in Pen, don't invent
-  it in code. Figma is supporting only: `pnpm design:tokens-export` writes
+- Ship UI from invariants + constraints → code
+  (`docs/design-system/INVARIANTS_TO_CODE.md`, DESIGN.md). Pen is optional:
+  when a binding exists, `pnpm design:pen-refs` loads stills for parity;
+  `pnpm design:pen-diff` enforces match on bound routes. No lock is not a
+  blocker for invariant-first code — record drift or a lock request separately.
+  Figma is supporting only: `pnpm design:tokens-export` writes
   Figma variables to `docs/design/figma/` from code tokens (see
   `docs/design/FIGMA_VARIABLES.md`); never edit them by hand, and never use a
   Figma frame as a gate or implementation reference. Unmapped Pen nodes stay
@@ -479,6 +480,7 @@ absent.
 - **A primary button is never grey-disabled by field validity.** Validate on submit. Disable only for a genuinely unavailable service.
 - **Composite fields (prefix/suffix, search pill, composer) use `CompositeField`**, which owns the radius-following focus ring. Never a raw `outline`/`ring-0` on the inner input (`lint-composite-field.mjs`).
 - Rendered counterpart: `tests/e2e/marketing-noise-budget.spec.ts` (text-layer budget, icon tiles, "Step N") with deliberate-red cases for the vision critic.
+- **Imagery and hero frames pass the taste critic before done** (`scripts/vision/taste-critic.mjs`, any agent: [TASTE_LIBRARY](../../docs/design-system/TASTE_LIBRARY.md#retrieval-critic)). A `kill` or `fix` is fixed at the source, never shipped.
 
 ### Copy Is the Message, Never the Brief
 

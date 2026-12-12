@@ -1,6 +1,6 @@
 'use client';
 
-import { chartSeriesColor, LineChart } from '@jovie/ui/charts/line-chart';
+import { LineChart, METRIC_COLOR } from '@jovie/ui/charts/line-chart';
 import { useMemo, useState } from 'react';
 import type { MoneyTrendPoint } from '@/lib/finance/metrics';
 
@@ -14,11 +14,21 @@ const WINDOWS = [
 type WindowId = (typeof WINDOWS)[number]['id'];
 
 const SERIES = [
-  { key: 'income', label: 'Income', slot: 0 },
-  { key: 'personalExpenses', label: 'Personal Spend', slot: 1 },
-  { key: 'creatorExpenses', label: 'Creator Spend', slot: 2 },
-  { key: 'netCashFlow', label: 'Net Cash Flow', slot: 3 },
-  { key: 'cashBalance', label: 'Cash Balance', slot: 4, emphasis: true },
+  { key: 'income', label: 'Income', metric: 'revenue', dash: undefined },
+  {
+    key: 'personalExpenses',
+    label: 'Personal Spend',
+    metric: 'other',
+    dash: '1 3',
+  },
+  {
+    key: 'creatorExpenses',
+    label: 'Creator Spend',
+    metric: 'other',
+    dash: '3 3',
+  },
+  { key: 'netCashFlow', label: 'Net Cash Flow', metric: 'other', dash: '6 3' },
+  { key: 'cashBalance', label: 'Cash Balance', metric: 'other', dash: '9 3' },
 ] as const;
 
 type SeriesKey = (typeof SERIES)[number]['key'];
@@ -51,8 +61,8 @@ export function MoneyTrendChart({
     () =>
       SERIES.filter(series => visible.has(series.key)).map(series => ({
         id: series.key,
-        slot: series.slot,
-        emphasis: 'emphasis' in series,
+        metric: series.metric,
+        dash: series.dash,
         values: data.map(point => point[series.key]),
       })),
     [data, visible]
@@ -98,14 +108,21 @@ export function MoneyTrendChart({
               onClick={() => toggle(s.key)}
               className='flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-secondary-token'
             >
-              <span
-                aria-hidden
-                className='inline-block h-2 w-2 rounded-full'
-                style={{
-                  backgroundColor: chartSeriesColor(s.slot, 'emphasis' in s),
-                  opacity: visible.has(s.key) ? 1 : 0.25,
-                }}
-              />
+              <svg
+                aria-hidden='true'
+                width='16'
+                height='8'
+                opacity={visible.has(s.key) ? 1 : 0.25}
+              >
+                <line
+                  x1='0'
+                  x2='16'
+                  y1='4'
+                  y2='4'
+                  stroke={METRIC_COLOR[s.metric]}
+                  strokeDasharray={s.dash}
+                />
+              </svg>
               {s.label}
             </button>
           ))}

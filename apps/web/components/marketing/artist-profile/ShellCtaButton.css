@@ -124,7 +124,7 @@
 :where(.system-b-root-not-found-action),
 :where(.system-b-root-not-found-action-secondary) {
   display: inline-flex;
-  min-height: var(--space-8);
+  min-height: var(--space-11);
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md);

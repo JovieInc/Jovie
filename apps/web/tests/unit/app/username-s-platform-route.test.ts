@@ -151,16 +151,17 @@ describe('GET /[username]/s/[platform]', () => {
     mocks.validateSocialLinkUrl.mockReturnValue({ valid: true });
   });
 
-  it('301s to the artist social URL when the link exists', async () => {
+  it('307s to the mutable artist social URL when the link exists', async () => {
     const res = await GET(makeRequest('/tim/s/ig'), {
       params: Promise.resolve({ username: 'tim', platform: 'ig' }),
     });
 
-    expect(res.status).toBe(301);
+    expect(res.status).toBe(307);
+    expect(res.headers.get('cache-control')).toContain('no-store');
     expect(res.headers.get('location')).toBe('https://instagram.com/timwhite');
   });
 
-  it('flushes the 301 before the rate limiter resolves (redirect latency budget)', async () => {
+  it('flushes the 307 before the rate limiter resolves (redirect latency budget)', async () => {
     let releaseLimit: (result: {
       success: boolean;
       limit: number;
@@ -178,7 +179,7 @@ describe('GET /[username]/s/[platform]', () => {
       params: Promise.resolve({ username: 'tim', platform: 'ig' }),
     });
 
-    expect(res.status).toBe(301);
+    expect(res.status).toBe(307);
     expect(res.headers.get('location')).toBe('https://instagram.com/timwhite');
     expect(mocks.recordClickEvent).not.toHaveBeenCalled();
 

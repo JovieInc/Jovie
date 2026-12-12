@@ -119,7 +119,9 @@ describe('LocationPicker', () => {
       />
     );
     await user.click(screen.getByText('Pick location'));
-    const input = screen.getByPlaceholderText('Search cities...');
+    const input = screen.getByPlaceholderText('Search cities…');
+    // The rounded container draws the focus ring, never the bare input.
+    expect(input.closest('[data-component="composite-field"]')).not.toBeNull();
     await user.type(input, 'nash');
     expect(input).toHaveValue('nash');
     expect(input).toHaveFocus();
@@ -130,8 +132,8 @@ describe('LocationPicker', () => {
         trigger={<button type='button'>Pick location</button>}
       />
     );
-    expect(screen.getByPlaceholderText('Search cities...')).toHaveValue('nash');
-    expect(screen.getByPlaceholderText('Search cities...')).toHaveFocus();
+    expect(screen.getByPlaceholderText('Search cities…')).toHaveValue('nash');
+    expect(screen.getByPlaceholderText('Search cities…')).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(onSelect).not.toHaveBeenCalled();
   });
@@ -140,7 +142,7 @@ describe('LocationPicker', () => {
     const user = userEvent.setup();
     renderPicker();
     await user.click(screen.getByText('Pick location'));
-    const search = screen.getByPlaceholderText('Search cities...');
+    const search = screen.getByPlaceholderText('Search cities…');
     expect(search.getAttribute('data-host-drawn')).toBe('');
     const option = screen.getAllByTestId('location-picker-option')[0];
     expect(option?.getAttribute('data-slot')).toBe('plain-button');

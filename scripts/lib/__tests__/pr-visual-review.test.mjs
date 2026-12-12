@@ -4,6 +4,7 @@ import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import {
@@ -51,12 +52,12 @@ describe('bounded PR visual review contract', () => {
     expect(classifyReviewOutcome({ shouldReview: true })).toBe('advisory');
   });
 
-  it('routes chat and shell changes through the seeded authenticated surface', () => {
+  it('pairs shared shell captures while preserving chat-only coverage', () => {
     expect(
       routeChangedFiles(['apps/web/components/organisms/AppShellFrame.tsx'])
     ).toEqual({
       shouldReview: true,
-      routes: ['/app/chat'],
+      routes: ['/app/chat', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     });
@@ -92,10 +93,38 @@ describe('bounded PR visual review contract', () => {
     });
   });
 
+  it.each([
+    'OnboardingMessageRecoveryRow.tsx',
+    'OnboardingMessageRecoveryRow.stories.tsx',
+  ])('captures %s using the expired rate-limit story', file => {
+    expect(
+      routeChangedFiles([`apps/web/components/features/onboarding/${file}`])
+    ).toEqual({
+      shouldReview: true,
+      routes: [
+        '/iframe.html?id=features-onboarding-message-recovery-row--retry-after-wait&viewMode=story',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('does not treat App Router (shell) catalog pages as chat chrome', () => {
     expect(
       routeChangedFiles(['apps/web/app/app/(shell)/library/page.tsx'])
     ).toMatchObject({ routes: [], review_status: 'unavailable' });
+  });
+
+  it('captures Approved Photos when the Work route and its photo view change together', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/library/page.tsx',
+        'apps/web/app/app/(shell)/library/approved-photos/ApprovedPhotosView.tsx',
+      ])
+    ).toMatchObject({
+      routes: ['/renders/surfaces/library-approved-photos'],
+      review_status: 'advisory',
+    });
   });
 
   it('routes the authenticated session boundary through chat instead of masking it with a public capture', () => {
@@ -155,6 +184,45 @@ describe('bounded PR visual review contract', () => {
     expect(workflow).toContain("NEXT_PUBLIC_E2E_MODE: '1'");
     expect(workflow).toContain('E2E_TEST_AUTH_PERSONA: creator-ready');
     expect(workflow).toContain('HOSTNAME=localhost');
+  });
+
+  it('hydrates the exact product LFS assets once before the visual build', () => {
+    /** @typedef {{ id?: string, if?: string, uses?: string, with?: Record<string, string> }} WorkflowStep */
+    const workflow =
+      /** @type {{ jobs: { capture: { steps: WorkflowStep[] } } }} */ (
+        load(readFileSync('.github/workflows/pr-visual-review.yml', 'utf8'))
+      );
+    const playwright =
+      /** @type {{ inputs: { product_screenshots: { default: string } }, runs: { steps: WorkflowStep[] } }} */ (
+        load(
+          readFileSync('.github/actions/setup-playwright/action.yml', 'utf8')
+        )
+      );
+    const steps = workflow.jobs.capture.steps;
+    const buildIndex = steps.findIndex(({ id }) => id === 'build');
+    expect(buildIndex).toBeGreaterThan(0);
+
+    const include =
+      'apps/web/screenshot-catalog/current/*.png,apps/web/public/**';
+    const productPulls = steps
+      .slice(0, buildIndex)
+      .filter(step => step.if === steps[buildIndex].if)
+      .flatMap(step => {
+        if (step.uses === './.github/actions/lfs-pull') return [step.with];
+        if (
+          step.uses === './.github/actions/setup-playwright' &&
+          (step.with?.product_screenshots ??
+            playwright.inputs.product_screenshots.default) === 'true'
+        ) {
+          return playwright.runs.steps
+            .filter(nested => nested.uses === './.github/actions/lfs-pull')
+            .map(nested => ({ ...nested.with, cache: step.with.cache }));
+        }
+        return [];
+      })
+      .filter(inputs => inputs?.include === include);
+
+    expect(productPulls).toEqual([{ include, cache: 'restore' }]);
   });
 
   it('keeps prompt input bounded and removes credential-shaped values', () => {

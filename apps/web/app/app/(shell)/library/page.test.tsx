@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   getLibraryMerchCardsForProfile: vi.fn(),
   getLibraryProfileStateMapForProfile: vi.fn(),
   listArtistRulesForProfile: vi.fn(),
-  listCreatorDocuments: vi.fn(),
+  loadLibraryDocuments: vi.fn(),
   listLibraryPostReleaseBundle: vi.fn(),
   listLibraryRelationshipsForProfile: vi.fn(),
   listTeleprompterTakes: vi.fn(),
@@ -33,8 +33,8 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/creator-documents/access', () => ({
   requireCreatorDocumentAccess: mocks.requireCreatorDocumentAccess,
 }));
-vi.mock('@/lib/db/creator-documents/store', () => ({
-  listCreatorDocuments: mocks.listCreatorDocuments,
+vi.mock('@/lib/db/creator-documents/library-page', () => ({
+  loadLibraryDocuments: mocks.loadLibraryDocuments,
 }));
 vi.mock('@/lib/dsp-enrichment/queries.server', () => ({
   getDspMatchesForProfile: mocks.getDspMatchesForProfile,
@@ -94,6 +94,17 @@ describe('Library page metadata', () => {
       description: 'Manage what you make and put into the world',
     });
   });
+  it('opens the Approved Photos view on the Work route and forwards the cursor', async () => {
+    const { ApprovedPhotosView } = await import(
+      './approved-photos/ApprovedPhotosView'
+    );
+    const cursor = '44444444-4444-4444-8444-444444444444';
+    const result = (await LibraryPage({
+      searchParams: Promise.resolve({ view: 'approved-photos', cursor }),
+    })) as ReactElement;
+    expect(result.type).toBe(ApprovedPhotosView);
+    expect(result.props).toEqual({ cursor });
+  });
 });
 
 const profileId = '22222222-2222-4222-8222-222222222222';
@@ -149,7 +160,7 @@ describe('LibraryPage private document boundary', () => {
       },
     });
     mocks.requireCreatorDocumentAccess.mockResolvedValue(undefined);
-    mocks.listCreatorDocuments.mockResolvedValue({
+    mocks.loadLibraryDocuments.mockResolvedValue({
       documents: [privateDocument],
       nextCursor: 'older-documents',
     });
@@ -180,7 +191,7 @@ describe('LibraryPage private document boundary', () => {
     });
     expect(
       mocks.requireCreatorDocumentAccess.mock.invocationCallOrder[0]
-    ).toBeLessThan(mocks.listCreatorDocuments.mock.invocationCallOrder[0] ?? 0);
+    ).toBeLessThan(mocks.loadLibraryDocuments.mock.invocationCallOrder[0] ?? 0);
   });
 
   it('loads private documents and asset data for the unified Library', async () => {
@@ -205,7 +216,7 @@ describe('LibraryPage private document boundary', () => {
 
     const result = await renderLibraryPage();
 
-    expect(mocks.listCreatorDocuments).not.toHaveBeenCalled();
+    expect(mocks.loadLibraryDocuments).not.toHaveBeenCalled();
     expect(getClientProps(result)).toMatchObject({
       creatorDocuments: [],
       creatorDocumentsNextCursor: null,
@@ -219,7 +230,7 @@ describe('LibraryPage private document boundary', () => {
       documents: (typeof privateDocument)[];
       nextCursor: string | null;
     }) => void = () => {};
-    mocks.listCreatorDocuments.mockImplementationOnce(
+    mocks.loadLibraryDocuments.mockImplementationOnce(
       () =>
         new Promise(resolve => {
           resolveDocuments = resolve;

@@ -1,0 +1,62 @@
+# Privacy lint rules for this public repo (Tim White, 2026-12-06: "keep pen files
+# out of public git and other private designs", "also private thoughts or cchat
+# convos"). Betterleaks (gitleaks-compatible config) runs these on the lines a
+# change adds, in the Security Evidence job (scripts/privacy/privacy-lint.mjs).
+#
+# Only our own rules. No default inclusive-language or profanity packs (Tim,
+# 2026-12-06: "i dont wanna adopt a bunch of dumb rules like killing whitelist
+# as a term"). The offensive-word list and private terms live in JovieInc/Ops
+# jovie-private/privacy/betterleaks.private.toml and are appended in CI, so no
+# list of slurs or private names sits in public git.
+#
+# Secrets stay with gitleaks + trufflehog (.gitleaks.toml); these rules model
+# chat, memory and design material, which no secret scanner does.
+
+title = "jovie-privacy-lint"
+
+[allowlist]
+description = "The rules and their synthetic eval cases"
+paths = [
+  '''^scripts/privacy/(betterleaks\.toml|privacy-lint\.mjs|privacy-lint\.test\.mjs|privacy-audit\.mjs|privacy-audit\.test\.mjs|evals/cases\.jsonl)$''',
+]
+
+[[rules]]
+id = "design-source-file"
+description = "Design source file (Pen, Figma, Sketch, Photoshop, Blender, XD, Affinity, Penpot). Keep it in JovieInc/Ops jovie-private/design/."
+path = '''(?i)\.(?:pen|fig|sketch|psd|xd|blend1?|afdesign|penpot)$|(?:^|/)\.pencil/'''
+
+[[rules]]
+id = "chat-session-id"
+description = "Chat, thread or session id from a conversation with Tim or an agent"
+regex = '''\b(?:cmsg|cse|session)_01[A-Za-z0-9]{16,}\b|claude\.ai/code/session_[A-Za-z0-9]+|chatgpt\.com/(?:c|share)/[0-9a-fA-F-]{20,}'''
+keywords = ["cmsg_", "cse_", "session_", "chatgpt.com"]
+
+[[rules]]
+id = "chat-upload-id"
+description = "Chat attachment id"
+regex = '''\b(?:Sentinel|libfile)_[0-9a-f]{24,}\b'''
+keywords = ["sentinel_", "libfile_"]
+
+[[rules]]
+id = "chat-transcript-turn"
+description = "Chat transcript turn (Human: / Assistant:)"
+regex = '''(?m)^[ \t>*]*(?:Human|Assistant)\**:[ \t]+\S'''
+keywords = ["human", "assistant"]
+
+[[rules]]
+id = "memory-tag"
+description = "Line copied from a personal memory file"
+regex = '''\[stated\]'''
+keywords = ["[stated]"]
+
+[[rules]]
+id = "relay-markup"
+description = "Copied agent relay or conversation markup"
+regex = '''<cited\s+(?:id|author)=|<coordinator-relay\b|<user_memory\b'''
+keywords = ["<cited", "<coordinator-relay", "<user_memory"]
+
+[[rules]]
+id = "chat-capture-key"
+description = "Structured capture of a private conversation (verbatim prompt or transcript excerpt)"
+regex = '''"(?:transcriptExcerpt|originalPrompt|sourceThreadId|deliveryMessageId|approvalMessage)"\s*:'''
+keywords = ["transcriptexcerpt", "originalprompt", "sourcethreadid", "deliverymessageid", "approvalmessage"]

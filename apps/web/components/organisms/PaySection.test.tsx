@@ -40,6 +40,11 @@ describe('PaySection', () => {
     expect(input).toHaveFocus();
     // HostDrawnInput marks the field so app chrome can style host-drawn padding.
     expect(input).toHaveAttribute('data-host-drawn', '');
+    // The rounded container draws the focus ring, never the bare input.
+    expect(input.closest('[data-component="composite-field"]')).toHaveAttribute(
+      'data-shape',
+      'pill'
+    );
     await user.clear(input);
     await user.type(input, '25');
     rerender(<PaySection handle='artist' onStripePayment={onStripePayment} />);

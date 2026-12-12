@@ -14,7 +14,9 @@ describe('Spinner', () => {
     expect(spinner).toHaveAttribute('data-tone', 'primary');
     expect(spinner).toHaveAttribute('data-state', 'loading');
     expect(spinner).toHaveAttribute('aria-live', 'polite');
-    expect(spinner.tagName).toBe('SPAN');
+    expect(spinner.querySelector('[aria-hidden="true"]')).toContainElement(
+      spinner.querySelector('[data-part="indicator"]')
+    );
   });
 
   it('applies size classes', () => {
@@ -42,7 +44,11 @@ describe('Spinner', () => {
   it('renders a static ring under reduced motion', () => {
     render(<Spinner />);
     const spinner = screen.getByRole('status');
-    const animated = spinner.querySelector('.border-t-transparent');
+    expect(spinner).toHaveClass('motion-reduce:transition-none');
+    expect(spinner.querySelector('[data-part="track"]')).toHaveClass(
+      'motion-reduce:transition-none'
+    );
+    const animated = spinner.querySelector('[data-part="indicator"]');
     expect(animated).toHaveClass('motion-reduce:animate-none');
     expect(animated).toHaveClass('motion-reduce:transform-none');
     expect(animated).toHaveClass('motion-reduce:will-change-auto');

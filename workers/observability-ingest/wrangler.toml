@@ -1,6 +1,6 @@
 name = "jovie-observability-ingest"
 main = "src/index.ts"
-compatibility_date = "2026-03-01"
+compatibility_date = "2026-10-15"
 
 [vars]
 GITHUB_REPO_OWNER = "JovieInc"

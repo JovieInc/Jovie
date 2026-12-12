@@ -1,11 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { FooterBranding } from './FooterBranding';
 
 describe('FooterBranding', () => {
   it.each(['light', 'dark', 'linear'] as const)(
-    'renders the named brand link in the %s variant',
+    'links the brand to the claim flow in the %s variant',
     variant => {
       render(
         <FooterBranding
@@ -19,7 +20,7 @@ describe('FooterBranding', () => {
       const link = screen.getByRole('link', { name: 'Made with Jovie' });
       expect(link).toHaveAttribute(
         'href',
-        '/?utm_source=profile&utm_artist=test-artist'
+        `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=test-artist`
       );
       expect(link).toHaveTextContent('Made with Jovie');
       expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -50,7 +51,7 @@ describe('FooterBranding', () => {
 
     expect(
       screen.getByRole('link', { name: 'Made with Jovie' })
-    ).toHaveAttribute('href', '/');
+    ).toHaveAttribute('href', getClaimProfileIntent().href);
     expect(
       screen.getByRole('link', { name: 'Claim your handle' })
     ).toHaveAttribute('href', '/start');
@@ -67,7 +68,10 @@ describe('FooterBranding', () => {
 
     expect(
       screen.getByRole('link', { name: 'Made with Jovie' })
-    ).toHaveAttribute('href', '/?utm_source=profile&utm_artist=test-artist');
+    ).toHaveAttribute(
+      'href',
+      `${getClaimProfileIntent().href}&utm_source=profile&utm_artist=test-artist`
+    );
     expect(
       screen.getByRole('link', { name: 'Claim your handle' })
     ).toHaveAttribute(
@@ -117,10 +121,9 @@ describe('FooterBranding', () => {
   });
 
   it('keeps the claim-handle link a 24px+ touch target', () => {
-    const { container } = render(<FooterBranding mark='brand' />);
+    render(<FooterBranding mark='brand' />);
 
-    const link = container.querySelector('a[href*="/start"]');
-    expect(link).not.toBeNull();
+    const link = screen.getByRole('link', { name: 'Claim your handle' });
     expect(link).toHaveClass('py-1.5');
   });
 });

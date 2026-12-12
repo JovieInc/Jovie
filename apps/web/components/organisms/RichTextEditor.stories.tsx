@@ -40,9 +40,6 @@ const meta = {
   component: RichTextEditor,
   parameters: {
     layout: 'padded',
-    jovie: {
-      uncoveredProps: ['editor', 'onPress', 'disabled'],
-    },
   },
   tags: ['autodocs'],
   args: {
@@ -67,10 +64,56 @@ type Story = StoryObj<typeof meta>;
 
 export const Document: Story = {};
 
-export const SaveFailure: Story = {
+export const ErrorSaving: Story = {
   args: {
     statusLabel: 'Not saved',
     statusTone: 'error',
     statusAction: { label: 'Retry', onClick: () => {} },
   },
+};
+
+export const Loading: Story = {
+  args: { readOnly: true, statusTone: 'pending', statusLabel: 'Loading…' },
+};
+
+export const Empty: Story = {
+  args: {
+    content: { type: 'doc', content: [{ type: 'paragraph' }] },
+    statusLabel: '',
+  },
+};
+
+export const PartialReadOnly: Story = {
+  args: { readOnly: true, statusLabel: 'Read only', statusTone: 'neutral' },
+};
+
+export const LongContent: Story = {
+  args: {
+    content: {
+      ...content,
+      content: Array.from({ length: 8 }, () => content.content).flat(),
+    },
+  },
+};
+
+export const Offline: Story = {
+  args: { statusTone: 'error', statusLabel: 'Offline. Changes are unsaved.' },
+};
+
+export const PermissionDenied: Story = {
+  args: {
+    readOnly: true,
+    statusTone: 'error',
+    statusLabel: 'Editing unavailable',
+  },
+};
+
+export const RtlOverflow: Story = {
+  decorators: [
+    Story => (
+      <div dir='rtl' className='mx-auto w-full max-w-xs'>
+        <Story />
+      </div>
+    ),
+  ],
 };

@@ -178,3 +178,37 @@ describe('pipeline-jargon', () => {
     expect(blocking.map(f => f.rule)).not.toContain('pipeline-jargon');
   });
 });
+
+describe('launch vocabulary', () => {
+  it.each([
+    'Plan the rollout for your next single.',
+    'Your release roll-out, handled.',
+    "We're rolling out the new page today.",
+    "Don't miss the next drop.",
+    'Turn on notifications for new drops.',
+    'Set your drop date.',
+    'The single drops on Friday.',
+    'New music dropping this week.',
+    'It just dropped.',
+  ])('blocks: %s', text => {
+    for (const register of ['jovie-product-ui', 'founder-tim'] as const)
+      expect(blocks(text, register)).toContain('launch-vocabulary');
+  });
+
+  it.each([
+    'Plan the launch for your next single.',
+    'Drag and drop your cover art.',
+    'Pick a release from the drop-down.',
+    'The hook hits right before the drop.',
+    'Pre-saves saw a drop in the first week.',
+    'Your drop in streams came after the playlist ended.',
+  ])('allows: %s', text => {
+    expect(blocks(text, 'jovie-product-ui')).not.toContain('launch-vocabulary');
+  });
+
+  it("leaves the customer's own voice alone", () => {
+    expect(blocks('New drop Friday.', 'customer-voice')).not.toContain(
+      'launch-vocabulary'
+    );
+  });
+});

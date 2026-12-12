@@ -153,8 +153,13 @@ describe('CapabilityEvidenceMatrix', () => {
     const matrix = screen.getByTestId('capability-evidence-matrix');
     expect(matrix).toHaveAttribute('data-stage', 'healthy');
     expect(matrix).toHaveTextContent('Public profile pages');
+    expect(
+      screen.queryByRole('link', { name: 'Feature registry →' })
+    ).not.toBeInTheDocument();
     expect(matrix).toHaveTextContent('1.2.3 bbbbbbb (production)');
     expect(matrix).toHaveTextContent('128 in 7d');
+    expect(matrix).toHaveTextContent('Configured Gate');
+    expect(matrix).not.toHaveTextContent(/rollout/i);
     expect(matrix).toHaveTextContent(
       /Running Client: Unknown\s*Client telemetry/
     );

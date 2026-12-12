@@ -13,7 +13,7 @@ const guardedFiles = [
   'components/jovie/components/EntityMentionSpan.tsx',
   'components/jovie/components/EntityPreviewPane.tsx',
   'components/jovie/components/SkillChip.tsx',
-  'components/shell/DspAvatarStack.tsx',
+  'components/atoms/DspBadge.tsx',
   'components/shell/EntityPopover.tsx',
 ];
 

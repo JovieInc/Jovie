@@ -1,0 +1,5 @@
+import { useReactTable as useBespokeTable } from '@/lib/tanstack-table';
+
+export function BespokeGrid() {
+  return useBespokeTable({});
+}

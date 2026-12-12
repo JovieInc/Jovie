@@ -21,6 +21,13 @@ would ask, with no secrets, customer data or private names.
   `node scripts/skill-evals/record.mjs --skill <name> --task "<prompt>" --expect-excludes "<wrong thing>" --ref <issue or PR>`
   (also `--expect-includes`, `--expect-regex`, `--expect-skill`)
 
+A red weekly eval receipt is itself the feed: when `live.mjs` reports a
+decisive negative lift, run
+`node scripts/skill-evals/record.mjs --from-receipt <receipts.json> --ref <the failing run>`
+to source the task cases that caught the skill onto that run, then fix the
+body. Transport `error` receipts re-run instead; no human needs to remember
+the manual flags for an eval failure.
+
 ## Fix it in the same PR
 
 1. Run `node scripts/skill-evals/route.mjs`. A routing case fails until the
@@ -28,7 +35,8 @@ would ask, with no secrets, customer data or private names.
    prompt.
 2. For a task case, fix the instructions in the skill body. Judge the fix with
    `node scripts/skill-evals/live.mjs --skill <name>`, which runs the agent with
-   and without the skill. It uses Claude usage, so run it once, not in a loop.
+   and without the skill in three paired attempts. It uses the sanctioned eval
+   relay and reports the model and any proxy label.
 3. Run `node scripts/skill-lint.mjs`. Keep the description short and keep the
    body under 500 lines.
 

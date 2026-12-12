@@ -90,9 +90,12 @@ export function buildRegistrySections(
 ): PaletteSection[] {
   const normalizedQuery = query.trim();
   const sections: PaletteSection[] = [];
-  const matchedNavs = navs.filter(n =>
-    fuzzyMatch(`${n.label} ${n.description}`, normalizedQuery)
-  );
+  const matchedNavs = navs.filter(n => {
+    const haystack = [n.label, n.description, ...(n.searchKeywords ?? [])].join(
+      ' '
+    );
+    return fuzzyMatch(haystack, normalizedQuery);
+  });
   if (matchedNavs.length > 0) {
     sections.push({
       id: 'nav',
@@ -163,7 +166,14 @@ export function filterAdditionalSections(
             lower
           );
         if (item.kind === 'nav') {
-          return fuzzyMatch(`${item.nav.label} ${item.nav.description}`, lower);
+          return fuzzyMatch(
+            [
+              item.nav.label,
+              item.nav.description,
+              ...(item.nav.searchKeywords ?? []),
+            ].join(' '),
+            lower
+          );
         }
         if (item.kind === 'prompt')
           return fuzzyMatch(
@@ -230,7 +240,7 @@ function CmdKPaletteRow({
       density='dense'
       isSelected={isActive}
       interactive
-      className='flex h-8 w-full items-center gap-2 overflow-hidden px-3 py-0 text-left'
+      className='flex h-auto min-h-8 w-full items-center gap-2 overflow-hidden px-3 py-1 text-left sm:h-8 sm:py-0'
     >
       <RowVisual item={item} variant='dense' />
       <RowBody item={item} variant='dense' />

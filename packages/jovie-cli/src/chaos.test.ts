@@ -22,7 +22,7 @@ import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   applyProxyFromEnv,
@@ -540,37 +540,36 @@ describe('argument fuzzing', () => {
       String(input).endsWith('.txt')
         ? new Response('# guide\n')
         : new Response('{"openapi":"3.1.0"}');
-    expect(
-      JSON.parse((await cli(['docs', 'llms', '--json'], { fetchImpl })).stdout)
-    ).toEqual({
-      content: '# guide\n',
-    });
-    expect(
-      JSON.parse((await cli(['--version', '--json'])).stdout)
-    ).toHaveProperty('version');
-    expect(Object.keys(expectJsonError(await cli(['nope', '--json'])))).toEqual(
-      ['code', 'message']
-    );
+    const docs = await cli(['docs', 'llms', '--json'], { fetchImpl });
+    expect(JSON.parse(docs.stdout)).toEqual({ content: '# guide\n' });
+    const version = await cli(['--version', '--json']);
+    expect(JSON.parse(version.stdout)).toHaveProperty('version');
+    const error = expectJsonError(await cli(['nope', '--json']));
+    expect(Object.keys(error)).toEqual(['code', 'message']);
   });
 
   it('points a bare command family at its subcommands', async () => {
     const result = await cli(['artist']);
     expectCleanFailure(result, 2);
     expect(result.stderr).toContain('jovie artist get');
-    expect(result.stderr).toContain('Run `jovie --help`');
+    expect(result.stderr).toContain('Run `jovie artist get --help`');
   });
 
-  it('prints a stack and cause only with --debug', async () => {
-    const fetchImpl: FetchImplementation = async () => {
-      throw new TypeError('fetch failed', {
-        cause: Object.assign(new Error('boom'), { code: 'ECONNRESET' }),
-      });
-    };
-    const quiet = await cli(['api', 'openapi'], { fetchImpl });
-    expect(quiet.stderr).not.toMatch(STACK_FRAME);
-    const debug = await cli(['api', 'openapi', '--debug'], { fetchImpl });
-    expect(debug.code).toBe(1);
-    expect(debug.stderr).toMatch(/\n\s+at\s/);
+  it('prints a stack and cause only with --debug', async t => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    t.onTestFinished(() => void vi.useRealTimers());
+    const cause = Object.assign(new Error('boom'), { code: 'ECONNRESET' });
+    const failure = new TypeError('fetch failed', { cause });
+    const fetchImpl = vi.fn<FetchImplementation>().mockRejectedValue(failure);
+    const quiet = cli(['api', 'openapi'], { fetchImpl });
+    const debug = cli(['api', 'openapi', '--debug'], { fetchImpl });
+    await vi.runAllTimersAsync();
+    expect(fetchImpl).toHaveBeenCalledTimes(6);
+    expectCleanFailure(await quiet, 1);
+    const verbose = await debug;
+    expect(verbose.code).toBe(1);
+    expect(verbose.stderr).toMatch(/\n\s+at\s/);
+    expect(verbose.stderr).toMatch(/Caused by:\nError: boom/);
   });
 });
 
@@ -670,7 +669,7 @@ describe('platform and runtime', () => {
       stderr.output
     );
     expect(stderr.read().trim().split('\n')).toHaveLength(1);
-    expect(stderr.read()).toContain('Unexpected error: boom');
+    expect(stderr.read()).toContain('Jovie stopped: boom');
     expect(stderr.read()).not.toContain(SECRET);
 
     const json = capture();
@@ -695,7 +694,7 @@ describe('platform and runtime', () => {
       stderr.output,
       '22.13.0'
     );
-    expect(stderr.read()).toContain('Use Node.js 24+');
+    expect(stderr.read()).toContain('use Node.js 24+');
     const quiet = capture();
     applyProxyFromEnv({}, {}, quiet.output, '22.13.0');
     expect(quiet.read()).toBe('');
@@ -720,7 +719,7 @@ describe('platform and runtime', () => {
   });
 
   it('names the Node version to install on an unsupported runtime', () => {
-    expect(unsupportedNodeMessage('20.20.2')).toContain('Node.js 22 or newer');
+    expect(unsupportedNodeMessage('20.20.2')).toContain('Node.js 22+');
     expect(unsupportedNodeMessage('22.13.0')).toBeUndefined();
     expect(unsupportedNodeMessage('26.5.0')).toBeUndefined();
   });

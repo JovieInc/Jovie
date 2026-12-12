@@ -96,12 +96,12 @@ describe('ChatAvatarUploadCard', () => {
     await waitFor(() => {
       expect(mocks.mutate).toHaveBeenCalledWith(file);
     });
-    expect(
-      await screen.findByText('Profile photo updated')
-    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Profile photo updated'
+    );
   });
 
-  it('shows a retryable error when the mutation fails', async () => {
+  it('opens the picker from an announced error and can upload the same file again', async () => {
     const user = userEvent.setup();
     mocks.mutate.mockImplementation(() => {
       mocks.onError?.(new Error('Network offline'));
@@ -110,10 +110,52 @@ describe('ChatAvatarUploadCard', () => {
     render(<ChatAvatarUploadCard />);
 
     const file = new File(['avatar'], 'avatar.png', { type: 'image/png' });
-    await user.upload(screen.getByLabelText('Choose Profile Photo File'), file);
+    const input = screen.getByLabelText('Choose Profile Photo File');
+    await user.upload(input, file);
 
-    expect(await screen.findByText('Network offline')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Network offline');
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    const click = vi.spyOn(input, 'click');
+    retry.focus();
+    await user.keyboard('{Enter}');
+
+    expect(click).toHaveBeenCalledOnce();
+    expect(retry).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent('Network offline');
+
+    mocks.mutate.mockImplementationOnce(() => {
+      mocks.onSuccess?.('https://example.com/avatar.jpg');
+    });
+    await user.upload(input, file);
+
+    expect(mocks.mutate).toHaveBeenCalledTimes(2);
+    expect(mocks.mutate).toHaveBeenLastCalledWith(file);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Profile photo updated'
+    );
+  });
+
+  it('announces an in-flight upload and blocks a second file selection', async () => {
+    const user = userEvent.setup();
+    mocks.mutate.mockImplementation(() => undefined);
+    render(<ChatAvatarUploadCard />);
+
+    const input = screen.getByLabelText('Choose Profile Photo File');
+    await user.upload(
+      input,
+      new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Uploading profile photo'
+    );
+    expect(screen.getByRole('button')).toBeDisabled();
+
+    await user.upload(
+      input,
+      new File(['another'], 'another.png', { type: 'image/png' })
+    );
+    expect(mocks.mutate).toHaveBeenCalledOnce();
   });
 
   it('stays non-interactive when no profile is selected', () => {

@@ -230,11 +230,6 @@ describe('OnboardingChat states', () => {
   });
 
   it('lands in the full onboarding entry when the intent id holds no stored intent', async () => {
-    // Signup can return with ?intent_id= set while the browser no longer
-    // holds the intent (cleared storage, or a different device across the
-    // auth round-trip). The visitor must land in the complete,
-    // less-personalized onboarding entry — never an empty chat or a
-    // blank /start.
     render(
       <OnboardingChat
         {...verified}
@@ -242,12 +237,16 @@ describe('OnboardingChat states', () => {
       />
     );
 
-    const intro = await screen.findByTestId('onboarding-empty-intro');
+    const intro = await screen.findByRole('region', {
+      name: ONBOARDING_ENTRY_TITLE,
+    });
     expect(intro).toHaveAttribute('data-entry-mode', 'blank');
     expect(
       screen.getByRole('heading', { name: ONBOARDING_ENTRY_TITLE })
     ).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toBeEnabled();
+    const input = screen.getByRole('textbox');
+    expect(input).toBeEnabled();
+    expect(intro).toContainElement(input);
     expect(chat.sendMessage).not.toHaveBeenCalled();
 
     // The full less-personalized entry includes the default walkthrough:
@@ -382,12 +381,12 @@ describe('OnboardingChat states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('restores the confirmed handle card in a saved claim conversation', async () => {
+  it('restores the locked handle when the saved claim began with another handle', async () => {
     const { container } = render(
       <OnboardingChat
         {...verified}
         initialMessages={[
-          text('u1', 'user', 'I want to claim jov.ie/timwhite'),
+          text('u1', 'user', 'I want to claim jov.ie/homepage'),
           {
             id: 'a1',
             role: 'assistant',
@@ -414,7 +413,7 @@ describe('OnboardingChat states', () => {
         'That name is open. What do you release?'
       )
     );
-    expect(container).toHaveTextContent('I want to claim jov.ie/timwhite');
+    expect(container).toHaveTextContent('I want to claim jov.ie/homepage');
     const confirmed = await screen.findByText('Handle confirmed');
     expect(confirmed.closest('[role="status"]')).toHaveTextContent('@timwhite');
     await expectNoA11yViolations(container);
@@ -474,7 +473,7 @@ describe('OnboardingChat states', () => {
     );
 
     await waitFor(() =>
-      expect(chat.sendMessage).toHaveBeenCalledWith({
+      expect(chat.sendMessage).toHaveBeenCalledExactlyOnceWith({
         text: 'I want to claim jov.ie/neonpulse.',
       })
     );

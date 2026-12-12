@@ -14,7 +14,8 @@
  *   pnpm done:check --pr 123 [--screenshot prod.png] [--json]
  *
  * Exit 0 done, 1 not done (reasons printed), 75 unknown (a read failed; never done).
- * Read-only: one production request plus bounded GitHub reads.
+ * Production and GitHub are read-only. A passing verdict records a local
+ * lifecycle event when JOVIE_THREAD_LIFECYCLE_DIR names the shared spool.
  *
  * api-budget: github-app-core 350/hr - at most 133 reads per check (30 runs, 40 bounded ledger downloads, and targeted jobs/compares)
  */
@@ -26,6 +27,7 @@ import {
   recordProbeAttempt,
   validateProbeReservation,
 } from './lib/postdeploy-probe-admission.mjs';
+import { persistThreadLifecycleEvent } from './lib/thread-lifecycle-events.mjs';
 import { createGitHubTransport } from './postdeploy-probe-admission.mjs';
 
 export const REPO = 'JovieInc/Jovie';
@@ -120,11 +122,11 @@ async function contains(gh, merge, sha) {
 
 /**
  * @param {{ pr: number, screenshot?: string }} input
- * @param {{ gh: (path: string) => Promise<any>, served: () => Promise<{ sha: string }>, readLedger?: (repository: string, artifactId: number) => any }} deps
+ * @param {{ gh: (path: string) => Promise<any>, served: () => Promise<{ sha: string }>, readLedger?: (repository: string, artifactId: number) => any, lifecycleDir?: string }} deps
  */
 export async function doneCheck(
   { pr, screenshot },
-  { gh, served, readLedger = createGitHubTransport().getLedger }
+  { gh, served, readLedger = createGitHubTransport().getLedger, lifecycleDir }
 ) {
   const reasons = [];
   /**
@@ -255,6 +257,20 @@ export async function doneCheck(
     );
   const done =
     verdict.merged && verdict.deployed && verdict.outcome && verdict.screenshot;
+  if (done && lifecycleDir) {
+    const result = await persistThreadLifecycleEvent(
+      {
+        schema: 'jovie-thread-lifecycle-pr-receipt/v1',
+        receiptKey: `done-check:${pr}:${verdict.mergeSha}`,
+        observedAt: new Date().toISOString(),
+        event: { event: 'done', branch: pull.head?.ref, pr },
+      },
+      lifecycleDir
+    );
+    if (result.status === 'unmapped') {
+      console.error(`done:check: PR #${pr} has no thread identity`);
+    }
+  }
   return { ...verdict, status: done ? 'done' : 'not-done' };
 }
 
@@ -297,7 +313,11 @@ async function main() {
   }
   const verdict = await doneCheck(
     { pr, screenshot: values.screenshot },
-    { gh: githubReader(), served: () => servedBuild() }
+    {
+      gh: githubReader(),
+      served: () => servedBuild(),
+      lifecycleDir: process.env.JOVIE_THREAD_LIFECYCLE_DIR,
+    }
   );
   if (values.json) console.log(JSON.stringify(verdict, null, 2));
   else {

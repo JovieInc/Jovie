@@ -11,17 +11,19 @@ vi.mock('@/lib/tracking/forwarding/facebook', () => ({
   forwardToFacebook: (...args: unknown[]) => mockForwardToFacebook(...args),
 }));
 
-const mockCheckBoolean = vi.fn().mockReturnValue(true);
-vi.mock('@/lib/entitlements/registry', () => ({
-  checkBoolean: (...args: unknown[]) => mockCheckBoolean(...args),
+const mockGetCreatorEntitlements = vi.fn();
+vi.mock('@/lib/entitlements/creator-plan', () => ({
+  getCreatorEntitlements: (...args: unknown[]) =>
+    mockGetCreatorEntitlements(...args),
 }));
 
 vi.mock('@/lib/utils/logger', () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 
+const mockDecryptPII = vi.fn((val: string) => val);
 vi.mock('@/lib/utils/pii-encryption', () => ({
-  decryptPII: vi.fn((val: string) => val),
+  decryptPII: (...args: [string]) => mockDecryptPII(...args),
 }));
 
 let mockDbResult: unknown[] = [];
@@ -68,6 +70,10 @@ describe('fireSubscribeCAPIEvent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDbResult = [];
+    mockGetCreatorEntitlements.mockResolvedValue({
+      plan: 'trial',
+      entitlements: { booleans: { canAccessAdPixels: true } },
+    });
     mockEnv.JOVIE_FACEBOOK_PIXEL_ID = undefined;
     mockEnv.JOVIE_FACEBOOK_ACCESS_TOKEN = undefined;
   });
@@ -105,17 +111,12 @@ describe('fireSubscribeCAPIEvent', () => {
   it('forwards to creator Facebook pixel when configured and entitled', async () => {
     mockDbResult = [
       {
-        pixels: {
-          facebookPixelId: 'creator-fb-pixel',
-          facebookAccessToken: 'creator-fb-token',
-          facebookEnabled: true,
-          profileId: 'prof-1',
-        },
-        plan: 'pro',
+        facebookPixelId: 'creator-fb-pixel',
+        facebookAccessToken: 'creator-fb-token',
+        facebookEnabled: true,
+        profileId: 'prof-1',
       },
     ];
-    mockCheckBoolean.mockReturnValue(true);
-
     await fireSubscribeCAPIEvent({
       creatorProfileId: 'prof-1',
       email: 'fan@test.com',
@@ -127,6 +128,7 @@ describe('fireSubscribeCAPIEvent', () => {
       expect.objectContaining({ eventType: 'subscribe' }),
       expect.objectContaining({ pixelId: 'creator-fb-pixel' })
     );
+    expect(mockGetCreatorEntitlements).toHaveBeenCalledWith('prof-1');
   });
 
   it('forwards to Jovie pixel when env vars are set', async () => {
@@ -144,19 +146,19 @@ describe('fireSubscribeCAPIEvent', () => {
     );
   });
 
-  it('does NOT forward to creator pixel when not entitled', async () => {
+  it('does not load creator credentials for an expired trial entitlement', async () => {
     mockDbResult = [
       {
-        pixels: {
-          facebookPixelId: 'creator-fb-pixel',
-          facebookAccessToken: 'creator-fb-token',
-          facebookEnabled: true,
-          profileId: 'prof-1',
-        },
-        plan: 'free',
+        facebookPixelId: 'creator-fb-pixel',
+        facebookAccessToken: 'creator-fb-token',
+        facebookEnabled: true,
+        profileId: 'prof-1',
       },
     ];
-    mockCheckBoolean.mockReturnValue(false);
+    mockGetCreatorEntitlements.mockResolvedValueOnce({
+      plan: 'free',
+      entitlements: { booleans: { canAccessAdPixels: false } },
+    });
 
     await fireSubscribeCAPIEvent({
       creatorProfileId: 'prof-1',
@@ -169,21 +171,19 @@ describe('fireSubscribeCAPIEvent', () => {
       expect.anything(),
       expect.objectContaining({ pixelId: 'creator-fb-pixel' })
     );
+    expect(mockSelectResult).toHaveBeenCalledTimes(1);
+    expect(mockDecryptPII).not.toHaveBeenCalled();
   });
 
   it('forwards to both creator and Jovie when both configured', async () => {
     mockDbResult = [
       {
-        pixels: {
-          facebookPixelId: 'creator-fb-pixel',
-          facebookAccessToken: 'creator-fb-token',
-          facebookEnabled: true,
-          profileId: 'prof-1',
-        },
-        plan: 'pro',
+        facebookPixelId: 'creator-fb-pixel',
+        facebookAccessToken: 'creator-fb-token',
+        facebookEnabled: true,
+        profileId: 'prof-1',
       },
     ];
-    mockCheckBoolean.mockReturnValue(true);
     mockEnv.JOVIE_FACEBOOK_PIXEL_ID = 'jovie-fb-pixel';
     mockEnv.JOVIE_FACEBOOK_ACCESS_TOKEN = 'jovie-fb-token';
 

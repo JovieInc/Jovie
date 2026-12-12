@@ -7,6 +7,9 @@ import {
   ArtDirectionSchema,
   buildDesignRefContext,
 } from '@/lib/agent-os/design-reference-corpus/refs-context';
+import { loadBindings } from '../../../scripts/design/pen-bindings-lib.mjs';
+import { readScreens } from '../../../scripts/lib/component-cert-screens.mjs';
+import { bindingPages, readSurfaceSources } from './design-ref-pack-sources';
 import { designRefsDir, loadCorpus, loadDirections } from './design-refs-store';
 
 const sha256 = (data: string | Buffer) =>
@@ -14,6 +17,7 @@ const sha256 = (data: string | Buffer) =>
 
 const frameSchema = z.object({
   still: z.string(),
+  figmaFrameId: z.string().optional(),
   nodeId: z.string(),
   penFile: z.string(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
@@ -24,6 +28,7 @@ const bindingsSchema = z.object({
     z.string(),
     z.object({
       scope: z.string(),
+      sources: z.array(z.string()),
       approved: z.object({ by: z.string() }).optional(),
       viewports: z.record(z.string(), z.array(frameSchema)).default({}),
     })
@@ -31,7 +36,24 @@ const bindingsSchema = z.object({
 });
 
 const certScreensSchema = z.object({
-  screens: z.record(z.string(), z.object({ route: z.string() })),
+  screens: z.record(
+    z.string(),
+    z.object({ route: z.string(), page: z.string() })
+  ),
+});
+
+const certStillsSchema = z.object({
+  penFile: z.object({ name: z.string() }),
+  frames: z.array(
+    z.object({
+      sectionId: z.string(),
+      status: z.string(),
+      stillPath: z.string(),
+      penFile: z.string().optional(),
+      fileHash: z.string().nullish(),
+      penNodeId: z.string(),
+    })
+  ),
 });
 
 const manifestSchema = z.object({
@@ -45,10 +67,25 @@ const manifestSchema = z.object({
         sha256: z.string(),
         nodeId: z.string(),
         penFile: z.string(),
+        figmaFrameId: z.string().optional(),
+        certScreen: z.string().optional(),
       })
     )
     .min(1),
-  tokens: z.object({ path: z.string(), sha256: z.string() }),
+  tokens: z.object({
+    path: z.string(),
+    sha256: z.string(),
+    names: z.array(z.string()),
+  }),
+  components: z.array(
+    z.object({
+      id: z.string(),
+      owner: z.string(),
+      publicImport: z.string(),
+      exports: z.array(z.string()),
+    })
+  ),
+  gaps: z.array(z.string()),
   direction: ArtDirectionSchema,
   references: z.array(
     z.object({
@@ -69,34 +106,41 @@ export function buildRefPack(root: string, surface: string, route?: string) {
     }
   );
   if (!context.direction) {
-    throw new Error(`no-active-direction: ${surface}`);
+    throw new Error(
+      `no-active-direction: ${surface} (gap: active art direction)`
+    );
   }
 
-  const bindings = bindingsSchema.parse(
-    JSON.parse(
-      readFileSync(join(root, 'docs/design-system/pen-bindings.json'), 'utf8')
-    )
-  );
-  const cert = certScreensSchema.parse(
-    JSON.parse(
-      readFileSync(join(root, 'docs/design-system/cert-screens.json'), 'utf8')
-    )
-  );
+  const bindings = bindingsSchema.parse(loadBindings(root));
+  const cert = certScreensSchema.parse(readScreens(root));
   const surfaceRoutes = new Set(
     Object.entries(cert.screens)
       .filter(([name]) => name.split('/').includes(surface))
       .map(([, screen]) => screen.route)
   );
-  const screens = Object.entries(bindings.routes)
-    .sort(([left], [right]) => left.localeCompare(right, 'en'))
-    .flatMap(([boundRoute, binding]) => {
-      if (
-        !binding.approved ||
-        !(binding.scope === surface || surfaceRoutes.has(boundRoute)) ||
-        (route !== undefined && route !== boundRoute)
-      ) {
-        return [];
-      }
+  const matchesRoute = (candidate: string) =>
+    route === undefined || route === candidate;
+  const selectedBindings = Object.entries(bindings.routes)
+    .filter(
+      ([boundRoute, binding]) =>
+        matchesRoute(boundRoute) &&
+        (binding.scope === surface || surfaceRoutes.has(boundRoute))
+    )
+    .sort(([left], [right]) => left.localeCompare(right, 'en'));
+  const selectedRoutes = new Set([
+    ...[...surfaceRoutes].filter(matchesRoute),
+    ...selectedBindings.map(([boundRoute]) => boundRoute),
+  ]);
+  const certEntries = Object.entries(cert.screens).filter(([, screen]) =>
+    selectedRoutes.has(screen.route)
+  );
+  const certRoutes = new Map(
+    certEntries.map(([id, screen]) => [id, screen.route])
+  );
+  const gaps: string[] = [];
+  const screens: z.infer<typeof manifestSchema>['screens'] =
+    selectedBindings.flatMap(([boundRoute, binding]) => {
+      if (!binding.approved) return [];
       return Object.entries(binding.viewports)
         .sort(([left], [right]) => Number(right) - Number(left))
         .flatMap(([, frames]) =>
@@ -113,11 +157,47 @@ export function buildRefPack(root: string, surface: string, route?: string) {
                 sha256: frame.sha256,
                 nodeId: frame.nodeId,
                 penFile: frame.penFile,
+                figmaFrameId: frame.figmaFrameId,
               },
             ];
           })
         );
     });
+  const certStills = certStillsSchema.parse(
+    JSON.parse(
+      readFileSync(
+        join(root, 'docs/pen-stills/golden-path/manifest.json'),
+        'utf8'
+      )
+    )
+  );
+  // Cert stills are exported on demand. A manifest entry alone is no image.
+  for (const frame of certStills.frames) {
+    const certRoute = certRoutes.get(frame.sectionId);
+    if (
+      !certRoute ||
+      frame.status !== 'active' ||
+      frame.penNodeId.startsWith('pending')
+    )
+      continue;
+    const file = join(root, frame.stillPath);
+    if (!existsSync(file)) {
+      gaps.push('cert-still-unavailable: ' + frame.stillPath);
+      continue;
+    }
+    const hash = sha256(readFileSync(file));
+    if (frame.fileHash && frame.fileHash.replace(/^sha256:/, '') !== hash) {
+      throw new Error('cert-screen-hash-mismatch: ' + frame.stillPath);
+    }
+    screens.push({
+      route: certRoute,
+      path: frame.stillPath,
+      sha256: hash,
+      nodeId: frame.penNodeId,
+      penFile: frame.penFile ?? certStills.penFile.name,
+      certScreen: frame.sectionId,
+    });
+  }
   if (screens.length === 0) {
     throw new Error(
       `no-approved-screens: ${surface}${route ? ` (${route})` : ''}`
@@ -125,14 +205,26 @@ export function buildRefPack(root: string, surface: string, route?: string) {
   }
 
   const tokenPath = 'design.tokens.json';
+  const tokens = readFileSync(join(root, tokenPath));
+  const pages = certEntries.map(([, screen]) => screen.page);
+  const certRouteSet = new Set(certRoutes.values());
+  for (const [boundRoute, binding] of selectedBindings) {
+    if (!certRouteSet.has(boundRoute)) {
+      pages.push(...bindingPages(root, boundRoute, binding.sources));
+    }
+  }
+  const { components, tokenNames } = readSurfaceSources(root, pages, tokens);
   const manifest = manifestSchema.parse({
     schema: 'jovie.design-ref-pack/v1',
     surface,
     screens,
     tokens: {
       path: tokenPath,
-      sha256: sha256(readFileSync(join(root, tokenPath))),
+      sha256: sha256(tokens),
+      names: tokenNames,
     },
+    components,
+    gaps: gaps.sort(),
     direction: context.direction,
     references: context.references.map(({ record: { reference } }) => ({
       id: reference.id,
@@ -172,7 +264,12 @@ export function runRefPack(
   if (values.prompt) {
     return [
       `Design reference pack ${pack.packId}`,
-      ...pack.screens.slice(0, 5).map(screen => `- Review ${screen.path}`),
+      ...[
+        ...pack.screens.filter(screen => screen.certScreen),
+        ...pack.screens.filter(screen => !screen.certScreen),
+      ]
+        .slice(0, 5)
+        .map(screen => `- Review ${screen.path}`),
       ...pack.direction.tokenMap.map(
         rule => `- ${rule.principle} → ${rule.jovie}`
       ),
