@@ -7,6 +7,7 @@ import {
   DESIGN_EXCEPTION_REGISTRIES,
   evaluateDesignExceptionRegistries,
   exceptionMetadataIssues,
+  formatDesignExceptionRegistryResult,
   ISSUE_CODES,
 } from '../../design-exception-registry.mjs';
 import { createRegistryFixture } from './helpers/design-exception-repo-fixture.mjs';
@@ -441,5 +442,56 @@ describe('design exception-registry native ci-fast gate (JOV-5447)', () => {
     } finally {
       fixture.cleanup();
     }
+  });
+});
+
+describe('design exception registry report', () => {
+  it('names the trusted base on a pass and lists each issue on a failure', () => {
+    expect(
+      formatDesignExceptionRegistryResult({
+        ok: true,
+        trustedBase: 'abc123',
+        trustedBaseLabel: 'origin/main',
+        issues: [],
+      })
+    ).toBe(
+      `[design-exception-registry] PASS — ${DESIGN_EXCEPTION_REGISTRIES.length} registries shrink-only versus origin/main`
+    );
+    expect(
+      formatDesignExceptionRegistryResult({
+        ok: true,
+        trustedBase: 'abc123',
+        issues: [],
+      })
+    ).toContain('versus abc123');
+    expect(
+      formatDesignExceptionRegistryResult({
+        ok: false,
+        trustedBase: 'abc123',
+        trustedBaseLabel: 'merge base',
+        issues: [
+          {
+            code: ISSUE_CODES.INVALID_REGISTRY,
+            registry: 'source-identity',
+            detail: 'count must be a finite non-negative number',
+          },
+        ],
+      })
+    ).toBe(
+      [
+        '[design-exception-registry] FAIL — trusted base merge base',
+        `  [${ISSUE_CODES.INVALID_REGISTRY}] source-identity: count must be a finite non-negative number`,
+      ].join('\n')
+    );
+    expect(formatDesignExceptionRegistryResult({ ok: false, issues: [] })).toBe(
+      '[design-exception-registry] FAIL — trusted base (missing)'
+    );
+    expect(
+      formatDesignExceptionRegistryResult({
+        ok: false,
+        trustedBase: 'abc123',
+        issues: [],
+      })
+    ).toBe('[design-exception-registry] FAIL — trusted base abc123');
   });
 });
