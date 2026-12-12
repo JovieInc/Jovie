@@ -26,6 +26,7 @@ import {
   SKIPPED_PROVIDERS,
   scoreRun,
 } from './score.mjs';
+import { selectSplit } from './split.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -63,8 +64,11 @@ function parseArgs(argv) {
   const flags = new Set(argv.filter(arg => arg.startsWith('--')));
   const scenarioArg = argv.find(arg => arg.startsWith('--scenarios='));
   const caseArg = argv.find(arg => arg.startsWith('--cases='));
+  const splitArg = argv.find(arg => arg.startsWith('--split='));
   return {
     only: caseArg ? new Set(caseArg.slice(8).split(',').filter(Boolean)) : null,
+    // dev: the cases the improvement loop tunes on; holdout: the hidden fifth.
+    split: splitArg ? splitArg.slice(8) : 'all',
     mode: flags.has('--live') ? 'live' : 'offline',
     record: flags.has('--record'),
     updateBaseline: flags.has('--update-baseline'),
@@ -253,6 +257,14 @@ export function main(argv = process.argv.slice(2)) {
   if (options.only) {
     // A partial run is for debugging: it neither gates nor rewrites outputs.
     corpus.cases = corpus.cases.filter(item => options.only.has(item.id));
+    options.updateBaseline = false;
+    options.writeFixture = false;
+    options.check = false;
+  }
+  if (options.split !== 'all') {
+    // A split run scores one side only: it neither gates nor rewrites outputs.
+    corpus.cases = selectSplit(corpus.cases, options.split);
+    options.only ??= new Set(corpus.cases.map(item => item.id));
     options.updateBaseline = false;
     options.writeFixture = false;
     options.check = false;

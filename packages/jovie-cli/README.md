@@ -126,7 +126,7 @@ custom websites return `UNSUPPORTED_URL` (HTTP 422, exit 1); they are outside
 this command's supported sources. A Linktree link in a YouTube result does not
 imply support for extracting that Linktree page.
 
-`--json` emits JSON for API responses and wraps text resources as
+`--json` and piped stdout emit JSON for API responses and wrap text resources as
 `{"content":"..."}`. Failures print `{"error":{...}}`, and API failures carry
 the server's stable `apiCode` (for example `RATE_LIMITED` or
 `ARTIST_NOT_FOUND`). Successful commands
@@ -134,6 +134,8 @@ exit `0`, request/response failures exit `1`, and invalid usage exits `2`.
 `link` adds `3` and `10`-`16` (above).
 
 `--help --json` returns `{ "content": "..." }`; `--version --json` returns `{ "version": "..." }`.
+Pass `--text` to keep the bare URL, raw Markdown, or version string in an
+existing pipe. Batch and MCP output always use their own record formats.
 
 Reads make up to three attempts with backoff for transient failures (connection
 resets, 502 without an error code, 503, 504, and 429 with `Retry-After` of 5 seconds
