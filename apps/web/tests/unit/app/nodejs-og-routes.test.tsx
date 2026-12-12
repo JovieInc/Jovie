@@ -22,13 +22,13 @@ vi.mock('@/lib/services/profile', () => ({
   getProfileWithLinks: vi.fn(),
 }));
 
-import ProfileOpenGraphImage, {
-  alt as profileAlt,
+import {
+  GET as profileOpenGraphImageGET,
   runtime as profileRuntime,
-  size as profileSize,
-} from '@/app/[username]/opengraph-image';
+} from '@/app/[username]/opengraph-image/route';
 import { GET as celebrationCardGET } from '@/app/api/celebration-card/[username]/route';
 import { getProfileWithLinks } from '@/lib/services/profile';
+import { OG_SIZE, PROFILE_OG_ALT } from '@/lib/share/og-image-metadata';
 
 const mockGetProfile = vi.mocked(getProfileWithLinks);
 
@@ -62,15 +62,18 @@ describe('profile opengraph-image', () => {
 
   it('declares the nodejs runtime and static OG metadata', () => {
     expect(profileRuntime).toBe('nodejs');
-    expect(profileAlt).toBe('Artist profile card on Jovie with photo and name');
-    expect(profileSize).toEqual({ width: 1200, height: 630 });
+    expect(PROFILE_OG_ALT).toBe(
+      'Artist profile card on Jovie with photo and name'
+    );
+    expect(OG_SIZE).toEqual({ width: 1200, height: 630 });
   });
 
   it('returns a neutral uncached 503 when the profile lookup fails', async () => {
     mockGetProfile.mockRejectedValue(new Error('db down'));
-    const response = await ProfileOpenGraphImage({
-      params: Promise.resolve({ username: 'TestArtist' }),
-    });
+    const response = await profileOpenGraphImageGET(
+      new Request('https://jov.ie/TestArtist/opengraph-image'),
+      { params: Promise.resolve({ username: 'TestArtist' }) }
+    );
     expect(response).toBeDefined();
     expect(mockGetProfile).toHaveBeenCalledWith('testartist', {
       skipCache: true,
@@ -83,9 +86,10 @@ describe('profile opengraph-image', () => {
   it('returns a public profile preview even when its avatar cannot be decoded', async () => {
     stubImageFetch();
     mockGetProfile.mockResolvedValue(PUBLIC_PROFILE);
-    const response = await ProfileOpenGraphImage({
-      params: Promise.resolve({ username: 'testartist' }),
-    });
+    const response = await profileOpenGraphImageGET(
+      new Request('https://jov.ie/testartist/opengraph-image'),
+      { params: Promise.resolve({ username: 'testartist' }) }
+    );
     expect(response).toBeDefined();
   });
 });

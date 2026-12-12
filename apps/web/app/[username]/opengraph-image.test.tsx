@@ -22,7 +22,6 @@ vi.mock('@/lib/share/profile-image', () => ({
   loadProfileShareImage: mocks.image,
 }));
 vi.mock('@/lib/share/image-utils', () => ({
-  OG_SIZE: { width: 1200, height: 630 },
   loadSatoshiFont: mocks.font,
   toDataUrl: mocks.image,
 }));
@@ -35,7 +34,7 @@ vi.mock('next/og', () => ({
 }));
 
 import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
-import Image from './opengraph-image';
+import { GET } from './opengraph-image/route';
 
 function renderedText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -50,8 +49,13 @@ function renderedText(node: ReactNode): string {
   return renderedText(element.props.children);
 }
 
-function render(username = 'maya-vale') {
-  return Image({ params: Promise.resolve({ username }) });
+function render(username = 'maya-vale', query = '') {
+  return GET(
+    new Request(`https://jov.ie/${username}/opengraph-image${query}`),
+    {
+      params: Promise.resolve({ username }),
+    }
+  );
 }
 
 beforeEach(() => {
@@ -99,7 +103,7 @@ describe('profile share image disclosure', () => {
     mocks.published.mockResolvedValue(false);
     await render();
     const [node, options] = mocks.response.mock.calls[0];
-    expect(renderedText(node)).toContain('Profile unavailable');
+    expect(renderedText(node)).toContain('Profile not found');
     expect(renderedText(node)).not.toContain('Maya Vale');
     expect(options).toMatchObject({
       status: 404,
@@ -120,7 +124,7 @@ describe('profile share image disclosure', () => {
       mocks.profile.mockResolvedValue(profile);
       await render('private-person');
       const [node, options] = mocks.response.mock.calls[0];
-      expect(renderedText(node)).toContain('Profile unavailable');
+      expect(renderedText(node)).toContain('Profile not found');
       expect(renderedText(node)).not.toMatch(
         /private-person|Private Person|artist|growth/i
       );
@@ -136,6 +140,7 @@ describe('profile share image disclosure', () => {
     mocks.profile.mockRejectedValue(new Error('private database failure'));
     await render('private-person');
     const [node, options] = mocks.response.mock.calls[0];
+    expect(renderedText(node)).toContain('Could not load profile');
     expect(renderedText(node)).not.toMatch(/private-person|database/);
     expect(options).toMatchObject({
       status: 503,
@@ -181,21 +186,26 @@ describe('profile share image disclosure', () => {
     expect(options).toMatchObject({ headers: { 'Cache-Control': 'no-store' } });
   });
 
-  it('rechecks an existing image URL after publication is revoked', async () => {
-    await render();
-    mocks.profile.mockResolvedValue({
-      isPublic: false,
-      displayName: 'Private Person',
-    });
-    await render();
-    const [node, options] = mocks.response.mock.calls[1];
-    expect(renderedText(node)).not.toContain('Maya Vale');
-    expect(renderedText(node)).not.toContain('Private Person');
-    expect(options).toMatchObject({
-      status: 404,
-      headers: { 'Cache-Control': 'no-store' },
-    });
-  });
+  it.each(['', '?21b1bb0026ce0020'])(
+    'rechecks an existing image URL after publication is revoked (query: %s)',
+    async query => {
+      await render('maya-vale', query);
+      const [, firstOptions] = mocks.response.mock.calls[0];
+      expect(firstOptions).toMatchObject({ status: 200 });
+      mocks.profile.mockResolvedValue({
+        isPublic: false,
+        displayName: 'Private Person',
+      });
+      await render('maya-vale', query);
+      const [node, options] = mocks.response.mock.calls[1];
+      expect(renderedText(node)).not.toContain('Maya Vale');
+      expect(renderedText(node)).not.toContain('Private Person');
+      expect(options).toMatchObject({
+        status: 404,
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    }
+  );
 
   it('uses the exact handle for extreme names rather than clipping words', async () => {
     mocks.profile.mockResolvedValue({

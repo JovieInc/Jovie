@@ -36,7 +36,7 @@ vi.mock('@/lib/services/profile', () => ({
   }),
 }));
 
-import Image from '@/app/[username]/opengraph-image';
+import { GET as Image } from '@/app/[username]/opengraph-image/route';
 import type { DbOrTransaction } from '@/lib/db';
 import { gateProfilePublicationAtEdge } from '@/lib/routing/profile-publication-edge';
 import { readOrdinaryRunPublicationBinding } from './ordinary-run-custody.server';
@@ -87,7 +87,9 @@ it('denies cached HTML and the literal unfurl after runner loss; retries only th
             );
       const response =
         path === imagePath
-          ? await Image({ params: Promise.resolve({ username: run.handle }) })
+          ? await Image(new Request(`http://localhost${imagePath}`), {
+              params: Promise.resolve({ username: run.handle }),
+            })
           : gate?.headers.get('x-middleware-rewrite')?.endsWith('/profile-miss')
             ? new Response('Not found', { status: 404, headers: gate.headers })
             : (gate ?? new Response(cachedBody));

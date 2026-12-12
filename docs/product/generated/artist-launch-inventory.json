@@ -942,6 +942,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/[username]/[slug]/opengraph-image/route.tsx",
+      "kind": "handler",
+      "route": "/[username]/[slug]/opengraph-image",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/[username]/[slug]/page.tsx",
       "kind": "page",
       "route": "/[username]/[slug]",
@@ -1018,6 +1026,14 @@
       "kind": "page",
       "route": "/[username]/notifications",
       "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/[username]/opengraph-image/route.tsx",
+      "kind": "handler",
+      "route": "/[username]/opengraph-image",
+      "methods": ["GET"],
       "surface": "deferred",
       "classification": "C"
     },

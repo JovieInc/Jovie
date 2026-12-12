@@ -326,6 +326,24 @@ describe('buildPublicProfileMetadata', () => {
     expect(meta.openGraph?.description).toBeDefined();
   });
 
+  it('advertises one branded share card on the canonical profile origin', () => {
+    const meta = buildPublicProfileMetadata({
+      profile: minimalProfile,
+      genres: null,
+    });
+    const images = [
+      {
+        url: `${meta.alternates?.canonical}/opengraph-image`,
+        alt: 'Artist profile card on Jovie with photo and name',
+        type: 'image/png',
+        width: 1200,
+        height: 630,
+      },
+    ];
+    expect(meta.openGraph?.images).toEqual(images);
+    expect(meta.twitter?.images).toEqual(images);
+  });
+
   it('includes twitter card with summary_large_image', () => {
     const meta = buildPublicProfileMetadata({
       profile: minimalProfile,

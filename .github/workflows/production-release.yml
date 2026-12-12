@@ -2255,6 +2255,23 @@ jobs:
             sleep 4
           done
 
+      - name: Check anonymous staging social previews (advisory)
+        id: staging-social-previews
+        env:
+          EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_DEPLOYMENT_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if timeout 90s node .github/scripts/staging-public-unfurls.mjs; then
+            status=passed
+          else
+            status=failed
+            echo "::warning::Anonymous staging social previews failed; this does not roll back staging."
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "Anonymous staging social previews: $status (advisory; see step log)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Write typed staging deployment receipt
         id: receipt
         env:
