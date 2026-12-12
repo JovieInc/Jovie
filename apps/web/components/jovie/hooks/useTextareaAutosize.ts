@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 interface UseTextareaAutosizeOptions {
   /** Current textarea value */
@@ -22,6 +28,12 @@ interface UseTextareaAutosizeReturn {
   containerRef: React.RefObject<HTMLDivElement | null>;
   /** The hidden measurement div ref */
   hiddenDivRef: React.RefObject<HTMLDivElement | null>;
+  /**
+   * Re-read the textarea width and remeasure now. Call from a layout effect
+   * when the caller's own layout changes the field width, so the new height
+   * lands in the same frame instead of one ResizeObserver frame later.
+   */
+  remeasureAtCurrentWidth: () => void;
 }
 
 /**
@@ -75,7 +87,7 @@ export function useTextareaAutosize({
     maxHeightRef.current = maxHeight;
   }, [value, minHeight, maxHeight]);
 
-  const remeasure = () => {
+  const remeasure = useCallback(() => {
     const hiddenDiv = hiddenDivRef.current;
     if (!hiddenDiv) return;
 
@@ -86,40 +98,48 @@ export function useTextareaAutosize({
       Math.min(scrollHeight, maxHeightRef.current)
     );
     setMeasuredHeight(clamped);
-  };
+  }, []);
+
+  const remeasureAtCurrentWidth = useCallback(() => {
+    const textarea = textareaRef.current;
+    const hiddenDiv = hiddenDivRef.current;
+    if (!textarea || !hiddenDiv) return;
+    const width = textarea.getBoundingClientRect().width;
+    if (width > 0) {
+      hiddenDiv.style.width = `${width}px`;
+      remeasure();
+    }
+  }, [textareaRef, remeasure]);
 
   // Measure on value change
-  useLayoutEffect(remeasure, [value, minHeight, maxHeight]);
+  useLayoutEffect(remeasure, [value, minHeight, maxHeight, remeasure]);
 
   // Sync hidden div width with the textarea's actual width (not the container row)
   // and remeasure height when width changes (responsive resize, sidebar toggle, etc.)
   useEffect(() => {
     const textarea = textareaRef.current;
-    const hiddenDiv = hiddenDivRef.current;
-    if (!textarea || !hiddenDiv) return;
+    if (!textarea || !hiddenDivRef.current) return;
 
     if (typeof ResizeObserver === 'undefined') return;
 
-    const syncWidthAndRemeasure = () => {
-      const width = textarea.getBoundingClientRect().width;
-      if (width > 0) {
-        hiddenDiv.style.width = `${width}px`;
-        remeasure();
-      }
-    };
-
     // Initial sync
-    syncWidthAndRemeasure();
+    remeasureAtCurrentWidth();
 
-    const observer = new ResizeObserver(syncWidthAndRemeasure);
+    const observer = new ResizeObserver(remeasureAtCurrentWidth);
     observer.observe(textarea);
 
     return () => observer.disconnect();
-  }, [textareaRef]);
+  }, [textareaRef, remeasureAtCurrentWidth]);
 
   const isAtMaxHeight = measuredHeight >= maxHeight;
 
-  return { measuredHeight, isAtMaxHeight, containerRef, hiddenDivRef };
+  return {
+    measuredHeight,
+    isAtMaxHeight,
+    containerRef,
+    hiddenDivRef,
+    remeasureAtCurrentWidth,
+  };
 }
 
 /**
