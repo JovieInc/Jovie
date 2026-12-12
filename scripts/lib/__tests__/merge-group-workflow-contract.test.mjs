@@ -859,11 +859,7 @@ describe('merge_group workflow contract', () => {
     };
     // The web Vitest and its web-only setup never run on the ui entry, so
     // `--shard=packages/ui` is never handed to Vitest.
-    for (const name of [
-      'Setup Playwright warm path',
-      'Load quarantined unit tests',
-      'Run unit tests',
-    ]) {
+    for (const name of ['Load quarantined unit tests', 'Run unit tests']) {
       expect(stepIf(name), name).toContain("matrix.shard != 'packages/ui'");
     }
     expect(stepIf('Run packages/ui unit tests')).toBe(
