@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { MarketingContainer } from './MarketingContainer';
 import './MarketingOpticalGrid.css';
 
@@ -17,7 +18,7 @@ const gridStyle = {
 export function MarketingOpticalGrid({
   children,
   overlay = false,
-}: Readonly<{ children: ReactNode; overlay?: boolean }>) {
+}: Readonly<{ children: ReactNode; overlay?: boolean | 'audit' }>) {
   return (
     <MarketingContainer width='page'>
       <div
@@ -30,14 +31,11 @@ export function MarketingOpticalGrid({
           <div
             className='marketing-optical-grid__overlay'
             data-marketing-grid-overlay
+            data-audit-only={overlay === 'audit' || undefined}
             aria-hidden='true'
           >
             {GRID_COLUMNS.map(column => (
-              <span
-                key={column}
-                data-marketing-grid-column={column}
-                data-desktop-only={column > MOBILE_COLUMNS || undefined}
-              />
+              <span key={column} data-marketing-grid-column={column} />
             ))}
           </div>
         )}
@@ -47,21 +45,30 @@ export function MarketingOpticalGrid({
 }
 
 export function MarketingGridBand({
+  as: Band = 'div',
+  className,
   children,
-}: Readonly<{ children: ReactNode }>) {
+  ...props
+}: Readonly<ComponentPropsWithoutRef<'section'> & { as?: 'div' | 'section' }>) {
   return (
-    <div className='marketing-optical-grid__band' data-marketing-grid-band>
+    <Band
+      {...props}
+      className={cn('marketing-optical-grid__band', className)}
+      data-marketing-grid-band
+    >
       {children}
-    </div>
+    </Band>
   );
 }
 
 export function MarketingGridCell({
   id,
+  className,
   children,
   desktop,
 }: Readonly<{
   id: string;
+  className?: string;
   children: ReactNode;
   desktop?: readonly [start: number, end: number];
 }>) {
@@ -73,7 +80,7 @@ export function MarketingGridCell({
 
   return (
     <div
-      className='marketing-optical-grid__cell'
+      className={cn('marketing-optical-grid__cell', className)}
       data-marketing-grid-cell={id}
       style={style}
     >

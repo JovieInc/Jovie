@@ -6,8 +6,15 @@ import './MarketingDisplayHeading.css';
 
 export function MarketingDisplayHeading({
   as: Heading,
+  id,
+  size,
   children,
-}: Readonly<{ as: 'h1' | 'h2'; children: string }>) {
+}: Readonly<{
+  as: 'h1' | 'h2';
+  id?: string;
+  size?: 'standard';
+  children: string;
+}>) {
   const inkRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -37,10 +44,15 @@ export function MarketingDisplayHeading({
       document.fonts.removeEventListener('loadingdone', updateInk);
       window.removeEventListener('resize', updateInk);
     };
-  }, [children]);
+  }, [children, size]);
 
   return (
-    <Heading className='marketing-display-heading' data-marketing-display>
+    <Heading
+      id={id}
+      className='marketing-display-heading'
+      data-marketing-display
+      data-marketing-display-size={size}
+    >
       <span className='marketing-display-heading__ink' ref={inkRef}>
         {children}
       </span>

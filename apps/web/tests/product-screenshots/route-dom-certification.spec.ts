@@ -54,6 +54,7 @@ import {
   type OpticalViewport,
 } from './route-dom-marketing-optical-grid';
 import { registerMarketingOpticalGridFixtures } from './route-dom-marketing-optical-grid-fixtures';
+import { registerMarketingOpticalGridParityTests } from './route-dom-marketing-optical-grid-overlay-tests';
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.
@@ -986,3 +987,5 @@ test('certifies a single-material main plane on composed shell routes', async ({
     );
   }
 });
+
+registerMarketingOpticalGridParityTests();

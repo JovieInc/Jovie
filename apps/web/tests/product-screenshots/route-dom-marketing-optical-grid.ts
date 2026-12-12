@@ -2,6 +2,10 @@ import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { evaluateRelationalGrid } from '../../../../scripts/component-rendered-invariant-policy.mjs';
 import {
+  mountTestOnlyMarketingGridOverlay,
+  removeTestOnlyMarketingGridOverlay,
+} from './marketing-optical-grid-overlay';
+import {
   deploymentId,
   safeName,
   sourceGitSha,
@@ -9,7 +13,7 @@ import {
 } from './route-dom-certification-support';
 import baseline from './route-dom-marketing-optical-grid.baseline.json';
 
-export async function collectMarketingOpticalGrid(page: Page) {
+async function readMarketingOpticalGrid(page: Page) {
   return page.evaluate(async () => {
     const roots = document.querySelectorAll<HTMLElement>(
       '[data-marketing-grid]'
@@ -97,7 +101,9 @@ export async function collectMarketingOpticalGrid(page: Page) {
         }
         const raw = node.textContent;
         const trimmed = raw.trimStart();
-        const glyph = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+        const glyph = new Intl.Segmenter(undefined, {
+          granularity: 'grapheme',
+        })
           .segment(trimmed)
           .containing(0)?.segment;
         if (!glyph)
@@ -152,6 +158,17 @@ export async function collectMarketingOpticalGrid(page: Page) {
       },
     };
   });
+}
+
+export async function collectMarketingOpticalGrid(page: Page) {
+  const testOverlay = await mountTestOnlyMarketingGridOverlay(page);
+  try {
+    return await readMarketingOpticalGrid(page);
+  } finally {
+    if (testOverlay.mounted) {
+      await removeTestOnlyMarketingGridOverlay(page);
+    }
+  }
 }
 
 export type OpticalViewport = Awaited<
