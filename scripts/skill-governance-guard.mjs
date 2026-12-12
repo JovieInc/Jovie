@@ -41,17 +41,17 @@ export const NON_SKILL_SEGMENTS = Object.freeze(['src', 'test', 'bin']);
 
 export const APPROVED_VERCEL_SKILLS = Object.freeze({
   'ai-sdk': Object.freeze({
-    ref: '3435be9d27ae7f7f48b896151d0cf9a7f9e53b55',
+    ref: '2c6308e770ace7cbce9d83e953e123571b5119ba',
     skillPath: 'skills/ai-sdk/SKILL.md',
     source: 'vercel-labs/ai',
   }),
   'vercel-composition-patterns': Object.freeze({
-    ref: 'f8a72b9603728bb92a217a879b7e62e43ad76c81',
+    ref: '18e8440f8e9eebe072fe1617bf19af957e942a97',
     skillPath: 'skills/composition-patterns/SKILL.md',
     source: 'vercel-labs/agent-skills',
   }),
   'vercel-react-best-practices': Object.freeze({
-    ref: 'f8a72b9603728bb92a217a879b7e62e43ad76c81',
+    ref: '18e8440f8e9eebe072fe1617bf19af957e942a97',
     skillPath: 'skills/react-best-practices/SKILL.md',
     source: 'vercel-labs/agent-skills',
   }),

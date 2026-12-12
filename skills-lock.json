@@ -72,8 +72,8 @@
       "source": "vercel-labs/ai",
       "sourceType": "github",
       "skillPath": "skills/ai-sdk/SKILL.md",
-      "ref": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
-      "computedHash": "6556f1349bec9d03f03d974da34ea7065b0012023d426d99333313056b1ea3c6"
+      "ref": "2c6308e770ace7cbce9d83e953e123571b5119ba",
+      "computedHash": "be86842a2e082f3f57c221e9568531e0a260558718579dbb80693c9862c81a45"
     },
     "eve": {
       "source": "vercel/eve",
@@ -101,15 +101,15 @@
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/composition-patterns/SKILL.md",
-      "ref": "f8a72b9603728bb92a217a879b7e62e43ad76c81",
-      "computedHash": "f98931159fa9c7fed043bcd18a891a46dcf89ababa38df13a4c5b7b30dc0ce07"
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "0cb99a5d380ce763a488afb27ffeba8ec95f252d25cd6afa8834f4a676ff5859"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/react-best-practices/SKILL.md",
-      "ref": "f8a72b9603728bb92a217a879b7e62e43ad76c81",
-      "computedHash": "29b557803f23bb7d35f06d1afb3e16944ce9fdf4aec3631c1cd55c28199b9c2f"
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "89b8d648f32e7dbbd0c97cd2b4404aa3f1b0b69f193d95465b5648e800408e3b"
     }
   }
 }
