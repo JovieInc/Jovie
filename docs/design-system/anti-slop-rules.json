@@ -611,7 +611,7 @@
     {
       "id": "ASR-021",
       "title": "No emoji or symbol on a colored square",
-      "statement": "Decorative icons stay unboxed; semantic color goes on the title text, not an icon tile.",
+      "statement": "Decorative icons stay unboxed; semantic color goes on the title text, not an icon tile. Exception: a spec-grid tile in the precision language may hold one glyph from the DS icon set on the tile's own neutral surface, with no coloured wrapper behind the glyph.",
       "rationale": "Reads as consumer-grade AI slop.",
       "source": {
         "by": "Tim White",
@@ -2000,6 +2000,28 @@
         "kind": "human+vision",
         "status": "planned",
         "check": "Flag a visible lens-facing bare sole only when it is clearly in front of the head."
+      }
+    },
+    {
+      "id": "ASR-069",
+      "title": "Floating-UI accent is baked, real and one per page",
+      "statement": "Tilt, perspective and exploded layers are allowed only for the floating-UI accent: a real capture of Jovie UI placed in 3D, lit like product photography and rendered offline to an image or loop. One per page at most. Core product shots stay flat and truthful, and the runtime still ships images and CSS.",
+      "rationale": "Tim wants high-end product photography of the real UI as an accent; keeping it baked and rare protects the truthful-screenshot rule and the WebGL default.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "call, relayed to the content pipeline thread",
+        "quote": "take like an, a UI part and then you know float it in 3D space and stuff. Like all that kind of like cool high end cinematic... product photography"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "planned",
+        "check": "planned: media gate flags tilted or perspective media outside the accent slot, and more than one accent per page (JOV-16603, JOV-16604)",
+        "evidence": [],
+        "coverageNote": "Lands as a ratchet: only new media is checked; existing assets are scored in the JOV-16603 baseline and none tilt today."
       }
     }
   ],

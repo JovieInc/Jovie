@@ -134,10 +134,21 @@ export function quoteInCorpus(quote, corpus) {
   );
 }
 
-// Deterministic route: anything that spends or speaks for us is Tim's,
-// whatever the model said; taste stays Tim's; the rest is correctness.
+// A truth line says what Tim decided, so only his explicit yes writes one.
+const TRUTH_FILE = /\b(?:truth (?:file|line)s?|truth\.jsonl|TRUTH\.md)\b/i;
+const touchesTruth = f =>
+  f.kind === 'missing-truth' ||
+  TRUTH_FILE.test(`${f.title} ${f.change}`) ||
+  (f.implies ?? []).some(p =>
+    /canon\/(?:truth\.jsonl|TRUTH\.md)$/u.test(p?.path ?? p)
+  );
+
+// Deterministic route: anything that spends, speaks for us or adds to the
+// truth is Tim's, whatever the model said; taste stays Tim's; the rest is
+// correctness.
 export function routeFor(f) {
   const text = `${f.title} ${f.change}`;
+  if (touchesTruth(f)) return 'tim:truth';
   if (SPEND.test(text)) return 'tim:spend';
   if (OUTBOUND.test(text)) return 'tim:outbound';
   if (f.route === 'taste') return 'tim:taste';
@@ -197,6 +208,7 @@ export function codexIssue(f) {
       '## Definition of done',
       '- The change ships on main and the pages above show it.',
       "- Cancel this issue if Tim's words don't mean this; the dream pass will not suggest it again and records it as an eval case.",
+      "- Never edit `canon/truth.jsonl` for this: truth lines change only on Tim's explicit yes.",
       '',
       `Filed by the dream pass (${f.kind}).`,
     ].join('\n'),
