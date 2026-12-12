@@ -33,10 +33,10 @@
       "source": "vercel-labs/ai",
       "upstreamPath": "skills/ai-sdk",
       "localPaths": [".claude/skills/ai-sdk", ".agents/skills/ai-sdk"],
-      "ref": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
+      "ref": "f6c4ee45ac56e19ef3727024ef03035fa34fec97",
       "lockName": "ai-sdk",
       "note": "Upstream renamed skills/use-ai-sdk to skills/ai-sdk (vercel-labs/ai #25224); hand-merged onto the new path 2026-11-29, keeping the Jovie Repository Override.",
-      "previousRef": "baee8388b935746407dd7091b2403b66c979a6d7",
+      "previousRef": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
       "resolvedAt": "2026-11-29"
     },
     {
