@@ -8,8 +8,8 @@
  * reason. A bounded capture turns that into a logged failure that names the
  * last step it reached, closes the stuck context so the worker moves on, and
  * lets the run write its manifest like any other failure. Before closing it,
- * the stuck page's JavaScript is paused through the DevTools protocol and the
- * stack is logged, so a frozen renderer says where it froze.
+ * the run logs the page's process CPU and, through the DevTools protocol, the
+ * JavaScript stack, so a frozen renderer says whether and where it is busy.
  */
 
 export const CAPTURE_DEADLINE_MS = 180_000;
@@ -86,6 +86,36 @@ export async function logPausedStack({ context, page }, log) {
 }
 
 /**
+ * Samples each renderer's and the GPU process's CPU time from the browser
+ * side, which answers even when the page does not. A renderer near full CPU is
+ * busy in a loop; one near zero is waiting on something.
+ */
+export async function logProcessCpu({ context }, log, sampleMs = 2_000) {
+  const browser = context?.browser?.();
+  if (!browser?.newBrowserCDPSession) return;
+  const cdp = await browser.newBrowserCDPSession();
+  const sample = async () =>
+    (await cdp.send('SystemInfo.getProcessInfo')).processInfo ?? [];
+  const before = new Map((await sample()).map(p => [p.id, p.cpuTime]));
+  await new Promise(resolve => setTimeout(resolve, sampleMs));
+  const busy = (await sample())
+    .filter(p => p.type === 'renderer' || p.type === 'GPU')
+    .map(p => {
+      const used = p.cpuTime - (before.get(p.id) ?? p.cpuTime);
+      return `${p.type} ${p.id} ${used.toFixed(2)}s`;
+    });
+  log(`Process CPU over ${sampleMs}ms: ${busy.join(', ') || 'none reported'}`);
+}
+
+/** CPU first: it answers from the browser side even if the stack never does. */
+export async function diagnoseStuckPage(handle, log) {
+  await logProcessCpu(handle, log).catch(error =>
+    log(`Process CPU unavailable: ${error.message}`)
+  );
+  await logPausedStack(handle, log);
+}
+
+/**
  * Wraps one pool capture. The capture gets a `handle` to fill in as it goes
  * (`result`, `actions`, `context`, `page`); on a deadline the handle is what
  * gets reported and cleaned up. Errors other than the deadline pass through.
@@ -95,7 +125,7 @@ export function boundCapture(
   {
     deadlineMs = CAPTURE_DEADLINE_MS,
     log = console.error,
-    diagnose = logPausedStack,
+    diagnose = diagnoseStuckPage,
   } = {}
 ) {
   return async (target, index) => {

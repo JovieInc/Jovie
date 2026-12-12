@@ -3,6 +3,7 @@ import {
   boundCapture,
   CaptureDeadlineError,
   logPausedStack,
+  logProcessCpu,
   markCaptureStep,
   withDeadline,
 } from '../../../.github/scripts/pr-visual-capture-deadline.mjs';
@@ -175,5 +176,27 @@ describe('PR visual capture deadline', () => {
       'Stuck page diagnosis unavailable: renderer not answering'
     );
     expect(close).toHaveBeenCalled();
+  });
+
+  it('logs renderer and GPU CPU from the browser side', async () => {
+    const samples = [
+      [
+        { id: 1, type: 'browser', cpuTime: 1 },
+        { id: 2, type: 'renderer', cpuTime: 10 },
+        { id: 3, type: 'GPU', cpuTime: 4 },
+      ],
+      [
+        { id: 1, type: 'browser', cpuTime: 1.5 },
+        { id: 2, type: 'renderer', cpuTime: 11.95 },
+        { id: 3, type: 'GPU', cpuTime: 4.01 },
+      ],
+    ];
+    const cdp = { send: vi.fn(async () => ({ processInfo: samples.shift() })) };
+    const browser = { newBrowserCDPSession: async () => cdp };
+    const log = vi.fn();
+    await logProcessCpu({ context: { browser: () => browser } }, log, 1);
+    expect(log).toHaveBeenCalledWith(
+      'Process CPU over 1ms: renderer 2 1.95s, GPU 3 0.01s'
+    );
   });
 });

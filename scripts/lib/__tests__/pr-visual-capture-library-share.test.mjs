@@ -21,8 +21,9 @@ const OPENED = {
 
 /** A page whose menu items appear once their parent item is hovered, unless
  * `hoverOpens` is false, when only the keyboard (ArrowRight) opens a submenu.
- * @param {{ hoverOpens?: boolean, missing?: string }} [options] */
-function menuPage({ hoverOpens = true, missing } = {}) {
+ * `width` sets the viewport.
+ * @param {{ hoverOpens?: boolean, missing?: string, width?: number }} [options] */
+function menuPage({ hoverOpens = true, missing, width = 1440 } = {}) {
   const events = [];
   const shown = new Set(['Share']);
   const children = {
@@ -62,6 +63,7 @@ function menuPage({ hoverOpens = true, missing } = {}) {
       }),
     },
     getByRole: (role, { name }) => locator(name),
+    viewportSize: () => ({ width, height: 844 }),
   };
   const surface = {
     getByText: text => locator(text),
@@ -93,6 +95,20 @@ describe('library row Share menu capture', () => {
       'key:Instagram:ArrowRight:50',
     ]);
     expect(page.keyboard.press).not.toHaveBeenCalled();
+  });
+
+  it('opens each submenu with the keyboard on a phone, without hovering', async () => {
+    const { page, surface } = menuPage({ width: 390 });
+    await expect(
+      prepareLibraryWorkShare(page, surface, RELEASE, 50)
+    ).resolves.toEqual(OPENED);
+    expect(
+      page.events.filter(event => event !== `click:${RELEASE}:right`)
+    ).toEqual([
+      'key:Share:ArrowRight:50',
+      'key:Smart Link:ArrowRight:50',
+      'key:Instagram:ArrowRight:50',
+    ]);
   });
 
   it('fails when Instagram offers no placements', async () => {
