@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname "$0")/promotion-alias-observation.sh"
 
 deploy_id="${PRODUCTION_DEPLOYMENT_ID:-}"
 vercel_cli="${VERCEL_CLI:-./node_modules/.bin/vercel}"
@@ -459,9 +460,7 @@ if [ "$inspected_previous_id" != "$previous_id" ] ||
   exit 1
 fi
 
-if [ -n "${GITHUB_OUTPUT:-}" ]; then
-  printf 'previous_production_deployment_id=%s\n' "$previous_id" >> "$GITHUB_OUTPUT"
-fi
+publish_predecessor
 
 echo "Current production deployment before promotion: $previous_id ($previous_url)"
 
@@ -499,6 +498,7 @@ if [ -n "${GITHUB_OUTPUT:-}" ]; then
   printf 'promotion_sha=%s\n' "$expected_main_sha" >> "$GITHUB_OUTPUT"
 fi
 
+confirm_predecessor_lease
 promotion_requested=false
 promote_status=0
 current_ready="$(jq -r '.readyState | ascii_upcase' <<<"$current_json")"
@@ -543,6 +543,7 @@ abort_owned_rollout() {
       return 1
     fi
     echo "Aborting the owned rolling release for $deploy_id." >&2
+    check_cleanup_alias || return 1
     if ! vercel rolling-release abort --dpl "$deploy_id"; then
       return 1
     fi
@@ -584,12 +585,11 @@ last_rollout_active=false
 last_rollout_target=""
 for attempt in $(seq 1 "$settle_attempts"); do
   if current_json="$(inspect_current)" && rollout_json="$(fetch_rollout)"; then
-    # A newer staging controller may publish a preview while Vercel's rolling
-    # production release is still settling. Keep the newest observed preview
-    # as the restore target before production rewrites the project aliases.
+    # Preserve newer staging previews while the production rollout settles.
     capture_staging_preview >/dev/null 2>&1 || true
     last_state_valid=true
     current_id="$(jq -r '.id' <<<"$current_json")"
+    observe_rollout_transition "$current_id" || exit 1
     current_ready="$(jq -r '.readyState | ascii_upcase' <<<"$current_json")"
     current_target="$(jq -r '.target | ascii_downcase' <<<"$current_json")"
     last_rollout_active=false

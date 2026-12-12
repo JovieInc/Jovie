@@ -13,6 +13,7 @@ export const CI_CONTROL_PROD_DEPLOY_PAUSED_TESTS = [
   [
     [
       '.github/scripts/production-alias-lease.test.mjs',
+      '.github/scripts/rollback-production.test.mjs',
       '.github/actions/check-production-alias-lease/check.test.mjs',
     ],
     null,

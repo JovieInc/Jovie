@@ -140,7 +140,14 @@ runs:
       run: |
         SOAK="${{ inputs.soak_minutes }}"
         echo "Waiting ${SOAK} minutes for errors to accumulate post-deploy..."
-        sleep $((SOAK * 60))
+        sleep $((SOAK * 30))
+
+    - name: Check lease halfway through the observation window
+      uses: ./.github/actions/check-production-alias-lease
+
+    - name: Complete the post-deploy observation window
+      shell: bash
+      run: sleep $(( ${{ inputs.soak_minutes }} * 30 ))
 
     - name: Query post-deploy error rate
       id: post-deploy

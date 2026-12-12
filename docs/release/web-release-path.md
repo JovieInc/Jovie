@@ -152,6 +152,28 @@ supersession before promotion leaves `released=false` and writes no success mark
 
 ## Centralized rollback and promotion cleanup
 
+### Controller alias receipt (TIM-164)
+
+Before switching `jov.ie`, the controller saves an immutable
+`production-alias-lease-<run>-<attempt>` artifact. It binds the candidate and
+predecessor deployment IDs to the production project, source SHA, build input
+digest, optional config generation and two-hour mutation window. A provider
+alias read is the identity proof; matching build-info from another deployment
+of the same SHA is not. An alias transition that contradicts the receipt
+produces `external_alias_mutation`, one incident per controller attempt and a
+revocation artifact. A later read of the expected ID does not erase that
+observation. Never force the alias back or use either deployment as verified
+on the strength of that receipt. Check Vercel activity for the writer credential;
+the CLI credential does not identify the human or agent that used it.
+
+Lease checks ship in shadow. Only Tim enables `PRODUCTION_ALIAS_LEASE_ENFORCE`
+after the synthetic replay, receipt publication and protected read credentials
+are verified. This does not restrict who can use the CLI, establish a provider
+compare-and-swap, or detect an unobserved switch away and back. Keep the
+controller as the only supported redeploy path after credential rotation.
+See the [rollback and rebuild request contract](../../.github/scripts/rollback-production.md);
+TIM-165 owns rebuild ingress. An artifact alone does not dispatch a rebuild.
+
 The sole post-promotion rollback owner is `rollback-production` in
 `production-release.yml`, under the caller's production FIFO. It runs only after
 successful exact-SHA promotion when Sentry or OAuth emits confirmed `failed`.

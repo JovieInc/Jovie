@@ -10,6 +10,12 @@ max_attempts="${PRODUCTION_ALIAS_MAX_ATTEMPTS:-15}"
 retry_seconds="${PRODUCTION_ALIAS_RETRY_SECONDS:-10}"
 required_rounds="${PRODUCTION_ALIAS_REQUIRED_ROUNDS:-3}"
 route_retries="${PRODUCTION_ALIAS_ROUTE_RETRIES:-1}"
+lease_enforce="${PRODUCTION_ALIAS_LEASE_ENFORCE:-false}"
+lease_script="$(dirname "$0")/production-alias-lease.mjs"
+if [ -n "${PRODUCTION_ALIAS_LEASE_POLICY_ROOT:-}" ]; then
+  lease_script="$PRODUCTION_ALIAS_LEASE_POLICY_ROOT/.github/scripts/production-alias-lease.mjs"
+fi
+lease_mismatch_recorded=false
 
 write_failure() {
   if [ -n "${GITHUB_OUTPUT:-}" ]; then
@@ -25,7 +31,7 @@ if [ -z "$expected_sha" ] || [ -z "$expected_deploy_id" ] ||
 fi
 
 if ! [[ "$expected_sha" =~ ^[0-9a-f]{40}$ ]] ||
-  [[ "$expected_deploy_id" != dpl_* ]] ||
+  ! [[ "$expected_deploy_id" =~ ^dpl_[A-Za-z0-9]{1,128}$ ]] ||
   ! [[ "$max_attempts" =~ ^[1-9][0-9]*$ ]] ||
   ! [[ "$retry_seconds" =~ ^[0-9]+$ ]] ||
   ! [[ "$required_rounds" =~ ^[1-9][0-9]*$ ]] ||
@@ -34,6 +40,10 @@ if ! [[ "$expected_sha" =~ ^[0-9a-f]{40}$ ]] ||
   echo "Production alias verifier inputs are invalid." >&2
   write_failure
   exit 2
+fi
+
+if [ "$lease_enforce" = true ]; then
+  node "$lease_script" check || exit 1
 fi
 
 vercel() {
@@ -84,7 +94,6 @@ for attempt in $(seq 1 "$max_attempts"); do
       (.target | type == "string")
     ' >/dev/null 2>&1 <<<"$current_json"; then
     observed_current_id="$(jq -r '.id' <<<"$current_json")"
-    last_current_id="$observed_current_id"
     current_ready="$(jq -r '.readyState | ascii_upcase' <<<"$current_json")"
     current_target="$(jq -r '.target | ascii_downcase' <<<"$current_json")"
     current_observation="mismatch"
@@ -92,6 +101,21 @@ for attempt in $(seq 1 "$max_attempts"); do
       [ "$current_ready" = "READY" ] &&
       [ "$current_target" = "production" ]; then
       current_observation="exact"
+    fi
+    if [[ "$observed_current_id" =~ ^dpl_[A-Za-z0-9]{1,128}$ ]]; then
+      last_current_id="$observed_current_id"
+      if [ "$observed_current_id" != "$expected_deploy_id" ] &&
+        [ "$lease_mismatch_recorded" = false ]; then
+        if [ "$lease_enforce" = true ]; then
+          node "$lease_script" record-mismatch "$observed_current_id" || exit 1
+          exit 1
+        elif [ -n "${PRODUCTION_ALIAS_LEASE_PATH:-}" ]; then
+          GITHUB_OUTPUT= node "$lease_script" record-mismatch "$observed_current_id" || true
+          lease_mismatch_recorded=true
+        fi
+      fi
+    else
+      observed_current_id=""
     fi
   fi
 
@@ -160,6 +184,12 @@ for attempt in $(seq 1 "$max_attempts"); do
             [ "$environment" != "production" ]; then
             route_observation="mismatch"
           fi
+          [[ "$last_status" =~ ^[0-9]{3}$ ]] || last_status=""
+          [[ "$last_sha" =~ ^[0-9a-f]{7,40}$ ]] || last_sha=""
+          case "$environment" in
+            production | preview | development) ;;
+            *) environment="" ;;
+          esac
           break
         fi
       fi
@@ -197,11 +227,17 @@ for attempt in $(seq 1 "$max_attempts"); do
     fi
   done
   if [ "$proof_complete" = "true" ]; then
+    if [ "$lease_enforce" = true ]; then
+      node "$lease_script" check || exit 1
+    fi
     echo "Canonical production is ${expected_deploy_id} and serves ${expected_sha}; Production Current and every routing path have ${required_rounds} independently confirmed exact observations."
     exit 0
   fi
 done
 
+if [ "$lease_enforce" = true ]; then
+  node "$lease_script" check || exit 1
+fi
 echo "Canonical production did not converge: current='${last_current_id:-<unknown>}', HTTP ${last_status:-<unknown>}, commitSha='${last_sha:-<empty>}', expected deployment '${expected_deploy_id}' and SHA '${expected_sha}'." >&2
 write_failure
 exit 1
