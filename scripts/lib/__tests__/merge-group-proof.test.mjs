@@ -47,7 +47,7 @@ it('does not allocate a neutral provenance runner before combined-head gates', (
     expect(evaluate(id, 'merge_group')).toBe(true);
     expect(evaluate(id, 'push')).toBe(false);
   }
-  for (const id of ['ci-merge-group-admission', 'neon-db']) {
+  for (const id of ['ci-merge-group-gates', 'neon-db']) {
     expect(workflow.jobs[id].if).toContain('!cancelled()');
     expect(evaluate(id, 'merge_group')).toBe(true);
     expect(evaluate(id, 'merge_group', true)).toBe(false);

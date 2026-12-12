@@ -28,20 +28,18 @@ const WORKFLOW = readCiWorkflowShellSource(
 const WORKER_NEEDS = [
   'ci-lockfile-preflight',
   'ci-path-changes',
-  'ci-merge-group-admission',
+  'ci-merge-group-gates',
   'ci-merge-group-workspace',
 ];
-const WORKER_IF = `!cancelled() && needs.ci-lockfile-preflight.result == 'success' && needs.ci-path-changes.result == 'success' && (
+const WORKER_IF = `!cancelled() && (needs.ci-lockfile-preflight.result == 'success' || needs.ci-lockfile-preflight.result == 'skipped') && needs.ci-path-changes.result == 'success' && (
   github.event_name != 'merge_group' ||
   (
     needs.ci-merge-group-workspace.result == 'success' &&
-    needs.ci-merge-group-admission.result == 'success' &&
-    needs.ci-merge-group-admission.outputs.admitted == 'true'
+    needs.ci-merge-group-gates.result == 'success' &&
+    needs.ci-merge-group-gates.outputs.admitted == 'true'
   )
 )`;
 const FANIN_IF = WORKER_IF.replace('!cancelled()', 'always()');
-const NON_QUEUE_REMAINING_IF =
-  "always() && github.event_name != 'merge_group' && needs.ci-lockfile-preflight.result == 'success' && needs.ci-path-changes.result == 'success'";
 const PAIRS = [
   {
     fanin: 'ci-fast-remaining',
@@ -147,12 +145,8 @@ describe('ci-fast shard fan-in contracts', () => {
     ({ fanin, worker, matrix }) => {
       const job = jobs[fanin];
       const shard = jobs[worker];
-      const nonQueueOnly = fanin === 'ci-fast-remaining';
-      expect(job.needs).toEqual([
-        ...(nonQueueOnly ? WORKER_NEEDS.slice(0, 2) : WORKER_NEEDS),
-        worker,
-      ]);
-      expect(job.if).toBe(nonQueueOnly ? NON_QUEUE_REMAINING_IF : FANIN_IF);
+      expect(job.needs).toEqual([...WORKER_NEEDS, worker]);
+      expect(job.if).toBe(FANIN_IF);
       expect(shard.if).toBe(WORKER_IF);
       expect(shard.needs).toEqual(WORKER_NEEDS);
       expect(shard.strategy['fail-fast']).toBe(false);

@@ -550,7 +550,7 @@ describe('merge_group workflow contract', () => {
     expect(route).toContain('fixed|hosted');
     expect(route).not.toContain('runner: ${{ steps.route.outputs.runner }}');
     expect(units).not.toContain('ci-unit-runner-route');
-    expect(units).toContain('ci-merge-group-admission');
+    expect(units).toContain('ci-merge-group-gates');
     expect(units).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
     expect(units).not.toContain('runs-on: jovie-runner');
     expect(units).not.toContain('vars.CI_UNIT_RUNNER');
@@ -559,7 +559,7 @@ describe('merge_group workflow contract', () => {
   });
 
   it('admits expensive queue lanes only while exact external gates are green', () => {
-    const admission = getJobBlock(CI_WORKFLOW, 'ci-merge-group-admission');
+    const admission = getJobBlock(CI_WORKFLOW, 'ci-merge-group-gates');
     const sizeGuard = getJobBlock(SIZE_GUARD_WORKFLOW, 'merge-group-size');
     expect(admission).toContain('needs: [ci-path-changes]');
     expect(admission).toContain("github.event_name == 'merge_group'");
@@ -568,7 +568,7 @@ describe('merge_group workflow contract', () => {
     );
     expect(admission).toContain('timeout-minutes: 78');
     expect(admission).not.toContain('sleep "$wait_s"');
-    expect(admission).toContain('actions: read');
+    expect(admission).toContain('actions: write');
     expect(admission).toContain(
       "admitted: ${{ steps.admission.outputs.admitted || 'false' }}"
     );
@@ -606,10 +606,9 @@ describe('merge_group workflow contract', () => {
       "policy='scripts/lib/merge-group-admission.mjs'"
     );
     expect(admission).toContain('node "$policy"');
-    // JOV-8754: the only secret admission may touch is the Jovie Bot key for a
-    // read-only installation token (the ci-merge-group-supersede pattern),
-    // with GITHUB_TOKEN as the fail-closed fallback.
-    expect(admission.match(/secrets\.[A-Z_]+/g)).toEqual([
+    // JOV-8754 / JOV-17039: only the Jovie Bot key for read-only installation
+    // tokens (supersede + admission mints); GITHUB_TOKEN is the fail-closed fallback.
+    expect([...new Set(admission.match(/secrets\.[A-Z_]+/g))].sort()).toEqual([
       'secrets.JOVIE_BOT_PRIVATE_KEY',
     ]);
     expect(admission).toContain('continue-on-error: true');
@@ -689,15 +688,15 @@ describe('merge_group workflow contract', () => {
 
     for (const jobId of ['ci-fast-typecheck', 'ci-fast-remaining-shards']) {
       const job = getJobBlock(CI_WORKFLOW, jobId);
-      expect(job, jobId).toContain('ci-merge-group-admission');
+      expect(job, jobId).toContain('ci-merge-group-gates');
       expect(job, jobId).toMatch(/if: (&[\w-]+ )?>-\s+!cancelled\(\) &&/);
       expect(job, jobId).not.toContain('always()');
       expect(job, jobId).toContain("github.event_name != 'merge_group'");
       expect(job, jobId).toContain(
-        "needs.ci-merge-group-admission.result == 'success'"
+        "needs.ci-merge-group-gates.result == 'success'"
       );
       expect(job, jobId).toContain(
-        "needs.ci-merge-group-admission.outputs.admitted == 'true'"
+        "needs.ci-merge-group-gates.outputs.admitted == 'true'"
       );
       // JOV-12618 remainder: same-tree typecheck/lint reuse (JOV-13081).
       expect(job, jobId).toContain('Decide typecheck/lint reuse');
@@ -705,7 +704,7 @@ describe('merge_group workflow contract', () => {
         'node scripts/lib/merge-group-typecheck-lint-reuse.mjs'
       );
       expect(job, jobId).toContain(
-        'needs.ci-merge-group-admission.outputs.source_head_sha'
+        'needs.ci-merge-group-gates.outputs.source_head_sha'
       );
     }
 
@@ -761,14 +760,14 @@ describe('merge_group workflow contract', () => {
       'ci-golden-eval-set',
     ]) {
       const job = getJobBlock(CI_WORKFLOW, jobId);
-      expect(job, jobId).toContain('ci-merge-group-admission');
+      expect(job, jobId).toContain('ci-merge-group-gates');
       expect(job, jobId).toContain('always()');
       expect(job, jobId).toContain("github.event_name != 'merge_group'");
       expect(job, jobId).toContain(
-        "needs.ci-merge-group-admission.result == 'success'"
+        "needs.ci-merge-group-gates.result == 'success'"
       );
       expect(job, jobId).toContain(
-        "needs.ci-merge-group-admission.outputs.admitted == 'true'"
+        "needs.ci-merge-group-gates.outputs.admitted == 'true'"
       );
     }
 
@@ -778,11 +777,9 @@ describe('merge_group workflow contract', () => {
     expect(ciFast).toContain('always()');
     expect(ciFast).toContain("needs.ci-path-changes.result == 'success'");
     expect(ciFast).toContain("github.event_name != 'merge_group'");
+    expect(ciFast).toContain("needs.ci-merge-group-gates.result == 'success'");
     expect(ciFast).toContain(
-      "needs.ci-merge-group-admission.result == 'success'"
-    );
-    expect(ciFast).toContain(
-      "needs.ci-merge-group-admission.outputs.admitted == 'true'"
+      "needs.ci-merge-group-gates.outputs.admitted == 'true'"
     );
     expect(ciFast).toContain('TYPECHECK_RESULT');
     expect(ciFast).toContain('REMAINING_RESULT');
@@ -812,7 +809,7 @@ describe('merge_group workflow contract', () => {
       'drizzle-migration-guard',
     ]) {
       expect(getJobBlock(CI_WORKFLOW, jobId), jobId).not.toContain(
-        'ci-merge-group-admission'
+        'ci-merge-group-gates'
       );
     }
   });
@@ -1272,13 +1269,13 @@ describe('merge_group workflow contract', () => {
     expect(CI_WORKFLOW).not.toContain('mac_runner_class');
     expect(CI_WORKFLOW).not.toContain('mac-runner-heartbeat.yml');
     expect(macosCaller).toContain(
-      "format('ci-macos-pr-{0}', needs.ci-merge-group-admission.outputs.pr_number)"
+      "format('ci-macos-pr-{0}', needs.ci-merge-group-gates.outputs.pr_number)"
     );
     expect(macosCaller).toContain(
       "format('ci-macos-{0}-{1}', github.run_id, github.run_attempt)"
     );
     expect(macosCaller).toContain(
-      "cancel-in-progress: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-admission.outputs.pr_number != '' }}"
+      "cancel-in-progress: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-gates.outputs.pr_number != '' }}"
     );
     expect(PATH_CHANGES_SCRIPT).toContain(
       'node "$TRUSTED_PRODUCT_LANE_CLASSIFIER"'
@@ -2184,7 +2181,7 @@ describe('merge_group workflow contract', () => {
     );
 
     for (const jobId of [
-      'ci-merge-group-admission',
+      'ci-merge-group-gates',
       'ci-risk-classifier',
       'ci-fast',
       'ci-secret-scan',
@@ -2276,10 +2273,10 @@ ${selectedGateScript}`,
 
   it('skips the product-lane receipt when merge-group admission is not admitted', () => {
     const receipt = getJobBlock(CI_WORKFLOW, 'ci-product-lane-receipt');
-    expect(receipt).toContain('ci-merge-group-admission');
+    expect(receipt).toContain('ci-merge-group-gates');
     expect(receipt).toContain('always()');
     expect(receipt).toContain(
-      "github.event_name != 'merge_group' || needs.ci-merge-group-admission.outputs.admitted == 'true'"
+      "github.event_name != 'merge_group' || needs.ci-merge-group-gates.outputs.admitted == 'true'"
     );
     expect(receipt).toContain(
       "github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main')"
@@ -2419,7 +2416,7 @@ ${selectedGateScript}`,
               result: paths,
               outputs: { is_noop_merge_group: noop },
             },
-            'ci-merge-group-admission': {
+            'ci-merge-group-gates': {
               result: admission,
               outputs: { admitted },
             },
@@ -2544,7 +2541,7 @@ ${selectedGateScript}`,
       "cancel-in-progress: ${{ inputs.concurrency-key != '' || github.ref != 'refs/heads/main' }}"
     );
     expect(iosCaller).toContain(
-      "concurrency-key: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-admission.outputs.pr_number != '' && format('pr-{0}', needs.ci-merge-group-admission.outputs.pr_number) || '' }}"
+      "concurrency-key: ${{ github.event_name == 'merge_group' && needs.ci-merge-group-gates.outputs.pr_number != '' && format('pr-{0}', needs.ci-merge-group-gates.outputs.pr_number) || '' }}"
     );
   });
 
@@ -3463,7 +3460,7 @@ ${selectedGateScript}`,
 
     const activeJobs = [
       'ci-path-changes',
-      'ci-merge-group-admission',
+      'ci-merge-group-gates',
       'ci-risk-classifier',
       'ci-fast',
       'ci-build-layout',
@@ -3488,16 +3485,16 @@ ${selectedGateScript}`,
       const block = getMergeGroupReachableJobText(
         getJobBlock(CI_WORKFLOW, job)
       );
-      if (job === 'ci-merge-group-admission') {
-        // Tim-approved exception (2026-10-21, JOV-8754): admission alone may
-        // mint a READ-ONLY Jovie Bot token, because the repo GITHUB_TOKEN
-        // bucket runs dry hourly and stalls every merge group. It checks out
-        // only main's admission policy (no PR code). Exactly one secret, in
-        // exactly one step, with exactly these read scopes. Do not widen.
-        expect(block.match(/secrets\.[A-Z0-9_]+/g), job).toEqual([
-          'secrets.JOVIE_BOT_PRIVATE_KEY',
-        ]);
+      if (job === 'ci-merge-group-gates') {
+        // Tim-approved exception (2026-10-21, JOV-8754; JOV-17039 fold): only the
+        // Jovie Bot key for READ-ONLY installation tokens (supersede + admission).
+        // No other secrets; lockfile/security steps reuse GITHUB_TOKEN only.
+        expect(
+          [...new Set(block.match(/secrets\.[A-Z0-9_]+/g) ?? [])].sort(),
+          job
+        ).toEqual(['secrets.JOVIE_BOT_PRIVATE_KEY']);
         expect(block, job).not.toMatch(/secrets:\s*inherit/);
+        expect(block, job).not.toContain('sparse-checkout:');
         const mint = block.slice(
           block.indexOf('- name: Generate Jovie Bot admission read token'),
           block.indexOf(
@@ -3511,18 +3508,6 @@ ${selectedGateScript}`,
           'permission-checks: read',
           'permission-contents: read',
           'permission-pull-requests: read',
-        ]);
-        expect(
-          block
-            .match(
-              /sparse-checkout: \|\n([\s\S]*?)\n\s+sparse-checkout-cone-mode/
-            )?.[1]
-            .trim()
-            .split(/\s+/),
-          job
-        ).toEqual([
-          'scripts/lib/merge-group-admission.mjs',
-          'scripts/lib/github-rate-limit.mjs',
         ]);
         expect(block, job).toContain('ref: main');
         continue;
@@ -3687,10 +3672,14 @@ describe('merge-group supersede one-shot', () => {
   const OWN_ID = 900;
   const OWN = branch(PR, '9');
   const realGh = resolveRealGh();
-  const job =
-    /** @type {{ jobs: Record<string, { if: string, 'timeout-minutes': number, permissions: Record<string, string>, steps: { id?: string, uses?: string, 'continue-on-error'?: boolean, run?: string, with?: Record<string, string> }[] }> }} */ (
+  const gatesJob =
+    /** @type {{ jobs: Record<string, { if: string, 'timeout-minutes': number, permissions: Record<string, string>, steps: { id?: string, name?: string, uses?: string, 'continue-on-error'?: boolean, run?: string, with?: Record<string, string> }[] }> }} */ (
       load(CI_WORKFLOW)
-    ).jobs['ci-merge-group-supersede'];
+    ).jobs['ci-merge-group-gates'];
+  const cancelStep = gatesJob.steps.find(
+    s => s.name === 'Cancel older runs of the same queued PR'
+  );
+  const mintStep = gatesJob.steps.find(s => s.id === 'supersede-token');
   const run = (id, headBranch, status = 'in_progress') => ({
     id,
     status,
@@ -3737,7 +3726,7 @@ ${
         { mode: 0o755 }
       );
       const proof = await runWithRealGh({
-        script: /** @type {string} */ (job.steps[1].run),
+        script: /** @type {string} */ (cancelStep.run),
         env: {
           PATH: `${bin}${delimiter}${process.env.PATH}`,
           READ_TOKEN: readToken,
@@ -3770,21 +3759,20 @@ ${
       rmSync(root, { recursive: true, force: true });
     }
   }
-
   const LIST =
     'GET repos/JovieInc/Jovie/actions/workflows/ci.yml/runs?event=merge_group&per_page=100';
 
   it('is a seconds-long one-shot that gates nothing and never polls', () => {
-    expect(job.if).toContain("github.event_name == 'merge_group'");
-    expect(job['timeout-minutes']).toBeLessThanOrEqual(3);
-    expect(job.permissions).toEqual({ actions: 'write' });
-    const [mint, cancel] = job.steps;
-    expect(mint.uses).toMatch(
+    expect(gatesJob.if).toContain("github.event_name == 'merge_group'");
+    expect(gatesJob.permissions.actions).toBe('write');
+    expect(mintStep?.uses).toMatch(
       /^actions\/create-github-app-token@[0-9a-f]{40}$/
     );
-    expect(mint['continue-on-error']).toBe(true);
-    expect(mint.with?.['permission-actions']).toBe('read');
-    expect(cancel.run).not.toMatch(/\bsleep\b|\bwhile\s+(true|\(\()|\buntil\b/);
+    expect(mintStep?.['continue-on-error']).toBe(true);
+    expect(mintStep?.with?.['permission-actions']).toBe('read');
+    expect(cancelStep.run).not.toMatch(
+      /\bsleep\b|\bwhile\s+(true|\(\()|\buntil\b/
+    );
     const { jobs } =
       /** @type {{ jobs: Record<string, { needs?: string | string[] }> }} */ (
         load(CI_WORKFLOW)

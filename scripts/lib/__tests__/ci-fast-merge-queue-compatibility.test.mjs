@@ -95,18 +95,13 @@ const BASELINE_RUNNER_GROUPS = [
       'ci-pr-vercel-preview',
       'ci-pr-ready',
       'ci-summary',
-      'security-gate',
       'main-release-ready',
     ],
   },
   {
     labels:
       '${{ vars.MERGE_GATE_POOL == \'fixed\' && fromJSON(\'["self-hosted","Linux","X64","jovie-fixed"]\') || \'ubuntu-latest\' }}',
-    jobs: [
-      'ci-merge-group-admission',
-      'ci-merge-group-supersede',
-      'ci-merge-group-ready',
-    ],
+    jobs: ['ci-merge-group-gates', 'ci-merge-group-ready'],
   },
 ];
 const BASELINE_REQUIRED_NAMES = {
@@ -128,7 +123,7 @@ const BASELINE_REQUIRED_NAMES = {
 const BASELINE_AGGREGATOR_NEEDS = {
   'ci-fast': [
     'ci-path-changes',
-    'ci-merge-group-admission',
+    'ci-merge-group-gates',
     'ci-fast-typecheck',
     'ci-fast-remaining',
     'ci-fast-remaining-shards',
@@ -155,7 +150,7 @@ const BASELINE_AGGREGATOR_NEEDS = {
   ],
   'ci-merge-group-ready': [
     'ci-path-changes',
-    'ci-merge-group-admission',
+    'ci-merge-group-gates',
     'ci-risk-classifier',
     'ci-fast',
     'ci-blog-content',
@@ -181,7 +176,7 @@ const BASELINE_AGGREGATOR_NEEDS = {
   ],
   'ci-product-lane-receipt': [
     'ci-path-changes',
-    'ci-merge-group-admission',
+    'ci-merge-group-gates',
     'ci-risk-classifier',
     'ci-fast',
     'ci-blog-content',
@@ -227,6 +222,22 @@ describe('merge-queue critical-path compatibility', () => {
     for (const [id, needs] of Object.entries(BASELINE_AGGREGATOR_NEEDS)) {
       expect(jobs[id].needs, id).toEqual(needs);
     }
+  });
+
+  it('routes every folded admission consumer through the consolidated gate', () => {
+    expect(WORKFLOW).not.toMatch(/needs\.ci-merge-group-admission/);
+    const structuralLanes = JSON.stringify(jobs['ci-fast-structural-lanes']);
+    expect(structuralLanes).toContain('needs.ci-merge-group-gates.result');
+    expect(structuralLanes).toContain(
+      "needs.ci-merge-group-gates.outputs.admitted == 'true'"
+    );
+    const productReceipt = JSON.stringify(jobs['ci-product-lane-receipt']);
+    expect(productReceipt).toContain(
+      'needs.ci-merge-group-gates.outputs.source_head_sha'
+    );
+    expect(productReceipt).toContain(
+      'needs.ci-merge-group-gates.outputs.pr_number'
+    );
   });
 
   it('admits expensive combined-head web jobs only after the cheap risk verdict', () => {

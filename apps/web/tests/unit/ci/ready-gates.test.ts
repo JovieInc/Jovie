@@ -29,8 +29,8 @@ type Scenario = {
 
 // Defaults describe a fully selected, admitted, all-green head.
 const defaultOutputs: Record<string, string> = {
-  'ci-merge-group-admission.admitted': 'true',
-  'ci-merge-group-admission.obsolete': 'false',
+  'ci-merge-group-gates.admitted': 'true',
+  'ci-merge-group-gates.obsolete': 'false',
   'ci-path-changes.is_noop_merge_group': 'false',
   'ci-path-changes.blog_content_only': 'false',
   'ci-path-changes.selected_lanes': 'ios,mac,web,operations,cross-product',
@@ -222,16 +222,16 @@ describe('ci-merge-group-ready combined head', () => {
   it('neutralizes only an explicitly obsolete group', () => {
     const obsolete = runReady('ci-merge-group-ready', {
       outputs: {
-        'ci-merge-group-admission.admitted': 'false',
-        'ci-merge-group-admission.obsolete': 'true',
+        'ci-merge-group-gates.admitted': 'false',
+        'ci-merge-group-gates.obsolete': 'true',
       },
       results: { 'ci-fast': 'cancelled' },
     });
     expect(obsolete.status, obsolete.stdout).toBe(0);
     const undecided = runReady('ci-merge-group-ready', {
       outputs: {
-        'ci-merge-group-admission.admitted': 'false',
-        'ci-merge-group-admission.obsolete': 'false',
+        'ci-merge-group-gates.admitted': 'false',
+        'ci-merge-group-gates.obsolete': 'false',
       },
     });
     expect(undecided.status).toBe(1);
