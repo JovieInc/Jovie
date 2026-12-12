@@ -42,8 +42,6 @@ const THEME_SWITCHING_ROUTE_POLICY = {
     '/api-versioning',
     '/cli',
     '/ai',
-    '/demovideo',
-    '/demo/video',
     '/investors',
   ],
   prefixes: [

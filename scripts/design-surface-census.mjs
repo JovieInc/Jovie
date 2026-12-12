@@ -213,7 +213,7 @@ export function validateCensus(
   for (const source of census.excluded.sources) {
     requireValue(
       /\/(?:demo|dev|exp|ui|renders|profile-mode-render)\//.test(source) ||
-        /\/(?:sandbox|sentry-example-page|spinner-test|demovideo)\/page.tsx$/.test(
+        /\/(?:sandbox|sentry-example-page|spinner-test)\/page.tsx$/.test(
           source
         ) ||
         source === 'apps/web/app/(marketing)/new/page.tsx' ||

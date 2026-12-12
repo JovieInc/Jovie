@@ -2898,8 +2898,6 @@ if (p.endsWith('/zip')) {
         'apps/web/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding.tsx',
         'web.youtube-thumbnails',
       ],
-      ['apps/web/app/(marketing)/demo/video/page.tsx', 'web.demo-video'],
-      ['apps/web/app/(marketing)/demovideo/page.tsx', 'web.demovideo'],
       ['apps/web/app/waitlist/invite/page.tsx', 'web.waitlist-invite'],
     ];
     for (const [path, expectedId] of cases) {

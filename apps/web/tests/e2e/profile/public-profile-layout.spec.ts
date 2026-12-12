@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
-import { PROFILE_DESKTOP_SURFACE_ENABLED } from '../../../lib/profile/desktop-surface-flag';
 import {
   resetOwnedOutputDirectory,
   resolveFixedOwnedOutputDirectory,
@@ -915,15 +914,8 @@ test.describe('Public profile /tim layout hardening @regression', () => {
     expect(
       nameGeometry.scrollWidth - nameGeometry.clientWidth
     ).toBeLessThanOrEqual(2);
-    if (PROFILE_DESKTOP_SURFACE_ENABLED) {
-      // The flagged wide surface excludes the CSS-only desktop composition.
-      expect(homeRail.top).toBeGreaterThanOrEqual(identity.bottom - 1);
-    } else {
-      // The default >=1024px composition puts identity left of the featured
-      // rail, with aligned tops, rather than stacking the rail below it.
-      expect(identity.right).toBeLessThanOrEqual(homeRail.left);
-      expect(Math.abs(homeRail.top - identity.top)).toBeLessThanOrEqual(8);
-    }
+    // The wide desktop surface excludes the CSS-only desktop composition.
+    expect(homeRail.top).toBeGreaterThanOrEqual(identity.bottom - 1);
   });
 
   for (const viewport of VIEWPORTS) {
@@ -1087,19 +1079,13 @@ test.describe('Public profile /tim layout hardening @regression', () => {
       }
 
       await saveApprovalScreenshot(page, viewport);
-      // Desktop baselines capture the wide ProfileDesktopSurface. With the
-      // surface flagged off (the shipped default, Tim 2026-09-26), desktop
-      // renders the compact profile centered in a phone column, so those
-      // baselines structurally cannot match; geometric assertions above
-      // still cover the compact layout at desktop widths.
-      if (viewport.isMobile || PROFILE_DESKTOP_SURFACE_ENABLED) {
-        await expect(page).toHaveScreenshot(
-          `tim-public-profile-${viewport.id}.png`,
-          {
-            fullPage: false,
-          }
-        );
-      }
+      // Desktop baselines capture the wide ProfileDesktopSurface.
+      await expect(page).toHaveScreenshot(
+        `tim-public-profile-${viewport.id}.png`,
+        {
+          fullPage: false,
+        }
+      );
     });
   }
 });

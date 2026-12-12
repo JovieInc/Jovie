@@ -64,7 +64,6 @@ const SAME_ORIGIN_EXTERNAL_ROUTE_PREFIXES = [
   '/cli',
   '/compare',
   '/demo',
-  '/demovideo',
   '/developers',
   '/docs',
   '/download',

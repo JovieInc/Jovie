@@ -12,33 +12,11 @@ function findSourceFile(...candidates: string[]): string {
   return found;
 }
 
-const FEATURE_FLAGS_PAGE = findSourceFile(
-  resolve(process.cwd(), 'app/app/(shell)/feature-flags/page.tsx'),
-  resolve(process.cwd(), 'apps/web/app/app/(shell)/feature-flags/page.tsx')
-);
 const ADMIN_FEATURES_PAGE = findSourceFile(
   resolve(process.cwd(), 'app/app/(shell)/admin/features/page.tsx'),
   resolve(process.cwd(), 'apps/web/app/app/(shell)/admin/features/page.tsx')
 );
-const ROUTES_SOURCE = findSourceFile(
-  resolve(process.cwd(), 'constants/routes.ts'),
-  resolve(process.cwd(), 'apps/web/constants/routes.ts')
-);
-
 describe('feature flags shell normalization', () => {
-  it('keeps the old feature-flags path as a deliberate redirect', () => {
-    const source = readFileSync(FEATURE_FLAGS_PAGE, 'utf8');
-    const routesSource = readFileSync(ROUTES_SOURCE, 'utf8');
-
-    expect(source).toContain('redirect(APP_ROUTES.ADMIN_FEATURES)');
-    expect(routesSource).toContain(
-      "LEGACY_FEATURE_FLAGS: '/app/feature-flags'"
-    );
-    expect(source).not.toContain('FeatureFlagsTable');
-    expect(source).not.toContain('loadAppShellRouteContext');
-    expect(source).not.toContain('getCurrentUserEntitlements');
-  });
-
   it('keeps the canonical route as a retirement notice', () => {
     const source = readFileSync(ADMIN_FEATURES_PAGE, 'utf8');
 

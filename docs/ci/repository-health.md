@@ -162,8 +162,8 @@ the previous headroom). A hash audit found three identical groups
 `admin-growth-ingest-desktop`, `pricing-dark` / `pricing-light`, and
 `signin-dark` / `signup-dark`); each filename is still requested by a live
 `toHaveScreenshot`, so deleting one would drop a route or theme tripwire.
-The four wide public-profile baselines are the flag-on
-`PROFILE_DESKTOP_SURFACE_ENABLED` comparisons and the visual-QA coverage
+The four wide public-profile baselines are the desktop-surface
+comparisons and the visual-QA coverage
 entry for that surface. No unreferenced file remained. Resulting tree: 112
 files (~8.2 MiB of the unchanged 12 MiB `maxSnapshotBytes` budget).
 

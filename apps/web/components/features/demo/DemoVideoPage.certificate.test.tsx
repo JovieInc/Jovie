@@ -1,21 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-
-const { flags } = vi.hoisted(() => ({
-  flags: { SHOW_PRODUCT_DEMO_VIDEO: true },
-}));
-
-vi.mock('@/lib/flags/marketing-static', () => ({ FEATURE_FLAGS: flags }));
-
 import { DemoVideoPage } from './DemoVideoPage';
 
 describe('DemoVideoPage certificate', () => {
-  beforeEach(() => {
-    flags.SHOW_PRODUCT_DEMO_VIDEO = true;
-  });
-
   it('renders the headline, player and both calls to action axe-clean', async () => {
     const user = userEvent.setup();
     const { container } = render(<DemoVideoPage />);
@@ -34,14 +23,6 @@ describe('DemoVideoPage certificate', () => {
     download.focus();
     await user.tab();
     expect(tryIt).toHaveFocus();
-    await expectNoA11yViolations(container);
-  });
-
-  it('renders nothing while the demo video is off', async () => {
-    flags.SHOW_PRODUCT_DEMO_VIDEO = false;
-    const { container } = render(<DemoVideoPage />);
-
-    expect(container).toBeEmptyDOMElement();
     await expectNoA11yViolations(container);
   });
 

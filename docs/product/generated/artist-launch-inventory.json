@@ -630,22 +630,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/(marketing)/demo/video/page.tsx",
-      "kind": "page",
-      "route": "/demo/video",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/(marketing)/demovideo/page.tsx",
-      "kind": "page",
-      "route": "/demovideo",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/(marketing)/developers/agents/offers.json/route.ts",
       "kind": "handler",
       "route": "/developers/agents/offers.json",
@@ -6961,14 +6945,6 @@
       "source": "apps/web/app/app/(shell)/earnings/page.tsx",
       "kind": "page",
       "route": "/app/earnings",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/feature-flags/page.tsx",
-      "kind": "page",
-      "route": "/app/feature-flags",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

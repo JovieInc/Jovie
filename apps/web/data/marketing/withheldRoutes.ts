@@ -33,18 +33,6 @@ export const WITHHELD_MARKETING_ROUTES: readonly WithheldMarketingRoute[] = [
     note: 'Restore /card to nav, footer, and sitemap when Jovie Card is live.',
   },
   {
-    route: '/demovideo',
-    reason: 'Legacy duplicate of the demo video route, which has no video.',
-    returnsWhen: 'A real product demo video is published.',
-    note: 'Restore with /demo/video once the demo video exists.',
-  },
-  {
-    route: '/demo/video',
-    reason: 'Page promises a product demo but has no video to play.',
-    returnsWhen: 'A real product demo video is published.',
-    note: 'Restore Product Demo links once the video is recorded and hosted.',
-  },
-  {
     route: '/youtube-thumbnails',
     reason: 'Page promises thumbnails but shows none.',
     returnsWhen: 'Thumbnail generation returns real results for a channel.',

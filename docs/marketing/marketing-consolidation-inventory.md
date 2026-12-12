@@ -134,8 +134,6 @@ visual acceptance, deployed behavior, or recurrence proof.
 | `/blog/*` | `(marketing)/blog/[slug]/page.tsx` | dynamic article body | Keep content organism; no shell rewrite in first batch |
 | `/blog/authors/*` | `(marketing)/blog/authors/[username]/page.tsx` | dynamic author/post list | Keep content organism; no shell rewrite in first batch |
 | `/changelog` | `(marketing)/changelog/page.tsx` | generated `CHANGELOG.md` content | Already uses shared hero/container; defer visual review |
-| `/demo/video` | `(marketing)/demo/video/page.tsx` | noindex demo surface | Keep separate until demo owner review |
-| `/demovideo` | `(marketing)/demovideo/page.tsx` | noindex legacy duplicate | Preserve route behavior; consolidation/redirect is a separate decision |
 | `/investors` | `(marketing)/investors/page.tsx` | noindex investor brief, hand-rolled layout; JOV-4063 exemption | Preserve content/noindex; normalize only the shared page grid in the first batch |
 | `/renders` | `(marketing)/renders/page.tsx` | internal screenshot index | Keep render harness surface separate |
 | `/renders/*` | `(marketing)/renders/[state]/page.tsx` | internal render state | Keep render harness surface separate |
@@ -211,7 +209,7 @@ performance fix.
 - C: artist-profile source-backed mobile pass (outcomes rail/ledger and any
   remaining bespoke motion) with narrow/desktop screenshots, reduced-motion,
   keyboard, and overflow evidence. Do not revive desktop-first layouts.
-- D: legacy duplicate decision (`/new`, `/launch`, `/demovideo`) only after a
+- D: legacy duplicate decision (`/new`, `/launch`) only after a
   route/analytics/SEO decision; no redirect or deletion is inferred here.
 - E: dynamic/content/render surfaces only with their owning contracts. A
   founder-visible taste decision or unavailable Magic Patterns access is a

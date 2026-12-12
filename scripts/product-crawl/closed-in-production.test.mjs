@@ -29,8 +29,7 @@ function demoPageRoutes(dir = DEMO_APP_DIR) {
 }
 
 // lib/security/production-blocked-routes.ts blocks the whole app/demo tree
-// ('/demo' exact and the '/demo/' prefix) outside development. The only
-// public demo page, /demo/video, lives in app/(marketing) and is not walked.
+// ('/demo' exact and the '/demo/' prefix) outside development.
 test('every production-blocked app/demo page is listed closed', () => {
   const routes = demoPageRoutes();
   assert.ok(routes.includes('/demo/showcase/[surface]'), routes.join(', '));
@@ -39,7 +38,6 @@ test('every production-blocked app/demo page is listed closed', () => {
       isClosedInProduction(route, closed),
       `${route} 404s in production but is not in closed-in-production.json`
     );
-  assert.equal(isClosedInProduction('/demo/video', closed), false);
 });
 
 // The publication gate rewrites unknown handles to this route, which always
