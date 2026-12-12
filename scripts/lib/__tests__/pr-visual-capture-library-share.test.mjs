@@ -30,7 +30,6 @@ function menuPage({ hoverOpens = true, missing } = {}) {
     'Smart Link': 'Instagram',
     Instagram: 'Story',
   };
-  let focused;
   const locator = (name, onClick) => {
     const self = {
       filter: () => self,
@@ -43,9 +42,10 @@ function menuPage({ hoverOpens = true, missing } = {}) {
         events.push(`hover:${name}`);
         if (hoverOpens) shown.add(children[name]);
       },
-      focus: async () => {
-        focused = name;
-      },
+      press: vi.fn(async (key, options) => {
+        events.push(`key:${name}:${key}:${options?.timeout}`);
+        if (key === 'ArrowRight') shown.add(children[name]);
+      }),
       scrollIntoViewIfNeeded: async () => {},
       waitFor: async () => {
         if (!shown.has(name) || name === missing)
@@ -57,9 +57,8 @@ function menuPage({ hoverOpens = true, missing } = {}) {
   const page = {
     events,
     keyboard: {
-      press: vi.fn(async key => {
-        events.push(`key:${key}`);
-        if (key === 'ArrowRight') shown.add(children[focused]);
+      press: vi.fn(async () => {
+        throw new Error('untimed page.keyboard.press used');
       }),
     },
     getByRole: (role, { name }) => locator(name),
@@ -79,7 +78,7 @@ describe('library row Share menu capture', () => {
     expect(page.events.filter(event => event.startsWith('click'))).toEqual([
       `click:${RELEASE}:right`,
     ]);
-    expect(page.keyboard.press).not.toHaveBeenCalled();
+    expect(page.events.some(event => event.startsWith('key:'))).toBe(false);
   });
 
   it('falls back to the keyboard when hovering does not open a submenu', async () => {
@@ -87,8 +86,13 @@ describe('library row Share menu capture', () => {
     await expect(
       prepareLibraryWorkShare(page, surface, RELEASE, 50)
     ).resolves.toEqual(OPENED);
-    expect(page.keyboard.press).toHaveBeenCalledTimes(3);
-    expect(page.keyboard.press).toHaveBeenCalledWith('ArrowRight');
+    // Each submenu opens with a timed press on its own trigger.
+    expect(page.events.filter(event => event.startsWith('key:'))).toEqual([
+      'key:Share:ArrowRight:50',
+      'key:Smart Link:ArrowRight:50',
+      'key:Instagram:ArrowRight:50',
+    ]);
+    expect(page.keyboard.press).not.toHaveBeenCalled();
   });
 
   it('fails when Instagram offers no placements', async () => {

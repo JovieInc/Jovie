@@ -26,6 +26,7 @@ import {
   warmStorybook,
   writeEyesCaptures,
 } from './pr-visual-capture-browser.mjs';
+import { boundCapture } from './pr-visual-capture-deadline.mjs';
 import { watchDeadInternalRoutes } from './pr-visual-capture-first-party-status.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
@@ -134,7 +135,7 @@ try {
   missingStories = selected.missingStories;
   const targets = selected.targets;
   if (storybook) await warmStorybook(browser, storybook, eyes);
-  captures = await runCapturePool(targets, workers, async (target, index) => {
+  const captureOne = async (target, index, handle) => {
     const { route, source, viewportName, viewport } = target;
     const started = performance.now();
     const sessionId = `context-${String(index + 1).padStart(2, '0')}`;
@@ -179,6 +180,7 @@ try {
       observed,
       evidence: { screenshot: artifactPath, trace: null },
     };
+    Object.assign(handle, { result, actions });
 
     if (!eyes && failureCount >= CIRCUIT_BREAKER_FAILURES) {
       result.error = `Circuit breaker opened after ${failureCount} scripted capture failures.`;
@@ -196,6 +198,7 @@ try {
         deviceScaleFactor: 1,
         serviceWorkers: 'block',
       });
+      handle.context = context;
       actions.push('create-isolated-browser-context');
       if (eyes) {
         await restrictToSyntheticOrigins(context, [baseUrl, storybook?.origin]);
@@ -207,7 +210,7 @@ try {
         });
         tracingStarted = true;
       }
-      page = await context.newPage();
+      page = handle.page = await context.newPage();
       await installAccountCapture(page, route, baseUrl);
       await installOnboardingCapture(page, route);
       if (storyId) await watchCaptureStory(page, storyId);
@@ -444,7 +447,8 @@ try {
     return eyes
       ? { ...result, captureMs: Math.round(performance.now() - started) }
       : result;
-  });
+  };
+  captures = await runCapturePool(targets, workers, boundCapture(captureOne));
 } finally {
   storybook?.stop();
   await browser.close();

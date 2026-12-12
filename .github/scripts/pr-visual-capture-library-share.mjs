@@ -6,8 +6,11 @@
  * (Story first). TikTok has no Story preset, so Instagram shows the full
  * channel → placement path.
  * Opening menus is presentation only: no item is chosen, so nothing is copied
- * or sent.
+ * or sent. Every step carries a timeout, and each records itself so a capture
+ * that stalls reports where.
  */
+
+import { markCaptureStep } from './pr-visual-capture-deadline.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 
@@ -22,6 +25,7 @@ const FULL_PATH = LIBRARY_WORK_SHARE_MENU_PATH;
 const SUBMENU_OPEN_MS = 2_000;
 
 export async function prepareLibraryWorkShare(page, surface, title, timeout) {
+  markCaptureStep(page, `share:right-click:${title}`);
   await visible(surface.getByText(title, { exact: true })).click({
     button: 'right',
     timeout,
@@ -31,6 +35,7 @@ export async function prepareLibraryWorkShare(page, surface, title, timeout) {
   for (const [index, label] of SHARE_PATH.entries()) {
     const trigger = item(label);
     const opens = item(FULL_PATH[index + 1]);
+    markCaptureStep(page, `share:hover:${label}`);
     await trigger.waitFor({ state: 'visible', timeout });
     await trigger.hover({ timeout });
     const opened = await opens
@@ -39,12 +44,14 @@ export async function prepareLibraryWorkShare(page, surface, title, timeout) {
       .catch(() => false);
     if (!opened) {
       // Pointer intent can miss on a touch viewport; the keyboard opens the
-      // same submenu.
-      await trigger.focus({ timeout });
-      await page.keyboard.press('ArrowRight');
+      // same submenu. A locator press focuses and is timed, unlike
+      // page.keyboard.press, which can wait forever on a stuck page.
+      markCaptureStep(page, `share:arrow-right:${label}`);
+      await trigger.press('ArrowRight', { timeout });
       await opens.waitFor({ state: 'visible', timeout });
     }
   }
+  markCaptureStep(page, `share:reveal:${SHARE_PLACEMENT}`);
   await item(SHARE_PLACEMENT).scrollIntoViewIfNeeded({ timeout });
   return {
     state: 'library-work-share-menu',

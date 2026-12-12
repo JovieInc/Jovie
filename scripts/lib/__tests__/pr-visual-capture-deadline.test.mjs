@@ -1,0 +1,112 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  boundCapture,
+  CaptureDeadlineError,
+  markCaptureStep,
+  withDeadline,
+} from '../../../.github/scripts/pr-visual-capture-deadline.mjs';
+
+const TARGET = {
+  route: '/renders/surfaces/library-work',
+  viewportName: 'mobile',
+};
+const never = () => new Promise(() => {});
+
+describe('PR visual capture deadline', () => {
+  it('returns the work when it finishes first', async () => {
+    await expect(
+      withDeadline(Promise.resolve('done'), 50, 'Work')
+    ).resolves.toBe('done');
+  });
+
+  it('rejects with a deadline error when the work never settles', async () => {
+    await expect(withDeadline(never(), 10, 'Work')).rejects.toBeInstanceOf(
+      CaptureDeadlineError
+    );
+  });
+
+  it('turns a stuck capture into a failed result that names its last step', async () => {
+    const log = vi.fn();
+    const close = vi.fn(async () => {});
+    const page = {};
+    const capture = boundCapture(
+      async (_target, _index, handle) => {
+        const actions = ['navigate:/renders/surfaces/library-work'];
+        Object.assign(handle, {
+          result: { route: TARGET.route, status: 'blocked', actions },
+          actions,
+          context: { close },
+          page,
+        });
+        markCaptureStep(page, 'share:hover:Instagram');
+        return never();
+      },
+      { deadlineMs: 10, log }
+    );
+    const result = await capture(TARGET, 0);
+    expect(result.status).toBe('failed');
+    expect(result.error).toContain('did not finish within 10ms');
+    expect(result.error).toContain(
+      'last step: navigate:/renders/surfaces/library-work > share:hover:Instagram'
+    );
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining(`Capture failed ${TARGET.route} mobile:`)
+    );
+  });
+
+  it('keeps the reported outcome when the abandoned capture settles later', async () => {
+    /** @type {() => void} */
+    let release = () => {};
+    const capture = boundCapture(
+      async (_target, _index, handle) => {
+        handle.result = { status: 'blocked' };
+        await new Promise(resolve => {
+          release = () => resolve(undefined);
+        });
+        handle.result.status = 'captured';
+        return handle.result;
+      },
+      { deadlineMs: 10, log: () => {} }
+    );
+    const result = await capture(TARGET, 0);
+    release();
+    await Promise.resolve();
+    expect(result.status).toBe('failed');
+  });
+
+  it('still reports when closing the stuck context hangs too', async () => {
+    const capture = boundCapture(
+      async (_target, _index, handle) => {
+        handle.result = { status: 'blocked' };
+        handle.context = { close: never };
+        return never();
+      },
+      { deadlineMs: 10, log: () => {} }
+    );
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const pending = capture(TARGET, 0);
+      await vi.advanceTimersByTimeAsync(20_000);
+      await expect(pending).resolves.toMatchObject({ status: 'failed' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('passes ordinary results and errors through unchanged', async () => {
+    const ok = boundCapture(async () => ({ status: 'captured' }));
+    await expect(ok(TARGET, 0)).resolves.toEqual({ status: 'captured' });
+    const broken = boundCapture(async () => {
+      throw new Error('No routes supplied');
+    });
+    await expect(broken(TARGET, 0)).rejects.toThrow('No routes supplied');
+  });
+
+  it('rethrows the deadline when the capture stalled before building a result', async () => {
+    const capture = boundCapture(never, { deadlineMs: 10, log: () => {} });
+    await expect(capture(TARGET, 0)).rejects.toBeInstanceOf(
+      CaptureDeadlineError
+    );
+  });
+});
