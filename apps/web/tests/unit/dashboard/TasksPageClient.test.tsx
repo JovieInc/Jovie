@@ -1905,20 +1905,15 @@ describe('TasksPageClient', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
   });
 
-  it('renders task property menus with shared menu contracts and selected rows', () => {
+  it('opens task property filters with shared toolbar rows', () => {
     renderPage();
-
-    const surface = document.querySelector('[data-menu-surface="toolbar"]');
-    expect(surface).toBeTruthy();
-
-    const menuRows = Array.from(
-      (surface as HTMLElement).querySelectorAll('[data-menu-row]')
-    );
-
-    expect(menuRows.length).toBeGreaterThan(0);
-    expect(menuRows.some(row => row.textContent?.includes('In Progress'))).toBe(
-      true
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    const surface = screen.getByRole('dialog', { name: 'Filter' });
+    expect(surface).toHaveAttribute('data-menu-surface', 'toolbar');
+    fireEvent.click(within(surface).getByRole('button', { name: 'Status' }));
+    expect(
+      within(surface).getByRole('checkbox', { name: 'In Progress' })
+    ).toHaveAttribute('data-menu-row');
   });
 
   it('adds a destructive delete action to the task context menu', () => {

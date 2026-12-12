@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { FilterCheckboxItem } from './FilterCheckboxItem';
 import { FilterSearchInput } from './FilterSearchInput';
 
 describe('FilterSearchInput', () => {
@@ -27,6 +28,25 @@ describe('FilterSearchInput', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Clear Search' }));
     expect(onClear).toHaveBeenCalledOnce();
+  });
+
+  it('moves into the first checkbox in a dialog-scoped filter', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open aria-label='Filter' data-filter-options-scope=''>
+        <FilterSearchInput value='' onChange={vi.fn()} onClear={vi.fn()} />
+        <FilterCheckboxItem
+          label='Todo'
+          checked={false}
+          withinMenu={false}
+          onCheckedChange={vi.fn()}
+        />
+      </dialog>
+    );
+    await user.tab();
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('checkbox', { name: 'Todo' })).toHaveFocus();
   });
 });
 
