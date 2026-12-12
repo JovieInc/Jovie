@@ -33,10 +33,10 @@
       "source": "vercel-labs/ai",
       "upstreamPath": "skills/ai-sdk",
       "localPaths": [".claude/skills/ai-sdk", ".agents/skills/ai-sdk"],
-      "ref": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
+      "ref": "2c6308e770ace7cbce9d83e953e123571b5119ba",
       "lockName": "ai-sdk",
       "note": "Upstream renamed skills/use-ai-sdk to skills/ai-sdk (vercel-labs/ai #25224); hand-merged onto the new path 2026-11-29, keeping the Jovie Repository Override.",
-      "previousRef": "baee8388b935746407dd7091b2403b66c979a6d7",
+      "previousRef": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
       "resolvedAt": "2026-11-29"
     },
     {
@@ -47,8 +47,9 @@
         ".claude/skills/vercel-composition-patterns",
         ".agents/skills/vercel-composition-patterns"
       ],
-      "ref": "f8a72b9603728bb92a217a879b7e62e43ad76c81",
-      "lockName": "vercel-composition-patterns"
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "lockName": "vercel-composition-patterns",
+      "previousRef": "f8a72b9603728bb92a217a879b7e62e43ad76c81"
     },
     {
       "name": "vercel-react-best-practices",
@@ -58,8 +59,9 @@
         ".claude/skills/vercel-react-best-practices",
         ".agents/skills/vercel-react-best-practices"
       ],
-      "ref": "f8a72b9603728bb92a217a879b7e62e43ad76c81",
-      "lockName": "vercel-react-best-practices"
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "lockName": "vercel-react-best-practices",
+      "previousRef": "f8a72b9603728bb92a217a879b7e62e43ad76c81"
     },
     {
       "name": "eve",
@@ -91,7 +93,7 @@
       "source": "vercel-labs/agent-skills",
       "upstreamPath": "skills",
       "localPaths": ["docs/vendor/vercel/agent-skills"],
-      "ref": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "scope": {
         "include": [
           "react-view-transitions/**/*.md",
@@ -101,7 +103,8 @@
         ]
       },
       "note": "Reviewed Markdown reference material only, loaded through vercel-ecosystem. Only named skill directories are admitted; new skills require catalog review. No upstream hooks, plugin configuration, executables or runtime installs are imported.",
-      "computedHash": "2042ec1a70191382b6ce425be4c6a9cb46105141a50a01df68b1ded7b803bb7b"
+      "computedHash": "563b97e9bedb3eedc3d3ac86f2e16db68ead646244cf510193ec69db7ca159e9",
+      "previousRef": "5a37a6329fbad3666c3207392a6a7c0110e92efb"
     },
     {
       "name": "vercel-platform-reference",
