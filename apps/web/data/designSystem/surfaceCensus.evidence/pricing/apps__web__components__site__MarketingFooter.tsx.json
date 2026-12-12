@@ -2,5 +2,5 @@
   "file": "apps/web/components/site/MarketingFooter.tsx",
   "sha256": "72c488a06a882004d2e63e56f2005793f6619f5bd6be75ea3ae1e3babc5aa22f",
   "at": "2026-12-12T05:07:53.927Z",
-  "ref": "JOV-16765: removed the dead about-footer-refresh flag branch from MarketingFooter; the flag was false on main, so the rendered footer keeps the same columns (columns ?? MARKETING_FOOTER_COLUMNS). Verified with MarketingFooter.test.tsx; no browser capture."
+  "ref": "JOV-16765: removed the dead about-footer-refresh flag branch from MarketingFooter; the flag was false on main, so the rendered footer keeps the same columns. Verified MarketingFooter vitest; no browser capture."
 }

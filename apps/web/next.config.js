@@ -431,13 +431,6 @@ const nextConfig = {
       { source: '/TIMWHITE', destination: '/tim', permanent: true },
     ];
 
-    // JOV-16765: the demo video was never switched on, so these old links
-    // always landed on /product. Keep that, now without the page or its flag.
-    const retiredMarketingRedirects = [
-      { source: '/demo/video', destination: '/product', permanent: false },
-      { source: '/demovideo', destination: '/product', permanent: false },
-    ];
-
     const legacyAppRedirects = [
       { source: '/account', destination: '/app/settings/account' },
       { source: '/app/dashboard', destination: '/app' },
@@ -566,22 +559,15 @@ const nextConfig = {
         permanent: false,
       },
       ...legacyAppRedirects,
-      ...retiredMarketingRedirects,
       // Legacy profile deep links (`/dualipa/listen`) redirect at the edge,
       // before the Node proxy. The catch-all resolver remains for collisions
       // via `?alias-content=1` or the `jovie_alias_content` hold cookie.
       ...legacyProfileAliasRedirects(),
-      // Old /tips landing page redirect
-      {
-        source: '/tips',
-        destination: '/pay',
-        permanent: true,
-      },
-      {
-        source: '/directory',
-        destination: '/artists',
-        permanent: true,
-      },
+      { source: '/tips', destination: '/pay', permanent: true },
+      { source: '/directory', destination: '/artists', permanent: true },
+      // JOV-16765: the demo video never shipped, so these always went to /product.
+      { source: '/demo/video', destination: '/product', permanent: false },
+      { source: '/demovideo', destination: '/product', permanent: false },
       // Consolidate the singular marketing alias onto the canonical lander.
       // Use an explicit 301 for search engines and existing inbound links.
       {
