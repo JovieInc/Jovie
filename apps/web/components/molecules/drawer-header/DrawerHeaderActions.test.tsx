@@ -78,6 +78,14 @@ describe('DrawerHeaderActions states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('separates the mobile overflow and Close targets', () => {
+    render(<DrawerHeaderActions primaryActions={[]} onClose={vi.fn()} />);
+
+    const more = screen.getByRole('button', { name: 'More actions' });
+    const cluster = more.parentElement;
+    expect(cluster).toHaveClass('gap-0.5', 'max-lg:gap-4');
+  });
+
   it('renders nothing actionable without actions or Close', async () => {
     const { container } = render(<DrawerHeaderActions primaryActions={[]} />);
 

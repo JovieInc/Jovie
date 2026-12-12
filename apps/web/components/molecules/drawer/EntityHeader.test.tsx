@@ -125,6 +125,23 @@ describe('EntityHeader', () => {
     ).toHaveClass('absolute', 'right-0', 'top-0');
   });
 
+  it('reserves the mobile actions width so the title row never underlaps it', () => {
+    const { rerender } = render(
+      <EntityHeader
+        layout='inline'
+        title='Name'
+        actions={<button type='button'>More</button>}
+      />
+    );
+    expect(
+      screen.getByTestId('entity-header-title').closest('.space-y-1')
+    ).toHaveClass('max-lg:pr-20');
+    rerender(<EntityHeader layout='inline' title='Name' />);
+    expect(
+      screen.getByTestId('entity-header-title').closest('.space-y-1')
+    ).not.toHaveClass('max-lg:pr-20');
+  });
+
   it('assigns media, identity, metadata, and actions to explicit grid cells', () => {
     render(
       <EntityHeader
