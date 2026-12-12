@@ -616,19 +616,34 @@ test.describe('sidebar attention and Settings header', () => {
   test('legacy admin keeps its default-flags fallback Home bell', async ({
     page,
   }) => {
-    await openStory(page, 'organisms-unifiedsidebar--legacy-admin', 'light');
-    // Operator sections render the flat pen rail, so the fallback Home bell
-    // lives in the sidebar header's action row (bell + collapse) instead of
-    // the collapsed search slot (#28569). It keeps the qualified Home name
-    // (never bare exact "Home").
+    await openStory(page, 'organisms-unifiedsidebar--legacy-admin', 'dark');
+    // The redirect-only legacy route retains a fallback sidebar story; its
+    // Home bell belongs in the search slot, not the header action row.
+    const homeBell = page.getByRole('link', { name: /^Home —/ });
+    await expect(homeBell).toHaveCount(1);
     await expect(
-      page.locator('[data-sidebar-header-actions]').getByRole('link', {
-        name: /Home —/,
+      page.locator('[data-sidebar-search-slot]').getByRole('link', {
+        name: /^Home —/,
       })
     ).toHaveAttribute('href', '/app');
-    // The flat rail stages the search slot and its divider out entirely.
-    await expect(page.locator('[data-sidebar-search-slot]')).toHaveCount(0);
+    await expect(
+      page.locator('[data-sidebar-header-actions]').getByRole('link', {
+        name: /^Home —/,
+      })
+    ).toHaveCount(0);
     await expect(page.locator('[data-sidebar-search-divider]')).toHaveCount(0);
+
+    await page.route('**/app', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><html><body>Home</body></html>',
+      })
+    );
+    await homeBell.focus();
+    await expect(homeBell).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('**/app');
   });
 
   test('mobile brand actions leave the collapse control at the row edge', async ({
