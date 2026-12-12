@@ -2,92 +2,81 @@
 
 JOV-16519. Changes to smart link resolution must meet [`scripts/smart-link-eval/fixtures/score-floor.json`](../../../scripts/smart-link-eval/fixtures/score-floor.json).
 
-**This baseline is an offline contract replay, not a live run:** on 2026-12-05 the build proxy returned 403 for every provider host, so no provider data could be fetched or checked.
+**This baseline is measured on real catalog data.** On 2026-12-12 the
+[Smart Link Eval Record](../../../.github/workflows/smart-link-eval-record.yml)
+workflow rebuilt the corpus and recorded the engine's provider answers on a
+GitHub runner, which can reach the free provider APIs that agent sessions
+cannot. The earlier floor (34.7% identity) was scored on recalled and
+placeholder data and no longer applies; this reset is a change of corpus, not
+of the engine.
 
 ## What ran
 
-`run.mjs --offline` (100 cases; normal, then each provider down; 1.4 s) drives
-the real engine, `parseLinkQuery` then `resolveSmartLinkCreation`, with its
-default sources. Only the Redis limiter, circuit breaker, logging and Sentry
-are stubbed, and provider data enters at `fetch`. Answers come from
-`scripts/smart-link-eval/fixtures/recordings.json` (minimized live responses; empty until a live run),
-then the contract replay (`contract.mjs`), which derives provider answers from
-the corpus. It tests parsing, fan-out, identity and outage logic, not real
-catalog coverage. `createSmartLink` is not driven: no production
-`SmartLinkResolver` adapter exists yet.
+`run.mjs --offline` (66 cases; normal, then each provider down; about 2 s)
+drives the real engine, `parseLinkQuery` then `resolveSmartLinkCreation`, with
+its default sources. Provider data enters at `fetch` and comes from
+[`recordings.json`](../../../scripts/smart-link-eval/fixtures/recordings.json):
+live responses minimized to ids, URLs and identity fields. Spotify stays
+unscored (Web API only, no credentials) and Apple Music unverified (needs a
+developer token).
 
-### Skipped providers
+## The corpus
 
-Spotify is unscored: the engine reaches it only through its Web API and the eval
-has no credentials. Apple Music is unscored: verifying it needs a developer
-token, so every Apple expectation is `unverified`.
+[`tracks.json`](../../../scripts/smart-link-eval/fixtures/tracks.json) keeps
+the 100 recalled cases, 20 per input provider. `build-corpus.mjs` rebuilt each
+positive from Deezer search (MusicBrainz recording search when Deezer misses)
+and MusicBrainz url-rels. 61 positives are real and scored; 34 are listed under
+`excluded` with the reason, and are not scored:
 
-### The corpus is not verified yet
+| Reason | Cases |
+|---|---|
+| No Deezer or MusicBrainz record for the recalled artist and title (mostly non-Latin catalogs) | 14 |
+| No real YouTube link for the recording | 9 |
+| No real Tidal link | 6 |
+| No real Spotify link | 4 |
+| No real Apple Music link | 1 |
 
-`scripts/smart-link-eval/fixtures/tracks.json` has 100 cases, 20 per input provider (Spotify, Apple Music,
-YouTube and YouTube Music, Tidal, Deezer). 21 inputs are bare ISRCs. The mix
-is 30 major-label hits, 21 indie or self-released tracks, 18 non-Latin titles
-or artists, 14 remixes and editions that share an ISRC, 12 region-limited
-releases and 5 negatives (fake ISRC, Spotify podcast episode, Apple playlist,
-removed Deezer track, non-music YouTube video).
+The 5 negatives stay synthetic by design. Two builder rules keep scoring fair:
+the recalled spelling of an artist stays an alias when the live record spells
+it another way (Kino and Кино), and a Deezer track on another release with the
+same ISRC counts as the same recording (`alternates`).
 
-Every expectation names its source. Artists, titles and some ids are from
-recall; the rest are placeholders (`zzEval…`, `999…`, `ZZEVL26…`) for the
-replay only. A live run must replace them before these numbers describe real
-catalogs.
+`split.mjs` holds out a fixed fifth of cases by hashed id (`--split=holdout`,
+15 cases). The improvement loop tunes on `--split=dev` (51 cases) and is judged
+on the holdout.
 
 ## Scores
 
-| Metric | Baseline |
-|---|---|
-| Input recognized | 100.0% (95/95) |
-| Correct identity (ISRC, artist, title) | 34.7% (33/95), was 15.8% before the Deezer fixes |
-| Negatives rejected | 100.0% (5/5) |
-| Wrong-artist results (target 0) | 0 |
-| Latency p50 / p95 | 0.27 ms / 0.96 ms (replay only; not gated) |
+| Metric | All (66) | Dev (51) | Holdout (15) |
+|---|---|---|---|
+| Correct identity (ISRC, artist, title) | 45.9% | 46.8% | 42.9% |
+| Wrong-artist results (target 0) | 0 | 0 | 0 |
+| Negatives rejected | 100% | 100% | 100% |
 
 | Provider | Precision | Recall | TP / FP / FN |
 |---|---|---|---|
-| YouTube | 100.0% | 16.2% | 6 / 0 / 31 |
-| Tidal | 100.0% | 21.1% | 4 / 0 / 15 |
-| Deezer | 100.0% (was 94.3%) | 38.8% | 33 / 0 / 52 |
-| Spotify | skipped | skipped | |
-| Apple Music | skipped | skipped | |
+| YouTube | 100.0% | 12.0% | 3 / 0 / 22 |
+| Tidal | 100.0% | 15.4% | 6 / 0 / 33 |
+| Deezer | 100.0% | 49.2% | 30 / 0 / 31 |
 
-Correct identity by input: Deezer 19/19, Spotify 3/19, Apple 4/19, YouTube 3/19, Tidal 4/19.
+Correct identity by input: Deezer 16/16, Apple 4/16, Spotify 3/11, Tidal 3/10, YouTube 2/8.
 
-### Outages
-
-Counts cases with a correct link from another provider, and how many keep it.
-
-| Provider down | Still resolved |
-|---|---|
-| Spotify | 34/34 (the engine never reaches Spotify here) |
-| Apple Music | 34/34 |
-| Deezer | 10/10 |
-| MusicBrainz | 33/34 (lost `yt-20`) |
-| YouTube | 33/33 (the engine has no YouTube source) |
-| Tidal | 34/34 (the engine has no Tidal source) |
-
-MusicBrainz and Deezer failures are swallowed per source, so an ISRC still
-resolves from the rest. `yt-20` lost its only correct link, a MusicBrainz
-url-rel.
+With Deezer down, only 2 of the 6 cases another provider covers still resolve
+(`dz-01`, `dz-03`, `dz-12` and `dz-14` are lost). Every other outage keeps all
+its covered cases.
 
 ## Failed cases and likely causes
 
-62 cases fail (80 before the Deezer fixes). Each one, with the provider responses that reproduce it, is in
-[`scripts/smart-link-eval/fixtures/regressions.json`](../../../scripts/smart-link-eval/fixtures/regressions.json).
+32 cases fail; each, with the responses that reproduce it, is in
+[`regressions.json`](../../../scripts/smart-link-eval/fixtures/regressions.json).
 
 | Cases | What happens | Likely cause |
 |---|---|---|
-| `yt-01`…`yt-15`, `td-01`…`td-15` (30) | YouTube, YouTube Music and Tidal links parse, then fail with `upstream_failure` | `verifyCatalogUrl` (`verified-catalog.ts`) only knows Spotify, Apple and Deezer and throws `Catalog URL source unavailable` for any other provider. A provider-neutral fallback would cover them: a MusicBrainz URL lookup (`/ws/2/url?resource=…&inc=recording-rels`), then the recording's ISRCs, then the existing ISRC fan-out. |
-| `sp-01`…`sp-15` (15) | Spotify links fail with `upstream_failure` | With Spotify unavailable, `verifyCatalogUrl` throws. The same MusicBrainz URL fallback would keep Spotify links working through a Spotify outage. |
-| `sp-17`…`20`, `am-17`…`20`, `yt-17`…`20`, `td-17`…`20`, `dz-17`…`20` (20) | Fixed: bare ISRCs lost their title and artist without an Apple row | `trackByIsrc` now falls back to Deezer's own title and artist. |
-| `am-01`…`am-15` (15) | Apple links resolve to the Apple link only, with no ISRC and no other providers | `verifyCatalogUrl` reads the ISRC from the iTunes lookup row, which (as replayed here, unverified) has no ISRC field. It returns `isrc: null`, and `resolveTrack` never fans out. Needs an ISRC source for Apple input: a MusicBrainz URL lookup, or a guarded name search that requires a second provider to confirm the ISRC. |
-| `sp-20`, `yt-20` (2) | Fixed: a region-limited ISRC returned a Deezer link not playable in the US | `trackByIsrc` now drops a Deezer match with `readable: false`, as the URL path does. Deezer reports it for the server's country. |
-
-No wrong-artist result appeared, but only live recordings can produce one (an
-ISRC reused by another artist, a provider returning another recording).
+| 12 Apple links (`am-01`…`am-14`) | Resolve to the Apple link only, with no ISRC or other providers | The ISRC is read from the iTunes lookup row, which has none, so nothing fans out. |
+| 8 Spotify links | `upstream_failure` | With Spotify unavailable, `verifyCatalogUrl` throws; a MusicBrainz URL lookup would keep them working. |
+| 9 bare ISRCs | Resolve, but miss YouTube or Tidal links | No YouTube or Tidal source in the engine beyond MusicBrainz url-rels. |
+| 3 Deezer links (`dz-02`, `dz-04`, `dz-05`) | Resolve, but miss links | Same: thin non-Deezer sources. |
+| Deezer outage (4 cases) | Lost when Deezer is down | No second identity source for Deezer input. |
 
 ## How to use it
 
@@ -106,8 +95,7 @@ script-contract lane (`SCRIPT_CONTRACT_NODE_TESTS`), about 2 seconds.
 
 ## Next
 
-1. On a network that allows `musicbrainz.org` and `api.deezer.com`, run
-   `--live --record`, replace recall and placeholder expectations, commit
-   `scripts/smart-link-eval/fixtures/recordings.json`, then `--offline --update-baseline`.
-2. Fix the causes above in the engine, then raise the baseline. Apple stays
-   unverified without a developer token, Spotify unscored without credentials.
+1. The smart link improvement loop works these causes on the dev split; a kept
+   change must also hold the holdout and raise the floor.
+2. Re-run the Smart Link Eval Record workflow when provider catalogs drift, and
+   commit the new fixtures with the floor they produce.
