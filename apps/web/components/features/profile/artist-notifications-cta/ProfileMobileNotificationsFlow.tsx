@@ -1,6 +1,6 @@
 'use client';
 
-import { CompositeField, HostDrawnInput, Switch } from '@jovie/ui';
+import { CompositeField, HostDrawnInput, PlainButton, Switch } from '@jovie/ui';
 import {
   CalendarDays,
   Check,
@@ -21,6 +21,7 @@ import {
   CountrySelector,
 } from '@/features/profile/notifications';
 import { useModalFocusBoundary } from '@/lib/a11y/modal-focus-boundary';
+import { DESIGN_TOKENS } from '@/lib/design/generated/design-tokens';
 import { PROFILE_Z } from '@/lib/profile/z-index-constants';
 import { cn } from '@/lib/utils';
 import type { NotificationContentType } from '@/types/notifications';
@@ -187,11 +188,13 @@ export function ScreenShell({
       <div className='flex flex-1 flex-col justify-center'>
         <div className='space-y-5'>
           <div className='space-y-2'>
-            <h2 className='text-xl font-semibold leading-[1.08] tracking-normal dark:text-white'>
+            <h2 className='text-balance text-xl font-semibold leading-[1.08] tracking-normal dark:text-on-media'>
               {title}
             </h2>
             {body ? (
-              <p className='max-w-96 text-sm leading-5 text-white/60'>{body}</p>
+              <p className='max-w-96 text-sm leading-5 text-on-media/60'>
+                {body}
+              </p>
             ) : null}
           </div>
           <div>{children}</div>
@@ -204,11 +207,11 @@ export function ScreenShell({
   return (
     <div className='flex flex-1 flex-col'>
       <div className='space-y-2 pb-6 pt-2'>
-        <h2 className='text-xl font-semibold leading-[1.08] tracking-normal dark:text-white'>
+        <h2 className='text-balance text-xl font-semibold leading-[1.08] tracking-normal dark:text-on-media'>
           {title}
         </h2>
         {body ? (
-          <p className='max-w-96 text-sm leading-5 text-white/60'>{body}</p>
+          <p className='max-w-96 text-sm leading-5 text-on-media/60'>{body}</p>
         ) : null}
       </div>
       <div className='flex-1'>{children}</div>
@@ -234,8 +237,7 @@ function PrimaryButton({
   };
 
   return (
-    <button
-      type='button'
+    <PlainButton
       onPointerDown={event => {
         if (disabled || (event.pointerType === 'mouse' && event.button !== 0)) {
           return;
@@ -251,10 +253,10 @@ function PrimaryButton({
         activate();
       }}
       disabled={disabled}
-      className='inline-flex h-12 w-full items-center justify-center rounded-3xl bg-white/14 px-5 text-sm font-semibold tracking-tight text-(--color-text-tooltip) transition-colors duration-subtle hover:bg-white/18 disabled:cursor-not-allowed disabled:opacity-60'
+      className='inline-flex h-12 w-full items-center justify-center rounded-3xl bg-on-media/14 px-5 text-sm font-semibold tracking-tight text-(--color-text-tooltip) transition-colors duration-subtle hover:bg-on-media/18 disabled:cursor-not-allowed disabled:opacity-60'
     >
       {children}
-    </button>
+    </PlainButton>
   );
 }
 
@@ -268,14 +270,13 @@ function SecondaryTextButton({
   disabled?: boolean;
 }>) {
   return (
-    <button
-      type='button'
+    <PlainButton
       onClick={onClick}
       disabled={disabled}
-      className='inline-flex h-10 w-full items-center justify-center rounded-3xl px-5 text-app font-medium tracking-[-0.005em] text-white/60 transition-colors duration-subtle hover:text-white/76 disabled:cursor-not-allowed disabled:opacity-60'
+      className='inline-flex h-10 w-full items-center justify-center rounded-3xl px-5 text-app font-medium tracking-[-0.005em] text-on-media/60 transition-colors duration-subtle hover:text-on-media/76 disabled:cursor-not-allowed disabled:opacity-60'
     >
       {children}
-    </button>
+    </PlainButton>
   );
 }
 
@@ -304,21 +305,23 @@ function LabeledInput({
 }>) {
   return (
     <label className='block space-y-2'>
-      <span className='text-app font-medium tracking-tight text-white/60'>
+      <span className='text-app font-medium tracking-tight text-on-media/60'>
         {label}
       </span>
-      <input
-        data-testid={testId}
-        type={type}
-        inputMode={inputMode}
-        value={value}
-        autoComplete={autoComplete}
-        placeholder={placeholder}
-        onChange={event => onChange(event.target.value)}
-        onKeyDown={onKeyDown}
-        disabled={disabled}
-        className='h-12 w-full touch-manipulation rounded-3xl border border-white/10 bg-white/[0.03] px-4 text-base font-medium tracking-[-0.005em] dark:text-white placeholder:text-(--profile-aeo-muted) focus:border-white/18 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
-      />
+      <CompositeField shape='pill' size='md' surface='field' className='w-full'>
+        <HostDrawnInput
+          data-testid={testId}
+          type={type}
+          inputMode={inputMode}
+          value={value}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          onChange={event => onChange(event.target.value)}
+          onKeyDown={onKeyDown}
+          disabled={disabled}
+          className='min-w-0 flex-1'
+        />
+      </CompositeField>
     </label>
   );
 }
@@ -380,15 +383,14 @@ function InlineCaptureField({
           />
         </CompositeField>
       </div>
-      <button
-        type='button'
+      <PlainButton
         onClick={onSubmit}
         disabled={isSubmitting}
-        className='inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-black transition-opacity duration-subtle hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-55 dark:bg-white dark:text-black'
+        className='inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-on-media text-sm font-semibold text-ink-on-media transition-opacity duration-subtle hover:opacity-92 disabled:cursor-not-allowed disabled:opacity-55 dark:bg-on-media dark:text-ink-on-media'
       >
         <Send className='size-4' aria-hidden='true' />
         Submit
-      </button>
+      </PlainButton>
     </div>
   );
 }
@@ -401,7 +403,7 @@ export function ProfileMobileNotificationsFlow({
   channel = 'email',
   country,
   step,
-  accentHex = '#8b5cf6',
+  accentHex = DESIGN_TOKENS.accent.dark.purple,
   emailInput,
   phoneInput,
   successContactEcho = null,
@@ -472,7 +474,7 @@ export function ProfileMobileNotificationsFlow({
     const profileViewports = Array.from(
       document.querySelectorAll<HTMLElement>('.profile-viewport')
     );
-    const resetViewportScroll = () => {
+    const pinViewportScroll = () => {
       window.scrollTo(0, 0);
       for (const viewport of profileViewports) {
         viewport.scrollTop = 0;
@@ -480,7 +482,7 @@ export function ProfileMobileNotificationsFlow({
       }
     };
 
-    resetViewportScroll();
+    pinViewportScroll();
     document.body.style.overflow = 'hidden';
     document.body.style.position = 'fixed';
     document.body.style.top = '0';
@@ -488,7 +490,7 @@ export function ProfileMobileNotificationsFlow({
     document.documentElement.style.overflow = 'hidden';
 
     const handleViewportScroll = () => {
-      requestAnimationFrame(resetViewportScroll);
+      requestAnimationFrame(pinViewportScroll);
     };
 
     for (const viewport of profileViewports) {
@@ -496,13 +498,13 @@ export function ProfileMobileNotificationsFlow({
         passive: true,
       });
     }
-    document.addEventListener('focusin', resetViewportScroll);
+    document.addEventListener('focusin', pinViewportScroll);
 
     return () => {
       for (const viewport of profileViewports) {
         viewport.removeEventListener('scroll', handleViewportScroll);
       }
-      document.removeEventListener('focusin', resetViewportScroll);
+      document.removeEventListener('focusin', pinViewportScroll);
       document.body.style.overflow = originalOverflow;
       document.body.style.position = originalPosition;
       document.body.style.top = originalTop;
@@ -565,11 +567,10 @@ export function ProfileMobileNotificationsFlow({
                 </a>
               </p>
               <div className='flex items-center justify-between gap-3'>
-                <button
-                  type='button'
+                <PlainButton
                   onClick={() => onChannelChange(isSms ? 'email' : 'sms')}
                   disabled={isSubmitting}
-                  className='inline-flex h-11 items-center gap-1.5 rounded-full text-xs font-semibold text-white/62 transition-colors duration-subtle hover:text-white disabled:cursor-not-allowed disabled:opacity-50'
+                  className='inline-flex h-11 items-center gap-1.5 rounded-full text-xs font-semibold text-on-media/62 transition-colors duration-subtle hover:text-on-media disabled:cursor-not-allowed disabled:opacity-50'
                 >
                   {isSms ? (
                     <Mail className='size-3.5' />
@@ -577,16 +578,15 @@ export function ProfileMobileNotificationsFlow({
                     <MessageCircle className='size-3.5' />
                   )}
                   {isSms ? 'Switch to email' : 'Switch to SMS'}
-                </button>
+                </PlainButton>
                 {onDismissCapture ? (
-                  <button
-                    type='button'
+                  <PlainButton
                     onClick={onDismissCapture}
                     disabled={isSubmitting}
-                    className='inline-flex h-11 items-center rounded-full text-xs font-semibold text-white/60 transition-colors duration-subtle hover:text-white/70 disabled:cursor-not-allowed disabled:opacity-50'
+                    className='inline-flex h-11 items-center rounded-full text-xs font-semibold text-on-media/60 transition-colors duration-subtle hover:text-on-media/70 disabled:cursor-not-allowed disabled:opacity-50'
                   >
                     Not now
-                  </button>
+                  </PlainButton>
                 ) : null}
               </div>
             </div>
@@ -619,21 +619,21 @@ export function ProfileMobileNotificationsFlow({
               : `${artistName} updates are on.`
           }
           footer={
-            <p className='min-h-10 text-sm text-white/60'>
-              Setting up your preferences...
+            <p className='min-h-10 text-pretty text-sm text-on-media/60'>
+              Setting up your preferences…
             </p>
           }
         >
           <div className='flex min-h-28 items-center justify-center'>
             <div
-              className='flex h-20 w-20 items-center justify-center rounded-full border border-white/10 bg-white/[0.045] shadow-[0_20px_44px_rgba(0,0,0,0.28)]'
+              className='flex h-20 w-20 items-center justify-center rounded-full border border-on-media/10 bg-on-media/[0.045] shadow-xl'
               style={
                 {
-                  boxShadow: `0 20px 44px rgba(0,0,0,0.28), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)`,
+                  boxShadow: `0 20px 44px color-mix(in srgb, var(--color-ink-on-media) 28%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)`,
                 } as CSSProperties
               }
             >
-              <Check className='h-9 w-9 dark:text-white' />
+              <Check className='h-9 w-9 dark:text-on-media' />
             </div>
           </div>
         </ScreenShell>
@@ -669,12 +669,11 @@ export function ProfileMobileNotificationsFlow({
             </div>
           }
         >
-          <div className='rounded-3xl border border-white/10 bg-white/[0.03] p-4'>
+          <div className='rounded-3xl border border-on-media/10 bg-on-media/[0.03] p-4'>
             <OtpInput
               value={otpCode}
               onChange={onOtpChange}
               onComplete={onOtpComplete}
-              autoFocus={step === 'otp'}
               aria-label='Enter Verification Code'
               disabled={isSubmitting}
               error={Boolean(error)}
@@ -724,7 +723,7 @@ export function ProfileMobileNotificationsFlow({
           footer={
             <div className='space-y-3'>
               {birthdayHintShown ? (
-                <p className='text-sm text-white/60'>
+                <p className='text-sm text-on-media/60'>
                   Enter a full date to save it.
                 </p>
               ) : null}
@@ -748,7 +747,6 @@ export function ProfileMobileNotificationsFlow({
             onSubmit={() => onBirthdaySubmit()}
             disabled={isBirthdaySaving}
             error={birthdayHintShown}
-            autoFocus
           />
         </ScreenShell>
       );
@@ -779,7 +777,7 @@ export function ProfileMobileNotificationsFlow({
           <div className='space-y-6'>
             <div className='space-y-3'>
               <p
-                className='text-app font-semibold tracking-tight text-white/60'
+                className='text-app font-semibold tracking-tight text-on-media/60'
                 data-testid='profile-mobile-notifications-sent-from'
               >
                 Sent from Jovie
@@ -798,10 +796,10 @@ export function ProfileMobileNotificationsFlow({
                       className='flex items-center justify-between gap-4 py-2'
                     >
                       <div className='flex items-center gap-3'>
-                        <span className='inline-flex h-8 w-8 items-center justify-center text-white/68'>
+                        <span className='inline-flex h-8 w-8 items-center justify-center text-on-media/68'>
                           <Icon className='size-4.5' />
                         </span>
-                        <span className='text-mid font-medium tracking-[-0.015em] text-white/88'>
+                        <span className='text-mid font-medium tracking-[-0.015em] text-on-media/88'>
                           {meta.label}
                         </span>
                       </div>
@@ -818,22 +816,22 @@ export function ProfileMobileNotificationsFlow({
 
             {showArtistEmailSection ? (
               <>
-                <div className='h-px bg-white/8' />
+                <div className='h-px bg-on-media/8' />
                 <div className='space-y-3'>
-                  <p className='text-app font-semibold tracking-tight text-white/60'>
+                  <p className='text-app font-semibold tracking-tight text-on-media/60'>
                     Optional
                   </p>
 
                   <div className='flex items-center justify-between gap-4 py-2'>
                     <div className='flex items-center gap-3'>
-                      <span className='inline-flex h-8 w-8 items-center justify-center text-white/68'>
+                      <span className='inline-flex h-8 w-8 items-center justify-center text-on-media/68'>
                         <Mail className='size-4.5' />
                       </span>
                       <div>
-                        <p className='text-mid font-medium tracking-[-0.015em] text-white/88'>
+                        <p className='text-mid font-medium tracking-[-0.015em] text-on-media/88'>
                           Share My Email With {artistName}
                         </p>
-                        <p className='text-xs leading-4 text-white/60'>
+                        <p className='text-pretty text-xs leading-4 text-on-media/60'>
                           They can see it, email you directly, and use it in
                           their own tools, including ads. Off unless you turn it
                           on. You can turn it off anytime.
@@ -866,14 +864,14 @@ export function ProfileMobileNotificationsFlow({
       >
         <div className='flex h-full items-center justify-center'>
           <div
-            className='flex h-24 w-24 items-center justify-center rounded-full border border-white/10 bg-white/[0.045] shadow-[0_20px_44px_rgba(0,0,0,0.28)]'
+            className='flex h-24 w-24 items-center justify-center rounded-full border border-on-media/10 bg-on-media/[0.045] shadow-xl'
             style={
               {
-                boxShadow: `0 20px 44px rgba(0,0,0,0.28), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)`,
+                boxShadow: `0 20px 44px color-mix(in srgb, var(--color-ink-on-media) 28%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)`,
               } as CSSProperties
             }
           >
-            <Check className='h-10 w-10 dark:text-white' />
+            <Check className='h-10 w-10 dark:text-on-media' />
           </div>
         </div>
       </ScreenShell>
@@ -892,7 +890,7 @@ export function ProfileMobileNotificationsFlow({
   const contentBody = (
     <>
       {presentation === 'inline' ? null : (
-        <div className='absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.055),transparent_42%)]' />
+        <div className='absolute inset-0 bg-(image:--profile-stage-ambient-glow)' />
       )}
 
       <div
@@ -906,27 +904,25 @@ export function ProfileMobileNotificationsFlow({
       >
         <header className={INLINE_FLOW.topBar}>
           {showBackButton ? (
-            <button
-              type='button'
+            <PlainButton
               onClick={onBack}
-              className='inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/78 transition-colors duration-subtle hover:bg-white/[0.08]'
+              className='inline-flex h-10 w-10 items-center justify-center rounded-full border border-on-media/10 bg-on-media/[0.04] text-on-media/78 transition-colors duration-subtle hover:bg-on-media/[0.08]'
               aria-label={isRootPreferencesStep ? 'Close' : 'Back'}
             >
               <ChevronLeft className='h-5 w-5' />
-            </button>
+            </PlainButton>
           ) : (
             <span className='h-10 w-10' aria-hidden='true' />
           )}
 
           {showCloseButton ? (
-            <button
-              type='button'
+            <PlainButton
               onClick={onClose}
-              className='inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/78 transition-colors duration-subtle hover:bg-white/[0.08]'
+              className='inline-flex h-10 w-10 items-center justify-center rounded-full border border-on-media/10 bg-on-media/[0.04] text-on-media/78 transition-colors duration-subtle hover:bg-on-media/[0.08]'
               aria-label='Close'
             >
               <X className='size-4.5' />
-            </button>
+            </PlainButton>
           ) : (
             <span className='h-10 w-10' aria-hidden='true' />
           )}
@@ -957,7 +953,7 @@ export function ProfileMobileNotificationsFlow({
         ref={dialogRef}
         className={cn(
           overlayRootClassName,
-          'bg-[color:var(--profile-stage-bg)] dark:text-white'
+          'bg-[color:var(--profile-stage-bg)] dark:text-on-media'
         )}
         data-testid='profile-mobile-notifications-flow'
         role='dialog'
@@ -973,7 +969,7 @@ export function ProfileMobileNotificationsFlow({
         ref={dialogRef}
         className={cn(
           overlayRootClassName,
-          'flex items-center justify-center bg-black/52 px-4 py-6 dark:text-white backdrop-blur-sm'
+          'flex items-center justify-center bg-ink-on-media/52 px-4 py-6 dark:text-on-media backdrop-blur-sm'
         )}
         data-testid='profile-mobile-notifications-flow'
         role='dialog'
@@ -982,7 +978,7 @@ export function ProfileMobileNotificationsFlow({
         tabIndex={-1}
         style={contentStyle}
       >
-        <div className='relative flex h-[min(760px,calc(100dvh-48px))] w-full max-w-110 flex-col overflow-hidden rounded-(--profile-card-radius) border border-white/10 bg-[color:var(--profile-stage-bg)] shadow-[0_34px_96px_rgba(0,0,0,0.48)] min-[1180px]:max-w-160'>
+        <div className='relative flex h-[min(760px,calc(100dvh-48px))] w-full max-w-110 flex-col overflow-hidden rounded-(--profile-card-radius) border border-on-media/10 bg-[color:var(--profile-stage-bg)] shadow-xl min-[1180px]:max-w-160'>
           {contentBody}
         </div>
       </div>

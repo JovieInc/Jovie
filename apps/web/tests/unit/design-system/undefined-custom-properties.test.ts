@@ -72,7 +72,6 @@ const KNOWN_UNRESOLVED: ReadonlySet<string> = new Set([
   '--surface-1',
   '--surface-2',
   '--text-nav',
-  '--text-tertiary',
   '--w',
 ]);
 

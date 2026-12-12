@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { COUNTRY_OPTIONS } from '@/features/profile/notifications';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ProfileMobileNotificationsFlow } from './ProfileMobileNotificationsFlow';
 
 // Exercise the actual initial frame; the global Motion stub drops its wrapper.
@@ -92,7 +94,7 @@ describe('ProfileMobileNotificationsFlow', () => {
       );
       expect(container.querySelector('[style*="box-shadow"]')).toHaveStyle({
         boxShadow:
-          '0 20px 44px rgba(0,0,0,0.28), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)',
+          '0 20px 44px color-mix(in srgb, var(--color-ink-on-media) 28%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--mobile-flow-accent) 33.333%, transparent)',
       });
     }
   );
@@ -200,7 +202,7 @@ describe('ProfileMobileNotificationsFlow', () => {
 });
 
 describe('contrast floor (WCAG 1.4.3)', () => {
-  it('renders no label or body text below text-white/60 on the dark hero', () => {
+  it('renders no label or body text below text-on-media/60 on the dark hero', () => {
     const source = readFileSync(
       resolve(
         dirname(fileURLToPath(import.meta.url)),
@@ -209,10 +211,12 @@ describe('contrast floor (WCAG 1.4.3)', () => {
       'utf8'
     );
 
-    // text-white/42 measured below 4.5:1 on the hero backdrop (axe
-    // color-contrast); 60% white is the floor for label/body text here.
-    expect(source).not.toMatch(/text-white\/(?:[0-4]\d|5[0-9])\b/);
-    expect(source).toMatch(/text-white\/60/);
+    // text-on-media/42 measured below 4.5:1 on the hero backdrop (axe
+    // color-contrast); 60% on-media is the floor for label/body text here.
+    expect(source).not.toMatch(/text-on-media\/(?:[0-4]\d|5[0-9])\b/);
+    expect(source).toMatch(/text-on-media\/60/);
+    // Raw white is not a token; only the semantic on-media token may carry it.
+    expect(source).not.toMatch(/(?:^|[\s'"`])text-white(?![/\w-])/);
   });
 
   describe('inline loading footprint', () => {
@@ -269,4 +273,89 @@ describe('contrast floor (WCAG 1.4.3)', () => {
       expect(markup).toContain('data-testid="mobile-email-input"');
     });
   });
+});
+
+describe('ProfileMobileNotificationsFlow interaction', () => {
+  it('submits the typed email and keeps it across a re-render', async () => {
+    const user = userEvent.setup();
+    const onEmailChange = vi.fn();
+    const onEmailSubmit = vi.fn();
+    const { rerender } = renderFlow({
+      step: 'email',
+      emailInput: 'fan@example.com',
+      onEmailChange,
+      onEmailSubmit,
+    });
+
+    const field = screen.getByLabelText('Email Address');
+    expect(field).toHaveValue('fan@example.com');
+    await user.click(field);
+    await user.type(field, 'x');
+    expect(onEmailChange).toHaveBeenCalled();
+
+    rerender(
+      <ProfileMobileNotificationsFlow
+        open
+        presentation='inline'
+        artistName='Tim White'
+        channel='email'
+        country={COUNTRY_OPTIONS[0]}
+        step='email'
+        emailInput='fan@example.com'
+        phoneInput=''
+        otpCode=''
+        nameInput=''
+        birthdayInput=''
+        error={null}
+        isSubmitting={false}
+        isNameSaving={false}
+        isBirthdaySaving={false}
+        isPreferencesSaving={false}
+        birthdayHintShown={false}
+        resendCooldownEnd={0}
+        isResending={false}
+        isCountryOpen={false}
+        contentPrefs={{
+          newMusic: true,
+          tourDates: true,
+          merch: false,
+          general: true,
+        }}
+        onClose={vi.fn()}
+        onBack={vi.fn()}
+        onChannelChange={vi.fn()}
+        onCountryOpenChange={vi.fn()}
+        onCountrySelect={vi.fn()}
+        onEmailChange={onEmailChange}
+        onPhoneChange={vi.fn()}
+        onEmailSubmit={onEmailSubmit}
+        onOtpChange={vi.fn()}
+        onOtpComplete={vi.fn()}
+        onOtpSubmit={vi.fn()}
+        onResendOtp={vi.fn()}
+        onNameChange={vi.fn()}
+        onNameSubmit={vi.fn()}
+        onBirthdayChange={vi.fn()}
+        onBirthdaySubmit={vi.fn()}
+        onTogglePref={vi.fn()}
+        onPreferencesSubmit={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText('Email Address')).toHaveValue(
+      'fan@example.com'
+    );
+    await user.click(screen.getByRole('button', { name: /Submit/i }));
+    expect(onEmailSubmit).toHaveBeenCalled();
+  });
+});
+
+describe('ProfileMobileNotificationsFlow certificate', () => {
+  it.each(['email', 'otp', 'birthday', 'preferences'] as const)(
+    'keeps the %s step axe-clean',
+    async step => {
+      const { container } = renderFlow({ step });
+      await expectNoA11yViolations(container);
+    }
+  );
 });

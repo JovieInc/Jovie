@@ -64,8 +64,6 @@
   },
   "debt": {
     "apps/web/app/app/(shell)/chat/ChatPageClient.tsx": "a11y,states,tests",
-    "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx": "a11y,ds-owner,frontend-rules,states,tests,tokens",
-    "apps/web/components/features/profile/pac/ProfilePacCard.tsx": "a11y,ds-owner,frontend-rules,states,tests,tokens",
     "apps/web/components/features/profile/views/ReleasesView.tsx": "a11y,frontend-rules,states,tests,tokens"
   }
 }
