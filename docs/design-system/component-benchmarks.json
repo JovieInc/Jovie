@@ -4,6 +4,88 @@
   "date": "2026-11-08",
   "referenceSet": "WAI-ARIA APG pattern plus the Radix/shadcn equivalent each component wraps, and benchmark-library.json v1 patterns where one names the primitive. See COMPONENT_CERTIFICATE.md.",
   "components": {
+    "apps/web/components/features/dev/NoirIonSpecimen.tsx": {
+      "libraryVersion": 1,
+      "sourceHash": "99ea4e8ea8b4c44c8d7bc4a01f29a75417983f15466933ce2418cde27bbf3c2c",
+      "reference": "Radix Colors / Radix Themes colour docs; Vercel Geist colour page; Linear design-token reference pages",
+      "checked": "palette completeness, token naming on the swatch, single border per swatch card, logical table alignment under RTL, primary and disabled controls using the shipped atoms, axe-clean render",
+      "gaps": [
+        {
+          "item": "A swatch showed only its role word, so the token it proves could not be identified",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "Radix Themes colour page (name + step)"
+        },
+        {
+          "item": "Surface cards nested a bordered swatch inside a bordered card",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "Vercel Geist colour page"
+        },
+        {
+          "item": "The state table used physical text-left alignment, so it did not mirror under RTL",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "CSS logical properties; Radix Themes"
+        },
+        {
+          "item": "Primary and disabled controls were bespoke <button> elements, so the specimen could drift from the product control",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "library Button atom"
+        },
+        {
+          "item": "Printed contrast ratios beside each pairing, as the Radix colour docs do",
+          "decision": "skip",
+          "reason": "the pairings are asserted by the colocated axe test and shown through the AA text variants; a static reference page must not restate numbers no check recomputes",
+          "reference": "Radix Colors docs"
+        }
+      ]
+    },
+    "apps/web/components/molecules/MobileNav.tsx": {
+      "libraryVersion": 1,
+      "sourceHash": "7bd287d49e8a21a572442bfaa76afd7b5f0025183b23c68a6ffa026a8e59dfe2",
+      "reference": "WAI-ARIA APG Dialog (Modal); Radix Dialog; shadcn/ui Sheet",
+      "checked": "modal dialog semantics (role, aria-modal, name), focus moves into the panel on open, Tab cycles inside the panel, Escape and scrim dismissal return focus to the toggle, body scroll lock while open, route change closes, no decorative motion on hover",
+      "gaps": [
+        {
+          "item": "dialog semantics: role=dialog, aria-modal, accessible name (APG Dialog, Radix Dialog)",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "WAI-ARIA APG Dialog (Modal)"
+        },
+        {
+          "item": "Tab focus cycle confined to the open panel and toggle (APG Dialog)",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "WAI-ARIA APG Dialog (Modal)"
+        },
+        {
+          "item": "scrim dismissal returns focus to the trigger, as Escape does (Radix Dialog onCloseAutoFocus)",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "Radix Dialog"
+        },
+        {
+          "item": "body scroll lock while the sheet is open (shadcn Sheet)",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "shadcn/ui Sheet"
+        },
+        {
+          "item": "animated slide-out on close (shadcn Sheet)",
+          "decision": "skip",
+          "reason": "motion.md: exits must be faster than enters and no decorative motion; the sheet closes at the token duration with no spatial flourish",
+          "reference": "shadcn/ui Sheet"
+        },
+        {
+          "item": "arrow-key roving focus across menu items (APG Menu)",
+          "decision": "skip",
+          "reason": "the panel is a set of navigation links in a dialog, not a menu widget; APG recommends plain Tab order for navigation disclosure",
+          "reference": "WAI-ARIA APG Menu"
+        }
+      ]
+    },
     "packages/ui/atoms/alert-dialog.tsx": {
       "libraryVersion": 1,
       "sourceHash": "40e803e8c2ddc63f85bc22c17634c9a015831e9bdc0e9befb94bfdb74a4d215a",
@@ -415,6 +497,21 @@
         }
       ]
     },
+    "packages/ui/atoms/input-group.tsx": {
+      "libraryVersion": 1,
+      "sourceHash": "7a34e492e0b02618b5fdf4ddc131c412ac6541f2e673c7a07b97e527386c10a0",
+      "reference": "shadcn/ui InputGroup (no APG widget pattern)",
+      "checked": "icon slots decorative, RTL icon and padding sides",
+      "gaps": [
+        {
+          "item": "RTL: icon slots use physical left-/right- and the input pl-/pr- padding, so icons stay on the LTR sides",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "shadcn/ui InputGroup",
+          "resolution": "icon slots use start-/end- and the wrapped input ps-/pe- padding"
+        }
+      ]
+    },
     "packages/ui/atoms/input.tsx": {
       "libraryVersion": 1,
       "sourceHash": "0e8ea660176287b54377e7d16a12a7efe006e21da7fae8b45f87e27d4b611965",
@@ -439,21 +536,6 @@
           "decision": "adapt",
           "status": "done",
           "reference": "WAI-ARIA live regions"
-        }
-      ]
-    },
-    "packages/ui/atoms/input-group.tsx": {
-      "libraryVersion": 1,
-      "sourceHash": "7a34e492e0b02618b5fdf4ddc131c412ac6541f2e673c7a07b97e527386c10a0",
-      "reference": "shadcn/ui InputGroup (no APG widget pattern)",
-      "checked": "icon slots decorative, RTL icon and padding sides",
-      "gaps": [
-        {
-          "item": "RTL: icon slots use physical left-/right- and the input pl-/pr- padding, so icons stay on the LTR sides",
-          "decision": "adopt",
-          "status": "done",
-          "reference": "shadcn/ui InputGroup",
-          "resolution": "icon slots use start-/end- and the wrapped input ps-/pe- padding"
         }
       ]
     },
@@ -808,6 +890,26 @@
         }
       ]
     },
+    "packages/ui/atoms/tooltip-shortcut.tsx": {
+      "libraryVersion": 1,
+      "sourceHash": "c65ee4f06d4d3f340cb6c4f0bac90b0e7b29007827583f8cc77b6e0dda93cb46",
+      "reference": "WAI-ARIA APG Tooltip; Radix Tooltip; library command-and-keyboard",
+      "checked": "Radix tooltip, aria-describedby content, Kbd tooltip variant",
+      "gaps": [
+        {
+          "item": "shortcut not exposed as aria-keyshortcuts",
+          "decision": "skip",
+          "reason": "tooltip content reaches AT through aria-describedby; aria-keyshortcuts belongs to the control that registers the shortcut",
+          "reference": "library command-and-keyboard"
+        },
+        {
+          "item": "side accepts physical left/right",
+          "decision": "skip",
+          "reason": "same API as Radix; collision handling flips it",
+          "reference": "Radix Tooltip"
+        }
+      ]
+    },
     "packages/ui/atoms/tooltip.tsx": {
       "libraryVersion": 1,
       "sourceHash": "852f275c1f7853a26bd58637e47d255928c547d9d11253c8f159c4b9809ccb0a",
@@ -849,26 +951,6 @@
         "https://github.com/JovieInc/Jovie/commit/962a117b844f3fd11f469867b5b5a5f06818e276"
       ]
     },
-    "packages/ui/atoms/tooltip-shortcut.tsx": {
-      "libraryVersion": 1,
-      "sourceHash": "c65ee4f06d4d3f340cb6c4f0bac90b0e7b29007827583f8cc77b6e0dda93cb46",
-      "reference": "WAI-ARIA APG Tooltip; Radix Tooltip; library command-and-keyboard",
-      "checked": "Radix tooltip, aria-describedby content, Kbd tooltip variant",
-      "gaps": [
-        {
-          "item": "shortcut not exposed as aria-keyshortcuts",
-          "decision": "skip",
-          "reason": "tooltip content reaches AT through aria-describedby; aria-keyshortcuts belongs to the control that registers the shortcut",
-          "reference": "library command-and-keyboard"
-        },
-        {
-          "item": "side accepts physical left/right",
-          "decision": "skip",
-          "reason": "same API as Radix; collision handling flips it",
-          "reference": "Radix Tooltip"
-        }
-      ]
-    },
     "packages/ui/confirm-dialog.tsx": {
       "libraryVersion": 1,
       "sourceHash": "4244ad0fe087bf5263bc7a73ebd96615d15e501f2aace3697a897512187c972b",
@@ -887,50 +969,6 @@
           "status": "done",
           "reference": "APG Alert Dialog",
           "resolution": "role=alertdialog as Radix AlertDialog passes it; overlay press and Escape stay as Cancel (the safe action) and pending blocks both"
-        }
-      ]
-    },
-    "apps/web/components/molecules/MobileNav.tsx": {
-      "libraryVersion": 1,
-      "sourceHash": "7bd287d49e8a21a572442bfaa76afd7b5f0025183b23c68a6ffa026a8e59dfe2",
-      "reference": "WAI-ARIA APG Dialog (Modal); Radix Dialog; shadcn/ui Sheet",
-      "checked": "modal dialog semantics (role, aria-modal, name), focus moves into the panel on open, Tab cycles inside the panel, Escape and scrim dismissal return focus to the toggle, body scroll lock while open, route change closes, no decorative motion on hover",
-      "gaps": [
-        {
-          "item": "dialog semantics: role=dialog, aria-modal, accessible name (APG Dialog, Radix Dialog)",
-          "decision": "adopt",
-          "status": "done",
-          "reference": "WAI-ARIA APG Dialog (Modal)"
-        },
-        {
-          "item": "Tab focus cycle confined to the open panel and toggle (APG Dialog)",
-          "decision": "adopt",
-          "status": "done",
-          "reference": "WAI-ARIA APG Dialog (Modal)"
-        },
-        {
-          "item": "scrim dismissal returns focus to the trigger, as Escape does (Radix Dialog onCloseAutoFocus)",
-          "decision": "adopt",
-          "status": "done",
-          "reference": "Radix Dialog"
-        },
-        {
-          "item": "body scroll lock while the sheet is open (shadcn Sheet)",
-          "decision": "adopt",
-          "status": "done",
-          "reference": "shadcn/ui Sheet"
-        },
-        {
-          "item": "animated slide-out on close (shadcn Sheet)",
-          "decision": "skip",
-          "reason": "motion.md: exits must be faster than enters and no decorative motion; the sheet closes at the token duration with no spatial flourish",
-          "reference": "shadcn/ui Sheet"
-        },
-        {
-          "item": "arrow-key roving focus across menu items (APG Menu)",
-          "decision": "skip",
-          "reason": "the panel is a set of navigation links in a dialog, not a menu widget; APG recommends plain Tab order for navigation disclosure",
-          "reference": "WAI-ARIA APG Menu"
         }
       ]
     }
