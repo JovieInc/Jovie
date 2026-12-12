@@ -1,153 +1,40 @@
 #!/usr/bin/env node
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { loadFixture, parseArgs } from './assert-live-production-bind-cli.mjs';
 import {
+  exactSha,
   IN_FLIGHT_RUN_STATUSES,
+  LIVE_BIND_FETCH_TIMEOUT_MS,
+  SHA_PATTERN,
   SUPERSEDE_DEFER_REASONS,
 } from './assert-live-production-bind-constants.mjs';
+import {
+  classifyLiveProductionBind,
+  fetchLiveCommitSha,
+  LIVE_BIND_REASONS,
+  PRODUCTION_BUILD_INFO_URL,
+} from './assert-live-production-bind-observation.mjs';
 import {
   prodDeployPausedSkipFromEnv,
   writeProdDeployPausedSkipBindResult,
 } from './prod-deploy-paused-env.mjs';
 import { command } from './staging-release-source.mjs';
 
-export { IN_FLIGHT_RUN_STATUSES, SUPERSEDE_DEFER_REASONS };
-
-export const PRODUCTION_BUILD_INFO_URL = 'https://jov.ie/api/health/build-info';
-export const SHA_PATTERN = /^[0-9a-f]{40}$/;
-export const LIVE_BIND_FETCH_TIMEOUT_MS = 15_000;
-
-export const LIVE_BIND_REASONS = Object.freeze({
-  liveBoundToMain: 'live_bound_to_main',
-  skipSuccessUnbound: 'skip_success_unbound',
-  invalidMainSha: 'invalid_main_sha',
-  invalidLiveSha: 'invalid_live_sha',
-  liveBuildInfoUnreadable: 'live_build_info_unreadable',
-});
-
-function exactSha(value) {
-  return typeof value === 'string' && SHA_PATTERN.test(value) ? value : null;
-}
-
-export function classifyLiveProductionBind({ liveSha, mainSha }) {
-  const currentMain = exactSha(mainSha);
-  if (!currentMain) {
-    return {
-      bound: false,
-      reason: LIVE_BIND_REASONS.invalidMainSha,
-      liveSha: exactSha(liveSha),
-      mainSha: typeof mainSha === 'string' ? mainSha : null,
-    };
-  }
-
-  const live = exactSha(liveSha);
-  if (!live) {
-    return {
-      bound: false,
-      reason: LIVE_BIND_REASONS.invalidLiveSha,
-      liveSha: typeof liveSha === 'string' ? liveSha : null,
-      mainSha: currentMain,
-    };
-  }
-
-  if (live === currentMain) {
-    return {
-      bound: true,
-      reason: LIVE_BIND_REASONS.liveBoundToMain,
-      liveSha: live,
-      mainSha: currentMain,
-    };
-  }
-
-  return {
-    bound: false,
-    reason: LIVE_BIND_REASONS.skipSuccessUnbound,
-    liveSha: live,
-    mainSha: currentMain,
-  };
-}
-
-export async function fetchLiveCommitSha({
-  fetchImpl = fetch,
-  timeoutMs = LIVE_BIND_FETCH_TIMEOUT_MS,
-  url = PRODUCTION_BUILD_INFO_URL,
-} = {}) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const response = await fetchImpl(url, {
-      headers: {
-        Accept: 'application/json',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        Pragma: 'no-cache',
-      },
-      signal: controller.signal,
-    });
-    if (!response?.ok) {
-      throw new Error(
-        `Live production build-info failed: HTTP ${response?.status ?? 'unknown'}`
-      );
-    }
-    const payload = await response.json();
-    const liveSha = exactSha(payload?.commitSha);
-    if (!liveSha) {
-      throw new Error('Live production build-info omitted an exact commitSha.');
-    }
-    return liveSha;
-  } catch (error) {
-    if (controller.signal.aborted) {
-      throw new Error(
-        `Live production build-info timed out after ${timeoutMs}ms`
-      );
-    }
-    throw error instanceof Error ? error : new Error(String(error));
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-function parseArgs(argv) {
-  const args = {
-    fixture: null,
-    liveSha: null,
-    mainSha: process.env.MAIN_SHA ?? '',
-    url: process.env.PRODUCTION_BUILD_INFO_URL || PRODUCTION_BUILD_INFO_URL,
-    allowInFlightSupersede: false,
-  };
-
-  for (let index = 0; index < argv.length; index += 1) {
-    const flag = argv[index];
-    const value = argv[index + 1];
-    if (flag === '--fixture' && value) {
-      args.fixture = value;
-      index += 1;
-    } else if (flag === '--main-sha' && value) {
-      args.mainSha = value;
-      index += 1;
-    } else if (flag === '--live-sha' && value) {
-      args.liveSha = value;
-      index += 1;
-    } else if (flag === '--build-info-url' && value) {
-      args.url = value;
-      index += 1;
-    } else if (flag === '--allow-in-flight-supersede') {
-      args.allowInFlightSupersede = true;
-    }
-  }
-
-  return args;
-}
-
-function loadFixture(path) {
-  const fixture = JSON.parse(readFileSync(path, 'utf8'));
-  return {
-    liveSha: exactSha(fixture?.live?.commitSha) ?? exactSha(fixture?.liveSha),
-    mainSha: exactSha(fixture?.mainSha) ?? exactSha(fixture?.originMainSha),
-  };
-}
+export {
+  classifyLiveProductionBind,
+  fetchLiveCommitSha,
+  IN_FLIGHT_RUN_STATUSES,
+  LIVE_BIND_FETCH_TIMEOUT_MS,
+  LIVE_BIND_REASONS,
+  loadFixture,
+  PRODUCTION_BUILD_INFO_URL,
+  parseArgs,
+  SHA_PATTERN,
+  SUPERSEDE_DEFER_REASONS,
+};
 
 /**
  * @param {{
