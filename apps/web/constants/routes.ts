@@ -167,7 +167,6 @@ export const APP_ROUTES = {
   ADMIN_VISIBILITY_AUDIT: '/app/ov/visibility-audit',
   ADMIN_CERTIFICATIONS: '/app/ov/certifications',
   ADMIN_OUTBOUND: '/app/ov/outbound',
-  /** Legacy feature-flags route. Redirect-only; use ADMIN_FEATURES. */
 
   // System
   UNAVAILABLE: '/unavailable',
