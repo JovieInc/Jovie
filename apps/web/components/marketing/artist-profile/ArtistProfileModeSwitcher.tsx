@@ -66,7 +66,7 @@ export function ArtistProfileModeSwitcher({
       >
         {mode.headline}
       </p>
-      {showIntroHeading ? (
+      {showIntroHeading && mode.pathLabel ? (
         <p className='mt-2 font-mono text-xs tracking-tight text-tertiary-token'>
           {mode.pathLabel}
         </p>
@@ -136,7 +136,10 @@ export function ArtistProfileModeSwitcher({
             className={cn(
               'grid border border-subtle bg-surface-0 p-1',
               showIntroHeading
-                ? 'grid-cols-2 gap-1 rounded-xl sm:grid-cols-4'
+                ? cn(
+                    'grid-cols-2 gap-1 rounded-xl',
+                    adaptive.modes.length > 2 && 'sm:grid-cols-4'
+                  )
                 : 'grid-cols-4 rounded-full'
             )}
           >

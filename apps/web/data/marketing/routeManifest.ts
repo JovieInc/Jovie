@@ -689,13 +689,12 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/ProductLanding.tsx',
         'hero',
-        'split-claim-card'
+        'centered-none'
       ),
       approvedVariantBinding(
-        'apps/web/components/marketing/ConnectedComponentsGallery.tsx',
-        'product-gallery',
-        'release-rail',
-        'connected-components'
+        'apps/web/app/(marketing)/product/ProductLanding.tsx',
+        'feature-split',
+        'phone-right'
       ),
       approvedVariantBinding(
         'apps/web/app/(marketing)/product/ProductLanding.tsx',
@@ -705,9 +704,9 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     ],
     bindingEvidence: {
       status: 'verified',
-      source: 'Tim DESIGN_READY ship 2026-09-17 /product hero + claim card',
+      source: 'ProductLanding route composition (TIM-207)',
       notes:
-        'Split claim-card hero and editorial-search close are the mounted stamps. Live marketing page — index and sitemap; do not 410 or treat as a reserved-gone username. Pen identity is explicitly unknown. No visual admission.',
+        'One claim in the centered hero, a two-state profile preview, and an editorial-search close. Live marketing page — index and sitemap; do not 410 or treat as a reserved-gone username. No route-matched Pen reference.',
     },
     status: 'active',
     specVersion: '1.4.0',

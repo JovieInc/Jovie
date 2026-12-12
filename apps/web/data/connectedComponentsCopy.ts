@@ -11,8 +11,11 @@
  * Neither has a registry capture, and merch is limited testing, so showing
  * either would overclaim.
  */
+const RELEASE_TRANSITION_HEADLINE = ['Announce it.', 'Release it.'] as const;
+
 export const CONNECTED_COMPONENTS_COPY = {
-  headline: 'Announce it. Release it. Keep it on your profile.',
+  headline: `${RELEASE_TRANSITION_HEADLINE.join(' ')} Keep it on your profile.`,
+  transitionHeadline: RELEASE_TRANSITION_HEADLINE.join('\n'),
   intro:
     'Your profile and release pages stay connected before and after release day.',
   galleryLabel: 'Release pages',

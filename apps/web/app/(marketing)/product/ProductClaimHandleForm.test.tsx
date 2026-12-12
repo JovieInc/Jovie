@@ -25,10 +25,39 @@ describe('ProductClaimHandleForm domain-prefix contrast', () => {
     // background. This span is shared by the homepage hero, homepage close,
     // and /product page claim forms, so fixing it here fixes all three.
     expect(source).toMatch(
-      /<span className='shrink-0 select-none text-base text-secondary-token'>/
+      /<span className='shrink-0 text-base text-secondary-token'>/
     );
     expect(source).not.toContain('text-tertiary-token');
   });
+
+  it.each(['page', 'field'] as const)(
+    'uses the canonical %s surface without changing the form',
+    surface => {
+      const html = renderToString(
+        <ProductClaimHandleForm
+          domain='jov.ie/'
+          placeholder='you'
+          submitLabel='Claim'
+          surface={surface === 'page' ? undefined : surface}
+        />
+      );
+      const container = document.createElement('div');
+      container.innerHTML = html;
+      const scope = within(container);
+      expect(scope.getByText('jov.ie/').parentElement).toBe(
+        scope.getByRole('textbox').parentElement
+      );
+      expect(scope.getByRole('textbox').parentElement).not.toContainElement(
+        scope.getByRole('button', { name: 'Claim' })
+      );
+      expect(
+        container.querySelector('[data-component="composite-field"]')
+      ).toHaveAttribute('data-surface', surface);
+      expect(
+        within(container).getByRole('button', { name: 'Claim' })
+      ).toHaveAttribute('type', 'submit');
+    }
+  );
 });
 
 describe('ProductClaimHandleForm server draft retention', () => {

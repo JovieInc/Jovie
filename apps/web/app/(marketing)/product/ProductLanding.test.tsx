@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HOMEPAGE_COPY } from '@/data/homepageCopy';
 import { buildClaimProfileStartHref } from '@/data/marketingCtaIntents';
@@ -48,6 +49,8 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
 
     const hero = screen.getByTestId('marketing-section-hero');
     expect(hero.tagName).toBe('SECTION');
+    expect(hero).toHaveAttribute('data-axis', 'center');
+    expect(hero).toHaveAttribute('data-marketing-variant', 'centered-none');
     expect(screen.getByTestId('product-hero-heading')).toHaveTextContent(
       PRODUCT_COPY.hero.headline
     );
@@ -56,11 +59,15 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
     const card = screen.getByTestId('product-claim-card');
     expect(card).toBeVisible();
     expect(card).toHaveTextContent(PRODUCT_COPY.claimCard.proof);
+    expect(
+      card.querySelector('[data-component="composite-field"]')
+    ).toHaveAttribute('data-surface', 'field');
 
     const cta = screen.getByTestId('product-claim-cta');
     expect(cta).toHaveTextContent(PRODUCT_COPY.claimCard.cta);
     expect(cta).toHaveAttribute('type', 'submit');
     expect(cta).toHaveAttribute('data-primary-action', 'true');
+    expect(within(hero).getAllByRole('button')).toEqual([cta]);
     expect(
       within(screen.getByTestId('product-claim-card')).getByRole('textbox', {
         name: 'Choose Your Handle',
@@ -199,6 +206,38 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
   });
 });
 
+describe('ProductLanding release preview', () => {
+  it('switches from the real release-alert capture to the release-day capture', async () => {
+    const user = userEvent.setup();
+    render(<ProductLanding />);
+
+    const preview = within(screen.getByTestId('product-release-preview'));
+    expect(preview.getAllByRole('tab')).toHaveLength(2);
+    const beforeRelease = preview.getByRole('tab', {
+      name: 'Upcoming release',
+    });
+    const releaseDay = preview.getByRole('tab', { name: 'Out now' });
+    const firstImage = preview.getByRole('img', { name: /upcoming release/ });
+    expect(firstImage.getAttribute('src')).toContain(
+      'tim-white-profile-presave'
+    );
+    expect(preview.getAllByRole('img')).toEqual([firstImage]);
+    expect(beforeRelease).toHaveAttribute('aria-selected', 'true');
+
+    await user.click(releaseDay);
+    expect(releaseDay).toHaveAttribute('aria-selected', 'true');
+    expect(
+      preview.getByRole('img', { name: /each streaming service/ })
+    ).toBeVisible();
+    expect(
+      preview
+        .getByRole('img', { name: /each streaming service/ })
+        .getAttribute('src')
+    ).toContain('release-deep-end');
+    expect(preview.queryByRole('img', { name: /upcoming release/ })).toBeNull();
+  });
+});
+
 describe('ProductLanding explore links', () => {
   it('links every product page that is not in the footer', async () => {
     const { PRODUCT_EXPLORE_GROUPS } = await import(
@@ -206,6 +245,8 @@ describe('ProductLanding explore links', () => {
     );
     render(<ProductLanding />);
     const section = screen.getByTestId('product-explore-links');
+    expect(section).toHaveAccessibleName('Explore');
+    expect(section.tagName).toBe('SECTION');
     const hrefs = within(section)
       .getAllByRole('link')
       .map(link => link.getAttribute('href'));
