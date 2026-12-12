@@ -28,7 +28,7 @@ jobs:
     name: Record real smart link answers
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -40,13 +40,20 @@ jobs:
       # Provider answers are cached by URL hash, so a rerun only asks for what
       # the last run could not get (MusicBrainz often refuses shared runner IPs).
       - name: Restore provider answers from earlier runs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/smart-link-eval/corpus
           key: smart-link-eval-corpus-${{ github.run_id }}
           restore-keys: smart-link-eval-corpus-
       - name: Rebuild the corpus from live provider data
         run: node scripts/smart-link-eval/build-corpus.mjs --write
+      # Saved even when a later step fails, so the next run starts warm.
+      - name: Save provider answers for the next run
+        if: ${{ always() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/smart-link-eval/corpus
+          key: smart-link-eval-corpus-${{ github.run_id }}
       - name: Record the engine's provider calls
         run: node scripts/smart-link-eval/run.mjs --live --record --no-fixture
       - name: Score offline (full, dev, holdout)
