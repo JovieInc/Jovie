@@ -4,12 +4,14 @@ import {
 } from '@vercel/blob/client';
 import { NextResponse } from 'next/server';
 import { defineRoute } from '@/lib/api/route-pipeline';
+import { rateLimitBy } from '@/lib/api/route-rate-limit';
 import {
   type SignedInRouteInput,
   signedInAccess,
 } from '@/lib/api/signed-in-access';
 import { issueBlobPutUploadToken } from '@/lib/blob-presigned';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import { uploadTokenIssueLimiter } from '@/lib/rate-limit';
 import {
   isOwnedTakeVideoPath,
   isTeleprompterTakeId,
@@ -60,7 +62,15 @@ export const GET = defineRoute(
 );
 
 export const POST = defineRoute(
-  { route: ROUTE, access: signedInAccess() },
+  {
+    route: ROUTE,
+    access: signedInAccess(),
+    rateLimit: rateLimitBy({
+      limiter: uploadTokenIssueLimiter,
+      key: ({ auth }) => auth.userId,
+      message: 'Too many upload requests. Please try again in a moment.',
+    }),
+  },
   async ({ auth, request }: SignedInRouteInput) => {
     try {
       const body = (await request.json()) as HandleUploadPresignedBody;
