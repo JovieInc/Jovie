@@ -166,6 +166,7 @@ describe('library row Share menu capture', () => {
   it.each([
     'apps/web/app/app/(shell)/library/library-share-action.ts',
     'apps/web/lib/utm/placement-tree.ts',
+    'apps/web/lib/utm/presets.ts',
     'apps/web/lib/utm/share-menu-items.ts',
   ])('captures the open Share menu when %s changes', file => {
     const routing = routeChangedFiles([file]);

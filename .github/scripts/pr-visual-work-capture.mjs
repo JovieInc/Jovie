@@ -37,8 +37,10 @@ export const LIBRARY_WORK_SHARE_CAPTURE_ROUTE = `${LIBRARY_WORK_CAPTURE_ROUTE}?c
 // The row Share menu: which assets it offers and the channel → placement
 // picker. They paint only with the menu open, so the Files screenshot cannot
 // show them; the share capture right-clicks a release and opens the picker.
+// presets.ts is the preset library the picker's placements are read from.
 const WORK_SHARE_MENU_FILES = new Set([
   'apps/web/app/app/(shell)/library/library-share-action.ts',
+  'apps/web/lib/utm/presets.ts',
   'apps/web/lib/utm/placement-tree.ts',
   'apps/web/lib/utm/share-menu-items.ts',
 ]);
