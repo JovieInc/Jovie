@@ -1930,6 +1930,34 @@ describe('LibrarySurface', () => {
     });
   });
 
+  it('plays from the canonical catalog table without opening the inspector', () => {
+    navigationMock.searchParams = new URLSearchParams('view=audio&mode=table');
+    renderLibrary([buildAsset()]);
+
+    const row = screen.getByTestId('library-catalog-row-release-1');
+    fireEvent.click(
+      within(row).getByRole('button', {
+        name: 'Play Preview for Take Me Over',
+      })
+    );
+
+    expect(audioMock.toggleTrack).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole('tab', { name: 'Files' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a noninteractive indicator for a missing audio preview', () => {
+    renderLibrary([buildAsset({ previewUrl: null })]);
+
+    const row = screen.getByTestId('library-release-row-release-1');
+    expect(within(row).getByText('No audio preview')).toBeInTheDocument();
+    expect(
+      within(row).queryByRole('button', { name: /play preview/i })
+    ).toBeNull();
+    expect(audioMock.toggleTrack).not.toHaveBeenCalled();
+  });
+
   it('renders a right-rail audio dropzone when a release is missing audio', () => {
     renderLibrary([
       buildAsset({
