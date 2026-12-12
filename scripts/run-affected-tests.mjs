@@ -13,6 +13,7 @@ import {
   classifyBlogContentDiff,
   isBlogContentCandidatePath,
 } from './lib/blog-content-ci.mjs';
+import { LANE_PYTHON_COVERAGE_INPUTS } from './lib/ci-structural-shards.mjs';
 import {
   buildControlCoverageCommands as buildControlCoverageCommandList,
   CI_CONTROL_AUTOMATION_VERIFY_TEST,
@@ -22,7 +23,6 @@ import {
 } from './lib/control-coverage-commands.mjs';
 import { prioritizeControlProofs } from './lib/control-stage-order.mjs';
 import { baseRefCandidates, resolveBaseRef } from './lib/git-base-ref.mjs';
-import { LANE_PYTHON_COVERAGE_INPUTS } from './lib/lane-python-coverage-inputs.mjs';
 import { KNOWN_VITEST_FIXTURE_PRODUCERS } from './lib/onboarding-test-producers.mjs';
 
 export {
