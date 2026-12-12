@@ -121,3 +121,26 @@ it('requires the pinned Library documents capture for the document workspace and
     true
   );
 });
+
+it('routes shared entity tab changes to the four-tab Links story', () => {
+  const directory = 'apps/web/components/molecules/drawer';
+  const captures = routeChangedFiles(
+    ['EntityRail.tsx', 'EntityRail.stories.tsx', 'entityRailConfig.ts'].map(
+      file => `${directory}/${file}`
+    )
+  );
+  assert.deepEqual(captures.routes.map(captureStoryId), [
+    'molecules-drawer-entityrail--link',
+  ]);
+});
+
+it('routes shared drawer action changes to the optical alignment story', () => {
+  const component = 'apps/web/components/molecules/drawer/DrawerActionRow';
+  const captures = routeChangedFiles([
+    `${component}.tsx`,
+    `${component}.stories.tsx`,
+  ]);
+  assert.deepEqual(captures.routes.map(captureStoryId), [
+    'molecules-drawer-draweractionrow--inline-link',
+  ]);
+});

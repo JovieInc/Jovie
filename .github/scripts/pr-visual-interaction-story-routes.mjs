@@ -37,6 +37,16 @@ export const interactionStoryRoutes = [
     `apps/web/components/features/dashboard/organisms/tour-dates/TourDateSidebar${extension}`,
     '/iframe.html?id=features-dashboard-tourdates-tourdatesidebar--selected&viewMode=story',
   ]),
+  ...['EntityRail.tsx', 'EntityRail.stories.tsx', 'entityRailConfig.ts'].map(
+    file => [
+      `apps/web/components/molecules/drawer/${file}`,
+      '/iframe.html?id=molecules-drawer-entityrail--link&viewMode=story',
+    ]
+  ),
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/molecules/drawer/DrawerActionRow${extension}`,
+    '/iframe.html?id=molecules-drawer-draweractionrow--inline-link&viewMode=story',
+  ]),
   [
     'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
     '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',

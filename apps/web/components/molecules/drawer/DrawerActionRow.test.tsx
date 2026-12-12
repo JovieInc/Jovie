@@ -22,6 +22,7 @@ describe('DrawerActionRow', () => {
     const action = screen.getByRole('button', { name: 'Open public profile' });
     expect(action).toHaveAttribute('data-slot', 'plain-button');
     expect(action).toHaveAttribute('type', 'button');
+    expect(action).toHaveClass('w-full', 'px-2.5', 'gap-2');
     expect(action).toHaveTextContent('Open public profile');
     expect(action.querySelector('[aria-hidden="true"]')).not.toBeNull();
 
@@ -33,6 +34,21 @@ describe('DrawerActionRow', () => {
     expect(
       screen.getByRole('button', { name: 'View release notes' })
     ).toHaveTextContent('View release notes');
+    await expectNoA11yViolations(container);
+  });
+
+  it('uses a flush native link and the shared icon gap for navigation', async () => {
+    const { container } = render(
+      <DrawerActionRow
+        href='/app/releases/example'
+        label='Open release'
+        icon={<span aria-hidden='true'>Icon</span>}
+      />
+    );
+    const action = screen.getByRole('link', { name: 'Open release' });
+    expect(action).toHaveAttribute('href', '/app/releases/example');
+    expect(action).toHaveClass('px-0', 'border-0', 'gap-2', 'min-h-11');
+    expect(action).not.toHaveClass('px-2.5');
     await expectNoA11yViolations(container);
   });
 

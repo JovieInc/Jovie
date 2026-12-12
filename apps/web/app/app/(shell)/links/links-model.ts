@@ -25,6 +25,8 @@ export interface LinkRow {
   readonly clicks: number | null;
   /** Metric semantics, e.g. "clicks", "scans", "7d clicks". */
   readonly clicksLabel: string;
+  /** Source links expose the observed scan time independently of the count. */
+  readonly lastScannedAt?: string | null;
   /** Campaign/attribution context when the link carries one. */
   readonly campaign: string | null;
   /** Compact UTM summary for the row, e.g. "qr_code / print / tour-2026". */
@@ -101,6 +103,7 @@ export function buildSourceLinkRow(
     status: link.archivedAt ? 'archived' : 'active',
     clicks: link.scanCount ?? 0,
     clicksLabel: 'scans',
+    lastScannedAt: link.lastScannedAt?.toISOString() ?? null,
     campaign: campaignName,
     utmSummary: summarizeUtmParams(link.utmParams),
     entityHref: sourceLinkEntityHref(link),

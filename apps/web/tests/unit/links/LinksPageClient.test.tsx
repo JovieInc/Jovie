@@ -220,7 +220,7 @@ describe('LinksPageClient', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens a tabbed inspector with Page / Destinations / Where to share', async () => {
+  it('opens the canonical inspector without losing destination or sharing actions', async () => {
     const user = userEvent.setup();
     renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
 
@@ -230,17 +230,18 @@ describe('LinksPageClient', () => {
 
     const inspector = screen.getByTestId('links-inspector');
     expect(inspector).toBeInTheDocument();
-    expect(inspector).toHaveTextContent('Midnight City');
+    expect(within(inspector).getAllByText('Midnight City')).toHaveLength(1);
 
     const tabs = within(inspector).getAllByRole('tab');
     expect(tabs.map(tab => tab.textContent)).toEqual([
-      'Page',
+      'Overview',
       'Destinations',
-      'Where To Share',
+      'Share',
+      'Activity',
     ]);
 
-    expect(screen.getByTestId('links-inspector-tab-page')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /open entity/i })).toHaveAttribute(
+    expect(screen.getByTestId('entity-rail-overview')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open release' })).toHaveAttribute(
       'href',
       '/app/releases/release-9'
     );
@@ -256,13 +257,18 @@ describe('LinksPageClient', () => {
     expect(
       screen.getByTestId('links-inspector-tab-destinations')
     ).toHaveTextContent('https://open.spotify.com/album/xyz');
+    expect(
+      within(screen.getByTestId('links-inspector-tab-destinations')).getByTitle(
+        'https://open.spotify.com/album/xyz'
+      )
+    ).toHaveClass('truncate');
 
-    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+    await user.click(screen.getByRole('tab', { name: /^Share$/ }));
     const shareTab = screen.getByTestId('links-inspector-tab-share');
     const copyTracked = within(shareTab).getByTestId('links-copy-tracked-link');
     expect(copyTracked).toHaveAttribute('data-action-id', 'copy-tracked-link');
     expect(copyTracked).toHaveAccessibleName('Copy Tracked Link');
-    expect(shareTab).toHaveTextContent('17 7d clicks');
+    expect(shareTab).not.toHaveTextContent('17 7d clicks');
 
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     expect(
@@ -279,6 +285,9 @@ describe('LinksPageClient', () => {
     expect(
       await screen.findByRole('button', { name: 'Copied Tracked Link' })
     ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Activity' }));
+    expect(within(inspector).getByText(/no activity/i)).toBeVisible();
   });
 
   it('keeps Copy Tracked Link when the clipboard write fails from the rail', async () => {
@@ -289,7 +298,7 @@ describe('LinksPageClient', () => {
     await user.click(
       screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
     );
-    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+    await user.click(screen.getByRole('tab', { name: /^Share$/ }));
     await user.click(screen.getByRole('button', { name: 'Copy Tracked Link' }));
 
     expect(copyToClipboardMock).toHaveBeenCalled();
@@ -303,8 +312,8 @@ describe('LinksPageClient', () => {
     const row: LinkRow = {
       ...baseRow,
       entityHref: null,
-      campaign: null,
-      utmSummary: null,
+      campaign: ' ',
+      utmSummary: ' ',
       clicks: null,
     };
     renderLinksWorkspace(<LinksPageClient rows={[row]} />);
@@ -315,8 +324,10 @@ describe('LinksPageClient', () => {
 
     const inspector = screen.getByTestId('links-inspector');
     expect(inspector).not.toHaveTextContent('Campaign');
+    const values = within(inspector).getAllByTestId('stat-tile-value');
+    expect(values[0]).toHaveAttribute('data-state', 'not-measured');
     expect(
-      screen.queryByRole('link', { name: /open entity/i })
+      screen.queryByRole('link', { name: 'Open release' })
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Destinations' }));
