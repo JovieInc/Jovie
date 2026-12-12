@@ -123,6 +123,30 @@ describe('lanes coverage matrix legs', () => {
     }
   );
 
+  it('prints fixed staged-install phase timings without masking pytest status', () => {
+    const command = LANES_COVERAGE_GROUP_COMMANDS.a;
+    const phaseShard = LANES_COVERAGE_GROUP_SHARDS.a[0];
+    const capturedStatus = command.indexOf('lanes_rc=$?;');
+    const phaseReceipt = command.indexOf('TIM212_STAGED_PHASE_SECONDS');
+    const retry = command.indexOf(
+      `lanes_retry ${phaseShard} "$lanes_rc" "$lanes_log"`
+    );
+    expect(command).toContain('JOVIE_TIM212_PHASE_FILE="$lanes_phase_file"');
+    expect(command).toContain(`jovie-lanes-${phaseShard}-tim212.json`);
+    for (const phase of [
+      'fixture_preparation_s',
+      'real_installer_s',
+      'staged_proof_overhead_s',
+      'lane_tests_proof_s',
+      'policy_only_phase_s',
+    ])
+      expect(command).toContain(phase);
+    expect(capturedStatus).toBeGreaterThanOrEqual(0);
+    expect(phaseReceipt).toBeGreaterThan(capturedStatus);
+    expect(retry).toBeGreaterThan(phaseReceipt);
+    expect(command).toContain('"$lanes_phase_file" || :; fi;');
+  });
+
   it('fails closed on an unknown lanes group', async () => {
     vi.stubEnv('GITHUB_EVENT_NAME', 'workflow_dispatch');
     vi.stubEnv('CI_PRODUCT_LANES', 'operations');
