@@ -7,7 +7,9 @@
  * silent until the CI job timeout cancelled it with no screenshot and no
  * reason. A bounded capture turns that into a logged failure that names the
  * last step it reached, closes the stuck context so the worker moves on, and
- * lets the run write its manifest like any other failure.
+ * lets the run write its manifest like any other failure. Before closing it,
+ * the stuck page's JavaScript is paused through the DevTools protocol and the
+ * stack is logged, so a frozen renderer says where it froze.
  */
 
 export const CAPTURE_DEADLINE_MS = 180_000;
@@ -47,6 +49,42 @@ function lastStep(handle) {
   return pageStep ?? action ?? 'start';
 }
 
+const STACK_FRAMES = 12;
+const SOURCE_FRAMES = 4;
+const SOURCE_RADIUS = 160;
+
+/**
+ * Pauses the page's main thread and logs where it was running. V8 answers a
+ * pause even inside an endless loop; a renderer stuck outside JavaScript never
+ * answers, and the caller's deadline reports that instead.
+ */
+export async function logPausedStack({ context, page }, log) {
+  if (!context?.newCDPSession || !page) return;
+  const cdp = await context.newCDPSession(page);
+  const paused = new Promise(resolve => cdp.once('Debugger.paused', resolve));
+  await cdp.send('Debugger.enable');
+  await cdp.send('Debugger.pause');
+  const { callFrames = [] } = await paused;
+  log(`Stuck page stack (${callFrames.length} frames):`);
+  for (const frame of callFrames.slice(0, STACK_FRAMES)) {
+    const { lineNumber, columnNumber } = frame.location;
+    const name = frame.functionName || '<anonymous>';
+    log(`  at ${name} ${frame.url}:${lineNumber + 1}:${columnNumber + 1}`);
+  }
+  // Production chunks are minified, so show the code around each frame.
+  for (const frame of callFrames.slice(0, SOURCE_FRAMES)) {
+    const { scriptId, lineNumber, columnNumber } = frame.location;
+    const { scriptSource = '' } = await cdp.send('Debugger.getScriptSource', {
+      scriptId,
+    });
+    const line = scriptSource.split('\n')[lineNumber] ?? '';
+    const start = Math.max(0, columnNumber - SOURCE_RADIUS);
+    log(
+      `  source ${frame.functionName || '<anonymous>'}: ${line.slice(start, columnNumber + SOURCE_RADIUS)}`
+    );
+  }
+}
+
 /**
  * Wraps one pool capture. The capture gets a `handle` to fill in as it goes
  * (`result`, `actions`, `context`, `page`); on a deadline the handle is what
@@ -54,7 +92,11 @@ function lastStep(handle) {
  */
 export function boundCapture(
   capture,
-  { deadlineMs = CAPTURE_DEADLINE_MS, log = console.error } = {}
+  {
+    deadlineMs = CAPTURE_DEADLINE_MS,
+    log = console.error,
+    diagnose = logPausedStack,
+  } = {}
 ) {
   return async (target, index) => {
     const handle = { result: null, actions: null, context: null, page: null };
@@ -67,6 +109,13 @@ export function boundCapture(
       run.catch(() => undefined);
       const message = `${error.message} (last step: ${lastStep(handle)})`;
       log(`Capture failed ${target.route} ${target.viewportName}: ${message}`);
+      await withDeadline(
+        Promise.resolve().then(() => diagnose(handle, log)),
+        CLEANUP_DEADLINE_MS,
+        'Stuck page diagnosis'
+      ).catch(diagnosisError =>
+        log(`Stuck page diagnosis unavailable: ${diagnosisError.message}`)
+      );
       await withDeadline(
         Promise.resolve().then(() => handle.context?.close()),
         CLEANUP_DEADLINE_MS,

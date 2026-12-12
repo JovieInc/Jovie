@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   boundCapture,
   CaptureDeadlineError,
+  logPausedStack,
   markCaptureStep,
   withDeadline,
 } from '../../../.github/scripts/pr-visual-capture-deadline.mjs';
@@ -108,5 +109,71 @@ describe('PR visual capture deadline', () => {
     await expect(capture(TARGET, 0)).rejects.toBeInstanceOf(
       CaptureDeadlineError
     );
+  });
+
+  it('logs where a frozen page was running, with the minified code around it', async () => {
+    const listeners = {};
+    const cdp = {
+      once: vi.fn((event, listener) => {
+        listeners[event] = listener;
+      }),
+      send: vi.fn(async method => {
+        if (method === 'Debugger.pause') {
+          listeners['Debugger.paused']({
+            callFrames: [
+              {
+                functionName: 'flip',
+                url: 'http://127.0.0.1:3100/_next/static/chunks/menu.js',
+                location: { scriptId: '7', lineNumber: 0, columnNumber: 4 },
+              },
+            ],
+          });
+        }
+        if (method === 'Debugger.getScriptSource') {
+          return { scriptSource: 'var flip=()=>side="left";' };
+        }
+        return {};
+      }),
+    };
+    const log = vi.fn();
+    await logPausedStack(
+      { context: { newCDPSession: async () => cdp }, page: {} },
+      log
+    );
+    expect(cdp.send).toHaveBeenCalledWith('Debugger.enable');
+    expect(log.mock.calls.map(([line]) => line)).toEqual([
+      'Stuck page stack (1 frames):',
+      '  at flip http://127.0.0.1:3100/_next/static/chunks/menu.js:1:5',
+      '  source flip: var flip=()=>side="left";',
+    ]);
+  });
+
+  it('still reports and cleans up when the diagnosis fails', async () => {
+    const log = vi.fn();
+    const close = vi.fn(async () => {});
+    const capture = boundCapture(
+      async (_target, _index, handle) => {
+        Object.assign(handle, {
+          result: { route: TARGET.route, status: 'blocked' },
+          context: { close },
+          page: {},
+        });
+        return never();
+      },
+      {
+        deadlineMs: 10,
+        log,
+        diagnose: async () => {
+          throw new Error('renderer not answering');
+        },
+      }
+    );
+    await expect(capture(TARGET, 0)).resolves.toMatchObject({
+      status: 'failed',
+    });
+    expect(log).toHaveBeenCalledWith(
+      'Stuck page diagnosis unavailable: renderer not answering'
+    );
+    expect(close).toHaveBeenCalled();
   });
 });
