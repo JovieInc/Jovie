@@ -56,15 +56,6 @@ import { GoogleOneTap } from './GoogleOneTap';
 
 export type { AuthShellAccessKind, AuthShellIntent, AuthShellMode };
 
-const AUTH_LEGAL_FALLBACK_HREFS = {
-  privacy: APP_ROUTES.LEGAL_PRIVACY,
-  terms: APP_ROUTES.LEGAL_TERMS,
-} as const;
-
-function resolveLegalHref(value: string | undefined, fallback: string) {
-  return value?.trim() ? value : fallback;
-}
-
 interface AuthShellProps {
   /** Which auth flow to start. */
   readonly mode: AuthShellMode;
@@ -118,6 +109,8 @@ interface AuthShellProps {
    * node. Other auth surfaces leave this unset.
    */
   readonly marketingCapture?: boolean;
+  /** OAuth provider row only (public waitlist returning users). */
+  readonly oauthOnly?: boolean;
 }
 
 /**
@@ -153,6 +146,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
     accessKind = 'claim',
     back: backProp,
     marketingCapture = false,
+    oauthOnly = false,
   } = props;
   const searchParams = useSearchParams();
   // Keep initial client and server renders in sync. Route guards handle signed-in redirects.
@@ -385,7 +379,8 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
           initialEmailAddress={props.initialValues?.emailAddress}
           onOtpStepChange={handleOtpStepChange}
           acceptChatCta={compact}
-          isPageSurface={!compact && !marketingCapture}
+          isPageSurface={oauthOnly || (!compact && !marketingCapture)}
+          oauthOnly={oauthOnly}
         />
       </div>
     );
@@ -439,7 +434,8 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
         initialEmailAddress={props.initialValues?.emailAddress}
         onOtpStepChange={handleOtpStepChange}
         acceptChatCta={compact}
-        isPageSurface={!compact && !marketingCapture}
+        isPageSurface={oauthOnly || (!compact && !marketingCapture)}
+        oauthOnly={oauthOnly}
       />
     </div>
   );
@@ -472,8 +468,6 @@ function AuthShellIdentity({
     <div
       data-auth-shell-identity
       className={cn(
-        // Compact/overlay left column: tighter identity so Reserve sits with
-        // the transcript (StatusShell). Page keeps roomy centered mb-6.
         align === 'left' ? 'mb-4' : 'mb-6',
         'flex flex-col',
         align === 'left' ? 'items-start text-left' : 'items-center text-center'
@@ -483,8 +477,6 @@ function AuthShellIdentity({
       <h1
         className={cn(
           'max-w-full wrap-anywhere text-balance font-semibold tracking-tight text-primary-token',
-          // Compact/overlay: one type step up so Reserve owns the CTA zone
-          // over StatusShell + optional chips (hierarchy via scale, not chrome).
           align === 'left' ? 'text-2xl leading-7' : 'text-xl leading-6'
         )}
       >
@@ -512,6 +504,7 @@ function AuthOAuthStartSurface({
   onOtpStepChange,
   acceptChatCta = false,
   isPageSurface = false,
+  oauthOnly = false,
 }: Readonly<{
   mode: AuthShellMode;
   intent: AuthShellIntent;
@@ -532,12 +525,10 @@ function AuthOAuthStartSurface({
   /** Compact onboarding: chat email CTA (ONB-74). */
   acceptChatCta?: boolean;
   isPageSurface?: boolean;
+  oauthOnly?: boolean;
 }>) {
   const hasProviders = providers.length > 0;
   const providersBusy = !interactive || Boolean(pendingProvider);
-  // Page + marketing captures stay centered (Pen oaz9c). Compact onboarding
-  // Keep→auth left-aligns with StatusShell / waitlist so Reserve is one column.
-  // Overlay densify (isPageSurface) is independent of this text alignment.
   const align = acceptChatCta ? 'left' : 'center';
 
   return (
@@ -546,12 +537,14 @@ function AuthOAuthStartSurface({
         data-auth-surface-card
         data-auth-surface={isPageSurface ? 'page' : 'overlay'}
       >
-        <AuthShellIdentity
-          intent={intent}
-          claimHandle={claimHandle}
-          back={back}
-          align={align}
-        />
+        {oauthOnly ? null : (
+          <AuthShellIdentity
+            intent={intent}
+            claimHandle={claimHandle}
+            back={back}
+            align={align}
+          />
+        )}
         {offerSummary ? (
           <div
             data-auth-offer-summary
@@ -570,7 +563,6 @@ function AuthOAuthStartSurface({
             data-auth-provider-slots
             className={cn(
               'grid grid-cols-1',
-              // Overlay: one scale step more air between 44px pills.
               isPageSurface ? 'gap-1' : 'gap-2'
             )}
             aria-busy={providersBusy ? 'true' : undefined}
@@ -588,17 +580,19 @@ function AuthOAuthStartSurface({
           </fieldset>
         ) : null}
 
-        <div data-auth-email-form-slot>
-          {hasProviders ? <AuthMethodDivider /> : null}
-          <EmailCodeAuthForm
-            mode={mode}
-            redirectUrl={redirectUrl}
-            initialEmailAddress={initialEmailAddress}
-            onOtpStepChange={onOtpStepChange}
-            align={align}
-            acceptChatCta={acceptChatCta}
-          />
-        </div>
+        {!oauthOnly ? (
+          <div data-auth-email-form-slot>
+            {hasProviders ? <AuthMethodDivider /> : null}
+            <EmailCodeAuthForm
+              mode={mode}
+              redirectUrl={redirectUrl}
+              initialEmailAddress={initialEmailAddress}
+              onOtpStepChange={onOtpStepChange}
+              align={align}
+              acceptChatCta={acceptChatCta}
+            />
+          </div>
+        ) : null}
 
         <div
           data-auth-oauth-error-slot
@@ -618,15 +612,17 @@ function AuthOAuthStartSurface({
           ) : null}
         </div>
 
-        <AuthModeSwitchLink
-          mode={mode}
-          oppositeModeUrl={oppositeModeUrl}
-          forceHardNavigation={forceHardNavigation}
-          align={align}
-        />
+        {!oauthOnly ? (
+          <AuthModeSwitchLink
+            mode={mode}
+            oppositeModeUrl={oppositeModeUrl}
+            forceHardNavigation={forceHardNavigation}
+            align={align}
+          />
+        ) : null}
       </div>
 
-      <AuthLegalText mode={mode} align={align} />
+      {!oauthOnly ? <AuthLegalText mode={mode} align={align} /> : null}
     </div>
   );
 }
@@ -670,8 +666,6 @@ function AuthModeSwitchLink({
       data-auth-mode-switch
       className={cn(
         'flex flex-col text-app text-secondary-token',
-        // Compact column: more air after Send so secondary nav does not crowd
-        // the primary CTA; page stays tight under the centered stack.
         align === 'left'
           ? 'mt-3 items-start text-left'
           : 'mt-1 items-center text-center'
@@ -716,15 +710,6 @@ function AuthLegalText({
   mode,
   align = 'center',
 }: Readonly<{ mode: AuthShellMode; align?: 'left' | 'center' }>) {
-  const termsHref = resolveLegalHref(
-    APP_ROUTES.LEGAL_TERMS,
-    AUTH_LEGAL_FALLBACK_HREFS.terms
-  );
-  const privacyHref = resolveLegalHref(
-    APP_ROUTES.LEGAL_PRIVACY,
-    AUTH_LEGAL_FALLBACK_HREFS.privacy
-  );
-
   return (
     <p
       data-auth-legal-copy
@@ -738,14 +723,14 @@ function AuthLegalText({
       </span>{' '}
       <span data-auth-legal-links className='block'>
         <Link
-          href={termsHref}
+          href={APP_ROUTES.LEGAL_TERMS}
           className='focus-ring-themed whitespace-nowrap rounded-md py-0.5 text-primary-token transition-opacity hover:opacity-80'
         >
           Terms of Service
         </Link>{' '}
         and{' '}
         <Link
-          href={privacyHref}
+          href={APP_ROUTES.LEGAL_PRIVACY}
           className='focus-ring-themed whitespace-nowrap rounded-md py-0.5 text-primary-token transition-opacity hover:opacity-80'
         >
           Privacy Policy

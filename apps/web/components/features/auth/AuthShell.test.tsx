@@ -348,6 +348,17 @@ describe('AuthShell states', () => {
     ).toHaveClass('items-center');
   });
 
+  it('renders OAuth providers without the email form when oauthOnly is set', () => {
+    const { container } = render(
+      <AuthShell mode='sign-in' oauthOnly suppressOneTap />
+    );
+    expect(container.querySelector('[data-auth-email-form-slot]')).toBeNull();
+    expect(container.querySelector('[data-auth-mode-switch]')).toBeNull();
+    expect(
+      container.querySelector('[data-auth-provider-slots]')
+    ).not.toBeNull();
+  });
+
   it('honors chat continue-with-google via compact CTA bridge (ONB-74)', async () => {
     render(<AuthShell mode='sign-up' compact suppressOneTap />);
     await findEnabledGoogleButton();

@@ -108,6 +108,97 @@
   display: none;
 }
 
+/* Auth /waitlist (signup closed): chip invitation geometry without homepage offset. */
+.waitlist-auth-form {
+  width: 100%;
+}
+
+.waitlist-auth-form form {
+  gap: 1rem;
+}
+
+.waitlist-auth-form .waitlist-chips__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.waitlist-auth-form .waitlist-chips__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.waitlist-auth-form .waitlist-chips__break {
+  display: none;
+}
+
+.waitlist-auth-form .waitlist-chip {
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  padding: 0 0.875rem;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--hv3-b2);
+  color: var(--hv3-t2);
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.waitlist-auth-form .waitlist-chip[data-selected="true"] {
+  background: var(--hv3-floating);
+  box-shadow: inset 0 0 0 1px var(--hv3-b3);
+  color: var(--hv3-t1);
+}
+
+.waitlist-auth-form .waitlist-chip:has(:focus-visible) {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.waitlist-auth-form [data-slot="inline-subscribe"] {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: calc(var(--radius-sm) + var(--space-1-5));
+  background: var(--hv3-panel);
+  box-shadow: inset 0 0 0 1px var(--hv3-b2);
+}
+
+.waitlist-auth-form [data-slot="inline-subscribe"] input {
+  padding: 0 1rem;
+  color: var(--hv3-t1);
+  font-size: 0.9375rem;
+}
+
+.waitlist-auth-form [data-slot="inline-subscribe"] input::placeholder {
+  color: var(--hv3-t4);
+}
+
+.waitlist-auth-form [data-slot="inline-subscribe"] button {
+  height: 2.75rem;
+  padding: 0 1.375rem;
+  border-radius: var(--radius-sm);
+  background: var(--hv3-t1);
+  color: var(--hv3-canvas);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.waitlist-auth-form .waitlist-chips__error:empty {
+  display: none;
+}
+
 /* ── Footer ───────────────────────────────────────────────────────── */
 
 .hv3-footer.marketing-footer-premium {

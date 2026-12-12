@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { AuthenticatedAuthEntryGuard } from '@/components/features/auth/AuthenticatedAuthEntryGuard';
 import { AuthLayout } from '@/components/features/auth/AuthLayout';
+import '@/components/homepage/v3/form.css';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   WAITLIST_FRONT_DOOR_CONTEXT,
@@ -10,6 +11,7 @@ import {
 } from '@/data/homepageFrontDoorCta';
 import { AuthRoutePrefetch, AuthShell } from '@/features/auth';
 import { page, track } from '@/lib/analytics';
+import { cn } from '@/lib/utils';
 import { WaitlistRoleForm } from './WaitlistRoleForm';
 
 /**
@@ -32,31 +34,58 @@ export function WaitlistPublicLanding({
     track(WAITLIST_FRONT_DOOR_EVENTS.CTA_EXPOSED, WAITLIST_FRONT_DOOR_CONTEXT);
   }, []);
 
+  const layoutVariant = signupClosed ? 'split' : 'stack';
+  const chrome = signupClosed ? 'default' : 'splash-b';
+
   return (
     <AuthenticatedAuthEntryGuard>
       <AuthLayout
-        formTitle='Continue to Jovie'
-        chrome='splash-b'
-        showFormTitle={false}
-        showFooterPrompt={signupClosed}
+        formTitle={signupClosed ? 'Join the waitlist' : 'Continue to Jovie'}
+        chrome={chrome}
+        showFormTitle={signupClosed}
+        showFooterPrompt={false}
         footerPrompt='Already have an account?'
         footerLinkText='Log in'
         footerLinkHref={APP_ROUTES.SIGNIN}
-        layoutVariant='stack'
+        layoutVariant={layoutVariant}
       >
         <AuthRoutePrefetch href={APP_ROUTES.SIGNIN} />
-        {signupClosed ? (
-          <WaitlistRoleForm qualify title='Join the waitlist' />
-        ) : (
-          <AuthShell
-            mode='sign-up'
-            forceOppositeModeHardNavigation
-            oppositeModeUrl={APP_ROUTES.SIGNIN}
-            fallbackRedirectUrl={APP_ROUTES.START}
-            suppressOneTap
-            marketingCapture
-          />
-        )}
+        <div
+          data-testid='waitlist-public-landing'
+          className={cn('flex w-full flex-col', signupClosed && 'text-left')}
+        >
+          {signupClosed ? (
+            <>
+              <AuthShell
+                mode='sign-in'
+                oauthOnly
+                suppressOneTap
+                fallbackRedirectUrl={APP_ROUTES.DASHBOARD}
+              />
+              <p className='my-5 text-2xs font-medium text-tertiary-token'>
+                Or join the waitlist
+              </p>
+              <div className='waitlist-auth-form w-full'>
+                <WaitlistRoleForm
+                  qualify
+                  presentation='chips'
+                  align='start'
+                  title='Join the waitlist'
+                  headingLevel={2}
+                />
+              </div>
+            </>
+          ) : (
+            <AuthShell
+              mode='sign-up'
+              forceOppositeModeHardNavigation
+              oppositeModeUrl={APP_ROUTES.SIGNIN}
+              fallbackRedirectUrl={APP_ROUTES.START}
+              suppressOneTap
+              marketingCapture
+            />
+          )}
+        </div>
       </AuthLayout>
     </AuthenticatedAuthEntryGuard>
   );
