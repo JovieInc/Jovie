@@ -113,6 +113,20 @@ describe('AppSearchField', () => {
     view.unmount();
     expect(cleanup).toHaveBeenCalledOnce();
   });
+
+  it('forwards inputProps to the underlying input', () => {
+    render(
+      <AppSearchField
+        ariaLabel='Search library'
+        value=''
+        onChange={vi.fn()}
+        inputProps={{ 'data-primary-focus-target': 'ovie-list-search' }}
+      />
+    );
+    expect(
+      screen.getByRole('searchbox', { name: 'Search library' })
+    ).toHaveAttribute('data-primary-focus-target', 'ovie-list-search');
+  });
 });
 
 describe('AppSearchField accessibility', () => {

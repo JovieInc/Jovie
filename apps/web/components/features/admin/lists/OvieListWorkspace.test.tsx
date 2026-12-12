@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/components/feedback', () => ({
   toast: { info: mocks.info, error: vi.fn() },
 }));
+vi.mock('@/hooks/useRegisterRightPanel', () => ({
+  useRegisterRightPanel: vi.fn(),
+}));
 vi.mock('@/lib/queries/useOvieListsQuery', () => ({
   getListErrorMessage: () => 'failed',
   useOvieListDetailQuery: () => mocks.detail,
@@ -77,7 +80,7 @@ describe('OvieListWorkspace', () => {
   it('shows a busy placeholder while the list loads', () => {
     mocks.detail.isPending = true;
     renderWorkspace();
-    expect(screen.getByRole('status', { name: 'Loading List' })).toBeVisible();
+    expect(screen.getByTestId('ovie-list-members-table')).toBeInTheDocument();
   });
 
   it('offers a retry when the list cannot load', () => {

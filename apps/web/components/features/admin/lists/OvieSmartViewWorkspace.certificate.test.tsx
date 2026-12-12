@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/components/feedback', () => ({ toast: { error: vi.fn() } }));
+vi.mock('@/hooks/useRegisterRightPanel', () => ({
+  useRegisterRightPanel: vi.fn(),
+}));
 vi.mock('@/lib/queries/useOvieListsQuery', () => ({
   getListErrorMessage: () => 'failed',
   useOvieSmartViewQuery: () => mocks.view,

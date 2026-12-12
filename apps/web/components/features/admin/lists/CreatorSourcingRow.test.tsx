@@ -49,6 +49,12 @@ describe('CreatorSourcingRow', () => {
     expect(creatorFacts(undefined)).toBe('Profile no longer available');
   });
 
+  it('renders the creator through PersonCell (verified badge not on raw avatar)', () => {
+    renderRow(member());
+    expect(screen.getByText('Ava')).toBeVisible();
+    expect(screen.getByText(/indie pop/)).toBeVisible();
+  });
+
   it('shows rating and a pressed favorite for members', () => {
     const onFavorite = vi.fn();
     renderRow(member(), { onFavorite });

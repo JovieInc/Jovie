@@ -5,6 +5,14 @@ import { Search, X } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
+/** Native input attrs merged onto `@jovie/ui` `Input` (excludes conflicting `size`). */
+export type AppSearchFieldInputProps = Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'size' | 'value' | 'defaultValue' | 'onChange' | 'className'
+> & {
+  readonly 'data-primary-focus-target'?: string;
+};
+
 export interface AppSearchFieldProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
@@ -18,6 +26,7 @@ export interface AppSearchFieldProps {
   readonly showClearButton?: boolean;
   readonly className?: string;
   readonly inputClassName?: string;
+  readonly inputProps?: AppSearchFieldInputProps;
 }
 
 export function AppSearchField({
@@ -32,6 +41,7 @@ export function AppSearchField({
   showClearButton = true,
   className,
   inputClassName,
+  inputProps,
 }: AppSearchFieldProps) {
   const internalInputRef = React.useRef<HTMLInputElement>(null);
   React.useImperativeHandle(inputRef, () => internalInputRef.current!, []);
@@ -60,6 +70,7 @@ export function AppSearchField({
         }}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        {...inputProps}
         className={cn(
           'min-w-0 flex-1 self-stretch appearance-none text-app tracking-tight text-secondary-token placeholder:text-tertiary-token',
           '[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden',
