@@ -22,6 +22,10 @@ import {
   storyEvidenceEligibility,
 } from '../component-render-inputs.mjs';
 import { loadStoryReceipts } from '../component-story-receipts.mjs';
+import {
+  requireMatchingStoryIndex,
+  serveStaticStoryPreview,
+} from '../component-story-static.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const binding = {
@@ -345,5 +349,78 @@ describe('render input refresh eligibility', () => {
     assert.ok(run >= 0 && run < upload && upload < reject);
     assert.equal(capture.steps[reject].run, 'exit 1');
     assert.equal(capture['timeout-minutes'], 25);
+  });
+
+  it('only shares a preview for larger plans under a separate attempt artifact', () => {
+    const plan = workflow.jobs['story-evidence-plan'];
+    const capture = workflow.jobs['story-evidence-capture'];
+    const build = plan.steps.find(step => step.id === 'preview');
+    const upload = plan.steps.find(step =>
+      step.with?.path?.endsWith('/evidence-preview.tar.gz')
+    );
+    const download = capture.steps.find(
+      step =>
+        step.with?.name === '${{ needs.story-evidence-plan.outputs.preview }}'
+    );
+    assert.match(build.if, /shards.*>= 5/);
+    assert.equal(upload.with.name, plan.outputs.preview);
+    assert.match(upload.if, /outputs.name != ''/);
+    assert.match(download.if, /outputs.preview != ''/);
+    assert.ok(
+      capture.steps.indexOf(download) <
+        capture.steps.findIndex(step => step.id === 'capture')
+    );
+  });
+});
+
+describe('static Storybook preview proof boundary', () => {
+  it('rejects empty, incomplete and changed catalogue entries', () => {
+    const plan = {
+      v: 5,
+      entries: {
+        'button--default': {
+          type: 'story',
+          id: 'button--default',
+          importPath: 'button.stories.tsx',
+        },
+      },
+    };
+    requireMatchingStoryIndex(plan, structuredClone(plan));
+    assert.throws(
+      () => requireMatchingStoryIndex(plan, { ...plan, v: 4 }),
+      /does not match/
+    );
+    assert.throws(
+      () => requireMatchingStoryIndex(plan, { v: 5, entries: {} }),
+      /does not match/
+    );
+    const different = structuredClone(plan);
+    different.entries['button--default'].importPath = 'other.stories.tsx';
+    assert.throws(
+      () => requireMatchingStoryIndex(plan, different),
+      /does not match/
+    );
+  });
+
+  it('serves the archive index and supports media-asset byte ranges on loopback', async () => {
+    const bundle = mkdtempSync(join(tmpdir(), 'story-static-'));
+    writeFileSync(join(bundle, 'index.json'), '{"v":5}');
+    writeFileSync(join(bundle, 'asset.mp4'), '123456');
+    const { server, port } = await serveStaticStoryPreview(bundle);
+    try {
+      const origin = `http://127.0.0.1:${port}`;
+      assert.deepEqual(await (await fetch(`${origin}/index.json`)).json(), {
+        v: 5,
+      });
+      const asset = await fetch(`${origin}/asset.mp4?v=1`, {
+        headers: { range: 'bytes=1-3' },
+      });
+      assert.equal(asset.status, 206);
+      assert.equal(await asset.text(), '234');
+      assert.equal((await fetch(`${origin}/missing.js`)).status, 404);
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+      rmSync(bundle, { recursive: true, force: true });
+    }
   });
 });
