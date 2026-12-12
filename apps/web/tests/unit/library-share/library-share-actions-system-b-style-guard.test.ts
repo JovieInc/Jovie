@@ -30,9 +30,10 @@ describe('library share action System B styling', () => {
       expect(source).not.toContain('text-on-accent');
       expect(source).not.toContain('text-accent-foreground');
 
-      expect(source).toContain('bg-btn-primary');
-      expect(source).toContain('text-btn-primary-foreground');
-      expect(source).toContain('hover:bg-btn-primary-hover');
+      // DS Button call sites carry the neutral primary through the atom's
+      // `primary` variant; raw token strings only remain where the file still
+      // ships a bare element.
+      expect(source).toMatch(/variant='primary'|bg-btn-primary/);
     }
   });
 
