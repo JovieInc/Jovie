@@ -542,7 +542,7 @@ const ReleaseCell = memo(function ReleaseCell({
       ) : null}
       <ArtworkFrame
         size='thumbnail'
-        className='system-b-library-artwork-shell group/artwork h-10 w-10'
+        className='system-b-library-artwork-shell group/artwork h-8 w-8 shrink-0'
       >
         <LibraryMediaThumbnail asset={asset} size='row' />
         {hasPreview ? (
@@ -769,7 +769,7 @@ function LibraryStageTabs({
   return (
     <div
       data-testid='library-stage-tabs'
-      className='min-w-0 max-sm:overflow-x-auto'
+      className='min-w-0 shrink-0 py-0.5 max-sm:overflow-x-auto'
     >
       <AppSegmentControl
         aria-label='Work Stages'
@@ -778,6 +778,7 @@ function LibraryStageTabs({
         value={stage}
         onValueChange={onStage}
         options={STAGE_TAB_OPTIONS}
+        className='gap-0.5'
         triggerClassName={LIBRARY_DESKTOP_CONTROL_DENSITY_CLASS}
       />
     </div>

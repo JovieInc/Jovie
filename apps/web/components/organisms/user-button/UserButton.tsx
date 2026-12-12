@@ -50,6 +50,17 @@ const USER_MENU_SIDEBAR_CONTENT_CLASS =
 export const USER_MENU_MAX_HEIGHT =
   'var(--radix-dropdown-menu-content-available-height)';
 
+/** Footer dock account menu: opens above the trigger with collision padding (pen rail). */
+export const USER_ACCOUNT_MENU_FOOTER_SIDE_OFFSET = 8;
+
+export const USER_ACCOUNT_MENU_FOOTER_PLACEMENT = {
+  side: 'top',
+  align: 'start',
+  sideOffset: USER_ACCOUNT_MENU_FOOTER_SIDE_OFFSET,
+  contentClassName: USER_MENU_CONTENT_CLASS,
+  maxHeight: USER_MENU_MAX_HEIGHT,
+} as const;
+
 export function UserButton({
   artist,
   profileHref,
@@ -294,18 +305,26 @@ export function UserButton({
       </Button>
     ));
 
-  const isSidebarRow = showUserInfo && !trigger;
+  const isFooterAccount = Boolean(footerStatus);
+  const isSidebarIdentityRow = showUserInfo && !trigger && !isFooterAccount;
   const dropdown = (
     <CommonDropdown
       variant='dropdown'
       items={dropdownItems}
       trigger={triggerElement}
-      align={trigger || showUserInfo ? 'start' : 'end'}
-      side={isSidebarRow ? 'top' : 'bottom'}
+      align={isFooterAccount || trigger || showUserInfo ? 'start' : 'end'}
+      side={isFooterAccount || isSidebarIdentityRow ? 'top' : 'bottom'}
+      sideOffset={
+        isFooterAccount ? USER_ACCOUNT_MENU_FOOTER_SIDE_OFFSET : undefined
+      }
       open={isMenuOpen}
       onOpenChange={setIsMenuOpen}
       contentClassName={
-        isSidebarRow ? USER_MENU_SIDEBAR_CONTENT_CLASS : USER_MENU_CONTENT_CLASS
+        isFooterAccount
+          ? USER_MENU_CONTENT_CLASS
+          : isSidebarIdentityRow
+            ? USER_MENU_SIDEBAR_CONTENT_CLASS
+            : USER_MENU_CONTENT_CLASS
       }
       maxHeight={USER_MENU_MAX_HEIGHT}
     />

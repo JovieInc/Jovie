@@ -27,7 +27,6 @@ vi.mock('@/hooks/useClerkSafe', () => ({
   useAuthSafe: vi.fn(),
 }));
 
-// Mock Sonner toast
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
@@ -66,7 +65,10 @@ vi.mock('@/lib/workspace-lock/unlock-with-passkey', () => ({
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useDesktopUpdateContext } from '@/components/organisms/desktop-update/DesktopUpdateProvider';
-import { UserButton } from '@/components/organisms/user-button/UserButton';
+import {
+  USER_ACCOUNT_MENU_FOOTER_PLACEMENT,
+  UserButton,
+} from '@/components/organisms/user-button/UserButton';
 import { useAuthSafe, useUserSafe } from '@/hooks/useClerkSafe';
 import {
   useBillingStatusQuery,
@@ -102,7 +104,6 @@ afterAll(() => {
   });
 });
 
-/** Signed-in account with free billing defaults; each test sets billing. */
 function mockSignedInAccount(): void {
   vi.clearAllMocks();
   window.sessionStorage.clear();
@@ -458,7 +459,6 @@ describe('UserButton account surface layout', () => {
       expect(separator).not.toHaveClass('h-2');
     }
 
-    // Version reads as a muted section label on the same gutter.
     expect(within(menu).getByTestId('app-build-diagnostics')).toHaveClass(
       'h-8',
       'px-(--space-2-5)',
@@ -479,6 +479,7 @@ describe('UserButton account surface layout', () => {
   });
 
   it('keeps arrow-key navigation and Escape focus return', async () => {
+    expect(USER_ACCOUNT_MENU_FOOTER_PLACEMENT.side).toBe('top');
     const user = userEvent.setup();
     render(<UserButton showUserInfo footerStatus={{}} />);
     const trigger = screen.getByRole('button', { name: 'Open user menu' });
