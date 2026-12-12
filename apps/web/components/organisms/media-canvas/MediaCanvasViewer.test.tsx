@@ -45,9 +45,11 @@ const items: readonly MediaCanvasItem[] = [
 function Harness({
   start,
   gallery = items,
+  imageZoomShortcuts = false,
 }: {
   readonly start: number | null;
   readonly gallery?: readonly MediaCanvasItem[];
+  readonly imageZoomShortcuts?: boolean;
 }) {
   const [index, setIndex] = useState<number | null>(start);
   return (
@@ -56,6 +58,7 @@ function Harness({
       index={index}
       onIndexChange={setIndex}
       onClose={() => setIndex(null)}
+      imageZoomShortcuts={imageZoomShortcuts}
     />
   );
 }
@@ -164,6 +167,31 @@ describe('MediaCanvasViewer', () => {
 
     fireEvent.keyDown(actual, { key: 'ArrowRight' });
     expect(screen.getByRole('img', { name: 'Last capture' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('toggles image zoom with Space only when the shortcut is enabled', async () => {
+    render(<Harness gallery={[items[0]]} start={0} imageZoomShortcuts />);
+    const artwork = screen.getByRole('img', { name: 'First capture' });
+    fireEvent.load(artwork);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '100%' })).toBeEnabled()
+    );
+
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Artwork Preview' }), {
+      key: ' ',
+    });
+    expect(screen.getByRole('button', { name: '100%' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Artwork at 100%' }), {
+      key: ' ',
+    });
     expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute(
       'aria-pressed',
       'true'

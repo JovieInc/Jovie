@@ -1,0 +1,137 @@
+{
+  "schema": "jovie.cull.v1",
+  "photos": [
+    {
+      "id": "fixture-photo-01",
+      "source_path": "synthetic://photo-01",
+      "created": "2026-11-05T10:18:00.000Z",
+      "width": 640,
+      "height": 640,
+      "score": 91.2,
+      "tier": "keeper",
+      "signals": {
+        "sharpness": 0.91,
+        "exposure": 0.83,
+        "noise": 0.89,
+        "composition": 0.88,
+        "structure": 0.84,
+        "faces": 0,
+        "face_sharp": 0
+      },
+      "duplicate_of": null,
+      "group_id": "fixture-shoot-01",
+      "reasons": ["Clear horizon", "Soft evening light"],
+      "user_decision": null
+    },
+    {
+      "id": "fixture-photo-02",
+      "source_path": "synthetic://photo-02",
+      "created": "2026-11-05T10:20:00.000Z",
+      "width": 640,
+      "height": 640,
+      "score": 86.4,
+      "tier": "keeper",
+      "signals": {
+        "sharpness": 0.82,
+        "exposure": 0.9,
+        "noise": 0.86,
+        "composition": 0.84,
+        "structure": 0.88,
+        "faces": 0,
+        "face_sharp": 0
+      },
+      "duplicate_of": null,
+      "group_id": "fixture-shoot-01",
+      "reasons": ["Balanced shoreline", "Even exposure"],
+      "user_decision": null
+    },
+    {
+      "id": "fixture-photo-03",
+      "source_path": "synthetic://photo-03",
+      "created": "2026-11-05T10:22:00.000Z",
+      "width": 640,
+      "height": 640,
+      "score": 74.1,
+      "tier": "maybe",
+      "signals": {
+        "sharpness": 0.7,
+        "exposure": 0.75,
+        "noise": 0.8,
+        "composition": 0.73,
+        "structure": 0.76,
+        "faces": 0,
+        "face_sharp": 0
+      },
+      "duplicate_of": "fixture-photo-02",
+      "group_id": "fixture-shoot-01",
+      "reasons": ["Similar frame in this set"],
+      "user_decision": null
+    },
+    {
+      "id": "fixture-photo-04",
+      "source_path": "synthetic://photo-04",
+      "created": "2026-11-06T07:45:00.000Z",
+      "width": 640,
+      "height": 640,
+      "score": 68.3,
+      "tier": "maybe",
+      "signals": {
+        "sharpness": 0.71,
+        "exposure": 0.65,
+        "noise": 0.74,
+        "composition": 0.72,
+        "structure": 0.7,
+        "faces": 0,
+        "face_sharp": 0
+      },
+      "duplicate_of": null,
+      "group_id": "fixture-shoot-02",
+      "reasons": ["Low-light scene"],
+      "user_decision": null
+    },
+    {
+      "id": "fixture-photo-05",
+      "source_path": "synthetic://photo-05",
+      "created": "2026-11-06T07:46:00.000Z",
+      "width": 640,
+      "height": 640,
+      "score": 52.7,
+      "tier": "reject",
+      "signals": {
+        "sharpness": 0.48,
+        "exposure": 0.51,
+        "noise": 0.52,
+        "composition": 0.57,
+        "structure": 0.62,
+        "faces": 0,
+        "face_sharp": 0
+      },
+      "duplicate_of": null,
+      "group_id": "fixture-shoot-02",
+      "reasons": ["Soft focus", "Underexposed"],
+      "user_decision": null
+    },
+    {
+      "id": "fixture-photo-06",
+      "source_path": "synthetic://photo-06",
+      "created": "2026-11-07T16:10:00.000Z",
+      "width": 640,
+      "height": 640,
+      "score": 82.9,
+      "tier": "keeper",
+      "signals": {
+        "sharpness": 0.86,
+        "exposure": 0.82,
+        "noise": 0.83,
+        "composition": 0.79,
+        "structure": 0.85,
+        "faces": 0,
+        "face_sharp": 0
+      },
+      "duplicate_of": null,
+      "group_id": "fixture-shoot-03",
+      "reasons": ["Strong silhouette", "Clean frame"],
+      "user_decision": null
+    }
+  ]
+}

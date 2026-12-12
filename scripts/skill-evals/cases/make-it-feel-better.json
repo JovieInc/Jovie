@@ -10,6 +10,12 @@
       {
         "prompt": "Polish the user-facing settings screen so it feels finished",
         "source": "golden"
+      },
+      {
+        "prompt": "Build a keyboard-first photo-culling viewer in the Library shell",
+        "source": "failure",
+        "ref": "TIM-309",
+        "added": "2026-12-11"
       }
     ],
     "shouldNot": [
