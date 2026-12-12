@@ -447,7 +447,7 @@
         {
           "kind": "scoped-rule",
           "path": ".claude/rules/environment.md",
-          "anchor": "ALL commands that need secrets MUST be prefixed with Doppler.",
+          "anchor": "doppler run --project jovie-web --config dev --",
           "reason": "Specifies the explicit jovie-web/dev wrapper rather than ambient scope."
         },
         {
@@ -705,7 +705,7 @@
         {
           "kind": "test",
           "path": "apps/web/tests/unit/chat/run.stream-smoothing.test.ts",
-          "anchor": "toHaveBeenCalledWith({\n      delayInMs: 15",
+          "anchor": "does not register smoothStream / delayInMs pacing",
           "reason": "Pins the known production pacing value so shadow detections stay grounded."
         }
       ]
