@@ -8,10 +8,12 @@ import {
   classifyUrl,
   creditName,
   isPlaceholder,
+  mergeAliases,
   needsRebuild,
   pickMatch,
   rebuildCase,
   retryDelayMs,
+  sameRecordingAlternates,
 } from './build-corpus.mjs';
 import { HOLDOUT_SHARE, isHoldout, selectSplit } from './split.mjs';
 
@@ -239,5 +241,76 @@ describe('holdout split', () => {
     assert.equal(dev.length + holdout.length, cases.length);
     assert.deepEqual(selectSplit(cases, 'all'), cases);
     assert.throws(() => selectSplit(cases, 'test'));
+  });
+});
+
+describe('mergeAliases', () => {
+  it('keeps the recalled spelling when the live record spells the artist another way', () => {
+    assert.deepEqual(
+      mergeAliases({ artist: 'Kino', artistAliases: ['Кино'] }, 'Кино'),
+      ['Kino']
+    );
+  });
+
+  it('adds nothing when the live record uses the recalled name', () => {
+    assert.deepEqual(mergeAliases({ artist: 'Daft Punk' }, 'daft punk'), []);
+  });
+
+  it('carries the alias into the rebuilt case', async () => {
+    const result = await rebuildCase(
+      positive('deezer', 'https://www.deezer.com/track/1'),
+      DATE,
+      stubs({ deezer: async () => ({ ...deezerRow, artist: 'Daft-Punk' }) })
+    );
+    assert.deepEqual(result.case.expected.identity.artistAliases, [
+      'Daft Punk',
+    ]);
+  });
+});
+
+describe('sameRecordingAlternates', () => {
+  const isrc = 'GBDUW0000059';
+  const primary = 'https://www.deezer.com/track/3135556';
+
+  it('accepts another release of the same recording', () => {
+    assert.deepEqual(
+      sameRecordingAlternates(primary, isrc, [
+        { isrc, readable: true, url: 'https://www.deezer.com/track/9' },
+      ]),
+      ['https://www.deezer.com/track/9']
+    );
+  });
+
+  it('rejects another ISRC, an unplayable track, the primary itself and a missing answer', () => {
+    assert.deepEqual(
+      sameRecordingAlternates(primary, isrc, [
+        {
+          isrc: 'USXXX0000001',
+          readable: true,
+          url: 'https://www.deezer.com/track/8',
+        },
+        { isrc, readable: false, url: 'https://www.deezer.com/track/7' },
+        { isrc, readable: true, url: primary },
+        null,
+      ]),
+      []
+    );
+  });
+
+  it('records the alternate on the rebuilt case', async () => {
+    const result = await rebuildCase(
+      positive('deezer', 'https://www.deezer.com/track/1'),
+      DATE,
+      stubs({
+        deezerByIsrc: async () => ({
+          isrc: 'GBDUW0000059',
+          readable: true,
+          url: 'https://www.deezer.com/track/9',
+        }),
+      })
+    );
+    assert.deepEqual(result.case.expected.providers.deezer.alternates, [
+      'https://www.deezer.com/track/9',
+    ]);
   });
 });

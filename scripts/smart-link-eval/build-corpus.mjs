@@ -174,6 +174,29 @@ async function deezerRecord(identity) {
   };
 }
 
+/**
+ * Deezer's own track for an ISRC. The same recording often sits on several
+ * releases (single and album), and the engine looks it up this way.
+ */
+async function deezerByIsrc(isrc) {
+  const track = await getJson(`https://api.deezer.com/track/isrc:${isrc}`);
+  if (!track?.id || track?.error) return null;
+  return {
+    isrc: String(track.isrc ?? '').toUpperCase(),
+    readable: track.readable !== false,
+    url: `https://www.deezer.com/track/${track.id}`,
+  };
+}
+
+/** Other Deezer links that carry the same ISRC and play here. */
+export function sameRecordingAlternates(primaryUrl, isrc, rows) {
+  const urls = rows
+    .filter(row => row && row.isrc === isrc && row.readable && row.url)
+    .map(row => row.url)
+    .filter(url => url !== primaryUrl);
+  return [...new Set(urls)];
+}
+
 /** Lucene phrase for a MusicBrainz search field; quotes and backslashes escaped. */
 function phrase(value) {
   return `"${String(value ?? '').replace(/["\\]/g, ' ')}"`;
@@ -254,6 +277,25 @@ async function appleLink(identity) {
   return `https://music.apple.com/us/album/${hit.collectionId}?i=${hit.trackId}`;
 }
 
+/**
+ * The recalled name stays an alias when the live record spells the artist
+ * another way (Kino on Apple, Кино on Deezer): both name the same act.
+ */
+export function mergeAliases(recalled, liveArtist) {
+  const live = String(liveArtist ?? '')
+    .trim()
+    .toLowerCase();
+  const seen = new Set();
+  return [...(recalled.artistAliases ?? []), recalled.artist]
+    .map(name => String(name ?? '').trim())
+    .filter(name => {
+      const key = name.toLowerCase();
+      if (!name || key === live || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 const SOURCE = date => `live: deezer search + track (${date})`;
 
 function present(url, source) {
@@ -262,6 +304,15 @@ function present(url, source) {
 
 function unverified(source) {
   return { status: 'unverified', url: null, source };
+}
+
+function withAlternates(expectation, alternates, date) {
+  if (!alternates.length) return expectation;
+  return {
+    ...expectation,
+    alternates,
+    alternatesSource: `live: deezer track/isrc, same ISRC on another release (${date})`,
+  };
 }
 
 /** Rebuilds one positive case; returns { case } or { excluded: reason }. */
@@ -280,12 +331,11 @@ export async function rebuildCase(testCase, date, fetchers) {
   const identitySource = deezer.source
     ? `live: ${deezer.source} (${date})`
     : SOURCE(date);
+  const artistAliases = mergeAliases(recalled, deezer.artist);
   const identity = {
     isrc: deezer.isrc,
     artist: deezer.artist,
-    ...(recalled.artistAliases?.length
-      ? { artistAliases: recalled.artistAliases }
-      : {}),
+    ...(artistAliases.length ? { artistAliases } : {}),
     title: deezer.title,
     source: identitySource,
   };
@@ -349,7 +399,13 @@ export async function rebuildCase(testCase, date, fetchers) {
     deezer: !deezer.url
       ? unverified('no Deezer track for this ISRC; another version may exist')
       : deezer.readable
-        ? present(deezer.url, identitySource)
+        ? withAlternates(
+            present(deezer.url, identitySource),
+            sameRecordingAlternates(deezer.url, deezer.isrc, [
+              await fetchers.deezerByIsrc?.(deezer.isrc).catch(() => null),
+            ]),
+            date
+          )
         : {
             status: 'absent',
             url: null,
@@ -374,6 +430,7 @@ export async function main(argv = process.argv.slice(2)) {
     deezer: deezerRecord,
     musicBrainz: musicBrainzRecording,
     musicBrainzIdentity,
+    deezerByIsrc,
     apple: appleLink,
     linkIsRecording,
   };
