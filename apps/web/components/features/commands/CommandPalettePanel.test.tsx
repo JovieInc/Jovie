@@ -14,9 +14,16 @@ describe('CommandPalettePanel', () => {
   it('shows the default registry groups with Profile ungated and capped at five per group', () => {
     render(<CommandPalettePanel />);
 
-    expect(
-      screen.getByRole('combobox', { name: 'Command Palette Search' })
-    ).toBeVisible();
+    const input = screen.getByRole('combobox', {
+      name: 'Command Palette Search',
+    });
+    expect(input).toBeVisible();
+    // Marketing critic square-focus-ring: the rounded frame owns focus, not the bare input.
+    expect(input).toHaveAttribute('data-host-drawn', '');
+    expect(input.closest('[data-component="composite-field"]')).toHaveAttribute(
+      'data-shape',
+      'md'
+    );
     expect(screen.getAllByRole('option')).toHaveLength(10);
     expect(screen.getByRole('option', { name: /^Home/ })).toHaveAttribute(
       'aria-selected',
