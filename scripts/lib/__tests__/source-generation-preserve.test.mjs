@@ -18,9 +18,55 @@ import {
   restoreGeneration,
   runSourceGenerationPreserveFromEnv,
 } from '../source-generation-preserve.mjs';
+import {
+  fixture,
+  transaction,
+} from './source-guard-dependency-generation.test-support.mjs';
 
 const DIGEST = 'a'.repeat(64);
 const OTHER_DIGEST = 'b'.repeat(64);
+
+for (const corrupt of [false, true]) {
+  it(`older head without a generation helper uses ${corrupt ? 'reinstall on corruption' : 'the trusted restore'}`, t => {
+    const f = fixture(t, write => write('pnpm-lock.yaml', 'changed lock\n'), {
+      olderHead: true,
+    });
+    const helper = join(f.repo, 'scripts/lib/source-generation-preserve.mjs');
+    const result = transaction(f, {
+      beforeStep(id) {
+        if (id === 'source_generation_preserve') assert.ok(existsSync(helper));
+        if (id !== 'source_generation_restore') return;
+        assert.equal(existsSync(helper), false);
+        if (corrupt) {
+          writeFileSync(helper, 'throw new Error("ran workspace helper");');
+          writeFileSync(
+            join(f.runner, 'source-generation-preserved', MANIFEST_NAME),
+            '{'
+          );
+        }
+      },
+    });
+    assert.equal(
+      result.state.source_generation_preserve.outputs.captured,
+      'true',
+      result.text
+    );
+    assert.equal(result.failed, false, result.text);
+    assert.equal(
+      result.state.source_generation_restore.outputs.restored,
+      String(!corrupt)
+    );
+    assert.equal(
+      result.state.source_head_dependencies.outcome,
+      corrupt ? 'success' : 'skipped'
+    );
+    assert.equal(result.state.source_head_browsers.outcome, 'success');
+    assert.equal(result.state.source_guard_proof.outcome, 'success');
+    assert.equal(f.git('rev-parse', 'HEAD'), f.head);
+    if (corrupt) rmSync(helper);
+    assert.equal(f.git('status', '--porcelain'), '');
+  });
+}
 
 /** @type {{ root: string, workspace: string, preserveDir: string }} */
 let dirs;

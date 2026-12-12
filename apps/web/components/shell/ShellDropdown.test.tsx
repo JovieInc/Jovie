@@ -50,6 +50,10 @@ describe('ShellDropdown', () => {
     expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-orientation');
     expect(screen.getByRole('menu')).toBeInTheDocument();
     const filter = screen.getByLabelText('Filter Dropdown Items');
+    // The CompositeField owns the focus ring around icon, input and clear.
+    expect(
+      filter.closest('[data-component="composite-field"]')
+    ).toHaveAttribute('data-surface', 'shell');
     fireEvent.change(filter, { target: { value: 'spot' } });
     fireEvent.click(screen.getByRole('button', { name: 'Clear Filter' }));
     expect(filter).toHaveValue('');

@@ -189,6 +189,10 @@ describe('WaitlistSpotifySearch', () => {
     renderSearch({ onUrlChange, onArtistNameChange });
 
     const combobox = screen.getByRole('combobox');
+    // The CompositeField pill owns the focus ring around icon and input.
+    expect(
+      combobox.closest('[data-component="composite-field"]')
+    ).toHaveAttribute('data-shape', 'pill');
     await user.type(combobox, 'neon');
     expect(mockSearch).toHaveBeenLastCalledWith('neon');
     expect(combobox).toHaveAttribute('aria-expanded', 'true');
