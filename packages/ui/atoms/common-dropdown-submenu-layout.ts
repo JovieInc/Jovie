@@ -19,7 +19,16 @@ interface SubmenuLayout {
   readonly style: React.CSSProperties;
 }
 
-/** Radix anchors to the inset row; its offsets must reach the outer surface. */
+/**
+ * Radix anchors to the inset row; its offsets must reach the outer surface.
+ *
+ * The offsets depend only on the reading direction, never on the side Radix
+ * picked. Reading `data-side` made a feedback loop: a side-dependent offset
+ * moved the panel, the collision pass flipped it, the flip changed the offset,
+ * and when both sides overflowed by similar amounts (a phone width with a
+ * classic scrollbar on the parent) the panel flipped forever in microtasks and
+ * froze the page.
+ */
 export function measureSubmenuPlacement(
   trigger: HTMLElement,
   content: HTMLElement
@@ -29,7 +38,8 @@ export function measureSubmenuPlacement(
   );
   const triggerBox = trigger.getBoundingClientRect();
   const parentBox = parent?.getBoundingClientRect();
-  const opensLeft = content.dataset.side === 'left';
+  const view = content.ownerDocument.defaultView;
+  const opensLeft = view?.getComputedStyle(trigger).direction === 'rtl';
   const parentInset = parentBox
     ? opensLeft
       ? triggerBox.left - parentBox.left
@@ -55,7 +65,7 @@ export function measureSubmenuPlacement(
   const sideOffset = mustOverlap
     ? parentInset - parentBox.width
     : OVERLAY_SIDE_OFFSET + Math.max(0, parentInset);
-  const computed = content.ownerDocument.defaultView?.getComputedStyle(content);
+  const computed = view?.getComputedStyle(content);
   const topInset =
     (Number.parseFloat(computed?.paddingTop ?? '') || 0) +
     (Number.parseFloat(computed?.borderTopWidth ?? '') || 0);
@@ -125,16 +135,10 @@ export function useSubmenuLayout({
       '[data-slot="common-dropdown-content"], [data-slot="common-dropdown-subcontent"]'
     );
     if (parent) resize.observe(parent);
-    const placement = new MutationObserver(update);
-    placement.observe(content, {
-      attributes: true,
-      attributeFilter: ['data-side'],
-    });
     const viewport = content.ownerDocument.defaultView;
     viewport?.addEventListener('resize', update);
     return () => {
       resize.disconnect();
-      placement.disconnect();
       viewport?.removeEventListener('resize', update);
     };
   }, [content, open, triggerRef]);
