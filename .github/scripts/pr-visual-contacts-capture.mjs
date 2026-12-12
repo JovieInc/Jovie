@@ -4,24 +4,41 @@
  */
 export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
 
+export const PRIMARY_PEOPLE_ROW_HEIGHT = 40;
+
+function isPrimaryPeopleRowMode(mode) {
+  return mode === 'compact' || mode === 'list';
+}
+
+export function hasPrimaryPeopleRowGeometry(mode, heights) {
+  return (
+    isPrimaryPeopleRowMode(mode) &&
+    Array.isArray(heights) &&
+    heights.length > 0 &&
+    heights.every(
+      height =>
+        Number.isFinite(height) &&
+        Math.abs(height - PRIMARY_PEOPLE_ROW_HEIGHT) <= 1
+    )
+  );
+}
+
 /** Read actual row boxes, including skeletons; spacers are not data rows. */
 export async function measurePrimaryPeopleRows(table, timeout = 30_000) {
   await table.waitFor({ state: 'visible', timeout });
-  if ((await table.getAttribute('data-table-row-mode')) !== 'list')
-    throw new Error('Primary people table did not select its list row mode');
+  const rowMode = await table.getAttribute('data-table-row-mode');
+  if (!isPrimaryPeopleRowMode(rowMode))
+    throw new Error('Primary people table did not select a canonical row mode');
   const rows = table.locator('tbody tr.system-b-table-row-height');
   await rows.first().waitFor({ state: 'visible', timeout });
   const rowHeights = await rows.evaluateAll(elements =>
     elements.map(element => element.getBoundingClientRect().height)
   );
-  if (
-    !rowHeights.length ||
-    rowHeights.some(
-      height => !Number.isFinite(height) || Math.abs(height - 44) > 1
-    )
-  )
-    throw new Error('Primary people rows did not render at 44px');
-  return { rowMode: 'list', rowHeights };
+  if (!hasPrimaryPeopleRowGeometry(rowMode, rowHeights))
+    throw new Error(
+      `Primary people rows did not render at ${PRIMARY_PEOPLE_ROW_HEIGHT}px`
+    );
+  return { rowMode, rowHeights };
 }
 
 export async function prepareContactsCapture(page, { timeout = 30_000 } = {}) {

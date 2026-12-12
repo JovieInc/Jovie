@@ -170,7 +170,7 @@ describe('UnifiedTable responsive columns', () => {
 });
 
 describe('UnifiedTable row mode geometry', () => {
-  it('shares dense geometry between loading and data rows', () => {
+  it('shares canonical geometry for the legacy dense alias between loading and data rows', () => {
     const { rerender } = render(
       <UnifiedTable
         data={contacts}
@@ -181,12 +181,12 @@ describe('UnifiedTable row mode geometry', () => {
       />
     );
     const table = screen.getByRole('table');
-    expect(table.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(table.style.getPropertyValue('--table-cell-content-height')).toBe(
-      '24px'
+      '32px'
     );
     expect(table.querySelector('tbody tr')).toHaveStyle({
-      height: '32px',
+      height: '40px',
     });
     rerender(
       <UnifiedTable
@@ -204,7 +204,7 @@ describe('UnifiedTable row mode geometry', () => {
       screen
         .getByRole('table')
         .style.getPropertyValue('--table-cell-content-height')
-    ).toBe('24px');
+    ).toBe('32px');
     expect(roleOrder()).toEqual(['press', 'bookings', 'management']);
   });
 });

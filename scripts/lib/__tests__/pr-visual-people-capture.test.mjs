@@ -162,17 +162,19 @@ const modes = [
   ['contactsSkeleton', 'contacts-chunk-loading'],
 ];
 
+const pageFixture40 = options => pageFixture({ heights: [40, 40], ...options });
 for (const [mode, state] of modes) {
   test(`${mode} measures the real row boxes before certifying desktop coverage`, async () => {
-    const fixture = pageFixture();
+    const rowMode = mode === 'contactsLoading' ? 'list' : 'compact';
+    const fixture = pageFixture40({ rowMode });
     const observed = await preparePeopleCapture(
       fixture.page,
       PEOPLE_CAPTURE_ROUTES[mode]
     );
     assert.deepEqual(observed, {
       state,
-      rowMode: 'list',
-      rowHeights: [44, 44],
+      rowMode,
+      rowHeights: [40, 40],
     });
     assert.equal(
       hasPeopleCaptureState(PEOPLE_CAPTURE_ROUTES[mode], observed, 'desktop'),
@@ -189,14 +191,14 @@ for (const [mode, state] of modes) {
 test('the producer rejects wrong mode, wrong actual row height, and empty tables', async () => {
   for (const options of [
     { rowMode: 'dense' },
-    { heights: [40] },
-    { heights: [44, 32] },
+    { heights: [44] },
+    { heights: [40, 32] },
     { heights: [] },
     { heights: [Number.NaN] },
   ]) {
     await assert.rejects(
       preparePeopleCapture(
-        pageFixture(options).page,
+        pageFixture40(options).page,
         PEOPLE_CAPTURE_ROUTES.audience
       ),
       /Primary people/
@@ -206,7 +208,7 @@ test('the producer rejects wrong mode, wrong actual row height, and empty tables
 
 test('Audience mobile uses its existing cards and loading rows without imposing desktop geometry', async () => {
   for (const [mode, state] of modes.slice(0, 2)) {
-    const fixture = pageFixture({
+    const fixture = pageFixture40({
       rowMode: 'dense',
       heights: [72],
       mobileCount: 3,
@@ -232,7 +234,7 @@ test('Audience mobile uses its existing cards and loading rows without imposing 
     );
     await assert.rejects(
       preparePeopleCapture(
-        pageFixture({ mobileCount: 0 }).page,
+        pageFixture40({ mobileCount: 0 }).page,
         PEOPLE_CAPTURE_ROUTES[mode],
         { viewport: 'mobile' }
       ),
@@ -243,13 +245,13 @@ test('Audience mobile uses its existing cards and loading rows without imposing 
 
 test('Contacts mobile still measures its horizontally scrollable table', async () => {
   const observed = await preparePeopleCapture(
-    pageFixture().page,
+    pageFixture40().page,
     PEOPLE_CAPTURE_ROUTES.contactsLoading,
     { viewport: 'mobile' }
   );
   assert.ok(observed && 'rowMode' in observed && 'rowHeights' in observed);
   assert.equal(observed.rowMode, 'list');
-  assert.deepEqual(observed.rowHeights, [44, 44]);
+  assert.deepEqual(observed.rowHeights, [40, 40]);
 });
 
 test('Audience mobile rejects clipped tab labels and overflowing toolbar controls', async () => {
@@ -264,7 +266,7 @@ test('Audience mobile rejects clipped tab labels and overflowing toolbar control
       PEOPLE_CAPTURE_ROUTES.audienceLoading,
     ]) {
       await assert.rejects(
-        preparePeopleCapture(pageFixture(options).page, route, {
+        preparePeopleCapture(pageFixture40(options).page, route, {
           viewport: 'mobile',
         }),
         /Audience toolbar/
@@ -289,8 +291,8 @@ test('manifest validation requires the matching presentation and measured geomet
   };
   assert.equal(validateCaptureManifest(manifest).ok, false);
   for (const observed of [
-    { state: 'audience-primary-loaded', rowMode: 'list', rowHeights: [44] },
-    { state: 'audience-primary-loading', rowMode: 'list', rowHeights: [40] },
+    { state: 'audience-primary-loaded', rowMode: 'compact', rowHeights: [40] },
+    { state: 'audience-primary-loading', rowMode: 'compact', rowHeights: [44] },
     { state: 'audience-primary-loading', rowMode: 'list', rowHeights: [] },
     { state: 'audience-primary-loading', presentation: 'mobile', rowCount: 3 },
   ]) {
@@ -299,8 +301,8 @@ test('manifest validation requires the matching presentation and measured geomet
   }
   manifest.captures[0].observed = {
     state: 'audience-primary-loading',
-    rowMode: 'list',
-    rowHeights: [44],
+    rowMode: 'compact',
+    rowHeights: [40],
   };
   assert.equal(validateCaptureManifest(manifest).ok, true);
 });
@@ -346,7 +348,7 @@ test('the people-table slice preserves every required capture within the unchang
           : {
               state,
               rowMode: 'list',
-              rowHeights: [44],
+              rowHeights: [40],
               selectedContact: 'Priya Anand',
             };
       return {
@@ -403,16 +405,17 @@ test('unrelated neighbors keep their explicit coverage gap', async () => {
   assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
-  assert.equal(await preparePeopleCapture(pageFixture().page, '/other'), null);
+  const other = await preparePeopleCapture(pageFixture40().page, '/other');
+  assert.equal(other, null);
 });
 
 test('Contacts requires populated data, selects an existing contact, and verifies matching detail', async () => {
-  const { page, events, railWaits } = pageFixture();
+  const { page, events, railWaits } = pageFixture40();
   assert.deepEqual(await prepareContactsCapture(page), {
     state: 'contacts-selected-detail',
     selectedContact: 'Priya Anand',
     rowMode: 'list',
-    rowHeights: [44, 44],
+    rowHeights: [40, 40],
   });
   assert.ok(events.includes('select-existing-contact'));
   assert.ok(events.some(event => event.includes('match:Priya Anand')));
@@ -425,7 +428,7 @@ test('Contacts requires populated data, selects an existing contact, and verifie
 });
 
 test('Contacts cannot certify an opening rail merely because its matching header is visible', async () => {
-  const fixture = pageFixture({ railPhase: 'opening' });
+  const fixture = pageFixture40({ railPhase: 'opening' });
   await assert.rejects(
     prepareContactsCapture(fixture.page, { timeout: 1_200 }),
     /Contact details still opening/
@@ -435,20 +438,20 @@ test('Contacts cannot certify an opening rail merely because its matching header
 });
 
 test('Contacts cannot certify an empty/error table or an unrelated detail rail', async () => {
-  const loading = pageFixture({ loaded: false });
+  const loading = pageFixture40({ loaded: false });
   await assert.rejects(
     prepareContactsCapture(loading.page),
     /Contacts data unavailable/
   );
   assert.equal(loading.events.includes('select-existing-contact'), false);
   await assert.rejects(
-    prepareContactsCapture(pageFixture({ matchingRail: false }).page),
+    prepareContactsCapture(pageFixture40({ matchingRail: false }).page),
     /Selected contact detail missing/
   );
 });
 
 test('Contacts cannot certify an unauthenticated page', async () => {
-  const fixture = pageFixture({ authenticated: false });
+  const fixture = pageFixture40({ authenticated: false });
   await assert.rejects(
     prepareContactsCapture(fixture.page),
     /Authenticated Contacts workspace unavailable/
@@ -456,13 +459,13 @@ test('Contacts cannot certify an unauthenticated page', async () => {
   assert.equal(fixture.events.includes('select-existing-contact'), false);
 });
 
-test('Contacts requires actual 44px rows before selecting a contact', async () => {
+test('Contacts requires actual 40px rows before selecting a contact', async () => {
   for (const options of [
     { rowMode: 'dense' },
-    { heights: [40] },
+    { heights: [44] },
     { heights: [] },
   ]) {
-    const fixture = pageFixture(options);
+    const fixture = pageFixture40(options);
     await assert.rejects(
       prepareContactsCapture(fixture.page),
       /Primary people/
@@ -489,7 +492,7 @@ test('Contacts requires selected-detail evidence even if a PNG was recorded', ()
     state: 'contacts-selected-detail',
     selectedContact: 'Priya Anand',
     rowMode: 'list',
-    rowHeights: [44],
+    rowHeights: [40],
   };
   assert.equal(validateCaptureManifest(manifest).ok, true);
 });

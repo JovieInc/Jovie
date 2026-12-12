@@ -58,7 +58,7 @@ export function ContactsTableSkeleton() {
           <UnifiedTableSkeleton
             columns={CONTACTS_LOADING_COLUMNS}
             skeletonColumnConfig={CONTACTS_SKELETON_COLUMN_CONFIG}
-            rowMode='list'
+            rowMode='compact'
             minWidth={`${TABLE_MIN_WIDTHS.MEDIUM}px`}
             className='text-app'
           />

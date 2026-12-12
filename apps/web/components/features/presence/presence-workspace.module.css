@@ -73,14 +73,7 @@
 }
 @container (max-width: 639px) {
   .identityContainer .table {
-    /* Match the 44px person row and its two-line cell budget. */
-    --table-row-height: 2.75rem !important;
-    --table-cell-content-height: 2.25rem !important;
     table-layout: auto;
-  }
-  .identityContainer .table :global(.system-b-table-row-height) {
-    /* The loading row also carries an inline desktop height. */
-    height: var(--table-row-height) !important;
   }
   .identityContainer .identityNameColumn {
     width: auto !important;
@@ -98,8 +91,8 @@
   }
   .identityContainer .identityLabel {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 1rem 1rem;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     width: 100%;
   }
   .identityContainer .identityLabel > :first-child {
@@ -116,12 +109,13 @@
     line-height: 1rem;
   }
   .identityContainer .mobileStatus {
-    grid-column: 1 / -1;
     line-height: 1rem;
     white-space: nowrap;
   }
   .identityContainer .mobileStatus > span {
     min-height: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     line-height: 1rem;
     white-space: nowrap;
   }

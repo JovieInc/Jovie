@@ -7,7 +7,7 @@ import { PageToolbar } from '@/components/organisms/table/molecules/PageToolbar'
 import { UnifiedTableSkeleton } from '@/components/organisms/table/organisms/UnifiedTableSkeleton';
 import {
   alignment,
-  type TableRowMode,
+  TABLE_CANONICAL_ROW_MODE,
 } from '@/components/organisms/table/table.styles';
 import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import { SKELETON_ROW_COUNT } from '@/lib/constants/layout';
@@ -29,8 +29,8 @@ import type { LibraryReleaseAsset } from './library-data';
  * Library list + catalog share dense 32px rows (DRI-21). Truncate secondary
  * lines in cells; do not fork row height for two-line content.
  */
-export const LIBRARY_LIST_ROW_MODE = 'dense' satisfies TableRowMode;
-export const LIBRARY_CATALOG_ROW_MODE = 'dense' satisfies TableRowMode;
+export const LIBRARY_LIST_ROW_MODE = TABLE_CANONICAL_ROW_MODE;
+export const LIBRARY_CATALOG_ROW_MODE = TABLE_CANONICAL_ROW_MODE;
 export const LIBRARY_TABLE_MIN_WIDTH = '0';
 
 export const LIBRARY_STAGE_CHIP_KEYS = [

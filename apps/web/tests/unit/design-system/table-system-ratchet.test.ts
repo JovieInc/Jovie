@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  resolveTableRowHeightPx,
+  TABLE_CANONICAL_ROW_MODE,
+  TABLE_ROW_MODES,
+  type TableRowMode,
+} from '@/lib/constants/table-row-geometry';
+import {
   type Baseline,
   type Counts,
   inspectSource,
@@ -37,12 +43,28 @@ describe('one table system ratchet', () => {
     ]);
   });
 
+  it('keeps every named and legacy height on the 40px row contract', () => {
+    const canonical = TABLE_ROW_MODES[TABLE_CANONICAL_ROW_MODE];
+    expect(canonical.rowHeight).toBe(40);
+    for (const [key, dimensions] of Object.entries(TABLE_ROW_MODES)) {
+      const mode = key as TableRowMode;
+      expect(dimensions, mode).toEqual(canonical);
+      expect(resolveTableRowHeightPx(mode), mode).toBe(canonical.rowHeight);
+    }
+    expect(resolveTableRowHeightPx()).toBe(canonical.rowHeight);
+    for (const height of [32, 44]) {
+      expect(resolveTableRowHeightPx(undefined, height)).toBe(
+        canonical.rowHeight
+      );
+    }
+  });
+
   it('accepts canonical tables, ordinary CSS grids, and non-code references', () => {
     const fixture = `
       // An explanatory comment can refer to <table>.
       const selector = 'table, [role="grid"]';
       const markup = '<table><tbody/></table>';
-      const Grid = () => <div className="grid"><UnifiedTable rowMode="dense" /></div>;
+      const Grid = () => <div className="grid"><UnifiedTable rowMode="compact" /></div>;
     `;
     expect(inspectSource('components/Canonical.tsx', fixture)).toEqual({
       rawTable: 0,
@@ -57,7 +79,7 @@ describe('one table system ratchet', () => {
     kind => {
       expect(
         overBaseline(current[kind], baseline[kind]),
-        'Use the canonical table in @/components/organisms/table and a named rowMode.'
+        'Use the canonical 40px table in @/components/organisms/table.'
       ).toEqual([]);
     }
   );

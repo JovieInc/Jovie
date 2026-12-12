@@ -414,7 +414,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       chrome='shell'
       isSelected={isSelected}
       interactive
-      style={tableRowModeStyle('list')}
+      style={tableRowModeStyle()}
       className={cn(
         'group/row flex items-center gap-3 overflow-hidden rounded-none border-y-0',
         alignment.rowHeight,
