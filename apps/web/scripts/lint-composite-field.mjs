@@ -18,6 +18,11 @@
  * only, never around the icon and the whole field. The fix is the same:
  * CompositeField, or the DS `Input` inside `InputGroup` for an inset icon.
  *
+ * And the host-drawn build: a `HostDrawnInput` or `HostDrawnTextarea` text
+ * control paints nothing of its own, so outside a CompositeField (or a DS
+ * frame that renders one, such as OnboardingToolField) only the site-wide
+ * base ring can show, square around the bare text box.
+ *
  * Ratchet: existing offenders live in composite-field.baseline.json and the
  * count can only go down. Migrate an offender to CompositeField, then run
  * `--update`. A new offender fails the gate.
@@ -37,7 +42,10 @@ const webRoot = join(here, '..');
 const repoRoot = join(webRoot, '..', '..');
 export const BASELINE_PATH = join(webRoot, 'composite-field.baseline.json');
 
-const INPUT_TAG = /<(?:input|textarea|Input|Textarea)\b/g;
+const INPUT_TAG =
+  /<(?:input|textarea|Input|Textarea|HostDrawnInput|HostDrawnTextarea)\b/g;
+/** DS frames that render CompositeField around their children. */
+const FRAME_HOSTS = /<(?:CompositeField|OnboardingToolField)\b/;
 export const DROPS_OWN_FOCUS =
   /(?:^|[\s'"`:])(?:focus(?:-visible)?:)?(?:outline-none|outline-0|ring-0|shadow-none)(?=[\s'"`!]|$)|\[outline:\s*none\]|focus(?:-visible)?:!?ring-0/;
 
@@ -59,17 +67,31 @@ export function borrowsFrame(tag) {
   return !ownBorder.test(tag);
 }
 
+/**
+ * A host-drawn text control: it paints no surface or ring, so it needs a
+ * CompositeField frame. Hidden, file, range and choice controls are exempt.
+ */
+export function hostDrawnText(tag) {
+  if (!/^<HostDrawn(?:Input|Textarea)\b/.test(tag)) return false;
+  if (NON_TEXT_TYPE.test(tag) || /\bvisuallyHidden\b/.test(tag)) return false;
+  return !/className=['"{][^'"}]*\b(?:hidden|sr-only)\b/.test(tag);
+}
+
 /** @returns {{ line: number, snippet: string }[]} */
 export function findOffenders(source) {
-  if (/\bCompositeField\b/.test(source)) return [];
+  if (/\bCompositeField\b/.test(source) || FRAME_HOSTS.test(source)) {
+    return [];
+  }
   const offenders = [];
   for (const match of source.matchAll(INPUT_TAG)) {
     const rest = source.slice(match.index, match.index + 1600);
-    const end = rest.search(/\/>|<\/(?:input|textarea|Input|Textarea)>/);
+    const end = rest.search(
+      /\/>|<\/(?:input|textarea|Input|Textarea|HostDrawnInput|HostDrawnTextarea)>/
+    );
     const tag = end === -1 ? rest : rest.slice(0, end);
     const line = source.slice(0, match.index).split('\n').length;
     const snippet = tag.split('\n')[0].trim().slice(0, 80);
-    if (borrowsFrame(tag)) {
+    if (borrowsFrame(tag) || hostDrawnText(tag)) {
       offenders.push({ line, snippet });
       continue;
     }
@@ -123,7 +145,7 @@ export function compareToBaseline(counts, baseline) {
   for (const [file, count] of Object.entries(counts)) {
     if (count > (baseline[file] ?? 0)) {
       problems.push(
-        `${file}: ${count} input(s) drop their own focus treatment or borrow a parent's frame outside CompositeField (baseline ${baseline[file] ?? 0}). Wrap the icon/prefix and the input in <CompositeField> from @jovie/ui/atoms/composite-field (or use the DS Input inside InputGroup for an inset icon) so the focus ring wraps the whole field.`
+        `${file}: ${count} input(s) drop their own focus treatment or borrow a parent's frame outside CompositeField (baseline ${baseline[file] ?? 0}). Wrap the icon/prefix and the input in <CompositeField> from @jovie/ui/atoms/composite-field (or use the DS Input inside InputGroup for an inset icon) so the focus ring wraps the whole field. A HostDrawnInput or HostDrawnTextarea paints nothing of its own and always needs that frame.`
       );
     }
   }

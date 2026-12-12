@@ -127,6 +127,10 @@ export const stories = [
     'home/HeroSpotifySearch.states.stories.tsx',
     'marketing-sections-herospotifysearch-states--long-content-name',
   ],
+  [
+    'home/claim-handle/ClaimHandleForm.tsx',
+    'marketing-forms-claimhandleform--hero',
+  ],
   ['landing/VoiceDemoVisual.tsx', 'marketing-landing-voicedemovisual--playing'],
   [
     'library-share/LibraryShareAssetLayouts.tsx',

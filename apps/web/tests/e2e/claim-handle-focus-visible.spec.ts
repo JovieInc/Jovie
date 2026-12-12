@@ -32,13 +32,11 @@
  * stops matching the instant the element blurs) keeps a stable reference
  * to the same DOM node across the focus/blur sample.
  *
- * The ring lives ON the input (focus-ring-themed), matching what the
- * production check measures. A `:has()` variant that drew the ring on the
- * field frame instead (merged 2026-10-23) left the input's own computed
- * styles unchanged focus-to-blur and red the exact marketing-routes
- * screenshot check on home/pay/product — the frame ring is real but
- * invisible to a check that samples the focused control itself, so the
- * input-owned ring is the canonical form for standalone claim fields.
+ * History: the ring used to live ON the input (focus-ring-themed) because
+ * the production check only sampled the focused control. Since #23562 that
+ * check also reads the closest composite-field ancestor, and ClaimHandleForm
+ * now sits inside a CompositeField like the /product claim pill, so the ring
+ * follows the row radius instead of drawing a square inside it.
  *
  * Composite-field resolution (founder-directed 2026-10-28, #23562): claim
  * fields rebuilt on CompositeField (e.g. /product) paint no input ring by

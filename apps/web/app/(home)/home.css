@@ -6443,7 +6443,7 @@ body:has(.home-viewport)::-webkit-scrollbar {
    SYSTEM B HOME CLAIM HANDLE PRIMITIVES
    ============================================ */
 
-.system-b-claim-handle-row {
+.system-b-claim-handle-form > [data-component="composite-field"] {
   min-height: 52px;
   overflow: visible;
   border: 1px solid
@@ -6462,7 +6462,8 @@ body:has(.home-viewport)::-webkit-scrollbar {
     var(--ds-motion-cinematic-easing);
 }
 
-.system-b-claim-handle-row[data-size="hero"] {
+.system-b-claim-handle-form[data-size="hero"]
+  > [data-component="composite-field"] {
   min-height: 56px;
   border-color: color-mix(
     in oklab,
@@ -6478,7 +6479,8 @@ body:has(.home-viewport)::-webkit-scrollbar {
   padding: 0.35rem;
 }
 
-.system-b-claim-handle-row[data-size="display"] {
+.system-b-claim-handle-form[data-size="display"]
+  > [data-component="composite-field"] {
   min-height: 88px;
   border-width: 1.5px;
   border-radius: 1.4rem;
@@ -6490,7 +6492,8 @@ body:has(.home-viewport)::-webkit-scrollbar {
   padding: 0.375rem;
 }
 
-.system-b-claim-handle-row[data-available="true"] {
+.system-b-claim-handle-form[data-available="true"]
+  > [data-component="composite-field"] {
   border-color: color-mix(
     in oklab,
     var(--system-b-app-frame-seam) 76%,
@@ -6558,8 +6561,13 @@ body:has(.home-viewport)::-webkit-scrollbar {
   color: var(--color-text-primary-token);
 }
 
-html:not(.dark) .system-b-claim-handle-row,
-html:not(.dark) .system-b-claim-handle-row :where(input, button, span) {
+html:not(.dark)
+  .system-b-claim-handle-form
+  > [data-component="composite-field"],
+html:not(.dark)
+  .system-b-claim-handle-form
+  > [data-component="composite-field"]
+  :where(input, button, span) {
   transition: none !important;
 }
 
@@ -6576,7 +6584,8 @@ html:not(.dark) .system-b-claim-handle-row :where(input, button, span) {
 }
 
 @media (min-width: 640px) {
-  .system-b-claim-handle-row[data-size="display"] {
+  .system-b-claim-handle-form[data-size="display"]
+    > [data-component="composite-field"] {
     padding: var(--space-2);
   }
 }
