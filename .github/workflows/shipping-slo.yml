@@ -1,4 +1,5 @@
 name: Shipping SLO Ratchet
+# github-token-budget: 105 calls/run - four completed workflow windows, one staging window and at most 100 staging job lists
 # clock-class: upstream-advisory
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Devin
@@ -44,6 +45,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  golden-path-gates:
+    name: Golden Path gate ratchets (JOV-17307)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Compare completed runs and executed staging jobs against measured floors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/golden-path-gates.mts
+
   measure:
     name: Measure shipping SLOs and evaluate ratchet
     runs-on: ubuntu-latest
