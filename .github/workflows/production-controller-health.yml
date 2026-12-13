@@ -22,12 +22,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prod-pause:
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   recover:
     name: Recover one exact controller generation
+    needs: prod-pause
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       GH_API_HOLD_BUDGET_SECONDS: '480'
+      PROD_DEPLOY_PAUSED_SKIP: ${{ needs.prod-pause.outputs.skip_prod_http }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -145,7 +154,9 @@ jobs:
           # so the bounded marker-recovery workflow is the only remaining
           # proof path for a still-deployed but superseded generation.
           deployed_sha=""
-          if deployed_build_info="$(curl --fail --silent --show-error \
+          if [ "${PROD_DEPLOY_PAUSED_SKIP:-}" = "true" ]; then
+            echo "::warning::Prod deploy pause skip; canonical build-info HTTP omitted."
+          elif deployed_build_info="$(curl --fail --silent --show-error \
             --connect-timeout 5 --max-time 15 \
             "https://jov.ie/api/health/build-info" 2>/dev/null)"; then
             deployed_sha="$(jq -r '.commitSha // empty' <<<"$deployed_build_info" 2>/dev/null || true)"

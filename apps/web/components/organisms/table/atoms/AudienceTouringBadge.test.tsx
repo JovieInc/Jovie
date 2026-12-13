@@ -14,6 +14,9 @@ describe('AudienceTouringBadge', () => {
 
     expect(screen.getByText('Austin, TX')).toBeInTheDocument();
     expect(
+      screen.getByRole('group', { name: /^Upcoming show in Austin/ })
+    ).toHaveAttribute('data-muted', 'true');
+    expect(
       screen.getByTitle(/^Upcoming show in Austin, TX on Nov \d+$/)
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);

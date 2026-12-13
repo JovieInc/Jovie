@@ -10,6 +10,10 @@ import {
   readStorybookAliases,
 } from '../component-render-closure.mjs';
 import {
+  renderReceiptCurrent,
+  snapshotRenderInputs,
+} from '../component-render-inputs.mjs';
+import {
   reusableReceipts,
   shardCount,
 } from '../component-story-evidence-lib.mjs';
@@ -81,6 +85,43 @@ const digests = ({ bindings }) =>
   Object.fromEntries([...bindings].map(([path, b]) => [path, b.digest]));
 
 describe('per-component render closure (jovie.component-render-inputs/v2)', () => {
+  it.each(['blob-upload', 'constants'])(
+    'invalidates existing bindings when the shared upload %s changes',
+    helper => {
+      const f = fixture();
+      const upload = `apps/web/app/api/images/upload/lib/${helper}.ts`;
+      f.put(upload, 'export const value = 1;');
+      f.put(
+        'apps/web/components/card.fixture.ts',
+        `import { value } from '@/app/api/images/upload/lib/${helper}';
+export const fixture = { value };`
+      );
+      const before = f.bind().bindings;
+      const globalBefore = snapshotRenderInputs(f.root).binding;
+
+      f.put(upload, 'export const value = 2;');
+
+      const after = f.bind().bindings;
+      const globalAfter = snapshotRenderInputs(f.root).binding;
+      assert.equal(after.get(CARD).scope, 'closure');
+      assert.equal(after.get(BUTTON).digest, before.get(BUTTON).digest);
+      for (const [previous, current] of [
+        [before.get(CARD), after.get(CARD)],
+        [globalBefore, globalAfter],
+      ]) {
+        const receipt = { sourceHash: 'same-source', renderInputs: previous };
+        assert.equal(
+          renderReceiptCurrent(receipt, 'same-source', previous),
+          true
+        );
+        assert.equal(
+          renderReceiptCurrent(receipt, 'same-source', current),
+          false
+        );
+      }
+    }
+  );
+
   it('binds each component to its own imports, story files and Storybook mocks', () => {
     const f = fixture();
     const result = f.bind();

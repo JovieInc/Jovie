@@ -7,6 +7,7 @@ import {
 } from '@/components/marketing';
 import { MarketingFooterCta } from '@/components/site/MarketingFooterCta';
 import { APP_ROUTES } from '@/constants/routes';
+import { CLI_WORKFLOWS_INTRO } from '@/data/marketing/cliLandingCopy';
 
 export const CLI_HEADLINE = 'Jovie, for your agents.';
 export const CLI_SUBTITLE =
@@ -90,35 +91,30 @@ const CLI_JAVASCRIPT_CLIENT = {
 const profile = await fetchArtist('tim');`,
 } as const;
 
+/** Workflow-oriented copy only — commands live once in CLI Reference below. */
 const CLI_JOBS = [
   {
     title: 'Give a creator a profile',
-    command: 'jovie profile create <spotify-artist-url>',
     body: 'Create a Jovie profile from a Spotify artist link. You get the profile URL and a claim link the creator opens to take ownership.',
   },
   {
     title: 'Plug Jovie into an agent',
-    command: 'npx -y @jovie/cli mcp',
-    body: 'Run the same commands as MCP tools, or run jovie init to install the Jovie skill into every agent on this machine.',
+    body: 'Run the documented commands as MCP tools, or run jovie init to install the Jovie skill into every agent on this machine.',
   },
   {
     title: 'Get a profile',
-    command: 'jovie artist get <username>',
     body: 'Fetch the structured public profile for a real Jovie username. Add --json when you want to pipe the response into another tool.',
   },
   {
     title: 'Give a profile to an agent',
-    command: 'jovie artist llms <username>',
     body: 'Fetch the profile’s public llms.txt context so an agent can understand the creator without scraping a profile page.',
   },
   {
     title: 'Build against Jovie',
-    command: 'jovie api openapi',
     body: 'Read the canonical public OpenAPI contract directly from the terminal.',
   },
   {
     title: 'Give Jovie to an agent',
-    command: 'jovie docs llms',
     body: 'Fetch Jovie’s machine-readable documentation. Use --full when the complete documentation context is useful.',
   },
 ] as const;
@@ -187,28 +183,21 @@ export function CliLandingPage() {
               >
                 What You Can Do
               </h2>
-              <div className='mt-6 space-y-8'>
+              <p className='text-pretty mt-4 text-base leading-relaxed text-secondary-token'>
+                {CLI_WORKFLOWS_INTRO}
+              </p>
+              <ul className='mt-6 space-y-6'>
                 {CLI_JOBS.map(item => (
-                  <article key={item.title}>
+                  <li key={item.title}>
                     <h3 className='text-pretty text-base font-semibold text-primary-token'>
                       {item.title}
                     </h3>
-                    <section
-                      aria-label={`${item.title} command`}
-                      className='mt-3 overflow-x-auto rounded-xl border border-subtle bg-surface-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-                      // biome-ignore lint/a11y/noNoninteractiveTabindex: long commands scroll sideways on narrow screens and need a keyboard entry point (axe scrollable-region-focusable)
-                      tabIndex={0}
-                    >
-                      <pre className='p-4 text-sm leading-relaxed text-primary-token'>
-                        <code>{item.command}</code>
-                      </pre>
-                    </section>
-                    <p className='mt-3 text-sm leading-relaxed text-secondary-token'>
+                    <p className='text-pretty mt-2 text-sm leading-relaxed text-secondary-token'>
                       {item.body}
                     </p>
-                  </article>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </section>
 
             <section id='reference' aria-labelledby='reference-heading'>

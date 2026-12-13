@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { expect, waitFor, within } from 'storybook/test';
+import { ArtworkFaceReviewPanel } from '@/app/app/(shell)/releases/[releaseId]/tasks/ArtworkFaceReviewPanel';
 import { queryKeys } from '@/lib/queries';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
 import { ReleaseTaskPage, ReleaseTaskPageSkeleton } from './ReleaseTaskPage';
@@ -102,4 +104,45 @@ export const UpNext: Story = {};
 
 export const Loading: Story = {
   render: () => <ReleaseTaskPageSkeleton />,
+};
+
+const artworkUrl = '/img/releases/love-dont-let-me-down.webp';
+const reviewedAt = '2026-09-01T00:00:00.000Z';
+
+export const ArtworkFaceReview: Story = {
+  args: {
+    releaseTitle: 'Love Don’t Let Me Down',
+    artworkFaceReview: (
+      <ArtworkFaceReviewPanel
+        releaseId={releaseId}
+        artworkUrl={artworkUrl}
+        savedReview={{
+          artworkUrl,
+          reviewedAt,
+          assessment: {
+            kind: 'faces',
+            faces: [{ label: 'Center', decision: 'swap' }],
+          },
+        }}
+        saveReview={async (_releaseId, input) => ({
+          review: { ...input, reviewedAt },
+        })}
+      />
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const review = within(canvasElement).getByRole('region', {
+      name: 'Artwork Face Review',
+    });
+    const artwork = within(review).getByRole<HTMLImageElement>('img', {
+      name: 'Release artwork',
+    });
+    await waitFor(() => expect(artwork.naturalWidth).toBeGreaterThan(0));
+    await expect(within(review).getByRole('combobox')).toHaveValue('swap');
+    await expect(
+      within(review).getByText(
+        'Artwork review saved. Unresolved faces block Canvas.'
+      )
+    ).toBeVisible();
+  },
 };

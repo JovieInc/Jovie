@@ -28,8 +28,10 @@ a group runs about 47). Raising it starves groups. It is not a tuning knob (#240
 
 ## Invariants
 
-1. **Never jump the queue.** Re-enqueue only at the back. The one exception is a revert of a named
-   culprit commit (see [Revert first](#revert-first)): it carries `compounding` and Green Enroll jumps it.
+1. **Never jump the queue yourself.** Re-enqueue only at the back. Bounded automatic jumps are
+   allowed only for verified `compounding` PRs through Green Enroll (`jump: true` under
+   `scripts/lib/compounding-queue-jump.mjs` caps). Reverts of a named culprit (see
+   [Revert first](#revert-first)) carry `compounding` + `main-red-revert` and use that path.
 2. **Dequeue only a proven culprit.** Proof means a reproduction: the failing signal passes on
    `origin/main` and fails on `origin/main` plus the candidate PR, in a scratch worktree. Log
    similarity is not proof.

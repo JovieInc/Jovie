@@ -34,7 +34,7 @@ set -uo pipefail
 GITHUB_WORKSPACE="${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}"
 REPO_ROOT="$GITHUB_WORKSPACE"
 CANARY_BASE_URL='https://staging.jov.ie'
-CANARY_TEST_PRICE='price_1USkjzASl9B9udHvEYkZLYZp'
+CANARY_TEST_PRICE="${STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY:-}"
 WALK_STEPS="${WALK_STEPS:-surface,claim-checkout}"
 WALK_EXPECTED_SHA="${WALK_EXPECTED_SHA:-}"
 TMP_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
@@ -137,6 +137,7 @@ if wants surface; then
     CANARY_BASE_URL="$CANARY_BASE_URL" CANARY_TEST_PRICE="$CANARY_TEST_PRICE" node - <<'NODE'
 const host = process.env.CANARY_BASE_URL.replace(/\/$/, '');
 const price = process.env.CANARY_TEST_PRICE;
+if (!price) throw new Error('Stripe test price is missing from Preview – jovie configuration.');
 const get = async (path) => {
   const res = await fetch(`${host}${path}`, { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`${path} HTTP ${res.status}`);
@@ -170,7 +171,7 @@ const options = await (await get('/api/stripe/pricing-options')).json();
 const ids = (options.pricingOptions || []).map((o) => o.priceId);
 if (!ids.includes(price)) {
   console.error(
-    `::error::Canary TEST surface pricing-options missing dogfood TEST price ${price}; refusing paid walk.`
+    `::error::Canary TEST surface pricing-options missing configured Stripe TEST price; refusing paid walk.`
   );
   process.exit(1);
 }
@@ -342,7 +343,7 @@ if wants claim-checkout; then
         STRIPE_SECRET_KEY="${STRIPE_SECRET_KEY:-}" \
         STRIPE_WEBHOOK_SECRET="${STRIPE_WEBHOOK_SECRET:-}" \
         STRIPE_TEST_ACCOUNT_ID=acct_1T1DV0ASl9B9udHv \
-        STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY=price_1USkjzASl9B9udHvEYkZLYZp \
+        STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY="$CANARY_TEST_PRICE" \
         node --import tsx "$GITHUB_WORKSPACE/apps/web/scripts/run-staging-canary.ts" -- \
           node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
             pnpm exec playwright test tests/e2e/canary-claim-checkout.spec.ts --project=chromium --no-deps --reporter=line,json --workers=1

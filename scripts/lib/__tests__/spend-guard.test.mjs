@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -194,6 +195,7 @@ test('missing token, failed provider and malformed report produce a red actionab
     assert.equal(r.status, 1, r.stderr);
     assert.match(r.output, /read_status=unavailable/);
     assert.match(r.output, /alert=true/);
+    assert.match(r.output, /remediation_required=true/);
     assert.equal(r.report.spentUsd, null);
     assert.equal(r.report.readStatus, 'unavailable');
     assert.match(r.report.message, /unknown/);
@@ -202,6 +204,19 @@ test('missing token, failed provider and malformed report produce a red actionab
   assert.equal(healthy.status, 0, healthy.stderr);
   assert.match(healthy.output, /read_status=success/);
   assert.match(healthy.output, /alert=false/);
+  assert.match(healthy.output, /remediation_required=false/);
+  const drift = runStep('Evaluate spend', {
+    FIXTURE_REPORT: JSON.stringify({
+      alert: false,
+      message: 'healthy fixture',
+      budgetDrift: 'Vercel team budget drift: registry $100, live $250',
+    }),
+  });
+  assert.equal(drift.status, 0, drift.stderr);
+  assert.match(drift.output, /read_status=success/);
+  assert.match(drift.output, /alert=false/);
+  assert.match(drift.output, /remediation_required=true/);
+  assert.match(drift.output, /remediation_detail=.*registry \$100, live \$250/);
 });
 
 test('Slack requires an available webhook, successful HTTP and the acceptance body', () => {
@@ -227,38 +242,103 @@ test('protection failures still reach existing notification and remediation step
   );
   assert.match(
     stepSource('File or resolve spend remediation'),
-    /if: \$\{\{ !cancelled\(\) && steps.spend.outputs.alert != '' \}\}/
+    /if: \$\{\{ !cancelled\(\) && steps.spend.outputs.remediation_required != '' \}\}/
   );
 });
 
-test('a failed current-day project read cannot produce a successful CLI report', () => {
+test('CLI reports live budget drift and pace against the advisory target, and fails closed on blind reads', () => {
   const dir = mkdtempSync(join(tmpdir(), 'spend-provider-test-'));
   try {
+    mkdirSync(join(dir, 'scripts/lib'), { recursive: true });
+    mkdirSync(join(dir, 'ops/registry'), { recursive: true });
+    const cli = join(dir, 'scripts/spend-guard.mjs');
+    copyFileSync(new URL('../../spend-guard.mjs', import.meta.url), cli);
+    const library = join(dir, 'scripts/lib/spend-guard.mjs');
+    copyFileSync(new URL('../spend-guard.mjs', import.meta.url), library);
+    writeFileSync(
+      join(dir, 'ops/registry/vercel-projects.json'),
+      '{"team":"fixture","budget":{"cycleStartDay":15},"projects":{}}'
+    );
+    const setRegistryCap = amountUsd =>
+      writeFileSync(
+        join(dir, 'ops/registry/spend.json'),
+        `{"providers":[{"id":"vercel-team-usage","cap":{"amountUsd":${amountUsd}}}]}`
+      );
+    setRegistryCap(100);
+
     const provider = join(dir, 'vercel-fixture');
     writeFileSync(
       provider,
-      `#!${process.execPath}\nconst args = process.argv.slice(2);\nif (args[0] === 'budgets') console.log(JSON.stringify({budgets:[{scope:'team',amount:100}]}));\nelse if (args.includes('--breakdown')) console.log(JSON.stringify({breakdown:{data:[{periodKey:'2026-11-11',services:[{cost:1}]}]}}));\nelse if (args.includes('--group-by')) {\nif (args.includes('2026-11-12')) process.exit(42);\nconsole.log(JSON.stringify({groupBy:{data:[]}}));\n} else console.log(JSON.stringify({services:[{cost:1}],projects:[],deployments:[]}));\n`,
+      `#!${process.execPath}
+const args = process.argv.slice(2);
+if (args.includes('--apply') || args.includes('PATCH')) process.exit(91);
+if (args.includes('budgets')) {
+  if (process.env.FIXTURE_READ === 'budget') {
+    console.log(JSON.stringify({ budget: null }));
+  } else {
+    console.log(JSON.stringify({ budget: { scope: 'team', amount: 250, amountUnit: 'usd' }, spend: { currentSpend: 40 } }));
+  }
+} else if (args.includes('--breakdown')) {
+  const data = Array.from({ length: 8 }, (_, i) => ({
+    periodKey: '2026-12-' + String(i + 1).padStart(2, '0'),
+    services: [{ name: "CDN Requests", cost: i === 7 ? 100 : 10 }],
+  }));
+  console.log(JSON.stringify({ breakdown: { data } }));
+} else if (args.includes('--group-by')) {
+  if (process.env.FIXTURE_READ === 'project' && args.includes('2026-12-08')) process.exit(42);
+  console.log(JSON.stringify({ groupBy: { data: [] } }));
+} else {
+  console.log(JSON.stringify({ projects: [], deployments: [] }));
+}
+`,
       { mode: 0o755 }
     );
-    const result = spawnSync(
-      process.execPath,
-      [
-        new URL('../../spend-guard.mjs', import.meta.url).pathname,
-        '--now',
-        '2026-11-12T20:00:00Z',
-      ],
-      {
+    const run = fixtureRead =>
+      spawnSync(process.execPath, [cli, '--now', '2026-12-08T20:00:00Z'], {
         encoding: 'utf8',
         timeout: 5000,
         env: {
           ...process.env,
           VERCEL_BIN: provider,
+          FIXTURE_READ: fixtureRead,
           VERCEL_TOKEN: 'fixture-only',
         },
-      }
+      });
+    const healthy = run('healthy');
+    assert.equal(healthy.status, 0, healthy.stderr);
+    const report = JSON.parse(healthy.stdout);
+    assert.equal(report.budgetUsd, 250);
+    assert.equal(report.spentUsd, 40);
+    assert.equal(report.registryUsd, 100);
+    assert.match(report.budgetDrift, /registry \$100, live \$250/);
+    assert.equal(report.paceTargetUsd, 100);
+    assert.equal(report.paceProjection.ratePerDayUsd, 10);
+    assert.equal(report.paceProjection.projectedPauseDate, '2026-12-14');
+    assert.equal(report.projection.projectedPauseDate, null);
+    assert.deepEqual(report.previousClosedDay, {
+      day: '2026-12-07',
+      spentUsd: 10,
+    });
+    assert.match(
+      report.message,
+      /cycle-end \$105.00.*\$100 crossing: 2026-12-14/
     );
-    assert.notEqual(result.status, 0);
-    assert.equal(result.stdout, '');
+
+    setRegistryCap(250);
+    const reconciled = run('healthy');
+    assert.equal(reconciled.status, 0, reconciled.stderr);
+    const alignedReport = JSON.parse(reconciled.stdout);
+    assert.equal(alignedReport.registryUsd, 250);
+    assert.equal(alignedReport.budgetDrift, null);
+    assert.equal(alignedReport.paceTargetUsd, 100);
+    assert.deepEqual(alignedReport.paceProjection, report.paceProjection);
+
+    for (const blindRead of ['budget', 'project']) {
+      const result = run(blindRead);
+      assert.notEqual(result.status, 0);
+      assert.equal(result.stdout, '');
+      assert.doesNotMatch(result.stderr, /fixture-only/);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -278,7 +358,7 @@ test('projection finds the pause date from the trailing rate', () => {
     spentUsd: 80,
     budgetUsd: 100,
     periodEnd: '2026-11-14',
-    now: new Date('2026-10-28T00:00:00Z'),
+    now: new Date('2026-10-28T12:00:00Z'),
   });
   assert.equal(p.ratePerDayUsd, 5);
   assert.equal(p.projectedPauseDate, '2026-11-01');

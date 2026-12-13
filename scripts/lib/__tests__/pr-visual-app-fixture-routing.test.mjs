@@ -22,6 +22,39 @@ const FOUNDER_FUNNEL_FILES = [
 // render fixture of the actual component, never fail open or closed as an
 // unsupported surface.
 describe('app render fixture routing', () => {
+  it.each([
+    [
+      'SpotifyAccountIdentity.tsx',
+      'features-admin-spotifyaccountidentity--display-name',
+    ],
+    [
+      'waitlist-table/AdminWaitlistTableUnified.stories.tsx',
+      'admin-tables-waitlist--identity-links',
+    ],
+    [
+      'waitlist-table/utils/column-renderers.tsx',
+      'admin-tables-waitlist--identity-links',
+    ],
+  ])('routes admin %s to a populated story', (file, story) => {
+    const plan = routeChangedFiles([
+      `apps/web/components/features/admin/${file}`,
+    ]);
+    expect(plan.routes).toEqual([`/iframe.html?id=${story}&viewMode=story`]);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
+  it('routes Markdoc and Streamdown to the populated chat fixture', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/chat/markdoc.ts',
+        'apps/web/lib/markdown/streamdown-config.ts',
+      ])
+    ).toMatchObject({
+      routes: ['/renders/surfaces/chat-tool-result'],
+      review_status: 'advisory',
+    });
+  });
+
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
     const otherOperatorFile = 'apps/web/app/app/(shell)/admin/example/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {

@@ -142,7 +142,7 @@ struct AppRouteManifestTests {
     #expect(source.contains(#".accessibilityIdentifier("shell-drawer-open")"#))
     #expect(source.contains(#".accessibilityIdentifier("shell-actions-menu")"#))
     #expect(source.contains("Text(selectedTab.title)"))
-    #expect(source.contains(#".accessibilityIdentifier("shell-vlog-open")"#))
+    #expect(source.contains("VlogShellActions(record: openQuickVlogMode)"))
     #expect(source.contains(#".accessibilityIdentifier("shell-talk-fab")"#))
     #expect(source.contains(#".accessibilityLabel("Open Settings")"#))
     #expect(!source.contains("TabView"), "chat-first shell must not mount a TabView")

@@ -309,6 +309,15 @@ export const MARKETING_PAGE_CONTRACTS = {
       'developer reads the CLI installation and public artist command examples',
     primaryCta: START_CTA,
   },
+  '(marketing)/compare/page.tsx': {
+    routeGlob: '(marketing)/compare/page.tsx',
+    copyScope: 'editorial',
+    url: APP_ROUTES.COMPARE,
+    job: 'help visitors pick a Jovie comparison that matches their current tool',
+    proof: 'published comparison list and fit summaries',
+    successEvent: 'visitor opens a relevant comparison page',
+    primaryCta: START_CTA,
+  },
   '(marketing)/compare/[slug]/page.tsx': {
     routeGlob: '(marketing)/compare/[slug]/page.tsx',
     copyScope: 'editorial',

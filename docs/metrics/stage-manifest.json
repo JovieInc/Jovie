@@ -1167,6 +1167,7 @@
       "vs-linktree-claims.yml": "weekly claim re-measure of public pages, not a delivery stage",
       "production-controller-health.yml": "controller liveness monitor; measures the controller, not a stage",
       "postdeploy-probes.yml": "manual re-run of production probes; production-controller.yml owns the stage",
+      "prod-deploy-paused-skip.yml": "reusable workflow_call pause gate; parent monitors own delivery stages",
       "desktop-release.yml": "desktop app release; gap tracked in the stage gap audit",
       "jovie-agent-release.yml": "agent package release; gap tracked in the stage gap audit",
       "ios-testflight.yml": "Jovie iOS TestFlight; gap tracked in the stage gap audit",

@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSetHeaderActions } from '@/contexts/HeaderActionsContext';
 import { SIDEBAR_PERSIST_DEBOUNCE_MS } from '@/hooks/useSidebarPreferencePersist';
@@ -17,6 +17,7 @@ import { AuthShellWrapper, usePendingShell } from './AuthShellWrapper';
 const { routeConfig, captureError } = vi.hoisted(() => ({
   routeConfig: {
     section: 'dashboard',
+    isDemoRoute: false,
     breadcrumbs: [] as { label: string }[],
   },
   captureError: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock('@/hooks/useAuthRouteConfig', () => ({
     showMobileTabs: false,
     isTableRoute: false,
     isChatRoute: false,
+    isDemoRoute: routeConfig.isDemoRoute,
     isProfileSettings: false,
   }),
 }));
@@ -68,12 +70,14 @@ vi.mock('./AuthShell', () => ({
     headerAction,
     onSidebarOpenChange,
     framePlaceholder,
+    enableMobileSwipe,
     children,
   }: {
     breadcrumbs: { label: string }[];
     headerAction?: ReactNode;
     onSidebarOpenChange?: (open: boolean) => void;
     framePlaceholder?: boolean;
+    enableMobileSwipe?: boolean;
     children: ReactNode;
   }) => (
     <>
@@ -88,7 +92,12 @@ vi.mock('./AuthShell', () => ({
         </button>
         {headerAction}
       </header>
-      <main data-frame-placeholder={String(framePlaceholder)}>{children}</main>
+      <main
+        data-frame-placeholder={String(framePlaceholder)}
+        data-mobile-swipe={String(enableMobileSwipe)}
+      >
+        {children}
+      </main>
     </>
   ),
 }));
@@ -134,6 +143,7 @@ async function collapseSidebarAndSettle(presses = 1) {
 beforeEach(() => {
   routeConfig.section = 'dashboard';
   routeConfig.breadcrumbs = [];
+  routeConfig.isDemoRoute = false;
   captureError.mockClear();
   vi.spyOn(appShellPrimaryFocus, 'useAppShellPrimaryFocus').mockImplementation(
     () => {}
@@ -141,6 +151,26 @@ beforeEach(() => {
 });
 
 describe('AuthShellWrapper accessibility', () => {
+  it.each([
+    { demo: false, locked: false, expected: true },
+    { demo: true, locked: false, expected: false },
+    { demo: false, locked: true, expected: false },
+  ])(
+    'enables swipe only in an unlocked authenticated shell ($demo, $locked)',
+    ({ demo, locked, expected }) => {
+      routeConfig.isDemoRoute = demo;
+      render(
+        <AuthShellWrapper isWorkspaceLocked={locked}>
+          <p>Route content</p>
+        </AuthShellWrapper>
+      );
+      expect(screen.getByRole('main')).toHaveAttribute(
+        'data-mobile-swipe',
+        String(expected)
+      );
+    }
+  );
+
   it.each([true, false])(
     'forwards the streamed placeholder state (%s)',
     framePlaceholder => {
@@ -155,6 +185,35 @@ describe('AuthShellWrapper accessibility', () => {
       );
     }
   );
+
+  it('keeps the live shell frame during warm navigation placeholder streaming', () => {
+    function WarmNavProbe() {
+      const [framePlaceholder, setFramePlaceholder] = useState(false);
+      return (
+        <>
+          <button type='button' onClick={() => setFramePlaceholder(true)}>
+            Stream placeholder
+          </button>
+          <AuthShellWrapper framePlaceholder={framePlaceholder}>
+            <p>Route content</p>
+          </AuthShellWrapper>
+        </>
+      );
+    }
+
+    render(<WarmNavProbe />);
+    expect(screen.getByRole('main')).toHaveAttribute(
+      'data-frame-placeholder',
+      'false'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stream placeholder' }));
+
+    expect(screen.getByRole('main')).toHaveAttribute(
+      'data-frame-placeholder',
+      'false'
+    );
+  });
 
   it('persists a collapsed sidebar and survives an offline save', async () => {
     const persist = vi.fn(async () => {

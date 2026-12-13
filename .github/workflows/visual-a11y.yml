@@ -16,6 +16,8 @@ on:
     paths:
       - 'apps/web/**'
       - '!apps/web/app/api/**'
+      - 'apps/web/app/api/images/upload/lib/blob-upload.ts'
+      - 'apps/web/app/api/images/upload/lib/constants.ts'
       - '!apps/web/app/actions/**'
       - '!apps/web/tests/**'
       - 'apps/web/tests/fixtures/**'

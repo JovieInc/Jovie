@@ -197,6 +197,7 @@ describe('OnboardingChat empty intro', () => {
             input: {},
             output: {
               action: 'propose_next_step',
+              claimHandle: 'unmarkedpave',
               decision: { kind: 'waitlist', rationale: 'r', score: 30 },
             },
           },

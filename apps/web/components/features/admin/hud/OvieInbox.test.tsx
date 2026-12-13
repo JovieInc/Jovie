@@ -76,7 +76,10 @@ describe('Ovie Inbox', () => {
     const fetcher = vi.fn(async (url: string) => {
       if (url === '/api/ovie/inbox') {
         return operatorAllowed
-          ? response([item])
+          ? response([
+              item,
+              { ...item, id: 'summer:two', title: 'Second decision' },
+            ])
           : new Response(null, { status: 403 });
       }
       return new Response(null, { status: 403 });
@@ -92,9 +95,8 @@ describe('Ovie Inbox', () => {
     );
 
     await screen.findByRole('button', { name: 'Approve' });
-    expect(
-      await screen.findByRole('list', { name: 'Open Cases' })
-    ).toBeVisible();
+    await userEvent.click(screen.getByText('Browse open cases'));
+    expect(screen.getByRole('list', { name: 'Open Cases' })).toBeVisible();
     operatorAllowed = false;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     await waitFor(() => {

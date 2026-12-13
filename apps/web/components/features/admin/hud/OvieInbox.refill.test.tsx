@@ -37,6 +37,67 @@ const json = (body: unknown) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('OvieInbox queue refill (JOV-16598)', () => {
+  it('opens the first ask with its default and deadline and advances in the full inbox', async () => {
+    const deadline = '2099-10-05T00:00:00Z';
+    const first: OvieInboxCase = {
+      ...makeCase('one', 'First decision'),
+      decisionDefault: {
+        contract: 'jovie.decision-default/v1',
+        decision: 'reject',
+        summary: 'No action is taken.',
+        deadline,
+        declared: true,
+      },
+    };
+    const second = makeCase('two', 'Second decision');
+    const fetcher = vi.fn(async (url: string) => {
+      if (url === '/api/ovie/inbox')
+        return json({ cases: [first, second], issues: [] });
+      if (url === '/api/ovie/summer-cards/one/decision') {
+        return json({ inbox: { cases: [second], issues: [] } });
+      }
+      return new Response(null, { status: 403 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <OvieInbox showQueue />
+      </QueryClientProvider>
+    );
+
+    expect(
+      await screen.findByRole('article', { name: first.title })
+    ).toBeVisible();
+    expect(screen.queryByRole('article', { name: second.title })).toBeNull();
+    const fallback = screen.getByTestId('decision-card-default');
+    expect(fallback).toHaveTextContent('No action is taken.');
+    expect(fallback.querySelector('time')).toHaveAttribute(
+      'datetime',
+      deadline
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(screen.getByRole('article', { name: second.title })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(screen.getByRole('article', { name: first.title })).toBeVisible();
+    expect(fetcher.mock.calls.some(([url]) => url.endsWith('/decision'))).toBe(
+      false
+    );
+    const card = screen.getByRole('article', { name: first.title });
+    fireEvent.pointerDown(card, { clientX: 30, pointerId: 1, isPrimary: true });
+    fireEvent.pointerUp(card, { clientX: 230, pointerId: 1 });
+    expect(fetcher).toHaveBeenCalledWith(
+      '/api/ovie/summer-cards/one/decision',
+      expect.objectContaining({ method: 'POST' })
+    );
+    expect(
+      await screen.findByRole('article', { name: second.title })
+    ).toBeVisible();
+    expect(screen.getAllByTestId('ovie-inbox-decision')).toHaveLength(1);
+  });
+
   it('shows the private buyer screenshot and retries a keyboard answer with its note', async () => {
     const screenshot = '/api/admin/hud/visual-qa/run/homepage/after';
     const buyer: OvieInboxCase = {

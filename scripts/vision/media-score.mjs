@@ -41,7 +41,7 @@ export function checkAspect(width, height, wide) {
 }
 
 /** @param {string} file @param {boolean} wide */
-async function scoreMedia(file, wide, baseline) {
+export async function scoreMedia(file, wide = false, baseline = false) {
   const sharp = requireFromWeb('sharp');
   const image = sharp(file, { failOn: 'warning' });
   const {

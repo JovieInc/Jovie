@@ -5449,6 +5449,10 @@
   vertical-align: middle;
 }
 
+.system-b-entity-chip[data-entity-state="unavailable"] {
+  border-style: dashed;
+}
+
 .system-b-entity-chip[data-entity-variant="input"] {
   flex: none;
   height: var(--space-7);

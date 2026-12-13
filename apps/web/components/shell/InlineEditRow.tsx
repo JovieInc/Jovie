@@ -1,5 +1,6 @@
 'use client';
 
+import { CompositeField, HostDrawnInput } from '@jovie/ui';
 import { Pencil } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -29,6 +30,8 @@ export interface InlineEditRowProps {
    */
   readonly onCommit?: (next: string) => void;
   readonly className?: string;
+  readonly sourceLabel?: string;
+  readonly hideLabel?: boolean;
 }
 
 const TONE_CLASS: Record<InlineEditRowValueTone, string> = {
@@ -66,13 +69,21 @@ export function InlineEditRow({
   valueTone = 'default',
   onCommit,
   className,
+  sourceLabel,
+  hideLabel = false,
 }: InlineEditRowProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const readOnly = !onCommit;
 
   useEffect(() => {
+    if (!editing && restoreFocus.current) {
+      restoreFocus.current = false;
+      rowRef.current?.focus();
+    }
     if (editing) {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -100,10 +111,15 @@ export function InlineEditRow({
   }
 
   function onInputKey(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'Enter') {
+      e.stopPropagation();
+      restoreFocus.current = true;
       e.preventDefault();
       commit();
     } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      restoreFocus.current = true;
       e.preventDefault();
       cancel();
     }
@@ -114,30 +130,39 @@ export function InlineEditRow({
     TONE_CLASS[valueTone]
   );
 
+  const labelClass = hideLabel
+    ? 'sr-only'
+    : 'w-22 shrink-0 text-2xs text-quaternary-token';
+  const FieldName = hideLabel ? 'span' : 'dt';
+  const Value = hideLabel ? 'span' : 'dd';
+
   if (editing) {
     return (
-      <div
-        className={cn(
-          'flex items-center gap-3 h-8 px-2 rounded-md bg-surface-1/40',
-          className
-        )}
+      <CompositeField
+        shape='md'
+        size='sm'
+        surface='field'
+        className={className}
       >
-        <dt className='w-22 shrink-0 text-2xs text-quaternary-token'>
-          {label}
-        </dt>
-        <input
-          ref={inputRef}
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={onInputKey}
-          aria-label={`Edit ${label}`}
-          className={cn(
-            valueClass,
-            'bg-transparent outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/24 rounded-sm'
-          )}
-        />
-      </div>
+        <div className='flex min-w-0 flex-1 items-center gap-3 px-2'>
+          <FieldName className={labelClass}>{label}</FieldName>
+          <div className={valueClass}>
+            <HostDrawnInput
+              ref={inputRef}
+              value={draft}
+              onChange={e => setDraft(e.target.value)}
+              onBlur={commit}
+              onKeyDown={onInputKey}
+              aria-label={`Edit ${label}`}
+              className='w-full'
+            />
+          </div>
+          <Pencil
+            aria-hidden='true'
+            className='size-3 shrink-0 text-quaternary-token'
+          />
+        </div>
+      </CompositeField>
     );
   }
 
@@ -145,8 +170,9 @@ export function InlineEditRow({
     // biome-ignore lint/a11y/noStaticElementInteractions: role is conditionally 'button' — static analysis can't resolve the ternary
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: same — handlers route to enterEdit only when non-readOnly
     <div
+      ref={rowRef}
       className={cn(
-        'group/row flex items-center gap-3 h-8 px-2 rounded-md transition-colors duration-subtle ease-subtle',
+        'group/row flex items-center gap-3 h-app-control-sm px-2 rounded-lg transition-colors duration-subtle ease-subtle',
         readOnly
           ? 'hover:bg-transparent'
           : 'cursor-pointer hover:bg-surface-1/40',
@@ -166,13 +192,15 @@ export function InlineEditRow({
       }
       role={readOnly ? undefined : 'button'}
       tabIndex={readOnly ? undefined : 0}
-      title={readOnly ? undefined : 'Click to edit'}
+      title={sourceLabel ?? (readOnly ? undefined : 'Click to edit')}
     >
-      <dt className='w-22 shrink-0 text-2xs text-quaternary-token'>{label}</dt>
-      <dd className={valueClass}>{value}</dd>
+      <FieldName className={labelClass}>{label}</FieldName>
+      <Value className={valueClass}>{value || '—'}</Value>
+      {sourceLabel && <span className='sr-only'>{sourceLabel}</span>}
       {!readOnly && (
         <button
           type='button'
+          tabIndex={-1}
           onClick={e => {
             e.stopPropagation();
             enterEdit();

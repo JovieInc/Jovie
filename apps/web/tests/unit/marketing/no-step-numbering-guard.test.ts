@@ -34,6 +34,7 @@ const STEP_FREE_FILES = [
   'app/(marketing)/instant-merch/InstantMerchLanding.tsx',
   'app/(marketing)/ai/page.tsx',
   'components/marketing/artist-profile/ArtistProfileHowItWorks.tsx',
+  'components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx',
 ] as const;
 
 describe('marketing step numbering guard', () => {
@@ -46,6 +47,14 @@ describe('marketing step numbering guard', () => {
       expect(hits).toEqual([]);
     });
   }
+
+  it('/artist-profiles outcomes ledger renders no filler result labels', () => {
+    const source = read(
+      'components/marketing/artist-profile/ArtistProfileOutcomesCarousel.tsx'
+    );
+    expect(source).not.toMatch(/OUTCOME_RESULTS/);
+    expect(source).not.toMatch(/ap-outcomes__result/);
+  });
 
   it('/launch renders no market-stat cards', () => {
     const source = read('app/(marketing)/launch/page.tsx');

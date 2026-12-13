@@ -178,7 +178,7 @@ describe('Cmd-K destination eligibility', () => {
   });
 
   it.each(['main', 'dialog'] as const)(
-    'opens Contacts exactly once on Enter in %s presentation with six artist hits',
+    'opens Audience exactly once on Enter in %s presentation with six artist hits',
     async presentation => {
       const onOpenChange = vi.fn();
       render(
@@ -192,15 +192,17 @@ describe('Cmd-K destination eligibility', () => {
       const input = screen.getByRole('combobox');
       await user.type(input, 'Contacts');
       expect(input).toHaveValue('Contacts');
-      expect(screen.getAllByRole('option')[0]).toHaveTextContent('Contacts');
-      expect(mocks.prefetch).toHaveBeenCalledWith(APP_ROUTES.CONTACTS);
+      expect(screen.getAllByRole('option')[0]).toHaveTextContent('Audience');
+      expect(mocks.prefetch).toHaveBeenCalledWith(APP_ROUTES.CONTACTS_AUDIENCE);
       for (const artist of sixArtists) {
         expect(
           screen.queryByRole('option', { name: new RegExp(artist.name) })
         ).toBeNull();
       }
       await user.keyboard('{Enter}');
-      expect(mocks.push).toHaveBeenCalledExactlyOnceWith(APP_ROUTES.CONTACTS);
+      expect(mocks.push).toHaveBeenCalledExactlyOnceWith(
+        APP_ROUTES.CONTACTS_AUDIENCE
+      );
       expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     }
   );

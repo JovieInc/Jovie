@@ -4,7 +4,9 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
+import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -16,13 +18,13 @@ import {
   PRESERVE_MERGED,
   PRODUCT_SCREENSHOTS,
   REMAINING_TWIN,
-  REUSE_STEP,
   SCRIPTS_TYPECHECK_TWIN,
   SETUP_MERGED_BROWSERS,
   SETUP_MERGED_DEPS,
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
   SETUP_PLAYWRIGHT_AFTER_UNITS,
+  SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
@@ -47,93 +49,16 @@ import {
   rewriteUnitSetupReuseGate,
 } from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
+import {
+  ensureMergedReuseGate,
+  isPlaywrightWarmMovedToContracts,
+  normalizeDiskReadStep,
+  normalizeReuseStep,
+} from './source-validation-unit-step-normalize.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Job} Job */
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
-
-/** Serial → pooled disk-read step is an owned migration (same guards, first
- * failure wins). Normalize both sides so the deepEqual still pins everything
- * else on the unit job.
- * @param {Step} step
- */
-function normalizeDiskReadStep(step) {
-  if (!step?.run?.includes('SOURCE_GUARD_MODULE')) return step;
-  assert.match(step.run, /selectSourceGuards/);
-  assert.match(step.run, /listAllChangedFiles/);
-  if (step.run.includes('runSourceGuards')) {
-    assert.match(step.run, /ci-source-guard-pool\.mjs/);
-    assert.match(step.run, /process\.exitCode\s*=\s*code/);
-  } else {
-    assert.match(step.run, /spawnSync\(guard\.command/);
-    assert.match(step.run, /process\.exitCode\s*=\s*exitCode/);
-  }
-  return {
-    ...step,
-    // Drop concurrency export noise; pooling is opt-in via SOURCE_GUARD_CONCURRENCY.
-    run: 'SOURCE_GUARDS_NORMALIZED',
-    env: Object.fromEntries(
-      Object.entries(step.env ?? {}).filter(
-        ([key]) => key !== 'SOURCE_GUARD_CONCURRENCY'
-      )
-    ),
-  };
-}
-
-/**
- * CI-28: metadata reuse also requires a successful unit 4/4 job on the proof
- * run (fail closed). Normalize the owned script delta against origin/main.
- * @param {Step} step
- * @param {{ requireCi28?: boolean }} [opts]
- */
-function normalizeReuseStep(step, opts = {}) {
-  if (step?.id !== 'reuse' && step?.name !== REUSE_STEP) return step;
-  const run = String(step.run ?? '');
-  assert.match(run, /head_sha=\$HEAD_SHA&event=pull_request&status=completed/);
-  assert.match(run, /\.conclusion == "success"/);
-  if (opts.requireCi28 || /Affected Unit Tests \(4\/4\)/.test(run)) {
-    assert.match(run, /Affected Unit Tests \(4\/4\)/);
-    assert.match(run, /api-client\/cli\.ts/);
-    if (opts.requireCi28) {
-      assert.match(run, /Bind merged guard proof to base \$BASE_SHA/);
-      assert.match(run, /git -C .* ls-remote --exit-code origin/);
-      assert.match(run, /"\$live_base" == "\$BASE_SHA"/);
-      assert.deepEqual(step.env, {
-        ...step.env,
-        BASE_REF: '${{ github.base_ref }}',
-        BASE_SHA: '${{ github.event.pull_request.base.sha }}',
-        REQUIRE_LIVE_BASE:
-          "${{ github.job == 'unit' && contains(toJSON(matrix), '\"4/4\"') }}",
-      });
-    }
-  } else {
-    assert.match(run, /reuse=true/);
-  }
-  const env = { ...step.env };
-  delete env.BASE_REF;
-  delete env.BASE_SHA;
-  delete env.REQUIRE_LIVE_BASE;
-  return { ...step, env, run: 'PROOF_REUSE_NORMALIZED' };
-}
-
-/**
- * Ensure merged-guard steps gate on reuse (CI-28) for comparison with main.
- * @param {string} ifExpr
- */
-function ensureMergedReuseGate(ifExpr) {
-  if (ifExpr.includes("steps.reuse.outputs.reuse != 'true'")) return ifExpr;
-  if (ifExpr === "matrix.shard == '4/4'") {
-    return "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'";
-  }
-  if (ifExpr.startsWith("matrix.shard == '4/4' && ")) {
-    return ifExpr.replace(
-      "matrix.shard == '4/4' && ",
-      "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true' && "
-    );
-  }
-  return ifExpr;
-}
-
 /**
  * Owned MQ parity twins may also provision Node. Strip those clauses so
  * deepEqual still pins the rest of the Setup Node step against origin/main.
@@ -276,6 +201,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     'Set up Python for brand safety',
     REFERENCE_PACK_STEP,
     DOCS_FIRST,
+    'Agent first-attempt invariants (advisory)',
   ]);
   assertReferencePackStep(current.jobs.deterministic);
   const owned = new Set([
@@ -290,6 +216,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     UNIT_FLAKY_UPLOAD,
     PRODUCT_SCREENSHOTS,
     SETUP_PLAYWRIGHT_AFTER_UNITS,
+    SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
   ]);
   const strip = job => ({
     ...job,
@@ -307,7 +234,10 @@ export function assertOriginalJobsRetained(current, baseline) {
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
-        ? normalizeReadyWidening(current.jobs[id], job, keep)
+        ? normalizeFleetEvidenceLookupFailure(
+            normalizeReadyWidening(current.jobs[id], job, keep),
+            job
+          )
         : current.jobs[id];
     const left =
       id === 'unit'
@@ -334,7 +264,8 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||
-              name === SETUP_PLAYWRIGHT_AFTER_UNITS)) ||
+              name === SETUP_PLAYWRIGHT_AFTER_UNITS ||
+              name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS)) ||
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
@@ -344,12 +275,26 @@ export function assertOriginalJobsRetained(current, baseline) {
         kept.length,
         added.length
       );
+      const playwrightWarmMovedToContracts = isPlaywrightWarmMovedToContracts(
+        id,
+        name,
+        kept.length,
+        added.length,
+        actual.steps ?? []
+      );
       assert.ok(
-        kept.length === added.length || firstLanding || intentionalRemoval,
+        kept.length === added.length ||
+          firstLanding ||
+          intentionalRemoval ||
+          playwrightWarmMovedToContracts,
         `${id}: ${name}`
       );
-      // The LFS pull's include may widen; its exact value is asserted below.
-      if (!kept.length || name === PRODUCT_SCREENSHOTS || intentionalRemoval)
+      if (
+        !kept.length ||
+        name === PRODUCT_SCREENSHOTS ||
+        intentionalRemoval ||
+        playwrightWarmMovedToContracts
+      )
         continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
       if (name === MQ_PARITY_TOOLS && id === 'unit') {
@@ -382,7 +327,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       }
       assert.deepEqual(
         added.map(normalizeWebPartition),
-        kept.map(normalizeWebPartition),
+        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }

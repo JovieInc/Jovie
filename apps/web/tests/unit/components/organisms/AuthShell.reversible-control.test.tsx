@@ -1,3 +1,4 @@
+import './DesktopTitlebar.test-mocks';
 import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

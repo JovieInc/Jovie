@@ -22,12 +22,14 @@ export const GATEWAY_ALLOWED_MODELS: readonly string[] = [
   'zai/glm-5.3-flash',
 ];
 
+export const CINEMATIC_STILL_IMAGE_MODEL = 'bfl/flux-3.1-image';
+
 /**
  * Gateway image-model allowlist (JOV-8109): `gateway.image()` is also
- * fail-closed. Only models in live use (album art + the enabled merch A/B
- * entry) may pass; anything else throws before it can bill the gateway.
+ * fail-closed. Only approved image models may pass; anything else throws before it can bill the gateway.
  */
 export const GATEWAY_ALLOWED_IMAGE_MODELS: readonly string[] = [
+  CINEMATIC_STILL_IMAGE_MODEL,
   'recraft/recraft-v3',
   'spacexai/grok-imagine-image',
 ];

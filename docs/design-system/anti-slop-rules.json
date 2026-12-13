@@ -1697,7 +1697,7 @@
     {
       "id": "ASR-058",
       "title": "Reshoot, don't grade",
-      "statement": "A colour or taste note found at ship time is fixed at its source (the DS token, the component or the Pen frame) and the screen is rebuilt from it. Colour filters, colour blends and !important or Tailwind ! colour overrides on finished UI fail.",
+      "statement": "A colour or taste note found at ship time is fixed at its source (the DS token, the component or the Pen frame) and the screen is rebuilt from it. Colour filters, colour blends and !important or Tailwind ! colour overrides on finished UI fail. A taste failure blocks shipping the affected output. Drafting and creative iteration can continue.",
       "rationale": "Grading the finished output in the other direction hides the gap between the system and the screen, and the next screen drifts the same way.",
       "source": {
         "by": "Tim White",

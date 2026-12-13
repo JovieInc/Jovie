@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { assertAuthCapture } from './pr-visual-auth-capture.mjs';
+import {
+  assertAuthCapture,
+  captureFixturePersona,
+} from './pr-visual-auth-capture.mjs';
 import { installAccountCapture } from './pr-visual-capture-account.mjs';
 import {
   assertBillingSuccessCapture,
@@ -19,10 +22,7 @@ import {
   isExpectedNotFoundConsoleError,
   isNotFoundCaptureRoute,
 } from './pr-visual-capture-not-found.mjs';
-import {
-  installOnboardingCapture,
-  ONBOARDING_CHECKOUT_CAPTURE_ROUTE,
-} from './pr-visual-capture-onboarding.mjs';
+import { installOnboardingCapture } from './pr-visual-capture-onboarding.mjs';
 import { assertSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import {
   assertAuthenticatedShell,
@@ -32,7 +32,10 @@ import {
   NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
   ONBOARDING_ENTRY_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
-import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
+import {
+  applyPeopleCaptureOutcome,
+  preparePeopleCapture,
+} from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
@@ -57,6 +60,7 @@ import {
   startCaptureStorybook,
   watchCaptureStory,
 } from './pr-visual-story-capture.mjs';
+import { assertWaitlistCapture } from './pr-visual-waitlist-capture.mjs';
 
 const baseUrl = process.env.BASE_URL ?? 'http://127.0.0.1:3100';
 const routes = JSON.parse(process.env.PR_VISUAL_ROUTES ?? '[]');
@@ -239,14 +243,12 @@ try {
       const isBillingSuccess = route === BILLING_SUCCESS_CAPTURE_ROUTE;
       if (isBillingSuccess) await installBillingSuccessCapture(page, expected);
       const url = expected.toString();
-      const requiresFixtureAuth =
-        isBillingSuccess ||
-        route.startsWith('/app/') ||
-        route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE;
-      if (requiresFixtureAuth) {
-        actions.push('bootstrap-creator-ready-session');
+      const persona = captureFixturePersona(route);
+      const requiresFixtureAuth = persona !== null;
+      if (persona) {
+        actions.push(`bootstrap-${persona}-session`);
         const authEntryUrl = new URL(
-          `/api/dev/test-auth/enter?persona=creator-ready&redirect=${encodeURIComponent(route)}`,
+          `/api/dev/test-auth/enter?persona=${persona}&redirect=${encodeURIComponent(route)}`,
           baseUrl
         );
         const authResponse = await context.request.get(
@@ -331,6 +333,7 @@ try {
         result.assertion.expectedOutcome =
           'The native completion page shows sign-in recovery when opened without the Mac bridge.';
       }
+      await assertWaitlistCapture(page, route, baseUrl, result.assertion);
       await assertAuthCapture(page, route, CAPTURE_TIMEOUT_MS, actions, result);
       await waitForAuthenticatedShell(page, route);
       await assertSharedViewCapture(page, route, CAPTURE_TIMEOUT_MS);
@@ -360,21 +363,15 @@ try {
         viewport: viewportName,
         timeout: CAPTURE_TIMEOUT_MS,
       });
-      if (peopleState) {
-        actions.push('assert-primary-people-presentation');
-        Object.assign(observed, peopleState, {
-          requiredState: peopleState.state,
-        });
-        result.assertion.expectedOutcome =
-          'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
-      }
+      if (peopleState)
+        applyPeopleCaptureOutcome(peopleState, observed, actions, result);
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');
       if (!storyId) await assertCaptureSurface(page, route, pageText);
       if (isNotFoundCaptureRoute(route))
         result.assertion.expectedOutcome =
-          'An unknown path renders the not-found page with HTTP 404.';
+          'The requested path renders the not-found page.';
       await assertAuthenticatedShell(page, route);
       if (
         route.startsWith('/app/') &&

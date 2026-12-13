@@ -238,6 +238,16 @@
       "liveAuthority": "live experiment results (content-record experiment funnel, Statsig), recorded in gbrain experiments/*"
     },
     {
+      "id": "growth-tactics",
+      "title": "Growth tactics learned from outside sources (registry agents pull from)",
+      "owner": {
+        "kind": "file",
+        "ref": "canon/growth-tactics.jsonl",
+        "note": "One deduped tactic per line with mechanism, channel, funnel stage, effort and cost, evidence, timestamped source and Jovie fit. Coverage per source video lives in canon/growth-tactic-sources.json. Validate, search and render with scripts/growth-tactics.mjs. A tactic is an idea, not approval."
+      },
+      "derived": ["docs/growth/TACTICS.md"]
+    },
+    {
       "id": "product-claims",
       "title": "Product claims and proof",
       "owner": {

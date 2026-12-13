@@ -2,8 +2,17 @@
 
 import { Badge } from '@jovie/ui';
 import type { ReactNode } from 'react';
+import { InlineEditRow } from '@/components/shell/InlineEditRow';
+import {
+  TRACK_TAG_FIELDS,
+  TRACK_TAG_LABELS,
+  TRACK_TAG_SOURCES,
+  type TrackTagField,
+} from '@/lib/discography/track-tags';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/utils/formatDuration';
+
+import type { TrackTagEditor } from './useTrackTagEditor';
 
 type TrackMetaSummaryVariant = 'compact' | 'drawer';
 
@@ -18,6 +27,7 @@ export interface TrackMetaSummaryProps {
   readonly variant?: TrackMetaSummaryVariant;
   readonly className?: string;
   readonly showIsrc?: boolean;
+  readonly editor?: TrackTagEditor;
 }
 
 const VARIANT_STYLES: Record<
@@ -54,6 +64,7 @@ export function TrackMetaSummary({
   variant = 'compact',
   className,
   showIsrc = true,
+  editor,
 }: TrackMetaSummaryProps) {
   const styles = VARIANT_STYLES[variant];
   const trackLabel =
@@ -73,18 +84,29 @@ export function TrackMetaSummary({
           >
             {trackLabel}.
           </span>
-          <h3
-            className={cn(
-              'min-w-0 truncate font-semibold text-primary-token',
-              styles.title
-            )}
-          >
-            {title}
-          </h3>
-          {isExplicit ? (
+          {editor ? (
+            <TrackTagEditRow
+              editor={editor}
+              field='title'
+              fallback={title}
+              hideLabel
+            />
+          ) : (
+            <h3
+              className={cn(
+                'min-w-0 truncate font-semibold text-primary-token',
+                styles.title
+              )}
+            >
+              {title}
+            </h3>
+          )}
+          {isExplicit && !editor ? (
             <Badge
               variant='secondary'
-              className='shrink-0 rounded-full bg-surface-1 px-1.5 py-0 text-3xs font-caption text-tertiary-token'
+              size='sm'
+              tone='neutral'
+              className='shrink-0'
             >
               E
             </Badge>
@@ -111,6 +133,63 @@ export function TrackMetaSummary({
       </div>
 
       {artwork ?? null}
+      {editor && <TrackTagRows editor={editor} isExplicit={isExplicit} />}
     </div>
+  );
+}
+
+export function TrackTagEditRow({
+  editor,
+  field,
+  fallback = '',
+  hideLabel,
+}: {
+  readonly editor: TrackTagEditor;
+  readonly field: TrackTagField;
+  readonly fallback?: string;
+  readonly hideLabel?: boolean;
+}) {
+  const tag = editor.tags[field];
+  let value = fallback;
+  if (tag) {
+    if (Array.isArray(tag.value)) value = tag.value.join(', ');
+    else if (typeof tag.value === 'boolean') value = tag.value ? 'Yes' : 'No';
+    else value = tag.value == null ? '' : String(tag.value);
+  }
+
+  return (
+    <InlineEditRow
+      label={TRACK_TAG_LABELS[field]}
+      value={value}
+      hideLabel={hideLabel}
+      valueTone={
+        field === 'bpm' ? 'tabular' : field === 'key' ? 'mono' : 'default'
+      }
+      sourceLabel={tag ? TRACK_TAG_SOURCES[tag.source] : undefined}
+      onCommit={draft => editor.commit(field, draft)}
+    />
+  );
+}
+
+export function TrackTagRows({
+  editor,
+  isExplicit,
+}: {
+  readonly editor: TrackTagEditor;
+  readonly isExplicit: boolean;
+}) {
+  return (
+    <dl>
+      {TRACK_TAG_FIELDS.filter(field => field !== 'title').map(field => (
+        <TrackTagEditRow
+          key={field}
+          field={field}
+          editor={editor}
+          fallback={
+            field === 'explicit' ? (isExplicit ? 'Yes' : 'No') : undefined
+          }
+        />
+      ))}
+    </dl>
   );
 }

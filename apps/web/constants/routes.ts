@@ -46,6 +46,8 @@ export const APP_ROUTES = {
   CONTACTS: '/app/contacts',
   /** Audience context inside the Contacts workspace. */
   CONTACTS_AUDIENCE: '/app/contacts?tab=audience',
+  /** Audience insights inside the Contacts workspace. */
+  CONTACTS_INSIGHTS: '/app/contacts?tab=insights',
   RELEASES: '/app/releases',
   TOUR_DATES: '/app/tour-dates',
   CALENDAR: '/app/calendar',
@@ -61,6 +63,7 @@ export const APP_ROUTES = {
   TASKS: '/app/tasks',
   CHAT: '/app/chat',
   CHAT_PROFILE_PANEL: '/app/chat?panel=profile',
+  /** Legacy insights path. Keep as a redirect source; use CONTACTS_INSIGHTS. */
   INSIGHTS: '/app/insights',
   /** YouTube packaging optimizer — revival queue + experiment dashboard (GH-10921) */
   YOUTUBE_REVIVAL: '/app/youtube',
@@ -167,7 +170,6 @@ export const APP_ROUTES = {
   // System
   UNAVAILABLE: '/unavailable',
   USER_CREATION_ERROR: '/error/user-creation-failed',
-  DESIGN_STUDIO: '/exp/page-builder',
   /** Signed, noindex preview of one content-record version (no auth). */
   CONTENT_PREVIEW: '/content-preview',
   /** Admin Ops HUD — shipper status, KPIs, and live metrics (admin-gated). */
@@ -305,8 +307,7 @@ export function buildSpotifyCatalogConnectionRoute(): string {
     [SPOTIFY_CATALOG_CONNECTION_PARAM]: SPOTIFY_CATALOG_CONNECTION_VALUE,
   });
 
-  // The Spotify connection dialog is still owned by the shell releases route.
-  return `${APP_ROUTES.DASHBOARD_RELEASES}?${params.toString()}`;
+  return `${buildLibraryViewRoute('releases')}&${params.toString()}`;
 }
 
 export function shouldOpenSpotifyCatalogConnection(
@@ -372,7 +373,7 @@ export function buildReleaseTasksRoute(releaseId: string): string {
 }
 
 export function buildReleaseDownloadsRoute(releaseId: string): string {
-  return `${APP_ROUTES.RELEASES}/${encodeURIComponent(releaseId)}/downloads`;
+  return `${APP_ROUTES.DASHBOARD_RELEASES}/${encodeURIComponent(releaseId)}/downloads`;
 }
 
 /** Earnings settings live on the profile pay tab. Shortcuts should open this, not the legacy earnings redirect. */
