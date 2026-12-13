@@ -374,7 +374,7 @@ nodes:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:ai-routing-drift
-    jobCount: 2
+    jobCount: 3
   - name: Crawl content fixture
     path: .github/workflows/crawl-content-fixture.yml
     active: true
@@ -1053,6 +1053,18 @@ nodes:
       - repository_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 2
+  - name: Ovie dispatch
+    path: .github/workflows/ovie-dispatch.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers:
+      - Ovie dispatch watchdog
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:dispatch
+    jobCount: 1
   - name: Ovie Summer Canary
     path: .github/workflows/ovie-summer-canary.yml
     active: true
@@ -1066,6 +1078,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:canary
     jobCount: 2
+  - name: Ovie dispatch watchdog
+    path: .github/workflows/ovie-watch.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+      - workflow_run
+    terminalReceipt: job:watch
+    jobCount: 1
   - name: Pen draft accept
     path: .github/workflows/pen-draft-accept.yml
     active: true
@@ -1500,7 +1524,8 @@ nodes:
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Ovie dispatch watchdog
     triggeringStateTransition:
       - push
       - repository_dispatch
@@ -2151,6 +2176,12 @@ edges:
   - from: Ovie Summer Canary
     to: Prod deploy paused skip
     type: workflow_call
+  - from: Ovie dispatch
+    to: Ovie dispatch watchdog
+    type: workflow_run
+  - from: Runner Heartbeat
+    to: Ovie dispatch watchdog
+    type: workflow_run
   - from: Pen draft missing frames
     to: Pen draft pictures to Linear
     type: workflow_run
