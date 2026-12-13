@@ -53,12 +53,15 @@ describe('DevelopersPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('links the CLI and the API versioning policy alongside the contract', () => {
+  it('links the CLI, marketplace listings, and API versioning policy', () => {
     render(<DevelopersPage />);
 
     expect(
       screen.getByRole('link', { name: /jovie cli and mcp server/i })
     ).toHaveAttribute('href', '/cli');
+    expect(
+      screen.getByRole('link', { name: 'Marketplace Listings' })
+    ).toHaveAttribute('href', '/developers/agents#marketplace-listings');
     expect(
       screen.getByRole('link', {
         name: /api versioning and deprecation policy/i,

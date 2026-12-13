@@ -97,7 +97,7 @@ const INTENTIONAL_INTERNAL_ROUTES: Record<string, string> = {
   '/app/dashboard/release-plan':
     'Release plan demo page (gated by RELEASE_PLAN_DEMO flag)',
   '/app/insights':
-    'Contextual Audience workspace reached from the Audience route control and chat insight cards',
+    'Compatibility redirect into Contacts · Insights (JOV-16976); chat cards may still link here',
   '/app/jovie-work': 'Contextual autonomous work history reached from Home',
   '/app/lyrics/[trackId]':
     'Cinematic lyrics surface reached from the AudioBar lyrics button',
