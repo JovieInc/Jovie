@@ -25,11 +25,8 @@ import { APP_ROUTES } from '@/constants/routes';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
 import { hasServerError, isOkStatus } from './public-profile';
-import {
-  classifyVercelEdgeResponse,
-  type VercelEdgeBlock,
-  type VercelEdgeBlockKind,
-} from './vercel-edge';
+import type { VercelEdgeBlockKind } from './vercel-edge';
+import { createEdgeAwareReader, withEdgeBlock } from './vercel-edge';
 
 export const M2_REVENUE_PATH_CANARY = 'm2-revenue-path' as const;
 export const M2_REVENUE_PATH_ISSUE = 'JOV-6439' as const;
@@ -99,8 +96,7 @@ export interface M2RevenuePathStepReceipt {
   readonly statusCode?: number;
   readonly detail?: string;
   readonly evidence: readonly string[];
-  /** Set when Vercel's edge, not the app, answered a request in this step. */
-  readonly edgeBlock?: VercelEdgeBlockKind;
+  readonly edgeBlock?: VercelEdgeBlockKind; // Vercel's edge answered, not the app
 }
 
 export interface M2RevenuePathReceipt {
@@ -115,7 +111,6 @@ export interface M2RevenuePathReceipt {
   readonly steps: readonly M2RevenuePathStepReceipt[];
   readonly totalDurationMs: number;
   readonly repro: string;
-  /** First edge block seen on a failed step; the run measured the edge, not the app. */
   readonly edgeBlock?: VercelEdgeBlockKind;
 }
 
@@ -593,27 +588,6 @@ function joinUrl(baseUrl: string, path: string): string {
   return `${normalizeCanaryBaseUrl(baseUrl)}${path}`;
 }
 
-async function readResponse(response: Response): Promise<{
-  status: number;
-  body: string;
-  finalUrl: string;
-  location: string | null;
-  edge: VercelEdgeBlock | null;
-}> {
-  const body = await response.text();
-  return {
-    status: response.status,
-    body,
-    finalUrl: response.url,
-    location: response.headers.get('location'),
-    edge: classifyVercelEdgeResponse({
-      status: response.status,
-      headers: response.headers,
-      body,
-    }),
-  };
-}
-
 export async function runM2RevenuePathCanary(
   options: M2RevenuePathRunnerOptions
 ): Promise<M2RevenuePathReceipt> {
@@ -629,18 +603,8 @@ export async function runM2RevenuePathCanary(
     'Cache-Control': 'no-store',
   } as const;
 
-  // First edge block seen in the step that is running. Steps run one at a time.
-  let stepEdgeBlock: VercelEdgeBlock | null = null;
-
-  const request = async (
-    path: string,
-    init: RequestInit = {}
-  ): Promise<{
-    status: number;
-    body: string;
-    finalUrl: string;
-    location: string | null;
-  }> => {
+  const edge = createEdgeAwareReader(); // steps run one at a time
+  const request = async (path: string, init: RequestInit = {}) => {
     const response = await fetchImpl(joinUrl(baseUrl, path), {
       redirect: 'follow',
       ...init,
@@ -650,9 +614,7 @@ export async function runM2RevenuePathCanary(
       },
       signal: init.signal ?? AbortSignal.timeout(timeoutMs),
     });
-    const read = await readResponse(response);
-    if (read.edge && !stepEdgeBlock) stepEdgeBlock = read.edge;
-    return read;
+    return edge.read(response);
   };
 
   const steps: M2RevenuePathStepReceipt[] = [];
@@ -662,7 +624,7 @@ export async function runM2RevenuePathCanary(
     run: () => Promise<M2StepEvaluation>
   ): Promise<void> => {
     const started = now();
-    stepEdgeBlock = null;
+    edge.take();
     let evaluation: M2StepEvaluation;
     try {
       evaluation = await run();
@@ -673,26 +635,18 @@ export async function runM2RevenuePathCanary(
         evidence: [],
       };
     }
-    const edge: VercelEdgeBlock | null = stepEdgeBlock;
-    if (!evaluation.ok && edge) {
-      evaluation = {
-        ok: false,
-        statusCode: edge.statusCode,
-        detail: edge.detail,
-        evidence: [...edge.evidence, ...evaluation.evidence],
-      };
-    }
+    const tagged = withEdgeBlock(evaluation, edge.take());
     const finished = now();
     steps.push({
       name,
       startedAt: iso(started),
       finishedAt: iso(finished),
       durationMs: Math.max(0, finished.getTime() - started.getTime()),
-      ok: evaluation.ok,
-      statusCode: evaluation.statusCode,
-      detail: evaluation.detail,
-      evidence: evaluation.evidence,
-      ...(!evaluation.ok && edge ? { edgeBlock: edge.kind } : {}),
+      ok: tagged.ok,
+      statusCode: tagged.statusCode,
+      detail: tagged.detail,
+      evidence: tagged.evidence,
+      ...(tagged.edgeBlock ? { edgeBlock: tagged.edgeBlock } : {}),
     });
   };
 

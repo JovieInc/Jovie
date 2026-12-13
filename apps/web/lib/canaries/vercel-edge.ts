@@ -123,3 +123,65 @@ export function classifyVercelEdgeResponse(
 
   return null;
 }
+
+export interface CanaryHttpRead {
+  readonly status: number;
+  readonly body: string;
+  readonly finalUrl: string;
+  readonly location: string | null;
+}
+
+/**
+ * Reads canary responses and remembers the first edge block since the last
+ * `take()`, so a sequential runner can tag the step the edge answered.
+ */
+export function createEdgeAwareReader(): {
+  read: (response: Response) => Promise<CanaryHttpRead>;
+  take: () => VercelEdgeBlock | null;
+} {
+  let block: VercelEdgeBlock | null = null;
+  return {
+    read: async response => {
+      const body = await response.text();
+      const edge = classifyVercelEdgeResponse({
+        status: response.status,
+        headers: response.headers,
+        body,
+      });
+      if (edge && !block) block = edge;
+      return {
+        status: response.status,
+        body,
+        finalUrl: response.url,
+        location: response.headers.get('location'),
+      };
+    },
+    take: () => {
+      const taken = block;
+      block = null;
+      return taken;
+    },
+  };
+}
+
+interface StepEvaluationLike {
+  readonly ok: boolean;
+  readonly statusCode?: number;
+  readonly detail?: string;
+  readonly evidence: readonly string[];
+}
+
+/** A failed step the edge answered reports the edge, not the app symptom. */
+export function withEdgeBlock<T extends StepEvaluationLike>(
+  evaluation: T,
+  edge: VercelEdgeBlock | null
+): T & { readonly edgeBlock?: VercelEdgeBlockKind } {
+  if (evaluation.ok || !edge) return evaluation;
+  return {
+    ...evaluation,
+    statusCode: edge.statusCode,
+    detail: edge.detail,
+    evidence: [...edge.evidence, ...evaluation.evidence],
+    edgeBlock: edge.kind,
+  };
+}

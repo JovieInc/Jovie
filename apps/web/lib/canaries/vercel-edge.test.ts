@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatM2RevenuePathSummary,
+  runM2RevenuePathCanary,
+} from './m2-revenue-path';
+import {
   classifyVercelEdgeResponse,
   VERCEL_PLATFORM_RUNBOOK,
 } from './vercel-edge';
@@ -89,5 +93,40 @@ describe('classifyVercelEdgeResponse', () => {
     expect(
       classifyVercelEdgeResponse({ status: 200, headers: {}, body: '<html>' })
     ).toBeNull();
+  });
+});
+
+describe('M2 revenue canary behind the Security Checkpoint', () => {
+  it('names the checkpoint instead of a bare HTTP 429', async () => {
+    const receipt = await runM2RevenuePathCanary({
+      baseUrl: 'https://jov.ie',
+      fetchImpl: async () =>
+        new Response(CHECKPOINT_BODY, {
+          status: 429,
+          headers: CHECKPOINT_HEADERS,
+        }),
+    });
+
+    expect(receipt.pass).toBe(false);
+    expect(receipt.edgeBlock).toBe('vercel-security-checkpoint');
+    for (const step of receipt.steps) {
+      expect(step.ok).toBe(false);
+      expect(step.edgeBlock).toBe('vercel-security-checkpoint');
+      expect(step.detail).toContain('Vercel Security Checkpoint');
+      expect(step.evidence).toContain('x-vercel-mitigated: challenge');
+    }
+    expect(formatM2RevenuePathSummary(receipt)).toContain(
+      'edge: vercel-security-checkpoint'
+    );
+  });
+
+  it('leaves app failures as they were', async () => {
+    const receipt = await runM2RevenuePathCanary({
+      baseUrl: 'https://jov.ie',
+      fetchImpl: async () => new Response('down', { status: 503 }),
+    });
+    expect(receipt.pass).toBe(false);
+    expect(receipt.edgeBlock).toBeUndefined();
+    expect(receipt.steps[0]?.detail).toMatch(/503/);
   });
 });
