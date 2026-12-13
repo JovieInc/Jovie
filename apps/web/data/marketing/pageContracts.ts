@@ -285,9 +285,10 @@ export const MARKETING_PAGE_CONTRACTS = {
     routeGlob: '(marketing)/values/page.tsx',
     copyScope: 'shared',
     url: APP_ROUTES.VALUES,
-    job: 'state how Jovie makes product and marketing decisions',
-    proof: 'seven value principles with explanatory lines',
-    successEvent: 'visitor continues into About or product path',
+    job: 'show creators the audience outcomes a public profile is built to drive',
+    proof:
+      'outcome ledger tied to profile capabilities and live product captures',
+    successEvent: 'visitor opens the profile gallery or starts a claim',
     primaryCta: START_CTA,
   },
   '(marketing)/support/page.tsx': {

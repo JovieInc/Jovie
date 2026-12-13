@@ -7,7 +7,7 @@ server, and an agent skill.
 
 ## Install
 
-Requires Node.js 24.22.3 or newer (tested on 24 and 26; Node 22.13+ also runs;
+Requires Node.js 24.24.0 or newer (tested on 24 and 26; Node 22.13+ also runs;
 behind a proxy on Node 22.21+, set `NODE_USE_ENV_PROXY=1`). Make a smart link
 without installing the CLI globally:
 

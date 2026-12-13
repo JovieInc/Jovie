@@ -4,7 +4,7 @@
   "private": true,
   "sideEffects": false,
   "engines": {
-    "node": ">=24.22.3 <25"
+    "node": ">=24.24.0 <25"
   },
   "scripts": {
     "dev": "NODE_OPTIONS=--max-old-space-size=8192 doppler run -- node scripts/dev-fast.mjs",
@@ -91,6 +91,8 @@
     "promptfoo": "promptfoo",
     "stryker": "stryker",
     "parity:music-resolver": "NODE_OPTIONS=--conditions=react-server tsx scripts/music-resolver-parity-eval.ts",
+    "eval:replay:fast": "NODE_OPTIONS=--conditions=react-server tsx scripts/eval-replay.ts",
+    "eval:corpus:check": "NODE_OPTIONS=--conditions=react-server tsx scripts/eval-replay.ts --check-only",
     "benchmark:music-resolver": "NODE_OPTIONS=--conditions=react-server tsx scripts/music-resolver-benchmark.ts",
     "test:evals:deterministic": "node scripts/eval-lanes.mjs deterministic",
     "test:evals:live": "node scripts/eval-lanes.mjs live",
