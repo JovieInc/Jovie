@@ -589,4 +589,33 @@ describe('runM2RevenuePathCanary', () => {
     expect(checkout?.detail).toMatch(/1200/);
     expect(formatM2RevenuePathSummary(receipt)).toContain('FAIL');
   });
+  it('names the Vercel Security Checkpoint instead of a bare HTTP 429', async () => {
+    const receipt = await runM2RevenuePathCanary({
+      baseUrl: 'https://jov.ie',
+      fetchImpl: async () =>
+        new Response(
+          '<!DOCTYPE html><html><head><title>Vercel Security Checkpoint</title></head></html>',
+          {
+            status: 429,
+            headers: {
+              'content-type': 'text/html; charset=utf-8',
+              'x-vercel-mitigated': 'challenge',
+              'x-vercel-challenge-token': '<redacted>',
+            },
+          }
+        ),
+    });
+
+    expect(receipt.pass).toBe(false);
+    expect(receipt.edgeBlock).toBe('vercel-security-checkpoint');
+    for (const step of receipt.steps) {
+      expect(step.ok).toBe(false);
+      expect(step.edgeBlock).toBe('vercel-security-checkpoint');
+      expect(step.detail).toContain('Vercel Security Checkpoint');
+      expect(step.evidence).toContain('x-vercel-mitigated: challenge');
+    }
+    expect(formatM2RevenuePathSummary(receipt)).toContain(
+      'edge: vercel-security-checkpoint'
+    );
+  });
 });

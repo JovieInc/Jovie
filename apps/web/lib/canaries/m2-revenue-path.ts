@@ -25,6 +25,11 @@ import { APP_ROUTES } from '@/constants/routes';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
 import { hasServerError, isOkStatus } from './public-profile';
+import {
+  classifyVercelEdgeResponse,
+  type VercelEdgeBlock,
+  type VercelEdgeBlockKind,
+} from './vercel-edge';
 
 export const M2_REVENUE_PATH_CANARY = 'm2-revenue-path' as const;
 export const M2_REVENUE_PATH_ISSUE = 'JOV-6439' as const;
@@ -94,6 +99,8 @@ export interface M2RevenuePathStepReceipt {
   readonly statusCode?: number;
   readonly detail?: string;
   readonly evidence: readonly string[];
+  /** Set when Vercel's edge, not the app, answered a request in this step. */
+  readonly edgeBlock?: VercelEdgeBlockKind;
 }
 
 export interface M2RevenuePathReceipt {
@@ -108,6 +115,8 @@ export interface M2RevenuePathReceipt {
   readonly steps: readonly M2RevenuePathStepReceipt[];
   readonly totalDurationMs: number;
   readonly repro: string;
+  /** First edge block seen on a failed step; the run measured the edge, not the app. */
+  readonly edgeBlock?: VercelEdgeBlockKind;
 }
 
 export interface M2PricingOption {
@@ -589,12 +598,19 @@ async function readResponse(response: Response): Promise<{
   body: string;
   finalUrl: string;
   location: string | null;
+  edge: VercelEdgeBlock | null;
 }> {
+  const body = await response.text();
   return {
     status: response.status,
-    body: await response.text(),
+    body,
     finalUrl: response.url,
     location: response.headers.get('location'),
+    edge: classifyVercelEdgeResponse({
+      status: response.status,
+      headers: response.headers,
+      body,
+    }),
   };
 }
 
@@ -612,6 +628,9 @@ export async function runM2RevenuePathCanary(
     'User-Agent': M2_CANARY_USER_AGENT,
     'Cache-Control': 'no-store',
   } as const;
+
+  // First edge block seen in the step that is running. Steps run one at a time.
+  let stepEdgeBlock: VercelEdgeBlock | null = null;
 
   const request = async (
     path: string,
@@ -631,7 +650,9 @@ export async function runM2RevenuePathCanary(
       },
       signal: init.signal ?? AbortSignal.timeout(timeoutMs),
     });
-    return readResponse(response);
+    const read = await readResponse(response);
+    if (read.edge && !stepEdgeBlock) stepEdgeBlock = read.edge;
+    return read;
   };
 
   const steps: M2RevenuePathStepReceipt[] = [];
@@ -641,6 +662,7 @@ export async function runM2RevenuePathCanary(
     run: () => Promise<M2StepEvaluation>
   ): Promise<void> => {
     const started = now();
+    stepEdgeBlock = null;
     let evaluation: M2StepEvaluation;
     try {
       evaluation = await run();
@@ -649,6 +671,15 @@ export async function runM2RevenuePathCanary(
         ok: false,
         detail: error instanceof Error ? error.message : String(error),
         evidence: [],
+      };
+    }
+    const edge: VercelEdgeBlock | null = stepEdgeBlock;
+    if (!evaluation.ok && edge) {
+      evaluation = {
+        ok: false,
+        statusCode: edge.statusCode,
+        detail: edge.detail,
+        evidence: [...edge.evidence, ...evaluation.evidence],
       };
     }
     const finished = now();
@@ -661,6 +692,7 @@ export async function runM2RevenuePathCanary(
       statusCode: evaluation.statusCode,
       detail: evaluation.detail,
       evidence: evaluation.evidence,
+      ...(!evaluation.ok && edge ? { edgeBlock: edge.kind } : {}),
     });
   };
 
@@ -743,6 +775,7 @@ export async function runM2RevenuePathCanary(
   });
 
   const finished = now();
+  const edgeBlock = steps.find(step => step.edgeBlock)?.edgeBlock;
   return {
     schemaVersion: 1,
     canary: M2_REVENUE_PATH_CANARY,
@@ -755,6 +788,7 @@ export async function runM2RevenuePathCanary(
     steps,
     totalDurationMs: Math.max(0, finished.getTime() - runAtDate.getTime()),
     repro: buildM2RevenuePathRepro(baseUrl),
+    ...(edgeBlock ? { edgeBlock } : {}),
   };
 }
 
@@ -764,5 +798,8 @@ export function formatM2RevenuePathSummary(
   const status = receipt.pass ? 'PASS' : 'FAIL';
   const failed = receipt.steps.filter(step => !step.ok).map(step => step.name);
   const failedStr = failed.length > 0 ? ` | failed: ${failed.join(', ')}` : '';
-  return `[canary/m2-revenue-path] ${status} — ${receipt.steps.length} steps in ${receipt.totalDurationMs}ms against ${receipt.target}${failedStr}`;
+  const edgeStr = receipt.edgeBlock
+    ? ` | edge: ${receipt.edgeBlock} (Vercel answered, not the app; see docs/agents/vercel-platform.md)`
+    : '';
+  return `[canary/m2-revenue-path] ${status} — ${receipt.steps.length} steps in ${receipt.totalDurationMs}ms against ${receipt.target}${failedStr}${edgeStr}`;
 }
