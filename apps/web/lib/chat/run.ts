@@ -519,6 +519,17 @@ export async function executeChatTurn(
   const effectiveTools = hasAttachmentContext
     ? restrictToolsForAttachmentContext(tools)
     : tools;
+  const directMerchRequest =
+    mode === 'app' && !hasAttachmentContext && resolvedProfileId
+      ? /^(?:please\s+|(?:can|could|would) you\s+)?(make|create|design|generate|preview)\s+(?:some\s+)?merch(?:\s+please)?[.!?]*$/i.exec(
+          disclosureProbeText.trim()
+        )
+      : null;
+  const merchTool = directMerchRequest
+    ? directMerchRequest[1]?.toLowerCase() === 'preview'
+      ? 'previewMerchOptions'
+      : 'createMerch'
+    : null;
   const toolNames = writingPilot
     ? []
     : Object.keys(effectiveTools).sort((a, b) => a.localeCompare(b));
@@ -620,6 +631,9 @@ export async function executeChatTurn(
       blockedForDisclosure || writingPilot
         ? undefined
         : ({ steps, stepNumber }) => {
+            if (stepNumber === 0 && merchTool && effectiveTools[merchTool]) {
+              return { toolChoice: { type: 'tool', toolName: merchTool } };
+            }
             const restrictedTools = resolveImportBioRestrictedTools(
               steps,
               stepNumber

@@ -1,17 +1,5 @@
 #!/usr/bin/env node
-/**
- * Black-box chaos gate for a built or installed `jovie` binary (JOV-7714).
- *
- * The gate exercises the real entrypoint as a child process against a hostile
- * loopback server, fuzzed argv, closed pipes, signals, and the filesystem.
- * Every scenario must meet the error UX contract: the right exit code, at most
- * one actionable line (plus the --help hint for usage errors), no stack trace,
- * no secret, no terminal escapes, and no hang. It uses Node built-ins only, so
- * it runs unchanged on macOS, Linux, and Windows against a packed tarball.
- *   node chaos-blackbox.mjs --bin <cli.js> [--profile pr|release|nightly]
- *     [--prod] [--shim <node_modules/.bin/jovie>] [--only a,b] [--report f]
- * Exit 0 only when every scenario passed.
- */
+/** Run a built or packed CLI against a hostile loopback server and local files. */
 import { spawn } from 'node:child_process';
 import {
   chmodSync,
@@ -36,6 +24,7 @@ const { values } = parseArgs({
     bin: { type: 'string' },
     profile: { type: 'string', default: 'pr' },
     prod: { type: 'boolean', default: false },
+    'boundary-checks': { type: 'boolean' },
     shim: { type: 'string' },
     only: { type: 'string' },
     report: { type: 'string' },
@@ -53,7 +42,6 @@ if (!(values.profile in FUZZ_RUNS)) {
 const bin = resolve(values.bin);
 const only = values.only ? new Set(values.only.split(',')) : undefined;
 
-// One loopback server; each scenario installs its own handler.
 let handler = (_request, response) => response.end();
 let hits = 0;
 const sockets = new Set();
@@ -67,7 +55,6 @@ server.on('connection', socket => {
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
 const base = `http://127.0.0.1:${server.address().port}`;
-
 function closedPort() {
   return new Promise(done => {
     const probe = createServer();
@@ -77,8 +64,6 @@ function closedPort() {
     });
   });
 }
-
-/** Run the binary; hard-kill at limitMs so a hang is a failure, not a stall. */
 function run(args, options = {}) {
   const {
     env = {},
@@ -99,6 +84,10 @@ function run(args, options = {}) {
         http_proxy: '',
         https_proxy: '',
         NO_PROXY: '*',
+        no_proxy: '',
+        NODE_USE_ENV_PROXY: '0',
+        NODE_OPTIONS: '',
+        JOVIE_TIMEOUT_MS: '',
         JOVIE_WORKER_TOKEN: '',
         ...env,
       },
@@ -109,11 +98,11 @@ function run(args, options = {}) {
     let stdout = '';
     let stderr = '';
     let killed = false;
-    child.stdout.on('data', chunk => {
+    child.stdout.setEncoding('utf8').on('data', chunk => {
       stdout += chunk;
     });
     child.stdout.on('error', () => {});
-    child.stderr.on('data', chunk => {
+    child.stderr.setEncoding('utf8').on('data', chunk => {
       stderr += chunk;
     });
     child.stdin.on('error', () => {});
@@ -141,14 +130,10 @@ function run(args, options = {}) {
     });
   });
 }
-
 const results = [];
-
 function check(failures, condition, reason) {
   if (!condition) failures.push(reason);
 }
-
-/** The shared error UX contract every result must meet. */
 function contract(result, { debug = false } = {}) {
   const failures = [];
   check(failures, !result.killed, `hung past ${result.ms}ms and was killed`);
@@ -166,18 +151,6 @@ function contract(result, { debug = false } = {}) {
   check(failures, !ESCAPE.test(result.stderr), 'printed a terminal escape');
   return failures;
 }
-
-function failureLines(result, code) {
-  const failures = [];
-  const lines = result.stderr.trimEnd().split('\n').filter(Boolean);
-  check(
-    failures,
-    lines.length >= 1 && lines.length <= (code === 2 ? 2 : 1),
-    `expected one stderr line, got ${lines.length}`
-  );
-  return failures;
-}
-
 async function scenario(name, body) {
   if (only && !only.has(name)) return;
   hits = 0;
@@ -195,8 +168,6 @@ async function scenario(name, body) {
     `${mark} ${name}${failures.length ? `: ${failures.join('; ')}` : ''}`
   );
 }
-
-/** A failing command: exit code, one line, an expected phrase, the contract. */
 async function expectFailure(args, code, phrase, options = {}) {
   const result = await run(args, options);
   const failures = contract(result);
@@ -205,7 +176,12 @@ async function expectFailure(args, code, phrase, options = {}) {
     result.code === code,
     `exit ${result.code}, expected ${code}`
   );
-  failures.push(...failureLines(result, code));
+  const lines = result.stderr.trimEnd().split('\n').filter(Boolean).length;
+  check(
+    failures,
+    lines >= 1 && lines <= (code === 2 ? 2 : 1),
+    `expected one stderr line, got ${lines}`
+  );
   if (phrase)
     check(
       failures,
@@ -214,7 +190,6 @@ async function expectFailure(args, code, phrase, options = {}) {
     );
   return { failures, result };
 }
-
 function json(handlerBody, status = 200, headers = {}) {
   return (_request, response) => {
     response.writeHead(status, {
@@ -223,6 +198,23 @@ function json(handlerBody, status = 200, headers = {}) {
     });
     response.end(handlerBody);
   };
+}
+
+if (values['boundary-checks']) {
+  const { runBoundaryScenarios } = await import('./chaos-boundaries.test.mjs');
+  await runBoundaryScenarios({
+    base,
+    check,
+    contract,
+    json,
+    run,
+    scenario,
+    patterns: [STACK_FRAME, ESCAPE],
+    requestCount: () => hits,
+    setHandler: value => {
+      handler = value;
+    },
+  });
 }
 
 await scenario('version-and-help', async () => {
@@ -521,13 +513,17 @@ await scenario('injected-escapes-and-secrets', async () => {
 });
 
 await scenario('dns-failure', async () => {
-  // .invalid never resolves (RFC 6761), so this needs no outside network.
+  const preload = `import dns from 'node:dns';
+    dns.lookup = (_, __, cb) => queueMicrotask(() => cb(Object.assign(new Error('DNS lookup failed'), { code: 'ENOTFOUND' })));`;
+  const env = {
+    NODE_OPTIONS: `--import=data:text/javascript;base64,${Buffer.from(preload).toString('base64')}`,
+  };
   return (
     await expectFailure(
       ['api', 'openapi', '--base-url', 'https://jovie-chaos.invalid'],
       1,
       'Could not resolve',
-      { limitMs: 40_000 }
+      { env }
     )
   ).failures;
 });
@@ -553,16 +549,20 @@ if (process.platform !== 'win32') {
       arrived = done;
     });
     handler = () => arrived();
-    const result = await run(['api', 'openapi', '--base-url', base], {
+    const result = await run(['api', 'openapi', '--base-url', base, '--json'], {
       onSpawn: child => requested.then(() => child.kill('SIGINT')),
     });
     const failures = contract(result);
     check(
       failures,
-      result.signal === 'SIGINT' || result.code === 130,
-      `Ctrl-C ended with code ${result.code} signal ${result.signal}`
+      result.signal === 'SIGINT' && result.code === null,
+      'wrong Ctrl-C exit'
     );
-    check(failures, result.stdout === '', 'printed partial output on Ctrl-C');
+    check(
+      failures,
+      result.stdout === '' && result.stderr === '',
+      'printed partial output on Ctrl-C'
+    );
     return failures;
   });
 }
