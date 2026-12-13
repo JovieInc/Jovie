@@ -1,21 +1,10 @@
 /**
  * Daily changelog digest evaluator (JOV-5762).
  *
- * Publishes at most one curated public digest per UTC day, sourced only from
- * typed `daily-changelog-source/v1` receipts. A source is eligible only when a
- * merged PR's exact merge SHA passed a successful Production Controller
- * generation, shipped in an immutable deployment, and reads back live from
- * public build-info. `merged`, `CI green` and `deployed` are never synonyms
- * for `available`; PR titles are never input copy.
- *
- * Durable record: a date-keyed `## [YYYY-MM-DD]` heading in CHANGELOG.md with
- * a hidden `daily-changelog-receipt/v1` HTML comment binding the window,
- * sorted source receipt IDs, merge SHAs, deployment identities, first-public
- * timestamps, content hash and evaluator/model versions. The heading is
- * distinct from CalVer release headings: `version:check` and
- * `version:stamp` only match `YY.M.PATCH`, and the web parser marks these
- * records `kind: 'daily'` so public surfaces emit date permalinks without a
- * fake `v` prefix.
+ * Publishes at most one date-keyed `## [YYYY-MM-DD]` digest per UTC day in
+ * CHANGELOG.md from verified `daily-changelog-source/v1` receipts, carrying
+ * audience (`artists` or `developers`) and a bound `daily-changelog-receipt/v1`
+ * provenance comment.
  */
 
 import { createHash } from 'node:crypto';
@@ -143,7 +132,7 @@ export function validateDailySource(source) {
     return fail('malformed', id);
   }
   if (
-    linear.audience !== 'public' ||
+    !['public', 'artists', 'developers'].includes(linear.audience) ||
     linear.visibility !== 'public' ||
     linear.releaseWorthy !== true
   ) {
@@ -470,6 +459,9 @@ export function evaluateDailyWindow({
     lateArrival: (Array.isArray(draft.sourceIds) ? draft.sourceIds : []).some(
       id => eligibleById.get(id)?.lateArrival === true
     ),
+    ...(draft.audience && draft.audience !== 'artists'
+      ? { audience: draft.audience }
+      : {}),
     ...(draft.action !== undefined ? { action: draft.action } : {}),
   }));
   stories.sort((a, b) => a.id.localeCompare(b.id));
@@ -599,16 +591,17 @@ export function insertDailyDigest(markdown, block, windowKey) {
     const next = [...lines.slice(0, existing), ...lines.slice(end)];
     return insertDailyDigest(next.join('\n'), block, windowKey);
   }
-  const unreleasedIndex = lines.findIndex(line =>
-    /^##\s*\[Unreleased\]\s*$/.test(line)
-  );
-  const firstHeading = lines.findIndex(line => /^## /.test(line));
-  const insertAt =
-    unreleasedIndex !== -1
-      ? unreleasedIndex
-      : firstHeading !== -1
-        ? firstHeading
-        : lines.length;
+  // Keep daily digests in strict newest-date-first order above [Unreleased]
+  // and older releases so newer days never append below older ones.
+  let insertAt = lines.length;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!/^## /.test(line)) continue;
+    const dailyMatch = /^##\s*\[(\d{4}-\d{2}-\d{2})\]\s*$/.exec(line);
+    if (dailyMatch && dailyMatch[1] > windowKey) continue;
+    insertAt = i;
+    break;
+  }
   const next = [...lines];
   next.splice(insertAt, 0, block.trimEnd(), '');
   return next.join('\n');

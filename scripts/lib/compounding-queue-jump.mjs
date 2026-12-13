@@ -1,0 +1,205 @@
+/**
+ * Bounded compounding merge-queue jump policy (Green Enroll is the only writer).
+ *
+ * `compounding` PRs sort ahead of `priority:marketing` on roster sweeps and may
+ * pass `jump: true` on native admission when eligibility passes and the hourly
+ * budget allows it.
+ */
+
+export const MARKETING_LABEL = 'priority:marketing';
+export const COMPOUNDING_LABEL = 'compounding';
+export const REVERT_LABEL = 'main-red-revert';
+export const JUMP_BUDGET_CONTEXT = 'jovie-compounding-jump-window/v1';
+
+/** Max authorized `jump: true` admissions per rolling window. */
+export const MAX_JUMPED = 2;
+/** Rolling window for {@link MAX_JUMPED} (seconds). */
+export const JUMP_BATCH_S = 3600;
+/**
+ * Do not jump over a non-compounding head that has been at position 1 for less
+ * than this many seconds (anti-starvation).
+ */
+export const ANTI_STARVATION_PRODUCT_HEAD_S = 900;
+
+const BUILDING_STATES = new Set(['AWAITING_CHECKS', 'MERGEABLE']);
+
+export function labelNames(pr) {
+  const nodes = pr?.labels?.nodes ?? pr?.labels ?? [];
+  return nodes.map(item =>
+    String(typeof item === 'string' ? item : (item?.name ?? '')).toLowerCase()
+  );
+}
+
+export function hasLabel(pr, name) {
+  const want = String(name).toLowerCase();
+  return labelNames(pr).includes(want);
+}
+
+export function isCompoundingPr(pr) {
+  return hasLabel(pr, COMPOUNDING_LABEL);
+}
+
+/** Lower sorts earlier on roster sweeps. */
+export function intakePriorityRank(pr) {
+  if (isCompoundingPr(pr)) return 0;
+  if (hasLabel(pr, MARKETING_LABEL)) return 1;
+  return 2;
+}
+
+export function compareIntakeCandidates(a, b) {
+  const rankDelta = intakePriorityRank(a) - intakePriorityRank(b);
+  if (rankDelta !== 0) return rankDelta;
+  const updated =
+    String(a.updated_at ?? '').localeCompare(String(b.updated_at ?? '')) ||
+    a.number - b.number;
+  return updated;
+}
+
+/**
+ * @param {Array<{
+ *   position: number;
+ *   state?: string;
+ *   enqueuedAt?: string;
+ *   pullRequest?: { number: number; labels?: { nodes?: Array<{ name: string }> } };
+ *   compounding?: boolean;
+ * }>} entries
+ */
+export function normalizeQueueEntries(entries) {
+  return (entries ?? []).map(entry => {
+    const number = entry.pullRequest?.number;
+    if (!Number.isFinite(number)) {
+      throw new Error('queue entry is missing pullRequest.number');
+    }
+    return {
+      number,
+      position: entry.position,
+      state: entry.state,
+      enqueuedAt: entry.enqueuedAt,
+      compounding:
+        entry.compounding ??
+        labelNames(entry.pullRequest ?? {}).includes(COMPOUNDING_LABEL),
+    };
+  });
+}
+
+/**
+ * @param {{ description?: string | null }} status
+ * @param {number} nowMs
+ */
+export function readJumpBudgetFromStatus(status, nowMs = Date.now()) {
+  if (!status?.description) {
+    return { count: 0, windowStartMs: nowMs };
+  }
+  const match = /^(\d+)\/(\d+)@(\d+)$/.exec(String(status.description).trim());
+  if (!match) return { count: 0, windowStartMs: nowMs };
+  const count = Number(match[1]);
+  const windowStartMs = Number(match[3]);
+  if (
+    !Number.isFinite(count) ||
+    !Number.isFinite(windowStartMs) ||
+    nowMs - windowStartMs >= JUMP_BATCH_S * 1000
+  ) {
+    return { count: 0, windowStartMs: nowMs };
+  }
+  return { count, windowStartMs };
+}
+
+export function jumpBudgetDescription(count, windowStartMs) {
+  return `${count}/${MAX_JUMPED}@${windowStartMs}`;
+}
+
+export function nextJumpBudget(budget, jumped, nowMs = Date.now()) {
+  const base = readJumpBudgetFromStatus(
+    jumped
+      ? {
+          description: jumpBudgetDescription(
+            budget.count,
+            budget.windowStartMs || nowMs
+          ),
+        }
+      : { description: null },
+    nowMs
+  );
+  if (!jumped) return base;
+  return {
+    count: base.count + 1,
+    windowStartMs: base.windowStartMs || nowMs,
+  };
+}
+
+/**
+ * @param {{
+ *   pr: object;
+ *   queueEntries: ReturnType<typeof normalizeQueueEntries>;
+ *   jumpBudget?: { count: number };
+ *   nowMs?: number;
+ *   forceJump?: boolean;
+ * }} input
+ */
+export function compoundingJumpEligible({
+  pr,
+  queueEntries,
+  jumpBudget = { count: 0 },
+  nowMs = Date.now(),
+  forceJump = false,
+}) {
+  if (!isCompoundingPr(pr)) {
+    return { eligible: false, reason: 'not-compounding' };
+  }
+  if (
+    !forceJump &&
+    !hasLabel(pr, REVERT_LABEL) &&
+    jumpBudget.count >= MAX_JUMPED
+  ) {
+    return { eligible: false, reason: 'jump-cap-exhausted' };
+  }
+  const entries = queueEntries ?? [];
+  const self = entries.find(entry => entry.number === pr.number);
+  if (self?.position === 1) {
+    return { eligible: false, reason: 'already-head' };
+  }
+  const head = entries.find(entry => entry.position === 1);
+  if (
+    head &&
+    !head.compounding &&
+    Number.isFinite(Date.parse(head.enqueuedAt ?? ''))
+  ) {
+    const headAgeS = (nowMs - Date.parse(head.enqueuedAt)) / 1000;
+    if (headAgeS < ANTI_STARVATION_PRODUCT_HEAD_S && !forceJump) {
+      return { eligible: false, reason: 'anti-starvation-product-head' };
+    }
+  }
+  const building = entries.filter(entry =>
+    BUILDING_STATES.has(entry.state ?? '')
+  );
+  if (
+    building.some(
+      entry =>
+        entry.number !== pr.number &&
+        Number.isFinite(Date.parse(entry.enqueuedAt ?? '')) &&
+        nowMs - Date.parse(entry.enqueuedAt) < 300_000
+    ) &&
+    !forceJump &&
+    !hasLabel(pr, REVERT_LABEL)
+  ) {
+    return {
+      eligible: false,
+      reason: 'defer-young-building-groups',
+    };
+  }
+  if (entries.length === 0) {
+    return { eligible: true, reason: 'empty-queue' };
+  }
+  return {
+    eligible: true,
+    reason: forceJump ? 'forced-compounding-jump' : 'compounding-priority',
+  };
+}
+
+/** Same shape as {@link import('./main-red-eject.mjs').planJump}. */
+export function planCompoundingReenqueue(entries, prNumber) {
+  const entry = entries.find(item => item.number === prNumber);
+  if (!entry) return { step: 'enqueue-with-jump' };
+  if (entry.position === 1) return { step: 'already-head', position: 1 };
+  return { step: 'dequeue-then-enqueue-with-jump', staleAt: entry.position };
+}

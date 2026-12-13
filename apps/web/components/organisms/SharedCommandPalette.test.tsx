@@ -1,7 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { NavCommand } from '@/lib/commands/registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { InlinePalette, type PaletteSection } from './SharedCommandPalette';
+import {
+  buildRegistrySections,
+  filterAdditionalSections,
+  InlinePalette,
+  type PaletteSection,
+} from './SharedCommandPalette';
 
 const navSection: PaletteSection = {
   id: 'go-to',
@@ -174,5 +180,67 @@ describe('SharedCommandPalette InlinePalette', () => {
     const label = screen.getByText('Go To');
     expect(label).toHaveClass('text-tertiary-token');
     expect(label.className).not.toMatch(/uppercase|tracking-\[/);
+  });
+});
+
+describe('buildRegistrySections', () => {
+  const audienceNav: NavCommand = {
+    kind: 'nav',
+    id: 'go-audience',
+    label: 'Audience',
+    description: 'Open your audience.',
+    iconName: 'Users',
+    surfaces: ['cmdk'],
+    href: '/app/contacts?tab=audience',
+    searchKeywords: ['Contacts'],
+  };
+
+  it('matches nav search keywords without changing the visible label', () => {
+    const sections = buildRegistrySections(
+      'Contacts',
+      [],
+      [audienceNav],
+      [],
+      []
+    );
+    expect(sections[0]?.items[0]).toMatchObject({
+      kind: 'nav',
+      nav: { label: 'Audience', id: 'go-audience' },
+    });
+    expect(
+      buildRegistrySections('Contacts', [], [audienceNav], [], [])
+    ).toHaveLength(1);
+    expect(
+      buildRegistrySections('Contactsy', [], [audienceNav], [], [])
+    ).toEqual([]);
+  });
+
+  it('filters additional nav sections via search keywords', () => {
+    const sections = filterAdditionalSections('contacts', [
+      {
+        id: 'extra-nav',
+        label: 'Also',
+        items: [{ kind: 'nav', nav: audienceNav }],
+      },
+    ]);
+    expect(sections[0]?.items).toHaveLength(1);
+    expect(
+      filterAdditionalSections('audience', [
+        {
+          id: 'extra-nav',
+          label: 'Also',
+          items: [{ kind: 'nav', nav: audienceNav }],
+        },
+      ])
+    ).toHaveLength(1);
+    expect(
+      filterAdditionalSections('zzzz', [
+        {
+          id: 'extra-nav',
+          label: 'Also',
+          items: [{ kind: 'nav', nav: audienceNav }],
+        },
+      ])
+    ).toEqual([]);
   });
 });

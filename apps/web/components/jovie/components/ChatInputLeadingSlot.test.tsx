@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { TooltipProvider } from '@jovie/ui';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetGestureBudget } from '@/components/organisms/o-presence/floating-composer';
@@ -27,12 +28,14 @@ describe('ChatInputLeadingSlot', () => {
 });
 
 const hosted = (replyPending: boolean) => (
-  <OPresenceProvider>
-    <PageComposerHost replyPending={replyPending}>
-      <textarea aria-label='message' />
-      <ChatInputLeadingSlot placement='field' />
-    </PageComposerHost>
-  </OPresenceProvider>
+  <TooltipProvider>
+    <OPresenceProvider>
+      <PageComposerHost replyPending={replyPending}>
+        <textarea aria-label='message' />
+        <ChatInputLeadingSlot placement='field' />
+      </PageComposerHost>
+    </OPresenceProvider>
+  </TooltipProvider>
 );
 const glyph = () => document.querySelector('[data-o-glyph]');
 /**

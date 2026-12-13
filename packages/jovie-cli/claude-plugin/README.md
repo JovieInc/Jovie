@@ -32,7 +32,7 @@ claude --plugin-dir packages/jovie-cli/claude-plugin
 ```
 
 The plugin starts two MCP servers. `jovie` runs the public `@jovie/cli` server
-(`npx -y @jovie/cli mcp`), which needs Node.js 24.22.3 or later, for smart links,
+(`npx -y @jovie/cli mcp`), which needs Node.js 24.24.0 or later, for smart links,
 profiles, and creator lookups. `jovie-music` connects to the hosted music server at
 `https://jov.ie/api/music/mcp` for music search and link resolution.
 

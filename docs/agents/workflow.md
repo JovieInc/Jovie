@@ -31,6 +31,10 @@ gates, or use `--no-verify`. Installs: offline-first (environment.md).
 
 Pick skills by intent; load entry + references. Edit `.tmpl` sources
 and regenerate. CLAUDE.md stays a router; use Playwright only for repo web QA.
+When a skill is missed, chosen for the wrong task, or gives bad instructions,
+use [skill-papercut](../../.claude/skills/skill-papercut/SKILL.md). Record a
+sanitized regression with `scripts/skill-evals/record.mjs` before working
+around the failure.
 Message agents: [Linear](../../canon/FLEET.md#fleet-bus).
 
 Run `pnpm preflight:changed` before every push. Open PRs only with

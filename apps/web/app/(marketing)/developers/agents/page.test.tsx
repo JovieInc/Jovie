@@ -36,6 +36,15 @@ describe('agent connector docs page', () => {
     ).toHaveAttribute('href', 'https://jov.ie/legal/terms');
   });
 
+  it('advertises the marketplace JSON as an alternate representation', () => {
+    expect(metadata.alternates?.types?.['application/json']).toEqual([
+      {
+        url: 'https://jov.ie/developers/agents/offers.json',
+        title: 'Marketplace offer metadata',
+      },
+    ]);
+  });
+
   it('uses no banned language and the canonical URL', () => {
     const { container } = render(<AgentConnectorDocsPage />);
     expect(container.textContent).not.toMatch(/\bfans?\b/i);

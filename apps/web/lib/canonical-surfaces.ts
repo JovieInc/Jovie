@@ -217,18 +217,19 @@ export const CANONICAL_SURFACES = [
       },
     },
     label: 'Dashboard Insights',
-    liveRoutes: [APP_ROUTES.INSIGHTS],
+    liveRoutes: [APP_ROUTES.CONTACTS_INSIGHTS],
     reviewRoute: '/demo/showcase/analytics',
-    sourceRoute: APP_ROUTES.INSIGHTS,
+    sourceRoute: APP_ROUTES.CONTACTS_INSIGHTS,
     sourceComponent:
-      'features/dashboard/insights/InsightsPanel.tsx -> InsightsPanelView',
+      'components/features/dashboard/audience/AudienceInsightsView.tsx -> AudienceInsightsView',
     demoRoute: '/demo/showcase/analytics',
     fixtureSetId: 'dashboard-insights-demo',
     screenshotIds: ['dashboard-analytics-desktop'],
-    routeOwner: 'app/app/(shell)/insights/page.tsx -> InsightsPanel',
+    routeOwner:
+      'app/app/(shell)/contacts/page.tsx -> AudienceInsightsView (tab=insights)',
     componentFamily: 'features/dashboard/insights',
     description:
-      'Canonical insights workspace rendered through the shared InsightsPanelView.',
+      'Audience insights tab inside the Contacts workspace (DashboardAnalytics read model).',
   },
   {
     id: 'settings-artist-profile',

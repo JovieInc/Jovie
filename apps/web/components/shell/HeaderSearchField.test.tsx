@@ -21,13 +21,15 @@ describe('HeaderSearchField', () => {
     const field = screen.getByRole('button', { name: 'Search Jovie' });
     expect(field).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
     await userEvent.click(field);
+    expect(field).toHaveFocus();
     expect(header.openCommandPalette).toHaveBeenCalledTimes(1);
   });
 
-  it('steps aside while the palette owns the header seam', () => {
+  it('stays mounted but hidden while the palette owns the header seam', () => {
     header.isCommandPaletteOpen = true;
     render(<HeaderSearchField />);
-    expect(screen.queryByTestId('header-search-field')).toBeNull();
+    expect(screen.getByTestId('header-search-field')).toHaveAttribute('hidden');
+    expect(screen.queryByRole('button', { name: 'Search Jovie' })).toBeNull();
     header.isCommandPaletteOpen = false;
   });
 });

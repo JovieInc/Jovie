@@ -222,7 +222,7 @@ test('two new migrations violate the single-migration rule', () => {
 });
 
 test('typecheck targets are the affected packages only', () => {
-  const t = typecheckTargets(
+  const thorough = typecheckTargets(
     [
       file('apps/web/lib/a.ts'),
       file('apps/web/tests/unit/a.test.ts'),
@@ -230,15 +230,26 @@ test('typecheck targets are the affected packages only', () => {
       file('scripts/y.ts'),
       file('README.md'),
     ],
-    process.cwd()
+    process.cwd(),
+    { thorough: true }
   );
-  assert.deepEqual(t.sort(), [
+  assert.deepEqual(thorough.sort(), [
     'pkg:@jovie/ovie',
     'scripts',
     'web',
     'web-stories',
     'web-tests',
   ]);
+
+  const slim = typecheckTargets(
+    [
+      file('apps/web/lib/a.ts'),
+      file('apps/web/tests/unit/a.test.ts'),
+      file('scripts/x.mjs'),
+    ],
+    process.cwd()
+  );
+  assert.deepEqual(slim.sort(), ['scripts', 'web', 'web-tests']);
 });
 
 test('script checkJs runs for an mjs-only repair before publication', () => {
@@ -259,9 +270,14 @@ test('script checkJs runs for an mjs-only repair before publication', () => {
 
 test('web source changes typecheck test consumers without a changed test file', () => {
   assert.deepEqual(
+    typecheckTargets([file('apps/web/lib/leads/route-lead.ts')], process.cwd()),
+    ['web']
+  );
+  assert.deepEqual(
     typecheckTargets(
       [file('apps/web/lib/leads/route-lead.ts')],
-      process.cwd()
+      process.cwd(),
+      { thorough: true }
     ).sort(),
     ['pkg:@jovie/ovie', 'web', 'web-stories', 'web-tests']
   );

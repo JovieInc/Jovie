@@ -300,7 +300,7 @@ export function ReleaseFilterDropdown({
     }
   }, []);
   return (
-    <div className='flex items-center gap-2'>
+    <div className='flex min-w-0 flex-wrap items-center gap-2'>
       <DropdownMenu open={isOpen} onOpenChange={handleOpenChange}>
         <TooltipShortcut label='Filter' side='bottom'>
           <DropdownMenuTrigger asChild>

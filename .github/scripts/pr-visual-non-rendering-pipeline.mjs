@@ -1,0 +1,29 @@
+// Shared-works schema, ingestion/cron jobs, claim verification records, and the
+// in-app What's New feed contract (JOV-16956). Split from
+// pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
+export const PIPELINE_BACKEND_FILES = [
+  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
+  // server-side identity/grant store. Nothing renders them until the releases
+  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
+  'apps/web/lib/db/schema/work-access.ts',
+  'apps/web/lib/works/collaboration-policy.ts',
+  'apps/web/lib/works/shared-works.server.ts',
+  'apps/web/lib/works/work-identity.server.ts',
+  'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
+  'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
+  'apps/web/app/onboarding/actions/connect-spotify.ts',
+  'apps/web/lib/claim/claim-verification.server.ts',
+  // Pure claim/payment/proof records; their transition tests prove behavior.
+  'apps/web/lib/claim/claim-verification.ts',
+  'apps/web/lib/claim/reach-hold.ts',
+  'apps/web/lib/claim/reach-recheck-queue.server.ts',
+  'apps/web/lib/claim/reach-recheck.server.ts',
+  'apps/web/lib/ingestion/jobs/open-retry-job.ts',
+  'apps/web/lib/ingestion/jobs/spotify-import-retry.ts',
+  'apps/web/lib/ingestion/processor.ts',
+  'apps/web/lib/ingestion/scheduler.ts',
+  'apps/web/lib/onboarding/spotify-import-retry.ts',
+  // JOV-16956: What's New feed contract + sidebar variant resolver emit no markup.
+  'apps/web/lib/sidebar-whats-new-card.ts',
+  'apps/web/lib/whats-new.ts',
+];

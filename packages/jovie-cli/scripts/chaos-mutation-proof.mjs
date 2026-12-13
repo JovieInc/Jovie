@@ -55,6 +55,20 @@ export const MUTANTS = [
     to: 'return value || value.replace(',
     scenario: 'injected-escapes-and-secrets',
   },
+  {
+    name: 'oversized proxy body hides the HTTP failure',
+    file: 'client.js',
+    from: 'if (response.ok || canceledByCaller())',
+    to: 'if (true)',
+    scenario: 'large-proxy-error-json',
+  },
+  {
+    name: 'malformed JSONL is sent as a literal input',
+    file: 'batch.js',
+    from: 'parsed = JSON.parse(line);',
+    to: 'return line;',
+    scenario: 'batch-stdin-boundaries',
+  },
 ];
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -90,6 +104,7 @@ function main() {
           join(here, 'chaos-blackbox.mjs'),
           '--bin',
           join(root, 'cli.js'),
+          '--boundary-checks',
           '--only',
           mutant.scenario,
           '--report',

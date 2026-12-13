@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -134,5 +136,15 @@ describe('RightDrawer', () => {
     expect(first).toHaveAttribute('aria-hidden', 'true');
     expect(first.inert).toBe(true);
     await expectNoA11yViolations(second);
+  });
+
+  it('collapses closed drawer width so the shell grid cannot overflow', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'components/molecules/drawer/RightDrawer.tsx'),
+      'utf8'
+    );
+    expect(source).toMatch(/width: isOpen \? width : 0/);
+    expect(source).toMatch(/width: Math\.max\(0, width - 2\)/);
+    expect(source).toMatch(/overflow-x-clip/);
   });
 });

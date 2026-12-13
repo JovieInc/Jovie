@@ -49,6 +49,14 @@
       "removalCondition": "Remove after the compare hub prerender shrinks (dedupe RSC payload or slim sections) and the route entry is re-baselined at or below the prior 52520-byte budget on main.",
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48141349343/job/147743539860 measured /compare prerender HTML at 62323 bytes versus the recorded 52520 on main.",
       "expiresOn": "2026-12-31"
+    },
+    "/developers": {
+      "owner": "@itstimwhite",
+      "reason": "Added the bounded developer changelog section (#developer-changelog, capped at 6 entries) on /developers so API and agent-tool updates live with developers instead of leaking onto the artist-facing /changelog.",
+      "issue": "JOV-17173",
+      "removalCondition": "Remove once /developers prerender HTML is re-baselined on main or slimmed below 77896 bytes.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48396401094/job/148633881229 measured /developers prerender HTML at 80704 bytes versus the recorded 73800 on main.",
+      "expiresOn": "2026-12-31"
     }
   },
   "routes": {
@@ -250,8 +258,9 @@
     "/dev/hero-shell": "static html=27315",
     "/dev/root-not-found-probe": "static html=21253",
     "/dev/smart-links": "static html=25094",
-    "/developers": "static html=73800",
+    "/developers": "static html=80704",
     "/developers/agents": "static html=72591",
+    "/developers/agents/offers.json": "static",
     "/download": "static html=99263",
     "/drop/[token]": "dynamic",
     "/engineering": "static",

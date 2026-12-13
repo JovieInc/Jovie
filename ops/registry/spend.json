@@ -157,10 +157,10 @@
         "onHit": "pauses production deployments of every project on the team (503 DEPLOYMENT_PAUSED); some usage can continue accruing"
       },
       "snapshot": {
-        "observedAt": "2026-12-07T05:11:00Z",
-        "spentUsd": 246.94,
-        "window": "2026-11-14 00:00 PT through the read on 2026-12-06 21:11 PT (on-demand budget meter)",
-        "source": "Vercel CLI budget inspection recorded on JOV-16900: https://linear.app/jovie/issue/JOV-16900/contain-jovie-edge-traffic-without-challenging-checkout-or-our-own#comment-3e23bcda-7dfd-4276-8e9d-9c87681f6e98"
+        "observedAt": "2026-12-07T19:08:19Z",
+        "spentUsd": 251.79,
+        "window": "2026-11-14 billing cycle through the Dec 7 Vercel budget readback (on-demand budget meter, timestamp is when the readback was reported)",
+        "source": "Vercel budget readback relayed by Tim on JOV-16900: https://linear.app/jovie/issue/JOV-16900/contain-jovie-edge-traffic-without-challenging-checkout-or-our-own#comment-8ae6a344-31e1-4785-b962-a684cf9f7634"
       },
       "burnPerDayUsd": {
         "value": 12.7,
@@ -171,7 +171,7 @@
         "method": "vercel billing budgets inspect --scope jovie",
         "live": null
       },
-      "notes": "Auto-pause was enabled and the webhook pointed to Summer at the recorded read. The $100/month target is advisory while $250 remains the emergency cap. Tim owns the cutover at a billing reset, after three consecutive closed PT days at or below $2.50/day and confirmation of an alert receiver that survives a team pause. Spend Guard recovery, drift detection, and daily pace reporting are tracked in JOV-17081."
+      "notes": "The Dec 6 budget inspection recorded auto-pause enabled and the webhook pointing to Summer. The Dec 7 readback reported that Jovie and Summer were serving at the time. The Dec 8 reset decision on JOV-17077 keeps $250 as the emergency cap and $100/month as the operating target while the cutover criteria are unmet. Tim owns the cutover at a billing reset after a fresh budget read, three consecutive closed PT days at or below $2.50/day, and a tested alert receiver that survives a team pause. Spend Guard recovery, drift detection, and daily pace reporting are tracked in JOV-17081."
     },
     {
       "id": "vercel-on-demand-builds",
