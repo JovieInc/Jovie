@@ -37,7 +37,7 @@ export const MUTANTS = [
   {
     name: 'stack trace on a request failure',
     file: 'cli.js',
-    from: 'writeLine(stderr, payload.message);',
+    from: 'writeLine(stderr, displayValue(payload.message, 320));',
     to: 'writeLine(stderr, error instanceof Error ? error.stack : payload.message);',
     scenario: 'artist-not-found',
   },

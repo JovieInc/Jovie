@@ -60,7 +60,7 @@ describe('ContextMenu', () => {
       rightClick(screen.getByTestId('trigger-area'));
 
       await waitFor(() => {
-        expect(screen.getByRole('menu')).toBeInTheDocument();
+        expect(screen.getByRole('menu')).toHaveAttribute('data-side', 'bottom');
       });
     });
 

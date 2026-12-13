@@ -58,6 +58,8 @@ export {
   type IconButtonSize,
   type IconButtonVariant,
 } from './icon-button-contract';
+export type { ImageAnnotationSurfaceProps } from './image-annotation-surface';
+export { ImageAnnotationSurface } from './image-annotation-surface';
 export type { KbdProps } from './kbd';
 export { Kbd } from './kbd';
 export type { NativeSelectOption, NativeSelectProps } from './native-select';

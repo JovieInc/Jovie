@@ -28,6 +28,12 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { downloadCachedReleaseAsset } from '../lib/github-release-asset.mjs';
+import {
+  changedFilesSince,
+  resolveComparisonBase,
+} from '../lib/openapi-comparison-base.mjs';
+
+export { changedFilesSince, resolveComparisonBase };
 
 export const OASDIFF_SCHEMA = 'jovie.oasdiff-breaking-change/v1';
 
@@ -82,24 +88,10 @@ function git(repoRoot, args) {
   };
 }
 
-export function changedFilesSince(repoRoot, baseRef) {
-  const result = git(repoRoot, [
-    'diff',
-    '--name-only',
-    '--diff-filter=ACDMRT',
-    `${baseRef}...HEAD`,
-  ]);
-  if (result.code !== 0) return null;
-  return result.output
-    .split('\n')
-    .map(line => line.trim())
-    .filter(Boolean);
-}
-
-/** Render the public OpenAPI document from a checkout via the repo tsx.
+/**
  * @param {string} repoRoot
  * @param {string} treeRoot
- * @param {(command: string, args: string[], options: import('node:child_process').SpawnSyncOptionsWithStringEncoding) => import('node:child_process').SpawnSyncReturns<string>} [run]
+ * @param {(command: string, args: string[], options: import('node:child_process').SpawnSyncOptionsWithStringEncoding) => {status: number|null, stdout: string, stderr: string}} [run]
  */
 export function renderSpecAt(repoRoot, treeRoot, run = spawnSync) {
   let tsx;
@@ -133,10 +125,9 @@ export function renderSpecAt(repoRoot, treeRoot, run = spawnSync) {
  * Render the base document in a detached worktree at the merge base. The
  * base tree shares the head's installed node_modules through a symlink.
  */
-export function renderBaseSpec(repoRoot, baseRef) {
-  const base = git(repoRoot, ['merge-base', baseRef, 'HEAD']);
-  if (base.code !== 0)
-    return { code: 1, error: `no merge base with ${baseRef}` };
+export function renderBaseSpec(repoRoot, baseRef, comparison = null) {
+  const resolved = comparison ?? resolveComparisonBase(repoRoot, baseRef);
+  if (resolved.code !== 0) return { code: 1, error: resolved.error };
   const worktree = mkdtempSync(join(tmpdir(), 'jovie-oasdiff-base-'));
   try {
     const added = git(repoRoot, [
@@ -144,7 +135,7 @@ export function renderBaseSpec(repoRoot, baseRef) {
       'add',
       '--detach',
       worktree,
-      base.output.trim(),
+      resolved.ref,
     ]);
     if (added.code !== 0)
       return {
@@ -259,9 +250,10 @@ function writeSpec(tmp, name, document) {
  *   eventName?: string,
  *   body?: string | null,
  *   baseRef?: string,
+ *   comparison?: { code: number, ref?: string, mode?: string, error?: string },
  *   changed?: string[] | null,
  *   renderHead?: () => { code: number, document?: string, error?: string },
- *   renderBase?: (baseRef: string) => { code: number, document?: string, error?: string },
+ *   renderBase?: (baseRef: string, comparison?: { code: number, ref?: string, mode?: string, error?: string } | null) => { code: number, document?: string, error?: string },
  *   ensureBinary?: () => { code: number, binary?: string, error?: string },
  *   diff?: (basePath: string, revisionPath: string) => { code: number, stdout: string, stderr: string },
  *   emit?: (line: string) => void,
@@ -277,9 +269,21 @@ export function checkOasdiffBreakingChange(options = {}) {
       reason: `oasdiff-breaking-change: ${eventName} is not a pull_request; nothing to check`,
     };
   }
+  const repoRoot = options.repoRoot ?? process.cwd();
+  /** @type {{code: number, ref?: string, mode?: string, error?: string} | null} */
+  const comparison =
+    options.comparison ??
+    (options.changed === undefined || options.changed === null
+      ? resolveComparisonBase(repoRoot, options.baseRef)
+      : null);
+  if (comparison && comparison.code !== 0) {
+    return {
+      code: 1,
+      reason: `oasdiff-breaking-change: ${comparison.error}; failing closed`,
+    };
+  }
   const changed =
-    options.changed ??
-    changedFilesSince(options.repoRoot ?? process.cwd(), options.baseRef);
+    options.changed ?? changedFilesSince(repoRoot, options.baseRef, comparison);
   if (changed === null) {
     return {
       code: 1,
@@ -294,15 +298,13 @@ export function checkOasdiffBreakingChange(options = {}) {
     };
   }
   const renderHead =
-    options.renderHead ??
-    (() =>
-      renderSpecAt(
-        options.repoRoot ?? process.cwd(),
-        options.repoRoot ?? process.cwd()
-      ));
+    options.renderHead ?? (() => renderSpecAt(repoRoot, repoRoot));
   const head = renderHead();
-  if (head.code !== 0)
-    return { code: 1, reason: `oasdiff-breaking-change: ${head.error}` };
+  if (head.code !== 0 || head.document === undefined)
+    return {
+      code: 1,
+      reason: `oasdiff-breaking-change: ${head.error ?? 'spec render returned no document'}`,
+    };
 
   const selfCheck = guardFilesChanged(changed);
   const baseRef = selfCheck ? 'HEAD' : options.baseRef;
@@ -313,10 +315,21 @@ export function checkOasdiffBreakingChange(options = {}) {
   }
   const renderBase =
     options.renderBase ??
-    (ref => renderBaseSpec(options.repoRoot ?? process.cwd(), ref));
-  const base = renderBase(baseRef);
-  if (base.code !== 0)
-    return { code: 1, reason: `oasdiff-breaking-change: ${base.error}` };
+    ((ref, resolved) => renderBaseSpec(repoRoot, ref, resolved));
+  if (comparison?.mode === 'merged-tree')
+    emit(
+      `::notice::oasdiff-breaking-change: merged-tree baseline ${comparison.ref.slice(0, 12)}; base-side changes are not attributed to this PR`
+    );
+  /** @type {{code: number, document?: string, error?: string}} */
+  const base = renderBase(
+    baseRef,
+    selfCheck ? { code: 0, ref: 'HEAD', mode: 'merge-base' } : comparison
+  );
+  if (base.code !== 0 || base.document === undefined)
+    return {
+      code: 1,
+      reason: `oasdiff-breaking-change: ${base.error ?? 'base spec render returned no document'}`,
+    };
 
   const ensureBinary = options.ensureBinary ?? ensureOasdiffBinary;
   const binary = ensureBinary();

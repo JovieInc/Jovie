@@ -51,6 +51,12 @@ import {
 } from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 import {
+  assertSourceGenerationPreserve,
+  normalizeSourceGenerationStep,
+  PRESERVE_SOURCE_GENERATION,
+  RESTORE_SOURCE_GENERATION,
+} from './source-validation-source-generation.test-support.mjs';
+import {
   ensureMergedReuseGate,
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
@@ -91,7 +97,6 @@ function normalizeSetupNodeStep(step, opts = {}) {
   }
   return next;
 }
-
 /**
  * CI-28: drop the unit 4/4 exception that kept checkout/fetch/guards live on
  * metadata reuse. Transform baseline forms to the gated shape for deepEqual.
@@ -129,7 +134,6 @@ function normalizeUnit4x4ReuseGate(step, opts = {}) {
   }
   return step;
 }
-
 /** @param {Step} step */
 function normalizeWebPartition(step) {
   if (![UNIT_WEB, UNIT_FLAKY_UPLOAD, UNIT_QUARANTINE].includes(step.name))
@@ -166,7 +170,7 @@ function normalizeUnitJob(job, opts = {}) {
         if (next.name === SETUP_NODE || next.name === SETUP_PLAYWRIGHT) {
           return normalizeSetupNodeStep(next, opts);
         }
-        return next;
+        return normalizeSourceGenerationStep(next);
       }),
   };
 }
@@ -239,6 +243,8 @@ export function assertOriginalJobsRetained(current, baseline) {
     PRODUCT_SCREENSHOTS,
     SETUP_PLAYWRIGHT_AFTER_UNITS,
     SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
+    PRESERVE_SOURCE_GENERATION,
+    RESTORE_SOURCE_GENERATION,
   ]);
   const strip = job => ({
     ...job,
@@ -287,7 +293,9 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||
               name === SETUP_PLAYWRIGHT_AFTER_UNITS ||
-              name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS)) ||
+              name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS ||
+              name === PRESERVE_SOURCE_GENERATION ||
+              name === RESTORE_SOURCE_GENERATION)) ||
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
@@ -348,14 +356,18 @@ export function assertOriginalJobsRetained(current, baseline) {
         continue;
       }
       assert.deepEqual(
-        added.map(normalizeWebPartition),
-        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
+        added.map(normalizeSourceGenerationStep).map(normalizeWebPartition),
+        kept
+          .map(normalizeFirstAttemptEventBase)
+          .map(normalizeSourceGenerationStep)
+          .map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }
   }
 
   const unitSteps = current.jobs.unit.steps;
+  assertSourceGenerationPreserve(unitSteps);
   const web = unitSteps.find(step => step.name === UNIT_WEB);
   assert.ok(web?.if?.includes(WEB_RUNNER_GATE));
   assert.equal(

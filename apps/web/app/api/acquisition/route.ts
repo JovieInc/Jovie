@@ -25,6 +25,7 @@ import {
   rateLimitDenialMessage,
   rateLimitDenialStatus,
 } from '@/lib/rate-limit';
+import { claimTrafficWrite } from '@/lib/traffic/write-dedupe';
 
 export const runtime = 'nodejs';
 
@@ -160,6 +161,27 @@ export async function POST(request: NextRequest) {
     ...(signed ? toReceiptFirstTouch(signed) : parsed.data.firstTouch),
     ...(isSyntheticTraffic(request.headers) ? { synthetic: true } : {}),
   });
+
+  // AcquisitionCapture re-fires on consent-ready, on every consent change and
+  // on every client-side navigation into a funnel path, so one browser journey
+  // writes the same evidence repeatedly. Collapse repeats durably before the
+  // transaction. Tradeoff: a second capture of the same journey + path inside
+  // the window is dropped, so a mid-window first-touch edit is not persisted.
+  // The user id is part of the key: the anonymous capture and the post-sign-in
+  // link remain two writes.
+  const claim = await claimTrafficWrite([
+    'acquisition',
+    acquisitionId,
+    parsed.data.currentPath ?? '',
+    appUserId ?? 'anonymous',
+  ]);
+  if (claim === 'duplicate') {
+    return NextResponse.json({
+      recorded: true,
+      linked: false,
+      acquisitionId,
+    });
+  }
 
   // One transaction: the upsert and the user link must both commit (they are
   // separate statements; see lib/acquisition/journey-link.ts).

@@ -25,6 +25,7 @@ class CloudPublicationTest(CloudLaneFixture):
     def test_publish_transfers_verifies_pushes_once_and_opens_a_draft(self):
         base, remote, publish = self.remote()
         verdict = self.auth(base.patch(mutate_add("docs/note.md")), base)
+        self.cleanup_quarantine(verdict)
         calls = []
         head = {}
         def gh_run(args):
@@ -69,6 +70,7 @@ class CloudPublicationTest(CloudLaneFixture):
     def test_publish_holds_on_url_rewrites_wrong_urls_and_moved_base(self):
         base, remote, publish = self.remote()
         verdict = self.auth(base.patch(mutate_add("docs/n.md")), base)
+        self.cleanup_quarantine(verdict)
         with patch.object(c, "PUSH_URL_RE", re.compile(r"https://github\.com/JovieInc/Jovie")):
             self.assertEqual(c.publish_candidate(
                 "J-1", "task_abc12345", verdict["quarantine"], verdict["candTree"], base.sha,
@@ -86,6 +88,7 @@ class CloudPublicationTest(CloudLaneFixture):
     def test_publish_never_retries_as_plain_push_or_over_a_foreign_branch(self):
         base, remote, publish = self.remote()
         verdict = self.auth(base.patch(mutate_add("docs/n.md")), base)
+        self.cleanup_quarantine(verdict)
         git(["commit", "-q", "--allow-empty", "-m", "foreign"], base.dir)
         sha = git(["rev-parse", "HEAD"], base.dir).stdout.strip()
         git(["push", "-q", str(remote), f"{sha}:refs/heads/cloud/jov-1-task_abc1"], base.dir)
@@ -98,11 +101,13 @@ class CloudPublicationTest(CloudLaneFixture):
     def test_publish_readback_mismatch_and_pr_failure_hold(self):
         base, remote, publish = self.remote()
         verdict = self.auth(base.patch(mutate_add("docs/n.md")), base)
+        self.cleanup_quarantine(verdict)
         result = self.publish(base, remote, publish, verdict, gh=self.gh(head="wrong"))
         self.assertEqual(result["reason"], "readback-mismatch")
         c.discard(verdict["quarantine"])
 
         verdict = self.auth(base.patch(mutate_add("docs/n2.md")), base)
+        self.cleanup_quarantine(verdict)
         result = self.publish(base, remote, publish, verdict, task="task_fail1",
                               branch="cloud/jov-1-fail1",
                               gh=self.gh(create_url="", branch="cloud/jov-1-fail1"))
@@ -112,6 +117,7 @@ class CloudPublicationTest(CloudLaneFixture):
                                      done("https://github.com/JovieInc/Jovie/pull/notanumber"))):
             branch = f"cloud/jov-1-fail{index + 2}"
             verdict = self.auth(base.patch(mutate_add(f"docs/fail{index}.md")), base)
+            self.cleanup_quarantine(verdict)
             result = self.publish(base, remote, publish, verdict, task=f"task_fail{index + 2}",
                                   branch=branch, gh=(lambda b: lambda args: b(args))(bad))
             self.assertEqual(result["reason"], "pr-create-failed", result)

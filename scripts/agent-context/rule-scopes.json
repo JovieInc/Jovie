@@ -6,8 +6,13 @@
   },
   {
     "file": ".claude/rules/auth.md",
-    "paths": ["apps/web/**/auth/**", "apps/web/proxy.ts", "apps/web/tests/**"],
-    "bodySha256": "fcab8fb978756731636d4353d09538a012e9257162bdbb5ced4ad95600bf3abe"
+    "paths": [
+      "apps/web/**/auth/**",
+      "apps/web/proxy.ts",
+      "apps/web/tests/**",
+      "apps/web/scripts/backfill-ba-account-tokens.ts"
+    ],
+    "bodySha256": "86589d4c701c278c1a279ebd6b6a1d5cb8229cfa336fcc4440dba61aee2319d1"
   },
   {
     "file": ".claude/rules/ci-branching.md",
@@ -181,7 +186,7 @@
       "docs/PR_FLOW.md",
       "RELEASE_CHECKLIST.md"
     ],
-    "bodySha256": "3c60b55343b4b0aab5f3a4f04ad7b0a3b74467e48321a748a5cc05c3222c55b3"
+    "bodySha256": "a6c60f7569383efb5e047f71cfc85f23e2175b12ff4ea2394a96d24be998d559"
   },
   {
     "file": ".claude/rules/security.md",
@@ -192,7 +197,7 @@
       ".github/**",
       "scripts/**"
     ],
-    "bodySha256": "4a5355bb4e1199821420533fcd3bce0982e25706f8680fd9942140143f85bad3"
+    "bodySha256": "2dedaed2bfafbe141370cff2c47be86a15e1cc1bf40346c9e56a9f13f30f659e"
   },
   {
     "file": ".claude/rules/source-of-truth.md",
