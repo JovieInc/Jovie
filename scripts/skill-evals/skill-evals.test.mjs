@@ -165,12 +165,22 @@ test('evaluateSkill compares runs with and without the skill', async () => {
   });
   try {
     const receipt = await evaluateSkill({ root, skill: 'a', model: 'm', run });
-    assert.deepEqual(receipt.summary, { with: 1, without: 0, lift: 1 });
+    assert.deepEqual(receipt.summary, {
+      with: 1,
+      without: 0,
+      lift: 1,
+      noiseBand: 0.25,
+    });
+    assert.deepEqual(
+      receipt.results.map(row => row.attempt),
+      [1, 2, 3]
+    );
+    assert.equal(receipt.repeats, 3);
     assert.equal(receipt.verdict, 'earns-its-place');
     assert.equal(receipt.status, 'executed');
     assert.ok(Number.isFinite(Date.parse(receipt.ranAt)));
     assert.equal(receipt.route, 'dev.evals');
-    assert.equal(receipt.costUsd, 1);
+    assert.equal(receipt.costUsd, 3);
     assert.equal(receipt.proxy, 'm proxy, not a Claude result');
     const flat = await evaluateSkill({
       root,
@@ -178,7 +188,18 @@ test('evaluateSkill compares runs with and without the skill', async () => {
       model: 'm',
       run: async () => ({ text: 'ok' }),
     });
-    assert.equal(flat.verdict, 'no-lift');
+    assert.equal(flat.verdict, 'inconclusive');
+    let withCalls = 0;
+    const imperfect = await evaluateSkill({
+      root,
+      skill: 'a',
+      model: 'm',
+      run: async ({ prompt }) => ({
+        text: prompt.includes('<skill>') && ++withCalls <= 2 ? 'ok' : 'miss',
+      }),
+    });
+    assert.equal(imperfect.summary.with, 2 / 3);
+    assert.equal(imperfect.verdict, 'earns-its-place');
     const broken = await evaluateSkill({
       root,
       skill: 'a',
@@ -189,14 +210,17 @@ test('evaluateSkill compares runs with and without the skill', async () => {
       },
     });
     assert.equal(broken.verdict, 'error');
-    assert.deepEqual(broken.errors, ['t with: truncated']);
+    assert.deepEqual(
+      broken.errors,
+      [1, 2, 3].map(i => `t attempt ${i} with: truncated`)
+    );
     assert.equal(broken.results[0].without.pass, true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('planRuns counts two runs per task and refuses past the cap', () => {
+test('planRuns counts both arms and repeats against the cap', () => {
   const task = { id: 't', prompt: 'go', expect: [{ includes: 'ok' }] };
   const root = fixture({
     'scripts/skill-evals/cases/a.json': JSON.stringify({
@@ -212,11 +236,14 @@ test('planRuns counts two runs per task and refuses past the cap', () => {
     }),
   });
   try {
-    assert.deepEqual(planRuns({ root, maxRuns: 4 }), {
+    assert.deepEqual(planRuns({ root, maxRuns: 4, repeats: 1 }), {
       skills: ['a'],
       runs: 4,
     });
-    assert.throws(() => planRuns({ root, maxRuns: 3 }), /4 runs planned/);
+    assert.throws(() => planRuns({ root, maxRuns: 11 }), /12 runs planned/);
+    assert.equal(planRuns({ root, skill: 'a' }).runs, 12);
+    assert.throws(() => planRuns({ root, maxRuns: 25 }), /at most 24/);
+    assert.throws(() => planRuns({ root, repeats: 0 }), /--repeats/);
     assert.throws(() => planRuns({ root, maxRuns: Number.NaN }), /positive/);
   } finally {
     rmSync(root, { recursive: true, force: true });

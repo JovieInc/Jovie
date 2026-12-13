@@ -1,5 +1,8 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 
+/** Upper bound for unique test files per hosted Aff worker partition. */
+export const VITEST_SOURCE_MAX_FILES_PER_SHARD = 150;
+
 const object = value =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
