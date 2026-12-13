@@ -2,12 +2,12 @@
 /**
  * JOV-INV-020 ingress: open PRs with a non-main base must be draft stacks with
  * a native contract and depth ≤ STACK_MAX_DEPTH.
+ * api-budget: github-actions-token 500/hr - 100 PR events with at most five ancestry reads each.
  */
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   fetchPullRequest,
+  defaultGithub as gh,
   hasNativeStackContract,
   STACK_HEADING,
   STACK_MAX_DEPTH,
@@ -15,24 +15,6 @@ import {
   validStackRoot,
   walkStackChain,
 } from '../lib/pr-stack.mjs';
-
-const runGh = (cwd, args) =>
-  spawnSync(
-    'node',
-    [
-      path.join(cwd, 'packages/api-client/cli.ts'),
-      'gh',
-      '--priority',
-      'default',
-      '--',
-      ...args,
-    ],
-    { cwd, encoding: 'utf8' }
-  );
-
-function github(cwd) {
-  return (repoCwd, args) => runGh(cwd, args);
-}
 
 /** @param {{ number: number, baseRefName: string, isDraft: boolean, body: string, isCrossRepository?: boolean }} pr */
 export function evaluateDraftStackPolicy(pr, chain) {
@@ -74,7 +56,6 @@ export function main(argv = process.argv.slice(2), log = console.error) {
     log('draft-stack-policy: PR number required');
     return 2;
   }
-  const gh = github(repoRoot);
   const pr = fetchPullRequest(gh, repoRoot, number);
   if (pr.state !== 'OPEN') {
     process.stdout.write('draft-stack-policy: skip (PR not open)\n');

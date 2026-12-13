@@ -30,6 +30,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         with:
           node-version-file: .nvmrc
+      # github-token-budget: 5 calls/run - current PR plus up to four parent lookups
       - name: Enforce JOV-INV-020 draft stacks
         env:
           GH_TOKEN: ${{ github.token }}

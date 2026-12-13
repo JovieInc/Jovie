@@ -218,7 +218,7 @@ function createStack(github, cwd, pullRequests) {
   const result = github(
     cwd,
     ['api', `repos/${REPOSITORY}/stacks`, '--method', 'POST', '--input', '-'],
-    { input: payload }
+    { input: payload, once: true }
   );
   if (result.status !== 0) {
     throw new Error(
@@ -248,7 +248,7 @@ function appendToStack(github, cwd, stackNumber, pullRequests) {
       '--input',
       '-',
     ],
-    { input: payload }
+    { input: payload, once: true }
   );
   if (result.status !== 0) {
     throw new Error(
@@ -361,9 +361,12 @@ export function gitRebaseUpdateRefs(
   return head.stdout.trim();
 }
 
-/** Default github runner using the repo api client (same as pr-open). */
+/**
+ * api-budget: github-user-core 20/hr - ten publications with one stack lookup and one write each.
+ * api-budget: github-user-graphql 150/hr - ten publications with up to fifteen PR reads and edits each.
+ */
 export function defaultGithub(cwd, args, options = {}) {
-  const { input, ...opts } = options;
+  const { input, once, ...opts } = options;
   /** @type {import('node:child_process').SpawnSyncOptionsWithStringEncoding} */
   const spawnOpts = { cwd, encoding: 'utf8', ...opts };
   if (input !== undefined) {
@@ -376,6 +379,7 @@ export function defaultGithub(cwd, args, options = {}) {
       'gh',
       '--priority',
       'default',
+      ...(once ? ['--once'] : []),
       '--',
       ...args,
     ],
