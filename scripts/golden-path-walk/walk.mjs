@@ -28,7 +28,7 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PRIVATE_LAUNCH_FIXTURE } from '../../apps/web/lib/synthetic/private-launch-fixture.mts';
+import { PRIVATE_LAUNCH_FIXTURE } from '../../apps/web/lib/synthetic/private-launch-fixture.ts';
 import { installPassageRoute } from '../synthetic-passage-mint.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));

@@ -1,17 +1,83 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { checkEvalFixture } from '../../agent-context/check-eval-fixture.test-support.mjs';
 import {
   SCRIPT_CONTRACT_NODE_TESTS,
   SOURCE_GUARDS,
+  STRUCTURAL_CI_CONTRACTS,
   selectSourceGuards,
 } from '../../ci-fast-lanes.mjs';
+import { structuralCommands } from '../../ci-structural-inventory-update.mjs';
+import { buildControlTestCommands } from '../../run-affected-tests.mjs';
 import { shardSourceGuards } from '../ci-source-guard-shard.mjs';
 
 const selected = (event, paths) =>
   selectSourceGuards(event, paths).map(guard => guard.id);
+
+it('runs the structural runner and release-trigger contracts in source CI without path selection', () => {
+  vi.stubEnv('GITHUB_EVENT_NAME', 'pull_request');
+  let commands;
+  try {
+    commands = buildControlTestCommands();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+  const vitest = commands
+    .filter(([runner]) => runner === 'pnpm')
+    .flatMap(([, args]) => args);
+  for (const file of STRUCTURAL_CI_CONTRACTS.vitest) {
+    if (!file.endsWith('/ci-fast-workflow-contract.test.mjs')) {
+      expect(vitest).toContain(file.replace(/^scripts\//u, ''));
+    }
+  }
+  expect(
+    commands
+      .filter(([, args]) =>
+        args.includes('scripts/run-workflow-contract-pack.mjs')
+      )
+      .map(([, args]) => args.at(-1))
+      .sort()
+  ).toEqual(['1', '2', '3', '4']);
+  const structuralSource = readFileSync(
+    new URL('../../ci-fast-lanes.mjs', import.meta.url),
+    'utf8'
+  );
+  const releaseContract = structuralCommands(structuralSource).find(
+    ({ command }) =>
+      command.startsWith(
+        'node --test scripts/ci-release-trigger-contract.test.mjs '
+      )
+  );
+  const [runner, ...args] = releaseContract?.command.split(' ') ?? [];
+  expect(commands).toContainEqual([runner, args]);
+});
+
+it.each(['merge_group', 'push', 'workflow_dispatch'])(
+  'keeps the %s control pool no wider than the source pool for structural contracts',
+  event => {
+    const pool = eventName => {
+      vi.stubEnv('GITHUB_EVENT_NAME', eventName);
+      try {
+        return buildControlTestCommands().flatMap(([, args]) => args);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    };
+    const queued = pool(event);
+    const source = pool('pull_request');
+    for (const file of STRUCTURAL_CI_CONTRACTS.vitest) {
+      const args = file.replace(/^scripts\//u, '');
+      if (queued.includes(args) || queued.includes(file))
+        expect(source).toContain(args);
+    }
+    // The Node group stays source-only: the queue's structural lane already owns it.
+    expect(queued).not.toContain(
+      'scripts/ci-release-trigger-contract.test.mjs'
+    );
+  }
+);
 
 it.each(['pull_request', 'merge_group', 'push'])(
   'runs profile conformance for adapters on %s',

@@ -50,15 +50,18 @@ describe('ClaimHandleForm', () => {
 
     const input = screen.getByRole('textbox', { name: /choose your handle/i });
     expect(input).toHaveAttribute('required');
-    // JOV-INV-019: the input carries the shared box-shadow ring itself — the
-    // locked route-quality focus check reads the focused control's own
-    // computed styles, so a ring on the field frame is invisible to it.
-    expect(input).toHaveClass('focus-ring-themed');
+    // The CompositeField row owns the focus ring so it follows the row
+    // radius. route-quality accepts a focus change on the closest
+    // [data-component="composite-field"] ancestor (#23562).
+    expect(input).not.toHaveClass('focus-ring-themed');
+    expect(input.closest('[data-component="composite-field"]')).not.toBeNull();
     const focusCss = readFileSync(
       resolve(__dirname, '../../app/globals.css'),
       'utf8'
     );
-    expect(focusCss).toContain('.focus-ring-themed');
+    expect(focusCss).toContain(
+      '.composite-field:has(:is(input, textarea, select):focus-visible)'
+    );
     expect(focusCss).toContain('--tw-ring-color: var(--color-focus-ring)');
     expect(focusCss).not.toContain('.focus-field-inset');
 
