@@ -1,5 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
+import { hexWebhookSecretSchema } from './security/webhook-secret-encoding';
 
 /** Printful and Stripe price-ID keys, merged into ServerEnvSchema. */
 export const commerceServerEnvSchema = z.object({
@@ -7,7 +8,9 @@ export const commerceServerEnvSchema = z.object({
   PRINTFUL_API_KEY: z.string().optional(),
   PRINTFUL_API_BASE_URL: z.string().url().optional(),
   PRINTFUL_STORE_ID: z.string().optional(),
-  PRINTFUL_WEBHOOK_SECRET: z.string().optional(),
+  // Hex HMAC key: a truncated or non-hex value would decode to a short or
+  // empty key and silently weaken every webhook signature check.
+  PRINTFUL_WEBHOOK_SECRET: hexWebhookSecretSchema.optional(),
 
   // Retired founding tier — webhook lookup only (founding -> pro entitlements)
   STRIPE_PRICE_FOUNDING_MONTHLY: z.string().startsWith('price_').optional(),

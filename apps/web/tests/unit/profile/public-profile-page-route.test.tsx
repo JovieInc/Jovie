@@ -26,7 +26,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicProfileLoaderResult } from '@/app/[username]/_lib/public-profile-loader';
 import ArtistPage, { generateMetadata } from '@/app/[username]/page';
 import type { ProfileMode } from '@/components/features/profile/contracts';
-import { exposedDeferredSurfaces } from '../../../scripts/certify-artist-profile';
 
 const {
   getProfileAndLinksMock,
@@ -171,6 +170,7 @@ vi.mock('@/features/profile/StaticArtistPage', () => ({
       'data-handle': String(
         (props.artist as { handle?: string })?.handle ?? ''
       ),
+      'data-utilities': props.utilities,
     }),
 }));
 
@@ -187,17 +187,6 @@ vi.mock('@/features/tracking/JoviePixel', () => ({
 }));
 vi.mock('@/features/tracking/MetaPixel', () => ({
   MetaPixel: () => createElement('noscript', null, 'meta-pixel'),
-}));
-vi.mock('@/features/profile/DesktopQrOverlayClient', () => ({
-  DesktopQrOverlayClient: () => createElement('noscript', null, 'qr-overlay'),
-}));
-vi.mock('@/components/features/ask-jovie/AskJovieWidget', () => ({
-  AskJovieWidget: () =>
-    createElement(
-      'button',
-      { type: 'button', 'data-ask-jovie-launcher': '' },
-      'Ask Jovie'
-    ),
 }));
 vi.mock('@/features/tracking/SignupFunnelBeacon', () => ({
   SignupFunnelBeacon: () => createElement('noscript', null, 'signup-beacon'),
@@ -333,10 +322,21 @@ describe('public profile page route behavior (JOV-5778)', () => {
 
     expect(html).toContain('static-artist-page');
     expect(html).toContain('Test Artist');
-    expect(exposedDeferredSurfaces(html)).toEqual(['broad_ai']);
+    expect(html).toContain('data-utilities="phone-and-ask"');
     expect(notFoundMock).not.toHaveBeenCalled();
     expect(permanentRedirectMock).not.toHaveBeenCalled();
     expect(getProfileAndLinksMock).toHaveBeenCalledWith('testartist');
+  });
+
+  it('does not opt into profile utilities in public no-auth smoke mode', async () => {
+    vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
+    try {
+      const html = await renderArtistPageContent('testartist');
+      expect(html).toContain('static-artist-page');
+      expect(html).not.toContain('data-utilities');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   describe.each([true, false])(
@@ -361,9 +361,7 @@ describe('public profile page route behavior (JOV-5778)', () => {
 
           expect(html).toContain('static-artist-page');
           expect(html).toContain('Tim White');
-          expect(html).toContain('qr-overlay');
-          expect(html).not.toContain('Ask Jovie');
-          expect(exposedDeferredSurfaces(html)).toEqual([]);
+          expect(html).toContain('data-utilities="phone"');
         }
       );
     }

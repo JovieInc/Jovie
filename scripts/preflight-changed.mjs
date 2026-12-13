@@ -912,6 +912,12 @@ export async function main({
       `  deferred to CI  ${d} (heavy or full-suite; --thorough runs it locally)`
     );
 
+  // TIM-248 unit 5: discoverable without costing anyone time or gating anyone.
+  if (env.PREFLIGHT_RUNNER_PARITY !== '1')
+    log(
+      '  runner parity  off (opt-in) — `pnpm preflight:runner-parity` runs the changed suites without a host git identity'
+    );
+
   const total = red.length + body.errors.length + companion.length;
   for (const line of failingItemLines({ red, body, companion })) log(line);
   log(verdictLine(total, results));
