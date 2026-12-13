@@ -492,4 +492,7 @@ export const NON_RENDERING_FILES = new Set([
   ...PIPELINE_BACKEND_FILES,
   ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,
+  // JOV-17313: canary HTTP evaluation and Vercel edge classification return receipts, not UI.
+  'apps/web/lib/canaries/m2-revenue-path.ts',
+  'apps/web/lib/canaries/vercel-edge.ts',
 ]);
