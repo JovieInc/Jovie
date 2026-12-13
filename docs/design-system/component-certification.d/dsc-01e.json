@@ -1,0 +1,36 @@
+{
+  "waivers": {
+    "apps/web/components/auth/AuthModalShell.tsx": {
+      "permission-denied": "The shell has no account, role or gated action: it frames whatever auth form the intercepted route renders. The detector matched the role attribute on the dialog element itself, which names the element for assistive tech rather than a permission."
+    }
+  },
+  "gates": {
+    "apps/web/components/auth/AuthModalShell.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/auth/AuthHandoffSurface.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/auth/atoms/AuthGoogleIcon.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ]
+  }
+}
