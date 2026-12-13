@@ -154,7 +154,7 @@ export const TOOL_SCHEMAS = {
 
   previewMerchOptions: {
     description:
-      'Preview exactly three premium merch design options from a verified merch source without publishing them. Call findMerchSources first when the artist has not selected a source. If no itemType is stated, preview a premium tee and say it can be changed after selection. Never ask a product question in the same turn as this tool call.',
+      'Preview premium merch designs without publishing them. Omit source when the artist has not specified one and the tool will choose a verified catalog title when available. If no itemType is stated, preview a premium tee and say it can be changed after selection. Never ask a product question in the same turn as this tool call.',
     inputSchema: chatToolSchema({
       prompt: z.string().max(500).optional(),
       itemType: z.string().max(80).optional(),

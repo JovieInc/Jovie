@@ -35,6 +35,11 @@ normal Merge when ready records intent and owns admission.
 
 Branch protection pins aggregate contexts only—never individual CI jobs.
 
+When changing a protected aggregate's `needs`, update its exact inventory in
+`scripts/lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs` in the same PR.
+Source Validation runs this inventory through `pnpm ci:control:test`; combined
+heads run it again against the actual queue tree.
+
 | Context           | Source PR                                                                                                                | Native `merge_group`                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PR Ready`        | Path selection, risk classification, `ci-fast` (including the portable iOS contract), diff secret scan, Golden Path Lock | Path selection, risk classification, `ci-fast`, 14 web unit shards + `packages/ui`, one hosted build + layout workspace, diff secret scan, Golden Path Lock; emits `Merge Suite Scope / full_web_units` so main may skip duplicate lanes (JOV-10687). An `ordinary_admission` scope must not authorize that skip. Path-selected iOS/Mac Fast Unit is deferred off the queue (hosted macOS pool) and recovered on queue-proven main via `ci-apple-post-queue`. |
@@ -110,6 +115,29 @@ reuse step spends no extra GraphQL. REST proof lookup runs only on same-tree
 candidates (~3/10 groups in the Nov 19 sample), against the workflow-scoped
 `actions/workflows/source-validation.yml/runs` endpoint (`per_page=100`) so
 other PR workflows cannot hide the green proof.
+
+### Exact-input proof comparison (TIM-184)
+
+`MERGE_GROUP_LOCKFILE_PROOF_COMPARE=true` enables comparison only. The
+`Lockfile Specifier Preflight` always executes, and its existing name and
+dependencies remain required. Source Validation records a proof marker only
+after its actual `types` contract passes. The queue uses the admitted PR
+number and head, the latest matching first-attempt same-repository source
+run, and the marker from the executed `types` job. A skip, missing marker,
+lookup error, or different key never counts as a match.
+
+The key binds the checker bytes, Node runtime, workspace declaration,
+lockfile and ordered workspace manifests. The checker computes its key and
+verdict from the same in-memory inputs. The `merge-group-lockfile-proof`
+artifact reports comparison latency and result; matching keys with different
+verdicts fail the product receipt. Opting in also requires the comparison
+runtime and its artifact upload to succeed. A missing artifact is not a match.
+
+This pilot does not accelerate the queue. Do not extrapolate lockfile hits to
+affected Turbo tasks, structural suites, or other base-sensitive checks.
+Before proposing a live switch, review the producer trust boundary, shadow
+false positives, missingness, and required-path replay. Reuse activation
+requires Tim's approval and a separate change.
 
 ## Queue parity: the queue is a re-check, not a first check
 
@@ -220,8 +248,10 @@ Tim: lanes are path-selected per member and member policy validates the newest
 member, so an earlier member can land on a head build that did not run its own
 lanes. Mitigations in code: `merge-group-failure-hold` still holds
 deterministic-source failures at any position and any failure of the last queued
-entry, and only leaves a non-deterministic failure of an intermediate entry
-queued; the queue breaker ignores failed builds of an entry still queued on that
+entry. A product-test failure at position one on a proven main base writes the
+exact-source hold even with successors: those entries inherit the failed tree,
+they do not prove it healthy. Intermediate entries retain the HEADGREEN
+exception; the queue breaker ignores failed builds of an entry still queued on that
 same synthetic commit. A poison PR ahead of others now ejects the entries
 behind it one head at a time until it is last, so watch queue breaker trips.
 **Re-evaluate when:** the group failure rate stays under 10% and the repo
@@ -321,7 +351,16 @@ next enroll read: the same success wake if the label is already gone,
 otherwise the next push-to-main sweep. Adding the label to a queued PR
 dequeues that PR.
 An UNKNOWN read right after main moves is
-re-read twice before the wake is dropped. An unchanged head removed from the
+re-read twice before the wake is dropped. For an otherwise eligible,
+mergeable `BLOCKED` PR, per-PR wakes read the active `main` requirements and
+the exact source SHA's check contexts before each bounded recheck (never on a
+sweep). Evidence covers up to five pages of 100 contexts per read. Missing or
+repeated pages, a changed total, a non-advancing cursor, a mismatched SHA, or
+more than 500 contexts fail closed; the workflow warns at 350 contexts so
+operators can investigate before that limit. A required check's latest
+failure or pending rerun on any page prevents recheck. Green evidence only
+permits re-reading or scheduling a follow-up; `BLOCKED` never authorizes enqueue.
+An unchanged head removed from the
 queue stays out unless a typed retry/recovery applies, or the removal was
 `manual` and a blocking label (`hold`, `queue-poison`, ...) was removed after
 it. A head with a merge-group failure hold needs a person's label removal (see

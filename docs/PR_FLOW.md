@@ -412,8 +412,12 @@ existed. Contract:
 2. Fast source CI on every push.
    Per-PR concurrency cancels superseded runs.
    `Exact-head Coverage` runs V8 coverage and the 60% changed-line ratchet on
-   web-impacting source heads without repository secrets; the native queue
-   repeats it on the synthetic combined head and must finish inside the
+   web-impacting source heads without repository secrets. PR Source Validation
+   runs at most 128 affected test files, prioritizing direct references, and
+   records any deferral in the log and job summary. The cap does not reduce
+   the changed lines checked or lower the threshold. Full-suite coverage
+   remains on main/nightly; the native queue repeats the uncapped affected
+   check on the synthetic combined head and must finish inside the
    current merge-queue check budget (30 minutes, live readback 2026-10-29).
    Non-web heads emit an explicit
    non-applicable receipt. Nightly retains the global risk-surface debt check,
