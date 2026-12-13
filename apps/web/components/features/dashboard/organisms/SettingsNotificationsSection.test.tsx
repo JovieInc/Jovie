@@ -49,6 +49,13 @@ beforeEach(() => {
 });
 
 describe('SettingsNotificationsSection certificate', () => {
+  it('anchors the verification panel for /settings/notifications deep links', () => {
+    renderSection(true);
+    expect(document.getElementById('settings-notifications')).toHaveAttribute(
+      'id',
+      'settings-notifications'
+    );
+  });
   it('saves the double opt-in choice and syncs the profile', async () => {
     const user = userEvent.setup();
     mutation.updateNotificationsAsync.mockResolvedValue({});

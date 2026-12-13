@@ -383,23 +383,45 @@ export function summarizeCensus(census, now = Date.now()) {
   };
 }
 
-export function checkCensus(root = process.cwd(), baseRef = 'origin/main') {
-  const census = JSON.parse(readFileSync(join(root, CENSUS_PATH), 'utf8'));
-  const git = args =>
+export function censusGit(root) {
+  return args =>
     execFileSync('git', args, {
       maxBuffer: 256 * 1024 * 1024,
       cwd: root,
       encoding: 'utf8',
     });
+}
+
+// A head is judged against the census at its own fork point. Comparing it with
+// the moving base tip made every head forked before a base transition read as
+// deleting that transition, so a stale head failed a census it never touched
+// (JOVI-194, 2026-12-10: 4 PRs red in ~1.5s on the settings transition). A
+// transition the head really removes is still present at its merge base, so the
+// append-only guarantee is unchanged. A checkout with no shared history (shallow
+// fetch) keeps the named ref, which is the pre-merge-base behaviour.
+export function resolveCensusBase(root, baseRef) {
+  try {
+    return censusGit(root)(['merge-base', 'HEAD', baseRef]).trim() || baseRef;
+  } catch {
+    // Unresolvable ref or missing ancestry: compare against the ref itself so
+    // the caller still fails loudly on a genuinely broken base, never silently.
+    return baseRef;
+  }
+}
+
+export function checkCensus(root = process.cwd(), baseRef = 'origin/main') {
+  const census = JSON.parse(readFileSync(join(root, CENSUS_PATH), 'utf8'));
+  const git = censusGit(root);
+  const base = resolveCensusBase(root, baseRef);
   // An absent file on the base is the initial census, not a Git/auth failure.
   const previous = git([
     'ls-tree',
     '--name-only',
-    baseRef,
+    base,
     '--',
     CENSUS_PATH,
   ]).trim()
-    ? JSON.parse(git(['show', `${baseRef}:${CENSUS_PATH}`]))
+    ? JSON.parse(git(['show', `${base}:${CENSUS_PATH}`]))
     : null;
   const rows = validateCensus(census, discoverPages(root), previous);
   for (const row of rows) {

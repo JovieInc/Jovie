@@ -79,7 +79,8 @@ jobs:
        (github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_branch == 'main' &&
         github.event.workflow_run.path == '.github/workflows/ci.yml'))
-    runs-on: ${{ fromJSON(vars.RUNNER_CONTROL_PLANE || '"ubuntu-latest"') }}
+    # Custody must not wait on Gem when RUNNER_CONTROL_PLANE points at jovie-fixed.
+    runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       actions: write
@@ -170,7 +171,7 @@ jobs:
       (github.event.workflow_run.head_branch == 'main' &&
        contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event.workflow_run.event) &&
        contains(fromJSON('["failure","timed_out","startup_failure","cancelled"]'), github.event.workflow_run.conclusion)))
-    runs-on: ${{ fromJSON(vars.RUNNER_CONTROL_PLANE || '"ubuntu-latest"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       # actions: read for a red run's failed job logs; write to re-run a run that failed only
@@ -367,9 +368,8 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/security-suppression-audit.yml
 
-  # JOV-8931: the lane host has no inbound webhook. This job runs on the gem
-  # host and drops a wake file; jovie-lanes-wake.path runs fix-now the moment
-  # the file appears. The 5-minute lanes timer is only the fallback.
+  # JOV-8931: optional Gem acceleration when the pool is online. The hosted relay
+  # job above already applied lane-fix-* labels; lanes also wake on their timer.
   wake-red:
     name: Wake the lane host for the failed head
     needs: rerun-unacquired

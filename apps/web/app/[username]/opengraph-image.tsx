@@ -2,11 +2,16 @@ import { ImageResponse } from 'next/og';
 import { sanitizeMetadataText } from '@/lib/profile/metadata';
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { isPublicProfilePublished } from '@/lib/profile/public-profile-access';
+import { readProfilePublished } from '@/lib/profile/publication-read';
 import { withTimeout } from '@/lib/resilience/primitives';
 import { getProfileWithLinks } from '@/lib/services/profile';
 import { loadSatoshiFont, OG_SIZE } from '@/lib/share/image-utils';
 import { renderProfileShareCard } from '@/lib/share/profile-card';
 import { loadProfileShareImage } from '@/lib/share/profile-image';
+import {
+  isPrivateLaunchFixtureHandle,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture.ts';
 import {
   isReservedUsername,
   USERNAME_MAX_LENGTH,
@@ -28,7 +33,8 @@ async function resolvePublicProfile(username: string) {
     username.length < USERNAME_MIN_LENGTH ||
     username.length > USERNAME_MAX_LENGTH ||
     !USERNAME_PATTERN.test(username) ||
-    isReservedUsername(username)
+    isReservedUsername(username) ||
+    isPrivateLaunchFixtureHandle(username)
   ) {
     return null;
   }
@@ -36,11 +42,20 @@ async function resolvePublicProfile(username: string) {
   if (decision.action === 'not_found') return null;
   const canonicalUsername =
     decision.action === 'redirect' ? decision.handle : username;
-  const profile = await getProfileWithLinks(canonicalUsername, {
-    skipCache: true,
-    throwOnError: true,
-  });
-  return profile && isPublicProfilePublished(profile.isPublic) ? profile : null;
+  if (isPrivateLaunchFixtureHandle(canonicalUsername)) return null;
+  const [published, profile] = await Promise.all([
+    readProfilePublished(canonicalUsername),
+    getProfileWithLinks(canonicalUsername, {
+      skipCache: true,
+      throwOnError: true,
+    }),
+  ]);
+  return published &&
+    profile &&
+    profile.id !== PRIVATE_LAUNCH_FIXTURE.profileId &&
+    isPublicProfilePublished(profile.isPublic)
+    ? profile
+    : null;
 }
 
 export default async function Image({

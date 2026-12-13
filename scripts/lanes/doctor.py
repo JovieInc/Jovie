@@ -42,7 +42,7 @@ import fleet_ledger  # noqa: E402  (claim ledger view, ready-work recorder)
 import factory_visibility  # noqa: E402  (factory adoption evidence projection)
 import factory_intake  # noqa: E402  (fleet-improvement signals -> agent-ready issues)
 import factory_signals  # noqa: E402  (recurring-alarm adapter)
-import linear_sync, urgent_sla, work_lane  # noqa: E402  (local Linear mirror and outbox status; Urgent SLA; per-lane measure)
+import linear_sync, urgent_sla, work_lane, claim_admission  # noqa: E402  (local Linear mirror and outbox status; Urgent SLA; per-lane measure; JOV-17144)
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import atomic_write_text  # noqa: E402
@@ -653,6 +653,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         "linearSync": {**linear_sync.status(state, now), "urgentSla": urgent_sla.view(state)},
         # Per-lane queue age, throughput and blocked count (Tim 2026-11-22): a stuck lane shows up here.
         "laneMetrics": work_lane.view(state),
+        **claim_admission.doctor_observation(state, now),
         "publicFeed": read_json(state / "public-feed-sizes.json", {}),
         "installLag": {key: read_json(state / "update.json", {}).get(key) for key in ("behindS", "behindCommit", "error", "at")},
         "linearAppCredential": _linear_app_credential(lane),
@@ -1291,7 +1292,7 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
             alerts[f"pr-inventory-unavailable:{name}"] = (
                 f"{name} new-issue PR budget unknown: {budget.get('error') or 'incomplete read'}; new claims deferred")
     alerts.update({**linear_sync.alerts(obs.get("linearSync") or {}), **urgent_sla.alerts(obs.get("linearSync") or {}),
-                   **work_lane.alerts(obs.get("laneMetrics") or {})})
+                   **work_lane.alerts(obs.get("laneMetrics") or {}), **claim_admission.doctor_judge(obs)})
     gaps = alert_issue_gaps(dict(alerts), ((previous or {}).get("issues") or {}), time.time())
     if gaps:
         shown = "; ".join(f"{key} ({why[:80]})" for key, why in list(gaps.items())[:4])

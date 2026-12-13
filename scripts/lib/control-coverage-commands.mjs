@@ -160,7 +160,10 @@ export function buildControlCoverageCommands({
     ...CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS,
   ]);
   const coveragePack = new Set(CI_CONTROL_NATIVE_COVERAGE_SCRIPT_TESTS);
-  const residualFiles = scriptTests.filter(file => !heavyExcluded.has(file));
+  const residualFiles = [
+    ...scriptTests,
+    'scripts/lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs',
+  ].filter(file => !heavyExcluded.has(file));
   const nativeCoverageFiles = residualFiles.filter(file =>
     coveragePack.has(file)
   );

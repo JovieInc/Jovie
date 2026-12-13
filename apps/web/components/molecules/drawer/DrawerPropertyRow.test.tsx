@@ -44,6 +44,27 @@ describe('DrawerPropertyRow', () => {
     );
     expect(container.firstElementChild?.className).toContain('px-0');
   });
+
+  it.each([null, undefined, '', '  ', false, true])(
+    'omits the entire row when its value is %p',
+    value => {
+      const { container } = render(
+        <DrawerPropertyRow label='Links' value={value} />
+      );
+      expect(container).toBeEmptyDOMElement();
+    }
+  );
+
+  it('preserves measured zero and deliberate placeholders', () => {
+    render(
+      <>
+        <DrawerPropertyRow label='Blockers' value={0} />
+        <DrawerPropertyRow label='Owner' value='—' />
+      </>
+    );
+    expect(screen.getByText('0')).toBeVisible();
+    expect(screen.getByText('—')).toBeVisible();
+  });
 });
 
 describe('DrawerPropertyRow definition list semantics (JOV-8873)', () => {

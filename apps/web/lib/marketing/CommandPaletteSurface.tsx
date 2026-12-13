@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import type { PickerItem } from '@/components/jovie/components/picker-rows';
-import { CmdKMainPlaneSearchInput } from '@/components/organisms/CmdKMainPlaneSearchInput';
+import { CmdKSearchField } from '@/components/organisms/CmdKMainPlaneSearchInput';
 import {
   applyPaletteDefaultLimits,
   buildRegistrySections,
@@ -106,16 +106,20 @@ export function CommandPaletteSurface() {
       data-testid='shared-command-palette'
     >
       <div className='flex h-11 shrink-0 items-center border-b border-subtle px-3'>
-        <CmdKMainPlaneSearchInput
-          activeRowId={activeRowId}
-          descriptionId={descriptionId}
-          listId={listId}
-          onKeyDown={onKeyDown}
-          onQueryChange={next => {
-            setQuery(next);
+        <CmdKSearchField
+          aria-activedescendant={activeRowId ?? undefined}
+          aria-controls={listId}
+          aria-describedby={descriptionId}
+          aria-expanded
+          id={`${listId}-input`}
+          onKeyDown={event => {
+            event.stopPropagation();
+            onKeyDown(event.nativeEvent);
+          }}
+          onChange={event => {
+            setQuery(event.target.value);
             setSelectedIndex(0);
           }}
-          open
           value={query}
         />
       </div>

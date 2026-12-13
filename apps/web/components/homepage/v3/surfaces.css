@@ -254,7 +254,7 @@
 .hv3-key span {
   margin-bottom: 0.25rem;
   color: var(--hv3-t3);
-  font-size: 0.625rem;
+  font-size: var(--text-xs);
   line-height: 1;
 }
 

@@ -72,8 +72,8 @@ describe('merge-group size trusted bootstrap contract', () => {
     command => {
       expect(
         errorsAfter(
-          '          set -euo pipefail\n          [[ "$BOOTSTRAP_HEAD"',
-          `          set -euo pipefail\n          ${command}\n          [[ "$BOOTSTRAP_HEAD"`
+          '          [[ "$BOOTSTRAP_HEAD" =~ ^[0-9a-f]{40}$ ]] || exit 1',
+          `          ${command}\n          [[ "$BOOTSTRAP_HEAD" =~ ^[0-9a-f]{40}$ ]] || exit 1`
         )
       ).not.toEqual([]);
     }

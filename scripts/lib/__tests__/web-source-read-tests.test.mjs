@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -13,13 +19,100 @@ import {
   sourceReadTests,
   WEB_SOURCE_READ_GUARD_INPUTS,
 } from '../web-source-read-tests.mjs';
+import { commitMutationFixture } from './fixtures/mutation-git-receipt.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
+
+test('working-tree preflight and committed PR scope dispatch the Storybook contract on the same workflow edit', () => {
+  const root = mkdtempSync(join(tmpdir(), 'workflow-selection-'));
+  const contract = 'apps/web/tests/unit/ci/storybook-artifact-contract.test.ts';
+  const workflow = '.github/workflows/ci.yml';
+  const env = {
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))
+    ),
+    HOME: root,
+    CI_BASE_REF: 'base',
+    GITHUB_BASE_REF: 'main',
+    GITHUB_EVENT_NAME: 'pull_request',
+  };
+  function run(command, args) {
+    const result = spawnSync(command, args, {
+      cwd: root,
+      env,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  }
+  const list = (...args) =>
+    run(process.execPath, [
+      join(ROOT, 'scripts/lib/web-source-read-tests.mjs'),
+      '--list',
+      ...args,
+    ]);
+  try {
+    for (const file of [contract, workflow])
+      mkdirSync(join(root, dirname(file)), { recursive: true });
+    copyFileSync(join(ROOT, contract), join(root, contract));
+    writeFileSync(
+      join(root, workflow),
+      'run: guard-playwright-artifacts.mjs --run --\n'
+    );
+    commitMutationFixture(root, env);
+    run('git', ['branch', 'base']);
+    run('git', ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+    writeFileSync(
+      join(root, workflow),
+      'run: node scripts/ci/storybook-surface-matrix.mjs\n'
+    );
+    assert.match(
+      list('--worktree'),
+      /tests\/unit\/ci\/storybook-artifact-contract\.test\.ts/
+    );
+    assert.doesNotMatch(list(), /storybook-artifact-contract/);
+    commitMutationFixture(root, env);
+    assert.match(
+      list(),
+      /tests\/unit\/ci\/storybook-artifact-contract\.test\.ts/
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('publication source-read uses the CI test budget', () => {
   const args = sourceReadRunnerArgs(['tests/unit/ci/deploy-workflow.test.ts']);
   assert.ok(args.includes('--testTimeout=60000'));
   assert.equal(args.at(-1), 'tests/unit/ci/deploy-workflow.test.ts');
+});
+
+test('a source shard splits only the runner file set, keeping every budget flag', () => {
+  const selected = ['tests/unit/first.test.ts', 'tests/unit/second.test.ts'];
+  const unsharded = sourceReadRunnerArgs(selected, {});
+  const sharded = sourceReadRunnerArgs(selected, {}, { index: 3, count: 8 });
+  assert.deepEqual(
+    sharded.filter(arg => arg !== '--shard=3/8'),
+    unsharded
+  );
+  assert.equal(sharded.filter(arg => arg.startsWith('--shard=')).length, 1);
+  assert.ok(sharded.includes('--shard=3/8'));
+  assert.deepEqual(sharded.slice(-2), selected);
+});
+
+test('the CLI never reads --shard as a changed path and rejects an invalid shard', () => {
+  const run = (...args) =>
+    spawnSync(
+      process.execPath,
+      [join(ROOT, 'scripts/lib/web-source-read-tests.mjs'), '--list', ...args],
+      { cwd: ROOT, encoding: 'utf8' }
+    );
+  const listed = run('--shard=3/8', 'apps/web/components/');
+  assert.equal(listed.status, 0, listed.stderr);
+  assert.match(listed.stdout, /shard 3\/8/u);
+  const invalid = run('--shard=nope');
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /Invalid source guard shard/u);
 });
 
 test('a local worker cap changes only concurrency, preserving every test and budget', () => {
@@ -204,6 +297,8 @@ test('guard inputs are a superset of every merge-group ejection path we recovere
     'package.json',
     '.github/workflows/ci.yml',
     'scripts/ci-fast-lanes.mjs',
+    '.github/scripts/guard-playwright-artifacts.mjs',
+    '.github/actions/upload-safe-playwright-artifact/action.yml',
     'packages/ui/src/button.tsx',
     'canon/invariants.jsonl',
     'docs/marketing/guide.md',
@@ -250,6 +345,19 @@ test('when every changed path is outside selection roots, the CLI skips the cata
 test('selects the guards that escaped PR CI for the paths that broke them', () => {
   const tests = sourceReadTests(ROOT);
   for (const [guard, changed] of [
+    ...[
+      '.github/workflows/ci.yml',
+      '.github/scripts/guard-playwright-artifacts.mjs',
+      '.github/actions/upload-safe-playwright-artifact/action.yml',
+      'scripts/lib/__tests__/ci-workflow-shell-source.mjs',
+    ].map(path => [
+      'apps/web/tests/unit/ci/storybook-artifact-contract.test.ts',
+      path,
+    ]),
+    [
+      'apps/web/tests/unit/ci/e2e-shared-identity-fixture-guard.test.ts',
+      'apps/web/tests/e2e/storybook-public-playlist-cta-token-parity.spec.ts',
+    ],
     [
       'apps/web/tests/unit/routes/shell-nav-coverage.test.ts',
       'apps/web/app/app/(shell)/admin/inbox/page.tsx',
@@ -305,4 +413,15 @@ test('never selects browser-launching tests, even for a workflow they read', () 
       'apps/web/tests/unit/ci/playwright-artifact-secrets.test.ts'
     )
   );
+});
+
+test('selects the browser-free Storybook artifact contract on producer changes', () => {
+  const test = 'apps/web/tests/unit/ci/storybook-artifact-contract.test.ts';
+  for (const path of [
+    '.github/workflows/ci.yml',
+    'scripts/ci/storybook-surface-matrix.mjs',
+  ]) {
+    assert.ok(pathSelectsWebSourceReadGuard(path));
+    assert.ok(selectSourceReadTests([path], { root: ROOT }).includes(test));
+  }
 });

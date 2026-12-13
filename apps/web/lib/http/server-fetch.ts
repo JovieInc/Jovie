@@ -7,7 +7,10 @@ import {
   boundedFetch,
 } from '@/lib/http/bounded-fetch';
 
-export { isRetryableTransportError } from '@/lib/http/bounded-fetch';
+export {
+  isRetryableTransportError,
+  parseRetryAfterDelayMs,
+} from '@/lib/http/bounded-fetch';
 
 export class ServerFetchTimeoutError extends BoundedFetchTimeoutError {
   constructor(message: string, timeoutMs: number, context: string) {

@@ -29,6 +29,7 @@ function entry(id: string, date: string): CustomerChangelogEntry {
     date,
     summary: 'A verified update.',
     category: 'fixed',
+    audience: 'artists',
     capabilities: [],
     surfaces: [],
     availability: 'ga',

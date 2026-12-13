@@ -93,6 +93,32 @@ test('the north-star line can restore the already cited walk-away test', () => {
   );
 });
 
+test('the success test uses the existing verbatim founder quote', () => {
+  const base = clone(truth);
+  const entry = base.entries.find(e => e.id === 'horizon.value-test');
+  const quote = entry.words[0];
+
+  assert.equal(entry.statement, `Success test: “${quote.text}”`);
+  entry.statement =
+    'Success test: a creator stays more valuable even after they stop using Jovie, like $5K a month becoming $10K a month and staying there.';
+  assert.deepEqual(compareToBase(base, truth), []);
+
+  const head = clone(truth);
+  const changed = head.entries.find(e => e.id === entry.id);
+  changed.statement = 'Success test: a creator can command more every month.';
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+
+  changed.statement = `Success test: “${quote.text}”`;
+  changed.words[0].where = 'unverified source';
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+});
+
 test('a founder line cannot be removed or turned into signal', () => {
   const removed = clone(truth);
   removed.entries.shift();

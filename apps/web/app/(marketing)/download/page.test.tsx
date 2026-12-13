@@ -57,6 +57,30 @@ describe('DownloadPage hero layout', () => {
     expect(document.getElementById('iphone')).toBeNull();
   });
 
+  it('does not render decorative install filler cards (JOV-17136)', () => {
+    const { container } = render(<DownloadPage />);
+
+    const install = container.querySelector(
+      '[data-marketing-occurrence="install-details"]'
+    );
+    expect(install).not.toBeNull();
+    expect(install?.querySelectorAll('svg')).toHaveLength(0);
+    expect(install?.querySelectorAll('article')).toHaveLength(0);
+    expect(install?.textContent).toContain('Quiet After You Install.');
+    expect(install?.textContent).toContain('Operating System');
+  });
+
+  it('renders workflow rows without decorative icons', () => {
+    const { container } = render(<DownloadPage />);
+
+    const workflow = container.querySelector(
+      '[data-marketing-occurrence="workflow"]'
+    );
+    expect(workflow).not.toBeNull();
+    expect(workflow?.querySelectorAll('svg')).toHaveLength(0);
+    expect(workflow?.querySelector('dl')).not.toBeNull();
+  });
+
   it('shows one legible device shot in the hero with nothing overlapping it', () => {
     const { container } = render(<DownloadPage />);
 

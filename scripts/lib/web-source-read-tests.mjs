@@ -18,14 +18,18 @@
  * `join(...)`/`resolve(...)` (`join(ROOT, 'app', 'app', '(shell)')`).
  * Single bare words (`'app'`) are not keys: they would select everything.
  *
- * Usage: node scripts/lib/web-source-read-tests.mjs [--list] [changed paths...]
- * With no paths it reads the PR/merge diff via ci-fast-lanes.mjs.
+ * Usage: node scripts/lib/web-source-read-tests.mjs [--list] [--shard=I/N] [changed paths...]
+ * With no paths it reads the PR/merge diff via ci-fast-lanes.mjs. Source
+ * Validation runs this guard on every source shard with `--shard=I/N`, which
+ * splits only the runner's file set: the union across shards is the same
+ * selected suite, and `--list` is never sharded.
  */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSourceGuardShard } from './ci-source-guard-shard.mjs';
 
 // The CLI runs from the checkout root; Source Validation may load this file
 // from a trusted base archive elsewhere on disk.
@@ -40,7 +44,7 @@ const WEB = 'apps/web/';
  * (JOV-16231 / invariants-REPORT #1.)
  */
 export const WEB_SOURCE_READ_GUARD_INPUTS =
-  /^(?:apps\/(?:web|console)\/|packages\/|scripts\/|\.github\/workflows\/|canon\/|ops\/|config\/|docs\/|(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|\.nvmrc|\.node-version|repository-docs\.json|README\.md|AGENTS\.md|DESIGN\.md|CHANGELOG\.md)$)/u;
+  /^(?:apps\/(?:web|console)\/|packages\/|scripts\/|\.github\/(?:workflows|actions|scripts)\/|canon\/|ops\/|config\/|docs\/|(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|\.nvmrc|\.node-version|repository-docs\.json|README\.md|AGENTS\.md|DESIGN\.md|CHANGELOG\.md)$)/u;
 
 /** @param {string} file repo-relative changed path */
 export function pathSelectsWebSourceReadGuard(file) {
@@ -100,13 +104,19 @@ function addKey(keys, raw) {
 /**
  * Path keys a test source names.
  * @param {string} source
+ * @param {string} [test]
  * @returns {Set<string>}
  */
-export function pathKeys(source) {
+export function pathKeys(source, test) {
   /** @type {Set<string>} */
   const keys = new Set();
   for (const match of source.matchAll(LITERAL)) addKey(keys, match[2]);
   for (const match of source.matchAll(CALL)) {
+    const relative =
+      /^(?:__dirname|import\.meta\.dirname),\s*(['"])(\.\.?\/[^'"]+)\1$/u.exec(
+        match[1].trim()
+      );
+    if (test && relative) addKey(keys, join(dirname(test), relative[2]));
     /** @type {string[]} */
     const parts = [];
     for (const arg of match[1].split(',').map(part => part.trim())) {
@@ -193,7 +203,10 @@ export function selectSourceReadTests(changed, options = {}) {
   if (changed.length === 0) return [];
   return tests.filter(test => {
     if (changed.includes(test)) return true;
-    const keys = [...pathKeys(readFileSync(join(root, test), 'utf8'))];
+    const keys = [...pathKeys(readFileSync(join(root, test), 'utf8'), test)];
+    if (test === 'apps/web/tests/unit/ci/storybook-artifact-contract.test.ts') {
+      keys.push('scripts/ci/storybook-surface-matrix.mjs');
+    }
     return changed.some(file => keys.some(key => keyMatches(key, file)));
   });
 }
@@ -205,8 +218,9 @@ export function selectSourceReadTests(changed, options = {}) {
  * out at 12s when preflight ran this suite alongside script-contracts.
  * @param {readonly string[]} selected web-relative test paths
  * @param {Record<string, string | undefined>} [env]
+ * @param {{index: number, count: number}} [shard]
  */
-export function sourceReadRunnerArgs(selected, env = process.env) {
+export function sourceReadRunnerArgs(selected, env = process.env, shard) {
   // Honor the existing local resource cap without changing hosted CI policy.
   const localLimit = Number(env.VITEST_LOCAL_MAX_WORKERS);
   const maxWorkers =
@@ -224,6 +238,7 @@ export function sourceReadRunnerArgs(selected, env = process.env) {
     '--fileParallelism',
     '--retry=1',
     '--testTimeout=60000',
+    ...(shard ? [`--shard=${shard.index}/${shard.count}`] : []),
     ...selected,
   ];
 }
@@ -246,9 +261,25 @@ function quarantinedPaths(root) {
 /** @param {string[]} args */
 async function main(args) {
   const list = args.includes('--list');
+  const shard = parseSourceGuardShard(
+    args.find(arg => arg.startsWith('--shard='))?.slice('--shard='.length)
+  );
   /** @type {string[] | null} */
   let changed = args.filter(arg => !arg.startsWith('--'));
-  if (changed.length === 0) {
+  if (args.includes('--worktree')) {
+    const { changedFiles } = await import('./git-base-ref.mjs');
+    const { mergeBase, files } = changedFiles(
+      REPO_ROOT,
+      process.env.CI_BASE_REF ?? 'origin/main'
+    );
+    changed = mergeBase
+      ? files.flatMap(file =>
+          file.previous_filename
+            ? [file.previous_filename, file.filename]
+            : [file.filename]
+        )
+      : null;
+  } else if (changed.length === 0) {
     const { listAllChangedFiles } = await import('../ci-fast-lanes.mjs');
     // An unreadable diff (null) fails closed onto every source-read test.
     changed = listAllChangedFiles(REPO_ROOT);
@@ -270,17 +301,21 @@ async function main(args) {
     .map(test => test.slice(WEB.length))
     .filter(test => !quarantined.has(test));
   console.log(
-    `[web-source-read-tests] ${selected.length} disk-reading web test(s) name a changed path`
+    `[web-source-read-tests] ${selected.length} disk-reading web test(s) name a changed path${shard ? ` (shard ${shard.index}/${shard.count})` : ''}`
   );
   if (list) {
     for (const test of selected) console.log(test);
     return 0;
   }
   if (selected.length === 0) return 0;
-  const result = spawnSync('pnpm', sourceReadRunnerArgs(selected), {
-    cwd: REPO_ROOT,
-    stdio: 'inherit',
-  });
+  const result = spawnSync(
+    'pnpm',
+    sourceReadRunnerArgs(selected, process.env, shard),
+    {
+      cwd: REPO_ROOT,
+      stdio: 'inherit',
+    }
+  );
   return result.status ?? 1;
 }
 
