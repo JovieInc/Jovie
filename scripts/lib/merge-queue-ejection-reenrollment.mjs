@@ -14,7 +14,9 @@ export function countAutomaticQueueRemovals(events, headCommittedAt) {
     event =>
       event?.__typename === 'RemovedFromMergeQueueEvent' &&
       (!headCommittedAt || event.createdAt > headCommittedAt) &&
-      isAutomaticQueueRemoval(event)
+      (isAutomaticQueueRemoval(event) ||
+        (typeof event.reason === 'string' &&
+          event.reason.toLowerCase() === 'checks_timed_out'))
   ).length;
 }
 
