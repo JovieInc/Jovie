@@ -35,8 +35,13 @@ import {
   lanesCoverageRun,
   selectStructuralShard,
 } from './lib/ci-structural-shards.mjs';
-import { laneNote, laneResult } from './lib/ci-typecheck-lane-process.mjs';
+import { laneNote, runLaneProcess } from './lib/ci-typecheck-lane-process.mjs';
 import { shouldOverlapTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
+import {
+  annotateRunnerKillFailures,
+  captureTypecheck,
+  detectRunnerKillsInLanes,
+} from './lib/ci-typecheck-telemetry.mjs';
 
 export {
   escapeAnnotationMessage,
@@ -55,7 +60,7 @@ export {
 
 export { orderSourceGuardsByFailureRate } from './lib/source-guard-order.mjs';
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   appendFileSync,
@@ -1553,7 +1558,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/tracker.test.mjs',
   'scripts/lib/__tests__/typecheck-singleflight-diagnostics.test.mjs',
   'scripts/lib/__tests__/typecheck-singleflight.test.mjs',
-  'scripts/lib/__tests__/typecheck-performance.test.mjs scripts/lib/__tests__/ci-typecheck-overlap.test.mjs',
+  'scripts/lib/__tests__/typecheck-performance.test.mjs scripts/lib/__tests__/ci-typecheck-overlap.test.mjs scripts/lib/__tests__/ci-typecheck-telemetry.test.mjs',
   'scripts/lib/__tests__/ui-story-coverage-policy.test.mjs',
   'scripts/lib/__tests__/ci-fast-pr-structural-guards.test.mjs',
   'scripts/lib/__tests__/ci-fast-trusted-base.test.mjs',
@@ -1627,7 +1632,7 @@ const selectedProductLanes = () =>
   );
 
 /** @typedef {{ catalogId: string | null, rows: object[], wallMs?: number, state?: string }} StructuralCommandReceipt */
-/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, failureKind?: 'infrastructure', structuralCommands?: StructuralCommandReceipt }} LaneResult */
+/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, exitCode?: number, failureKind?: 'infrastructure' | 'runner-kill', structuralCommands?: StructuralCommandReceipt }} LaneResult */
 
 const LANES = [
   {
@@ -2198,6 +2203,8 @@ function typecheckReceiptSkip() {
   return null;
 }
 
+const timedCompiler = `/usr/bin/time -f "ci-peak-kb=%M" /bin/sh -c 'exec "$@"' sh`;
+
 function runTypecheck() {
   // --force is mandatory (JOV-3499). Gate guard scans this file + ci.yml.
   const { eventName: event } = readCiContext(process.env);
@@ -2221,7 +2228,9 @@ function runTypecheck() {
     }
   }
   return shellAsync(
-    'pnpm turbo typecheck --affected --force',
+    process.env.GITHUB_ACTIONS === 'true'
+      ? `${timedCompiler} pnpm turbo typecheck --affected --force --log-prefix=none --output-logs=full -- --extendedDiagnostics`
+      : 'pnpm turbo typecheck --affected --force',
     typecheckEnvironment()
   );
 }
@@ -2253,7 +2262,7 @@ function runWebTestsTypecheck() {
   }
   // Own lock so it overlaps app tsc instead of queueing behind it.
   return shellAsync(
-    `TYPECHECK_SINGLEFLIGHT_DIR=.cache/typecheck-singleflight-tests ${WEB_TESTS_TYPECHECK_COMMAND}`,
+    `TYPECHECK_SINGLEFLIGHT_DIR=.cache/typecheck-singleflight-tests ${process.env.GITHUB_ACTIONS === 'true' ? timedCompiler : ''} ${WEB_TESTS_TYPECHECK_COMMAND}`,
     process.env.GITHUB_ACTIONS === 'true'
       ? { ...process.env, WEB_TEST_TYPECHECK_DIAGNOSTICS: '1' }
       : process.env
@@ -2591,26 +2600,8 @@ function shellQuote(value) {
   return `'${String(value).replace(/'/g, `'\\''`)}'`;
 }
 
-/** Async twin of shell() so structural commands can overlap. */
 export function shellAsync(command, env = process.env) {
-  return new Promise(resolveResult => {
-    const stdout = [];
-    const stderr = [];
-    const child = spawn(command, {
-      shell: true,
-      cwd: REPO_ROOT,
-      env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    child.stdout.on('data', chunk => stdout.push(chunk));
-    child.stderr.on('data', chunk => stderr.push(chunk));
-    child.on('error', error =>
-      resolveResult({ code: 1, output: String(error) })
-    );
-    child.on('close', (code, signal) =>
-      resolveResult(laneResult({ code, signal, stdout, stderr, command }))
-    );
-  });
+  return runLaneProcess(command, env, REPO_ROOT);
 }
 
 /** Sized for GitHub ubuntu-latest (4 vCPU / 16 GB); CI web Vitest is 1 fork. */
@@ -3417,13 +3408,19 @@ async function main() {
       const logExcerpt =
         status === 'failure'
           ? laneFailureExcerpt(lane.id, outcome.output)
-          : excerpt(outcome.output);
+          : excerpt(outcome.output.replace(/^ci-peak-kb=\d+\r?$/gm, ''));
 
+      const exitCode = outcome.code;
+      const kills = detectRunnerKillsInLanes({
+        lanes: [{ id: lane.id, status, exitCode, logExcerpt }],
+      });
       const infrastructureFailure =
+        !kills.length &&
         status === 'failure' &&
         isLaneInfrastructureFailure(lane.id, outcome.output);
       if (status === 'failure') {
-        annotateLaneFailure(lane, logExcerpt, infrastructureFailure);
+        if (kills.length) annotateRunnerKillFailures(kills);
+        else annotateLaneFailure(lane, logExcerpt, infrastructureFailure);
         if (failFast) failedFast = true;
       }
 
@@ -3455,6 +3452,9 @@ async function main() {
         status,
         logExcerpt,
         durationMs,
+        exitCode,
+        ...captureTypecheck(lane.id, outcome.output),
+        ...(kills.length ? { failureKind: 'runner-kill' } : {}),
         ...(infrastructureFailure ? { failureKind: 'infrastructure' } : {}),
         ...(lane.id === 'structural'
           ? {

@@ -20,6 +20,17 @@
     "bodySha256": "9d0da6a4161e54bb2f7b2969ed26918515ed39185fc662fc02ab2f1d26748a62"
   },
   {
+    "file": ".claude/rules/ci-typecheck-telemetry.md",
+    "paths": [
+      ".github/workflows/ci.yml",
+      ".github/ci-harness/ci-typecheck-ci-ratchet.json",
+      "scripts/ci-typecheck-ci-telemetry.mjs",
+      "scripts/ci-fast-lanes.mjs",
+      "scripts/lib/ci-typecheck-telemetry.mjs"
+    ],
+    "bodySha256": "98bc6a230452f4c1211fb35b8ce26c875d7a7967a4a6dc34de2ad245e3f4c301"
+  },
+  {
     "file": ".claude/rules/code-style.md",
     "paths": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs"],
     "bodySha256": "ddc6fa20c94cee33cee2dc0715b93c74b3e4402e3dfaba5ac75937090b901ffd"
