@@ -9,6 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { checkPrivateFixtureDatabase } from '../../claim-test-environment.mjs';
 import { validateClaimTestEnvironment } from '../claim-test-environment.mjs';
 import { buildPreviewEnvAdmission } from '../preview-env-contract.mjs';
 
@@ -270,8 +271,48 @@ describe('runner preflight and workflow boundary', () => {
     expect(child.stdout + child.stderr + JSON.stringify(saved)).not.toContain(
       'postgresql://'
     );
-    return { child, saved };
+    return { child, saved, env };
   }
+  it('binds the private-only operation without auth or payment configuration', async () => {
+    const { env } = run();
+    const databaseEnv = Object.fromEntries(
+      Object.entries(env).filter(
+        ([key]) =>
+          !key.startsWith('STRIPE_') &&
+          key !== 'CLAIM_APP_ORIGIN' &&
+          key !== 'CLAIM_AUTH_MODE'
+      )
+    );
+    expect(await checkPrivateFixtureDatabase(databaseEnv)).toEqual({
+      ok: true,
+      blockers: [],
+      genuineSignupProven: false,
+    });
+    expect(
+      (
+        await checkPrivateFixtureDatabase({
+          ...databaseEnv,
+          PROTECTED_DATABASE_URL: env.DATABASE_URL,
+        })
+      ).ok
+    ).toBe(false);
+    expect(
+      (
+        await checkPrivateFixtureDatabase({
+          ...databaseEnv,
+          CLAIM_EXPECTED_BRANCH_ID: 'br-other',
+        })
+      ).ok
+    ).toBe(false);
+    expect(
+      (
+        await checkPrivateFixtureDatabase({
+          ...databaseEnv,
+          DATABASE_URL: `${env.DATABASE_URL}&options=invalid`,
+        })
+      ).ok
+    ).toBe(false);
+  });
   it('executes the real CLI and records bounded bypass evidence', () => {
     const { child, saved } = run();
     expect(child.status).toBe(0);

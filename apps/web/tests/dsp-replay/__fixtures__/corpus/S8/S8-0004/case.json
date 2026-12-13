@@ -1,0 +1,20 @@
+{
+  "id": "S8-0004",
+  "release": "USRC17607839",
+  "input": {
+    "kind": "track",
+    "input": "USRC17607839"
+  },
+  "expect": {
+    "status": "no_match",
+    "links_acceptable": [],
+    "links_min": 0,
+    "outage": {
+      "provider": "all",
+      "failure": "503",
+      "acceptable": ["clean_retryable_error"]
+    }
+  },
+  "tags": ["outage", "503", "all-providers"],
+  "notes": "Every catalogue is down. Today the ladder answers no_match, which is indistinguishable from a genuine absence."
+}

@@ -15,7 +15,13 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { load } from 'js-yaml';
 import { webCiContractTestsCommand } from '../../ci-fast-lanes.mjs';
+import {
+  assertActionlintScopeCases,
+  assertActionlintSetup,
+  normalizeActionlintSetup,
+} from './source-validation-actionlint.test-support.mjs';
 import { assertAffTipPackLiveShapes } from './source-validation-aff-tip-pack.test-support.mjs';
+import { normalizeReceiptOnlySetup } from './source-validation-control-lean.test-support.mjs';
 import {
   LEGACY_SOURCE_LANES,
   SOURCE_LANES,
@@ -33,7 +39,9 @@ const workflow = /** @type {Workflow} */ (
 function legacySixLanes() {
   const legacy = structuredClone(workflow);
   const source = legacy.jobs.deterministic;
+  normalizeReceiptOnlySetup(source);
   source.strategy.matrix.lane = [...LEGACY_SOURCE_LANES];
+  normalizeActionlintSetup(source.steps);
   source.steps = source.steps.filter(
     step =>
       ![
@@ -177,7 +185,9 @@ test('the advisory check preserves the event base for Source Validation and PR R
 });
 
 test('workflows retain pinned runtimes and the complete actionlint invocation without workspace dependencies', () => {
-  const steps = workflow.jobs.deterministic.steps;
+  const source = structuredClone(workflow.jobs.deterministic);
+  normalizeReceiptOnlySetup(source);
+  const { steps } = source;
   const checkout = steps.find(
     step =>
       typeof step.uses === 'string' &&
@@ -208,8 +218,6 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
     step => step.name === 'Fetch control tip and base history after restore'
   );
   assert.equal(controlFetch.if, "matrix.lane == 'control-contracts'");
-  // CI-106: control pins event base.sha (Aff pattern); other lanes still
-  // tip-fetch refs/heads/$BASE_REF before setup.
   assert.equal(
     controlFetch.env?.BASE_SHA,
     '${{ github.event.pull_request.base.sha }}'
@@ -238,42 +246,8 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
     /if \[\[ "\$lane" == control-contracts \]\]; then[\s\S]*?test "\$\(git rev-parse "origin\/\$\{\{ github\.base_ref \}\}"\)" = "\$\{\{ github\.event\.pull_request\.base\.sha \}\}"[\s\S]*?else\n\s+git fetch --no-tags origin "\$\{\{ github\.base_ref \}\}"/
   );
   assertAffTipPackLiveShapes(workflow.jobs.unit.steps);
-  const prime = steps.find(
-    step => step.name === 'Prime workflow download runtime'
-  );
-  const runtime = steps.find(
-    step => step.name === 'Setup workflow download runtime'
-  );
-  const go = steps.find(
-    step => step.name === 'Set up Go for source-pinned actionlint'
-  );
-  const lint = steps.find(
-    step => step.name === 'Lint changed workflows and actions (actionlint)'
-  );
-  assert.deepEqual(prime, {
-    name: 'Prime workflow download runtime',
-    if: "matrix.lane == 'workflows' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''",
-    uses: './.github/actions/prime-node-toolcache',
-  });
-  assert.deepEqual(runtime, {
-    name: 'Setup workflow download runtime',
-    if: "matrix.lane == 'workflows'",
-    uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
-    with: { 'node-version-file': '.nvmrc' },
-  });
-  assert.ok(steps.indexOf(prime) < steps.indexOf(runtime));
-  assert.ok(steps.indexOf(runtime) < steps.indexOf(lint));
-  assert.equal(go.with['go-version'], '1.26.10');
-  assert.equal(
-    go.if,
-    "(matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')"
-  );
-  assert.equal(lint.if, go.if);
-  assert.match(lint.run, /\nbash \.github\/scripts\/run-actionlint\.sh\n$/u);
-  assert.equal(lint['continue-on-error'], undefined);
-  assert.equal(lint.env.RELEASE_DOWNLOAD_TOKEN, '${{ github.token }}');
-  for (const step of [prime, runtime, go, lint])
-    assert.equal(step['continue-on-error'], undefined);
+  assertActionlintSetup(steps);
+  assertActionlintScopeCases(steps);
 });
 
 test('cold workflow download fallback runs the real pinned-runtime client with no installed packages', () => {

@@ -39,6 +39,7 @@
     "summer-eve-pin.yml",
     "summer-pr-no-stall.yml",
     "surface-recertify.yml",
+    "taste-guardrail-reaudit.yml",
     "test-flakiness-report.yml",
     "tsc-cache-warm.yml",
     "visual-a11y.yml"

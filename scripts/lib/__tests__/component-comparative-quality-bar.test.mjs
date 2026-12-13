@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -8,7 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ATOM_MOLECULE_INVENTORY_RATCHET,
   COMPARATIVE_DELIBERATE_RED_FIXTURES,
@@ -21,14 +20,13 @@ import {
   evaluateComparativeSample,
   proposeAtomMoleculeInventoryRatchet,
   QUALITY_BAR_REFERENCES,
-  resolveTrustedBaseEnrollment,
-  runComparativeQualityBar,
   validateApprovedOutcomeAlignment,
   validateComparativeQualityBar,
   validateDimensionRequirements,
   writeAtomMoleculeInventoryRatchet,
 } from '../../component-comparative-quality-bar.mjs';
 import { OUTCOME_INVENTORY } from '../../component-shadcn-outcome-inventory.mjs';
+import { createComparativeQualityTrustedBase } from './fixtures/comparative-quality-trusted-base.mjs';
 
 const clone = value => structuredClone(value);
 const details = result => result.findings.map(item => item.detail).join('\n');
@@ -40,6 +38,8 @@ const redFor = baselineId =>
   COMPARATIVE_DELIBERATE_RED_FIXTURES.find(
     fixture => fixture.baselineId === baselineId
   );
+let trustedBase;
+const runComparativeQualityBar = (options = {}) => trustedBase.run(options);
 
 describe('inventory ratchet regeneration', () => {
   it('unions merged component paths, preserves policy, and is idempotent', () => {
@@ -110,13 +110,12 @@ describe('inventory ratchet regeneration', () => {
   });
 });
 
-// The inventory walk and trusted-base git resolution are module-cached but
-// cost seconds on a cold filesystem; paying them inside one test pushes it
-// over the per-test timeout on CI. Warm both caches up front instead.
 beforeAll(() => {
   discoverAtomMoleculeInventory();
-  resolveTrustedBaseEnrollment();
+  trustedBase = createComparativeQualityTrustedBase();
 }, 60_000);
+
+afterAll(() => trustedBase?.cleanup());
 
 describe('component comparative quality bar', () => {
   it('extends the approved Shadcn outcome batch without a second contradictory registry', () => {
@@ -549,23 +548,20 @@ describe('component comparative quality bar', () => {
   });
 
   it('resolves a trusted base enrollment even when the merge-base predates the registry', () => {
-    // Regression (ci:f4bd9bc60a2c6c3c188d): a PR branched before the comparative
-    // quality bar landed has a merge-base that does not contain the registry
-    // source, so reading trusted enrollment from that base fails closed and
-    // permanently blocks the PR. The trust property only requires a ref the PR
-    // head cannot modify, so the gate falls back to origin/main. Assert the
-    // resolver returns a usable trusted enrollment instead of failing closed.
-    expect(() =>
-      execFileSync('git', ['rev-parse', '--verify', 'origin/main'], {
-        encoding: 'utf8',
-      })
-    ).not.toThrow();
-
-    const enrollment = resolveTrustedBaseEnrollment();
-    expect(enrollment.ok).toBe(true);
-    expect(enrollment.ref).toMatch(/^[0-9a-f]{40}$/);
-    expect(Array.isArray(enrollment.baselines)).toBe(true);
-    expect(enrollment.baselines.length).toBeGreaterThan(0);
+    const { enrollment, git, preRegistryCommit, registryPath } = trustedBase;
+    expect(git('merge-base', 'origin/main', 'HEAD')).toBe(preRegistryCommit);
+    expect(git('ls-tree', preRegistryCommit, '--', registryPath)).toBe('');
+    expect(git('show', `HEAD:${registryPath}`)).toContain(
+      'atom.candidate-only'
+    );
+    expect(enrollment).toEqual({
+      ok: true,
+      ref: preRegistryCommit,
+      baselines: COMPARATIVE_QUALITY_BAR.map(baseline => ({
+        ...baseline,
+        trustedReference: QUALITY_BAR_REFERENCES[baseline.referenceId],
+      })),
+    });
   });
 
   it('requires exactly one qualification control for every enrolled baseline', () => {
@@ -777,7 +773,7 @@ describe('component comparative quality bar', () => {
     expect(result.receipt.qualificationControls).toEqual([]);
 
     for (const malformedOptions of [true, [], null]) {
-      const malformed = runComparativeQualityBar(malformedOptions);
+      const malformed = trustedBase.runWithFixtureGit(malformedOptions);
       expect(malformed.ok).toBe(false);
       expect(malformed.receipt.issues.join('\n')).toContain(
         'comparative quality bar options must be an object; fail closed'

@@ -6,6 +6,7 @@ import {
   buildRegistrySections,
   filterAdditionalSections,
   InlinePalette,
+  PaletteList,
   type PaletteSection,
 } from './SharedCommandPalette';
 
@@ -180,6 +181,23 @@ describe('SharedCommandPalette InlinePalette', () => {
     const label = screen.getByText('Go To');
     expect(label).toHaveClass('text-tertiary-token');
     expect(label.className).not.toMatch(/uppercase|tracking-\[/);
+  });
+
+  it('sizes cmdk rows for stacked title and description on narrow widths', () => {
+    render(
+      <PaletteList
+        sections={[navSection]}
+        selectedIndex={0}
+        setSelectedIndex={() => undefined}
+        commitIndex={() => undefined}
+        emptyHint={null}
+        variant='cmdk'
+      />
+    );
+    expect(screen.getByRole('option', { name: /Library/ })).toHaveClass(
+      'h-auto',
+      'sm:h-8'
+    );
   });
 });
 

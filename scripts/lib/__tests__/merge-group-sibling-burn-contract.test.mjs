@@ -65,12 +65,13 @@ function jobsNamed(blocks, pattern) {
 describe('merge-group sibling burn', () => {
   it('In-flight sibling cancellation is still open because whole-run cancel is banned.', () => {
     const sourceJobs = jobBlocks(SOURCE_VALIDATION);
-    const affected = jobsNamed(sourceJobs, /^Affected Unit Tests\b/);
     const sourceReady = jobsNamed(sourceJobs, /^PR Ready$/);
-    expect(affected).toHaveLength(1);
+    expect(sourceJobs.has('unit')).toBe(true);
+    expect(sourceJobs.get('unit') ?? '').toContain('Affected Unit Tests');
+    expect(sourceJobs.get('unit') ?? '').toContain('Affected Source Contracts');
     expect(sourceReady).toEqual(['ready']);
     expect(jobNeeds(sourceJobs.get(sourceReady[0]))).toEqual(
-      expect.arrayContaining(affected)
+      expect.arrayContaining(['unit'])
     );
 
     const units = jobBlocks(CI_WORKFLOW).get('ci-unit-tests');

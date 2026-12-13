@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { UNMAPPED_SURFACE } from './fixtures/unrouted-paths.mjs';
 
 // Changed files that map to a rendered page the capture can open: global
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
@@ -8,6 +9,7 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 test('captures public pricing when either feature copy source changes', () => {
   for (const file of [
+    'apps/web/lib/billing/offer-truth.ts',
     'apps/web/lib/billing/public-pricing-features.ts',
     'apps/web/lib/entitlements/registry.ts',
   ]) {
@@ -45,6 +47,36 @@ test('public metadata cache paths preserve the release OG capture route', () => 
     routeChangedFiles([...cacheFiles, unknown]).missingCoverage,
     [{ file: unknown, reason: 'unsupported-surface' }]
   );
+});
+
+test('extension JSON routes and helpers are non-rendering, but adjacent web surfaces are not', () => {
+  const backend = [
+    'apps/web/app/api/extension/action-log/route.ts',
+    'apps/web/app/api/extension/actions/fill-preview/route.ts',
+    'apps/web/app/api/extension/session/status/route.ts',
+    'apps/web/lib/extensions/http.ts',
+    'apps/web/lib/extensions/page-url.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(backend), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  for (const file of [
+    'apps/web/app/api/extension/another/route.ts',
+    'apps/web/app/extension/page.tsx',
+    'apps/web/lib/extensions/Preview.tsx',
+  ]) {
+    assert.deepEqual(routeChangedFiles([...backend, file]), {
+      shouldReview: true,
+      routes: [],
+      reason: 'ui-change',
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  }
 });
 
 test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
@@ -279,7 +311,7 @@ test('the streamed shell requires its loaded producer alongside Contacts coverag
     ]),
     {
       shouldReview: true,
-      routes: ['/app/chat', '/app/contacts'],
+      routes: ['/app/chat', '/app/contacts', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     }
@@ -291,7 +323,7 @@ test('the streamed shell requires its loaded producer alongside Contacts coverag
     ]),
     {
       shouldReview: true,
-      routes: ['/app/chat'],
+      routes: ['/app/chat', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     }
@@ -317,7 +349,7 @@ test('the dashboards list captures its own signed-in page', () => {
       review_status: 'advisory',
     }
   );
-  const neighbor = 'apps/web/components/features/views/ViewRenderer.tsx';
+  const neighbor = UNMAPPED_SURFACE; // permanently unrouted, see fixtures
   assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
     { file: neighbor, reason: 'unsupported-surface' },
   ]);

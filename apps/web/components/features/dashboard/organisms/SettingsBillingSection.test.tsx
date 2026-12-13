@@ -15,31 +15,50 @@ type Billing = {
   trialEndsAt?: string | null;
 };
 
-const { state, mutateMock, pushMock, refetchMock } = vi.hoisted(() => ({
-  state: {
-    data: null as Billing | null,
-    isLoading: false,
-    isError: false,
-    isFetching: false,
-    portalError: null as Error | null,
-  },
-  mutateMock: vi.fn(),
-  pushMock: vi.fn(),
-  refetchMock: vi.fn(),
+const { state, mutateMock, pushMock, refetchMock, billingQueryOptions } =
+  vi.hoisted(() => ({
+    state: {
+      data: null as Billing | null,
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      portalError: null as Error | null,
+    },
+    mutateMock: vi.fn(),
+    pushMock: vi.fn(),
+    refetchMock: vi.fn(),
+    billingQueryOptions: {
+      last: null as { enabled?: boolean } | null,
+    },
+  }));
+
+const sessionState = vi.hoisted(() => ({
+  isLoaded: true,
+  isSignedIn: true,
 }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock }),
 }));
 
-vi.mock('@/lib/queries', () => ({
-  useBillingStatusQuery: () => ({
-    data: state.data,
-    isLoading: state.isLoading,
-    isError: state.isError,
-    isFetching: state.isFetching,
-    refetch: refetchMock,
+vi.mock('@/hooks/useJovieAuth', () => ({
+  useSessionSafe: () => ({
+    isLoaded: sessionState.isLoaded,
+    isSignedIn: sessionState.isSignedIn,
   }),
+}));
+
+vi.mock('@/lib/queries', () => ({
+  useBillingStatusQuery: (options: { enabled?: boolean }) => {
+    billingQueryOptions.last = options;
+    return {
+      data: state.data,
+      isLoading: state.isLoading,
+      isError: state.isError,
+      isFetching: state.isFetching,
+      refetch: refetchMock,
+    };
+  },
   usePortalMutation: () => ({
     mutate: mutateMock,
     isPending: false,
@@ -57,6 +76,9 @@ const pro: Billing = {
 };
 
 beforeEach(() => {
+  sessionState.isLoaded = true;
+  sessionState.isSignedIn = true;
+  billingQueryOptions.last = null;
   state.data = null;
   state.isLoading = false;
   state.isError = false;
@@ -68,6 +90,13 @@ beforeEach(() => {
 });
 
 describe('SettingsBillingSection certificate', () => {
+  it('keeps the billing query disabled until the session is loaded', () => {
+    sessionState.isLoaded = false;
+    sessionState.isSignedIn = false;
+    render(<SettingsBillingSection />);
+    expect(billingQueryOptions.last).toEqual({ enabled: false });
+  });
+
   it('opens the Stripe portal for a paying customer', async () => {
     const user = userEvent.setup();
     state.data = pro;
