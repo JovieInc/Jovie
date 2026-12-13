@@ -7,8 +7,8 @@
 }
 
 .ap-outcomes__row {
-  grid-template-columns: 2.5rem minmax(0, 0.55fr) minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr);
+  align-items: start;
   column-gap: clamp(1rem, 3vw, 3rem);
 }
 
@@ -20,25 +20,9 @@
   max-width: 42rem;
 }
 
-.ap-outcomes__result {
-  text-align: right;
-  white-space: nowrap;
-}
-
 @media (max-width: 47.99rem) {
   .ap-outcomes__row {
-    grid-template-columns: 2rem minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
     row-gap: var(--space-3);
-  }
-
-  .ap-outcomes__description,
-  .ap-outcomes__result {
-    grid-column: 2;
-  }
-
-  .ap-outcomes__result {
-    color: var(--color-text-tertiary-token);
-    text-align: left;
   }
 }

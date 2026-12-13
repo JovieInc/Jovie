@@ -15,6 +15,7 @@ import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+import { DEVELOPER_CAPTURE_ROUTES } from './pr-visual-developer-routes.mjs';
 import {
   FACE_APPROVALS_CAPTURE_FILES,
   FACE_APPROVALS_CAPTURE_ROUTE,
@@ -213,6 +214,7 @@ const EXACT_CAPTURE_ROUTES = [
   ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   ...WAITLIST_CAPTURE_ROUTES,
+  ...DEVELOPER_CAPTURE_ROUTES,
   [
     new Set(['apps/web/lib/featureFlags.ts']),
     ['/artist-profiles', '/solutions/artists'],
@@ -367,11 +369,6 @@ export function routeChangedFiles(files) {
     const people = peopleCaptureRoutes(file);
     if (people) {
       for (const route of people) routes.add(route);
-      continue;
-    }
-    if (file === 'apps/web/lib/api/v1/contract.ts') {
-      routes.add('/api-versioning');
-      routes.add('/developers');
       continue;
     }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
