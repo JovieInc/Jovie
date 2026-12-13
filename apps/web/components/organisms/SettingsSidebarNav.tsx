@@ -1,7 +1,7 @@
 'use client';
 
-import { Button, Input } from '@jovie/ui';
-import { LogOut } from 'lucide-react';
+import { Button, CompositeField, HostDrawnInput } from '@jovie/ui';
+import { LogOut, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import { matchesSettingsSearchQuery } from '@/components/features/settings/settings-decision-admission';
@@ -107,15 +107,30 @@ export function SettingsNavigation({
 
   return (
     <nav aria-label={`${section} navigation`} className='flex flex-col gap-4'>
-      <search>
-        <Input
-          type='search'
+      <search className={SIDEBAR_ENTRY_LABEL_INSET_CLASS}>
+        <CompositeField
+          shape='pill'
           size='sm'
-          aria-label='Search Settings'
-          placeholder='Search'
-          value={query}
-          onChange={event => setQuery(event.target.value)}
-        />
+          surface='shell'
+          className='min-w-0 w-full'
+        >
+          <Search
+            aria-hidden='true'
+            className='h-3.5 w-3.5 shrink-0 text-tertiary-token'
+          />
+          <HostDrawnInput
+            type='search'
+            data-app-search-field='true'
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder='Search'
+            aria-label='Search Settings'
+            className={cn(
+              'min-w-0 flex-1 self-stretch appearance-none text-app tracking-tight text-secondary-token placeholder:text-tertiary-token',
+              '[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden'
+            )}
+          />
+        </CompositeField>
       </search>
       {groups.map(group =>
         group.items.length > 0 ? (

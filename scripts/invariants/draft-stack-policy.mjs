@@ -9,11 +9,10 @@ import { pathToFileURL } from 'node:url';
 import {
   fetchPullRequest,
   hasNativeStackContract,
-  STACK_DEADLINE_RE,
   STACK_HEADING,
-  STACK_INTEGRATOR_RE,
   STACK_MAX_DEPTH,
   stackDepth,
+  validStackRoot,
   walkStackChain,
 } from '../lib/pr-stack.mjs';
 
@@ -35,7 +34,7 @@ function github(cwd) {
   return (repoCwd, args) => runGh(cwd, args);
 }
 
-/** @param {{ number: number, baseRefName: string, isDraft: boolean, body: string }} pr */
+/** @param {{ number: number, baseRefName: string, isDraft: boolean, body: string, isCrossRepository?: boolean }} pr */
 export function evaluateDraftStackPolicy(pr, chain) {
   const errors = [];
   if (pr.baseRefName === 'main') return { errors, depth: chain.length };
@@ -53,17 +52,13 @@ export function evaluateDraftStackPolicy(pr, chain) {
       `draft-stack: depth ${depth} exceeds JOV-INV-020 maximum ${STACK_MAX_DEPTH}`
     );
   }
-  if (chain[0]?.number === pr.number && pr.baseRefName === 'main') {
-    if (!STACK_INTEGRATOR_RE.test(pr.body)) {
-      errors.push(
-        'draft-stack: stack root requires <!-- stack-integrator: login -->'
-      );
-    }
-    if (!STACK_DEADLINE_RE.test(pr.body)) {
-      errors.push(
-        'draft-stack: stack root requires <!-- stack-deadline: ISO-8601 -->'
-      );
-    }
+  const root = chain[0];
+  if (root?.baseRefName !== 'main' || pr.isCrossRepository) {
+    errors.push('draft-stack: expected an open same-repository path to main');
+  } else if (!validStackRoot(root)) {
+    errors.push(
+      'draft-stack: root needs a named integrator and valid deadline'
+    );
   }
   return { errors, depth };
 }

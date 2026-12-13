@@ -100,4 +100,19 @@ describe('buildDropdownItems menu', () => {
     ).toBeNull();
     await expectNoA11yViolations(container);
   });
+
+  it('keeps the build/version line decorative so it is not a bare menu child', async () => {
+    renderMenu();
+    const diagnostic = document.querySelector(
+      '[data-testid="app-build-diagnostics"]'
+    );
+    expect(diagnostic).not.toBeNull();
+    // A menu may only own menuitems and separators; the version stamp is
+    // metadata, so it is hidden from assistive technology instead of
+    // counted as a menu child.
+    expect(diagnostic).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelector('[role="menu"]')?.textContent).toContain(
+      'Version'
+    );
+  });
 });

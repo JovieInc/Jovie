@@ -22,9 +22,9 @@ export default async function MarketingLayout({
         className='system-b-marketing overflow-x-clip bg-base text-primary-token'
         canonicalMarketingHeader
         footerVariant='expanded'
+        preFooter={<MarketingEmailSignup />}
       >
         {children}
-        <MarketingEmailSignup />
         <MarketingEnhancements />
         <div aria-hidden='true' className='marketing-noise' />
       </PublicPageShell>

@@ -22,7 +22,7 @@ export function fetchPullRequest(github, cwd, number) {
     '--repo',
     REPOSITORY,
     '--json',
-    'number,title,body,state,isDraft,baseRefName,headRefName,headRefOid,url',
+    'number,title,body,state,isDraft,baseRefName,headRefName,headRefOid,url,isCrossRepository,createdAt',
   ]);
   if (result.status !== 0) {
     throw new Error(
@@ -107,11 +107,16 @@ export function walkStackChain(github, cwd, start) {
   let current = start;
   while (current.baseRefName && current.baseRefName !== 'main') {
     const parent = fetchPullRequestByHead(github, cwd, current.baseRefName);
-    if (!parent || byHead.has(parent.headRefName)) break;
+    if (
+      !parent ||
+      parent.headRefName !== current.baseRefName ||
+      byHead.has(parent.headRefName)
+    )
+      throw new Error('stack: missing, ambiguous or cyclic parent chain');
     byHead.set(parent.headRefName, parent);
     chain.unshift(parent);
     current = parent;
-    if (chain.length > STACK_MAX_DEPTH + 2) break;
+    if (chain.length > STACK_MAX_DEPTH) break;
   }
   return chain;
 }
@@ -128,18 +133,31 @@ function fetchPullRequestByHead(github, cwd, headRef) {
     '--head',
     headRef,
     '--json',
-    'number,baseRefName,headRefName,headRefOid,isDraft,body,state',
+    'number,baseRefName,headRefName,headRefOid,isDraft,body,state,isCrossRepository,createdAt',
     '--limit',
-    '1',
+    '2',
   ]);
   if (result.status !== 0) return null;
-  const rows = JSON.parse(result.stdout);
-  return rows[0] ?? null;
+  const rows = JSON.parse(result.stdout).filter(row => !row.isCrossRepository);
+  return rows.length === 1 ? rows[0] : null;
 }
 
 /** @param {ReturnType<typeof walkStackChain>} chain */
 export function stackDepth(chain) {
   return chain.length;
+}
+
+export function validStackRoot(root) {
+  const body = root.body ?? '';
+  const deadlines = [...body.matchAll(new RegExp(STACK_DEADLINE_RE, 'gi'))];
+  const deadline = Date.parse(deadlines[0]?.[1]);
+  return (
+    root.baseRefName === 'main' &&
+    body.match(new RegExp(STACK_INTEGRATOR_RE, 'gi'))?.length === 1 &&
+    deadlines.length === 1 &&
+    deadline > Date.now() &&
+    deadline <= Date.parse(root.createdAt) + 7 * 86400000
+  );
 }
 
 /**
@@ -154,6 +172,13 @@ export function linkPullRequestToStack(github, cwd, parentNumber, childNumber) {
   if (parent.state !== 'OPEN') {
     throw new Error(`stack: parent PR #${parentNumber} must be open`);
   }
+  if (
+    !child.isDraft ||
+    child.state !== 'OPEN' ||
+    child.isCrossRepository ||
+    parent.isCrossRepository
+  )
+    throw new Error('stack: expected a same-repository open draft child');
   if (child.baseRefName !== parent.headRefName) {
     throw new Error(
       `stack: child #${childNumber} must target parent head ${parent.headRefName}, not ${child.baseRefName}`
@@ -181,7 +206,8 @@ function readStackNumber(github, cwd, prNumber) {
     '--jq',
     '.stack.number',
   ]);
-  if (result.status !== 0) return null;
+  if (result.status !== 0)
+    throw new Error('stack: unable to determine parent stack');
   const value = result.stdout.trim();
   return value && value !== 'null' ? Number(value) : null;
 }
@@ -234,8 +260,8 @@ function appendToStack(github, cwd, stackNumber, pullRequests) {
 /**
  * @param {{ base: string, ready?: boolean, forceStackLand?: boolean, draft?: boolean }} flags
  */
-export function assertStackPublicationAllowed({ base, ready, forceStackLand }) {
-  if (base !== 'main' && ready && !forceStackLand) {
+export function assertStackPublicationAllowed({ base, ready }) {
+  if (base !== 'main' && ready) {
     throw new Error(
       'stack: child PRs with a non-main base must stay draft until the parent lands and the child is restacked onto main; omit --ready'
     );
@@ -299,15 +325,17 @@ export function gitRebaseUpdateRefs(
   execute,
   { onto, upstream, branch, forceWithLease, cwd }
 ) {
-  const upstreamSpec = upstream;
-  const args = [
-    'rebase',
-    '--update-refs',
-    '--onto',
-    onto,
-    upstreamSpec,
-    branch,
-  ];
+  if (
+    !GIT_OID.test(upstream) ||
+    (forceWithLease && !GIT_OID.test(forceWithLease)) ||
+    !branch ||
+    branch === 'main' ||
+    branch.startsWith('-') ||
+    !onto ||
+    onto.startsWith('-')
+  )
+    throw new Error('stack: expected a child branch and exact commit SHAs');
+  const args = ['rebase', '--update-refs', '--onto', onto, upstream, branch];
   const result = execute('git', args, { cwd, encoding: 'utf8' });
   if (result.status !== 0) {
     execute('git', ['rebase', '--abort'], { cwd, encoding: 'utf8' });

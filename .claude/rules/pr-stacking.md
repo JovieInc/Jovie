@@ -74,7 +74,7 @@ pnpm pr:open open --draft --title "feat: layer 1" \
   --stack-integrator @your-github-login \
   --stack-deadline 2026-12-16T00:00:00Z
 
-# Layer 2 — child stacked on the open parent PR
+# Layer 2 — run from the child branch with changes committed above the parent
 pnpm pr:stack create --parent <layer-1-pr> --title "feat: layer 2"
 # equivalent manual path:
 git switch -c feat/x-02 origin/<parent-branch>

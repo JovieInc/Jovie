@@ -17,7 +17,7 @@ const run = (cmd, args, opts = {}) =>
 
 function usage() {
   process.stdout.write(`usage: pr-stack <create|restack|unstack|contract> [flags]
-  create --parent <pr> [--branch NAME] [--title TEXT] [--integrator LOGIN] [--deadline ISO]
+  create --parent <pr> [--branch NAME] [--title TEXT] [--body-file PATH]
   restack --branch NAME --upstream <old-parent-tip-sha> [--onto origin/main] [--lease <old-head-sha>]
   unstack --child <pr> [--dry-run]
   contract --parent <pr> --child <pr> [--body-file PATH]
@@ -50,15 +50,10 @@ function parse(argv) {
   return a;
 }
 
-function git(cwd, args, opts = {}) {
-  if (args[0] === 'push') {
-    const verifier = path.join(cwd, 'scripts/hooks/verify-git-hooks.sh');
-    return run('bash', [verifier, '--push', ...args.slice(1)], {
-      cwd,
-      ...opts,
-    });
-  }
-  return run('git', args, { cwd, ...opts });
+function git(cwd, args) {
+  const result = run('git', args, { cwd });
+  if (result.status !== 0) throw new Error(result.stderr || 'git failed');
+  return result.stdout.trim();
 }
 
 function githubFor(repoRoot) {
@@ -70,17 +65,19 @@ async function cmdCreate(a, log = console.log) {
   const parent = fetchPullRequest(gh, a.repo, a.parent);
   if (parent.state !== 'OPEN')
     throw new Error(`parent #${a.parent} must be open`);
-  const branch =
-    a.branch || `cursor/stack-${a.parent}-${Date.now().toString(36).slice(-4)}`;
+  const branch = git(a.repo, ['branch', '--show-current']);
+  if (!branch || branch === 'main' || (a.branch && a.branch !== branch))
+    throw new Error(
+      'check out the committed child branch before creating its PR'
+    );
   git(a.repo, ['fetch', 'origin', parent.headRefName, 'main']);
-  const parentTip = git(a.repo, [
-    'rev-parse',
-    `origin/${parent.headRefName}`,
-  ]).stdout.trim();
-  git(a.repo, ['switch', '-c', branch, parentTip]);
-  git(a.repo, ['push', '-u', 'origin', branch]);
+  git(a.repo, ['merge-base', '--is-ancestor', parent.headRefOid, 'HEAD']);
+  if (git(a.repo, ['rev-parse', 'HEAD']) === parent.headRefOid)
+    throw new Error('commit the child changes before creating its PR');
   const openArgs = [
     'open',
+    '--repo',
+    a.repo,
     '--base',
     parent.headRefName,
     '--title',
@@ -89,13 +86,8 @@ async function cmdCreate(a, log = console.log) {
     '--stack-on',
     String(a.parent),
   ];
-  if (a.integrator) openArgs.push('--stack-integrator', a.integrator);
-  if (a.deadlineIso) openArgs.push('--stack-deadline', a.deadlineIso);
-  return prOpenMain(openArgs, log, {
-    github: (cwd, args, opts) => defaultGithub(cwd, args, opts),
-    execute: (cmd, args, opts) =>
-      cmd === 'git' ? git(a.repo, args, opts) : run(cmd, args, opts),
-  });
+  if (a.bodyFile) openArgs.push('--body-file', a.bodyFile);
+  return prOpenMain(openArgs, log);
 }
 
 function cmdRestack(a, log = console.log) {

@@ -90,33 +90,61 @@ describe('structural core matrix shards', () => {
 describe('lanes coverage matrix legs', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it('runs exactly one leg command for only:<group>', async () => {
-    const job = /** @type {{ jobs: Record<string, any> }} */ (
-      load(
-        readCiWorkflowShellSource(
-          new URL('../../../.github/workflows/ci.yml', import.meta.url)
+  it.each(['pull_request', 'merge_group'])(
+    'runs exactly one leg command with pytest timings on %s',
+    async event => {
+      const job = /** @type {{ jobs: Record<string, any> }} */ (
+        load(
+          readCiWorkflowShellSource(
+            new URL('../../../.github/workflows/ci.yml', import.meta.url)
+          )
         )
-      )
-    ).jobs['ci-fast-structural-lanes-shards'];
-    expect(job.env.CI_FAST_STRUCTURAL_LANES).toBe('only:${{ matrix.group }}');
-    expect([...job.strategy.matrix.group].sort()).toEqual(
-      Object.keys(LANES_COVERAGE_GROUP_COMMANDS).sort()
-    );
-    for (const group of job.strategy.matrix.group) {
-      vi.stubEnv('GITHUB_EVENT_NAME', 'workflow_dispatch');
-      vi.stubEnv('CI_PRODUCT_LANES', 'operations');
-      vi.stubEnv('CI_FAST_SKIP_STRUCTURAL', 'false');
-      vi.stubEnv('CI_FAST_STRUCTURAL_LANES', `only:${group}`);
-      const started = [];
-      await runStructural({
-        execute: command => {
-          started.push(command);
-          return { code: 0, output: '' };
-        },
-      });
-      expect(started).toEqual([LANES_COVERAGE_GROUP_COMMANDS[group]]);
-      vi.unstubAllEnvs();
+      ).jobs['ci-fast-structural-lanes-shards'];
+      expect(job.env.CI_FAST_STRUCTURAL_LANES).toBe('only:${{ matrix.group }}');
+      expect([...job.strategy.matrix.group].sort()).toEqual(
+        Object.keys(LANES_COVERAGE_GROUP_COMMANDS).sort()
+      );
+      for (const group of job.strategy.matrix.group) {
+        vi.stubEnv('GITHUB_EVENT_NAME', event);
+        vi.stubEnv('CI_PRODUCT_LANES', 'operations');
+        vi.stubEnv('CI_FAST_SKIP_STRUCTURAL', 'false');
+        vi.stubEnv('CI_FAST_STRUCTURAL_LANES', `only:${group}`);
+        const started = [];
+        await runStructural({
+          execute: command => {
+            started.push(command);
+            return { code: 0, output: '' };
+          },
+        });
+        expect(started).toEqual([LANES_COVERAGE_GROUP_COMMANDS[group]]);
+        expect(started[0]).toContain('--durations=20');
+        vi.unstubAllEnvs();
+      }
     }
+  );
+
+  it('prints fixed staged-install phase timings without masking pytest status', () => {
+    const command = LANES_COVERAGE_GROUP_COMMANDS.a;
+    const phaseShard = LANES_COVERAGE_GROUP_SHARDS.a[0];
+    const capturedStatus = command.indexOf('lanes_rc=$?;');
+    const phaseReceipt = command.indexOf('TIM212_STAGED_PHASE_SECONDS');
+    const retry = command.indexOf(
+      `lanes_retry ${phaseShard} "$lanes_rc" "$lanes_log"`
+    );
+    expect(command).toContain('JOVIE_TIM212_PHASE_FILE="$lanes_phase_file"');
+    expect(command).toContain(`jovie-lanes-${phaseShard}-tim212.json`);
+    for (const phase of [
+      'fixture_preparation_s',
+      'real_installer_s',
+      'staged_proof_overhead_s',
+      'lane_tests_proof_s',
+      'policy_only_phase_s',
+    ])
+      expect(command).toContain(phase);
+    expect(capturedStatus).toBeGreaterThanOrEqual(0);
+    expect(phaseReceipt).toBeGreaterThan(capturedStatus);
+    expect(retry).toBeGreaterThan(phaseReceipt);
+    expect(command).toContain('"$lanes_phase_file" || :; fi;');
   });
 
   it('fails closed on an unknown lanes group', async () => {
@@ -143,6 +171,7 @@ describe('lanes coverage matrix legs', () => {
       if (ids.length === 1 && ids[0] === group) {
         expect(command).not.toContain('coverage combine');
       } else {
+        expect(ids).not.toContain(group);
         expect(command).toContain('coverage combine');
       }
     }

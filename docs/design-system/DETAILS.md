@@ -1091,20 +1091,21 @@ Quiet tool-call / streaming activity in the chat transcript is a first-class Sys
 
 ## Tooltip eligibility and input
 
-A tooltip supplies a hidden label, an actionable explanation, or a shortcut.
-Do not repeat an already readable row title. Recheck rendered title overflow
-when its container, fonts, title or typography changes, and close a hint that
-becomes ineligible. List hints open below/start; sidebar hints retain their seam.
-Mouse and hardware-keyboard hints remain available on hybrid devices. Actual
-touch activates the control first and leaves no sticky hint. Essential actions
-remain visible for coarse/no-hover input.
+A tooltip supplies a hidden label or a short actionable explanation. Do not
+repeat an already readable row title, and do not show keyboard shortcuts inside
+tooltips (shortcuts belong in the shortcuts sheet and sidebar metadata). Recheck
+rendered title overflow when its container, fonts, title or typography changes,
+and close a hint that becomes ineligible. List hints open below/start; sidebar
+hints retain their seam. Mouse and hardware-keyboard hints remain available on
+hybrid devices. Actual touch activates the control first and leaves no sticky
+hint. Essential actions remain visible for coarse/no-hover input.
 
 Tooltip content never outlives its trigger: the shared `@jovie/ui` root closes
 it when the trigger unmounts, hides, collapses to zero size, or leaves the
 viewport or its clipping container. Tooltip copy is a title of 6 words or fewer
 plus at most one sentence of 15 words or fewer, with no claims or how-it-works
-explanations; rich content is `Kbd` or a list of at most 3 items, never
-interactive. `pnpm design:tooltip-copy:check` fails new violations. See
+explanations; rich content is a list of at most 3 items, never interactive.
+`pnpm design:tooltip-copy:check` fails new violations. See
 `apps/web/components/atoms/Tooltip.README.md`.
 
 An open interactive menu belongs to its rail through the trigger's ARIA control

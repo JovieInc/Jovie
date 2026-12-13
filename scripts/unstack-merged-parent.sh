@@ -175,24 +175,9 @@ pr_ready_green() {
     --jq '[.[]|select(.name=="PR Ready")]|.[0].state' 2>/dev/null)"; then
     return 1
   fi
-  [[ "$checks" == "SUCCESS" ]]
-}
-
-wait_for_pr_ready() {
-  local number="$1"
-  local attempt=1
-  while (( attempt <= 12 )); do
-    if pr_ready_green "$number"; then
-      echo "    ✓ PR Ready green on #$number before green enroll"
-      return 0
-    fi
-    if (( attempt == 12 )); then
-      echo "    ~ PR Ready not green on #$number after unstack; skipping green enroll dispatch"
-      return 1
-    fi
-    sleep 30
-    attempt=$((attempt + 1))
-  done
+  [[ "$checks" == "SUCCESS" ]] || return 1
+  pr_state "$number" | jq -e --arg expected "$2" \
+    '.state == "OPEN" and .base == "main" and .sha == $expected and (.held or .cross | not)' >/dev/null
 }
 
 admit_child() {
@@ -201,7 +186,7 @@ admit_child() {
     echo "    [dry-run] would wait for PR Ready then dispatch green enroll for #$1"
     return 0
   fi
-  wait_for_pr_ready "$1" || return 0
+  pr_ready_green "$1" "$2" || return 0
   node "$POLICY_DIR/packages/api-client/cli.ts" gh --priority merge -- \
     workflow run merge-queue-green-enroll.yml -R "$REPO" --ref main -f pr_number="$1" >/dev/null \
     && echo "    admit #$1: green enroll dispatched" \
@@ -243,7 +228,7 @@ onto="${GIT_REMOTE}/main"
 # conflict (or replay commits) on a branch that is already correct.
 if ! git merge-base --is-ancestor "$parent_sha" "$child_sha" 2>/dev/null; then
   echo "  ~ #$CHILD_PR no longer carries parent #$parent_pr; already unstacked"
-  [[ "$child_base" != "main" ]] || admit_child "$CHILD_PR"
+  [[ "$child_base" != "main" ]] || admit_child "$CHILD_PR" "$child_sha"
   exit 0
 fi
 if new_child="$(rebase_branch "$CHILD_PR" "$child_branch" "$parent_sha" "$onto" "$child_sha" "$child_base")"; then
@@ -259,7 +244,7 @@ if [[ "$child_base" != "main" && "$DRY_RUN" != "1" ]]; then
   gh_retry pr edit "$CHILD_PR" -R "$REPO" --base main >/dev/null
 fi
 echo "  ✓ #$CHILD_PR targets main"
-admit_child "$CHILD_PR"
+admit_child "$CHILD_PR" "$new_child"
 comment "$CHILD_PR" "🤖 Unstack: parent #${parent_pr} merged, so this PR was rebased onto \`main\` with only its own commits (\`${child_sha:0:12}\` → \`${new_child:0:12}\`) and now targets \`main\`. _(at $(date -u +%Y-%m-%dT%H:%M:%SZ))_"
 
 # Restack the chain: each open PR based on a rewritten branch moves its own

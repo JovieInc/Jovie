@@ -1,15 +1,15 @@
 """Cost per merged PR by provider, from lane receipts and the merged-evidence ledger (read-only).
 
 Receipt-first: the canonical runs ledger says which provider created or repaired a PR; the
-complete merge window (merge_evidence, GitHub's merged: search) says it merged. Cost is amortized plan price for the window (subscription
-accounts are shared with interactive use) or the recorded credit burn rate; both are labelled as
-estimates. PRs outside the lane ledger (agent-started threads) are not counted here.
+complete merge window (merge_evidence, GitHub's merged: search) says it merged. A priced window
+uses run totals including external hits. Only legacy windows use plan or burn estimates.
 """
 from __future__ import annotations
 
 import json
+import math
 import re
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 WINDOW_DAYS = 7
@@ -21,7 +21,8 @@ def _epoch(value) -> float | None:
     if not isinstance(value, str):
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc).timestamp()
+        normalized = value.replace("Z", "+00:00")
+        return datetime.fromisoformat(normalized).timestamp()
     except ValueError:
         return None
 
@@ -30,8 +31,11 @@ def read_ledger_tail(path: Path, tail_bytes: int = TAIL_BYTES) -> list[dict]:
     try:
         with open(path, "rb") as handle:
             handle.seek(0, 2)
-            handle.seek(max(0, handle.tell() - tail_bytes))
-            lines = handle.read().decode(errors="replace").splitlines()[1:]
+            start = max(0, handle.tell() - tail_bytes)
+            handle.seek(max(0, start - 1))
+            if start:
+                handle.readline(tail_bytes + 1)
+            lines = handle.read().decode(errors="replace").splitlines()
     except OSError:
         return []
     rows = []
@@ -47,8 +51,8 @@ def read_ledger_tail(path: Path, tail_bytes: int = TAIL_BYTES) -> list[dict]:
 
 # One convention for agent-originated PRs (Tim and the coordinator, 2026-10-25): the PR body carries
 # `Agent-Path: <provider>/<account>` and, for Hyperagent threads, `Dispatch ID: thread <id>`.
-AGENT_PATH = re.compile(r"^\s*Agent-Path:\s*([a-z0-9][a-z0-9._-]*)\s*/\s*(\S+?)\s*$", re.M)
-THREAD_ID = re.compile(r"Dispatch ID:?\s*thread\s+([A-Za-z0-9][A-Za-z0-9_-]{5,63})\b", re.I)
+AGENT_PATH = re.compile(r"^\s*Agent-Path:\s*([a-z0-9][a-z0-9._-]*)\s*/\s*(\S+?)\s*$", re.MULTILINE)
+THREAD_ID = re.compile(r"Dispatch ID:?\s*thread\s+([A-Za-z0-9][A-Za-z0-9_-]{5,63})\b", re.IGNORECASE)
 
 
 def agent_provider(row: dict) -> tuple[str | None, str | None]:
@@ -85,6 +89,22 @@ def window_cost_usd(provider: dict, days: float, spend_burn: float | None) -> tu
     return (total if basis else None), (basis or "unknown")
 
 
+def _receipt_cost(costs: list, credit: bool) -> tuple[float | None, str]:
+    totals = []
+    for cost in costs:
+        total = cost.get("totalUsd") if isinstance(cost, dict) else None
+        if (
+            not isinstance(total, (int, float))
+            or isinstance(total, bool)
+            or total < 0
+            or not math.isfinite(total)
+            or cost.get("unknown")
+        ):
+            return None, "incomplete-run-cost"
+        totals.append(total)
+    return math.fsum(totals), "credit-run-total" if credit else "run-total"
+
+
 def compute(registry: dict, rows: list[dict], merged: set[str], spend: dict, now: float, days: int = WINDOW_DAYS,
             repository: str = "JovieInc/Jovie", merged_rows: list[dict] | None = None) -> dict:
     """`merged` is {'JovieInc/Jovie#123'} for PRs merged in the window (complete GitHub evidence).
@@ -98,12 +118,24 @@ def compute(registry: dict, rows: list[dict], merged: set[str], spend: dict, now
         if not lane:
             continue
         created, repaired, runs = set(), set(), 0
+        costs = []
+        has_cost = False
+        seen = set()
         for row in rows:
             started = _epoch(row.get("startedAt"))
             if row.get("provider") != lane or row.get("repository") != repository or started is None or started < since or row.get("kind") == "terminal-revisit":
                 continue
+            if started > now:
+                continue
+            run_id = row.get("runId")
+            if isinstance(run_id, str) and run_id:
+                if run_id in seen:
+                    continue
+                seen.add(run_id)
             runs += 1
-            result = row.get("result") if isinstance(row.get("result"), dict) else {}
+            costs.append(row.get("cost"))
+            has_cost |= "cost" in row
+            result = row["result"] if isinstance(row.get("result"), dict) else {}
             pr = row.get("pr") or result.get("pr")
             if not pr:
                 continue
@@ -114,7 +146,11 @@ def compute(registry: dict, rows: list[dict], merged: set[str], spend: dict, now
             elif category == "autonomous-remediation":
                 repaired.add(key)
         spend_burn = next((burn.get(i) for i in provider.get("spendIds", []) if burn.get(i)), None)
-        cost, basis = window_cost_usd(provider, days, spend_burn)
+        if has_cost:
+            cost, basis = _receipt_cost(costs, provider.get("usageModel") == "credits")
+        else:
+            cost, basis = window_cost_usd(provider, days, spend_burn)
+        precision = 9 if has_cost else 2
         merged_created, merged_repaired = len(created & merged), len(repaired & merged)
         # Merged PRs on this lane's own branch prefix (`<lane>/...`) that no receipt names. Counted apart
         # from receipted merges so the receipt join stays exact.
@@ -125,12 +161,12 @@ def compute(registry: dict, rows: list[dict], merged: set[str], spend: dict, now
         for r in merged_rows or []:
             key = f"{repository}#{r['number']}"
             who, evidence = agent_provider(r)
-            if who == lane and key not in (created | repaired) and not str(r.get("headRefName", "")).startswith(f"{lane}/"):
+            if evidence and who == lane and key not in (created | repaired) and not str(r.get("headRefName", "")).startswith(f"{lane}/"):
                 by_evidence[evidence].add(key)
         metrics[provider["id"]] = {
             "windowDays": days, "runs": runs, "prsCreated": len(created), "mergedCreated": merged_created,
-            "mergedRepaired": merged_repaired, "mergedUnreceipted": len(unreceipted), "mergedAgentProven": len(by_evidence["proven"]), "mergedAgentInferred": len(by_evidence["inferred"]), "costUsd": None if cost is None else round(cost, 2), "costBasis": basis,
-            "costPerMergedUsd": round(cost / merged_created, 2) if cost is not None and merged_created else None}
+            "mergedRepaired": merged_repaired, "mergedUnreceipted": len(unreceipted), "mergedAgentProven": len(by_evidence["proven"]), "mergedAgentInferred": len(by_evidence["inferred"]), "costUsd": None if cost is None else round(cost, precision), "costBasis": basis,
+            "costPerMergedUsd": round(cost / merged_created, precision) if cost is not None and merged_created else None}
         if basis == "credit-burn-estimate":
             # The burn covers every thread of the provider, so divide by every merge attributed to it: lane
             # receipts plus thread-attributed PRs (proven and inferred). An estimate, labelled as such.

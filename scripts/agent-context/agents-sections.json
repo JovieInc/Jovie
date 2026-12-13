@@ -6,7 +6,7 @@
   },
   {
     "heading": "## Every-layer fixes",
-    "sha256": "f86a55fc5cc708f6ec70fc8b8869526b815b043aec2de15e0d8d903bfd615f63",
+    "sha256": "de6bd5640d612114670db80ab91eeb7d561627d9eb2fac0b7fb3b0ba5543c98e",
     "shard": "AGENTS.md"
   },
   {
@@ -21,7 +21,7 @@
   },
   {
     "heading": "## Load context on demand",
-    "sha256": "33da95c813b6504e3c165d2d66ad89d200eae3abc71f3d417e8c2a1da19b5b14",
+    "sha256": "0333d33b36bb57848609e07dcfab81e8d13197cddd49635f213cf4b3ecbedbf8",
     "shard": "docs/agents/project-context.md"
   },
   {
@@ -46,12 +46,12 @@
   },
   {
     "heading": "## Task essentials",
-    "sha256": "605066f464d586c6b1af37cf97035ec9ed427afd09284601c901f678d0b999f5",
+    "sha256": "23ad617252d95f7426be85fbd0cd63d43153ae7ef63adc924511666249c9f349",
     "shard": "AGENTS.md"
   },
   {
     "heading": "## Tools and workflow",
-    "sha256": "ea8946ab8284896ea423e3c5c539e449fb73a050f36f1be331a0ce5d404d9846",
+    "sha256": "327c9d6601bf75126c44c13537992c728d8e6e62aaaaa776588b9c7104c3f3cc",
     "shard": "docs/agents/workflow.md"
   }
 ]

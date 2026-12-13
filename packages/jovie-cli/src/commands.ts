@@ -1,4 +1,4 @@
-import { auditSummary, auditWho, formatSummary, formatWho } from './audit.js';
+import { BATCH_FLAGS } from './batch-cli.js';
 import {
   createProfile,
   fetchArtist,
@@ -9,22 +9,10 @@ import {
   type ReportKind,
   type ResourceOptions,
   reportIssue,
-  resolveMusic,
 } from './client.js';
-import { invokeFleetAction } from './fleet-client.js';
 import { FLEET_COMMANDS } from './fleet-contract.generated.js';
-import {
-  answerOnboardingQuestion,
-  buildProfile,
-  claimHandle,
-  draftRef,
-  getQualification,
-  publishProfile,
-  shareProfile,
-  startUpgrade,
-} from './golden-path.js';
 import { CliOutcome, createLink, formatLinkResult } from './link.js';
-import { publishView } from './views-client.js';
+import { resolveMusic } from './music.js';
 
 export interface CommandInput {
   readonly arg?: string;
@@ -40,6 +28,10 @@ export interface FlagSpec {
   readonly name: string;
   readonly description: string;
   readonly required?: boolean;
+  /** Value-less switch, parsed as a boolean. */
+  readonly boolean?: boolean;
+  /** CLI-only flag: never advertised to MCP tools. */
+  readonly cliOnly?: boolean;
 }
 
 /** One definition drives CLI dispatch, `--help`, and MCP tools. */
@@ -47,12 +39,15 @@ export interface CommandSpec {
   readonly path: readonly [string, string];
   readonly tool: string;
   readonly summary: string;
+  readonly help?: string;
   /** Shorter form `--help` shows in place of the path (e.g. `link`). */
   readonly alias?: string;
   readonly arg?: { readonly name: string; readonly description: string };
   readonly acceptsFull?: boolean;
   readonly flags?: readonly FlagSpec[];
   readonly readOnly: boolean;
+  /** Accepts `--batch` / `--input <file>` (newline-delimited JSONL mode). */
+  readonly batch?: boolean;
   readonly internal?: boolean;
   /** Talks to an operator service (e.g. the fleet audit Worker), not the published jov.ie contract. */
   readonly operator?: boolean;
@@ -66,28 +61,38 @@ function required(input: CommandInput): string {
   return input.arg ?? '';
 }
 
+/** Draft/operator/child commands load their handlers only when invoked. */
+const goldenPath = () => import('./golden-path.js');
+const audit = () => import('./audit.js');
+const fleetClient = () => import('./fleet-client.js');
+const views = () => import('./views-client.js');
+
 const REPORT_FLAGS: readonly FlagSpec[] = [
-  { name: 'title', description: 'One-line summary', required: true },
   {
-    name: 'details',
-    description: 'What you tried, what happened, what you expected',
+    name: 'title',
+    description: 'Summarize the issue in one line',
     required: true,
   },
-  { name: 'command', description: 'Jovie command or tool that failed' },
-  { name: 'code', description: 'apiCode/error code you received' },
-  { name: 'scenario', description: 'Task or scenario you were attempting' },
+  {
+    name: 'details',
+    description: 'Describe what you tried, saw, and expected',
+    required: true,
+  },
+  { name: 'command', description: 'Name the command or tool that failed' },
+  { name: 'code', description: 'Include the error code you received' },
+  { name: 'scenario', description: 'Describe what you were trying to do' },
 ];
 
 const DRAFT_FLAGS: readonly FlagSpec[] = [
   {
     name: 'draft-id',
-    description: 'Draft id from workspace.create_draft',
+    description: 'Use the draft ID from workspace.create_draft',
     required: true,
   },
   {
     name: 'draft-token',
     description:
-      'Private draft capability from artist.search_or_import; never share it',
+      'Use the private token from artist.search_or_import without sharing it',
     required: true,
   },
 ];
@@ -116,21 +121,24 @@ function report(kind: ReportKind) {
 export const COMMANDS: readonly CommandSpec[] = [
   {
     path: ['link', 'create'],
+    help: 'Create a smart link from a music URL, ISRC, or UPC',
     alias: 'link',
     tool: 'make_link',
     summary:
-      'Make one public Jovie smart link from an ISRC, a UPC, or a Spotify, Apple Music, YouTube, Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. Returns shortUrl and a claimUrl for the artist. Several matches return candidates: ask which one, then call again with its URL. No account or API key. Alias: link create <query>.',
+      'Make one public Jovie smart link from an ISRC, a UPC, or a Spotify, Apple Music, or Deezer track, album, or artist URL. Returns shortUrl and a claimUrl for the artist. Several matches return candidates: ask which one, then call again with its URL. No account or API key. Alias: link create <query>.',
     arg: {
       name: 'query',
       description:
-        'ISRC, UPC, or music service URL (1-300 characters), e.g. https://open.spotify.com/track/<id>',
+        'ISRC, UPC, or Spotify, Apple Music, or Deezer URL (1-300 characters), e.g. https://open.spotify.com/track/<id>',
     },
     flags: [
       {
         name: 'kind',
-        description: 'track or artist, when a name could mean either',
+        description: 'Choose track or artist to narrow a name search',
       },
+      ...BATCH_FLAGS,
     ],
+    batch: true,
     readOnly: false,
     run: async (input, options) => {
       const result = await createLink(
@@ -156,19 +164,21 @@ export const COMMANDS: readonly CommandSpec[] = [
     arg: {
       name: 'input',
       description:
-        'Artist name/URL/MBID, track URL/ISRC, or album URL/UPC. Use --kind and --artist for track/album title searches.',
+        'Artist name/URL/MBID, Spotify, Apple Music, or Deezer track/album URL, ISRC, or UPC. Use --kind and --artist for track/album title searches.',
     },
     flags: [
-      { name: 'kind', description: 'artist (default), track, or album' },
+      { name: 'kind', description: 'Choose artist (default), track, or album' },
       {
         name: 'artist',
-        description: 'Artist name for a track or album title search',
+        description: 'Name the artist when searching by track or album title',
       },
       {
         name: 'territory',
-        description: 'Two-letter country code for catalog lookup',
+        description: 'Set the catalog country with a two-letter country code',
       },
+      ...BATCH_FLAGS,
     ],
+    batch: true,
     readOnly: true,
     run: (input, options) =>
       resolveMusic(
@@ -186,7 +196,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: 'audit_who',
     operator: true,
     summary:
-      'Who did what to a repo, PR, issue, or branch: fleet audit events (agent, host, action, reason) plus GitHub changes no agent claimed. Needs FLEET_AUDIT_READ_TOKEN.',
+      'Find fleet activity for a repo, PR, issue, or branch. Requires FLEET_AUDIT_READ_TOKEN.',
     arg: {
       name: 'target',
       description: 'Substring of the target, e.g. a repo, PR URL, or branch',
@@ -200,6 +210,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     ],
     readOnly: true,
     run: async (input, options) => {
+      const { auditWho, formatWho } = await audit();
       const result = await auditWho(
         {
           target: required(input),
@@ -218,9 +229,10 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: 'audit_summary',
     operator: true,
     summary:
-      'Fleet audit summary: storage budget, dangerous actions and unattributed GitHub changes from the last 7d. Needs FLEET_AUDIT_READ_TOKEN.',
+      'Show fleet activity and storage usage for the last 7 days. Requires FLEET_AUDIT_READ_TOKEN.',
     readOnly: true,
     run: async (input, options) => {
+      const { auditSummary, formatSummary } = await audit();
       const result = await auditSummary(options);
       return input.meta?.channel === 'cli' && !input.json
         ? formatSummary(result)
@@ -232,16 +244,17 @@ export const COMMANDS: readonly CommandSpec[] = [
     path: command.path,
     tool: command.tool,
     summary: command.summary,
+    help: `Run ${command.path.join(' ')} as a worker`,
     readOnly: command.readOnly,
     flags: [
       {
         name: 'profile',
-        description: 'Provisioned worker profile UUID',
+        description: 'Identify the worker by profile UUID',
         required: true,
       },
       {
         name: 'idempotency-key',
-        description: 'Stable retry key for this invocation',
+        description: 'Use the same key when retrying this request',
         required: true,
       },
       {
@@ -250,8 +263,9 @@ export const COMMANDS: readonly CommandSpec[] = [
         required: true,
       },
     ],
-    run: (input: CommandInput, options: ResourceOptions) =>
-      invokeFleetAction(
+    run: async (input: CommandInput, options: ResourceOptions) => {
+      const { invokeFleetAction } = await fleetClient();
+      return invokeFleetAction(
         command.id,
         {
           profile: input.flags?.profile ?? '',
@@ -261,7 +275,8 @@ export const COMMANDS: readonly CommandSpec[] = [
           version: input.meta?.version ?? '0.0.0',
         },
         options
-      ),
+      );
+    },
   })),
   {
     path: ['profile', 'create'],
@@ -281,6 +296,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     tool: 'lookup_creator',
     summary:
       'Resolve an existing Jovie profile from a YouTube, Instagram, TikTok, or Linktree URL or platform:handle. Only YouTube channels support extraction; unmatched Instagram, TikTok, and Linktree inputs return SOURCE_UNSUPPORTED. Bandcamp and custom websites return UNSUPPORTED_URL. Never creates a profile.',
+    help: 'Look up a creator by URL or handle',
     arg: {
       name: 'url-or-handle',
       description:
@@ -342,8 +358,10 @@ export const COMMANDS: readonly CommandSpec[] = [
     },
     flags: DRAFT_FLAGS,
     readOnly: false,
-    run: (input, options) =>
-      claimHandle(required(input), draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { claimHandle, draftRef } = await goldenPath();
+      return claimHandle(required(input), draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['onboarding', 'answer'],
@@ -360,13 +378,15 @@ export const COMMANDS: readonly CommandSpec[] = [
       { name: 'answer', description: "The artist's answer", required: true },
     ],
     readOnly: false,
-    run: (input, options) =>
-      answerOnboardingQuestion(
+    run: async (input, options) => {
+      const { answerOnboardingQuestion, draftRef } = await goldenPath();
+      return answerOnboardingQuestion(
         input.flags?.question ?? '',
         input.flags?.answer ?? '',
         draftRef(input.flags ?? {}),
         options
-      ),
+      );
+    },
   },
   {
     path: ['onboarding', 'qualify'],
@@ -375,8 +395,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       'Run the shared qualification for the draft artist. Returns qualified or queued with a reason; queued carries the locked waitlist line.',
     flags: DRAFT_FLAGS,
     readOnly: true,
-    run: (input, options) =>
-      getQualification(draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { draftRef, getQualification } = await goldenPath();
+      return getQualification(draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['onboarding', 'setup'],
@@ -385,17 +407,22 @@ export const COMMANDS: readonly CommandSpec[] = [
       "Build the draft profile from the artist's public data, including the real catalog preview when available. Nothing is published.",
     flags: DRAFT_FLAGS,
     readOnly: false,
-    run: (input, options) => buildProfile(draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { buildProfile, draftRef } = await import('./golden-path.js');
+      return buildProfile(draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['onboarding', 'publish'],
     tool: 'publish_profile',
     summary:
-      'Publish step. The CLI never publishes: show claim_url so the artist signs in on Jovie and publishes from their dashboard.',
+      'Get the claim URL. The artist signs in and publishes from the dashboard.',
     flags: DRAFT_FLAGS,
     readOnly: false,
-    run: (input, options) =>
-      publishProfile(draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { draftRef, publishProfile } = await goldenPath();
+      return publishProfile(draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['profile', 'share'],
@@ -404,7 +431,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       'Return the public jov.ie profile URL plus a factual share line for an already-public profile.',
     arg: { name: 'username', description: 'Jovie username to share' },
     readOnly: true,
-    run: (input, options) => shareProfile(required(input), options),
+    run: async (input, options) => {
+      const { shareProfile } = await goldenPath();
+      return shareProfile(required(input), options);
+    },
   },
   {
     path: ['profile', 'upgrade'],
@@ -413,7 +443,10 @@ export const COMMANDS: readonly CommandSpec[] = [
       'Return the existing Jovie checkout entry for the draft artist. Plans and prices are shown on Jovie from offer truth; never state a price yourself.',
     flags: DRAFT_FLAGS,
     readOnly: true,
-    run: (input, options) => startUpgrade(draftRef(input.flags ?? {}), options),
+    run: async (input, options) => {
+      const { draftRef, startUpgrade } = await goldenPath();
+      return startUpgrade(draftRef(input.flags ?? {}), options);
+    },
   },
   {
     path: ['view', 'publish'],
@@ -421,13 +454,17 @@ export const COMMANDS: readonly CommandSpec[] = [
     summary:
       'Publish a jovie.view.v1 JSON spec (stat, sparkline, table, text and sandboxed html blocks) and print the share link that opens it in the dashboard. Needs JOVIE_OVIE_TOKEN in the environment. Pass --id to publish a new version of an existing view.',
     flags: [
-      { name: 'file', description: 'Path to a JSON spec file (CLI only)' },
-      { name: 'spec', description: 'The JSON spec inline' },
-      { name: 'id', description: 'Existing view id to publish a new version' },
+      {
+        name: 'file',
+        description: 'Read the JSON spec from a file (CLI only)',
+      },
+      { name: 'spec', description: 'Pass the JSON spec inline' },
+      { name: 'id', description: 'Publish a new version of this view ID' },
     ],
     readOnly: false,
     operator: true,
     run: async (input, options) => {
+      const { publishView } = await views();
       const published = await publishView(
         {
           file: input.flags?.file,

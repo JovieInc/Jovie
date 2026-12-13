@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { decodeToolEvents, encodeToolEvents } from '../chat/tool-events';
+import { PERSISTED_TOOL_OUTPUT_MAX_BYTES } from '../chat/tool-output-cap';
 import {
   classifyActionIntent,
   endsWithAsk,
@@ -20,10 +22,17 @@ const emptyMerch: TurnToolEvent = {
   },
 };
 
+const readyPreview = {
+  status: 'ready',
+  preview_url: 'https://cdn.test/tee.png',
+};
 const threeDesigns: TurnToolEvent = {
   toolName: 'createMerch',
   state: 'succeeded',
-  output: { success: true, designs: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] },
+  output: {
+    success: true,
+    designs: ['a', 'b', 'c'].map(id => ({ id, ...readyPreview })),
+  },
 };
 
 describe('classifyActionIntent', () => {
@@ -111,7 +120,7 @@ describe('judgeTurnOutcome: transcripts from staging, Nov 22', () => {
     expect(isTurnOutcomeFailure(outcome)).toBe(false);
   });
 
-  it('passes "make merch" when the stored output was truncated for size', () => {
+  it('does not credit legacy truncation without evidence of a preview', () => {
     const outcome = judgeTurnOutcome({
       userText: 'make merch',
       assistantText: 'Three tees are ready below.',
@@ -123,8 +132,47 @@ describe('judgeTurnOutcome: transcripts from staging, Nov 22', () => {
         },
       ],
     });
-    expect(outcome.verdict).toBe('acted');
+    expect(outcome.verdict).toBe('empty-outcome');
   });
+
+  it.each([
+    ['createMerch', [], 'empty-outcome'],
+    ['previewMerchOptions', [{ status: 'generating' }], 'empty-outcome'],
+    [
+      'createMerch',
+      [{ status: 'ready', mockup_status: 'mockup_failed' }],
+      'empty-outcome',
+    ],
+    ['previewMerchOptions', [readyPreview], 'acted'],
+  ] as const)(
+    'judges oversized %s with previews %j as %s after replay',
+    (toolName, designs, verdict) => {
+      const stored = encodeToolEvents([
+        {
+          type: 'dynamic-tool',
+          toolName,
+          toolCallId: 'merch-1',
+          state: 'output-available',
+          input: {},
+          output: {
+            success: true,
+            generationId: 'batch-1',
+            diagnostics: 'x'.repeat(PERSISTED_TOOL_OUTPUT_MAX_BYTES),
+            designs,
+          },
+        },
+      ]);
+      const { events } = decodeToolEvents(JSON.parse(JSON.stringify(stored)));
+      expect(events[0]?.output?.truncated).toBe(true);
+      expect(
+        judgeTurnOutcome({
+          userText: 'make merch',
+          assistantText: 'The merch is ready.',
+          toolEvents: events,
+        }).verdict
+      ).toBe(verdict);
+    }
+  );
 
   it('passes "create a task" when the task is written, but flags the trailing ask', () => {
     const outcome = judgeTurnOutcome({

@@ -32,5 +32,6 @@ jobs:
           node-version-file: .nvmrc
       - name: Enforce JOV-INV-020 draft stacks
         env:
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/invariants/draft-stack-policy.mjs "$PR_NUMBER"
