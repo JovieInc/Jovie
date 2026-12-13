@@ -122,3 +122,5 @@ install errors/signals, environment preservation, and SessionStart JSON:
 --test-coverage-branches=90 --test-coverage-functions=100
 scripts/codex-cloud-setup.test.mjs`. Source PR and structural CI use the same
 gate. Existing retention tests separately exercise cleanup/archive safety.
+
+Finish line: after UI changes run `pnpm eyes:check` and put its `--pr-note` receipt in the PR body (advisory; `--review` only after approved synthetic-screenshot egress).

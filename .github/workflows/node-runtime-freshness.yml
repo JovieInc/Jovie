@@ -303,9 +303,9 @@ jobs:
           exit 1
 
   skill-evals:
-    # Weekly with/without ablation: each skill with live tasks runs once with
-    # its SKILL.md and once without, and any skill that shows no lift fails
-    # this job so report-outcome opens a repair issue. The called workflow
+    # Weekly with/without ablation uses three paired attempts per task. A
+    # decisive negative lift fails this job so report-outcome opens a repair
+    # issue. Inconclusive receipts cannot resolve it. The called workflow
     # caps runs at 24 and checks the last executed receipt for staleness.
     # A missed eval fails this job. A not-due skip cannot prove repair.
     name: Prove skills earn their place
