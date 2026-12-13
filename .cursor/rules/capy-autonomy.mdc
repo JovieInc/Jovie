@@ -1,13 +1,14 @@
 ---
-description: Capy agents ship routine work without asking; only the stops below need Tim
+description: Capy and Cursor agents ship routine work without asking; only the stops below need Tim
 alwaysApply: true
 ---
 
 # Capy autonomy
 
-Applies to every Capy agent and captain working in this repo. [AGENTS.md](../../AGENTS.md)
-and [canon/FLEET.md](../../canon/FLEET.md#routine-writes) stay the authority. This
-file lists which steps are routine, so Capy does them instead of asking.
+Applies to every Capy agent and captain working in this repo (Capy reads
+`.cursor/rules/`), and to Cursor agents. [AGENTS.md](../../AGENTS.md) and
+[canon/FLEET.md](../../canon/FLEET.md#routine-writes) stay the authority. This
+file lists which steps are routine, so agents do them instead of asking.
 
 ## Do these without asking
 
