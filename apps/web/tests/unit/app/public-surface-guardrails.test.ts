@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { validateProductionRobots } from '@/lib/seo/ratchet';
 
-vi.mock('@jovie/ui', () => ({}));
 vi.mock('@/components/marketing', () => ({}));
 vi.mock('@/app/app/(shell)/admin/ops/HudDashboardClient', () => ({}));
-vi.mock('@/lib/admin/founder-funnel', () => ({}));
 vi.mock('@/lib/admin/page-access', () => ({}));
 vi.mock('@/lib/auth/hud', () => ({}));
 vi.mock('@/lib/hud/metrics', () => ({}));

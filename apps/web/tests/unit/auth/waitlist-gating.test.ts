@@ -123,10 +123,6 @@ describe('checkUserStatus', () => {
       getCachedCurrentUser: vi.fn().mockResolvedValue(null),
     }));
 
-    vi.doMock('@/lib/auth/clerk-sync', () => ({
-      syncEmailFromClerk: vi.fn().mockResolvedValue(undefined),
-    }));
-
     vi.doMock('@/lib/utils/email', async importOriginal => {
       const actual = await importOriginal<typeof import('@/lib/utils/email')>();
       return {
@@ -264,9 +260,6 @@ describe('resolveProfileState', () => {
     vi.doMock('@/lib/auth/cached', () => ({
       getCachedAuth: vi.fn().mockResolvedValue({ userId: null }),
       getCachedCurrentUser: vi.fn().mockResolvedValue(null),
-    }));
-    vi.doMock('@/lib/auth/clerk-sync', () => ({
-      syncEmailFromClerk: vi.fn().mockResolvedValue(undefined),
     }));
     vi.doMock('@/lib/utils/email', async importOriginal => {
       const actual = await importOriginal<typeof import('@/lib/utils/email')>();
@@ -567,9 +560,6 @@ describe('gate.ts utility functions', () => {
     vi.doMock('@/lib/auth/cached', () => ({
       getCachedAuth: vi.fn().mockResolvedValue({ userId: null }),
       getCachedCurrentUser: vi.fn().mockResolvedValue(null),
-    }));
-    vi.doMock('@/lib/auth/clerk-sync', () => ({
-      syncEmailFromClerk: vi.fn().mockResolvedValue(undefined),
     }));
     vi.doMock('@/lib/utils/email', async importOriginal => {
       const actual = await importOriginal<typeof import('@/lib/utils/email')>();
@@ -921,9 +911,6 @@ describe('CanonicalUserState enum', () => {
     vi.doMock('@/lib/auth/cached', () => ({
       getCachedAuth: vi.fn().mockResolvedValue({ userId: null }),
       getCachedCurrentUser: vi.fn().mockResolvedValue(null),
-    }));
-    vi.doMock('@/lib/auth/clerk-sync', () => ({
-      syncEmailFromClerk: vi.fn().mockResolvedValue(undefined),
     }));
     vi.doMock('@/lib/utils/email', async importOriginal => {
       const actual = await importOriginal<typeof import('@/lib/utils/email')>();
