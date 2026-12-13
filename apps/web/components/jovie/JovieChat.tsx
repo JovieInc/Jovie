@@ -951,10 +951,12 @@ export function JovieChat({
                     </div>
                   </ChatEmptyStateComposerRegion>
                 ) : (
+                  // MDF-020: pin the greeting just above the dock; `bottom`
+                  // would stretch it across the canvas through min-h-full.
                   <ChatEmptyStateComposerRegion
                     stableDocked
                     fullBleed
-                    alignAbove='bottom'
+                    alignAbove='composer'
                     above={
                       showEmptyGreeting ? (
                         <ChatEmptyStateGreeting

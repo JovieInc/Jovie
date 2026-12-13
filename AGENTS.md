@@ -20,6 +20,7 @@ Before generating code, load [`.claude/rules/engineering-standard.md`](.claude/r
 ## Task essentials
 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
+- Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
 - Before publication follow `docs/PR_FLOW.md`: coherent draft ([workflow](docs/agents/workflow.md)).
 - Launch/core ships live (OS §1.16); routine GitHub/Linear writes are pre-approved ([FLEET](canon/FLEET.md#routine-writes)).
