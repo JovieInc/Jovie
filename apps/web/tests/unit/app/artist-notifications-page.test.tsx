@@ -89,14 +89,20 @@ describe('ArtistNotificationsPage', () => {
         name: 'Notify listeners for you.',
       })
     ).toBeInTheDocument();
+    expect(ARTIST_NOTIFICATIONS_COPY.reactivation.outputs).toEqual([]);
     expect(
-      reactivationSection.getByText('New music gets another listening moment.')
-    ).toBeInTheDocument();
+      reactivationSection.queryByText(
+        'New music gets another listening moment.'
+      )
+    ).not.toBeInTheDocument();
     expect(
-      reactivationSection.getByText(
+      reactivationSection.queryByText(
         'Subscribers go straight to the latest release.'
       )
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
+    expect(reactivationSection.queryAllByRole('article')).toHaveLength(
+      ARTIST_NOTIFICATIONS_COPY.reactivation.workflow.rows.length
+    );
     for (const row of ARTIST_NOTIFICATIONS_COPY.reactivation.workflow.rows) {
       expect(reactivationSection.getByText(row.trigger)).toBeInTheDocument();
     }

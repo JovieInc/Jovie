@@ -5,11 +5,10 @@ name: Skill evals (live)
 # removal-trigger: Remove this receipt lookup when skill ablation runs on changes to its inputs.
 
 # With/without (ablation) evals for every skill that has tasks in
-# scripts/skill-evals/cases (JOV-16167). Each task runs twice on the sanctioned
+# scripts/skill-evals/cases (JOV-16167). Each task runs three paired attempts on the sanctioned
 # eval route (routing.json caller dev.evals, the Workers AI relay), with the
-# skill's instructions and without them. A skill that fails its
-# tasks or does no better than no skill fails the run, and the job log names
-# it. node-runtime-freshness.yml calls this on its existing upstream-advisory
+# skill's instructions and without them. A decisive negative lift fails the
+# run. Inconclusive results keep their evidence without qualifying remediation. node-runtime-freshness.yml calls this on its existing upstream-advisory
 # clock when its last executed receipt is stale, so it adds no timer. A red run opens that
 # workflow's repair issue. Run it by hand from the Actions tab for a baseline.
 #
@@ -18,7 +17,7 @@ name: Skill evals (live)
 # consumer subscription CLI (JOV-10091). live.mjs refuses to start when the
 # planned runs pass --max-runs, so a new task cannot quietly grow the spend,
 # and each receipt records its cost. A missing token fails the run.
-# Ship now: weekly, at most 24 relay calls (12 tasks), on the dev.evals model
+# Ship now: weekly, at most 24 relay calls (four tasks at three repeats), on the dev.evals model
 # unless vars.SKILL_EVAL_MODEL names another model that caller lists. That
 # model is not Claude, so every receipt and log line is labeled as a proxy,
 # not a Claude result.
@@ -32,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       max_runs:
-        description: Most relay calls this run may make (two per task)
+        description: Most relay calls this run may make (maximum 24)
         type: string
         default: "24"
   workflow_call:
@@ -64,7 +63,7 @@ jobs:
   evals:
     name: Run each skill's tasks with and without it
     runs-on: ubuntu-24.04
-    # Up to 24 relay calls; live.mjs stops any one call at 2 minutes.
+    # Up to 24 relay calls. The job timeout bounds aggregate runtime.
     timeout-minutes: 60
     outputs:
       outcome: ${{ steps.verify.outputs.outcome }}
@@ -91,7 +90,6 @@ jobs:
       # are red. Skips and incomplete runs upload diagnostics under other names.
       # github-token-budget: 2 calls/run - list + binary zip
       - name: Restore last executed receipt
-        if: ${{ !startsWith(github.workflow_ref, format('{0}/.github/workflows/skill-evals-live.yml@', github.repository)) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -103,6 +101,10 @@ jobs:
             node packages/api-client/cli.ts gh --priority poll -- api \
               "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" > "$RECEIPT_DIR/prior.zip"
             unzip -p "$RECEIPT_DIR/prior.zip" receipts.json > "$RECEIPT_DIR/prior.json"
+            unzip -Z1 "$RECEIPT_DIR/prior.zip" > "$RECEIPT_DIR/prior-files.txt"
+            if grep -Fxq history.json "$RECEIPT_DIR/prior-files.txt"; then
+              unzip -p "$RECEIPT_DIR/prior.zip" history.json > "$RECEIPT_DIR/prior-history.json"
+            fi
           fi
 
       - name: Decide if the eval is due
@@ -136,6 +138,7 @@ jobs:
         run: >-
           node scripts/skill-evals/receipt.mjs verify
           "$RECEIPT_DIR/receipts.json" "$RECEIPT_DIR/outcome.json"
+          "$RECEIPT_DIR/prior-history.json" "$RECEIPT_DIR/history.json"
 
       - name: Upload skip or incomplete-run diagnostics
         if: ${{ !cancelled() && steps.verify.outputs.outcome != 'executed' }}
@@ -148,13 +151,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish the executed receipt for the next daily run
+      - name: Publish the executed receipt and verdict history
         if: ${{ !cancelled() && steps.verify.outputs.outcome == 'executed' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: skill-evals-live
+          name: ${{ github.ref == 'refs/heads/main' && 'skill-evals-live' || 'skill-evals-live-branch' }}
           path: |
             ${{ runner.temp }}/skill-evals/receipts.json
             ${{ runner.temp }}/skill-evals/outcome.json
+            ${{ runner.temp }}/skill-evals/history.json
           if-no-files-found: error
           retention-days: 30
