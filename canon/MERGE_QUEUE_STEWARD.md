@@ -93,7 +93,9 @@ Every culprit or flake is a class until a guard makes it impossible to reach the
 | Main-dependent drift (baseline, census, ratchet, registry) | `scripts/lib/queue-drift-guards.json` lists every baseline with its semantic. Use `scripts/lib/shrink-only-baseline.mjs` (growth fails, a shrink passes, `node scripts/baselines-tighten.mjs` lowers it later) or one entry per file | 2026-11: design-noise, marketing invariants, offer and stat claims (baseline class: 94 of 322 failed groups in 7 days) |
 | PR-level check that only ran in the queue | Move the check onto the PR (path-scoped) | #24057 runs the staged-release proof on PRs that change a release test |
 | Pre-push parity gap | `scripts/lib/source-validation-manifest.mjs`, run by pre-push | #24046 |
+| Failing test identity lost in a structural annotation | `scripts/lib/ci-failure-excerpts.mjs` prioritizes the failing test and its location over assertion and passing-test lines | JOV-17179: Node spec output obscured the failing test in repeated merge-group attempts |
 | Load-sensitive timeout | Per-test timeout or cheaper fixture, assertions unchanged | #24077 (ci-fast-lanes Mac discovery) |
+| Async UI assertion races | Wait for the asserted observable state itself; a related DOM node can appear before a passive effect finishes | Promo download alert can render before focus returns to the rejected field (TIM-185) |
 | Staged bundle reads an unshipped file | Self-contained test or `RELEASE_EXTRAS` | #23706 fix 048709a4 |
 
 A new class needs, in one PR: the guard, a test that fails without it, and a row in this table.

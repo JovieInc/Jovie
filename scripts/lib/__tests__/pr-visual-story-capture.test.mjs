@@ -49,6 +49,26 @@ describe('rendered visual evidence', () => {
     ]);
   });
 
+  it('captures the links manager and its voice input env cleanup in the owning story', () => {
+    const manager =
+      'apps/web/components/features/dashboard/organisms/grouped-links/GroupedLinksManager';
+    const env = 'apps/web/lib/env-public.ts';
+    const routing = routeChangedFiles([
+      `${manager}.tsx`,
+      `${manager}.stories.tsx`,
+      `${manager}.test.tsx`,
+      env,
+    ]);
+
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-dashboard-groupedlinks-groupedlinksmanager--default&viewMode=story',
+    ]);
+    expect(routeChangedFiles([env]).missingCoverage).toEqual([
+      { file: env, reason: 'unsupported-surface' },
+    ]);
+  });
+
   it('captures Ovie list query changes through the populated list workspace', () => {
     const routing = routeChangedFiles([
       'apps/web/lib/queries/useOvieListsQuery.ts',

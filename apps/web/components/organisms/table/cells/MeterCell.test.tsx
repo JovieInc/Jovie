@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { EngagementBarCell, MeterCell } from './MeterCell';
 
 const active = (c: HTMLElement) => c.querySelectorAll('.bg-secondary-token');
@@ -60,5 +61,20 @@ describe('MeterCell', () => {
 
   it('exposes the engagement bar alias', () => {
     expect(EngagementBarCell).toBe(MeterCell);
+  });
+});
+
+describe('MeterCell accessibility', () => {
+  it('has no axe violations empty, partial and full', async () => {
+    const view = render(<MeterCell value={0} />);
+    await expectNoA11yViolations(view.container);
+    view.unmount();
+
+    const partial = render(<MeterCell value={40} />);
+    await expectNoA11yViolations(partial.container);
+    partial.unmount();
+
+    const full = render(<MeterCell value={100} />);
+    await expectNoA11yViolations(full.container);
   });
 });

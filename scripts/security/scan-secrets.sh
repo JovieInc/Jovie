@@ -317,7 +317,7 @@ repair_partial_clone() {
   # Refetch must cover the scan head's parent histories too: incremental
   # checkouts on a blob:none workdir can leave older objects promisor-elided,
   # so repairing only the base still fails on the next unreadable object.
-  local base_sha current_ref current_sha repair_base_ref repair_current_ref
+  local base_sha current_ref current_sha current_source repair_base_ref repair_current_ref
   base_sha="${SECRET_SCAN_REMOTE_BASE_SHA:-}"
   current_ref="${SECRET_SCAN_REMOTE_CURRENT_REF:-}"
   current_sha="${SECRET_SCAN_REMOTE_CURRENT_SHA:-}"
@@ -334,14 +334,17 @@ repair_partial_clone() {
       echo "::error title=Secret scan checkout repair failed::Exact remote repair coordinates are invalid." >&2
       return 1
     fi
-    # PR scan HEAD may be a local-only commit that preserves GitHub's checked-
-    # out merge tree. Repair its parent histories from the stable current ref
-    # plus exact base; never ask origin for the local synthetic commit.
+    # A scan HEAD may be a local-only commit. Repair using the original
+    # event head for main pushes, or the guarded live ref for PRs and queues.
+    current_source="$current_ref"
+    if [[ "${GITHUB_EVENT_NAME:-}" == push && "$current_ref" == refs/heads/main ]]; then
+      current_source="$current_sha"
+    fi
     git fetch --refetch origin \
-      "+${current_ref}:${repair_current_ref}" \
+      "+${current_source}:${repair_current_ref}" \
       "+${base_sha}:${repair_base_ref}" \
       || git -c fetch.negotiationAlgorithm=noop fetch origin \
-        "+${current_ref}:${repair_current_ref}" \
+        "+${current_source}:${repair_current_ref}" \
         "+${base_sha}:${repair_base_ref}" \
       || return $?
     [[ "$(git rev-parse "$repair_current_ref")" == "$current_sha" ]] \

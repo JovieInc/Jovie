@@ -148,7 +148,7 @@ test('source-validation wires typecheck and remaining twins onto Affected Unit T
   assert.ok(guard);
   assert.equal(
     guard.if,
-    "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'"
+    "matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'"
   );
   assert.equal(guard.env.CI_FAST_SKIP_LANE_IDS, undefined);
   assert.equal(workflow.env?.CI_FAST_SKIP_LANE_IDS, undefined);

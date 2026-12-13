@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 GRACE_S, MAX_PER_TICK, SEEN_FILE, LOG_FILE = 600, 3, "queue-unmergeable.json", "queue-unmergeable.jsonl"
+HEAD_STALL_LIMIT_S = 45 * 60  # canon/MERGE_QUEUE_STEWARD.md
 QUERY = ("query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:\"main\"){entries(first:50)"
          "{nodes{state position pullRequest{id number headRefOid}}}}}}")
 WORKFLOW = "merge-queue-green-enroll.yml"
@@ -55,8 +56,17 @@ def _sweep_locked(state, run, now: float | None, repo: str) -> dict:
     out = {"seen": [], "dequeued": [], "requested": [], "errors": []}
     try:
         data = json.loads(_gh(run, "api", "graphql", "-f", f"query={QUERY}", "-f", f"o={owner}", "-f", f"r={name}"))
-        entries = ((((data.get("data") or {}).get("repository") or {}).get("mergeQueue") or {}).get("entries") or {}).get("nodes") or []
-    except (RuntimeError, ValueError) as error:
+        if not isinstance(data, dict) or data.get("errors"):
+            raise ValueError("incomplete merge queue response")
+        entries = data["data"]["repository"]["mergeQueue"]["entries"]["nodes"]
+        # Only a complete read can clear prior dwell. Validate before any dispatch.
+        if not isinstance(entries, list) or any(
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("pullRequest"), dict)
+            for entry in entries
+        ):
+            raise ValueError("incomplete merge queue entries")
+    except (RuntimeError, ValueError, KeyError, TypeError) as error:
         out["errors"].append(f"read: {error}")
         return out
     try:
@@ -92,6 +102,11 @@ def _sweep_locked(state, run, now: float | None, repo: str) -> dict:
         current[key] = first_seen.get(key, {"firstSeen": now})
         age = now - current[key]["firstSeen"]
         out["seen"].append({"pr": pr["number"], "position": entry.get("position"), "ageS": round(age)})
+        if entry.get("position") == 1 and age > HEAD_STALL_LIMIT_S and "requestedAt" in current[key]:
+            out["errors"].append(
+                f"#{pr['number']} still UNMERGEABLE at queue head after {int(age // 60)} min "
+                f"observed (limit {HEAD_STALL_LIMIT_S // 60} min); check the hosted drain"
+            )
         if age < GRACE_S or "requestedAt" in current[key] or requests >= MAX_PER_TICK:
             continue
         current[key]["requestedAt"] = now

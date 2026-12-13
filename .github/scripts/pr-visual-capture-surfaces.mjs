@@ -15,11 +15,13 @@ import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+import { DEVELOPER_CAPTURE_ROUTES } from './pr-visual-developer-routes.mjs';
 import {
   FACE_APPROVALS_CAPTURE_FILES,
   FACE_APPROVALS_CAPTURE_ROUTE,
 } from './pr-visual-face-approvals.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
+import { marketingLandingCaptureRoute } from './pr-visual-marketing-landing-capture.mjs';
 import {
   NATIVE_UI_FILE,
   nativeVisualSurfacesForFile,
@@ -67,8 +69,6 @@ const VALUES_CAPTURE_FILES = new Set([
 const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
 const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
-const BOOK_FILE =
-  /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 export const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CHAT_TOOL_RESULT_CAPTURE_ROUTE =
@@ -112,7 +112,6 @@ const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
-
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/web\/(?:app|components|features|lib)\/.*\.test-helpers\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
@@ -133,7 +132,6 @@ const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/account-read-fixture.server.ts',
 ]);
 const TASKS_CAPTURE_FILES = new Set([
-  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
   'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
@@ -157,6 +155,7 @@ const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/links/page.tsx',
   'apps/web/app/app/(shell)/dashboard/links/page.tsx',
 ]);
+
 const RECORDING_TASK_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/tasks/TaskRecordingAction.stories.tsx',
   'apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
@@ -198,7 +197,6 @@ const CHAT_PRESENTATION_STATES = new Map([
   ['apps/web/lib/chat/message-text.ts', 'chat-populated-thread'],
   ['apps/web/lib/chat/new-chat-intent.ts', 'chat-conversation-reset'],
 ]);
-
 /**
  * Authenticated `/app/chat` capture is for visual chat/shell surfaces.
  * API handlers, server turn execution, and onboarding helpers share the
@@ -225,6 +223,7 @@ const EXACT_CAPTURE_ROUTES = [
   ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   ...WAITLIST_CAPTURE_ROUTES,
+  ...DEVELOPER_CAPTURE_ROUTES,
   [
     new Set(['apps/web/lib/featureFlags.ts']),
     ['/artist-profiles', '/solutions/artists'],
@@ -246,6 +245,7 @@ const EXACT_CAPTURE_ROUTES = [
   [
     // These files provide the loaded shell chrome and its profile payload.
     new Set([
+      'apps/web/components/organisms/AppShellFrame.tsx',
       'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
       'apps/web/app/app/(shell)/DashboardShellContent.tsx',
       'apps/web/app/app/(shell)/app-shell-route-context.tsx',
@@ -253,7 +253,7 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts',
       'apps/web/app/app/(shell)/dashboard/dashboard-shell-data.ts',
     ]),
-    AUTHENTICATED_CHAT_CAPTURE_ROUTE,
+    [AUTHENTICATED_CHAT_CAPTURE_ROUTE, TASKS_CAPTURE_ROUTE],
   ],
   [
     // Chat starts these catalog reads on mount. Capture the loaded shell so a
@@ -330,7 +330,7 @@ const EXACT_CAPTURE_ROUTES = [
   [FACE_APPROVALS_CAPTURE_FILES, FACE_APPROVALS_CAPTURE_ROUTE],
 ];
 
-export function routeChangedFiles(files) {
+export function routeChangedFiles(files, { fallback = true } = {}) {
   const changed = files.filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
@@ -379,11 +379,6 @@ export function routeChangedFiles(files) {
     const people = peopleCaptureRoutes(file);
     if (people) {
       for (const route of people) routes.add(route);
-      continue;
-    }
-    if (file === 'apps/web/lib/api/v1/contract.ts') {
-      routes.add('/api-versioning');
-      routes.add('/developers');
       continue;
     }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
@@ -458,7 +453,8 @@ export function routeChangedFiles(files) {
     } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
     else if (DASHBOARD_NAV_FILES.has(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (BOOK_FILE.test(file)) routes.add('/demo/book-landing');
+    else if (marketingLandingCaptureRoute(file))
+      routes.add(marketingLandingCaptureRoute(file));
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
     else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))
@@ -484,7 +480,8 @@ export function routeChangedFiles(files) {
       )
     )
       missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
+    else if (fallback) routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
+    else missingCoverage.push({ file, reason: 'unsupported-surface' });
   }
   return {
     shouldReview: true,
