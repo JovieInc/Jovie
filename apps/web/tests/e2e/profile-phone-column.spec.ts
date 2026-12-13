@@ -15,9 +15,9 @@ import {
  * The invariant intentionally stops below 1024px: at >= 1024px the profile is
  * a document-scrolling canvas, not a phone card (Tim 2026-10-25, #23305) —
  * the dock becomes a static top tab row and the document owns scroll, so the
- * dock-overlap hazard this spec guards cannot occur there. That desktop
- * composition is pinned by tests/e2e/profile/public-profile-desktop-layout.spec.ts,
- * which also asserts desktop never regresses to a floating phone card.
+ * dock-overlap hazard this spec guards cannot occur there. The desktop
+ * surface is pinned by tests/e2e/profile/public-profile-layout.spec.ts and
+ * tests/e2e/profile-admission.spec.ts.
  */
 test.use({ storageState: { cookies: [], origins: [] } });
 

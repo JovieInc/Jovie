@@ -8,7 +8,6 @@ import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { APP_ROUTES } from '@/constants/routes';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import {
-  getPublicCommercialFooterColumn,
   MARKETING_DEVELOPER_LINK,
   MARKETING_FOOTER_COLUMNS,
   MARKETING_LEGAL_LINKS,
@@ -19,7 +18,6 @@ import {
   PRIVACY_CHOICES_HREF,
   PRIVACY_CHOICES_LABEL,
 } from '@/lib/cookies/consent-state';
-import { FEATURE_FLAGS } from '@/lib/flags/marketing-static';
 import { isEditorialFooterCtaPath } from '@/lib/marketing/editorial-content-routes';
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
 import { isThemeRoute } from '@/lib/theme/route-policy';
@@ -223,9 +221,7 @@ export function MarketingFooter({
     (PAGE_OWNS_FINAL_CTA_PATHS.has(pathname) ||
       isEditorialFooterCtaPath(pathname));
   const shouldShowCta = showCta && !isMinimal && !pageOwnsFinalCta;
-  const footerColumns = FEATURE_FLAGS.SHOW_PUBLIC_ABOUT_FOOTER_REFRESH
-    ? [getPublicCommercialFooterColumn()]
-    : (columns ?? MARKETING_FOOTER_COLUMNS);
+  const footerColumns = columns ?? MARKETING_FOOTER_COLUMNS;
 
   return (
     <footer
