@@ -1,11 +1,26 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { load } from 'js-yaml';
 import type { LinearClient } from '../../packages/api-client/linear.ts';
 import { dispatch, type Issue } from './dispatch.mts';
 import { alert, stale } from './watch.mts';
 
 const delegate = { id: 'd8cbf2f3-6b61-4956-be72-744ba96d8e76' };
+
+test('the watchdog identifies completed failures by workflow path despite a dynamic run name', () => {
+  const workflow = load(
+    readFileSync('.github/workflows/ovie-watch.yml', 'utf8')
+  ) as { jobs: { watch: { if: string } } };
+  const condition = workflow.jobs.watch.if;
+  assert.ok(
+    condition.includes(
+      "github.event.workflow_run.path == '.github/workflows/ovie-dispatch.yml' && github.event.action == 'completed' && github.event.workflow_run.conclusion != 'success'"
+    )
+  );
+  assert.doesNotMatch(condition, /workflow_run\.name/);
+});
 function issue(
   n: number,
   tag = 'agent-ready',
