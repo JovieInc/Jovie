@@ -130,7 +130,7 @@ export interface RouteManifestEntry {
    * first two top-level sections.
    */
   readonly productEvidence?: ProductEvidenceDeclaration;
-  /** noindex flag — true if the route is noindex today (e.g. /ai, /demo/video). */
+  /** noindex flag — true if the route is noindex today (e.g. /ai). */
   readonly noindex?: boolean;
   /** Alias-of — when this route is an alias of another (e.g. /artist-profile → /artist-profiles). */
   readonly aliasOf?: string;
