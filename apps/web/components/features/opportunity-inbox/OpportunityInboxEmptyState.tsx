@@ -63,12 +63,12 @@ export function OpportunityInboxEmptyState({
       data-home-setup-state='incomplete'
     >
       <header className='space-y-2'>
-        <h1
+        <h2
           id='home-setup-heading'
           className='text-balance text-lg font-semibold text-primary-token'
         >
           Make Jovie Yours
-        </h1>
+        </h2>
         <p className='text-pretty text-sm text-secondary-token'>
           Bring your profile, music, and plans together so Jovie can help with
           your next release.

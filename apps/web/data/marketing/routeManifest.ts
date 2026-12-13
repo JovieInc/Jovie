@@ -1159,7 +1159,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'ValuesPageContent mounts left-none hero and the seven value rows from valuesCopy (2026-12-01).',
+        'ValuesPageContent mounts left-none hero and creator-outcome rows from valuesCopy (JOV-17100).',
     },
     status: 'active',
     specVersion: '1.0.0',

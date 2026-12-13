@@ -208,13 +208,17 @@ export function CmdKPalette({
   const generatedListId = useId();
   const paletteDescriptionId = `${generatedListId}-description`;
 
-  // Reset when closing so the next open starts clean.
-  useEffect(() => {
+  // Reset on the closing edge, derived from the prop so a parent that closes
+  // the palette from outside also starts the next open clean. This is render
+  // time on purpose: an effect keyed on `open` would wipe a draft re-render.
+  const [lastOpen, setLastOpen] = useState(open);
+  if (lastOpen !== open) {
+    setLastOpen(open);
     if (!open) {
       setQuery('');
       setSelectedIndex(0);
     }
-  }, [open]);
+  }
 
   useLayoutEffect(() => {
     if (presentation === 'dialog' && open) inputRef.current?.focus();

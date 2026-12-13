@@ -36,6 +36,12 @@ describe('PayLanding', () => {
     ).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Claim' })).toHaveLength(2);
     expect(screen.getByRole('img')).toHaveAttribute('alt');
+    expect(
+      screen.getByRole('heading', {
+        name: 'Give fans a way to support you',
+      })
+    ).toBeInTheDocument();
+    expect(container.querySelector('svg')).toBeNull();
     await expectNoA11yViolations(container);
   });
 

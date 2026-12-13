@@ -1031,12 +1031,11 @@ jobs:
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
           needs.main-queue-provenance.result == 'success' &&
-          needs.main-queue-provenance.outputs.is_current == 'true' &&
           needs.main-queue-provenance.outputs.queue_proven != 'true'
         )
       )
     name: Secret Scan (gitleaks + trufflehog)
-    # Always run; fast, catches secrets in PR diffs including *.backup files (JOV-3215).
+    # A superseded main push still owns its exact scan range unless it has queue proof.
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -1105,8 +1104,15 @@ jobs:
           # A superseded merge-group run exits 0 above without publishing scan
           # refs: GitHub already deleted the queue ref with the dead group, so
           # nothing alive remains to gate. Stop before the ref reads.
-          if ! git show-ref --verify --quiet refs/secret-scan/exact-base; then
-            exit 0
+          if ! git show-ref --verify --quiet refs/secret-scan/exact-base ||
+             ! git show-ref --verify --quiet refs/secret-scan/exact-head; then
+            if [[ "$GITHUB_EVENT_NAME" == merge_group ]] &&
+               ! git show-ref --verify --quiet refs/secret-scan/exact-base &&
+               ! git show-ref --verify --quiet refs/secret-scan/exact-head; then
+              exit 0
+            fi
+            echo "::error::Secret scan range preparation did not publish both exact refs."
+            exit 1
           fi
           # Update Branch may leave pull_request.base.sha stale while the exact
           # event merge parent and live base ref have advanced independently.
@@ -3978,6 +3984,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/ci/join-product-lane-results.sh
+            /scripts/lib/product-lane-finalize.mjs
+            /scripts/lib/product-lane-classifier.mjs
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: product-lane-intake-${{ github.sha }}-${{ github.run_attempt }}

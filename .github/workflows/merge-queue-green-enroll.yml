@@ -43,6 +43,7 @@ on:
   workflow_run:
     workflows: ['Source Validation', 'CI', 'PR Size Guard']
     types: [completed]
+    branches-ignore: [main]
   # ready_for_review: leaving draft emits no check completion (JOV-INV-029:
   # an unchanged head never earns a second CI flight), so this is the wake
   # that admits an already-green head. Sole ready_for_review subscriber.
