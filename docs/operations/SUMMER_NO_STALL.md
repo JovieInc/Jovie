@@ -112,6 +112,12 @@ and the native merge queue only.
 Do **not** add systemd timers, SSH, or Tailscale health gates on enrollment or
 stall recovery.
 
+## Cloud custody
+
+Summer reclaim runs on `ubuntu-24.04` only. The full Gem vs hosted matrix for
+shipping workflows is in
+[`docs/operations/SHIPPING_CLOUD_CUSTODY.md`](SHIPPING_CLOUD_CUSTODY.md).
+
 ## Related
 
 - Closure health stop-line: [`docs/PR_FLOW.md`](../PR_FLOW.md)

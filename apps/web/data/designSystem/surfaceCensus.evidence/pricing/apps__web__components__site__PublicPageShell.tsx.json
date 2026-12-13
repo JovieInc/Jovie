@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/PublicPageShell.tsx",
-  "sha256": "30f3b9d4d195fe81f39a9e509f572a7252b0cbe89294ed8ca142b9428c5bf7c5",
-  "at": "2026-12-07T21:44:32.669Z",
-  "ref": "JOV-16930: rendered Chromium on /pricing at 390px and 1440px. First Tab focused the unobscured skip link, Enter focused main, and Tab moved within main."
+  "sha256": "09ac9619373462aaa5147adf89150bbb2bf428e36f78a1f42d92c9fe52207131",
+  "at": "2026-12-09T06:02:22.065Z",
+  "ref": "apps/web/app/(marketing)/layout.tsx,apps/web/components/site/PublicPageShell.tsx"
 }
