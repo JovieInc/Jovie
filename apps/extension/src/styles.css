@@ -78,8 +78,7 @@ button {
 .entity-card-meta,
 .empty-body,
 .field-value,
-.status-message,
-.discovery-action {
+.status-message {
   margin: 0;
   color: var(--extension-system-b-text-tertiary);
   font-size: var(--extension-system-b-text-sm);
@@ -444,8 +443,13 @@ button {
   color: var(--extension-system-b-text-primary);
 }
 
-.discovery-card {
-  border-style: dashed;
+.discovery-card .section-title,
+.discovery-url {
+  overflow-wrap: anywhere;
+}
+
+.discovery-card .button {
+  align-self: flex-start;
 }
 
 .skeleton-card {

@@ -2,15 +2,22 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
+  createReadStream,
+  createWriteStream,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { fileURLToPath } from 'node:url';
+import { constants, createBrotliCompress } from 'node:zlib';
 import { downloadCachedReleaseAsset } from '../../../scripts/lib/github-release-asset.mjs';
 
 const release = 'autobuild-2026-12-08-12-40';
@@ -24,8 +31,15 @@ const builds = {
     digest: '80b72d23cb47ef1e6a9e72cdf1e72cb148d796cc5d6b2a4536191dff4f51c49f',
   },
 };
+// The standalone LGPL encoder is 136 MB. Shipping it verbatim inside apps/web
+// traces it into every server function, because Turbopack expands this app
+// directory, and Vercel rejects any function that reaches 250 MB (JOV-7973).
+// Ship a 49.5 MB Brotli payload the confirm route materializes into /tmp on
+// first use.
+const PAYLOAD = 'ffmpeg.br';
+const DIGEST = 'ffmpeg.sha256';
 
-function stageChatFfmpeg() {
+export async function stageChatFfmpeg(argv = process.argv) {
   if (process.platform !== 'linux') return;
   const build =
     process.arch === 'x64' || process.arch === 'arm64'
@@ -40,11 +54,59 @@ function stageChatFfmpeg() {
   if (!existsSync(stamp) || !existsSync(join(target, 'ffmpeg'))) {
     installChatFfmpeg(cache, target, stamp, build);
   }
-  if (process.argv.includes('--runtime')) {
-    cpSync(target, join(import.meta.dirname, '../runtime-data/chat-ffmpeg'), {
-      recursive: true,
-    });
+  if (!argv.includes('--runtime')) return;
+  const binaryDigest = createHash('sha256')
+    .update(readFileSync(join(target, 'ffmpeg')))
+    .digest('hex');
+  writeFileSync(join(target, DIGEST), `${binaryDigest}\n`);
+  await compressChatFfmpeg(target, binaryDigest);
+  stageRuntimePayload(target);
+}
+
+/**
+ * Stage only the compressed payload where the confirm route traces it. The
+ * 136 MB binary itself must never land inside apps/web: Turbopack expands this
+ * app directory, so a verbatim copy rode into every server function and pushed
+ * api/chat and app/admin/ops past Vercel's 250 MB package limit (JOV-7973).
+ */
+export function stageRuntimePayload(
+  target,
+  runtime = join(import.meta.dirname, '../runtime-data/chat-ffmpeg')
+) {
+  rmSync(runtime, { recursive: true, force: true });
+  mkdirSync(runtime, { recursive: true });
+  for (const file of [PAYLOAD, DIGEST, 'LICENSE.txt', 'SOURCE.txt']) {
+    cpSync(join(target, file), join(runtime, file));
   }
+}
+
+/**
+ * @param {string} target
+ * @param {string} digest
+ */
+export async function compressChatFfmpeg(target, digest) {
+  const payload = join(target, PAYLOAD);
+  const stamp = `${payload}.stamp`;
+  const raw = join(target, 'ffmpeg');
+  if (
+    existsSync(payload) &&
+    existsSync(stamp) &&
+    readFileSync(stamp, 'utf8').trim() === digest
+  ) {
+    return;
+  }
+  rmSync(payload, { force: true });
+  await pipeline(
+    createReadStream(raw),
+    createBrotliCompress({
+      params: {
+        [constants.BROTLI_PARAM_QUALITY]: 9,
+        [constants.BROTLI_PARAM_SIZE_HINT]: statSync(raw).size,
+      },
+    }),
+    createWriteStream(payload)
+  );
+  writeFileSync(stamp, `${digest}\n`);
 }
 
 /**
@@ -101,4 +163,9 @@ function installChatFfmpeg(cache, target, stamp, build) {
   }
 }
 
-stageChatFfmpeg();
+if (
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === resolve(process.argv[1])
+) {
+  await stageChatFfmpeg();
+}

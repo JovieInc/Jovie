@@ -4,13 +4,17 @@
  * Common profile operations used across ingestion flows.
  */
 
-import { eq, inArray } from 'drizzle-orm';
+import { sql as drizzleSql, eq, inArray } from 'drizzle-orm';
 import type { DbOrTransaction } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { IngestionStatusManager } from '@/lib/ingestion/status-manager';
 import { isValidHandle } from '@/lib/ingestion/strategies/linktree';
 import { isReservedPublicProfileIdentity } from '@/lib/profile/public-profile-identity-policy';
+import {
+  isPrivateLaunchFixture,
+  PRIVATE_LAUNCH_FIXTURE,
+} from '@/lib/synthetic/private-launch-fixture.mts';
 
 /**
  * Result of checking for an existing profile.
@@ -105,6 +109,9 @@ export async function checkExistingProfile(
     const [existing] = await tx
       .select({
         id: creatorProfiles.id,
+        ...(usernameNormalized === PRIVATE_LAUNCH_FIXTURE.handle && {
+          synthetic: drizzleSql<boolean>`${creatorProfiles.settings} @> '{"isSyntheticTestProfile":true}'::jsonb`,
+        }),
         isClaimed: creatorProfiles.isClaimed,
         usernameNormalized: creatorProfiles.usernameNormalized,
         avatarUrl: creatorProfiles.avatarUrl,
@@ -119,6 +126,12 @@ export async function checkExistingProfile(
       .where(eq(creatorProfiles.usernameNormalized, usernameNormalized))
       .limit(1);
 
+    if (
+      existing &&
+      isPrivateLaunchFixture(existing, existing.synthetic === true)
+    ) {
+      return { existing: null, isReingest: false, finalHandle: null };
+    }
     const isReingest = !!existing && !existing.isClaimed;
 
     let finalHandle: string | null;

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { SOURCE_GUARDS } from '../../ci-fast-lanes.mjs';
 import {
   buildPreflightEnv,
@@ -33,6 +34,51 @@ const job = workflow.jobs.deterministic;
 const script = job.steps
   .find(step => step.name === 'Run deterministic source contract')
   .run.replace(/\$\{\{[^}]+\}\}/gu, 'main');
+
+test('only deterministic lanes with no live work skip checkout and install on a proof hit', () => {
+  const proofOnly = ['test-types', 'stories-scripts', 'lint', 'cli'];
+  const proofOnlyExpression = job.env?.SOURCE_PROOF_ONLY_LANE;
+  assert.ok(proofOnlyExpression, 'missing proof-only lane expression');
+  const reuseIndex = job.steps.findIndex(step => step.id === 'reuse');
+  assert.ok(reuseIndex >= 0);
+  const steps = job.steps.slice(reuseIndex + 1);
+  const [checkout, history, setup] = steps;
+  assert.match(checkout.uses, /^actions\/checkout@/);
+  assert.equal(history.name, 'Fetch head and base history only');
+  assert.equal(setup.uses, './.github/actions/setup-node-pnpm');
+  for (const lane of job.strategy.matrix.lane)
+    for (const reuse of ['true', 'false', '']) {
+      const isProofOnly = Boolean(
+        runInNewContext(proofOnlyExpression.slice(3, -2).trim(), {
+          matrix: { lane },
+        })
+      );
+      assert.equal(isProofOnly, proofOnly.includes(lane));
+      const skip = isProofOnly && reuse === 'true';
+      /** @param {{if?: string}} step */
+      const executes = step =>
+        !step.if ||
+        Boolean(
+          runInNewContext(step.if, {
+            env: { SOURCE_PROOF_ONLY_LANE: String(isProofOnly) },
+            matrix: { lane },
+            steps: { reuse: { outputs: { reuse } } },
+            hashFiles: () => 'present',
+          })
+        );
+      assert.equal(executes(checkout), !skip, `${lane} checkout`);
+      assert.equal(executes(history), !skip && lane !== 'control-contracts');
+      assert.equal(executes(setup), !skip && lane !== 'workflows');
+      if (skip)
+        for (const step of steps)
+          assert.equal(
+            executes(step),
+            false,
+            `${lane}: ${step.name ?? step.uses}`
+          );
+    }
+  assert.ok(workflow.jobs.ready.needs.includes('deterministic'));
+});
 
 test('local preflight resolves the hosted source matrix to its complete union', () => {
   const runnerTemp = mkdtempSync(join(tmpdir(), 'source-preflight-'));
@@ -222,9 +268,33 @@ test('hosted control selection cannot narrow nested source-contract regressions'
 });
 
 test('required source-guard workers cover the complete contract on current and legacy trusted bases', () => {
+  const unitShards = workflow.jobs.unit.strategy.matrix.include.filter(
+    entry => entry.role === 'guard-unit'
+  );
+  assert.deepEqual(
+    unitShards.map(entry => entry.shard).sort(),
+    Array.from({ length: 8 }, (_, index) => `${index + 1}/8`)
+  );
+  assert.equal(
+    workflow.jobs.unit.strategy.matrix.include.filter(
+      entry => entry.role === 'source-contracts'
+    ).length,
+    8
+  );
   const step = workflow.jobs.unit.steps.find(
     step =>
       step.name === 'Validate disk-read source contracts from trusted base'
+  );
+  assert.equal(
+    step.if,
+    "matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'"
+  );
+  const unitRun = workflow.jobs.unit.steps.find(
+    step => step.name === 'Run web unit tests related to the exact PR diff'
+  );
+  assert.equal(
+    unitRun.if,
+    "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'"
   );
   const program = step.run.match(
     /<<'SOURCE_GUARDS'\n([\s\S]+?)\n\s*SOURCE_GUARDS/u
@@ -261,9 +331,11 @@ test('required source-guard workers cover the complete contract on current and l
         ...result.stdout.matchAll(/^\[source-guards\] ([\w-]+): exit 0;/gmu),
       ].map(match => match[1]);
     };
-    const shards = workflow.jobs.unit.strategy.matrix.shard;
+    const shards = workflow.jobs.unit.strategy.matrix.include
+      .filter(entry => entry.role === 'source-contracts')
+      .map(entry => entry.shard);
     assert.deepEqual(
-      shards,
+      shards.sort(),
       Array.from({ length: 8 }, (_, i) => `${i + 1}/8`)
     );
     const internallySharded = [
@@ -312,7 +384,7 @@ test('required source-guard workers cover the complete contract on current and l
 
 test('proof reuse requires every unique successful guard shard at the same base', () => {
   const jobs = Array.from({ length: 8 }, (_, index) => ({
-    name: `Affected Unit Tests (${index + 1}/8)`,
+    name: `Affected Source Contracts (${index + 1}/8)`,
     conclusion: 'success',
     steps: [
       {

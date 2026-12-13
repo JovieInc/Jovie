@@ -17,6 +17,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/lanes"))
 NOW = 1_800_000_000.0
 
 
@@ -33,7 +34,7 @@ def load_breaker():
     return qb
 
 
-def queued_world(calls, *, number, head="a" * 40, green_at=None, failures=(), head_since=NOW - 4000):
+def queued_world(calls, *, number, head="a" * 40, green_at=None, failures=(), head_since=NOW - 4000, structural=False):
     """Fake gh: two window failures + one green run for `number`, PR queued on head."""
     def run(args, **kwargs):
         calls.append(args)
@@ -61,6 +62,9 @@ def queued_world(calls, *, number, head="a" * 40, green_at=None, failures=(), he
                 {"state": "open", "head": {"sha": head}, "labels": [{"name": "lane-fix-red"}]}))
         if "/jobs?per_page=100" in flat:
             jobs = [{"id": 9, "name": "Unit Tests (3/10)", "conclusion": "failure", "steps": []}]
+            if structural:
+                jobs.append({"name": "ci-fast (remaining shard 3/3)", "conclusion": "failure",
+                             "steps": [{"name": "Run structural ci-fast lane", "conclusion": "failure"}]})
             return SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({"jobs": jobs}))
         if "/logs" in flat:
             return SimpleNamespace(returncode=0, stderr="", stdout="x\n##[error]FAIL tests/unit/a.test.ts > x\n")
@@ -72,6 +76,16 @@ class QueueBreakerSupersessionTest(unittest.TestCase):
     """JOV-8492: a failure a later green merge-group run superseded is no evidence (that tree
     already passed); it neither trips the breaker nor sustains a re-block. A genuinely red head
     keeps failing after its latest green and is still tripped and held."""
+
+    def test_two_failures_do_not_dequeue_a_structural_victim(self):
+        qb = load_breaker()
+        calls = []
+        run = queued_world(calls, number=28560, failures=((NOW - 100, "abc"), (NOW - 200, "def")), structural=True)
+        with tempfile.TemporaryDirectory() as raw:
+            result = qb.sweep(Path(raw), run, now=NOW)
+        self.assertEqual(result["delegated-structural"], [28560])
+        self.assertEqual(result["tripped"], [])
+        self.assertFalse(any("dequeuePullRequest" in " ".join(args) for args in calls))
 
     def test_failures_a_later_green_run_superseded_never_trip_or_reblock(self):
         qb = load_breaker()

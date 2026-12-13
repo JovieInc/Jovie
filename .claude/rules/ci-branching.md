@@ -57,6 +57,7 @@ After a train merges to `main`, reset the integration branch from `main` before 
    coordinated multi-agent wave (>3 agents, one domain, same window).
 2. **One PR = one Linear issue** — no drive-by refactors.
 3. **PR labels never allocate heavyweight CI.** Use a hosted manual/scheduled/event lane when deep evidence is explicitly required.
+   Full browser matrix (`e2e-full-matrix.yml`) is clock/manual only — topology in `scripts/lib/e2e-matrix-topology.mjs` + `docs/agents/ci-and-checks.md`.
 4. **Local verify before integration merge:** `typecheck`, `biome`, focused `vitest`.
 5. **Train PRs to `main` only from lead/orchestrator** — coders use `scripts/loop-integration-ship.sh`.
 6. **Max 5 open PRs per integration branch** — open a train when the batch is full or the domain is idle.

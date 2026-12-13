@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
 import {
@@ -18,6 +18,7 @@ import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { resolveEffectivePlan } from '@/lib/entitlements/creator-plan';
 import { checkBoolean } from '@/lib/entitlements/registry';
 import { calculateRequiredProfileCompletion } from '@/lib/profile/completion';
+import { ORDINARY_RUN_PUBLICATION_ALLOWED_SQL } from '@/lib/profile/ordinary-run-publication';
 import { mergeProfileTheme } from '@/lib/profile/profile-theme';
 import {
   isPublicProfilePublished,
@@ -330,7 +331,12 @@ async function readPublicationAuthority(
         })
         .from(creatorProfiles)
         .leftJoin(users, eq(users.id, creatorProfiles.userId))
-        .where(eq(creatorProfiles.usernameNormalized, username))
+        .where(
+          and(
+            eq(creatorProfiles.usernameNormalized, username),
+            drizzleSql.raw(ORDINARY_RUN_PUBLICATION_ALLOWED_SQL)
+          )
+        )
         .limit(1),
       new Promise<never>((_, reject) => {
         timer = setTimeout(
@@ -452,14 +458,17 @@ async function loadPublicProfile(
   username: string
 ): Promise<PublicProfileLoaderResult> {
   if (isReservedUsername(username)) return RESERVED_PROFILE_NOT_FOUND;
-  if (shouldBypassProfileBodyCache()) return fetchProfileAndLinks(username);
+  const bypassBodyCache = shouldBypassProfileBodyCache();
+  if (bypassBodyCache && !shouldBypassPublicProfileQaCache()) {
+    return fetchProfileAndLinks(username);
+  }
 
   const [authority, cachedBody] = await Promise.all([
     readPublicationAuthority(username).then(
       value => ({ ok: true as const, value }),
       (error: unknown) => ({ ok: false as const, error })
     ),
-    readCachedProfileBody(username),
+    bypassBodyCache ? null : readCachedProfileBody(username),
   ]);
 
   if (!authority.ok) {

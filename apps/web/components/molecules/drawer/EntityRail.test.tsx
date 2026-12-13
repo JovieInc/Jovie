@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ACTIVITY_ITEMS as ACTIVITY } from './drawer.fixtures';
 import { EntityRail } from './EntityRail';
 import {
   ENTITY_RAIL_ENTITY_TABLE,
+  type EntityRailEntityConfig,
   RAIL_WIDTH,
   RAIL_WIDTH_WIDE,
 } from './entityRailConfig';
@@ -46,6 +47,19 @@ function renderReleaseRail(
 }
 
 describe('EntityRail entity table', () => {
+  it('rejects two or four stats in both the config and caller types', () => {
+    type CallerStats = NonNullable<ComponentProps<typeof EntityRail>['stats']>;
+    type ConfigStats = EntityRailEntityConfig['stats'];
+    type Two<T> = readonly [T, T];
+    type Four<T> = readonly [T, T, T, T];
+    expectTypeOf<CallerStats['length']>().toEqualTypeOf<3>();
+    expectTypeOf<ConfigStats['length']>().toEqualTypeOf<3>();
+    expectTypeOf<Two<CallerStats[number]>>().not.toExtend<CallerStats>();
+    expectTypeOf<Four<CallerStats[number]>>().not.toExtend<CallerStats>();
+    expectTypeOf<Two<ConfigStats[number]>>().not.toExtend<ConfigStats>();
+    expectTypeOf<Four<ConfigStats[number]>>().not.toExtend<ConfigStats>();
+  });
+
   it('gives every entity type exactly 3 key stats, Overview first, lowercase tab ids', () => {
     for (const [entityType, config] of Object.entries(
       ENTITY_RAIL_ENTITY_TABLE
@@ -158,6 +172,16 @@ describe('EntityRail', () => {
       .getAllByTestId('entity-rail-property-row')
       .find(row => row.textContent?.includes('Live'));
     expect(statusRow?.querySelector('button')).toBeNull();
+  });
+
+  it('keeps supplied overview content and opens the full shared activity feed', () => {
+    renderReleaseRail({ overviewContent: <p>Existing entity controls</p> });
+    expect(screen.getByText('Existing entity controls')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'View All' }));
+    expect(screen.queryByText('Existing entity controls')).toBeNull();
+    expect(screen.getAllByTestId('entity-rail-activity-item')).toHaveLength(
+      ACTIVITY.length
+    );
   });
 
   it('previews the last 3 activity items and opens the Activity tab with View All', () => {

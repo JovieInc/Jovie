@@ -13,6 +13,7 @@ import {
   DISCORD_PROFILE_LINK,
   SPOTIFY_PROFILE_DSP,
 } from '@/tests/fixtures/profile-destinations';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
@@ -232,6 +233,14 @@ describe('ProfileDesktopSurface', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([SPOTIFY_PROFILE_DSP]);
   });
 
+  it.each(['profile', 'listen', 'tour', 'about'] as const)(
+    'has no axe violations on the %s tab',
+    async activeMode => {
+      const { container } = renderDesktopSurface({ activeMode });
+      await expectNoA11yViolations(container);
+    }
+  );
+
   it('keeps social destinations out of the Music listening actions', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([
       SPOTIFY_PROFILE_DSP,
@@ -328,6 +337,8 @@ describe('ProfileDesktopSurface', () => {
     });
 
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
     const navigation = screen.getByRole('navigation', {
       name: 'Profile Navigation',
     });

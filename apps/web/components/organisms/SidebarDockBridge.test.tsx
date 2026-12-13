@@ -96,10 +96,15 @@ it.each([true, false])(
     );
     const account = screen.getByRole('button', { name: 'Open user menu' });
     expect(account).toHaveAttribute('data-can-switch-workspaces', 'true');
-    if (!penRail)
+    if (penRail) {
+      expect(
+        document.querySelector('[data-sidebar-footer-row]')
+      ).not.toBeNull();
+    } else {
       expect(
         screen.getByRole('button', { name: 'Open Composer' })
       ).toBeVisible();
+    }
   }
 );
 
@@ -297,6 +302,13 @@ describe('SidebarDockBridge accessibility', () => {
     expect(screen.queryByRole('link', releaseLink)).toBeNull();
     await expectNoA11yViolations(container);
   });
+});
+
+it('still renders the footer account when penRail serves the operator shell', () => {
+  render(
+    <SidebarDockBridge {...props} penRail variant='ov' canSwitchWorkspaces />
+  );
+  expect(screen.getByRole('button', { name: 'Open user menu' })).toBeVisible();
 });
 
 it('keeps Settings out of the editorial feed even during an actionable update', () => {

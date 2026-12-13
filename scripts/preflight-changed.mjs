@@ -9,6 +9,10 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  evaluateRetiredMcpGuard,
+  formatRetiredMcpErrors,
+} from './agent-context/retired-mcp-guard.mjs';
 /**
  * `pnpm preflight:changed` (JOV-9727): run, locally and in one pass, every
  * repo rule CI would enforce on the paths this branch changes, so a PR needs
@@ -621,6 +625,15 @@ export async function main({
     );
   }
 
+  // Check the whole instruction tree, just as the CI Risk Classifier does.
+  add('retired-mcp', 'retired MCP instructions and configs', async () => {
+    const result = evaluateRetiredMcpGuard(cwd);
+    return {
+      code: result.ok ? 0 : 1,
+      out: formatRetiredMcpErrors(result.hits).join('\n'),
+    };
+  });
+
   // Phase 1: source guards selected by changed path, from the repo's own list.
   const lanes = await import(
     pathToFileURL(path.join(cwd, 'scripts/ci-fast-lanes.mjs')).href
@@ -637,7 +650,9 @@ export async function main({
     cmd(
       `guard:${guard.id}`,
       `source guard ${guard.id}${narrow ? ` [${narrow.note}]` : ''}`,
-      narrow ? narrow.command : guard.command,
+      guard.id === 'web-source-read-tests'
+        ? `${guard.command} --worktree`
+        : (narrow?.command ?? guard.command),
       1,
       narrow?.timeoutMs
     );

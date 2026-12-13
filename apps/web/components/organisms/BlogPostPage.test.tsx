@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import BlogPostLoading from '@/app/(marketing)/blog/[slug]/loading';
 import type { BlogPost } from '@/lib/blog/getBlogPosts';
 import type { ResolvedAuthor } from '@/lib/blog/resolveAuthor';
 
@@ -39,6 +40,12 @@ const author: ResolvedAuthor = {
 };
 
 describe('BlogPostPage', () => {
+  it('reserves the article viewport while the post loads', () => {
+    render(<BlogPostLoading />);
+
+    expect(screen.getByRole('article')).toHaveClass('min-h-screen');
+  });
+
   it('composes the canonical content-prose body', () => {
     render(
       <BlogPostPage
@@ -50,9 +57,12 @@ describe('BlogPostPage', () => {
       />
     );
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Release rhythm' })
-    ).toBeInTheDocument();
+    const title = screen.getByRole('heading', {
+      level: 1,
+      name: 'Release rhythm',
+    });
+    expect(title).toBeInTheDocument();
+    expect(title.closest('article')).toHaveClass('min-h-screen');
     expect(
       screen.getByRole('region', { name: 'Article content' })
     ).toHaveAttribute('data-marketing-section', 'content-prose');

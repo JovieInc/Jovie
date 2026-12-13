@@ -10,16 +10,22 @@ vi.mock('@/app/(marketing)/changelog/ChangelogEmailSignup', () => ({
   ChangelogEmailSignup: ({
     source,
     marketingSection,
+    marketingStrip,
     deferSecurityCheck,
+    align,
   }: {
     source: string;
     marketingSection?: boolean;
+    marketingStrip?: boolean;
     deferSecurityCheck?: boolean;
+    align?: string;
   }) => (
     <div
       data-testid='signup'
       data-marketing-section={marketingSection}
+      data-marketing-strip={marketingStrip}
       data-defer-security-check={deferSecurityCheck}
+      data-align={align}
     >
       {source}
     </div>
@@ -27,6 +33,16 @@ vi.mock('@/app/(marketing)/changelog/ChangelogEmailSignup', () => ({
 }));
 
 describe('MarketingEmailSignup placement', () => {
+  it('renders a compact footer strip without the oversized card wrapper', () => {
+    route.pathname = '/pricing';
+    const { container } = render(<MarketingEmailSignup />);
+    const wrapper = container.firstElementChild;
+    expect(wrapper).toHaveClass('public-container');
+    expect(wrapper).not.toHaveClass('max-w-2xl');
+    const signup = screen.getByTestId('signup');
+    expect(signup).toHaveAttribute('data-marketing-strip', 'true');
+    expect(signup).toHaveAttribute('data-align', 'start');
+  });
   it.each([
     '/blog',
     '/blog/an-article',
