@@ -1,11 +1,12 @@
 import { expect, test, vi } from 'vitest';
 import {
+  installStagingAccess,
   installStagingFirewallAccess,
   readStagingAccessValue,
   STAGING_ACCESS_HEADER,
   STAGING_ACCESS_KEYCHAIN_ACCOUNT,
   STAGING_ACCESS_KEYCHAIN_SERVICE,
-} from '../src/staging-firewall-access.ts';
+} from '../src/staging-access.ts';
 
 const VALUE = 'a'.repeat(48);
 
@@ -148,4 +149,23 @@ test('degrades to no header when the Keychain has nothing usable', async () => {
     readStagingAccessValue({ platform: 'linux', execFile: exec })
   ).resolves.toBeNull();
   expect(exec).not.toHaveBeenCalled();
+});
+
+test('app entry point runs on staging only and reads the Keychain once', async () => {
+  const read = vi.fn(() => Promise.resolve(VALUE));
+  const prod = fakeSession();
+  expect(installStagingAccess(prod.session, 'https://jov.ie', read)).toBe(
+    false
+  );
+  expect(read).not.toHaveBeenCalled();
+  const first = fakeSession();
+  const second = fakeSession();
+  expect(
+    installStagingAccess(first.session, 'https://staging.jov.ie', read)
+  ).toBe(true);
+  installStagingAccess(second.session, 'https://staging.jov.ie', read);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(
+    await run(second.captured.listener as Listener, 'https://staging.jov.ie/')
+  ).toEqual({ Accept: 'text/html', [STAGING_ACCESS_HEADER]: VALUE });
 });

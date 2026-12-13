@@ -129,3 +129,23 @@ export function installStagingFirewallAccess(input: {
   );
   return true;
 }
+
+let cachedAccessValue: Promise<string | null> | undefined;
+
+/**
+ * Window-creation entry point: the staging origin only, Keychain read once per
+ * launch. Kept here so main.ts carries one call (bundle-size baseline).
+ */
+export function installStagingAccess(
+  session: Pick<Session, 'webRequest'>,
+  appOrigin: string,
+  read: () => Promise<string | null> = readStagingAccessValue
+): boolean {
+  if (appOrigin !== STAGING_ACCESS_ORIGIN) return false;
+  cachedAccessValue ??= read();
+  return installStagingFirewallAccess({
+    session,
+    appOrigin,
+    value: cachedAccessValue,
+  });
+}
