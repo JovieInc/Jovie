@@ -47,6 +47,12 @@ Jovie runs **self-hosted Better Auth**, with sessions on Neon Postgres + Drizzle
 3. Check `/api/health/auth` with an admin session or `Authorization: Bearer $CRON_SECRET` outside production. Anonymous callers get `{healthy,timestamp}` and production returns 403 for every caller. The detailed body reports Better Auth readiness, not Clerk keys
 4. For local/E2E, debug the bypass route first (`/api/dev/test-auth/enter`)
 
+## Onboarding claim intent
+
+Persist the confirmed handle in the server-owned onboarding transcript before rendering auth. The signed onboarding session identifies that transcript across sign-up and sign-in. Read the handle back from the transcript after auth. URL handles, client chat state, and later availability checks cannot replace a locked handle.
+
+For changes to the auth handoff, run the claim cone in local development or in an isolated Golden Path Preview. Review the handle-lock-to-sign-up path and the return from sign-in against the persisted conversation and profile.
+
 ## OAuth Provider Button Enablement (Allowlist, Not Env)
 
 **Canonical:** `apps/web/lib/auth/oauth-providers.ts` — hardcoded allowlist

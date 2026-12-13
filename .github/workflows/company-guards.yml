@@ -73,14 +73,35 @@ jobs:
       - name: Size budgets never rise
         if: env.SIZE_BASE_SHA != ''
         run: node scripts/company-guards/size-ratchet.mjs --no-raise "$SIZE_BASE_SHA"
+      # github-token-budget: 3 calls/run - pin drift lists commits on canon, guards, and this workflow
       - name: Run guards
+        id: guards
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-        run: node .company-ci/guards/run.mjs
-      # github-token-budget: 3 calls/run - pin drift lists commits on canon, guards, and this workflow
-      - name: Pin drift
-        env:
           CI_PIN: ${{ steps.pin.outputs.sha }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .company-ci/guards/drift.mjs
+        run: |
+          set -euo pipefail
+          drift_log=$(mktemp)
+          trap 'rm -f "$drift_log"' EXIT
+
+          # Only pin drift needs the GitHub token. Buffer its output so the
+          # guard annotations and pin-drift diagnostics remain easy to read.
+          export -n CI_PIN GITHUB_TOKEN
+          CI_PIN="$CI_PIN" GITHUB_TOKEN="$GITHUB_TOKEN" node .company-ci/guards/drift.mjs >"$drift_log" 2>&1 &
+          drift_pid=$!
+
+          guards_status=0
+          node .company-ci/guards/run.mjs || guards_status=$?
+          drift_status=0
+          wait "$drift_pid" || drift_status=$?
+          cat "$drift_log"
+
+          echo "drift_status=$drift_status" >> "$GITHUB_OUTPUT"
+          exit "$guards_status"
+      # The merge queue treats guard regressions and drift failures differently.
+      - name: Pin drift
+        env:
+          DRIFT_STATUS: ${{ steps.guards.outputs.drift_status }}
+        run: exit "${DRIFT_STATUS:?missing pin drift result}"

@@ -67,6 +67,7 @@ jobs:
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
+            scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -583,6 +584,7 @@ jobs:
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
+            scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -883,6 +885,7 @@ jobs:
             scripts/lib/ci-repo-lanes.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/merge-group-member-policy.mjs
+            scripts/lib/skill-pack-review-gate.mjs
             scripts/lib/pr-size-exclusions.mjs
             scripts/lib/native-queue-policy-evidence.mjs
             scripts/lib/pre-land-changelog.mjs
@@ -920,6 +923,7 @@ jobs:
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
+            scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -1042,6 +1046,7 @@ jobs:
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
             scripts/lib/control-coverage-commands.mjs
+            scripts/lib/ci-control-prod-pause-tests.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs

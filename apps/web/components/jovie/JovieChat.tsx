@@ -4,7 +4,7 @@
 // JovieChat.styling.test.tsx component render suite.
 // @coverage-via apps/web/tests/unit/chat/JovieChat.styling.test.tsx
 
-import { Button } from '@jovie/ui';
+import { Button, Input } from '@jovie/ui';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
@@ -164,7 +164,7 @@ export function JovieChat({
     totalSizeRef,
     scrollContainerRef,
     bottomSentinelRef,
-  } = useStickToBottomController(messages.length);
+  } = useStickToBottomController<HTMLElement>(messages.length);
   const isStuckToBottomRef = useRef(true);
   useEffect(() => {
     isStuckToBottomRef.current = getStuckToBottom();
@@ -866,44 +866,46 @@ export function JovieChat({
         {profileId ? <ChatProvidersRegistrar profileId={profileId} /> : null}
 
         {/* Hidden file input for composer attachments */}
-        <input
-          ref={fileInputRef}
-          type='file'
-          accept={fileAccept}
-          onChange={handleFileChange}
-          multiple
-          className='hidden'
-          tabIndex={-1}
-        />
-        <input
-          ref={audioFileInputRef}
-          type='file'
-          accept={AUDIO_FILE_ACCEPT}
-          onChange={handleFileChange}
-          className='hidden'
-          tabIndex={-1}
-          data-testid='chat-audio-file-input'
-        />
+        <div hidden>
+          <Input
+            ref={fileInputRef}
+            type='file'
+            accept={fileAccept}
+            onChange={handleFileChange}
+            multiple
+            className='hidden'
+            tabIndex={-1}
+          />
+          <Input
+            ref={audioFileInputRef}
+            type='file'
+            accept={AUDIO_FILE_ACCEPT}
+            onChange={handleFileChange}
+            className='hidden'
+            tabIndex={-1}
+            data-testid='chat-audio-file-input'
+          />
+        </div>
 
-        {/* Persistent scroll viewport (flex-1) + morphing upper content.
-            Empty chat docks the composer; the feature-intro card sits above
-            it. Thread state owns the message viewport and the persistent
-            bottom dock. The drop overlay is clipped to this workspace so it
-            cannot cover the header, composer, sidebar, or entity rail. */}
+        {/* Clip the file drop overlay to the chat workspace. */}
         <div
           ref={dropZoneRef}
           className='relative flex flex-1 flex-col overflow-hidden'
           data-testid='chat-workspace'
           data-chat-drag-over={isDragOver ? 'true' : undefined}
         >
-          <div
+          <section
             ref={scrollContainerRef}
             inert={documentFocus}
+            aria-label={
+              showThreadView ? 'Conversation messages' : 'Chat workspace'
+            }
+            tabIndex={showThreadView && !documentFocus ? 0 : undefined}
             data-testid='chat-message-scroll'
             className={cn(
               'absolute inset-0 overflow-y-auto',
               showThreadView
-                ? 'px-4 py-5 sm:px-5'
+                ? 'px-4 py-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5'
                 : CHAT_EMPTY_VIEWPORT_CLASSNAME,
               showBottomComposer &&
                 CHAT_COMPOSER_THREAD_SCROLL_PADDING_CLASSNAME
@@ -1043,7 +1045,7 @@ export function JovieChat({
                 />
               </>
             )}
-          </div>
+          </section>
 
           {enableDocumentFocus &&
           showBottomComposer &&
@@ -1071,11 +1073,7 @@ export function JovieChat({
             pendingFiles={pendingFiles}
           />
 
-          {/*
-            Thread composer dock. Empty chat keeps the same composer surface centered
-            in the scroll viewport; active threads float it over the transcript with
-            a scroll-behind fade so the last message never hard-stops at the input.
-          */}
+          {/* Active threads float the composer over the transcript. */}
           {showThreadView && !documentFocus ? (
             <ChatThreadNavigationRail
               messages={messages}

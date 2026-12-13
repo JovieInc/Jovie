@@ -81,6 +81,21 @@ describe('AssistantMessageText', () => {
     expect(content.textContent).toContain('Artist · You');
   });
 
+  it('renders a Markdoc entity through the same scoped profile chip', async () => {
+    fastRender(
+      <EntityResolutionProvider profileId='p1' ownProfileLabel='Tim White'>
+        <AssistantMessageText
+          content={'Your page {% entity kind="profile" id="p1" /%} is live.'}
+        />
+      </EntityResolutionProvider>
+    );
+
+    expect(
+      await screen.findByTestId('entity-chip-popover-trigger')
+    ).toHaveTextContent('Profile: Tim White');
+    expect(screen.queryByText(/{%/)).toBeNull();
+  });
+
   it("shows another creator's profile id as unavailable", () => {
     fastRender(
       <EntityResolutionProvider profileId='p1' ownProfileLabel='Tim White'>

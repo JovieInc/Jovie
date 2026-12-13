@@ -1,7 +1,9 @@
 import { act, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { UIMessage } from 'ai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetComposerDraftStoreForTests } from '@/lib/chat/composer-draft-store';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import type { ChatInputProps } from './components/ChatInput';
 import { resetChatTimelineStateCacheForTests } from './hooks/useJovieChat';
@@ -108,6 +110,37 @@ describe('chat attachment ownership', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it('lets keyboard users reach the conversation transcript', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithQueryClient(
+      <JovieChat conversationId='draft-owner-thread' />
+    );
+
+    const transcript = await screen.findByRole('region', {
+      name: 'Conversation messages',
+    });
+    await user.tab();
+    expect(transcript).toHaveFocus();
+    await expectNoA11yViolations(container);
+  });
+
+  it('keeps draft text and focus through a parent update and Escape', async () => {
+    const user = userEvent.setup();
+    const view = renderWithQueryClient(
+      <JovieChat conversationId='draft-owner-thread' />
+    );
+    const input = screen.getByRole('textbox', { name: 'Draft' });
+    await user.type(input, 'Keep this draft');
+
+    view.rerender(
+      <JovieChat conversationId='draft-owner-thread' ambientOwnedByShell />
+    );
+    await user.keyboard('{Escape}');
+
+    expect(input).toHaveValue('Keep this draft');
+    expect(input).toHaveFocus();
   });
 
   it.each(['rejected', 'accepted'] as const)(

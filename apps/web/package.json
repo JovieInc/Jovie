@@ -286,6 +286,7 @@
     "@jovie/extension-contracts": "workspace:*",
     "@jovie/release-channel-contracts": "workspace:*",
     "@jovie/ui": "workspace:*",
+    "@markdoc/markdoc": "0.7.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@neondatabase/serverless": "^1.2.1",
     "@noble/hashes": "2.4.0",

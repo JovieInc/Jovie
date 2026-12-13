@@ -4,7 +4,8 @@
 #   - .husky/pre-push (local git hook)
 #   - .no-mistakes.yaml commands (AI validation pipeline)
 #
-# Escape hatch: JOVIE_SKIP_PRE_PUSH_GATE=1 git push
+# Escape hatch: JOVIE_SKIP_PRE_PUSH_GATE=1 git push (slow checks only; the PR
+# Size Guard cap and size-500 run before it).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -32,11 +33,6 @@ if [[ -n "${JOVIE_PREFLIGHT_DEPTH:-}" ]]; then
   exit 1
 fi
 
-if [[ "${JOVIE_SKIP_PRE_PUSH_GATE:-}" == "1" ]]; then
-  echo "[pre-push-gate] skipped (JOVIE_SKIP_PRE_PUSH_GATE=1)"
-  exit 0
-fi
-
 # Self-select a repo-conforming Node instead of inheriting the shell's
 # (JOV-4329): the ambient Node may violate engines and fail the
 # runner-prerequisite contract tests mid-gate.
@@ -53,6 +49,18 @@ if [[ -n "$RESOLVED_NODE_BIN" ]]; then
   echo "[pre-push-gate] using repo-pinned Node at $RESOLVED_NODE_BIN (ambient: $(node --version 2>/dev/null || echo none))"
   RESOLVED_NODE_BIN="$NODE_ONLY"
   export PATH="$RESOLVED_NODE_BIN:$PATH"
+fi
+
+# PR Size Guard cap and size-500 run BEFORE the escape hatch (Dec 7): they are the
+# cheap, deterministic verdicts CI's required checks will reach, so skipping the
+# slow gate must not skip them. Only `git push --no-verify` skips git hooks; CI's
+# required PR Size Guard stays the backstop.
+node scripts/hooks/pr-size-local.mjs
+bash scripts/hooks/company-size-local.sh
+
+if [[ "${JOVIE_SKIP_PRE_PUSH_GATE:-}" == "1" ]]; then
+  echo "[pre-push-gate] skipped (JOVIE_SKIP_PRE_PUSH_GATE=1); size checks above still ran"
+  exit 0
 fi
 
 MODE="${1:-lint}"
@@ -77,11 +85,6 @@ run_affected() {
   # Company Guards size ratchet. Fail before heavier steps when a baselined
   # source file grows (the hosted job is still the authority).
   node scripts/company-guards/size.mjs --base-ref origin/main
-  # Same verdicts as the required CI checks, before the remote sees the push:
-  # PR Size Guard (line/file cap via the CI modules) and the pinned JovieInc/ci
-  # size-500 guard itself (no mirror drift). CI stays authoritative.
-  node scripts/hooks/pr-size-local.mjs
-  bash scripts/hooks/company-size-local.sh
   run_lint
   # JOV-4421: hard ship gate (diff match + story quality + multi-root ratchet).
   echo "[pre-push-gate] running component-ship-gate"
@@ -118,10 +121,6 @@ run_publication() {
   # Same 500-line ceiling Company Guards enforces. A grown baselined file
   # fails here instead of after the next hosted round.
   node scripts/company-guards/size.mjs --base-ref origin/main
-  # PR Size Guard cap (1500 lines / 75 files, tests+generated excluded) and the
-  # pinned canonical size-500 guard: fail here, not as another hosted round.
-  node scripts/hooks/pr-size-local.mjs
-  bash scripts/hooks/company-size-local.sh
   # Reuse the changed-file Biome guard so formatter failures never reach CI.
   bash scripts/hooks/biome-pre-push.sh
   # Catch missing component tests/stories before another Source Validation run.

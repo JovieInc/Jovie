@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -608,11 +609,9 @@ test('trusted context guard works for old heads and still rejects oversized merg
   const git = (...args) =>
     execFileSync('/usr/bin/git', args, { cwd: repo, encoding: 'utf8' }).trim();
   try {
-    for (const name of ['check.mjs', 'merge-budget.mjs'])
-      writeFileSync(
-        join(repo, 'scripts/agent-context', name),
-        readFileSync(`scripts/agent-context/${name}`)
-      );
+    cpSync('scripts/agent-context', join(repo, 'scripts/agent-context'), {
+      recursive: true,
+    });
     writeFileSync(join(repo, 'CLAUDE.md'), 'small context\n');
     writeFileSync(join(repo, 'DESIGN.md'), 'small design\n');
     writeFileSync(join(repo, 'docs/agent-context/README.md'), 'small index\n');

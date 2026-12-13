@@ -422,9 +422,18 @@ export async function privateDataCheck(cwd, env, mergeBase) {
   const wfPath = path.join(cwd, '.github/workflows/private-data-guard.yml');
   if (!existsSync(wfPath)) return { skip: 'no private-data-guard workflow' };
   const wf = /** @type {any} */ (yamlLoad(readFileSync(wfPath, 'utf8')));
-  const job = Object.values(wf.jobs ?? {})[0] ?? {};
-  const m = String(job.uses ?? '').match(/^JovieInc\/ci\/(.+)@([0-9a-f]{40})$/);
-  if (!m) return { skip: 'guard is not a pinned JovieInc/ci workflow' };
+  const job = wf?.jobs?.guard;
+  const guardPath = '.github/workflows/private-data-guard.yml';
+  const pin =
+    /^JovieInc\/ci\/\.github\/workflows\/private-data-guard\.yml@([0-9a-f]{40})$/.exec(
+      job?.uses ?? ''
+    )?.[1];
+  if (!pin)
+    return {
+      code: 1,
+      out: 'private-data-guard: guard job must pin the shared private-data-guard workflow',
+      ms: 0,
+    };
   const cacheRoot =
     env.XDG_CACHE_HOME && path.isAbsolute(env.XDG_CACHE_HOME)
       ? env.XDG_CACHE_HOME
@@ -432,11 +441,11 @@ export async function privateDataCheck(cwd, env, mergeBase) {
   const cache = path.join(cacheRoot, 'jovie-preflight');
   mkdirSync(cache, { recursive: true });
   // Earlier keys can contain the base-fetch block instead of a scanner.
-  const file = path.join(cache, `private-data-scan-v2-${m[2]}.py`);
+  const file = path.join(cache, `private-data-scan-v2-${pin}.py`);
   if (!existsSync(file)) {
     const r = ghClient(cwd, [
       'api',
-      `repos/JovieInc/ci/contents/${m[1]}?ref=${m[2]}`,
+      `repos/JovieInc/ci/contents/${guardPath}?ref=${pin}`,
       '--jq',
       '.content',
     ]);
@@ -455,9 +464,9 @@ export async function privateDataCheck(cwd, env, mergeBase) {
     }
     if (picked.fail) return { code: 1, out: picked.fail, ms: 0 };
     const { writeFileSync } = await import('node:fs');
-    writeFileSync(file, guardScanCache(picked.script, m[2]));
+    writeFileSync(file, guardScanCache(picked.script, pin));
   }
-  const cached = readGuardScanCache(readFileSync(file, 'utf8'), m[2]);
+  const cached = readGuardScanCache(readFileSync(file, 'utf8'), pin);
   if (cached.fail) return { code: 1, out: cached.fail, ms: 0 };
   const w = job.with ?? {};
   const head = git(cwd, ['rev-parse', 'HEAD']);
@@ -681,7 +690,9 @@ export async function main({
     cmd(
       `guard:${guard.id}`,
       `source guard ${guard.id}${narrow ? ` [${narrow.note}]` : ''}`,
-      narrow ? narrow.command : guard.command
+      narrow ? narrow.command : guard.command,
+      1,
+      narrow?.timeoutMs
     );
   }
 

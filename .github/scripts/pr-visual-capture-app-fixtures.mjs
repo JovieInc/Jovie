@@ -364,6 +364,10 @@ async function prepareChatToolResultCapture(page, timeout) {
   await thread
     .getByText('Show me the revenue trend.', { exact: true })
     .waitFor({ state: 'visible', timeout });
+  await thread
+    .getByTestId('entity-mention-span')
+    .getByText('Northstar Records', { exact: true })
+    .waitFor({ state: 'visible', timeout });
   const card = thread.getByTestId('chat-ops-data-card');
   await card.waitFor({ state: 'visible', timeout });
   if ((await card.getAttribute('data-card-kind')) !== 'revenue')

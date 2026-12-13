@@ -31,6 +31,11 @@ describe('OpportunityInboxTourDateRow', () => {
     );
     expect(screen.getByText('The Troubadour, Los Angeles')).toBeInTheDocument();
     expect(
+      screen
+        .getByText('The Troubadour, Los Angeles')
+        .closest('[data-shell-swipe-exclude]')
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(/The Troubadour, Los Angeles, CA/)
     ).toBeInTheDocument();
     expect(

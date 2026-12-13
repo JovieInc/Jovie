@@ -1,0 +1,16 @@
+{
+  "AGENTS.md": [
+    "## Pre-generation",
+    "## Every-layer fixes",
+    "## Task essentials",
+    "## Release rings"
+  ],
+  "docs/agents/workflow.md": ["## Execute the task", "## Tools and workflow"],
+  "docs/agents/project-context.md": ["## Load context on demand"],
+  "docs/agents/ci-and-checks.md": [
+    "## Finish line",
+    "## Agent PR first-attempt invariants"
+  ],
+  "docs/agents/observability-remediation.md": ["## Observability remediation"],
+  "docs/agents/smart-links.md": ["## Smart links"]
+}
