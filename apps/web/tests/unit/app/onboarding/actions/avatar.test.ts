@@ -29,6 +29,11 @@ vi.mock('@/lib/profile/profile-theme.server', () => ({
   buildThemeWithProfileAccent: mocks.buildThemeWithProfileAccent,
 }));
 
+// The hardened transport resolves hosts before fetching; no test may touch DNS.
+vi.mock('@/lib/ingestion/avatar/network-safety', () => ({
+  isPrivateHostname: vi.fn(async () => false),
+}));
+
 describe('getSafeUploadUrl', () => {
   it('builds upload URL from NEXT_PUBLIC_APP_URL', async () => {
     vi.resetModules();
@@ -65,6 +70,78 @@ describe('getSafeUploadUrl', () => {
   });
 });
 
+describe('remote avatar source policy in the action', () => {
+  async function loadAction() {
+    vi.resetModules();
+    vi.doMock('@/lib/env-public', () => ({
+      publicEnv: {
+        NEXT_PUBLIC_APP_URL: 'https://jov.ie',
+        NEXT_PUBLIC_PROFILE_HOSTNAME: 'jov.ie',
+      },
+    }));
+    return import('../../../../../app/onboarding/actions/avatar');
+  }
+
+  it.each([
+    ['plain HTTP', 'http://lh3.googleusercontent.com/a/avatar'],
+    ['localhost over HTTP', 'http://localhost:3000/avatar.png'],
+    ['localhost over HTTPS', 'https://localhost/avatar.png'],
+    ['loopback over HTTPS', 'https://127.0.0.1/avatar.png'],
+  ])('never contacts a production server for %s', async (_name, imageUrl) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('NODE_ENV', 'production');
+
+    try {
+      const { uploadRemoteAvatar } = await loadAction();
+      const result = await uploadRemoteAvatar({
+        imageUrl,
+        cookieHeader: null,
+        maxRetries: 1,
+      });
+
+      expect(result).toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('still accepts a local HTTP avatar outside production', async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(
+          new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          { status: 200, headers: { 'content-type': 'image/png' } }
+        )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('NODE_ENV', 'development');
+
+    try {
+      const { uploadRemoteAvatar } = await loadAction();
+      await uploadRemoteAvatar({
+        imageUrl: 'http://localhost:3000/avatar.png',
+        cookieHeader: null,
+        maxRetries: 1,
+      });
+
+      expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+        'http://localhost:3000/avatar.png'
+      );
+      // Development keeps the plain fetch; the hardened transport is
+      // HTTPS-only and would refuse this URL.
+      expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+        redirect: 'follow',
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('handleBackgroundAvatarUpload', () => {
   it('finishes download, upload, and accent extraction before transaction entry', async () => {
     vi.resetModules();
@@ -80,10 +157,10 @@ describe('handleBackgroundAvatarUpload', () => {
       .fn()
       .mockImplementationOnce(async () => {
         events.push('download');
-        return new Response(new Uint8Array([1, 2, 3]), {
-          status: 200,
-          headers: { 'content-type': 'image/png' },
-        });
+        return new Response(
+          new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+          { status: 200, headers: { 'content-type': 'image/png' } }
+        );
       })
       .mockImplementationOnce(async () => {
         events.push('upload');
@@ -139,6 +216,9 @@ describe('handleBackgroundAvatarUpload', () => {
     );
 
     expect(events).toEqual(['download', 'upload', 'accent', 'transaction']);
+    // The download goes through the hardened transport, which resolves hosts
+    // itself and follows redirects one hop at a time under the byte cap.
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ redirect: 'manual' });
     expect(mocks.buildThemeWithProfileAccent).toHaveBeenCalledTimes(1);
     expect(tx.update).toHaveBeenCalledTimes(2);
 

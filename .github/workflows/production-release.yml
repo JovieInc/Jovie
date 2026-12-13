@@ -2375,6 +2375,10 @@ jobs:
         run: |
           echo "::warning::Staging freshness exceeded 10 minutes (SLO alarm, not a gate). Next: inspect this controller's staging build/canary timings. Proof: staging-deployment-${{ inputs.expected_sha }}."
 
+  # JOV-17209: The experimental GitHub ledger publisher is deferred. Its
+  # deployments: write request prevented both controllers from starting.
+  # Production Verified and exact alias/build receipts remain authoritative;
+  # do not restore ledger publication inside this reusable workflow.
   sentry-error-gate:
     name: Sentry Error Gate (production)
     needs: [promote-production]

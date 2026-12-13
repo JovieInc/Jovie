@@ -131,7 +131,7 @@ describe('EmailManagementCard', () => {
         primaryEmailAddressId: 'created',
       })
     );
-    expect(hoisted.sync).toHaveBeenCalledWith('fan@example.com');
+    expect(hoisted.sync).toHaveBeenCalledWith();
     await waitFor(() =>
       expect(hoisted.success).toHaveBeenCalledWith('Primary email updated')
     );
@@ -188,7 +188,7 @@ describe('EmailManagementCard', () => {
         primaryEmailAddressId: 'backup',
       })
     );
-    expect(hoisted.sync).toHaveBeenCalledWith('backup@example.com');
+    expect(hoisted.sync).toHaveBeenCalledWith();
   });
 
   it('removes an address after confirming', async () => {

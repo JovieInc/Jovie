@@ -235,3 +235,27 @@ one place. The Pen lint checks the new line.
   the back of the car.” The door-frame heel at head depth is a passing case.
 
 Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).
+
+## Creator Home (2026-12-10)
+
+- **Put the creator’s next action before product research.** Home renders the
+  optional survey after creator work in visual and keyboard order. Its first
+  setup action uses the same outstanding profile step as the sidebar; a
+  public social link does not count as a music platform. This is a local Home
+  invariant, not a new global taste rule. Source: #28783 (`9bd7be0f9b`), where
+  `useHomeSetup.ts` reads `profileCompletion.steps` (the earlier
+  `connectedDSPs.length > 0` test counted any generic link, because
+  `getCanonicalProfileDSPs` keeps every non-DSP link) and
+  `OpportunityInboxPageClient.tsx` renders the survey after the creator
+  sections. Matched renders live in the captain-product JOVI-172 report,
+  outside this repository; regression: `OpportunityInboxPageClient.setup.test.tsx`
+  (admitted, activated, complete and recently dismissed states).
+
+## Blank public start (2026-12-10)
+
+- **Blank public `/start` only — [JOVI-169 item 6](drive://captain-product/reports/JOVI-169.md):**
+  Keep progress in the toolbar and put the single task heading, input, and
+  secondary starter examples in one named group, in that reading order.
+  Recheck the group through keyboard focus and text scaling, not just its
+  appearance at rest. This does not set a layout rule for restored drafts,
+  conversations, profile reveals, or shared chat.

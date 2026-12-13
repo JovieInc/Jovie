@@ -2,7 +2,6 @@
 
 import { Button, IconButton, PlainButton, Switch } from '@jovie/ui';
 import {
-  BadgeCheck,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -14,6 +13,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ImageWithFallback } from '@/components/atoms/ImageWithFallback';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { VerifiedBadge } from '@/components/atoms/VerifiedBadge';
 import { FooterBranding } from '@/components/molecules/FooterBranding';
 import { AboutSection } from '@/features/profile/AboutSection';
 import { AlertsSettingsView } from '@/features/profile/AlertsSettingsView';
@@ -413,7 +413,7 @@ export function ProfileDesktopSurface({
         hasPlayableDestinations: mergedDSPs.length > 0,
         showPayButton,
         isSubscribed,
-        activeSubtitle: latestRelease?.title ?? 'Artist profile',
+        activeSubtitle: 'Artist profile',
         viewerCountryCode,
         catalogLoadFailed,
       }),
@@ -559,112 +559,97 @@ export function ProfileDesktopSurface({
             4:5 shape — height is the single driver (viewport-bounded with a
             min floor), width follows the aspect ratio, and the fill image
             crops (object-cover), never squashes. */}
-        <section
-          className='relative aspect-card-standard h-[min(620px,calc(100dvh-180px))] min-h-105 min-w-0 max-w-130 overflow-hidden rounded-3xl bg-[color:var(--profile-stage-bg)] [@media(min-width:1180px)]:col-start-1 [@media(min-width:1180px)]:row-start-1'
+        <div
+          className='relative aspect-card-standard h-[min(620px,calc(100dvh-180px))] min-h-105 min-w-0 max-w-130 self-start overflow-hidden rounded-3xl bg-surface-2 [@media(min-width:1180px)]:col-start-1 [@media(min-width:1180px)]:row-start-1'
           data-testid='profile-desktop-cover'
+          aria-hidden='true'
         >
-          <div className='absolute inset-0'>
-            {heroImageUrl ? (
-              <DesktopSurfaceImage
-                src={heroImageUrl}
-                alt=''
-                sizes='(max-width: 1536px) 60vw, 900px'
-                className='object-cover object-center'
-                fallbackVariant='avatar'
-                fallbackClassName='bg-surface-2'
-              />
-            ) : (
-              <div
-                className='h-full w-full'
-                style={{
-                  backgroundImage:
-                    'radial-gradient(circle at 44% 18%, color-mix(in oklab, var(--color-on-media) 8%, transparent), transparent 30%), linear-gradient(145deg, var(--color-bg-surface-3) 0%, var(--color-bg-surface-1) 46%, var(--color-bg-page) 100%)',
-                }}
-                aria-hidden='true'
-              />
-            )}
-          </div>
-          <div className='absolute inset-0 bg-bg-page/20' />
-          <div className='absolute inset-x-0 bottom-0 h-1/2 bg-bg-page/75' />
-
-          <div className='@container relative z-10 flex h-full flex-col justify-between p-7'>
-            <div aria-hidden='true' />
-            <div className='space-y-5'>
-              <div className='space-y-2.5'>
-                <Link
-                  href={profileHref}
-                  data-testid='profile-header'
-                  className='inline-flex min-w-0 max-w-full items-start gap-2 rounded-md text-[clamp(2.5rem,16cqi,5.75rem)] font-semibold leading-[0.92] tracking-[-0.06em] text-on-media focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
-                >
-                  <span className='min-w-0 line-clamp-2 wrap-anywhere'>
-                    {artist.name}
-                  </span>
-                  {artist.is_verified ? (
-                    <BadgeCheck
-                      className='h-7 w-7 shrink-0'
-                      fill='white'
-                      stroke='black'
-                      strokeWidth={2}
-                    />
-                  ) : null}
-                </Link>
-                <p className='line-clamp-2 max-w-[34rem] text-base leading-8 text-on-media/80'>
-                  {heroSubtitle}
-                </p>
-              </div>
-
-              <div className='flex flex-wrap items-center gap-2.5'>
-                {primaryActionElement}
-                <span className='inline-flex h-9 items-center gap-2 rounded-full border border-glass-edge bg-glass-surface px-3 text-xs font-semibold tracking-tight text-on-media/85'>
-                  <span className='h-1.5 w-1.5 rounded-full bg-on-media/50' />
-                  <span>{statusPill.label}</span>
-                </span>
-              </div>
-
-              {visibleSocialLinks.length > 0 ? (
-                <div className='flex items-center gap-3'>
-                  {visibleSocialLinks.map(link => {
-                    if (!link.platform) return null;
-                    const href = sanitizePublicHref(link.url);
-                    if (!href) return null;
-                    const platformLabel = publicPlatformDisplayName(
-                      link.platform
-                    );
-                    return (
-                      <a
-                        key={link.id}
-                        href={href}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                        className='inline-flex h-11 w-11 items-center justify-center text-on-media/80 drop-shadow-lg transition-colors duration-subtle hover:text-on-media focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/80 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
-                        aria-label={publicLinkAriaLabel(
-                          artist.name,
-                          link.platform,
-                          platformLabel
-                        )}
-                        title={publicLinkAriaLabel(
-                          artist.name,
-                          link.platform,
-                          platformLabel
-                        )}
-                      >
-                        <SocialIcon
-                          platform={link.platform}
-                          className='h-5 w-5'
-                        />
-                      </a>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </section>
+          {heroImageUrl ? (
+            <DesktopSurfaceImage
+              src={heroImageUrl}
+              alt=''
+              sizes='(max-width: 1536px) 60vw, 900px'
+              className='object-cover object-center'
+              fallbackVariant='avatar'
+              fallbackClassName='bg-surface-2'
+            />
+          ) : null}
+        </div>
 
         <div
           className='grid min-h-0 min-w-0 grid-cols-1 content-start gap-3.5 [@media(min-width:1180px)]:col-start-2 [@media(min-width:1180px)]:row-start-1'
           data-testid='profile-desktop-secondary-grid'
         >
+          <section
+            className='@container min-w-0 space-y-4 rounded-3xl bg-surface-1 p-5'
+            data-testid='profile-desktop-caption'
+          >
+            <div className='space-y-2'>
+              <div className='flex min-w-0 items-start gap-2'>
+                <Link
+                  href={profileHref}
+                  data-testid='profile-header'
+                  className='inline-flex min-w-0 max-w-full rounded-md text-3xl font-semibold leading-tight tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent @xs:text-4xl'
+                >
+                  <span className='min-w-0 line-clamp-2 wrap-anywhere'>
+                    {artist.name}
+                  </span>
+                </Link>
+                {artist.is_verified ? (
+                  <VerifiedBadge size='lg' className='shrink-0' />
+                ) : null}
+              </div>
+              <p className='line-clamp-2 wrap-anywhere text-base text-secondary-token'>
+                {latestVisibleRelease?.title ?? heroSubtitle}
+              </p>
+            </div>
+
+            <div className='flex flex-wrap items-center gap-2.5'>
+              {primaryActionElement}
+              <span className='inline-flex h-9 items-center gap-2 rounded-full border border-subtle bg-surface-2 px-3 text-xs font-semibold tracking-tight text-secondary-token'>
+                <span className='h-1.5 w-1.5 rounded-full bg-secondary-token' />
+                <span>{statusPill.label}</span>
+              </span>
+            </div>
+
+            {visibleSocialLinks.length > 0 ? (
+              <div className='flex flex-wrap items-center gap-3'>
+                {visibleSocialLinks.map(link => {
+                  if (!link.platform) return null;
+                  const href = sanitizePublicHref(link.url);
+                  if (!href) return null;
+                  const platformLabel = publicPlatformDisplayName(
+                    link.platform
+                  );
+                  return (
+                    <a
+                      key={link.id}
+                      href={href}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      className='inline-flex h-11 w-11 items-center justify-center rounded-md text-secondary-token transition-colors duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+                      aria-label={publicLinkAriaLabel(
+                        artist.name,
+                        link.platform,
+                        platformLabel
+                      )}
+                      title={publicLinkAriaLabel(
+                        artist.name,
+                        link.platform,
+                        platformLabel
+                      )}
+                    >
+                      <SocialIcon
+                        platform={link.platform}
+                        className='h-5 w-5'
+                      />
+                    </a>
+                  );
+                })}
+              </div>
+            ) : null}
+          </section>
+
           <DesktopSurfaceCard
             flat
             title='Selected work'

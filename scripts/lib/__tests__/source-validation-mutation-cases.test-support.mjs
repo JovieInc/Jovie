@@ -164,6 +164,27 @@ export function assertOriginalJobMutationRejection(workflow, baseline) {
           step.name === 'Check brand spelling in PR text and commit messages'
       )['continue-on-error'] = true;
     },
+    // TIM-248: the fleet-evidence wait may not become a way to pass, to fail
+    // differently, to spin, or to read a different proof.
+    ...[
+      run =>
+        run.replace(
+          /completed\/failure\)[^\n]*/,
+          'completed/failure) exit 0 ;;'
+        ),
+      run => run.replace('exit 75', 'exit 0'),
+      run => run.replace('sleep "$EVIDENCE_POLL_SECONDS"', 'true'),
+      run => run.replace(/max_attempts=\$\(\([^\n]*\)\)/, 'max_attempts=3'),
+      run =>
+        run.replace('[.workflow_runs[]', '[.workflow_runs[] | select(null)'),
+    ].map(mutate => copy => {
+      const step = copy.jobs.ready.steps.find(
+        step => step.name === 'Require fleet-rule evidence'
+      );
+      const before = step.run;
+      step.run = mutate(step.run);
+      assert.notEqual(step.run, before, 'the wait mutation must apply');
+    }),
   ]) {
     const copy = structuredClone(workflow);
     mutate(copy);
