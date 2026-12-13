@@ -982,7 +982,7 @@
 body:has([data-app-shell-frame="true"]) {
   & [data-rail-presentation],
   & [data-rail-phase][role="dialog"] {
-    background-color: var(--noir-ion-elevated);
+    background-color: var(--color-bg-surface-2);
   }
 
   & [data-radix-popper-content-wrapper] > .bg-surface-elevated,
@@ -991,7 +991,7 @@ body:has([data-app-shell-frame="true"]) {
       [data-slot="dialog-content"],
       [data-slot="alert-dialog-content"]
     ).bg-surface-elevated {
-    --color-bg-elevated: var(--noir-ion-floating);
+    --color-bg-elevated: var(--color-bg-surface-3);
   }
 
   &:has([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"])

@@ -24,6 +24,23 @@ afterEach(() => {
 });
 
 describe('AppShellFrame', () => {
+  it('keeps the audio tray on the sidebar base outside the raised canvas', () => {
+    render(
+      <AppShellFrame
+        sidebar={<aside>Navigation</aside>}
+        main={<div>Workspace</div>}
+        audioPlayer={<div>Player</div>}
+      />
+    );
+    const main = screen.getByRole('main');
+    const frame = main.closest('[data-app-shell-frame]');
+    const tray = screen.getByTestId('app-shell-audio-tray');
+    expect(frame).toHaveClass('bg-sidebar');
+    expect(frame).toContainElement(tray);
+    expect(main).not.toContainElement(tray);
+    expect(tray.parentElement).toBe(main.parentElement);
+  });
+
   it('mounts exactly one deferred titlebar in the desktop shell', async () => {
     document.documentElement.dataset.desktopRuntime = 'electron';
     // Warm the deferred chunk first so a cold import under a loaded runner
