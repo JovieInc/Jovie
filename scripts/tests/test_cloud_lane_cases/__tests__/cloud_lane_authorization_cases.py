@@ -105,6 +105,7 @@ class CloudAuthorizationTest(CloudLaneFixture):
             "NNNN migration": mutate_add("migrations/0001_init.py"),
             "lanes self": mutate_edit("scripts/lanes/cloud_lane.py", "x\n"),
             "AGENTS.md": mutate_add("AGENTS.md"),
+            "capy rule": mutate_add(".capy/rules/autonomy.md"),
             "middleware": mutate_add("middleware.ts"),
             "billing": mutate_add("billing/charge.ts"),
             "secrets": mutate_add("secrets/vars"),

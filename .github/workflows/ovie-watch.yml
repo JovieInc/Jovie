@@ -1,0 +1,55 @@
+name: Ovie dispatch watchdog
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: A stopped dispatcher cannot observe its own missing heartbeat; an independent hosted run reads successful runs and owns one Linear incident.
+# removal-trigger: Remove when the factory captain monitors both dispatch failures and missing live receipts independently of the dispatch schedule.
+# github-token-budget: 1 calls/run - read successful dispatcher runs on the independent heartbeat
+on:
+  workflow_run:
+    workflows: [Ovie dispatch, Runner Heartbeat]
+    types: [requested, completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ovie-watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    if: >-
+      github.repository_owner == 'JovieInc' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.name == 'Runner Heartbeat' && github.event.action == 'requested' &&
+      (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'repository_dispatch')) ||
+      (github.event.workflow_run.name == 'Ovie dispatch' && github.event.action == 'completed' && github.event.workflow_run.conclusion != 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
+            packages/api-client
+            scripts/lib
+            scripts/ovie-factory
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          FAILED_RUN: ${{ github.event.action == 'completed' && github.event.workflow_run.id || '' }}
+        run: node scripts/ovie-factory/watch.mts
+      - if: always()
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ job.status }}
+          setup-node: 'false'
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

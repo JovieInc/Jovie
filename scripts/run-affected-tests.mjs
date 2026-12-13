@@ -1386,6 +1386,8 @@ function planAffectedTests(
   } = {}
 ) {
   const files = unique(changedFiles.filter(Boolean)).sort();
+  const isExactManifest = manifest =>
+    files.length === manifest.size && files.every(file => manifest.has(file));
   const globalTestInput = files.find(file => GLOBAL_TEST_INPUTS.has(file));
   if (globalTestInput) {
     return fullSuitePlan(`global test input changed: ${globalTestInput}`);
@@ -1519,10 +1521,7 @@ function planAffectedTests(
           : [],
     };
   }
-  if (
-    files.length === CODEX_CAPACITY_QUALIFICATION_MANIFEST.size &&
-    files.every(file => CODEX_CAPACITY_QUALIFICATION_MANIFEST.has(file))
-  ) {
+  if (isExactManifest(CODEX_CAPACITY_QUALIFICATION_MANIFEST)) {
     if (![...CODEX_CAPACITY_QUALIFICATION_MANIFEST].every(isFileAvailable)) {
       return fullSuitePlan(
         'Codex subscription capacity qualification proof is unavailable'
@@ -1542,10 +1541,7 @@ function planAffectedTests(
       nodeTests: [],
     };
   }
-  if (
-    files.length === DEPENDENCY_GATE_QUALIFICATION_MANIFEST.size &&
-    files.every(file => DEPENDENCY_GATE_QUALIFICATION_MANIFEST.has(file))
-  ) {
+  if (isExactManifest(DEPENDENCY_GATE_QUALIFICATION_MANIFEST)) {
     if (![...DEPENDENCY_GATE_QUALIFICATION_MANIFEST].every(isFileAvailable)) {
       return fullSuitePlan(
         'dependency gate qualification proof is unavailable'
@@ -1565,9 +1561,9 @@ function planAffectedTests(
       nodeTests: [],
     };
   }
-  const isExactServiceCensusQualification =
-    files.length === SERVICE_CENSUS_QUALIFICATION_MANIFEST.size &&
-    files.every(file => SERVICE_CENSUS_QUALIFICATION_MANIFEST.has(file));
+  const isExactServiceCensusQualification = isExactManifest(
+    SERVICE_CENSUS_QUALIFICATION_MANIFEST
+  );
   if (isExactServiceCensusQualification) {
     if (
       ![
@@ -1675,10 +1671,7 @@ function planAffectedTests(
   const isExactDeployDiagnostics = [
     VERCEL_DEPLOY_DIAGNOSTICS_PAIR,
     VERCEL_DEPLOY_DIAGNOSTICS_WITH_SELECTOR,
-  ].some(
-    manifest =>
-      files.length === manifest.size && files.every(file => manifest.has(file))
-  );
+  ].some(isExactManifest);
   if (isExactDeployDiagnostics) {
     if (
       ![
@@ -2100,18 +2093,18 @@ function planAffectedTests(
   const isExactNeonAttemptArtifactRepair =
     neonAttemptArtifactInputCount === NEON_ATTEMPT_ARTIFACT_MANIFEST.size &&
     files.length === NEON_ATTEMPT_ARTIFACT_MANIFEST.size;
-  const isExactPerformanceProfilerRepairPrimary =
-    files.length === PERFORMANCE_PROFILER_REPAIR_PRIMARY_MANIFEST.size &&
-    files.every(file => PERFORMANCE_PROFILER_REPAIR_PRIMARY_MANIFEST.has(file));
-  const isExactPerformanceProfilerRepairWithSelectorLegacy =
-    files.length === PERFORMANCE_PROFILER_REPAIR_MANIFEST.size &&
-    files.every(file => PERFORMANCE_PROFILER_REPAIR_MANIFEST.has(file));
-  const isExactScannerLoadRepairPrimary =
-    files.length === SCANNER_LOAD_REPAIR_PRIMARY_MANIFEST.size &&
-    files.every(file => SCANNER_LOAD_REPAIR_PRIMARY_MANIFEST.has(file));
-  const isExactScannerLoadRepairWithSelector =
-    files.length === SCANNER_LOAD_REPAIR_MANIFEST.size &&
-    files.every(file => SCANNER_LOAD_REPAIR_MANIFEST.has(file));
+  const isExactPerformanceProfilerRepairPrimary = isExactManifest(
+    PERFORMANCE_PROFILER_REPAIR_PRIMARY_MANIFEST
+  );
+  const isExactPerformanceProfilerRepairWithSelectorLegacy = isExactManifest(
+    PERFORMANCE_PROFILER_REPAIR_MANIFEST
+  );
+  const isExactScannerLoadRepairPrimary = isExactManifest(
+    SCANNER_LOAD_REPAIR_PRIMARY_MANIFEST
+  );
+  const isExactScannerLoadRepairWithSelector = isExactManifest(
+    SCANNER_LOAD_REPAIR_MANIFEST
+  );
   const isExactPerformanceProfilerRepairWithSelector =
     isExactPerformanceProfilerRepairWithSelectorLegacy ||
     isExactScannerLoadRepairWithSelector;
@@ -2156,8 +2149,7 @@ function planAffectedTests(
   const isExactRunnerIoPressure =
     (runnerIoPressureInputCount === RUNNER_IO_PRESSURE_MANIFEST.size &&
       files.length === RUNNER_IO_PRESSURE_MANIFEST.size) ||
-    (files.length === RUNNER_IO_PRESSURE_V2_MANIFEST.size &&
-      files.every(file => RUNNER_IO_PRESSURE_V2_MANIFEST.has(file)));
+    isExactManifest(RUNNER_IO_PRESSURE_V2_MANIFEST);
   const runnerPrerequisiteContractInputCount = files.filter(file =>
     RUNNER_PREREQUISITE_CONTRACT_MANIFEST.has(file)
   ).length;
@@ -2165,11 +2157,9 @@ function planAffectedTests(
     runnerPrerequisiteContractInputCount ===
       RUNNER_PREREQUISITE_CONTRACT_MANIFEST.size &&
     files.length === RUNNER_PREREQUISITE_CONTRACT_MANIFEST.size;
-  const isExactRunnerPrerequisiteVisualQaRepair =
-    files.length === RUNNER_PREREQUISITE_VISUAL_QA_REPAIR_MANIFEST.size &&
-    files.every(file =>
-      RUNNER_PREREQUISITE_VISUAL_QA_REPAIR_MANIFEST.has(file)
-    );
+  const isExactRunnerPrerequisiteVisualQaRepair = isExactManifest(
+    RUNNER_PREREQUISITE_VISUAL_QA_REPAIR_MANIFEST
+  );
   const isExactRunnerPrerequisiteRepair =
     isExactRunnerPrerequisiteContract ||
     isExactRunnerPrerequisiteVisualQaRepair;
