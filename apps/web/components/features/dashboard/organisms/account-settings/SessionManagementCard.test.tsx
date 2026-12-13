@@ -316,6 +316,37 @@ describe('SessionManagementCard', () => {
     ).toBe(listClass);
   });
 
+  it('does not reserve a tall empty list for sign-in-required session errors', async () => {
+    listSessions.mockResolvedValue({
+      data: null,
+      error: { code: 'SESSION_NOT_FRESH' },
+    });
+    render(
+      <SessionManagementCard
+        activeSessionId='session-current'
+        sessionsEnabled
+      />
+    );
+    await screen.findByText(
+      'Sign out of this device, then sign in again to manage active sessions.'
+    );
+    const list = screen.getByTestId(
+      'session-management-frame'
+    ).lastElementChild;
+    expect(list?.className ?? '').not.toContain('min-h-48');
+  });
+
+  it('does not list sessions until sessionsEnabled is true', () => {
+    render(
+      <SessionManagementCard
+        activeSessionId='session-current'
+        sessionsEnabled={false}
+      />
+    );
+    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(3);
+    expect(listSessions).not.toHaveBeenCalled();
+  });
+
   it('shows the card loading frame on its own while auth is still loading', () => {
     // Account settings renders this before the session exists in production,
     // so the card swapping in later keeps the same frame (phone CLS 0.175).

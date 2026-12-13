@@ -49,6 +49,26 @@ describe('rendered visual evidence', () => {
     ]);
   });
 
+  it('captures the links manager and its voice input env cleanup in the owning story', () => {
+    const manager =
+      'apps/web/components/features/dashboard/organisms/grouped-links/GroupedLinksManager';
+    const env = 'apps/web/lib/env-public.ts';
+    const routing = routeChangedFiles([
+      `${manager}.tsx`,
+      `${manager}.stories.tsx`,
+      `${manager}.test.tsx`,
+      env,
+    ]);
+
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-dashboard-groupedlinks-groupedlinksmanager--default&viewMode=story',
+    ]);
+    expect(routeChangedFiles([env]).missingCoverage).toEqual([
+      { file: env, reason: 'unsupported-surface' },
+    ]);
+  });
+
   it('captures Ovie list query changes through the populated list workspace', () => {
     const routing = routeChangedFiles([
       'apps/web/lib/queries/useOvieListsQuery.ts',
@@ -111,6 +131,21 @@ describe('rendered visual evidence', () => {
       ]);
       expect(routing.missingCoverage).toBeUndefined();
     }
+  });
+
+  it('captures reflow for the release toolbar and active filter pill', () => {
+    const release =
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix';
+    const routing = routeChangedFiles([
+      'apps/web/components/molecules/filters/ActiveFilterPill.tsx',
+      `${release}/ReleaseTableSubheader.tsx`,
+      `${release}/ReleaseTableSubheader.states.stories.tsx`,
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=dashboard-releases-releasefilterdropdown--keyboard-focus&viewMode=story',
+      '/iframe.html?id=dashboard-releasetable-releasetablesubheader-states--long-content-many-releases&viewMode=story',
+    ]);
   });
 
   it('keeps unrelated release-provider surfaces fail-closed', () => {

@@ -2,12 +2,15 @@
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
+import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
@@ -17,6 +20,7 @@ import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension
 export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...AUTH_DATA_FILES,
+  ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
@@ -25,14 +29,13 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/library/documents/route.ts',
   'apps/web/lib/creator-documents/domain.ts',
   'apps/web/lib/creator-documents/types.ts',
+  // JOV-16900: image URL versioning returns a string and renders nothing; the
+  // OptimizedImage and versioning unit suites cover its behavior.
+  'apps/web/lib/images/versioning.ts',
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
   'apps/web/lib/db/schema/creator-documents.ts',
-  // Canonical marketing assembler: page-spec schema + loader, no standalone paint.
-  'apps/web/lib/content-records/page-spec.ts',
-  'apps/web/lib/marketing/loadMarketingPageSpec.ts',
-  'apps/web/data/marketing/marketingAssembler.ts',
-  'apps/web/data/marketing/pageSpecSeeds.ts',
+  ...MARKETING_ASSEMBLER_FILES,
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
   // Release policy, revision events, and rights planning return data without markup.
@@ -44,6 +47,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/voice-gateway/navigation-request.ts',
   'apps/web/lib/voice-gateway/navigation-tool.ts',
   'apps/web/lib/voice-gateway/use-voice-navigation.ts',
+  // JOV-16685: alert growth validation hook wires ids/focus only; AlertGrowthLanding story captures pixels.
+  'apps/web/components/features/alerts/useAlertGrowthValidation.ts',
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
@@ -148,6 +153,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/fleet/worker-identity.ts',
   'apps/web/lib/actions/owner/dispatcher.ts',
   'apps/web/lib/actions/owner/http.ts',
+  // Outbound fetch wrappers (timeout, Retry-After retries); bounded-fetch tests prove behavior.
+  'apps/web/lib/http/bounded-fetch.ts',
+  'apps/web/lib/http/server-fetch.ts',
   'apps/web/lib/actions/owner/model.ts',
   'apps/web/lib/actions/owner/retention.ts',
   'apps/web/lib/actions/owner/tasks.ts',
@@ -289,6 +297,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
+  'apps/web/lib/agent-os/visual-defects/checklist.ts',
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
   // Muse listing readiness + trust-surface-visual receipt emitter: JSON
   // adapters over route-DOM artifacts; no route renders them. Unit suites
@@ -336,6 +345,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
   'apps/web/lib/synthetic/crawl-content-fixture.ts',
   'apps/web/lib/synthetic/staging-release-fixture.ts',
+  // Provisioning is invoked only by the private launch operator CLI.
+  'apps/web/lib/synthetic/provision-private-launch-fixture.server.ts',
   // Used by the standalone /you seed CLI and its tests.
   'apps/web/lib/synthetic/you-proof-db-store.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
@@ -408,7 +419,17 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/content-universe/review-token.ts',
   'apps/web/lib/content-universe/today-email.ts',
   // Smart link catalog sources: data only (JOV-16519).
+  'apps/web/lib/music-resolver/in-house-contracts.ts',
   'apps/web/lib/music-resolver/in-house-sources.ts',
+  'apps/web/lib/music-resolver/in-house.ts',
+  'apps/web/lib/music-resolver/match-confidence.ts',
+  'apps/web/lib/music-resolver/track-name-match.ts',
+  'apps/web/lib/music-resolver/version-classifier.ts',
+  'apps/web/lib/music-resolver/waterfall/adapters.ts',
+  'apps/web/lib/music-resolver/waterfall/identity.ts',
+  'apps/web/lib/music-resolver/waterfall/metadata.ts',
+  'apps/web/lib/music-resolver/waterfall/public-http.ts',
+  'apps/web/lib/music-resolver/waterfall/runner.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The
@@ -474,26 +495,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/principal.ts',
   'apps/web/lib/smart-link-mvp/resolve.ts',
   'apps/web/lib/smart-link-mvp/store.ts',
-  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
-  // server-side identity/grant store. Nothing renders them until the releases
-  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
-  'apps/web/lib/db/schema/work-access.ts',
-  'apps/web/lib/works/collaboration-policy.ts',
-  'apps/web/lib/works/shared-works.server.ts',
-  'apps/web/lib/works/work-identity.server.ts',
-  'apps/web/app/api/cron/process-ingestion-jobs/route.ts',
-  'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
-  'apps/web/app/onboarding/actions/connect-spotify.ts',
-  'apps/web/lib/claim/claim-verification.server.ts',
-  // Pure claim/payment/proof records; their transition tests prove behavior.
-  'apps/web/lib/claim/claim-verification.ts',
-  'apps/web/lib/claim/reach-hold.ts',
-  'apps/web/lib/claim/reach-recheck-queue.server.ts',
-  'apps/web/lib/claim/reach-recheck.server.ts',
-  'apps/web/lib/ingestion/jobs/open-retry-job.ts',
-  'apps/web/lib/ingestion/jobs/spotify-import-retry.ts',
-  'apps/web/lib/ingestion/processor.ts',
-  'apps/web/lib/ingestion/scheduler.ts',
-  'apps/web/lib/onboarding/spotify-import-retry.ts',
+  ...PIPELINE_BACKEND_FILES,
   ...EXTENSION_BACKEND_FILES,
 ]);

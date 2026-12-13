@@ -418,6 +418,11 @@ describe('Vercel function config', () => {
       expect.arrayContaining(screenshotIncludes)
     );
     expect(includes).not.toEqual(expect.arrayContaining(screenshotIncludes));
+    for (const [route, globs] of Object.entries(includesByRoute)) {
+      if (route === '/api/chat/files/confirm') continue;
+      for (const glob of globs)
+        expect(glob, route).not.toContain('chat-ffmpeg');
+    }
 
     // Certification packet files are staged into runtime-data and traced only
     // into the certification API routes that read them.

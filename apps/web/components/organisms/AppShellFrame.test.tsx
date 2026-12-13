@@ -161,4 +161,12 @@ describe('AppShellFrame certificate', () => {
     );
     expect(container.innerHTML).not.toContain('dev-toolbar');
   });
+
+  it('clips horizontal overflow on the sidebar mount slot', () => {
+    const { container } = render(
+      <AppShellFrame sidebar={sidebar} main={<p>Route</p>} />
+    );
+    const mount = container.querySelector('[data-app-shell-sidebar-mount]');
+    expect(mount).toHaveClass('min-w-0', 'overflow-x-clip');
+  });
 });

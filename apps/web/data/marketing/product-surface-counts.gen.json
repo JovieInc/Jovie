@@ -84,13 +84,13 @@
   "commands": {
     "defaultRegistry": {
       "skill": 6,
-      "nav": 15,
-      "total": 21
+      "nav": 13,
+      "total": 19
     },
     "visibleByDefault": {
       "skill": 6,
-      "nav": 15,
-      "total": 21
+      "nav": 13,
+      "total": 19
     },
     "discoverabilityGatedNavigation": [
       {

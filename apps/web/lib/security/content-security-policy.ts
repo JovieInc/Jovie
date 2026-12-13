@@ -5,6 +5,7 @@ import {
 } from '@/constants/platforms/cdn-domains';
 import { isDevelopment } from '@/lib/utils/platform-detection/environment';
 import { CSP_REPORT_GROUP, getCspReportUri } from './csp-reporting';
+import { isVercelToolbarEnabled } from './vercel-toolbar';
 
 export const SCRIPT_NONCE_HEADER = 'x-nonce';
 
@@ -176,7 +177,10 @@ const STATIC_CSP_PARTS = {
 const buildCspDirectives = ({
   nonce,
   isDev = isDevelopment(),
-  enableToolbar = !process.env.NEXT_DISABLE_TOOLBAR,
+  // Same predicate as the toolbar plugin in next.config.js: preview deploys
+  // or an explicit NEXT_ENABLE_TOOLBAR=1 opt-in. Production must not ship
+  // 'unsafe-eval' or a vercel.live frame just because the opt-out is unset.
+  enableToolbar = isVercelToolbarEnabled(),
   allowTestRuntimeRelaxations = false,
 }: BuildCspOptions): string[] => {
   // 'unsafe-eval' is only needed when @vercel/toolbar is active (its client
