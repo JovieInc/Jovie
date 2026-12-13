@@ -44,11 +44,13 @@ export async function runBatchCommand(
 ): Promise<CliOutcome> {
   const batch = await import('./batch.js');
   const { flags, command } = input;
+  const signal = input.options.signal;
   const requested =
     input.concurrency === undefined
       ? batch.DEFAULT_BATCH_CONCURRENCY
       : Number(input.concurrency);
   if (
+    (input.concurrency !== undefined && /[^0-9]/u.test(input.concurrency)) ||
     !Number.isInteger(requested) ||
     requested < 1 ||
     requested > batch.MAX_BATCH_CONCURRENCY
@@ -56,12 +58,13 @@ export async function runBatchCommand(
     throw new UsageError(
       `--concurrency must be a whole number from 1 to ${batch.MAX_BATCH_CONCURRENCY}.`
     );
-  const inputs = await batch.readBatchInputs(input.source, input.stdin);
+  const inputs = await batch.readBatchInputs(input.source, input.stdin, signal);
   if (!inputs.length)
     throw new UsageError('Batch mode needs at least one input line.');
   const summary = await batch.runBatch({
     inputs,
     concurrency: requested,
+    signal,
     run:
       command.path[0] === 'link'
         ? (line: string) =>

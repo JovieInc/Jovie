@@ -1,24 +1,19 @@
 #!/usr/bin/env node
 /**
- * Writing-quality eval for the customer changelog.
+ * Deterministic writing-quality check for the customer changelog.
  *
- *   node scripts/changelog-writing-eval.mjs --calibrate   planted-bad and good cases; exit 1 unless every bad case is caught and every good case passes
- *   node scripts/changelog-writing-eval.mjs --published   score every entry /changelog shows today (report only; --strict exits 1 on any revise)
+ *   node scripts/changelog-writing-eval.mjs --calibrate   planted-bad and good rule cases; exit 1 unless every rule case matches its expected result
+ *   node scripts/changelog-writing-eval.mjs --published   check every artist entry /changelog shows today (report only; --strict exits 1 on any revise)
  *
- * Options: --json FILE writes the full results. The judge authenticates with
- * VERCEL_OIDC_TOKEN (pulled by the workflow with its existing Vercel token);
- * without it every judged entry is "blocked", which never counts as a pass.
- * Rules and rubric: docs/CHANGELOG_PUBLICATION.md ("Writing eval").
+ * Options:
+ *   --json FILE     write full results JSON
+ *   --audience A    artists (default), developers, or all (for --published)
+ *   --llm-judge     opt-in legacy AI Gateway judge (requires VERCEL_OIDC_TOKEN)
+ *
+ * Rules: docs/CHANGELOG_PUBLICATION.md.
  */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
-import {
-  estimateJudgeCost,
-  evaluateChangelogEntries,
-  gatewayJudgeTransport,
-  JUDGE_MODEL,
-  JUDGE_RUBRIC_VERSION,
-  scoreCalibration,
-} from './lib/changelog-writing-judge.mjs';
+import { changelogWritingProblems } from './lib/changelog-filter-rules.mjs';
 import { renderedCustomerEntries } from './lib/customer-changelog-editorial.mjs';
 
 const CORPUS = new URL(
@@ -29,44 +24,88 @@ const args = process.argv.slice(2);
 const option = name =>
   args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
 const mode = args.includes('--published') ? 'published' : 'calibrate';
+const audience = option('--audience') ?? 'artists';
+const useLlmJudge = args.includes('--llm-judge');
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 
 const entries =
   mode === 'calibrate'
-    ? read(CORPUS).cases
+    ? read(CORPUS).cases.filter(entry => useLlmJudge || entry.catch !== 'judge')
     : renderedCustomerEntries({
         markdown: readFileSync('CHANGELOG.md', 'utf8'),
         overlay: read('apps/web/data/customer-changelog-editorial.json'),
         migrations: read(
           'apps/web/data/customer-changelog-permalink-migrations.json'
         ),
+        audience,
       });
 
-const transport = gatewayJudgeTransport(process.env.VERCEL_OIDC_TOKEN);
-const results = await evaluateChangelogEntries(entries, transport);
-const cost = estimateJudgeCost(results);
+let results;
+let headerMeta;
+if (useLlmJudge) {
+  const {
+    estimateJudgeCost,
+    evaluateChangelogEntries,
+    gatewayJudgeTransport,
+    JUDGE_MODEL,
+    JUDGE_RUBRIC_VERSION,
+  } = await import('./lib/changelog-writing-judge.mjs');
+  const transport = gatewayJudgeTransport(process.env.VERCEL_OIDC_TOKEN);
+  results = await evaluateChangelogEntries(entries, transport);
+  const cost = estimateJudgeCost(results);
+  headerMeta = `Judge ${JUDGE_MODEL}, rubric ${JUDGE_RUBRIC_VERSION}. ${results.length} entries, about ${cost.inputTokens + cost.outputTokens} tokens, about $${cost.dollars.toFixed(4)}.`;
+} else {
+  results = entries.map(entry => {
+    const fixes = changelogWritingProblems({
+      headline: entry.headline,
+      lead: entry.lead,
+      audience: entry.audience ?? (mode === 'published' ? audience : 'artists'),
+    });
+    return {
+      entry,
+      status: fixes.length ? 'revise' : 'pass',
+      fixes,
+      verdict: null,
+    };
+  });
+  headerMeta = `Deterministic rules (zero LLM calls). ${results.length} entries.`;
+}
 
-const scoreLine = result =>
-  result.verdict
-    ? Object.entries(result.verdict.scores)
-        .map(([dimension, score]) => `${dimension} ${score}`)
-        .join(', ')
-    : 'no verdict';
-const lines = [
-  `## Changelog writing eval (${mode})`,
-  '',
-  `Judge ${JUDGE_MODEL}, rubric ${JUDGE_RUBRIC_VERSION}. ${results.length} entries, about ${cost.inputTokens + cost.outputTokens} tokens, about $${cost.dollars.toFixed(4)}.`,
-  '',
-];
+const lines = [`## Changelog writing check (${mode})`, '', headerMeta, ''];
 let failed = false;
 if (mode === 'calibrate') {
-  const summary = scoreCalibration(results);
-  failed = !summary.ok;
+  const misses = [];
+  let good = 0;
+  let goodPassed = 0;
+  let bad = 0;
+  let badCaught = 0;
+  for (const result of results) {
+    if (result.entry.expect === 'pass') {
+      good += 1;
+      if (result.status === 'pass') goodPassed += 1;
+      else
+        misses.push({
+          id: result.entry.id,
+          kind: 'false-fail',
+          fixes: result.fixes,
+        });
+    } else {
+      bad += 1;
+      if (result.status === 'revise') badCaught += 1;
+      else
+        misses.push({
+          id: result.entry.id,
+          kind: result.status === 'blocked' ? 'blocked' : 'missed-bad',
+          fixes: result.fixes,
+        });
+    }
+  }
+  failed = misses.length > 0;
   lines.push(
-    `Good entries passed: ${summary.goodPassed}/${summary.good}. Planted bad entries caught: ${summary.badCaught}/${summary.bad}. Judge unreachable: ${summary.blocked}.`,
+    `Good entries passed: ${goodPassed}/${good}. Planted bad entries caught: ${badCaught}/${bad}.`,
     ''
   );
-  for (const miss of summary.misses)
+  for (const miss of misses)
     lines.push(`- MISS ${miss.id} (${miss.kind}): ${miss.fixes.join(' | ')}`);
 } else {
   const revise = results.filter(result => result.status !== 'pass');
@@ -78,11 +117,11 @@ if (mode === 'calibrate') {
     ''
   );
 }
-lines.push('| Entry | Status | Scores | Fixes |', '| --- | --- | --- | --- |');
+lines.push('| Entry | Status | Fixes |', '| --- | --- | --- |');
 for (const result of results) {
   const cell = text => String(text).replaceAll('|', '/').replaceAll('\n', ' ');
   lines.push(
-    `| ${cell(result.entry.id)} | ${result.status}${result.entry.expect ? ` (expect ${result.entry.expect})` : ''} | ${cell(scoreLine(result))} | ${cell(result.fixes.join('; ') || '-')} |`
+    `| ${cell(result.entry.id)} | ${result.status}${result.entry.expect ? ` (expect ${result.entry.expect})` : ''} | ${cell(result.fixes.join('; ') || '-')} |`
   );
 }
 const report = `${lines.join('\n')}\n`;
@@ -93,13 +132,13 @@ const jsonPath = option('--json');
 if (jsonPath)
   writeFileSync(
     jsonPath,
-    `${JSON.stringify({ mode, model: JUDGE_MODEL, rubric: JUDGE_RUBRIC_VERSION, cost, results }, null, 2)}\n`
+    `${JSON.stringify({ mode, deterministic: !useLlmJudge, results }, null, 2)}\n`
   );
 if (failed) {
   console.error(
     mode === 'calibrate'
-      ? '::error::Changelog writing eval calibration failed: a planted bad entry passed, a good entry failed, or the judge was unreachable.'
-      : '::error::Changelog writing eval could not judge every published entry.'
+      ? '::error::Changelog writing check calibration failed.'
+      : '::error::Changelog writing check found entries that need revision.'
   );
   process.exit(1);
 }

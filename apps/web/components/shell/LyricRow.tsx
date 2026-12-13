@@ -127,7 +127,7 @@ export const LyricRow = React.memo(function LyricRow({
               ? 'bg-accent/15 text-accent border border-accent/30'
               : 'text-tertiary-token bg-surface-1 border border-(--app-shell-border) hover:text-primary-token hover:border-accent/40'
           )}
-          title='Stamp this line to the current playhead (Enter)'
+          title='Stamp this line to the current playhead'
         >
           {formatTime(line.startSec)}
         </button>

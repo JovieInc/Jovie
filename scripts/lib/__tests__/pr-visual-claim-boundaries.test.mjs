@@ -3,6 +3,35 @@ import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { assertWaitlistCapture } from '../../../.github/scripts/pr-visual-waitlist-capture.mjs';
 
+test('private launch claim inputs route to the actual artist-confirmation story', () => {
+  const inputs = [
+    'apps/web/lib/claim/finalize.ts',
+    'apps/web/lib/synthetic/private-launch-fixture.mts',
+    'apps/web/lib/synthetic/prodcert-identities.ts',
+  ];
+  const operator =
+    'apps/web/lib/synthetic/provision-private-launch-fixture.server.ts';
+  const route =
+    '/iframe.html?id=features-dashboard-onboarding-onboardingv2steps--artist-confirm&viewMode=story';
+
+  for (const file of inputs) {
+    const plan = routeChangedFiles([file]);
+    assert.equal(plan.shouldReview, true, file);
+    assert.deepEqual(plan.routes, [route], file);
+    assert.equal(plan.missingCoverage, undefined, file);
+  }
+  assert.deepEqual(
+    routeChangedFiles([...inputs, operator]),
+    routeChangedFiles(inputs)
+  );
+  assert.equal(routeChangedFiles([operator]).shouldReview, false);
+
+  const unknown = 'apps/web/lib/synthetic/private-launch-presentation.ts';
+  assert.deepEqual(routeChangedFiles([operator, unknown]).missingCoverage, [
+    { file: unknown, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('claim payment state is non-rendering without exempting neighboring UI', () => {
   const file = 'apps/web/lib/claim/claim-verification.ts';
   assert.deepEqual(routeChangedFiles([file]), {

@@ -33,7 +33,6 @@
   --mf-text-muted: var(--color-text-quaternary-token);
   --mf-hairline: var(--system-b-app-frame-seam);
 
-  border-top: var(--space-px) solid var(--system-b-app-frame-seam);
   background: var(--system-b-bg-page);
   color: var(--color-text-primary-token);
 }

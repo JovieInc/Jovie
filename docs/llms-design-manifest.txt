@@ -590,7 +590,7 @@ These are the production review surfaces. Match their token usage and component 
 - **Release Landing** (`release-landing`) — Canonical smart-link release destination sharing the public shell direction. — family: `features/release`
 - **Dashboard Releases** (`dashboard-releases`) — Canonical authenticated releases workspace and current dashboard review/capture surface. — family: `features/dashboard/organisms/release-provider-matrix`
 - **Dashboard Audience** (`dashboard-audience`) — Canonical authenticated audience CRM workspace mirrored by the public /demo/audience route. — family: `features/dashboard/organisms`
-- **Dashboard Insights** (`dashboard-insights`) — Canonical insights workspace rendered through the shared InsightsPanelView. — family: `features/dashboard/insights`
+- **Dashboard Insights** (`dashboard-insights`) — Audience insights tab inside the Contacts workspace (DashboardAnalytics read model). — family: `features/dashboard/insights`
 - **Settings Profile** (`settings-artist-profile`) — Canonical profile settings surface mirrored by the demo showcase route. — family: `features/dashboard/organisms/settings-profile-section`
 
 ## ESLint Design Guardrails (6 rules)

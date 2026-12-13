@@ -330,7 +330,10 @@ export function RightDrawer({
     isMobile,
     isActiveMobileDrawer
   );
-  useRailFocusReturn(asideRef, !isOpen, 'right', mobileTriggerRef);
+  useRailFocusReturn(asideRef, !isOpen, 'right', {
+    captureOpener: !isMobile,
+    preferredTargetRef: mobileTriggerRef,
+  });
 
   // Handle keyboard events at the document level when drawer is open
   useEffect(() => {

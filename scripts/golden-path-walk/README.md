@@ -29,6 +29,45 @@ A fresh claim that still needs operator proof fails the walk. The live-profile
 step also requires the canary to be eligible for direct public URL visibility
 under the test-profile policy.
 
+### Dedicated launch walk: disabled
+
+Do not use this recorder or its shared artist pool for the dedicated launch
+fixture. The claim-invite sender is closed, and this recorder's teardown
+cannot withdraw a public profile after the recorder dies. A local lock or
+`finally` block is not independent cleanup. Launch selectors stop before the
+browser, database or artifact writer starts; there is no live override.
+
+Before enabling a dedicated walk, require legitimate delivery to the fixed
+recipient, exact target and session-owner checks before writes, and an
+independent withdrawal that survives runner loss and verifies the retained
+fixture is private. Signing in to an operator-prepared account does not certify
+fresh signup. No launch evidence is emitted by this refusal.
+
+### Operator: prepare the private row only
+
+`pnpm --silent --filter @jovie/web launch-fixture:provision --app-user-id <id> --provider-id <id>`
+plans one private, unclaimed synthetic profile. Supply both IDs from independent
+operator records. The fixed mailbox must already belong to the same verified
+Better Auth and free, non-admin internal app account, with a current approved
+waitlist entry and an admin approval record. The command cannot create that
+account, approve it, issue an invitation, or grant proof.
+
+Use only the private connection file, unexpired admission file, expected branch
+name/ID, candidate SHA, protected DB comparison references and `DATABASE_URL`
+from the existing **ephemeral claim-dogfood database** operator lane
+(`.github/workflows/claim-checkout-dogfood.yml`). Run at the admitted checkout
+SHA. No app host, Stripe, auth bypass or outbound keys are required. The
+transaction also checks its database name and server-reported `neon.branch_id`;
+if the endpoint does not expose that, stop. Never substitute staging or
+production, create a branch for this script, or manufacture admission artifacts.
+
+Only after a successful plan, an authorized operator may append `--apply`.
+It inserts one row, with no owner, token, proof, artist ID or public visibility.
+It never edits an existing row, creates related rows, sends mail or starts a
+walk. Repeat application and collisions refuse rather than adopting or
+resetting anything. The isolated branch's existing expiry/disposition owns
+retention. This command does not authorize publishing the fixture.
+
 ## Agents through the /start bot check
 
 Every production agent (cert, demo, QA, walks) uses
