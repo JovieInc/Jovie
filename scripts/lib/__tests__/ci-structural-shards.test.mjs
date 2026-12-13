@@ -111,6 +111,9 @@ describe('lanes coverage matrix legs', () => {
         vi.stubEnv('CI_FAST_STRUCTURAL_LANES', `only:${group}`);
         const started = [];
         await runStructural({
+          // Pin the diff: without it runStructural reads the checkout's own
+          // git diff, so a docs-only head skips the lane and the test goes red.
+          changedFileList: ['apps/web/components/features/profile/Foo.tsx'],
           execute: command => {
             started.push(command);
             return { code: 0, output: '' };
