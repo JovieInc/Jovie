@@ -28,7 +28,8 @@ would ask, with no secrets, customer data or private names.
    prompt.
 2. For a task case, fix the instructions in the skill body. Judge the fix with
    `node scripts/skill-evals/live.mjs --skill <name>`, which runs the agent with
-   and without the skill. It uses Claude usage, so run it once, not in a loop.
+   and without the skill in three paired attempts. It uses the sanctioned eval
+   relay and reports the model and any proxy label.
 3. Run `node scripts/skill-lint.mjs`. Keep the description short and keep the
    body under 500 lines.
 
