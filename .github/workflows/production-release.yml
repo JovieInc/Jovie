@@ -1426,6 +1426,7 @@ jobs:
         env:
           EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
           PRODUCTION_DEPLOYMENT_URL_B64: ${{ steps.stage-production.outputs.production_deployment_url_b64 }}
+          RELEASE_BROWSER_TRAFFIC_DEPLOYMENT_ID: ${{ steps.stage-production.outputs.production_deployment_id }}
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
@@ -2688,14 +2689,26 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       - uses: ./.github/actions/setup-node-pnpm
+      - name: Checkout trusted rotation veto
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: promotion-gate-tooling
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Roll back explicitly to recorded previous deployment
         id: rollback
         env:
           PREVIOUS_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.previous_production_deployment_id }}
           CURRENT_PRODUCTION_DEPLOYMENT_ID: ${{ needs.promote-production.outputs.production_deployment_id }}
+          AUTHORIZED_PREDECESSOR_SHA: ${{ inputs.predecessor_sha }}
+          PRODUCTION_CONFIG_STATE: ${{ vars.PRODUCTION_CONFIG_STATE }}
+          PRODUCTION_REBUILD_REQUEST_PATH: ${{ runner.temp }}/production-rebuild-request.json
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           set -euo pipefail
           [[ "$PREVIOUS_PRODUCTION_DEPLOYMENT_ID" == dpl_* ]] || {
@@ -2710,6 +2723,7 @@ jobs:
             echo "::error::Rollback target must differ from the failed deployment."
             exit 1
           fi
+          node promotion-gate-tooling/.github/scripts/rollback-rotation-veto.mjs
 
           # Keep ownership proof and mutation in one step. The caller's fixed
           # production-mutation lease blocks every newer production generation
@@ -2759,6 +2773,26 @@ jobs:
           echo "::error::Rollback command completed but canonical production did not converge to the recorded previous deployment."
           exit 1
 
+      - name: Preserve the rotation veto recovery request (no dispatch)
+        if: ${{ !cancelled() && steps.rollback.outputs.rotation_veto_fingerprint != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-rebuild-request-${{ steps.rollback.outputs.rotation_veto_fingerprint }}
+          path: ${{ runner.temp }}/production-rebuild-request.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: File one incident for the rotation cutoff veto
+        if: ${{ !cancelled() && steps.rollback.outputs.rotation_veto_fingerprint != '' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          REMEDIATION_MODE: monitor
+          REMEDIATION_FINGERPRINT: production-rollback-cutoff-${{ steps.rollback.outputs.rotation_veto_fingerprint }}
+          REMEDIATION_SOURCE: production-release.yml
+          REMEDIATION_CONCLUSION: failure
+          REMEDIATION_DETAIL: Recorded rollback destination predates the 2026-12-09 Neon leak-triggered credential rotation or has unproven immutable age. No alias write; see the rebuild-request artifact.
+          REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node promotion-gate-tooling/scripts/remediation-signal-intake.mjs
 
   remediation-vercel-deploy:
     name: File Vercel production deploy remediation
