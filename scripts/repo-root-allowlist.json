@@ -5,6 +5,7 @@
   "note": "Every tracked top-level file or directory must be listed here. New root entries fail scripts/repo-hygiene-guard.mjs; put docs under docs/ or canon/, scripts under scripts/, and evidence outside git. Adding an entry is a reviewed policy change.",
   "entries": [
     ".agents",
+    ".capy",
     ".claude",
     ".claude-plugin",
     ".coderabbit.yaml",
