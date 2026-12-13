@@ -34,10 +34,15 @@
  *    - Max staleness: 2-5 minutes (Redis TTL)
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-// The beforeEach hooks below transform and import the gate.ts module graph
-// per test; under sharded/loaded runners that exceeds the 5s default hook
+vi.mock('@/lib/auth/request-session', () => ({}));
+vi.mock('@/lib/billing/price-lock.server', () => ({}));
+vi.mock('@/lib/auth/dev-test-auth.server', () => ({}));
+vi.mock('@/lib/waitlist/settings', () => ({}));
+
+// The beforeAll hooks below transform and import the gate.ts module graph
+// per suite; under sharded/loaded runners that exceeds the 5s default hook
 // timeout, so give the hooks explicit headroom.
 vi.setConfig({ hookTimeout: 30_000 });
 
@@ -50,7 +55,7 @@ describe('checkUserStatus', () => {
   let checkUserStatus: typeof import('@/lib/auth/status-checker').checkUserStatus;
   let CanonicalUserState: typeof import('@/lib/auth/gate').CanonicalUserState;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     vi.resetModules();
 
     // Mock server-only to prevent import error
@@ -205,7 +210,7 @@ describe('resolveProfileState', () => {
   let isProfileComplete: typeof import('@/lib/auth/profile-state-resolver').isProfileComplete;
   let CanonicalUserState: typeof import('@/lib/auth/gate').CanonicalUserState;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     vi.resetModules();
 
     vi.doMock('server-only', () => ({}));
@@ -453,7 +458,7 @@ describe('proxy-state user state determination', () => {
 describe('sanitizeRedirectUrl', () => {
   let sanitizeRedirectUrl: typeof import('@/lib/auth/constants').sanitizeRedirectUrl;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     vi.resetModules();
     const mod = await import('@/lib/auth/constants');
     sanitizeRedirectUrl = mod.sanitizeRedirectUrl;
@@ -508,7 +513,7 @@ describe('gate.ts utility functions', () => {
   let requiresRedirect: typeof import('@/lib/auth/gate').requiresRedirect;
   let getRedirectForState: typeof import('@/lib/auth/gate').getRedirectForState;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     vi.resetModules();
 
     vi.doMock('server-only', () => ({}));
@@ -862,7 +867,7 @@ describe('cache invalidation contract', () => {
 describe('CanonicalUserState enum', () => {
   let CanonicalUserState: typeof import('@/lib/auth/gate').CanonicalUserState;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     vi.resetModules();
 
     vi.doMock('server-only', () => ({}));

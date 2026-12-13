@@ -13,6 +13,12 @@ Done means the outcome works live: `pnpm done:check --pr N`.
 5. Report before/after, exact checks and gaps. Don't infer source, CI, queue,
    deploy or runtime from each other.
 
+## Web unit fork budget (pre-generation, JOV-INV-049)
+
+Use `scripts/lib/ci-vitest-heap.mjs` for both merge-group and Source Validation guard-unit forks. Budget old space plus 512 MiB per fork and reserve up to 4 GiB for the coordinator and OS. On 16 GiB, keep four 2048 MiB forks, not one 3072 MiB heap per CPU.
+
+Before changing a heavy suite, run `CI=true node scripts/vitest-heap-growth-audit.mjs <web-test-filter>` before and after with identical filters. It measures post-GC heap change from beforeAll to afterAll, including lazy imports, not peak RSS or proof of a leak. Mock unused dependencies and reuse stable module graphs; reset only for import-time state. Run `node --test scripts/lib/ci-vitest-heap.test.mjs`.
+
 ## Main-push secret scan proof
 
 A main push without exact merge-queue proof must scan its own `push.before..github.sha`, even if a later push advances `main` before the job starts. A skipped job is not scanner evidence: confirm exact queue proof or check that both scanners ran on the pushed range. PR and merge-group scans still enforce their live-ref rules.

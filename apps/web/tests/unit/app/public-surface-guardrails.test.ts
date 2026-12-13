@@ -1,6 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import { validateProductionRobots } from '@/lib/seo/ratchet';
 
+vi.mock('@jovie/ui', () => ({}));
+vi.mock('@/components/marketing', () => ({}));
+vi.mock('@/app/app/(shell)/admin/ops/HudDashboardClient', () => ({}));
+vi.mock('@/lib/admin/founder-funnel', () => ({}));
+vi.mock('@/lib/admin/page-access', () => ({}));
+vi.mock('@/lib/auth/hud', () => ({}));
+vi.mock('@/lib/hud/metrics', () => ({}));
+vi.mock('@/lib/ovie/certifications/golden-path-funnel.server', () => ({}));
+vi.mock('@/lib/ovie/privacy-lock/server', () => ({}));
+vi.mock('@/lib/db', () => ({}));
+
 describe('public surface guardrails', () => {
   it('keeps production robots disallows scoped to safe namespaces', async () => {
     vi.resetModules();
