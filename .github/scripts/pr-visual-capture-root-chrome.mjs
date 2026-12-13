@@ -12,6 +12,7 @@ const ROOT_CHROME = ['/', '/app/chat'];
 const ROOT_CHROME_ROUTES_BY_FILE = new Map([
   ['apps/web/app/layout.tsx', ROOT_CHROME],
   ['apps/web/lib/demo-recording.ts', [...ROOT_CHROME, CLAIM_CAPTURE_ROUTE]],
+  ['apps/web/lib/content-records/site-chrome.defaults.ts', ROOT_CHROME],
   ['apps/web/app/claim/page.tsx', [CLAIM_CAPTURE_ROUTE]],
 ]);
 

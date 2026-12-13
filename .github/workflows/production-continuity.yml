@@ -336,6 +336,8 @@ jobs:
     if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      has_blocker: ${{ steps.drift.outputs.has_blocker }}
     permissions:
       actions: read
       checks: read
@@ -349,7 +351,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-      - name: Record production drift
+      - name: Record report-only production blocker receipt
+        id: drift
         # github-token-budget: 80 calls/run - bounded generation, attempt and annotation reads, plus two main-arrival reads
         env:
           GH_TOKEN: ${{ github.token }}
@@ -361,3 +364,63 @@ jobs:
           path: ${{ runner.temp }}/production-drift.json
           if-no-files-found: error
           retention-days: 14
+
+  dedupe-drift-blocker:
+    name: Persist report-only production blocker receipt
+    needs: observe-drift
+    if: ${{ needs.observe-drift.result == 'success' && needs.observe-drift.outputs.has_blocker == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    concurrency:
+      group: production-drift-blocker-state
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Download this run's drift observation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: production-drift-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/drift-observation
+      - name: Read prior blocker state without fail-open
+        # github-token-budget: 3 calls/run - newest state, producing run, exact ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/drift-state"
+          latest="$(node packages/api-client/cli.ts gh --priority report --once -- api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=production-drift-blocker-state&per_page=100" --jq '([.artifacts[] | select(.name == "production-drift-blocker-state" and (.expired | not))] | sort_by(.created_at,.id) | last | [.id,.workflow_run.id] | @tsv) // empty')"
+          read -r artifact_id writer_run <<< "$latest"
+          if [ -z "$artifact_id" ]; then
+            printf '{"version":1,"blockers":{}}\n' > "$RUNNER_TEMP/drift-state/previous.json"
+          else
+            [[ "$artifact_id" =~ ^[0-9]+$ && "$writer_run" =~ ^[0-9]+$ ]]
+            writer="$(node packages/api-client/cli.ts gh --priority report --once -- api "repos/${GITHUB_REPOSITORY}/actions/runs/${writer_run}" --jq 'select(.head_branch == "main" and .head_repository.id == .repository.id) | .path')"
+            [ "$writer" = ".github/workflows/production-continuity.yml" ]
+            node packages/api-client/cli.ts gh --priority report --once -- api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}/zip" > "$RUNNER_TEMP/drift-state/previous.zip"
+            entry="$(unzip -Z1 "$RUNNER_TEMP/drift-state/previous.zip" | grep -Fx 'production-drift-blockers.json')"
+            unzip -p "$RUNNER_TEMP/drift-state/previous.zip" "$entry" > "$RUNNER_TEMP/drift-state/previous.json"
+          fi
+      - name: Keep the first receipt unless its cause changed
+        id: dedupe
+        env:
+          PREVIOUS_FILE: ${{ runner.temp }}/drift-state/previous.json
+          OBSERVATION_FILE: ${{ runner.temp }}/drift-observation/production-drift.json
+          STATE_FILE: ${{ runner.temp }}/drift-state/production-drift-blockers.json
+        run: node .github/scripts/production-drift-dedupe.mjs
+      - name: Preserve deduplicated blocker state
+        if: ${{ steps.dedupe.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-drift-blocker-state
+          path: ${{ runner.temp }}/drift-state/production-drift-blockers.json
+          if-no-files-found: error
+          retention-days: 90

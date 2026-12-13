@@ -23,6 +23,9 @@ vi.hoisted(() => {
 vi.mock('@/lib/auth/session', () => ({
   getSessionContext: mockGetSessionContext,
 }));
+vi.mock('@/lib/auth/cached', () => ({
+  getOptionalAuth: async () => ({ userId: 'user_123' }),
+}));
 vi.mock('@/lib/db', () => ({
   db: {
     select: mockDbSelect,
@@ -63,6 +66,7 @@ vi.mock('@/lib/discography/queries', () => ({
   getReleasesForProfile: mockGetReleasesForProfile,
 }));
 
+import { GET } from '@/app/api/extension/summary/route';
 import { buildExtensionSummary } from '@/lib/extensions/summary';
 
 describe('extension summary', () => {
@@ -128,7 +132,7 @@ describe('extension summary', () => {
   it('treats unsupported pages as unsupported', async () => {
     const summary = await buildExtensionSummary({
       subject: 'user_123',
-      pageUrl: 'https://mail.google.com/mail/u/0/#inbox',
+      pageUrl: new URL('https://mail.google.com/mail/u/0/'),
       pageTitle: 'Home',
     });
 
@@ -149,6 +153,44 @@ describe('extension summary', () => {
     expect(summary.discoverySuggestions).toEqual([]);
   });
 
+  it.each(['distrokid.com', 'example.com'])(
+    'returns an onboarding empty state without reading creator data for %s',
+    async host => {
+      mockGetSessionContext.mockImplementationOnce(async options => {
+        if (options.requireProfile) throw new Error('Profile not found');
+        return { profile: null };
+      });
+      const tab = new URL(`https://${host}/new?key=hidden#draft`);
+      tab.username = 'fixture-user';
+      tab.password = 'fixture-password';
+      const params = new URLSearchParams({
+        url: tab.href,
+        subject: 'request-user',
+      });
+      const response = await GET(
+        new Request(`https://jov.ie/api/extension/summary?${params}`)
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.json()).toMatchObject({
+        subject: 'user_123',
+        status: 'unsupported',
+        context: { pageKind: 'unsupported', host, url: `https://${host}/new` },
+        shellCopy: { body: expect.stringContaining('jov.ie/start') },
+        suggestion: null,
+        entities: [],
+        discoverySuggestions: [],
+      });
+      expect(mockGetSessionContext).toHaveBeenCalledWith({
+        clerkUserId: 'user_123',
+        requireProfile: false,
+      });
+      expect(mockGetReleasesForProfile).not.toHaveBeenCalled();
+      expect(mockDbSelect).not.toHaveBeenCalled();
+    }
+  );
+
   it('returns release-only context for a DistroKid page', async () => {
     mockGetReleasesForProfile.mockResolvedValue([
       {
@@ -165,7 +207,7 @@ describe('extension summary', () => {
 
     const summary = await buildExtensionSummary({
       subject: 'user_123',
-      pageUrl: 'https://distrokid.com/new',
+      pageUrl: new URL('https://distrokid.com/new'),
       pageTitle: 'Upload Music',
     });
 
@@ -205,7 +247,7 @@ describe('extension summary', () => {
 
     const summary = await buildExtensionSummary({
       subject: 'user_123',
-      pageUrl: 'https://workstation.awal.com/project/new-create',
+      pageUrl: new URL('https://workstation.awal.com/project/new-create'),
       pageTitle: 'Create New Project',
     });
 
@@ -229,7 +271,7 @@ describe('extension summary', () => {
 
     const summary = await buildExtensionSummary({
       subject: 'user_123',
-      pageUrl: 'https://app.kosignmusic.com/catalog/work-submission/1',
+      pageUrl: new URL('https://app.kosignmusic.com/catalog/work-submission/1'),
       pageTitle: 'Work Submission',
     });
 

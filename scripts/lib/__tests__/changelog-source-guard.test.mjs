@@ -347,8 +347,9 @@ describe('customer changelog marker copy lint', () => {
     ['Faster pages: Live after the next deploy.', 'internal word "deploy"'],
     ['Faster pages: CI now checks them.', 'internal word "CI"'],
     ['New inbox: Behind a feature flag for now.', '"feature flag"'],
-    ['Creator lookup: The API returns channel data.', 'internal word "API"'],
-    ['Creator lookup: A new endpoint is live.', 'internal word "endpoint"'],
+    ['Creator lookup: The API returns channel data.', 'developer term "API"'],
+    ['Creator lookup: A new endpoint is live.', 'developer term "endpoint"'],
+
     ['Steady previews: A regression is gone.', 'internal word "regression"'],
     ['Faster pages: Sessions moved off Redis.', 'internal word "Redis"'],
     ['Clearer errors: Sentry sees fewer.', 'internal word "Sentry"'],

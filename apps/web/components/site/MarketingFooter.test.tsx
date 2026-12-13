@@ -76,9 +76,10 @@ describe('MarketingFooter', () => {
     for (const dead of ['Jovie Card', 'Product Demo', 'CLI', 'Engineering']) {
       expect(screen.queryByRole('link', { name: dead })).toBeNull();
     }
-    expect(
-      screen.getByRole('link', { name: 'Artist profiles' })
-    ).toHaveAttribute('href', '/artist-profiles');
+    expect(screen.getByRole('link', { name: 'Smart links' })).toHaveAttribute(
+      'href',
+      '/smart-links'
+    );
   });
 
   it('renders published columns passed from the content record', () => {
@@ -106,10 +107,8 @@ describe('MarketingFooter', () => {
       '/blog'
     );
     expect(footerColumnTitle('Company')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute(
-      'href',
-      '/pricing'
-    );
+    expect(screen.queryByRole('link', { name: 'Pricing' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Artist profiles' })).toBeNull();
   });
 
   it('renders the full marketing footer when the full-footer flag is enabled', () => {

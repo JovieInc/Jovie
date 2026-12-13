@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "9eda6e26d21aea47687507584f99503138ea6762099f78d4a79116dc589f1769",
-  "at": "2026-12-05T21:33:53.164Z",
-  "ref": "JOV-14114: moved the existing footer grid and spacing to its stylesheet. Chromium rendered /pricing at 1440px and 390px on the local Next dev server (HTTP 200, no horizontal overflow or uncaught page errors); capture.json and full-page PNGs are in the cloud worktree evidence directory."
+  "sha256": "883ae3efe53bbf5a6e95d5aaf6109e115bf602e1e3b1a21222bdf8e394362c62",
+  "at": "2026-12-09T05:07:30.388Z",
+  "ref": "JOV-9832: footer stacks logo above link columns; product column drops duplicate Pricing and audience Artist profiles label; marketing product-updates signup is an inline footer strip. Verified MarketingFooter + site-chrome vitest and changelog-email-signup contract tests."
 }
