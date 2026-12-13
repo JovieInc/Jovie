@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   buildCorpus,
@@ -232,6 +234,67 @@ test('a frontier launch triggers a dream; a non-frontier bump does not', async (
   assert.deepEqual(frontierLaunches(before, opus), [
     { family: 'anthropic:opus', from: 'claude-opus-5.5', to: 'claude-opus-6' },
   ]);
+});
+
+test('Claude and OpenAI launch IDs survive the gate-to-receipt handoff', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'truth-dream-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const beforePath = join(dir, 'before.json');
+  const gateOutput = join(dir, 'gate-output');
+  const modelOutput = join(dir, 'model-output.json');
+  const capacity = JSON.parse(
+    readFileSync('ops/registry/capacity.json', 'utf8')
+  );
+  const families = capacity.modelFamilies.families;
+  const expected = [
+    {
+      family: 'openai:sol',
+      from: 'gpt-0-sol',
+      to: families['openai:sol'].latest,
+    },
+    {
+      family: 'anthropic:opus',
+      from: 'claude-opus-0',
+      to: families['anthropic:opus'].latest,
+    },
+  ];
+  for (const { family, from } of expected) families[family].latest = from;
+  writeFileSync(beforePath, JSON.stringify(capacity));
+  writeFileSync(modelOutput, '{"findings":[]}');
+
+  const env = {
+    ...process.env,
+    LINEAR_API_KEY: '',
+    GITHUB_OUTPUT: gateOutput,
+    GITHUB_STEP_SUMMARY: '',
+  };
+  /** @param {string[]} args @param {NodeJS.ProcessEnv} childEnv */
+  const run = (args, childEnv) =>
+    JSON.parse(
+      execFileSync(process.execPath, ['scripts/truth/dream.mjs', ...args], {
+        encoding: 'utf8',
+        env: childEnv,
+      })
+    );
+
+  const gate = run(['--gate', beforePath], env);
+  assert.equal(gate.launch, true);
+  const launchOutput = readFileSync(gateOutput, 'utf8')
+    .split('\n')
+    .find(line => line.startsWith('launches='));
+  assert.ok(launchOutput);
+  const launches = launchOutput.slice('launches='.length);
+  assert.deepEqual(JSON.parse(launches), expected);
+
+  const receipt = run(['--dry-run', '--model-output', modelOutput], {
+    ...env,
+    DREAM_REASON: gate.reason,
+    DREAM_LAUNCHES: launches,
+  });
+  assert.deepEqual(receipt.launches, expected);
+  assert.equal(receipt.reason, gate.reason);
+  assert.equal(receipt.modelRoute, null);
+  assert.ok(expected.every(launch => launch.to !== receipt.model));
 });
 
 test('the dream calls the sanctioned relay route with a strict schema', async () => {

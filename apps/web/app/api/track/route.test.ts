@@ -14,7 +14,6 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/db', () => ({
-  doesTableExist: async () => false,
   db: {
     select: vi.fn(() => ({
       from: () => ({
@@ -26,9 +25,8 @@ vi.mock('@/lib/db', () => ({
     insert: vi.fn(),
     update: vi.fn(() => ({
       set: (...args: unknown[]) => ({
-        where: () => {
+        where: async () => {
           hoisted.updateCalls.push(args);
-          return { catch: () => undefined };
         },
       }),
     })),
@@ -60,9 +58,6 @@ vi.mock('@/lib/utils/ip-extraction', () => ({
   extractClientIP: () => '203.0.113.10',
 }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
-vi.mock('@/lib/analytics/daily-profile-views', () => ({
-  writeDailyProfileViews: vi.fn(),
-}));
 vi.mock('@/lib/audience/record-audience-event', () => ({
   recordAudienceEvent: vi.fn(),
 }));

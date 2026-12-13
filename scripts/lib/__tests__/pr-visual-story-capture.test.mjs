@@ -33,6 +33,26 @@ describe('rendered visual evidence', () => {
 
   it.each([
     [
+      'apps/web/components/features/opportunity-inbox/OpportunityInboxTourDateRow.tsx',
+      'features-opportunityinbox-opportunityinboxtourdaterow--pending',
+    ],
+    [
+      'apps/web/lib/app-shell/mobile-swipe-target.ts',
+      'organisms-authshell--mobile-three-screen',
+    ],
+  ])(
+    'captures the owning story for mobile gesture source %s',
+    (file, story) => {
+      const routing = routeChangedFiles([file]);
+      expect(routing.routes).toEqual([
+        '/iframe.html?id=' + story + '&viewMode=story',
+      ]);
+      expect(routing.missingCoverage).toBeUndefined();
+    }
+  );
+
+  it.each([
+    [
       'components/features/dashboard/organisms/release-provider-matrix/ReleaseFilterDropdown',
       'dashboard-releases-releasefilterdropdown--keyboard-focus',
     ],

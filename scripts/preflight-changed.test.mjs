@@ -13,6 +13,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { load as yamlLoad } from 'js-yaml';
 import {
+  FETCH_ONLY_PY,
+  PRIVATE_SCAN_PY,
+  privateWorkflowFixture,
+} from './lib/__tests__/preflight-private-data-fixture.mjs';
+import {
   CUSTOMER_MARKER,
   companionChecklist,
   explainShipGate,
@@ -869,7 +874,7 @@ test('private data guard uses an absolute XDG cache when home is unavailable', a
     writeFileSync(home, 'not a directory');
     writeFileSync(
       path.join(repo, '.github/workflows/private-data-guard.yml'),
-      `jobs:\n  guard:\n    uses: JovieInc/ci/.github/workflows/guard.yml@${sha}\n`
+      `jobs:\n  guard:\n    uses: JovieInc/ci/.github/workflows/private-data-guard.yml@${sha}\n`
     );
     writeFileSync(
       path.join(cache, 'jovie-preflight', `private-data-scan-v2-${sha}.py`),
@@ -917,52 +922,6 @@ console.log(JSON.stringify(r));`;
     rmSync(root, { recursive: true, force: true });
   }
 });
-
-const FETCH_ONLY_PY = 'import sys\nsys.exit(0)\n';
-const PRIVATE_SCAN_PY = `import os, pathlib, subprocess, sys
-base = os.environ["PR_BASE_SHA"]
-head = os.environ["HEAD_SHA"]
-assert os.environ["EVENT_NAME"] == "pull_request"
-assert os.environ["FULL_TREE"] == "false"
-assert os.environ["FAIL_ON_FINDINGS"] == "true"
-assert os.environ["EXTRA_PATHS"] == "^fixture-denied/"
-assert os.environ["EXTRA_CONTENT"] == "fixture-extra-content"
-assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == head
-paths = subprocess.check_output(["git", "diff", "--name-only", base, head], text=True).splitlines()
-findings = []
-for name in paths:
-    file = pathlib.Path(name)
-    if name == ".env":
-        findings.append(("env-file", name))
-    if file.is_file() and "PRIVATE_DATA_CANARY" in file.read_text(errors="ignore"):
-        findings.append(("fixture-content", name))
-for rule, name in findings:
-    print(f"private-data-guard rule={rule} file={name}")
-print(f"private-data-guard scanned: {len(findings)} finding(s)")
-sys.exit(1 if findings else 0)
-`;
-
-function privateWorkflowFixture(script = PRIVATE_SCAN_PY) {
-  const step = (name, source) =>
-    [
-      `      - name: ${name}`,
-      '        run: |',
-      "          python3 - <<'PY'",
-      ...source
-        .trimEnd()
-        .split('\n')
-        .map(line => `          ${line}`),
-      '          PY',
-    ].join('\n');
-  return [
-    'jobs:',
-    '  guard:',
-    '    steps:',
-    step('Fetch exact comparison base', FETCH_ONLY_PY),
-    step('Scan for private data', script),
-    '',
-  ].join('\n');
-}
 
 test('private data selector reads the named scan and preserves Python indentation', () => {
   const picked = guardScanScript(yamlLoad(privateWorkflowFixture()));
@@ -1044,15 +1003,36 @@ test('private data preflight scans forbidden changes and ignores fetch-only lega
     const base = rev();
     mkdirSync(path.join(repo, '.github/workflows'), { recursive: true });
     mkdirSync(path.join(repo, 'packages/api-client'), { recursive: true });
+    const workflow = path.join(
+      repo,
+      '.github/workflows/private-data-guard.yml'
+    );
+    for (const uses of [
+      'JovieInc/ci/.github/workflows/private-data-guard.yml@main',
+      `JovieInc/ci/.github/workflows/other.yml@${pin}`,
+    ]) {
+      writeFileSync(workflow, `jobs:\n  guard:\n    uses: ${uses}\n`);
+      const result = await privateDataCheck(repo, env, base);
+      assert.equal(
+        result.code,
+        1,
+        'unexpected guard reference must fail closed'
+      );
+      assert.match(
+        result.out,
+        /must pin the shared private-data-guard workflow/
+      );
+    }
+
     writeFileSync(
-      path.join(repo, '.github/workflows/private-data-guard.yml'),
-      `jobs:\n  guard:\n    uses: JovieInc/ci/.github/workflows/guard.yml@${pin}\n    with:\n      extra-path-patterns: ^fixture-denied/\n      extra-content-patterns: fixture-extra-content\n`
+      workflow,
+      `jobs:\n  other:\n    runs-on: ubuntu-latest\n  guard:\n    uses: JovieInc/ci/.github/workflows/private-data-guard.yml@${pin}\n    with:\n      extra-path-patterns: ^fixture-denied/\n      extra-content-patterns: fixture-extra-content\n`
     );
     // Hermetic stand-in for the budgeted GitHub read, not a real provider call.
     writeFileSync(
       path.join(repo, 'packages/api-client/cli.ts'),
       `import { appendFileSync } from 'node:fs';
-if (!process.argv.includes(${JSON.stringify(`repos/JovieInc/ci/contents/.github/workflows/guard.yml?ref=${pin}`)})) process.exit(78);
+if (!process.argv.includes(${JSON.stringify(`repos/JovieInc/ci/contents/.github/workflows/private-data-guard.yml?ref=${pin}`)})) process.exit(78);
 appendFileSync(${JSON.stringify(fetches)}, 'fetch\\n');
 process.stdout.write(${JSON.stringify(Buffer.from(privateWorkflowFixture()).toString('base64'))});\n`
     );

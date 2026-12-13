@@ -35,7 +35,7 @@ Unknown means measure first.
 ## Required Marketing Proposal Shape
 
 - Current funnel bottleneck:
-- Evidence:
+- Evidence (cite matching ids from the [growth tactic registry](../docs/growth/TACTICS.md)):
 - Audience:
 - Channel:
 - Message hypothesis:
@@ -267,6 +267,7 @@ The executable landing-page copy workflow is in
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-12-05 | Marketing proposals cite evidence from the growth tactic registry (`canon/growth-tactics.jsonl`). | Tim growth tactic registry ask |
 | 2026-10-23 | Each section has one focal point. Plates reserve a named quiet zone for the headline and UI, and text over that zone must meet WCAG 2.2 AA. | Tim focal-point rule |
 | 2026-10-23 | Imagery color rules are also in the UI contract and MKT-D19. Blocking checks are the companion PRs from agent bc-385e97f8. | Tim color rule |
 | 2026-10-23 | Imagery never mixes colors in one image. Gradient falloff is neutral black. Fades and light reveals are a lit wedge, with the rest to black. | Tim color rule |

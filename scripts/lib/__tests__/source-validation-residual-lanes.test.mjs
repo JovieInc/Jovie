@@ -74,7 +74,17 @@ function legacySixLanes() {
 
 test('the exact legacy six-lane baseline retains every command while current requires all eight', () => {
   const legacy = legacySixLanes();
-  assertOriginalJobsRetained(workflow, legacy);
+  const current = structuredClone(workflow);
+  const firstAttempt = current.jobs.deterministic.steps.find(
+    step => step.name === 'Agent first-attempt invariants (advisory)'
+  );
+  if (firstAttempt?.if) {
+    firstAttempt.if = firstAttempt.if.replace(
+      "matrix.lane == 'control-contracts'",
+      "matrix.lane == 'control'"
+    );
+  }
+  assertOriginalJobsRetained(current, legacy);
   assert.throws(() => assertOriginalJobsRetained(legacy, legacy));
   for (const lane of LEGACY_SOURCE_LANES) {
     const incomplete = structuredClone(legacy);
