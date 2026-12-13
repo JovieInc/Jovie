@@ -47,7 +47,7 @@ concurrency:
 jobs:
   golden-path-gates:
     name: Golden Path gate ratchets (JOV-17307)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 6
     permissions:
       actions: read
@@ -384,7 +384,7 @@ jobs:
   # workflow's repair issue and the next green resolves it.
   report-outcome:
     name: Report outcome
-    needs: [measure]
+    needs: [measure, golden-path-gates]
     if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

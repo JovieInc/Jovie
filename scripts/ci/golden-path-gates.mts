@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { runGh } from '../../packages/api-client/gh.ts';
 
 const file = 'docs/metrics/golden-path-gates.json';
 const workflows = [
@@ -25,8 +26,8 @@ type Floors = Record<Metric, number>;
 type Run = { id: number; conclusion: string };
 type Job = { name: string; conclusion: string | null };
 type History = {
-  runs: (workflow: string, limit: number) => Run[];
-  jobs: (id: number) => Job[];
+  runs: (workflow: string, limit: number) => Promise<Run[]> | Run[];
+  jobs: (id: number) => Promise<Job[]> | Job[];
 };
 const metrics = Object.keys(windows) as Metric[];
 
@@ -45,15 +46,17 @@ export function validate(floors: Floors, previous?: Floors) {
   }
 }
 
-export function measure(history: History) {
+export async function measure(history: History) {
   const samples = Object.fromEntries(
     metrics.map(key => [key, new Array<string>()])
   ) as Record<Metric, string[]>;
   for (const key of workflows) {
-    samples[key] = history.runs(key, windows[key]).map(run => run.conclusion);
+    samples[key] = (await history.runs(key, windows[key])).map(
+      run => run.conclusion
+    );
   }
-  for (const run of history.runs('staging-controller', 100)) {
-    const records = history.jobs(run.id);
+  for (const run of await history.runs('staging-controller', 100)) {
+    const records = await history.jobs(run.id);
     for (const key of Object.keys(jobs) as (keyof typeof jobs)[]) {
       const job = records.find(
         row => row.name === `staging-release / ${jobs[key]}`
@@ -75,7 +78,10 @@ export function measure(history: History) {
   return samples;
 }
 
-export function evaluate(samples: ReturnType<typeof measure>, floors: Floors) {
+export function evaluate(
+  samples: Awaited<ReturnType<typeof measure>>,
+  floors: Floors
+) {
   validate(floors);
   return metrics.map(key => {
     const count = samples[key].length;
@@ -97,17 +103,18 @@ export function evaluate(samples: ReturnType<typeof measure>, floors: Floors) {
   });
 }
 
-function api(path: string, filter: string) {
-  return JSON.parse(
-    execFileSync(
-      'gh',
-      ['api', `repos/{owner}/{repo}/actions/${path}`, '--jq', filter],
-      {
-        encoding: 'utf8',
-        timeout: 15000,
-      }
-    )
+async function api(path: string, filter: string) {
+  const result = await runGh(
+    ['api', `repos/{owner}/{repo}/actions/${path}`, '--jq', filter],
+    { priority: 'report', maxAttempts: 1 }
   );
+  if (result.code !== 0) {
+    process.exitCode = result.code;
+    throw new Error(
+      `GitHub Actions history unavailable for ${path} (exit ${result.code})`
+    );
+  }
+  return JSON.parse(result.stdout);
 }
 
 if (import.meta.main) {
@@ -121,7 +128,7 @@ if (import.meta.main) {
       : undefined;
     validate(floors, previous);
   } else {
-    const samples = measure({
+    const samples = await measure({
       runs: (name, limit) =>
         api(
           `workflows/${name}.yml/runs?status=completed&per_page=${limit}`,

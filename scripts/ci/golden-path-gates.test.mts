@@ -11,9 +11,9 @@ const floors = {
   stagingWalk: 1,
 };
 
-function observe(limit = 100) {
+async function observe(limit = 100) {
   const queried: number[] = [];
-  const samples = measure({
+  const samples = await measure({
     runs(name, size) {
       const staging = name === 'staging-controller';
       const green = staging ? 0 : floors[name as keyof typeof floors];
@@ -40,8 +40,8 @@ function observe(limit = 100) {
   return { queried, samples };
 }
 
-test('counts actual jobs independently of the failed parent and stops when both windows fill', () => {
-  const { samples, queried } = observe();
+test('counts actual jobs independently of the failed parent and stops when both windows fill', async () => {
+  const { samples, queried } = await observe();
   assert.equal(queried.length, 18);
   assert.deepEqual(
     evaluate(samples, floors).map(row => row.green),
@@ -50,16 +50,16 @@ test('counts actual jobs independently of the failed parent and stops when both 
   assert.ok(evaluate(samples, floors).every(row => row.status === 'pass'));
 });
 
-test('fails incomplete windows even when the floor is zero', () => {
+test('fails incomplete windows even when the floor is zero', async () => {
   assert.ok(
-    evaluate(observe(10).samples, floors).every(
+    evaluate((await observe(10)).samples, floors).every(
       row => row.status === 'incomplete'
     )
   );
 });
 
-test('flags only regressed metrics and never counts a cancellation as green', () => {
-  const { samples } = observe();
+test('flags only regressed metrics and never counts a cancellation as green', async () => {
+  const { samples } = await observe();
   samples.stagingWalk[15] = 'failure';
   samples['golden-path-nightly'][0] = 'cancelled';
   assert.deepEqual(
