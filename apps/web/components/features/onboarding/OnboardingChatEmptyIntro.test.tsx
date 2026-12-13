@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { ONBOARDING_ENTRY_TITLE } from '@/lib/onboarding/empty-state';
+import {
+  ONBOARDING_ENTRY_TITLE,
+  ONBOARDING_STARTER_SUGGESTIONS,
+} from '@/lib/onboarding/empty-state';
 import type { StartEntryProfile } from '@/lib/onboarding/start-entry-profile';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
@@ -156,6 +159,14 @@ describe('OnboardingChatEmptyIntro states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('sizes the ambient mark through the molecules/JovieMarkSpark owner', () => {
+    const { container } = render(<OnboardingComposerAmbientMark />);
+    const artwork = container.querySelector('svg');
+    expect(artwork).toHaveAttribute('width', '560');
+    expect(artwork).toHaveAttribute('height', '560');
+    expect(artwork?.getAttribute('viewBox')).toBe('0 0 100 100');
+  });
+
   it('walks the blank entry through the default starter suggestions', async () => {
     // Fix B (signup-intent A/B): a blank /start — no homepage intent, no
     // entry profile — must offer the default less-personalized walkthrough
@@ -166,16 +177,22 @@ describe('OnboardingChatEmptyIntro states', () => {
     const { container } = render(
       <OnboardingChatEmptyIntro
         mode='blank'
+        composer={<textarea aria-label='Message' />}
         onSuggestionSelect={onSuggestionSelect}
       />
     );
 
+    const group = screen.getByRole('region', { name: ONBOARDING_ENTRY_TITLE });
     const walkthrough = screen.getByTestId('onboarding-starter-walkthrough');
     const pills = screen.getAllByTestId('onboarding-starter-suggestion');
+    expect(group).toContainElement(walkthrough);
+    expect(group).toContainElement(
+      screen.getByRole('textbox', { name: 'Message' })
+    );
     expect(pills).toHaveLength(4);
     expect(walkthrough).toHaveClass('gap-y-4');
     for (const pill of pills) {
-      expect(pill).toHaveAttribute('data-variant', 'frosted-outline');
+      expect(pill).toHaveAttribute('data-variant', 'tertiary');
     }
     expect(pills.map(pill => pill.textContent)).toEqual([
       'Find My Spotify Artist',
@@ -184,10 +201,11 @@ describe('OnboardingChatEmptyIntro states', () => {
       'Set Up My Link Page',
     ]);
 
-    await user.click(pills[0]!);
-    expect(onSuggestionSelect).toHaveBeenCalledTimes(1);
-    expect(onSuggestionSelect).toHaveBeenCalledWith(
-      "I'm an artist — help me find my Spotify profile."
+    for (const pill of pills) {
+      await user.click(pill);
+    }
+    expect(onSuggestionSelect.mock.calls).toEqual(
+      ONBOARDING_STARTER_SUGGESTIONS.map(({ prompt }) => [prompt])
     );
     await expectNoA11yViolations(container);
     expect(walkthrough).toBeInTheDocument();

@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from '@jovie/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { SmartLinkCreditGroup as CreditGroup } from '@/app/[username]/[slug]/_lib/data';
@@ -56,8 +57,34 @@ export function ReleaseCreditsSection({
     };
   }, [creditsGroups, releaseId]);
 
-  // Don't render the card if still loading or no credits
-  if (loading || !credits || credits.length === 0) return null;
+  if (loading) {
+    const skeleton = (
+      <div
+        className='space-y-2'
+        data-testid='release-credits-skeleton'
+        aria-busy='true'
+      >
+        <Skeleton height='h-3' className='w-16' />
+        <Skeleton height='h-3' className='w-40' />
+      </div>
+    );
+    return variant === 'flat' ? (
+      skeleton
+    ) : (
+      <div
+        className={cn(
+          LINEAR_SURFACE.drawerCardSm,
+          'overflow-hidden rounded-lg border border-subtle bg-surface-1 p-3'
+        )}
+        data-testid='release-credits-card'
+      >
+        {skeleton}
+      </div>
+    );
+  }
+
+  // No credits: the card would only repeat the header, so it renders nothing.
+  if (!credits || credits.length === 0) return null;
 
   // Filter out main_artist since they're already shown in the sidebar header
   const visibleCredits = credits.filter(
@@ -110,7 +137,7 @@ export function ReleaseCreditsSection({
       testId='release-credits-card'
     >
       <div className='p-3'>
-        <p className='mb-2 text-2xs font-[550] uppercase tracking-[0.06em] text-quaternary-token'>
+        <p className='mb-2 text-2xs font-[550] tracking-[0.06em] text-quaternary-token'>
           Credits
         </p>
         {content}

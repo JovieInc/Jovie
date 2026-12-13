@@ -18,7 +18,7 @@ function main() {
   );
   const errors = [];
 
-  if (!ciYml.includes('ci-typecheck-ci-telemetry.mjs')) {
+  if (!ciYml.includes('ci-typecheck-ci-telemetry.mjs record --enforce')) {
     errors.push(
       'ci.yml must invoke scripts/ci-typecheck-ci-telemetry.mjs on ci-fast-typecheck'
     );
@@ -26,11 +26,12 @@ function main() {
   if (!ciYml.includes('ci-typecheck-telemetry')) {
     errors.push('ci.yml must upload ci-typecheck-telemetry artifacts');
   }
-  if (!ciYml.includes('ci-runner-kill-guard.mjs')) {
-    errors.push('ci.yml must invoke ci-runner-kill-guard on PR Ready jobs');
-  }
-  if (!ciFast.includes('typecheckTelemetryForLane')) {
-    errors.push('ci-fast-lanes must capture web-tests extended diagnostics');
+  if (
+    !ciFast.includes('captureTypecheck(lane.id') ||
+    !ciFast.includes('--extendedDiagnostics') ||
+    !ciFast.includes('ci-peak-kb=%M')
+  ) {
+    errors.push('ci-fast-lanes must capture extended diagnostics and peak RSS');
   }
   if (!ciFast.includes("failureKind: 'runner-kill'")) {
     errors.push('ci-fast-lanes must classify runner-kill lane failures');

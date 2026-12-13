@@ -1,6 +1,11 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  captureTypecheck,
   evaluateCiTypecheckRatchet,
   isRunnerKillExitCode,
   logIndicatesRunnerKill,
@@ -9,6 +14,91 @@ import {
 } from '../ci-typecheck-telemetry.mjs';
 
 describe('ci-typecheck-telemetry', () => {
+  it('sums compiler work and records RSS independently of TS heap size', () => {
+    const { typecheckTelemetry } = captureTypecheck(
+      'typecheck',
+      'Instantiations: 30\nCheck time: 1.02s\nMemory used: 500K\nInstantiations: 12\nCheck time: 2s\nci-peak-kb=900'
+    );
+    expect(typecheckTelemetry).toEqual({
+      peakRssKb: 900,
+      diagnostics: { instantiations: 42, checkMs: 3020 },
+    });
+  });
+
+  it('accepts a tests-only diagnostic receipt', () => {
+    const result = captureTypecheck(
+      'web-tests-typecheck',
+      '[web-test-typecheck:diagnostics] {"phase":"after","metrics":{"instantiations":21,"checkMs":400}}\nci-peak-kb=800'
+    );
+    expect(
+      metricsFromLanes({
+        lanes: [
+          { id: 'typecheck', status: 'skipped' },
+          {
+            id: 'web-tests-typecheck',
+            status: 'success',
+            durationMs: 1100,
+            ...result,
+          },
+        ],
+      })
+    ).toMatchObject({
+      wallTimeMs: 1100,
+      peakRssKb: 800,
+      instantiations: 21,
+      checkMs: 400,
+    });
+  });
+
+  it('writes the trend before failing on missing data, breaches or kills', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typecheck-'));
+    try {
+      const lanes = join(dir, 'lanes.json');
+      const trend = join(dir, 'trend.jsonl');
+      const record = doc => {
+        writeFileSync(lanes, JSON.stringify(doc));
+        return spawnSync(
+          process.execPath,
+          [
+            join(import.meta.dirname, '../../ci-typecheck-ci-telemetry.mjs'),
+            'record',
+            '--enforce',
+            '--lanes',
+            lanes,
+            '--output',
+            join(dir, 'latest.json'),
+            '--trend',
+            trend,
+          ],
+          { encoding: 'utf8' }
+        );
+      };
+      expect(record({ reused: true, lanes: [] }).status).toBe(0);
+      const lane = { id: 'typecheck', status: 'success', durationMs: 20 };
+      expect(record({ lanes: [lane] }).stderr).toContain('missing metrics');
+      const measured = {
+        ...lane,
+        ...captureTypecheck(
+          'typecheck',
+          'Instantiations: 2\nCheck time: 0.01s\nci-peak-kb=100'
+        ),
+      };
+      expect(record({ lanes: [measured] }).status).toBe(0);
+      expect(
+        record({ lanes: [{ ...measured, durationMs: 999999 }] }).status
+      ).toBe(1);
+      for (const exitCode of [137, 143]) {
+        const result = record({
+          lanes: [{ ...measured, status: 'failure', exitCode }],
+        });
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain(`exit ${exitCode}`);
+      }
+      expect(readFileSync(trend, 'utf8').trim().split('\n')).toHaveLength(6);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it('detects runner kill exit codes', () => {
     expect(isRunnerKillExitCode(137)).toBe(true);
     expect(isRunnerKillExitCode(143)).toBe(true);

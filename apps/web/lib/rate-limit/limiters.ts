@@ -10,6 +10,10 @@ import { env } from '@/lib/env-server';
 import { RATE_LIMITERS } from './config';
 import { createPlanAwareRateLimiter } from './plan-aware-limiter';
 import {
+  appleMusicLookupLimiter,
+  deezerLookupLimiter,
+} from './provider-egress-limiters';
+import {
   acquisitionCaptureGlobalLimiter,
   acquisitionCaptureIpLimiter,
   handleCheckLimiter,
@@ -1368,6 +1372,8 @@ export function getAllLimiters(): Record<string, RateLimiter> {
     aiChatWeeklyMax: _aiChatWeeklyMaxLimiter,
     bandsintownSync: bandsintownSyncLimiter,
     appleMusicSearch: appleMusicSearchLimiter,
+    appleMusicLookup: appleMusicLookupLimiter,
+    deezerLookup: deezerLookupLimiter,
     musicBrainzLookup: musicBrainzLookupLimiter,
     appleMusicRescanFree: _appleMusicRescanFreeLimiter,
     appleMusicRescanPaid: _appleMusicRescanPaidLimiter,

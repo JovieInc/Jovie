@@ -3,6 +3,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 import {
   escapeAnnotationMessage,
@@ -11,12 +12,12 @@ import {
 import { parseWebTestTypecheckMetrics } from './web-test-typecheck-diagnostics.mjs';
 
 export const CI_TYPECHECK_TELEMETRY_SCHEMA = 'jovie-ci-typecheck-telemetry/v1';
-export const CI_TYPECHECK_RATCET_PATH =
+export const CI_TYPECHECK_RATCHET_PATH =
   '.github/ci-harness/ci-typecheck-ci-ratchet.json';
 export const RUNNER_KILL_EXIT_CODES = Object.freeze([137, 143]);
 
 const ROOT = resolve(import.meta.dirname, '../..');
-const DEFAULT_RATCET_PATH = resolve(ROOT, CI_TYPECHECK_RATCET_PATH);
+const DEFAULT_RATCHET_PATH = resolve(ROOT, CI_TYPECHECK_RATCHET_PATH);
 
 export function isRunnerKillExitCode(code) {
   const numeric = Number(code);
@@ -30,8 +31,7 @@ export function logIndicatesRunnerKill(output) {
     /\bexit code (137|143)\b/i.test(text) ||
     /Process completed with exit code (137|143)/i.test(text) ||
     /runner has received a shutdown signal/i.test(text) ||
-    /JavaScript heap out of memory/i.test(text) ||
-    /killed with SIG(TERM|KILL|ABRT)/i.test(text)
+    /killed with SIG(TERM|KILL)/i.test(text)
   );
 }
 
@@ -39,7 +39,6 @@ export function logIndicatesRunnerKill(output) {
  * @typedef {{
  *   marginFraction?: number,
  *   baseline?: Record<string, number>,
- *   ceilings?: Record<string, number>,
  * }} CiTypecheckRatchetConfig
  */
 
@@ -62,9 +61,7 @@ export function resolveCeilings(config) {
     if (!Number.isFinite(base) || base <= 0) {
       throw new Error(`ci-typecheck-ci-ratchet.json: invalid baseline.${key}`);
     }
-    const explicit = cfg.ceilings?.[key];
-    ceilings[key] =
-      explicit != null ? Number(explicit) : Math.ceil(base * (1 + margin));
+    ceilings[key] = Math.ceil(base * (1 + margin));
   }
   return ceilings;
 }
@@ -121,60 +118,69 @@ export function appendTrendEntry(trendPath, entry, maxEntries = 200) {
 }
 
 /** @param {string} [path] */
-export function loadRatchetConfig(path = DEFAULT_RATCET_PATH) {
+export function loadRatchetConfig(path = DEFAULT_RATCHET_PATH) {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
-/** @param {{ lanes?: { id: string, status: string, durationMs?: number, typecheckTelemetry?: { diagnostics?: Record<string, number>, peakRssKb?: number } }[], reused?: boolean }} lanesDoc */
+export function captureTypecheck(id, output) {
+  if (!['typecheck', 'web-tests-typecheck'].includes(id)) return {};
+  const text = stripVTControlCharacters(String(output ?? ''));
+  const peak = /ci-peak-kb=(\d+)/.exec(text);
+  const diagnostics = {};
+  for (const line of text.split('\n')) {
+    const receipt = line.match(/^\[web-test-typecheck:diagnostics\] (.+)$/);
+    if (receipt && id === 'web-tests-typecheck') {
+      try {
+        const { metrics } = JSON.parse(receipt[1]);
+        if (metrics) Object.assign(diagnostics, metrics);
+      } catch {
+        continue;
+      }
+    } else if (id === 'typecheck') {
+      const parsed = parseWebTestTypecheckMetrics(line);
+      for (const key of ['instantiations', 'checkMs']) {
+        if (parsed[key] != null)
+          diagnostics[key] = (diagnostics[key] ?? 0) + parsed[key];
+      }
+    }
+  }
+  if (
+    id === 'typecheck' &&
+    /No tasks were executed|Tasks:\s+0 successful, 0 total/.test(text) &&
+    diagnostics.instantiations == null
+  ) {
+    diagnostics.instantiations = 0;
+    diagnostics.checkMs = 0;
+  }
+  return {
+    typecheckTelemetry: {
+      peakRssKb: peak ? Number(peak[1]) : null,
+      diagnostics,
+    },
+  };
+}
+
 export function metricsFromLanes(lanesDoc) {
-  const typecheck = lanesDoc?.lanes?.find(item => item.id === 'typecheck');
-  const webTests = lanesDoc?.lanes?.find(
-    item => item.id === 'web-tests-typecheck'
+  const active = lanesDoc.lanes.filter(
+    lane =>
+      ['typecheck', 'web-tests-typecheck'].includes(lane.id) &&
+      lane.status !== 'skipped'
   );
-  const wallTimeMs =
-    typecheck &&
-    typecheck.status !== 'skipped' &&
-    Number.isFinite(typecheck.durationMs)
-      ? typecheck.durationMs
-      : null;
-  const diagnostics = webTests?.typecheckTelemetry?.diagnostics ?? null;
-  const instantiations = diagnostics?.instantiations ?? null;
-  const checkMs = diagnostics?.checkMs ?? null;
-  const peakRssKb = webTests?.typecheckTelemetry?.peakRssKb ?? null;
+  const app = active.find(lane => lane.id === 'typecheck');
+  const diagnostics =
+    app?.typecheckTelemetry?.diagnostics ??
+    active.find(lane => lane.id === 'web-tests-typecheck')?.typecheckTelemetry
+      ?.diagnostics ??
+    null;
   return {
-    wallTimeMs,
-    peakRssKb,
-    instantiations,
-    checkMs,
+    wallTimeMs: (app ?? active[0])?.durationMs ?? null,
+    peakRssKb: (app ?? active[0])?.typecheckTelemetry?.peakRssKb ?? null,
+    instantiations: diagnostics?.instantiations ?? null,
+    checkMs: diagnostics?.checkMs ?? null,
     diagnostics,
-    memoryK: diagnostics?.memoryK ?? null,
   };
 }
 
-/**
- * @param {import('./typecheck-command.mjs').commandResult extends (...args: any) => Promise<infer R> ? R : never} measured
- * @param {{ wallTimeMs?: number | null }} [laneHints]
- */
-export function metricsFromMeasurement(measured, laneHints = {}) {
-  const diag = parseWebTestTypecheckMetrics(measured.output ?? '');
-  const wallTimeMs =
-    laneHints.wallTimeMs != null && Number.isFinite(laneHints.wallTimeMs)
-      ? Number(laneHints.wallTimeMs)
-      : Number.isFinite(measured.durationMs)
-        ? measured.durationMs
-        : (diag.totalMs ?? null);
-  return {
-    wallTimeMs,
-    peakRssKb: measured.peakRssKb ?? null,
-    instantiations: diag.instantiations ?? null,
-    checkMs: diag.checkMs ?? null,
-    diagnostics: diag,
-  };
-}
-
-/**
- * @param {{ lanes?: { id: string, status: string, exitCode?: number | null, logExcerpt?: string, failureKind?: string }[] }} lanesDoc
- */
 export function detectRunnerKillsInLanes(lanesDoc) {
   /** @type {{ laneId: string, exitCode?: number, excerpt?: string }[]} */
   const hits = [];

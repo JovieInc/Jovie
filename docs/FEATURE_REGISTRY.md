@@ -185,10 +185,10 @@ The source defaults below are preserved in this slice.
 
 ### Static marketing controls
 
-| Flag | Source default | Disposition |
-|---|---|---|
-| `SHOW_PRODUCT_DEMO_VIDEO` | `false` | Keep founder gate until approved master, playback certification and founder acceptance (JOV-7208). |
-| `SHOW_PUBLIC_ABOUT_FOOTER_REFRESH` | `false` | Remove presentation fork in favor of supported About/footer content; no blanket enable. |
+None. Launch/core marketing ships live (canon/OPERATING_SYSTEM.md §1.16):
+the demo video routes were deleted until a video is approved (JOV-7208), and
+the About/footer refresh fork was deleted in favor of the published site-chrome
+footer (JOV-16765).
 
 ### Override cleanup and rollback
 

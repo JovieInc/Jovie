@@ -17,9 +17,7 @@ import {
   evaluateCiTypecheckRatchet,
   loadRatchetConfig,
   metricsFromLanes,
-  metricsFromMeasurement,
 } from './lib/ci-typecheck-telemetry.mjs';
-import { commandResult } from './lib/typecheck-command.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -50,99 +48,37 @@ function parseArgs(argv) {
           '.context/ci-typecheck-telemetry/trend.jsonl'
       )
     ),
-    skipMeasure: argv.includes('--skip-measure'),
   };
-}
-
-async function measureWebTypecheckPeak() {
-  return commandResult(
-    [
-      'corepack',
-      'pnpm',
-      '--filter=@jovie/web',
-      'exec',
-      'tsc',
-      '-p',
-      'tsconfig.typecheck.json',
-      '--noEmit',
-      '--incremental',
-      '--tsBuildInfoFile',
-      '.cache/tsbuildinfo-ci-telemetry',
-      '--extendedDiagnostics',
-      '--pretty',
-      'false',
-    ],
-    {},
-    15 * 60 * 1000
-  );
-}
-
-/** @param {string | undefined} lanesPath */
-function readLanes(lanesPath) {
-  if (!lanesPath || !existsSync(lanesPath)) return null;
-  try {
-    return JSON.parse(readFileSync(lanesPath, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
-function typecheckLaneWallMs(lanesDoc) {
-  const lane = lanesDoc?.lanes?.find(item => item.id === 'typecheck');
-  if (!lane || lane.status === 'skipped') return null;
-  return Number.isFinite(lane.durationMs) ? lane.durationMs : null;
 }
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
-  const lanesDoc = options.lanes ? readLanes(options.lanes) : null;
-  const runnerKills = lanesDoc ? detectRunnerKillsInLanes(lanesDoc) : [];
-
-  const reused = lanesDoc?.reused === true;
-  const typecheckRan = typecheckLaneWallMs(lanesDoc) !== null;
-
-  let metrics = lanesDoc
-    ? metricsFromLanes(lanesDoc)
-    : {
-        wallTimeMs: null,
-        peakRssKb: null,
-        instantiations: null,
-        checkMs: null,
-        diagnostics: null,
-      };
-
-  const shouldMeasurePeak =
-    !options.skipMeasure &&
-    process.env.CI === 'true' &&
-    !reused &&
-    typecheckRan &&
-    (metrics.peakRssKb == null ||
-      metrics.instantiations == null ||
-      metrics.checkMs == null) &&
-    existsSync('/usr/bin/time');
-
-  let measured = null;
-  if (shouldMeasurePeak) {
-    measured = await measureWebTypecheckPeak();
-    const fromMeasure = metricsFromMeasurement(measured, {
-      wallTimeMs: metrics.wallTimeMs,
-    });
-    metrics = {
-      wallTimeMs: metrics.wallTimeMs ?? fromMeasure.wallTimeMs,
-      peakRssKb: fromMeasure.peakRssKb ?? metrics.peakRssKb,
-      instantiations: metrics.instantiations ?? fromMeasure.instantiations,
-      checkMs: metrics.checkMs ?? fromMeasure.checkMs,
-      diagnostics: metrics.diagnostics ?? fromMeasure.diagnostics,
-    };
-    if (measured.exitCode !== 0) {
-      console.error(
-        `[ci-typecheck-telemetry] peak measure failed (exit ${measured.exitCode}); telemetry still recorded`
-      );
+  const lanesDoc =
+    options.lanes && existsSync(options.lanes)
+      ? JSON.parse(readFileSync(options.lanes, 'utf8'))
+      : {};
+  const reused = lanesDoc.reused === true;
+  const lanes = lanesDoc.lanes ?? [];
+  const runnerKills = detectRunnerKillsInLanes({ lanes });
+  const metrics = metricsFromLanes({ lanes });
+  const ratchet = evaluateCiTypecheckRatchet(metrics, loadRatchetConfig());
+  const active = lanes.some(
+    lane =>
+      ['typecheck', 'web-tests-typecheck'].includes(lane.id) &&
+      lane.status !== 'skipped'
+  );
+  if (!reused && !lanes.some(lane => lane.id === 'typecheck')) {
+    ratchet.status = 'fail';
+    ratchet.reason = 'missing typecheck lane receipt';
+  } else if (active) {
+    const missing = Object.keys(ratchet.ceilings).filter(
+      key => !Number.isFinite(metrics[key])
+    );
+    if (missing.length) {
+      ratchet.status = 'fail';
+      ratchet.reason = `missing metrics: ${missing.join(', ')}`;
     }
   }
-
-  const ratchetConfig = loadRatchetConfig();
-  const ratchet = evaluateCiTypecheckRatchet(metrics, ratchetConfig);
   const record = {
     schema: CI_TYPECHECK_TELEMETRY_SCHEMA,
     generatedAt: new Date().toISOString(),
@@ -157,13 +93,6 @@ async function main() {
     metrics,
     ratchet,
     runnerKills,
-    measurement: measured
-      ? {
-          exitCode: measured.exitCode,
-          timedOut: measured.timedOut,
-          peakCapture: true,
-        }
-      : null,
   };
 
   mkdirSync(dirname(options.output), { recursive: true });
@@ -185,7 +114,9 @@ async function main() {
     return;
   }
 
-  if (options.enforce && typecheckRan && !reused && ratchet.status === 'fail') {
+  if (options.enforce && ratchet.status === 'fail') {
+    if (ratchet.reason)
+      console.error(`::error title=Typecheck CI ratchet::${ratchet.reason}`);
     for (const breach of ratchet.breaches) {
       console.error(
         `::error title=Typecheck CI ratchet::${breach.key}=${breach.value} exceeds ceiling ${breach.ceiling}`

@@ -1,5 +1,5 @@
 ---
-paths: [".github/workflows/ci.yml", ".github/ci-harness/ci-typecheck-ci-ratchet.json", "scripts/ci-typecheck-ci-telemetry.mjs", "scripts/ci-runner-kill-guard.mjs", "scripts/lib/ci-typecheck-telemetry.mjs"]
+paths: [".github/workflows/ci.yml", ".github/ci-harness/ci-typecheck-ci-ratchet.json", "scripts/ci-typecheck-ci-telemetry.mjs", "scripts/ci-fast-lanes.mjs", "scripts/lib/ci-typecheck-telemetry.mjs"]
 ---
 
 # CI web typecheck telemetry (JOV-17155)
@@ -13,10 +13,10 @@ paths: [".github/workflows/ci.yml", ".github/ci-harness/ci-typecheck-ci-ratchet.
 On each typecheck job:
 
 - **wallTimeMs** — `typecheck` lane wall clock
-- **peakRssKb** — `/usr/bin/time` peak RSS on `@jovie/web` `tsc` when needed (`scripts/ci-typecheck-ci-telemetry.mjs`)
-- **instantiations** / **checkMs** — `WEB_TEST_TYPECHECK_DIAGNOSTICS=1` extended diagnostics on the web-tests lane
+- **peakRssKb** — `/usr/bin/time` maximum process RSS from the same invocation
+- **instantiations** / **checkMs** — summed extended diagnostics from affected compiler tasks. When only web tests run, use their diagnostic receipt and timing. Reused or skipped work is not a measurement.
 
-Artifacts: GitHub Actions artifact `ci-typecheck-telemetry-*` (latest JSON + append-only trend).
+Artifacts: GitHub Actions artifact `ci-typecheck-telemetry-*` (latest JSON + up to 200 observations restored within Actions cache scope).
 
 ## Ratchet harness
 

@@ -18,6 +18,7 @@ import {
   isUnclaimedStructuredCreditProfile,
   markStructuredCreditProfileClaimed,
 } from '@/lib/profile/unclaimed-artist-profile';
+import { isPrivateLaunchFixture } from '@/lib/synthetic/private-launch-fixture.ts';
 
 type ClaimOperationSource =
   | 'token_backed_onboarding'
@@ -60,7 +61,13 @@ async function getClaimTargetProfile(
     .for('update')
     .limit(1);
 
-  if (!profile) {
+  if (
+    !profile ||
+    isPrivateLaunchFixture(
+      profile,
+      profile.settings?.isSyntheticTestProfile === true
+    )
+  ) {
     throw new Error('[CLAIM_NOT_FOUND] Profile not found');
   }
 

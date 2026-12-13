@@ -1,7 +1,7 @@
 'use client';
 
 import { Skeleton } from '@jovie/ui';
-import { Dialog, DialogBody } from '@/components/organisms/Dialog';
+import { Dialog, DialogBody, DialogTitle } from '@/components/organisms/Dialog';
 
 export interface DialogLoadingSkeletonProps {
   readonly open: boolean;
@@ -23,6 +23,7 @@ export function DialogLoadingSkeleton({
 
   return (
     <Dialog open={open} onClose={onClose} size={size}>
+      <DialogTitle className='sr-only'>Loading</DialogTitle>
       <Skeleton height='h-6' className='w-36' />
       <Skeleton height='h-4' className='mt-2 w-72 max-w-full' />
 

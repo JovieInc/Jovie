@@ -10,6 +10,10 @@ const {
   legacyProfileAliasRedirects,
 } = require('./lib/routing/legacy-profile-alias-redirects');
 const {
+  cacheHeaders,
+  staticImageCacheRule,
+} = require('./lib/routing/cache-header-policy');
+const {
   legacyReleaseRedirects,
 } = require('./lib/routing/legacy-release-redirects');
 const {
@@ -261,18 +265,6 @@ const nextConfig = {
       value: 'camera=(self), microphone=(self), geolocation=(self)',
     };
 
-    // Cache control header helpers
-    const cacheHeaders = {
-      noStore: {
-        key: 'Cache-Control',
-        value: 'private, no-cache, no-store, must-revalidate',
-      },
-      revalidate: {
-        key: 'Cache-Control',
-        value: 'public, max-age=0, must-revalidate',
-      },
-    };
-
     // When several rules set the same key for one path, the LAST rule wins.
     // Keep health identity routes AFTER the general /api rule so their
     // CDN-level no-store headers always apply (JOV-1958: stale public
@@ -326,6 +318,14 @@ const nextConfig = {
           ...healthNoStoreHeaders,
           { key: 'Vary', value: 'Authorization, Cookie' },
         ],
+      },
+      // Static marketing and product imagery caches in the browser for a year
+      // (lib/routing/static-asset-cache.js). The image optimizer inherits the
+      // source file's Cache-Control, so this is also what stops /_next/image
+      // from re-requesting every variant of a screenshot on each view.
+      {
+        source: staticImageCacheRule.source,
+        headers: [...securityHeaders, ...staticImageCacheRule.headers],
       },
       // Homepage is content-negotiated (HTML vs Markdown). Do not mark it
       // immutable: a year-long HTML object cannot safely mix with Accept.
@@ -452,10 +452,6 @@ const nextConfig = {
         destination: '/app/settings/account',
       },
       {
-        source: '/app/settings/notifications',
-        destination: '/app/settings/account',
-      },
-      {
         source: '/app/settings/delete-account',
         destination: '/app/settings/data-privacy',
       },
@@ -567,17 +563,11 @@ const nextConfig = {
       // before the Node proxy. The catch-all resolver remains for collisions
       // via `?alias-content=1` or the `jovie_alias_content` hold cookie.
       ...legacyProfileAliasRedirects(),
-      // Old /tips landing page redirect
-      {
-        source: '/tips',
-        destination: '/pay',
-        permanent: true,
-      },
-      {
-        source: '/directory',
-        destination: '/artists',
-        permanent: true,
-      },
+      { source: '/tips', destination: '/pay', permanent: true },
+      { source: '/directory', destination: '/artists', permanent: true },
+      // JOV-16765: the demo video never shipped, so these always went to /product.
+      { source: '/demo/video', destination: '/product', permanent: false },
+      { source: '/demovideo', destination: '/product', permanent: false },
       // Consolidate the singular marketing alias onto the canonical lander.
       // Use an explicit 301 for search engines and existing inbound links.
       {

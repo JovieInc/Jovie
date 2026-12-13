@@ -27,6 +27,7 @@ The harness, not the model, owns:
 | Execution attempts: stable action phases fence boundary replay. The dual-format reader supports immutable candidate ownership and terminal recovery; its incompatible writer remains disabled pending verified reader/writer readiness. Enabled recovery publishes only the reserved winner and seals unknown boundaries without another attempt or grant | `execution_attempt.py` |
 | One open PR per issue: branch or `linear-issue-id` marker; an unreadable PR list claims nothing | `in_flight_issues()` |
 | Per-agent WIP cap (Tim 2026-11-22, finish before starting; supersedes the 2026-10-12 no-ceiling rule): a lane whose unheld open PRs fill its `pr-wip-policy.json` cap takes no new issue (`wip-cap`, with the PRs to land first) and spends its seats on repairs, which never consult the cap; `claude/` is capped on the lane's own dated PRs. Quota and CI capacity still gate first | `new_issue_budget()`, `pr_wip.admit()` |
+| Claim-key admission (JOV-17144): **Admit by claim key. Size each sub-lane from live idle seats. Gate a publish only on a conflict on the same claim key.** Marketing and design code sub-lanes use `live_idle_seats()` instead of a static Todo depth; `priority_admission` skips a candidate when another issue already holds its claim key; `pr-open` embeds `<!-- work-claim-key:… -->` and marketing-surface publishes bypass producer `wip-cap` unless another open PR owns the same key. Homepage composition (`HomepageEditorial.tsx`, `(home)/`) is one key; other homepage/marketing section components are separate keys (`lane_claim_key.py`) | `claim_admission.py`, `priority_admission.py`, `pr_wip.admit()`, doctor `claim-admission` |
 | Workstreams: one classifier for intake and backlog (`ws:<key>` label override, else ordered rules); exact normalized-title duplicates admit only the oldest (`duplicate-candidate:<JOV>`); order = explicit Urgent → dispatch-next in the admitted pool → tier (aged or CI/Symphony-throughput) → aged priority → workstream rank → age | `workstreams.py`, `pool_rejections()`, `admission_order()` |
 | File-overlap admission: declared paths, then the workstream map, are compared with the cached open-PR inventory and In Progress lane tasks; hot control-plane and duplicate migration-number collisions wait, shared/generated files sequence, other overlaps flag | `file_overlap.py`, `overlap_inventory()` |
 | Hotspot admission (JOV-7708): an issue whose predicted touch set (named file paths, else its workstream area; Symphony-throughput = the lanes harness) hits a hotspot an open, non-parked PR holds waits as `hotspot-held:<path>#<pr>`. Hotspots = a static seed (lanes harness, `code-flags.ts`, command/product-truth registries, `node-environment-files.json`, `destructive-red-drift.baseline.json`) plus any file two open PRs touch; an unreadable file list admits ungated | `pool_rejections()`, `hotspot_holds()`, `open_hotspot_holds()` |
@@ -960,6 +961,22 @@ Needs-human, obsolete and ladder-exhausted share one PR comment marked
 `<!-- symphony-surface pr=N head=SHA -->`. Hold nags are at most one per PR per head per 24h.
 Escalating, ladder-exhausted and surfaced PRs count toward the terminal cap (`slots × 4`)
 via `lane-fix-escalating` / `lane-fix-exhausted`.
+
+The existing `gem:lanes-tick` runs escalation reconciliation when due (by default every
+1,800 seconds). The six-hour progress window uses the newest timestamp from the exact current
+head commit, pending escalation, or rung for that head. Labels, comments, and other heads do
+not restart it. `updatedAt` is a fallback only when the head is valid and those timestamps are
+unavailable. A failed labeled-PR read does not advance the reconcile stamp; missing head
+identity, unreadable commit data, or a nonempty commit list that does not contain the head
+leaves that PR untouched and records the reason in the stamp.
+
+For a reconciliation repair, verify red/green with the existing
+`lanes-selftest-changed-tests` guard and `scripts/tests/test_escalation_reconcile.py`. To close
+the runtime ticket, match the installed Gem bundle digest/source revision and the PR's current
+head to the action in `runs/escalation-reconcile.jsonl`. For a bot-touched stalled head,
+require `progressAgeS` with a current-head `progressSource` (not `updatedAt`) and the applied
+`disposition` within one due interval of eligibility. The next ordinary reconcile stamp must
+confirm no repeat or error.
 
 Non-PR intake files one Linear issue immediately (JOV-13077, Tim 2026-11-19: Linear is the
 single source of truth): one issue per fingerprint, labeled `remediation`, `agent-ready` and

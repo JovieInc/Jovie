@@ -13,7 +13,7 @@ Before the first generated line, load this core and every shard the task needs; 
 
 Never fix a problem with only a guardrail at one layer. Fix code that generates the behavior, architecture that permits it, process/review that let it ship, and the invariant/check that should have caught it. [JOV-16988](https://linear.app/jovie/issue/JOV-16988).
 
-CI web typecheck on `ci-fast (typecheck)` must record wall time, peak RSS, and extended diagnostics every run, enforce `.github/ci-harness/ci-typecheck-ci-ratchet.json`, and fail loud on runner exit **137**/**143** (see `.claude/rules/ci-typecheck-telemetry.md`, `JOV-INV-048`).
+**Lanes admission (JOV-17144):** Admit by claim key. Size each sub-lane from live idle seats. Gate a publish only on a conflict on the same claim key.
 
 ## Task essentials
 
@@ -21,6 +21,7 @@ CI web typecheck on `ci-fast (typecheck)` must record wall time, peak RSS, and e
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
 - Before publication follow `docs/PR_FLOW.md`: coherent draft ([workflow](docs/agents/workflow.md)).
+- Finish line: after UI changes run `pnpm eyes:check` and put its `--pr-note` receipt in the PR body (advisory; `--review` only after approved synthetic-screenshot egress).
 - Launch/core ships live (OS §1.16); routine GitHub/Linear writes are pre-approved ([FLEET](canon/FLEET.md#routine-writes)).
 
 ## Release rings

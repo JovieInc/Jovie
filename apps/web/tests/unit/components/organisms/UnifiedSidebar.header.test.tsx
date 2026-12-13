@@ -127,9 +127,9 @@ describe('UnifiedSidebar header', () => {
       .getByTestId('sidebar-whats-new')
       .closest('[data-sidebar-dock]');
     expect(dock).toBeInTheDocument();
-    expect(dock).not.toContainElement(
-      screen.getByRole('link', { name: 'Back to App' })
-    );
+    for (const link of screen.getAllByRole('link', { name: 'Back to App' })) {
+      expect(dock).not.toContainElement(link);
+    }
   });
 
   it('keeps the operator inbox and its badge out of the customer sidebar', () => {
@@ -277,7 +277,7 @@ describe('UnifiedSidebar header', () => {
         sidebarDefaultOpen: false,
       });
       const logos = container.querySelectorAll(
-        `[data-brand-variant="${variant}"]`
+        `[data-sidebar-o-presence] [data-brand-variant="${variant}"]`
       );
       expect(logos).toHaveLength(1);
       expect(
@@ -292,7 +292,7 @@ describe('UnifiedSidebar header', () => {
     }
   );
 
-  it('shows the brand wordmark for admins without a header workspace switcher', () => {
+  it('keeps workspace wordmarks out of the header for admins', () => {
     electronRuntimeMock.isElectronRuntime = false;
     renderUnifiedSidebar({
       pathname: APP_ROUTES.DASHBOARD,
@@ -303,7 +303,7 @@ describe('UnifiedSidebar header', () => {
     expect(
       screen.queryByRole('button', { name: /Switch Workspace:/ })
     ).not.toBeInTheDocument();
-    expect(screen.getByText('Jovie')).toBeInTheDocument();
+    expect(screen.queryByText('Jovie')).not.toBeInTheDocument();
   });
 
   it('does not expose a header workspace switcher to non-admins', () => {
@@ -324,7 +324,7 @@ describe('UnifiedSidebar header', () => {
     ).toBeEnabled();
   });
 
-  it('shows the OV wordmark for admins without a header workspace switcher', () => {
+  it('keeps the OV wordmark out of the header for admins', () => {
     const { container } = renderUnifiedSidebar({
       pathname: APP_ROUTES.OV,
       section: 'ov',
@@ -335,8 +335,12 @@ describe('UnifiedSidebar header', () => {
     expect(
       screen.queryByRole('button', { name: /Switch Workspace:/ })
     ).not.toBeInTheDocument();
-    expect(screen.getByText('OV')).toBeInTheDocument();
-    expect(container.querySelector('[data-brand-variant="ov"]')).not.toBeNull();
+    expect(screen.queryByText('OV')).not.toBeInTheDocument();
+    expect(
+      container.querySelector(
+        '[data-sidebar-o-presence] [data-brand-variant="ov"]'
+      )
+    ).not.toBeNull();
   });
 
   it('draws the OV O once, in the footer, with no header glyph', () => {

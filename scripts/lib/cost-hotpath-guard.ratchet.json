@@ -37,7 +37,7 @@
     "force-dynamic|apps/web/app/[username]/contact/page.tsx": 1,
     "force-dynamic|apps/web/app/[username]/feed.xml/route.ts": 2,
     "force-dynamic|apps/web/app/[username]/llms.txt/route.ts": 2,
-    "force-dynamic|apps/web/app/[username]/opengraph-image.tsx": 1,
+    "force-dynamic|apps/web/app/[username]/opengraph-image/route.tsx": 1,
     "force-dynamic|apps/web/app/[username]/pay/page.tsx": 1,
     "force-dynamic|apps/web/app/[username]/shop/page.tsx": 2,
     "force-dynamic|apps/web/app/a/[handle]/[slug]/page.tsx": 1,

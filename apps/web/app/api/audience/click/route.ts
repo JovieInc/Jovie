@@ -14,6 +14,7 @@ import {
   resolveAudienceClickObjectType,
   resolveAudienceClickVerb,
 } from '@/lib/audience/click-event-helpers';
+import { audienceMemberInProfile } from '@/lib/audience/member-scope';
 import { recordAudienceEvent } from '@/lib/audience/record-audience-event';
 import { type DbOrTransaction, db } from '@/lib/db';
 import { audienceMembers, clickEvents } from '@/lib/db/schema/analytics';
@@ -74,7 +75,7 @@ async function findAudienceMember(
         tags: audienceMembers.tags,
       })
       .from(audienceMembers)
-      .where(eq(audienceMembers.id, explicitId))
+      .where(audienceMemberInProfile(explicitId, profileId))
       .limit(1);
 
     if (result) {
@@ -414,7 +415,7 @@ export async function POST(request: NextRequest) {
           spotifyConnected:
             (member.spotifyConnected ?? false) || linkType === 'listen',
         })
-        .where(eq(audienceMembers.id, member.id));
+        .where(audienceMemberInProfile(member.id, profileId));
 
       await recordAudienceEvent(tx, {
         creatorProfileId: profileId,
