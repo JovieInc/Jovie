@@ -218,7 +218,11 @@ export const LANES_RETRY_FUNCTION =
 
 /** @param {{ id: string, files: readonly string[], keyword?: string }} shard */
 const lanesCoverageShard = ({ id, files, keyword }) =>
-  `{ lanes_log="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.log"; PYTEST_ADDOPTS=-rf COVERAGE_FILE="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.coverage" python3 -m coverage run --branch -m pytest ${files.join(' ')} -q -p no:cacheprovider --basetemp="\${RUNNER_TEMP:-/tmp}/jovie-lanes-pytest-${id}"${keyword ? ` -k "${keyword}"` : ''} --durations=20 > "$lanes_log" 2>&1; lanes_rc=$?; cat "$lanes_log"; lanes_retry ${id} "$lanes_rc" "$lanes_log"; }`;
+  `{ lanes_log="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.log"; lanes_phase_file="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}-tim212.json"; rm -f "$lanes_phase_file"; JOVIE_TIM212_PHASE_FILE="$lanes_phase_file" PYTEST_ADDOPTS=-rf COVERAGE_FILE="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.coverage" python3 -m coverage run --branch -m pytest ${files.join(' ')} -q -p no:cacheprovider --basetemp="\${RUNNER_TEMP:-/tmp}/jovie-lanes-pytest-${id}"${keyword ? ` -k "${keyword}"` : ''} --durations=20 > "$lanes_log" 2>&1; lanes_rc=$?; cat "$lanes_log"; if [ -s "$lanes_phase_file" ]; then python3 -c 'import json, math, sys
+try:
+ d=json.load(open(sys.argv[1], encoding="utf-8")); p=d.get("phases", {}); keys=("fixture_preparation_s", "real_installer_s", "staged_proof_overhead_s", "lane_tests_proof_s", "policy_only_phase_s"); values=[f"{key}={float(p[key]):.3f}" for key in keys if isinstance(p.get(key), (int, float)) and math.isfinite(p[key]) and p[key] >= 0]; print("TIM212_STAGED_PHASE_SECONDS " + " ".join(values)) if values else None
+except Exception:
+ pass' "$lanes_phase_file" || :; fi; lanes_retry ${id} "$lanes_rc" "$lanes_log"; }`;
 
 /**
  * Run one set of lanes coverage shards concurrently, then combine the set's
@@ -253,6 +257,43 @@ export const LANES_PYTEST_FILES = Object.freeze(
     ' '
   )
 );
+
+export const LANE_PYTHON_COVERAGE_INPUTS = new Set([
+  'scripts/hyperagent/hyperagent.py',
+  'scripts/hyperagent/install.py',
+  'scripts/hyperagent/models.json',
+  'scripts/lanes/reason.json',
+  'scripts/tests/test_hyperagent_cli.py',
+  ...[
+    'backlog_admission',
+    'backlog_writer_guard',
+    'lane_runner',
+    'qualification_guard',
+    'pr_events',
+    'remediation',
+    'reason_lane',
+    'reason_dispatch',
+    'reason_publication',
+    'doctor',
+    'hud',
+    'disk_guard',
+    'worktree_sweep',
+    'service_census',
+    'hyperagent_lane',
+    'codex_lane',
+    'devin_free_policy',
+    'execution_attempt',
+    'gh_app_token',
+  ].flatMap(name => [
+    `scripts/lanes/${name}.py`,
+    `scripts/tests/test_${name}.py`,
+  ]),
+  // The merge reader is exercised by the doctor transport/window regressions.
+  'scripts/lanes/merge_evidence.py',
+  // Immutable dependency classification is covered by the real lane gate tests.
+  'scripts/lanes/dependency_diff.py',
+  'scripts/tests/tim212_phase_timing.py',
+]);
 
 const LANES_RUNNER_FILE = 'scripts/tests/test_lane_runner.py';
 /**
