@@ -3370,12 +3370,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (fullStatus !== 0) process.exit(fullStatus);
   }
 
-  const coverageBase = plan.retouchPromptCoverage
-    ? execFileSync('git', ['rev-parse', `${base}^{commit}`], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-      }).trim()
-    : base;
+  const coverageBase =
+    plan.retouchPromptCoverage && explicitFiles
+      ? execFileSync('git', ['rev-parse', `${base}^{commit}`], {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+        }).trim()
+      : base;
   const coverageHead = plan.retouchPromptCoverage
     ? execFileSync('git', ['rev-parse', 'HEAD'], {
         cwd: REPO_ROOT,
