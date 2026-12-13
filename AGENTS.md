@@ -39,6 +39,7 @@ dogfooders, `early_access` cohort, then everyone.
 | Done checks, ship proof, first-attempt CI | [ci-and-checks](docs/agents/ci-and-checks.md) |
 | Observability + Linear dedup | [observability-remediation](docs/agents/observability-remediation.md) |
 | Smart links + `/l/{code}` canaries | [smart-links](docs/agents/smart-links.md) |
+| Unexpected 4xx from jov.ie/staging, firewall, bot check, Vercel config | [vercel-platform](docs/agents/vercel-platform.md) (read live config first) |
 | Shared agent-context index | [agent-context README](docs/agent-context/README.md) |
 | Vercel ecosystem router | [.claude/skills/vercel-ecosystem/SKILL.md](.claude/skills/vercel-ecosystem/SKILL.md) |
 
