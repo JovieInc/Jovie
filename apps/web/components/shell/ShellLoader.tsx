@@ -1,4 +1,5 @@
-import { JovieMarkElectric } from '@/components/atoms/JovieMarkElectric';
+// @coverage-via apps/web/components/shell/__tests__/ShellLoader.test.tsx
+import { JovieMarkElectric } from '@/components/molecules/JovieMarkSpark';
 import { cn } from '@/lib/utils';
 
 // Cinematic ease — same curve used across the shell for layout-revealing
