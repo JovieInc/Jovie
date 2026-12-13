@@ -1,5 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
 import {
@@ -45,6 +46,7 @@ const isRecipient = (to: string) => to === 'all' || MESH_KIND_PATTERN.test(to);
 const KEYCHAIN_SERVICE_PREFIX = 'jovie.mesh.';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
+const MESH_BEARER = /^[A-Za-z0-9._~+/=-]{32,512}$/;
 
 export type MeshKeychain = {
   /** Returns `{account, secret}` for the service, or null when absent. */
@@ -168,6 +170,10 @@ export async function meshCredentials(
   const env = deps.env ?? process.env;
   const token = env.JOVIE_MESH_TOKEN?.trim();
   if (token) {
+    if (!MESH_BEARER.test(token))
+      throw new JovieInputError(
+        'JOVIE_MESH_TOKEN is not a valid mesh credential.'
+      );
     const senderId = env.JOVIE_MESH_SENDER_ID?.trim().toLowerCase() ?? '';
     if (!UUID.test(senderId))
       throw new JovieInputError(
@@ -189,7 +195,7 @@ export async function meshCredentials(
   const stored = await (deps.keychain ?? macKeychain).read(
     `${KEYCHAIN_SERVICE_PREFIX}${senderKind}`
   );
-  if (!stored || !UUID.test(stored.account))
+  if (!stored || !UUID.test(stored.account) || !MESH_BEARER.test(stored.secret))
     throw new JovieInputError(
       `No mesh credential for ${senderKind}. Set JOVIE_MESH_TOKEN or run \`jovie mesh register --kind ${senderKind}\`.`
     );
@@ -388,18 +394,13 @@ const WATCH_SEEN_LIMIT = 500;
 const WATCH_MIN_HOLD_MS = 2_000;
 const WATCH_FALLBACK_PAUSE_MS = 10_000;
 
-const defaultSleep = (ms: number, signal?: AbortSignal) =>
-  new Promise<void>(resolve => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true }
-    );
-  });
+export async function waitForMeshRetry(ms: number, signal?: AbortSignal) {
+  try {
+    await delay(ms, undefined, { signal });
+  } catch (error) {
+    if (!signal?.aborted) throw error;
+  }
+}
 
 /**
  * Hold a long-poll on the caller's own mailbox and emit one line per new
@@ -415,7 +416,7 @@ export async function meshWatch(
 ): Promise<Record<string, unknown>> {
   const emit =
     deps.emit ?? ((line: string) => process.stdout.write(`${line}\n`));
-  const sleep = deps.sleep ?? defaultSleep;
+  const sleep = deps.sleep ?? waitForMeshRetry;
   const clock = () => (deps.now?.() ?? new Date()).toISOString().slice(0, 10);
   const credentials = await meshCredentials(flags, deps);
   const seen = new Set<string>();
@@ -594,11 +595,20 @@ export async function runMesh(
     if (!useHub) return meshWatch(flags, deps);
     // Summer still replies through its legacy mailbox until it consumes the hub.
     const legacy = (deps.env ?? process.env).JOVIE_MESH_LEGACY !== '0';
-    const [result] = await Promise.all([
-      hub.hubWatch(flags, deps),
-      legacy ? meshWatch(flags, deps).catch(() => undefined) : undefined,
-    ]);
-    return result;
+    if (!legacy) return hub.hubWatch(flags, deps);
+    const controller = new AbortController();
+    const signal = deps.signal
+      ? AbortSignal.any([deps.signal, controller.signal])
+      : controller.signal;
+    const legacyWatch = meshWatch(flags, { ...deps, signal }).catch(
+      () => undefined
+    );
+    try {
+      return await hub.hubWatch(flags, { ...deps, signal });
+    } finally {
+      controller.abort();
+      await legacyWatch;
+    }
   }
   if (action === 'status') return hub.hubStatus(flags, deps);
   if (action === 'register') return meshRegister(flags, deps);

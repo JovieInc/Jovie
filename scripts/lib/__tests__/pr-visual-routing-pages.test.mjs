@@ -8,6 +8,7 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 test('captures public pricing when either feature copy source changes', () => {
   for (const file of [
+    'apps/web/lib/billing/offer-truth.ts',
     'apps/web/lib/billing/public-pricing-features.ts',
     'apps/web/lib/entitlements/registry.ts',
   ]) {
