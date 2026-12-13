@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Live skill evals with ablation (JOV-16167): run each task in a skill's case
-// file twice, with the skill's instructions and without them, and grade both
-// answers. A skill earns its place only if it passes and does better than no
-// skill; a skill that scores the same or worse is a candidate to cut.
+// file in paired attempts with and without the skill, and grade each answer.
+// A difference inside the noise band is inconclusive.
 //
 // Calls go through the sanctioned eval route, routing.json caller `dev.evals`
 // (the Workers AI relay on Cloudflare credits, WORKERS_AI_TOKEN), never a
@@ -16,8 +15,7 @@
 //   node scripts/skill-evals/live.mjs --skill copywriting [--out receipt.json]
 //   node scripts/skill-evals/live.mjs --all --max-runs 24 [--out receipt.json]
 //
-// --all refuses to start when its runs (two per task) would pass --max-runs, so
-// a new task can never quietly grow the spend.
+// Both modes default to three repeats and refuse plans over the 24-call cap.
 //
 // Model: the dev.evals caller's first model; SKILL_EVAL_MODEL may pick another
 // model that caller lists. The receipt records the model and the cost. Claude
@@ -37,6 +35,40 @@ import { loadCases } from './route.mjs';
 
 export const RECEIPT_SCHEMA = 'jovie-skill-eval-receipt/v1';
 export const ROUTE_ID = 'dev.evals';
+export const DEFAULT_REPEATS = 3;
+export const MAX_RUNS = 24;
+
+function validateRepeats(repeats) {
+  if (!Number.isSafeInteger(repeats) || repeats < 1) {
+    throw new Error('--repeats must be a positive whole number');
+  }
+}
+
+export function summarizePairs(results) {
+  const count = variant => results.filter(row => row[variant].pass).length;
+  const withSkill = count('with');
+  const withoutSkill = count('without');
+  const pairs = results.length;
+  const lift = (withSkill - withoutSkill) / pairs;
+  // One paired result can shift lift by up to one pass-rate increment.
+  // Cap the heuristic band at 25 points so very small samples can report
+  // a clear separation. This is not a statistical confidence interval.
+  const noiseBand = Math.min(0.25, 1 / pairs);
+  return {
+    summary: {
+      with: withSkill / pairs,
+      without: withoutSkill / pairs,
+      lift,
+      noiseBand,
+    },
+    verdict:
+      Math.abs(lift) <= noiseBand
+        ? 'inconclusive'
+        : lift > 0
+          ? 'earns-its-place'
+          : 'no-lift',
+  };
+}
 const ANSWER_SCHEMA = Object.freeze({
   type: 'object',
   properties: { answer: { type: 'string' } },
@@ -126,14 +158,16 @@ export async function runRelay({ prompt, model, call = callRelay }) {
 
 /**
  * Evaluate every task of one skill, with and without it.
- * @param {{ root?: string, skill: string, model: string, run?: Function }} options
+ * @param {{ root?: string, skill: string, model: string, repeats?: number, run?: Function }} options
  */
 export async function evaluateSkill({
   root = process.cwd(),
   skill,
   model,
+  repeats = DEFAULT_REPEATS,
   run = runRelay,
 }) {
+  validateRepeats(repeats);
   const entry = loadCases({ root }).find(c => c.skill === skill);
   if (!entry) throw new Error(`no case file for ${skill}`);
   const tasks = entry.tasks ?? [];
@@ -145,30 +179,41 @@ export async function evaluateSkill({
   const results = [];
   let costUsd = 0;
   for (const task of tasks) {
-    const row = { id: task.id };
-    for (const variant of ['with', 'without']) {
-      const prompt = buildPrompt({
-        task: task.prompt,
-        skillText: variant === 'with' ? skillText : '',
-      });
-      try {
-        const out = await run({ prompt, model });
-        costUsd += out.costUsd ?? 0;
-        row[variant] = grade(out, task.expect ?? []);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        row[variant] = { pass: false, error: message };
+    const prompts = Object.fromEntries(
+      ['with', 'without'].map(variant => [
+        variant,
+        buildPrompt({
+          task: task.prompt,
+          skillText: variant === 'with' ? skillText : '',
+        }),
+      ])
+    );
+    for (let attempt = 1; attempt <= repeats; attempt += 1) {
+      const row = { id: task.id, attempt };
+      for (const variant of attempt % 2 === 1
+        ? ['with', 'without']
+        : ['without', 'with']) {
+        try {
+          const out = await run({ prompt: prompts[variant], model });
+          costUsd += out.costUsd ?? 0;
+          row[variant] = grade(out, task.expect ?? []);
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          row[variant] = { pass: false, error: message };
+        }
       }
+      results.push(row);
     }
-    results.push(row);
   }
-  const rate = variant =>
-    results.filter(r => r[variant].pass).length / results.length;
-  const summary = { with: rate('with'), without: rate('without') };
+  const { summary, verdict } = summarizePairs(results);
   const errors = results.flatMap(r =>
     ['with', 'without']
       .filter(variant => r[variant].error)
-      .map(variant => `${r.id} ${variant}: ${r[variant].error}`)
+      .map(
+        variant =>
+          `${r.id} attempt ${r.attempt} ${variant}: ${r[variant].error}`
+      )
   );
   return {
     schema: RECEIPT_SCHEMA,
@@ -179,36 +224,44 @@ export async function evaluateSkill({
     proxy: proxyLabel(model),
     ranAt: new Date().toISOString(),
     costUsd,
-    summary: { ...summary, lift: summary.with - summary.without },
+    repeats,
+    summary,
     results,
     errors,
-    verdict:
-      errors.length > 0
-        ? 'error'
-        : summary.with < 1
-          ? 'failing'
-          : summary.with > summary.without
-            ? 'earns-its-place'
-            : 'no-lift',
+    verdict: errors.length > 0 ? 'error' : verdict,
   };
 }
 
 /**
  * Every skill with tasks and the runs they cost, refused past the cap.
- * @param {{ root?: string, maxRuns: number }} options
+ * @param {{ root?: string, maxRuns?: number, repeats?: number, skill?: string }} options
  */
-export function planRuns({ root = process.cwd(), maxRuns }) {
-  if (!Number.isInteger(maxRuns) || maxRuns < 1) {
-    throw new Error('--max-runs must be a positive whole number');
+export function planRuns({
+  root = process.cwd(),
+  maxRuns = MAX_RUNS,
+  repeats = DEFAULT_REPEATS,
+  skill,
+} = {}) {
+  validateRepeats(repeats);
+  if (!Number.isInteger(maxRuns) || maxRuns < 1 || maxRuns > MAX_RUNS) {
+    throw new Error(
+      `--max-runs must be a positive whole number at most ${MAX_RUNS}`
+    );
   }
   const skills = loadCases({ root })
-    .filter(entry => (entry.tasks ?? []).length > 0)
-    .map(entry => ({ skill: entry.skill, runs: entry.tasks.length * 2 }));
+    .filter(
+      entry =>
+        (!skill || entry.skill === skill) && (entry.tasks ?? []).length > 0
+    )
+    .map(entry => ({
+      skill: entry.skill,
+      runs: entry.tasks.length * 2 * repeats,
+    }));
   const runs = skills.reduce((sum, entry) => sum + entry.runs, 0);
   if (skills.length === 0) throw new Error('no case file has tasks to run');
   if (runs > maxRuns) {
     throw new Error(
-      `${runs} runs planned across ${skills.length} skills, over --max-runs ${maxRuns}: raise the cap on purpose or trim tasks`
+      `${runs} runs planned across ${skills.length} skills, over --max-runs ${maxRuns}: reduce --repeats or trim tasks`
     );
   }
   return { skills: skills.map(entry => entry.skill), runs };
@@ -220,21 +273,19 @@ async function main(argv) {
     return index === -1 ? undefined : argv[index + 1];
   };
   const model = pickModel();
-  let skills;
-  if (argv.includes('--all')) {
-    const plan = planRuns({ maxRuns: Number(at('--max-runs')) });
-    const label = proxyLabel(model);
-    console.log(
-      `[skill-evals] ${plan.runs} runs across ${plan.skills.length} skills on ${model}${label ? ` (${label})` : ''}`
-    );
-    skills = plan.skills;
-  } else if (at('--skill')) {
-    skills = [at('--skill')];
-  } else {
+  const skill = at('--skill');
+  if (Boolean(skill) === argv.includes('--all')) {
     throw new Error(
-      'usage: live.mjs --skill <name> | --all --max-runs <n> [--out file]'
+      'usage: live.mjs --skill <name> | --all [--max-runs <n>] [--repeats <n>] [--out file]'
     );
   }
+  const numberAt = flag => (argv.includes(flag) ? Number(at(flag)) : undefined);
+  const repeats = numberAt('--repeats') ?? DEFAULT_REPEATS;
+  const plan = planRuns({ skill, repeats, maxRuns: numberAt('--max-runs') });
+  const label = proxyLabel(model);
+  console.log(
+    `[skill-evals] ${plan.runs} runs across ${plan.skills.length} skills on ${model}${label ? ` (${label})` : ''}`
+  );
   const git = (...args) =>
     execFileSync('git', args, { encoding: 'utf8' }).trim();
   const head = git('rev-parse', 'HEAD');
@@ -243,8 +294,11 @@ async function main(argv) {
   if (trackedChanges())
     throw new Error('skill eval receipts require a clean tracked checkout');
   const receipts = [];
-  for (const skill of skills) {
-    receipts.push({ ...(await evaluateSkill({ skill, model })), head });
+  for (const skill of plan.skills) {
+    receipts.push({
+      ...(await evaluateSkill({ skill, model, repeats })),
+      head,
+    });
   }
   if (git('rev-parse', 'HEAD') !== head || trackedChanges()) {
     throw new Error('checkout changed while generating skill eval receipts');
@@ -256,9 +310,11 @@ async function main(argv) {
     writeFileSync(out, `${JSON.stringify(body, null, 2)}\n`);
   }
   for (const { skill, summary, verdict, proxy, errors } of receipts) {
-    const line = `${proxy ? `[${proxy}] ` : ''}${skill}: with ${summary.with}, without ${summary.without}, ${verdict}${errors.length ? ` (${errors.join('; ')})` : ''}`;
+    const line = `${proxy ? `[${proxy}] ` : ''}${skill}: with pass rate ${summary.with}, without pass rate ${summary.without}, lift ${summary.lift}, noise band ±${summary.noiseBand}, ${verdict}${errors.length ? ` (${errors.join('; ')})` : ''}`;
     if (verdict === 'earns-its-place') {
       console.log(`[skill-evals] ${line}`);
+    } else if (verdict === 'inconclusive') {
+      console.log(`::notice title=skill eval ${skill}::${line}`);
     } else {
       console.log(`::error title=skill eval ${skill}::${line}`);
       process.exitCode = 1;

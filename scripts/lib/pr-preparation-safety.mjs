@@ -128,7 +128,7 @@ const checkName = check =>
     .replace(/^CI\s*\/\s*/iu, '')
     .trim();
 
-function requiredChecksGreen(checks = []) {
+export function requiredChecksSettledGreen(checks = []) {
   if (checks.some(check => ACTIVE.has(checkState(check)))) return false;
   return REQUIRED_CHECKS.every(name => {
     const matches = checks.filter(check => checkName(check) === name);
@@ -137,6 +137,10 @@ function requiredChecksGreen(checks = []) {
       !matches.some(check => FAILED.has(checkState(check)))
     );
   });
+}
+
+function requiredChecksGreen(checks = []) {
+  return requiredChecksSettledGreen(checks);
 }
 
 export function evaluateEligibility({ entry, plan, pr, livePolicy }) {

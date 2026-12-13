@@ -24,7 +24,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // The CLI runs from the checkout root; Source Validation may load this file
@@ -40,7 +40,7 @@ const WEB = 'apps/web/';
  * (JOV-16231 / invariants-REPORT #1.)
  */
 export const WEB_SOURCE_READ_GUARD_INPUTS =
-  /^(?:apps\/(?:web|console)\/|packages\/|scripts\/|\.github\/workflows\/|canon\/|ops\/|config\/|docs\/|(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|\.nvmrc|\.node-version|repository-docs\.json|README\.md|AGENTS\.md|DESIGN\.md|CHANGELOG\.md)$)/u;
+  /^(?:apps\/(?:web|console)\/|packages\/|scripts\/|\.github\/(?:workflows|actions|scripts)\/|canon\/|ops\/|config\/|docs\/|(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|\.nvmrc|\.node-version|repository-docs\.json|README\.md|AGENTS\.md|DESIGN\.md|CHANGELOG\.md)$)/u;
 
 /** @param {string} file repo-relative changed path */
 export function pathSelectsWebSourceReadGuard(file) {
@@ -100,13 +100,19 @@ function addKey(keys, raw) {
 /**
  * Path keys a test source names.
  * @param {string} source
+ * @param {string} [test]
  * @returns {Set<string>}
  */
-export function pathKeys(source) {
+export function pathKeys(source, test) {
   /** @type {Set<string>} */
   const keys = new Set();
   for (const match of source.matchAll(LITERAL)) addKey(keys, match[2]);
   for (const match of source.matchAll(CALL)) {
+    const relative =
+      /^(?:__dirname|import\.meta\.dirname),\s*(['"])(\.\.?\/[^'"]+)\1$/u.exec(
+        match[1].trim()
+      );
+    if (test && relative) addKey(keys, join(dirname(test), relative[2]));
     /** @type {string[]} */
     const parts = [];
     for (const arg of match[1].split(',').map(part => part.trim())) {
@@ -193,7 +199,7 @@ export function selectSourceReadTests(changed, options = {}) {
   if (changed.length === 0) return [];
   return tests.filter(test => {
     if (changed.includes(test)) return true;
-    const keys = [...pathKeys(readFileSync(join(root, test), 'utf8'))];
+    const keys = [...pathKeys(readFileSync(join(root, test), 'utf8'), test)];
     return changed.some(file => keys.some(key => keyMatches(key, file)));
   });
 }
@@ -248,7 +254,20 @@ async function main(args) {
   const list = args.includes('--list');
   /** @type {string[] | null} */
   let changed = args.filter(arg => !arg.startsWith('--'));
-  if (changed.length === 0) {
+  if (args.includes('--worktree')) {
+    const { changedFiles } = await import('./git-base-ref.mjs');
+    const { mergeBase, files } = changedFiles(
+      REPO_ROOT,
+      process.env.CI_BASE_REF ?? 'origin/main'
+    );
+    changed = mergeBase
+      ? files.flatMap(file =>
+          file.previous_filename
+            ? [file.previous_filename, file.filename]
+            : [file.filename]
+        )
+      : null;
+  } else if (changed.length === 0) {
     const { listAllChangedFiles } = await import('../ci-fast-lanes.mjs');
     // An unreadable diff (null) fails closed onto every source-read test.
     changed = listAllChangedFiles(REPO_ROOT);

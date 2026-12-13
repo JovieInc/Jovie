@@ -1,15 +1,20 @@
 // @vitest-environment node
 
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { promisify } from 'node:util';
+import { brotliCompressSync } from 'node:zlib';
 import { get, put } from '@vercel/blob';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createChatVideoPlaybackUrl } from './video-playback';
+import {
+  createChatVideoPlaybackUrl,
+  materializeChatFfmpeg,
+} from './video-playback';
 
 vi.mock('@vercel/blob', { spy: true });
 vi.mock('server-only', () => ({}));
@@ -162,4 +167,54 @@ describe('chat video playback encoding', () => {
       }
     }
   );
+});
+
+describe('chat ffmpeg payload', () => {
+  const encoder = Buffer.from('#!/bin/sh\nexec "$@"\n');
+
+  async function payload(directory: string, digest?: string) {
+    const payloadPath = join(directory, 'ffmpeg.br');
+    const digestPath = join(directory, 'ffmpeg.sha256');
+    await writeFile(payloadPath, brotliCompressSync(encoder));
+    await writeFile(
+      digestPath,
+      `${digest ?? createHash('sha256').update(encoder).digest('hex')}\n`
+    );
+    return {
+      payloadPath,
+      digestPath,
+      targetPath: join(directory, 'runtime', 'ffmpeg'),
+    };
+  }
+
+  it('expands the payload into an executable pinned by its digest', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'chat-ffmpeg-payload-'));
+    try {
+      const paths = await payload(directory);
+      await expect(materializeChatFfmpeg(paths)).resolves.toBe(
+        paths.targetPath
+      );
+      expect((await readFile(paths.targetPath)).equals(encoder)).toBe(true);
+      expect((await stat(paths.targetPath)).mode & 0o777).toBe(0o755);
+      // A second call on the same instance reuses what already landed.
+      await expect(materializeChatFfmpeg(paths)).resolves.toBe(
+        paths.targetPath
+      );
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses a payload that does not match the staged digest', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'chat-ffmpeg-payload-'));
+    try {
+      const paths = await payload(directory, '0'.repeat(64));
+      await expect(materializeChatFfmpeg(paths)).rejects.toThrow(
+        'does not match its pinned checksum'
+      );
+      await expect(stat(paths.targetPath)).rejects.toThrow();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
 });

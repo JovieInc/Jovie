@@ -23,8 +23,10 @@ describe('CommandPalettePanel', () => {
       'true'
     );
     expect(screen.getByRole('option', { name: /^Work/ })).toBeVisible();
-    expect(screen.getByRole('option', { name: /^Profile/ })).toBeVisible();
-    // Profile takes a slot in the top-five navigation group.
+    expect(screen.getByRole('option', { name: /^Audience/ })).toBeVisible();
+    expect(screen.queryByRole('option', { name: /^Contacts/ })).toBeNull();
+    // Presence Profile and the chat profile panel share the noun; both stay in the nav cap.
+    expect(screen.getAllByRole('option', { name: /^Profile/ })).toHaveLength(2);
     expect(
       screen.getByRole('option', { name: /^Generate pitch/ })
     ).toBeVisible();

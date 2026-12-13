@@ -1,19 +1,22 @@
-import { NextResponse } from 'next/server';
 import { getOptionalAuth } from '@/lib/auth/cached';
 import { getExtensionFlags } from '@/lib/extensions/flags';
-import { createExtensionCorsHeaders } from '@/lib/extensions/http';
+import {
+  extensionPreflight,
+  withExtensionResponse,
+} from '@/lib/extensions/http';
 
 export async function OPTIONS(request: Request) {
-  return new NextResponse(null, {
-    status: 204,
-    headers: createExtensionCorsHeaders(request, 'GET, OPTIONS'),
-  });
+  return extensionPreflight(request, 'GET');
 }
 
 export async function GET(request: Request) {
-  const { userId } = await getOptionalAuth();
-
-  return NextResponse.json(getExtensionFlags(userId), {
-    headers: createExtensionCorsHeaders(request, 'GET, OPTIONS'),
-  });
+  return withExtensionResponse(
+    request,
+    'GET',
+    'Unable to load extension flags.',
+    async ({ json }) => {
+      const { userId } = await getOptionalAuth();
+      return json(getExtensionFlags(userId));
+    }
+  );
 }

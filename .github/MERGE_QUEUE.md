@@ -321,7 +321,16 @@ next enroll read: the same success wake if the label is already gone,
 otherwise the next push-to-main sweep. Adding the label to a queued PR
 dequeues that PR.
 An UNKNOWN read right after main moves is
-re-read twice before the wake is dropped. An unchanged head removed from the
+re-read twice before the wake is dropped. For an otherwise eligible,
+mergeable `BLOCKED` PR, per-PR wakes read the active `main` requirements and
+the exact source SHA's check contexts before each bounded recheck (never on a
+sweep). Evidence covers up to five pages of 100 contexts per read. Missing or
+repeated pages, a changed total, a non-advancing cursor, a mismatched SHA, or
+more than 500 contexts fail closed; the workflow warns at 350 contexts so
+operators can investigate before that limit. A required check's latest
+failure or pending rerun on any page prevents recheck. Green evidence only
+permits re-reading or scheduling a follow-up; `BLOCKED` never authorizes enqueue.
+An unchanged head removed from the
 queue stays out unless a typed retry/recovery applies, or the removal was
 `manual` and a blocking label (`hold`, `queue-poison`, ...) was removed after
 it. A head with a merge-group failure hold needs a person's label removal (see
@@ -508,11 +517,21 @@ writer. `QUEUE_FREEZE=1` stops that dispatch; the retarget and rebase still run.
 
 ## Runner pool variables
 
-Control-plane and the cheap required `PR Ready` job read their pool from repo
-variables so a saturated hosted pool can be relieved without a PR. Unset means
-`ubuntu-latest`. Values are JSON:
+The cheap required `PR Ready` job and (temporarily) Merge Queue Green Enroll read
+optional pool overrides from repo variables. Unset means hosted defaults. Values
+are JSON.
 
-- `RUNNER_CONTROL_PLANE`: Green Enroll, Lane Fix Relay, PR Fleet Rules (fork PRs stay hosted) and PR targets main (non-merge-group events). Gem: `["self-hosted","Linux","X64","jovie-fixed"]`.
+**Shipping custody is pinned hosted** (`ubuntu-24.04`): Lane Fix Relay control
+jobs, PR Fleet Rules, PR targets main on pull_request events, merge-group dead
+run sweep, and Summer PR no-stall **ignore** `RUNNER_CONTROL_PLANE` so Gem
+outages cannot stall labels or policy gates. See
+[`docs/operations/SHIPPING_CLOUD_CUSTODY.md`](../docs/operations/SHIPPING_CLOUD_CUSTODY.md).
+
+- `RUNNER_CONTROL_PLANE`: **Merge Queue Green Enroll only** (until enroll jobs
+  are pinned hosted). Gem: `["self-hosted","Linux","X64","jovie-fixed"]`. Does
+  not move relay/fleet/base-guard off hosted.
+- `MERGE_GATE_POOL=fixed`: optional `jovie-fixed` for merge_group gates (CI, PR
+  Size Guard, PR targets main on merge_group).
 - `RUNNER_READY`: the `PR Ready` job in Source Validation.
 
 - `RUNNER_SOURCE_VALIDATION`: the six Source Validation jobs except `PR Ready`. Fork PRs always stay on their hosted label. Gem has 5 slots (one job each) against Source Validation's ~26 average concurrent hosted jobs, so only flip this for a measured subset; compare per-job time before and after.

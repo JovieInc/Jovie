@@ -7,14 +7,23 @@ import {
   workflowConcurrency,
 } from './lib/__tests__/helpers/green-enroll-concurrency.mjs';
 import {
+  blockedGreen,
   candidate,
   current,
   fixture,
+  fullFirstPage,
   greenSourceChecks,
+  laterReady,
   mainSha,
+  paginatedBlockedWake,
+  paginatedOtherRequired,
+  paginatedReady,
+  requiredGreenWake,
   script,
   sha,
+  sourcePage,
   sourceRules,
+  withFetch,
   workflow,
 } from './lib/__tests__/helpers/green-enroll-fixture.mjs';
 import {
@@ -315,35 +324,6 @@ test('an UNKNOWN merge state after main moves is re-read instead of dropping the
   assert.deepEqual(settled.reads, [1]);
 });
 
-const blockedGreen = (extra = {}) => ({
-  1: { mergeStateStatus: 'BLOCKED', ...extra },
-});
-const requiredGreenWake = {
-  eventName: 'workflow_run',
-  payload: {
-    workflow_run: {
-      event: 'pull_request',
-      conclusion: 'success',
-      head_sha: sha,
-      head_branch: 'codex/jov-8817',
-      pull_requests: [{ number: 1 }],
-    },
-  },
-};
-async function withFetch(run) {
-  const previous = globalThis.fetch;
-  const calls = [];
-  globalThis.fetch = async (...args) => {
-    calls.push(args);
-    return new Response(null, { status: 204 });
-  };
-  try {
-    return { result: await run(), calls };
-  } finally {
-    globalThis.fetch = previous;
-  }
-}
-
 test('a required-green BLOCKED head is re-read and, if it stays BLOCKED, dispatched once', async () => {
   // 2026-10-22: enroll 39795233391 skipped #22618 BLOCKED at 14:23Z, nine
   // minutes after PR Ready. The state later flipped to CLEAN with no new wake.
@@ -508,6 +488,118 @@ test('a BLOCKED head needs complete current evidence from each required check', 
   }
 });
 
+test('a BLOCKED head rechecks when all required checks are green across more than 100 contexts', async () => {
+  const firstPageWithoutReady = [
+    ...paginatedOtherRequired,
+    ...fullFirstPage.slice(greenSourceChecks.length),
+    { ...laterReady, name: 'Another optional check' },
+  ];
+  const { result, calls, cursors } = await paginatedBlockedWake(
+    after =>
+      after == null
+        ? sourcePage(firstPageWithoutReady, { endCursor: 'second-page' })
+        : sourcePage([{ ...laterReady, databaseId: 2001 }]),
+    {
+      readCurrentSnapshot: (number, readCount) => ({
+        ...current(number),
+        mergeStateStatus: readCount === 1 ? 'BLOCKED' : 'CLEAN',
+      }),
+    }
+  );
+  assert.deepEqual(result.reads, [1, 1]);
+  assert.deepEqual(cursors, [null, 'second-page']);
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+  assert.deepEqual(calls, []);
+});
+
+test('a BLOCKED head does not recheck from red, missing, or incomplete later source pages', async () => {
+  /** @type {[string, ReturnType<typeof sourcePage> | null, number?][]} */
+  const cases = [
+    [
+      'latest required rerun failed',
+      sourcePage([{ ...laterReady, conclusion: 'FAILURE' }]),
+    ],
+    [
+      'latest required rerun queued',
+      sourcePage([
+        {
+          ...laterReady,
+          status: 'QUEUED',
+          startedAt: null,
+          completedAt: null,
+          conclusion: null,
+        },
+      ]),
+    ],
+    ['missing page', null],
+    ['missing pageInfo', sourcePage([laterReady], { pageInfo: null })],
+    ['truncated final page', sourcePage([])],
+    ['changed total', sourcePage([laterReady], { totalCount: 102 })],
+    [
+      'wrong revision on later page',
+      { ...sourcePage([laterReady]), oid: mainSha },
+    ],
+    ['duplicate context hiding a missing result', sourcePage([paginatedReady])],
+    [
+      'non-progressing cursor',
+      sourcePage([laterReady], { endCursor: 'second-page' }),
+      102,
+    ],
+  ];
+  for (const [name, laterPage, totalCount = 101] of cases) {
+    const { result, calls, cursors } = await paginatedBlockedWake(after =>
+      after === null
+        ? sourcePage(fullFirstPage, { totalCount, endCursor: 'second-page' })
+        : laterPage
+    );
+    assert.deepEqual(cursors, [null, 'second-page'], name);
+    assert.deepEqual(result.reads, [1], name);
+    assert.deepEqual(result.mutations, [], name);
+    assert.deepEqual(calls, [], name);
+  }
+});
+
+test('a BLOCKED head never fetches a sixth source page', async () => {
+  const { result, calls, cursors } = await paginatedBlockedWake(after => {
+    const page = Number(after ?? 0) + 1;
+    return sourcePage(
+      Array.from({ length: 99 }, (_, i) => ({
+        ...paginatedReady,
+        databaseId: page * 100 + i,
+      })),
+      { totalCount: 500, endCursor: String(page) }
+    );
+  });
+  assert.deepEqual(cursors, [null, '1', '2', '3', '4']);
+  assert.deepEqual(result.reads, [1]);
+  assert.deepEqual(result.mutations, []);
+  assert.deepEqual(calls, []);
+});
+
+test('a BLOCKED re-read checks fresh source pages before dispatching', async () => {
+  let snapshots = 0;
+  const { result, calls, cursors } = await paginatedBlockedWake(after => {
+    if (after === null) {
+      snapshots += 1;
+      return sourcePage(fullFirstPage, { endCursor: 'second-page' });
+    }
+    return sourcePage([
+      snapshots < 3 ? laterReady : { ...laterReady, conclusion: 'FAILURE' },
+    ]);
+  });
+  assert.deepEqual(cursors, [
+    null,
+    'second-page',
+    null,
+    'second-page',
+    null,
+    'second-page',
+  ]);
+  assert.deepEqual(result.reads, [1, 1, 1]);
+  assert.deepEqual(result.mutations, []);
+  assert.deepEqual(calls, []);
+});
+
 test('a required-green BLOCKED recheck stops at four follow-ups and ignores drafts, holds, and sweeps', async () => {
   const exhausted = await withFetch(() =>
     fixture({
@@ -599,6 +691,7 @@ test('the BLOCKED follow-up uses the job token, not the Jovie Bot app token', ()
   );
   const token = enroll.steps.find(item => item.id === 'app-token');
   assert.equal(token.with['permission-actions'], undefined);
+  assert.equal(token.with['permission-merge-queues'], undefined);
   assert.equal(token.with['permission-workflows'], 'write');
   assert.equal(script.includes('actions.createWorkflowDispatch'), false);
   assert.equal(script.includes('blocked-recheck-exhausted'), true);
@@ -1119,6 +1212,20 @@ test('read failures abort without enqueue and a raced mutation does not stop the
   });
   assert.equal(result.mutations.length, 2);
   assert.equal(result.warnings.length, 2);
+});
+
+test('no create-github-app-token step requests merge-queue permission', () => {
+  for (const [jobId, job] of Object.entries(workflow.jobs)) {
+    for (const step of job.steps ?? []) {
+      if (!String(step.uses ?? '').includes('create-github-app-token@'))
+        continue;
+      assert.equal(
+        step.with?.['permission-merge-queues'],
+        undefined,
+        `${jobId} app-token must not request permission-merge-queues (422 when installation lacks grant)`
+      );
+    }
+  }
 });
 
 test('failure-hold dequeue uses the CI lane app token without a merge-queue grant', () => {

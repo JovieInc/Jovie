@@ -1,4 +1,8 @@
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
+import { certStateRoute } from './pr-visual-story-capture-cert-states.mjs';
+
+const groupedLinksManager =
+  'apps/web/components/features/dashboard/organisms/grouped-links/GroupedLinksManager.tsx';
 
 const adminStoryRoutes = new Map([
   [
@@ -17,6 +21,13 @@ const adminStoryRoutes = new Map([
     'apps/web/components/features/admin/ProductEvidenceContent.tsx',
     'admin-product-evidence-content--observed',
   ],
+]);
+
+const audienceInsightsStory =
+  'features-dashboard-audience-audienceinsightsview--default';
+const audienceInsightsFiles = new Set([
+  'apps/web/components/features/dashboard/audience/AudienceInsightsView.tsx',
+  'apps/web/components/features/dashboard/audience/AudienceInsightsView.stories.tsx',
 ]);
 
 const releaseTasksDirectory =
@@ -41,6 +52,8 @@ const artworkFaceReviewFiles = new Set([
 ]);
 
 export function resolveStoryCaptureRoute(file, changedFiles = []) {
+  if (audienceInsightsFiles.has(file))
+    return `/iframe.html?id=${audienceInsightsStory}&viewMode=story`;
   if (artworkFaceReviewFiles.has(file))
     return '/iframe.html?id=' + artworkFaceReviewStory + '&viewMode=story';
   // A track-tag change exercises TrackViewModel through the Library inspector.
@@ -54,7 +67,21 @@ export function resolveStoryCaptureRoute(file, changedFiles = []) {
     );
   }
   const component = file.replace(/\.stories\.tsx$/, '.tsx');
+  // The voice input flag removal touches shared public env and its sole consumer.
+  if (
+    component === groupedLinksManager ||
+    (file === 'apps/web/lib/env-public.ts' &&
+      changedFiles.includes(groupedLinksManager))
+  ) {
+    return '/iframe.html?id=features-dashboard-groupedlinks-groupedlinksmanager--default&viewMode=story';
+  }
+
   const adminStory = adminStoryRoutes.get(component);
   if (adminStory) return `/iframe.html?id=${adminStory}&viewMode=story`;
-  return storyCaptureRoute(file) ?? storyCaptureRoute(component);
+  return (
+    storyCaptureRoute(file) ??
+    storyCaptureRoute(component) ??
+    certStateRoute(file) ??
+    certStateRoute(component)
+  );
 }

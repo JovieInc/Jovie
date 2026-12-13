@@ -88,11 +88,17 @@ describe('CANONICAL_PLANS (constants/plans.ts) — source of truth (JOV-2178)', 
     expect(freePlan?.monthlyPriceUsd).toBe(0);
   });
 
-  it('self-service signup hrefs include a plan query param', () => {
+  it('self-service signup hrefs match offer truth routing', () => {
     for (const plan of CANONICAL_PLANS) {
       const claim = getPublicPriceClaim(plan.id);
       expect(plan.signupHref).toBe(claim.ctaHref);
-      if (claim.selfService) {
+      if (claim.selfService && plan.id === 'free') {
+        expect(
+          new URL(plan.signupHref, 'https://jov.ie').pathname,
+          `Plan "${plan.id}" free CTA enters /start`
+        ).toBe('/start');
+        expect(plan.signupHref).toContain('starter_prompt=');
+      } else if (claim.selfService) {
         expect(
           plan.signupHref,
           `Plan "${plan.id}" signupHref must include ?plan= so onboarding can read intent`
@@ -179,14 +185,22 @@ describe('MARKETING_PRICING_PLANS (data/marketingPricingPlans.ts) — contract (
       expect(getMarketingPlanHref(plan.id)).toBe(plan.ctaHref);
 
       if (claim.selfService) {
-        expect(
-          plan.ctaHref,
-          `Marketing plan "${plan.id}" ctaHref must include ?plan= so onboarding can read intent`
-        ).toContain(`plan=${plan.id}`);
-        const signupUrl = new URL(plan.ctaHref, 'https://jov.ie');
-        expect(resolveCanonicalPlanId(signupUrl.searchParams.get('plan'))).toBe(
-          plan.id
-        );
+        if (plan.id === 'free') {
+          expect(
+            new URL(plan.ctaHref, 'https://jov.ie').pathname,
+            `Marketing plan "${plan.id}" free CTA enters /start`
+          ).toBe('/start');
+          expect(plan.ctaHref).toContain('starter_prompt=');
+        } else {
+          expect(
+            plan.ctaHref,
+            `Marketing plan "${plan.id}" ctaHref must include ?plan= so onboarding can read intent`
+          ).toContain(`plan=${plan.id}`);
+          const signupUrl = new URL(plan.ctaHref, 'https://jov.ie');
+          expect(
+            resolveCanonicalPlanId(signupUrl.searchParams.get('plan'))
+          ).toBe(plan.id);
+        }
       } else if (plan.id === 'pro') {
         expect(plan.ctaHref).toBe('/waitlist');
       } else {

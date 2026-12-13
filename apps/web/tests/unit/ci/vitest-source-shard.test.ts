@@ -27,6 +27,22 @@ import {
 
 const BASE = 'a'.repeat(40);
 const temporaryRoots: string[] = [];
+let relevantSpecs: Array<{ moduleId: string; project: { name: string } }> = [];
+
+vi.mock('vitest/node', async importOriginal => {
+  const actual = await importOriginal<typeof import('vitest/node')>();
+  return {
+    ...actual,
+    createVitest: vi.fn(async () => ({
+      getRelevantTestSpecifications: async () =>
+        relevantSpecs.map(spec => ({
+          moduleId: spec.moduleId,
+          project: { name: spec.project.name },
+        })),
+      close: vi.fn(async () => {}),
+    })),
+  };
+});
 
 function fixture() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'web-source-shard-')));
@@ -297,6 +313,10 @@ describe('source shard runner', () => {
     async report => {
       const { root, env, config, file, args } = fixture();
       const records = [{ file: file('one.test.ts'), projectName: 'node' }];
+      relevantSpecs = records.map(record => ({
+        moduleId: record.file,
+        project: { name: record.projectName },
+      }));
       const childEnv = {
         ...env,
         VITEST_SOURCE_PREPARTITION: 'true',
@@ -318,19 +338,22 @@ describe('source shard runner', () => {
             expect(json).toBeDefined();
             staging = dirname(json as string);
             expect(staging.startsWith(`${root}/`)).toBe(false);
-            expect(command).not.toContain('--changed');
             expect(command).toContain('--filesOnly');
             writeFileSync(json as string, JSON.stringify(records));
             return 0;
           }
-          const generated = join(staging, 'shard.config.mts');
+          const generated = join(staging, 'shard.1-1.config.mts');
           expect(command).toEqual(
             args
-              .filter(arg => arg !== '--shard=1/1')
+              .filter(
+                arg =>
+                  arg !== '--shard=1/1' && arg !== '--changed' && arg !== BASE
+              )
               .map(arg =>
                 arg.startsWith('--config=') ? `--config=${generated}` : arg
               )
           );
+          expect(command.some(arg => arg === '--changed')).toBe(false);
           expect(readFileSync(generated, 'utf8')).toContain(
             pathToFileURL(config).href
           );
@@ -372,7 +395,7 @@ describe('source shard runner', () => {
             return 0;
           }
           expect(
-            readFileSync(join(staging, 'shard.config.mts'), 'utf8')
+            readFileSync(join(staging, 'shard.1-1.config.mts'), 'utf8')
           ).toContain('"selected":[]');
           throw new Error('runner rejected');
         },
