@@ -369,7 +369,7 @@ let desktopUpdatePhase: DesktopUpdatePhase = DESKTOP_UPDATE_INITIAL_STATE;
 let pendingManualUpdateCheck = false;
 let mainWindow: BrowserWindow | null = null;
 // Read once per launch from the macOS Keychain (staging builds only).
-let stagingAccessValue: string | null | undefined;
+let stagingAccessValue: Promise<string | null> | undefined;
 const desktopNavigation = new DesktopNavigationCoordinator();
 const visualActivityReaders = new Map<number, () => boolean>();
 let publicProfilePreviewWindow: BrowserWindow | null = null;

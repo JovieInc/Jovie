@@ -28,61 +28,89 @@ function fakeSession() {
 }
 
 function run(listener: Listener, url: string) {
-  let out: Record<string, string> | undefined;
-  listener({ url, requestHeaders: { Accept: 'text/html' } }, r => {
-    out = r.requestHeaders;
+  return new Promise<Record<string, string>>(resolve => {
+    listener({ url, requestHeaders: { Accept: 'text/html' } }, r =>
+      resolve(r.requestHeaders)
+    );
   });
-  return out;
 }
 
-test('adds the header to staging requests only', () => {
+type ExecCallback = (error: Error | null, stdout: string) => void;
+function fakeExec(result: { error?: Error; stdout?: string }) {
+  return vi.fn(
+    (
+      _file: string,
+      _args: readonly string[],
+      _options: { encoding: 'utf8'; timeout: number },
+      callback: ExecCallback
+    ) => {
+      setTimeout(() => callback(result.error ?? null, result.stdout ?? ''), 0);
+    }
+  );
+}
+
+test('adds the header to staging requests once the value resolves', async () => {
   const { session, captured } = fakeSession();
   expect(
     installStagingFirewallAccess({
       session,
       appOrigin: 'https://staging.jov.ie',
-      value: VALUE,
+      value: Promise.resolve(VALUE),
     })
   ).toBe(true);
   expect(captured.filter).toEqual({ urls: ['https://staging.jov.ie/*'] });
   const listener = captured.listener as Listener;
-  expect(run(listener, 'https://staging.jov.ie/app')).toEqual({
+  expect(await run(listener, 'https://staging.jov.ie/app')).toEqual({
     Accept: 'text/html',
     [STAGING_ACCESS_HEADER]: VALUE,
   });
   // Defense in depth: never leaks to another origin even if the filter widens.
-  expect(run(listener, 'https://jov.ie/app')).toEqual({ Accept: 'text/html' });
-  expect(run(listener, 'https://clerk.jov.ie/x')).toEqual({
+  expect(await run(listener, 'https://jov.ie/app')).toEqual({
+    Accept: 'text/html',
+  });
+  expect(await run(listener, 'https://clerk.jov.ie/x')).toEqual({
     Accept: 'text/html',
   });
 });
 
-test('never installs for production, local or a missing or malformed value', () => {
-  for (const appOrigin of ['https://jov.ie', 'http://localhost:3100']) {
+test('passes requests through unchanged when the value is missing or malformed', async () => {
+  for (const value of [
+    Promise.resolve(null),
+    Promise.resolve('short'),
+    Promise.resolve('has spaces in it'.repeat(4)),
+    Promise.reject(new Error('keychain locked')),
+  ]) {
     const { session, captured } = fakeSession();
+    installStagingFirewallAccess({
+      session,
+      appOrigin: 'https://staging.jov.ie',
+      value,
+    });
     expect(
-      installStagingFirewallAccess({ session, appOrigin, value: VALUE })
-    ).toBe(false);
-    expect(captured.listener).toBeUndefined();
+      await run(captured.listener as Listener, 'https://staging.jov.ie/')
+    ).toEqual({ Accept: 'text/html' });
   }
-  for (const value of [null, '', 'short', 'has spaces in it'.repeat(4)]) {
+});
+
+test('never installs for production or local builds', () => {
+  for (const appOrigin of ['https://jov.ie', 'http://localhost:3100', 'nope']) {
     const { session, captured } = fakeSession();
     expect(
       installStagingFirewallAccess({
         session,
-        appOrigin: 'https://staging.jov.ie',
-        value,
+        appOrigin,
+        value: Promise.resolve(VALUE),
       })
     ).toBe(false);
     expect(captured.listener).toBeUndefined();
   }
 });
 
-test('reads the value from the macOS Keychain item', () => {
-  const exec = vi.fn(() => `${VALUE}\n`);
-  expect(
-    readStagingAccessValue({ platform: 'darwin', execFileSync: exec })
-  ).toBe(VALUE);
+test('reads the value from the macOS Keychain item without blocking', async () => {
+  const exec = fakeExec({ stdout: `${VALUE}\n` });
+  await expect(
+    readStagingAccessValue({ platform: 'darwin', execFile: exec })
+  ).resolves.toBe(VALUE);
   expect(exec).toHaveBeenCalledWith(
     '/usr/bin/security',
     [
@@ -93,23 +121,31 @@ test('reads the value from the macOS Keychain item', () => {
       STAGING_ACCESS_KEYCHAIN_ACCOUNT,
       '-w',
     ],
-    expect.objectContaining({ timeout: 2_000 })
+    expect.objectContaining({ timeout: 2_000 }),
+    expect.any(Function)
   );
 });
 
-test('degrades to no header when the Keychain has nothing usable', () => {
-  const missing = vi.fn(() => {
-    throw new Error('The specified item could not be found in the keychain.');
+test('degrades to no header when the Keychain has nothing usable', async () => {
+  const missing = fakeExec({ error: new Error('item not found') });
+  await expect(
+    readStagingAccessValue({ platform: 'darwin', execFile: missing })
+  ).resolves.toBeNull();
+  await expect(
+    readStagingAccessValue({
+      platform: 'darwin',
+      execFile: fakeExec({ stdout: 'nope' }),
+    })
+  ).resolves.toBeNull();
+  const throws = vi.fn(() => {
+    throw new Error('spawn failed');
   });
-  expect(
-    readStagingAccessValue({ platform: 'darwin', execFileSync: missing })
-  ).toBeNull();
-  expect(
-    readStagingAccessValue({ platform: 'darwin', execFileSync: () => 'nope' })
-  ).toBeNull();
-  const exec = vi.fn(() => VALUE);
-  expect(
-    readStagingAccessValue({ platform: 'linux', execFileSync: exec })
-  ).toBeNull();
+  await expect(
+    readStagingAccessValue({ platform: 'darwin', execFile: throws })
+  ).resolves.toBeNull();
+  const exec = fakeExec({ stdout: VALUE });
+  await expect(
+    readStagingAccessValue({ platform: 'linux', execFile: exec })
+  ).resolves.toBeNull();
   expect(exec).not.toHaveBeenCalled();
 });
