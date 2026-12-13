@@ -11,7 +11,7 @@ import { COPY_FALLBACKS } from '@/data/copyFallbacks';
  */
 
 import { CompositeField, HostDrawnInput } from '@jovie/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { OtpInput } from '@/features/auth/atoms/otp-input';
 
@@ -36,6 +36,7 @@ interface PromoDownloadGateProps {
 }
 
 type GateState = 'email' | 'otp' | 'ready';
+type GateError = { message: string; field?: 'email' | 'otp' };
 
 function formatFileSize(bytes: number | null): string {
   if (!bytes) return '';
@@ -63,11 +64,23 @@ export function PromoDownloadGate({
   const [state, setState] = useState<GateState>('email');
   const [email, setEmail] = useState('');
   const [otpCode, setOtpCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<GateError | null>(null);
   const [loading, setLoading] = useState(false);
   const [downloadFiles, setDownloadFiles] = useState<DownloadFile[]>([]);
   const [resendCountdown, setResendCountdown] = useState(0);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const codeFieldRef = useRef<HTMLDivElement>(null);
+  const errorId = useId();
+
+  useEffect(() => {
+    if (loading) return;
+    if (error?.field === 'email') emailInputRef.current?.focus();
+    if (error?.field === 'otp') {
+      codeFieldRef.current
+        ?.querySelector<HTMLInputElement>('fieldset input')
+        ?.focus();
+    }
+  }, [error, loading]);
 
   // Pre-fill email from localStorage (cross-artist)
   useEffect(() => {
@@ -100,14 +113,20 @@ export function PromoDownloadGate({
         const data = await res.json();
 
         if (!res.ok) {
-          setError(data.error ?? 'Failed to send code');
+          setError({
+            message: data.error ?? 'Failed to send code',
+            field:
+              res.status === 400 && data.error === 'Invalid email address'
+                ? 'email'
+                : undefined,
+          });
           return;
         }
 
         setState('otp');
         setResendCountdown(30);
       } catch {
-        setError('Something went wrong. Try again.');
+        setError({ message: 'Something went wrong. Try again.' });
       } finally {
         setLoading(false);
       }
@@ -146,7 +165,13 @@ export function PromoDownloadGate({
         const data = await res.json();
 
         if (!res.ok) {
-          setError(data.error ?? 'Verification failed');
+          setError({
+            message: data.error ?? 'Verification failed',
+            field:
+              res.status === 400 && data.error === 'Invalid verification code'
+                ? 'otp'
+                : undefined,
+          });
           setOtpCode('');
           return;
         }
@@ -166,7 +191,7 @@ export function PromoDownloadGate({
         );
         setState('ready');
       } catch {
-        setError('Verification failed. Try again.');
+        setError({ message: 'Verification failed. Try again.' });
         setOtpCode('');
       } finally {
         setLoading(false);
@@ -227,7 +252,13 @@ export function PromoDownloadGate({
               <HostDrawnInput
                 id='promo-download-email'
                 ref={emailInputRef}
+                name='email'
                 type='email'
+                spellCheck={false}
+                aria-invalid={error?.field === 'email' || undefined}
+                aria-describedby={
+                  error?.field === 'email' ? errorId : undefined
+                }
                 value={email}
                 onChange={e => {
                   setEmail(e.target.value);
@@ -264,13 +295,19 @@ export function PromoDownloadGate({
           <p className='text-muted-foreground text-center text-xs'>
             Check your inbox. Enter your code.
           </p>
-          <OtpInput
-            value={otpCode}
-            onChange={setOtpCode}
-            onComplete={handleOtpComplete}
-            error={!!error}
-            disabled={loading}
-          />
+          <div ref={codeFieldRef}>
+            <OtpInput
+              value={otpCode}
+              onChange={value => {
+                setOtpCode(value);
+                if (error?.field === 'otp') setError(null);
+              }}
+              onComplete={handleOtpComplete}
+              error={error?.field === 'otp'}
+              errorId={error?.field === 'otp' ? errorId : undefined}
+              disabled={loading}
+            />
+          </div>
           <button
             type='button'
             onClick={handleResend}
@@ -292,8 +329,8 @@ export function PromoDownloadGate({
 
       {/* Error display */}
       {error && (
-        <p className='text-center text-xs text-error' role='alert'>
-          {error}
+        <p id={errorId} className='text-center text-xs text-error' role='alert'>
+          {error.message}
         </p>
       )}
     </div>

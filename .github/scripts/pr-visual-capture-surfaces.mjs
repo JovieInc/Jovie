@@ -15,6 +15,7 @@ import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { routeSharedViewCapture } from './pr-visual-capture-shared-view.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+import { DEVELOPER_CAPTURE_ROUTES } from './pr-visual-developer-routes.mjs';
 import {
   FACE_APPROVALS_CAPTURE_FILES,
   FACE_APPROVALS_CAPTURE_ROUTE,
@@ -133,7 +134,6 @@ const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/account-read-fixture.server.ts',
 ]);
 const TASKS_CAPTURE_FILES = new Set([
-  'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
   'apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx',
@@ -225,6 +225,7 @@ const EXACT_CAPTURE_ROUTES = [
   ...AUTH_CAPTURE_ROUTES,
   ...BILLING_CAPTURE_ROUTES,
   ...WAITLIST_CAPTURE_ROUTES,
+  ...DEVELOPER_CAPTURE_ROUTES,
   [
     new Set(['apps/web/lib/featureFlags.ts']),
     ['/artist-profiles', '/solutions/artists'],
@@ -246,6 +247,7 @@ const EXACT_CAPTURE_ROUTES = [
   [
     // These files provide the loaded shell chrome and its profile payload.
     new Set([
+      'apps/web/components/organisms/AppShellFrame.tsx',
       'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
       'apps/web/app/app/(shell)/DashboardShellContent.tsx',
       'apps/web/app/app/(shell)/app-shell-route-context.tsx',
@@ -253,7 +255,7 @@ const EXACT_CAPTURE_ROUTES = [
       'apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts',
       'apps/web/app/app/(shell)/dashboard/dashboard-shell-data.ts',
     ]),
-    AUTHENTICATED_CHAT_CAPTURE_ROUTE,
+    [AUTHENTICATED_CHAT_CAPTURE_ROUTE, TASKS_CAPTURE_ROUTE],
   ],
   [
     // Chat starts these catalog reads on mount. Capture the loaded shell so a
@@ -379,11 +381,6 @@ export function routeChangedFiles(files) {
     const people = peopleCaptureRoutes(file);
     if (people) {
       for (const route of people) routes.add(route);
-      continue;
-    }
-    if (file === 'apps/web/lib/api/v1/contract.ts') {
-      routes.add('/api-versioning');
-      routes.add('/developers');
       continue;
     }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));

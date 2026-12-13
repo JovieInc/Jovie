@@ -46,12 +46,12 @@
   },
   {
     "heading": "## Task essentials",
-    "sha256": "f11d725866470bd679cab9075e6df3309f3b601e6a8a9f1c53dfdf33f14895f1",
+    "sha256": "864cb812eccbfc07d410bda99d10157d8687c6782989ca76475f3e848f0410e2",
     "shard": "AGENTS.md"
   },
   {
     "heading": "## Tools and workflow",
-    "sha256": "ea8946ab8284896ea423e3c5c539e449fb73a050f36f1be331a0ce5d404d9846",
+    "sha256": "4387a378e9c8ebd899fbaba8d3a8067af0b54421d872724789bfb02259710545",
     "shard": "docs/agents/workflow.md"
   }
 ]

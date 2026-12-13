@@ -27,7 +27,8 @@ import {
 } from './helpers/golden-path-geometry';
 import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
 import {
-  measureHomeGreetingCenter,
+  expectDisplacedGreetingIsRed,
+  measureHomeGreetingPlacement,
   openHomeWelcome,
 } from './helpers/golden-path-home-welcome';
 import {
@@ -183,10 +184,18 @@ async function verifyHomeWelcome(page: Page) {
         '[aria-label="Chat message input" i]',
       ])
     ).toEqual({ supported: true, findings: [] });
-    const centering = await measureHomeGreetingCenter(page);
-    expect(centering).not.toBeNull();
-    if (centering)
-      expect(centering.delta).toBeLessThanOrEqual(centering.tolerance);
+    const placement = await measureHomeGreetingPlacement(page);
+    expect(placement).not.toBeNull();
+    if (placement) {
+      expect(
+        placement.gapToComposer,
+        'the Home greeting sits above the docked composer, never over it'
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        placement.gapToComposer,
+        'the Home greeting is pinned just above the docked composer (MDF-020), not floated into the canvas'
+      ).toBeLessThanOrEqual(placement.tolerance);
+    }
     await expect(heading).toHaveCount(1);
     await expect(heading).toContainText(TEST_SPOTIFY_ARTIST.name.split(' ')[0]);
     await expect(page.getByTestId('chat-empty-state-sample')).toHaveCount(0);
@@ -232,21 +241,8 @@ async function verifyHomeWelcome(page: Page) {
       }
       await assertGeometry('initial');
       if (viewport.width === 1440) {
-        // Independent deliberate red: truthful content, wrong bottom placement.
-        const group = page.locator('[data-empty-chat-suggestions]');
-        const previousStyle = await group.getAttribute('style');
-        await group.evaluate(el => {
-          (el as HTMLElement).style.marginTop = 'auto';
-          (el as HTMLElement).style.marginBottom = '0';
-        });
-        const misplaced = await measureHomeGreetingCenter(page);
-        expect(misplaced).not.toBeNull();
-        if (misplaced)
-          expect(misplaced.delta).toBeGreaterThan(misplaced.tolerance);
-        await group.evaluate((el, style) => {
-          if (style === null) el.removeAttribute('style');
-          else el.setAttribute('style', style);
-        }, previousStyle);
+        // Independent deliberate red: a truthful greeting floated off the dock.
+        await expectDisplacedGreetingIsRed(page);
         await assertGeometry('after-style-restore');
       }
       await page.waitForTimeout(1000); // Idle effects are part of the contract.
