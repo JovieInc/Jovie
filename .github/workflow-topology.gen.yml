@@ -1641,7 +1641,7 @@ nodes:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 2
+    jobCount: 3
   - name: Skill evals (live)
     path: .github/workflows/skill-evals-live.yml
     active: true
