@@ -132,6 +132,7 @@ jobs:
             packages/api-client
             scripts/merge-group-failure-hold.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
+            scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/pre-land-changelog.mjs
@@ -232,6 +233,7 @@ jobs:
             packages/api-client
             scripts/merge-group-failure-hold.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
+            scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/pre-land-changelog.mjs
@@ -516,6 +518,10 @@ jobs:
                 }`, { owner, repo, number })).repository.pullRequest;
             // Only a per-PR BLOCKED candidate needs this evidence. Use active
             // branch rules and check contexts from the immutable source commit.
+            const sourceCheckPageLimit = 5;
+            const sourceCheckPageSize = 100;
+            const sourceCheckCapacity = sourceCheckPageLimit * sourceCheckPageSize;
+            const sourceCheckHeadroomWarned = new Set();
             const requiredChecksGreen = async headSha => {
               try {
                 const rules = await github.paginate('GET /repos/{owner}/{repo}/rules/branches/{branch}', {
@@ -529,34 +535,71 @@ jobs:
                     (!Number.isSafeInteger(check.integration_id) || check.integration_id <= 0))
                 )) return false;
                 const reader = guardPolicy.guardReader({ github, token: process.env.RECHECK_TOKEN });
-                const { repository } = await reader.graphql(`
-                  query BlockedSourceChecks($owner: String!, $repo: String!, $headSha: GitObjectID!) {
-                    repository(owner: $owner, name: $repo) {
-                      ref(qualifiedName: "refs/heads/main") { branchProtectionRule { id } }
-                      object(oid: $headSha) {
-                        ... on Commit {
-                          oid
-                          statusCheckRollup { contexts(first: 100) {
-                            totalCount pageInfo { hasNextPage }
-                            nodes {
-                              __typename
-                              ... on CheckRun {
-                                databaseId name status conclusion startedAt completedAt
-                                checkSuite { app { databaseId } }
+                const nodes = [];
+                const seenNodes = new Set();
+                const seenCursors = new Set();
+                let after = null;
+                let totalCount;
+                for (let page = 0; page < sourceCheckPageLimit; page += 1) {
+                  const { repository } = await reader.graphql(`
+                    query BlockedSourceChecks($owner: String!, $repo: String!, $headSha: GitObjectID!, $first: Int!, $after: String) {
+                      repository(owner: $owner, name: $repo) {
+                        ref(qualifiedName: "refs/heads/main") { branchProtectionRule { id } }
+                        object(oid: $headSha) {
+                          ... on Commit {
+                            oid
+                            statusCheckRollup { contexts(first: $first, after: $after) {
+                              totalCount pageInfo { hasNextPage endCursor }
+                              nodes {
+                                __typename
+                                ... on CheckRun {
+                                  id databaseId name status conclusion startedAt completedAt
+                                  checkSuite { app { databaseId } }
+                                }
+                                ... on StatusContext { id context state createdAt updatedAt }
                               }
-                              ... on StatusContext { id context state createdAt updatedAt }
-                            }
-                          } }
+                            } }
+                          }
                         }
                       }
-                    }
-                  }`, { owner, repo, headSha });
-                // Classic branch protection is outside the branch-rules response.
-                if (repository?.ref?.branchProtectionRule !== null || repository.object?.oid !== headSha) return false;
-                const contexts = repository.object.statusCheckRollup?.contexts;
-                if (contexts?.pageInfo?.hasNextPage !== false || !Array.isArray(contexts.nodes) ||
-                    contexts.totalCount !== contexts.nodes.length) return false;
-                const checks = contexts.nodes.map(node => ({
+                    }`, { owner, repo, headSha, first: sourceCheckPageSize, after });
+                  // Classic branch protection is outside the branch-rules response.
+                  if (repository?.ref?.branchProtectionRule !== null) return false;
+                  if (repository.object?.oid !== headSha) throw new Error('exact source commit missing');
+                  const contexts = repository.object.statusCheckRollup?.contexts;
+                  if (!Number.isSafeInteger(contexts?.totalCount) || contexts.totalCount < 0 ||
+                      !Array.isArray(contexts.nodes) || contexts.nodes.length > sourceCheckPageSize ||
+                      typeof contexts.pageInfo?.hasNextPage !== 'boolean') {
+                    throw new Error('incomplete source check page');
+                  }
+                  totalCount ??= contexts.totalCount;
+                  if (contexts.totalCount !== totalCount) throw new Error('source check total changed during pagination');
+                  if (totalCount >= sourceCheckCapacity * 0.7 && !sourceCheckHeadroomWarned.has(headSha)) {
+                    sourceCheckHeadroomWarned.add(headSha);
+                    core.warning(`Source check pagination for ${headSha}: ${totalCount}/${sourceCheckCapacity} contexts`);
+                  }
+                  if (totalCount > sourceCheckCapacity) throw new Error('source check page budget exceeded');
+                  for (const node of contexts.nodes) {
+                    const identity = node?.id ?? node?.databaseId;
+                    if (!identity || seenNodes.has(identity)) throw new Error('missing or repeated source check node');
+                    seenNodes.add(identity);
+                    nodes.push(node);
+                  }
+                  if (!contexts.pageInfo.hasNextPage) {
+                    if (nodes.length !== totalCount) throw new Error('source check pages do not match total');
+                    after = null;
+                    break;
+                  }
+                  const endCursor = contexts.pageInfo.endCursor;
+                  if (!contexts.nodes.length || nodes.length >= totalCount ||
+                      typeof endCursor !== 'string' || !endCursor || seenCursors.has(endCursor)) {
+                    throw new Error('source check cursor did not advance');
+                  }
+                  seenCursors.add(endCursor);
+                  after = endCursor;
+                }
+                if (after !== null) throw new Error('source check page budget exceeded');
+                const checks = nodes.map(node => ({
                   kind: node.__typename,
                   name: node.name ?? node.context,
                   sha: headSha,
@@ -662,11 +705,13 @@ jobs:
               const blockedWhileGreen = async () =>
                 !sweep && pr?.mergeStateStatus === 'BLOCKED' && pr.mergeable === 'MERGEABLE' &&
                 admissibleExceptState(pr) && await requiredChecksGreen(pr.headRefOid);
-              for (let attempt = 1; attempt <= 2 && await blockedWhileGreen(); attempt += 1) {
+              let greenBlocked = await blockedWhileGreen();
+              for (let attempt = 1; attempt <= 2 && greenBlocked; attempt += 1) {
                 await sleep(retryMs * attempt);
                 pr = await readCurrent();
+                greenBlocked = await blockedWhileGreen();
               }
-              if (await blockedWhileGreen()) {
+              if (greenBlocked) {
                 const prNumber = String(candidate.number);
                 const next = blockedRecheck + 1;
                 if (blockedRecheck >= 4) {
