@@ -15,7 +15,7 @@ import {
   publishHead,
   recordPublication,
 } from './lib/pr-publication.mjs';
-import { wipGate, withSessionMarker } from './lib/pr-wip-gate.mjs';
+import { wipGateWithClaim, withSessionMarker } from './lib/pr-wip-gate.mjs';
 import { isRepairPr } from './lib/preflight-changed.mjs';
 import { requiresWin } from './lib/wins-ledger.mjs';
 import { gate, PR_URL_PLACEHOLDER } from './pr-body-lint.mjs';
@@ -810,21 +810,19 @@ export async function main(
       priority: capacityPriority,
       noRepairReserve: a.noRepairReserve === true,
     });
-    const wip = wipGate(
+    const wip = wipGateWithClaim(
       { ...a, capacityPriority },
       git(['branch', '--show-current']).stdout.trim(),
-      {
-        execute,
-        log,
-        record,
-      }
+      files.map(f => f.filename),
+      body,
+      { execute, log, record }
     );
     if (wip.refused) return wip.deferred ? 75 : 3;
     if (wip.override) labels.push('wip-override');
     const dir = mkdtempSync(path.join(tmpdir(), 'pr-open-create-'));
     try {
       const bodyFile = path.join(dir, 'body.md');
-      writeFileSync(bodyFile, withSessionMarker(body));
+      writeFileSync(bodyFile, withSessionMarker(wip.publishBody));
       const published = publishHead(git, a);
       if ('status' in published) return published.status;
       const { branch } = published;

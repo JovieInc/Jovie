@@ -2011,12 +2011,7 @@ describe('merge_group workflow contract', () => {
       expect(finalJob).toContain(
         'path: ${{ runner.temp }}/product-lane-receipt/final.*'
       );
-      assertNoopFinalReceipt(
-        REPO_ROOT,
-        root,
-        receipt,
-        getStepRunScript(finalJob, 'Join exact lane results')
-      );
+      assertNoopFinalReceipt(REPO_ROOT, root, receipt, RAW_CI_WORKFLOW);
       const ready = getJobBlock(CI_WORKFLOW, 'ci-pr-ready');
       expect(ready).not.toContain('No-op receipt must skip');
     } finally {

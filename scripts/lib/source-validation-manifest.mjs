@@ -41,6 +41,20 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['pnpm --filter @jovie/web run lint:eslint:changed'],
   },
   {
+    id: 'extension',
+    name: 'Chrome extension and contract checks',
+    command:
+      'pnpm --filter @jovie/extension-contracts typecheck && pnpm --filter @jovie/extension typecheck && pnpm --filter @jovie/extension lint && pnpm --filter @jovie/extension build && pnpm --filter @jovie/extension test',
+    when: /^(?:apps\/extension|packages\/extension-contracts)\//,
+    covers: [
+      'pnpm --filter @jovie/extension-contracts typecheck',
+      'pnpm --filter @jovie/extension typecheck',
+      'pnpm --filter @jovie/extension lint',
+      'pnpm --filter @jovie/extension build',
+      'pnpm --filter @jovie/extension test',
+    ],
+  },
+  {
     id: 'wf:refs',
     name: 'workflow references',
     command: 'node scripts/verify-workflow-references.mjs',
