@@ -23,6 +23,27 @@ function flatPrimitiveArray(value) {
 function printArray(value, indent, lineWidth) {
   const pad = ' '.repeat(indent);
   const childPad = ' '.repeat(indent + 2);
+  if (value.length === 0) return '[]';
+  if (value.every(item => typeof item === 'number')) {
+    const values = value.map(item => JSON.stringify(item));
+    const lines = [];
+    let line = [];
+    for (let index = 0; index < values.length; index += 1) {
+      const next = [...line, values[index]];
+      const trailingComma = index < values.length - 1 ? 1 : 0;
+      if (
+        line.length > 0 &&
+        childPad.length + next.join(', ').length + trailingComma > lineWidth
+      ) {
+        lines.push(`${childPad}${line.join(', ')},`);
+        line = [values[index]];
+      } else {
+        line = next;
+      }
+    }
+    lines.push(`${childPad}${line.join(', ')}`);
+    return `[\n${lines.join('\n')}\n${pad}]`;
+  }
   const items = value.map((item, index) => {
     const comma = index === value.length - 1 ? '' : ',';
     const flat = flatPrimitiveArray(item);
