@@ -9,16 +9,22 @@ function readSource(path: string): string {
 }
 
 describe('command palette search shell guard', () => {
-  it('swaps the active route for the main-plane command surface', () => {
-    const source = readSource('components/organisms/AuthShellWrapper.tsx');
+  it('keeps the active route mounted while Cmd+K renders the dialog overlay', () => {
+    const wrapper = readSource('components/organisms/AuthShellWrapper.tsx');
+    const palette = readSource('components/organisms/CommandPalette.tsx');
 
-    expect(source).not.toMatch(/import\s+\{\s*HeaderSearchSurface\s*\}\s+from/);
-    expect(source).not.toContain('<HeaderSearchSurface');
-    expect(source).not.toContain('stopImmediatePropagation');
-    expect(source).not.toContain('headerSearchSurface=');
-    expect(source).not.toContain('isHeaderSearchActive=');
-    expect(source).toContain('CommandPaletteMainSurface');
-    expect(source).toContain('isCommandPaletteOpen');
+    expect(wrapper).not.toMatch(
+      /import\s+\{\s*HeaderSearchSurface\s*\}\s+from/
+    );
+    expect(wrapper).not.toContain('<HeaderSearchSurface');
+    expect(wrapper).not.toContain('stopImmediatePropagation');
+    expect(wrapper).not.toContain('headerSearchSurface=');
+    expect(wrapper).not.toContain('isHeaderSearchActive=');
+    expect(wrapper).not.toContain('CommandPaletteMainSurface');
+    expect(wrapper).not.toContain('Activity');
+    expect(wrapper).not.toContain('isCommandPaletteOpen');
+    expect(palette).toContain("presentation='dialog'");
+    expect(palette).toContain('isCommandPaletteOpen');
   });
 
   it('puts Search in the top bar field, with no Search row in the sidebar rail', () => {
@@ -69,8 +75,8 @@ describe('command palette search shell guard', () => {
     expect(connectorSource).toContain('openCommandPalette');
     expect(clientSource).toContain('/api/search/header');
     expect(clientSource).toContain('signal');
-    expect(readSource('components/organisms/CmdKPalette.tsx')).toContain(
-      "presentation === 'main'"
+    expect(readSource('components/organisms/CommandPalette.tsx')).toContain(
+      "presentation='dialog'"
     );
   });
 });

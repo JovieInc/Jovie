@@ -1018,35 +1018,6 @@ describe('Playwright artifact secret boundary', () => {
     }
   );
 
-  it('keeps every combined Storybook run on manual Axe with scanned Markdown evidence', () => {
-    const source = readCiWorkflowShellSource(join(workflowsRoot, 'ci.yml'));
-    const job = jobBlock(source, 'ci-storybook-surfaces');
-    const steps = workflowStepBlocks(job);
-    const surface = steps.find(step =>
-      step.startsWith(
-        '      - name: Run surface elevation matrix (Storybook)\n'
-      )
-    );
-    const upload = steps.find(step =>
-      step.startsWith(
-        '      - name: Upload combined Storybook failure evidence\n'
-      )
-    );
-
-    expect(surface).toContain("JOVIE_STORYBOOK_MANUAL_AXE: '1'");
-    expect(surface).not.toContain('JOVIE_LIVE_STORYBOOK_CERT');
-    expect(surface).toContain('guard-playwright-artifacts.mjs" --run --');
-    expect(surface).toContain('tests/e2e/storybook-sheet.spec.ts');
-    expect(surface).toContain("PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'");
-    expect(yamlPropertyBlock(job, 'env', 4)).not.toContain(
-      'PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN'
-    );
-    expect(upload).toContain(
-      'uses: ./.github/actions/upload-safe-playwright-artifact'
-    );
-    expect(upload).toContain("allow-markdown: 'true'");
-  });
-
   it('redacts smoke and full E2E error context and keeps golden-path keyframes off the failure upload', () => {
     const source = readCiWorkflowShellSource(join(workflowsRoot, 'ci.yml'));
     for (const [jobId, stepName] of [

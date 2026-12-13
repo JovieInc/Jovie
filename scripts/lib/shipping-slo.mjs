@@ -257,33 +257,31 @@ export function remediationStats({
  * wins when present, otherwise the first success after mergedAt covers the PR
  * because a verified generation ships every merge that is its ancestor.
  */
-export function productionLag(prs, deployments, sinceMs, nowMs) {
-  const successes = (deployments ?? [])
-    .filter(d => d && d.status === 'success' && d.createdAt)
-    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
-  const lags = [];
-  let verified = 0;
+export function productionLag(prs, coverage, sinceMs, nowMs) {
+  const promoted = [];
+  const verified = [];
   let merged = 0;
   for (const pr of prs ?? []) {
     if (!pr?.mergedAt) continue;
     const mergedAt = Date.parse(pr.mergedAt);
     if (mergedAt < sinceMs || mergedAt > nowMs) continue;
     merged += 1;
-    const sha = pr.mergeCommitSha ?? pr.merge_commit_sha;
-    const match =
-      (sha
-        ? successes.find(
-            d => d.sha === sha && Date.parse(d.createdAt) >= mergedAt
-          )
-        : null) ?? successes.find(d => Date.parse(d.createdAt) >= mergedAt);
-    if (!match) continue;
-    const lag = secondsBetween(pr.mergedAt, match.createdAt);
-    if (lag) {
-      lags.push(lag);
-      verified += 1;
+    const receipt = coverage.get(pr.mergeCommitSha);
+    for (const field of ['promoted', 'verified']) {
+      const end = Date.parse(receipt?.[field]);
+      if (end >= mergedAt && end <= nowMs)
+        (field === 'promoted' ? promoted : verified).push(
+          (end - mergedAt) / 1000
+        );
     }
   }
-  return { lag: percentiles(lags), merged, verified };
+  return {
+    promotedLag: percentiles(promoted),
+    lag: percentiles(verified),
+    merged,
+    promoted: promoted.length,
+    verified: verified.length,
+  };
 }
 
 /** Merge rate and growth from measured 7-day window totals. */

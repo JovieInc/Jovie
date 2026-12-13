@@ -1,12 +1,21 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { load } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   compareWorkspaceSpecifiers,
   formatMismatches,
+  readLockfileProofInputs,
 } from '../../lockfile-specifier-preflight.mjs';
+import { compareLockfileProof } from '../merge-group-lockfile-proof.mjs';
 
 const tempRoots = [];
 afterEach(() => {
@@ -34,6 +43,163 @@ function mkdirPackage(root, packagePath, manifest) {
   mkdirSync(directory, { recursive: true });
   writeFileSync(join(directory, 'package.json'), JSON.stringify(manifest));
 }
+
+describe('lockfile proof inputs', () => {
+  it('keeps the exact combined-head checker unconditional in CI', () => {
+    const { jobs } = /** @type {any} */ (
+      load(readFileSync('.github/workflows/ci.yml', 'utf8'))
+    );
+    const check = jobs['ci-lockfile-preflight'];
+    expect(check.name).toBe('Lockfile Specifier Preflight');
+    expect(check.if).toBeUndefined();
+    const specifiers = check.steps.find(
+      step => step.id === 'lockfile-specifiers'
+    );
+    expect(specifiers.run).toBe(
+      'node scripts/lockfile-specifier-preflight.mjs --github-proof'
+    );
+    expect(specifiers.if).toBeUndefined();
+    expect(specifiers['continue-on-error']).toBeUndefined();
+  });
+
+  it('ignores unrelated files but binds the lockfile and selected manifests', () => {
+    const lockfile = 'lockfileVersion: 9.0\n\nimporters:\n  .:\n';
+    const { root } = fixture(lockfile);
+    writeFileSync(join(root, 'pnpm-lock.yaml'), lockfile);
+    const original = readLockfileProofInputs(root).key;
+    writeFileSync(join(root, 'packages/audio-contracts/README.md'), 'new docs');
+    expect(readLockfileProofInputs(root).key).toBe(original);
+
+    mkdirPackage(root, 'packages/another-workspace', {});
+    const expanded = readLockfileProofInputs(root).key;
+    expect(expanded).not.toBe(original);
+    mkdirPackage(root, 'packages/another-workspace', {
+      devDependencies: { vitest: '4.1.8' },
+    });
+    const modified = readLockfileProofInputs(root).key;
+    expect(modified).not.toBe(expanded);
+    writeFileSync(join(root, 'pnpm-lock.yaml'), `${lockfile}  extra:\n`);
+    expect(readLockfileProofInputs(root).key).not.toBe(modified);
+  });
+
+  it('binds workspace exclusions rather than hashing every manifest in the repository', () => {
+    const lockfile = 'lockfileVersion: 9.0\n\nimporters:\n  .:\n';
+    const { root } = fixture(lockfile);
+    writeFileSync(join(root, 'pnpm-lock.yaml'), lockfile);
+    const workspace = join(root, 'pnpm-workspace.yaml');
+    const original = readLockfileProofInputs(root).key;
+    writeFileSync(
+      workspace,
+      "packages:\n  - 'packages/*'\n  - '!packages/audio-contracts'\n"
+    );
+    const excluded = readLockfileProofInputs(root).key;
+    expect(excluded).not.toBe(original);
+    mkdirPackage(root, 'packages/audio-contracts', { version: '2.0.0' });
+    expect(readLockfileProofInputs(root).key).toBe(excluded);
+  });
+});
+
+describe('lockfile source proof comparison', () => {
+  const head = 'a'.repeat(40);
+  const key = 'b'.repeat(64);
+  const repository = 'JovieInc/Jovie';
+  const sourceRun = {
+    id: 123,
+    run_attempt: 1,
+    event: 'pull_request',
+    path: '.github/workflows/source-validation.yml',
+    status: 'completed',
+    conclusion: 'success',
+    head_sha: head,
+    repository: { full_name: repository },
+    head_repository: { full_name: repository },
+    pull_requests: [{ number: 77, head: { sha: head }, base: { ref: 'main' } }],
+  };
+  const sourceJob = {
+    name: 'Source Validation (types)',
+    conclusion: 'success',
+    run_id: sourceRun.id,
+    run_attempt: 1,
+    head_sha: head,
+    steps: [
+      {
+        name: 'Run deterministic source contract',
+        conclusion: 'success',
+        number: 10,
+      },
+      {
+        name: `Lockfile source proof ${key}`,
+        conclusion: 'success',
+        number: 11,
+      },
+    ],
+  };
+
+  function compare({
+    combinedResult = 'success',
+    combinedKey = key,
+    runs = [sourceRun],
+    jobs = [sourceJob],
+  } = {}) {
+    return compareLockfileProof({
+      repository,
+      head,
+      number: '77',
+      combinedKey,
+      combinedResult,
+      api: async path => {
+        if (path.includes('/workflows/source-validation.yml/'))
+          return { workflow_runs: runs };
+        expect(path).toMatch(/\/runs\/123\/attempts\/1\/jobs\?/);
+        return { jobs };
+      },
+    });
+  }
+
+  it('distinguishes corroboration, input drift, and actual verdict disagreement', async () => {
+    expect(await compare()).toEqual({ reason: 'match', sourceRunId: 123 });
+    expect(await compare({ combinedKey: 'c'.repeat(64) })).toMatchObject({
+      reason: 'inputs-differ',
+    });
+    expect(await compare({ combinedResult: 'failure' })).toMatchObject({
+      reason: 'verdict-mismatch',
+    });
+    expect(await compare({ combinedResult: 'skipped' })).toEqual({
+      reason: 'missing-evidence',
+    });
+  });
+
+  it('does not use old green runs, forks, or partial reruns', async () => {
+    for (const runs of [
+      [sourceRun, { ...sourceRun, id: 124, status: 'in_progress' }],
+      [{ ...sourceRun, head_repository: { full_name: 'fork/Jovie' } }],
+      [{ ...sourceRun, run_attempt: 2 }],
+      [{ ...sourceRun, pull_requests: [] }],
+    ]) {
+      expect(await compare({ runs })).toEqual({
+        reason: 'no-current-source-proof',
+      });
+    }
+  });
+
+  it('rejects ambiguous markers and source jobs that did not execute the check', async () => {
+    const [contract, marker] = sourceJob.steps;
+    for (const steps of [
+      [contract],
+      [contract, marker, marker],
+      [{ ...contract, conclusion: 'skipped' }, marker],
+      [contract, { ...marker, conclusion: 'skipped' }],
+      [contract, { ...marker, number: 9 }],
+    ]) {
+      expect(await compare({ jobs: [{ ...sourceJob, steps }] })).toEqual({
+        reason: 'no-source-marker',
+      });
+    }
+    expect(await compare({ jobs: [sourceJob, sourceJob] })).toEqual({
+      reason: 'no-source-lane',
+    });
+  });
+});
 
 describe('lockfile importer specifier preflight', () => {
   it('accepts matching workspace manifest specifiers', () => {

@@ -375,6 +375,10 @@ async function writeJsonAtomic(path, value) {
 
 async function createReceipt(argv) {
   const flags = parseFlags(argv);
+  const now =
+    flags.now === undefined
+      ? new Date()
+      : new Date(parseTimestamp(flags.now, '--now'));
   const previousPath = requiredText(flags.paxel_previous, '--paxel-previous');
   const currentPath = requiredText(flags.paxel_current, '--paxel-current');
   const outputPath = requiredText(flags.output, '--output');
@@ -385,6 +389,7 @@ async function createReceipt(argv) {
     ...targets.map(target => getIsAgenticReport(target, flags.reportFiles)),
   ]);
   const receipt = buildWeeklyReceipt({
+    now,
     previousProfile,
     currentProfile,
     reports: targets.map((target, index) => ({

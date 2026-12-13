@@ -286,3 +286,31 @@ assertion matches, and a valid exact authorized response.
 **Re-evaluate when.** Vercel changes its deployment-protection response contract
 or Lighthouse CI changes its report/assertion schema. Then update the fixtures
 and this contract before accepting new production evidence.
+
+## Canonical-host shadow comparison
+
+The controller records `canonical-host-shadow.json` in the canonical browser
+traffic artifact, including after a browser budget miss. The shadow step reuses
+the existing runner and does not feed the browser gate's status.
+The probe makes at most six direct HTTPS requests to `jov.ie` without following
+redirects or using credentials.
+The payment observation is the first-party tip return without a checkout
+session; it neither calls Stripe nor proves checkout. The OAuth observation
+only checks that a denied callback returns to the canonical auth error route.
+
+Use `comparison` and the two verdicts together: a browser `warn` still means
+a budget miss, and missing/transport evidence is not a pass. `agree` compares
+verdicts, not coverage; one SSR route and six HTTP observations cannot prove
+browser performance across six routes. Inspect probe-pass/browser-fail rows
+before proposing any gate replacement. The canonical `listen` browser miss
+in run [48284671611](https://github.com/JovieInc/Jovie/actions/runs/48284671611)
+(1095.9 ms against 1000 ms) is a regression fixture for that gap.
+
+`traffic` validates the canonical browser receipt by SHA, expected deployment
+ID, host and route population. The canonical count is the no-shadow baseline
+for that run; `canonicalWithShadowRequests` adds the observed probe attempts.
+`candidateArtifact` identifies the same-run, same-attempt immutable browser
+receipt on high lanes. When pairing, match the expected deployment ID and SHA
+and take the request count for the immutable candidate's `targetHost`. A rerun
+can lack matching candidate evidence. These counts are HTTP observations, not
+billed Edge Requests.
