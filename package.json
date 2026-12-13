@@ -13,6 +13,23 @@
   },
   "packageManager": "pnpm@9.15.9",
   "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@playwright/browser-chromium",
+      "@storybook/nextjs-vite",
+      "@swc/core",
+      "better-sqlite3",
+      "bufferutil",
+      "cbor-extract",
+      "core-js",
+      "electron-winstaller",
+      "esbuild",
+      "msw",
+      "next",
+      "onnxruntime-node",
+      "protobufjs",
+      "utf-8-validate"
+    ],
     "overrides": {
       "cross-spawn": "7.1.1",
       "parse5": "7.1.2",
@@ -265,6 +282,7 @@
     "done:check": "node scripts/done-check.mjs",
     "copy-inventory": "node scripts/copy-inventory/extract.mjs",
     "test:copy-inventory": "node --test scripts/copy-inventory/extract.test.mjs",
+    "metrics:queue-ejection": "node scripts/queue-ejection-ledger.mjs",
     "ci:rounds": "node scripts/ci-rounds-report.mjs",
     "ci:duration-ratchet": "node scripts/ci-duration-ratchet.mjs",
     "ci:duration-ratchet:validate": "node scripts/ci-duration-ratchet.mjs validate",

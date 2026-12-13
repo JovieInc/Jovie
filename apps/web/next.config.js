@@ -452,10 +452,6 @@ const nextConfig = {
         destination: '/app/settings/account',
       },
       {
-        source: '/app/settings/notifications',
-        destination: '/app/settings/account',
-      },
-      {
         source: '/app/settings/delete-account',
         destination: '/app/settings/data-privacy',
       },

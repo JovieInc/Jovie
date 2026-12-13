@@ -6,6 +6,7 @@
     "inputRecognized": 1,
     "identityAccuracy": 0.3474,
     "negativesRejected": 1,
+    "unsupportedRejected": 1,
     "wrongArtist": 0,
     "providers": {
       "youtube": {

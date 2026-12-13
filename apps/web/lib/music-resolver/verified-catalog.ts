@@ -1,5 +1,9 @@
 import 'server-only';
 
+import {
+  isCatalogProvider,
+  UnsupportedCatalogSourceError,
+} from './catalog-url';
 import { type CatalogTrack, PROVENANCE_CONFIDENCE } from './in-house-contracts';
 import {
   matchesNumericId,
@@ -25,6 +29,9 @@ export async function verifyCatalogUrl(
   callerSignal?: AbortSignal
 ): Promise<CatalogTrack | null> {
   const url = new URL(href);
+  // An unimplemented verifier is unsupported input, never a retryable outage.
+  if (!isCatalogProvider(provider))
+    throw new UnsupportedCatalogSourceError(provider);
   const signal = callerSignal
     ? AbortSignal.any([AbortSignal.timeout(8_000), callerSignal])
     : AbortSignal.timeout(8_000);
@@ -150,7 +157,7 @@ export async function verifyCatalogUrl(
     artist = record(item.artist)?.name;
     ids = item;
     canonicalUrl = `https://www.deezer.com/${kind}/${id}`;
-  } else throw new Error(`Catalog URL source unavailable: ${provider}`);
+  } else throw new UnsupportedCatalogSourceError(provider);
   const name = text(title);
   const artistName = text(artist);
   if (!name || !artistName) return null;

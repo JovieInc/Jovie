@@ -16,6 +16,11 @@ const {
   parsePlaywrightJsonReport,
   readPlaywrightJsonRecords,
 } = require('./flakiness-report-parsers');
+const {
+  fetchAttemptJobs,
+  compareAttemptExecutions,
+  workflowRerunFocus,
+} = require('./flakiness-workflow-attempts');
 
 // Configuration
 const ANALYSIS_LIMIT = 30; // Number of recent workflow runs to analyze
@@ -139,17 +144,6 @@ async function fetchWorkflowRuns(token, owner, repo) {
     token
   );
   return data.workflow_runs;
-}
-
-/**
- * Fetch jobs for a workflow run
- */
-async function fetchRunJobs(token, owner, repo, runId) {
-  const data = await githubRequest(
-    `/repos/${owner}/${repo}/actions/runs/${runId}/jobs`,
-    token
-  );
-  return data.jobs;
 }
 
 /**
@@ -547,17 +541,6 @@ async function collectRunRetryFailureRecords(token, owner, repo, run) {
 }
 
 /**
- * Parse test name from job step
- * Currently unused but kept for future granular test name parsing
- */
-function _parseTestName(stepName) {
-  // Extract test file name from step output
-  // Example: "tests/e2e/profile.spec.ts:42:5 › should render profile"
-  const match = stepName.match(/tests\/e2e\/([^:]+\.spec\.ts)/);
-  return match ? match[1] : stepName;
-}
-
-/**
  * Filter workflow jobs down to test-relevant lanes.
  */
 function filterTestJobs(jobs) {
@@ -582,69 +565,56 @@ function collectRunExecutions(jobs) {
   return executions;
 }
 
-/**
- * Record attempt-1 outcomes per commit so later workflow retries only count
- * when the same step failed on the first attempt.
- */
-function buildAttemptOneOutcomes(runsWithJobs) {
-  const outcomesBySha = new Map();
-
-  for (const { run, jobs } of runsWithJobs) {
-    if (run.run_attempt !== 1) continue;
-
-    const stepOutcomes = new Map();
-    for (const execution of collectRunExecutions(jobs)) {
-      stepOutcomes.set(execution.name, execution.conclusion);
-    }
-
-    outcomesBySha.set(run.head_sha, stepOutcomes);
+async function analyzeRunAttempts(token, owner, repo, run) {
+  const attempts = [];
+  for (let attempt = 1; attempt <= run.run_attempt; attempt++) {
+    const jobs = await runEvidence(
+      'attemptJobs',
+      { id: run.id, run_attempt: attempt },
+      () =>
+        fetchAttemptJobs(
+          apiPath => githubRequest(apiPath, token),
+          `/repos/${owner}/${repo}/actions/runs/${run.id}`,
+          attempt
+        )
+    );
+    attempts.push(collectRunExecutions(jobs));
   }
-
-  return outcomesBySha;
-}
-
-/**
- * Count a retry only when a workflow re-run recovered a step that failed on
- * attempt 1. Unrelated workflow retries should not inflate stable steps.
- */
-function shouldCountAsRetry({ attemptOneConclusion, runAttempt, conclusion }) {
-  return (
-    runAttempt > 1 &&
-    conclusion === 'success' &&
-    attemptOneConclusion === 'failure'
-  );
+  return compareAttemptExecutions(attempts);
 }
 
 /**
  * Analyze workflow runs for test flakiness
- * @param {{ download?: typeof downloadUnitFlakeArtifacts }} [options]
+ * @param {{ download?: typeof downloadUnitFlakeArtifacts, focus?: {id: number, run_attempt: number} }} [options]
  */
 async function analyzeFlakiness(token, owner, repo, options = {}) {
   const runs = await fetchWorkflowRuns(token, owner, repo);
   console.log(`Analyzing ${runs.length} workflow runs...`);
 
-  const runsWithJobs = [];
-  for (const run of runs) {
-    const jobs = await runEvidence('jobs', run, () =>
-      fetchRunJobs(token, owner, repo, run.id)
-    );
-    runsWithJobs.push({ run, jobs });
-  }
-
-  const attemptOneOutcomes = buildAttemptOneOutcomes(runsWithJobs);
   const testStats = new Map(); // testName -> { failures, successes, retries, runs }
-  let totalRuns = 0;
+  let observedWorkflowReruns = null;
   let runsWithRetries = 0;
   let runsWithFailures = 0;
 
-  for (const { run, jobs } of runsWithJobs) {
-    totalRuns++;
-    const runHadRetry = run.run_attempt > 1;
+  for (const run of runs) {
+    const { latest, recoveries } = await analyzeRunAttempts(
+      token,
+      owner,
+      repo,
+      run
+    );
+    if (
+      run.id === options.focus?.id &&
+      run.run_attempt >= options.focus.run_attempt
+    ) {
+      observedWorkflowReruns = recoveries.filter(
+        row => row.passedAttempt === options.focus.run_attempt
+      );
+    }
+    const recoveredKeys = new Set(recoveries.map(row => row.key));
     let runHadFailure = false;
-    const firstAttemptOutcomes =
-      attemptOneOutcomes.get(run.head_sha) ?? new Map();
 
-    for (const execution of collectRunExecutions(jobs)) {
+    for (const [key, execution] of latest) {
       if (!testStats.has(execution.name)) {
         testStats.set(execution.name, {
           failures: 0,
@@ -664,20 +634,24 @@ async function analyzeFlakiness(token, owner, repo, options = {}) {
         runHadFailure = true;
       } else if (execution.conclusion === 'success') {
         stats.successes++;
-        if (
-          shouldCountAsRetry({
-            attemptOneConclusion: firstAttemptOutcomes.get(execution.name),
-            runAttempt: run.run_attempt,
-            conclusion: execution.conclusion,
-          })
-        ) {
-          stats.retries++;
-        }
+        if (recoveredKeys.has(key)) stats.retries++;
       }
     }
 
-    if (runHadRetry) runsWithRetries++;
+    if (recoveries.length > 0) runsWithRetries++;
     if (runHadFailure) runsWithFailures++;
+  }
+
+  if (observedWorkflowReruns === null && options.focus) {
+    const { recoveries } = await analyzeRunAttempts(
+      token,
+      owner,
+      repo,
+      options.focus
+    );
+    observedWorkflowReruns = recoveries.filter(
+      row => row.passedAttempt === options.focus.run_attempt
+    );
   }
 
   const svRuns = await fetchSourceValidationRuns(token, owner, repo);
@@ -701,10 +675,19 @@ async function analyzeFlakiness(token, owner, repo, options = {}) {
     unitRunsAnalyzed:
       runs.length + unitFlakeRuns.filter(r => svIds.has(r.id)).length,
     sourceValidationRunsAnalyzed: svRuns.length,
-    totalRuns,
+    totalRuns: runs.length,
     runsWithRetries,
     runsWithFailures,
     runs,
+    observedWorkflowReruns: (observedWorkflowReruns ?? []).map(
+      ({ job, step, failedAttempt, passedAttempt }) => ({
+        job,
+        step,
+        failedAttempt,
+        passedAttempt,
+        runId: options.focus.id,
+      })
+    ),
   };
 }
 
@@ -738,6 +721,8 @@ function extractTestExecutions(job) {
 
     return completedSteps.map(step => ({
       name: `${normalizedJobName} › ${step.name}`,
+      job: job.name,
+      step: step.name,
       conclusion: step.conclusion,
     }));
   }
@@ -751,7 +736,9 @@ function extractTestExecutions(job) {
 
   // Fall back to job-level conclusion for non-Unit-Tests jobs
   if (['success', 'failure'].includes(job.conclusion)) {
-    return [{ name: normalizedJobName, conclusion: job.conclusion }];
+    return [
+      { name: normalizedJobName, job: job.name, conclusion: job.conclusion },
+    ];
   }
 
   return [];
@@ -1032,7 +1019,7 @@ function generateReport(
   if (sourceValidationRuns > 0) {
     report += `- **PR Unit Retry Evidence**: Last ${sourceValidationRuns} Source Validation runs (retried-then-passed tests only)\n`;
   }
-  report += `- **Runs with Retries**: ${runsWithRetries} (${retryRate}%)\n`;
+  report += `- **Runs with test steps recovered on workflow rerun**: ${runsWithRetries} (${retryRate}%)\n`;
   report += `- **Runs with Failures**: ${runsWithFailures} (${failureRate}%)\n`;
   report += `- **Flaky Tests Detected**: ${flakyTests.length}\n\n`;
 
@@ -1175,7 +1162,17 @@ async function main() {
       runsWithRetries,
       runsWithFailures,
       runs,
-    } = await analyzeFlakiness(token, owner, repo);
+      observedWorkflowReruns,
+    } = await analyzeFlakiness(token, owner, repo, {
+      focus: workflowRerunFocus(process.env),
+    });
+
+    if (observedWorkflowReruns.length > 0) {
+      fs.writeFileSync(
+        'workflow-rerun-evidence.json',
+        JSON.stringify(observedWorkflowReruns, null, 2)
+      );
+    }
 
     const flakyTests = [
       ...calculateMetrics(testStats),
@@ -1244,6 +1241,7 @@ async function main() {
         `quarantine_candidates=${JSON.stringify(candidates)}`,
         `cluster_count=${clusters.length}`,
         `signature_quarantine_candidates=${clusters.filter(c => c.quarantineCandidate).length}`,
+        `workflow_rerun_detected=${observedWorkflowReruns.length > 0}`,
       ];
       const evidenceDigest = process.env.FLAKY_RUN_CACHE_DIR
         ? boundRunEvidenceCache(process.env.FLAKY_RUN_CACHE_DIR)
@@ -1300,7 +1298,6 @@ module.exports = {
   collectUnitRetryFlakes,
   downloadUnitFlakeArtifacts,
   readUnitFlakeReports,
-  buildAttemptOneOutcomes,
   buildWorkflowRunsApiPath,
   buildSourceValidationRunsApiPath,
   calculateMetrics,
@@ -1309,7 +1306,6 @@ module.exports = {
   MAIN_BRANCH,
   normalizeJobName,
   generateReport,
-  shouldCountAsRetry,
   FLAKY_FAILURE_THRESHOLD,
   FLAKY_RETRY_THRESHOLD,
   normalizeFailureText,

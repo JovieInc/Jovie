@@ -617,12 +617,17 @@ test.describe('sidebar attention and Settings header', () => {
     page,
   }) => {
     await openStory(page, 'organisms-unifiedsidebar--legacy-admin', 'light');
-    // Search-slot bell uses a qualified Home name (never bare exact "Home").
+    // Operator sections render the flat pen rail, so the fallback Home bell
+    // lives in the sidebar header's action row (bell + collapse) instead of
+    // the collapsed search slot (#28569). It keeps the qualified Home name
+    // (never bare exact "Home").
     await expect(
-      page.locator('[data-sidebar-search-slot]').getByRole('link', {
+      page.locator('[data-sidebar-header-actions]').getByRole('link', {
         name: /Home —/,
       })
     ).toHaveAttribute('href', '/app');
+    // The flat rail stages the search slot and its divider out entirely.
+    await expect(page.locator('[data-sidebar-search-slot]')).toHaveCount(0);
     await expect(page.locator('[data-sidebar-search-divider]')).toHaveCount(0);
   });
 

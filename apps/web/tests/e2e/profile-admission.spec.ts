@@ -21,6 +21,7 @@ import {
 import { certifyProfileModeHistory } from './utils/profile-mode-history';
 import { registerProfileNameAdmissionTests } from './utils/profile-name-admission';
 import { registerProfileOverviewColumnTests } from './utils/profile-overview-columns-admission';
+import { registerProfileUtilityAdmissionTests } from './utils/profile-utility-admission';
 import { auditPublicProfileLayout } from './utils/public-profile-layout-invariant';
 import {
   installPublicRouteMocks,
@@ -31,6 +32,8 @@ const DESKTOP_SURFACE_ONLY =
   'Exercises the canonical desktop surface (default build); opt-out builds (NEXT_PUBLIC_FEATURE_PROFILE_DESKTOP_SURFACE=0/false/empty) skip it';
 
 const diagnostics = new WeakMap<object, () => Promise<void>>();
+
+registerProfileUtilityAdmissionTests();
 
 for (const viewport of [
   { width: 390, height: 844 },
@@ -371,8 +374,8 @@ test.describe('public profile browser admission', () => {
     ).toBeVisible();
     await expect(page.getByTestId('profile-bottom-nav')).toHaveCount(0);
 
-    // D9kdx "Home overview grid": 4:5 cover left with the name header and
-    // Selected work above Events in the center column. The admission fixture
+    // Home overview grid: 4:5 cover left, with the caption, Selected work
+    // and Events in the center column. The admission fixture
     // ships fan capture off, so the Get-updates/Payments side rail is
     // legitimately absent here (rail-enabled=false) — the rail's own
     // contract is pinned by the desktop-surface unit test with capture on.
@@ -382,7 +385,9 @@ test.describe('public profile browser admission', () => {
     await expect(overview).toBeVisible();
     await expect(overview).toHaveAttribute('data-side-rail-enabled', 'false');
     const cover = page.getByTestId('profile-desktop-cover');
-    await expect(cover.getByTestId('profile-header')).toBeVisible();
+    await expect(cover).toBeVisible();
+    const caption = overview.getByTestId('profile-desktop-caption');
+    await expect(caption.getByTestId('profile-header')).toBeVisible();
     const secondary = page.getByTestId('profile-desktop-secondary-grid');
     await expect(
       secondary.getByText('Selected work', { exact: true })

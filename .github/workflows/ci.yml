@@ -1278,11 +1278,21 @@ jobs:
     if: >-
       always() &&
       (
-        (github.event_name == 'merge_group' &&
-        needs.ci-merge-group-workspace.result == 'success') ||
-        (github.event_name == 'pull_request' &&
-        (needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||
-        needs.ci-path-changes.outputs.run_marketing_dom == 'true'))
+        (
+          github.event_name == 'merge_group' &&
+          needs.ci-merge-group-workspace.result == 'success' &&
+          (
+            needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||
+            needs.ci-path-changes.outputs.run_marketing_dom == 'true'
+          )
+        ) ||
+        (
+          github.event_name == 'pull_request' &&
+          (
+            needs.ci-path-changes.outputs.run_homepage_visual == 'true' ||
+            needs.ci-path-changes.outputs.run_marketing_dom == 'true'
+          )
+        )
       )
     runs-on: ubuntu-24.04
     permissions:
@@ -1374,11 +1384,11 @@ jobs:
           echo "Visual compare build verified: $(du -sh apps/web/.next | cut -f1)"
       - name: Package visual compare build
         if: needs.ci-path-changes.outputs.run_homepage_visual == 'true' || needs.ci-path-changes.outputs.run_marketing_dom == 'true'
-        # Ship only what the standalone server needs. The restored Turbopack
-        # cache under .next/cache is compiler state for the BUILD, never read
-        # by the served runtime, and can dwarf the standalone output.
+        # The server boots from the standalone tree, with its copied static
+        # and public assets. The outer server, static and cache trees are
+        # build outputs, not inputs to the server the suites start.
         run: |
-          tar -cf "${{ runner.temp }}/visual-compare-build.tar" --exclude='.next/cache' -C apps/web .next
+          tar -cf "${{ runner.temp }}/visual-compare-build.tar" -C apps/web .next/BUILD_ID .next/standalone
           echo "Visual compare build artifact: $(du -sh "${{ runner.temp }}/visual-compare-build.tar" | cut -f1)"
       # Verify the extracted runtime actually starts: unpack the archive to a
       # scratch dir and boot the standalone server from THAT tree (not the
@@ -1631,6 +1641,13 @@ jobs:
       needs.ci-visual-snapshot-compare.result == 'success' &&
       needs.ci-path-changes.outputs.run_marketing_dom == 'true'
     runs-on: ubuntu-24.04
+    # Two free 2-vCPU runners. Playwright --shard partitions the same spec;
+    # the union is the full route set. fail-fast false so one shard cannot
+    # cancel the other before both have run.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     permissions:
       actions: read
       contents: read
@@ -1698,7 +1715,8 @@ jobs:
           node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
             pnpm exec playwright test tests/product-screenshots/marketing-routes.spec.ts \
               --config=playwright.config.screenshots.ts --project=screenshots \
-              --workers=4 --retries=0 --reporter=line
+              --workers=4 --retries=0 --reporter=line \
+              --shard=${{ matrix.shard }}/2
         env:
           BASE_URL: http://localhost:3230
           CI: 'true'
@@ -1715,7 +1733,7 @@ jobs:
         if: ${{ failure() && hashFiles('apps/web/test-results/**') != '' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
-          name: marketing-routes-visual-${{ github.run_id }}-${{ github.run_attempt }}
+          name: marketing-routes-visual-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           path: apps/web/test-results/
           if-no-files-found: error
           retention-days: 14
@@ -3669,7 +3687,7 @@ jobs:
         github.event_name == 'workflow_dispatch' ||
         (
           github.event_name == 'merge_group' &&
-          needs.ci-path-changes.outputs.run_web == 'true' &&
+          needs.ci-path-changes.outputs.run_storybook_a11y == 'true' &&
           needs.ci-path-changes.outputs.blog_content_only != 'true'
         ) ||
         (
@@ -3766,6 +3784,7 @@ jobs:
                   tests/e2e/storybook-destructive-button.spec.ts \
                   tests/e2e/storybook-download-visual.spec.ts \
                   tests/e2e/storybook-elevation.spec.ts \
+                  tests/e2e/storybook-flat-sidebar.spec.ts \
                   tests/e2e/storybook-input.spec.ts \
                   tests/e2e/storybook-status-copy.spec.ts \
                   tests/e2e/storybook-marketing-faq.spec.ts \
@@ -3983,6 +4002,7 @@ jobs:
       - name: Require every affected product lane
         env:
           RUN_WEB: ${{ needs.ci-path-changes.outputs.run_web }}
+          RUN_STORYBOOK: ${{ needs.ci-path-changes.outputs.run_storybook_a11y }}
           RUN_MAC: ${{ needs.ci-path-changes.outputs.run_macos }}
           RUN_IOS: ${{ needs.ci-path-changes.outputs.run_ios }}
           WEB_UNITS: ${{ needs.ci-unit-tests.result }}
@@ -3994,7 +4014,8 @@ jobs:
           IOS_RESULT: ${{ needs.ci-ios.result }}
         run: |
           set -euo pipefail
-          [ "$RUN_WEB" != 'true' ] || { [ "$WEB_UNITS" = 'success' ] && [ "$WEB_BUILD" = 'success' ] && [ "$WEB_OVIE" = 'success' ] && [ "$WEB_OVIE_TYPECHECK" = 'success' ] && [ "$WEB_STORYBOOK" = 'success' ]; }
+          [ "$RUN_WEB" != 'true' ] || { [ "$WEB_UNITS" = 'success' ] && [ "$WEB_BUILD" = 'success' ] && [ "$WEB_OVIE" = 'success' ] && [ "$WEB_OVIE_TYPECHECK" = 'success' ]; }
+          [ "$RUN_STORYBOOK" != 'true' ] || [ "$WEB_STORYBOOK" = 'success' ]
           [ "$RUN_MAC" != 'true' ] || [ "$MAC_RESULT" = 'success' ]
           [ "$RUN_IOS" != 'true' ] || [ "$IOS_RESULT" = 'success' ]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -7427,6 +7448,11 @@ jobs:
           VISUAL_MARKETING_ROUTES_RESULT="${{ needs.ci-visual-marketing-routes.result }}"
           RUN_HOMEPAGE_VISUAL="${{ needs.ci-path-changes.outputs.run_homepage_visual }}"
           RUN_MARKETING_DOM="${{ needs.ci-path-changes.outputs.run_marketing_dom }}"
+          if [[ "$RUN_HOMEPAGE_VISUAL" == "true" || "$RUN_MARKETING_DOM" == "true" ]]; then
+            RUN_MERGE_GROUP_VISUAL=true
+          else
+            RUN_MERGE_GROUP_VISUAL=false
+          fi
           MIGRATION_RESULT="${{ needs.drizzle-migration-guard.result }}"
           DATABASE_CERTIFICATION_RESULT="${{ needs.neon-db.result }}"
           NOOP_GROUP="${{ needs.ci-path-changes.outputs.is_noop_merge_group }}"
@@ -7503,7 +7529,6 @@ jobs:
             "Exact-head Coverage:$COVERAGE_RESULT" \
             "Secret Scan:$SECRET_RESULT" \
             "Golden Path Lock:$GOLDEN_PATH_LOCK_RESULT" \
-            "Visual Snapshot Compare:$VISUAL_COMPARE_RESULT" \
             "Migration Guard:$MIGRATION_RESULT"; do
             name="${gate%%:*}"
             result="${gate#*:}"
@@ -7563,6 +7588,7 @@ jobs:
           for selected_gate in \
             "Promptfoo Evals:$RUN_PROMPTFOO:$PROMPTFOO_RESULT" \
             "Golden Eval Set:$RUN_GOLDEN_EVAL:$GOLDEN_EVAL_RESULT" \
+            "Visual Snapshot Compare (build):$RUN_MERGE_GROUP_VISUAL:$VISUAL_COMPARE_RESULT" \
             "Homepage Visual Compare:$RUN_HOMEPAGE_VISUAL:$VISUAL_HOMEPAGE_RESULT" \
             "Marketing DOM Certification:$RUN_MARKETING_DOM:$VISUAL_MARKETING_DOM_RESULT" \
             "Marketing Route Capture:$RUN_MARKETING_DOM:$VISUAL_MARKETING_ROUTES_RESULT"; do

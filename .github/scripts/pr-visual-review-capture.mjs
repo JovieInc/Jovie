@@ -7,6 +7,10 @@ import {
   assertAuthCapture,
   captureFixturePersona,
 } from './pr-visual-auth-capture.mjs';
+import {
+  BLOG_ARTICLE_CAPTURE_ROUTE,
+  navigateBlogArticleCapture,
+} from './pr-visual-blog-article-capture.mjs';
 import { installAccountCapture } from './pr-visual-capture-account.mjs';
 import {
   assertBillingSuccessCapture,
@@ -22,6 +26,7 @@ import {
   warmStorybook,
   writeEyesCaptures,
 } from './pr-visual-capture-browser.mjs';
+import { watchDeadInternalRoutes } from './pr-visual-capture-first-party-status.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
@@ -233,6 +238,11 @@ try {
             url: response.url(),
           });
       });
+      watchDeadInternalRoutes(page, runtimeFailures, {
+        baseUrl,
+        route,
+        expectsMiss: isNotFoundCaptureRoute,
+      });
       const expected = new URL(route, storyId ? storybook.origin : baseUrl);
       const isBillingSuccess = route === BILLING_SUCCESS_CAPTURE_ROUTE;
       if (isBillingSuccess) await installBillingSuccessCapture(page, expected);
@@ -269,10 +279,15 @@ try {
       actions.push(`navigate:${route}`);
       const publicWaitUntil =
         eyes || storyId ? 'domcontentloaded' : 'networkidle';
-      const response = await page.goto(url, {
-        waitUntil: requiresFixtureAuth ? 'domcontentloaded' : publicWaitUntil,
-        timeout: navigationTimeout,
-      });
+      const response =
+        route === BLOG_ARTICLE_CAPTURE_ROUTE
+          ? await navigateBlogArticleCapture(page, expected, navigationTimeout)
+          : await page.goto(url, {
+              waitUntil: requiresFixtureAuth
+                ? 'domcontentloaded'
+                : publicWaitUntil,
+              timeout: navigationTimeout,
+            });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();

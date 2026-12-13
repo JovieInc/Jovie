@@ -141,6 +141,7 @@ describe('NavMenuItem', () => {
     }
     expect(row.className).toContain('rounded-lg');
     expect(row.className).toContain('grid-cols-(--app-shell-sidebar-nav-grid)');
+    expect(row.querySelector('[data-seam]')).not.toBeNull();
   });
 
   it('lets the nav owner withhold the selected paint from the current page while another row is pending', () => {
