@@ -156,6 +156,10 @@ Rules:
   contexts as the source PR. Main reuses an exact successful merge-group SHA;
   direct/admin main commits fail closed on the current run's fallback contract
   before production promotion.
+- **Workflow topology and receipt inventories run before enqueue.** The
+  existing source `control-contracts` lane runs the ci-fast structural runner
+  and release-trigger contracts on every new head. Use that shared suite for
+  changes to queue-job dependencies; keep combined-tree qualification separate.
 
 ### Does my change need the heavy lane, a preview, or taste approval?
 

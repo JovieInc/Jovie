@@ -4363,9 +4363,8 @@ class WorkerTest(unittest.TestCase):
                     ("LANES_", "SYMPHONY_", "LINEAR_", "DESIGN_GATE_")):
                 os.environ.pop(key)
         os.environ["SYMPHONY_AUTOSCALE"] = "off"
-        disk = patch.object(lane.disk_guard, "free_pct", return_value=50.0)
-        disk.start()
-        self.addCleanup(disk.stop)
+        self.enterContext(patch.object(lane.disk_guard, "free_pct", return_value=50.0))
+        self.enterContext(patch.object(lane.pr_events, "open_prs_state", return_value=[]))
         real_summary = lane.open_prs_summary
         default_summary = lane._SUMMARY
         summary = copy.deepcopy(lane._SUMMARY)

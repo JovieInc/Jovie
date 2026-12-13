@@ -21,6 +21,7 @@ import {
 import { certifyProfileModeHistory } from './utils/profile-mode-history';
 import { registerProfileNameAdmissionTests } from './utils/profile-name-admission';
 import { registerProfileOverviewColumnTests } from './utils/profile-overview-columns-admission';
+import { registerProfileUtilityAdmissionTests } from './utils/profile-utility-admission';
 import { auditPublicProfileLayout } from './utils/public-profile-layout-invariant';
 import {
   installPublicRouteMocks,
@@ -31,6 +32,8 @@ const DESKTOP_SURFACE_ONLY =
   'Exercises the canonical desktop surface (default build); opt-out builds (NEXT_PUBLIC_FEATURE_PROFILE_DESKTOP_SURFACE=0/false/empty) skip it';
 
 const diagnostics = new WeakMap<object, () => Promise<void>>();
+
+registerProfileUtilityAdmissionTests();
 
 for (const viewport of [
   { width: 390, height: 844 },
