@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   buildLedgerSnapshot,
   classFingerprint,
@@ -358,4 +360,46 @@ test('markdownSummary renders the classes and the metric line', () => {
   assert.ok(summary.includes('Recurring classes: 1'));
   assert.ok(summary.includes('Ejector incidents observed: 8'));
   assert.ok(summary.includes('`Unit Tests`'));
+});
+
+test('shipping-SLO collector pins pnpm and preserves unavailable versus empty data', () => {
+  const workflowPath = fileURLToPath(
+    new URL('../../../.github/workflows/shipping-slo.yml', import.meta.url)
+  );
+  const workflow = readFileSync(workflowPath, 'utf8');
+  const reportPath = fileURLToPath(
+    new URL('../../shipping-slo-report.mjs', import.meta.url)
+  );
+  const report = readFileSync(reportPath, 'utf8');
+  const measureStart = workflow.indexOf(
+    '      - name: Measure queue ejection signatures'
+  );
+  const contractTestStart = workflow.indexOf(
+    '      - name: Verify queue-ejection collector contract'
+  );
+  const measureEnd = workflow.indexOf(
+    '      - name: Publish queue-ejection stage events',
+    measureStart
+  );
+  assert.ok(measureStart >= 0 && measureEnd > measureStart);
+  assert.ok(contractTestStart >= 0 && contractTestStart < measureStart);
+
+  const setupIndex = workflow.indexOf('      - name: Setup pnpm');
+  assert.ok(setupIndex >= 0 && setupIndex < measureStart);
+  assert.match(
+    workflow,
+    /uses: pnpm\/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6\.1\.1/
+  );
+
+  const measureStep = workflow.slice(measureStart, measureEnd);
+  assert.match(
+    measureStep,
+    /jq -er '\.queue_ejection_recurring_class_count \| numbers'/
+  );
+  assert.doesNotMatch(measureStep, /\/\/ 0|\|\| echo 0/);
+  assert.match(
+    workflow,
+    /QUEUE_EJECTION_SNAPSHOT_PATH:\s*\$\{\{\s*runner\.temp\s*\}\}\/queue-ejection\.json/
+  );
+  assert.match(report, /process\.env\.QUEUE_EJECTION_SNAPSHOT_PATH/);
 });

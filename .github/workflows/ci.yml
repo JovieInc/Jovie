@@ -3781,6 +3781,7 @@ jobs:
                 pnpm exec playwright test \
                   tests/e2e/storybook-agent-status.spec.ts \
                   tests/e2e/storybook-chat-composer-streaming.spec.ts \
+                  tests/e2e/storybook-chat-composer-typing.spec.ts \
                   tests/e2e/storybook-destructive-button.spec.ts \
                   tests/e2e/storybook-download-visual.spec.ts \
                   tests/e2e/storybook-elevation.spec.ts \
@@ -4030,6 +4031,7 @@ jobs:
           pnpm --filter @jovie/action-contracts test
           pnpm --filter @jovie/audio-contracts test
           pnpm --filter @jovie/release-channel-contracts test
+          pnpm --filter @jovie/preflight test
 
   ci-product-lane-receipt:
     name: Product Lane Receipt

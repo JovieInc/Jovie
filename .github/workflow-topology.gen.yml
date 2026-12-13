@@ -1383,7 +1383,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:release-result
-    jobCount: 18
+    jobCount: 17
   - name: Public App Certification
     path: .github/workflows/public-app-certification.yml
     active: true
@@ -1628,6 +1628,18 @@ nodes:
       - workflow_call
       - workflow_dispatch
     terminalReceipt: job:evals
+    jobCount: 1
+  - name: Smart Link Eval Record
+    path: .github/workflows/smart-link-eval-record.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+      - workflow_dispatch
+    terminalReceipt: job:record
     jobCount: 1
   - name: SonarCloud
     path: .github/workflows/sonarcloud.yml

@@ -148,29 +148,19 @@ describe('production deployment ledger producers', () => {
     ).toEqual([]);
   });
 
-  it('publishes the ledger record from its own job, keyed to the promoted SHA', () => {
+  it('keeps the deferred JOV-17209 ledger publisher out of the release workflow', () => {
     const workflow = parseYaml(
       readFileSync(resolve(workflowDir, 'production-release.yml'), 'utf8')
     );
-    const job = workflow.jobs['publish-production-ledger'];
-    expect(job, 'production-release must publish a ledger record').toBeTruthy();
-    expect(job.needs).toEqual(['promote-production']);
-    expect(job.permissions.deployments).toBe('write');
-    // Its own job, not a step in promote-production: rollback-production keys
-    // off that job succeeding, so a rejected write must not reach it.
+    expect(workflow.jobs['publish-production-ledger']).toBeUndefined();
+    // Do not fold this observer back into promotion: rollback keys off that job.
     expect(workflow.jobs['promote-production'].permissions.deployments).toBe(
       undefined
     );
-    // No environment binding: this job deploys nothing, so it must not stamp a
-    // record of its own.
-    expect(job.environment).toBeUndefined();
-    const step = job.steps.find(entry => entry.run);
-    expect(step.env.PROMOTED_SHA).toBe('${{ inputs.expected_sha }}');
-    expect(step.env.PROMOTION_SHA).toBe(
-      '${{ needs.promote-production.outputs.promotion_sha }}'
-    );
-    expect(step.run).toBe(
-      'node .github/scripts/publish-production-deployment.mjs'
-    );
+    expect(
+      Object.entries(workflow.jobs)
+        .filter(([, job]) => job.permissions?.deployments === 'write')
+        .map(([id]) => id)
+    ).toEqual([]);
   });
 });
