@@ -9,6 +9,7 @@ import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.m
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { INGESTION_FLOW_FILES } from './pr-visual-non-rendering-ingestion.mjs';
 import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
@@ -314,9 +315,7 @@ export const NON_RENDERING_FILES = new Set([
   // Server-side flag decisions: they return values and render nothing.
   'apps/web/lib/flags/registry.ts',
   'apps/web/lib/flags/server.ts',
-  'apps/web/lib/ingestion/flows/profile-creation.ts',
-  'apps/web/lib/ingestion/flows/social-platform-flow.ts',
-  'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
+  ...INGESTION_FLOW_FILES,
   // Repository guidance; no rendered route or application import consumes it.
   'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',

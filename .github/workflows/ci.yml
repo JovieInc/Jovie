@@ -1384,11 +1384,11 @@ jobs:
           echo "Visual compare build verified: $(du -sh apps/web/.next | cut -f1)"
       - name: Package visual compare build
         if: needs.ci-path-changes.outputs.run_homepage_visual == 'true' || needs.ci-path-changes.outputs.run_marketing_dom == 'true'
-        # Ship only what the standalone server needs. The restored Turbopack
-        # cache under .next/cache is compiler state for the BUILD, never read
-        # by the served runtime, and can dwarf the standalone output.
+        # The server boots from the standalone tree, with its copied static
+        # and public assets. The outer server, static and cache trees are
+        # build outputs, not inputs to the server the suites start.
         run: |
-          tar -cf "${{ runner.temp }}/visual-compare-build.tar" --exclude='.next/cache' -C apps/web .next
+          tar -cf "${{ runner.temp }}/visual-compare-build.tar" -C apps/web .next/BUILD_ID .next/standalone
           echo "Visual compare build artifact: $(du -sh "${{ runner.temp }}/visual-compare-build.tar" | cut -f1)"
       # Verify the extracted runtime actually starts: unpack the archive to a
       # scratch dir and boot the standalone server from THAT tree (not the
