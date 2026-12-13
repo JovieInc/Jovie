@@ -128,21 +128,24 @@ describe('offline onboarding trial', () => {
       action('open', claim),
       action('claim_handle', { handle: 'other' }, 'mcp')
     );
-    expect(await measure(lines)).toMatchObject({
+    const receipt = await measure(lines);
+    expect(receipt.retries).toBe(2);
+    expect(receipt).toMatchObject({
       completed: 10,
       errors: 2,
-      retries: 2,
     });
   });
 
   it('stops untrusted input at the call limit', async () => {
-    expect(
-      await measure([...Array(30).fill('invalid'), ...journey('cli')])
-    ).toMatchObject({
+    const receipt = await measure([
+      ...Array(30).fill('invalid'),
+      ...journey('cli'),
+    ]);
+    expect(receipt.retries).toBe(23);
+    expect(receipt).toMatchObject({
       completed: 0,
       calls: 24,
       errors: 24,
-      retries: 23,
       activationMs: null,
     });
   });
