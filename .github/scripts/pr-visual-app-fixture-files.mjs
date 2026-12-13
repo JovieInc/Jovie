@@ -9,8 +9,10 @@ export const CHAT_TOOL_RESULT_CAPTURE_FILES = new Set([
   'apps/web/components/jovie/tool-ui.tsx',
   'apps/web/lib/chat/markdoc.ts',
   'apps/web/lib/chat/tool-events.ts',
+  'apps/web/lib/chat/tool-output-cap.ts',
   'apps/web/lib/chat/tool-ui-registry.ts',
   'apps/web/lib/markdown/streamdown-config.ts',
+  'apps/web/lib/merch/design-preview.ts',
   'apps/web/lib/ovie/ops-card.ts',
   'apps/web/lib/ovie/summer-chart-cards.server.ts',
   'apps/web/lib/ovie/summer-chart-cards.ts',
@@ -24,6 +26,7 @@ export const HOME_SURVEY_CAPTURE_FILES = new Set([
   'apps/web/components/features/opportunity-inbox/OpportunityInboxEmptyState.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.survey.stories.tsx',
+  'apps/web/components/features/opportunity-inbox/useHomeSetup.ts',
   'apps/web/lib/screen-cert/HomeSurveyRenderFixture.tsx',
 ]);
 // The catalog's Link column paints the share cell, and share-targets picks

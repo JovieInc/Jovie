@@ -1,0 +1,16 @@
+---
+description: Vitest and Playwright expectations, hermetic tests, verify-before-done
+globs:
+  - "**/*.test.*"
+  - "**/*.spec.*"
+  - "**/tests/**"
+  - "**/vitest.config.*"
+  - "**/playwright.config.*"
+alwaysApply: false
+---
+
+Read [`.claude/rules/testing.md`](../../.claude/rules/testing.md) in full before editing.
+
+- Use the risk register to decide coverage; bug fixes require a regression test.
+- Keep tests hermetic: no real clocks, live network, shared state, or unseeded randomness.
+- Use Vitest for unit tests and Playwright for E2E; assert behavior, not just rendering.

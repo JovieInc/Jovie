@@ -49,7 +49,14 @@ describe('app shell sidebar chrome ratchet (mac dogfood pass 2)', () => {
 
   it("wraps What's new deck copy on two lines without mid-word nowrap ellipsis", () => {
     const css = read('components/shell/SidebarDockCards.css');
-    expect(css).toMatch(/-webkit-line-clamp: 2/);
+    expect(css).toContain('--editorial-deck-max-lines: 2;');
+    expect(css).toContain(
+      '-webkit-line-clamp: var(--editorial-deck-max-lines);'
+    );
+    expect(css).toContain(
+      'calc(var(--editorial-deck-line-height) * var(--editorial-deck-max-lines))'
+    );
+    expect(css).toContain('line-height: var(--editorial-deck-line-height);');
     expect(css).not.toMatch(
       /\.sidebar-editorial-deck[\s\S]*white-space:\s*nowrap/
     );

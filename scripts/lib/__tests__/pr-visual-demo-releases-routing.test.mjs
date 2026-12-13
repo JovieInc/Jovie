@@ -3,16 +3,42 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 describe('demo Work list surface route', () => {
   it.each([
+    'apps/web/components/features/demo/DemoAuthShell.tsx',
     'apps/web/components/features/demo/DemoReleasesExperience.tsx',
     'apps/web/components/features/demo/mock-release-data.ts',
-    'apps/web/components/features/release/ActionDial.tsx',
-    'apps/web/lib/dial/dial-layout.ts',
     'apps/web/components/features/demo/DemoShowcaseSurface.tsx',
     'apps/web/lib/db/queries/analytics.ts',
     'apps/web/lib/discography/types.ts',
   ])('captures the releases showcase for %s', file => {
     const result = routeChangedFiles([file]);
     expect(result.routes).toContain('/demo/showcase/releases');
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
+});
+
+it.each([
+  'apps/web/components/features/demo/demo-surface-fixtures.ts',
+  'apps/web/components/features/demo/SettingsDemoHarness.tsx',
+  'apps/web/components/features/dashboard/organisms/shopify/ShopifyStoreCard.tsx',
+])('reviews the earnings showcase for %s', file => {
+  const result = routeChangedFiles([file]);
+  expect(result.shouldReview).toBe(true);
+  expect(result.routes).toEqual(['/demo/showcase/earnings']);
+  expect(result).not.toHaveProperty('missingCoverage');
+});
+
+describe('provider slot wheel visual route', () => {
+  it.each([
+    'components/features/release/ActionDial.tsx',
+    'components/features/release/ActionDial.stories.tsx',
+    'lib/dial/action-dial-chrome.tsx',
+    'lib/dial/dial-engine.ts',
+    'lib/dial/dial-layout.ts',
+  ])('captures the actual picker for %s', file => {
+    const result = routeChangedFiles([`apps/web/${file}`]);
+    expect(result.routes).toEqual([
+      '/iframe.html?id=release-actiondial--provider-picker&viewMode=story',
+    ]);
     expect(result).not.toHaveProperty('missingCoverage');
   });
 });

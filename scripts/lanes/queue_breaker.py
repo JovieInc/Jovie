@@ -28,7 +28,8 @@ fault", and remediation classifies main-red as `wait`, so nothing was dispatched
 by the clock on an unchanged main (JOV-8737) failed every group for 8h with zero merges until a chat session noticed.
 `main_poison()` now files one remediation intake per shared signal (POISON_PRS distinct PR groups in SHARED_WINDOW_S) with
 source `merge-group-shared`, which routes to a fix lane like any model-fixable event. All GitHub access goes through
-the injected budgeted gh runner."""
+the injected budgeted gh runner. Structural ci-fast failures belong to the exact-head first-failure
+controller; repetition is not proof of a structural culprit."""
 from __future__ import annotations
 
 import json
@@ -38,6 +39,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from queue_breaker_evidence import STRUCTURAL_FAILURE_STEP, _gh, failing_check, same_signal
+
 WINDOW_S, TRIP_FAILURES, STATE_KEEP_S, MAX_TRIPS_PER_TICK = 3 * 3600, 2, 24 * 3600, 2
 SHARED_WINDOW_S, MAX_SHARED_PEERS, MAX_SHARED_MAIN_RUNS = 6 * 3600, 5, 3
 STATE_FILE, LOG_FILE, HOLD_LABEL = "queue-breaker.json", "queue-breaker.jsonl", "lane-fix-red"
@@ -45,11 +48,6 @@ QUEUE_QUERY = ("query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQ
                "{nodes{state headCommit{oid} pullRequest{id number headRefOid}}}}}}")
 DEQUEUE = "mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}"
 BRANCH = re.compile(r"^gh-readonly-queue/main/pr-(\d+)-")
-AGGREGATORS = ("ci-fast", "PR Ready", "Product Lane Receipt")
-# Mirrors the test token of failureSignature() in scripts/lib/main-red-eject.mjs (`FAIL <project> <file>.test.<ext>`).
-# A Python port of that one regex rather than a node subprocess: the breaker only needs the top failing test.
-TEST_FAIL = re.compile(r"\bFAIL\s+\S+\s+([\w@./()\[\]-]+\.test\.\w+)")
-ANSI = re.compile(r"\x1b\[[0-9;]*m")
 CLUSTER_PRS, MAX_CLUSTER_RUNS = 3, 8
 POISON_PRS, POISON_SCAN, POISON_FILE = 3, 6, "queue-breaker-poison.json"
 
@@ -59,13 +57,6 @@ def _epoch(value):
         return datetime.strptime(str(value), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
     except ValueError:
         return None
-
-
-def _gh(run, *args):
-    done = run(list(args), capture_output=True, text=True, timeout=60)
-    if done.returncode != 0:
-        raise RuntimeError((done.stderr or done.stdout or f"exit {done.returncode}").strip()[-200:])
-    return done.stdout
 
 
 def latest_green_by_pr(runs: list[dict]) -> dict[int, float]:
@@ -115,37 +106,6 @@ def current_head_failures(fails: list[dict], since: float | None) -> list[dict]:
     if since is None:
         return fails
     return [f for f in fails if f.get("started") is None or f["started"] >= since]
-
-
-def failing_check(run, repo: str, run_id: int) -> dict:
-    """The first leaf job and step that failed (aggregators skipped) and its first error line."""
-    jobs = json.loads(_gh(run, "api", f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")).get("jobs") or []
-    leaf = [job for job in jobs if job.get("conclusion") == "failure" and job.get("name") not in AGGREGATORS]
-    job = (leaf or [job for job in jobs if job.get("conclusion") == "failure"] or [{}])[0]
-    step = next((s.get("name") for s in job.get("steps") or [] if s.get("conclusion") == "failure"), None)
-    line = test = None
-    if job.get("id"):
-        try:
-            for text in _gh(run, "api", f"repos/{repo}/actions/jobs/{job['id']}/logs").splitlines():
-                if line is None and "##[error]" in text:
-                    line = text.split("##[error]", 1)[1].strip()[:240]
-                if test is None and (hit := TEST_FAIL.search(ANSI.sub("", text))):
-                    test = hit[1]
-                if line and test:
-                    break
-        except RuntimeError:
-            pass
-    out = {"job": job.get("name"), "step": step, "line": line}
-    if test:
-        out["test"] = test
-    return out
-
-
-def same_signal(a: dict, b: dict) -> bool:
-    """Two failing checks are the same signal: same top failing test, else same job and first error line."""
-    if a.get("test") and b.get("test"):
-        return a["test"] == b["test"]
-    return bool(a.get("job") and a.get("line") and a.get("job") == b.get("job") and a.get("line") == b.get("line"))
 
 
 def _cached_check(run, repo: str, run_id, cache: dict | None) -> dict:
@@ -401,7 +361,8 @@ def sweep(state, run, now: float | None = None, repo: str = "JovieInc/Jovie", fi
         if len(fails) < TRIP_FAILURES:
             continue
         try:
-            check = _cached_check(run, repo, max(fails, key=lambda f: f["at"])["id"], cache)
+            newest = sorted(fails, key=lambda f: f["at"], reverse=True)[:TRIP_FAILURES]
+            check = _cached_check(run, repo, newest[0]["id"], cache)
             shared = shared_failure_evidence(run, repo, runs, number, check, now, cache)
             if shared:
                 out.setdefault("skipped-shared", []).append(int(number))
@@ -409,6 +370,11 @@ def sweep(state, run, now: float | None = None, repo: str = "JovieInc/Jovie", fi
                     log.write(json.dumps({"at": now, "pr": number, "failures": len(fails), "check": check,
                                           "head": pr.get("headRefOid"), "action": "skipped-shared-failure",
                                           "shared": shared}) + "\n")
+                continue
+            if check.get("structural") or any(
+                    _cached_check(run, repo, failure["id"], cache).get("structural")
+                    for failure in newest[1:]):
+                out.setdefault("delegated-structural", []).append(int(number))
                 continue
             _gh(run, "api", "graphql", "-f", f"query={DEQUEUE}", "-f", f"id={pr['id']}")
             marker = json.dumps({"code": "merge-group-breaker", "by": "lanes/queue_breaker", "failures": len(fails), "check": check.get("job")})
@@ -485,7 +451,8 @@ def sweep(state, run, now: float | None = None, repo: str = "JovieInc/Jovie", fi
                         log.write(json.dumps({"at": now, "pr": int(number), "head": record.get("head"),
                                               "check": record.get("check"), "action": "released-shared-failure",
                                               "label_removed": removed, "shared": shared}) + "\n")
-                elif HOLD_LABEL not in labels:
+                elif (HOLD_LABEL not in labels and not (record.get("check") or {}).get("structural")
+                      and (record.get("check") or {}).get("step") != STRUCTURAL_FAILURE_STEP):
                     _gh(run, "api", f"repos/{repo}/issues/{number}/labels", "-f", f"labels[]={HOLD_LABEL}")
                     out["reblocked"].append(int(number))
                     with open(state / LOG_FILE, "a") as log:

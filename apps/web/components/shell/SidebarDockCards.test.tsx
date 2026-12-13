@@ -182,7 +182,8 @@ it('selects the Pen launch card and remembers its dismissal', async () => {
       penRail
       release={{
         ...release,
-        summary: 'A short companion to the release title',
+        summary:
+          'When signups are open, the link takes you to artist profile claim.',
       }}
     />
   );
@@ -191,7 +192,9 @@ it('selects the Pen launch card and remembers its dismissal', async () => {
   });
   expect(link).toHaveTextContent('Read update');
   expect(
-    screen.getByText('A short companion to the release title')
+    screen.getByText(
+      'When signups are open, the link takes you to artist profile claim.'
+    )
   ).toBeVisible();
   const dock = container.querySelector('[data-sidebar-dock]');
   fireEvent.click(screen.getByRole('button', { name: "Dismiss What's New" }));
