@@ -338,6 +338,7 @@ const LEGACY_PREFIXES = ['apps/web/app/app/(shell)/dashboard/'] as const;
 const LEGACY_SOURCES = new Set<string>([
   'apps/web/app/app/(shell)/audience/page.tsx',
   'apps/web/app/app/(shell)/contact/page.tsx',
+  'apps/web/app/app/(shell)/insights/page.tsx',
   'apps/web/app/app/(shell)/feature-flags/page.tsx',
   'apps/web/app/app/(shell)/profiles/page.tsx',
   'apps/web/app/app/(shell)/profile/page.tsx',
@@ -433,8 +434,12 @@ const ALIAS_LEGACY_CONCEPT_MAP: Readonly<
     redirectTo: '/app/settings/profile?tab=earn#pay',
   },
   'apps/web/app/app/(shell)/dashboard/insights/page.tsx': {
-    conceptId: '/app/insights',
-    redirectTo: '/app/insights',
+    conceptId: '/app/contacts',
+    redirectTo: '/app/contacts?tab=insights',
+  },
+  'apps/web/app/app/(shell)/insights/page.tsx': {
+    conceptId: '/app/contacts',
+    redirectTo: '/app/contacts?tab=insights',
   },
   'apps/web/app/app/(shell)/dashboard/library/page.tsx': {
     conceptId: '/app/library',

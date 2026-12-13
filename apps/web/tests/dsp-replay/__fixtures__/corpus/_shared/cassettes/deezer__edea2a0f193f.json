@@ -1,0 +1,35 @@
+{
+  "schema": "dsp-cassette/1",
+  "key": "v1:deezer:sha256:edea2a0f193f20d0095aaeafef1ed877d6cd91777ad2546592504ec0e0156c89",
+  "request": {
+    "method": "GET",
+    "url": "https://api.deezer.com/track/isrc:USRC17607839"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "body_encoding": "json",
+    "body": {
+      "id": 3135556,
+      "link": "https://www.deezer.com/track/3135556",
+      "title": "Signal Fire",
+      "artist": {
+        "name": "The Artist"
+      },
+      "readable": true,
+      "album": {
+        "id": 302127,
+        "link": "https://www.deezer.com/album/302127"
+      }
+    }
+  },
+  "meta": {
+    "recorded_at": "2026-12-08T00:00:00Z",
+    "probe_source": "synthetic",
+    "provider": "deezer",
+    "schema_version": "phase2a-seed",
+    "notes": "Synthetic seed cassette: hand-authored payload shape, no live provider response."
+  }
+}

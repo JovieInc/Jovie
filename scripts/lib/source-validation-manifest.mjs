@@ -75,6 +75,14 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     workflow: 'pr-fleet-rules.yml',
   },
   {
+    id: 'wf:cascade-filter',
+    name: 'workflow_run cascade filters',
+    command:
+      'node scripts/workflow-run-cascade-guard.mjs && node --test scripts/workflow-run-cascade-guard.test.mjs',
+    when: /^(?:\.github\/workflows\/|canon\/workflow-run-filter-allowlist\.json$|scripts\/workflow-run-cascade-guard\.|package\.json$)/,
+    covers: ['scripts/workflow-run-cascade-guard.mjs'],
+  },
+  {
     id: 'wf:control-tests',
     name: 'workflow topology + runner-pin tests',
     command:

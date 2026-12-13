@@ -29,6 +29,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/library/documents/route.ts',
   'apps/web/lib/creator-documents/domain.ts',
   'apps/web/lib/creator-documents/types.ts',
+  // JOV-16900: image URL versioning returns a string and renders nothing; the
+  // OptimizedImage and versioning unit suites cover its behavior.
+  'apps/web/lib/images/versioning.ts',
   'apps/web/lib/db/creator-documents/document-queries.ts',
   'apps/web/lib/db/creator-documents/store.ts',
   'apps/web/lib/db/schema/creator-documents.ts',
@@ -44,6 +47,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/voice-gateway/navigation-request.ts',
   'apps/web/lib/voice-gateway/navigation-tool.ts',
   'apps/web/lib/voice-gateway/use-voice-navigation.ts',
+  // JOV-16685: alert growth validation hook wires ids/focus only; AlertGrowthLanding story captures pixels.
+  'apps/web/components/features/alerts/useAlertGrowthValidation.ts',
   // iOS eyes-free readback processing and its unit test emit no rendered UI.
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
@@ -289,6 +294,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
+  'apps/web/lib/agent-os/visual-defects/checklist.ts',
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
   // Muse listing readiness + trust-surface-visual receipt emitter: JSON
   // adapters over route-DOM artifacts; no route renders them. Unit suites

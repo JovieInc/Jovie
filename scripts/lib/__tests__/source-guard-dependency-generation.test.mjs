@@ -14,34 +14,36 @@ import {
 import {
   fixture,
   guardName,
-  proveAllGuardWorkers,
   restored,
   transaction,
-  unitStepEnabledOnReuse,
 } from './source-guard-dependency-generation.test-support.mjs';
+import {
+  proveAllGuardWorkers,
+  unitStepEnabledOnReuse,
+} from './source-guard-unit-reuse-steps.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 const workflow = load(
   readFileSync('.github/workflows/source-validation.yml', 'utf8')
 );
 
-test('merged guards follow exact-head tests on all eight required workers', () => {
+test('merged guards follow exact-head tests on a dedicated contract lane', () => {
   const steps = workflow.jobs.unit.steps;
   const prepare = steps.findIndex(step => step.id === 'source_guard_merge');
   const unit = steps.findIndex(
     step => step.name === 'Run web unit tests related to the exact PR diff'
   );
-  assert.ok(
-    prepare > unit,
-    'merged qualification must follow exact-head unit tests in their runner'
-  );
+  assert.ok(unit >= 0);
   const guardWarm = steps.findIndex(
-    step => step.name === 'Setup Playwright warm path after units'
+    step => step.name === 'Setup Playwright warm path before source contracts'
   );
-  assert.ok(guardWarm >= 0, 'Aff/guard-unit must keep a Chromium warm path');
   assert.ok(
-    guardWarm > unit && guardWarm < prepare,
-    'Aff Chromium warm must follow jsdom units and precede the merged-guard transaction'
+    guardWarm >= 0,
+    'contract lane must warm Chromium before disk-read'
+  );
+  assert.ok(
+    guardWarm < prepare,
+    'Chromium warm must precede the merged-guard transaction'
   );
   assert.equal(
     workflow.jobs.deterministic.steps.some(
@@ -50,23 +52,29 @@ test('merged guards follow exact-head tests on all eight required workers', () =
     false
   );
   assert.equal(workflow.jobs.unit.permissions['pull-requests'], 'read');
-  assert.deepEqual(
-    workflow.jobs.unit.strategy.matrix.shard,
-    Array.from({ length: 8 }, (_, index) => `${index + 1}/8`)
+  assert.equal(
+    workflow.jobs.unit.strategy.matrix.include.filter(
+      row => row.role === 'source-contracts'
+    ).length,
+    8
   );
   for (const step of steps.slice(prepare)) {
-    assert.match(step.if, /matrix\.role == 'guard-unit'/, step.name);
+    assert.match(step.if, /matrix\.role == 'source-contracts'/, step.name);
   }
   assert.equal(
     steps[prepare].if,
-    "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'"
+    "matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'"
   );
   assert.equal(
     steps.find(
       step =>
         step.name === 'Validate disk-read source contracts from trusted base'
     ).if,
-    "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'"
+    "matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'"
+  );
+  assert.equal(
+    steps[unit].if,
+    "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'"
   );
   assert.ok(workflow.jobs.ready.needs.includes('unit'));
   assert.ok([workflow.jobs.unit.needs].flat().includes('source-base'));
@@ -80,15 +88,11 @@ test('metadata reuse skips every guard worker and separate parity role', () => {
     'Fetch Aff tip and base history after restore',
     'Setup Node.js and pnpm',
     'Setup Playwright warm path',
-    'Setup Playwright warm path after units',
+    'Setup Playwright warm path before source contracts',
     'Prepare merged source guard generation',
     guardName,
   ];
-  const matrix = workflow.jobs.unit.strategy.matrix;
-  const rows = [
-    ...matrix.shard.map(shard => ({ shard, role: 'guard-unit' })),
-    ...matrix.include,
-  ];
+  const rows = workflow.jobs.unit.strategy.matrix.include;
   for (const row of rows) {
     const { shard, role } = row;
     for (const reuse of ['true', 'false']) {
@@ -167,9 +171,15 @@ test(
 );
 
 test('parity-only workers never mutate the checkout or execute merged guards', t => {
-  for (const row of workflow.jobs.unit.strategy.matrix.include) {
+  for (const row of workflow.jobs.unit.strategy.matrix.include.filter(
+    entry => entry.role !== 'source-contracts'
+  )) {
     const f = fixture(t, write => write('pnpm-lock.yaml', 'changed lock\n'));
-    const result = transaction(f, row);
+    const result = transaction(f, {
+      shard: row.shard,
+      role: row.role,
+      parity_group: row.parity_group,
+    });
     assert.equal(result.failed, false, result.text);
     assert.equal(f.guards().length, 0);
     assert.deepEqual(
