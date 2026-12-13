@@ -1,3 +1,4 @@
+// api-budget: linear-requests 272/hr - eight ticks with four scan pages and up to fifteen rechecks and mutations each
 import { appendFileSync } from 'node:fs';
 import {
   createLinearClient,

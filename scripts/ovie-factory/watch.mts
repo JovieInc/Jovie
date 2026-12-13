@@ -1,3 +1,5 @@
+// api-budget: github-actions-token 12/hr - one successful-run query per primary or backup heartbeat
+// api-budget: linear-requests 40/hr - incident lookup and upsert on twelve stale checks and eight dispatch failures
 import { createGitHubClient } from '../../packages/api-client/github.ts';
 import type { LinearClient } from '../../packages/api-client/linear.ts';
 import { linear } from './dispatch.mts';

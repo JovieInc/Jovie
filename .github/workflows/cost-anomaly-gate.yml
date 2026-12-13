@@ -81,7 +81,10 @@ permissions:
 
 jobs:
   ovie-tick:
-    if: github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *' && github.repository_owner == 'JovieInc'
+    if: >-
+      github.repository_owner == 'JovieInc' &&
+      (github.event.schedule == '*/15 * * * *' ||
+      (github.event_name == 'repository_dispatch' && github.event.action == 'clock_cost_anomaly_gate'))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
