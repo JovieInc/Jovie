@@ -125,15 +125,19 @@ const wireHappyGh = () => {
   ghRoutes = line => {
     if (line.includes('mergeQueue(branch:'))
       return queueResponse({
-        position: 1,
-        state: 'UNMERGEABLE',
-        enqueuedAt: '2026-10-31T17:56:00Z',
-        pullRequest: { number: HEAD_PR, labels: { nodes: [] } },
+        ...queuedState.mergeQueueEntry,
+        pullRequest: {
+          number: HEAD_PR,
+          headRefOid: HEAD,
+          labels: { nodes: [] },
+        },
       });
     if (line.includes(`/issues/${HEAD_PR}/comments`))
       return okJson([
         {
           body: marker({
+            queueEntryId: ENTRY_ID,
+            headRefOid: HEAD,
             unmergeableSince: new Date(NOW - 6 * 60_000).toISOString(),
           }),
         },

@@ -5,6 +5,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppShellFrame } from '@/components/organisms/AppShellFrame';
 import { AppShellSkeleton } from '@/components/organisms/AppShellSkeleton';
 
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/app',
+}));
+
+vi.mock('@/contexts/ShellSidebarOverrideContext', () => ({
+  useShellSidebarOverride: () => null,
+}));
+
+vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
+  useDashboardData: () => ({
+    inboxNavigation: { state: 'empty', pendingCount: 0 },
+  }),
+}));
+
 afterEach(() => {
   document.documentElement.removeAttribute('data-desktop-runtime');
 });
@@ -207,6 +221,15 @@ describe('AppShellFrame', () => {
       "from '@/components/organisms/AppShellFrame'"
     );
     expect(boundarySource).toContain('AppShellFrameProps');
+  });
+
+  it('clips horizontal overflow on the sidebar mount slot', () => {
+    const frameSource = readFileSync(
+      resolve(process.cwd(), 'components/organisms/AppShellFrame.tsx'),
+      'utf8'
+    );
+    expect(frameSource).toMatch(/min-w-0/);
+    expect(frameSource).toMatch(/overflow-x-clip/);
   });
 
   it('marks composer focus on the shell frame without changing rail geometry', () => {

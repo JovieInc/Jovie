@@ -222,7 +222,7 @@ test('two new migrations violate the single-migration rule', () => {
 });
 
 test('typecheck targets are the affected packages only', () => {
-  const t = typecheckTargets(
+  const thorough = typecheckTargets(
     [
       file('apps/web/lib/a.ts'),
       file('apps/web/tests/unit/a.test.ts'),
@@ -230,15 +230,26 @@ test('typecheck targets are the affected packages only', () => {
       file('scripts/y.ts'),
       file('README.md'),
     ],
-    process.cwd()
+    process.cwd(),
+    { thorough: true }
   );
-  assert.deepEqual(t.sort(), [
+  assert.deepEqual(thorough.sort(), [
     'pkg:@jovie/ovie',
     'scripts',
     'web',
     'web-stories',
     'web-tests',
   ]);
+
+  const slim = typecheckTargets(
+    [
+      file('apps/web/lib/a.ts'),
+      file('apps/web/tests/unit/a.test.ts'),
+      file('scripts/x.mjs'),
+    ],
+    process.cwd()
+  );
+  assert.deepEqual(slim.sort(), ['scripts', 'web', 'web-tests']);
 });
 
 test('script checkJs runs for an mjs-only repair before publication', () => {
@@ -259,9 +270,14 @@ test('script checkJs runs for an mjs-only repair before publication', () => {
 
 test('web source changes typecheck test consumers without a changed test file', () => {
   assert.deepEqual(
+    typecheckTargets([file('apps/web/lib/leads/route-lead.ts')], process.cwd()),
+    ['web']
+  );
+  assert.deepEqual(
     typecheckTargets(
       [file('apps/web/lib/leads/route-lead.ts')],
-      process.cwd()
+      process.cwd(),
+      { thorough: true }
     ).sort(),
     ['pkg:@jovie/ovie', 'web', 'web-stories', 'web-tests']
   );
@@ -804,7 +820,7 @@ test('outer cancellation stops all concurrent preflight command groups', {
   }
 });
 
-test('actual preflight CLI exports logical GitHub base and qualified CI base to downstream guards', () => {
+test('preflight CLI routes the base refs and rejects retired MCP instructions', () => {
   const repo = baseFixtureRepo('consumer-env');
   try {
     mkdirSync(path.join(repo, 'scripts/lib'), { recursive: true });
@@ -834,29 +850,35 @@ export const selectSourceGuards = () => [{
     };
     delete env.NODE_TEST_CONTEXT;
     delete env.JOVIE_PR_BODY_FILE;
+    const cli = path.join(import.meta.dirname, 'preflight-changed.mjs');
+    const run = base =>
+      spawnSync(process.execPath, [cli, '--repo', repo, '--base', base], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: {
+          ...env,
+          EXPECTED_CI_BASE: base === 'main' ? 'origin/main' : base,
+        },
+      });
     for (const base of ['main', 'origin/main', 'refs/remotes/origin/main']) {
-      const result = spawnSync(
-        process.execPath,
-        [
-          path.join(import.meta.dirname, 'preflight-changed.mjs'),
-          '--repo',
-          repo,
-          '--base',
-          base,
-        ],
-        {
-          cwd: repo,
-          encoding: 'utf8',
-          env: {
-            ...env,
-            EXPECTED_CI_BASE: base === 'main' ? 'origin/main' : base,
-          },
-        }
-      );
+      const result = run(base);
       assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.match(result.stdout, /ok +source guard base-env-probe/);
       assert.match(result.stdout, /ok +manifest base branch/);
     }
+    mkdirSync(path.join(repo, '.cursor/rules'), { recursive: true });
+    writeFileSync(
+      path.join(repo, '.cursor/rules/auth.mdc'),
+      '\n'.repeat(11) +
+        '- Use self-hosted Better Auth; no Clerk imports, environment variables, or test users.\n'
+    );
+    const blocked = run('main');
+    assert.equal(blocked.status, 1, blocked.stdout + blocked.stderr);
+    assert.ok(
+      blocked.stdout.includes(
+        '.cursor/rules/auth.mdc:12: retired-mcp:clerk (Clerk)'
+      )
+    );
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

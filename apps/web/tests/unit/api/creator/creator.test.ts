@@ -2,6 +2,9 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockGetCreatorProfileWithLinks = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/profile/publication-read', () => ({
+  readProfilePublished: vi.fn().mockResolvedValue(true),
+}));
 
 vi.mock('@/lib/services/profile', () => ({
   getProfileWithLinks: mockGetCreatorProfileWithLinks,

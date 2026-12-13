@@ -33,9 +33,12 @@ export default class MatrixOutcomesReporter {
           {
             projectName: test.parent.project().name,
             status,
-            results: test.results.map(({ status, retry }) => ({
+            results: test.results.map(({ status, retry, duration }) => ({
               status,
               retry,
+              ...(Number.isFinite(duration) && duration >= 0
+                ? { duration }
+                : {}),
             })),
           },
         ],

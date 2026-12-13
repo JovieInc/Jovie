@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AudienceMember } from '@/types';
 import { AudienceFanCell } from '../../../features/dashboard/organisms/dashboard-audience-table/cells/AudienceFanCell';
 import { IdentityCell } from './IdentityCell';
@@ -80,5 +81,14 @@ describe('IdentityCell as the audience fan cell', () => {
     render(<AudienceFanCell member={anonymousMember} />);
     expect(screen.getByText('Anonymous visitor')).toBeInTheDocument();
     expect(screen.getByText('Los Angeles')).toBeInTheDocument();
+  });
+});
+
+describe('IdentityCell accessibility', () => {
+  it('has no axe violations with a photo-less name and a secondary fact', async () => {
+    const { container } = render(
+      <IdentityCell name='Sasha Fan' secondary='sasha@example.com' />
+    );
+    await expectNoA11yViolations(container);
   });
 });

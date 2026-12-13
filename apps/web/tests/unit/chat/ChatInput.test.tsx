@@ -548,10 +548,10 @@ describe('ChatInput', () => {
     const textarea = screen.getByRole('textbox', {
       name: /chat message input/i,
     });
-    expect(textarea.className).toContain('text-primary-token');
-    expect(textarea.className).toContain('leading-6');
-    expect(textarea.className).toContain('text-primary-token');
-    expect(textarea.className).toContain('focus-visible:shadow-none!');
+    // The bare control paints nothing; the field host carries type and colour.
+    const field = screen.getByTestId('chat-input-inline-field');
+    expect(field.className).toContain('text-primary-token');
+    expect(field.className).toContain('leading-6');
     expect(textarea).toHaveStyle({
       boxShadow: 'none',
       outline: 'none',
@@ -615,8 +615,9 @@ describe('ChatInput', () => {
     const textarea = screen.getByRole('textbox', {
       name: /chat message input/i,
     });
-    expect(textarea.className).toContain('text-primary-token');
-    expect(textarea.className).toContain('leading-6');
+    expect(textarea.className).toContain('system-b-chat-composer-input');
+    expect(inlineField.className).toContain('text-primary-token');
+    expect(inlineField.className).toContain('leading-6');
   });
 
   it('expands hero geometry while typing the first message in an empty chat', () => {
@@ -707,7 +708,9 @@ describe('ChatInput', () => {
     const inputRow = inlineField.parentElement;
     expect(inputRow?.className).toContain('content-start');
     expect(inputRow?.className).not.toContain('min-h-22');
-    expect(inlineField.className).not.toContain('min-h-7');
+    // Host holds the constant floor; a ready chip must not inflate the row.
+    expect(inlineField.className).toContain('min-h-7');
+    expect(inlineField.className).not.toContain('min-h-22');
   });
 
   it('hides the dictation control when speech input has no working path (JOV-INV-046)', () => {

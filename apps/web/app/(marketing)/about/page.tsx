@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { AboutPageContent } from '@/components/organisms/AboutPageContent';
 import { APP_NAME, BASE_URL, LEGAL_ENTITY_NAME } from '@/constants/app';
-import { SUPPORT_EMAIL } from '@/constants/domains';
 import { ABOUT_COPY, ABOUT_FACTS, ABOUT_FAQ_ITEMS } from '@/data/aboutCopy';
 import { marketingOgImage } from '@/data/marketingOgCards';
 import {
@@ -45,7 +44,7 @@ const ORGANIZATION_SCHEMA = buildOrganizationSchema({
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'customer support',
-    email: SUPPORT_EMAIL,
+    email: ABOUT_FACTS.supportEmail,
     url: `${BASE_URL}${ABOUT_FACTS.supportPath}`,
   },
 });

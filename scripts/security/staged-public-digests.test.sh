@@ -52,6 +52,10 @@ if bash scripts/security/scan-secrets.sh pre-commit >"$tmp_dir/new-secret.log" 2
   exit 1
 fi
 grep -q 'leaks found' "$tmp_dir/new-secret.log"
+if grep -Eq '^(Finding|Secret|RuleID):' "$tmp_dir/new-secret.log"; then
+  echo 'FAIL: staged scanner published synthetic finding context' >&2
+  exit 1
+fi
 
 # Worktree bytes can differ from staged bytes. The staged baseline, not a
 # clean worktree copy, must be authenticated before the scanner starts.

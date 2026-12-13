@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({
   image: vi.fn(),
   font: vi.fn(),
   response: vi.fn(),
+  published: vi.fn(),
+}));
+vi.mock('@/lib/profile/publication-read', () => ({
+  readProfilePublished: mocks.published,
 }));
 vi.mock('@/lib/services/profile', () => ({
   getProfileWithLinks: mocks.profile,
@@ -51,6 +55,7 @@ function render(username = 'maya-vale') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.published.mockResolvedValue(true);
   mocks.profile.mockResolvedValue({
     isPublic: true,
     displayName: 'Maya Vale',
@@ -67,6 +72,18 @@ beforeEach(() => {
 });
 
 describe('profile share image disclosure', () => {
+  it('refuses the original image once current publication authority denies', async () => {
+    mocks.published.mockResolvedValue(false);
+    await render();
+    const [node, options] = mocks.response.mock.calls[0];
+    expect(renderedText(node)).toContain('Profile unavailable');
+    expect(renderedText(node)).not.toContain('Maya Vale');
+    expect(options).toMatchObject({
+      status: 404,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  });
+
   it.each([
     null,
     {

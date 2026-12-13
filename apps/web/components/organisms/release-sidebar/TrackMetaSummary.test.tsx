@@ -79,4 +79,28 @@ describe('TrackMetaSummary', () => {
     expect(screen.getByTestId('artwork')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+
+  it('stacks editable rows in a plain container so the row keeps one interactive element', async () => {
+    const { container } = render(
+      <TrackMetaSummary
+        title='Midnight Drive'
+        trackNumber={3}
+        discNumber={1}
+        durationMs={214000}
+        isrc='USRC17607839'
+        editor={{
+          tags: { bpm: { value: 124, source: 'measured' } },
+          commit: () => undefined,
+        }}
+      />
+    );
+
+    expect(container.querySelectorAll('dd').length).toBeGreaterThan(0);
+    // One control inside each value cell, never a control wrapping the pair.
+    for (const dd of container.querySelectorAll('dd')) {
+      expect(dd.querySelectorAll('button').length).toBeLessThanOrEqual(1);
+    }
+    expect(container.querySelector('dl > div > dt')).not.toBeNull();
+    await expectNoA11yViolations(container);
+  });
 });

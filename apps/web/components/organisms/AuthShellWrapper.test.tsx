@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSetHeaderActions } from '@/contexts/HeaderActionsContext';
 import { SIDEBAR_PERSIST_DEBOUNCE_MS } from '@/hooks/useSidebarPreferencePersist';
@@ -186,6 +186,35 @@ describe('AuthShellWrapper accessibility', () => {
     }
   );
 
+  it('keeps the live shell frame during warm navigation placeholder streaming', () => {
+    function WarmNavProbe() {
+      const [framePlaceholder, setFramePlaceholder] = useState(false);
+      return (
+        <>
+          <button type='button' onClick={() => setFramePlaceholder(true)}>
+            Stream placeholder
+          </button>
+          <AuthShellWrapper framePlaceholder={framePlaceholder}>
+            <p>Route content</p>
+          </AuthShellWrapper>
+        </>
+      );
+    }
+
+    render(<WarmNavProbe />);
+    expect(screen.getByRole('main')).toHaveAttribute(
+      'data-frame-placeholder',
+      'false'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stream placeholder' }));
+
+    expect(screen.getByRole('main')).toHaveAttribute(
+      'data-frame-placeholder',
+      'false'
+    );
+  });
+
   it('persists a collapsed sidebar and survives an offline save', async () => {
     const persist = vi.fn(async () => {
       throw new TypeError('Failed to fetch');
@@ -245,6 +274,18 @@ describe('AuthShellWrapper accessibility', () => {
       'header action failed'
     );
     await expectNoA11yViolations(container);
+  });
+
+  it('does not reserve a cmdk main-plane swap surface in the shell tree (MDF-011)', () => {
+    const { container } = render(
+      <AuthShellWrapper>
+        <p data-testid='route-surface'>Library</p>
+      </AuthShellWrapper>
+    );
+    expect(screen.getByTestId('route-surface')).toBeVisible();
+    expect(
+      container.querySelector('[data-testid="cmdk-main-plane"]')
+    ).toBeNull();
   });
 
   it('renders a locked workspace without the command palette or retained route', async () => {

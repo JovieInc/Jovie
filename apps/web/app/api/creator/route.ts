@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { captureError } from '@/lib/error-tracking';
+import { readProfilePublished } from '@/lib/profile/publication-read';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
 import { getProfileWithLinks as getCreatorProfileWithLinks } from '@/lib/services/profile';
 import { logger } from '@/lib/utils/logger';
@@ -44,9 +45,13 @@ export async function GET(
       );
     }
 
-    const profile = await getCreatorProfileWithLinks(username);
+    const [published, profile] = await Promise.all([
+      readProfilePublished(username.toLowerCase(), { denyRunScoped: true }),
+      getCreatorProfileWithLinks(username),
+    ]);
 
     if (
+      !published ||
       !profile?.isPublic ||
       shouldHideTestProfileFromDirectUrl({
         handle: username,

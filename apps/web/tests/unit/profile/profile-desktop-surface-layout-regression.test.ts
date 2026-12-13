@@ -60,7 +60,7 @@ describe('ProfileDesktopSurface layout contract', () => {
     // Cards are grid items in every stack (home overview and listen DSP
     // column): min-w-0 stops their content from setting a track's floor.
     expect(source).toContain(
-      "'min-w-0 rounded-2xl border border-white/6 bg-white/[0.025] p-5'"
+      "'min-w-0 rounded-2xl border border-subtle bg-on-media/3 p-5'"
     );
   });
 

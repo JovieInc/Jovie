@@ -17,6 +17,7 @@ export {
   prepareLinksCapture,
   routeChangedFiles,
 } from './pr-visual-capture-surfaces.mjs';
+export { prepareContactsInsightsCapture } from './pr-visual-contacts-insights-capture.mjs';
 
 const MAX_DIFF = 18_000;
 const SECRET =
