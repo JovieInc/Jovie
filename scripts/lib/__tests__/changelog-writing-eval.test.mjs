@@ -249,18 +249,17 @@ describe('publisher inputs', () => {
       'The live page https://jov.ie/tim shows "Get Updates".',
     ]);
   });
-  it('runs the writing eval before the release branch is written', () => {
+  it('runs deterministic writing rules before the release branch is written with zero runtime LLM calls', () => {
     const writer = repoFile('scripts/publish-daily-changelog.mjs');
-    const judged = writer.indexOf('await evaluateChangelogEntries(');
-    expect(judged).toBeGreaterThan(
+    const deterministicCheck = writer.indexOf('changelogWritingProblems({');
+    expect(deterministicCheck).toBeGreaterThan(
       writer.indexOf('lintDailyDigestStories(plan.result?.stories)')
     );
-    expect(judged).toBeLessThan(
+    expect(deterministicCheck).toBeLessThan(
       writer.indexOf("writeFileSync('CHANGELOG.md', plan.content)")
     );
-    expect(writer).toContain(
-      'gatewayJudgeTransport(process.env.VERCEL_OIDC_TOKEN)'
-    );
+    expect(writer).not.toContain('gatewayJudgeTransport');
+    expect(writer).not.toContain('evaluateChangelogEntries');
   });
 });
 
@@ -286,11 +285,9 @@ describe('publisher decision', () => {
     expect(held).toEqual([]);
     expect(degraded.map(r => r.entry.id)).toEqual(['no-judge']);
   });
-  it('reports a degraded judge for its own repair', () => {
+  it('keeps writing_judge=ok output compatibility with production-controller without calling an LLM', () => {
     const writer = repoFile('scripts/publish-daily-changelog.mjs');
-    expect(writer).toContain(
-      "`writing_judge=${degraded.length ? 'degraded' : 'ok'}"
-    );
+    expect(writer).toContain("'writing_judge=ok\\n'");
     const controller = repoFile('.github/workflows/production-controller.yml');
     expect(controller).toContain(
       'REMEDIATION_FINGERPRINT: production-monitor-customer-changelog-writing-judge'

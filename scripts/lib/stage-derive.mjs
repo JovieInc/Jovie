@@ -28,33 +28,96 @@ export function laneFor(pr) {
     ? first
     : (pr?.author ?? 'other');
 }
-// `shaMergedAt` wins over the head-commit time: a merge-group commit exists
-// before the PR is merged.
-export function releaseGenerations(controllers, shaMergedAt = new Map()) {
-  const generations = [];
-  for (const run of controllers?.production ?? []) {
-    const jobs = run.jobs ?? [];
-    const ok = name =>
-      jobs.find(j => j.conclusion === 'SUCCESS' && name(j.name ?? ''));
-    const promote = ok(n => n.endsWith('Promote to Production'));
-    const verified = ok(n => n === 'Production Verified');
-    if (!promote && !verified) continue;
-    generations.push({
-      sha: run.headSha,
-      headCommitAt: shaMergedAt.get(run.headSha) ?? run.headCommitAt,
-      promoteStartedAt: promote?.startedAt ?? null,
-      deployedAt: promote?.completedAt ?? null,
-      verifiedAt: verified?.completedAt ?? null,
-      runUrl: run.url,
+export function releaseGenerations(receipts) {
+  const positions = new Map(
+    (receipts?.firstParent ?? []).map((sha, i) => [sha, i])
+  );
+  const generations = new Map();
+  for (const { promotion, verification } of receipts?.attempts ?? []) {
+    if (
+      !promotion ||
+      !positions.has(promotion.sha) ||
+      promotion.repository.toLowerCase() !== receipts.repository.toLowerCase()
+    )
+      continue;
+    const { repository, sha, runId, attempt, deploymentId } = promotion;
+    const id = `${repository}@${sha}/${runId}/${attempt}/${deploymentId}`;
+    const exact =
+      verification &&
+      ['repository', 'sha', 'runId', 'attempt', 'deploymentId'].every(
+        key => verification[key] === promotion[key]
+      ) &&
+      ms(verification.at) >= ms(promotion.at)
+        ? verification
+        : null;
+    const prior = generations.get(id);
+    if (prior && prior.deployedAt !== promotion.at) {
+      generations.set(id, { conflict: true });
+      continue;
+    }
+    if (prior?.verifiedAt && exact && prior.verifiedAt !== exact.at) {
+      generations.set(id, { conflict: true });
+      continue;
+    }
+    generations.set(id, {
+      id,
+      sha,
+      repository,
+      positions,
+      deployedAt: promotion.at,
+      deployedReceipt: promotion.receipt,
+      verifiedAt: exact?.at ?? prior?.verifiedAt ?? null,
+      verifiedReceipt: exact?.receipt ?? prior?.verifiedReceipt ?? null,
     });
   }
-  return generations.sort((a, b) => ms(a.headCommitAt) - ms(b.headCommitAt));
+  return [...generations.values()].filter(g => !g.conflict);
 }
-function firstGeneration(generations, mergedAt, field) {
+export function firstGeneration(generations, pr, field) {
   const candidates = generations
-    .filter(g => g[field] && ms(g.headCommitAt) >= ms(mergedAt))
+    .filter(
+      g =>
+        g[field] &&
+        g.repository.toLowerCase() === pr.repository?.toLowerCase() &&
+        g.positions.get(g.sha) <= g.positions.get(pr.mergeCommitSha) &&
+        ms(g[field]) >= ms(pr.mergedAt)
+    )
     .sort((a, b) => ms(a[field]) - ms(b[field]));
   return candidates[0] ?? null;
+}
+
+export function deriveReleaseClocks(raw, now = Date.now()) {
+  const receipts = raw?.releaseReceipts;
+  const generations = releaseGenerations(receipts);
+  const covered = new Map();
+  const eligible = (raw?.prs ?? []).filter(pr => ms(pr.mergedAt) <= now);
+  for (const pr of eligible)
+    covered.set(pr.mergeCommitSha, {
+      promoted:
+        firstGeneration(generations, pr, 'deployedAt')?.deployedAt ?? null,
+      verified:
+        firstGeneration(generations, pr, 'verifiedAt')?.verifiedAt ?? null,
+    });
+  const positions = new Set(receipts?.firstParent ?? []);
+  const complete = Boolean(
+    receipts?.firstParent?.length &&
+      raw.sources?.['github-production-receipts']?.ok &&
+      raw.sources?.['github-pr-merge-coverage']?.ok &&
+      eligible.every(pr => positions.has(pr.mergeCommitSha))
+  );
+  const open = eligible.filter(pr => !covered.get(pr.mergeCommitSha)?.verified);
+  const oldest = earliest(open.map(pr => pr.mergedAt));
+  return {
+    covered,
+    clocks: {
+      state: complete ? 'observed' : 'unknown',
+      windowDays: raw?.windowDays ?? null,
+      promotedAt: latest(generations.map(g => g.deployedAt)),
+      verifiedAt: latest(generations.map(g => g.verifiedAt)),
+      oldestUnverifiedEligibleAgeSeconds:
+        complete && oldest ? Math.floor((now - ms(oldest)) / 1000) : null,
+      unverifiedEligibleCount: complete ? open.length : null,
+    },
+  };
 }
 function feedStampsFor(feedStamps, keys) {
   return keys.flatMap(key => feedStamps.get(key) ?? []);
@@ -102,12 +165,16 @@ export function deriveShippingEvents(
       stamp('queued', latest(before('added_to_merge_queue')), prUrl),
       stamp('merged', pr.mergedAt, prUrl),
     ];
-    const deployed = firstGeneration(generations, pr.mergedAt, 'deployedAt');
+    const deployed = firstGeneration(generations, pr, 'deployedAt');
     if (deployed)
-      stamps.push(stamp('deployed', deployed.deployedAt, deployed.runUrl));
-    const verified = firstGeneration(generations, pr.mergedAt, 'verifiedAt');
+      stamps.push(
+        stamp('deployed', deployed.deployedAt, deployed.deployedReceipt)
+      );
+    const verified = firstGeneration(generations, pr, 'verifiedAt');
     if (verified)
-      stamps.push(stamp('verified', verified.verifiedAt, verified.runUrl));
+      stamps.push(
+        stamp('verified', verified.verifiedAt, verified.verifiedReceipt)
+      );
     const linearId = linearIdFor(pr);
     const issue = linearId ? linearIssues[linearId] : null;
     // closed: the Linear issue reached Done after production verification, so
@@ -147,7 +214,7 @@ export function deriveShippingEvents(
       ...feedStampsFor(feed, [
         `shipping\u0000${entityId}`,
         ...(linearId ? [`shipping\u0000${linearId}`] : []),
-      ])
+      ]).filter(s => !['deployed', 'verified', 'closed'].includes(s.stage))
     );
     // Stages are observed independently; drop any that land after merge
     // except the post-merge ones so a re-labelled issue cannot invert order.
@@ -234,38 +301,26 @@ export function deriveRemediationEvents({ prs, feed = new Map() }, manifest) {
   return events;
 }
 /** One release entity per production generation that promoted or verified. */
-export function deriveReleaseEvents({ controllers }, manifest) {
+export function deriveReleaseEvents({ controllers, generations }, manifest) {
   const staging = new Map();
   for (const run of controllers?.staging ?? [])
     if (run.headSha && !staging.has(run.headSha)) staging.set(run.headSha, run);
   const events = [];
-  for (const run of controllers?.production ?? []) {
-    const jobs = run.jobs ?? [];
-    const ok = name =>
-      jobs.find(j => j.conclusion === 'SUCCESS' && name(j.name ?? ''));
-    const promote = ok(n => n.endsWith('Promote to Production'));
-    const verified = ok(n => n === 'Production Verified');
-    if (!promote && !verified) continue;
-    const stagingRun = staging.get(run.headSha);
+  for (const generation of generations ?? []) {
+    const stagingRun = staging.get(generation.sha);
     const canary = (stagingRun?.jobs ?? []).find(
       j => j.conclusion === 'SUCCESS' && /Canary Health Gate/.test(j.name ?? '')
     );
     const stamps = [
       stamp('staging', stagingRun?.createdAt ?? null, stagingRun?.url),
       stamp('canary', canary?.startedAt, stagingRun?.url),
-      stamp('prod', promote?.startedAt, run.url),
-      stamp('verified', verified?.completedAt, run.url),
+      stamp('prod', generation.deployedAt, generation.deployedReceipt),
+      stamp('verified', generation.verifiedAt, generation.verifiedReceipt),
     ].filter(s => s.at && s.sourceReceipt);
     events.push(
-      ...chainStages(
-        'release',
-        `JovieInc/Jovie@${run.headSha}`,
-        stamps,
-        manifest,
-        {
-          actor: 'production-controller',
-        }
-      )
+      ...chainStages('release', generation.id, stamps, manifest, {
+        actor: 'production-controller',
+      })
     );
   }
   return events;
@@ -301,12 +356,7 @@ export function deriveStageEvents(raw, manifest) {
     feed => feed?.events ?? []
   );
   const feed = indexFeedEvents(feedEvents);
-  const shaMergedAt = new Map(
-    (raw?.prs ?? [])
-      .filter(pr => pr?.mergeCommitSha && pr.mergedAt)
-      .map(pr => [pr.mergeCommitSha, pr.mergedAt])
-  );
-  const generations = releaseGenerations(raw?.controllers, shaMergedAt);
+  const generations = releaseGenerations(raw?.releaseReceipts);
   const derived = new Set([
     'shipping',
     'remediation',
@@ -321,7 +371,10 @@ export function deriveStageEvents(raw, manifest) {
       manifest
     ),
     ...deriveRemediationEvents({ prs: raw?.prs, feed }, manifest),
-    ...deriveReleaseEvents({ controllers: raw?.controllers }, manifest),
+    ...deriveReleaseEvents(
+      { controllers: raw?.controllers, generations },
+      manifest
+    ),
     ...deriveIosReleaseEvents({ lyb: raw?.lyb, feed }, manifest),
     ...feedEvents.filter(
       event => !derived.has(event.entityType) || isOutcomeReceipt(event)

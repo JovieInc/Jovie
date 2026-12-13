@@ -6,6 +6,7 @@ import {
 } from '@/content/pages/solutions';
 import { solutionsArtistsPage } from '@/content/pages/solutions/artists';
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { listProductTruthClaims } from '@/data/product-truth/claims';
 import {
   getMarketingPageContractForPathname,
@@ -183,7 +184,10 @@ describe('per-record page contracts', () => {
       job: 'show artists how profiles connect music, links, and permissioned listener updates',
       proof: 'profile gallery, capture flow, and conversion sections',
       successEvent: 'artist claims a profile',
-      primaryCta: { href: APP_ROUTES.SIGNUP, label: 'Claim your profile' },
+      primaryCta: {
+        href: getClaimProfileIntent().href,
+        label: getClaimProfileIntent().label,
+      },
       recordFamily: 'solutions',
       recordId: 'solutions.artists',
       audience: 'independent artists',

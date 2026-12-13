@@ -24,12 +24,42 @@ export const CI_FAST_REMAINING_JOB = 'ci-fast (remaining)';
 // Move 3 (2026-11-10): the structural pool's matrix legs carry the same
 // lane-status and structural-command evidence as ci-fast (remaining).
 export const CI_FAST_STRUCTURAL_CORE_JOB_PREFIX = 'ci-fast (structural core';
+export const STRUCTURAL_FAILURE_STEP = 'Run structural ci-fast lane';
+export const STRUCTURAL_EJECT_CONTEXT = 'jovie-structural-eject-proof/v1';
+
+export function structuralEjectProof(statuses, repository, sourceHead) {
+  if (!Array.isArray(statuses) || !/^[0-9a-f]{40}$/.test(sourceHead ?? ''))
+    return null;
+  const prefix = `https://github.com/${repository}/actions/runs/`;
+  return (
+    statuses.find(
+      status =>
+        status.context === STRUCTURAL_EJECT_CONTEXT &&
+        status.state === 'success' &&
+        status.creator?.type === 'Bot' &&
+        ['jovie-bot[bot]', 'jovie-ci-lane[bot]'].includes(
+          status.creator.login
+        ) &&
+        status.description === `source=${sourceHead}` &&
+        typeof status.target_url === 'string' &&
+        status.target_url.startsWith(prefix) &&
+        /^[1-9]\d*$/.test(status.target_url.slice(prefix.length))
+    )?.target_url ?? null
+  );
+}
+
+export function isStructuralShardCheck(name) {
+  return /^ci-fast \((?:remaining shard|structural core) \d+\/\d+\)$/.test(
+    String(name ?? '').replace(/^CI \/ /, '')
+  );
+}
 
 /** Jobs whose logs carry lane statuses and structural command evidence. */
 export function isCiFastEvidenceJob(name) {
   return (
     name === CI_FAST_REMAINING_JOB ||
-    String(name ?? '').startsWith(CI_FAST_STRUCTURAL_CORE_JOB_PREFIX)
+    String(name ?? '').startsWith(CI_FAST_STRUCTURAL_CORE_JOB_PREFIX) ||
+    isStructuralShardCheck(name)
   );
 }
 
@@ -274,6 +304,68 @@ export function parseFailedSignals(text) {
     if (frame) current.tests.add(`${frame[1]}:${frame[2]}`);
   }
   return commands;
+}
+
+export function structuralNodeFingerprint(log) {
+  if (!String(log ?? '').includes('AssertionError [ERR_ASSERTION]'))
+    return null;
+  const commands = parseFailedSignals(log);
+  if (commands.length !== 1 || !commands[0].command.startsWith('node --test '))
+    return null;
+  const [test] = commands[0].tests;
+  if (commands[0].tests.size !== 1) return null;
+  const match =
+    /^((?:apps|packages|scripts)\/[\w./-]+\.test\.[cm]?[jt]sx?):([1-9]\d*)$/.exec(
+      test
+    );
+  if (!match || match[1].split('/').includes('..')) return null;
+  return { path: match[1], line: Number(match[2]) };
+}
+
+function patchAtAddedLine(patch, target) {
+  let line = 0;
+  let found = false;
+  for (const row of patch.split('\n')) {
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(row);
+    if (hunk) line = Number(hunk[1]);
+    else if (line && /^[ +]/.test(row)) {
+      if (line === target && row.startsWith('+')) found = true;
+      line++;
+    }
+  }
+  return found;
+}
+
+export function attributeStructuralSource({
+  fingerprint,
+  sourceComparison,
+  groupComparison,
+  baseSha,
+  sourceHeadSha,
+  groupHeadSha,
+}) {
+  if (
+    !fingerprint ||
+    groupComparison?.merge_base_commit?.sha !== baseSha ||
+    groupComparison.total_commits !== 1 ||
+    groupComparison.commits?.[0]?.sha !== groupHeadSha ||
+    sourceComparison?.commits?.at(-1)?.sha !== sourceHeadSha ||
+    sourceComparison.commits.length !== sourceComparison.total_commits
+  )
+    return null;
+  const patch = comparison =>
+    comparison.files?.find(
+      file =>
+        file.filename === fingerprint.path &&
+        (file.status === 'added' || file.status === 'modified')
+    )?.patch;
+  const source = patch(sourceComparison);
+  const group = patch(groupComparison);
+  if (!source || !group || !patchAtAddedLine(group, fingerprint.line))
+    return null;
+  const normalize = value =>
+    value.replace(/^@@ -\d+(,\d+)? \+\d+(,\d+)? @@.*$/gm, '@@ $1 $2 @@');
+  return normalize(source) === normalize(group) ? fingerprint : null;
 }
 
 /**

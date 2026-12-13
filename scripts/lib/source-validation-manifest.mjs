@@ -33,12 +33,34 @@ const WORKFLOWS = /^\.github\/(?:workflows|actions)\//;
 /** @type {readonly Guard[]} */
 export const SOURCE_VALIDATION_GUARDS = Object.freeze([
   {
+    id: 'ci-test-hermeticity',
+    name: 'hermetic script-test inputs (+ guard fixtures)',
+    command:
+      'node scripts/ci-test-hermeticity.mjs --base "origin/{base}" && node --test scripts/ci-test-hermeticity.test.mjs',
+    when: /^(?:scripts\/|\.github\/(?:scripts\/|workflows\/source-validation\.yml$))/,
+    covers: ['ci-test-hermeticity.mjs', 'scripts/ci-test-hermeticity.test.mjs'],
+  },
+  {
     id: 'web-eslint',
     name: 'changed web ESLint (including hook dependencies)',
     command:
       'ESLINT_CHANGED_BASE="origin/{base}" pnpm --filter @jovie/web run lint:eslint:changed',
     when: /^apps\/web\/.+\.tsx?$/,
     covers: ['pnpm --filter @jovie/web run lint:eslint:changed'],
+  },
+  {
+    id: 'extension',
+    name: 'Chrome extension and contract checks',
+    command:
+      'pnpm --filter @jovie/extension-contracts typecheck && pnpm --filter @jovie/extension typecheck && pnpm --filter @jovie/extension lint && pnpm --filter @jovie/extension build && pnpm --filter @jovie/extension test',
+    when: /^(?:apps\/extension|packages\/extension-contracts)\//,
+    covers: [
+      'pnpm --filter @jovie/extension-contracts typecheck',
+      'pnpm --filter @jovie/extension typecheck',
+      'pnpm --filter @jovie/extension lint',
+      'pnpm --filter @jovie/extension build',
+      'pnpm --filter @jovie/extension test',
+    ],
   },
   {
     id: 'wf:refs',
@@ -128,13 +150,6 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     command: 'node scripts/lockfile-specifier-preflight.mjs',
     when: /(?:^|\/)package\.json$|pnpm-lock\.yaml$/,
     covers: ['scripts/lockfile-specifier-preflight.mjs'],
-  },
-  {
-    id: 'agent-context',
-    name: 'agent-context size and contracts',
-    command: 'node --run agent-context:check',
-    when: /^(?:CLAUDE\.md|AGENTS\.md|\.claude\/|docs\/agent-context|canon\/)/,
-    covers: ['agent-context:check'],
   },
   {
     id: 'release-incident',
@@ -231,6 +246,10 @@ export const NOT_LOCAL = Object.freeze([
     match: 'agent-context/merge-budget',
     reason:
       'needs the merged tree; agent-context guard covers the size locally',
+  },
+  {
+    match: 'node --run agent-context:check',
+    reason: 'covered by the shared, path-scoped agent-context source guard',
   },
   { match: 'agent-context:test', reason: 'coverage-gated unit run, CI only' },
   {

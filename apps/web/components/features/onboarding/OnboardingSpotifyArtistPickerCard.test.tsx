@@ -102,7 +102,9 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
     await user.click(
       screen.getByRole('button', { name: 'Continue Without Spotify' })
     );
-    expect(onNoneOfThese).toHaveBeenCalledTimes(1);
+    expect(onNoneOfThese).toHaveBeenCalledExactlyOnceWith(
+      'Continue Without Spotify'
+    );
   });
 
   it('lets someone without Spotify continue before searching', async () => {
@@ -119,7 +121,33 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
     await user.click(
       screen.getByRole('button', { name: 'Continue Without Spotify' })
     );
-    expect(onNoneOfThese).toHaveBeenCalledOnce();
+    expect(onNoneOfThese).toHaveBeenCalledExactlyOnceWith(
+      'Continue Without Spotify'
+    );
     expect(search.search).not.toHaveBeenCalled();
+  });
+
+  it('passes the visible skip label while resolving a prefilled search', async () => {
+    const onNoneOfThese = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: 'Night Owls' }}
+        onSelectArtist={vi.fn()}
+        onNoneOfThese={onNoneOfThese}
+      />
+    );
+    expect(screen.getByTestId('onboarding-artist-picker')).toHaveAttribute(
+      'data-mode',
+      'proposal'
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Continue Without Spotify' })
+    );
+    expect(onNoneOfThese).toHaveBeenCalledExactlyOnceWith(
+      'Continue Without Spotify'
+    );
+    expect(search.search).toHaveBeenCalledWith('Night Owls');
   });
 });

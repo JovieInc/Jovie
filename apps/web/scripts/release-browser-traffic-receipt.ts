@@ -5,6 +5,8 @@ interface ReleaseBrowserTrafficMetadata {
   sha: string | null;
   targetHost: string;
   routeIds: string[];
+  expectedDeploymentId?: string;
+  runsPerRoute?: number;
 }
 
 function emptyHostCounts() {
@@ -63,7 +65,8 @@ export function createReleaseBrowserTrafficReceipt(
 
 export async function launchReleaseMeasurementBrowser(
   baseUrl: string,
-  routeIds: string[]
+  routeIds: string[],
+  runsPerRoute?: number
 ) {
   const receiptPath = process.env.RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH;
   const receipt = receiptPath
@@ -71,6 +74,8 @@ export async function launchReleaseMeasurementBrowser(
         sha: process.env.RELEASE_BROWSER_TRAFFIC_SHA ?? null,
         targetHost: new URL(baseUrl).hostname,
         routeIds,
+        expectedDeploymentId: process.env.RELEASE_BROWSER_TRAFFIC_DEPLOYMENT_ID,
+        runsPerRoute,
       })
     : undefined;
 
