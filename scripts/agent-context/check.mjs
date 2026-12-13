@@ -2,6 +2,10 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { proveAgentsSplit } from './prove-agents-split.mjs';
+import {
+  evaluateRetiredMcpGuard,
+  formatRetiredMcpErrors,
+} from './retired-mcp-guard.mjs';
 
 export const budgets = {
   'CLAUDE.md': 6000,
@@ -93,7 +97,16 @@ export function evaluate(root) {
   ) {
     errors.push('skill routing overrides task or canon precedence');
   }
-  return { ok: errors.length === 0, sizes, errors, warnings, proof };
+  const retiredMcp = evaluateRetiredMcpGuard(root);
+  if (!retiredMcp.ok) errors.push(...formatRetiredMcpErrors(retiredMcp.hits));
+  return {
+    ok: errors.length === 0,
+    sizes,
+    errors,
+    warnings,
+    proof,
+    retiredMcp,
+  };
 }
 if (
   process.argv[1] &&

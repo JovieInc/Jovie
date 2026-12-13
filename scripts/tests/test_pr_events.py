@@ -118,7 +118,7 @@ def pr(number=5, branch="devin/jov-1-20260926t0900", sha="h1", draft=False, merg
             "isInMergeQueue": False, **extra}
 
 
-def red_episode_route(reply, login="github-actions[bot]", created="2026-01-01T00:00:00Z", absent=False):
+def red_episode_route(reply, login="github-actions[bot]", created="2026-01-01T00:00:00Z", absent=False, head="h1"):
     """Serve the JOV-8492 label-episode provenance read alongside the rollup read. Both go to
     `gh api graphql`; the Shell routes by prefix, so one callable dispatches on the query."""
     def route(args):
@@ -128,7 +128,8 @@ def red_episode_route(reply, login="github-actions[bot]", created="2026-01-01T00
             actor = {"__typename": "Bot" if bot else "User", "login": login.removesuffix("[bot]")}
             nodes = [] if absent else [{"createdAt": created, "label": {"name": "lane-fix-red"},
                                         "actor": actor}]
-            return {"data": {"repository": {"pullRequest": {"timelineItems": {"nodes": nodes}}}}}
+            return {"data": {"repository": {"pullRequest": {"headRefOid": head, "state": "OPEN",
+                "isCrossRepository": False, "timelineItems": {"nodes": nodes}}}}}
         return reply(args) if callable(reply) else reply
     return route
 
@@ -140,6 +141,31 @@ def retirement_page(pr, **overrides):
 
 
 RED_CHECK = {"name": "ci", "status": "COMPLETED", "conclusion": "FAILURE"}
+
+
+class StaleEnrollmentWriteTest(unittest.TestCase):
+    def test_label_delete_uses_workflow_write_credential_not_read_app(self):
+        with patch.dict(os.environ, {"GH_TOKEN": "test-write", "GH_READ_TOKEN": "test-read"}), \
+             patch("apiclient.gh.run_gh", return_value={"code": 0}) as gh:
+            self.assertTrue(events.stale_enroll_labels._delete_label(5, "lane-fix-red"))
+        self.assertEqual(gh.call_args.args[0], [
+            "api", "-X", "DELETE", f"repos/{events.REPO}/issues/5/labels/lane-fix-red"])
+        self.assertEqual(gh.call_args.kwargs["env"]["GH_TOKEN"], "test-write")
+
+    def test_a_head_change_before_provenance_read_keeps_label(self):
+        old = pr(sha="h1", merge="CLEAN", labels=["lane-fix-red"], state="OPEN")
+        episode = red_episode_route(None)
+
+        def new_revision(args):
+            reply = episode(args)
+            reply["data"]["repository"]["pullRequest"].update({
+                "headRefOid": "h2", "state": "OPEN", "isCrossRepository": False})
+            return reply
+
+        shell = Shell({("gh", "api", "graphql"): new_revision})
+        with patch("apiclient.gh.run_gh", side_effect=_bridge_run_gh):
+            self.assertFalse(events.clear_stale_lane_fix_red(5, old, shell))
+        self.assertEqual(shell.made("gh", "api", "-X", "DELETE"), [])
 
 
 class ReasonTest(unittest.TestCase):
@@ -636,11 +662,14 @@ class RelayTest(unittest.TestCase):
                    "startedAt": "2026-11-04T06:00:00Z"}
         failed = {**passed, "conclusion": "FAILURE"}
         green_checks = {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
-            "statusCheckRollup": {"contexts": {"nodes": [passed]}}}}]}}}}}
+            "oid": "h1", "statusCheckRollup": {"contexts": {
+                "pageInfo": {"hasNextPage": False}, "nodes": [passed]}}}}]}}}}}
         waiting_checks = {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
-            "statusCheckRollup": {"contexts": {"nodes": [pending]}}}}]}}}}}
+            "oid": "h1", "statusCheckRollup": {"contexts": {
+                "pageInfo": {"hasNextPage": False}, "nodes": [pending]}}}}]}}}}}
         red_checks = {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
-            "statusCheckRollup": {"contexts": {"nodes": [failed]}}}}]}}}}}
+            "oid": "h1", "statusCheckRollup": {"contexts": {
+                "pageInfo": {"hasNextPage": False}, "nodes": [failed]}}}}]}}}}}
         run = {"event": "pull_request", "conclusion": "success", "head_sha": "h1",
                "pull_requests": [{"number": 5}]}
 
@@ -715,7 +744,7 @@ class RelayTest(unittest.TestCase):
                 return receipts if events.FAILURE_HOLD_CONTEXT in " ".join(args) else ""
             shell = Shell({suites: first, statuses: stamped, ("gh", "pr", "view"): view,
                            ("gh", "api", "graphql"): red_episode_route(lambda args: None, login=login,
-                                                                       created=labeled)})
+                                                                       created=labeled, head="h2")})
             return events.relay("workflow_run", {"workflow_run": run}, shell, set()), shell
 
         result, shell = attempt()
@@ -736,7 +765,7 @@ class RelayTest(unittest.TestCase):
         ejected = Shell({suites: (0, "2026-12-05T22:04:10Z"), statuses: "jovie-bot[bot]",
                          ("gh", "pr", "view"): view,
                          ("gh", "api", "graphql"): red_episode_route(lambda args: None, login="jovie-bot[bot]",
-                                                                     created="2026-11-29T06:48:54Z")})
+                                                                     created="2026-11-29T06:48:54Z", head="h2")})
         self.assertEqual(events.relay("workflow_run", {"workflow_run": run}, ejected, set()), [],
                          "an eject receipt on the new head still owns it")
 
@@ -853,15 +882,17 @@ class RelayTest(unittest.TestCase):
             return {"__typename": "CheckRun", "name": name, "conclusion": conclusion,
                     "completedAt": "2026-11-12T21:04:00Z", **extra}
 
-        def rollup(*nodes):
+        def rollup(*nodes, head="h1", more=False):
             return {"data": {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": {
-                "statusCheckRollup": {"contexts": {"nodes": list(nodes)}}}}]}}}}}
+                "oid": head, "statusCheckRollup": {"contexts": {
+                    "pageInfo": {"hasNextPage": more}, "nodes": list(nodes)}}}}]}}}}}
 
-        def sweep(nodes, merge="UNKNOWN", login="github-actions[bot]", **extra):
+        def sweep(nodes, merge="UNKNOWN", login="github-actions[bot]", rollup_head="h1", more=False, **extra):
             row = pr(number=5, branch="tim/fix", merge=merge, labels=["lane-fix-red"], state="OPEN",
                      mergeable="MERGEABLE", **extra)
             shell = Shell({("gh", "pr", "list"): [row],
-                           ("gh", "api", "graphql"): red_episode_route(rollup(*nodes), login=login)})
+                           ("gh", "api", "graphql"): red_episode_route(
+                               rollup(*nodes, head=rollup_head, more=more), login=login)})
             return events.relay("push", {}, shell, set()), shell
 
         green = [node("Source Validation", "SUCCESS"), node("CodeRabbit", "SKIPPED"),
@@ -874,6 +905,10 @@ class RelayTest(unittest.TestCase):
         result, shell = sweep(green, draft=True)
         self.assertEqual(result, [(5, "cleared-red")], "auto-ready promotes a draft, not enroll")
         self.assertEqual(shell.made("gh", "workflow", "run"), [])
+        for options in ({"rollup_head": "h2"}, {"more": True}):
+            result, shell = sweep(green, **options)
+            self.assertEqual(result, [], options)
+            self.assertEqual(shell.made("gh", "api", "-X", "DELETE"), [], options)
 
         pending = node("Source Validation", None, completedAt=None, startedAt="2026-11-12T21:27:00Z")
         for why, nodes in (("red", [node("Source Validation", "FAILURE"), node("CodeRabbit", "SKIPPED")]),

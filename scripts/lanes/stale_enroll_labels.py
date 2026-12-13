@@ -18,16 +18,13 @@ def _delete_label(number: int, label: str) -> bool:
         sys.path.insert(0, scripts)
     from apiclient.gh import default_run, run_gh
 
-    env = dict(os.environ)
-    token_env = pe.READ_TOKEN_ENV
-    if env.get(token_env):
-        env["GH_TOKEN"] = env[token_env]
-
     def execute(argv, read_env):
         return default_run(argv, read_env, timeout=60, execute=lifecycle.run)
 
     args = ["api", "-X", "DELETE", f"repos/{pe.REPO}/issues/{number}/labels/{label}"]
-    done = run_gh(args, priority="repair", env=env, run=execute, max_attempts=1, max_wait_ms=0)
+    done = run_gh(args, priority="repair", env=dict(os.environ), run=execute, max_attempts=1, max_wait_ms=0)
+    if done["code"] != 0:
+        print(f"#{number} stale-label-delete-failed label={label} exit={done['code']}")
     return done["code"] == 0
 
 
@@ -38,13 +35,16 @@ def clear_lane_fix_red(number: int, pr: dict, sh) -> bool:  # noqa: ARG001 — r
         return False
     if pe.LANE_FIX_RED not in {label.lower() for label in pe.label_names(pr)}:
         return False
-    if pr.get("mergeStateStatus") not in pe.REQUIRED_GREEN and not pe.head_settled_green(number, sh):
+    head = pr.get("headRefOid")
+    if not head or (pr.get("mergeStateStatus") not in pe.REQUIRED_GREEN
+                    and not pe.head_settled_green(number, head, sh)):
         return False
-    if pe.eject_held(pr.get("headRefOid"), sh) is not False:
+    applier, labeled_at = pe.label_episode(number, pe.LANE_FIX_RED, sh, expected_head=head)
+    if not labeled_at:
         return False
-    applier, labeled_at = pe.label_episode(number, pe.LANE_FIX_RED, sh)
-    if applier != pe.RELAY_RED_LABELLER and not pe.bot_hold_outlived(
-            applier, labeled_at, pr.get("headRefOid"), sh):
+    if applier != pe.RELAY_RED_LABELLER and not pe.bot_hold_outlived(applier, labeled_at, head, sh):
+        return False
+    if pe.eject_held(head, sh) is not False or pe._hold_receipt_logins(head, pe.FAILURE_HOLD_CONTEXT, sh) != set():
         return False
     return _delete_label(number, pe.LANE_FIX_RED)
 
@@ -57,9 +57,11 @@ def clear_queue_poison(number: int, pr: dict, now: float, sh) -> bool:
         return False
     if pr.get("isCrossRepository") or str(pr.get("state", "OPEN")).upper() != "OPEN":
         return False
-    if pr.get("mergeStateStatus") not in pe.REQUIRED_GREEN and not pe.head_settled_green(number, sh):
+    head = pr.get("headRefOid")
+    if not head or (pr.get("mergeStateStatus") not in pe.REQUIRED_GREEN
+                    and not pe.head_settled_green(number, head, sh)):
         return False
-    count = pe.queue_ejections(number, now, sh, head=pr.get("headRefOid"))
+    count = pe.queue_ejections(number, now, sh, head=head)
     if count is None or count >= 2:
         return False
     cleared = True

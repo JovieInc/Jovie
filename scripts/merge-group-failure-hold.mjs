@@ -8,8 +8,14 @@ import { isTransientAdmissionFailureMessage } from './lib/merge-group-admission.
 import {
   attributeAgainstAheadRun,
   attributeAgainstPeerRuns,
-  selectCiFastEvidenceJobs,
+  STRUCTURAL_EJECT_CONTEXT,
+  STRUCTURAL_FAILURE_STEP,
 } from './lib/merge-group-ahead-attribution.mjs';
+import {
+  ciFastRemainingLog,
+  readAheadGroup,
+  readStructuralSource,
+} from './lib/merge-group-evidence-read.mjs';
 import {
   DETERMINISTIC_MERGE_GROUP_FAILURE_STEPS,
   MERGE_GROUP_FAILURE_CONCLUSIONS,
@@ -352,7 +358,7 @@ export function classifyMergeGroupFailure({
     if (
       steps.some(step => DETERMINISTIC_MERGE_GROUP_FAILURE_STEPS.has(step)) ||
       // ci-fast namespace, coverage and structural failures require source repair.
-      steps.includes('Run structural ci-fast lane')
+      steps.includes(STRUCTURAL_FAILURE_STEP)
     ) {
       return 'deterministic-source';
     }
@@ -1039,7 +1045,7 @@ export function aheadEntryUnproven({
 // Dequeue denial is non-fatal: this token cannot call dequeuePullRequest, and
 // GitHub already removes the PR when the merge_group run fails.
 /**
- * @param {{ repository: string, run: object, timeline: object[], failedSteps?: string[], statuses?: object[], annotationText?: string, changedFiles?: string[], mainSha?: string, admissionText?: string, fetchTimeoutText?: string, aheadGroup?: AheadGroup }} input
+ * @param {{ repository: string, run: object, timeline: object[], failedSteps?: string[], statuses?: object[], annotationText?: string, changedFiles?: string[], mainSha?: string, admissionText?: string, fetchTimeoutText?: string, aheadGroup?: AheadGroup, structuralSource?: { path: string, line: number } | null }} input
  * @param {{ writeStatus: Function, readPullRequest: Function, dequeuePullRequest: Function, disableAutoMerge: Function, recordDequeue?: Function }} io
  */
 export async function applyMergeGroupFailure(
@@ -1055,6 +1061,7 @@ export async function applyMergeGroupFailure(
     admissionText = '',
     fetchTimeoutText = '',
     aheadGroup,
+    structuralSource,
   },
   {
     writeStatus,
@@ -1150,6 +1157,9 @@ export async function applyMergeGroupFailure(
       autoMergeDisabled: false,
     };
   }
+  const structural =
+    failedSteps?.includes(STRUCTURAL_FAILURE_STEP) &&
+    !failedSteps?.includes(WORKFLOW_LOAD_STEP);
   if (
     !failedSteps?.includes?.(WORKFLOW_LOAD_STEP) &&
     classification !== 'deterministic-source' &&
@@ -1178,6 +1188,20 @@ export async function applyMergeGroupFailure(
         : {}),
       skipped: true,
       aheadEntryUnproven: true,
+      statusWritten: false,
+      dequeued: false,
+      dequeueOutcome: 'not-attempted',
+      autoMergeDisabled: false,
+    };
+  }
+  if (
+    structural &&
+    (!structuralSource || aheadGroup?.baseOnMain === undefined)
+  ) {
+    return {
+      ...receipt,
+      skipped: true,
+      reason: 'structural-source-unproven',
       statusWritten: false,
       dequeued: false,
       dequeueOutcome: 'not-attempted',
@@ -1225,7 +1249,9 @@ export async function applyMergeGroupFailure(
   let dequeueOutcome = 'not-attempted';
   const currentMatches = () =>
     current?.state === 'OPEN' &&
-    String(current?.headRefOid ?? '').toLowerCase() === sourceHeadSha;
+    String(current?.headRefOid ?? '').toLowerCase() === sourceHeadSha &&
+    (!structural ||
+      !supersededByLiveEntry(current, sourceHeadSha, groupHeadSha));
   const queued = () =>
     currentMatches() && current.isInMergeQueue && current.mergeQueueEntry;
   if (queued()) current = await readPullRequest(front.prNumber);
@@ -1235,7 +1261,9 @@ export async function applyMergeGroupFailure(
         number: front.prNumber,
         head: sourceHeadSha,
         code: 'poison',
-        reason: `merge-group failure hold: run ${run.id} failed for head ${sourceHeadSha.slice(0, 12)}`,
+        reason: structural
+          ? `merge-group failure hold: run ${run.id} matched ${structuralSource.path}:${structuralSource.line} in PR head ${sourceHeadSha.slice(0, 12)} and group diff against ${front.baseSha.slice(0, 12)}`
+          : `merge-group failure hold: run ${run.id} failed for head ${sourceHeadSha.slice(0, 12)}`,
       });
     } catch (error) {
       console.error(
@@ -1281,6 +1309,15 @@ export async function applyMergeGroupFailure(
     }
     if (dequeueOutcome !== 'already-terminal')
       current = await readPullRequest(front.prNumber);
+  }
+  if (structural && queued() && dequeueOutcome === 'inaccessible') {
+    await writeStatus({
+      sha: groupHeadSha,
+      context: STRUCTURAL_EJECT_CONTEXT,
+      state: 'success',
+      description: `source=${sourceHeadSha}`,
+      targetUrl: run.html_url,
+    });
   }
   // A queued PR can read autoMergeRequest null, during and just after the
   // dequeue, while its armed auto-merge re-enqueues the same head seconds
@@ -1332,6 +1369,7 @@ export async function applyMergeGroupFailure(
     ...(aheadGroup?.signatureAttribution
       ? { aheadAttribution: aheadGroup.signatureAttribution }
       : {}),
+    ...(structural ? { structuralSource } : {}),
     dequeued,
     dequeueOutcome,
     autoMergeDisabled,
@@ -1547,27 +1585,6 @@ function instructionContractEvidence(repository, run, jobs, baseSha) {
   }
 }
 
-// The current log is only consumed for a failing `ci-fast (remaining)` job.
-// The ahead log is also read when that job SUCCEEDED (JOV-8760): an ahead run
-// that failed in another job still proves, through its successful structural
-// timings table, that this group's failing commands passed on the base —
-// skipping the successful log left every such group waiting unattributed.
-function ciFastRemainingLog(
-  repository,
-  jobs,
-  { includeSuccessful = false } = {}
-) {
-  // Per-job entries: the structural matrix legs (ci-fast (structural core
-  // N/2)) carry the same evidence as ci-fast (remaining), and each failed
-  // job's log must stay separable for the per-job evidence rule.
-  const selected = selectCiFastEvidenceJobs(jobs, { includeSuccessful });
-  if (!selected.length) return null;
-  return selected.map(job => ({
-    name: job.name,
-    log: gh(['api', `repos/${repository}/actions/jobs/${job.id}/logs`]),
-  }));
-}
-
 // Shadow only (canon/MERGE_QUEUE_STEWARD.md invariant 4): did this group's
 // failing signal also fail in a recent group that does not contain the PR?
 // Log evidence without changing holds/enrollment. Membership includes the peer's
@@ -1590,7 +1607,7 @@ export function peerContainsPr(compareCommits, peerPrNumber, prNumber) {
 
 export function readPeerRecurrence(repository, prNumber, run, jobs) {
   try {
-    const currentCiFastLog = ciFastRemainingLog(repository, jobs);
+    const currentCiFastLog = ciFastRemainingLog(repository, jobs, gh);
     const eligibility = attributeAgainstPeerRuns({
       currentJobs: jobs,
       currentCiFastLog,
@@ -1631,7 +1648,7 @@ export function readPeerRecurrence(repository, prNumber, run, jobs) {
           // Peer witnesses are positive-only evidence; a peer's entries
           // combine the way ahead-run shards do.
           Array.isArray(logs) ? logs.map(entry => entry.log).join('\n') : logs)(
-          ciFastRemainingLog(repository, peerJobs)
+          ciFastRemainingLog(repository, peerJobs, gh)
         ),
       };
     });
@@ -1675,8 +1692,8 @@ function withAheadAttribution(repository, jobs, aheadGroup) {
         currentJobs: jobs,
         aheadJobs,
         aheadConclusion: aheadGroup.aheadConclusion,
-        currentCiFastLog: ciFastRemainingLog(repository, jobs),
-        aheadCiFastLog: ciFastRemainingLog(repository, aheadJobs, {
+        currentCiFastLog: ciFastRemainingLog(repository, jobs, gh),
+        aheadCiFastLog: ciFastRemainingLog(repository, aheadJobs, gh, {
           includeSuccessful: true,
         }),
       }),
@@ -1689,41 +1706,6 @@ function withAheadAttribution(repository, jobs, aheadGroup) {
         reason: 'evidence-read-failed',
       },
     };
-  }
-}
-
-// Is the group's base on main, and how did the CI run of the group ahead end?
-// Any unreadable answer returns {} (attributable), the pre-existing behavior.
-/** @returns {AheadGroup} */
-function readAheadGroup(repository, baseSha) {
-  try {
-    const compare = ghJson([
-      'api',
-      `repos/${repository}/compare/${baseSha}...main`,
-    ]);
-    if (
-      !['ahead', 'identical', 'behind', 'diverged'].includes(compare?.status)
-    ) {
-      return {};
-    }
-    if (compare.status === 'ahead' || compare.status === 'identical') {
-      return { baseOnMain: true };
-    }
-    const runs = ghJson([
-      'api',
-      `repos/${repository}/actions/runs?head_sha=${baseSha}&event=merge_group&per_page=20`,
-    ]).workflow_runs;
-    if (!Array.isArray(runs)) return {};
-    const ahead = runs
-      .filter(item => item?.workflow_id === CI_WORKFLOW_ID)
-      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
-    return {
-      baseOnMain: false,
-      aheadConclusion: ahead?.conclusion ?? null,
-      aheadRunId: Number.isSafeInteger(ahead?.id) ? ahead.id : null,
-    };
-  } catch {
-    return {};
   }
 }
 
@@ -1819,8 +1801,19 @@ async function main(argv) {
       aheadGroup: withAheadAttribution(
         repository,
         jobs,
-        readAheadGroup(repository, front.baseSha)
+        readAheadGroup(repository, front.baseSha, ghJson, CI_WORKFLOW_ID)
       ),
+      structuralSource: failedSteps.includes(STRUCTURAL_FAILURE_STEP)
+        ? readStructuralSource(
+            repository,
+            run,
+            jobs,
+            front.baseSha,
+            sourceHeadSha,
+            gh,
+            ghJson
+          )
+        : undefined,
     },
     {
       writeStatus: async receipt =>
