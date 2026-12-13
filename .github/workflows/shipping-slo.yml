@@ -67,6 +67,10 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         with:
           node-version-file: .nvmrc
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.9
 
       - name: Generate Jovie Bot token
         id: app-token
@@ -121,6 +125,9 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/merge-queue-speed.mjs --hours 24 --max-jobs 200 >> "$GITHUB_STEP_SUMMARY" || true
 
+      - name: Verify queue-ejection collector contract
+        run: node --test scripts/lib/__tests__/queue-ejection-ledger.test.mjs
+
       # Recurring queue-ejection signature ledger (TIM-239): failed
       # merge-group receipts grouped into classes (failing check x workflow x
       # path-class). Advisory like its sibling measures: a deferral writes an
@@ -134,11 +141,10 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -uo pipefail
-          node --test scripts/lib/__tests__/queue-ejection-ledger.test.mjs
           pnpm -s metrics:queue-ejection collect --days 14 \
             --write --json "$RUNNER_TEMP/queue-ejection.json" \
             --stage-events "$RUNNER_TEMP/queue-ejection-stage-events.ndjson" || true
-          RECURRING=$(jq '.queue_ejection_recurring_class_count // 0' "$RUNNER_TEMP/queue-ejection.json" 2>/dev/null || echo 0)
+          RECURRING=$(jq -er '.queue_ejection_recurring_class_count | numbers' "$RUNNER_TEMP/queue-ejection.json" 2>/dev/null || true)
           echo "recurring=$RECURRING" >> "$GITHUB_OUTPUT"
 
       - name: Publish queue-ejection stage events
@@ -158,6 +164,7 @@ jobs:
           STAGE_GH_TOKEN: ${{ steps.stage-read-token.outputs.token }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           GH_REPO: ${{ github.repository }}
+          QUEUE_EJECTION_SNAPSHOT_PATH: ${{ runner.temp }}/queue-ejection.json
           DAYS: ${{ github.event.inputs.days || '21' }}
           WORKFLOWS: ${{ github.event.inputs.workflows || 'ci.yml,source-validation.yml' }}
         run: |

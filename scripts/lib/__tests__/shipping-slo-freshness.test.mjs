@@ -105,6 +105,7 @@ describe('snapshot freshness on the published report', () => {
       event: 'schedule',
       collectionId: '48142398464/1',
       unavailableSources: ['stage-timings'],
+      queueEjection: { queue_ejection_recurring_class_count: 0 },
     });
     const { freshness } = report.gistSlo;
     expect(freshness.collectedAt).toBe('2026-09-28T00:00:00.000Z');
@@ -116,9 +117,42 @@ describe('snapshot freshness on the published report', () => {
   });
 
   it('carries no gap on a first run', () => {
-    const report = buildReport(emptyRaw(), seedBaseline(), { now: NOW });
+    const report = buildReport(emptyRaw(), seedBaseline(), {
+      now: NOW,
+      queueEjection: { queue_ejection_recurring_class_count: 0 },
+    });
     expect(report.gistSlo.freshness.gapSeconds).toBeNull();
     expect(report.gistSlo.freshness.collection.status).toBe('collected');
+  });
+
+  it('reports a missing queue-ejection snapshot without converting empty to unavailable', () => {
+    const missing = buildReport(emptyRaw(), seedBaseline(), { now: NOW });
+    expect(missing.flat['queue_ejection.recurring_class_count']).toBeNull();
+    expect(missing.gistSlo.freshness.collection).toMatchObject({
+      status: 'partial',
+      unavailableSources: ['queue-ejection-ledger'],
+    });
+
+    const empty = buildReport(emptyRaw(), seedBaseline(), {
+      now: NOW,
+      queueEjection: { queue_ejection_recurring_class_count: 0 },
+    });
+    expect(empty.flat['queue_ejection.recurring_class_count']).toBe(0);
+    expect(empty.gistSlo.freshness.collection.unavailableSources).not.toContain(
+      'queue-ejection-ledger'
+    );
+
+    const deferred = buildReport(emptyRaw(), seedBaseline(), {
+      now: NOW,
+      queueEjection: {
+        queue_ejection_recurring_class_count: 0,
+        deferred: 'budget-deferred',
+      },
+    });
+    expect(deferred.flat['queue_ejection.recurring_class_count']).toBeNull();
+    expect(deferred.gistSlo.freshness.collection.unavailableSources).toContain(
+      'queue-ejection-ledger'
+    );
   });
 
   it('leads the run summary with the freshness contract and the gap', () => {
@@ -128,6 +162,7 @@ describe('snapshot freshness on the published report', () => {
       event: 'schedule',
       collectionId: '48142398464/1',
       unavailableSources: ['review-escapes'],
+      queueEjection: { queue_ejection_recurring_class_count: 0 },
     });
     const head = markdownSummary(report).split('\n')[2];
     expect(head).toContain('**Snapshot freshness:**');

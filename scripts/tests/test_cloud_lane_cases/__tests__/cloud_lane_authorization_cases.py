@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -38,6 +39,52 @@ class CloudAuthorizationTest(CloudLaneFixture):
                 self.assertTrue(verdict["quarantine"].exists())
                 c.discard(verdict["quarantine"])
                 self.assertFalse(verdict["quarantine"].exists())
+
+    def test_quarantine_home_is_private_and_ready_before_git_initializes_it(self):
+        base = Base(self.tmp.name)
+        observed = {}
+        real_qgit = quarantine._qgit
+
+        def git_with_home_log(env, args, input_text=None):
+            if args[:2] == ["init", "--bare"]:
+                home = Path(env["HOME"])
+                observed["exists"] = home.is_dir()
+                observed["empty"] = home.is_dir() and not any(home.iterdir())
+                observed["mode"] = stat.S_IMODE(home.stat().st_mode) if home.is_dir() else None
+                if not home.exists():
+                    home.mkdir(parents=True)
+                capy = home / ".capy"
+                capy.mkdir()
+                (capy / "git-shim.log").write_text("initialized\n")
+            return real_qgit(env, args, input_text=input_text)
+
+        with patch.object(quarantine, "_qgit", git_with_home_log):
+            verdict = self.auth(base.patch(mutate_add("docs/new.md")), base)
+
+        self.cleanup_quarantine(verdict)
+        self.assertTrue(verdict["ok"], verdict)
+        self.assertTrue(observed["exists"])
+        self.assertTrue(observed["empty"])
+        self.assertEqual(observed["mode"] & 0o077, 0)
+        self.assertEqual(observed["mode"] & 0o700, 0o700)
+        self.assertTrue((verdict["quarantine"] / "home/.capy/git-shim.log").is_file())
+
+    def test_quarantine_refuses_a_preexisting_home_before_git_init(self):
+        base = Base(self.tmp.name)
+        patch_text = base.patch(mutate_add("docs/new.md"))
+        real_mkdtemp = tempfile.mkdtemp
+
+        def mkdtemp_with_existing_home(*args, **kwargs):
+            tmp = Path(real_mkdtemp(*args, **kwargs))
+            (tmp / "home").mkdir(mode=0o700)
+            return str(tmp)
+
+        with patch.object(quarantine.tempfile, "mkdtemp", side_effect=mkdtemp_with_existing_home):
+            with patch.object(quarantine, "_qgit") as run_git:
+                verdict = quarantine.authorize(patch_text, base.sha, base.objects)
+
+        self.assertEqual(verdict, {"ok": False, "reason": "quarantine-failed:FileExistsError"})
+        run_git.assert_not_called()
 
     def test_sensitive_paths_hold_with_the_matched_path(self):
         base = Base(self.tmp.name)
