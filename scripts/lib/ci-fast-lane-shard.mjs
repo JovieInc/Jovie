@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { readCiContext } from './ci-context.mjs';
 import {
   parseSourceGuardBase,
   parseSourceGuardShard,
@@ -75,23 +76,83 @@ export function mergeGroupDiffBase(cwd, fallback) {
   return result.status === 0 && /^[0-9a-f]{40}$/.test(sha) ? sha : fallback;
 }
 
-/** Keep Turbo's affected graph as wide as merge-group lane selection. */
-export function typecheckEnvironment(cwd = REPO_ROOT) {
+// On a push to main, origin/main is HEAD; diffing against it hides deletions.
+export function changedFilesBase(
+  cwd = REPO_ROOT,
+  context = readCiContext(process.env)
+) {
+  if (immutableLaneBase) return immutableLaneBase;
+  const fallback = context.scmBase || 'HEAD^1';
+  if (context.mode === 'merge_group') return mergeGroupDiffBase(cwd, fallback);
+  if (context.mode === 'pull_request') {
+    const base = `origin/${context.baseRef || 'main'}`;
+    const probe = spawnSync('git', ['rev-parse', '--verify', base], { cwd });
+    if (probe.status === 0) return base;
+  }
+  return fallback;
+}
+
+/**
+ * @param {readonly string[]} [patterns]
+ * @param {string} [cwd]
+ * @param {string} [immutableBase]
+ */
+export function changedFiles(
+  patterns = [],
+  cwd = REPO_ROOT,
+  immutableBase,
+  context = readCiContext(process.env)
+) {
+  const diffBase =
+    parseSourceGuardBase(immutableBase) ?? changedFilesBase(cwd, context);
+  return filesBetween(cwd, diffBase, patterns, context);
+}
+
+/**
+ * @param {string} cwd @param {string} diffBase @param {readonly string[]} patterns
+ * @param {import('./ci-context.mjs').CiContext} context
+ */
+export function filesBetween(cwd, diffBase, patterns, context) {
+  // A PR diff starts at its merge base; main-only changes are not PR changes.
+  const range =
+    context.mode === 'pull_request'
+      ? [`${diffBase}...HEAD`]
+      : [diffBase, 'HEAD'];
+  const result = spawnSync(
+    'git',
+    [
+      'diff',
+      '--diff-filter=ACDMRT',
+      '--name-only',
+      '-z',
+      ...range,
+      '--',
+      ...patterns,
+    ],
+    { cwd, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }
+  );
+  return result.status === 0 ? result.stdout.split('\0').filter(Boolean) : null;
+}
+
+/**
+ * Keep Turbo's affected graph as wide as merge-group lane selection.
+ * @param {string} [cwd]
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+export function typecheckEnvironment(cwd = REPO_ROOT, env = process.env) {
   if (immutableLaneBase) {
     return {
-      ...process.env,
+      ...env,
       TURBO_SCM_BASE: immutableLaneBase,
       TURBO_SCM_HEAD: 'HEAD',
     };
   }
-  return process.env.GITHUB_EVENT_NAME === 'merge_group'
+  const context = readCiContext(env);
+  return context.mode === 'merge_group'
     ? {
-        ...process.env,
-        TURBO_SCM_BASE: mergeGroupDiffBase(
-          cwd,
-          process.env.TURBO_SCM_BASE || 'HEAD^1'
-        ),
+        ...env,
+        TURBO_SCM_BASE: mergeGroupDiffBase(cwd, context.scmBase || 'HEAD^1'),
         TURBO_SCM_HEAD: 'HEAD',
       }
-    : process.env;
+    : env;
 }

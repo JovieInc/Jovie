@@ -14,6 +14,7 @@ import {
 import {
   CONTRACT,
   callableSpec,
+  isGraphqlMutation,
   type ProviderSpec,
   priorityPolicy,
   resourceFor,
@@ -151,16 +152,6 @@ function maybeJson(text: string, headers: Headers | undefined): unknown {
   }
 }
 
-function graphqlQuery(body: string | undefined): string {
-  if (!body) return '';
-  try {
-    const query = (JSON.parse(body) as { query?: unknown }).query;
-    return typeof query === 'string' ? query : '';
-  } catch {
-    return '';
-  }
-}
-
 /** One normalization for transport and in-flight compatibility. */
 function effectiveRequestOptions(
   provider: string,
@@ -179,7 +170,7 @@ function effectiveRequestOptions(
   const read =
     method === 'GET' ||
     method === 'HEAD' ||
-    (isGraphql && !/^\s*mutation\b/.test(graphqlQuery(body)));
+    (isGraphql && !isGraphqlMutation(body));
   const priority = opts.priority ?? 'default';
   const policy = priorityPolicy(priority);
   const resource = resourceFor(provider, url);
@@ -284,6 +275,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       price,
     } = policy;
     const deadline = now() + maxWaitMs;
+    const namedInstallation =
+      provider === 'github' && credential.startsWith('app-installation:');
 
     if (read && cacheTtlMs) {
       const hit = await cache.get(key);
@@ -296,6 +289,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     for (let attempt = 0; ; ) {
       const prepared = await options.hooks?.prepare?.();
       let denied: SpendDecision | null = null;
+      const unpersisted = store.unpersisted;
       const decision: Decision = await inLedger((s, at) => {
         options.hooks?.merge?.(s, prepared, at);
         const d = decide(
@@ -317,6 +311,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         }
         return d;
       });
+      if (namedInstallation && store.unpersisted !== unpersisted) {
+        throw new ApiError('budget', provider, 'ledger-admission-unpersisted', {
+          retryAt: now() + 1000,
+        });
+      }
       transition(decision.transition, now());
       // The assertion keeps this visible after the ledger closure write.
       // scripts/tsconfig.json is strict:false, so `!ok` does not narrow the union.

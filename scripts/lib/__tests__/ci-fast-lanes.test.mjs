@@ -2612,7 +2612,6 @@ describe('source-read guard selection', () => {
         );
         continue;
       }
-
       if (guard.id === 'art-direction') {
         expect(guard.command).toContain(
           'scripts/invariants/art-direction/run.mjs'
@@ -2669,6 +2668,10 @@ describe('source-read guard selection', () => {
       }
       if (guard.id === 'script-contracts') {
         expect(guard.command).toContain('/lib/script-contract-affected.mjs');
+        continue;
+      }
+      if (guard.id === 'runner-routing-python') {
+        expect(guard.command).toContain('/lib/source-runner-routing.sh');
         continue;
       }
       if (guard.id === 'launch-core-flag-ratchet') {

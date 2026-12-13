@@ -179,6 +179,41 @@ describe('jovie music resolve --batch', () => {
 });
 
 describe('batch usage errors', () => {
+  it.each(['0x2', '2e0', '2.0', '+2', ' 2', '2\n'])(
+    'rejects non-decimal concurrency %j before making calls',
+    async concurrency => {
+      const stderr = createOutput();
+      const { fetchImpl, calls } = stubFetch();
+      const result = await runCli(
+        ['link', '--batch', `--concurrency=${concurrency}`],
+        {
+          stderr: stderr.output,
+          stdin: Readable.from('a\n'),
+          fetchImpl,
+        }
+      );
+      expect(result).toBe(2);
+      expect(stderr.read()).toContain('--concurrency must be a whole number');
+      expect(calls).toEqual([]);
+    }
+  );
+
+  it('validates all inputs before dispatching or emitting any result', async () => {
+    const stdout = createOutput();
+    const stderr = createOutput();
+    const { fetchImpl, calls } = stubFetch();
+    const result = await runCli(['link', '--batch'], {
+      stdout: stdout.output,
+      stderr: stderr.output,
+      stdin: Readable.from(['ISRC1\r\n', '{"input":"truncated']),
+      fetchImpl,
+    });
+    expect(result).toBe(2);
+    expect(stderr.read()).toContain('Batch input line 2 is not valid JSON.');
+    expect(stdout.read()).toBe('');
+    expect(calls).toEqual([]);
+  });
+
   it.each([
     {
       args: ['link', '--batch', '--input', 'x'],

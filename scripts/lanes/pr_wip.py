@@ -27,6 +27,7 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+import lane_claim_key as lck  # noqa: E402
 POLICY_PATH = Path(os.environ.get("LANES_PR_WIP_POLICY", HERE / "pr-wip-policy.json"))
 # Parked, not the producer's to land: human holds plus repair-exhausted, escalated and queue-poisoned PRs.
 HOLD_LABELS = frozenset({"hold", "gated", "incident", "queue-deferred", "lane-fix-exhausted", "lane-fix-escalating", "queue-poison"})
@@ -115,8 +116,19 @@ def _oldest_first(prs: list[dict]) -> list[int]:
     return [pr["number"] for pr in sorted(prs, key=lambda pr: _epoch(pr.get("createdAt")) or 0)]
 
 
+def _claim_key_conflict(prs: list[dict], claim_key: str) -> list[int]:
+    found = []
+    for pr in prs:
+        body = str(pr.get("body") or "")
+        for match in lck.CLAIM_MARKER.finditer(body):
+            if match.group(1).strip() == claim_key:
+                found.append(int(pr["number"]))
+    return found
+
+
 def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, capacity: dict | None = None,
-          session_prs: list[dict] | None = None) -> dict:
+          session_prs: list[dict] | None = None, claim_key: str | None = None,
+          marketing_surface: bool = False) -> dict:
     """Prospective admission; actual calls reserve quota at the shared client.
 
     Refuses `wip-cap` when the producer's unheld open PRs (or, for a per-session producer
@@ -132,7 +144,17 @@ def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, 
         scope, cap, counted = "session", session_cap(policy), [pr for pr in session_prs if not held(pr)]
     decision = {**capacity, "producer": producer, "used": None if mine is None else len(mine),
                 "cap": cap_for(producer, policy), "reservation": "at-request", "wipScope": scope,
-                "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None}
+                "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None,
+                "claimKey": claim_key}
+    if marketing_surface and claim_key and capacity.get("allowed") is not False:
+        conflict = _claim_key_conflict(prs, claim_key) if prs is not None else []
+        if conflict:
+            decision.update(allowed=False, reason="claim-key-conflict", landFirst=conflict[:10],
+                            nextAction="land or hand off the open PR on this claim key, then retry")
+            return decision
+        decision.update(allowed=True, reason="claim-key-admit", wipScope="claim-key",
+                        wipCap=None, cap=None, wipUsed=0)
+        return decision
     if capacity.get("allowed") is not False and cap is not None and counted is not None and len(counted) >= cap:
         decision.update(allowed=False, reason="wip-cap", capacityReason=capacity.get("reason"), landFirst=_oldest_first(counted)[:10],
                         nextAction="land, repair or hand off (label lane-fix-escalating) these PRs, then retry")
@@ -356,7 +378,7 @@ EXPIRY_COMMENT = ("🤖 pr-wip: closing this idle PR ({why}). Policy: `scripts/l
 OPEN_PRS_QUERY = ("query($endCursor:String){repository(owner:\"JovieInc\",name:\"Jovie\"){pullRequests("
                   "states:OPEN,first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number "
                   "headRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt "
-                  "labels(first:20){nodes{name}} commits(last:1){nodes{commit{committedDate}}}}}}}")
+                  "labels(first:20){nodes{name}} body commits(last:1){nodes{commit{committedDate}}}}}}}")
 
 
 def fetch_open_prs(run_gh=None) -> list[dict] | None:
@@ -432,6 +454,8 @@ def main(argv: list[str] | None = None) -> int:
     gate.add_argument("--priority", choices=("default", "repair"), default="default")
     gate.add_argument("--session", default=os.environ.get("AGENT_SESSION_ID") or os.environ.get("CLAUDE_CODE_SESSION_ID")
                       or os.environ.get("CODEX_SESSION_ID") or "")
+    gate.add_argument("--claim-key", default="")
+    gate.add_argument("--marketing-surface", action="store_true")
     run = sub.add_parser("expire")
     run.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
@@ -443,7 +467,9 @@ def main(argv: list[str] | None = None) -> int:
         prs = None if exempt or capacity.get("allowed") is False else safe_inventory(fetch_open_prs)
         sessions = (fetch_session_prs(args.session) if args.session and per_session(producer, policy)
                     and capacity.get("allowed") is not False else None)
-        decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions)
+        claim_key = str(args.claim_key or "").strip() or None
+        decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, claim_key=claim_key,
+                         marketing_surface=bool(args.marketing_surface))
         print(json.dumps(decision))
         return 0 if decision["allowed"] else 3 if decision["reason"] == "wip-cap" else 75
     prs = fetch_open_prs()
