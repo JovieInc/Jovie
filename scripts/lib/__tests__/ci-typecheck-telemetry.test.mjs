@@ -14,6 +14,19 @@ import {
 } from '../ci-typecheck-telemetry.mjs';
 
 describe('ci-typecheck-telemetry', () => {
+  it('handles a warm compiler omitting the unused check phase', () => {
+    const result = captureTypecheck(
+      'typecheck',
+      'Instantiations: 0\nTotal time: 1.33s\nci-peak-kb=100'
+    );
+    expect(
+      metricsFromLanes({
+        lanes: [
+          { id: 'typecheck', status: 'success', durationMs: 1400, ...result },
+        ],
+      })
+    ).toMatchObject({ checkMs: 0, instantiations: 0 });
+  });
   it('sums compiler work and records RSS independently of TS heap size', () => {
     const { typecheckTelemetry } = captureTypecheck(
       'typecheck',

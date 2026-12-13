@@ -176,7 +176,8 @@ export function metricsFromLanes(lanesDoc) {
     wallTimeMs: (app ?? active[0])?.durationMs ?? null,
     peakRssKb: (app ?? active[0])?.typecheckTelemetry?.peakRssKb ?? null,
     instantiations: diagnostics?.instantiations ?? null,
-    checkMs: diagnostics?.checkMs ?? null,
+    checkMs:
+      diagnostics?.checkMs ?? (diagnostics?.instantiations === 0 ? 0 : null),
     diagnostics,
   };
 }
