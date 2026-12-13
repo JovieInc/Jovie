@@ -1,3 +1,4 @@
+// api-budget: github-actions-token 105/hr - daily report, five workflow windows and at most 100 staging job lists
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { runGh } from '../../packages/api-client/gh.ts';
