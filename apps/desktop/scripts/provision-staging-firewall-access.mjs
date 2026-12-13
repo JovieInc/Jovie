@@ -5,7 +5,7 @@
 // Keychain) so a staging-only Vercel WAF bypass rule lets the Electron shell
 // past Bot Protection. This script makes both ends match:
 //
-//   1. Reads the jovie project's active firewall config with the Vercel CLI.
+//   1. Reads the Jovie project's active firewall config with the Vercel CLI.
 //   2. Reuses the access value of the existing staging rule, or generates a
 //      new one and inserts the rule (host staging.jov.ie AND header match,
 //      action bypass). jov.ie and every other rule are left untouched.

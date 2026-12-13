@@ -4,7 +4,7 @@ import type { Session } from 'electron';
 /**
  * Staging firewall access (Jovie Staging app only).
  *
- * The jovie Vercel project runs Bot Protection in challenge mode, and the
+ * The Jovie Vercel project runs Bot Protection in challenge mode, and the
  * Electron shell cannot pass the browser challenge ("Failed to verify your
  * browser, Code 11"). A Vercel WAF custom rule bypasses Bot Protection on the
  * staging host only when this header carries the shared access value.
@@ -33,6 +33,9 @@ type ExecFileSyncLike = (
   }
 ) => string;
 
+const defaultExecFileSync: ExecFileSyncLike = (file, args, options) =>
+  execFileSync(file, [...args], options);
+
 export function readStagingAccessValue(
   deps: {
     readonly platform?: NodeJS.Platform;
@@ -42,8 +45,7 @@ export function readStagingAccessValue(
   const platform = deps.platform ?? process.platform;
   if (platform !== 'darwin') return null;
 
-  const run =
-    deps.execFileSync ?? (execFileSync as unknown as ExecFileSyncLike);
+  const run = deps.execFileSync ?? defaultExecFileSync;
   try {
     const value = run(
       '/usr/bin/security',
