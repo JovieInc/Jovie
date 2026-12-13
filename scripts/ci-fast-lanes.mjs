@@ -2202,6 +2202,8 @@ function typecheckReceiptSkip() {
   return null;
 }
 
+const timedCompiler = `/usr/bin/time -f "ci-peak-kb=%M" /bin/sh -c 'exec "$@"' sh`;
+
 function runTypecheck() {
   // --force is mandatory (JOV-3499). Gate guard scans this file + ci.yml.
   const { eventName: event } = readCiContext(process.env);
@@ -2226,7 +2228,7 @@ function runTypecheck() {
   }
   return shellAsync(
     process.env.GITHUB_ACTIONS === 'true'
-      ? '/usr/bin/time -f "ci-peak-kb=%M" pnpm turbo typecheck --affected --force --log-prefix=none --output-logs=full -- --extendedDiagnostics'
+      ? `${timedCompiler} pnpm turbo typecheck --affected --force --log-prefix=none --output-logs=full -- --extendedDiagnostics`
       : 'pnpm turbo typecheck --affected --force',
     typecheckEnvironment()
   );
@@ -2259,7 +2261,7 @@ function runWebTestsTypecheck() {
   }
   // Own lock so it overlaps app tsc instead of queueing behind it.
   return shellAsync(
-    `TYPECHECK_SINGLEFLIGHT_DIR=.cache/typecheck-singleflight-tests ${process.env.GITHUB_ACTIONS === 'true' ? '/usr/bin/time -f "ci-peak-kb=%M" ' : ''}${WEB_TESTS_TYPECHECK_COMMAND}`,
+    `TYPECHECK_SINGLEFLIGHT_DIR=.cache/typecheck-singleflight-tests ${process.env.GITHUB_ACTIONS === 'true' ? timedCompiler : ''} ${WEB_TESTS_TYPECHECK_COMMAND}`,
     process.env.GITHUB_ACTIONS === 'true'
       ? { ...process.env, WEB_TEST_TYPECHECK_DIAGNOSTICS: '1' }
       : process.env
