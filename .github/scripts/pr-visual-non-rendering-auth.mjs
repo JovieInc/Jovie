@@ -25,4 +25,9 @@ export const AUTH_DATA_FILES = [
   // hasSessionCookie short-circuit reuses the same cookie-presence check the
   // proxy runs, so a cookieless request is refused before any render path.
   'apps/web/lib/auth/hud.ts',
+  // Better Auth secrets at rest: cipher helpers, the column allowlist and the
+  // ba_* table definitions. Server data only; no component renders them.
+  'apps/web/lib/auth/ba-token-encryption.ts',
+  'apps/web/lib/auth/ba-secret-columns.ts',
+  'apps/web/lib/db/schema/better-auth.ts',
 ];

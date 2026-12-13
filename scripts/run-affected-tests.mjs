@@ -13,6 +13,7 @@ import {
   classifyBlogContentDiff,
   isBlogContentCandidatePath,
 } from './lib/blog-content-ci.mjs';
+import { LANE_PYTHON_COVERAGE_INPUTS } from './lib/ci-structural-shards.mjs';
 import {
   buildControlCoverageCommands as buildControlCoverageCommandList,
   CI_CONTROL_AUTOMATION_VERIFY_TEST,
@@ -1213,42 +1214,6 @@ export function classifyBlogContentForAffectedTests(base, head, options) {
     return undefined;
   }
 }
-
-const LANE_PYTHON_COVERAGE_INPUTS = new Set([
-  'scripts/hyperagent/hyperagent.py',
-  'scripts/hyperagent/install.py',
-  'scripts/hyperagent/models.json',
-  'scripts/lanes/reason.json',
-  'scripts/tests/test_hyperagent_cli.py',
-  ...[
-    'backlog_admission',
-    'backlog_writer_guard',
-    'lane_runner',
-    'qualification_guard',
-    'pr_events',
-    'remediation',
-    'reason_lane',
-    'reason_dispatch',
-    'reason_publication',
-    'doctor',
-    'hud',
-    'disk_guard',
-    'worktree_sweep',
-    'service_census',
-    'hyperagent_lane',
-    'codex_lane',
-    'devin_free_policy',
-    'execution_attempt',
-    'gh_app_token',
-  ].flatMap(name => [
-    `scripts/lanes/${name}.py`,
-    `scripts/tests/test_${name}.py`,
-  ]),
-  // The merge reader is exercised by the doctor transport/window regressions.
-  'scripts/lanes/merge_evidence.py',
-  // Immutable dependency classification is covered by the real lane gate tests.
-  'scripts/lanes/dependency_diff.py',
-]);
 
 // Service ownership and maintenance qualification changes are Python controls.
 // Permit only the complete reviewed control/coverage-plumbing signature; extra
