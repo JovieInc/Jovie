@@ -47,6 +47,7 @@
     {"id": "workflow:deprecation-intake", "kind": "workflow", "owner": "summer", "status": "active", "ref": ".github/workflows/deprecation-intake.yml", "note": "Workflow header names TimWhite as accountable writer; the routine owner is the agent role here."},
     {"id": "workflow:design-gate", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/design-gate.yml"},
     {"id": "workflow:design-governance", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/design-governance.yml"},
+    {"id": "workflow:smart-link-eval-record", "kind": "workflow", "owner": "summer-improvement-loop", "status": "active", "ref": ".github/workflows/smart-link-eval-record.yml", "note": "Rebuilds the smart link eval corpus from free provider APIs and records engine answers on a hosted runner; manual or recorder-change PRs only. Exit review 2026-12-20 with the autoresearch loop trial."},
     {"id": "workflow:taste-guardrail-reaudit", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/taste-guardrail-reaudit.yml"},
     {"id": "workflow:desktop-release", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/desktop-release.yml"},
     {"id": "workflow:desktop-dogfood", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/desktop-dogfood.yml", "note": "Founder Mac staging/dogfood channel from green main; production stamps stay on desktop-release.yml."},

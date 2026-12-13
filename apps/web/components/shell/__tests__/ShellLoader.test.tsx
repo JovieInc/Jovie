@@ -16,6 +16,13 @@ describe('ShellLoader', () => {
     expect(mark.style.opacity).toBe('1');
   });
 
+  it('renders the mark from the molecules/JovieMarkSpark owner', () => {
+    const { container } = render(<ShellLoader phase='bloom' />);
+    const artwork = container.querySelector('svg');
+    expect(artwork).not.toBeNull();
+    expect(artwork?.getAttribute('viewBox')).toBe('0 0 100 100');
+  });
+
   it('renders the reveal phase with the overlay fading out and scaling up', () => {
     const { container } = render(<ShellLoader phase='reveal' />);
     const root = container.firstChild as HTMLElement;

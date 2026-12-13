@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/features/pricing/PricingComparisonChart.tsx",
-  "sha256": "79f753628d75793859418f55cdd3888e75ec65e7b596776a9b6a68c11c08f791",
-  "at": "2026-11-11T18:29:20.962Z",
-  "ref": "PR #25053: plan picker select moved to @jovie/ui HostDrawnSelect; its CSS rule now selects .system-b-pricing-mobile-selector > select instead of a class. Rendered DOM identical across Pro and Free states apart from the removed class attribute; computed styles under the full stylesheet match on every property jsdom computes."
+  "sha256": "bd505d496bd7531421b1f61cf383213180213145b6b7f9f306b7c14c9ddfa6f2",
+  "at": "2026-12-10T07:22:55.739Z",
+  "ref": "TIM-207: rendered loopback /pricing on dark Chromium at 390x844, 1440x900, 3440x1440. Canonical 32px Select trigger has a measured 44x44 pointer hit area and DS chevron; options are reachable, keyboard selection switches the actual matrix and Escape restores focus. No horizontal overflow; Artist Presence name 5.69:1, cadence 5.39:1 and mobile Free 5.73:1. Scoped contrast axe had no violations or incomplete results at all widths."
 }

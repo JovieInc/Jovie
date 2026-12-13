@@ -6,7 +6,7 @@ import { assertWaitlistCapture } from '../../../.github/scripts/pr-visual-waitli
 test('private launch claim inputs route to the actual artist-confirmation story', () => {
   const inputs = [
     'apps/web/lib/claim/finalize.ts',
-    'apps/web/lib/synthetic/private-launch-fixture.mts',
+    'apps/web/lib/synthetic/private-launch-fixture.ts',
     'apps/web/lib/synthetic/prodcert-identities.ts',
   ];
   const operator =
@@ -14,7 +14,11 @@ test('private launch claim inputs route to the actual artist-confirmation story'
   const route =
     '/iframe.html?id=features-dashboard-onboarding-onboardingv2steps--artist-confirm&viewMode=story';
 
-  for (const file of inputs) {
+  for (const file of [
+    ...inputs,
+    // A rename leaves this legacy path in the diff as a deletion.
+    'apps/web/lib/synthetic/private-launch-fixture.mts',
+  ]) {
     const plan = routeChangedFiles([file]);
     assert.equal(plan.shouldReview, true, file);
     assert.deepEqual(plan.routes, [route], file);

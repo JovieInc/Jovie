@@ -85,6 +85,14 @@ class CloudLaneFixture(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
+        isolated_global = Path(self.tmp.name) / "gitconfig"
+        isolated_global.write_text("")
+        git_config = patch.dict(os.environ, {
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": str(isolated_global),
+        })
+        git_config.start()
+        self.addCleanup(git_config.stop)
         self.p = Path(self.tmp.name) / "l.jsonl"
         self.env = patch.dict(os.environ, {"CODEX_CLOUD_ENV": "env_test",
                                            "CODEX_CLOUD_BINARY": "/real/codex",
@@ -135,6 +143,10 @@ class CloudLaneFixture(unittest.TestCase):
 
     def auth(self, patch_text, base):
         return c.authorize(patch_text, base.sha, base.objects)
+
+    def cleanup_quarantine(self, verdict):
+        if verdict.get("ok") and verdict.get("quarantine") is not None:
+            self.addCleanup(c.discard, verdict["quarantine"])
 
     def remote(self):
         Base._count += 1

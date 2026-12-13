@@ -145,8 +145,8 @@ jobs:
     if: ${{ needs.observe.outputs.requires_founder_notification == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    environment:
-      name: Production – jovie
+    # Alerts only; SLACK_WEBHOOK_URL is repo-level. The environment binding
+    # made GitHub stamp a production deployment that never happened.
     env:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
       AFFECTED_TARGETS: ${{ needs.observe.outputs.affected_targets }}

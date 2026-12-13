@@ -20,7 +20,7 @@ import {
 } from '@/lib/claim/finalize';
 import type { DbOrTransaction } from '@/lib/db';
 import { isCreatorRowPubliclyVisible } from '@/lib/profile/public-creator-visibility.server';
-import { PRIVATE_LAUNCH_FIXTURE as f } from './private-launch-fixture.mts';
+import { PRIVATE_LAUNCH_FIXTURE as f } from './private-launch-fixture.ts';
 import { isProdcertCanaryEmail } from './prodcert-identities';
 import { provisionPrivateLaunchFixture } from './provision-private-launch-fixture.server';
 

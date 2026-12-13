@@ -43,6 +43,13 @@ independent withdrawal that survives runner loss and verifies the retained
 fixture is private. Signing in to an operator-prepared account does not certify
 fresh signup. No launch evidence is emitted by this refusal.
 
+The registered launch handle stays outside ordinary assignment and discovery.
+During this private-only phase, the public document, profile read model,
+creator JSON, feed and share image also refuse it even if a row is accidentally
+marked public. Removing this protection requires an independently enforced
+publication deadline and a crash-tested withdrawal path. The provisioner
+and recorder cannot grant public access.
+
 ### Operator: prepare the private row only
 
 `pnpm --silent --filter @jovie/web launch-fixture:provision --app-user-id <id> --provider-id <id>`
