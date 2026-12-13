@@ -89,7 +89,7 @@ export const AppShellFrame = memo(function AppShellFrame({
         // scrollable, so a route journey's scrollIntoView can leave the whole
         // frame shifted under the clip (JOV-7973: the /start preview badge
         // measured a stable viewport ratio 0.8125 in CI from a 34.5px drift).
-        'relative flex h-full w-full flex-col overflow-clip bg-sidebar',
+        'relative flex h-full w-full flex-col overflow-clip bg-(--app-shell-sidebar-background)',
         /* PWA safe area: pad top for notch/Dynamic Island in standalone mode (mobile only) */
         'max-lg:pt-[env(safe-area-inset-top)]',
         containerClassName

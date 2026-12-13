@@ -35,7 +35,7 @@ describe('AppShellFrame', () => {
     const main = screen.getByRole('main');
     const frame = main.closest('[data-app-shell-frame]');
     const tray = screen.getByTestId('app-shell-audio-tray');
-    expect(frame).toHaveClass('bg-sidebar');
+    expect(frame).toHaveClass('bg-(--app-shell-sidebar-background)');
     expect(frame).toContainElement(tray);
     expect(main).not.toContainElement(tray);
     expect(tray.parentElement).toBe(main.parentElement);

@@ -59,7 +59,9 @@ describe('AppShellFrame certificate', () => {
     expect(main).toHaveClass('bg-(--app-shell-content-surface)');
     expect(main).toContainElement(screen.getByText('Library'));
     expect(main).toContainElement(screen.getByText('Main content'));
-    expect(main.closest('[data-app-shell-frame]')).toHaveClass('bg-sidebar');
+    expect(main.closest('[data-app-shell-frame]')).toHaveClass(
+      'bg-(--app-shell-sidebar-background)'
+    );
     expect(main.closest('[data-app-shell-frame="true"]')).not.toBeNull();
     expect(screen.getByTestId('app-shell-sidebar-mount')).toContainElement(
       screen.getByRole('navigation', { name: 'Workspace' })
