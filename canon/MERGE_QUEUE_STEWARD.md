@@ -94,6 +94,7 @@ Every culprit or flake is a class until a guard makes it impossible to reach the
 | PR-level check that only ran in the queue | Move the check onto the PR (path-scoped) | #24057 runs the staged-release proof on PRs that change a release test |
 | Pre-push parity gap | `scripts/lib/source-validation-manifest.mjs`, run by pre-push | #24046 |
 | Load-sensitive timeout | Per-test timeout or cheaper fixture, assertions unchanged | #24077 (ci-fast-lanes Mac discovery) |
+| Async UI assertion races | Wait for the asserted observable state itself; a related DOM node can appear before a passive effect finishes | Promo download alert can render before focus returns to the rejected field (TIM-185) |
 | Staged bundle reads an unshipped file | Self-contained test or `RELEASE_EXTRAS` | #23706 fix 048709a4 |
 
 A new class needs, in one PR: the guard, a test that fails without it, and a row in this table.

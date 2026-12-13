@@ -314,7 +314,11 @@ describe('wake fan-out wiring (2026-10-31 installation 112037986 exhaustion)', (
   ])('%s filters wakes by head branch', (file, line) => {
     expect(wf(file)).toContain(line);
   });
-  it('leaves the green-enroll jump workflow untouched', () => {
-    expect(wf('merge-queue-green-enroll.yml')).not.toContain('branches-ignore');
+  it('keeps green-enroll subscribed to merge-group receipts', () => {
+    const enroll = wf('merge-queue-green-enroll.yml');
+    expect(enroll).toContain('branches-ignore: [main]');
+    expect(enroll).toContain(
+      "github.event.workflow_run.event == 'merge_group'"
+    );
   });
 });
