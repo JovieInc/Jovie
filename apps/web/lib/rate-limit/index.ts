@@ -191,6 +191,11 @@ export type {
   RateLimitStatus,
   TrackingEndpointType,
 } from './types';
+export {
+  UPLOAD_TOKEN_ISSUE_CONFIG,
+  UPLOAD_TOKEN_ISSUE_OUTAGE_POLICY,
+  uploadTokenIssueLimiter,
+} from './upload-token-limiter';
 export type { StandardRateLimitHeaderOptions } from './utils';
 // Utilities
 export {

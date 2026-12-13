@@ -22,6 +22,7 @@ import {
 import { requireAuth } from '@/lib/auth/require-auth';
 import { getSessionContext } from '@/lib/auth/session';
 import { issueBlobPutUploadToken } from '@/lib/blob-presigned';
+import { enforceUploadTokenRateLimit } from '@/lib/blob-presigned-route';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
@@ -39,6 +40,9 @@ const ALLOWED_MIME_TYPES = AUDIO_FORMAT_REGISTRY.filter(format =>
 export async function POST(request: NextRequest) {
   const { userId: clerkUserId, error } = await requireAuth();
   if (error) return error;
+
+  const limited = await enforceUploadTokenRateLimit(clerkUserId);
+  if (limited) return limited;
 
   try {
     const body = (await request.json()) as HandleUploadPresignedBody;

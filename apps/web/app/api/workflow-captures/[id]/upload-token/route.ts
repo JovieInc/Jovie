@@ -5,6 +5,7 @@ import {
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth/require-auth';
 import { issueBlobPutUploadToken } from '@/lib/blob-presigned';
+import { enforceUploadTokenRateLimit } from '@/lib/blob-presigned-route';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
   WORKFLOW_CAPTURE_ALLOWED_CONTENT_TYPES,
@@ -26,6 +27,8 @@ interface RouteParams {
 export async function POST(request: NextRequest, { params }: RouteParams) {
   const { userId, error } = await requireAuth();
   if (error) return error;
+  const limited = await enforceUploadTokenRateLimit(userId);
+  if (limited) return limited;
   const { id } = await params;
   try {
     const body = (await request.json()) as HandleUploadPresignedBody;

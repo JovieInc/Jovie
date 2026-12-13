@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   handleUploadPresigned: vi.fn(),
   issueBlobPutUploadToken: vi.fn(),
   captureError: vi.fn(),
+  uploadTokenLimit: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -19,6 +20,10 @@ vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
 vi.mock('@/lib/utils/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/lib/blob-presigned', () => ({
   issueBlobPutUploadToken: mocks.issueBlobPutUploadToken,
+}));
+vi.mock('@/lib/rate-limit', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  uploadTokenIssueLimiter: { limit: mocks.uploadTokenLimit },
 }));
 vi.mock('@vercel/blob/client', () => ({
   handleUploadPresigned: mocks.handleUploadPresigned,
@@ -82,6 +87,12 @@ describe('teleprompter take routes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.requireAuth.mockResolvedValue({ userId: 'user_1', error: null });
+    mocks.uploadTokenLimit.mockResolvedValue({
+      success: true,
+      limit: 30,
+      remaining: 29,
+      reset: new Date('2030-01-01T00:01:00.000Z'),
+    });
   });
 
   it('returns the auth error before touching storage', async () => {
@@ -238,6 +249,29 @@ describe('teleprompter take routes', () => {
     );
     expect(foreign.status).toBe(422);
     expect(await foreign.json()).toEqual({ error: 'invalid-take-path' });
+  });
+
+  it('refuses to sign a take upload once the caller is over the token budget', async () => {
+    mocks.uploadTokenLimit.mockResolvedValue({
+      success: false,
+      limit: 30,
+      remaining: 0,
+      reset: new Date('2030-01-01T00:01:00.000Z'),
+    });
+
+    const response = await POST_TOKEN(
+      new NextRequest('https://jov.ie/api/teleprompter/takes/upload-token', {
+        method: 'POST',
+        body: JSON.stringify({ pathname: record.videoPathname }),
+      })
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('x-ratelimit-remaining')).toBe('0');
+    expect(response.headers.get('retry-after')).toBeTruthy();
+    expect(mocks.uploadTokenLimit).toHaveBeenCalledWith('user_1');
+    expect(mocks.handleUploadPresigned).not.toHaveBeenCalled();
+    expect(mocks.issueBlobPutUploadToken).not.toHaveBeenCalled();
   });
 
   it('names the upload path from the signed-in app user', async () => {

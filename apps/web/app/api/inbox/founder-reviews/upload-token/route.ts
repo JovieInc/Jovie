@@ -2,6 +2,7 @@ import { type HandleUploadBody, handleUpload } from '@vercel/blob/client';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuth } from '@/lib/auth/require-auth';
+import { enforceUploadTokenRateLimit } from '@/lib/blob-presigned-route';
 import {
   FOUNDER_REVIEW_AUDIO_TYPES,
   FOUNDER_REVIEW_MAX_AUDIO_BYTES,
@@ -39,6 +40,8 @@ export async function POST(request: NextRequest) {
     if (body.type === 'blob.generate-client-token') {
       const { userId, error } = await requireAuth();
       if (error) return error;
+      const limited = await enforceUploadTokenRateLimit(userId);
+      if (limited) return limited;
       const query = UploadQuerySchema.safeParse({
         sessionId: request.nextUrl.searchParams.get('sessionId'),
         segmentId: request.nextUrl.searchParams.get('segmentId'),
