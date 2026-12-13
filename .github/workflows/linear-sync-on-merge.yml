@@ -17,12 +17,16 @@ name: Linear Sync on Merge
 # The lifecycle has no clock or time-based transition; maintained producer
 # completions also recover receipts whose comment bridge is unavailable.
 
+#
+# D1 (2026-12-08): the merge and producer-completion wakes are PARKED, not
+# deleted. With `LINEAR_GITHUB_SYNC_ENABLED` unset (Tim 2026-11-19: no
+# GitHub<->Linear sync in either direction) every `pull_request: [closed]` and
+# `workflow_run` wake was a guaranteed skip: 260 runs on 2026-12-08, 0 successes,
+# 100% skipped. Receipt dispatch (the Linear webhook bridge) and manual dispatch
+# still evaluate the lifecycle, and the module, its tests and the merge path
+# below are unchanged. Turning sync back on means setting the variable AND
+# restoring these two wakes; do not re-add one without the other.
 on:
-  pull_request:
-    types: [closed]
-  workflow_run:
-    workflows: [Production Controller, Sentry Autofix Recurrence]
-    types: [completed]
   repository_dispatch:
     types: [linear_validation_receipt]
   workflow_dispatch:
