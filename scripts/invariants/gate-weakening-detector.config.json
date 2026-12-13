@@ -10,7 +10,8 @@
   "selfPaths": [
     "scripts/invariants/gate-weakening-detector.mjs",
     "scripts/invariants/gate-weakening-detector.config.json",
-    "scripts/invariants/gate-weakening-detector.test.mjs"
+    "scripts/invariants/gate-weakening-detector.test.mjs",
+    "scripts/invariants/gate-weakening-source-validation.mjs"
   ],
   "requiredKinds": [
     "required-check-removed",
@@ -52,6 +53,9 @@
   "prReadyJob": "ci-pr-ready",
   "prReadyPath": ".github/workflows/ci.yml",
   "sourceValidationPath": ".github/workflows/source-validation.yml",
+  "sourceValidationStepRenames": {
+    "Setup Playwright warm path after units": "Setup Playwright warm path before source contracts"
+  },
   "sourceGuardPath": "scripts/ci-fast-lanes.mjs",
   "jumpPolicyPin": {
     "note": "watch is direction-blind on purpose: tightening the pin also needs the documented override",
