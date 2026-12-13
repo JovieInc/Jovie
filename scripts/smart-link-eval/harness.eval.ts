@@ -228,75 +228,85 @@ function installClock() {
     )) as typeof setTimeout;
 }
 
-it('runs every smart link eval case through the engine', async () => {
-  // Specifiers held in a variable: Vitest resolves the `@/` alias at run time,
-  // while scripts/tsconfig.json (nodenext, no web paths) does not follow them.
-  const engine = (specifier: string): Promise<Engine> => import(specifier);
-  const { parseLinkQuery } = await engine('@/lib/smart-link-mvp/parse-input');
-  const { resolveSmartLinkCreation } = await engine(
-    '@/lib/music-resolver/smart-link'
-  );
-  const cases = readJson<{ cases: EvalCase[] }>(casesPath, { cases: [] }).cases;
-  expect(cases.length).toBeGreaterThan(0);
-  installClock();
-  const results: unknown[] = [];
-  for (const scenario of scenarios) {
-    installFetch(scenario === 'base' ? null : scenario);
-    for (const testCase of cases) {
-      caseRequests = new Set<string>();
-      const started = performance.now();
-      const parsed = parseLinkQuery(testCase.input);
-      let outcome: Record<string, unknown> = { status: 'unparsed' };
-      if (parsed.kind === 'track' && parsed.source !== 'text') {
-        try {
-          const resolved = await resolveSmartLinkCreation(
-            parsed.source === 'isrc'
-              ? { source: 'isrc', isrc: parsed.isrc }
-              : { source: 'track_url', url: parsed.url }
-          );
-          outcome =
-            resolved.status === 'resolved'
-              ? {
-                  status: 'resolved',
-                  title: resolved.title,
-                  artist: resolved.artist,
-                  isrc: resolved.isrc,
-                  providers: resolved.providers,
-                  provenance: resolved.provenance,
-                }
-              : resolved.status === 'choices'
+// Live recording spaces real provider calls (iTunes 3.1 s, MusicBrainz 1.1 s),
+// so a full corpus outlasts the offline 10-minute budget; offline keeps it.
+const LIVE_RECORD_TIMEOUT_MS = mode === 'live' ? 45 * 60_000 : undefined;
+
+it(
+  'runs every smart link eval case through the engine',
+  async () => {
+    // Specifiers held in a variable: Vitest resolves the `@/` alias at run time,
+    // while scripts/tsconfig.json (nodenext, no web paths) does not follow them.
+    const engine = (specifier: string): Promise<Engine> => import(specifier);
+    const { parseLinkQuery } = await engine('@/lib/smart-link-mvp/parse-input');
+    const { resolveSmartLinkCreation } = await engine(
+      '@/lib/music-resolver/smart-link'
+    );
+    const cases = readJson<{ cases: EvalCase[] }>(casesPath, {
+      cases: [],
+    }).cases;
+    expect(cases.length).toBeGreaterThan(0);
+    installClock();
+    const results: unknown[] = [];
+    for (const scenario of scenarios) {
+      installFetch(scenario === 'base' ? null : scenario);
+      for (const testCase of cases) {
+        caseRequests = new Set<string>();
+        const started = performance.now();
+        const parsed = parseLinkQuery(testCase.input);
+        let outcome: Record<string, unknown> = { status: 'unparsed' };
+        if (parsed.kind === 'track' && parsed.source !== 'text') {
+          try {
+            const resolved = await resolveSmartLinkCreation(
+              parsed.source === 'isrc'
+                ? { source: 'isrc', isrc: parsed.isrc }
+                : { source: 'track_url', url: parsed.url }
+            );
+            outcome =
+              resolved.status === 'resolved'
                 ? {
-                    status: 'choices',
-                    candidates: resolved.candidates.length,
+                    status: 'resolved',
+                    title: resolved.title,
+                    artist: resolved.artist,
+                    isrc: resolved.isrc,
+                    providers: resolved.providers,
+                    provenance: resolved.provenance,
                   }
-                : { status: resolved.status };
-        } catch (error) {
-          outcome = {
-            status: 'threw',
-            error: error instanceof Error ? error.message : String(error),
-          };
+                : resolved.status === 'choices'
+                  ? {
+                      status: 'choices',
+                      candidates: resolved.candidates.length,
+                    }
+                  : { status: resolved.status };
+          } catch (error) {
+            outcome = {
+              status: 'threw',
+              error: error instanceof Error ? error.message : String(error),
+            };
+          }
         }
+        results.push({
+          caseId: testCase.id,
+          scenario,
+          parsed:
+            parsed.kind === 'invalid'
+              ? { kind: 'invalid', code: parsed.code }
+              : { kind: parsed.kind, source: parsed.source },
+          ...outcome,
+          ms: Math.round((performance.now() - started) * 100) / 100,
+          requests: [...caseRequests].sort(),
+        });
       }
-      results.push({
-        caseId: testCase.id,
-        scenario,
-        parsed:
-          parsed.kind === 'invalid'
-            ? { kind: 'invalid', code: parsed.code }
-            : { kind: parsed.kind, source: parsed.source },
-        ...outcome,
-        ms: Math.round((performance.now() - started) * 100) / 100,
-        requests: [...caseRequests].sort(),
-      });
     }
-  }
-  globalThis.fetch = realFetch;
-  globalThis.setTimeout = realSetTimeout;
-  fs.writeFileSync(
-    outPath,
-    JSON.stringify({ mode, results, misses: [...misses].sort() })
-  );
-  if (recordOut) {
-    fs.writeFileSync(recordOut, JSON.stringify({ responses: captured }));
-  }
-});
+    globalThis.fetch = realFetch;
+    globalThis.setTimeout = realSetTimeout;
+    fs.writeFileSync(
+      outPath,
+      JSON.stringify({ mode, results, misses: [...misses].sort() })
+    );
+    if (recordOut) {
+      fs.writeFileSync(recordOut, JSON.stringify({ responses: captured }));
+    }
+  },
+  LIVE_RECORD_TIMEOUT_MS
+);

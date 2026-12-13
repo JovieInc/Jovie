@@ -4,6 +4,9 @@ export const DISCOGRAPHY_DATA_FILES = [
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
   'apps/web/lib/discography/spotify-import.ts',
+  // All-skip verdict for a Spotify catalog: a boolean over the import result,
+  // no markup (TIM-240).
+  'apps/web/lib/discography/spotify-import-skip.ts',
   'apps/web/lib/discography/spotify-release-identity.server.ts',
   // Provider ISRC lookups and smart link catalog sources: data only (JOV-16519).
   'apps/web/lib/discography/provider-links.ts',

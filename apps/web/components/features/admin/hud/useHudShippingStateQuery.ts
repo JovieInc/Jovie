@@ -51,6 +51,42 @@ const shippingMachines = new Map<string, ShippingMachineState>();
 const lastOperationalTasks = new Map<string, OperationalTaskFeed>();
 const shippingObservers = new Map<string, number>();
 const subscribedCaches = new WeakSet<object>();
+const pollFailures = new Map<string, number>();
+
+/** Ceiling for the failing-poll backoff; one minute is far below a human's patience for a broken HUD. */
+const HUD_POLL_MAX_BACKOFF_MS = 60_000;
+
+function recordHudPollSignal(key: string, ok: boolean): void {
+  if (ok) {
+    pollFailures.delete(key);
+    return;
+  }
+  pollFailures.set(key, Math.min((pollFailures.get(key) ?? 0) + 1, 8));
+}
+
+/**
+ * Poll cadence for one HUD observer (JOV billing: every tick is a billed
+ * function invocation).
+ *
+ * `unauthorized` is terminal for the interval. It means the request carried no
+ * kiosk token and no admin session, so no amount of retrying changes the
+ * answer: the client used to re-ask every 6s forever, which is ~14k billed
+ * invocations a day for one unauthenticated signage tab. Recovery stays
+ * possible without the loop — window focus, reconnect and the exposed
+ * `refetch` all still probe, and any success restores the normal cadence.
+ *
+ * A failing backend backs off exponentially so a broken source costs a few
+ * probes a minute instead of ten.
+ */
+export function hudShippingPollIntervalMs(
+  snapshot: HudShippingSnapshot | undefined,
+  consecutiveFailures: number
+): number | false {
+  if (snapshot?.view.connection === 'unauthorized') return false;
+  if (consecutiveFailures <= 0) return SHIPPING_STATE_POLL_INTERVAL_MS;
+  const backoff = SHIPPING_STATE_POLL_INTERVAL_MS * 2 ** consecutiveFailures;
+  return Math.min(backoff, HUD_POLL_MAX_BACKOFF_MS);
+}
 
 function tokenKey(kioskToken: string | null): string {
   return kioskToken ?? '';
@@ -59,6 +95,7 @@ function tokenKey(kioskToken: string | null): string {
 function forgetHudShippingState(key: string): void {
   shippingMachines.delete(key);
   lastOperationalTasks.delete(key);
+  pollFailures.delete(key);
 }
 
 function retainHudShippingStateUntilQueryRemoval(cache: {
@@ -85,6 +122,7 @@ export function resetHudShippingStateForTests(): void {
   shippingMachines.clear();
   lastOperationalTasks.clear();
   shippingObservers.clear();
+  pollFailures.clear();
 }
 
 /** Test-only: module maps must not outlive the query that filled them. */
@@ -181,6 +219,7 @@ export function useHudShippingStateQuery(kioskToken: string | null) {
           now
         );
         shippingMachines.set(key, next);
+        recordHudPollSignal(key, false);
         return snapshotFor(key, next.view, 'error');
       } finally {
         globalThis.clearTimeout(timeout);
@@ -201,6 +240,7 @@ export function useHudShippingStateQuery(kioskToken: string | null) {
         now
       );
       shippingMachines.set(key, next);
+      recordHudPollSignal(key, response.ok);
       if (response.status === 401 || response.status === 403) {
         lastOperationalTasks.delete(key);
         return snapshotFor(key, next.view, 'error');
@@ -235,7 +275,11 @@ export function useHudShippingStateQuery(kioskToken: string | null) {
     },
     staleTime: 0,
     gcTime: SHIPPING_STATE_CACHE_GC_MS,
-    refetchInterval: SHIPPING_STATE_POLL_INTERVAL_MS,
+    refetchInterval: query =>
+      hudShippingPollIntervalMs(
+        query.state.data,
+        pollFailures.get(tokenKey(kioskToken)) ?? 0
+      ),
     refetchIntervalInBackground: false,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
