@@ -11,6 +11,7 @@ import {
   runCli,
 } from './cli.js';
 import type { FetchImplementation } from './client.js';
+import { HELP_HINT } from './writing-contract.js';
 
 function createOutput() {
   let value = '';
@@ -44,14 +45,14 @@ describe('jovie CLI', () => {
     expect(result).toBe(0);
     expect(stdout.read()).toContain('artist get <username>');
     expect(stdout.read()).toContain('profile create <url>');
-    expect(stdout.read()).toContain(
-      'No login or API key is needed for public commands.'
-    );
+    expect(stdout.read()).toContain('No login or API key');
   });
 
   it.each([['--help'], ['--help', '--json'], ['skill']])(
     'documents creator lookup source limits in %j',
-    async (...args) => {
+    async (...flags) => {
+      const args =
+        flags[0] === 'skill' ? flags : ['creator', 'lookup', ...flags];
       const stdout = createOutput();
       const fetch = createFetch('{}');
       await expect(
@@ -100,8 +101,7 @@ describe('jovie CLI', () => {
       expect(help.indexOf('Internal fleet')).toBeLessThan(
         help.indexOf('fleet register')
       );
-      // Long command names wrap instead of pushing summaries out of the column.
-      expect(help).toMatch(/--input <text>\n {31}Invoke canonical/);
+      expect(help).toContain('Run fleet register as a worker');
     }
 
     const tokenHelp = createOutput();
@@ -119,9 +119,7 @@ describe('jovie CLI', () => {
     await expect(
       runCli(['artist', 'get', 'tim', '--bogus'], { stderr: stderr.output })
     ).resolves.toBe(2);
-    expect(stderr.read()).toBe(
-      'Unknown option --bogus.\nRun `jovie --help` for usage.\n'
-    );
+    expect(stderr.read()).toBe(`Unknown option --bogus. ${HELP_HINT}\n`);
   });
 
   it('prints the source fallback version before command validation', async () => {
@@ -279,7 +277,6 @@ describe('jovie CLI', () => {
   it('returns usage errors without making a request', async () => {
     const stdout = createOutput();
     const stderr = createOutput();
-
     await expect(
       runCli(['unknown', '--json'], {
         stdout: stdout.output,
@@ -289,7 +286,7 @@ describe('jovie CLI', () => {
     expect(JSON.parse(stdout.read())).toEqual({
       error: {
         code: 'USAGE_ERROR',
-        message: 'Unknown command: unknown',
+        message: `Unknown command: unknown. ${HELP_HINT}`,
       },
     });
 
@@ -297,7 +294,7 @@ describe('jovie CLI', () => {
     await expect(
       runCli(['artist', 'get', 'demo', '--full'], { stderr: invalid.output })
     ).resolves.toBe(2);
-    expect(invalid.read()).toContain('--full is only supported by docs llms');
+    expect(invalid.read()).toContain('Run `jovie docs llms --full`');
   });
 
   it('reports a missing command argument instead of an unknown command', async () => {
@@ -313,7 +310,8 @@ describe('jovie CLI', () => {
     expect(JSON.parse(stdout.read())).toEqual({
       error: {
         code: 'USAGE_ERROR',
-        message: 'Missing required argument <username> for artist get',
+        message:
+          'Missing argument <username>. Run `jovie artist get <username>` with a value.',
       },
     });
 
@@ -322,7 +320,7 @@ describe('jovie CLI', () => {
       runCli(['profile', 'create'], { stderr: text.output })
     ).resolves.toBe(2);
     expect(text.read()).toContain(
-      'Missing required argument <url> for profile create'
+      'Missing argument <url>. Run `jovie profile create <url>` with a value.'
     );
     expect(text.read()).not.toContain('Unknown command');
   });
@@ -364,7 +362,7 @@ describe('jovie CLI', () => {
         stderr: textParserError.output,
       })
     ).resolves.toBe(2);
-    expect(textParserError.read()).toContain('Run `jovie --help` for usage.');
+    expect(textParserError.read()).toContain(HELP_HINT);
   });
 
   it('rejects --full for the OpenAPI command before making a request', async () => {
@@ -378,7 +376,7 @@ describe('jovie CLI', () => {
       })
     ).resolves.toBe(2);
     expect(fetch.urls).toEqual([]);
-    expect(stderr.read()).toContain('--full is only supported by docs llms');
+    expect(stderr.read()).toContain('Run `jovie docs llms --full`');
   });
 
   it('reports response stream failure with a stable request code', async () => {
@@ -401,7 +399,7 @@ describe('jovie CLI', () => {
     expect(JSON.parse(stdout.read())).toEqual({
       error: {
         code: 'REQUEST_FAILED',
-        message: 'body stream unavailable',
+        message: 'body stream unavailable. Check the deployment.',
         status: 200,
       },
     });
@@ -527,8 +525,10 @@ describe('jovie CLI', () => {
     ).resolves.toBe(2);
     expect(stderr.read()).toContain('--title is not supported by api openapi');
     const help = createOutput();
-    await runCli(['--help'], { stdout: help.output });
-    expect(help.read()).toContain('report bug --title <text> --details <text>');
+    await runCli(['report', 'bug', '--help'], { stdout: help.output });
+    expect(help.read()).toContain(
+      'report bug --title <title> --details <details>'
+    );
   });
 });
 

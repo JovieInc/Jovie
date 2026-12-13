@@ -128,7 +128,7 @@ function describeTransportFailure(
       retry: true,
     };
   if (code === 'ABORTED')
-    return { message: `${method} ${url} was canceled.`, retry: false };
+    return { message: 'Request canceled. Rerun when ready.', retry: false };
   if (code && TLS_ERROR.test(code))
     return {
       message: `TLS certificate check failed for ${host} (${code}). Behind a TLS-inspecting proxy, set NODE_EXTRA_CA_CERTS to its CA bundle.`,
@@ -168,8 +168,8 @@ function describeTransportFailure(
     };
   return {
     message: readingBody
-      ? errorMessage(error)
-      : `${method} ${url} failed: ${errorMessage(error)}`,
+      ? `${displayValue(errorMessage(error)).replace(/\.$/, '')}. Check the deployment.`
+      : `${method} request to ${host} failed: ${displayValue(errorMessage(error))}. Rerun with \`--debug\` to see details.`,
     retry: readingBody ? undefined : true,
   };
 }
@@ -197,7 +197,6 @@ function serverErrorMessage(body: string): string | undefined {
 
 /** Status-first guidance; a structured server message wins when present. */
 function describeHttpFailure(
-  method: string,
   url: string,
   status: number,
   body: string,
@@ -205,21 +204,21 @@ function describeHttpFailure(
 ): string {
   const host = new URL(url).host;
   const server = serverErrorMessage(body);
-  const where = `${method} ${url} returned HTTP ${status}`;
   if (status === 429)
     return `Rate limited by ${host}. ${
       retryAfterSeconds === undefined
         ? 'Wait a minute and try again.'
         : `Retry in ${retryAfterSeconds}s.`
-    } (${where})`;
-  if (server) return `${server} (${where})`;
+    }`;
+  if (server)
+    return `${server.replace(/[.!?]$/, '')}. Inspect the response with \`--json\`.`;
   if (status === 404)
-    return `Not found. Check that ${new URL(url).origin} is a Jovie deployment. (${where})`;
+    return `Resource not found. Check that ${new URL(url).origin} is a Jovie deployment.`;
   if (status === 401 || status === 403)
-    return `${host} refused the request. (${where})`;
+    return `${host} denied the request (HTTP ${status}). Check your credentials or \`--base-url\`.`;
   if (status >= 500)
-    return `${host} is temporarily unavailable. Try again shortly. (${where})`;
-  return where;
+    return `${host} is temporarily unavailable. Check the service before retrying.`;
+  return `Request failed (HTTP ${status}). Check the inputs or \`--base-url\`.`;
 }
 
 const RETRY_STATUSES = new Set([429, 502, 503, 504]);
@@ -253,7 +252,7 @@ export function normalizeBaseUrl(baseUrl = DEFAULT_BASE_URL): string {
     url = new URL(baseUrl);
   } catch {
     throw new JovieInputError(
-      'Invalid base URL. Expected an origin like https://jov.ie.'
+      'Invalid base URL. Pass an origin such as `--base-url https://jov.ie`.'
     );
   }
 
@@ -266,7 +265,7 @@ export function normalizeBaseUrl(baseUrl = DEFAULT_BASE_URL): string {
     (url.pathname !== '/' && url.pathname !== '')
   ) {
     throw new JovieInputError(
-      'Base URL must be an http(s) origin without credentials, a path, or query parameters.'
+      'Base URL must be an HTTP(S) origin. Remove credentials, the path, and query parameters.'
     );
   }
 
@@ -421,7 +420,7 @@ async function request(
       }
     } catch (error) {
       const failure = canceledByCaller()
-        ? { message: `${method} ${url} was canceled.`, retry: false }
+        ? { message: 'Request canceled. Rerun when ready.', retry: false }
         : describeTransportFailure(
             method,
             url,
@@ -467,14 +466,8 @@ async function request(
     }
     throw new JovieRequestError(
       canceledByCaller()
-        ? `${method} ${url} was canceled.`
-        : describeHttpFailure(
-            method,
-            url,
-            response.status,
-            body,
-            retryAfterSeconds
-          ),
+        ? 'Request canceled. Rerun when ready.'
+        : describeHttpFailure(url, response.status, body, retryAfterSeconds),
       url,
       response.status,
       body ? displayValue(body, 1_000) : undefined,
@@ -503,7 +496,7 @@ export async function requestJson(
     return JSON.parse(body) as unknown;
   } catch {
     throw new JovieRequestError(
-      `${jsonBody === undefined ? 'GET' : 'POST'} ${url} returned invalid JSON`,
+      `${new URL(url).host} returned invalid JSON. Check \`--base-url\`.`,
       url,
       undefined,
       displayValue(body, 1_000)
