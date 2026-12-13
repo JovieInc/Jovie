@@ -112,6 +112,15 @@ gstack skill files are part of the agent control plane. Keep them fast, stable, 
 
 ## External Skill Governance
 
+When you change a vendored third-party skill, attach independent review or eval
+evidence bound to the PR head SHA and leave the PR for review. A collaborator
+can approve the current head in GitHub, or attest the same receipt in a
+commented GitHub review and in the PR body. Use
+`<!-- skill-pack-review/v1 {"reviewer":"<login or model>","head":"<sha>","verdict":"approve"} -->`
+for a review, or `<!-- jovie-skill-eval-receipt/v1 {"skill":"<pack>","head":"<sha>","verdict":"earns-its-place"} -->`
+for each evaluated pack. Independent review is required for manifest changes
+that alter pack definitions or update pins without changing their vendored content.
+
 Engineering agents may install third-party Agent Skills via the [`vercel-labs/skills`](https://github.com/vercel-labs/skills) CLI (`npx skills add | find | update`). The Jovie-owned discovery fork at `.claude/skills/find-skills/SKILL.md` is the canonical entry point for "find me a skill that does X" workflows. It is intentionally not lock-managed, so `skills update` cannot replace Jovie's safety policy with the upstream global-install workflow. External skills remain pinned in `skills-lock.json` at the repo root.
 
 **Pre-approved external skills** (install only at the reviewed commit and path):

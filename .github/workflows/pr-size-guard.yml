@@ -35,6 +35,8 @@ name: PR Size Guard
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  pull_request_review:
+    types: [submitted, dismissed]
   # Active native-queue required-context producer. Labels and policy inputs can
   # change after a source status turns green, so revalidate every member of the
   # exact synthetic group before reproducing the required context on the head.
@@ -91,6 +93,8 @@ jobs:
             scripts/lib/pr-size-exclusions.mjs
             scripts/lib/pr-size-guard-policy.mjs
             scripts/lib/repo-hygiene-limits.mjs
+            scripts/lib/skill-pack-review-gate.mjs
+            scripts/skill-packs/packs.json
           sparse-checkout-cone-mode: false
 
       - name: Restore per-head policy evidence
@@ -135,6 +139,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GROUP_BASE: ${{ github.event.merge_group.base_sha }}
           GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
+          SKILL_PACK_MANIFEST: scripts/skill-packs/packs.json
           MAX_LINES: ${{ vars.PR_MAX_LINES || '800' }}
           MAX_FILES: ${{ vars.PR_MAX_FILES || '40' }}
           MERGE_GROUP_LOCAL_EVIDENCE: ${{ runner.temp }}/merge-group-local-evidence.json
@@ -255,10 +260,10 @@ jobs:
           exit "$status"
 
   size:
-    name: ${{ github.event_name == 'pull_request' && 'PR Size Guard' || 'PR Size Guard (source inactive)' }}
+    name: ${{ github.event_name == 'merge_group' && 'PR Size Guard (source inactive)' || 'PR Size Guard' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'pull_request_review' && github.event.pull_request.state == 'open')
     steps:
       - name: Check out exact PR head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -387,6 +392,23 @@ jobs:
           mkdir -p "$policy_dir"
           git archive "$PR_BASE_SHA" scripts/lib | tar -x -C "$policy_dir"
           node "$policy_dir/scripts/lib/projected-tree-budget.mjs"
+
+      - name: skill-pack-review-gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE_SHA: ${{ steps.pr-merge-base.outputs.base_tip }}
+          PR_DIFF_BASE: ${{ steps.pr-merge-base.outputs.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SKILL_PACK_MANIFEST: ${{ runner.temp }}/skill-pack-policy-manifest.json
+        run: |
+          set -euo pipefail
+          git show "$PR_BASE_SHA:scripts/skill-packs/packs.json" > "$SKILL_PACK_MANIFEST"
+          policy_dir="$RUNNER_TEMP/size-policy/scripts/lib"
+          # On first deployment the protected base has no review policy yet.
+          if [[ ! -f "$policy_dir/skill-pack-review-gate.mjs" ]]; then
+            policy_dir=scripts/lib
+          fi
+          node "$policy_dir/skill-pack-review-gate.mjs"
 
       - name: Enforce repository hygiene
         env:

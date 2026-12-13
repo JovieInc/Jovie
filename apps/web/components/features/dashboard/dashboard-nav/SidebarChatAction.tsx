@@ -16,6 +16,7 @@ import {
   getSidebarNavRowClassName,
 } from '@/components/shell/SidebarNavItem';
 import { APP_ROUTES } from '@/constants/routes';
+import { SHELL_SIDEBAR_CHAT_COMMAND_SPEC } from '@/lib/app-shell/sidebar-ia';
 import { cn } from '@/lib/utils';
 
 export function SidebarChatAction({
@@ -54,7 +55,6 @@ export function SidebarChatAction({
     <Popover open={shown} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
         <div
-          className='sidebar-pen-chat-anchor'
           onPointerEnter={event => {
             if (event.pointerType !== 'mouse' || !recentChats) return;
             cancelClose();
@@ -75,11 +75,8 @@ export function SidebarChatAction({
             data-navigation-item-id='chat'
             data-navigation-pending={pending || undefined}
             className={cn(
-              getSidebarNavRowClassName({
-                calm: true,
-                active: current || pending,
-              }),
-              'sidebar-pen-entry sidebar-pen-action'
+              getSidebarNavRowClassName({ calm: true }),
+              SHELL_SIDEBAR_CHAT_COMMAND_SPEC.webPenRowClass
             )}
             onClick={event => {
               keyboard.current = false;
