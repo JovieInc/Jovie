@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import type { Session } from 'electron';
 
 /**
@@ -23,65 +23,73 @@ export const STAGING_ACCESS_ORIGIN = 'https://staging.jov.ie';
 const ACCESS_VALUE = /^[A-Za-z0-9_-]{32,128}$/;
 const KEYCHAIN_READ_TIMEOUT_MS = 2_000;
 
-type ExecFileSyncLike = (
+type ExecFileLike = (
   file: string,
   args: readonly string[],
-  options: {
-    encoding: 'utf8';
-    timeout: number;
-    stdio: ['ignore', 'pipe', 'ignore'];
-  }
-) => string;
+  options: { encoding: 'utf8'; timeout: number },
+  callback: (error: Error | null, stdout: string) => void
+) => void;
 
-const defaultExecFileSync: ExecFileSyncLike = (file, args, options) =>
-  execFileSync(file, [...args], options);
+const defaultExecFile: ExecFileLike = (file, args, options, callback) => {
+  execFile(file, [...args], options, (error, stdout) =>
+    callback(error, String(stdout ?? ''))
+  );
+};
 
+/**
+ * Reads the access value from the login Keychain without blocking the main
+ * process. Resolves null when the item is missing, the Keychain is locked, the
+ * read times out, the value has the wrong shape or this is not macOS.
+ */
 export function readStagingAccessValue(
   deps: {
     readonly platform?: NodeJS.Platform;
-    readonly execFileSync?: ExecFileSyncLike;
+    readonly execFile?: ExecFileLike;
   } = {}
-): string | null {
+): Promise<string | null> {
   const platform = deps.platform ?? process.platform;
-  if (platform !== 'darwin') return null;
+  if (platform !== 'darwin') return Promise.resolve(null);
 
-  const run = deps.execFileSync ?? defaultExecFileSync;
-  try {
-    const value = run(
-      '/usr/bin/security',
-      [
-        'find-generic-password',
-        '-s',
-        STAGING_ACCESS_KEYCHAIN_SERVICE,
-        '-a',
-        STAGING_ACCESS_KEYCHAIN_ACCOUNT,
-        '-w',
-      ],
-      {
-        encoding: 'utf8',
-        timeout: KEYCHAIN_READ_TIMEOUT_MS,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }
-    ).trim();
-    return ACCESS_VALUE.test(value) ? value : null;
-  } catch {
-    // Missing item, locked keychain or timeout: degrade to no header.
-    return null;
-  }
+  const run = deps.execFile ?? defaultExecFile;
+  return new Promise(resolve => {
+    try {
+      run(
+        '/usr/bin/security',
+        [
+          'find-generic-password',
+          '-s',
+          STAGING_ACCESS_KEYCHAIN_SERVICE,
+          '-a',
+          STAGING_ACCESS_KEYCHAIN_ACCOUNT,
+          '-w',
+        ],
+        { encoding: 'utf8', timeout: KEYCHAIN_READ_TIMEOUT_MS },
+        (error, stdout) => {
+          if (error) {
+            resolve(null);
+            return;
+          }
+          const value = stdout.trim();
+          resolve(ACCESS_VALUE.test(value) ? value : null);
+        }
+      );
+    } catch {
+      resolve(null);
+    }
+  });
 }
 
 /**
- * Adds the access header to requests for the staging origin only. Returns
- * whether a listener was installed. Never installs for any other origin, so a
+ * Adds the access header to requests for the staging origin only, once the
+ * Keychain read resolves with a valid value. Returns whether a listener was
+ * installed. Never installs for any other origin, so a
  * production or local build can never send the value anywhere.
  */
 export function installStagingFirewallAccess(input: {
   readonly session: Pick<Session, 'webRequest'>;
   readonly appOrigin: string;
-  readonly value: string | null;
+  readonly value: Promise<string | null>;
 }): boolean {
-  if (input.value === null || !ACCESS_VALUE.test(input.value)) return false;
-
   let origin: string;
   try {
     origin = new URL(input.appOrigin).origin;
@@ -90,7 +98,10 @@ export function installStagingFirewallAccess(input: {
   }
   if (origin !== STAGING_ACCESS_ORIGIN) return false;
 
-  const value = input.value;
+  const valuePromise = input.value.then(
+    v => (v !== null && ACCESS_VALUE.test(v) ? v : null),
+    () => null
+  );
   input.session.webRequest.onBeforeSendHeaders(
     { urls: [`${origin}/*`] },
     (details, callback) => {
@@ -104,11 +115,15 @@ export function installStagingFirewallAccess(input: {
         callback({ requestHeaders: details.requestHeaders });
         return;
       }
-      callback({
-        requestHeaders: {
-          ...details.requestHeaders,
-          [STAGING_ACCESS_HEADER]: value,
-        },
+      // Electron lets the callback run later, so the first request waits for
+      // the Keychain read instead of reaching the checkpoint without it.
+      void valuePromise.then(value => {
+        callback({
+          requestHeaders:
+            value === null
+              ? details.requestHeaders
+              : { ...details.requestHeaders, [STAGING_ACCESS_HEADER]: value },
+        });
       });
     }
   );
