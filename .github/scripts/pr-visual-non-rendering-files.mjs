@@ -6,6 +6,7 @@ import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { CREATOR_DOCUMENT_FILES } from './pr-visual-non-rendering-creator-documents.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
 import { FLAG_RETIREMENT_FILES } from './pr-visual-non-rendering-flag-retirement.mjs';
@@ -35,19 +36,12 @@ export const NON_RENDERING_FILES = new Set([
   ...MOBILE_PHOTO_BACKEND_FILES,
   ...ROUTE_ERROR_RECOVERY_FILES,
   ...FLAG_RETIREMENT_FILES,
-  // Document APIs emit no markup. Library surfaces have rendered stories.
-  'apps/web/app/api/library/documents/releases/route.ts',
-  'apps/web/app/api/library/documents/route.ts',
-  'apps/web/lib/creator-documents/domain.ts',
-  'apps/web/lib/creator-documents/types.ts',
+  ...CREATOR_DOCUMENT_FILES,
   // JOV-16900: image URL versioning returns a string and renders nothing; unit suites cover it.
   'apps/web/lib/images/versioning.ts',
   // TIM-277: Cache-Control policy returns header objects for next.config and
   // renders nothing; next-config-cache-headers.test.ts covers every value.
   'apps/web/lib/routing/cache-header-policy.js',
-  'apps/web/lib/db/creator-documents/document-queries.ts',
-  'apps/web/lib/db/creator-documents/store.ts',
-  'apps/web/lib/db/schema/creator-documents.ts',
   ...MARKETING_ASSEMBLER_FILES,
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
