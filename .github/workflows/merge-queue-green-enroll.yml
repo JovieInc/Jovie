@@ -326,21 +326,42 @@ jobs:
             const MARKETING_LABEL = jumpPolicy.MARKETING_LABEL;
             const forceCompoundingJump = process.env.COMPOUNDING_JUMP === 'true';
             if (BLOCKING.size < 2) throw new Error('admission hold labels are unreadable');
+            // Page the whole queue. The first:50 read truncated a 65-entry queue
+            // (2026-12-10), so a PR past position 50 looked absent from the live
+            // queue and every read that trusted it was wrong in the same way.
+            // A read that cannot see the end of the queue throws instead of
+            // answering from a partial list.
+            const QUEUE_PAGE_SIZE = 100;
+            const QUEUE_PAGE_LIMIT = 20;
             const readQueueEntries = async () => {
-              const { repository } = await github.graphql(`
-                query($owner:String!,$repo:String!){
-                  repository(owner:$owner,name:$repo){
-                    mergeQueue(branch:"main"){
-                      entries(first:50){
-                        nodes{
-                          id position state enqueuedAt
-                          pullRequest{number labels(first:30){nodes{name}}}
+              const nodes = [];
+              let after = null;
+              for (let page = 0; page < QUEUE_PAGE_LIMIT; page += 1) {
+                const { repository } = await github.graphql(`
+                  query($owner:String!,$repo:String!,$after:String){
+                    repository(owner:$owner,name:$repo){
+                      mergeQueue(branch:"main"){
+                        entries(first:100, after:$after){
+                          pageInfo{hasNextPage endCursor}
+                          nodes{
+                            id position state enqueuedAt
+                            pullRequest{number labels(first:30){nodes{name}}}
+                          }
                         }
                       }
                     }
-                  }
-                }`, { owner, repo });
-              return (repository?.mergeQueue?.entries?.nodes ?? []).map(node => ({
+                  }`, { owner, repo, after });
+                const connection = repository?.mergeQueue?.entries;
+                nodes.push(...(connection?.nodes ?? []));
+                const cursor = connection?.pageInfo?.endCursor;
+                if (!connection?.pageInfo?.hasNextPage) break;
+                if (!cursor) throw new Error('merge queue page has no end cursor');
+                if (page === QUEUE_PAGE_LIMIT - 1) {
+                  throw new Error(`merge queue exceeded ${QUEUE_PAGE_LIMIT} pages of ${QUEUE_PAGE_SIZE}`);
+                }
+                after = cursor;
+              }
+              return nodes.map(node => ({
                 mergeQueueEntryId: node.id,
                 number: node.pullRequest.number,
                 position: node.position,
@@ -351,6 +372,17 @@ jobs:
                 ),
               }));
             };
+            // `isInMergeQueue` is a stored flag that can outlive the entry it
+            // describes. #28739 was ejected, the flag stayed true, and every
+            // sweep skipped it as already-enqueued for six hours while the only
+            // actor that could correct it was the one reading the flag
+            // (2026-12-10). Membership is confirmed against the live queue
+            // before a position is preserved, and read once per run.
+            let liveQueueNumbers;
+            const queueMembership = async () =>
+              liveQueueNumbers ??= new Set(
+                (await readQueueEntries()).map(entry => entry.number)
+              );
             const readJumpBudget = async () => {
               const mainSha = await readMainSha();
               const statuses = await github.paginate(
@@ -763,7 +795,18 @@ jobs:
                 forceCompoundingJump && pr?.isInMergeQueue && jumpPolicy.isCompoundingPr(pr)
               );
               if (pr?.isInMergeQueue) {
-                if (!compoundingRejump) {
+                // The flag is a receipt, not proof. Confirm the entry is really
+                // in the live queue before preserving its position; a receipt
+                // that disagrees with the queue is a failed admission, and
+                // skipping on it strands a green head forever (#28739).
+                const queued = (await queueMembership()).has(pr.number);
+                if (!queued) {
+                  core.warning(`#${pr.number} reports isInMergeQueue but is absent from the live merge queue; treating the receipt as a failed admission`);
+                  receipt(pr, 'stale-receipt', 'isInMergeQueue-absent-from-live-queue');
+                  // Correct the receipt so every downstream read of the flag
+                  // (eligibility, reenqueue planning) sees the live truth.
+                  pr = { ...pr, isInMergeQueue: false };
+                } else if (!compoundingRejump) {
                   receipt(pr, 'skip', 'already-enqueued:position-preserved');
                   continue;
                 }
