@@ -26,7 +26,11 @@ import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
 import { hasServerError, isOkStatus } from './public-profile';
 import type { VercelEdgeBlockKind } from './vercel-edge';
-import { createEdgeAwareReader, withEdgeBlock } from './vercel-edge';
+import {
+  createEdgeAwareReader,
+  edgeBlockSuffix,
+  withEdgeBlock,
+} from './vercel-edge';
 
 export const M2_REVENUE_PATH_CANARY = 'm2-revenue-path' as const;
 export const M2_REVENUE_PATH_ISSUE = 'JOV-6439' as const;
@@ -751,9 +755,8 @@ export function formatM2RevenuePathSummary(
 ): string {
   const status = receipt.pass ? 'PASS' : 'FAIL';
   const failed = receipt.steps.filter(step => !step.ok).map(step => step.name);
-  const failedStr = failed.length > 0 ? ` | failed: ${failed.join(', ')}` : '';
-  const edgeStr = receipt.edgeBlock
-    ? ` | edge: ${receipt.edgeBlock} (Vercel answered, not the app; see docs/agents/vercel-platform.md)`
-    : '';
-  return `[canary/m2-revenue-path] ${status} — ${receipt.steps.length} steps in ${receipt.totalDurationMs}ms against ${receipt.target}${failedStr}${edgeStr}`;
+  const failedStr =
+    (failed.length > 0 ? ` | failed: ${failed.join(', ')}` : '') +
+    edgeBlockSuffix(receipt.edgeBlock);
+  return `[canary/m2-revenue-path] ${status} — ${receipt.steps.length} steps in ${receipt.totalDurationMs}ms against ${receipt.target}${failedStr}`;
 }

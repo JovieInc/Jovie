@@ -185,3 +185,9 @@ export function withEdgeBlock<T extends StepEvaluationLike>(
     edgeBlock: edge.kind,
   };
 }
+
+/** Receipt-summary suffix that names an edge block, or '' when none. */
+export function edgeBlockSuffix(kind: VercelEdgeBlockKind | undefined): string {
+  if (!kind) return '';
+  return ` | edge: ${kind} (Vercel answered, not the app; see ${VERCEL_PLATFORM_RUNBOOK})`;
+}
