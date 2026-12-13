@@ -94,6 +94,10 @@ import {
 } from './desktop-launch-readiness';
 import { installDesktopCspWatchdog } from './desktop-csp-watchdog';
 import {
+  installStagingFirewallAccess,
+  readStagingAccessValue,
+} from './staging-firewall-access';
+import {
   parseDesktopNotificationRequest,
   resolveDesktopNotificationClickAction,
 } from './desktop-notifications';
@@ -364,6 +368,8 @@ let desktopUpdatePhase: DesktopUpdatePhase = DESKTOP_UPDATE_INITIAL_STATE;
 // (up to date / error) shows a dialog; silent background checks stay silent.
 let pendingManualUpdateCheck = false;
 let mainWindow: BrowserWindow | null = null;
+// Read once per launch from the macOS Keychain (staging builds only).
+let stagingAccessValue: string | null | undefined;
 const desktopNavigation = new DesktopNavigationCoordinator();
 const visualActivityReaders = new Map<number, () => boolean>();
 let publicProfilePreviewWindow: BrowserWindow | null = null;
@@ -2464,6 +2470,17 @@ function createWindow(initialUrl = APP_ENTRY_URL): BrowserWindow {
     appOrigin: APP_ORIGIN,
     report: reportDesktopSecurityEvent,
   });
+
+  // Staging only: send the Keychain-held access header so the WAF bypass rule
+  // lets the Electron shell past Bot Protection on staging.jov.ie.
+  if (APP_ENV === 'staging') {
+    stagingAccessValue ??= readStagingAccessValue();
+    installStagingFirewallAccess({
+      session: win.webContents.session,
+      appOrigin: APP_ORIGIN,
+      value: stagingAccessValue,
+    });
+  }
 
   // Visibility safety net (JOV-3835): if `ready-to-show` never fires — e.g. a
   // signed-out initial navigation redirects to /signin, the in-window nav is
