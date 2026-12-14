@@ -7,12 +7,17 @@ import { installLayoutShiftObserver } from './utils/route-dom-layout-shift';
 
 const accepted: Record<string, string[]> = baseline;
 
+function newFindings(findings: string[], baselinePaths: string[] = []) {
+  const known = new Set(baselinePaths);
+  return findings.filter(finding => !known.has(finding));
+}
+
 async function check(page: Page, id: string) {
   const findings = await contentGeometry(page);
-  const known = new Set(
+  const added = newFindings(
+    findings,
     process.env.CONTENT_PAYDOWN === '1' ? [] : accepted[id]
   );
-  const added = findings.filter(finding => !known.has(finding));
   expect.soft(added, id).toEqual([]);
 }
 
@@ -35,7 +40,13 @@ test.describe('worst-case content', () => {
       await page.setContent(`<div style="width:100px;overflow:hidden;white-space:nowrap" ${good ? `title="${artist}"` : ''}>${artist}</div>
         <div style="width:${good ? 120 : 24}px">${followers}</div>
         <div style="margin-top:${good ? 0 : -10}px">Next</div>`);
-      const kinds = (await contentGeometry(page)).map(f => f.split(':')[0]);
+      const findings = await contentGeometry(page);
+      const kinds = findings.map(f => f.split(':')[0]);
+      const known = ['clip:root/div:0'];
+      expect(newFindings(findings, known)).toEqual(
+        good ? [] : ['overflow:root/div:1', 'overlap:root/div:2']
+      );
+      expect(newFindings(findings, ['clip:root/div:3'])).toEqual(findings);
       expect(kinds).toEqual(good ? [] : ['clip', 'overflow', 'overlap']);
     }
   });

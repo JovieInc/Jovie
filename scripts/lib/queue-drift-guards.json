@@ -71,6 +71,12 @@
       "tighten": "node scripts/skill-lint.mjs --tighten"
     },
     {
+      "id": "content-geometry",
+      "baseline": "apps/web/tests/e2e/content-geometry.baseline.json",
+      "semantic": "shrink-only",
+      "check": "pnpm --filter @jovie/web exec playwright test storybook-elevation.spec.ts --config=playwright.config.storybook.ts -g 'worst-case content' --workers=2"
+    },
+    {
       "id": "marketing-optical-grid-debt",
       "baseline": "apps/web/tests/product-screenshots/route-dom-marketing-optical-grid.baseline.json",
       "semantic": "shrink-only",
