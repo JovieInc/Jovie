@@ -6,10 +6,11 @@ import {
   SCREENSHOT_SCENARIO_IDS,
   SCREENSHOT_SCENARIOS,
 } from '@/lib/screenshots/registry';
-import type {
-  DesignTasteCapturePlan,
-  DesignTasteCapturePlanEntry,
-  DesignTasteJuryCaptureStyle,
+import {
+  CONTENT_STATES,
+  type DesignTasteCapturePlan,
+  type DesignTasteCapturePlanEntry,
+  type DesignTasteJuryCaptureStyle,
 } from './types';
 
 /**
@@ -220,6 +221,7 @@ export function buildChangeAwareCapturePlan(params: {
   for (const scenarioId of SCREENSHOT_SCENARIO_IDS) {
     if (affectedScenarioIds.has(scenarioId)) {
       capture.push({
+        contentStates: CONTENT_STATES,
         scenarioId,
         reason: params.forceAll
           ? 'Forced full capture plan.'

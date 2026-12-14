@@ -76,7 +76,10 @@ export function ProgressBar({
       {showHeader ? (
         <div className='flex items-center justify-between gap-2 text-sm'>
           {label ? (
-            <span className='min-w-0 truncate font-medium text-primary-token'>
+            <span
+              className='min-w-0 truncate font-medium text-primary-token'
+              title={label}
+            >
               {label}
             </span>
           ) : (
