@@ -57,7 +57,11 @@ it.each([
     ],
     {
       encoding: 'utf8',
-      env: { GITHUB_SHA: 'fixture', LINEAR_API_KEY: 'fixture' },
+      env: {
+        NODE_ENV: 'test',
+        GITHUB_SHA: 'fixture',
+        LINEAR_API_KEY: 'fixture',
+      },
     }
   );
   expect(result.status).toBe(0);
