@@ -292,12 +292,6 @@ export const unlandedStories = {
   'release-releasecreditsdialog-states--long-content-credits': '#28609',
   'features-smartlinks-smartlinkclaimview-states--long-content-names': '#28609',
   'tracking-consentbanner-states--long-content-page': '#28609',
-  'features-views-dashboardstable-states--long-content-rows': '#28610',
-  'features-views-saveviewaction-states--long-content-toolbar': '#28610',
-  'features-views-sharedviewpage-states--long-content-title': '#28610',
-  'features-views-viewsignupcard-states--long-content-context': '#28610',
-  'features-views-viewrenderer-states--long-content-blocks': '#28610',
-  'features-views-viewtable-states--long-content-cells': '#28610',
   'dashboard-organisms-dashboardaudienceclient--keyboard-segments': '#28692',
   'features-dashboard-tasks-taskspageclient--keyboard-status-filter': '#28692',
 };
