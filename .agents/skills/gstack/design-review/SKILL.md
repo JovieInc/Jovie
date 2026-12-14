@@ -687,21 +687,6 @@ echo "REPORT_DIR: $REPORT_DIR"
 
 ---
 
-## Jovie overrides (read first)
-
-In the Jovie repo, `DESIGN.md` and `.claude/rules/ui.md` outrank this skill's
-generic heuristics. Where they disagree, Jovie wins:
-
-- Inter is Jovie's body and UI face and Satoshi its display face. Do not flag
-  either as generic.
-- Ion, Ultra and Pulse (blue, purple, pink) are Jovie's accents, so blue and
-  purple are not AI slop here. Two-tone and multi-colour gradients stay banned.
-- Motion must be earned. Zero motion is a valid result; never score it as a
-  failure or ask for a minimum number of animations.
-- Product UI uses the Linear-compact app type scale (`text-app`). Do not apply
-  16px body floors to app UI.
-- Flat matte grounds are correct. Do not ask for gradient or pattern backgrounds.
-
 ## Phases 1-6: Design Audit Baseline
 
 ## Modes
