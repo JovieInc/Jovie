@@ -1,4 +1,5 @@
 name: Skill evals (live)
+run-name: ${{ github.event_name == 'push' && format('Ranked evals {0}..{1}', github.event.before, github.sha) || 'Skill evals (live)' }}
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # necessary-trust-boundary: The existing upstream-advisory clock calls the sanctioned eval relay and reads the last executed receipt from Actions so delayed runs can decide when to spend relay credits.
@@ -28,6 +29,15 @@ name: Skill evals (live)
 # run evals only when a skill changes.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/lib/ai/routing.json'
+      - 'ops/models/task-registry.json'
+      - 'ops/registry/capacity.json'
+      - 'scripts/backlog-orchestrator/config/model-registry.json'
+      - 'scripts/lanes/providers.json'
+      - 'scripts/lanes/reason.json'
   workflow_dispatch:
     inputs:
       max_runs:
@@ -50,17 +60,36 @@ on:
     secrets:
       GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN:
         required: true
+      LINEAR_API_KEY:
+        required: false
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: skill-evals-live
+  group: ${{ github.event_name == 'push' && format('skill-release-{0}', github.sha) || 'skill-evals-live' }}
   cancel-in-progress: false
 
 jobs:
+  release:
+    if: github.event_name == 'push'
+    name: Validate public coverage before private release evaluation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - run: node scripts/skill-evals/route.mjs
   evals:
+    if: github.event_name != 'push'
     name: Run each skill's tasks with and without it
     runs-on: ubuntu-24.04
     # Up to 24 relay calls. The job timeout bounds aggregate runtime.
@@ -162,3 +191,28 @@ jobs:
             ${{ runner.temp }}/skill-evals/history.json
           if-no-files-found: error
           retention-days: 30
+
+  report-outcome:
+    name: Report release coverage outcome
+    needs: [release, evals]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
