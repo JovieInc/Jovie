@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LIBRARY_PROFILE_ITEM_KINDS } from '@/lib/library/profile-visibility';
 
 const authMocks = vi.hoisted(() => ({
   requireAuth: vi.fn(),
@@ -88,27 +89,30 @@ describe('/api/library/approval-status', () => {
     });
   });
 
-  it('records a document decision on the same profile-scoped approval path', async () => {
-    const { PATCH } = await import('@/app/api/library/approval-status/route');
-    const profileId = '11111111-1111-4111-8111-111111111111';
-    const decision = {
-      assetId: 'document-22222222-2222-4222-8222-222222222222',
-      itemKind: 'document',
-      approvalStatus: 'approved',
-    };
-    serviceMocks.upsertLibraryApprovalStatus.mockResolvedValue('approved');
-    const response = await PATCH(
-      new NextRequest('http://localhost/api/library/approval-status', {
-        method: 'PATCH',
-        body: JSON.stringify({ profileId, ...decision }),
-      })
-    );
-    expect(response.status).toBe(200);
-    expect(serviceMocks.upsertLibraryApprovalStatus).toHaveBeenCalledWith({
-      creatorProfileId: profileId,
-      ...decision,
-    });
-  });
+  it.each(LIBRARY_PROFILE_ITEM_KINDS)(
+    'records a profile-scoped review decision for %s',
+    async itemKind => {
+      const { PATCH } = await import('@/app/api/library/approval-status/route');
+      const profileId = '11111111-1111-4111-8111-111111111111';
+      const decision = {
+        assetId: `${itemKind}-22222222-2222-4222-8222-222222222222`,
+        itemKind,
+        approvalStatus: 'approved',
+      };
+      serviceMocks.upsertLibraryApprovalStatus.mockResolvedValue('approved');
+      const response = await PATCH(
+        new NextRequest('http://localhost/api/library/approval-status', {
+          method: 'PATCH',
+          body: JSON.stringify({ profileId, ...decision }),
+        })
+      );
+      expect(response.status).toBe(200);
+      expect(serviceMocks.upsertLibraryApprovalStatus).toHaveBeenCalledWith({
+        creatorProfileId: profileId,
+        ...decision,
+      });
+    }
+  );
 
   it('PATCH returns 403 without calling the service when the profile is missing', async () => {
     authMocks.getSessionContext.mockResolvedValue({ profile: null });
