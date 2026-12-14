@@ -1,3 +1,5 @@
+// api-budget: github-app-graphql 10/hr - daily merged search, at most ten pages
+// api-budget: linear-requests 40/hr - ten review candidates per sweep at four requests each
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { runGh } from '../packages/api-client/gh.ts';
@@ -93,18 +95,23 @@ if (import.meta.main) {
     );
   }
   const rows = audit(pulls, 'origin/main');
+  const reviews = rows.filter(row => row.status === 'review');
+  const overflow = reviews.length > 10;
   for (const row of rows) {
     console.log(JSON.stringify(row));
     if (file || process.env.DRY_RUN === 'true' || row.status !== 'review')
       continue;
-    const fingerprint = `remediation:phantom-merge-${row.number}`;
+    const batch = overflow ? reviews : [row];
+    const fingerprint = `remediation:phantom-merge-${overflow ? `batch-${reviews.at(-1).number}` : row.number}`;
     const result = await upsertLinearIssueByTitleFingerprint({
       fingerprint,
-      preserveExisting: true,
+      preserveExisting: !overflow,
+      preserveOpenState: true,
       priority: 2,
-      title: `Verify delivery of Jovie#${row.number} (${fingerprint})`,
-      description: `https://github.com/JovieInc/Jovie/pull/${row.number} merged off main. ${row.missing.length} file results were not found on main. A squash with edits may be equivalent.\n\n## Definition of done\nVerify the diff. Link the landed equivalent, recover missing changes through a PR to main, or record why the work was dropped.`,
+      title: `Verify delivery of ${overflow ? 'off-main merges' : `Jovie#${row.number}`} (${fingerprint})`,
+      description: `A squash with edits may be equivalent. Unmatched file results:\n${batch.map(r => `- https://github.com/JovieInc/Jovie/pull/${r.number}: ${r.missing.length}`).join('\n')}\n\n## Definition of done\nVerify each diff. Link the landed equivalent, recover missing changes through a PR to main, or record why the work was dropped.`,
     });
     if (!result.ok) throw new Error(result.reason);
+    if (overflow) break;
   }
 }

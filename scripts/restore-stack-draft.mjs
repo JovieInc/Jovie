@@ -1,3 +1,4 @@
+// api-budget: github-actions-token 80/hr - ten non-main events at eight attempts each
 import { runGh } from '../packages/api-client/gh.ts';
 
 async function gh(args) {
