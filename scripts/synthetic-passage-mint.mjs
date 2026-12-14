@@ -35,7 +35,7 @@ export function mintPassageTokenFromSecret(
   if (!passage.PASSAGE_TOKEN_SCOPES.includes(scp))
     throw new Error(`unknown passage scope ${scp}`);
   if (!sub.startsWith('browse-ready+'))
-    throw new Error('refusing non-creator passage subject');
+    throw new Error('refusing non-canary passage subject');
   return passage.mintPassageToken(passage.derivePassageKey(rootSecret), {
     sub,
     scp,

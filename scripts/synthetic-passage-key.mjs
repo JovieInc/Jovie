@@ -12,7 +12,11 @@ import { pathToFileURL } from 'node:url';
 import { passage } from './lib/synthetic-passage.mjs';
 
 export function derivePassageKeyBase64Url(rootSecret) {
-  return passage.derivePassageKey(rootSecret).toString('base64url');
+  try {
+    return passage.derivePassageKey(rootSecret).toString('base64url');
+  } catch (cause) {
+    throw new Error('Cannot derive passage key from CRON_SECRET.', { cause });
+  }
 }
 
 function main() {
