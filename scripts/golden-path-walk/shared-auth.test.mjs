@@ -48,6 +48,28 @@ test('sign-in harnesses use the shared reader, session and passage formats', () 
   assert.deepEqual(violations, []);
 });
 
+test('production captures load the OTP key in the sign-in step', () => {
+  for (const [workflow, command] of [
+    ['admin-page-shots', 'playwright.admin-page-shots.config.ts'],
+    ['chat-media-prod-smoke', 'scripts/golden-path-walk/walk.mjs'],
+    ['teleprompter-prod-smoke', 'scripts/golden-path-walk/walk.mjs'],
+    ['postdeploy-probes', 'scripts/invariants/pen-capture-auth.mjs'],
+  ]) {
+    const source = readFileSync(
+      resolve(root, `.github/workflows/${workflow}.yml`),
+      'utf8'
+    );
+    const step = source
+      .split(/\n      - /u)
+      .find(chunk => chunk.includes(command));
+    assert.match(
+      step ?? '',
+      /--only-secrets=DATABASE_URL,(?:CRON_SECRET,)?BETTER_AUTH_SECRET\s/u,
+      workflow
+    );
+  }
+});
+
 test('the CLI mint produces a token accepted by the product verifier', () => {
   const secret = 'synthetic-passage-contract-fixture';
   const token = mintPassageTokenFromSecret(secret);
