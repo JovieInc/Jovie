@@ -1590,7 +1590,7 @@ jobs:
           state_args=()
           if [ -n "${DOPPLER_TOKEN:-}" ]; then
             doppler run --project jovie-web --config prd \
-              --only-secrets=DATABASE_URL \
+              --only-secrets=DATABASE_URL,BETTER_AUTH_SECRET \
               --no-fallback -- env -u DOPPLER_TOKEN \
                 node scripts/invariants/pen-capture-auth.mjs \
                   --origin https://jov.ie \

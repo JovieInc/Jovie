@@ -1,31 +1,18 @@
 #!/usr/bin/env node
+import { appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 /**
  * Derive the /start canary passage key for one CI job (JOV-9822).
  *
  *   CRON_SECRET=... node scripts/synthetic-passage-key.mjs
  *
- * Must match derivePassageKey in apps/web/lib/synthetic/passage-token.ts
- * (HKDF-SHA256, salt jovie-synthetic-passage, info jovie.synthetic-passage/v1,
- * 32 bytes). The key can only mint passage tokens; it is masked, written to
+ * The key can only mint passage tokens; it is masked, written to
  * GITHUB_ENV as SYNTHETIC_PASSAGE_KEY (base64url) and never printed.
  */
-import { hkdfSync } from 'node:crypto';
-import { appendFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { passage } from './lib/synthetic-passage.mjs';
 
 export function derivePassageKeyBase64Url(rootSecret) {
-  if (!rootSecret || rootSecret.length < 16) {
-    throw new Error('CRON_SECRET is missing or too short.');
-  }
-  return Buffer.from(
-    hkdfSync(
-      'sha256',
-      rootSecret,
-      'jovie-synthetic-passage',
-      'jovie.synthetic-passage/v1',
-      32
-    )
-  ).toString('base64url');
+  return passage.derivePassageKey(rootSecret).toString('base64url');
 }
 
 function main() {
