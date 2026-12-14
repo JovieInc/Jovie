@@ -30,6 +30,20 @@ describe('PR targets main (draft stack children)', () => {
       load(workflow)
     );
   const guard = parsed.jobs['pr-targets-main'].steps[0];
+  it.each([
+    ['feat/oql-2-intent-eval', 1],
+    ['closed-parent', 1],
+    ['', 1],
+    ['integration', 1],
+    ['integration/loop/ui', 0],
+    ['main', 0],
+  ])('gates delivery of draft children on %s', async (base, expected) => {
+    const f = fixture({ liveBase: String(base) });
+    f.live.draft = true;
+    await execute(f.context, f.github, f.core);
+    expect(f.failures).toHaveLength(Number(expected));
+    if (expected) expect(f.failures[0]).toMatch(/parent closed unmerged/);
+  });
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
   const execute = new AsyncFunction(
     'context',
@@ -75,8 +89,12 @@ describe('PR targets main (draft stack children)', () => {
         },
       },
     };
-    const core = { info: message => messages.push(message) };
-    return { context, live, github, core, requests, messages };
+    const failures = [];
+    const core = {
+      info: message => messages.push(message),
+      setFailed: message => failures.push(message),
+    };
+    return { context, live, github, core, requests, messages, failures };
   }
 
   it('accepts the current main base when the queued event still names the landed parent', async () => {
