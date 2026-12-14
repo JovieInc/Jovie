@@ -192,6 +192,9 @@ describe('restoreGeneration', () => {
       preserveDir: dirs.preserveDir,
       digest: DIGEST,
       freeBytes: Number.POSITIVE_INFINITY,
+      // Hermetic: the host's PLAYWRIGHT_BROWSERS_PATH (a baked image path that
+      // may not exist on this machine) must not leak into the recorded binding.
+      env: {},
       ...extra,
     });
   }
