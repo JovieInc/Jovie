@@ -1664,8 +1664,8 @@ nodes:
       - push
       - workflow_call
       - workflow_dispatch
-    terminalReceipt: job:evals
-    jobCount: 2
+    terminalReceipt: job:report-outcome
+    jobCount: 3
   - name: Smart Link Eval Record
     path: .github/workflows/smart-link-eval-record.yml
     active: true

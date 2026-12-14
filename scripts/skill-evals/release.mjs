@@ -115,7 +115,7 @@ export function rank(skills, usage, history) {
         impact,
         score: (count + 1) * impact,
         hasEval: tasks.length > 0,
-        model: last?.model ?? null,
+        proxy: last ? Boolean(last.proxy) : null,
         verdict: last?.verdict ?? null,
         ranAt: last?.ranAt ?? null,
         path,
