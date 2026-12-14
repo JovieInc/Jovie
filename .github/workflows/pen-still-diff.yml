@@ -55,12 +55,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Prime Node toolcache (no GitHub API manifest call)
-        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
-        uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version-file: '.nvmrc'
+          package_cache_read_only: 'true'
+          skip_browser_download: 'true'
 
       - name: Unit tests
         run: node --test scripts/design/pen-draft.test.mjs scripts/design/pen-accepted.test.mjs scripts/design/pen-bindings.test.mjs scripts/design/pen-export.test.mjs scripts/design/design-loop-ledger.test.mjs scripts/design/design-loop-rank.test.mjs scripts/design/design-loop-request.test.mjs scripts/invariants/pen-still-diff.test.mjs scripts/invariants/pen-still-diff-guardrails.test.mjs scripts/invariants/pen-golden-path.test.mjs scripts/invariants/pen-golden-path.repo-source.test.mjs scripts/invariants/clef-screenshot-evaluator.test.mjs .github/scripts/pen-still-diff-comment.test.mjs
