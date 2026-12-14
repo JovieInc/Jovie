@@ -94,10 +94,11 @@
   ],
   "design-system": [
     "design",
-    "A pinned inspector at 1100px squeezes the workspace. What should it do below and above the large desktop threshold?",
-    "1280|xl",
-    "overlay",
-    "push"
+    "Describe the Jovie rail rule at 1100px for a pinned inspector, a transient preview and a phone. Name the Tailwind breakpoint and the mobile surface.",
+    "\\blg\\b|1024",
+    "transient.{0,100}overlay|overlay.{0,100}transient",
+    "pinned.{0,100}push|push.{0,100}pinned",
+    "sheet"
   ],
   "document-release": [
     "general",
