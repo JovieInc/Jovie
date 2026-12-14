@@ -12,6 +12,7 @@ export const pins = [
   'scripts/lanes/reason.json',
   'ops/models/task-registry.json',
   'ops/registry/capacity.json',
+  'scripts/backlog-orchestrator/config/model-registry.json',
 ];
 
 export function changedModels(before, after) {
@@ -19,7 +20,14 @@ export function changedModels(before, after) {
   function visit(old, next) {
     if (!next || typeof next !== 'object') return;
     for (const [key, value] of Object.entries(next)) {
-      if (['model', 'currentModel', 'models', 'latest'].includes(key)) {
+      if (
+        ['model', 'currentModel', 'models', 'latest'].includes(key) &&
+        !(
+          key === 'models' &&
+          Array.isArray(value) &&
+          value.some(item => typeof item === 'object')
+        )
+      ) {
         for (const [i, model] of [value].flat().entries()) {
           if (
             typeof model === 'string' &&

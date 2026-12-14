@@ -1,5 +1,10 @@
 # Release evals
 
+Main pushes touching model sources run the coverage job in Skill evals
+(live). The run title carries both commit IDs. The private Fleet automation
+“Fleet: ranked skill evals on model pin changes” consumes that workflow's
+completion, not the weekly relay job. Compare the IDs before spending.
+
 `node scripts/skill-evals/route.mjs` checks the catalog against behavioral
 tasks before scoring routing. The old gaps are paid down in `release-cases.json`
 (impact class, task, required case-insensitive regexes). New skills need a

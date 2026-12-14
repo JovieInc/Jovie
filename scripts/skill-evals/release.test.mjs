@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { coveredSkills } from './coverage.mjs';
-import { changedModels, inventory, rank, runRelease } from './release.mjs';
+import {
+  changedModels,
+  inventory,
+  pins,
+  rank,
+  runRelease,
+} from './release.mjs';
 
 const catalog = [
   { name: 'example', paths: ['scripts/skill-evals/coverage.mjs'] },
@@ -19,6 +26,22 @@ const plan = {
   save: () => assert.fail('unexpected save'),
   now: () => '2026-01-01T00:00:00Z',
 };
+
+test('main push covers every pin source including nested agent models', () => {
+  const workflow = readFileSync(
+    '.github/workflows/skill-evals-live.yml',
+    'utf8'
+  );
+  const push = workflow.split('  push:')[1].split('  workflow_dispatch:')[0];
+  for (const file of pins) assert.ok(push.includes(file), file);
+  assert.deepEqual(
+    changedModels(
+      { models: [{ id: 'agent', model: 'old' }] },
+      { models: [{ id: 'agent', model: 'new' }] }
+    ),
+    ['new']
+  );
+});
 
 test('routing and ungraded cases cannot stand in for behavioral coverage', () => {
   for (const cases of [

@@ -1661,10 +1661,11 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - push
       - workflow_call
       - workflow_dispatch
     terminalReceipt: job:evals
-    jobCount: 1
+    jobCount: 2
   - name: Smart Link Eval Record
     path: .github/workflows/smart-link-eval-record.yml
     active: true
