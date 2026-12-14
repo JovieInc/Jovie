@@ -112,8 +112,9 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "the whole chain has to match lensing" — 2026-12-05, founder call (project memory)
   - "6 yes" — 2026-12-06, Tim's answer on the dream pass list (Linear JOV-16743), Dec 5 8:18 PM PT
   - detail: [docs/marketing/ART_DIRECTION_BIBLE.md](../docs/marketing/ART_DIRECTION_BIBLE.md)
-- **Editorial cards are 2.40:1, fully rounded, full bleed, no borders.**
+- **Editorial cards are 2.40:1, never fully round, full bleed, no borders.**
   - "just frame" — 2026-12-05, founder call (project memory)
+  - "Never fully round" — 2026-12-14, founder taste-call page
   - detail: [docs/marketing/ART_DIRECTION_BIBLE.md](../docs/marketing/ART_DIRECTION_BIBLE.md)
 - **Concise copy wins: H1 and H2 at most two lines, H3 three, eyebrows one.**
   - "concise copy wins" — 2026-11-28, founder chat (project memory)

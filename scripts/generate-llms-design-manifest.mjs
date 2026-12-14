@@ -467,7 +467,7 @@ export function buildLlmsDesignManifest({
     '- Public/marketing width: `max-w-public-content` (`--ds-public-content-max` = 1298px).',
     '- Prose width: `max-w-prose-canonical` (`--ds-prose-max` = 680px).',
     '- No emoji in UI — use Lucide icons or approved SVGs.',
-    '- Title Case for labels/buttons; sentence case for body, tooltips, and toasts.',
+    '- Title Case for labels/buttons; sentence case for headings, body, tooltips, and toasts.',
     '',
     '## Canonical Invariants',
     '',

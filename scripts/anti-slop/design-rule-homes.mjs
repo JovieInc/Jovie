@@ -97,6 +97,48 @@ export const TOPICS = Object.freeze([
       /\b\d-\d intentional (?:motions|animations)\b[^\n]{0,20}\bminimum\b/iu,
     ],
   },
+  {
+    id: 'app-heading-title-case',
+    rule: 'App headings (H1-H4, section and dialog titles) use sentence case (DETAILS.md casing table, Tim 2026-12-14).',
+    homes: ['docs/design-system/DETAILS.md'],
+    allow: /sentence[- ]case/iu,
+    fingerprints: [
+      /\bheadings?\b[^.\n]{0,40}\b(?:stay|use|in)\s+Title Case|Title Case heading|Headings? \(H1-H4[^|\n]*\|\s*Title Case/iu,
+    ],
+  },
+  {
+    id: 'rail-pushes-route',
+    rule: 'The right rail floats over the main canvas and never narrows the route (shell-ia.md, Tim 2026-12-14).',
+    homes: ['docs/design-system/shell-ia.md'],
+    allow: /\bnever\b/iu,
+    fingerprints: [
+      /\brail\b[^.\n]{0,60}\b(?:pushes|narrows|squeez\w*)\b[^.\n]{0,30}\b(?:route|content|table|canvas)\b|dropping the lowest-priority columns/iu,
+    ],
+  },
+  {
+    id: 'centred-glow',
+    rule: 'An accent glow sits off-centre as a lit wedge, one hue (ui.md accent rule 7, Tim 2026-12-14).',
+    homes: ['.claude/rules/ui.md'],
+    fingerprints: [
+      /\bcent(?:er|re)d accent\b|\b(?:Ion|accent) at its cent(?:er|re)\b|centered on the exact token/iu,
+    ],
+  },
+  {
+    id: 'fixed-media-radius',
+    rule: 'Media radius scales with the asset size (DESIGN.md lock 4, Tim 2026-12-14).',
+    homes: ['DESIGN.md'],
+    fingerprints: [
+      /\bone (?:canonical )?(?:12 ?px )?media radius\b|\bcanonical media radius\b|media radius[^.\n]{0,20}--radius-lg|--radius-lg`?,? 12 ?px/iu,
+    ],
+  },
+  {
+    id: 'decorative-rotation',
+    rule: 'Rotate accents only to encode distinct series or values; one highlighted item gets one accent (ui.md accent rule 4, Tim 2026-12-14).',
+    homes: ['.claude/rules/ui.md'],
+    fingerprints: [
+      /\bpeers rotate\b|\beach item gets exactly one accent, rotating\b|\bion, ultra, pulse,? (?:and )?orange\b/iu,
+    ],
+  },
 ]);
 
 export function hitsIn(file, text) {
