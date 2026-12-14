@@ -378,6 +378,7 @@
     "design:overlay-layers:check": "node scripts/invariants/overlay-layer-contract.mjs",
     "design:overlay-layers:update": "node scripts/invariants/overlay-layer-contract.mjs --update-baseline",
     "eval:intent": "node scripts/output-quality/intent-eval.mjs",
+    "output:check": "node scripts/output-quality/output-check.mjs",
     "quality:gaps": "node scripts/quality-gap-finder.mjs",
     "quality:gaps:test": "node --test scripts/quality-gap-finder.test.mjs",
     "design:source-count-ratchet": "node scripts/design-system-source-ratchet.mjs",

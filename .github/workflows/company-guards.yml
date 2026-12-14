@@ -48,6 +48,8 @@ jobs:
           ref: ${{ steps.pin.outputs.sha }}
           path: .company-ci
           persist-credentials: false
+      - name: Verify pinned output-quality canon against the candidate tree
+        run: node scripts/output-quality/canon-paths.mjs .company-ci/canon/OUTPUT-QUALITY-LOOP.md
       - name: Materialize guard baselines
         # The guards read .company-guards/, which the repo root allowlist keeps out of the tree, so the baselines
         # live under scripts/company-guards/ (size-500, and model-pin from JovieInc/ci canon/MODELS.md).
