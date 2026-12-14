@@ -200,7 +200,7 @@ test('script source and test files use derived selection, not the full lists', (
   );
 });
 
-test('other diffs run only contracts whose derived reads they touch', () => {
+test('other diffs and mapped stories select only affected contracts', async () => {
   const root = mkdtempSync(join(tmpdir(), 'script-contract-affected-'));
   const write = (path, body) => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -234,8 +234,8 @@ test('other diffs run only contracts whose derived reads they touch', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+  await import('./story-selector-regression.mjs').then(m => m.verify());
 });
-
 test('root DESIGN.md and ./design-sections.json select the instruction contract', () => {
   const contract = 'scripts/agent-context/check.test.mjs';
   assert.deepEqual(testsAffectedBy([contract], ['DESIGN.md'], ROOT), [

@@ -31,7 +31,7 @@
  * With no paths it reads the PR diff via ci-fast-lanes.mjs.
  */
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,6 +54,13 @@ import {
 // The CLI runs from the checkout root; Source Validation may load this file
 // from a trusted base archive elsewhere on disk.
 const REPO_ROOT = process.cwd();
+const STORY_REGISTRATION_TEST =
+  'scripts/lib/__tests__/pr-visual-story-capture-registration.test.mjs';
+const STORY_REGISTRATION_DATA =
+  '.github/scripts/pr-visual-story-capture-data.mjs';
+const STORY_FEATURE_ROOT = 'apps/web/components/features/';
+const storyPathsByTrustedRef = new Map();
+let localTrustedRef;
 // Only toolchain rewrites force the full catalogs on Aff PR. Scripts/ edits
 // (test or non-test) use derived selection; structural MQ/main still runs
 // every contract. Treating every non-test scripts/ path as full made Aff
@@ -123,6 +130,152 @@ function unionAffectedContract(catalog, selected, contract, affected) {
   return [...selected, contract];
 }
 
+function storyFileFor(file) {
+  return file.endsWith('.stories.tsx')
+    ? file
+    : file.replace(/\.tsx?$/u, '.states.stories.tsx');
+}
+
+export function parseStoryRegistrationMappings(source) {
+  const declarations = [
+    ...source.matchAll(/export\s+const\s+certConsumerStories\s*=\s*\[/gu),
+  ];
+  if (declarations.length !== 1) {
+    throw new Error('Trusted story registration data is malformed');
+  }
+
+  let cursor = declarations[0].index + declarations[0][0].length;
+  const skipTrivia = () => {
+    while (cursor < source.length) {
+      if (/\s/u.test(source[cursor])) {
+        cursor += 1;
+        continue;
+      }
+      if (source.startsWith('//', cursor)) {
+        const newline = source.indexOf('\n', cursor + 2);
+        cursor = newline === -1 ? source.length : newline + 1;
+        continue;
+      }
+      if (source.startsWith('/*', cursor)) {
+        const close = source.indexOf('*/', cursor + 2);
+        if (close === -1) {
+          throw new Error('Trusted story registration data is malformed');
+        }
+        cursor = close + 2;
+        continue;
+      }
+      break;
+    }
+  };
+  const expect = token => {
+    skipTrivia();
+    if (source[cursor] !== token) {
+      throw new Error('Trusted story registration data is malformed');
+    }
+    cursor += 1;
+  };
+  const readString = () => {
+    skipTrivia();
+    const quote = source[cursor];
+    if (quote !== "'" && quote !== '"') {
+      throw new Error('Trusted story registration data is malformed');
+    }
+    cursor += 1;
+    const start = cursor;
+    while (
+      cursor < source.length &&
+      source[cursor] !== quote &&
+      source[cursor] !== '\\' &&
+      source[cursor] !== '\n' &&
+      source[cursor] !== '\r'
+    ) {
+      cursor += 1;
+    }
+    if (source[cursor] !== quote) {
+      throw new Error('Trusted story registration data is malformed');
+    }
+    const value = source.slice(start, cursor);
+    cursor += 1;
+    return value;
+  };
+
+  const registrations = [];
+  while (true) {
+    skipTrivia();
+    if (source[cursor] === ']') {
+      cursor += 1;
+      break;
+    }
+    expect('[');
+    const file = readString();
+    expect(',');
+    const id = readString();
+    skipTrivia();
+    if (source[cursor] === ',') cursor += 1;
+    expect(']');
+    if (
+      !/^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[\w./-]+$/u.test(file) ||
+      !/^[\w-]+$/u.test(id)
+    ) {
+      throw new Error('Trusted story registration data is malformed');
+    }
+    registrations.push([file, id]);
+    skipTrivia();
+    if (source[cursor] === ',') cursor += 1;
+    else if (source[cursor] !== ']') {
+      throw new Error('Trusted story registration data is malformed');
+    }
+  }
+  expect(';');
+  if (registrations.length === 0) {
+    throw new Error('Trusted story registration data is malformed');
+  }
+  return registrations;
+}
+
+export function storyRegistrationPaths(source) {
+  return new Set(
+    parseStoryRegistrationMappings(source).map(
+      ([file]) => `${STORY_FEATURE_ROOT}${storyFileFor(file)}`
+    )
+  );
+}
+
+function trustedStoryPaths(trustedSource) {
+  if (trustedSource !== undefined) return storyRegistrationPaths(trustedSource);
+
+  const suppliedRef = process.env.SOURCE_GUARD_TRUSTED_REF;
+  const trustedRef =
+    suppliedRef === undefined
+      ? (localTrustedRef ??= execFileSync(
+          'git',
+          ['rev-parse', '--verify', 'refs/remotes/origin/main^{commit}'],
+          { cwd: REPO_ROOT, encoding: 'utf8' }
+        ).trim())
+      : parseSourceGuardBase(suppliedRef);
+  if (!trustedRef) {
+    throw new Error('Trusted story registration base is unavailable');
+  }
+  if (storyPathsByTrustedRef.has(trustedRef))
+    return storyPathsByTrustedRef.get(trustedRef);
+  const source = execFileSync(
+    'git',
+    [
+      '--no-replace-objects',
+      'show',
+      `${trustedRef}:${STORY_REGISTRATION_DATA}`,
+    ],
+    { cwd: REPO_ROOT, encoding: 'utf8' }
+  );
+  const paths = storyRegistrationPaths(source);
+  storyPathsByTrustedRef.set(trustedRef, paths);
+  return paths;
+}
+
+function isStoryCandidate(file) {
+  return file.startsWith(STORY_FEATURE_ROOT) && file.endsWith('.stories.tsx');
+}
+
 /**
  * Local pre-push scope: tests that are the changed file, import it directly, or
  * import a script module that imports it (its direct importers). The full
@@ -155,7 +308,7 @@ export function testsNearChange(tests, changed, root) {
 
 /**
  * @param {readonly string[] | null} changed null = unreadable diff
- * @param {{ root?: string, node?: readonly string[], vitest?: readonly string[], derivedOnly?: boolean }} [options]
+ * @param {{ root?: string, node?: readonly string[], vitest?: readonly string[], derivedOnly?: boolean, trustedStorySource?: string }} [options]
  * @returns {{ full: boolean, node: string[], vitest: string[] }}
  */
 export function selectScriptContracts(changed, options = {}) {
@@ -192,6 +345,23 @@ export function selectScriptContracts(changed, options = {}) {
     SHELL_IA_TEST,
     changedFiles.some(shellIaScanPath)
   );
+  const storyRegistrationContract = vitest.find(test =>
+    test.split(' ').includes(STORY_REGISTRATION_TEST)
+  );
+  const withStoryRegistration =
+    storyRegistrationContract &&
+    changedFiles.some(
+      file =>
+        isStoryCandidate(file) &&
+        trustedStoryPaths(options.trustedStorySource).has(file)
+    )
+      ? unionAffectedContract(
+          vitest,
+          select(vitest, changedFiles, root),
+          storyRegistrationContract,
+          true
+        )
+      : select(vitest, changedFiles, root);
   return {
     full: false,
     node: unionAffectedContract(
@@ -206,7 +376,7 @@ export function selectScriptContracts(changed, options = {}) {
     ),
     vitest: unionAffectedContract(
       vitest,
-      select(vitest, changedFiles, root),
+      withStoryRegistration,
       SPARSE_CLOSURE_TEST,
       changedFiles.some(file => SPARSE_CLOSURE_INPUT.test(file))
     ),
