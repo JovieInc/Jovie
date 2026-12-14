@@ -26,9 +26,8 @@ import {
   evaluateScreenshots,
   resolveWorkersAiAuth,
 } from '../invariants/clef-screenshot-evaluator.mjs';
-
-import { deletionCandidates } from './deletion.mjs';
 import { decodePng, resizeImage } from '../invariants/pen-still-diff-lib.mjs';
+import { deletionCandidates } from './deletion.mjs';
 import { readInterfaceRules } from './interface-rules.mjs';
 
 // api-budget: cloudflare-api 120/hr - Pen review panel (up to 5 personas plus Clef confirms per round, sweep-bounded)
@@ -275,7 +274,9 @@ export async function runPanel({
             const p = await confirm({
               auth,
               png,
-              issue: finding.issue,
+              issue: brief.decisions?.length
+                ? `${finding.issue} Do not confirm a deletion that contradicts a settled design decision: ${brief.decisions.join(' ')}`
+                : finding.issue,
               surface: brief.surface,
             });
             if (p >= CONFIRM_THRESHOLD)

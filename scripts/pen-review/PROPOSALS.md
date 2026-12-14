@@ -11,8 +11,8 @@ after the checkout contains this revision. Uninstall removes both jobs.
 Share the `proposal` URL from a passing review result privately. Without the
 host configuration only a relative path is emitted; no listener is installed.
 Only certified PROPOSAL frames publish. Tim opens the link, selects a visible
-element and adds a comment. The next existing sweep picks up the pin even
-without a canvas edit. Refresh the same link for status and evidence.
+element and adds a comment. A private `pin-event` file wakes the existing
+sweep without a canvas edit or a timer. Refresh the same link for status and evidence.
 
 The SQLite store retains the original PNG and element bounds, decisions and
 receipt images. “Propose as a lasting rule” writes the exact statement to the

@@ -29,7 +29,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -54,35 +53,23 @@ import {
   verifyPin,
   withPinDecisions,
 } from './judges.mjs';
+import { leaseCommand } from './lease-cli.mjs';
 import { runChecks } from './lib.mjs';
 import {
-  acquireLease,
   DEFAULT_MAX_ROUNDS,
   decideRound,
-  foreignUnsaved,
   frameDigest,
   isProposalFrame,
   markReady,
   RECEIPT_SCHEMA,
-  readLease,
-  releaseLease,
   stripReady,
   withWriterLease,
 } from './loop-state.mjs';
 import { recordTiming } from './metrics.mjs';
-import {
-  CANONICAL_PEN,
-  frameTrees,
-  readFacts,
-  renameFrame,
-  saveLive,
-  signatures,
-} from './pen-bridge.mjs';
+import { frameTrees, readFacts, renameFrame } from './pen-bridge.mjs';
 import { openPins } from './pins.mjs';
-
 import { renderTrusted } from './render-trusted.mjs';
 import { reviewBatch, STATE_DIR, sweepTargets } from './sweep-state.mjs';
-import { ownsLease } from './writer-identity.mjs';
 
 export { fixerModel, fixPrompt } from './fixer.mjs';
 export { renderTrusted } from './render-trusted.mjs';
@@ -253,16 +240,24 @@ export async function reviewFrame(
     }
     const pin = pending[processed];
     if (pin) {
-      const result=applyPin({pin,frame:receipt.frame,brief,facts,fixer,canRender:round+1<maxRounds,fix});
-      if(result.nextFix){
-        r.decision={action:'needs-fix',pin:pin.id};
-        receipt.nextFix=result.nextFix;
-        receipt.verdict='needs-fix';
+      const result = applyPin({
+        pin,
+        frame: receipt.frame,
+        brief,
+        facts,
+        fixer,
+        canRender: round + 1 < maxRounds,
+        fix,
+      });
+      if (result.nextFix) {
+        r.decision = { action: 'needs-fix', pin: pin.id };
+        receipt.nextFix = result.nextFix;
+        receipt.verdict = 'needs-fix';
         finishRound(r);
         break;
       }
-      r.decision={action:'fix',pin:pin.id};
-      r.fix=result;
+      r.decision = { action: 'fix', pin: pin.id };
+      r.fix = result;
       finishRound(r);
       if (result.status !== 0) break;
       processed++;
@@ -390,7 +385,7 @@ function arg(argv, name, fallback) {
 }
 
 async function main(argv) {
-  const [cmd, sub] = argv;
+  const [cmd] = argv;
   let holder = arg(
     argv,
     'holder',
@@ -400,58 +395,8 @@ async function main(argv) {
     console.log('pen-review disabled (kill switch)');
     return cmd === 'save' ? 3 : 0;
   }
-  if (cmd === 'lease') {
-    if (sub === 'acquire')
-      return report(
-        acquireLease(LEASE_PATH, {
-          holder,
-          scope: arg(argv, 'scope', 'proposal-frames'),
-          token: arg(argv, 'token', randomUUID()),
-        }),
-        r => (r.ok ? 0 : 3)
-      );
-    if (sub === 'release')
-      return report(
-        { released: releaseLease(LEASE_PATH, holder, arg(argv, 'token')) },
-        r => (r.released ? 0 : 3)
-      );
-    return report(readLease(LEASE_PATH), () => 0);
-  }
-  if (cmd === 'save') {
-    const lease = readLease(LEASE_PATH);
-    if (
-      !ownsLease(lease, holder, arg(argv, 'token')) ||
-      !(Date.parse(lease.expiresAt) > Date.now())
-    )
-      return report(
-        {
-          saved: false,
-          reason: 'caller does not hold the writer lease',
-          lease,
-        },
-        () => 3
-      );
-    const scratch = mkdtempSync(join(tmpdir(), 'pen-disk-'));
-    const disk = join(scratch, 'disk.lib.pen');
-    copyFileSync(CANONICAL_PEN, disk);
-    const foreign = foreignUnsaved(
-      signatures(),
-      signatures({ inFile: disk, outFile: join(scratch, 'out.pen') }),
-      new Set((arg(argv, 'touched', '') || '').split(',').filter(Boolean))
-    );
-    if (foreign.length)
-      return report(
-        {
-          saved: false,
-          reason: 'unsaved changes owned by another writer',
-          foreign,
-        },
-        () => 3
-      );
-    return report(saveLive({ statFile: () => statSync(CANONICAL_PEN) }), r =>
-      r.persisted ? 0 : 1
-    );
-  }
+  if (cmd === 'lease' || cmd === 'save')
+    return leaseCommand(argv, holder, LEASE_PATH, arg, report);
   const receiptsDir = resolve(
     arg(argv, 'receipts', join(STATE_DIR, 'receipts'))
   );

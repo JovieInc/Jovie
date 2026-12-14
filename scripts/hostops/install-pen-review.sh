@@ -5,7 +5,7 @@
 #   scripts/hostops/install-pen-review.sh            # install/refresh
 #   scripts/hostops/install-pen-review.sh --uninstall
 #
-# Trigger: WatchPaths on the canonical .pen file (every save is an event).
+# Trigger: WatchPaths on the canonical .pen file and private comment signal.
 # Each run refreshes a dedicated detached checkout of origin/main, then runs
 # `scripts/pen-review/run.mjs sweep`: only PROPOSAL frames whose content
 # digest changed since their last review are reviewed.
@@ -52,6 +52,8 @@ PEN_REVIEW_CHROMIUM="$(node -p 'require("node:path").resolve(process.argv[1])' "
 printf -v BROWSER_ENV 'export PEN_REVIEW_PLAYWRIGHT=%q\nexport PEN_REVIEW_CHROMIUM=%q' "$PEN_REVIEW_PLAYWRIGHT" "$PEN_REVIEW_CHROMIUM"
 
 mkdir -p "$SHARE" "$STATE" "$HOME/Library/LaunchAgents"
+mkdir -p -m 700 "$STATE/private"
+touch "$STATE/private/pin-event"
 if [[ ! -d "$CHECKOUT/.git" && ! -f "$CHECKOUT/.git" ]]; then
   git --git-dir="$REPO" fetch -q origin main
   git --git-dir="$REPO" worktree add -q --detach "$CHECKOUT" origin/main
@@ -95,6 +97,7 @@ cat >"$PLIST" <<PLIST
   <key>WatchPaths</key>
   <array>
     <string>$PEN_FILE</string>
+    <string>$STATE/private/pin-event</string>
   </array>
   <key>ThrottleInterval</key><integer>120</integer>
   <key>RunAtLoad</key><false/>
@@ -137,4 +140,4 @@ PLIST
 else
   rm -f "$PAGE_PLIST"
 fi
-echo "installed $LABEL (watch: $PEN_FILE; saves only; checkout $CHECKOUT)"
+echo "installed $LABEL (watch: $PEN_FILE and pin events; checkout $CHECKOUT)"

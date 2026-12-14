@@ -171,6 +171,7 @@ export function openPins(state) {
         new Date().toISOString()
       );
       if (lasting) exportRules();
+      writeFileSync(join(dir, 'pin-event'), id);
       return true;
     },
   };

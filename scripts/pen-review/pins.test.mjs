@@ -39,6 +39,10 @@ test('a new pin wakes an unchanged frame once across sweep restarts', async t =>
     statement,
   });
   const next = sweep();
+  assert.equal(
+    readFileSync(join(dir, 'private/pin-event'), 'utf8'),
+    '00000000-0000-4000-8000-000000000002'
+  );
   assert.deepEqual(next.targets, ['F']);
   recordSweepAttempt(next, 'F', { verdict: 'needs-fix' });
   assert.deepEqual(sweep().targets, []);
