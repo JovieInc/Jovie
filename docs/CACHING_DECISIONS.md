@@ -15,10 +15,10 @@ All caching utilities are centralized in `lib/cache/`:
 
 | Mutation Type | Function to Call | Tags Invalidated |
 |--------------|------------------|------------------|
-| Profile update | `invalidateProfileCache()` | `public-profile`, `dashboard-data` |
-| Username change | `invalidateUsernameChange()` | `public-profile`, `dashboard-data`, homepage |
-| Social links add/update/delete | `invalidateSocialLinksCache()` | `social-links:<profileId>`, `public-profile`, `dashboard-data` |
-| Avatar upload | `invalidateAvatarCache()` | `avatar:<userId>`, `public-profile`, `dashboard-data` |
+| Profile update | `invalidateProfileCache()` | `profile:<handle>`, `dashboard-data`, `sitemap-catalog` |
+| Username change | `invalidateUsernameChange()` | `profile:<handle>` for both handles, `dashboard-data`, `sitemap-catalog` |
+| Social links add/update/delete | `invalidateSocialLinksCache()` | `profile:<handle>`, `dashboard-data` |
+| Avatar upload | `invalidateAvatarCache()` | `profile:<handle>`, `dashboard-data` |
 | Release mutation | `invalidateReleaseCaches()` | `releases:<userId>:<profileId>`, `smartlink-content:<profileId>`, `public-releases:<profileId>`, `profiles-all`, `sitemap-catalog` |
 
 ### Usage Example
@@ -46,7 +46,7 @@ await invalidateAvatarCache(userId, usernameNormalized);
 **Scope:** `app/[username]/page.tsx`
 
 - The profile loader is a Cache Component (`"use cache"`) so repeat visits stay fast and consistent.
-- Tags: `public-profile` and `public-profile:<username>`.
+- Tags: `profiles-all` and `profile:<handle>`.
 - Cache lifetime uses the `hours` profile to keep profiles snappy while still refreshing in the background.
 - Mutations call `updateTag()` and `revalidateTag(..., 'max')` via `invalidateProfileCache()` to keep read-your-write behavior immediate.
 
@@ -68,7 +68,7 @@ await invalidateAvatarCache(userId, usernameNormalized);
 **Scope:** `app/api/dashboard/social-links/route.ts`
 
 - Social links mutations (PUT/DELETE) trigger `invalidateSocialLinksCache()`.
-- Tags: `social-links:<profileId>`, `public-profile`, `public-profile:<username>`.
+- Tags: `profile:<handle>` and `dashboard-data`.
 - Cache invalidation ensures public profile and dashboard show updated links immediately.
 
 ## Avatar uploads
@@ -76,7 +76,7 @@ await invalidateAvatarCache(userId, usernameNormalized);
 **Scope:** `app/api/images/upload/route.ts`
 
 - Avatar uploads trigger `invalidateAvatarCache()` after successful processing.
-- Tags: `avatar:<userId>`, `public-profile`, `public-profile:<username>`.
+- Tags: `profile:<handle>` and `dashboard-data`.
 - Cache invalidation ensures profile displays the new avatar across all views.
 
 ## Dashboard data
@@ -107,12 +107,21 @@ release feeds, smart links, and sitemap release URLs.
 - **Then:** replace the global invalidation with that targeted tag while
   retaining the profile-ID public-release and sitemap invalidations.
 
-## Featured creators
+## Sitemap and share images
 
-**Scope:** `lib/featured-creators.ts`, `app/api/revalidate/featured-creators/route.ts`
-
-- The featured creator list is cached with a weekly horizon and tagged as `featured-creators`.
-- The revalidate endpoint uses `updateTag()` + `revalidateTag(..., 'max')` for immediate freshness when admins trigger updates.
+- The sitemap caches its public catalog for one hour under `sitemap-catalog`.
+  Profile and release mutations invalidate that tag. When the database is
+  unavailable, the editorial sitemap remains available and the next request
+  can retry the catalog.
+- The release Open Graph route uses the smart-link data tags. Publication
+  changes expire the per-handle tag immediately. Error responses use
+  `no-store`.
+- Published playlist and blog story images and release story images retain
+  their one-day browser max age and can be served from a shared cache for one
+  hour, with a one-day stale-while-revalidate window. Profile story images
+  retain their existing policy so a shared cache cannot extend the visibility
+  of a profile that has gone private. Proof brief images use `no-store` so
+  clients receive the current publication and expiry decision.
 
 ## Adding New Cached Data
 

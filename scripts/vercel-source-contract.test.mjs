@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { load as loadYaml } from 'js-yaml';
@@ -176,18 +185,85 @@ describe('Vercel source contract', () => {
     );
     assert.equal(config.buildCommand, 'pnpm run build');
     assert.equal(config.outputDirectory, '.next');
-    // The current native Vercel policy builds release branches and skips PRs.
-    for (const { branch, status } of [
-      { branch: 'main', status: 1 },
-      { branch: 'production', status: 1 },
-      { branch: 'codex/test', status: 0 },
-    ]) {
-      const result = spawnSync('bash', ['-c', config.ignoreCommand], {
-        env: { ...process.env, VERCEL_GIT_COMMIT_REF: branch },
+    assert.doesNotMatch(config.buildCommand, /@jovie\/web/);
+
+    // Release branches build only when a docs build input changed; every
+    // other ref skips. Fixture repo: the gate must work from any cwd, since
+    // Vercel runs it from the project root and contracts run it from the
+    // repository root.
+    const root = mkdtempSync(join(tmpdir(), 'docs-ignore-command-'));
+    const git = (...args) =>
+      execFileSync('git', args, { cwd: root, stdio: 'pipe' });
+    const write = (path, body) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), body);
+    };
+    const run = (ref, cwd = root) =>
+      spawnSync('bash', ['-c', config.ignoreCommand], {
+        cwd,
+        env: {
+          ...process.env,
+          VERCEL_GIT_COMMIT_REF: ref,
+          VERCEL_GIT_PREVIOUS_SHA: '',
+        },
         encoding: 'utf8',
       });
-      assert.equal(result.status, status, result.stderr);
+    try {
+      git('init', '-q', '-b', 'main');
+      git('config', 'user.email', 'docs-contract@jovie.test');
+      git('config', 'user.name', 'Docs Contract');
+      git('config', 'commit.gpgsign', 'false');
+      for (const path of [
+        'apps/docs/app/page.mdx',
+        'packages/api-client/index.ts',
+        'pnpm-lock.yaml',
+        'docs/FEATURE_REGISTRY.md',
+        'apps/web/constants/routes.ts',
+        'apps/web/app/page.tsx',
+      ])
+        write(path, 'base\n');
+      git('add', '-A');
+      git('commit', '-q', '-m', 'base');
+
+      let revision = 0;
+      const commit = path => {
+        revision += 1;
+        write(path, `${path} ${revision}\n`);
+        git('add', '-A');
+        git('commit', '-q', '-m', `touch ${path}`);
+      };
+
+      // A web-only commit must not rebuild docs, from either cwd.
+      commit('apps/web/app/page.tsx');
+      for (const cwd of [root, join(root, 'apps/docs')])
+        assert.equal(
+          run('main', cwd).status,
+          0,
+          `web-only change must skip the docs build (cwd ${cwd})`
+        );
+      assert.equal(run('production').status, 0);
+
+      for (const path of [
+        'apps/docs/app/page.mdx',
+        'packages/api-client/index.ts',
+        'pnpm-lock.yaml',
+        'docs/FEATURE_REGISTRY.md',
+        'apps/web/constants/routes.ts',
+      ]) {
+        commit(path);
+        assert.equal(run('main').status, 1, `${path} must rebuild docs`);
+      }
+      assert.equal(run('production').status, 1);
+
+      // Non-release refs never build, even with a docs change in flight.
+      for (const ref of [
+        'codex/test',
+        'backup/gem/run-1',
+        'gh-readonly-queue/main/pr-1',
+      ])
+        assert.equal(run(ref).status, 0, `${ref} must skip the docs build`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
-    assert.doesNotMatch(config.buildCommand, /@jovie\/web/);
   });
 });

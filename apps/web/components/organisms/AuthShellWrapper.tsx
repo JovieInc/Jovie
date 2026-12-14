@@ -6,9 +6,9 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import {
-  Activity,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -40,10 +40,11 @@ import { useAuthRouteConfig } from '@/hooks/useAuthRouteConfig';
 import { useDashboardShortcuts } from '@/hooks/useDashboardShortcuts';
 import { useGlobalShortcutActions } from '@/hooks/useGlobalShortcutActions';
 import { useSidebarPreferencePersist } from '@/hooks/useSidebarPreferencePersist';
+import { useAppShellPrimaryFocus } from '@/lib/app-shell/useAppShellPrimaryFocus';
 import { OPERATOR_SEQUENCE_SHORTCUTS } from '@/lib/ovie/operator-commands';
 import type { AppShellMode } from '@/types/app-shell';
 import { AuthShell } from './AuthShell';
-import { CommandPalette, CommandPaletteMainSurface } from './CommandPalette';
+import { CommandPalette } from './CommandPalette';
 import {
   PendingShellContext,
   type PendingShellRoute,
@@ -106,6 +107,17 @@ function AuthShellWrapperInner({
 }>) {
   const config = useAuthRouteConfig(mode);
   const pathname = usePathname();
+  // Warm client navigation can stream `framePlaceholder` again while essential
+  // shell data refetches. Keep the live `data-app-shell-frame` landmark once
+  // the resolved shell has painted (MDF-004 / shell-route-health).
+  const [shellFrameLive, setShellFrameLive] = useState(!framePlaceholder);
+  useLayoutEffect(() => {
+    if (!framePlaceholder) {
+      setShellFrameLive(true);
+    }
+  }, [framePlaceholder]);
+  const effectiveFramePlaceholder = framePlaceholder && !shellFrameLive;
+  useAppShellPrimaryFocus({ enabled: !effectiveFramePlaceholder });
   const headerActions = useHeaderActions();
   const [pendingShellRoute, setPendingShellRoute] =
     useState<PendingShellRoute>(null);
@@ -236,22 +248,7 @@ function AuthShellWrapperInner({
   );
   const shellChildren = (
     <div className='relative flex h-full min-h-0 flex-col'>
-      {isWorkspaceLocked ? (
-        children
-      ) : (
-        <>
-          {/* Search hides the route and suspends its effects without losing
-              selection/drafts. Locking removes this entire retained boundary. */}
-          <Activity
-            mode={headerActions.isCommandPaletteOpen ? 'hidden' : 'visible'}
-          >
-            {children}
-          </Activity>
-          {headerActions.isCommandPaletteOpen ? (
-            <CommandPaletteMainSurface />
-          ) : null}
-        </>
-      )}
+      {children}
       {pendingShellRoute === 'releases' ? (
         <div
           aria-live='polite'
@@ -299,6 +296,10 @@ function AuthShellWrapperInner({
                 headerBadge={headerBadge}
                 headerAction={headerAction}
                 railToggle={railToggle}
+                enableMobileSwipe={!config.isDemoRoute && !isWorkspaceLocked}
+                hasProfileRail={
+                  showArtistProfileRailToggle || config.isProfileSettings
+                }
                 commandPaletteHeader={headerActions.commandPaletteHeader}
                 showMobileTabs={config.showMobileTabs}
                 isTableRoute={config.isTableRoute}
@@ -306,7 +307,7 @@ function AuthShellWrapperInner({
                 isChatRoute={config.isChatRoute}
                 onSidebarOpenChange={handleSidebarOpenChange}
                 sidebarDefaultOpen={sidebarDefaultOpen}
-                framePlaceholder={framePlaceholder}
+                framePlaceholder={effectiveFramePlaceholder}
               >
                 {shellChildren}
               </AuthShell>

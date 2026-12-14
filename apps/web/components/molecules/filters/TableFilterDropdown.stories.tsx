@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { useState } from 'react';
 import type {
   TableFilterDropdownCategory,
   TableFilterDropdownProps,
@@ -55,6 +56,9 @@ const meta = {
   args: {
     categories,
     headerLabel: 'Filter Releases',
+    // The stories hold the menu open for capture; a modal Radix menu
+    // ARIA-hides the canvas behind it (axe aria-hidden-focus).
+    modal: false,
   },
 } satisfies Meta<typeof TypedTableFilterDropdown>;
 
@@ -89,4 +93,28 @@ export const Empty: Story = {
   },
   render: args => <TableFilterDropdown {...args} />,
   play: openMenu,
+};
+
+export const KeyboardFocus: Story = {
+  render: function KeyboardFocus(args) {
+    const [selectedIds, setSelectedIds] = useState<FilterId[]>(['active']);
+    return (
+      <TableFilterDropdown
+        {...args}
+        categories={[
+          {
+            ...categories[0],
+            selectedIds,
+            onToggle: id =>
+              setSelectedIds(current =>
+                current.includes(id)
+                  ? current.filter(value => value !== id)
+                  : [...current, id]
+              ),
+          },
+        ]}
+        onClearAll={() => setSelectedIds([])}
+      />
+    );
+  },
 };

@@ -87,7 +87,7 @@ const OVIE_WORKSPACE = {
   chatMode: 'ov',
   selectedAgent: 'summer',
   dataScope: 'operator',
-  navigationDivergenceReason: 'operator-capabilities',
+  navigationDivergenceReason: null,
 } as const;
 
 const JOVIE_ONLY_APP_SHELL = {

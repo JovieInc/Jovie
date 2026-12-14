@@ -63,6 +63,12 @@ export interface TableFilterDropdownProps<T extends string = string> {
   readonly align?: 'start' | 'end';
   readonly headerLabel?: string;
   readonly shortcutHint?: string;
+  /**
+   * Radix menu modality. Default `true` (production behavior). Stories that
+   * hold the menu open pass `false`, because a modal menu ARIA-hides the page
+   * behind its portaled content (axe aria-hidden-focus on the trigger).
+   */
+  readonly modal?: boolean;
 }
 
 function TableFilterSection<T extends string>({
@@ -202,6 +208,7 @@ export function TableFilterDropdown<T extends string = string>({
   align = 'end',
   headerLabel,
   shortcutHint,
+  modal = true,
 }: Readonly<TableFilterDropdownProps<T>>) {
   const [isOpen, setIsOpen] = useState(false);
   const hasAnyFilter = categories.some(category => category.selectedIds.length);
@@ -211,7 +218,7 @@ export function TableFilterDropdown<T extends string = string>({
   }, []);
 
   return (
-    <DropdownMenu open={isOpen} onOpenChange={handleOpenChange}>
+    <DropdownMenu open={isOpen} onOpenChange={handleOpenChange} modal={modal}>
       <TooltipShortcut label='Filter' side='bottom'>
         <DropdownMenuTrigger asChild>
           <Button
@@ -223,7 +230,6 @@ export function TableFilterDropdown<T extends string = string>({
               (isOpen || hasAnyFilter) && PAGE_TOOLBAR_ACTION_ACTIVE_CLASS,
               buttonClassName
             )}
-            inert={isOpen}
             aria-pressed={isOpen || hasAnyFilter}
           >
             <Icon
@@ -248,7 +254,6 @@ export function TableFilterDropdown<T extends string = string>({
           TOOLBAR_MENU_CONTENT_CLASS,
           'flex min-w-60 max-w-[calc(100vw-16px)] flex-col'
         )}
-        onCloseAutoFocus={event => event.preventDefault()}
       >
         {categories.length === 0 ? (
           // dead-end-ok: empty-state announcement row, not a user control
@@ -271,10 +276,7 @@ export function TableFilterDropdown<T extends string = string>({
             <DropdownMenuSeparator className={TOOLBAR_MENU_SEPARATOR_CLASS} />
             <DropdownMenuItem
               className={TOOLBAR_MENU_ITEM_CLASS}
-              onSelect={event => {
-                event.preventDefault();
-                onClearAll();
-              }}
+              onSelect={onClearAll}
             >
               <ToolbarMenuRow
                 leadingVisual={

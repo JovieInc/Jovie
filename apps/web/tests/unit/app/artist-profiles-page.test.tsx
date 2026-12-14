@@ -13,7 +13,6 @@ import {
   ARTIST_PROFILE_SECTION_TEST_IDS,
 } from '@/data/artistProfilePageOrder';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
-import type { ArtistProfileSectionFlags } from '@/lib/featureFlags';
 
 // next/image with `priority` makes React DOM preload the image by querying
 // `link[imagesrcset="..."]`; the hero's srcset makes that selector longer
@@ -214,18 +213,10 @@ vi.mock('@/components/marketing/artist-profile/ArtistProfileFinalCta', () => ({
   ),
 }));
 
-function getEnabledSectionTestIds(flags: ArtistProfileSectionFlags) {
-  if (!flags.FULL_PAGE) {
-    return [ARTIST_PROFILE_SECTION_TEST_IDS.hero];
-  }
-
-  return ARTIST_PROFILE_SECTION_ORDER.filter(
-    section => !section.enabledByFlag || flags[section.enabledByFlag]
-  ).map(section => section.testId);
-}
-
-function expectArtistProfileSectionOrder(flags: ArtistProfileSectionFlags) {
-  const sectionTestIds = getEnabledSectionTestIds(flags);
+function expectArtistProfileSectionOrder() {
+  const sectionTestIds = ARTIST_PROFILE_SECTION_ORDER.map(
+    section => section.testId
+  );
 
   for (const testId of sectionTestIds) {
     expect(screen.getByTestId(testId)).toBeInTheDocument();
@@ -243,13 +234,10 @@ function expectArtistProfileSectionOrder(flags: ArtistProfileSectionFlags) {
   }
 }
 
-async function renderArtistProfileLandingPage(
-  flags: ArtistProfileSectionFlags
-) {
+function renderArtistProfileLandingPage() {
   render(
     <ArtistProfileLandingPage
       copy={ARTIST_PROFILE_COPY}
-      flags={flags}
       logoPlacement={{ page: '/artist-profiles' }}
     />
   );
@@ -297,18 +285,10 @@ describe('ArtistProfilesPage', () => {
     );
   });
 
-  it('renders full-page sections in the six-section homepage-system order', async () => {
-    await renderArtistProfileLandingPage({
-      FULL_PAGE: true,
-      SOCIAL_PROOF: true,
-      FAQ: true,
-    });
+  it('renders full-page sections in the six-section homepage-system order', () => {
+    renderArtistProfileLandingPage();
 
-    expectArtistProfileSectionOrder({
-      FULL_PAGE: true,
-      SOCIAL_PROOF: true,
-      FAQ: true,
-    });
+    expectArtistProfileSectionOrder();
     expect(
       screen.getByRole('tablist', { name: 'Profile Modes' })
     ).toBeInTheDocument();
@@ -348,24 +328,6 @@ describe('ArtistProfilesPage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps the six-section page when the legacy FAQ flag is off', async () => {
-    await renderArtistProfileLandingPage({
-      FULL_PAGE: true,
-      SOCIAL_PROOF: false,
-      FAQ: false,
-    });
-
-    expect(
-      screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.showcase)
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.faq)
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.finalCta)
-    ).toBeInTheDocument();
-  });
-
   it('exports the annotated truth section for record composition (JOV-7275)', () => {
     render(
       <ArtistProfileAnnotatedTruth specWall={ARTIST_PROFILE_COPY.specWall} />
@@ -377,32 +339,5 @@ describe('ArtistProfilesPage', () => {
     expect(screen.getAllByTestId('artist-profile-truth-tile')).toHaveLength(
       ARTIST_PROFILE_COPY.specWall.callouts?.length ?? 4
     );
-  });
-
-  it('renders only the hero when the full page flag is off', async () => {
-    await renderArtistProfileLandingPage({
-      FULL_PAGE: false,
-      SOCIAL_PROOF: false,
-      FAQ: false,
-    });
-
-    expectArtistProfileSectionOrder({
-      FULL_PAGE: false,
-      SOCIAL_PROOF: false,
-      FAQ: false,
-    });
-    expect(
-      screen.getByRole('heading', { name: /One link\.\s+Always ready/ })
-    ).toBeInTheDocument();
-    // Short-circuit hero still mounts the one mode-morphing mock.
-    expect(
-      screen.getByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.adaptive)
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId(ARTIST_PROFILE_SECTION_TEST_IDS.outcomes)
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('artist-profile-section-trust')
-    ).not.toBeInTheDocument();
   });
 });

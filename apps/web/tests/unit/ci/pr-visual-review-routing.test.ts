@@ -92,7 +92,7 @@ function fixture(
   } else if (change === 'photos') {
     write(
       source,
-      'apps/ios/Jovie/Features/Library/PhotoSwipeView.swift',
+      'apps/ios/Jovie/Features/Photos/PhotoSwipeView.swift',
       'struct PhotoSwipeView {}\n'
     );
   } else if (change === 'native') {
@@ -196,7 +196,8 @@ describe('visual routing before dependency setup', () => {
     expect(sourceRestore).toBeDefined();
     expect(restore.with).toEqual(sourceRestore?.with);
     expect(restore.uses).toBe(sourceRestore?.uses);
-    expect(restore.uses).toMatch(/^actions\/cache\/restore@[0-9a-f]{40}$/);
+    expect(restore.uses).toBe('./.github/actions/ci-workspace-setup');
+    expect(restore.with?.cache_mode).toBe('restore');
     expect(
       steps.some(candidate =>
         /actions\/cache(?:\/save)?@/.test(candidate.uses ?? '')
@@ -272,7 +273,6 @@ describe('visual routing before dependency setup', () => {
         'Build web app for deterministic capture',
         'Start production server',
         'Capture routed surfaces',
-        'Certify marketing route DOM invariants',
         'Capture exact marketing routes (marketing-routes.spec.ts)',
       ]) {
         expect(evaluateCondition(step(name).if, context), name).toBe(hasRoutes);

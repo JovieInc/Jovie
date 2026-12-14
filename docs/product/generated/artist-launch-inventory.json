@@ -630,18 +630,10 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/(marketing)/demo/video/page.tsx",
-      "kind": "page",
-      "route": "/demo/video",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/(marketing)/demovideo/page.tsx",
-      "kind": "page",
-      "route": "/demovideo",
-      "methods": [],
+      "source": "apps/web/app/(marketing)/developers/agents/offers.json/route.ts",
+      "kind": "handler",
+      "route": "/developers/agents/offers.json",
+      "methods": ["GET"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -934,6 +926,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/[username]/[slug]/opengraph-image/route.tsx",
+      "kind": "handler",
+      "route": "/[username]/[slug]/opengraph-image",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/[username]/[slug]/page.tsx",
       "kind": "page",
       "route": "/[username]/[slug]",
@@ -1010,6 +1010,14 @@
       "kind": "page",
       "route": "/[username]/notifications",
       "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/[username]/opengraph-image/route.tsx",
+      "kind": "handler",
+      "route": "/[username]/opengraph-image",
+      "methods": ["GET"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -3129,14 +3137,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/api/featured-creators/route.ts",
-      "kind": "handler",
-      "route": "/api/featured-creators",
-      "methods": ["GET"],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/api/feedback/route.ts",
       "kind": "handler",
       "route": "/api/feedback",
@@ -4025,6 +4025,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/mobile/v1/approvals/[id]/evidence/route.ts",
+      "kind": "handler",
+      "route": "/api/mobile/v1/approvals/[id]/evidence",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/mobile/v1/approvals/route.ts",
       "kind": "handler",
       "route": "/api/mobile/v1/approvals",
@@ -4364,6 +4372,14 @@
       "source": "apps/web/app/api/ovie/design-candidates/route.ts",
       "kind": "handler",
       "route": "/api/ovie/design-candidates",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/ovie/design-review/route.ts",
+      "kind": "handler",
+      "route": "/api/ovie/design-review",
       "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
@@ -4756,14 +4772,6 @@
       "source": "apps/web/app/api/report/route.ts",
       "kind": "handler",
       "route": "/api/report",
-      "methods": ["POST"],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/api/revalidate/featured-creators/route.ts",
-      "kind": "handler",
-      "route": "/api/revalidate/featured-creators",
       "methods": ["POST"],
       "surface": "deferred",
       "classification": "C"
@@ -5646,6 +5654,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/(shell)/admin/design-review/page.tsx",
+      "kind": "page",
+      "route": "/app/admin/design-review",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/admin/feature-registry/page.tsx",
       "kind": "page",
       "route": "/app/admin/feature-registry",
@@ -6300,6 +6316,13 @@
     {
       "source": "apps/web/app/app/(shell)/dashboard/contacts/actions.ts",
       "kind": "action",
+      "export": "loadContactsListForPrefetch",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/contacts/actions.ts",
+      "kind": "action",
       "export": "saveContact",
       "surface": "deferred",
       "classification": "C"
@@ -6408,14 +6431,6 @@
       "source": "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/downloads/page.tsx",
       "kind": "page",
       "route": "/app/dashboard/releases/[releaseId]/downloads",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx",
-      "kind": "page",
-      "route": "/app/dashboard/releases/[releaseId]/tasks",
       "methods": [],
       "surface": "deferred",
       "classification": "C"
@@ -6666,14 +6681,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/releases/page.tsx",
-      "kind": "page",
-      "route": "/app/dashboard/releases",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts",
       "kind": "action",
       "export": "addReleaseTask",
@@ -6719,6 +6726,13 @@
       "source": "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts",
       "kind": "action",
       "export": "updateReleaseTask",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/releases/track-tag-actions.ts",
+      "kind": "action",
+      "export": "saveTrackTag",
       "surface": "deferred",
       "classification": "C"
     },
@@ -6952,14 +6966,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/feature-flags/page.tsx",
-      "kind": "page",
-      "route": "/app/feature-flags",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/insights/page.tsx",
       "kind": "page",
       "route": "/app/insights",
@@ -7073,6 +7079,20 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/(shell)/releases/[releaseId]/tasks/artwork-face-review-action.ts",
+      "kind": "action",
+      "export": "saveArtworkFaceReview",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/releases/[releaseId]/tasks/face-approval-actions.ts",
+      "kind": "action",
+      "export": "saveFaceApprovals",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/releases/[releaseId]/tasks/page.tsx",
       "kind": "page",
       "route": "/app/releases/[releaseId]/tasks",
@@ -7167,6 +7187,14 @@
       "methods": [],
       "surface": "privacy",
       "classification": "A"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/settings/notifications/page.tsx",
+      "kind": "page",
+      "route": "/app/settings/notifications",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
     },
     {
       "source": "apps/web/app/app/(shell)/settings/page.tsx",
@@ -7569,14 +7597,6 @@
       "source": "apps/web/app/exp/library-v1/page.tsx",
       "kind": "page",
       "route": "/exp/library-v1",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/exp/page-builder/page.tsx",
-      "kind": "page",
-      "route": "/exp/page-builder",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

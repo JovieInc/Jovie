@@ -1,12 +1,10 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { DesignStudioWorkspace } from '@/app/exp/page-builder/PageBuilderClient';
 import {
-  DESIGN_STUDIO_ITEMS,
-  DESIGN_STUDIO_SCREENSHOT_SCENARIOS,
+  designStudioItems,
+  designStudioScreenshotScenarios,
 } from '@/lib/design-studio/registry';
 import { SCREENSHOT_SCENARIO_IDS } from '@/lib/screenshots/registry';
 
@@ -23,12 +21,12 @@ function resolveComponentPath(componentPath: string): string {
 
 describe('Design Studio registry', () => {
   it('uses unique item ids', () => {
-    const ids = DESIGN_STUDIO_ITEMS.map(item => item.id);
+    const ids = designStudioItems.map(item => item.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('references existing screenshot scenarios', () => {
-    for (const item of DESIGN_STUDIO_ITEMS) {
+    for (const item of designStudioItems) {
       for (const scenarioId of item.screenshotScenarioIds) {
         expect(
           SCREENSHOT_SCENARIO_IDS.has(scenarioId),
@@ -39,7 +37,7 @@ describe('Design Studio registry', () => {
   });
 
   it('references existing component paths', () => {
-    for (const item of DESIGN_STUDIO_ITEMS) {
+    for (const item of designStudioItems) {
       expect(item.componentPaths.length).toBeGreaterThan(0);
       for (const componentPath of item.componentPaths) {
         expect(
@@ -51,26 +49,10 @@ describe('Design Studio registry', () => {
   });
 
   it('keeps curated screenshots tagged for marketing export', () => {
-    expect(DESIGN_STUDIO_SCREENSHOT_SCENARIOS.length).toBeGreaterThan(0);
-    for (const scenario of DESIGN_STUDIO_SCREENSHOT_SCENARIOS) {
+    expect(designStudioScreenshotScenarios.length).toBeGreaterThan(0);
+    for (const scenario of designStudioScreenshotScenarios) {
       expect(scenario.consumers).toContain('marketing-export');
       expect(scenario.publicExportPath).toBeTruthy();
     }
-  });
-});
-
-describe('Design Studio page modes', () => {
-  it('renders the product component mode', () => {
-    render(<DesignStudioWorkspace mode='product' />);
-    expect(screen.getByTestId('design-studio-product')).toBeInTheDocument();
-    expect(screen.getByText('Music AI Command Surface')).toBeInTheDocument();
-  });
-
-  it('renders the screenshot mode', () => {
-    render(<DesignStudioWorkspace mode='screenshots' />);
-    expect(screen.getByTestId('design-studio-screenshots')).toBeInTheDocument();
-    expect(
-      screen.getByText('Design Studio — Music AI Command Surface')
-    ).toBeInTheDocument();
   });
 });

@@ -28,7 +28,7 @@ Every review finding is classified, in priority order, and encoded in the
 - Encode after **>= 2 recurrences** of a finding class, or **immediately**
   for a hard-constraint break.
 - Encoded checks are deterministic patterns only. **Never an AI-taste merge
-  gate.** Pen-first Tim taste approvals are unchanged and stay human.
+  gate.** Tim taste on encoded findings stays human; Pen is optional reference.
 - Cite anti-slop registry ids (`ASR-nnn`) — never restate their statements.
 - Log every finding in the ledger with its encoding; repeat-finding rate per
   class is the health metric — see

@@ -21,6 +21,12 @@ docs/product/generated/artist-launch-inventory.json linguist-generated=true
 # (integrity-checked by scripts/vendor-actions.mjs); skip whitespace checks.
 .github/actions/vendor/** -whitespace
 
+# Pinned upstream reference Markdown retains original bytes; integrity is
+# enforced by scripts/skill-packs/contract.mjs.
+docs/vendor/vercel/agent-skills/** -whitespace
+docs/vendor/vercel/plugin/** -whitespace
+docs/vendor/vercel/next/** -whitespace
+
 # Visual-test baselines live in Git LFS so they stop counting against the
 # tracked-bytes budget (docs/ci/repository-health.md). CI fetches them only in
 # browser-test jobs, through .github/actions/lfs-pull, from a cache keyed by

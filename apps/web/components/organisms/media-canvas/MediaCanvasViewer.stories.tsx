@@ -168,3 +168,20 @@ export const RtlLabel: Story = {
     </div>
   ),
 };
+
+const artworkGallery = Array.from(
+  { length: 17 },
+  (_, index): MediaCanvasItem => {
+    const dimensions = ['1200/1200', '900/1600', '1600/900'][index % 3];
+    return {
+      kind: 'image',
+      src: `https://picsum.photos/seed/viewer-artwork-${index + 1}/${dimensions}`,
+      alt: `Artwork ${index + 1}`,
+      label: `Artwork ${index + 1}`,
+    };
+  }
+);
+
+export const ArtworkGallery: Story = {
+  render: () => <ViewerHarness items={artworkGallery} start={14} />,
+};

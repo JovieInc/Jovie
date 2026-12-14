@@ -11,11 +11,7 @@ import {
   parseGhOutput,
   sampleEvenly,
 } from '../stage-collect.mjs';
-import {
-  deriveStageEvents,
-  linearIdFor,
-  releaseGenerations,
-} from '../stage-derive.mjs';
+import { deriveStageEvents, linearIdFor } from '../stage-derive.mjs';
 import {
   compactStageTimings,
   computeStageTimings,
@@ -70,22 +66,19 @@ const job = (name, startedAt, completedAt) => ({
 const controllers = JSON.parse(
   `{"production":[{"headSha":"sha7","headCommitAt":${q(ago(120))},"url":"https://github.com/JovieInc/Jovie/actions/runs/1","jobs":[${q(job('Production Release / Promote to Production', ago(60), ago(40)))},${q(job('Production Verified', ago(35), ago(30)))}]}],"staging":[{"headSha":"sha7","createdAt":${q(ago(95))},"url":"https://github.com/JovieInc/Jovie/actions/runs/2","jobs":[${q(job('Staging Release / Canary Health Gate (staging)', ago(80), ago(78)))}]}]}`
 );
+const releaseReceipts = JSON.parse(
+  `{"repository":"JovieInc/Jovie","firstParent":["sha7"],"attempts":[{"promotion":{"repository":"JovieInc/Jovie","sha":"sha7","runId":1,"attempt":1,"deploymentId":"dpl_a","at":${q(ago(40))},"receipt":"https://github.com/JovieInc/Jovie/actions/runs/1/job/7"},"verification":{"repository":"JovieInc/Jovie","sha":"sha7","runId":1,"attempt":1,"deploymentId":"dpl_a","at":${q(ago(30))},"receipt":"https://github.com/JovieInc/Jovie/actions/runs/1/artifacts/7"}}]}`
+);
+const releaseSources = {
+  'github-production-receipts': { ok: true },
+  'github-pr-merge-coverage': { ok: true },
+};
 describe('stage derivation from receipts', () => {
-  it('joins generations by merge-commit sha, not the earlier merge-group commit time', () => {
-    const generations = releaseGenerations(
-      controllers,
-      new Map([['sha7', ago(90)]])
-    );
-    expect(generations[0]).toMatchObject({
-      headCommitAt: ago(90),
-      deployedAt: ago(40),
-      verifiedAt: ago(30),
-    });
-  });
   it('derives the shipping chain from Linear, GitHub and controller receipts', () => {
     const raw = {
       prs: [pr(7, { mergedAt: ago(90) })],
       controllers,
+      releaseReceipts,
       linearIssues: JSON.parse(
         `{"JOV-7":{"createdAt":${q(ago(1000))},"startedAt":${q(ago(400))},"initialType":"backlog","history":[{"at":${q(ago(800))},"fromType":"backlog","toType":"unstarted"},{"at":${q(ago(100))},"fromType":"started","toType":"completed"},{"at":${q(ago(10))},"fromType":"started","toType":"completed"}]}}`
       ),
@@ -128,7 +121,7 @@ describe('stage derivation from receipts', () => {
       'prod',
       'verified',
     ]);
-    expect(release[2]).toMatchObject({ enteredAt: ago(60), exitedAt: ago(30) });
+    expect(release[2]).toMatchObject({ enteredAt: ago(40), exitedAt: ago(30) });
   });
   it.each([
     ['after production verification', 20, 10, 'advanced'],
@@ -147,7 +140,12 @@ describe('stage derivation from receipts', () => {
       });
       const feeds = { lanes: { events: [receipt] } };
       const events = deriveStageEvents(
-        { prs: [pr(7, { mergedAt: ago(90) })], controllers, feeds },
+        {
+          prs: [pr(7, { mergedAt: ago(90) })],
+          controllers,
+          releaseReceipts,
+          feeds,
+        },
         MANIFEST
       );
       expect(events.filter(e => e.stage === 'outcome-receipt')).toEqual([
@@ -405,6 +403,7 @@ describe('stage collector', () => {
     );
   });
 });
+
 describe('shipping SLO integration', () => {
   it('embeds stage timings and the compact summary in the SLO snapshot', () => {
     const baseline = JSON.parse(
@@ -444,7 +443,7 @@ describe('shipping SLO integration', () => {
     expect(without.stageTimings).toBeNull();
     expect(without.gistSlo.stages).toBeUndefined();
   });
-  it('replaces tighten candidates when stage lag overrides the legacy value', () => {
+  it('ignores legacy time-only verification even if it suggests a tightening', () => {
     const mergedAt = ago(100);
     const baseline = JSON.parse(
       '{"schemaVersion":1,"thresholds":{"improvementFraction":0.1,"improvementHoldDays":3,"regressionFraction":0.2},"metrics":{"production_lag.merged_to_verified.p95":{"value":1000,"unit":"seconds","direction":"lower"}},"history":[{"date":"2026-10-18","values":{"production_lag.merged_to_verified.p95":80}},{"date":"2026-10-19","values":{"production_lag.merged_to_verified.p95":70}}]}'
@@ -466,7 +465,8 @@ describe('shipping SLO integration', () => {
         stages: {
           prs: [pr(7)],
           controllers,
-          sources: { 'github-pr': { ok: true, n: 1 } },
+          releaseReceipts,
+          sources: releaseSources,
         },
       },
       baseline,

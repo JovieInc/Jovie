@@ -30,6 +30,7 @@ sys.path.insert(0, str(HERE.parent))
 from atomic_state import atomic_write_text  # noqa: E402
 import model_families as MF  # noqa: E402
 import model_moves as MOVES  # noqa: E402
+import checkout_capacity, checkout_recovery  # noqa: E402
 
 INTERVAL_S = 24 * 3600
 RETRY_S = 1800
@@ -160,8 +161,13 @@ def open_pr(repo: Path, evidence: dict, now: float, run=subprocess.run, gh=None)
     stamp = MF._now_iso(now)
     wt = Path(os.environ.get("MODEL_SYNC_WORKTREES", str(Path.home() / ".local/state/jovie-model-sync"))) / f"wt-{int(now)}"
     wt.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        checkout_capacity.reserve(repo, wt)
+    except checkout_capacity.CheckoutCapacityError as error:
+        return {"status": "worktree-held", "error": str(error)}
     made = _git(["worktree", "add", "--detach", str(wt), BASE], repo, run)
     if made.returncode != 0:
+        checkout_capacity.release(repo, wt)
         return {"status": "worktree-failed", "error": made.stderr[-200:]}
     try:
         prepared = prepare(wt, evidence, now, run=run)
@@ -180,7 +186,12 @@ def open_pr(repo: Path, evidence: dict, now: float, run=subprocess.run, gh=None)
         pr = gh(["pr", "create", "--base", "main", "--head", branch, "--title", title[:100], "--body", prepared["body"]], priority="report")
         return {**prepared, "status": "pr-opened", "pr": getattr(pr, "stdout", str(pr))[-200:]}
     finally:
-        _git(["worktree", "remove", "--force", str(wt)], repo, run)
+        if checkout_capacity.enabled():
+            removed, detail = checkout_recovery.retire(repo, wt)
+            if not removed:
+                print(f"Gem worktree cleanup held: {detail}", file=sys.stderr)
+        else:
+            _git(["worktree", "remove", "--force", str(wt)], repo, run)
 
 
 def alarm_page(alarms: list[dict], day: str) -> str:

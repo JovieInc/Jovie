@@ -339,8 +339,9 @@ export const queryKeys = {
       sidebar: () => [...queryKeys.admin.lists.all(), 'sidebar'] as const,
       detail: (id: string) =>
         [...queryKeys.admin.lists.all(), 'detail', id] as const,
+      views: () => [...queryKeys.admin.lists.all(), 'view'] as const,
       view: (viewId: string) =>
-        [...queryKeys.admin.lists.all(), 'view', viewId] as const,
+        [...queryKeys.admin.lists.views(), viewId] as const,
       creatorSearch: (query: string) =>
         [...queryKeys.admin.lists.all(), 'creator-search', query] as const,
     },

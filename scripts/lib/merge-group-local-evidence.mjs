@@ -150,8 +150,9 @@ export function parseNumstatZ(stdout) {
     if (!record) continue;
     const [added, deleted, path] = record.split('\t');
     let name = path;
+    let previous_filename;
     if (path === '') {
-      index += 1;
+      previous_filename = parts[index++];
       name = parts[index++];
     }
     const additions = added === '-' ? 0 : Number(added);
@@ -166,7 +167,12 @@ export function parseNumstatZ(stdout) {
     ) {
       return null;
     }
-    files.push({ filename: name, additions, deletions });
+    files.push({
+      filename: name,
+      additions,
+      deletions,
+      ...(previous_filename ? { previous_filename } : {}),
+    });
   }
   return files;
 }

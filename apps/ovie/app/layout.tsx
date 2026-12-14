@@ -15,6 +15,9 @@ export const metadata: Metadata = {
   title: { default: 'Ovie', template: '%s | Ovie' },
   description: 'Private company operations.',
   robots: { index: false, follow: false },
+  applicationName: 'Ovie',
+  appleWebApp: { capable: true, title: 'Ovie' },
+  icons: { apple: '/apple-touch-icon.png' },
 };
 
 export default function RootLayout({

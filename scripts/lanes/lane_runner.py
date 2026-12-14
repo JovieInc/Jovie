@@ -55,6 +55,8 @@ import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import append_json_object, atomic_write_text, note_update_exception, record_release_refusal, release_activated, release_status  # noqa: E402
 import disk_guard  # noqa: E402  (sibling module of the release)
+import checkout_capacity  # noqa: E402
+import checkout_recovery  # noqa: E402
 import git_housekeeping  # noqa: E402  (detached git maintenance vs cleanup)
 import fleet_gate_emitter  # noqa: E402
 import doctor  # noqa: E402  (sibling module of the release)
@@ -157,6 +159,7 @@ CLAIM_TTL_S = pr_events.CLAIM_TTL_S
 HOST = socket.gethostname().split(".")[0]
 # Every file a release must pass before `current` moves to it.
 LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
+              "scripts/tests/test_repair_status_terminal.py",
               "scripts/tests/test_codex_lane.py", "scripts/tests/test_hud.py", "scripts/tests/test_devin_free_policy.py",
               "scripts/tests/test_doctor.py", "scripts/tests/test_quota_drain.py", "scripts/tests/test_public_feed.py", "scripts/tests/test_pr_events.py", "scripts/tests/test_pr_events_repair_evidence.py", "scripts/tests/test_pr_events_locking_evidence.py", "scripts/tests/test_pr_events_blast_radius.py", "scripts/tests/test_pr_body_markup.py", "scripts/tests/test_repair_win.py", "scripts/tests/test_fix_red_win_envelope.py",
               "scripts/tests/test_reason_lane.py", "scripts/tests/test_reason_publication.py", "scripts/tests/test_reason_dispatch.py", "scripts/tests/test_yc_corpus.py", "scripts/tests/test_canon_corpus.py",
@@ -169,15 +172,18 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_continuity_clock.py",
               "scripts/tests/test_worktree_sweep.py", "scripts/tests/test_service_census.py",
               "scripts/tests/test_worktree_pool.py", "scripts/tests/test_worktree_pool_bootstrap.py", "scripts/tests/test_release_receipt.py",
+              "scripts/tests/test_checkout_capacity.py",
               "scripts/tests/test_design_gate.py",
               "scripts/tests/test_file_overlap.py",
               "scripts/tests/test_remediation.py", "scripts/tests/test_revert_first.py", "scripts/tests/test_repair_order.py", "scripts/tests/test_autoscale.py", "scripts/tests/test_pr_wip.py",
               "scripts/tests/test_capacity_limit.py", "scripts/tests/test_capacity_registry.py", "scripts/tests/test_fleet_gate_emitter.py",
               "scripts/tests/test_claude_lane.py", "scripts/tests/test_issue_routing.py", "scripts/tests/test_pool_feed.py", "scripts/tests/test_release_fixtures.py",
               "scripts/tests/test_epics.py",
-              "scripts/tests/test_escalation_reconcile.py", "scripts/tests/test_board_intake.py", "scripts/tests/test_linear_sync.py", "scripts/tests/test_binding_refill.py", "scripts/tests/test_priority_admission.py", "scripts/tests/test_macos_pool.py",
+              "scripts/tests/test_ownership_history.py",
+              "scripts/tests/test_escalation_reconcile.py", "scripts/tests/test_board_intake.py", "scripts/tests/test_linear_sync.py", "scripts/tests/test_binding_refill.py", "scripts/tests/test_priority_admission.py", "scripts/tests/test_lane_claim_key.py", "scripts/tests/test_claim_admission.py", "scripts/tests/test_pr_wip_cap.py", "scripts/tests/test_macos_pool.py",
               "scripts/tests/test_backlog_rank.py", "scripts/tests/test_decompose_pass.py",
-              "scripts/tests/test_pytest_hook_names.py", "scripts/tests/test_fix_red_missing_contract.py"]
+              "scripts/tests/test_pytest_hook_names.py", "scripts/tests/test_fix_red_missing_contract.py",
+              "scripts/tests/test_preserved_locations.py"]
 # Dependencies outside scripts/lanes for source admission and HUD PROMOTION (JOV-6836).
 RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-host-git.sh", "scripts/hooks/configure-git-hooks.sh", "scripts/hooks/verify-git-hooks.sh",
                   "scripts/lib/api-quota-report.mjs", "scripts/lib/api-quota-tally.mjs",
@@ -192,7 +198,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   # Subsidy pool burn policy (floor, burn order) that codex_lane reads at runtime.
                   "apps/web/lib/ai/routing.json",
                   # Shared client layer (budgeted gh) used by the throughput sentinel.
-                  "scripts/apiclient/__init__.py", "scripts/apiclient/__main__.py", "scripts/apiclient/cache.py", "scripts/apiclient/client.py", "scripts/apiclient/contract.py", "scripts/apiclient/credentials.py", "scripts/apiclient/fake.py", "scripts/apiclient/gh.py", "scripts/apiclient/github.py", "scripts/apiclient/headers.py", "scripts/apiclient/legacy.py", "scripts/apiclient/linear.py", "scripts/apiclient/policy.py", "scripts/apiclient/store.py",
+                  "scripts/apiclient/__init__.py", "scripts/apiclient/__main__.py", "scripts/apiclient/cache.py", "scripts/apiclient/client.py", "scripts/apiclient/contract.py", "scripts/apiclient/credentials.py", "scripts/apiclient/fake.py", "scripts/apiclient/gh.py", "scripts/apiclient/github.py", "scripts/apiclient/headers.py", "scripts/apiclient/legacy.py", "scripts/apiclient/linear.py", "scripts/apiclient/policy.py", "scripts/apiclient/store.py", "scripts/tests/tim212_phase_timing.py",
                   "packages/api-client/providers.json",
                   "scripts/lib/github-rate-limit.mjs",
                   # The shipped failure-hold module uses the canonical Node client.
@@ -206,7 +212,8 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/fleet-gate/gem_gate_contract.py", "scripts/fleet-gate/summer_ci_audit.py",
                   "scripts/fleet-gate/symphony_proof_context.py", "scripts/fleet-gate/scoped_admission.py",
                   "scripts/promotion-loss-metrics.mjs", "scripts/merge-group-failure-hold.mjs",
-                  "scripts/lib/merge-group-ahead-attribution.mjs",
+                  "scripts/lib/merge-queue-ejection-reenrollment.mjs",
+                  "scripts/lib/merge-group-ahead-attribution.mjs", "scripts/lib/merge-group-evidence-read.mjs",
                   "scripts/lib/merge-group-admission.mjs",
                   "scripts/lib/source-admission-policy.mjs", "scripts/pr-fleet-rules.mjs", "scripts/lib/wins-ledger.mjs",
                   "scripts/lib/usage-ledger.mjs", "scripts/lib/usage-ledger-cursor.mjs",
@@ -3655,7 +3662,7 @@ def run_issue(host: Host, name: str, spec: dict, linear: Linear, issue: Issue) -
             elif agent.returncode != 0 and receipt.get("verdict") == "no-change":
                 # The provider never worked the issue (auth, quota, crash): its fault, not the issue's.
                 receipt.update(verdict="provider-error", reasons=[f"agent-exit:{agent.returncode}"])
-        except DiskAdmissionError as error:
+        except (DiskAdmissionError, checkout_capacity.CheckoutCapacityError) as error:
             receipt.update(verdict="disk-held", reasons=[str(error)])
         except PublicationRevoked as error:
             receipt.update(verdict="revoked", reasons=[str(error)], revocation=error.receipt)
@@ -3664,7 +3671,10 @@ def run_issue(host: Host, name: str, spec: dict, linear: Linear, issue: Issue) -
         except Exception as error:  # a broken run must still leave a receipt and free its issue
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
-            if receipt.get("verdict") in {"disk-held", "pr-readback-pending"}:
+            if checkout_capacity.enabled():
+                if finalize_gem_checkout(host.repo, worktree, receipt):
+                    sh(["git", "branch", "-D", branch], cwd=host.repo)
+            elif receipt.get("verdict") in {"disk-held", "pr-readback-pending"}:
                 preserve_repair(worktree, receipt)
             else:
                 reap_run_processes(worktree, receipt)
@@ -5253,9 +5263,9 @@ def deterministic_conflict_pass(host: Host, prs: list[dict], now: float | None =
             preserve, added = False, False
             try:
                 fetched = sh(["git", "fetch", "-q", "origin", "main", pr["headRefName"]], cwd=host.repo, timeout=600)
-                added = fetched.returncode == 0 and sh(
-                    ["git", "worktree", "add", "-q", "--detach", str(worktree), f"origin/{pr['headRefName']}"],
-                    cwd=host.repo).returncode == 0
+                if fetched.returncode == 0:
+                    add_worktree(host, ["--detach", str(worktree), f"origin/{pr['headRefName']}"], None)
+                    added = True
                 if added and sh(["git", "rev-parse", "HEAD"], cwd=worktree).stdout.strip() == pr["headRefOid"]:
                     with open(os.devnull, "a") as log:
                         guard = lambda: require_fix_target(pr, "deterministic-conflict", worktree=worktree, repair=True)
@@ -5263,8 +5273,12 @@ def deterministic_conflict_pass(host: Host, prs: list[dict], now: float | None =
                             worktree, pr["headRefName"], log, guard=guard) else "failed"
             except RepairStopped:
                 preserve, outcome = True, "target-changed"
+            except (WorktreeUnavailable, checkout_capacity.CheckoutCapacityError):
+                outcome = "checkout-unavailable"
             finally:
-                if added and not preserve:
+                if checkout_capacity.enabled():
+                    finalize_gem_checkout(host.repo, worktree, {"runId": worktree.name})
+                elif added and not preserve:
                     sh(["git", "worktree", "remove", "--force", str(worktree)], cwd=host.repo)
                 repair_lock.release()
             acted.append(pr["number"])
@@ -7528,6 +7542,22 @@ def pr_recovery_held(host: Host, pr: dict, now: float | None = None) -> bool:
     return pr_events.pr_recovery_held(host, pr, now)
 
 
+def legacy_preserved_markers(host: Host) -> list[Path]:
+    """Discover preserved runs only in real direct children of the legacy root.
+
+    This is a discovery seam, not alternate-volume authority. Refuse symlinked
+    or escaped candidates rather than silently omitting retained source.
+    """
+    root = host.state / "worktrees"
+    markers = []
+    for marker in root.glob(f"*/{disk_guard.PRESERVED_REPAIR}"):
+        parent = marker.parent
+        if parent.is_symlink() or marker.is_symlink() or parent.resolve().parent != root.resolve():
+            raise RecoveryHandoff("preserved-location-invalid", parent)
+        markers.append(marker)
+    return markers
+
+
 def held_back_issues(host: Host, now: float | None = None) -> frozenset[str]:
     """Issues no lane may claim: an unexpired handoff cooldown, or a preserved worktree that
     names the issue (in its marker, or in its canonical run directory name). run_issue would
@@ -7540,7 +7570,7 @@ def held_back_issues(host: Host, now: float | None = None) -> frozenset[str]:
     held = {identifier for identifier, row in (cooldowns if isinstance(cooldowns, dict) else {}).items()
             if isinstance(row, dict) and isinstance(row.get("until"), (int, float)) and row["until"] > now}
     held |= fleet_ledger.external_held(host.state, now)  # Lola/Hyperagent/Summer hold it: do not duplicate
-    for marker_path in (host.state / "worktrees").glob(f"*/{disk_guard.PRESERVED_REPAIR}"):
+    for marker_path in legacy_preserved_markers(host):
         try:
             marker = json.loads(marker_path.read_text())
         except (OSError, ValueError):
@@ -7570,7 +7600,7 @@ def preserved_run(host: Host, *, pr=None, issue=None):
         if isinstance(row, dict):
             discovery_rows.append(row)
     matches = []
-    for marker_path in root.glob(f"*/{disk_guard.PRESERVED_REPAIR}"):
+    for marker_path in legacy_preserved_markers(host):
         try:
             marker = json.loads(marker_path.read_text())
             if not isinstance(marker, dict):
@@ -7851,6 +7881,8 @@ def archive_unresumable_preserved(host: Host, path: Path, reason: str, *, observ
     index, so the checkout's own index and the shared stash are untouched), stored at
     refs/jovie-preserved/<run>. Returns the ref, or None when anything is unproven: then the
     checkout stays preserved and the handoff stands."""
+    if checkout_capacity.enabled():
+        return None  # The operator owns disposal of pre-rollout worktrees on Gem.
     root = (host.state / "worktrees").resolve()
     marker_path = path / disk_guard.PRESERVED_REPAIR
     if reason not in UNRESUMABLE_PRESERVED or path.resolve().parent != root or not marker_path.exists():
@@ -7933,10 +7965,13 @@ def end_abandoned_attempt(host: Host, opened: dict, error: BaseException) -> dic
     """
     if not opened:
         return None
+    canceled = isinstance(error, RunStopped)
     try:
         return execution_attempt.finish(
-            host.state / "runs" / "execution-attempts.jsonl", opened["ident"], opened["fence"], "failed_unknown",
-            {"failureClass": "harness_crash", "failureFingerprint": execution_attempt.digest([type(error).__name__]),
+            host.state / "runs" / "execution-attempts.jsonl", opened["ident"], opened["fence"],
+            "canceled" if canceled else "failed_unknown",
+            {"failureClass": "repair_canceled" if canceled else "harness_crash",
+             "failureFingerprint": execution_attempt.digest([type(error).__name__]),
              "evidenceDigest": execution_attempt.digest(f"{type(error).__name__}:{error}"[:300]),
              "costs": {}, "dependencies": []}, coordination=opened["coordination"])
     except Exception:
@@ -8075,6 +8110,7 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
     if preserved:
         worktree, prior = preserved
         receipt.update(worktree=str(worktree), resumedFrom=prior["runId"])
+    execution_failed = False
     with open(runs / f"{run_id}.log", "w") as log:
         try:
             unreadable = [0]  # consecutive unavailable reads while the agent runs
@@ -8244,14 +8280,18 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
         except RecoveryHandoff as error:
             receipt.update(verdict="recovery-handoff", reasons=[str(error)], recovery=error.evidence)
         except subprocess.TimeoutExpired:
+            execution_failed = True
             receipt.update(verdict="failed", reasons=["timeout"])
         except WorktreeUnavailable as error:
             # Usually the PR merged or closed between listing and this run: nothing to fix.
             receipt.update(verdict="skipped", reasons=[f"worktree-unavailable:{error}"[:300]])
         except Exception as error:
+            execution_failed = True
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
-            if preserved:
+            if checkout_capacity.enabled():
+                finalize_gem_checkout(host.repo, worktree, receipt)
+            elif preserved:
                 if not retire_completed_repair(host, worktree, receipt):
                     preserve_repair(worktree, receipt)
             elif receipt.get("verdict") in INTERRUPTED_VERDICTS:
@@ -8274,13 +8314,38 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
     # Preserve the existing bounded recovery envelope and repeated-failure fingerprint.
     target_unavailable = (receipt.get("verdict") == "reconcile-unavailable"
                           and receipt.get("cancellation", {}).get("reason") == "target-state-unavailable")
+    preserved_queue_pause = False
+    cancellation = receipt.get("cancellation", {})
+    if (receipt.get("verdict") == "cancelled" and cancellation.get("reason") == "target-pr-queued"
+            and cancellation.get("observedState") == "OPEN" and cancellation.get("observedHead") == pr["headRefOid"]):
+        try:
+            marker = maintenance_json(worktree / disk_guard.PRESERVED_REPAIR, limit=16384)
+            preserved_queue_pause = (
+                isinstance(marker, dict)
+                and marker.get("schema") == "jovie-preserved-repair/v1"
+                and marker.get("runId") == run_id
+                and marker.get("pr") == pr["number"]
+                and marker.get("headBefore") == pr["headRefOid"]
+            )
+        except (OSError, ValueError, TypeError):
+            preserved_queue_pause = False
+    if pushed:
+        result, failure_class = "succeeded", None
+    elif preserved_queue_pause:
+        result, failure_class = "failed_known", "repair_queue_paused"
+    elif receipt.get("verdict") in ("cancelled", "revoked"):
+        result, failure_class = "canceled", "repair_canceled"
+    elif execution_failed:
+        result, failure_class = "failed_known", "repair_execution_failed"
+    else:
+        result, failure_class = "failed_known", "target_state_unavailable" if target_unavailable else "repair_incomplete"
     evidence = {"before": pr["headRefOid"], "after": receipt.get("headAfter")}
     if target_unavailable:
         evidence["targetObservation"] = {key: receipt["cancellation"].get(key)
                                        for key in ("reason", "stage", "observedState")}
     receipt["execution"] = execution_attempt.finish(
-        runs / "execution-attempts.jsonl", ident, claimed["fencingToken"], "succeeded" if pushed else "failed_known",
-        {"failureClass": None if pushed else "target_state_unavailable" if target_unavailable else "repair_incomplete",
+        runs / "execution-attempts.jsonl", ident, claimed["fencingToken"], result,
+        {"failureClass": failure_class,
          "failureFingerprint": None if pushed else execution_attempt.digest(receipt.get("reasons", ["no-head-change"])),
          "evidenceDigest": execution_attempt.digest(evidence),
          "costs": {"apiCalls": 1}, "mutationsPerformed": ["source_push"] if pushed else [],
@@ -8370,8 +8435,11 @@ def _adopt_pr(host: Host, name: str, pr: dict, claim: GateClaim, *, sensitive: b
         except Exception as error:
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
-            reap_run_processes(worktree, receipt)
-            remove_worktree(host, worktree)
+            if checkout_capacity.enabled():
+                finalize_gem_checkout(host.repo, worktree, receipt)
+            else:
+                reap_run_processes(worktree, receipt)
+                remove_worktree(host, worktree)
     receipt["endedAt"] = now_iso()
     receipt["result"] = {"verdict": receipt.get("verdict"), "commit": receipt.get("headSha"),
                          "pr": receipt.get("pr")}
@@ -9693,10 +9761,6 @@ def worker_with_slot(host: Host, name: str, spec: dict, slot: Locked, *, mainten
             linear_optional(sweep_lane_prs, host, name, linear)
         if local and not (red or adopt or labeled):
             publish_exhausted_repairs(host, name, candidates)
-            try:
-                sweep_execution_statuses(host)
-            except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
-                pass  # Retried on the next idle pass; it never blocks new work.
         budget = None if red or adopt or labeled or maintenance_only else read_new_issue_budget(name, host.base_slots(name, spec.get("slots", 1)))
         blocked = budget is not None and not budget["allowed"]
         in_flight = None if red or adopt or blocked or labeled or maintenance_only else in_flight_issues()
@@ -10040,7 +10104,13 @@ def run_doctor(host: Host) -> int:
     try:
         if not lock.held:
             return 0
-        doctor.run(host, sys.modules[__name__], codex_lane_module())
+        try:
+            doctor.run(host, sys.modules[__name__], codex_lane_module())
+        finally:
+            try:
+                sweep_execution_statuses(host)
+            except Exception as error:
+                print(f"execution status sweep failed: {type(error).__name__}", file=sys.stderr)
         return 0
     finally:
         lock.release()
@@ -10049,6 +10119,8 @@ def run_doctor(host: Host) -> int:
 def dispatch(host: Host) -> int:
     lifecycle.HEARTBEAT = host.state / "tick-heartbeat"
     lifecycle.beat()
+    if checkout_capacity.enabled():
+        host_maintenance(host, lambda current: checkout_recovery.reconcile_interrupted(current.state))
     try:
         spawn_doctor_if_stale(host)
     except Exception:  # a doctor that cannot start never blocks dispatch
@@ -10346,89 +10418,24 @@ class WorktreeUnavailable(Exception):
 
 
 def add_worktree(host: Host, args: list[str], log) -> None:
+    checkout_capacity.reserve(host.repo, Path(args[-2]))
     added = sh(["git", "worktree", "add", "-q", *args], cwd=host.repo, log=log)
     if added.returncode != 0:
-        raise WorktreeUnavailable((added.stderr or f"git exit {added.returncode}").strip()[:200])
+        raise WorktreeUnavailable((getattr(added, "stderr", None) or f"git exit {added.returncode}").strip()[:200])
 
 
-def record_worktree_disposition(host: Host, worktree: Path, verdict: str, reason: str | None = None) -> None:
-    """Receipt for every cleanup decision — the journal is the audit, not the act."""
-    try:
-        runs = host.state / "runs"
-        runs.mkdir(parents=True, exist_ok=True)
-        with open(runs / "worktree-removals.jsonl", "a") as out:
-            out.write(json.dumps({"schema": "jovie-worktree-removal/v1", "worktree": str(worktree),
-                                  "verdict": verdict, "reason": reason, "owner": HOST,
-                                  "at": now_iso()}) + "\n")
-    except OSError:
-        pass
+def finalize_gem_checkout(repo: Path, worktree: Path, receipt: dict) -> bool:
+    return checkout_recovery.finalize_gem_checkout(THIS, repo, worktree, receipt)
 
 
 def remove_worktree(host: Host, worktree: Path) -> bool:
-    """True only when clean, published source retired; retained work keeps its branch."""
-    if not worktree.exists() or (worktree / disk_guard.PRESERVED_REPAIR).exists():
-        return False
-    # A maintenance child started before this config was in effect still holds
-    # index.lock. Wait for it to leave; do not treat that writer as unpublished source.
-    git_housekeeping.quiesce(worktree)
-    busy = worktree_busy(worktree)
-    if busy:
-        record_worktree_disposition(host, worktree, "preserved", busy)
-        preserve_repair(worktree, {"runId": worktree.name, "reasons": [f"cleanup-not-idle:{busy}"]})
-        return False
-    status = sh(["git", "status", "--porcelain", *disk_guard.SOURCE_PATHSPEC], cwd=worktree)
-    if status.returncode or status.stdout.strip():
-        record_worktree_disposition(host, worktree, "preserved", "source-unverified")
-        preserve_repair(worktree, {"runId": worktree.name, "reasons": ["cleanup-source-unverified"]})
-        return False
-    reason = "publication-unverified"
-    try:
-        # Local refs (including HEAD itself) are not publication. Refresh every
-        # origin branch atomically and prune deleted refs before trusting ancestry.
-        fetched = sh(["git", "fetch", "-q", "--atomic", "--prune", "--no-tags",
-                      "--no-recurse-submodules", "origin", "+refs/heads/*:refs/remotes/origin/*"],
-                     cwd=worktree, timeout=30)
-        head = (sh(["git", "rev-parse", "--verify", "HEAD"], cwd=worktree, timeout=30)
-                if fetched.returncode == 0 else None)
-        unpushed = (sh(["git", "rev-list", "--count", head.stdout.strip(), "--not", "--remotes=origin"],
-                       cwd=worktree, timeout=30)
-                    if head is not None and head.returncode == 0 and head.stdout.strip() else None)
-        if unpushed is not None and unpushed.returncode == 0:
-            count = unpushed.stdout.strip()
-            if count == "0":
-                reason = None
-            elif count.isdecimal():
-                reason = "unpublished-work"
-    except (OSError, subprocess.SubprocessError):
-        pass  # unknown publication is never permission to destroy source
-    if reason:
-        record_worktree_disposition(host, worktree, "preserved", reason)
-        preserve_repair(worktree, {"runId": worktree.name, "reasons": [f"cleanup-{reason}"]})
-        return False
-    # The origin read may have taken time; recheck live ownership and source.
-    git_housekeeping.quiesce(worktree)
-    busy = worktree_busy(worktree)
-    status = sh(["git", "status", "--porcelain", *disk_guard.SOURCE_PATHSPEC], cwd=worktree)
-    current_head = sh(["git", "rev-parse", "--verify", "HEAD"], cwd=worktree, timeout=30)
-    if (busy or status.returncode or status.stdout.strip() or current_head.returncode or
-            current_head.stdout.strip() != head.stdout.strip()):
-        reason = f"cleanup-not-idle:{busy}" if busy else "cleanup-source-unverified"
-        record_worktree_disposition(host, worktree, "preserved", reason)
-        preserve_repair(worktree, {"runId": worktree.name, "reasons": [reason]})
-        return False
-    # Proven clean and published: hand it to the next run installed, instead of spending
-    # minutes deleting ~230k node_modules files (JOV-7723).
-    slot = worktree_pool.recycle(host.repo, worktree)
-    record_worktree_disposition(host, worktree, "recycled" if slot else "removed", slot)
-    if not slot:
-        removed, _error = git_housekeeping.remove_linked_worktree(
-            lambda args: sh(["git", *args], cwd=host.repo, timeout=120), worktree)
-        return removed
-    return True
+    return checkout_recovery.remove_worktree(THIS, host, worktree)
 
 
 def prune_worktrees(host: Host, max_age_s: int = 6 * 3600) -> None:
     """Garbage-collect worktrees a crashed worker left behind; never touch young ones."""
+    if checkout_capacity.enabled():
+        return  # Durable permits own new work; older work needs exact approval.
     root = host.state / "worktrees"
     if not root.exists():
         return
@@ -11143,6 +11150,12 @@ def mesh_dependency_roots(host: Host, source_root: Path | None = None) -> list[P
     # mesh pins remain compatible; only the compiler may admit that fallback.
     candidates = ([host.repo] if host_installed else []) + installed_slots
     matching = [root for root in candidates if restored_for_source(root)]
+    if checkout_capacity.enabled() and source_lock is not None:
+        cache = checkout_capacity.release_dependency_root(source_lock)
+        # A filtered pnpm install can have a distinct virtual-store lock. The
+        # compiler verifies the pinned package, snapshot, binary and exports.
+        if cache is not None and installed(cache):
+            matching.insert(0, cache)
     return matching + [root for root in candidates if root not in matching]
 
 

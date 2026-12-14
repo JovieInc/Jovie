@@ -29,10 +29,12 @@ concurrency:
 
 jobs:
   sweep:
+    if: github.ref == 'refs/heads/main'
     name: File returning remediation issues
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      id-token: write
       actions: read
       contents: read
       pull-requests: read
@@ -49,6 +51,13 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         with:
           node-version-file: .nvmrc
+
+      - name: Resolve dry run
+        id: mode
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: printf 'dry_run=%s\n' "$DRY_RUN" >> "$GITHUB_OUTPUT"
 
       - name: Generate cross-repository read token
         id: github-read-token
@@ -78,11 +87,6 @@ jobs:
           path: ops-private
           sparse-checkout: jovie-private
           persist-credentials: false
-
-      - name: Resolve dry run
-        id: mode
-        if: github.event_name == 'workflow_dispatch'
-        run: echo "dry_run=${{ inputs.dry_run }}" >> "$GITHUB_OUTPUT"
 
       - name: Install whois
         run: command -v whois >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq whois)
@@ -228,6 +232,14 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then flag=--dry-run; fi
           node scripts/invariants/screen-audit.mjs --artifacts "$EVIDENCE_DIR" \
             --out "$RUNNER_TEMP/screen-audit.json" --file $flag
+
+      - name: Check delivery of off-main merges
+        if: ${{ !cancelled() && steps.github-read-token.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.github-read-token.outputs.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: node scripts/phantom-merges.mjs
 
   # Time bombs: a test that reads the real clock against a fixed fixture date
   # turns main red the moment that date passes (2026-10-13 00:00Z,

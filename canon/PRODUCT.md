@@ -10,12 +10,15 @@ Features, polish, experiments, and roadmap items are valid only insofar as they 
 
 ---
 
-## Current homepage MVP
+## Current product priority
 
-EVENT: JOV-5885 under JOV-5881 scopes `/` to `youtube-artist-closed-loop-mvp-v1`.
-[The scoped brief](../docs/marketing/YOUTUBE_ARTIST_MVP.md) owns the YouTube artist
-promise, four capabilities, and evidence limits. Atoms stay; machine surface
-certification precedes deployed Tim Taste. Source checks prove neither.
+See the [JOV-9709 offer record](https://linear.app/jovie/issue/JOV-9709/single-source-offer-record-pricing-and-plan-display-as-audited-data).
+
+## Artist-profile homepage
+
+See the [homepage recipe](../docs/marketing/RECIPE_CATALOG.md#recipe-homepage)
+for the artist-profile homepage brief. The [YouTube artist MVP brief](../docs/marketing/YOUTUBE_ARTIST_MVP.md)
+covers the YouTube solution page.
 
 ## Product Goal
 
@@ -69,15 +72,11 @@ If these fields cannot be answered, the next product task is evidence gathering.
 
 ---
 
-## YouTube first; APIs/MCPs are a core product line
+## APIs and MCPs are a core product line
 
 **EVENT:** Tim White's September 3, 2026 lock ([JOV-5891](https://linear.app/jovie/issue/JOV-5891))
 makes APIs/MCPs a core Jovie product line serving the same artist outcome.
-The #1 priority remains `youtube-artist-closed-loop-mvp-v1`
-([JOV-5881](https://linear.app/jovie/issue/JOV-5881)): regularly uploading music
-artists connect a YouTube channel, improve titles/descriptions/thumbnails, and
-insert Jovie links. Use official APIs only. The homepage stays person-first
-“Find me”; this line does not turn it into a waitlist or API-docs entry point.
+Use official APIs only. The homepage stays person-first with “Find me”.
 
 Continue the existing agent-native, MCP action, API/CLI, connector-directory,
 and Tim-channel dogfood workstream. The API and CLI share the MCP contract;
@@ -133,6 +132,8 @@ Machine enforcement: [`JOV-INV-012`](./invariants.jsonl).
 ---
 
 ## Opinions: outcomes over knobs
+
+See [what we will do](./TRUTH.md#what-we-will-do) for the canonical decision rule.
 
 Founder intent (Tim White, 2026-09-26): get the ask, deliver the outcome.
 
@@ -215,22 +216,39 @@ possible in terms of DS and IA."
   One-click answers execute immediately with a five-second undo. Ovie Home is
   dashboard-dense on a MacBook Pro.
 
-### One Ovie: web, shared shell, no native Ovie (founder decision, 2026-10-28)
+### One Ovie: one deploy, many clients
 
 **EVENT:** Tim White, 2026-10-28: "The native Ovie Mac app shouldn't exist. That
 was a failure of agents creating multiple versions of Ovie. Just as Jovie runs
 my closed-loop creator career, Ovie should run my closed-loop company, with
 Jovie also run from Ovie, with as much parity as possible."
 
-- Exactly one Ovie exists: the web Ovie in the Jovie monorepo at `/app/ov`, on
-  the shared Jovie/Ovie shell. Packaged doors (Electron) and the office wall
-  (a Chrome kiosk window) only load that URL.
-- No native Ovie: no Swift, SwiftUI, AppKit or separate-repo Ovie. The
-  `JovieInc/ovie` repository is archived and removed from the Symphony and
-  gem registries. Unique capabilities move into web Ovie via issues, never a
-  second implementation.
+**AMENDED** Tim White, 2026-12-10: one Ovie *deploy*, many Ovie *clients*. The
+2026-10-28 EVENT ruled out several competing Ovies; it did not rule out a
+native client of the one Ovie. Each app that touches Ovie declares its role
+(`deploy`, `door` or `client`) in `canon/product-surfaces.json`.
+
+- Exactly one Ovie deploy exists: the web Ovie in the Jovie monorepo at
+  `/app/ov`, on the shared Jovie/Ovie shell. Packaged doors (Electron) and the
+  office wall (a Chrome kiosk window) only load that URL.
+- [JOV-16905](https://linear.app/jovie/issue/JOV-16905) authorizes separate
+  private Mac and iOS launch entries for the existing Ovie deploy. Installed
+  entries load the same hosted shell and use its server authorization. A signed
+  envelope requires its own product identity and release review. Public Ovie
+  distribution and client-side execution bridges are out of scope.
+- A client with its own native surface is permitted when it (i) declares the
+  `client` Ovie role in `canon/product-surfaces.json`, (ii) loads the Ovie
+  deploy at `/app/ov` rather than a second backend, and (iii) uses that deploy's
+  server authorization. Permitted is not required: a client earns nothing by
+  existing, and native parity with Jovie is the bar.
+- A second deploy, a second worker queue and a second repo remain prohibited.
+  The `JovieInc/ovie` repository is archived and removed from the Symphony and
+  gem registries. Unique capabilities move into the one Ovie deploy via issues,
+  never a second implementation.
 - Guard: `canon/product-surfaces.json` and `pnpm run surfaces:check` (see
-  `canon/ENGINEERING.md`, "One surface per product").
+  `canon/ENGINEERING.md`, "One surface per product"). The guard reads behaviour,
+  not paths: any app that renders or routes Ovie must declare an `ovie` role,
+  wherever it lives.
 
 ### Dogfood Jovie with the founder's own careers (founder decision, 2026-10-28)
 

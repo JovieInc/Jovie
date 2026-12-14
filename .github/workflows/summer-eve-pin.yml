@@ -5,20 +5,16 @@ name: Summer Eve identity check
 # clock-class: upstream-advisory
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: A read-only schedule reads public Summer identity and, when SUMMER_PIN_CHECK_VERCEL_TOKEN is present, one Vercel deployment readback. It does not mutate GitHub or Vercel.
+# necessary-trust-boundary: A read-only schedule reads Summer identity using GitHub OIDC and, when SUMMER_PIN_CHECK_VERCEL_TOKEN is present, one Vercel deployment readback. It does not mutate GitHub or Vercel.
 # removal-trigger: Remove this schedule when the production release gate performs the same source-bound Summer identity check.
 
 on:
   workflow_dispatch:
   schedule:
-    # Hourly: summer.jov.ie deploys from JovieInc/summer-config, which sends
-    # this repository no event, so the identity readback needs a clock. A
-    # Summer identity regression is advisory (no Jovie traffic depends on the
-    # hourly result), so */30 bought nothing an hour does not.
-    - cron: '17 * * * *'
-  # Every PR runs only the cheap pin guard. The identity readback boots a second
-  # runner only when the PR touches the Summer bridge (one job instead of two on
-  # ~440 PR events/day).
+    # JOV-17080: one daily advisory identity request. summer-config does not
+    # send this repository a deploy event. Manual checks remain available.
+    - cron: '17 7 * * *'
+  # PRs run the pin guard. Trusted main-branch jobs verify live identity.
   pull_request:
 
 permissions:
@@ -29,6 +25,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  prod-pause:
+    if: ${{ github.event_name != 'pull_request' }}
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   guard:
     name: Reject Summer deployment pins
     runs-on: ubuntu-latest
@@ -71,9 +75,18 @@ jobs:
 
   check:
     name: Check production Summer identity
-    needs: guard
+    needs: [prod-pause, guard]
     # A red pin guard must not hide an identity regression on the schedule.
-    if: ${{ always() && needs.guard.outputs.identity == 'true' }}
+    if: >-
+      ${{ always() &&
+      needs.guard.outputs.identity == 'true' &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      needs.prod-pause.result == 'success' &&
+      needs.prod-pause.outputs.skip_prod_http == 'false' }}
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

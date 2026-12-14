@@ -105,6 +105,34 @@ describe('PublicPageShell', () => {
     );
   });
 
+  it('renders preFooter chrome between main and the marketing footer', () => {
+    const { container } = render(
+      <PublicPageShell preFooter={<p data-testid='pre-footer'>Updates</p>}>
+        <p>route content</p>
+      </PublicPageShell>
+    );
+    const main = document.getElementById('main-content');
+    const preFooter = screen.getByTestId('pre-footer');
+    const footer = screen.getByTestId('marketing-footer');
+    expect(main).toContainElement(screen.getByText('route content'));
+    expect(main).not.toContainElement(preFooter);
+    expect(container.firstElementChild).toContainElement(preFooter);
+    expect(
+      Array.from(container.firstElementChild?.children ?? []).indexOf(
+        main as Element
+      )
+    ).toBeLessThan(
+      Array.from(container.firstElementChild?.children ?? []).indexOf(
+        preFooter.parentElement === container.firstElementChild
+          ? preFooter
+          : (preFooter.parentElement as Element)
+      )
+    );
+    expect(footer.compareDocumentPosition(preFooter)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING
+    );
+  });
+
   it('renders standalone contract markers for the active route', () => {
     const { container } = render(<MarketingPageContractMarkers />);
     const homepageContract = MARKETING_PAGE_CONTRACTS['(home)/page.tsx'];
@@ -278,17 +306,20 @@ describe('PublicPageShell', () => {
     pathnameRef.current = '/';
   });
 
-  it('renders the skip-to-content link by default and can disable it', () => {
+  it('provides a focusable destination when the skip link is enabled', () => {
     const { unmount } = render(<PublicPageShell>body</PublicPageShell>);
     expect(
       screen.getByRole('link', { name: 'Skip to content' })
-    ).toBeInTheDocument();
+    ).toHaveAttribute('href', '#main-content');
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+    expect(screen.getByRole('main')).toHaveAttribute('tabindex', '-1');
     unmount();
 
     render(<PublicPageShell skipToContent={false}>body</PublicPageShell>);
     expect(
       screen.queryByRole('link', { name: 'Skip to content' })
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).not.toHaveAttribute('tabindex');
   });
 });
 

@@ -77,6 +77,7 @@ export function chooseBackend({
 
 /** Gem's exit code (EX_TEMPFAIL) when every remote slot stayed busy past the queue limit: infra, not a verdict. */
 export const SLOTS_BUSY_EXIT = 75;
+export const ACTIONS_TRANSPORT_DEFERRED_EXIT = 76;
 /** Default seconds the hook waits for a Gem slot before handing off to hosted runners. */
 export const DEFAULT_GEM_QUEUE_MAX_SEC = 90;
 
@@ -87,6 +88,16 @@ export const DEFAULT_GEM_QUEUE_MAX_SEC = 90;
  */
 export function isBackendUnavailable(code) {
   return code === 127 || code === 255 || code === SLOTS_BUSY_EXIT;
+}
+
+export function prepushDisposition(backend, result) {
+  if (result.code === 0) return 'pass';
+  if (backend === 'actions' && result.code === SLOTS_BUSY_EXIT)
+    return 'github-quota-deferred';
+  if (backend === 'actions' && result.code === ACTIONS_TRANSPORT_DEFERRED_EXIT)
+    return 'github-transport-deferred';
+  if (isBackendUnavailable(result.code)) return 'unavailable';
+  return isInfraTimeout(result) ? 'timeout' : 'red';
 }
 
 /** Seconds to queue for a Gem slot; JOVIE_PREPUSH_GEM_QUEUE_MAX_SEC=0 waits forever. */

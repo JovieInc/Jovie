@@ -17,6 +17,7 @@ struct MacApprovalsClient: Sendable {
     let title: String
     let recommendation: String
     let protectedScreenshotPath: String?
+    let hasProtectedDesignFrame: Bool?
     let availableDecisions: [MacApprovalDecision]?
   }
 
@@ -80,7 +81,14 @@ struct MacApprovalsClient: Sendable {
     let cards = try envelope.items.map { item in
       guard item.contract == contract, item.workspace == workspace, item.state == "open",
             !item.id.isEmpty, !item.revision.isEmpty else { throw APIClientError.invalidResponse }
-      let path = workspace == .ovie ? Self.protectedEvidencePath(item.protectedScreenshotPath) : nil
+      let path: String?
+      if workspace == .ovie {
+        path = item.hasProtectedDesignFrame == true
+          ? Self.designFramePath(cardID: item.id, revision: item.revision)
+          : Self.protectedEvidencePath(item.protectedScreenshotPath)
+      } else {
+        path = nil
+      }
       return MacApprovalPreviewCard(
         id: item.id, question: item.title, recommendation: item.recommendation,
         evidenceRevision: path.map { _ in item.revision }, evidencePath: path,
@@ -139,11 +147,29 @@ struct MacApprovalsClient: Sendable {
     return value
   }
 
-  func evidence(for key: MacApprovalEvidenceKey) async throws -> Data {
-    guard key.workspace == .ovie, let path = Self.protectedEvidencePath(key.path) else {
+  private static func designFramePath(cardID: String, revision: String) -> String? {
+    guard UUID(uuidString: cardID) != nil,
+          revision.wholeMatch(of: /[a-f0-9]{32}/) != nil else { return nil }
+    return "/api/mobile/v1/approvals/\(cardID)/evidence"
+  }
+
+  static func evidenceURL(baseURL: URL, key: MacApprovalEvidenceKey) throws -> URL {
+    guard key.workspace == .ovie, let path = key.path else {
       throw APIClientError.invalidResponse
     }
-    return try await read(baseURL.appending(path: path), accepting: "image/png, image/jpeg", canExpireSession: false)
+    if path == designFramePath(cardID: key.cardID, revision: key.revision) {
+      return baseURL.appending(path: path).appending(queryItems: [
+        .init(name: "workspace", value: key.workspace.rawValue),
+        .init(name: "revision", value: key.revision)
+      ])
+    }
+    guard protectedEvidencePath(path) != nil else { throw APIClientError.invalidResponse }
+    return baseURL.appending(path: path)
+  }
+
+  func evidence(for key: MacApprovalEvidenceKey) async throws -> Data {
+    let url = try Self.evidenceURL(baseURL: baseURL, key: key)
+    return try await read(url, accepting: "image/png, image/jpeg", canExpireSession: false)
   }
 
   private func read(

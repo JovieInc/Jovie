@@ -74,4 +74,4 @@ rules for the same class.
 - Demote or delete a rule at a false-positive rate > 2% or when it has not
   matched across two consecutive quarterly prunes.
 - Encoded checks are deterministic patterns only — never an AI-taste merge
-  gate. Pen-first Tim taste approvals are unchanged.
+  gate. Tim taste on encoded findings stays human; Pen is optional reference.

@@ -166,6 +166,11 @@ export function WorkInspectorActions({
     asset.linkedReleaseId ?? asset.id
   );
 
+  const showFaceApprovals =
+    (asset.itemKind ?? 'release') === 'release' &&
+    asset.releaseType === 'music_video' &&
+    asset.lifecycleStatus !== 'archived';
+
   const handleSharePage = useCallback(async () => {
     if (!pageUrl) {
       toast.error('No public page to share yet');
@@ -214,6 +219,14 @@ export function WorkInspectorActions({
             ) : (
               'Review & Publish'
             )}
+          </Button>
+        ) : null}
+
+        {showFaceApprovals ? (
+          <Button asChild variant='secondary' size='sm'>
+            <Link href={`${launchWorkspaceHref}#release-face-approvals-title`}>
+              Face Approvals
+            </Link>
           </Button>
         ) : null}
 

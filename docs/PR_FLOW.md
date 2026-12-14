@@ -156,6 +156,10 @@ Rules:
   contexts as the source PR. Main reuses an exact successful merge-group SHA;
   direct/admin main commits fail closed on the current run's fallback contract
   before production promotion.
+- **Workflow topology and receipt inventories run before enqueue.** The
+  existing source `control-contracts` lane runs the ci-fast structural runner
+  and release-trigger contracts on every new head. Use that shared suite for
+  changes to queue-job dependencies; keep combined-tree qualification separate.
 
 ### Does my change need the heavy lane, a preview, or taste approval?
 
@@ -347,6 +351,11 @@ each plane as separate evidence, never as a reason to repeat the mutation.
 
 ## 4. Taste: advisory, not a gate
 
+- `Product Screenshots / Generate Screenshots` reports failures in fleet
+  receipts and the screenshot workflow's own outcome monitoring. Its combined
+  verdict must not block `production-web` or raise a release-blocker alert.
+  Route screenshot certification repairs to `ratchet: JOV-14485`; keep the
+  required profile browser and viewport checks and release authority separate.
 - Taste-touching changes (design / UX / copy) get classified as `taste-required`
   by the taste classifier, which applies the `llm-review` label and posts a
   comment. The PR **ships autonomously** — taste does not block merge.
@@ -412,8 +421,12 @@ existed. Contract:
 2. Fast source CI on every push.
    Per-PR concurrency cancels superseded runs.
    `Exact-head Coverage` runs V8 coverage and the 60% changed-line ratchet on
-   web-impacting source heads without repository secrets; the native queue
-   repeats it on the synthetic combined head and must finish inside the
+   web-impacting source heads without repository secrets. PR Source Validation
+   runs at most 128 affected test files, prioritizing direct references, and
+   records any deferral in the log and job summary. The cap does not reduce
+   the changed lines checked or lower the threshold. Full-suite coverage
+   remains on main/nightly; the native queue repeats the uncapped affected
+   check on the synthetic combined head and must finish inside the
    current merge-queue check budget (30 minutes, live readback 2026-10-29).
    Non-web heads emit an explicit
    non-applicable receipt. Nightly retains the global risk-surface debt check,
@@ -486,6 +499,17 @@ node scripts/lib/source-admission-policy.mjs --body-file /tmp/pr-body.md --title
 The existing native-admission path checks current PR text again before landing.
 That later check cannot undo status changes caused by an earlier publication;
 inspect Linear's actual Related/Resolves relationship when repairing old links.
+
+**Repair titles need red-before-green.** A title starting with `fix:` (or a checked bug-fix box) fails Fleet Rules Evidence, which fails the first Source Validation run, unless the body contains:
+
+```markdown
+## Red-before-green
+
+- Failing command: `<cmd>`
+- Failing run (before fix): <https://github.com/JovieInc/Jovie/actions/runs/ID>
+```
+
+Not a repair? Use `chore`/`ci`/`docs`/`refactor`. `pnpm preflight:changed --body-file` catches this before push; the git hook cannot, because the body is not in the commit.
 
 1. **Small + focused**, targeting `main`. Dependent? Use the native GitHub
    retarget/rebase sequence in [`pr-stacking.md`](../.claude/rules/pr-stacking.md).

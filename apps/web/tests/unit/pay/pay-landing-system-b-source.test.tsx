@@ -152,7 +152,7 @@ describe('pay landing System B source contract', () => {
   });
 });
 
-describe('bare icons and sr-only step labels', () => {
+describe('quiet feature surfaces (JOV-17137)', () => {
   it('renders the steps as an ordered list with non-visible step counts', () => {
     const { container } = render(<PayLanding />);
 
@@ -164,15 +164,28 @@ describe('bare icons and sr-only step labels', () => {
     expect(counts).toEqual(['Step 1', 'Step 2', 'Step 3']);
   });
 
-  it('draws icons bare and hidden from assistive tech, with no tile wrapper', () => {
+  it('keeps PayLanding free of decorative icon glyphs and tile wrappers', async () => {
+    const source = await readFile(sourcePath, 'utf8');
+
+    expect(source).not.toContain("from 'lucide-react'");
+    expect(source).not.toMatch(/flex h-1[01] w-1[01]/);
+    expect(source).not.toMatch(/<step\.icon|<benefit\.icon|<uc\.icon/);
+  });
+
+  it('renders use cases as a text list without icon tiles', () => {
     const { container } = render(<PayLanding />);
 
-    const icons = container.querySelectorAll('li svg, svg.h-5.w-5');
-    expect(icons.length).toBeGreaterThan(0);
-    for (const icon of Array.from(icons)) {
-      expect(icon).toHaveAttribute('aria-hidden', 'true');
-    }
-    expect(container.querySelector('.h-11.w-11')).toBeNull();
+    const useCases = container.querySelector(
+      '[data-marketing-occurrence="use-cases"]'
+    );
+    expect(useCases).not.toBeNull();
+    expect(useCases?.querySelectorAll('svg')).toHaveLength(0);
+    expect(useCases?.querySelectorAll('.homepage-surface-card')).toHaveLength(
+      0
+    );
+    expect(
+      within(useCases as HTMLElement).getByText('Market stalls')
+    ).toBeInTheDocument();
   });
 });
 

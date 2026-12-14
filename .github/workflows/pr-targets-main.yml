@@ -27,7 +27,7 @@ concurrency:
 jobs:
   pr-targets-main:
     name: PR targets main
-    runs-on: ${{ github.event_name == 'merge_group' && vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || fromJSON(vars.RUNNER_CONTROL_PLANE || '"ubuntu-latest"') }}
+    runs-on: ${{ github.event_name == 'merge_group' && vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-24.04' }}
     timeout-minutes: 2
     steps:
       - name: Refuse any base other than main
@@ -60,6 +60,14 @@ jobs:
               throw new Error('PR source identity changed or current metadata is incomplete');
             }
             if (live.base.ref !== 'main') {
-              throw new Error('PRs must target main. Retarget the pull request base to main, fetch origin/main, and rebase.');
+              if (live.draft !== true) {
+                throw new Error(
+                  'PRs with a non-main base must stay draft until unstacked onto main (JOV-INV-020).'
+                );
+              }
+              core.info(
+                `PR #${live.number} is a draft stack child on ${live.base.ref}; Draft stack policy enforces contract and depth`
+              );
+              return;
             }
             core.info(`PR #${live.number} targets main at ${live.head.sha}`);

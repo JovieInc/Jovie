@@ -69,8 +69,6 @@ web.artist-notifications|web|marketing-artist-notifications|apps/web/app/(market
 web.voice|web|marketing-voice|apps/web/app/(marketing)/voice/page.tsx|desktop,mobile
 web.instant-merch|web|marketing-instant-merch|apps/web/app/(marketing)/instant-merch/|desktop,mobile
 web.youtube-thumbnails|web|marketing-youtube-thumbnails|apps/web/app/(marketing)/youtube-thumbnails/|desktop,mobile
-web.demo-video|web|marketing-demo-video|apps/web/app/(marketing)/demo/video/page.tsx|desktop,mobile
-web.demovideo|web|marketing-demovideo|apps/web/app/(marketing)/demovideo/page.tsx|desktop,mobile
 web.demo-book-landing|web|demo-book-landing|apps/web/app/demo/book-landing/page.tsx|desktop,mobile
 web.waitlist-invite|web|marketing-waitlist-invite|apps/web/app/waitlist/invite/page.tsx|desktop,mobile
 web.legal-shell|web|legal-shell|apps/web/app/(dynamic)/legal/layout.tsx|desktop,mobile
@@ -109,7 +107,7 @@ web.smartlink-sounds|web|release-landing|apps/web/app/[username]/[slug]/sounds/p
 web.smartlink-track|web|release-landing|apps/web/app/[username]/[slug]/[trackSlug]/page.tsx|desktop,mobile
 web.out-link|web|wrapped-link-interstitial|apps/web/app/out/[id]/page.tsx,apps/web/app/out/[id]/loading.tsx|desktop,mobile
 web.report|web|abuse-report-intake|apps/web/app/report/page.tsx|desktop,mobile
-web.dashboard-releases|web|dashboard-releases|apps/web/app/app/(shell)/dashboard/releases/page.tsx|desktop,mobile
+web.dashboard-releases|web|dashboard-releases|apps/web/app/app/(shell)/library/LibraryPageClient.tsx,apps/web/app/app/(shell)/releases/loading.tsx|desktop,mobile
 web.dashboard-release-plan|web|dashboard-release-plan|apps/web/app/app/(shell)/dashboard/release-plan/page.tsx|desktop,mobile
 web.dashboard-presence|web|dashboard-presence|apps/web/app/app/(shell)/dashboard/presence/page.tsx,apps/web/app/app/(shell)/dashboard/presence/loading.tsx|desktop,mobile
 web.dashboard-contacts|web|dashboard-contacts|apps/web/app/app/(shell)/dashboard/contacts/|desktop,mobile
@@ -135,6 +133,7 @@ web.ovie-outbound|web|ovie-outbound|apps/web/app/app/(shell)/admin/outbound/page
 web.ov-hud-shell|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/hud/page.tsx|desktop,mobile
 web.ov-chat|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/chat/page.tsx,apps/web/app/app/(shell)/admin/page.tsx|desktop,mobile
 web.ov-inbox|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/inbox/page.tsx|desktop,mobile
+web.ov-design-review|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/design-review/page.tsx|desktop,mobile
 web.ov-integrations|web|settings-connectors|apps/web/app/app/(shell)/admin/integrations/page.tsx|desktop,mobile
 web.admin-chat-playground|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/chat-playground/page.tsx,apps/web/app/app/(shell)/admin/chat-playground/layout.tsx|desktop,mobile
 web.ov-founder-cockpit|web|ovie-founder-cockpit|apps/web/app/app/(shell)/admin/activity/page.tsx,apps/web/app/app/(shell)/admin/activity/loading.tsx,apps/web/app/app/(shell)/admin/growth/page.tsx,apps/web/app/app/(shell)/admin/operations/page.tsx,apps/web/app/app/(shell)/admin/product/page.tsx|desktop,mobile
@@ -167,6 +166,7 @@ web.chat|web|screen.chat|apps/web/app/app/(shell)/chat/page.tsx,apps/web/app/app
 web.jovie-work|web|screen.jovie.work|apps/web/app/app/(shell)/jovie-work/page.tsx|desktop,mobile
 web.settings-audience|web|screen.settings.audience|apps/web/app/app/(shell)/settings/audience/page.tsx|desktop,mobile
 web.settings-account|web|screen.settings.account|apps/web/app/app/(shell)/settings/account/page.tsx|desktop,mobile
+web.settings-notifications-redirect|web|settings-notifications-redirect|apps/web/app/app/(shell)/settings/notifications/page.tsx|desktop,mobile
 web.settings-analytics|web|screen.settings.analytics|apps/web/app/app/(shell)/settings/analytics/page.tsx|desktop,mobile
 web.settings-payments|web|screen.settings.payments|apps/web/app/app/(shell)/settings/payments/page.tsx|desktop,mobile
 web.settings-usage|web|screen.settings.usage|apps/web/app/app/(shell)/settings/usage/page.tsx|desktop,mobile
@@ -191,6 +191,7 @@ ios.dashboard|ios|ios-dashboard|apps/ios/Jovie/Features/Dashboard/DashboardView.
 ios.chat|ios|ios-chat|apps/ios/Jovie/Features/Chat/MobileChatView.swift|compact
 ios.settings|ios|ios-settings|apps/ios/Jovie/Features/Settings/SettingsView.swift|compact
 ios.library|ios|ios-library|apps/ios/Jovie/Features/Library/|compact
+ios.library-photos|ios|ios-library-photos|apps/ios/Jovie/Features/Photos/PhotoSwipeView.swift|compact
 ios.teleprompter|ios|ios-teleprompter|apps/ios/Jovie/Features/Teleprompter/|compact
 ios.inbox|ios|ios-inbox|apps/ios/Jovie/Features/Inbox/|compact
 ios.calendar|ios|ios-calendar|apps/ios/Jovie/Features/Calendar/CalendarSurfaceView.swift|compact

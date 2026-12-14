@@ -94,7 +94,7 @@ describe('OnboardingShell states', () => {
     expect(screen.queryByRole('menuitem', { name: 'Start over' })).toBeNull();
     expect(screen.getByRole('menuitem', { name: 'Sign in' })).toHaveAttribute(
       'href',
-      '/signin'
+      '/signin?redirect_url=%2Fstart'
     );
   });
 

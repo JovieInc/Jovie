@@ -55,6 +55,7 @@ describe('SwipeToReveal gestures', () => {
     );
     expect(screen.queryByRole('button', { name: 'Delete link' })).toBeNull();
     const row = screen.getByText('Spotify');
+    expect(row.closest('[data-shell-swipe-exclude]')).toBeInTheDocument();
     swipe(row, -60);
     expect(onOpen).toHaveBeenCalledOnce();
     // Close schedules a hide linger; reopening cancels it via module-scope helper

@@ -32,7 +32,7 @@ import {
 } from './utils/prod-cert-steps';
 import {
   prepareProductionAuthEmailForm,
-  waitForProductionDashboardContent,
+  waitForProductionOnboardingLanding,
 } from './utils/production-auth-interaction';
 import { waitForProductionAuthOtp } from './utils/production-auth-otp';
 
@@ -223,7 +223,10 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
       recordPlaywrightSensitiveValues([verificationCode]);
       await codeInput.fill(verificationCode);
       await authenticatedRedirect;
-      await waitForProductionDashboardContent(page);
+      // The scoped reset leaves this identity without a claimed profile.
+      // /app can paint useful fallback text before its streamed /start redirect
+      // completes; wait for the canonical landing before another navigation.
+      await waitForProductionOnboardingLanding(page, origin);
 
       // Restore the fixed TEST account before the synthetic control.
       await ensureUserIsFree(page, stripeClient, PRODCERT_CLAIM_CANARY_EMAIL);
@@ -429,8 +432,8 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
           await page.goto(APP_ROUTES.DASHBOARD, {
             waitUntil: 'domcontentloaded',
           });
-          await waitForProductionDashboardContent(page);
-          return 'paid canary lands on a working dashboard right after payment';
+          await waitForProductionOnboardingLanding(page, origin);
+          return 'paid canary reaches usable profile setup right after payment';
         }
       );
       await certStep(
@@ -466,11 +469,11 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
         'synthetic-control-activation-continue-without-rescue',
         async () => {
           // The walk itself continues without founder intervention: the
-          // dashboard renders and the session stays valid.
+          // profile setup remains usable and the session stays valid.
           await page.goto(APP_ROUTES.DASHBOARD, {
             waitUntil: 'domcontentloaded',
           });
-          await waitForProductionDashboardContent(page);
+          await waitForProductionOnboardingLanding(page, origin);
           return 'canary continues past payment without manual rescue';
         }
       );

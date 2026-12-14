@@ -39,6 +39,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import lifecycle  # noqa: E402
+import checkout_capacity, checkout_recovery  # noqa: E402
 from outcome_scan import scan_issues  # noqa: E402
 import outcome_escalation as esc  # noqa: E402
 import pathlib as _pl, sys as _sys  # noqa: E402
@@ -309,14 +310,21 @@ def checkout(repo: Path, root: Path, sha: str, run=lifecycle.run) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     path = root / f"{sha[:12]}-{int(time.time())}"
     run(["git", "-C", str(repo), "fetch", "-q", "origin", sha], capture_output=True, timeout=300)
+    checkout_capacity.reserve(repo, path)
     added = run(["git", "-C", str(repo), "worktree", "add", "-q", "--detach", str(path), sha],
                 capture_output=True, text=True, timeout=600)
     if added.returncode:
+        checkout_capacity.release(repo, path)
         raise RuntimeError("outcome-checkout-failed")
     return path
 
 
 def drop_checkout(repo: Path, path: Path, run=lifecycle.run) -> None:
+    if checkout_capacity.enabled():
+        removed, detail = checkout_recovery.retire(repo, path)
+        if not removed:
+            print(f"Gem worktree cleanup held: {detail}", file=sys.stderr)
+        return
     run(["git", "-C", str(repo), "worktree", "remove", "--force", str(path)], capture_output=True, timeout=600)
     shutil.rmtree(path, ignore_errors=True)
 

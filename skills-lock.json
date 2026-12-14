@@ -3,6 +3,7 @@
   "codexSkills": [
     "ai-sdk",
     "brand-deals",
+    "eve",
     "find-skills",
     "gstack",
     "make-it-feel-better",
@@ -10,6 +11,7 @@
     "skill-papercut",
     "throughput-diagnosis",
     "vercel-composition-patterns",
+    "vercel-ecosystem",
     "vercel-react-best-practices",
     "youtube-thumbnail-growth"
   ],
@@ -24,11 +26,11 @@
     "connect-chrome",
     "copywriting",
     "cso",
+    "design-audit-swarm",
     "design-canonical",
     "design-html",
     "design-review",
     "design-shotgun",
-    "design-audit-swarm",
     "design-system",
     "document-release",
     "find-skills",
@@ -45,10 +47,10 @@
     "make-it-feel-better",
     "office-hours",
     "perf-loop",
-    "product-design-loop",
     "plan-ceo-review",
     "plan-design-review",
     "plan-eng-review",
+    "product-design-loop",
     "qa",
     "qa-only",
     "qa-swarm",
@@ -62,6 +64,7 @@
     "throughput-diagnosis",
     "tool-discovery",
     "unfreeze",
+    "vercel-ecosystem",
     "youtube-thumbnail-growth"
   ],
   "skills": {
@@ -76,7 +79,8 @@
       "source": "vercel/eve",
       "sourceType": "github",
       "skillPath": "skills/eve/SKILL.md",
-      "computedHash": "0697c25f7d9caf8d52b88f8739759443342ba7e60fd830bf48d34375688b8497"
+      "computedHash": "0697c25f7d9caf8d52b88f8739759443342ba7e60fd830bf48d34375688b8497",
+      "ref": "399d86a1ee377e42371c384ed853dd2d146eef0c"
     },
     "last30days": {
       "source": "mvanhorn/last30days-skill",

@@ -8,8 +8,6 @@
  * - invalidateAvatarCache
  */
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRevalidatePath = vi.hoisted(() => vi.fn());
@@ -39,12 +37,8 @@ vi.mock('@/lib/cache/tags', () => ({
     DASHBOARD_DATA: 'dashboard-data',
     PUBLIC_PROFILE: 'profiles-all',
     SITEMAP_CATALOG: 'sitemap-catalog',
-    FEATURED_CREATORS: 'featured-creators',
-    ARTISTS_DIRECTORY: 'artists-directory',
   },
   createProfileTag: (username: string) => `profile:${username}`,
-  createSocialLinksTag: (profileId: string) => `social-links:${profileId}`,
-  createAvatarTag: (userId: string) => `avatar:${userId}`,
 }));
 
 describe('Profile Cache Invalidation', () => {
@@ -69,26 +63,6 @@ describe('Profile Cache Invalidation', () => {
         expect.anything()
       );
       expect(mockInvalidateProfileEdgeCache).toHaveBeenCalledWith('testartist');
-    });
-
-    it('invalidates directory and featured caches on unpublication', async () => {
-      const { invalidateProfileCache } = await import('@/lib/cache/profile');
-      await invalidateProfileCache('testartist');
-
-      expect(mockRevalidateTag).toHaveBeenCalledWith(
-        'profile:testartist',
-        'max'
-      );
-      expect(mockRevalidateTag).toHaveBeenCalledWith('sitemap-catalog', 'max');
-      expect(mockRevalidateTag).toHaveBeenCalledWith(
-        'featured-creators',
-        'max'
-      );
-      expect(mockRevalidateTag).toHaveBeenCalledWith(
-        'artists-directory',
-        'max'
-      );
-      expect(mockRevalidatePath).toHaveBeenCalledWith('/artists');
     });
 
     it('also invalidates old path on username change', async () => {
@@ -123,17 +97,6 @@ describe('Profile Cache Invalidation', () => {
   });
 
   describe('invalidateUsernameChange', () => {
-    it('keeps every exported server action async for Next.js builds', () => {
-      const source = readFileSync(
-        resolve(process.cwd(), 'lib/cache/profile.ts'),
-        'utf8'
-      );
-
-      expect(source).toMatch(
-        /export async function invalidateHomepageCache\(\): Promise<void>/
-      );
-    });
-
     it('invalidates both old and new username caches', async () => {
       const { invalidateUsernameChange } = await import('@/lib/cache/profile');
       await invalidateUsernameChange('newartist', 'oldartist');
@@ -144,11 +107,11 @@ describe('Profile Cache Invalidation', () => {
       expect(mockInvalidateProfileEdgeCache).toHaveBeenCalledWith('oldartist');
     });
 
-    it('also invalidates homepage for featured creators', async () => {
+    it('leaves the homepage cache alone', async () => {
       const { invalidateUsernameChange } = await import('@/lib/cache/profile');
       await invalidateUsernameChange('newartist', 'oldartist');
 
-      expect(mockRevalidatePath).toHaveBeenCalledWith('/');
+      expect(mockRevalidatePath).not.toHaveBeenCalledWith('/');
     });
 
     it('invalidates old and new handle-availability Redis keys', async () => {
@@ -162,14 +125,14 @@ describe('Profile Cache Invalidation', () => {
   });
 
   describe('invalidateSocialLinksCache', () => {
-    it('invalidates social links and profile caches', async () => {
+    it('invalidates the profile after a social links edit', async () => {
       const { invalidateSocialLinksCache } = await import(
         '@/lib/cache/profile'
       );
       await invalidateSocialLinksCache('profile-123', 'testartist');
 
       expect(mockRevalidateTag).toHaveBeenCalledWith(
-        'social-links:profile-123',
+        'profile:testartist',
         'max'
       );
       expect(mockRevalidatePath).toHaveBeenCalledWith('/testartist');
@@ -187,20 +150,26 @@ describe('Profile Cache Invalidation', () => {
   });
 
   describe('invalidateAvatarCache', () => {
-    it('invalidates avatar and profile caches', async () => {
+    it('invalidates the profile after an avatar edit', async () => {
       const { invalidateAvatarCache } = await import('@/lib/cache/profile');
       await invalidateAvatarCache('user-123', 'testartist');
 
-      expect(mockRevalidateTag).toHaveBeenCalledWith('avatar:user-123', 'max');
+      expect(mockRevalidateTag).toHaveBeenCalledWith(
+        'profile:testartist',
+        'max'
+      );
       expect(mockRevalidatePath).toHaveBeenCalledWith('/testartist');
     });
 
     it('handles missing username gracefully', async () => {
       const { invalidateAvatarCache } = await import('@/lib/cache/profile');
       await invalidateAvatarCache('user-123');
+      expect(mockRevalidateTag).toHaveBeenCalledWith('dashboard-data', 'max');
 
-      // Should still invalidate avatar tag
-      expect(mockRevalidateTag).toHaveBeenCalledWith('avatar:user-123', 'max');
+      expect(mockRevalidateTag).toHaveBeenCalledExactlyOnceWith(
+        'dashboard-data',
+        'max'
+      );
     });
 
     it('invalidates the chat shell surfaces', async () => {

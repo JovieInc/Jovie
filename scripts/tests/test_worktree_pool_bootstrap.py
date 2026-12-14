@@ -53,6 +53,7 @@ class BarePoolBootstrapTest(unittest.TestCase):
             before = (bare / "config").read_bytes()
             # The install fixture calls the real prepare hook, as pnpm does.
             with patch.object(pool, "INSTALL", ["bash", "scripts/hooks/configure-git-hooks.sh"]), \
+                 patch.object(pool, "pool_has_headroom", return_value=True), \
                  patch.object(pool, "node_env", return_value={**os.environ, "PATH": f"{bins}:{os.environ['PATH']}"}):
                 actions = pool.fill(bare, 1, "main", warm=False, root=root / "cache", min_free_gb=0, log=io.StringIO())
             slots = pool.ready_slots(pool.pool_dir(bare, root / "cache"))
