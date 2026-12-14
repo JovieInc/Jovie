@@ -88,7 +88,6 @@ export async function mintPenCaptureStorageState({
       loadRecord,
       environment: { ...process.env, DATABASE_URL: databaseUrl },
       timeoutMs: 20_000,
-      pollIntervalMs: 750,
     });
     const signIn = await api.post('/api/auth/sign-in/email-otp', {
       data: { email: normalizedEmail, otp },
