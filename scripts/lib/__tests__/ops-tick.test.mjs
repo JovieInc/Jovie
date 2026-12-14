@@ -93,11 +93,11 @@ echo "$term $search_ok $search_ms $err"`);
   assert.throws(() => migrate('echo unknown'));
 });
 
-test('Pen watches saves and only sweeps hourly; shared tick refuses duplicate plists', () => {
+test('Pen watches saves without polling; shared tick refuses duplicate plists', () => {
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
   const pen = read('../../hostops/install-pen-review.sh');
   assert.match(pen, /<key>WatchPaths<\/key>/);
-  assert.match(pen, /StartInterval<\/key><integer>3600<\/integer>/);
+  assert.doesNotMatch(pen, /StartInterval|StartCalendarInterval/);
   const install = read('../../install-tooling-health.sh');
   assert.match(
     install,
