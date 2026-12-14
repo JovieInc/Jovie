@@ -46,26 +46,27 @@ const tmp = () => mkdtempSync(join(tmpdir(), 'oql-'));
 
 test('routes are workers-ai-only; high stakes takes three samples and the text model', () => {
   // Models come from routing.json, so a model upgrade there never breaks
-  // this test: the flash model judges images, the other one judges text.
-  const models = id => ROUTING.callers.find(caller => caller.id === id).models;
-  const vision = id => models(id).find(model => /flash/u.test(model));
-  const text = id => models(id).find(model => !/flash/u.test(model));
+  // this test: the buyer eval's model judges images, the investor eval's text.
+  const first = id =>
+    ROUTING.callers.find(caller => caller.id === id).models[0];
   assert.deepEqual(planRoute('routine', true), {
-    id: 'dev.intent-eval',
-    model: vision('dev.intent-eval'),
-    fixModel: text('dev.intent-eval'),
+    id: 'dev.buyer-eval',
+    model: first('dev.buyer-eval'),
+    fixModel: first('dev.investor-eval'),
+    fixFallback: first('dev.buyer-eval'),
     samples: 1,
     minSamples: 1,
   });
   const high = planRoute('high', false);
-  assert.equal(high.model, models('dev.intent-eval-strong')[0]);
+  assert.equal(high.id, 'dev.investor-eval');
+  assert.equal(high.model, first('dev.investor-eval'));
   assert.equal(high.samples, 3);
-  assert.equal(planRoute('high', true).model, vision('dev.intent-eval-strong'));
+  assert.equal(planRoute('high', true).model, first('dev.buyer-eval'));
   assert.equal(resolveStakes({ kind: 'deck' }), 'high');
   assert.equal(resolveStakes({ preset: 'investor' }), 'high');
   assert.equal(resolveStakes({ kind: 'memo', preset: 'tim' }), 'routine');
   // buyer-eval is a thin layer over the same core and route table
-  assert.ok(models('dev.buyer-eval').includes(strongRoute().model));
+  assert.equal(strongRoute().model, first('dev.buyer-eval'));
 });
 
 test('the judge role-plays the audience against the mission', () => {
@@ -226,7 +227,7 @@ test('reviser falls back to the second model and receives gate violations', asyn
     call: async ({ schemaName, model, content }) => {
       if (schemaName === 'artifact_revision') {
         prompts.push(content[0].text);
-        if (model === '@cf/zai-org/glm-5.3')
+        if (model === planRoute('routine', false).fixModel)
           throw new Error('judge answer truncated (finish_reason length)');
         return reply({
           edits: [{ find: ' \u2014 ', replace: ', ' }],

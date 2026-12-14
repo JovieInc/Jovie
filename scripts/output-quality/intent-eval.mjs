@@ -49,9 +49,12 @@ import {
 } from './rubric.mjs';
 
 export const RECEIPT_SCHEMA = 'jovie.intent-eval/v1';
+// Reuse the two sanctioned eval callers instead of naming models here: the
+// buyer eval's vision model judges rendered images, the investor eval's text
+// model judges and revises text. A model upgrade lands in routing.json once.
 export const ROUTES = Object.freeze({
-  routine: 'dev.intent-eval',
-  high: 'dev.intent-eval-strong',
+  vision: 'dev.buyer-eval',
+  text: 'dev.investor-eval',
 });
 export const DEFAULT_MAX_PASSES = 3;
 export const STATE =
@@ -65,26 +68,20 @@ export const STATE =
  * at least two coherent samples to count.
  */
 export function planRoute(stakes, hasImages, routing) {
-  const route = routeFor(ROUTES[stakes], routing);
-  const vision =
-    route.models.find(model => /flash/u.test(model)) ?? route.models[0];
-  const text =
-    route.models.find(model => !/flash/u.test(model)) ?? route.models[0];
-  return stakes === 'high'
-    ? {
-        id: route.id,
-        model: hasImages ? vision : text,
-        fixModel: text,
-        samples: 3,
-        minSamples: 2,
-      }
-    : {
-        id: route.id,
-        model: hasImages ? vision : route.models[0],
-        fixModel: text,
-        samples: 1,
-        minSamples: 1,
-      };
+  const vision = routeFor(ROUTES.vision, routing);
+  const text = routeFor(ROUTES.text, routing);
+  const judge = hasImages ? vision : text;
+  const high = stakes === 'high';
+  return {
+    id: judge.id,
+    model: judge.model,
+    fixModel: text.model,
+    // A long artifact can exhaust the text model's output budget; the
+    // reviser then retries once on the other sanctioned model.
+    fixFallback: vision.model,
+    samples: high ? 3 : 1,
+    minSamples: high ? 2 : 1,
+  };
 }
 
 /** One evaluation of one rendered artifact. */
@@ -176,10 +173,10 @@ export async function autoFix({
   });
   // The reasoning text model can spend its whole output budget thinking on a
   // long artifact (measured 2026-11-01: truncated on a 7 KB HTML sheet), so
-  // fall back to the other model on the same route before giving up.
+  // fall back to the other sanctioned model before giving up.
   const failures = [];
   let costUsd = 0;
-  for (const model of [route.fixModel, route.model].filter(
+  for (const model of [route.fixModel, route.fixFallback].filter(
     (m, i, all) => all.indexOf(m) === i
   )) {
     const result = await sampleJudge({
