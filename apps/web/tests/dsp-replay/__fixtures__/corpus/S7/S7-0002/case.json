@@ -1,0 +1,15 @@
+{
+  "id": "S7-0002",
+  "release": "invalid-input",
+  "input": {
+    "kind": "track",
+    "input": "http://evil.example/track/1"
+  },
+  "expect": {
+    "status": "invalid_input",
+    "links_acceptable": [],
+    "links_min": 0
+  },
+  "tags": ["malformed", "non-https"],
+  "notes": "Non-HTTPS URL is rejected before any provider call."
+}

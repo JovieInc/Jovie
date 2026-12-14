@@ -6,6 +6,17 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures the homepage claim handle field through its hero story', () => {
+    const result = routeChangedFiles([
+      'apps/web/components/features/home/claim-handle/ClaimHandleForm.tsx',
+    ]);
+
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([
+      '/iframe.html?id=marketing-forms-claimhandleform--hero&viewMode=story',
+    ]);
+  });
+
   it('captures artwork rights changes through the release checklist face review', () => {
     const tasks = 'apps/web/app/app/(shell)/releases/[releaseId]/tasks';
     const result = routeChangedFiles([
@@ -46,6 +57,26 @@ describe('rendered visual evidence', () => {
       '/iframe.html?id=dashboard-organisms-releaseprovidermatrix-trackrow--track-tag-inspector&viewMode=story',
       '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story',
       '/renders/surfaces/library-work?capture=audio',
+    ]);
+  });
+
+  it('captures the links manager and its voice input env cleanup in the owning story', () => {
+    const manager =
+      'apps/web/components/features/dashboard/organisms/grouped-links/GroupedLinksManager';
+    const env = 'apps/web/lib/env-public.ts';
+    const routing = routeChangedFiles([
+      `${manager}.tsx`,
+      `${manager}.stories.tsx`,
+      `${manager}.test.tsx`,
+      env,
+    ]);
+
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-dashboard-groupedlinks-groupedlinksmanager--default&viewMode=story',
+    ]);
+    expect(routeChangedFiles([env]).missingCoverage).toEqual([
+      { file: env, reason: 'unsupported-surface' },
     ]);
   });
 

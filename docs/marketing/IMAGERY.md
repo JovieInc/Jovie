@@ -29,11 +29,13 @@ doc-freshness: docs/marketing/IMAGERY.md
 2. **Crop to the moment.** Show the one element that makes the claim (a field, a card, a sheet), never the page shrunk down. A shot crops to the union of the elements that make the moment, plus measured padding with optically balanced sides.
 3. **Readable by construction.** Effective text size on the page is at least 11px (captured text size times display scale). Below that, crop tighter or capture the real mobile layout. This is checked, not judged.
 4. **Device frames are exact.** A UI shot inside a bezel or frame has the frame screen's aspect ratio (1% tolerance) and fills it. Never letterbox, never shrink to fit.
-5. **Depth.** At most three layers: plate (back), hero shot (mid), one supporting fragment (front, smaller, offset). Depth comes from scale contrast and tonal shadow steps, not blur, tilt or glass.
+5. **Depth.** At most three layers: plate (back), hero shot (mid), one supporting fragment (front, smaller, offset). Depth comes from scale contrast and tonal shadow steps, not blur, tilt or glass. The one exception is the floating-UI accent (rule 10).
 6. **Scale contrast.** Pair one large crop with one small fragment. All-medium layouts read as a template. Bleed one edge off the frame to imply a larger surface.
 7. **Negative space.** Roughly half the stage is quiet near-black. The headline and CTA own a declared quiet zone; imagery never enters it. No band of empty page taller than half a viewport.
 8. **Grid.** Edges land on the 4px beat and the section grid; sibling cards share equal heights and aligned top edges; optical margins are balanced (top and bottom within 2px of each other). Misalignment reads cheap and is machine-checked in CI.
 9. **Rounded and hairline.** Radius from `--radius-*`, 1px hairline from `--color-border-subtle`. Frames and radius are CSS, never baked into pixels.
+10. **Floating-UI accent (ASR-069).** At most one per page: a real capture of Jovie UI placed in 3D (tilt, perspective or exploded layers), lit like product photography, rendered offline to an image or loop. Every layer shares the page's one lens, grain and vignette. Core product shots stay flat and truthful, and the page still ships images and CSS, never runtime WebGL. Exploded views use separately captured DOM layers, never a sliced screenshot.
+11. **Spec grids (ASR-021 exception).** In the precision language a spec grid tile may hold one glyph from the DS icon set, sized to the label, on the tile's own neutral surface. No coloured wrapper behind the glyph and no emoji.
 
 ## 2. Light and material
 
@@ -59,7 +61,7 @@ Product UI is rendered, never mocked and never generated. A generated image of a
 - Music clichés: microphones, headphones, DJ decks, vinyl, guitars, stages, crowds with phones, generic waveform stock.
 - People who are not approved; stock, generated or library portraits; the P01-P12 Pen portraits.
 - Text over text: UI copy on artwork that has its own text. Square art, caption below.
-- Icon-in-tile decoration, orange, mixed hues, animated purple WebGL backgrounds, consumer oversized-everything type.
+- Icon-in-tile decoration (spec grids under rule 11 excepted), orange, mixed hues, animated purple WebGL backgrounds, consumer oversized-everything type.
 - Any hero or feature image that did not come out of the pipeline (guard: `imagery-provenance`).
 
 ## 5. References to aim for

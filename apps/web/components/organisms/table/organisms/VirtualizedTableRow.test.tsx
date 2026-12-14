@@ -34,11 +34,16 @@ type RowProps = Partial<
 function ReleaseRow({
   release,
   dir,
+  rowColumns = columns,
   ...props
-}: RowProps & { readonly release: Release; readonly dir?: 'rtl' }) {
+}: RowProps & {
+  readonly release: Release;
+  readonly dir?: 'rtl';
+  readonly rowColumns?: typeof columns;
+}) {
   const table = useReactTable({
     data: [release],
-    columns,
+    columns: rowColumns,
     getRowId: row => row.id,
     getCoreRowModel: getCoreRowModel(),
   });
@@ -124,6 +129,39 @@ describe('VirtualizedTableRow (colocated)', () => {
       3,
       RELEASE
     );
+  });
+
+  it('leaves nested control events with the control, not the row callbacks', () => {
+    const onRowClick = vi.fn();
+    const onKeyDown = vi.fn();
+    const onControlClick = vi.fn();
+    render(
+      <ReleaseRow
+        release={RELEASE}
+        onRowClick={onRowClick}
+        onKeyDown={onKeyDown}
+        rowColumns={[
+          ...columns,
+          column.display({
+            id: 'select',
+            cell: () => (
+              <button type='button' onClick={onControlClick}>
+                <span>Select release</span>
+              </button>
+            ),
+          }),
+        ]}
+      />
+    );
+
+    const label = screen.getByText('Select release');
+    fireEvent.keyDown(label, { key: 'ArrowDown' });
+    fireEvent.keyDown(label, { key: 'Enter' });
+    fireEvent.click(label, { detail: 0 });
+    fireEvent.click(label, { detail: 1 });
+    expect(onControlClick).toHaveBeenCalledTimes(2);
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(onKeyDown).not.toHaveBeenCalled();
   });
 
   it('keeps a cell for a missing value so the row keeps its columns', () => {

@@ -270,7 +270,7 @@ test('source validation blocks dependency and migration diffs', () => {
   assert.doesNotMatch(securityJob, /pull_request_target/);
   assert.match(
     workflow,
-    /node scripts\/db\/lint-changed-migrations\.mjs --base "\$base_sha"/
+    /node scripts\/db\/lint-changed-migrations\.mjs --base "\$BASE_SHA"/
   );
   assert.doesNotMatch(workflow, /squawk[^\n]*drizzle\/migrations\/\*/);
   assert.match(config, /^fail-on-severity: high$/m);

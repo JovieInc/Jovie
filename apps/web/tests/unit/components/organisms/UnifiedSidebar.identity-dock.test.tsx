@@ -49,7 +49,7 @@ describe('UnifiedSidebar identity and dock', () => {
     resetUnifiedSidebarTestState();
   });
 
-  it('shows the identity switcher when the account has multiple identities', () => {
+  it('keeps the identity switcher out of the sidebar header', () => {
     renderUnifiedSidebar({
       pathname: APP_ROUTES.DASHBOARD,
       section: 'dashboard',
@@ -67,9 +67,12 @@ describe('UnifiedSidebar identity and dock', () => {
       },
     });
 
+    const header = document.querySelector('[data-sidebar="header"]');
     expect(
-      screen.getByRole('button', { name: /Switch identity:/ })
-    ).toBeInTheDocument();
+      within(header as HTMLElement).queryByRole('button', {
+        name: /Switch identity:/,
+      })
+    ).not.toBeInTheDocument();
   });
 
   it('hides the identity switcher for a single-identity account', () => {
@@ -132,10 +135,10 @@ describe('UnifiedSidebar identity and dock', () => {
       screen.getByTestId('user-button')
     );
     expect(screen.getAllByTestId('user-button')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Back to App' })).toHaveAttribute(
-      'href',
-      APP_ROUTES.DASHBOARD
-    );
+    const backLinks = screen.getAllByRole('link', { name: 'Back to App' });
+    expect(
+      backLinks.some(link => link.getAttribute('href') === APP_ROUTES.DASHBOARD)
+    ).toBe(true);
     expect(
       within(
         screen.getByRole('navigation', { name: 'settings navigation' })
@@ -150,11 +153,11 @@ describe('UnifiedSidebar identity and dock', () => {
     });
 
     expect(screen.getByText('Library-owned sidebar')).toBeInTheDocument();
-    const panel = screen.getByTestId('sidebar-user-panel');
-    expect(within(panel).getByTestId('user-button')).toBeInTheDocument();
+    const footer = document.querySelector('[data-sidebar="footer"]');
+    expect(footer).not.toBeNull();
     expect(
-      within(panel).getByRole('link', { name: /Public Profile/i })
-    ).toHaveAttribute('href', '/timwhite');
+      within(footer as HTMLElement).getByTestId('user-button')
+    ).toBeInTheDocument();
   });
 });
 

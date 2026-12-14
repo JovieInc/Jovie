@@ -97,12 +97,13 @@ export function extractErrorMessage(error: unknown): string {
 }
 
 /**
- * Sync an email address to the database.
+ * Sync the signed-in account email. The server reads the verified Better Auth
+ * session; this call does not send an address.
  */
-export async function syncEmailToDatabase(email: string): Promise<void> {
+export async function syncEmailToDatabase(): Promise<void> {
   await fetchWithTimeout<{ success: boolean }>('/api/account/email', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({}),
   });
 }

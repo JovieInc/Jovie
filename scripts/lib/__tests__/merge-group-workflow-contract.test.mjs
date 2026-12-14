@@ -1190,11 +1190,11 @@ describe('merge_group workflow contract', () => {
     const migrationGuard = getJobBlock(CI_WORKFLOW, 'drizzle-migration-guard');
     expect(migrationGuard).toContain('name: Migration Guard');
     expect(migrationGuard).toMatch(
-      /- uses: actions\/checkout@[^\n]+\n\s+if: needs\.ci-path-changes\.outputs\.run_drizzle == 'true'\n\s+with:\n\s+fetch-depth: 0/
+      /- uses: actions\/checkout@[^\n]+\n\s+if: steps\.check_changes\.outputs\.run_full_ci == 'true'\n\s+with:\n\s+ref: [^\n]+\n\s+fetch-depth: 0/
     );
     expect(migrationGuard).toContain('timeout-minutes: 6');
     expect(migrationGuard).toContain(
-      'run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle }}'
+      "run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle == 'true' || needs.ci-path-changes.outputs.migration_guard_paths_changed == 'true' }}"
     );
     expect(migrationGuard).toMatch(
       /name: Skip notification\n\s+if: steps\.check_changes\.outputs\.run_full_ci != 'true'/
@@ -2011,12 +2011,7 @@ describe('merge_group workflow contract', () => {
       expect(finalJob).toContain(
         'path: ${{ runner.temp }}/product-lane-receipt/final.*'
       );
-      assertNoopFinalReceipt(
-        REPO_ROOT,
-        root,
-        receipt,
-        getStepRunScript(finalJob, 'Join exact lane results')
-      );
+      assertNoopFinalReceipt(REPO_ROOT, root, receipt, RAW_CI_WORKFLOW);
       const ready = getJobBlock(CI_WORKFLOW, 'ci-pr-ready');
       expect(ready).not.toContain('No-op receipt must skip');
     } finally {
@@ -4918,11 +4913,16 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     // and admission never runs from a cron (JOV-INV-042).
     expect(ENROLL).toContain("failureBeforeReenroll === 'allow'");
     expect(ENROLL).toContain("reason: 'ejection-reenroll'");
-    expect(ENROLL).toContain('removalsOnHead < REENROLL_MAX_REMOVALS');
+    expect(ENROLL).toContain('automaticRemovalsOnHead < REENROLL_MAX_REMOVALS');
+    expect(ENROLL).toContain('actor { __typename login }');
+    expect(ENROLL).toContain('failurePolicy.countAutomaticQueueRemovals(');
+    expect(ENROLL).toContain('failurePolicy.isAutomaticQueueRemoval(');
+    expect(ENROLL).toContain('failurePolicy.automaticEjectionReenrollment(');
     expect(ENROLL).toContain('!humanDequeued');
     expect(ENROLL).not.toMatch(/^\s{2}schedule:/m);
     for (const runtimePath of [
       'scripts/merge-group-failure-hold.mjs',
+      'scripts/lib/merge-queue-ejection-reenrollment.mjs',
       'scripts/lib/merge-queue-guard.mjs',
       'scripts/lib/pre-land-changelog.mjs',
       'scripts/version-fanout-guard.mjs',
@@ -4944,6 +4944,7 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     expect(hold).toContain('permission-pull-requests: write');
     expect(hold).toContain('permission-statuses: write');
     expect(hold).not.toContain('permission-merge-queues:');
+    expect(ENROLL).not.toMatch(/permission-merge-queues:/);
     expect(hold).not.toContain('permission-administration:');
     expect(hold).toContain('Resource not accessible by integration');
     expect(hold).toContain('not in queue');

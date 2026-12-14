@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { nativeVisualSurfaces } from '../../../.github/scripts/pr-visual-native-surfaces.mjs';
+import { SCREEN_REGISTRY } from '../../invariants/screen-registry.mjs';
 
 // Split from pr-visual-routing-boundaries.test.mjs to stay under the size-500 guard.
 
@@ -263,6 +266,56 @@ test('vlog collaboration changes require a capture of the invitation sheet', () 
   assert.deepEqual(routing.nativeScreens, ['ios-vlog-collaboration']);
   assert.deepEqual(routing.routes, []);
   assert.equal(routing.missingCoverage, undefined);
+});
+
+// JOV-16988: the registered ios.settings screen (screen-registry.mjs) had no
+// native visual-surface producer, so a SettingsView change routed to
+// unsupported-surface and the fail-closed gate rejected a real iOS UI change.
+test('Settings changes select the native settings screenshot', () => {
+  const result = routeChangedFiles([
+    'apps/ios/Jovie/Features/Settings/SettingsView.swift',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, []);
+  assert.deepEqual(result.nativeScreens, ['ios-settings']);
+  assert.equal(result.missingCoverage, undefined);
+});
+
+// The registry names each screen's capture owner. A screen whose owner has no
+// surface routes to unsupported-surface, so the fail-closed visual gate rejects
+// even a correct change to it. These four are still uncovered; registering a
+// new iOS screen without a surface now fails here instead of at merge time.
+const UNCAPPED_IOS_SCREENS = new Set([
+  'ios.dashboard',
+  'ios.chat',
+  'ios.teleprompter',
+  'ios.inbox',
+]);
+
+test('registered iOS screens name a native capture surface', () => {
+  const captured = new Set(Object.keys(nativeVisualSurfaces));
+  for (const entry of SCREEN_REGISTRY) {
+    if (entry.platform !== 'ios' || entry.excluded) continue;
+    if (!entry.owner.startsWith('ios-')) continue;
+    if (UNCAPPED_IOS_SCREENS.has(entry.id)) continue;
+    assert.ok(
+      captured.has(entry.owner),
+      `${entry.id} is registered with owner ${entry.owner}, which has no native capture surface`
+    );
+  }
+});
+
+test('capture surfaces name real iOS source files', () => {
+  for (const [screen, surface] of Object.entries(nativeVisualSurfaces)) {
+    if (surface.platform === 'macos') continue;
+    for (const file of surface.files) {
+      assert.ok(
+        existsSync(`apps/ios/Jovie/Features/${file}`) ||
+          existsSync(`apps/ios/Jovie/${file}`),
+        `${screen} names ${file}, which is not an iOS source file`
+      );
+    }
+  }
 });
 
 test('Calendar changes select the native screenshot without a browser route', () => {
