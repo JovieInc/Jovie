@@ -142,6 +142,32 @@
       "note": "Through the Workers AI relay (WORKERS_AI_TOKEN). Text only, so the non-flash model. scripts/investor-deck/eval.mjs; never a subscription CLI."
     },
     {
+      "id": "dev.intent-eval",
+      "label": "Audience-intent eval, routine outputs (system-1 judge that role-plays the audience; canon OUTPUT-QUALITY-LOOP)",
+      "repo": "JovieInc/Jovie",
+      "route": "workers-ai-only",
+      "fallback": null,
+      "models": [
+        "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+        "@cf/zai-org/glm-5.3"
+      ],
+      "gatewayKey": null,
+      "note": "scripts/output-quality/intent-eval.mjs through the Workers AI relay. The flash model judges rendered images (the dev.buyer-eval vision model); glm-5.3 judges and revises text."
+    },
+    {
+      "id": "dev.intent-eval-strong",
+      "label": "Audience-intent eval, high-stakes outputs (investor, legal, public launch): 3 samples, all must pass",
+      "repo": "JovieInc/Jovie",
+      "route": "workers-ai-only",
+      "fallback": null,
+      "models": [
+        "@cf/zai-org/glm-5.3",
+        "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
+      ],
+      "gatewayKey": null,
+      "note": "glm-5.3 judges text-only artifacts; the flash model judges rendered images. No paid escalation: a stronger paid model is new spend and needs Tim."
+    },
+    {
       "id": "hermes.agent",
       "label": "Hermes CLI worker (outside this repo; model glm-5.2 is off the web allowlist)",
       "repo": "hermes",
