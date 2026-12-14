@@ -40,8 +40,14 @@ import {
   DEAD_END_RULES,
   DEAD_END_TRANSIENT,
 } from '../../packages/copy/rules.ts';
+import { recordDirections } from '../design/pen-eval-ledger.mjs';
 import { PATTERNS as CLAIM_PATTERNS } from '../invariants/stat-claims/check.mjs';
 import { brandChecks } from './brand-checks.mjs';
+import {
+  applyDirection,
+  scorePreview,
+  selectDirection,
+} from './directions.mjs';
 import { fixerModel, fixPrompt } from './fixer.mjs';
 import { runPanel } from './judges.mjs';
 import { runChecks } from './lib.mjs';
@@ -140,6 +146,7 @@ export async function reviewFrame(
     maxRounds = DEFAULT_MAX_ROUNDS,
     holder,
     assertLease = () => {},
+    experiment = null,
   },
   {
     getTrees = frameTrees,
@@ -149,6 +156,11 @@ export async function reviewFrame(
     rename = renameFrame,
     fix = runFixerAgent,
     record = ledger,
+    select = selectDirection,
+    apply = applyDirection,
+    score = scorePreview,
+    logDirections = receipt =>
+      recordDirections(join(STATE_DIR, 'pen-eval.jsonl'), receipt),
   } = {}
 ) {
   const dir = join(receiptsDir, id);
@@ -172,6 +184,41 @@ export async function reviewFrame(
     rounds: [],
     verdict: null,
   };
+  if (experiment) {
+    if (
+      !isProposalFrame(tree) ||
+      experiment.digest !== receipt.digestBefore ||
+      !['single', 'four'].includes(experiment.arm)
+    )
+      throw new Error('Expected a matching held-out proposal and arm');
+    const { arm, root, ...inputs } = experiment;
+    receipt.eval = {
+      arm,
+      caseHash: sha(JSON.stringify({ inputs, brief, maxRounds, fixer })),
+      score: null,
+    };
+    if (arm === 'four') {
+      const startedAt = now();
+      const { winner, summary } = await select(tree, brief, experiment);
+      receipt.directions = { ...summary, startedAt, finishedAt: now() };
+      logDirections(receipt);
+      writeFileSync(
+        join(dir, 'receipt.json'),
+        JSON.stringify(receipt, null, 2)
+      );
+      record({
+        stage: 'pen-review-directions',
+        frame: id,
+        startedAt,
+        finishedAt: receipt.directions.finishedAt,
+        action: 'pass',
+      });
+      assertLease();
+      if (frameDigest(getTrees([id])[0]) !== receipt.digestBefore)
+        throw new Error('Proposal changed during selection');
+      apply(winner);
+    }
+  }
   function finishRound(r) {
     const finishedAt = now();
     receipt.rounds.push({ ...r, finishedAt });
@@ -188,6 +235,12 @@ export async function reviewFrame(
   for (let round = 0; round < maxRounds; round++) {
     assertLease();
     const digest = frameDigest(getTrees([id])[0]);
+    if (
+      round === 0 &&
+      receipt.directions &&
+      digest !== receipt.directions.ranks[0].digest
+    )
+      throw new Error('Live proposal does not match selected direction');
     if (receipt.rounds.at(-1)?.digest !== digest) quietRounds = 0;
     const r = { round, startedAt: now(), digest };
     const facts = getFacts(id);
@@ -241,6 +294,7 @@ export async function reviewFrame(
       ),
     };
     r.judges = panel.judges;
+    r.complete = panel.complete;
     // Missing evidence is never quiet: an incomplete panel cannot count toward a pass.
     const decision = decideRound({
       checks: findings,
@@ -268,6 +322,10 @@ export async function reviewFrame(
     }
     finishRound(r);
     if (decision.action === 'pass' || decision.action === 'fail') {
+      if (experiment)
+        receipt.eval.score = (
+          await score({ png: render.buf, facts, brief, experiment })
+        ).score;
       receipt.verdict = decision.action;
       break;
     }
@@ -286,7 +344,7 @@ export async function reviewFrame(
   const body = JSON.stringify(receipt, null, 2);
   receipt.receiptHash = sha(body);
   assertLease();
-  if (receipt.verdict === 'pass') {
+  if (receipt.verdict === 'pass' && !experiment) {
     rename(id, markReady(after.name, receipt.receiptHash));
     receipt.readyMarked = true;
   } else if (after.name !== stripReady(after.name)) {
@@ -431,6 +489,16 @@ async function main(argv) {
         holder,
       };
       let ids = (arg(argv, 'frames', '') || '').split(',').filter(Boolean);
+      if (argv.includes('--held-out')) {
+        if (cmd !== 'review' || ids.length !== 1)
+          throw new Error('Evaluate one proposal at a time');
+        const file = resolve(arg(argv, 'held-out', null));
+        opts.experiment = {
+          ...JSON.parse(readFileSync(file, 'utf8')),
+          root: dirname(file),
+          arm: arg(argv, 'arm', null),
+        };
+      }
       let sweep;
       if (cmd === 'sweep') {
         sweep = sweepTargets();

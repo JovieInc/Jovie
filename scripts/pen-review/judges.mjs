@@ -269,3 +269,9 @@ export async function runPanel({
     gates.status === 'evaluated' && judges.every(j => j.status === 'ok');
   return { gates, judges, complete };
 }
+
+export function panelScore({ complete, judges, gates }) {
+  if (!complete || !judges.length) return null;
+  const issues = judges.filter(j => j.material && j.confirmed).length;
+  return 100 * (1 - (issues + Number(!gates.pass)) / (judges.length + 1));
+}
