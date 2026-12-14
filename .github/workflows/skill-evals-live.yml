@@ -13,7 +13,7 @@ run-name: ${{ github.event_name == 'push' && format('Ranked evals {0}..{1}', git
 # clock when its last executed receipt is stale, so it adds no timer. A red run opens that
 # workflow's repair issue. Run it by hand from the Actions tab for a baseline.
 #
-# Spend: Cloudflare Startup Program credits through the relay
+# Spend: Workers AI is metered, excluded from Startup credits since 2026-12-01
 # (GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN, mapped to WORKERS_AI_TOKEN), never a
 # consumer subscription CLI (JOV-10091). live.mjs refuses to start when the
 # planned runs pass --max-runs, so a new task cannot quietly grow the spend,
