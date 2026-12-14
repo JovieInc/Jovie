@@ -102,6 +102,13 @@
       "description": "Opt-in Pen review timings; local state ledger and stage-timings-latest.json, not live Mac certification.",
       "stages": [
         {
+          "id": "pen-review-directions",
+          "meaning": "private candidate generation and selection duration",
+          "producer": "scripts/pen-review/metrics.mjs",
+          "status": "pushed",
+          "source": "pen-review-ledger"
+        },
+        {
           "id": "pen-review-round",
           "meaning": "render/check/judge/fix round duration",
           "producer": "scripts/pen-review/metrics.mjs",

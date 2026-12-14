@@ -21,7 +21,7 @@
   },
   {
     "heading": "## Load context on demand",
-    "sha256": "0333d33b36bb57848609e07dcfab81e8d13197cddd49635f213cf4b3ecbedbf8",
+    "sha256": "4f0c79faac3041b09b25c90fb64f77c3cd5278d0714d7e2dc5d6ffc21b7be0d8",
     "shard": "docs/agents/project-context.md"
   },
   {
@@ -46,7 +46,7 @@
   },
   {
     "heading": "## Task essentials",
-    "sha256": "1c5bf67befddb55046a40893acfcb9cc6607ae8d698484fd803000503a703494",
+    "sha256": "23ad617252d95f7426be85fbd0cd63d43153ae7ef63adc924511666249c9f349",
     "shard": "AGENTS.md"
   },
   {

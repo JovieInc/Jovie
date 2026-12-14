@@ -92,6 +92,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  'apps/web/lib/agent-os/design-taste-jury/rubric.ts',
+  'apps/web/lib/agent-os/design-taste-jury/types.ts',
   // JOV-16672: the dashboard approval endpoint returns JSON; profile-approval-queue.test.ts proves decision behavior.
   'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
@@ -492,4 +494,7 @@ export const NON_RENDERING_FILES = new Set([
   ...PIPELINE_BACKEND_FILES,
   ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,
+  // JOV-17313: canary HTTP evaluation and Vercel edge classification return receipts, not UI.
+  'apps/web/lib/canaries/m2-revenue-path.ts',
+  'apps/web/lib/canaries/vercel-edge.ts',
 ]);
