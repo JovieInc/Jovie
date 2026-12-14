@@ -15,10 +15,13 @@ Never fix a problem with only a guardrail at one layer. Fix code that generates 
 
 **Lanes admission (JOV-17144):** Admit by claim key. Size each sub-lane from live idle seats. Gate a publish only on a conflict on the same claim key.
 
+## Output quality
+
+For user-facing output, state the mission and audience, run `pnpm output:check` on the rendered artifact, and include the `Output-check:` receipt in the PR. See JovieInc/ci `canon/OUTPUT-QUALITY-LOOP.md`.
+
 ## Task essentials
 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
-- For user-facing output, state the mission and audience, run `pnpm output:check` on the rendered artifact, and include the `Output-check:` receipt in the PR. See JovieInc/ci `canon/OUTPUT-QUALITY-LOOP.md`.
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
 - **Stacked PRs:** root with `pnpm pr:open open` on `main`; each child with `pnpm pr:open open --stack-on <parent-pr>` (stays draft until parent lands). Restack with `pnpm pr:stack restack`; after parent merge use `pnpm pr:stack unstack --child <pr>` or wait for unstack automation. Details: [pr-stacking](.claude/rules/pr-stacking.md).
