@@ -737,7 +737,7 @@ jobs:
           # React render (Nov 10: chat loads 274/103/269 ms in parallel).
           [ -f tests/e2e/prod-cert-start-chat.spec.ts ] && specs+=(tests/e2e/prod-cert-start-chat.spec.ts)
           doppler run --project jovie-web --config prd \
-            --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL \
+            --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
             --no-fallback -- env -u DOPPLER_TOKEN \
               CI=true \
               BASE_URL="$PRODUCTION_BASE_URL" \
@@ -1027,6 +1027,18 @@ jobs:
           path: apps/web/test-results/
           retention-days: 3
           allow-markdown: 'true'
+      - &private-storyboard
+        name: Publish private signup storyboard (advisory)
+        if: ${{ !cancelled() && github.job == 'preview-certification' && github.ref == 'refs/heads/main' && steps.producer-integrity.outputs.status == 'success' && env.GOLDEN_PATH_CHECKOUT_TRACK == 'paid' }}
+        timeout-minutes: 3
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+          LINEAR_API_KEY: ${{ github.job == 'preview-certification' && secrets.LINEAR_API_KEY || '' }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet "$GITHUB_SHA" -- apps/web/scripts/*flow-storyboard.* scripts/admin-page-shots-publish.mjs scripts/lib
+          node apps/web/scripts/publish-flow-storyboard.mjs
 
   preview-certification-controls:
     name: Golden Path (Same-Build Isolated Preview, controls)
@@ -1160,6 +1172,7 @@ jobs:
           path: apps/web/test-results/
           retention-days: 3
           allow-markdown: 'true'
+      - *private-storyboard
 
 
   # Step zero before artist outreach: crawl every page of the landed build as
@@ -1252,7 +1265,7 @@ jobs:
               mkdir -p tests/.auth
               echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
               doppler run --project jovie-web --config prd \
-                --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL \
+                --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
                 --no-fallback -- env -u DOPPLER_TOKEN \
                   CI=true \
                   BASE_URL="$PRODUCTION_BASE_URL" \
