@@ -443,8 +443,13 @@ export function buildLibraryDocumentAssets(
       primaryIsrc: null,
       distributor: null,
       totalDurationMs: null,
-      itemStatusLabel: document.kind === 'idea' ? 'Idea' : 'Document',
-      primaryActionLabel: 'Open Document',
+      itemStatusLabel:
+        document.kind === 'idea'
+          ? 'Idea'
+          : document.kind === 'script'
+            ? 'Script'
+            : 'Research',
+      primaryActionLabel: 'Edit',
       primaryActionHref: `/app/library?document=${encodeURIComponent(document.id)}`,
       description: document.plainText,
       updatedAt: document.updatedAt,

@@ -4,8 +4,10 @@ import '@/styles/system-b-app.css';
 import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
+import { document as fixtureDocument } from '@/app/app/(shell)/library/creator-document-test-fixture';
 import { LibrarySurface } from '@/app/app/(shell)/library/LibrarySurface';
 import {
+  buildLibraryDocumentAssets,
   buildLibraryMerchAssets,
   buildLibraryYouTubeAssets,
   type LibraryReleaseAsset,
@@ -73,7 +75,7 @@ const [FIXTURE_VIDEO_ASSET] = buildLibraryYouTubeAssets(
 
 /**
  * Every Work row kind the capture must paint: the three catalog release
- * states, a live merch product and a YouTube video.
+ * states, a live merch product, a YouTube video and a private script.
  * Presentation only: no request, mutation or provider read.
  */
 // The inspector's "Open" action is a Next link, which a production build
@@ -95,6 +97,18 @@ export const LIBRARY_WORK_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
   })),
   ...(FIXTURE_MERCH_ASSET ? [FIXTURE_MERCH_ASSET] : []),
   ...(FIXTURE_VIDEO_ASSET ? [FIXTURE_VIDEO_ASSET] : []),
+  ...buildLibraryDocumentAssets(
+    [
+      {
+        ...fixtureDocument,
+        title: 'Night Drive script',
+        kind: 'script',
+        plainText:
+          'Streetlights pass over the windshield.\nThe radio fades into the first verse.',
+      },
+    ],
+    FIXTURE_ARTIST
+  ),
 ];
 
 /** A client whose cache already holds the selected work's version stack. */

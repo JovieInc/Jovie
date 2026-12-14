@@ -34,6 +34,7 @@ const WORK_TITLES = [
   'Summer Lights',
   'Take Me Over Tee',
   'Night Drive (Official Video)',
+  'Night Drive script',
 ];
 const DEAD_END = /unavailable|not available|coming soon/i;
 
@@ -48,7 +49,27 @@ describe('Work render fixture for PR visual capture', () => {
     );
     expect(
       LIBRARY_WORK_FIXTURE_ASSETS.map(asset => asset.itemKind ?? 'release')
-    ).toEqual(['release', 'release', 'release', 'merch', 'video']);
+    ).toEqual(['release', 'release', 'release', 'merch', 'video', 'document']);
+  });
+
+  it('opens a private script in Work without replacing the mixed catalog', () => {
+    render(<LibraryWorkRenderFixture />);
+    fireEvent.click(screen.getByText('Night Drive script'));
+    const inspector = within(
+      screen.getByTestId('library-work-render-inspector')
+    );
+    expect(inspector.getByText(/Streetlights pass over/)).toBeVisible();
+    expect(
+      inspector.getByRole('link', { name: 'Open Full View' })
+    ).toHaveAttribute(
+      'href',
+      '/app/library?document=11111111-1111-4111-8111-111111111111'
+    );
+    expect(screen.getByText('Night Drive (Official Video)')).toBeVisible();
+    expect(screen.queryByText(/open document/i)).not.toBeInTheDocument();
+    expect(
+      inspector.queryByTestId('work-inspector-share')
+    ).not.toBeInTheDocument();
   });
 
   it('renders the real Work toolbar and every row without a request', () => {

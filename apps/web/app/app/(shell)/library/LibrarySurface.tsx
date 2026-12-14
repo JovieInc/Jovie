@@ -43,6 +43,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { parseAsString, useQueryState } from 'nuqs';
 import {
+  type ComponentPropsWithRef,
   createContext,
   type MouseEvent,
   memo,
@@ -198,7 +199,6 @@ import {
 } from './LibraryLoadingState';
 import { LibraryMediaThumbnail } from './LibraryMediaThumbnail';
 import * as MediaViewer from './LibraryMediaViewer';
-import { LibraryTakeActions, libraryWorkView } from './LibraryTakeActions';
 import {
   libraryProviderLabels,
   useLibraryAppliedFilters,
@@ -249,6 +249,7 @@ import {
   type LibrarySortKey,
   uniqueSorted,
 } from './library-sort-helpers';
+import { libraryWorkView } from './library-take-assets';
 import {
   createLibrarySearchPredicate,
   LIBRARY_SEARCH_PARAM,
@@ -1533,7 +1534,8 @@ const AssetCard = memo(function AssetCard({
   playback,
   onSelect,
   onTogglePreview,
-}: {
+  ...triggerProps
+}: Omit<ComponentPropsWithRef<'article'>, 'onSelect'> & {
   readonly asset: LibraryReleaseAsset;
   readonly selected: boolean;
   readonly isPreviewActive: boolean;
@@ -1550,6 +1552,7 @@ const AssetCard = memo(function AssetCard({
 
   return (
     <article
+      {...triggerProps}
       data-library-item-id={asset.id}
       className={cn(
         // Artwork overlays (play, scrub) share the button's first grid row
@@ -2223,6 +2226,7 @@ function AssetDrawer({
   const current = asset ?? (open ? null : stickyAsset);
   const workKind = current ? getLibraryItemKind(current) : null;
   const isMerch = workKind === 'merch';
+  const isDocument = workKind === 'document';
   const isYouTubeVideo = current?.source?.provider === 'youtube';
   const summary = current
     ? [
@@ -2283,6 +2287,7 @@ function AssetDrawer({
     [current]
   );
   const canAttachFiles = open && current !== null && !isMerch && !isTake;
+  const canShare = !isMerch && !isTake && !isDocument;
   const noFilesFor = isTake ? 'take' : 'merch item';
   useEffect(() => {
     if (!canAttachFiles) return;
@@ -2363,7 +2368,10 @@ function AssetDrawer({
       primaryActions={[
         {
           id: 'open-full-view',
-          label: workPrimaryActionLabel(current),
+          label:
+            isTake && current.primaryActionLabel
+              ? current.primaryActionLabel
+              : workPrimaryActionLabel(current),
           icon: ExternalLink,
           href: current.primaryActionHref ?? current.smartLinkPath,
         },
@@ -2417,7 +2425,11 @@ function AssetDrawer({
                     current.lifecycleStatus === 'archived' ||
                     current.approvalStatus === 'archived'
                       ? undefined
-                      : formatLibraryStatus(current)
+                      : current.documentStage
+                        ? capitalizeFirst(
+                            current.documentStage.replaceAll('_', ' ')
+                          )
+                        : formatLibraryStatus(current)
                   }
                 />
               }
@@ -2435,7 +2447,7 @@ function AssetDrawer({
               actions={drawerHeaderActions}
               data-testid='library-asset-entity-header'
             />
-            {!isMerch && !isTake ? (
+            {canShare ? (
               <div className='px-3' data-testid='work-inspector-share'>
                 <LibraryAssetSharePanel
                   key={current.id}
@@ -2471,8 +2483,7 @@ function AssetDrawer({
           >
             {activeTab === 'overview' ? (
               <>
-                <LibraryTakeActions asset={current} open={open} />
-                {!isMerch && !isTake ? (
+                {canShare ? (
                   <InspectorSection>
                     <WorkInspectorActions
                       asset={current}
@@ -2502,7 +2513,7 @@ function AssetDrawer({
                   </InspectorSection>
                 ) : null}
 
-                {privateShareOpen && !isMerch && !isYouTubeVideo ? (
+                {privateShareOpen && canShare && !isYouTubeVideo ? (
                   <div ref={privateShareRef} data-testid='work-private-share'>
                     <LibraryShareDropCreator
                       key={current.id}
@@ -2523,7 +2534,7 @@ function AssetDrawer({
                   data-testid='work-inspector-about'
                 >
                   {current.description ? (
-                    <p className='system-b-library-drawer-panel-copy leading-5 text-secondary-token'>
+                    <p className='system-b-library-drawer-panel-copy whitespace-pre-wrap break-words leading-5 text-secondary-token'>
                       {current.description}
                     </p>
                   ) : null}
@@ -2629,7 +2640,7 @@ function AssetDrawer({
                       />
                     ) : null}
                   </dl>
-                  {presentation ? (
+                  {presentation && !isDocument ? (
                     <dl data-testid='work-inspector-presentation'>
                       {!isMerch ? (
                         <MetadataRow
@@ -2680,7 +2691,7 @@ function AssetDrawer({
                       ))}
                     </div>
                   ) : null}
-                  {!isMerch ? (
+                  {!isMerch && !isDocument ? (
                     <RightsholdersList
                       asset={current}
                       bundle={inspectorBundle}
@@ -3157,18 +3168,6 @@ export function LibrarySurface({
   }
 
   function openAsset(id: string) {
-    const asset = effectiveAssets.find(item => item.id === id);
-    if (asset && getLibraryItemKind(asset) === 'document') {
-      const params = new URLSearchParams(searchParams.toString());
-      params.delete('section');
-      params.set('document', id.replace(/^document-/, ''));
-      const query = params.toString();
-      router.replace(
-        query ? `${APP_ROUTES.LIBRARY}?${query}` : APP_ROUTES.LIBRARY,
-        { scroll: false }
-      );
-      return;
-    }
     if (!drawerOpen) {
       const opener = document.activeElement;
       inspectorOpenerRef.current =
@@ -3207,95 +3206,6 @@ export function LibrarySurface({
   // grid, and for every view while focus rests on the page. Focused table
   // rows handle their own keys and report moves through onCursor.
   const catalogRegionRef = useRef<HTMLDivElement | null>(null);
-  const reviewKeyDownRef = useRef<(event: KeyboardEvent) => void>(() => {});
-  function handleReviewKeyDown(event: KeyboardEvent) {
-    if (event.defaultPrevented) return;
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const region = catalogRegionRef.current;
-    const target = event.target;
-    if (!region || isInteractiveOverlayTarget(target)) return;
-    const onPage =
-      target === null ||
-      target === document.body ||
-      target === document.documentElement;
-    const inCatalog = target instanceof Node && region.contains(target);
-    // From the toolbar (after clicking a view or stage control) only the
-    // letter keys move; arrows, Space and Enter stay with that control.
-    const inChrome =
-      !inCatalog &&
-      target instanceof Element &&
-      Boolean(target.closest('[data-testid="library-surface"]')) &&
-      Boolean(
-        target.closest('button, input[type="radio"], input[type="checkbox"]')
-      );
-    if (
-      !onPage &&
-      !inCatalog &&
-      !(inChrome && (event.key === 'j' || event.key === 'k'))
-    ) {
-      return;
-    }
-    const grid = region.querySelector<HTMLElement>('[data-library-grid]');
-    const gridColumns =
-      view === 'grid' && grid
-        ? getComputedStyle(grid)
-            .getPropertyValue('grid-template-columns')
-            .split(' ')
-            .filter(Boolean).length || 1
-        : null;
-    const step: LibraryReviewStep | null = inChrome
-      ? { kind: 'move', delta: event.key === 'j' ? 1 : -1 }
-      : resolveLibraryReviewStep(event.key, target, gridColumns);
-    if (!step || visibleAssets.length === 0) return;
-
-    // Tab can move focus without changing selection. Item shortcuts follow
-    // that focus; page and toolbar shortcuts retain the selected cursor.
-    const focusedItemId =
-      inCatalog && target instanceof Element
-        ? target.closest<HTMLElement>('[data-library-item-id]')?.dataset
-            .libraryItemId
-        : undefined;
-    const index = visibleAssets.findIndex(
-      asset => asset.id === (focusedItemId ?? selectedId)
-    );
-    const cursor = index === -1 ? null : visibleAssets[index];
-    if (step.kind === 'play' || step.kind === 'open') {
-      if (!cursor) return;
-      event.preventDefault();
-      if (step.kind === 'play') handleTogglePreview(cursor);
-      else openAsset(cursor.id);
-      return;
-    }
-
-    event.preventDefault();
-    const last = visibleAssets.length - 1;
-    const nextIndex =
-      step.kind === 'edge'
-        ? step.to === 'first'
-          ? 0
-          : last
-        : index === -1
-          ? step.delta > 0
-            ? 0
-            : last
-          : Math.min(last, Math.max(0, index + step.delta));
-    const next = visibleAssets[nextIndex];
-    if (!next) return;
-    setSelectedId(next.id);
-    const focusTarget = findLibraryItemFocusTarget(region, next.id);
-    focusTarget?.focus({ preventScroll: true });
-    focusTarget?.scrollIntoView?.({ block: 'nearest' });
-  }
-  useEffect(() => {
-    reviewKeyDownRef.current = handleReviewKeyDown;
-  });
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) =>
-      reviewKeyDownRef.current(event);
-    globalThis.addEventListener('keydown', handleKeyDown);
-    return () => globalThis.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
   const handleApprovalStatusChange = useCallback(
     async (
       asset: LibraryReleaseAsset,
@@ -3342,6 +3252,136 @@ export function LibrarySurface({
     },
     [profileId]
   );
+
+  const reviewKeyDownRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  const swipeStart = useRef<{
+    asset: LibraryReleaseAsset;
+    x: number;
+    y: number;
+  } | null>(null);
+
+  function reviewTarget(target: EventTarget | null) {
+    if (!(target instanceof Element) || isFormElement(target)) return null;
+    if (
+      target.closest(
+        'a, button:not([data-library-item-focus]), [role="slider"]'
+      )
+    )
+      return null;
+    const tile = target.closest<HTMLElement>('[data-library-item-id]');
+    const row = target.closest<HTMLElement>('tr[data-testid]');
+    const id =
+      tile?.dataset.libraryItemId ??
+      row?.dataset.testid?.replace(/^library-(?:release|catalog)-row-/, '');
+    return visibleAssets.find(asset => asset.id === id) ?? null;
+  }
+
+  function reviewItem(asset: LibraryReleaseAsset | null, keep: boolean) {
+    if (
+      !profileId ||
+      asset?.approvalStatus !== 'needs_review' ||
+      approvalSavingIds.has(asset.id)
+    )
+      return false;
+    void handleApprovalStatusChange(asset, keep ? 'approved' : 'draft');
+    return true;
+  }
+
+  function handleReviewKeyDown(event: KeyboardEvent) {
+    if (event.defaultPrevented) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const region = catalogRegionRef.current;
+    const target = event.target;
+    if (!region || isInteractiveOverlayTarget(target)) return;
+    const onPage =
+      target === null ||
+      target === document.body ||
+      target === document.documentElement;
+    const inCatalog = target instanceof Node && region.contains(target);
+    // From the toolbar (after clicking a view or stage control) only the
+    // letter keys move; arrows, Space and Enter stay with that control.
+    const inChrome =
+      !inCatalog &&
+      target instanceof Element &&
+      Boolean(target.closest('[data-testid="library-surface"]')) &&
+      Boolean(
+        target.closest('button, input[type="radio"], input[type="checkbox"]')
+      );
+    if (
+      !onPage &&
+      !inCatalog &&
+      !(inChrome && (event.key === 'j' || event.key === 'k'))
+    ) {
+      return;
+    }
+    const focusedItem = inCatalog ? reviewTarget(target) : null;
+    if (
+      !event.repeat &&
+      !event.shiftKey &&
+      (event.key === 'ArrowRight' || event.key === 'ArrowLeft') &&
+      reviewItem(
+        onPage ? selectedAsset : focusedItem,
+        event.key === 'ArrowRight'
+      )
+    ) {
+      event.preventDefault();
+      return;
+    }
+    const grid = region.querySelector<HTMLElement>('[data-library-grid]');
+    const gridColumns =
+      view === 'grid' && grid
+        ? getComputedStyle(grid)
+            .getPropertyValue('grid-template-columns')
+            .split(' ')
+            .filter(Boolean).length || 1
+        : null;
+    const step: LibraryReviewStep | null = inChrome
+      ? { kind: 'move', delta: event.key === 'j' ? 1 : -1 }
+      : resolveLibraryReviewStep(event.key, target, gridColumns);
+    if (!step || visibleAssets.length === 0) return;
+
+    // Tab can move focus without changing selection. Item shortcuts follow
+    // that focus; page and toolbar shortcuts retain the selected cursor.
+    const index = visibleAssets.findIndex(
+      asset => asset.id === (focusedItem?.id ?? selectedId)
+    );
+    const cursor = index === -1 ? null : visibleAssets[index];
+    if (step.kind === 'play' || step.kind === 'open') {
+      if (!cursor) return;
+      event.preventDefault();
+      if (step.kind === 'play') handleTogglePreview(cursor);
+      else openAsset(cursor.id);
+      return;
+    }
+
+    event.preventDefault();
+    const last = visibleAssets.length - 1;
+    const nextIndex =
+      step.kind === 'edge'
+        ? step.to === 'first'
+          ? 0
+          : last
+        : index === -1
+          ? step.delta > 0
+            ? 0
+            : last
+          : Math.min(last, Math.max(0, index + step.delta));
+    const next = visibleAssets[nextIndex];
+    if (!next) return;
+    setSelectedId(next.id);
+    const focusTarget = findLibraryItemFocusTarget(region, next.id);
+    focusTarget?.focus({ preventScroll: true });
+    focusTarget?.scrollIntoView?.({ block: 'nearest' });
+  }
+  useEffect(() => {
+    reviewKeyDownRef.current = handleReviewKeyDown;
+  });
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) =>
+      reviewKeyDownRef.current(event);
+    globalThis.addEventListener('keydown', handleKeyDown);
+    return () => globalThis.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleProfileVisibilityChange = useCallback(
     async (
@@ -3778,6 +3818,32 @@ export function LibrarySurface({
         <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
           <div
             ref={catalogRegionRef}
+            onTouchStart={event => {
+              const touch =
+                event.touches.length === 1 ? event.touches[0] : null;
+              const asset = reviewTarget(event.target);
+              swipeStart.current =
+                touch && asset?.approvalStatus === 'needs_review'
+                  ? { asset, x: touch.clientX, y: touch.clientY }
+                  : null;
+            }}
+            onTouchCancel={() => {
+              swipeStart.current = null;
+            }}
+            onTouchEnd={event => {
+              const start = swipeStart.current;
+              swipeStart.current = null;
+              const touch = event.changedTouches[0];
+              if (!start || !touch || event.touches.length) return;
+              const dx = touch.clientX - start.x;
+              if (
+                Math.abs(dx) < 64 ||
+                Math.abs(dx) < 2 * Math.abs(touch.clientY - start.y)
+              )
+                return;
+              const asset = reviewTarget(event.target);
+              if (asset?.id === start.asset.id) reviewItem(asset, dx > 0);
+            }}
             className='min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-0'
           >
             {visibleAssets.length === 0 ? (

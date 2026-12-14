@@ -1299,6 +1299,84 @@ describe('LibrarySurface', () => {
     expect(drawer.queryByText(/internal-card-123/)).toBeNull();
   });
 
+  it('forwards grid context actions to the document card without opening it', async () => {
+    renderLibrary([
+      buildAsset({
+        itemKind: 'document',
+        id: 'document-script',
+        primaryActionLabel: 'Edit',
+      }),
+    ]);
+    clickGridView();
+    fireEvent.contextMenu(
+      screen.getByRole('button', { name: 'View Take Me Over' })
+    );
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeVisible();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Archive' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Visibility' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('previews document text on the grid and inspects the focused card on Enter', async () => {
+    const script = buildAsset({
+      itemKind: 'document',
+      id: 'document-script',
+      title: 'Intro script',
+      artworkUrl: null,
+      previewUrl: null,
+      description: 'Start with the first verse.',
+    });
+    renderLibrary([buildAsset(), script]);
+    clickGridView();
+    const card = screen.getByRole('button', { name: 'View Intro script' });
+    expect(within(card).getByText('Start with the first verse.')).toBeVisible();
+    card.focus();
+    await userEvent.keyboard('{Enter}');
+    const drawer = within(screen.getByTestId('library-asset-drawer'));
+    expect(drawer.getByText('Start with the first verse.')).toBeVisible();
+  });
+
+  it.each(['ArrowRight', 'swipe left'] as const)(
+    'reviews a pending document with %s',
+    async gesture => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+      vi.stubGlobal('fetch', fetchMock);
+      const asset = buildAsset({
+        itemKind: 'document',
+        id: 'document-script',
+        approvalStatus: 'needs_review',
+      });
+      renderLibrary([asset], { profileId: 'profile-1' });
+      const row = screen.getByTestId('library-release-row-document-script');
+      if (gesture === 'ArrowRight') {
+        fireEvent.keyDown(row, { key: gesture });
+      } else {
+        fireEvent.touchStart(row, { touches: [{ clientX: 160, clientY: 40 }] });
+        fireEvent.touchEnd(row, {
+          touches: [],
+          changedTouches: [{ clientX: 40, clientY: 45 }],
+        });
+      }
+      await waitFor(() =>
+        expect(fetchMock).toHaveBeenCalledWith(
+          '/api/library/approval-status',
+          expect.objectContaining({
+            method: 'PATCH',
+            body: JSON.stringify({
+              profileId: 'profile-1',
+              assetId: asset.id,
+              itemKind: 'document',
+              approvalStatus: gesture === 'ArrowRight' ? 'approved' : 'draft',
+            }),
+          })
+        )
+      );
+    }
+  );
+
   it('gives a studio take only Watch Take and no files in the drawer', () => {
     const mediaUrl = '/api/teleprompter/takes/take-1/media';
     const [take] = buildLibraryTakeAssets(
