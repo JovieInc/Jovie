@@ -1299,27 +1299,6 @@ describe('LibrarySurface', () => {
     expect(drawer.queryByText(/internal-card-123/)).toBeNull();
   });
 
-  it('forwards grid context actions to the document card without opening it', async () => {
-    renderLibrary([
-      buildAsset({
-        itemKind: 'document',
-        id: 'document-script',
-        primaryActionLabel: 'Edit',
-      }),
-    ]);
-    clickGridView();
-    fireEvent.contextMenu(
-      screen.getByRole('button', { name: 'View Take Me Over' })
-    );
-    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeVisible();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Archive' })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Visibility' })
-    ).not.toBeInTheDocument();
-  });
-
   it('previews document text on the grid and inspects the focused card on Enter', async () => {
     const script = buildAsset({
       itemKind: 'document',

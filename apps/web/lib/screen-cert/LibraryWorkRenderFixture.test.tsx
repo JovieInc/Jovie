@@ -52,6 +52,21 @@ describe('Work render fixture for PR visual capture', () => {
     ).toEqual(['release', 'release', 'release', 'merch', 'video', 'document']);
   });
 
+  it('forwards grid context actions to the document card without opening it', async () => {
+    render(<LibraryWorkRenderFixture />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Grid View' }));
+    fireEvent.contextMenu(
+      screen.getByRole('button', { name: 'View Night Drive script' })
+    );
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toBeVisible();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Archive' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Visibility' })
+    ).not.toBeInTheDocument();
+  });
+
   it('opens a private script in Work without replacing the mixed catalog', () => {
     render(<LibraryWorkRenderFixture />);
     fireEvent.click(screen.getByText('Night Drive script'));

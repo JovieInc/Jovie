@@ -256,6 +256,7 @@ import {
   normalizeLibrarySearchQuery,
 } from './library-text-search';
 import { RightsholdersList } from './PostReleasePanel';
+import { useLibraryReviewGestures } from './use-library-review-gestures';
 import { WorkInspectorDocumentsAndActivity } from './WorkInspectorDocumentsAndActivity';
 import {
   YouTubeMerchRelationshipEditor,
@@ -3254,38 +3255,12 @@ export function LibrarySurface({
   );
 
   const reviewKeyDownRef = useRef<(event: KeyboardEvent) => void>(() => {});
-  const swipeStart = useRef<{
-    asset: LibraryReleaseAsset;
-    x: number;
-    y: number;
-  } | null>(null);
-
-  function reviewTarget(target: EventTarget | null) {
-    if (!(target instanceof Element) || isFormElement(target)) return null;
-    if (
-      target.closest(
-        'a, button:not([data-library-item-focus]), [role="slider"]'
-      )
-    )
-      return null;
-    const tile = target.closest<HTMLElement>('[data-library-item-id]');
-    const row = target.closest<HTMLElement>('tr[data-testid]');
-    const id =
-      tile?.dataset.libraryItemId ??
-      row?.dataset.testid?.replace(/^library-(?:release|catalog)-row-/, '');
-    return visibleAssets.find(asset => asset.id === id) ?? null;
-  }
-
-  function reviewItem(asset: LibraryReleaseAsset | null, keep: boolean) {
-    if (
-      !profileId ||
-      asset?.approvalStatus !== 'needs_review' ||
-      approvalSavingIds.has(asset.id)
-    )
-      return false;
-    void handleApprovalStatusChange(asset, keep ? 'approved' : 'draft');
-    return true;
-  }
+  const { reviewTarget, reviewItem, touchHandlers } = useLibraryReviewGestures(
+    visibleAssets,
+    profileId,
+    approvalSavingIds,
+    handleApprovalStatusChange
+  );
 
   function handleReviewKeyDown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
@@ -3818,32 +3793,7 @@ export function LibrarySurface({
         <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
           <div
             ref={catalogRegionRef}
-            onTouchStart={event => {
-              const touch =
-                event.touches.length === 1 ? event.touches[0] : null;
-              const asset = reviewTarget(event.target);
-              swipeStart.current =
-                touch && asset?.approvalStatus === 'needs_review'
-                  ? { asset, x: touch.clientX, y: touch.clientY }
-                  : null;
-            }}
-            onTouchCancel={() => {
-              swipeStart.current = null;
-            }}
-            onTouchEnd={event => {
-              const start = swipeStart.current;
-              swipeStart.current = null;
-              const touch = event.changedTouches[0];
-              if (!start || !touch || event.touches.length) return;
-              const dx = touch.clientX - start.x;
-              if (
-                Math.abs(dx) < 64 ||
-                Math.abs(dx) < 2 * Math.abs(touch.clientY - start.y)
-              )
-                return;
-              const asset = reviewTarget(event.target);
-              if (asset?.id === start.asset.id) reviewItem(asset, dx > 0);
-            }}
+            {...touchHandlers}
             className='min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-0'
           >
             {visibleAssets.length === 0 ? (
