@@ -48,6 +48,8 @@ jobs:
       # shrink (scripts/lib/workflow-token-budget.ratchet.json).
       - name: Workflow GITHUB_TOKEN budget
         run: node scripts/workflow-token-budget-guard.mjs && node --test scripts/workflow-token-budget-guard.test.mjs
+      - name: Protect Golden Path gate floors
+        run: node scripts/ci/golden-path-gates.mts --guard
       # controller-hop-exception: jovie-controller-hop/v1
       # accountable-writer: Gem
       # capability-gap: PR Fleet Rules needs the schedule detector on source PRs. This step reads the local Git diff and emits a verdict.

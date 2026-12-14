@@ -93,6 +93,7 @@ import {
   type ReadinessSender,
 } from './desktop-launch-readiness';
 import { installDesktopCspWatchdog } from './desktop-csp-watchdog';
+import { installStagingAccess } from './staging-access';
 import {
   parseDesktopNotificationRequest,
   resolveDesktopNotificationClickAction,
@@ -2464,6 +2465,8 @@ function createWindow(initialUrl = APP_ENTRY_URL): BrowserWindow {
     appOrigin: APP_ORIGIN,
     report: reportDesktopSecurityEvent,
   });
+
+  installStagingAccess(win.webContents.session, APP_ORIGIN);
 
   // Visibility safety net (JOV-3835): if `ready-to-show` never fires — e.g. a
   // signed-out initial navigation redirects to /signin, the in-window nav is

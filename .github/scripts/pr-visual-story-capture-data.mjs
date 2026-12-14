@@ -103,6 +103,8 @@ export const stories = [
     'dashboard/tasks/TaskDescriptionHelper.tsx',
     'features-dashboard-tasks-taskdescriptionhelper-states--long-content-bullets',
   ],
+  // JOV-16765: the page body renders without its retired flag.
+  ['demo/DemoVideoPage.tsx', 'features-demo-demovideopage--default'],
   [
     'demo/DemoVideoPlayer.stories.tsx',
     'features-demo-demovideoplayer--empty-no-video-url',

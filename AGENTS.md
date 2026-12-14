@@ -20,6 +20,7 @@ Never fix a problem with only a guardrail at one layer. Fix code that generates 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).
 - Record missed, misrouted, or misleading skills with the `skill-papercut` skill.
 - Verify in source; ship via PR with `pnpm preflight:changed` and `pnpm pr:open` only.
+- **Stacked PRs:** root with `pnpm pr:open open` on `main`; each child with `pnpm pr:open open --stack-on <parent-pr>` (stays draft until parent lands). Restack with `pnpm pr:stack restack`; after parent merge use `pnpm pr:stack unstack --child <pr>` or wait for unstack automation. Details: [pr-stacking](.claude/rules/pr-stacking.md).
 - Before publication follow `docs/PR_FLOW.md`: coherent draft ([workflow](docs/agents/workflow.md)).
 - Finish line: after UI changes run `pnpm eyes:check` and put its `--pr-note` receipt in the PR body (advisory; `--review` only after approved synthetic-screenshot egress).
 - Launch/core ships live (OS §1.16); routine GitHub/Linear writes are pre-approved ([FLEET](canon/FLEET.md#routine-writes)).
@@ -38,6 +39,7 @@ dogfooders, `early_access` cohort, then everyone.
 | Done checks, ship proof, first-attempt CI | [ci-and-checks](docs/agents/ci-and-checks.md) |
 | Observability + Linear dedup | [observability-remediation](docs/agents/observability-remediation.md) |
 | Smart links + `/l/{code}` canaries | [smart-links](docs/agents/smart-links.md) |
+| Unexpected 4xx from jov.ie/staging, firewall, bot check, Vercel config | [vercel-platform](docs/agents/vercel-platform.md) (read live config first) |
 | Shared agent-context index | [agent-context README](docs/agent-context/README.md) |
 | Vercel ecosystem router | [.claude/skills/vercel-ecosystem/SKILL.md](.claude/skills/vercel-ecosystem/SKILL.md) |
 

@@ -17,7 +17,18 @@
   {
     "file": ".claude/rules/ci-branching.md",
     "paths": [".github/**", "scripts/ci-*", "scripts/lib/ci-*"],
-    "bodySha256": "9d0da6a4161e54bb2f7b2969ed26918515ed39185fc662fc02ab2f1d26748a62"
+    "bodySha256": "81469cc086d292dc77a392508a45f049fc77feb68289dddb3e14a57c4d59e1a5"
+  },
+  {
+    "file": ".claude/rules/ci-typecheck-telemetry.md",
+    "paths": [
+      ".github/workflows/ci.yml",
+      ".github/ci-harness/ci-typecheck-ci-ratchet.json",
+      "scripts/ci-typecheck-ci-telemetry.mjs",
+      "scripts/ci-fast-lanes.mjs",
+      "scripts/lib/ci-typecheck-telemetry.mjs"
+    ],
+    "bodySha256": "98bc6a230452f4c1211fb35b8ce26c875d7a7967a4a6dc34de2ad245e3f4c301"
   },
   {
     "file": ".claude/rules/code-style.md",
@@ -163,7 +174,7 @@
   {
     "file": ".claude/rules/pr-stacking.md",
     "paths": [".github/**", "scripts/*pr*", "docs/PR_FLOW.md"],
-    "bodySha256": "43c5a50289369ce1152ca8716058e858fac5375a1701ab536b977bcd425840d5"
+    "bodySha256": "c4b12fe234fcb1a588ae7869e1c9f44bf4047c37732e86c44a91b30b19024696"
   },
   {
     "file": ".claude/rules/rate-limits.md",
