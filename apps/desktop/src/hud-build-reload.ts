@@ -96,6 +96,26 @@ export function createBuildHeaderWatcher(): (
   };
 }
 
+/** Calls onBuild once per new build header on fresh app responses. */
+export function watchBuildHeader(
+  webRequest: {
+    onCompleted(
+      filter: { urls: string[] },
+      listener: (
+        details: Parameters<typeof fingerprintFromCompletedResponse>[0]
+      ) => void
+    ): void;
+  },
+  origin: string,
+  onBuild: (fingerprint: string) => void
+): void {
+  const seen = createBuildHeaderWatcher();
+  webRequest.onCompleted({ urls: [`${origin}/*`] }, details => {
+    const fingerprint = seen(details);
+    if (fingerprint) onBuild(fingerprint);
+  });
+}
+
 /**
  * Fallback for a server that sends no build header: read build-info at most
  * hourly, and only while the person is active.
@@ -114,6 +134,43 @@ export function shouldCheckWebBuild(
   if (systemIdleSeconds >= WEB_BUILD_ACTIVE_IDLE_SECONDS) return false;
   if (lastCheckMs === null) return true;
   return nowMs - lastCheckMs >= WEB_BUILD_CHECK_MIN_INTERVAL_MS;
+}
+
+/**
+ * Deploy watch for the desktop main process (JOV-17313): the build id rides on
+ * app responses; build-info is read on a change, or at most hourly while the
+ * person is active. Pending reloads retry on the same local tick. Starts
+ * with one boot check.
+ */
+export function startWebBuildWatch(
+  webRequest: Parameters<typeof watchBuildHeader>[0],
+  origin: string,
+  app: {
+    readonly power: { getSystemIdleTime(): number };
+    readonly pending: { readonly size: number };
+    readonly reload: () => unknown;
+    readonly check: () => void;
+  }
+): void {
+  app.check();
+  let lastCheckMs: number | null = null;
+  const interval = setInterval(() => {
+    if (app.pending.size > 0) {
+      void app.reload();
+    } else if (
+      shouldCheckWebBuild(lastCheckMs, app.power.getSystemIdleTime())
+    ) {
+      lastCheckMs = Date.now();
+      app.check();
+    }
+  }, WEB_BUILD_ACTIVITY_TICK_MS);
+  interval.unref?.();
+  // The watcher reports each header value once; a new one means a deploy
+  // (or the first response after boot), so read build-info to confirm it.
+  watchBuildHeader(webRequest, origin, () => {
+    lastCheckMs = Date.now();
+    app.check();
+  });
 }
 
 export function decideHudBuildReload(input: {

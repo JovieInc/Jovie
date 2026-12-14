@@ -319,7 +319,8 @@ test('desktop reads build-info at boot, then hourly at most while active, and re
     'WEB_BUILD_ACTIVITY_TICK_MS',
     'fingerprintFromCompletedResponse',
     'createBuildHeaderWatcher',
-    'newBuildHeader',
+    'watchBuildHeader',
+    'startWebBuildWatch',
     'fetchHudBuildFingerprint',
     'getHudBuildFingerprint',
     'decideHudBuildReload',
@@ -471,9 +472,10 @@ test('real startup scheduling preserves an explicit update check made before gat
         intervals.push({ callback, delay });
         return { unref() {} };
       },
-      WEB_BUILD_ACTIVITY_TICK_MS: 5 * 60 * 1000,
       APP_ORIGIN: 'https://jov.ie',
       session: { defaultSession: { webRequest: { onCompleted() {} } } },
+      startWebBuildWatch: (_webRequest, _origin, app) => app.check(),
+      reloadIdleWindowsForWebBuildChange() {},
       BrowserWindow: { getAllWindows: () => [{}] },
       isWebBuildReloadWindow: () => true,
       webBuildReloadPending: new Set(),

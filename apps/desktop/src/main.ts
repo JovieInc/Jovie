@@ -109,9 +109,7 @@ import { APP_ENV, APP_URL } from './env';
 import {
   decideHudBuildReload,
   fetchHudBuildFingerprint,
-  createBuildHeaderWatcher,
-  shouldCheckWebBuild,
-  WEB_BUILD_ACTIVITY_TICK_MS,
+  startWebBuildWatch,
   isHudRoutePath,
   isWebBuildReloadPath,
   SESSION_WORK_PROBE,
@@ -388,8 +386,6 @@ let authLoopbackPort: number | null = null;
 let desktopPasskeyAvailable = false;
 let mainWindowHiddenForAuthHandoff = false;
 let currentHudBuildFingerprint: string | null = null;
-let lastWebBuildCheckMs: number | null = null;
-const newBuildHeader = createBuildHeaderWatcher();
 // webContents ids still showing the web build that preceded the current one.
 const webBuildReloadPending = new Set<number>();
 const workDocumentGenerations = new WeakMap<WebContents, number>();
@@ -1891,7 +1887,6 @@ async function reloadIdleWindowsForWebBuildChange(
 }
 
 const checkHudBuildAndReload = singleFlight(async () => {
-  lastWebBuildCheckMs = Date.now();
   const reloadable = BrowserWindow.getAllWindows().filter(
     isWebBuildReloadWindow
   );
@@ -2934,28 +2929,12 @@ function requestAutomaticWebBuildCheck(): void {
 }
 
 function scheduleHudBuildAutoReload(): void {
-  requestAutomaticWebBuildCheck();
-
-  // No poll (JOV-17313): app responses carry the build; this is a fallback.
-  const interval = setInterval(() => {
-    if (webBuildReloadPending.size > 0) {
-      void reloadIdleWindowsForWebBuildChange();
-    } else if (
-      shouldCheckWebBuild(lastWebBuildCheckMs, powerMonitor.getSystemIdleTime())
-    ) {
-      requestAutomaticWebBuildCheck();
-    }
-  }, WEB_BUILD_ACTIVITY_TICK_MS);
-  interval.unref?.();
-  session.defaultSession.webRequest.onCompleted(
-    { urls: [`${APP_ORIGIN}/*`] },
-    details => {
-      const fingerprint = newBuildHeader(details);
-      if (!fingerprint) return;
-      lastWebBuildCheckMs = Date.now();
-      if (fingerprint !== currentHudBuildFingerprint) requestAutomaticWebBuildCheck();
-    }
-  );
+  startWebBuildWatch(session.defaultSession.webRequest, APP_ORIGIN, {
+    power: powerMonitor,
+    pending: webBuildReloadPending,
+    reload: reloadIdleWindowsForWebBuildChange,
+    check: requestAutomaticWebBuildCheck,
+  });
 }
 
 function buildUpdateMenuItem(): MenuItemConstructorOptions {

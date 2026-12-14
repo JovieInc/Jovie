@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import {
   createBuildHeaderWatcher,
   decideHudBuildReload,
@@ -9,8 +9,10 @@ import {
   isWebBuildReloadPath,
   shouldCheckWebBuild,
   shouldReloadWindowForWebBuild,
+  startWebBuildWatch,
   UNSENT_INPUT_PROBE,
   WEB_BUILD_ACTIVE_IDLE_SECONDS,
+  WEB_BUILD_ACTIVITY_TICK_MS,
   WEB_BUILD_CHECK_MIN_INTERVAL_MS,
   WEB_BUILD_RELOAD_IDLE_SECONDS,
 } from '../src/hud-build-reload.ts';
@@ -280,4 +282,54 @@ test('fallback build check runs at most hourly and never while idle', () => {
       now
     )
   ).toBe(false);
+});
+
+test('deploy watch: boot read, one read per new header, hourly fallback only while active', () => {
+  vi.useFakeTimers();
+  try {
+    let listener: ((details: object) => void) | undefined;
+    let idleSeconds = 0;
+    const pending = new Set<number>();
+    const app = {
+      power: { getSystemIdleTime: () => idleSeconds },
+      pending,
+      reload: vi.fn(),
+      check: vi.fn(),
+    };
+    startWebBuildWatch(
+      { onCompleted: (_filter, fn) => (listener = fn) },
+      'https://jov.ie',
+      app
+    );
+    expect(app.check).toHaveBeenCalledTimes(1);
+
+    const response = (sha: string) => ({
+      resourceType: 'xhr',
+      responseHeaders: { 'x-jovie-build': sha },
+    });
+    listener?.(response(DEPLOY_SHA));
+    listener?.(response(DEPLOY_SHA));
+    expect(app.check).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(WEB_BUILD_CHECK_MIN_INTERVAL_MS - 1);
+    expect(app.check).toHaveBeenCalledTimes(2);
+
+    idleSeconds = WEB_BUILD_ACTIVE_IDLE_SECONDS;
+    vi.advanceTimersByTime(WEB_BUILD_ACTIVITY_TICK_MS * 3);
+    expect(app.check).toHaveBeenCalledTimes(2);
+
+    idleSeconds = 0;
+    vi.advanceTimersByTime(WEB_BUILD_ACTIVITY_TICK_MS);
+    expect(app.check).toHaveBeenCalledTimes(3);
+
+    pending.add(1);
+    vi.advanceTimersByTime(WEB_BUILD_ACTIVITY_TICK_MS);
+    expect(app.reload).toHaveBeenCalledTimes(1);
+    expect(app.check).toHaveBeenCalledTimes(3);
+
+    listener?.(response('f'.repeat(40)));
+    expect(app.check).toHaveBeenCalledTimes(4);
+  } finally {
+    vi.useRealTimers();
+  }
 });
