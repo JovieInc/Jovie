@@ -1356,6 +1356,7 @@ nodes:
       - Automation Liveness
       - Prod deploy paused skip
     triggeringStateTransition:
+      - deployment_status
       - push
       - repository_dispatch
       - schedule
@@ -1526,7 +1527,6 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - repository_dispatch
-      - schedule
       - workflow_dispatch
     terminalReceipt: job:monitor
     jobCount: 1
@@ -1541,7 +1541,6 @@ nodes:
     triggeringStateTransition:
       - push
       - repository_dispatch
-      - schedule
       - workflow_dispatch
     terminalReceipt: job:heartbeat
     jobCount: 1
