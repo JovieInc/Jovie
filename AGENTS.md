@@ -15,6 +15,10 @@ Never fix a problem with only a guardrail at one layer. Fix code that generates 
 
 **Lanes admission (JOV-17144):** Admit by claim key. Size each sub-lane from live idle seats. Gate a publish only on a conflict on the same claim key.
 
+## Output quality
+
+For user-facing output, state the mission and audience, run `pnpm output:check` on the rendered artifact, and include the `Output-check:` receipt in the PR. See the [output quality loop](https://github.com/JovieInc/ci/blob/main/canon/OUTPUT-QUALITY-LOOP.md).
+
 ## Task essentials
 
 - Set `JOVIE_AGENT_PROFILE` before edits; query gbrain before architecture (max 5).

@@ -56,6 +56,7 @@ function prepareStackPublication(github, repo, a) {
         'stack: root needs a named integrator and valid deadline'
       );
     a.base = parent.headRefName;
+    a.stackParentSha = parent.headRefOid;
     a.draft = true;
   }
   if (a.base !== 'main' && a.cmd === 'open') a.draft = true;
@@ -63,6 +64,22 @@ function prepareStackPublication(github, repo, a) {
     base: a.base,
     ready: a.ready || a.autoMerge,
   });
+}
+
+export function confirmStackParent(github, repo, args) {
+  if (!args.stackOn) return;
+  const live = fetchPullRequest(github, repo, args.stackOn);
+  if (
+    live.state !== 'OPEN' ||
+    live.isCrossRepository ||
+    live.headRefName !== args.base ||
+    !live.headRefOid ||
+    live.headRefOid !== args.stackParentSha
+  ) {
+    throw new Error(
+      'stack: parent closed, landed or changed during publication; holding child. Recheck the parent before restacking.'
+    );
+  }
 }
 
 export function stackPublicationBody(raw, a, pr) {
