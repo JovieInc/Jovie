@@ -109,6 +109,9 @@ import { APP_ENV, APP_URL } from './env';
 import {
   decideHudBuildReload,
   fetchHudBuildFingerprint,
+  createBuildHeaderWatcher,
+  shouldCheckWebBuild,
+  WEB_BUILD_ACTIVITY_TICK_MS,
   isHudRoutePath,
   isWebBuildReloadPath,
   SESSION_WORK_PROBE,
@@ -233,7 +236,6 @@ const MAX_HOSTED_LOAD_RETRIES = APP_ENV === 'local' ? 3 : 1;
 const HOSTED_LOAD_RETRY_DELAY_MS = APP_ENV === 'local' ? 2_000 : 0;
 const { bootMs: RENDERER_BOOT_WATCHDOG_MS, loadMs: RENDERER_LOAD_WATCHDOG_MS } =
   rendererWatchdogMs(APP_ENV);
-const HUD_BUILD_INFO_POLL_INTERVAL_MS = 60 * 1000;
 const APP_ICON_FILENAME = 'icon.png';
 const APP_ICON_PATH = path.join(__dirname, '..', 'assets', APP_ICON_FILENAME);
 const APP_ICON_AVAILABLE = fs.existsSync(APP_ICON_PATH);
@@ -386,6 +388,8 @@ let authLoopbackPort: number | null = null;
 let desktopPasskeyAvailable = false;
 let mainWindowHiddenForAuthHandoff = false;
 let currentHudBuildFingerprint: string | null = null;
+let lastWebBuildCheckMs: number | null = null;
+const newBuildHeader = createBuildHeaderWatcher();
 // webContents ids still showing the web build that preceded the current one.
 const webBuildReloadPending = new Set<number>();
 const workDocumentGenerations = new WeakMap<WebContents, number>();
@@ -1887,6 +1891,7 @@ async function reloadIdleWindowsForWebBuildChange(
 }
 
 const checkHudBuildAndReload = singleFlight(async () => {
+  lastWebBuildCheckMs = Date.now();
   const reloadable = BrowserWindow.getAllWindows().filter(
     isWebBuildReloadWindow
   );
@@ -2931,14 +2936,26 @@ function requestAutomaticWebBuildCheck(): void {
 function scheduleHudBuildAutoReload(): void {
   requestAutomaticWebBuildCheck();
 
+  // No poll (JOV-17313): app responses carry the build; this is a fallback.
   const interval = setInterval(() => {
-    requestAutomaticWebBuildCheck();
-  }, HUD_BUILD_INFO_POLL_INTERVAL_MS);
-
+    if (webBuildReloadPending.size > 0) {
+      void reloadIdleWindowsForWebBuildChange();
+    } else if (
+      shouldCheckWebBuild(lastWebBuildCheckMs, powerMonitor.getSystemIdleTime())
+    ) {
+      requestAutomaticWebBuildCheck();
+    }
+  }, WEB_BUILD_ACTIVITY_TICK_MS);
   interval.unref?.();
-  powerMonitor.on('resume', () => {
-    requestAutomaticWebBuildCheck();
-  });
+  session.defaultSession.webRequest.onCompleted(
+    { urls: [`${APP_ORIGIN}/*`] },
+    details => {
+      const fingerprint = newBuildHeader(details);
+      if (!fingerprint) return;
+      lastWebBuildCheckMs = Date.now();
+      if (fingerprint !== currentHudBuildFingerprint) requestAutomaticWebBuildCheck();
+    }
+  );
 }
 
 function buildUpdateMenuItem(): MenuItemConstructorOptions {

@@ -48,6 +48,74 @@ export async function fetchHudBuildFingerprint(
   }
 }
 
+/**
+ * The web server stamps its commit on every response (next.config.js), so the
+ * app learns the deployed build from requests it already makes and needs no
+ * poll. An idle app makes no requests and so runs no checks. The old 60s
+ * build-info poll cost about 43K requests a month per open app (JOV-17313).
+ */
+export const BUILD_FINGERPRINT_HEADER = 'x-jovie-build';
+
+/**
+ * Only fresh page and API responses count. A cached response (browser cache,
+ * or a hashed static file the CDN kept across deploys) can carry an older
+ * deploy's header and would flip the app back and forth between builds.
+ */
+const BUILD_HEADER_RESOURCE_TYPES = new Set(['mainFrame', 'subFrame', 'xhr']);
+
+/** Fingerprint from a completed response, in getHudBuildFingerprint's form. */
+export function fingerprintFromCompletedResponse(details: {
+  readonly fromCache?: boolean;
+  readonly resourceType?: string;
+  readonly responseHeaders?: Record<string, string | string[] | undefined>;
+}): string | null {
+  if (details.fromCache) return null;
+  if (!BUILD_HEADER_RESOURCE_TYPES.has(details.resourceType ?? '')) return null;
+  for (const [key, value] of Object.entries(details.responseHeaders ?? {})) {
+    if (key.toLowerCase() !== BUILD_FINGERPRINT_HEADER) continue;
+    const sha = (Array.isArray(value) ? value[0] : value)?.trim();
+    return sha && /^[0-9a-f]{40}$/.test(sha) ? `sha:${sha}` : null;
+  }
+  return null;
+}
+
+/**
+ * Returns a header reader that yields a build fingerprint only when the value
+ * seen on app responses changes, so a header that disagrees with build-info
+ * costs one build-info read, not one per response.
+ */
+export function createBuildHeaderWatcher(): (
+  details: Parameters<typeof fingerprintFromCompletedResponse>[0]
+) => string | null {
+  let lastSeen: string | null = null;
+  return details => {
+    const fingerprint = fingerprintFromCompletedResponse(details);
+    if (!fingerprint || fingerprint === lastSeen) return null;
+    lastSeen = fingerprint;
+    return fingerprint;
+  };
+}
+
+/**
+ * Fallback for a server that sends no build header: read build-info at most
+ * hourly, and only while the person is active.
+ */
+export const WEB_BUILD_CHECK_MIN_INTERVAL_MS = 60 * 60 * 1000;
+/** Keyboard/mouse idle beyond this means nobody is using the app. */
+export const WEB_BUILD_ACTIVE_IDLE_SECONDS = 10 * 60;
+/** Local tick; it touches the network only when shouldCheckWebBuild allows. */
+export const WEB_BUILD_ACTIVITY_TICK_MS = 5 * 60 * 1000;
+
+export function shouldCheckWebBuild(
+  lastCheckMs: number | null,
+  systemIdleSeconds: number,
+  nowMs: number = Date.now()
+): boolean {
+  if (systemIdleSeconds >= WEB_BUILD_ACTIVE_IDLE_SECONDS) return false;
+  if (lastCheckMs === null) return true;
+  return nowMs - lastCheckMs >= WEB_BUILD_CHECK_MIN_INTERVAL_MS;
+}
+
 export function decideHudBuildReload(input: {
   readonly currentFingerprint: string | null;
   readonly nextFingerprint: string | null;
