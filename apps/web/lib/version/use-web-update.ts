@@ -1,7 +1,10 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { useBuildInfoQuery } from '@/lib/queries';
+import { isElectronRuntime } from '@/lib/desktop/electron-bridge';
+import { queryKeys, useBuildInfoQuery } from '@/lib/queries';
+import { BUILD_RESPONSE_EVENT } from '@/lib/queries/build-response';
 
 export interface WebUpdateState {
   /** True when the server's build hash has drifted from the initial value. */
@@ -24,14 +27,38 @@ export interface WebUpdateState {
 export function useWebUpdate(): WebUpdateState {
   const [available, setAvailable] = useState(false);
   const initialBuildId = useRef<string | null>(null);
+  const observedBuildSha = useRef<string | null>(null);
+  const queryClient = useQueryClient();
 
   // In Electron, skip web polling — desktop path handles updates
-  const isElectron =
-    typeof window !== 'undefined' &&
-    'electronAPI' in window &&
-    window.electronAPI != null;
+  const isElectron = isElectronRuntime();
 
   const { data: buildInfo } = useBuildInfoQuery({ enabled: !isElectron });
+
+  useEffect(() => {
+    if (isElectron || typeof window === 'undefined') return;
+
+    const refreshOnBuildChange = (event: Event) => {
+      const buildSha = (event as CustomEvent<unknown>).detail;
+      if (
+        typeof buildSha !== 'string' ||
+        !/^[0-9a-f]{40}$/.test(buildSha) ||
+        buildSha === buildInfo?.commitSha ||
+        buildSha === observedBuildSha.current
+      ) {
+        return;
+      }
+      observedBuildSha.current = buildSha;
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.health.buildInfo(),
+        refetchType: 'active',
+      });
+    };
+
+    window.addEventListener(BUILD_RESPONSE_EVENT, refreshOnBuildChange);
+    return () =>
+      window.removeEventListener(BUILD_RESPONSE_EVENT, refreshOnBuildChange);
+  }, [buildInfo?.commitSha, isElectron, queryClient]);
 
   useEffect(() => {
     if (isElectron || !buildInfo?.buildId) {

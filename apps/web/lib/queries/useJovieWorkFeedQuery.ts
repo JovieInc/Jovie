@@ -8,6 +8,7 @@ import {
 } from '@/lib/activity/jovie-work-feed';
 import { fetchWithTimeout } from './fetch';
 import { queryKeys } from './keys';
+import { unchangedPollInterval } from './unchanged-polling';
 
 interface JovieWorkFeedOptions {
   readonly profileId: string;
@@ -55,7 +56,8 @@ export function useJovieWorkFeedQuery({
     staleTime: 60_000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-    refetchInterval: 5 * 60 * 1000,
+    // watcher: web:jovie-work-feed-query
+    refetchInterval: query => unchangedPollInterval(query, 5 * 60 * 1000),
     refetchIntervalInBackground: false,
   });
 }

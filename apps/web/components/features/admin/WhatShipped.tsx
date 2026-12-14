@@ -10,6 +10,7 @@ import { ShellListRowFrame } from '@/components/organisms/table';
 import type { HudObservationState } from '@/lib/hud/observation';
 import type { WhatShippedResponse } from '@/lib/hud/what-shipped';
 import { WHAT_SHIPPED_POLL_MS } from '@/lib/hud/what-shipped-policy';
+import { unchangedPollInterval } from '@/lib/queries/unchanged-polling';
 import { formatTimeAgo } from '@/lib/utils/date-formatting';
 
 const WHAT_SHIPPED_QUERY_GC_MS = WHAT_SHIPPED_POLL_MS * 2;
@@ -109,7 +110,9 @@ export function WhatShipped({
     queryFn: ({ signal }) => fetchWhatShipped(kioskToken, signal),
     staleTime: WHAT_SHIPPED_POLL_MS,
     gcTime: WHAT_SHIPPED_QUERY_GC_MS,
-    refetchInterval: WHAT_SHIPPED_POLL_MS,
+    // watcher: web:what-shipped-query
+    refetchInterval: query =>
+      unchangedPollInterval(query, WHAT_SHIPPED_POLL_MS),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
   });

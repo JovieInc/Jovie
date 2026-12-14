@@ -8,6 +8,7 @@ import {
 } from '@/lib/activity/dashboard-feed';
 import { fetchWithTimeout } from './fetch';
 import { queryKeys } from './keys';
+import { unchangedPollInterval } from './unchanged-polling';
 
 interface ActivityFeedOptions {
   /** Profile ID to fetch activity for */
@@ -78,7 +79,8 @@ export function useActivityFeedQuery({
     staleTime: 60_000, // 1 minute
     gcTime: 10 * 60 * 1000, // 10 minutes
     refetchOnWindowFocus: false,
-    refetchInterval: 5 * 60 * 1000, // 5 minutes (matches legacy polling)
+    // watcher: web:activity-feed-query
+    refetchInterval: query => unchangedPollInterval(query, 5 * 60 * 1000),
     refetchIntervalInBackground: false, // Only poll when tab is active
   });
 }

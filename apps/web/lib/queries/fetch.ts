@@ -14,6 +14,7 @@ import {
   getBrowserCsrfToken,
   shouldAttachCsrfHeader,
 } from '@/lib/security/csrf';
+import { publishBuildResponseForBrowser } from './build-response';
 
 /**
  * Approved JSON response budget. Matches `DEFAULT_MAX_BODY_SIZE` in
@@ -96,10 +97,7 @@ function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
 }
 
 function cancelResponseBody(response: Response | undefined): void {
-  const cancel = response?.body?.cancel?.();
-  if (cancel) {
-    void cancel.catch(() => {});
-  }
+  void response?.body?.cancel?.().catch(() => {});
 }
 
 /** Link an external AbortSignal to a local AbortController. */
@@ -377,6 +375,7 @@ async function fetchOkResponse(
   }
 
   const response = await fetch(url, requestInit);
+  publishBuildResponseForBrowser(url, response);
   if (!response.ok) {
     await throwFetchErrorForResponse(
       response,

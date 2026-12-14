@@ -71,6 +71,7 @@ export function useBuildInfoQuery(options?: { enabled?: boolean }) {
     enabled,
     staleTime: POLLING_INTERVAL,
     gcTime: POLLING_INTERVAL * 2, // Keep in cache for 10 minutes
+    // watcher: web:build-info-query
     refetchInterval: POLLING_INTERVAL,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,

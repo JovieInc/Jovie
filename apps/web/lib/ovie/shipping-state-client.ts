@@ -9,7 +9,7 @@ import { parseDeliverySummary } from '@/lib/ovie/shipping-state/client';
 
 export { SHIPPING_STATE_SCHEMA };
 export const SHIPPING_STATE_FRESHNESS_BUDGET_MS = SHIPPING_STATE_FRESHNESS_MS;
-/** One interval for the delivery card and operational tasks. Under the 10s freshness budget. */
+/** watcher: web:shipping-state-query — One interval for the delivery card and operational tasks, under the 10s freshness budget. */
 export const SHIPPING_STATE_POLL_INTERVAL_MS = 6_000;
 /** Leaves one poll plus one failed read inside the measured 10s M1 budget. */
 export const SHIPPING_STATE_REQUEST_TIMEOUT_MS = 3_000;
