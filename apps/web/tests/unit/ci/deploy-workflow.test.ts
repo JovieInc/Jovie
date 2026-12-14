@@ -866,6 +866,10 @@ describe('deploy workflow Vercel env resolution', () => {
     expect(performanceStep).toContain(
       '--only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL'
     );
+    // Sign-in codes are encrypted at rest (#28912); the reader needs the key.
+    expect(performanceStep).toContain(
+      '--only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET'
+    );
     expect(performanceStep).toContain('env -u DOPPLER_TOKEN');
     expect(performanceStep).not.toContain('E2E_PROD_USER_PASSWORD');
     expect(performanceStep).not.toContain('E2E_CLERK_USER_USERNAME');

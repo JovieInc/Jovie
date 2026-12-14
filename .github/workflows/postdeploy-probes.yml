@@ -737,7 +737,7 @@ jobs:
           # React render (Nov 10: chat loads 274/103/269 ms in parallel).
           [ -f tests/e2e/prod-cert-start-chat.spec.ts ] && specs+=(tests/e2e/prod-cert-start-chat.spec.ts)
           doppler run --project jovie-web --config prd \
-            --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL \
+            --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
             --no-fallback -- env -u DOPPLER_TOKEN \
               CI=true \
               BASE_URL="$PRODUCTION_BASE_URL" \
@@ -1252,7 +1252,7 @@ jobs:
               mkdir -p tests/.auth
               echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
               doppler run --project jovie-web --config prd \
-                --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL \
+                --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
                 --no-fallback -- env -u DOPPLER_TOKEN \
                   CI=true \
                   BASE_URL="$PRODUCTION_BASE_URL" \
