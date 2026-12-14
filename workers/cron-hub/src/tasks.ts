@@ -8,6 +8,13 @@ import type { Task } from './schedule.ts';
  */
 export const TASKS: readonly Task[] = [
   {
+    id: 'mesh-hub',
+    everyMin: 1,
+    url: 'https://jovie-mesh-hub.tim-fd8.workers.dev/__cron',
+    secret: 'CRON_SECRET_MESH_HUB',
+    enabled: false,
+  },
+  {
     id: 'prod-liveness',
     everyMin: 1,
     url: 'https://jovie-prod-liveness.tim-fd8.workers.dev/__cron',
