@@ -979,6 +979,27 @@
   --color-skeleton-shimmer: rgba(255, 255, 255, 0.11);
 }
 
+body:has([data-app-shell-frame="true"]) {
+  & [data-rail-presentation],
+  & [data-rail-phase][role="dialog"] {
+    background-color: var(--color-bg-surface-2);
+  }
+
+  & [data-radix-popper-content-wrapper] > .bg-surface-elevated,
+  &
+    :is(
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"]
+    ).bg-surface-elevated {
+    --color-bg-elevated: var(--color-bg-surface-3);
+  }
+
+  &:has([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"])
+    [data-radix-popper-content-wrapper][aria-hidden="true"] {
+    z-index: var(--z-index-sheet) !important;
+  }
+}
+
 /* A selected row mode owns the same geometry during loading and after data arrives. */
 [data-table-row-mode] tbody > .system-b-table-row-height {
   height: var(--table-row-height);
