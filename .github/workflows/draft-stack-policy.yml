@@ -1,9 +1,16 @@
 name: Draft stack policy
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Fleet
+# necessary-trust-boundary: Restoring draft status requires pull-request write permission, isolated from the read-only job that runs PR code.
+# removal-trigger: Remove the writer when GitHub enforces permitted PR merge targets server-side for all feature branches.
 
 # JOV-INV-020: non-main bases are draft-stack intake only. Enforce draft status,
 # native stack contract markdown, and the four-layer cap on every PR event.
 
 on:
+  pull_request_target:
+    branches-ignore: [main, 'integration/**']
+    types: [opened, reopened, edited, ready_for_review]
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
 
@@ -12,11 +19,32 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: draft-stack-policy-${{ github.event.pull_request.number }}
+  group: draft-stack-policy-${{ github.event_name }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
+  restore-draft:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/restore-stack-draft.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
   draft-stack-policy:
+    if: github.event_name == 'pull_request'
     name: Draft stack policy
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -30,7 +58,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
         with:
           node-version-file: .nvmrc
-      # github-token-budget: 5 calls/run - current PR plus up to four parent lookups
+      # github-token-budget: 8 calls/run - up to four attempts each for the live read and redraft, or the read-only five-PR chain
       - name: Enforce JOV-INV-020 draft stacks
         env:
           GH_TOKEN: ${{ github.token }}

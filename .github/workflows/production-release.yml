@@ -1511,7 +1511,7 @@ jobs:
             mkdir -p tests/.auth
             echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
             if ! doppler run --project jovie-web --config prd \
-              --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL \
+              --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
               --no-fallback -- env -u DOPPLER_TOKEN \
                 CI=true \
                 BASE_URL="$deployment_url" \

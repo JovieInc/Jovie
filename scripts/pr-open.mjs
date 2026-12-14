@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { shipIntent } from './lib/auto-ready-provenance.mjs';
 import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
 import {
+  confirmStackParent,
   guardOpenPublication,
   maybeFinalizeStackChild,
   stackPublicationBody,
@@ -797,6 +798,7 @@ export async function main(
       writeFileSync(bodyFile, withSessionMarker(wip.publishBody));
       const published = publishHead(git, a);
       if ('status' in published) return published.status;
+      confirmStackParent(github, a.repo, a);
       const { branch } = published;
       const keepDraft =
         a.base !== 'main' ||

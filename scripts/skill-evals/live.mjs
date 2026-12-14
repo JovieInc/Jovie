@@ -4,7 +4,7 @@
 // A difference inside the noise band is inconclusive.
 //
 // Calls go through the sanctioned eval route, routing.json caller `dev.evals`
-// (the Workers AI relay on Cloudflare credits, WORKERS_AI_TOKEN), never a
+// (the metered Workers AI relay, WORKERS_AI_TOKEN), never a
 // consumer subscription CLI (JOV-10091, scripts/subscription-cli-guard.mjs).
 // The model sees the task, plus the skill's SKILL.md in the "with" run, and
 // nothing else: no tools, files or memory. Whether an agent picks the right
