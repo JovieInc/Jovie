@@ -6,6 +6,10 @@ import {
   jsonResponse,
 } from '@/lib/cron/evidence-route';
 import {
+  goldenPathQualification,
+  stagingWalkSchema,
+} from '@/lib/ovie/certifications/golden-path-streak';
+import {
   goldenPathCertificate,
   surfaceCertifications,
 } from '@/lib/ovie/certifications/prod-golden-path-carry';
@@ -143,9 +147,10 @@ const receiptSchema = z
   })
   .strict();
 
-const bodySchema = z
-  .object({ receipts: z.array(receiptSchema).min(1).max(20) })
-  .strict();
+const bodySchema = z.union([
+  z.object({ receipts: z.array(receiptSchema).min(1).max(20) }).strict(),
+  z.object({ stagingWalk: stagingWalkSchema }).strict(),
+]);
 
 export async function POST(request: Request): Promise<NextResponse> {
   return handleCronEvidencePost(request, {
@@ -156,6 +161,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     handle: async data => {
       try {
         const backend = postgresRecordBackend();
+        if ('stagingWalk' in data) {
+          await recordProdGoldenPathRun({
+            backend,
+            receipts: [],
+            stagingWalk: data.stagingWalk,
+          });
+          return jsonResponse({ ok: true }, 200);
+        }
         const recordedAt = new Date().toISOString();
         const result = await recordProdGoldenPathRun({
           backend,
@@ -213,6 +226,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         schema: PROD_GOLDEN_PATH_CERTIFIED_SCHEMA,
         ledger: ledger ? 'present' : 'missing',
         certifiedSurfaces: certifiedProdGoldenPathSurfaces(ledger),
+        qualification: goldenPathQualification(ledger?.streaks),
         certificate: goldenPathCertificate(ledger),
         ...surfaceCertifications(ledger, PROD_GOLDEN_PATH_SURFACE_IDS),
         generatedAt: new Date().toISOString(),

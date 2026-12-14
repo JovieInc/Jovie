@@ -2,10 +2,12 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { CertificationRecordBackend } from '@/lib/agent-os/certification-cas';
 import { caseChecks } from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
+import { goldenPathStatus } from './golden-path-status';
 import {
   certifiedProdGoldenPathSurfaces,
   isProdGoldenPathReceipt,
   PROD_GOLDEN_PATH_RECEIPT_SCHEMA,
+  PROD_GOLDEN_PATH_SURFACE_IDS,
   type ProdGoldenPathReceipt,
   prodGoldenPathPacketFiles,
   readProdGoldenPathLedger,
@@ -33,6 +35,67 @@ function memoryBackend(): CertificationRecordBackend {
 
 const SHA = 'c'.repeat(40);
 const SHA2 = 'd'.repeat(40);
+
+describe('Golden Path qualification', () => {
+  it('counts distinct walk attempts, not surfaces, retries or admission bypasses', async () => {
+    const backend = memoryBackend();
+    const read = async () =>
+      goldenPathStatus(await readProdGoldenPathLedger(backend), new Date())
+        .qualification;
+    const stage = (
+      id: number,
+      state: 'passed' | 'unavailable' | 'failed' = 'passed'
+    ) =>
+      recordProdGoldenPathRun({
+        backend,
+        receipts: [],
+        stagingWalk: { run: `${id}:1`, sha: SHA, state },
+      });
+    const prod = (id: number, failed = false) =>
+      recordProdGoldenPathRun({
+        backend,
+        receipts: PROD_GOLDEN_PATH_SURFACE_IDS.map(surface =>
+          receipt({
+            surface,
+            runUrl: `https://github.com/JovieInc/Jovie/actions/runs/${id}/attempts/1`,
+            endedAt: `2026-10-28T20:00:1${id}.000Z`,
+            status: failed && surface === 'claim' ? 'failed' : 'passed',
+          })
+        ),
+      });
+    expect(await read()).toEqual({
+      certified: false,
+      required: 3,
+      staging: 0,
+      production: 0,
+    });
+    for (const id of [1, 2, 3]) await stage(id);
+    for (const id of [1, 2, 2]) await prod(id);
+    expect(await read()).toMatchObject({
+      certified: false,
+      staging: 3,
+      production: 2,
+    });
+    await prod(3);
+    expect(await read()).toMatchObject({
+      certified: true,
+      staging: 3,
+      production: 3,
+    });
+    await prod(4, true);
+    await prod(3);
+    expect(await read()).toMatchObject({
+      certified: false,
+      staging: 3,
+      production: 0,
+    });
+    await stage(5);
+    await stage(4, 'failed');
+    expect((await read()).staging).toBe(1);
+    await stage(6, 'unavailable');
+    expect((await read()).staging).toBe(0);
+  });
+});
 
 function receipt(
   overrides: Partial<ProdGoldenPathReceipt> = {}

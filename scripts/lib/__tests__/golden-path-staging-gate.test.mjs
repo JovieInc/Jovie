@@ -2,7 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { load as yamlLoad } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { publishStagingWalk } from '../../publish-staging-walk.mjs';
 import {
   auditComment,
   buildBypassAudit,
@@ -265,6 +267,64 @@ const sha = 'b'.repeat(40);
 const deploymentId = 'dpl_fixture';
 
 describe('Golden Path final staging identity', () => {
+  it('records measured staging results, never the admission decision', async () => {
+    const release = yamlLoad(
+      readFileSync(
+        resolve(root, '.github/workflows/production-release.yml'),
+        'utf8'
+      )
+    );
+    expect(release).toMatchObject({
+      jobs: {
+        'staging-golden-path-walk': {
+          steps: expect.arrayContaining([
+            expect.objectContaining({
+              run: expect.stringContaining('publish-staging-walk.mjs'),
+              if: expect.stringContaining(
+                "steps.record.outputs.state != 'superseded'"
+              ),
+              env: expect.objectContaining({
+                WALK_STATE: "${{ steps.record.outputs.state || 'failed' }}",
+              }),
+            }),
+          ]),
+        },
+      },
+    });
+    const env = {
+      GITHUB_RUN_ID: '22',
+      GITHUB_RUN_ATTEMPT: '2',
+      WALK_STATE: 'failed',
+      WALK_SHA: 'a'.repeat(40),
+      CRON_SECRET: 'fixture',
+    };
+    await publishStagingWalk(env, async (url, init) => {
+      expect(url).toBe('https://jov.ie/api/internal/ovie/golden-path-evidence');
+      expect(JSON.parse(String(init?.body))).toEqual({
+        stagingWalk: { run: '22:2', sha: env.WALK_SHA, state: 'failed' },
+      });
+      return Response.json({ ok: true });
+    });
+    await expect(
+      publishStagingWalk({ ...env, WALK_STATE: 'bypass' }, async () =>
+        Response.json({ ok: true })
+      )
+    ).rejects.toThrow();
+    await expect(
+      publishStagingWalk(env, async () =>
+        Response.json({ error: 'invalid_receipts' }, { status: 400 })
+      )
+    ).rejects.toThrow('HTTP 400');
+    await publishStagingWalk(env, async () =>
+      Response.json(
+        {
+          error: 'invalid_receipts',
+          issues: [{ code: 'unrecognized_keys', keys: ['stagingWalk'] }],
+        },
+        { status: 400 }
+      )
+    );
+  });
   it.each([
     ['exact', 'passed'],
     ['429', 'failed'],

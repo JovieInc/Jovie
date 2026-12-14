@@ -1,4 +1,5 @@
 import { evidenceProblem } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
+import { goldenPathQualification } from './golden-path-streak';
 import {
   goldenPathCertificate,
   isSurfaceCertifiedOn,
@@ -79,6 +80,7 @@ export type GoldenPathStatus = {
   readonly surfaces: readonly GoldenPathStatusSurface[];
   /** Authoritative required cases with the actual environment/build for each proof. */
   readonly certificate: ReturnType<typeof goldenPathCertificate>;
+  readonly qualification: ReturnType<typeof goldenPathQualification>;
 };
 
 export type ProdCertStepCheckSource = {
@@ -310,5 +312,6 @@ export function goldenPathStatus(
     certified: surfaces.filter(s => s.status === 'certified').length,
     surfaces,
     certificate: goldenPathCertificate(ledger),
+    qualification: goldenPathQualification(ledger?.streaks),
   };
 }

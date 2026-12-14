@@ -14,6 +14,13 @@ import {
   isCertEvidence,
   surfaceEvidenceProblem,
 } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
+import { applyProductionReceipts } from './golden-path-apply';
+import {
+  type GoldenPathStreaks,
+  recordWalk,
+  type StagingWalk,
+  streakSchema,
+} from './golden-path-streak';
 import type { CertificationPacketFile } from './packet-files.server';
 import {
   isFutureDated,
@@ -21,7 +28,6 @@ import {
   isProdGoldenPathPassRef,
   isSurfaceCertifiedOn,
   ledgerServedSha,
-  nextLastPassed,
   type ProdGoldenPathLastPassed,
   type ProdGoldenPathPassRef,
 } from './prod-golden-path-carry';
@@ -43,7 +49,6 @@ export const PROD_GOLDEN_PATH_LEDGER_CONTRACT =
 export const PROD_GOLDEN_PATH_LEDGER_KEY =
   'jovie:certification:v1:prod-golden-path' as const;
 const SCHEMA_VERSION = 1 as const;
-const HISTORY_LIMIT = 20;
 
 /** Launch order. Each surface maps to the inventory domain that shows it. */
 export const PROD_GOLDEN_PATH_SURFACES = {
@@ -162,6 +167,7 @@ export interface ProdGoldenPathSurfaceRecord {
 }
 
 export interface ProdGoldenPathLedger {
+  readonly streaks?: GoldenPathStreaks;
   readonly schemaVersion: typeof SCHEMA_VERSION;
   readonly contract: typeof PROD_GOLDEN_PATH_LEDGER_CONTRACT;
   readonly surfaces: Readonly<Record<string, ProdGoldenPathSurfaceRecord>>;
@@ -274,6 +280,8 @@ export function parseProdGoldenPathLedger(raw: unknown): ProdGoldenPathLedger {
     value.schemaVersion !== SCHEMA_VERSION ||
     value.contract !== PROD_GOLDEN_PATH_LEDGER_CONTRACT ||
     !isRecord(value.surfaces) ||
+    (value.streaks !== undefined &&
+      !streakSchema.safeParse(value.streaks).success) ||
     !isIso(value.updatedAt)
   ) {
     throw new ProdGoldenPathPersistenceError(
@@ -339,6 +347,7 @@ export async function recordProdGoldenPathRun(input: {
   readonly backend: CertificationRecordBackend;
   readonly receipts: readonly ProdGoldenPathReceipt[];
   readonly recordedAt?: string;
+  readonly stagingWalk?: StagingWalk;
 }): Promise<ProdGoldenPathRecordResult> {
   const recordedAt = input.recordedAt ?? new Date().toISOString();
   for (const receipt of input.receipts) {
@@ -373,45 +382,20 @@ export async function recordProdGoldenPathRun(input: {
     validate: parseProdGoldenPathLedger,
     error: message => new ProdGoldenPathPersistenceError(message),
     update: ledger => {
-      const surfaces: Record<string, ProdGoldenPathSurfaceRecord> = {
-        ...ledger.surfaces,
-      };
-      const recorded: ProdGoldenPathSurfaceId[] = [];
-      const stale: ProdGoldenPathSurfaceId[] = [];
-      for (const receipt of input.receipts) {
-        const existing = surfaces[receipt.surface];
-        if (
-          existing &&
-          Date.parse(receipt.endedAt) <= Date.parse(existing.latest.endedAt)
-        ) {
-          stale.push(receipt.surface);
-          continue;
-        }
-        surfaces[receipt.surface] = {
-          latest: receipt,
-          lastPassedSha:
-            receipt.status === 'passed'
-              ? receipt.sha
-              : (existing?.lastPassedSha ?? null),
-          lastPassed: nextLastPassed(existing, receipt),
-          history: [
-            ...(existing?.history ?? []),
-            {
-              sha: receipt.sha,
-              status: receipt.status,
-              endedAt: receipt.endedAt,
-            },
-          ].slice(-HISTORY_LIMIT),
+      if (input.stagingWalk) {
+        const { run, state } = input.stagingWalk;
+        const streaks = recordWalk(
+          ledger.streaks,
+          'staging',
+          run,
+          state === 'passed'
+        );
+        return {
+          ledger: { ...ledger, streaks },
+          result: { recorded: [], stale: [] },
         };
-        recorded.push(receipt.surface);
       }
-      if (recorded.length === 0) {
-        return { ledger, result: { recorded, stale } };
-      }
-      return {
-        ledger: { ...ledger, surfaces, updatedAt: recordedAt },
-        result: { recorded, stale },
-      };
+      return applyProductionReceipts(ledger, input.receipts, recordedAt);
     },
   });
 }

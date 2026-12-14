@@ -82,6 +82,21 @@ describe('POST /api/internal/ovie/golden-path-evidence', () => {
     expect(recordMock).not.toHaveBeenCalled();
   });
 
+  it('accepts one staging outcome without updating production surfaces', async () => {
+    const stagingWalk = { run: '10:1', sha: SHA, state: 'passed' };
+    expect((await post({ stagingWalk })).status).toBe(200);
+    expect(recordMock).toHaveBeenCalledWith(
+      expect.objectContaining({ receipts: [], stagingWalk })
+    );
+    expect((await post({ stagingWalk, receipts: [receipt()] })).status).toBe(
+      400
+    );
+    expect(
+      (await post({ stagingWalk: { ...stagingWalk, state: 'bypass' } })).status
+    ).toBe(400);
+    expect(recordMock).toHaveBeenCalledTimes(1);
+  });
+
   it('records a valid run', async () => {
     const response = await post({ receipts: [receipt()] });
     expect(response.status).toBe(200);
@@ -207,6 +222,12 @@ describe('GET /api/internal/ovie/golden-path-evidence (certified surfaces)', () 
     expect(body).toMatchObject({
       schema: 'jovie.prod-golden-path-certified/v1',
       ledger: 'missing',
+      qualification: {
+        staging: 0,
+        production: 0,
+        required: 3,
+        certified: false,
+      },
       certifiedSurfaces: [],
     });
   });
