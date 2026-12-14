@@ -36,7 +36,7 @@ export function buildDesignTasteJuryPrompt(
   return [
     'Review only the affected screenshot scenarios below. Compare supplied before/after captures and describe concrete regressions attributable to the change.',
     ...capturePlan.capture.map(
-      entry => `- ${entry.scenarioId}: ${entry.contentStates.join(', ')}`
+      entry => `${entry.scenarioId}: ${entry.contentStates.join(', ')}`
     ),
     '',
     'UI-feel checklist:',
