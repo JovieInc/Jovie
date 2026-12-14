@@ -528,8 +528,9 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - pull_request
+      - pull_request_target
     terminalReceipt: job:draft-stack-policy
-    jobCount: 1
+    jobCount: 2
   - name: E2E Full Browser Matrix
     path: .github/workflows/e2e-full-matrix.yml
     active: true
