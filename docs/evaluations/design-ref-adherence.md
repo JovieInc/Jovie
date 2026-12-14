@@ -1,5 +1,23 @@
 # Reference-adherence eval
 
+## Earned motion
+
+Before critique run `pnpm design:ref-pack --surface <surface> --route <route> --states .cache/states.json --prompt` from the root. Use `--json` for the frozen pack. Keep the state matrix local, one route at a time. Use stable element IDs, not customer content:
+
+```json
+[
+  {"element":"track-row","kind":"item","before":false,"after":true,"trigger":"pointer","frequency":"occasional","treated":false,"easyToMiss":true}
+]
+```
+
+Record presence for `item`, openness for `panel`, numbers for `value`, and `other` for unrelated changes. Mark `easyToMiss` only if the change would be hard to locate without feedback. Mark existing treatments even on other rows for the same element. Use `pointer`, `data`, `keyboard`, `hover` or `other`; frequency is `rare`, `occasional` or `frequent` (tens/day or more). With no evidence use `[]`. Keep the plain pack without local states for PR identity.
+
+Compare the changed node's opacity at quarter intervals with the named reference. Check that final content is visible immediately under reduced motion. Reject extra treatments, replay on hover or keyboard, and animation that delays reading. The registry stores measurements, not new timing constants. To recapture in dark Chromium (original: 159), load `design-system.css` and `components/homepage/v3/stage.css` before mounting the two reference elements. Start with `data-placed` or `data-visible` false, read computed opacity to flush styles, toggle true, pause the CSS transition via `getAnimations()`, seek `currentTime` to each quarter of its duration and read computed opacity.
+
+Run `design-motion.test.ts` in web Vitest before promoting changes. The prior review-only loop proposes nothing. Require a strict gain over that baseline on both splits and no decorative suggestions. Add each miss to calibration; revert a failing change.
+
+## Still-image evaluation
+
 Run `pnpm design:ref-judge --case <id>` or `pnpm design:ref-judge --all`.
 Supply your local manifest with `--corpus <path>`. The default capture cache
 is `.cache/design-ref-adherence`, which you can override with
