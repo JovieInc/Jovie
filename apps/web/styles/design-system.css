@@ -1189,15 +1189,14 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (min-width: 1180px) {
-  /* Public desktop owns a deliberate wide composition only when the build
-     ships the desktop surface (NEXT_PUBLIC_FEATURE_PROFILE_DESKTOP_SURFACE,
-     rendered as .profile-viewport--desktop-surface). CSS hides the compact
-     surface visually before hydration so the phone card never flashes.
-     Compact stays in the accessibility tree until JS marks the desktop
-     surface ready (JOV-6434). Embedded editor/demo previews remain compact.
-     Without the flag (the default, Tim 2026-09-26) none of this applies and
-     the compact shell keeps its base 430px phone-column width, centered on
-     the profile stage like the md card. */
+  /* Public desktop owns a deliberate wide composition when the viewport
+     renders the desktop surface (.profile-viewport--desktop-surface). CSS
+     hides the compact surface visually before hydration so the phone card
+     never flashes. Compact stays in the accessibility tree until JS marks
+     the desktop surface ready (JOV-6434). Embedded editor/demo previews have
+     no desktop surface, so none of this applies and the compact shell keeps
+     its base 430px phone-column width, centered on the profile stage like
+     the md card. */
   /* JOV-11623 + Smooth CLS: top-align here for every frame modifier
      (--compact on SSR, --desktop after hydration). SSR keeps
      data-layout=compact until JS marks desktop; waiting for that flip
@@ -3648,6 +3647,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
      --speed-slowTransition: .35s */
   --duration-instant: 50ms;
   --duration-fast: 100ms;
+  --duration-sidebar-shortcut-reveal: 120ms;
   /* Linear: quickTransition */
   --duration-normal: 160ms;
   /* Sidebar/nav transition: 0.16s cubic-bezier */
@@ -3737,6 +3737,7 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
     --motion-field-fps: 0;
     --duration-instant: 0ms;
     --duration-fast: 0ms;
+    --duration-sidebar-shortcut-reveal: 0ms;
     --duration-normal: 0ms;
     --duration-slow: 0ms;
     --duration-slower: 0ms;
@@ -4741,4 +4742,9 @@ html:not(.dark) .smart-link-powered-by {
    and Get Updates row whenever the window was resized (Tim 2026-11-22). */
 .profile-cover-accent-line {
   top: 0;
+}
+
+/* Generated text keeps visual shortcut hints out of the link's DOM label. */
+[data-app-shell-frame] [data-shortcut-label]::before {
+  content: attr(data-shortcut-label);
 }

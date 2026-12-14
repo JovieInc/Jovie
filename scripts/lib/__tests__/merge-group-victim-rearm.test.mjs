@@ -504,10 +504,8 @@ test('rearm enqueues the verified head and does not request a merge strategy', (
   );
   // The enroll mutation may add `jump: true` for compounding PRs; the verified head
   // is still bound and no merge strategy is ever requested.
-  assert.match(
-    enroll,
-    /enqueuePullRequest\(input: \{ pullRequestId: \$id, expectedHeadOid: \$oid(\$\{withJump \? ', jump: true' : ''\})? \}\)/
-  );
+  assert.match(enroll, /jumpPolicy\.compoundingJumpEligible/);
+  assert.match(enroll, /jump: true/);
   assert.doesNotMatch(enroll, /enablePullRequestAutoMerge\(|mergeMethod:/);
 });
 

@@ -12,6 +12,7 @@ export interface LighthouseStep {
 }
 export interface LighthouseJob {
   needs?: string[];
+  if?: string;
   steps: LighthouseStep[];
   'continue-on-error'?: unknown;
 }

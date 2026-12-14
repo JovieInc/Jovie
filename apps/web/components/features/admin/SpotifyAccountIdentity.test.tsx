@@ -22,8 +22,10 @@ describe('SpotifyAccountIdentity', () => {
 
   it('renders the shared identity primitive', () => {
     render(<SpotifyAccountIdentity displayName='Jovie Artist' />);
-    expect(screen.getByTestId('spotify-account-identity')).toHaveTextContent(
-      'Jovie Artist'
+    const identity = screen.getByTestId('spotify-account-identity');
+    expect(identity).toHaveTextContent('Jovie Artist');
+    expect(identity.querySelector('[data-dsp-badge-stack]')).toHaveTextContent(
+      'Spotify'
     );
   });
 });

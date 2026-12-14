@@ -1,5 +1,3 @@
-import type { ArtistProfileSectionFlags } from '@/lib/featureFlags';
-
 export type ArtistProfileSectionId =
   | 'hero'
   | 'adaptive'
@@ -20,7 +18,6 @@ export interface ArtistProfileSectionOrderEntry {
   readonly label: string;
   readonly testId: string;
   readonly screenshotScenarioId?: string;
-  readonly enabledByFlag?: keyof Pick<ArtistProfileSectionFlags, 'FAQ'>;
 }
 
 export type ArtistProfileScreenshotSectionOrderEntry =

@@ -14,15 +14,9 @@ import '@/components/organisms/HeaderNav.css';
 import '@/components/site/MarketingFooter.css';
 import { AcquisitionCapture } from '@/components/features/tracking/AcquisitionCapture';
 import { CookieBannerMount } from '@/components/organisms/CookieBannerMount';
-import { GoogleAnalytics } from '@/components/providers/GoogleAnalytics';
-import { InstantlyPixel } from '@/components/providers/InstantlyPixel';
 import { getRootLayoutChromeState } from '@/lib/demo-recording';
 import { publicEnv } from '@/lib/env-public';
 import { THEME_ROUTE_POLICY } from '@/lib/theme/route-policy';
-import {
-  isValidGaMeasurementId,
-  shouldMountGoogleAnalytics,
-} from '@/lib/tracking/google-consent-mode';
 
 const inter = localFont({
   src: '../public/fonts/Inter-Latin.woff2',
@@ -167,13 +161,6 @@ export default async function RootLayout({
   const authProxyDisabled = process.env.NEXT_PUBLIC_AUTH_PROXY_DISABLED === '1';
   const { isDemoRecording, shouldRenderCookieBanner } =
     getRootLayoutChromeState();
-  const gaMeasurementId = publicEnv.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-  const shouldMountGa = shouldMountGoogleAnalytics({
-    measurementId: gaMeasurementId,
-    isTest: process.env.NODE_ENV === 'test',
-    isE2E: isE2EClientRuntime,
-    isDemoRecording,
-  });
 
   const bodyClassName = 'font-sans antialiased bg-base text-primary-token';
 
@@ -183,8 +170,6 @@ export default async function RootLayout({
       {children}
       {auth}
       {shouldRenderCookieBanner ? <CookieBannerMount /> : null}
-      <GoogleAnalytics />
-      <InstantlyPixel />
     </>
   );
 
@@ -215,12 +200,6 @@ export default async function RootLayout({
         <script async src='/electron-runtime-init.js' />
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- Must run before React hydration; next/script nonce drift causes local E2E console errors. */}
         <script src='/theme-init.js' />
-        {shouldMountGa && isValidGaMeasurementId(gaMeasurementId) ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-sync-scripts -- Must run before the GA loader so consent defaults are queued before gtag.js executes. */}
-            <script id='ga-consent-init' src='/ga-consent-init.js' />
-          </>
-        ) : null}
       </head>
       <body className={bodyClassName}>{content}</body>
     </html>

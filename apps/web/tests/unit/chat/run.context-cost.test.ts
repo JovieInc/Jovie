@@ -27,6 +27,11 @@ vi.mock('@/lib/chat/knowledge/router', () => ({
     text.includes('royalties') ? 'ROYALTY-KNOWLEDGE' : '',
 }));
 
+vi.mock('@/lib/chat/catalog-query', () => ({
+  resolveNamedOwnedReleasesForPrompt: vi.fn().mockResolvedValue([]),
+  resolveOwnedReleaseTokensForHydration: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock('@ai-sdk/gateway', () => ({
   createGateway: vi.fn(() =>
     vi.fn((modelId: string) => ({ __model: modelId }))

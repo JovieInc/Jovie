@@ -139,6 +139,37 @@ test('metadata CLI returns a failing verdict for prose and a clean verdict for e
   }
 });
 
+test('a PR-body hit names the line, the repair, and that it is PR metadata', () => {
+  const root = repo();
+  put(root, 'copy.md', 'Jovie');
+  commit(root);
+  const base = git(root, 'rev-parse', 'HEAD');
+  const err = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  try {
+    assert.equal(
+      runMessages([base, base], {
+        root,
+        title: 'chore: keep it green',
+        body: 'Fixes the first attempt for jovie#28920.\n',
+      }),
+      1
+    );
+    const out = err.mock.calls.flat().join('');
+    assert.match(out, /PR body:1 casing "jovie"/u);
+    assert.match(out, /Fixes the first attempt for jovie#28920/u);
+    assert.match(
+      out,
+      /fix: write "Jovie" with a capital J, in PR body line 1/u
+    );
+    assert.match(
+      out,
+      /PR metadata is not a repository file: edit the text named above/u
+    );
+  } finally {
+    err.mockRestore();
+  }
+});
+
 test('Source Validation skips adoption only while the helper is absent on the trusted base', () => {
   const root = repo();
   put(root, 'readme.md', 'Jovie');

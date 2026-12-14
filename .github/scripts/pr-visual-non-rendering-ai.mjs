@@ -17,11 +17,15 @@ export const AI_BACKEND_FILES = [
   // Which attachment parts a model receives (server-only model input);
   // attachment-policy.test.ts and run.attachments.test.ts prove it.
   'apps/web/lib/chat/attachment-policy.ts',
+  // Attachment confirmation returns metadata and prepares server-side playback.
+  'apps/web/app/api/chat/files/confirm/route.ts',
+  'apps/web/lib/chat/video-playback.ts',
   'apps/web/lib/constants/ai-models.ts',
   'apps/web/lib/chat/system-prompt.ts',
   'apps/web/lib/chat/tool-schemas.ts',
   'apps/web/lib/chat/tools/tasks.ts',
   'apps/web/lib/chat/types.ts',
+  'apps/web/lib/eval/turn-outcome.ts',
   // JOV-16524: Gateway attribution, probes and structured generation.
   'apps/web/lib/ai/sdk.ts',
   'apps/web/lib/ai/telemetry.ts',

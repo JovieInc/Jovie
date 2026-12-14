@@ -70,6 +70,19 @@ or linked guard changes; then review that linkage and regenerate the receipt.
 
 ---
 
+## Task routing
+
+### Company execution blockers keep the same Linear owner
+
+**Mistake:** A company publishing blocker led to a duplicate execution
+handoff in a separate task system despite an existing Linear owner.
+
+**Rule:** A blocked tool or runtime does not reclassify the work or transfer
+ownership. Preserve the existing Linear issue, artifacts, blocker, and next
+action. Follow the
+[task routing contract](.claude/rules/linear.md#task-routing-and-blocked-handoffs)
+before creating or dispatching another task.
+
 ## Sentry / Error Tracking
 
 ### `captureWarning(message, context)` files Linear as `Error: {json}`

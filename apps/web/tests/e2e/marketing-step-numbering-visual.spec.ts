@@ -5,7 +5,14 @@ import { expect, test } from './setup';
  * "01 02 03", "1. Identify") or market-stat cards.
  */
 
-const ROUTES = ['/pay', '/voice', '/instant-merch', '/ai', '/launch'] as const;
+const ROUTES = [
+  '/pay',
+  '/voice',
+  '/instant-merch',
+  '/ai',
+  '/launch',
+  '/artist-profiles',
+] as const;
 
 test.describe('marketing pages render no step numbering', () => {
   test.use({ storageState: { cookies: [], origins: [] } });

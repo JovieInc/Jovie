@@ -386,7 +386,7 @@ describe('SidebarOPresence', () => {
   });
 });
 
-it('replaces the account row with playback and restores the same footer on dismiss', async () => {
+it('keeps the account available alongside playback in the footer', async () => {
   const onToggle = vi.fn();
   const onExpand = vi.fn();
   const onDismiss = vi.fn();
@@ -397,6 +397,7 @@ it('replaces the account row with playback and restores the same footer on dismi
   );
   const view = render(<SidebarOPresence account={account} />);
   const footer = screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID);
+  expect(screen.getByRole('link', { name: 'Open Chat' })).toBeVisible();
   expect(
     screen.getByRole('button', { name: 'Tim White account' })
   ).toBeVisible();
@@ -416,8 +417,8 @@ it('replaces the account row with playback and restores the same footer on dismi
   );
   expect(screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID)).toBe(footer);
   expect(
-    screen.queryByRole('button', { name: 'Tim White account' })
-  ).toBeNull();
+    screen.getByRole('button', { name: 'Tim White account' })
+  ).toBeVisible();
   fireEvent.click(
     await screen.findByRole('button', { name: 'Play Midnight Sketch' })
   );

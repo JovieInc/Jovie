@@ -27,6 +27,28 @@ describe('PresenceIdentityPhoto', () => {
       expect(frame?.className).not.toMatch(/(^|\s)bg-/);
     }
   );
+  it('renders Venmo compact rows with a square row mark', () => {
+    const { getByTestId } = render(
+      <PresenceIdentityPhoto
+        size='sm'
+        artistName='Browse Ready User'
+        subject={{
+          kind: 'social',
+          platform: 'venmo',
+          label: 'Tip on Venmo',
+          handle: '@browse-ready-user',
+          url: 'https://venmo.com/browse-ready-user',
+          monitoringState: 'active',
+        }}
+      />
+    );
+    expect(getByTestId('social-icon-row-mark')).toBeInTheDocument();
+    expect(getByTestId('presence-identity-platform-mark')).toHaveClass(
+      'h-5',
+      'w-5'
+    );
+  });
+
   it('keeps OG artwork out of the compact portrait slot and exposes its provenance', () => {
     const { getByTestId } = render(
       <PresenceIdentityPhoto

@@ -15,6 +15,9 @@ describe('OpportunityRow', () => {
   it('renders title and metadata', () => {
     render(<OpportunityRow {...baseProps} />);
     expect(
+      screen.getByText(baseProps.title).closest('[data-shell-swipe-exclude]')
+    ).toBeInTheDocument();
+    expect(
       screen.getByText('Detroit listeners up 340% — book a show')
     ).toBeInTheDocument();
     expect(

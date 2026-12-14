@@ -19,7 +19,6 @@ import {
   getProductCapability,
   ROUTE_CAPABILITY_BINDINGS,
 } from '@/data/product-truth/registry';
-import { FEATURE_FLAGS } from '@/lib/flags/marketing-static';
 import { isRenderFixturePathname } from '@/lib/render-fixture-policy';
 import type { RecipeId } from './recipes';
 import { getMarketingRecipe } from './recipes';
@@ -1159,7 +1158,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'ValuesPageContent mounts left-none hero and the seven value rows from valuesCopy (2026-12-01).',
+        'ValuesPageContent mounts left-none hero and creator-outcome rows from valuesCopy (JOV-17100).',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -1346,19 +1345,31 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
   },
   {
     glob: '(marketing)/compare/page.tsx',
-    renderedSections: [],
+    recipeId: 'comparison',
+    renderedSections: [
+      approvedVariantBinding(
+        'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
+        'hero',
+        'left-none'
+      ),
+      approvedBinding(
+        'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
+        'feature-grid',
+        undefined,
+        'comparisons'
+      ),
+      approvedBinding(
+        'apps/web/components/marketing/page-spec/PageSpecSections.tsx',
+        'cta',
+        undefined,
+        'close'
+      ),
+    ],
     bindingEvidence: {
-      status: 'exempt',
-      source: 'JOV-1650 compare hub',
+      status: 'unverified',
+      source: 'canonical marketing assembler (page-spec/compare)',
       notes:
-        'Hub index listing comparison slugs. Uses the marketing shell but is a prose index rather than a recipe-composable page.',
-    },
-    exempt: {
-      reason:
-        'compare hub index listing comparison slugs; not recipe-composable',
-      linearId: 'JOV-1650',
-      approvedBy: 'tw',
-      prUrl: 'https://github.com/JovieInc/Jovie/pull/17985',
+        'Compare hub index via MarketingAssemblerPage and seeded page-spec record; comparison slugs sync at build from content/comparisons.',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -1549,7 +1560,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       source:
         'source binding audit 2026-09-01; JOV-5376 public waitlist front door',
       notes:
-        'Signed-out /waitlist is the AuthShell email capture while public signup is closed (kill-switch state). One front door (Tim, 2026-11-09): with signup open it hands off into the /start onboarding chat; the signed-in pending receipt is untouched. The stub recipe remains intentionally incomplete.',
+        'Signed-out /waitlist is the AuthShell email capture while public signup is closed (kill-switch state). With signup open it hands off to the Pro claim funnel; the signed-in pending receipt is untouched. The stub recipe remains intentionally incomplete.',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -1558,13 +1569,9 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     healthCheck: {
       path: '/waitlist',
       expected: 'redirect',
-      allowedFinalPaths: ['/start'],
-      // One front door (Tim, 2026-11-09): /start is the (dynamic)/ onboarding chat —
-      // outside this manifest (global page contract pins the static roots); the cert
-      // follows the redirect and certifies the /start DOM. Canaries cover /start itself.
+      allowedFinalPaths: ['/claim'],
       destinationIsAppRoute: true,
-      waitFor: '[data-testid="onboarding-chat"]',
-      allowsAuthShell: true,
+      waitFor: '[data-testid="claim-page"]',
       requiresSharedChrome: false,
     },
   },
@@ -1590,7 +1597,10 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     visualLanguage: 'precision',
     healthCheck: {
       path: '/waitlist/invite',
-      expected: 'page',
+      expected: 'redirect',
+      allowedFinalPaths: ['/claim'],
+      destinationIsAppRoute: true,
+      waitFor: '[data-testid="claim-page"]',
       requiresSharedChrome: false,
     },
   },
@@ -1722,63 +1732,6 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       path: '/changelog/26.8.1',
       expected: 'page',
     },
-  },
-  {
-    glob: '(marketing)/demo/video/page.tsx',
-    renderedSections: [],
-    bindingEvidence: {
-      status: 'exempt',
-      source: 'sanctioned route manifest exemption',
-    },
-    exempt: {
-      reason:
-        'noindex demo surface — renders features/demo/DemoVideoPage; not section-composed',
-      linearId: 'JOV-4063',
-      approvedBy: 'tw',
-      prUrl: 'https://github.com/JovieInc/Jovie/pull/13460',
-    },
-    status: 'active',
-    specVersion: '1.0.0',
-    url: '/demo/video',
-    visualLanguage: 'mixed',
-    noindex: true,
-    ...(!FEATURE_FLAGS.SHOW_PRODUCT_DEMO_VIDEO
-      ? {
-          healthCheck: {
-            path: '/demo/video',
-            expected: 'redirect' as const,
-            allowedFinalPaths: ['/product'],
-          },
-        }
-      : {}),
-  },
-  {
-    glob: '(marketing)/demovideo/page.tsx',
-    renderedSections: [],
-    bindingEvidence: {
-      status: 'exempt',
-      source: 'sanctioned route manifest exemption',
-    },
-    exempt: {
-      reason: 'noindex duplicate of /demo/video — identical body; legacy route',
-      linearId: 'JOV-4063',
-      approvedBy: 'tw',
-      prUrl: 'https://github.com/JovieInc/Jovie/pull/13460',
-    },
-    status: 'active',
-    specVersion: '1.0.0',
-    url: '/demovideo',
-    visualLanguage: 'mixed',
-    noindex: true,
-    ...(!FEATURE_FLAGS.SHOW_PRODUCT_DEMO_VIDEO
-      ? {
-          healthCheck: {
-            path: '/demovideo',
-            expected: 'redirect' as const,
-            allowedFinalPaths: ['/product'],
-          },
-        }
-      : {}),
   },
   {
     glob: '(marketing)/renders/page.tsx',

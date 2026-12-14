@@ -1,0 +1,1 @@
+ALTER TABLE "ios_push_devices" ADD COLUMN "approval_public_key" text;

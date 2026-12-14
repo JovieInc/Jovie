@@ -38,33 +38,36 @@ function selection(index = 0) {
 
 describe('durable onboarding ownership and recovery', () => {
   it('recovers only the verified account onboarding row even with another cookie present', async () => {
-    mocks.limit.mockResolvedValue([
-      { id: 'owned-a', sessionId: 'signed-session-a' },
-    ]);
+    mocks.limit
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: 'owned-a', sessionId: 'signed-session-a' },
+      ]);
     expect(
       await findOnboardingConversation({
         userId: 'account-a',
         sessionId: 'stale-cookie-b',
       })
     ).toEqual({ id: 'owned-a', sessionId: 'signed-session-a', owned: true });
-    expect(selection().params).toEqual(['account-a']);
-    expect(selection().sql).toContain('"chat_conversations"."user_id" = $1');
-    expect(selection().sql).toContain(
+    expect(selection(1).params).toEqual(['account-a']);
+    expect(selection(1).sql).toContain('"chat_conversations"."user_id" = $1');
+    expect(selection(1).sql).toContain(
       '"chat_conversations"."session_id" is not null'
     );
-    expect(mocks.select).toHaveBeenCalledOnce();
+    expect(mocks.select).toHaveBeenCalledTimes(2);
   });
-  it('resumes an anonymous cookie only while both account and creator ownership remain unset', async () => {
+  it('resumes the unclaimed browser session before a returning account’s older conversation', async () => {
     mocks.limit
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([{ id: 'anonymous', sessionId: 'cookie-a' }]);
+      .mockResolvedValueOnce([{ id: 'anonymous', sessionId: 'cookie-a' }])
+      .mockResolvedValueOnce([{ id: 'older', sessionId: 'old-cookie' }]);
     expect(
       await findOnboardingConversation({
-        userId: 'account-new',
+        userId: 'account-returning',
         sessionId: 'cookie-a',
       })
     ).toMatchObject({ id: 'anonymous', owned: false });
-    const query = selection(1);
+    expect(mocks.select).toHaveBeenCalledOnce();
+    const query = selection();
     expect(query.params).toEqual(['cookie-a']);
     expect(query.sql).toContain('"chat_conversations"."user_id" is null');
     expect(query.sql).toContain(
@@ -86,6 +89,37 @@ describe('durable onboarding ownership and recovery', () => {
     ).toBeNull();
     expect(selection().sql).toContain('"chat_conversations"."user_id" is null');
   });
+  it('hydrates legacy auth cards using the confirmed handle from saved assistant events', async () => {
+    const event = (toolName: string, output: Record<string, unknown>) => ({
+      schemaVersion: 2,
+      toolCallId: String(output.action),
+      toolName,
+      state: 'succeeded',
+      input: {},
+      output,
+      uiHint: 'artifact',
+    });
+    mocks.limit.mockResolvedValue([
+      {
+        id: 'assistant',
+        role: 'assistant',
+        toolCalls: [
+          event('checkHandle', {
+            action: 'handle_confirmed',
+            handle: 'locked',
+          }),
+          event('checkHandle', { action: 'check_handle', handle: 'homepage' }),
+          event('proposeNextStep', { action: 'propose_next_step' }),
+        ],
+      },
+    ]);
+
+    const [message] = await readOnboardingMessages('conversation');
+    expect(message.parts[2]).toMatchObject({
+      output: { claimHandle: 'locked' },
+    });
+  });
+
   it('hydrates saved text and assistant tool artifacts but ignores system rows and user-supplied tools', async () => {
     const event = {
       schemaVersion: 2,

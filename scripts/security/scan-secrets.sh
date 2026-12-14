@@ -67,9 +67,13 @@ trufflehog_exclude_args() {
 run_gitleaks_checked() {
   local scope="$1" log status
   shift
+  local -a args=("$@" --no-color)
+  if [[ "$scope" == history ]]; then
+    args+=(--redact=100)
+  fi
   log="$(mktemp)"
   status=0
-  "$GITLEAKS_BIN" "$@" --no-color >"$log" 2>&1 || status=$?
+  "$GITLEAKS_BIN" "${args[@]}" >"$log" 2>&1 || status=$?
   # Gitleaks 8.21.2 can swallow Git reader failures and exit 0 with
   # "no leaks found". Repair only missing-history failures, once, using
   # the same exact remote coordinates as the TruffleHog repair path.
@@ -85,7 +89,7 @@ run_gitleaks_checked() {
       return "$status"
     }
     status=0
-    "$GITLEAKS_BIN" "$@" --no-color >"$log" 2>&1 || status=$?
+    "$GITLEAKS_BIN" "${args[@]}" >"$log" 2>&1 || status=$?
   fi
   cat "$log"
   if [[ $status -eq 0 ]] && grep -qE '(^|[[:space:]])(ERR|FTL)([[:space:]]|$)' "$log"; then
@@ -119,8 +123,7 @@ run_gitleaks_pre_commit() {
   run_gitleaks_checked staged protect \
     --staged \
     --config "$REPO_ROOT/.gitleaks.toml" \
-    --baseline-path "$baseline" \
-    --verbose || status=$?
+    --baseline-path "$baseline" || status=$?
   rm -f "$baseline"
   return "$status"
 }
@@ -130,16 +133,14 @@ run_gitleaks_ci_pr() {
   run_gitleaks_checked history detect \
     --source "$REPO_ROOT" \
     --config "$REPO_ROOT/.gitleaks.toml" \
-    --log-opts="${BASE_REF}..HEAD" \
-    --verbose
+    --log-opts="${BASE_REF}..HEAD"
 }
 
 run_gitleaks_full() {
   echo "Running gitleaks detect on full git history..."
   run_gitleaks_checked history detect \
     --source "$REPO_ROOT" \
-    --config "$REPO_ROOT/.gitleaks.toml" \
-    --verbose
+    --config "$REPO_ROOT/.gitleaks.toml"
 }
 
 is_trufflehog_excluded() {
@@ -317,7 +318,7 @@ repair_partial_clone() {
   # Refetch must cover the scan head's parent histories too: incremental
   # checkouts on a blob:none workdir can leave older objects promisor-elided,
   # so repairing only the base still fails on the next unreadable object.
-  local base_sha current_ref current_sha repair_base_ref repair_current_ref
+  local base_sha current_ref current_sha current_source repair_base_ref repair_current_ref
   base_sha="${SECRET_SCAN_REMOTE_BASE_SHA:-}"
   current_ref="${SECRET_SCAN_REMOTE_CURRENT_REF:-}"
   current_sha="${SECRET_SCAN_REMOTE_CURRENT_SHA:-}"
@@ -334,14 +335,17 @@ repair_partial_clone() {
       echo "::error title=Secret scan checkout repair failed::Exact remote repair coordinates are invalid." >&2
       return 1
     fi
-    # PR scan HEAD may be a local-only commit that preserves GitHub's checked-
-    # out merge tree. Repair its parent histories from the stable current ref
-    # plus exact base; never ask origin for the local synthetic commit.
+    # A scan HEAD may be a local-only commit. Repair using the original
+    # event head for main pushes, or the guarded live ref for PRs and queues.
+    current_source="$current_ref"
+    if [[ "${GITHUB_EVENT_NAME:-}" == push && "$current_ref" == refs/heads/main ]]; then
+      current_source="$current_sha"
+    fi
     git fetch --refetch origin \
-      "+${current_ref}:${repair_current_ref}" \
+      "+${current_source}:${repair_current_ref}" \
       "+${base_sha}:${repair_base_ref}" \
       || git -c fetch.negotiationAlgorithm=noop fetch origin \
-        "+${current_ref}:${repair_current_ref}" \
+        "+${current_source}:${repair_current_ref}" \
         "+${base_sha}:${repair_base_ref}" \
       || return $?
     [[ "$(git rev-parse "$repair_current_ref")" == "$current_sha" ]] \

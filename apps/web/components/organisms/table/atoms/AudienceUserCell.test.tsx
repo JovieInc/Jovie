@@ -48,7 +48,10 @@ describe('AudienceUserCell', () => {
       />
     );
 
-    expect(screen.getByText('Bot')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Bot' })).toHaveAttribute(
+      'data-muted',
+      'true'
+    );
     expect(container.querySelector('[title="Spotify"]')).not.toBeNull();
     await expectNoA11yViolations(container);
 

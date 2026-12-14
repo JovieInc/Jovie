@@ -64,7 +64,7 @@ test('local caps preserve contract operands and coverage while defaults and CI s
   }
 });
 
-test('package source changes select sparse checkout closure in CI and local scope', () => {
+test('package and script source changes select sparse checkout closure in CI and local scope', () => {
   const closure =
     'scripts/lib/__tests__/sparse-checkout-import-closure.test.mjs';
   const options = { root: ROOT, node: [], vitest: [closure] };
@@ -72,12 +72,15 @@ test('package source changes select sparse checkout closure in CI and local scop
     'packages/api-client/client.ts',
     'packages/api-client/types.ts',
     'packages/another-client/removed.ts',
+    'scripts/ci-fast-lanes.mjs',
+    'scripts/lib/ci-context.mjs',
+    '.github/workflows/rolling-ci-dispatch.yml',
   ]) {
     for (const derivedOnly of [false, true]) {
       assert.deepEqual(
         selectScriptContracts([path], { ...options, derivedOnly }),
         {
-          full: false,
+          full: !derivedOnly && path.startsWith('.github/'),
           node: [],
           vitest: [closure],
         }
@@ -248,7 +251,7 @@ test('root DESIGN.md and ./design-sections.json select the instruction contract'
   );
   const selected = selectScriptContracts(['DESIGN.md'], { root: ROOT });
   assert.equal(selected.full, false);
-  assert.ok(selected.node.includes(contract));
+  assert.ok(selected.node.some(entry => entry.includes(contract)));
 });
 
 test('is a PR-only source guard resolved beside ci-fast-lanes', () => {

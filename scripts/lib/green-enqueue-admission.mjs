@@ -200,25 +200,32 @@ export async function requiredGreenAt(
     );
     return quota ? githubReadFailure(quota) : { ok: false };
   }
+  const latestByCheck = new Map(checks.map(check => [check, -Infinity]));
+  const recordSuccess = (name, timestamp) => {
+    if (Number.isNaN(name) || !latestByCheck.has(name)) return;
+    const time = Date.parse(timestamp ?? '');
+    if (Number.isFinite(time) && time > latestByCheck.get(name))
+      latestByCheck.set(name, time);
+  };
+  for (const run of runs.body?.check_runs ?? []) {
+    if (run?.conclusion === 'success')
+      recordSuccess(run?.name, run.completed_at);
+  }
+  let hold = null;
+  for (const row of statuses.body?.statuses ?? []) {
+    if (hold === null && row?.context === FAILURE_HOLD_CONTEXT) hold = row;
+    if (row?.state === 'success') recordSuccess(row?.context, row.created_at);
+  }
   let greenAt = -Infinity;
   for (const check of checks) {
-    const times = [
-      ...(runs.body?.check_runs ?? [])
-        .filter(run => run?.name === check && run?.conclusion === 'success')
-        .map(run => Date.parse(run.completed_at ?? '')),
-      ...(statuses.body?.statuses ?? [])
-        .filter(row => row?.context === check && row?.state === 'success')
-        .map(row => Date.parse(row.created_at ?? '')),
-    ].filter(Number.isFinite);
-    if (!times.length) return { ok: true, greenAt: null, holdClass: null };
-    greenAt = Math.max(greenAt, Math.max(...times));
+    const time = latestByCheck.get(check);
+    if (!Number.isFinite(time))
+      return { ok: true, greenAt: null, holdClass: null };
+    greenAt = Math.max(greenAt, time);
   }
   // The merge-queue failure hold is a commit status on the head (ci-plan):
   // description `class=<class>;n=..;run=..`. A real-defect hold needs a new
   // head from its owner; it is reported, not counted as promotion latency.
-  const hold = (statuses.body?.statuses ?? []).find(
-    row => row?.context === FAILURE_HOLD_CONTEXT
-  );
   const holdClass =
     /(?:^|;)class=([a-z-]+)/.exec(String(hold?.description ?? ''))?.[1] ?? null;
   return {

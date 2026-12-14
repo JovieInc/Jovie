@@ -7,6 +7,7 @@ import {
   compareToBaseline,
   countsOf,
   findOffenders,
+  hostDrawnText,
   shrinkNotices,
 } from './lint-composite-field.mjs';
 
@@ -81,6 +82,33 @@ describe('borrowed frame (icon + bare input)', () => {
   it('allows the borrowed-frame input inside CompositeField', () => {
     const src = `<CompositeField><Mail /><input className='flex-1 bg-transparent' /></CompositeField>`;
     expect(findOffenders(src)).toHaveLength(0);
+  });
+});
+
+describe('host-drawn text control outside a frame', () => {
+  it('flags an icon next to a HostDrawnInput with no CompositeField (deliberate red)', () => {
+    const src = `<div className='flex'><Search /><HostDrawnInput className='flex-1' /></div>`;
+    expect(findOffenders(src)).toHaveLength(1);
+  });
+
+  it('flags a bare HostDrawnTextarea', () => {
+    expect(hostDrawnText(`<HostDrawnTextarea aria-label='Bio'`)).toBe(true);
+  });
+
+  it('ignores hidden, file, range and choice host-drawn controls', () => {
+    expect(hostDrawnText(`<HostDrawnInput type='file'`)).toBe(false);
+    expect(hostDrawnText(`<HostDrawnInput type='range'`)).toBe(false);
+    expect(hostDrawnText(`<HostDrawnInput visuallyHidden type='radio'`)).toBe(
+      false
+    );
+    expect(hostDrawnText(`<HostDrawnInput className='hidden'`)).toBe(false);
+  });
+
+  it('allows it inside CompositeField or a DS frame that renders one', () => {
+    const inField = `<CompositeField><HostDrawnInput /></CompositeField>`;
+    const inTool = `<OnboardingToolField><HostDrawnInput /></OnboardingToolField>`;
+    expect(findOffenders(inField)).toHaveLength(0);
+    expect(findOffenders(inTool)).toHaveLength(0);
   });
 });
 

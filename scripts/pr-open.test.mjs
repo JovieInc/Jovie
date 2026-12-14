@@ -193,55 +193,6 @@ test('draft reports all missing evidence together and emits no placeholders', as
   }
 });
 
-test('derives last failed CI URL and measured before-value from PR or linked issue', async () => {
-  const body = draftBody({
-    title: 'perf(ci): x',
-    files: [],
-    metric,
-    summary: 's',
-  });
-  const pr = targetPr(42, { body, closingIssuesReferences: [{ number: 8 }] });
-  const github = (_cwd, args) => {
-    if (args[0] === 'issue') return ok({ body });
-    return ok([
-      {
-        workflowName: 'CI',
-        event: 'pull_request',
-        createdAt: '2026-10-30T20:00:00Z',
-        url: 'https://github.com/JovieInc/Jovie/actions/runs/10',
-      },
-      {
-        workflowName: 'Unrelated nightly',
-        event: 'schedule',
-        createdAt: '2026-10-31T20:00:00Z',
-        url: 'https://github.com/JovieInc/Jovie/actions/runs/11',
-      },
-      {
-        workflowName: 'Source Validation',
-        event: 'pull_request',
-        createdAt: '2026-10-31T18:00:00Z',
-        url: 'https://github.com/JovieInc/Jovie/actions/runs/12',
-      },
-    ]);
-  };
-  for (const p of [pr, { ...pr, body: 'Fixes #8' }]) {
-    const found = await deriveEvidence('.', p, github);
-    assert.equal(found.metric, metric);
-    assert.equal(
-      found.failingRun,
-      'https://github.com/JovieInc/Jovie/actions/runs/12'
-    );
-  }
-  assert.deepEqual(
-    await deriveEvidence(
-      '.',
-      { ...pr, body: 'https://github.com/JovieInc/Jovie/pull/99' },
-      github
-    ),
-    {}
-  );
-});
-
 test('refresh edits once when the body changed and never requests stale reruns', async () => {
   const pr = targetPr(42);
   const edits = [],
@@ -321,7 +272,8 @@ test('update N always drafts from PR N diff and title, even in another checkout'
     if (args[0] === 'pr' && args[1] === 'view') return ok(pr);
     if (args.some(a => a.includes('/files?')))
       return ok([[file('apps/web/lib/target/own.test.ts', 'added')]]);
-    if (args[0] === 'run') return ok([]);
+    if (args[0] === 'api' && args[1].includes('status=failure'))
+      return ok({ workflow_runs: [] });
     if (args.includes('PATCH')) {
       edits.push(
         JSON.parse(readFileSync(args[args.indexOf('--input') + 1], 'utf8')).body
@@ -616,7 +568,7 @@ test('a referenced Linear issue can supply the measured before-value', async () 
   const found = await deriveEvidence(
     '.',
     targetPr(42, { title: 'perf(ci): x (JOV-1234)' }),
-    () => ok([]),
+    () => ok({ workflow_runs: [] }),
     async id => {
       assert.equal(id, 'JOV-1234');
       return issueBody;

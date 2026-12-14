@@ -5,12 +5,10 @@ import Link from 'next/link';
 import type { ArtistProfileLandingCopy } from '@/data/artistProfileCopy';
 import { ARTIST_PROFILE_SECTION_TEST_IDS } from '@/data/artistProfilePageOrder';
 import type { LogoPlacement } from '@/data/product-truth/logo-permissions';
-import type { ArtistProfileSectionFlags } from '@/lib/featureFlags';
 import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { MarketingShippedSitesShowcase } from '../MarketingShippedSitesShowcase';
 import { ArtistProfileCaptureSection } from './ArtistProfileCaptureSection';
 import { ArtistProfileFinalCta } from './ArtistProfileFinalCta';
-import { ArtistProfileHero } from './ArtistProfileHero';
 import { ArtistProfileHeroAdaptiveIntro } from './ArtistProfileHeroAdaptiveIntro';
 import { ArtistProfileHowItWorks } from './ArtistProfileHowItWorks';
 import { ArtistProfileOutcomesCarousel } from './ArtistProfileOutcomesCarousel';
@@ -173,24 +171,14 @@ export function ArtistProfileAnnotatedTruth({
 
 interface ArtistProfileLandingPageProps {
   readonly copy: ArtistProfileLandingCopy;
-  readonly flags: ArtistProfileSectionFlags;
   readonly logoPlacement: LogoPlacement;
 }
 
 /** Six-section artist LP (JOV-14242). Matches /solutions/artists composition. */
 export function ArtistProfileLandingPage({
   copy,
-  flags,
   logoPlacement,
 }: Readonly<ArtistProfileLandingPageProps>) {
-  if (!flags.FULL_PAGE) {
-    return (
-      <div data-testid={ARTIST_PROFILE_SECTION_TEST_IDS.hero}>
-        <ArtistProfileHero hero={copy.hero} adaptive={copy.adaptive} />
-      </div>
-    );
-  }
-
   return (
     <>
       <ArtistProfileHeroAdaptiveIntro

@@ -109,16 +109,27 @@ export async function applyIntake(
     );
   }
   for (const rule of plan.resolves) {
+    const resolve = () =>
+      closeLinearIssueByFingerprint({
+        fingerprint: rule,
+        labelKey: rule,
+        comment: `The post-deploy production page review came back green for ${rule}.`,
+        runId,
+        fetchImpl,
+      });
     results.push(
       await withLinearRateLimitRetry(
-        () =>
-          closeLinearIssueByFingerprint({
-            fingerprint: rule,
-            labelKey: rule,
-            comment: `The post-deploy production page review came back green for ${rule}.`,
-            runId,
-            fetchImpl,
-          }),
+        async () => {
+          const result = await resolve();
+          // Both lookups precede mutations, so a transport failure is safe to retry.
+          if (
+            result.reason === 'linear_close_search_transport' ||
+            result.reason === 'linear_close_label_search_transport'
+          ) {
+            return resolve();
+          }
+          return result;
+        },
         { label: `prod review resolve ${rule}` }
       )
     );

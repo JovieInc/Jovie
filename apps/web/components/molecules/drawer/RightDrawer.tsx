@@ -126,7 +126,8 @@ function useMobileDrawerFocus(
   drawerRef: React.RefObject<HTMLElement | null>,
   isOpen: boolean,
   isMobile: boolean,
-  isActive: boolean
+  isActive: boolean,
+  presentationKey: string
 ) {
   const triggerRef = useRef<HTMLElement | null>(null);
   const drawerElementRef = useRef<HTMLElement | null>(null);
@@ -245,6 +246,9 @@ function useMobileDrawerFocus(
 
   useModalFocusBoundary(drawerRef, isMobile && isOpen && isActive, {
     restoreFocus: false,
+    // The mobile sheet only portals after mount (TIM-253), so the boundary must
+    // rebind when the presented node changes instead of holding the rail's.
+    instanceKey: presentationKey,
   });
 
   return triggerRef;
@@ -307,6 +311,15 @@ export function RightDrawer({
     drawerId
   );
   const [hasAnimated, setHasAnimated] = useState(false);
+  // `useBreakpointDown` reports the server snapshot (desktop) for the hydration
+  // render, so the client settles the real breakpoint by re-rendering the shell
+  // during that same commit. Portaling on that re-render means swapping the
+  // container React is still reconciling against the server HTML, and it then
+  // deletes hydrated nodes whose parent the swap already detached
+  // (`Cannot read properties of null (reading 'parentNode')`). Keep the in-flow
+  // rail the server sent for the hydration commit and portal only once mounted.
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => setIsMounted(true), []);
   // Shared rail lifecycle (JOV-4522): `closing` keeps the panel visible while
   // opacity/travel stage with the width give-back, instead of snapping to
   // `invisible` at frame one. `data-rail-phase` is the certification hook.
@@ -328,9 +341,13 @@ export function RightDrawer({
     asideRef,
     isOpen,
     isMobile,
-    isActiveMobileDrawer
+    isActiveMobileDrawer,
+    isMobile && isMounted ? 'right-drawer-mobile-sheet' : 'right-drawer-rail'
   );
-  useRailFocusReturn(asideRef, !isOpen, 'right', mobileTriggerRef);
+  useRailFocusReturn(asideRef, !isOpen, 'right', {
+    captureOpener: !isMobile,
+    preferredTargetRef: mobileTriggerRef,
+  });
 
   // Handle keyboard events at the document level when drawer is open
   useEffect(() => {
@@ -373,7 +390,7 @@ export function RightDrawer({
   );
 
   // Mobile: full-screen overlay with slide-in-from-right animation
-  if (isMobile) {
+  if (isMobile && isMounted) {
     // Escape the route's isolated stacking context so its header cannot paint
     // above this modal. React context and the existing focus boundary survive
     // the portal; dialogs opened from the sheet retain their higher layer.
@@ -426,7 +443,7 @@ export function RightDrawer({
         // lifecycle; its width transition is the allocation the route follows.
         // The border is the only hairline; a ring is clipped on three sides
         // by the main plane and doubles the left seam. Use the shell's soft shadow.
-        'z-10 shrink-0 h-full min-h-0 flex flex-col rounded-(--app-shell-radius) border border-(--app-shell-frame-seam) bg-surface-1 shadow-(--app-shell-shadow)',
+        'z-10 min-w-0 shrink-0 h-full min-h-0 flex flex-col rounded-(--app-shell-radius) border border-(--app-shell-frame-seam) bg-surface-1 shadow-(--app-shell-shadow)',
         'outline-none focus:outline-none focus-visible:ring-0',
         'overflow-hidden',
         SHELL_RAIL_ALLOCATION,
@@ -462,7 +479,7 @@ export function RightDrawer({
       }}
     >
       <div
-        className='relative flex h-full min-h-0 flex-col'
+        className='relative flex h-full min-h-0 min-w-0 flex-col overflow-x-clip'
         // Keep controls, text, and scroll geometry at their open width while
         // the outer allocation clips/reveals them; no rewrapping per frame.
         style={{

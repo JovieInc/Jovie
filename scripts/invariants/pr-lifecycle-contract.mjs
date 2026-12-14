@@ -138,9 +138,16 @@ export function validatePrLifecycleContract(
     } catch {
       errors.push('pr-lifecycle-ready-for-review-workflows-missing');
     }
+    const policyOnly = new Set(
+      Array.isArray(ready?.policyOnlySubscribers)
+        ? ready.policyOnlySubscribers
+        : []
+    );
     for (const name of names) {
       if (!name.endsWith('.yml') && !name.endsWith('.yaml')) continue;
-      if (`.github/workflows/${name}` === READY_FOR_REVIEW_SUBSCRIBER) continue;
+      const workflowPath = `.github/workflows/${name}`;
+      if (workflowPath === READY_FOR_REVIEW_SUBSCRIBER) continue;
+      if (policyOnly.has(workflowPath)) continue;
       let source = '';
       try {
         source = readFile(`.github/workflows/${name}`);

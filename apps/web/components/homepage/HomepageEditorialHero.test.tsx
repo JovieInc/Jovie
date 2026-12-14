@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -100,5 +102,13 @@ describe('HomepageEditorialHero certificate', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(long);
     await expectNoA11yViolations(container);
+  });
+
+  it('documents that live / uses HomepageStoryHero instead', () => {
+    const source = readFileSync(
+      join(process.cwd(), 'components/homepage/HomepageEditorialHero.tsx'),
+      'utf8'
+    );
+    expect(source.slice(0, 240)).toContain('@deprecated');
   });
 });

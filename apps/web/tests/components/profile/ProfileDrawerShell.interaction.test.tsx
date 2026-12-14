@@ -440,8 +440,8 @@ describe('ProfileUnifiedDrawer public menu interactions', () => {
         />
       );
       expect(
-        within(screen.getByRole('menu'))
-          .getAllByRole('menuitem')
+        within(screen.getByRole('group', { name: 'Profile Actions' }))
+          .getAllByRole('button')
           .map(item => item.textContent)
       ).toEqual(['Share Profile', 'Pay', 'Contact']);
     }
@@ -459,15 +459,15 @@ describe('ProfileUnifiedDrawer public menu interactions', () => {
           hasContacts={hasContacts}
         />
       );
-      const menu = screen.getByRole('menu');
+      const menu = screen.getByRole('group', { name: 'Profile Actions' });
       for (const label of visible) {
         expect(
-          within(menu).getByRole('menuitem', { name: label })
+          within(menu).getByRole('button', { name: label })
         ).toBeInTheDocument();
       }
       for (const label of hidden) {
         expect(
-          within(menu).queryByRole('menuitem', { name: label })
+          within(menu).queryByRole('button', { name: label })
         ).not.toBeInTheDocument();
       }
     }
@@ -492,7 +492,7 @@ describe('ProfileUnifiedDrawer public menu interactions', () => {
       );
     }
     render(<Harness />);
-    screen.getByRole('menuitem', { name: 'Share Profile' }).focus();
+    screen.getByRole('button', { name: 'Share Profile' }).focus();
     await user.keyboard('{Enter}');
     expect(onViewChange).toHaveBeenCalledWith('share');
     expect(screen.getByTestId('profile-menu-drawer')).toBeInTheDocument();
