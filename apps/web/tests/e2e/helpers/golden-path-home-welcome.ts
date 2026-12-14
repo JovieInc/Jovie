@@ -1,6 +1,36 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 
+export async function installHomeInsight(page: Page) {
+  const insight = {
+    id: 'home-tip-fixture',
+    insightType: 'tip_hotspot',
+    category: 'revenue',
+    priority: 'high',
+    title: '27 tip link clicks, zero tips completed',
+    description: '',
+    actionSuggestion: 'Close the conversion gap.',
+    confidence: '0.90',
+    status: 'active',
+    periodStart: new Date(Date.now() - 86_400_000).toISOString(),
+    periodEnd: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+  };
+  await page.route('**/api/insights/summary', route =>
+    route
+      .fulfill({
+        json: {
+          insights: [insight],
+          totalActive: 1,
+          lastGeneratedAt: new Date().toISOString(),
+        },
+      })
+      .catch(() => {})
+  );
+  return insight;
+}
+
 export type BoundingBox = NonNullable<
   Awaited<ReturnType<Locator['boundingBox']>>
 >;
