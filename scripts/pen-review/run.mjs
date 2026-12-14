@@ -21,7 +21,6 @@
  * Kill switch: touch ~/.local/state/jovie-pen-review/disabled.
  */
 
-import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   copyFileSync,
@@ -32,7 +31,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lintCopy } from '../../packages/copy/lint.ts';
@@ -42,7 +41,7 @@ import {
 } from '../../packages/copy/rules.ts';
 import { PATTERNS as CLAIM_PATTERNS } from '../invariants/stat-claims/check.mjs';
 import { brandChecks } from './brand-checks.mjs';
-import { fixerModel, fixPrompt } from './fixer.mjs';
+import { fixerModel, fixPrompt, runFixerAgent } from './fixer.mjs';
 import { changedAtPin, runPanel, verifyPin } from './judges.mjs';
 import { runChecks } from './lib.mjs';
 import {
@@ -63,7 +62,6 @@ import { recordTiming } from './metrics.mjs';
 import {
   CANONICAL_PEN,
   frameTrees,
-  listFrames,
   readFacts,
   renameFrame,
   saveLive,
@@ -72,16 +70,16 @@ import {
 import { openPins } from './pins.mjs';
 
 import { renderTrusted } from './render-trusted.mjs';
-import { MAX_SWEEP_ATTEMPTS, recordSweepAttempt } from './sweep-state.mjs';
+import { reviewBatch, STATE_DIR, sweepTargets } from './sweep-state.mjs';
+
+export { STATE_DIR, shouldReview, sweepTargets } from './sweep-state.mjs';
+
 import { ownsLease } from './writer-identity.mjs';
 
-export { fixerModel, fixPrompt } from './fixer.mjs';
+export { fixerModel, fixPrompt, runFixerAgent } from './fixer.mjs';
 export { renderTrusted } from './render-trusted.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const STATE_DIR =
-  process.env.PEN_REVIEW_STATE ||
-  join(homedir(), '.local/state/jovie-pen-review');
 export const LEASE_PATH = join(STATE_DIR, 'writer.lease.json');
 const LEDGER = join(STATE_DIR, 'ledger.jsonl');
 
@@ -105,33 +103,6 @@ const CHECK_CTX = {
   claimPatterns: CLAIM_PATTERNS,
 };
 
-/** @param {string} prompt @param {{timeoutMs?: number, model?: string}} [opts] */
-export function runFixerAgent(
-  prompt,
-  { timeoutMs = 12 * 60_000, model = fixerModel(null) } = {}
-) {
-  const cwd = mkdtempSync(join(tmpdir(), 'pen-fixer-'));
-  const res = spawnSync(
-    'claude',
-    [
-      '-p',
-      '--model',
-      model,
-      '--allowedTools',
-      'mcp__pencil__execute,mcp__pencil__get_app_state,mcp__pencil__read_skill',
-    ],
-    { cwd, input: prompt, encoding: 'utf8', timeout: timeoutMs }
-  );
-  return {
-    status: res.status,
-    out: String(res.stdout ?? '')
-      .trim()
-      .slice(-600),
-    err: String(res.stderr ?? '')
-      .trim()
-      .slice(-300),
-  };
-}
 export async function reviewFrame(
   id,
   {
@@ -384,54 +355,6 @@ export async function reviewFrame(
   return receipt;
 }
 
-/** PROPOSAL frames (plus the explicit queue) whose content changed since their last review. */
-export function sweepTargets({
-  proposals = null,
-  statePath = join(STATE_DIR, 'sweep-state.json'),
-  queuePath = join(STATE_DIR, 'queue.json'),
-} = {}) {
-  const state = existsSync(statePath)
-    ? JSON.parse(readFileSync(statePath, 'utf8'))
-    : {};
-  const queued = existsSync(queuePath)
-    ? JSON.parse(readFileSync(queuePath, 'utf8'))
-    : [];
-  const frames = listFrames().filter(
-    n => n.d <= 2 && isProposalFrame(n) && n.w <= 2000 && n.h <= 2400
-  );
-  const ids = [...new Set([...frames.map(f => f.id), ...queued])];
-  const trees = frameTrees(ids).filter(t => !t.missing);
-  const sequences = new Map(
-    trees.map(t => [t.id, proposals?.sequence(t.id) ?? 0])
-  );
-  return {
-    sequences,
-    state,
-    statePath,
-    targets: trees
-      .filter(
-        t =>
-          shouldReview(t, state[t.id]) ||
-          sequences.get(t.id) > (state[t.id]?.pinSeq ?? 0) ||
-          (proposals &&
-            isProposalFrame(t) &&
-            !proposals.latest(t.id) &&
-            state[t.id]?.verdict === 'pass')
-      )
-      .map(t => t.id),
-    trees,
-  };
-}
-
-/** A changed frame starts fresh; unchanged infrastructure failures get bounded retries. */
-export function shouldReview(tree, previous) {
-  return (
-    previous?.digest !== frameDigest(tree) ||
-    (['render-untrusted', 'error'].includes(previous?.verdict) &&
-      (previous.attempts ?? 0) < MAX_SWEEP_ATTEMPTS)
-  );
-}
-
 function arg(argv, name, fallback) {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : fallback;
@@ -531,43 +454,7 @@ async function main(argv) {
           sweep = sweepTargets({ proposals });
           ids = sweep.targets;
         }
-        const results = [];
-        for (const id of ids) {
-          const startedAt = now();
-          let rec;
-          try {
-            rec = await reviewFrame(id, opts);
-          } catch (error) {
-            // One frame's infrastructure failure never stops the batch.
-            ledger({
-              stage: 'pen-review-frame',
-              startedAt,
-              frame: id,
-              verdict: 'error',
-              error: String(error.message).slice(0, 200),
-              finishedAt: now(),
-            });
-            results.push({
-              id,
-              verdict: 'error',
-              error: String(error.message).slice(0, 200),
-            });
-            recordSweepAttempt(sweep, id, { verdict: 'error' });
-            continue;
-          }
-          results.push({
-            id,
-            name: rec.frame.name,
-            verdict: rec.verdict,
-            rounds: rec.rounds.length,
-            nextFix: rec.nextFix?.message,
-            proposal: rec.proposal,
-          });
-          if (sweep && rec.verdict === 'pass')
-            sweep.sequences.set(id, rec.pinSeq);
-          recordSweepAttempt(sweep, id, rec);
-        }
-        return { results };
+        return await reviewBatch(ids, sweep, opts, reviewFrame, ledger);
       } finally {
         proposals.close();
       }

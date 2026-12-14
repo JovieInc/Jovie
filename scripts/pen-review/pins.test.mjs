@@ -14,8 +14,35 @@ import {
 import { openPins } from './pins.mjs';
 import { proposalServer } from './proposal-server.mjs';
 import { reviewFrame } from './run.mjs';
+import { recordSweepAttempt, sweepTargets } from './sweep-state.mjs';
 
 const name = 'PROPOSAL / Fixture';
+test('a new pin wakes an unchanged frame once across sweep restarts', async t => {
+  const { dir, store, review } = setup(t);
+  await review();
+  const tree = { id: 'F', name, d: 1, w: 320, h: 180 };
+  const sweep = () =>
+    sweepTargets({
+      proposals: store,
+      list: () => [tree],
+      read: () => [tree],
+      statePath: join(dir, 'state.json'),
+      queuePath: join(dir, 'queue.json'),
+    });
+  recordSweepAttempt(sweep(), 'F', { verdict: 'pass' });
+  assert.deepEqual(sweep().targets, []);
+  store.add('F', {
+    id: '00000000-0000-4000-8000-000000000002',
+    version: store.latest('F').version,
+    element: 'action',
+    lasting: false,
+    statement,
+  });
+  const next = sweep();
+  assert.deepEqual(next.targets, ['F']);
+  recordSweepAttempt(next, 'F', { verdict: 'needs-fix' });
+  assert.deepEqual(sweep().targets, []);
+});
 const facts = {
   name,
   w: 320,
