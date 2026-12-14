@@ -69,6 +69,11 @@ describe('Work render fixture for PR visual capture', () => {
 
   it('opens a private script in Work without replacing the mixed catalog', () => {
     render(<LibraryWorkRenderFixture />);
+    expect(
+      within(screen.getByTestId('library-surface')).getByLabelText(
+        'Script · Needs review'
+      )
+    ).toBeVisible();
     fireEvent.click(screen.getByText('Night Drive script'));
     const inspector = within(
       screen.getByTestId('library-work-render-inspector')

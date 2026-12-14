@@ -107,7 +107,8 @@ export const LIBRARY_WORK_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
           'Streetlights pass over the windshield.\nThe radio fades into the first verse.',
       },
     ],
-    FIXTURE_ARTIST
+    FIXTURE_ARTIST,
+    new Map([[`document-${fixtureDocument.id}`, 'needs_review']])
   ),
 ];
 
