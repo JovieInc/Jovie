@@ -27,6 +27,25 @@ const repo = (files, links = {}) => {
   return root;
 };
 
+test('the shared design resolver and both reviews allow static designs', () => {
+  for (const file of [
+    'scripts/resolvers/design.ts',
+    'design-review/SKILL.md',
+    'plan-design-review/SKILL.md',
+  ]) {
+    const source = readFileSync(
+      new URL(`../../.agents/skills/gstack/${file}`, import.meta.url),
+      'utf8'
+    );
+    assert.match(source, /packages\/ui\/theme\/motion-policy\.ts/u, file);
+    assert.doesNotMatch(
+      source,
+      /\d-\d intentional (motions|animations)/iu,
+      file
+    );
+  }
+});
+
 test('flags restated or stale rules outside their home', () => {
   const topics = hitsIn(
     'docs/x.md',

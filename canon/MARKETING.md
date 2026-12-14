@@ -97,7 +97,7 @@ Apple meets Rekordbox. Cinematic, quiet confidence. One idea per viewport.
 
 Dark is the design and review mode. Use the Noir Ion dark tokens: canvas
 `#030406`, card `#131417`, hairline `--noir-ion-border-subtle`
-(`rgba(168, 176, 195, 0.1)`), and one hero accent per page from Ion `#11AFFF`, Ultra or Pulse (Tim,
+(`rgba(168, 176, 195, 0.1)`), and one hero accent per page from [ZiaWI](../apps/web/design/ziawi-color-sot.json): Ion, Ultra or Pulse (Tim,
 2026-12-05: heroes may rotate one accent per page). Mint and red stay
 semantic status accents. Light is a derived
 variant, reviewed second.
@@ -123,9 +123,8 @@ Imagery and color.
 ### Imagery and color
 
 One primary color per image. Never mix colors in one image. Each page
-section gets exactly one accent color, chosen from Scene Palette v1
-(`apps/web/data/marketing/imageColorPolicy.ts`): Ion `#3FAFF3`, Ultra
-`#A789F0`, or Pulse `#EB6AC6`. One of those hues per section and per image.
+section gets exactly one accent color, chosen from [Scene Palette v1](../apps/web/data/marketing/imageColorPolicy.ts):
+Ion, Ultra, or Pulse.
 They are never blended in the same image. The dark-first UI anchors stay the
 interface colors. Real product captures are not recolored.
 

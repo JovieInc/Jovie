@@ -1079,7 +1079,7 @@ from the pinned web-interface handbook. Do not fetch `main`. Do not invoke
 - Hero budget: brand, one headline, one supporting sentence, one CTA group, one image
 - No cards in hero. Cards only when card IS the interaction
 - One job per section: one purpose, one headline, one short supporting sentence
-- Motion: 2-3 intentional motions minimum (entrance, scroll-linked, hover/reveal)
+- Motion: Apply `packages/ui/theme/motion-policy.ts`. Zero motion is valid; each animation must earn its place.
 - Color: define CSS variables, avoid purple-on-white defaults, one accent color default
 - Copy: product language not design commentary. "If deleting 30% improves it, keep deleting"
 - Beautiful defaults: composition-first, brand as loudest text, two typefaces max, cardless by default, first viewport as poster not document
@@ -1159,7 +1159,7 @@ codex exec "Review the frontend source code in this repo. Evaluate against these
 - Color: CSS variables with defined system, or hardcoded hex scattered?
 - Responsive: breakpoints defined? calc(100svh - header) for heroes? Mobile tested?
 - A11y: ARIA landmarks, alt text, contrast ratios, 44px touch targets?
-- Motion: 2-3 intentional animations, or zero / ornamental only?
+- Motion: If present, does it clarify hierarchy or feedback?
 - Cards: used only when card IS the interaction? No decorative card grids?
 
 First classify as MARKETING/LANDING PAGE vs APP UI vs HYBRID, then apply matching rules.

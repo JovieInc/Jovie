@@ -299,9 +299,8 @@ saturated but refined, never primary-colored or cartoonish.
 #### Accent pack
 
 1. **Pack only.** Accents come from the six-color pack in
-   `apps/web/design/ziawi-color-sot.json` (ion `#11AFFF` blue, ultra `#8E56F5`
-   purple, pulse `#F52BB5` pink, mint `#3FFA8B`, orange `#FF7800`, red
-   `#F72A36`; aqua, gold and flare are aliases) plus neutrals. No Tailwind
+   [ZiaWI](../../apps/web/design/ziawi-color-sot.json) plus neutrals.
+   Aqua, gold and flare are aliases. No Tailwind
    palette colors, `--geist-*` variables or raw accent-like hex or rgb in
    components.
 2. **Neutrals dominate.** Greys, black and white make up most of every screen.
@@ -355,7 +354,7 @@ prompt contracts only; they do not replace the shipped Noir Ion UI anchors.
 Marketing page sections and those images follow
 [Imagery and color](../../canon/MARKETING.md#imagery-and-color). One primary
 color per image, never mixed. Each section gets exactly one accent, chosen
-per section and image: Ion `#3FAFF3`, Ultra `#A789F0`, or Pulse `#EB6AC6`,
+per section and image from [Scene Palette v1](../../apps/web/data/marketing/imageColorPolicy.ts): Ion, Ultra, or Pulse,
 never blended. A gradient's key color is that accent hue; other tones are
 only neutral black falloff. Fades and light reveals in images are strongly asymmetric:
 a lit wedge, and the rest to black. Separator lines and edge lights differ: they
