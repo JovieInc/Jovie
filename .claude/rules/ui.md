@@ -363,8 +363,8 @@ fade out at both ends (ASR-051). Image-generation prompt templates name
 the single hue and forbid secondary hues. Orange as a scene or cue color, and
 a literal triad, stay forbidden. The orange, red, and green rotation above
 does not apply to these marketing images or section accents. The prose
-frontend skill is not in this repo (`~/.codex/skills/frontend-skill`); this
-contract is the in-repo copy. Blocking source checks are
+frontend skill (summer-config `skills/frontend-skill`) ranks itself below this
+contract and carries none of these accent or imagery rules; this contract wins. Blocking source checks are
 `scripts/invariants/art-direction/accent.mjs` and `hue.mjs`; they ratchet
 source violations without certifying generated pixels or prompt compliance.
 

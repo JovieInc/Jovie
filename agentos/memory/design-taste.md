@@ -41,7 +41,7 @@ supply a diff). Findings map to:
 
 ### Casing
 
-- Title Case for labels, headings, buttons, badges, column headers, nav items.
+- Title Case for app labels, headings, buttons, badges, column headers, nav items. Marketing headlines and CTA labels use sentence case (`.claude/rules/ui.md` casing table).
 - Sentence case for body, descriptions, tooltips, toasts.
 - Do not use Tailwind `uppercase` as product-label chrome.
 
