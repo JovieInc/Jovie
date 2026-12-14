@@ -2,16 +2,12 @@
  * Static-only marketing flags.
  *
  * These flags must remain build-time constants so homepage and marketing routes
- * stay fully static.
+ * stay fully static. Launch/core marketing ships live, not behind a flag
+ * (canon/OPERATING_SYSTEM.md §1.16), so this registry is empty: a marketing
+ * surface either renders unconditionally or is deleted.
  */
-export const FEATURE_FLAGS = {
-  // JOV-7208 founder gate: keep the product demo video dark until the media is
-  // a JOV-6251 approved master, JOV-6220 mobile/desktop render + playback
-  // certification is recorded, and Tim approves the video on the unflag PR.
-  SHOW_PRODUCT_DEMO_VIDEO: false,
-  // Public About body and commercial footer links. Stays off so production
-  // keeps the current page until this refresh is explicitly flipped.
-  SHOW_PUBLIC_ABOUT_FOOTER_REFRESH: false,
-} as const;
+export const FEATURE_FLAGS = {} as const satisfies Readonly<
+  Record<string, boolean>
+>;
 
 export type MarketingStaticFlagName = keyof typeof FEATURE_FLAGS;

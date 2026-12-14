@@ -91,6 +91,11 @@ export const nativeVisualSurfaces = {
     test: 'PRVisualUITests/testShell',
     attachment: 'pr-visual-shell',
   },
+  'ios-settings': {
+    files: ['Settings/SettingsView.swift'],
+    test: 'PRVisualUITests/testSettings',
+    attachment: 'pr-visual-settings',
+  },
 };
 
 export function nativeVisualSurfacesForFile(file) {

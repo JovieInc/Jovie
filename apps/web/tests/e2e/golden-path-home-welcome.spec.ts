@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 import { waitForStableGeometry } from './helpers/golden-path-geometry';
 import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
 import {
-  measureHomeGreetingCenter,
+  expectDisplacedGreetingIsRed,
+  measureHomeGreetingPlacement,
   openHomeWelcome,
 } from './helpers/golden-path-home-welcome';
 
@@ -50,27 +51,36 @@ test('reads the interactive composer while an image is still loading', async ({
   }
 });
 
-test('measures a centered Home greeting and detects a displaced greeting', async ({
+test('measures the Home greeting pinned above its composer and detects a displaced greeting', async ({
   page,
 }) => {
-  await page.setContent(`<main data-testid="chat-empty-state-above-scroll"
-      style="display:grid; place-items:center; height:400px; padding:20px 0 40px">
-    <h2 data-testid="chat-empty-state-greeting-region">Welcome</h2>
+  await page.setContent(`<main style="position:relative; height:400px">
+    <div data-empty-chat-suggestions="true"
+      style="position:absolute; top:320px; left:0; right:0">
+      <h2 data-testid="chat-empty-state-greeting-region"
+        style="margin:0; height:20px">Welcome</h2>
+    </div>
+    <div data-testid="chat-empty-state-centered-composer"
+      style="position:absolute; top:360px; margin:0; height:40px">Composer</div>
   </main>`);
-  expect(await measureHomeGreetingCenter(page)).toEqual({
-    delta: 0,
-    tolerance: 8,
+  expect(await measureHomeGreetingPlacement(page)).toEqual({
+    gapToComposer: 20,
+    tolerance: 48,
+  });
+
+  // The deliberate red used inside the golden path must actually go red here.
+  await expectDisplacedGreetingIsRed(page);
+  expect(await measureHomeGreetingPlacement(page)).toEqual({
+    gapToComposer: 20,
+    tolerance: 48,
   });
 
   await page
-    .getByTestId('chat-empty-state-greeting-region')
+    .getByTestId('chat-empty-state-centered-composer')
     .evaluate(element => {
-      element.style.transform = 'translateY(100px)';
+      element.remove();
     });
-  expect(await measureHomeGreetingCenter(page)).toEqual({
-    delta: 100,
-    tolerance: 8,
-  });
+  expect(await measureHomeGreetingPlacement(page)).toBeNull();
 });
 
 test('reports only safe structural state when Home loses the mounted composer', async ({

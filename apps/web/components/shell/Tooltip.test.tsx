@@ -189,12 +189,9 @@ describe('Tooltip (shell) accessibility', () => {
     }
   }
 
-  it('opens on keyboard focus with a label and shortcut, without axe violations', async () => {
+  it('opens on keyboard focus with a label, without axe violations', async () => {
     const { container } = render(
-      <Tooltip
-        label='Open audience'
-        shortcut={{ keys: 'G A', description: 'Open audience' }}
-      >
+      <Tooltip label='Open audience'>
         <button type='button'>Audience</button>
       </Tooltip>
     );
@@ -204,7 +201,7 @@ describe('Tooltip (shell) accessibility', () => {
 
     const content = screen.getByTestId('tooltip-content');
     expect(content).toHaveTextContent('Open audience');
-    expect(content).toHaveTextContent('G A');
+    expect(content.querySelector('kbd')).toBeNull();
     await expectOpenLayersClean(container);
   });
 
@@ -223,12 +220,11 @@ describe('Tooltip (shell) accessibility', () => {
     await expectOpenLayersClean(container);
   });
 
-  it('keeps an RTL label and shortcut intact', async () => {
+  it('keeps an RTL label intact', async () => {
     const { container } = render(
       <div dir='rtl'>
         <Tooltip
           label='افتح صفحة الجمهور لمراجعة التفاعل خلال الربع الأخير'
-          shortcut={{ keys: 'G A', description: 'افتح الجمهور' }}
           defaultOpen
         >
           <button type='button'>الجمهور</button>

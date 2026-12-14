@@ -1,0 +1,16 @@
+---
+description: Design system, component layers, and taste rules
+globs:
+  - "apps/web/**/*.tsx"
+  - "apps/web/**/*.css"
+  - "packages/ui/**"
+  - "DESIGN.md"
+  - "docs/design-system/**"
+alwaysApply: false
+---
+
+Read [`.claude/rules/ui.md`](../../.claude/rules/ui.md) in full before editing.
+
+- Read `DESIGN.md` before visual decisions; use named design tokens, not new arbitrary Tailwind values.
+- Respect component layer boundaries and reuse existing shared primitives.
+- Keep surfaces quiet: no nested cards, redundant chrome, or browser-native dialogs.

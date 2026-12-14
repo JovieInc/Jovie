@@ -1,5 +1,4 @@
 import { PlainButton } from '@jovie/ui';
-import type { ShortcutHint } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
 import { Tooltip } from './Tooltip';
 
@@ -15,7 +14,6 @@ export interface IconBtnProps {
   readonly onPointerEnter?: () => void;
   readonly onFocus?: () => void;
   readonly active?: boolean;
-  readonly shortcut?: ShortcutHint;
   readonly tooltipSide?: 'top' | 'bottom' | 'right' | 'left';
   readonly tone?: 'default' | 'ghost';
   readonly className?: string;
@@ -29,7 +27,6 @@ export function IconBtn({
   onPointerEnter,
   onFocus,
   active,
-  shortcut,
   tooltipSide = 'bottom',
   tone = 'default',
   className,
@@ -37,7 +34,7 @@ export function IconBtn({
 }: IconBtnProps) {
   const isGhost = tone === 'ghost';
   return (
-    <Tooltip label={label} shortcut={shortcut} side={tooltipSide}>
+    <Tooltip label={label} side={tooltipSide}>
       <PlainButton
         type='button'
         onClick={onClick}

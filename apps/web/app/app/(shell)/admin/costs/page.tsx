@@ -7,9 +7,10 @@ import { APP_ROUTES } from '@/constants/routes';
 import { getAdminCosts, getCostsLastRefreshedAt } from '@/lib/admin/costs';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
 import { captureError } from '@/lib/error-tracking';
-import { readCompanyBurn } from '@/lib/ovie/cost-ledger/company-burn.server';
+import { readCompanyCosts } from '@/lib/ovie/cost-ledger/company-burn.server';
 import { CompanyBurnLedger } from './CompanyBurnLedger';
 import { CostsTable } from './CostsTable';
+import { CostToDeliver } from './CostToDeliver';
 
 export const metadata: Metadata = {
   title: 'Costs | Admin',
@@ -23,7 +24,7 @@ export default async function AdminCostsPage() {
   const [costsResult, refreshedResult, burnResult] = await Promise.allSettled([
     getAdminCosts(),
     getCostsLastRefreshedAt(),
-    readCompanyBurn(),
+    readCompanyCosts(),
   ]);
   if (costsResult.status === 'rejected') {
     await captureError(
@@ -81,7 +82,14 @@ export default async function AdminCostsPage() {
       }
     >
       <CompanyBurnLedger
-        ledger={burnResult.status === 'fulfilled' ? burnResult.value : null}
+        ledger={
+          burnResult.status === 'fulfilled' ? burnResult.value.ledger : null
+        }
+      />
+      <CostToDeliver
+        delivery={
+          burnResult.status === 'fulfilled' ? burnResult.value.delivery : null
+        }
       />
       <h2 className='line-clamp-2 text-base font-semibold text-primary-token'>
         Manual Cost Records

@@ -418,6 +418,17 @@ enum AppRouteManifest {
       exit: "Safari back to app"
     ),
     AppRouteEntry(
+      id: "settings.deleteAccount",
+      title: "Delete Account",
+      classification: .shipped,
+      presentation: .externalLink,
+      source: "Jovie/Features/Settings/SettingsView.swift",
+      userTask: "Start deleting the account and its data",
+      stateOwner: "Link",
+      entry: "Settings ▸ Account row",
+      exit: "Safari back to app"
+    ),
+    AppRouteEntry(
       id: "settings.billing",
       title: "Billing",
       classification: .shipped,

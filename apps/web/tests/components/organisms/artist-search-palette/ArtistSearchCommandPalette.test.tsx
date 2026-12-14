@@ -8,6 +8,29 @@ vi.mock('@jovie/ui', () => ({
   DialogContent: ({ children }: { children: ReactNode }) => (
     <div>{children}</div>
   ),
+  CompositeField: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
+  HostDrawnInput: ({
+    className,
+    ...props
+  }: {
+    className?: string;
+    [key: string]: unknown;
+  }) => <input className={className} {...props} />,
+  Button: ({
+    children,
+    className,
+    ...props
+  }: {
+    children: ReactNode;
+    className?: string;
+    [key: string]: unknown;
+  }) => (
+    <button type='button' className={className} {...props}>
+      {children}
+    </button>
+  ),
 }));
 
 vi.mock('@radix-ui/react-dialog', () => ({

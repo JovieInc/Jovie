@@ -425,7 +425,6 @@
     "apps/web/tests/unit/chat/ChatEntityRightPanelHost.test.tsx": 1002,
     "apps/web/tests/unit/chat/ChatInput.test.tsx": 1391,
     "apps/web/tests/unit/ci/deploy-workflow.test.ts": 5743,
-    "apps/web/tests/unit/ci/ios-testflight-authorization.test.ts": 1698,
     "apps/web/tests/unit/ci/playwright-artifact-secrets.test.ts": 3183,
     "apps/web/tests/unit/ci/production-marker-state.test.ts": 2708,
     "apps/web/tests/unit/ci/runner-setup-action.test.ts": 1427,

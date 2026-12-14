@@ -7,7 +7,7 @@ import { ArtistProfileOutcomesCarousel } from './ArtistProfileOutcomesCarousel';
 const OUTCOMES = ARTIST_PROFILE_COPY.outcomes;
 
 describe('ArtistProfileOutcomesCarousel', () => {
-  it('renders at most four numbered outcome rows under the header', async () => {
+  it('renders at most four outcome rows under the header without step numerals', async () => {
     const { container } = render(
       <ArtistProfileOutcomesCarousel outcomes={OUTCOMES} />
     );
@@ -18,7 +18,7 @@ describe('ArtistProfileOutcomesCarousel', () => {
     const ledger = screen.getByRole('list', { name: 'Audience Outcomes' });
     const rows = within(ledger).getAllByRole('listitem');
     expect(rows).toHaveLength(Math.min(4, OUTCOMES.landingCards.length));
-    expect(rows[0]).toHaveTextContent('01');
+    expect(within(rows[0]).queryByText(/^0[1-9]$/)).not.toBeInTheDocument();
     expect(
       within(rows[0]).getByRole('heading', {
         name: OUTCOMES.landingCards[0].title,

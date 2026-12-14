@@ -1,7 +1,7 @@
 'use client';
 
 // @coverage-via apps/web/components/features/library/StatefulAssetSlot.test.tsx
-import { Button, HostDrawnInput, PlainButton } from '@jovie/ui';
+import { HostDrawnInput, PlainButton } from '@jovie/ui';
 import {
   ArrowLeft,
   ChevronRight,
@@ -31,10 +31,7 @@ import {
 import { ReleaseAudioAssetPanel } from '@/components/features/release/ReleaseAudioAssetPanel';
 import { toast } from '@/components/feedback';
 import { InspectorSection } from '@/components/molecules/inspector';
-import {
-  buildLibraryViewRoute,
-  buildReleaseDownloadsRoute,
-} from '@/constants/routes';
+import { buildReleaseDownloadsRoute } from '@/constants/routes';
 import { SUPPORTED_IMAGE_MIME_TYPES } from '@/lib/images/config';
 import type { LibraryDownloadView } from '@/lib/library/post-release-types';
 import {
@@ -381,29 +378,16 @@ export function LibraryFilesPanel({
             file={focused}
             subtitle='Restricted download'
             href={stemsHref}
-            hrefLabel='Manage downloads'
             disabledTabIndex={disabledTabIndex}
           />
         ) : null}
-        {focusedKind === 'video' && focused ? (
-          <FocusedFileLinkCard
-            file={focused}
-            subtitle={focused.accessLabel}
-            href={buildLibraryViewRoute('videos')}
-            hrefLabel='Open videos'
-            disabledTabIndex={disabledTabIndex}
-          />
-        ) : null}
-        {focusedKind === 'document' && focused ? (
+        {(focusedKind === 'video' || focusedKind === 'document') && focused ? (
           <FocusedFileLinkCard
             file={focused}
             subtitle={
-              asset.documentStage
-                ? asset.documentStage.replaceAll('_', ' ')
-                : 'Private document'
+              asset.documentStage?.replaceAll('_', ' ') ?? focused.accessLabel
             }
-            href={buildLibraryViewRoute('documents')}
-            hrefLabel='Open documents'
+            href={asset.videoUrl ?? asset.primaryActionHref ?? undefined}
             disabledTabIndex={disabledTabIndex}
           />
         ) : null}
@@ -526,38 +510,38 @@ function FocusedFileLinkCard({
   file,
   subtitle,
   href,
-  hrefLabel,
   disabledTabIndex,
 }: {
   readonly file: WorkFileEntry;
   readonly subtitle: string;
   readonly href?: string;
-  readonly hrefLabel?: string;
   readonly disabledTabIndex?: number;
 }) {
   const Icon = FILE_ICONS[file.kind];
+  const content = (
+    <div className='flex items-center gap-3'>
+      <span className='grid h-8 w-8 shrink-0 place-items-center rounded-md bg-surface-1 text-secondary-token'>
+        <Icon className='h-4 w-4' strokeWidth={2.25} />
+      </span>
+      <div className='min-w-0 flex-1'>
+        <p className='truncate text-xs font-medium text-primary-token'>
+          {file.name}
+        </p>
+        <p className='mt-0.5 text-2xs leading-4 text-tertiary-token'>
+          {file.roleLabel} · {subtitle}
+        </p>
+      </div>
+    </div>
+  );
   return (
     <div className='rounded-lg border border-subtle bg-surface-0 px-3 py-3'>
-      <div className='flex items-center gap-3'>
-        <span className='grid h-8 w-8 shrink-0 place-items-center rounded-md bg-surface-1 text-secondary-token'>
-          <Icon className='h-4 w-4' strokeWidth={2.25} />
-        </span>
-        <div className='min-w-0 flex-1'>
-          <p className='truncate text-xs font-medium text-primary-token'>
-            {file.name}
-          </p>
-          <p className='mt-0.5 text-2xs leading-4 text-tertiary-token'>
-            {file.roleLabel} · {subtitle}
-          </p>
-        </div>
-      </div>
-      {href && hrefLabel ? (
-        <Button asChild size='sm' variant='secondary' className='mt-3'>
-          <Link href={href} tabIndex={disabledTabIndex}>
-            {hrefLabel}
-          </Link>
-        </Button>
-      ) : null}
+      {href ? (
+        <Link href={href} tabIndex={disabledTabIndex} className='block'>
+          {content}
+        </Link>
+      ) : (
+        content
+      )}
     </div>
   );
 }

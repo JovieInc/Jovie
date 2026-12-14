@@ -1,71 +1,35 @@
 {
   "schema": "jovie-merge-to-live/v1",
-  "generatedAt": "2026-12-08T20:02:01.921Z",
+  "generatedAt": "2026-12-13T23:26:19.948Z",
   "unit": "seconds",
-  "promotions": 5,
+  "promotions": 0,
   "leadSeconds": {
-    "n": 5,
-    "p50": 4308,
-    "p95": 4844
+    "n": 0,
+    "p50": null,
+    "p95": null
   },
   "stages": {
     "ci_staging": {
-      "n": 5,
-      "p50": 2088,
-      "p95": 2833
+      "n": 0,
+      "p50": null,
+      "p95": null
     },
     "prod_queue": {
-      "n": 5,
-      "p50": 333,
-      "p95": 573
+      "n": 0,
+      "p50": null,
+      "p95": null
     },
     "pre_promote": {
-      "n": 5,
-      "p50": 304,
-      "p95": 395
+      "n": 0,
+      "p50": null,
+      "p95": null
     },
     "promote": {
-      "n": 5,
-      "p50": 1427,
-      "p95": 1637
+      "n": 0,
+      "p50": null,
+      "p95": null
     }
   },
   "slowestStage": "ci_staging",
-  "latest": [
-    {
-      "sha": "29aee8e",
-      "mergedAt": "2026-12-08T14:02:13Z",
-      "liveAt": "2026-12-08T15:15:18Z",
-      "leadSeconds": 4385,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/48083509430"
-    },
-    {
-      "sha": "173b6c1",
-      "mergedAt": "2026-12-08T13:06:49Z",
-      "liveAt": "2026-12-08T14:27:33Z",
-      "leadSeconds": 4844,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/48075194101"
-    },
-    {
-      "sha": "ae277f2",
-      "mergedAt": "2026-12-08T12:31:21Z",
-      "liveAt": "2026-12-08T13:41:36Z",
-      "leadSeconds": 4215,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/48067073084"
-    },
-    {
-      "sha": "3dbc00e",
-      "mergedAt": "2026-12-08T11:33:24Z",
-      "liveAt": "2026-12-08T12:45:12Z",
-      "leadSeconds": 4308,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/48056230009"
-    },
-    {
-      "sha": "297475b",
-      "mergedAt": "2026-12-08T10:51:44Z",
-      "liveAt": "2026-12-08T11:54:39Z",
-      "leadSeconds": 3775,
-      "receipt": "https://github.com/JovieInc/Jovie/actions/runs/48049785137"
-    }
-  ]
+  "latest": []
 }
