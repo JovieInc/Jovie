@@ -8,6 +8,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProfileSuggestion } from '@/app/api/suggestions/route';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SuggestedProfilesCarousel } from './SuggestedProfilesCarousel';
 
 const baseSuggestion: ProfileSuggestion = {
@@ -56,10 +57,16 @@ function renderCarousel(
 }
 
 describe('SuggestedProfilesCarousel', () => {
-  it('renders nothing while loading or when there are no suggestions', () => {
-    const { container: loading } = renderCarousel({ isLoading: true });
-    expect(loading).toBeEmptyDOMElement();
+  it('reserves the card with a skeleton while loading', () => {
+    // ASR layout shift: loading must not return null; the suggestion slot
+    // keeps the final card height so the composer never jumps.
+    renderCarousel({ isLoading: true });
+    expect(
+      screen.getByTestId('suggested-profiles-loading')
+    ).toBeInTheDocument();
+  });
 
+  it('renders nothing when there are no suggestions', () => {
     const { container: empty } = renderCarousel({ suggestions: [], total: 0 });
     expect(empty).toBeEmptyDOMElement();
   });
@@ -228,5 +235,20 @@ describe('SuggestedProfilesCarousel scale tokens', () => {
 
     expect(source).not.toMatch(/(?<![\w-])text-lg\b/);
     expect(source).toContain('text-base');
+  });
+});
+describe('SuggestedProfilesCarousel certificate', () => {
+  it('has no axe violations for the suggestion carousel', async () => {
+    const { container } = renderCarousel();
+    await expectNoA11yViolations(container);
+  });
+
+  it('has no axe violations for the profile-ready card', async () => {
+    const { container } = renderCarousel({
+      suggestions: [profileReadySuggestion],
+      username: 'artist',
+      displayName: 'Test Artist',
+    });
+    await expectNoA11yViolations(container);
   });
 });

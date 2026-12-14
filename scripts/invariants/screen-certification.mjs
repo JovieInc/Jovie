@@ -117,8 +117,6 @@ export const SCREEN_MARKETING_ROUTES = Object.freeze({
   'web.voice': '/voice',
   'web.instant-merch': '/instant-merch',
   'web.youtube-thumbnails': '/youtube-thumbnails',
-  'web.demo-video': '/demo/video',
-  'web.demovideo': '/demovideo',
   'web.waitlist-invite': '/waitlist/invite',
   // JOV-8170: web.marketing-renders and web.profile-admission are active
   // MARKETING_ROUTE_MANIFEST entries, but /renders* are render-fixture routes

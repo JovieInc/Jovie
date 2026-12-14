@@ -21,6 +21,8 @@
  *                    are ratcheted the same way.
  *   6. app shells    each app declares the three-screen contract; existing
  *                    pane and gesture gaps are ratcheted by app and rule.
+ *   7. primary focus registry targets exist in owner sources; route targets
+ *                    stay wired in primary-focus-registry.ts (JOV-16975).
  *
  * Usage: node scripts/invariants/shell-ia.mjs [--update] [--json]
  */
@@ -34,6 +36,7 @@ import {
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { reaches, routeFiles } from '../layout-guard-pen-contracts.mjs';
+import { checkPrimaryFocus } from './shell-ia-primary-focus.mjs';
 
 export const SHELL_IA_INVARIANT_ID = 'JOV-INV-047';
 const DEFAULT_ROOT = path.resolve(
@@ -416,6 +419,7 @@ export function validateShellIa({
     ...checkReachability({ root, registry }),
     ...checkNavigationCaps({ root, registry }),
     ...threeScreen.findings,
+    ...checkPrimaryFocus({ root, registry }),
     ...compareDebt(debt, baseline, notices),
   ];
   return { ok: findings.length === 0, findings, notices, debt };

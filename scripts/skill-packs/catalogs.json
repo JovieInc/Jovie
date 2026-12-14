@@ -1,0 +1,419 @@
+{
+  "version": 1,
+  "catalogs": [
+    {
+      "source": "vercel-labs/agent-skills",
+      "root": "skills",
+      "ref": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "skills": [
+        {
+          "path": "skills/composition-patterns",
+          "tree": "bf90d0a4b83ea054653350f9c67f6de235d3a368",
+          "disposition": "managed",
+          "reason": "Existing canonical reviewed skill, identical on Claude and Codex, with Jovie overlays.",
+          "pack": "vercel-composition-patterns"
+        },
+        {
+          "path": "skills/deploy-to-vercel",
+          "tree": "772d5a08126c09869c642416c824cfdeeb4104b3",
+          "disposition": "excluded",
+          "reason": "Its broad git staging, latest-deployment selection and instruction to skip URL verification conflict with the exact Jovie release path; use /ship and official deployment references."
+        },
+        {
+          "path": "skills/react-best-practices",
+          "tree": "343db72180d05814949fef7d46be96b5c6ee86b3",
+          "disposition": "managed",
+          "reason": "Existing canonical reviewed skill, identical on Claude and Codex, with Jovie overlays.",
+          "pack": "vercel-react-best-practices"
+        },
+        {
+          "path": "skills/react-native-skills",
+          "tree": "8b4c6a51914e2111ab6f4f00cb81778652aa241d",
+          "disposition": "excluded",
+          "reason": "Targets React Native/Expo; Jovie currently uses SwiftUI iOS and Electron desktop. Reconsider only for a React Native project."
+        },
+        {
+          "path": "skills/react-view-transitions",
+          "tree": "b490379f71eee822cf207605ce4fceaff6e10330",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-agent-guides-reference"
+        },
+        {
+          "path": "skills/vercel-cli-with-tokens",
+          "tree": "279c8760375cb6a47a4a8a312b652b0745c6d776",
+          "disposition": "excluded",
+          "reason": "Instructions print tokens and grep secret files; use existing Doppler and official vercel-cli guidance."
+        },
+        {
+          "path": "skills/vercel-optimize",
+          "tree": "0901aa3667db7a6e5cc40b213327290bf6556373",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-agent-guides-reference"
+        },
+        {
+          "path": "skills/web-design-guidelines",
+          "tree": "8ff770c9b25b9fdb5a97503fc98d86b723813031",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-agent-guides-reference"
+        },
+        {
+          "path": "skills/writing-guidelines",
+          "tree": "17d954cadfb8dec50bf0c707c9e7634be9ae9fe8",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-agent-guides-reference"
+        }
+      ]
+    },
+    {
+      "source": "vercel/vercel-plugin",
+      "root": "skills",
+      "ref": "6364ee41088f127fc88e96b130869d8e0247c659",
+      "skills": [
+        {
+          "path": "skills/access-protected-vercel-deployment",
+          "tree": "6571854b33ca52c5f24b47630b43a93e2dcac247",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/ai-gateway",
+          "tree": "320e29268336a311199ea9a836265c77fac1db9b",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/ai-sdk",
+          "tree": "799a2d2601966a6d6bcdfea867233404daa660fb",
+          "disposition": "superseded",
+          "reason": "Use Jovie canonical ai-sdk instead of duplicating its instructions."
+        },
+        {
+          "path": "skills/auth",
+          "tree": "88ad6590ec15d73c5a88da26f0adc9ac474657d1",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/bootstrap",
+          "tree": "b15127559bd0aabd5abf238244777f50de2002fb",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/botid",
+          "tree": "88b36c780efeb64ba98f0d8111adabae9060a5a3",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/build-agents",
+          "tree": "09e256440a9790fbb3a589bb0680adc5027ba4b4",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/cdn-caching",
+          "tree": "ae7f7e7392e2e81df103c7f3b0432d7e5d7f21c2",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/chat-sdk",
+          "tree": "d087cde038a221aaf9a8a443ea5f3571ead07f69",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/client-side-security",
+          "tree": "b20cd32aa57b1acf13a0a2418c68fe4d6a692e9d",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/create-a-backend",
+          "tree": "30c8e2bcbeaae1ce59abd51dc5b3b9e5d0d75242",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/custom-metrics",
+          "tree": "f65d4f6e6d46bb194df821f482edb2266cff13c2",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/daemons",
+          "tree": "6932a0909d57829a973606047e089e02e241dd69",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/deployments-cicd",
+          "tree": "fa0e0dd30cc9bc028278a65060298cdecb95de33",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/domains",
+          "tree": "8a7e2c5311fca1e49e62453a2a728de5ba0b2446",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/env-vars",
+          "tree": "e396d49b4004282e4b252bafc14d8491ff7aadf3",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/eve",
+          "tree": "c2bb7728365902893f785eada75ce7c91b6f87f8",
+          "disposition": "superseded",
+          "reason": "Use Jovie canonical eve instead of duplicating its instructions."
+        },
+        {
+          "path": "skills/flags-sdk",
+          "tree": "6b5ea14d6fb53690387a51fbacfc52987377bad1",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/is-agentic",
+          "tree": "c16951abbf6ba3817171cddd84ad62ad2c9f1021",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/knowledge-update",
+          "tree": "828fc226035479ecd736a442d4d4fbba8aa62244",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/marketplace",
+          "tree": "d7a41ec0df383754e4e1c0d1a41a941bd94c5976",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/microfrontends",
+          "tree": "797d4309caaef91d8a54d570f9af6ab3b4678a64",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/offload-to-sandbox",
+          "tree": "8b316221b45d5fc1fa8f043ecf7cf0fba6b4b41e",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/queues",
+          "tree": "019f9034664ff4223e7db03746c63d5dbfb5f4d9",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/react-best-practices",
+          "tree": "d658eee36b070ddccf90c7fc0a87531c709dcbd7",
+          "disposition": "superseded",
+          "reason": "Use Jovie canonical vercel-react-best-practices instead of duplicating its instructions."
+        },
+        {
+          "path": "skills/routing-middleware",
+          "tree": "83fe1e87859adf04e19fd3cc0573d5ba9264644d",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/runtime-cache",
+          "tree": "571441fcfe81c65de9aee797c300419a485a7eeb",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-agent",
+          "tree": "60877236aa846e14c86034d43addd0c9834ae68c",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-ci",
+          "tree": "3c48ba525226f48a07479424ddfde465b56edf88",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-cli",
+          "tree": "d3ad1acffcf2e5c0fcdc746882d144a31a4261c2",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-connect",
+          "tree": "144111707d39df31196ccc0e7ebfa9ae054298ea",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-firewall",
+          "tree": "c62dcccf5f5df58b955aaac3598ee78b711c88a6",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-flags",
+          "tree": "dd6ce5b8d560c0c7fd41a157c989d5ab8e4478b7",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-functions",
+          "tree": "2b0d0588435c9624ad6d95d10a16f0dc738d984d",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-sandbox",
+          "tree": "7601cda8e758500447596420b11ddc094ee19baa",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-schedules",
+          "tree": "344f45f818c6b8f96dba5182c77125971fd3f2d6",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-services",
+          "tree": "cecbabd7d9861d5dc2d5d89c212b289983823353",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-storage",
+          "tree": "2a2f720e49c2d9bbe79fc49408ca5138f7b897ba",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/vercel-tracing",
+          "tree": "c2be21f67523b80a468a1585f8f0c6dfded2b29a",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/verification",
+          "tree": "3b37ab0fd6975ff1d79f49911857d9bf5f796e0b",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        },
+        {
+          "path": "skills/workflow",
+          "tree": "cc5fb6c8561fcf17f467b2f7b43c18917d172dcc",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "vercel-platform-reference"
+        }
+      ]
+    },
+    {
+      "source": "vercel/next.js",
+      "root": "skills",
+      "ref": "62f94d4a9a8fc30e79a6295413cfeba462ab75ac",
+      "skills": [
+        {
+          "path": "skills/next-bundle-optimizer",
+          "tree": "d89b65de3d90fbc11b37a200486c084c781228f9",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "next-workflows-reference"
+        },
+        {
+          "path": "skills/next-cache-components-adoption",
+          "tree": "f6d6fe15819a5de2d9dcc908f51fc5dcd817cfcb",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "next-workflows-reference"
+        },
+        {
+          "path": "skills/next-cache-components-optimizer",
+          "tree": "c4b3c867d8123ef3e38f8738abbfa075d00c3dcf",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "next-workflows-reference"
+        },
+        {
+          "path": "skills/next-dev-loop",
+          "tree": "bd2a594ce1fd9813adfbe438fee8488cdc0171de",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "next-workflows-reference"
+        },
+        {
+          "path": "skills/next-partial-prefetching-adoption",
+          "tree": "b9b17417bc215cae9fa08161c15ed2d308b69283",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "next-workflows-reference"
+        },
+        {
+          "path": "skills/next-partial-prefetching-optimizer",
+          "tree": "df35840a7b90f7b2cc3fd8bda0bba0257fded2b8",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "next-workflows-reference"
+        },
+        {
+          "path": "skills/next-performance",
+          "tree": "d6455c934f7f61ac54b841dfdbf378b00a3d3c37",
+          "disposition": "managed",
+          "reason": "Reviewed on-demand engineering reference; execution follows the Jovie router and installed-version prerequisites.",
+          "pack": "next-workflows-reference"
+        }
+      ]
+    }
+  ]
+}

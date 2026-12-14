@@ -306,12 +306,12 @@ test('Linear exception guidance points to an existing advisory policy', () => {
   assert.ok(Array.isArray(policy.exceptions));
 });
 
-test('loop is wired: workflow runs sync + check on the lanes clock, registry row has the SLA', () => {
+test('loop runs sync and check on Dependabot dispatch and the lanes clock', () => {
   const wf = readFileSync(
     path.join(ROOT, '.github/workflows/security-advisory-loop.yml'),
     'utf8'
   );
-  assert.match(wf, /clock_security_advisory_loop/);
+  assert.ok(wf.includes('[clock_security_advisory_loop, dependabot_alert]'));
   assert.doesNotMatch(wf, /^\s*-\s*cron:/m, 'GitHub crons are frozen');
   assert.match(wf, /security-advisory-intake\.mjs --check/);
   assert.match(wf, /security-advisory-intake\.mjs\s*$/m);

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   prepareProductionAuthEmailForm,
+  verifyProductionSignupOtp,
   waitForCheckoutEntryContent,
   waitForProductionDashboardContent,
   waitForProductionOnboardingLanding,
@@ -17,6 +18,58 @@ vi.mock('@playwright/test', () => ({
     },
   }),
 }));
+
+describe('verifyProductionSignupOtp', () => {
+  it.each([200, 429])(
+    'checks the exact verification response with HTTP %i',
+    async status => {
+      const origin = 'https://jov.ie';
+      const path = '/api/auth/sign-in/email-otp';
+      const response = (url: string, method: string) => ({
+        url: () => url,
+        request: () => ({ method: () => method }),
+        ok: () => status === 200,
+        status: () => status,
+      });
+      const fill = vi.fn(async () => {});
+      const waitForResponse = vi.fn(
+        async (
+          matches: (candidate: ReturnType<typeof response>) => boolean
+        ) => {
+          expect(fill).not.toHaveBeenCalled();
+          expect(
+            matches(response(`https://other.example${path}`, 'POST'))
+          ).toBe(false);
+          expect(matches(response(`${origin}${path}`, 'GET'))).toBe(false);
+          expect(
+            matches(
+              response(
+                `${origin}/api/auth/email-otp/send-verification-otp`,
+                'POST'
+              )
+            )
+          ).toBe(false);
+          const verification = response(`${origin}${path}`, 'POST');
+          expect(matches(verification)).toBe(true);
+          return verification;
+        }
+      );
+
+      const verify = verifyProductionSignupOtp(
+        { waitForResponse } as never,
+        { fill } as never,
+        '123456',
+        origin
+      );
+      if (status === 200) await expect(verify).resolves.toBeUndefined();
+      else
+        await expect(verify).rejects.toThrow(
+          'Signup OTP verification failed (HTTP 429)'
+        );
+      expect(fill).toHaveBeenCalledExactlyOnceWith('123456');
+    }
+  );
+});
 
 function emailFormFixture(afterLoad: () => void = () => {}) {
   document.body.innerHTML = `
@@ -365,7 +418,7 @@ describe('fresh production signup landing', () => {
     expect(start).toBeGreaterThan(0);
     const signup = source.slice(start);
     const afterCode = signup.slice(
-      signup.indexOf('await codeInput.fill(code);')
+      signup.indexOf('await verifyProductionSignupOtp(')
     );
     expect(afterCode).toContain('await waitForProductionOnboardingLanding(');
     expect(afterCode).not.toContain('page.goto(');

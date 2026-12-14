@@ -40,6 +40,14 @@ Founder gate is unchanged: only founders receive codes and tokens. User refreshe
 
 To disconnect a client, `POST /api/ovie/oauth/revoke` with its `token` and `client_id` (form-urlencoded or JSON). Revocation invalidates the complete refresh-token family and returns the same success response for active, stale, or unknown tokens.
 
+### Reauthorize older grants
+
+Refresh tokens issued before rotation was enabled return `invalid_grant` on the
+next refresh. Reconnect the MCP integration and complete founder OAuth again to
+obtain a new token pair. For a client configured with an offline bootstrap grant,
+mint a new pair using the command below and replace the client's stored
+credentials.
+
 ### Cursor cloud agents and ChatGPT
 
 - **Preferred:** Use the MCP OAuth connector URL `https://jov.ie/api/ovie/mcp`. After one founder sign-in, the client should refresh hourly without another browser step.

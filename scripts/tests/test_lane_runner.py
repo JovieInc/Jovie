@@ -39,6 +39,7 @@ REGISTRY_HEADER = '{"schema": "jovie-automation-registry/v1"}\n'
 sys.path.insert(0, str(ROOT / "scripts/lanes"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import git_housekeeping  # noqa: E402
+import tim212_phase_timing  # noqa: E402
 
 git_housekeeping.install_process_fixture_env()
 git_housekeeping.install_isolated_tempdirs()
@@ -4363,9 +4364,8 @@ class WorkerTest(unittest.TestCase):
                     ("LANES_", "SYMPHONY_", "LINEAR_", "DESIGN_GATE_")):
                 os.environ.pop(key)
         os.environ["SYMPHONY_AUTOSCALE"] = "off"
-        disk = patch.object(lane.disk_guard, "free_pct", return_value=50.0)
-        disk.start()
-        self.addCleanup(disk.stop)
+        self.enterContext(patch.object(lane.disk_guard, "free_pct", return_value=50.0))
+        self.enterContext(patch.object(lane.pr_events, "open_prs_state", return_value=[]))
         real_summary = lane.open_prs_summary
         default_summary = lane._SUMMARY
         summary = copy.deepcopy(lane._SUMMARY)
@@ -5818,10 +5818,10 @@ class DispatchTest(unittest.TestCase):
             path.mkdir(parents=True)
             os.utime(path, (0, 0))
             journal = host.state / "runs/worktree-removals.jsonl"
-
             def shell(args, **kwargs):
                 if args[:3] == ["git", "worktree", "remove"]:
-                    self.assertTrue(journal.exists(), "the receipt precedes the destructive call")
+                    self.assertEqual(json.loads(journal.read_text().splitlines()[-1])["verdict"], "remove-started")
+                    path.rmdir()
                 if args[:2] == ["git", "rev-parse"]:
                     return SimpleNamespace(returncode=0, stdout="a" * 40, stderr="")
                 if args[:2] == ["git", "rev-list"]:
@@ -9708,6 +9708,9 @@ with patch.object(shipping_origin, "collect", return_value=result) as collect:
                 self.assertEqual(lane.guarded_main(["prove-staging", str(staging)]), 0)
 
     def test_update_installs_tested_release_and_only_moves_the_symlink(self):
+        phase_file, phase_seconds = tim212_phase_timing.phase_file(), {}
+        self.addCleanup(tim212_phase_timing.publish, phase_file, phase_seconds)
+        setup_started = time.monotonic()
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp).resolve()  # macOS /var -> /private/var must match .resolve() below
             origin, clone = tmp / "origin.git", tmp / "clone"
@@ -9748,29 +9751,24 @@ with patch.object(shipping_origin, "collect", return_value=result) as collect:
                                     "proof compiles the mesh runtime with the checkout's pinned esbuild/zod")
                     (clone / rel).parent.mkdir(parents=True, exist_ok=True)
                     (clone / rel).symlink_to((ROOT / rel).resolve(), target_is_directory=True)
+                phase_seconds["fixture_preparation_s"] = time.monotonic() - setup_started
                 # Run the real staged installer/selector, but keep this private
                 # installation fixture out of the persistent host's /proc census.
                 # Dedicated cleanup tests exercise actual process custody below.
                 real_run, private_proofs = lane.lifecycle.run, []
-                driver = (
-                    "import sys; from pathlib import Path; from unittest.mock import patch\n"
-                    "sys.path.insert(0, str(Path(sys.argv[1]).parent))\n"
-                    "import lane_runner\n"
-                    "assert Path(lane_runner.__file__).resolve() == Path(sys.argv[1]).resolve()\n"
-                    "with patch.object(lane_runner, 'reap_selftest_processes', return_value=0):\n"
-                    "    sys.exit(lane_runner.main(sys.argv[2:]))\n"
-                )
+                driver = tim212_phase_timing.staged_proof_driver()
+                proof_process_seconds = []
+                private_proof = tim212_phase_timing.wrap_proof(
+                    real_run, driver, phase_file, private_proofs, proof_process_seconds)
 
-                def private_proof(argv, *args, **kwargs):
-                    if len(argv) > 2 and argv[2] == "prove-staging":
-                        private_proofs.append(argv)
-                        argv = [argv[0], "-c", driver, *argv[1:]]
-                    return real_run(argv, *args, **kwargs)
-
+                installer_started = time.monotonic()
                 with patch.object(lane.time, "time", return_value=refused["at"] + lane.UPDATE_RETRY_S + 1), \
                         patch.object(lane.lifecycle, "run", side_effect=private_proof):
                     self.assertEqual(lane.update(host), 0)
+                installer_elapsed = time.monotonic() - installer_started
                 self.assertEqual(len(private_proofs), 1)
+                phase_seconds.update(tim212_phase_timing.proof_phases(
+                    phase_file, proof_process_seconds, installer_elapsed))
                 current = (host.state / "current").resolve()
                 self.assertTrue((current / "lane_runner.py").exists())
                 self.assertTrue((current.parent / "promotion-loss-metrics.mjs").exists())  # HUD PROMOTION line
@@ -9795,6 +9793,7 @@ with patch.object(shipping_origin, "collect", return_value=result) as collect:
                 self.assertEqual(lane.update(host), 0)
                 self.assertEqual((host.state / "current").resolve(), current)
                 policy = clone / "scripts/lib/source-admission-policy.mjs"
+                policy_started = time.monotonic()
                 policy.write_text(policy.read_text() + "\n// policy-only activation regression\n")
                 self.git("add", str(policy), cwd=clone)
                 self.git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "policy", cwd=clone)
@@ -9820,6 +9819,7 @@ with patch.object(shipping_origin, "collect", return_value=result) as collect:
                 self.assertNotEqual(newer, current, "policy-only change must activate a new bundle")
                 self.assertTrue(current.exists(), "existing workers retain their old immutable bundle")
                 self.assertEqual((newer.parent / "lib/source-admission-policy.mjs").read_text(), policy.read_text())
+                phase_seconds["policy_only_phase_s"] = time.monotonic() - policy_started
             finally:
                 if old_env is None:
                     os.environ.pop("LANES_SELFTEST", None)
@@ -11362,46 +11362,7 @@ class StagingGateAdmissionTest(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "linux", "Linux inherited flock lifetime")
     def test_launcher_death_keeps_staging_reserved_until_its_inherited_child_exits(self):
-        ready, finish = self.root / "ready", self.root / "finish"
-        child_code = ("import pathlib,time; "
-                      f"pathlib.Path({str(ready)!r}).write_text('ready'); "
-                      f"finish=pathlib.Path({str(finish)!r}); "
-                      "deadline=time.monotonic()+30\n"
-                      "while not finish.exists() and time.monotonic()<deadline: time.sleep(.01)\n")
-        worker_code = (f"import sys,os,subprocess; sys.path.insert(0,{str(ROOT / 'scripts/lanes')!r}); "
-                       "import lane_runner as lane; from pathlib import Path; "
-                       f"host=lane.Host(state=Path({str(self.host.state)!r}),gate_slots=2)\n"
-                       "with lane.gate_admission(host,staging=True) as locks:\n"
-                       f" child=subprocess.Popen([sys.executable,'-c',{child_code!r}], "
-                       "pass_fds=tuple(lock.handle.fileno() for lock in locks), "
-                       "stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
-                       " os._exit(0)\n")
-        worker = subprocess.Popen([sys.executable, "-c", worker_code], stderr=subprocess.PIPE, text=True)
-        try:
-            _, error = worker.communicate(timeout=15)
-            self.assertEqual(worker.returncode, 0, error)
-            deadline = time.monotonic() + 15
-            while not ready.exists() and time.monotonic() < deadline:
-                time.sleep(.01)
-            self.assertTrue(ready.exists())
-            with self.assertRaisesRegex(lane.RepairStopped, "gate-admission-busy"):
-                lane.gate_slot(self.host)
-            with self.assertRaisesRegex(lane.lifecycle.AdmissionHeld, "gate-admission-busy"):
-                with lane.gate_admission(self.host, staging=True):
-                    self.fail("launcher death released a surviving proof child")
-        finally:
-            finish.touch()
-            if worker.poll() is None:
-                worker.communicate(timeout=15)
-        deadline = time.monotonic() + 15
-        while True:
-            try:
-                with lane.gate_admission(self.host, staging=True):
-                    break
-            except lane.lifecycle.AdmissionHeld:
-                if time.monotonic() >= deadline:
-                    self.fail("naturally exited child left an unreclaimable reservation")
-                time.sleep(.01)
+        tim212_phase_timing.assert_launcher_death_keeps_staging_reserved(self, lane, ROOT)
 
 
 class LifecycleOwnershipTest(unittest.TestCase):
@@ -12672,7 +12633,7 @@ class OnePrPerIssueTest(unittest.TestCase):
                 self.assertEqual(in_flight, frozenset(expected))
                 owner = lane.ownership.owner_of(
                     {"id": "issue-id", "identifier": "JOV-8672", "state": "In Progress", "labels": []},
-                    {"status": "released"}, "ended", open_prs=in_flight, merged=set(), handoffs=set(),
+                    {"status": "released"}, "ended", open_prs=in_flight, handoffs=set(),
                     worktrees=set(), open_children=set(), now=self.NOW)
                 self.assertEqual(owner, "pr" if "JOV-8672" in expected else None)
                 candidate = issue("JOV-8672")

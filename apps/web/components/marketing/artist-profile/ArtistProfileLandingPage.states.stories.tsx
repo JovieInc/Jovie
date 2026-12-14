@@ -3,7 +3,6 @@ import {
   ARTIST_PROFILE_COPY,
   type ArtistProfileLandingCopy,
 } from '@/data/artistProfileCopy';
-import { ARTIST_PROFILE_FLAGS } from '@/lib/featureFlags';
 import { ArtistProfileLandingPage } from './ArtistProfileLandingPage';
 
 const SPEC_WALL = ARTIST_PROFILE_COPY.specWall;
@@ -33,7 +32,6 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     copy: ARTIST_PROFILE_COPY,
-    flags: ARTIST_PROFILE_FLAGS,
     logoPlacement: { page: '/artist-profiles' },
   },
 } satisfies Meta<typeof ArtistProfileLandingPage>;

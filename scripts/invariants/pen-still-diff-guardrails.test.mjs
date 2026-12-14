@@ -320,7 +320,7 @@ test('pen-capture-auth allowlists sanctioned canaries and writes 0600 storageSta
   assert.equal(isAllowedPenCaptureEmail('attacker@example.com'), false);
   const now = Date.now();
   assert.equal(
-    extractFreshOtp(
+    await extractFreshOtp(
       {
         value: '123456:0',
         created_at: new Date(now - 1000).toISOString(),
@@ -332,7 +332,7 @@ test('pen-capture-auth allowlists sanctioned canaries and writes 0600 storageSta
     '123456'
   );
   assert.equal(
-    extractFreshOtp(
+    await extractFreshOtp(
       {
         value: '123456:5',
         created_at: new Date(now).toISOString(),

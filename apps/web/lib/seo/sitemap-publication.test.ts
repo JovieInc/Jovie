@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
 import {
+  collectSitemapInventoryViolations,
   getExactPublishedMarketingPaths,
   latestContentRevision,
   SITEMAP_PUBLISHED_LEGAL_PATHS,
   SITEMAP_PUBLISHED_MACHINE_PATHS,
+  type SitemapManifestRoute,
   toContentRevisionDate,
 } from './sitemap-publication';
 
@@ -57,5 +59,95 @@ describe('investor surfaces in the sitemap', () => {
     expect(
       MARKETING_ROUTE_MANIFEST.filter(entry => INVESTOR_PATH.test(entry.url))
     ).toEqual([]);
+  });
+});
+
+describe('sitemap publication inventory fixtures (JOV-6263)', () => {
+  const generatedAt = new Date('2026-09-16T20:30:02.784Z');
+  const manifest: SitemapManifestRoute[] = [
+    { url: '/smart-links', status: 'active', recipeId: 'feature' },
+    { url: '/artist-profiles', status: 'active', recipeId: 'artist-lp' },
+  ];
+  const hubs = [
+    { url: 'https://jov.ie/artist-profiles' },
+    { url: 'https://jov.ie/smart-links' },
+  ];
+
+  it('flags an omitted commercial page, QA identity, and request-time lastmod', () => {
+    expect(
+      collectSitemapInventoryViolations(hubs.slice(0, 1), { manifest })
+    ).toContain('omitted commercial page: /smart-links');
+    expect(
+      collectSitemapInventoryViolations(
+        [...hubs, { url: 'https://jov.ie/tmoc0g1x9dwmk71' }],
+        { manifest }
+      )
+    ).toContain('QA identity included: /tmoc0g1x9dwmk71');
+    expect(
+      collectSitemapInventoryViolations(
+        [...hubs, { url: 'https://jov.ie/tmoc0g1x9dwmk71/nested' }],
+        { manifest }
+      )
+    ).toContain('QA identity included: /tmoc0g1x9dwmk71/nested');
+    expect(
+      collectSitemapInventoryViolations(
+        [{ ...hubs[0], lastModified: generatedAt }, hubs[1]],
+        { generatedAt, manifest }
+      )
+    ).toContain('request-time lastmod on unchanged page: /artist-profiles');
+  });
+
+  it('flags gone and alias public roots if they leak into the sitemap', () => {
+    expect(
+      collectSitemapInventoryViolations(
+        [
+          { url: 'https://jov.ie/artist-profiles' },
+          { url: 'https://jov.ie/smart-links' },
+          { url: 'https://jov.ie/music' },
+          { url: 'https://jov.ie/privacy' },
+        ],
+        { manifest }
+      )
+    ).toEqual(
+      expect.arrayContaining([
+        'non-indexable public url: /music',
+        'non-indexable public url: /privacy',
+      ])
+    );
+  });
+
+  it('rejects non-canonical origins and malformed sitemap URLs', () => {
+    const invalidUrls = [
+      '/artist-profiles',
+      'not a URL',
+      'http://jov.ie/artist-profiles',
+      'https://jov.ievil/artist-profiles',
+      'https://user@jov.ie/artist-profiles',
+      'https://jov.ie:8443/artist-profiles',
+      'https://jov.ie:443/artist-profiles',
+      'https://jov.ie/artist-profiles?source=test',
+      'https://jov.ie/artist-profiles#section',
+    ];
+
+    const violations = collectSitemapInventoryViolations(
+      invalidUrls.map(url => ({ url })),
+      { manifest: [] }
+    );
+
+    for (const url of invalidUrls) {
+      expect(violations).toContain(`non-canonical url: ${url}`);
+    }
+  });
+
+  it('flags repeated normalized sitemap paths', () => {
+    expect(
+      collectSitemapInventoryViolations(
+        [
+          { url: 'https://jov.ie/artist-profiles' },
+          { url: 'https://jov.ie/artist-profiles' },
+        ],
+        { manifest: [] }
+      )
+    ).toContain('duplicate sitemap url: /artist-profiles');
   });
 });

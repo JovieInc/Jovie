@@ -212,6 +212,13 @@
   line-height: 1.5;
 }
 
+.system-b-onboarding-session:has(
+    .system-b-onboarding-chat [data-entry-mode="blank"]
+  )
+  .system-b-onboarding-step-rail-panel {
+  display: none;
+}
+
 @media (max-width: 30rem) {
   .system-b-onboarding-step-rail-item:not([data-status="active"])
     .system-b-onboarding-step-rail-label {
@@ -970,6 +977,27 @@
   /* Skeleton / loading — reserved geometry; color only */
   --color-skeleton-base: var(--noir-ion-elevated);
   --color-skeleton-shimmer: rgba(255, 255, 255, 0.11);
+}
+
+body:has([data-app-shell-frame="true"]) {
+  & [data-rail-presentation],
+  & [data-rail-phase][role="dialog"] {
+    background-color: var(--color-bg-surface-2);
+  }
+
+  & [data-radix-popper-content-wrapper] > .bg-surface-elevated,
+  &
+    :is(
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"]
+    ).bg-surface-elevated {
+    --color-bg-elevated: var(--color-bg-surface-3);
+  }
+
+  &:has([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"])
+    [data-radix-popper-content-wrapper][aria-hidden="true"] {
+    z-index: var(--z-index-sheet) !important;
+  }
 }
 
 /* A selected row mode owns the same geometry during loading and after data arrives. */
@@ -2472,34 +2500,9 @@
   backdrop-filter: blur(var(--space-6));
 }
 
-:where(.system-b-shell-dropdown-filter-shell) {
-  display: flex;
-  height: calc(var(--space-6) + var(--space-1));
-  align-items: center;
-  gap: var(--space-1-5);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: color-mix(in oklab, var(--surface-0) 60%, transparent);
-  padding-inline: var(--space-2);
-  transition: border-color var(--duration-fast) var(--ease-subtle);
-}
-
-:where(.system-b-shell-dropdown-filter-shell:focus-within) {
-  border-color: var(--system-b-app-shell-border);
-}
-
-:where(.system-b-shell-dropdown-filter-input) {
-  min-width: 0;
+:where(.system-b-shell-dropdown-filter input[data-host-drawn]) {
   flex: 1;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-primary-token);
   font-size: var(--text-xs);
-  outline: none;
-}
-
-:where(.system-b-shell-dropdown-filter-input::placeholder) {
-  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-shell-dropdown-filter-clear) {
@@ -5447,6 +5450,10 @@
   font-weight: var(--font-weight-medium);
   user-select: none;
   vertical-align: middle;
+}
+
+.system-b-entity-chip[data-entity-state="unavailable"] {
+  border-style: dashed;
 }
 
 .system-b-entity-chip[data-entity-variant="input"] {

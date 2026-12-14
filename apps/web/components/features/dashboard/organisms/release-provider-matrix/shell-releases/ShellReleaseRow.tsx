@@ -26,6 +26,11 @@ import {
   ShellListRowFrame,
   TableRowOverflowTrigger,
 } from '@/components/organisms/table';
+import {
+  alignment,
+  tableRowModeStyle,
+  typography,
+} from '@/components/organisms/table/table.styles';
 import { AgentPulse } from '@/components/shell/AgentPulse';
 import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
 import { DropDateChip } from '@/components/shell/DropDateChip';
@@ -303,18 +308,8 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
   );
 });
 
-// ── Main row component ─────────────────────────────────────────────────────────
-
-/**
- * Linear-style release row for the canonical production path. Replaces the legacy
- * provider-matrix cells with: artwork (+ agent pulse when syncing) + title
- * + type badge + artists (+ inline sync status) + status + drop date +
- * DSP avatar stack + smart link + more menu.
- *
- * The native list item keeps nested row controls valid and focusable.
- * Child activation must reach the control without reaching the ambient
- * list handler, which otherwise opens the selected release.
- */
+// The native list item keeps the preview, links, and overflow menu focusable.
+// Child controls stop propagation so they do not also open the release.
 export const ShellReleaseRow = memo(function ShellReleaseRow({
   release,
   isSelected,
@@ -364,13 +359,8 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   // QueryClientProvider, where intent prefetch must simply no-op.
   const queryClient = useContext(QueryClientContext);
 
-  /**
-   * Genuine row intent → warm the release's track list so opening the detail
-   * sidebar does not waterfall `useReleaseTracksQuery` behind the drawer
-   * mount. Scoped to releases with tracks; TanStack dedupes repeat intent
-   * while data is fresh, so sweeping rows cannot storm. Touch entry never
-   * fires intent — selection still works without it.
-   */
+  // Prefetch tracks for pointer intent so the drawer can open without a waterfall.
+  // TanStack deduplicates while data is fresh. Touch still selects without prefetching.
   const handleIntent = useCallback(() => {
     if (!queryClient || release.totalTracks <= 0) return;
     void prefetchReleaseTracks(queryClient, release.id);
@@ -422,10 +412,14 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       data-release-id={release.id}
       data-release-active={isActiveTrack ? 'true' : undefined}
       chrome='shell'
-      density='standard'
       isSelected={isSelected}
       interactive
-      className='group/row flex h-11 items-center gap-3 overflow-hidden px-3'
+      style={tableRowModeStyle('list')}
+      className={cn(
+        'group/row flex items-center gap-3 overflow-hidden rounded-none border-y-0',
+        alignment.rowHeight,
+        alignment.cellPadding
+      )}
     >
       <ArtworkCell release={release} isSyncing={syncLabel !== null} />
 
@@ -433,16 +427,16 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
         <EntityHoverLink
           entity={releaseEntity}
           className={cn(
-            shellReleaseRowTypography.titleClassName,
-            'inline-flex min-w-0 leading-none hover:no-underline'
+            typography.cellPrimary,
+            'truncate min-h-6 inline-flex min-w-0 leading-none hover:no-underline'
           )}
         >
           <span className='min-w-0 truncate'>{release.title}</span>
         </EntityHoverLink>
         <span
           className={cn(
-            shellReleaseRowTypography.subtitleClassName,
-            'min-w-0 shrink-9999 leading-none'
+            typography.cellSecondary,
+            'truncate min-w-0 shrink-9999 leading-none'
           )}
           data-testid='shell-release-subtitle'
         >

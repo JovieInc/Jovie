@@ -29,8 +29,8 @@
     "mac": {
       "id": "mac:ops-tick",
       "status": "planned",
-      "source": "scripts/capacity/install-launchd.sh",
-      "how": "One launchd agent that runs registered tasks; until it lands, a new Mac timer must say why in clock.whyNotEvent."
+      "source": "scripts/install-tooling-health.sh",
+      "how": "Register tasks in scripts/hostops/ops-tick.mjs. Retire legacy plists before host cutover. Codex requires explicit local opt-in; never activate Fast."
     },
     "cloudflare": {
       "id": "cloudflare:cron-hub",
@@ -47,8 +47,6 @@
     "lanes-clock:runner-health",
     "lanes-clock:cost-anomaly",
     "lanes-clock:sentry-recurrence",
-    "github:jovie:runner-heartbeat",
-    "github:jovie:runner-health-monitor",
     "github:jovie:cost-anomaly-gate",
     "github:jovie:sentry-autofix-recurrence",
     "github:jovie:ci-duration-ratchet",
@@ -58,7 +56,6 @@
     "github:jovie:golden-path-nightly",
     "github:jovie:production-controller-health",
     "github:jovie:remediation-sweep",
-    "github:jovie:synthetic-monitoring",
     "github:jovie:summer-eve-pin",
     "github:jovie:security",
     "github:jovie:voc-mine",
@@ -87,11 +84,9 @@
     "mac:gbrain-sync",
     "mac:gbrain-upgrade",
     "mac:gbrain-mcp-smoke",
-    "mac:gbrain-search-probe",
     "mac:gbrain-doctor-snapshot",
     "mac:gbrain-worker",
     "mac:jovie-desktop-nightly-update",
-    "mac:codex-fast-reset-monitor",
     "mac:disk-guard",
     "codex:keep-company-missions-moving",
     "codex:marketing-priority-certification",

@@ -218,8 +218,8 @@ export const LANDING_PAGE_HOMEPAGE_LOCK = {
 /** Lightweight Pen projection: instances resolve back to canonical registry roots. */
 export const LANDING_PAGE_PEN_WORKSPACE = {
   schema: 'jovie.landing-page-pen-workspace/v1',
-  profile: 'jovie-landing-page-composer',
-  purpose: 'lightweight-founder-composition',
+  profile: 'jovie-canonical',
+  purpose: 'canonical-homepage-composition',
   canonicalRegistry: 'MARKETING_COMPONENT_REGISTRY',
   propagation: 'canonical-master-to-instance',
   instances: LANDING_PAGE_FAMILIES.flatMap(family =>

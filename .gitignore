@@ -230,6 +230,7 @@ apps/desktop/src/*
 !apps/desktop/src/desktop-passkey.ts
 !apps/desktop/src/desktop-auto-update.ts
 !apps/desktop/src/desktop-csp-watchdog.ts
+!apps/desktop/src/staging-access.ts
 !apps/desktop/src/desktop-notifications.ts
 !apps/desktop/src/desktop-permissions.ts
 !apps/desktop/src/desktop-security-reporting.ts
@@ -266,6 +267,8 @@ apps/desktop/src/*
 .agents/*
 !.agents/skills/
 .agents/skills/*
+!.agents/skills/eve
+!.agents/skills/vercel-ecosystem
 !.agents/skills/gstack/
 .agents/skills/gstack/*
 !.agents/skills/gstack/scripts/

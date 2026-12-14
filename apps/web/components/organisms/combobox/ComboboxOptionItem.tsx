@@ -85,7 +85,6 @@ export function ComboboxOptionItem({ option, index }: ComboboxOptionItemProps) {
       }
       value={option}
       data-index={index}
-      id={`option-${option.id}`}
     >
       {({ selected }) => (
         <div className='flex min-w-0 flex-1 items-center gap-3'>

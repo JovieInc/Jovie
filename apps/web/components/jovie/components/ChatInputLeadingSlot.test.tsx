@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { TooltipProvider } from '@jovie/ui';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetGestureBudget } from '@/components/organisms/o-presence/floating-composer';
@@ -24,15 +25,28 @@ describe('ChatInputLeadingSlot', () => {
     expect(view.container.querySelector('[data-o-anchor]')).toBeNull();
     await expectNoA11yViolations(view.container);
   });
+
+  it('keeps the decorative anchor out of the tab order (JOV-15001)', async () => {
+    const view = render(hosted(false));
+    const anchor = view.container.querySelector('[data-o-anchor="composer"]');
+    expect(anchor).not.toBeNull();
+    // aria-hidden content must never be a focus stop: the tooltip trigger
+    // would otherwise make it tabbable with tabindex="0".
+    expect(anchor).toHaveAttribute('aria-hidden', 'true');
+    expect(anchor).toHaveAttribute('tabindex', '-1');
+    await expectNoA11yViolations(view.container);
+  });
 });
 
 const hosted = (replyPending: boolean) => (
-  <OPresenceProvider>
-    <PageComposerHost replyPending={replyPending}>
-      <textarea aria-label='message' />
-      <ChatInputLeadingSlot placement='field' />
-    </PageComposerHost>
-  </OPresenceProvider>
+  <TooltipProvider>
+    <OPresenceProvider>
+      <PageComposerHost replyPending={replyPending}>
+        <textarea aria-label='message' />
+        <ChatInputLeadingSlot placement='field' />
+      </PageComposerHost>
+    </OPresenceProvider>
+  </TooltipProvider>
 );
 const glyph = () => document.querySelector('[data-o-glyph]');
 /**

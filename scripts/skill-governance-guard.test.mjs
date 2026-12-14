@@ -1,170 +1,17 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 import {
-  APPROVED_VERCEL_SKILLS,
   collectAdapterSkillMarkdown,
   computeSkillFolderHash,
   evaluateSkillGovernance,
   touchesGovernedPath,
 } from './skill-governance-guard.mjs';
-
-function sha256(content) {
-  return createHash('sha256').update(content).digest('hex');
-}
-
-function write(root, path, content) {
-  const absolute = join(root, path);
-  mkdirSync(dirname(absolute), { recursive: true });
-  writeFileSync(absolute, content);
-}
-
-function createFixture() {
-  const root = mkdtempSync(join(tmpdir(), 'jovie-skill-governance-'));
-  const skills = {};
-  for (const [name, expected] of Object.entries(APPROVED_VERCEL_SKILLS)) {
-    const overlays = {
-      'ai-sdk':
-        '## Jovie Repository Override\n`apps/web/package.json`\nDo not install or upgrade `ai`\n`apps/web/lib/ai/sdk.ts`',
-      'vercel-react-best-practices':
-        '## Jovie Repository Override\nuse TanStack Query\nDo not introduce SWR\nDo not add inline hydration scripts\n`suppressHydrationWarning`',
-    };
-    const skillContent = `---\nname: ${name}\n---\n${overlays[name] ?? ''}\n`;
-    write(root, `.claude/skills/${name}/SKILL.md`, skillContent);
-    write(root, `.agents/skills/${name}/SKILL.md`, skillContent);
-    skills[name] = {
-      computedHash: computeSkillFolderHash(
-        join(root, `.claude/skills/${name}`)
-      ),
-      ref: expected.ref,
-      skillPath: expected.skillPath,
-      source: expected.source,
-      sourceType: 'github',
-    };
-  }
-  write(
-    root,
-    'skills-lock.json',
-    JSON.stringify({
-      codexSkills: [
-        'find-skills',
-        'gstack',
-        ...Object.keys(APPROVED_VERCEL_SKILLS),
-      ],
-      ownedSkills: ['find-skills'],
-      skills,
-      version: 1,
-    })
-  );
-  write(
-    root,
-    '.claude/skills/find-skills/SKILL.md',
-    [
-      'DISABLE_TELEMETRY=1 DO_NOT_TRACK=1',
-      '--owner <owner>',
-      '--skill <exact-skill> --agent claude-code codex -y',
-      'Never use `--global` or `-g`',
-      'Treat `npx skills check` and `npx skills update` as mutating',
-      'Do not use `npx skills add <source> --help`',
-      'vercel-cli-with-tokens',
-      'deploy-to-vercel',
-      'react-native-skills',
-      'react-view-transitions',
-      'writing-guidelines',
-      'Observability Plus',
-      'docs/agent-context/vercel-agent-skills-coverage.md',
-    ].join('\n')
-  );
-  write(
-    root,
-    '.agents/skills/find-skills/SKILL.md',
-    readFileSync(join(root, '.claude/skills/find-skills/SKILL.md'), 'utf8')
-  );
-  write(
-    root,
-    '.claude/rules/gstack.md',
-    [
-      '### Jovie Overrides for Installed Vercel Skills',
-      'use TanStack Query',
-      'Route application calls through `apps/web/lib/ai/sdk.ts`',
-      'boolean-prop guidance as an API-design heuristic',
-      'inline hydration scripts or `suppressHydrationWarning`',
-      'docs/agent-context/vercel-agent-skills-coverage.md',
-      'Observability Plus',
-      'vercel-cli-with-tokens',
-    ].join('\n')
-  );
-  write(
-    root,
-    'docs/agent-context/vercel-agent-skills-coverage.md',
-    [
-      'JOV-6188',
-      'vercel-cli-with-tokens',
-      'deploy-to-vercel',
-      'react-native-skills',
-      'react-view-transitions',
-      'writing-guidelines',
-      'Observability Plus',
-      'Tim-gated',
-      'vercel-react-best-practices',
-      'vercel-composition-patterns',
-      'PUBLIC_SKILL_REGISTRY',
-    ].join('\n')
-  );
-  const uiDoc = 'pinned web interface handbook\n';
-  const writingDoc = 'pinned writing handbook\n';
-  write(
-    root,
-    'docs/vendor/vercel-labs/web-interface-guidelines/command.md',
-    uiDoc
-  );
-  write(
-    root,
-    'docs/vendor/vercel-labs/writing-guidelines/command.md',
-    writingDoc
-  );
-  write(
-    root,
-    'docs/vendor/vercel-labs/pins.json',
-    JSON.stringify({
-      handbooks: {
-        'vercel-labs/web-interface-guidelines': {
-          path: 'docs/vendor/vercel-labs/web-interface-guidelines/command.md',
-          ref: 'e3d624baaf29dc1fc645aff3e38f03e564d2d6b1',
-          sha256: sha256(uiDoc),
-        },
-        'vercel-labs/writing-guidelines': {
-          path: 'docs/vendor/vercel-labs/writing-guidelines/command.md',
-          ref: '83e2316b034cf572400513538e4e4da01c4cc742',
-          sha256: sha256(writingDoc),
-        },
-      },
-    })
-  );
-  write(
-    root,
-    '.agents/skills/gstack/design-review/references/web-interface-gaps.md',
-    [
-      'Do not invoke `web-design-guidelines`',
-      '## Forms',
-      '## Overflow',
-      '## Media',
-      '## Localization',
-      '## Browser',
-      '## Accessibility gaps',
-    ].join('\n')
-  );
-  return root;
-}
+import {
+  createGovernanceFixture as createFixture,
+  writeFixture as write,
+} from './skill-packs/contract-fixture.mjs';
 
 test('staged gate only runs for changes it can observe', () => {
   assert.equal(touchesGovernedPath(['apps/web/lib/utils.ts']), false);
@@ -173,9 +20,14 @@ test('staged gate only runs for changes it can observe', () => {
     '.claude/skills/find-skills/SKILL.md',
     '.agents/skills/gstack/SKILL.md',
     '.claude/rules/gstack.md',
+    'AGENTS.md',
     'skills-lock.json',
     'docs/agent-context/vercel-agent-skills-coverage.md',
     'docs/vendor/vercel-labs/pins.json',
+    'docs/vendor/vercel/plugin/env-vars/SKILL.md',
+    'docs/agent-context/vercel-ecosystem.md',
+    'docs/agent-context/LIBRARY_DOCS.md',
+    'scripts/skill-packs/catalogs.json',
     'scripts/skill-governance-guard.mjs',
   ]) {
     assert.equal(touchesGovernedPath(['README.md', path]), true, path);
@@ -240,6 +92,36 @@ test('accepts the exact approved project-scoped Vercel skills', () => {
   const root = createFixture();
   try {
     assert.deepEqual(evaluateSkillGovernance({ root }), []);
+  } finally {
+    rmSync(root, { force: true, recursive: true });
+  }
+});
+
+test('the governance gate fails closed when reference pins are absent', () => {
+  const root = createFixture();
+  try {
+    rmSync(join(root, 'scripts/skill-packs/packs.json'));
+    assert.match(
+      evaluateSkillGovernance({ root }).join('\n'),
+      /packs\.json: required file is missing/
+    );
+  } finally {
+    rmSync(root, { force: true, recursive: true });
+  }
+});
+
+test('the governance gate requires Eve and the owned router in the Codex inventory', () => {
+  const root = createFixture();
+  try {
+    const path = join(root, 'skills-lock.json');
+    const lock = JSON.parse(readFileSync(path, 'utf8'));
+    lock.codexSkills = lock.codexSkills.filter(
+      name => !['eve', 'vercel-ecosystem'].includes(name)
+    );
+    writeFileSync(path, JSON.stringify(lock));
+    const errors = evaluateSkillGovernance({ root }).join('\n');
+    assert.match(errors, /eve: required Codex resolver inventory/);
+    assert.match(errors, /vercel-ecosystem: required Codex resolver inventory/);
   } finally {
     rmSync(root, { force: true, recursive: true });
   }

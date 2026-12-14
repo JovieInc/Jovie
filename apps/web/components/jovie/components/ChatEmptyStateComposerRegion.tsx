@@ -127,11 +127,20 @@ export function ChatEmptyStateComposerRegion({
    */
   readonly showDockedWelcome?: boolean;
   /**
-   * Home welcome fills the usable space; task/Ovie stacks remain
-   * bottom-aligned. `fill` gives `above` exactly the height left above the
-   * composer from `lg` (Ovie Home never scrolls) and stacks below `lg`.
+   * Where `above` sits inside the docked scroll region.
+   *
+   * - `bottom`: flush with the composer; a full-bleed `above` also fills the
+   *   region height so editorial content (a briefing) can own the canvas.
+   * - `composer`: intrinsic height, pinned just above the docked composer, so
+   *   short content (the Home greeting) cannot float in the empty canvas
+   *   (MDF-020). Never fills the region.
+   * - `center`: centered in the region.
+   * - `top`: anchored under the shell header so growth cannot move earlier
+   *   turns.
+   * - `fill`: exactly the height left above the composer from `lg` and
+   *   stacked below `lg` (Ovie Home never scrolls).
    */
-  readonly alignAbove?: 'bottom' | 'center' | 'top' | 'fill';
+  readonly alignAbove?: 'bottom' | 'composer' | 'center' | 'top' | 'fill';
   readonly onSelectSample?: (prompt: string) => void;
 }) {
   const showWelcomeHeader = !above && !hideWelcomeHeader;
@@ -144,7 +153,9 @@ export function ChatEmptyStateComposerRegion({
         className={cn(
           fullBleed ? 'w-full' : CHAT_CONTENT_SHELL_CLASSNAME,
           'relative flex min-h-full flex-col px-1',
-          ownsTopSpacing ? 'pt-0 pb-4 sm:pb-5' : 'py-4 sm:py-5'
+          ownsTopSpacing
+            ? 'pt-0 pb-3 max-lg:pb-2 sm:pb-4 lg:pb-5'
+            : 'py-4 sm:py-5'
         )}
         data-grid-anchor={DESKTOP_CONTENT_GRID_ANCHOR}
         data-testid='chat-empty-state-composer-region'

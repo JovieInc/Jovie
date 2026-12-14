@@ -104,7 +104,7 @@ interface AuthShellProps {
    * Email prefill for the email-code form (e.g. `?email=` deep links).
    */
   readonly initialValues?: { readonly emailAddress?: string };
-  /** Claim handle for "Claim @handle" / "Reserve @handle". Falls back to `?handle=`. */
+  /** Claim or reserve heading handle supplied by the caller. */
   readonly claimHandle?: string;
   /**
    * Product access bind (JOV-8052 / ONB-23). Waitlist decisions must not
@@ -137,6 +137,10 @@ interface AuthShellProps {
  * suppressed while the OTP step is active or a provider is pending (audit
  * row 20).
  */
+const onboardingReturnParams = new URLSearchParams({
+  redirect_url: APP_ROUTES.START,
+});
+
 export function AuthShell(props: Readonly<AuthShellProps>) {
   const {
     mode,
@@ -151,27 +155,25 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
     marketingCapture = false,
   } = props;
   const searchParams = useSearchParams();
-  // `useAuthSafe` can resolve a cached Better Auth session synchronously in
-  // the browser while SSR has no session. Keep the first client render equal
-  // to the server tree, then let the route-level entry guard own the signed-in
-  // redirect after hydration. Never unmount this shell on a session — that
-  // produced a blank black /signup card when a session appeared after browse
-  // or hydration (JOV-6450).
+  // Keep initial client and server renders in sync. Route guards handle signed-in redirects.
   const [hasHydrated, setHasHydrated] = useState(false);
   const [pendingProvider, setPendingProvider] =
     useState<PrimaryAuthOAuthProvider | null>(null);
   const oauthAttemptRef = useRef(0);
   const [oauthError, setOauthError] = useState<string | null>(null);
-  // OTP step state lifted from EmailCodeAuthForm so One Tap can be suppressed
-  // while the code-entry/lockout step is active (plan design row 20).
   const [otpStepActive, setOtpStepActive] = useState(false);
 
   const isSignUp = mode === 'sign-up';
+  const isOnboardingHandoff =
+    compact && fallbackRedirectUrl === APP_ROUTES.START;
+  const authRouteParams = isOnboardingHandoff
+    ? onboardingReturnParams
+    : searchParams;
   const crossLinkUrl =
     oppositeModeUrl ??
     buildAuthRouteUrl(
       isSignUp ? APP_ROUTES.SIGNIN : APP_ROUTES.SUPPORT,
-      searchParams
+      authRouteParams
     );
   const defaultRedirect = isSignUp
     ? getDefaultSignUpFallbackRedirectUrl()
@@ -195,9 +197,9 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
     },
     [trackOfferAuthStarted]
   );
-  // Return via a server auth entry; native/explicit callbacks keep precedence.
   const offerCallback =
     handoff &&
+    !isOnboardingHandoff &&
     !searchParams.get('auth_state') &&
     !searchParams.get('desktop_return') &&
     !searchParams.get('mobile_return') &&
@@ -212,8 +214,10 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
   );
   const claimHandle = useMemo(
     () =>
-      normalizeAuthClaimHandle(claimHandleProp ?? searchParams.get('handle')),
-    [claimHandleProp, searchParams]
+      normalizeAuthClaimHandle(
+        claimHandleProp ?? authRouteParams.get('handle')
+      ),
+    [claimHandleProp, authRouteParams]
   );
   const intent = resolveAuthShellIntent({ mode, claimHandle, accessKind });
   const back = compact
@@ -248,9 +252,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
 
   const handleProviderSelect = useCallback(
     async (provider: PrimaryAuthOAuthProvider) => {
-      // SSR HTML paints enabled-looking buttons before React attaches listeners.
-      // Refuse pre-hydration starts so a fast click cannot become a silent no-op
-      // (staging OAuth runtime proof / real users on slow first paint).
+      // Wait for hydration before initiating OAuth.
       if (!hasHydrated || pendingProvider) return;
 
       persistAuthOfferFromSearchParams(searchParams);
@@ -260,7 +262,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       const errorCallbackURL = getAuthShellErrorCallbackUrl(
         mode,
         callbackURL,
-        searchParams
+        authRouteParams
       );
       const newUserCallbackURL =
         offerCallback ??
@@ -333,6 +335,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       mode,
       pendingProvider,
       offerCallback,
+      authRouteParams,
       searchParams,
       trackOfferAuthStarted,
     ]

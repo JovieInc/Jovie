@@ -1,6 +1,42 @@
 /* Paint for artist-notifications shared HostDrawn + PlainButton —
    call sites stay layout-only. */
 
+/* Pearl pill for the name step. Same paint as
+   subscriptionComposerSurfaceClassName, as plain CSS so the CompositeField
+   call site stays layout-only. The drop shadow composes with the container's
+   focus ring instead of replacing it. */
+.subscription-name-composer > [data-component="composite-field"] {
+  min-height: 0;
+  gap: 0.5rem;
+  border: 1px solid var(--profile-pearl-border);
+  background-color: var(--profile-pearl-bg);
+  padding: 0 0.25rem;
+  box-shadow: 0 10px 22px rgba(15, 17, 24, 0.08);
+  backdrop-filter: blur(40px);
+}
+
+.dark .subscription-name-composer > [data-component="composite-field"] {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.subscription-name-composer
+  > [data-component="composite-field"]:has(input:focus-visible) {
+  background-color: var(--profile-pearl-bg-hover);
+  box-shadow:
+    var(--tw-ring-offset-shadow),
+    var(--tw-ring-shadow),
+    0 14px 30px rgba(15, 17, 24, 0.12);
+}
+
+.dark
+  .subscription-name-composer
+  > [data-component="composite-field"]:has(input:focus-visible) {
+  box-shadow:
+    var(--tw-ring-offset-shadow),
+    var(--tw-ring-shadow),
+    0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
 .subscription-name-field :where(input[data-host-drawn]) {
   height: 3rem;
   width: 100%;

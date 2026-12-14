@@ -21,6 +21,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { collectCatalogVisibleSkills } from '../skill-catalog.mjs';
 import { parseFrontmatter } from '../skill-lint.mjs';
+import { coveredSkills, releaseCases } from './coverage.mjs';
 
 export const CASES_DIR = 'scripts/skill-evals/cases';
 export const CASE_SCHEMA = 'jovie-skill-eval/v1';
@@ -157,22 +158,29 @@ export function runRouting({ catalog, cases, k = TOP_K }) {
 
 function main(argv) {
   const root = process.cwd();
+  const cases = loadCases({ root });
+  coveredSkills(collectCatalogVisibleSkills({ root }), cases, releaseCases());
   const { results, misses } = runRouting({
     catalog: loadCatalog({ root }),
-    cases: loadCases({ root }),
+    cases,
   });
+  const method = 'TF-IDF description tripwire';
   if (argv.includes('--json')) {
-    process.stdout.write(`${JSON.stringify({ results, misses }, null, 2)}\n`);
+    process.stdout.write(
+      `${JSON.stringify({ method, results, misses }, null, 2)}\n`
+    );
+    process.exitCode = misses.length ? 1 : 0;
+    return;
   }
   const passed = results.reduce((sum, r) => sum + r.passed, 0);
   const total = results.reduce((sum, r) => sum + r.total, 0);
   if (misses.length === 0) {
     console.log(
-      `[skill-evals] routing clean: ${passed}/${total} prompts across ${results.length} skills`
+      `[skill-evals] ${method} clean: ${passed}/${total} prompts across ${results.length} skills`
     );
     return;
   }
-  console.error(`[skill-evals] routing misses (${passed}/${total} passed):`);
+  console.error(`[skill-evals] ${method} misses (${passed}/${total} passed):`);
   for (const line of misses) console.error(`  - ${line}`);
   console.error(
     '  Fix the skill description so it names what the prompt asks for, or move the prompt to the skill that should win.'

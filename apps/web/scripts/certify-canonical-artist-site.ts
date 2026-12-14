@@ -350,6 +350,13 @@ export function certifyCanonicalArtistSite(
     ...profileEvidence,
     `${options.runUrl}#canonical-navigation`,
   ];
+  const navigationReceipt = row(
+    'profile_modes',
+    navigation.passed,
+    navigation.detail,
+    navigationEvidence,
+    navigation.defectRef
+  );
   const identityOk = profilePassed && claimOk;
   const hierarchyOk = profilePassed && goldenPassed;
   const releaseOk = referenceReleasePassed && goldenPassed;
@@ -376,13 +383,8 @@ export function certifyCanonicalArtistSite(
       profileAndJourney,
       boundDefect(profileHealthy && goldenPassed)
     ),
-    row(
-      'profile_modes',
-      navigation.passed,
-      navigation.detail,
-      navigationEvidence,
-      navigation.defectRef
-    ),
+    navigationReceipt,
+    { ...navigationReceipt, checkId: 'profile/nav-survives-refresh' },
     row(
       'release_smart_link',
       releaseOk,

@@ -15,7 +15,8 @@ Each feature has a consistent schema:
 - **Dashboard route:** Where the user accesses this in the app
 - **Docs page:** Corresponding page on docs.jov.ie
 
-Plan tiers: **Free** ($0/mo), **Founding Member** ($12/mo, locked in for life), **Pro** ($39/mo or $348/year), **Growth** ($99/mo or $948/year). Founding Member has identical capabilities to Pro.
+Use the [JOV-9709 offer record](https://linear.app/jovie/issue/JOV-9709/single-source-offer-record-pricing-and-plan-display-as-audited-data) for the current offer, including
+plan names, prices, and eligibility. The plan labels below describe feature access.
 
 ---
 

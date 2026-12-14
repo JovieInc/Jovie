@@ -78,7 +78,15 @@ test('resolves a host-owned remote preflight root before making a checkout', () 
     script,
     /clone_url='https:\/\/github\.com\/JovieInc\/Jovie\.git'/
   );
-  assert.match(script, /verify_storage_headroom\n# 2\. worktree/);
+  assert.ok(
+    script.lastIndexOf('verify_storage_headroom\n') <
+      script.indexOf('# 2. worktree')
+  );
+  assert.ok(
+    script.indexOf('reserve "$REPO" "$DIR"') < script.indexOf('worktree add')
+  );
+  assert.match(script, /trap finish_gem_preflight EXIT/);
+  assert.match(script, /retire "\$REPO" "\$DIR" --pid/);
 });
 
 test('bundle, checkout and temporary work share the configured private volume', () => {

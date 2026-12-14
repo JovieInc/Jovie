@@ -4,12 +4,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { APP_ROUTES } from '@/constants/routes';
 import { invalidateHandleCache } from '@/lib/onboarding/handle-availability-cache';
 import { invalidateProfileEdgeCache } from '@/lib/services/profile/queries';
-import {
-  CACHE_TAGS,
-  createAvatarTag,
-  createProfileTag,
-  createSocialLinksTag,
-} from './tags';
+import { CACHE_TAGS, createProfileTag } from './tags';
 
 /**
  * Centralized cache invalidation for creator profiles.
@@ -21,9 +16,12 @@ import {
 export async function invalidateProfileCache(
   usernameNormalized: string | null | undefined,
   oldUsernameNormalized?: string | null,
-  options: { privacyChanged?: boolean } = {}
+  options: { privacyChanged?: boolean; retryOnEdgeFailure?: boolean } = {}
 ): Promise<void> {
   const cacheLife = options.privacyChanged ? { expire: 0 } : 'max';
+  const edgeOptions = options.retryOnEdgeFailure
+    ? { throwOnError: true }
+    : undefined;
   // Invalidate dashboard data cache
   revalidateTag(CACHE_TAGS.DASHBOARD_DATA, cacheLife);
   // The public profile snapshot is tagged per handle (profile:<handle>, see
@@ -34,13 +32,6 @@ export async function invalidateProfileCache(
     revalidateTag(CACHE_TAGS.PUBLIC_PROFILE, cacheLife);
   }
   revalidateTag(CACHE_TAGS.SITEMAP_CATALOG, cacheLife);
-  revalidateTag(CACHE_TAGS.FEATURED_CREATORS, cacheLife);
-  revalidateTag(CACHE_TAGS.ARTISTS_DIRECTORY, cacheLife);
-  revalidatePath(APP_ROUTES.ARTISTS);
-  if (options.privacyChanged) {
-    revalidatePath('/sitemap.xml');
-    revalidatePath('/api/featured-creators');
-  }
 
   // Invalidate the public profile page for the current username
   if (usernameNormalized) {
@@ -48,7 +39,9 @@ export async function invalidateProfileCache(
     if (options.privacyChanged)
       revalidatePath(`/${usernameNormalized}`, 'layout');
     // Invalidate Redis edge cache
-    await invalidateProfileEdgeCache(usernameNormalized);
+    if (edgeOptions)
+      await invalidateProfileEdgeCache(usernameNormalized, edgeOptions);
+    else await invalidateProfileEdgeCache(usernameNormalized);
   }
 
   if (usernameNormalized) {
@@ -62,7 +55,9 @@ export async function invalidateProfileCache(
     if (options.privacyChanged)
       revalidatePath(`/${oldUsernameNormalized}`, 'layout');
     // Invalidate Redis edge cache for old username
-    await invalidateProfileEdgeCache(oldUsernameNormalized);
+    if (edgeOptions)
+      await invalidateProfileEdgeCache(oldUsernameNormalized, edgeOptions);
+    else await invalidateProfileEdgeCache(oldUsernameNormalized);
   }
 
   // Invalidate dashboard pages that display profile data
@@ -86,30 +81,18 @@ export async function invalidateUsernameChange(
       ? invalidateHandleCache(oldUsernameNormalized)
       : Promise.resolve(),
   ]);
-
-  // Also invalidate homepage in case featured creators are affected
-  await invalidateHomepageCache();
-}
-
-export async function invalidateHomepageCache(): Promise<void> {
-  revalidatePath('/');
 }
 
 /**
  * Invalidate caches when social links are modified.
  * Call this after creating, updating, or deleting social links.
  *
- * @param profileId - The profile UUID
  * @param usernameNormalized - The normalized username for the profile
  */
 export async function invalidateSocialLinksCache(
-  profileId: string,
+  _profileId: string,
   usernameNormalized: string | null | undefined
 ): Promise<void> {
-  // Invalidate the social links specific cache
-  const socialLinksTag = createSocialLinksTag(profileId);
-  revalidateTag(socialLinksTag, 'max');
-
   // Social links affect the public profile display
   if (usernameNormalized) {
     revalidateTag(createProfileTag(usernameNormalized), 'max');
@@ -128,17 +111,12 @@ export async function invalidateSocialLinksCache(
  * Invalidate caches when a user's avatar is uploaded or changed.
  * Call this after successful avatar upload.
  *
- * @param userId - The user's internal UUID or clerk ID
  * @param usernameNormalized - The normalized username for the profile (if available)
  */
 export async function invalidateAvatarCache(
-  userId: string,
+  _userId: string,
   usernameNormalized?: string | null
 ): Promise<void> {
-  // Invalidate avatar-specific cache
-  const avatarTag = createAvatarTag(userId);
-  revalidateTag(avatarTag, 'max');
-
   // Avatar affects public profile display
   if (usernameNormalized) {
     revalidateTag(createProfileTag(usernameNormalized), 'max');

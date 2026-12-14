@@ -36,7 +36,13 @@ function RouteRefresh() {
   );
 }
 
-const PRIMARY_LABELS = ['New Chat', 'Profile', 'Work', 'Audience'] as const;
+const SHIP_RAIL_LABELS = [
+  'Home',
+  'Tasks',
+  'Work',
+  'Audience',
+  'Profile',
+] as const;
 
 describe('DashboardNav interactions', () => {
   afterEach(() => {
@@ -45,52 +51,38 @@ describe('DashboardNav interactions', () => {
     resetDashboardNavTestMocks();
   });
 
-  it('exposes an icon and label for each canonical navigation item', () => {
+  it('exposes an icon and label for each ship-rail item', () => {
     renderDashboardNav({
       renderFn: render,
+      headerOwnsInbox: true,
     });
 
-    for (const label of PRIMARY_LABELS) {
+    for (const label of SHIP_RAIL_LABELS) {
       const link = screen.getByRole('link', { name: label });
       expect(link.querySelector('svg')).toBeTruthy();
       expect(link).toHaveAccessibleName(label);
     }
-    // Exact "Home" is the nav row; the rail bell uses a qualified name.
-    const homeLinks = screen.getAllByRole('link', { name: /^Home$/ });
-    expect(homeLinks).toHaveLength(1);
-    for (const link of homeLinks) {
-      expect(link.querySelector('svg')).toBeTruthy();
-    }
-    const attention = document.querySelector('[data-inbox-attention]');
-    expect(attention?.querySelector('svg')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 
-  it('keeps New Chat a compact create CTA with a larger utility-to-navigation gap', () => {
+  it('keeps the legacy command slot for inbox attention when the header does not own inbox', () => {
     const { container } = renderDashboardNav({
       renderFn: render,
       navChildren: <button type='button'>Search</button>,
     });
 
-    const newChat = screen.getByRole('link', { name: 'New Chat' });
     const searchSlot = container.querySelector<HTMLElement>(
       '[data-sidebar-search-slot="true"]'
     );
-    const inbox = container.querySelector('[data-navigation-item-id="home"]');
+    const inbox = document.querySelector('[data-inbox-attention]');
     expect(inbox).toBeInstanceOf(HTMLElement);
     if (!(inbox instanceof HTMLElement)) return;
     expect(inbox).toHaveAccessibleName('Home — notifications');
 
-    expect(newChat).toHaveClass('size-6', 'rounded-md', 'text-sidebar-muted');
-    expect(newChat.parentElement).toHaveAttribute('data-sidebar-search-slot');
-    expect(newChat).not.toHaveClass('bg-sidebar-accent-active');
-    expect(newChat).not.toHaveClass('w-full');
     expect(searchSlot).toHaveClass('h-9', 'shrink-0');
     expect(screen.getAllByRole('button', { name: 'Search' })).toHaveLength(1);
     expect(searchSlot).toContainElement(inbox);
-    expect(searchSlot).toContainElement(newChat);
-    expect(
-      container.querySelector('[data-nav-section]')?.parentElement
-    ).toHaveClass('pt-5');
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 
   it('wires a plain nav click to one canonical privacy-safe activation', async () => {
@@ -263,7 +255,7 @@ describe('DashboardNav interactions', () => {
       renderFn: render,
     });
 
-    expect(screen.getAllByRole('link', { name: 'New Chat' })).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'New Chat' })).toBeNull();
   });
 
@@ -294,9 +286,7 @@ describe('DashboardNav interactions', () => {
         JSON.parse(localStorage.getItem('jovie:sidebar-thread-read-at')!)
       ).toMatchObject({ 'thread-1': '2026-05-12T00:00:00.000Z' });
     });
-    expect(screen.getByRole('link', { name: 'New Chat' })).not.toHaveAttribute(
-      'aria-current'
-    );
+    expect(screen.queryByRole('link', { name: 'New Chat' })).toBeNull();
   });
 
   it('debounces route prefetch on hover for canonical items', async () => {

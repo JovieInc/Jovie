@@ -690,7 +690,7 @@ function TaskDocumentPanel({
                 icon={<FileText className='h-4 w-4' strokeWidth={2} />}
                 heading='No Task Selected'
                 description='Choose a task from the list to view its details.'
-                className='max-w-sm py-8'
+                className='max-w-sm py-8 [&_h3]:text-(length:--table-primary-text-size) [&_p]:text-(length:--table-primary-text-size)'
                 testId='task-document-empty-state'
               />
             </div>
@@ -983,7 +983,7 @@ function TaskEmptyState({
   return (
     <TableEmptyState
       heading={
-        hasFilters ? 'No Tasks Match Your Filters' : 'Your Task List Is Empty'
+        hasFilters ? 'No tasks match your filters' : 'Your task list is empty'
       }
       description={
         hasFilters

@@ -209,6 +209,7 @@ export const GUARDRAIL_INPUT_FILES = Object.freeze([
   'docs/llms-design-manifest.txt',
   'docs/pen-stills/PEN_VARIABLES.md',
   'docs/marketing/AGENT_GUIDE.md',
+  'docs/agents/workflow.md',
   '.claude/figma-design-rules.md',
   '.claude/rules/gstack.md',
   '.claude/rules/ios.md',
@@ -222,6 +223,7 @@ export const GUARDRAIL_INPUT_DIR_PREFIXES = Object.freeze([
   '.claude/skills/',
   'docs/agent-context/',
   'docs/vendor/vercel-labs/',
+  'docs/vendor/vercel/',
   'scripts/skill-packs/',
 ]);
 

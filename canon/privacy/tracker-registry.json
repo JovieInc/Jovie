@@ -42,7 +42,7 @@
       "status": "inactive",
       "approved": "2026-10-31",
       "approved_by": "pre-existing (JOV-3664)",
-      "rationale": "gtag with Consent Mode in the root layout. Inactive in production (no measurement ID; no request observed 2026-10-31). Re-activating needs an input-page exclusion first: the root layout covers signin, signup and chat.",
+      "rationale": "Google Analytics and its consent bootstrap are no longer loaded by the root layout. Any future use must exclude input routes.",
       "code": ["apps/web/components/providers/GoogleAnalytics.tsx"]
     },
     {
@@ -59,7 +59,7 @@
       "status": "disabled",
       "approved": "2026-10-31",
       "approved_by": "pre-existing; disabled fail-closed",
-      "rationale": "Website visitor-identification pixel. Component returns null in all states. Visitor de-anonymisation is the highest-risk class; re-enabling needs counsel sign-off (open question in the counsel brief). CSP entries should be removed.",
+      "rationale": "Website visitor-identification pixel. The root layout no longer mounts the component. Visitor de-anonymisation is the highest-risk class; re-enabling needs counsel sign-off (open question in the counsel brief). CSP entries should be removed.",
       "code": ["apps/web/components/providers/InstantlyPixel.tsx"]
     },
     {

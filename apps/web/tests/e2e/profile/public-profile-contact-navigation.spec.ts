@@ -25,7 +25,22 @@ for (const viewport of [
     expect(initialBounds).not.toBeNull();
 
     for (let transition = 0; transition < 2; transition += 1) {
-      await page.getByRole('button', { name: 'About', exact: true }).click();
+      const desktopNavigation = page
+        .getByTestId('profile-desktop-surface')
+        .getByRole('navigation', { name: 'Profile Navigation' });
+      const aboutDestination = desktopNavigation.getByRole('link', {
+        name: 'About',
+        exact: true,
+      });
+      if (await desktopNavigation.isVisible()) {
+        await expect(aboutDestination).toHaveAttribute(
+          'href',
+          '/unfazed?mode=about'
+        );
+        await aboutDestination.press('Enter');
+      } else {
+        await page.getByRole('button', { name: 'About', exact: true }).click();
+      }
       const about = page.getByTestId('profile-about-contacts');
       await expect(about).toBeVisible();
       await about.getByRole('link', { name: /Brand Partnerships/i }).click();
@@ -48,3 +63,33 @@ for (const viewport of [
     }
   });
 }
+
+test('Desktop profile links support keyboard and browser history', async ({
+  page,
+}) => {
+  await installPublicRouteMocks(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/unfazed');
+  await waitForHydration(page);
+
+  const surface = page.getByTestId('profile-desktop-surface');
+  await expect(surface).toHaveAttribute('data-interactive-ready', 'true');
+  const nav = surface.getByRole('navigation', { name: 'Profile Navigation' });
+  const home = nav.getByRole('link', { name: 'Home', exact: true });
+  const about = nav.getByRole('link', { name: 'About', exact: true });
+  await expect(home).toHaveAttribute('href', '/unfazed');
+  await expect(home).toHaveAttribute('aria-current', 'page');
+  await expect(about).toHaveAttribute('href', '/unfazed?mode=about');
+
+  await about.focus();
+  await expect(about).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/unfazed\?mode=about$/);
+  await expect(about).toHaveAttribute('aria-current', 'page');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/unfazed$/);
+  await expect(home).toHaveAttribute('aria-current', 'page');
+  await page.goForward();
+  await expect(page).toHaveURL(/\/unfazed\?mode=about$/);
+  await expect(about).toHaveAttribute('aria-current', 'page');
+});

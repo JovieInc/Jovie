@@ -34,6 +34,10 @@ vi.mock('@/lib/chat/attachment-policy', async () => ({
 vi.mock('@/lib/observability/langfuse', () => ({
   startChatTurnLangfuseTrace: vi.fn().mockResolvedValue(null),
 }));
+vi.mock('@/lib/chat/catalog-query', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/chat/catalog-query')>()),
+  resolveNamedOwnedReleasesForPrompt: vi.fn().mockResolvedValue([]),
+}));
 
 const blobUrl =
   'https://test-store.public.blob.vercel-storage.com/jovie/files/chat/user/cover.png';
@@ -93,15 +97,31 @@ function input(url = blobUrl): Parameters<typeof executeChatTurn>[0] {
 function model(supportedUrls: Record<string, RegExp[]> = { '*/*': [/.*/] }) {
   return new MockLanguageModelV3({
     supportedUrls,
-    doStream: {
+    doStream: async ({ toolChoice }) => ({
       stream: new ReadableStream({
         start(controller) {
-          controller.enqueue({ type: 'text-start', id: 'answer' });
-          controller.enqueue({ type: 'text-delta', id: 'answer', delta: 'ok' });
-          controller.enqueue({ type: 'text-end', id: 'answer' });
+          const chosenTool =
+            toolChoice?.type === 'tool' ? toolChoice.toolName : null;
+          if (chosenTool) {
+            controller.enqueue({
+              type: 'tool-call',
+              toolCallId: 'test-call',
+              toolName: chosenTool,
+              input: '{}',
+            });
+          } else {
+            controller.enqueue({ type: 'text-start', id: 'answer' });
+            controller.enqueue({
+              type: 'text-delta',
+              id: 'answer',
+              delta: 'ok',
+            });
+            controller.enqueue({ type: 'text-end', id: 'answer' });
+          }
+          const reason = chosenTool ? 'tool-calls' : 'stop';
           controller.enqueue({
             type: 'finish',
-            finishReason: { unified: 'stop' as const, raw: 'stop' },
+            finishReason: { unified: reason, raw: reason },
             usage: {
               inputTokens: {
                 total: 1,
@@ -115,7 +135,7 @@ function model(supportedUrls: Record<string, RegExp[]> = { '*/*': [/.*/] }) {
           controller.close();
         },
       }),
-    },
+    }),
   });
 }
 
@@ -181,6 +201,43 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe('web chat merch routing with the real AI SDK', () => {
+  it.each([
+    ['Make merch', true, { type: 'tool', toolName: 'createMerch' }],
+    ['Preview merch', true, { type: 'tool', toolName: 'previewMerchOptions' }],
+    ['Make merch', false, { type: 'auto' }],
+    ['Do not make merch', true, { type: 'auto' }],
+    ['Should I make merch?', true, { type: 'auto' }],
+    ['How do I make merch?', true, { type: 'auto' }],
+  ] as const)(
+    'routes "%s" (eligible: %s) to %j on the first step',
+    async (text, eligible, choice) => {
+      const tools = {
+        createMerch: syntheticTool(),
+        previewMerchOptions: syntheticTool(),
+      };
+      const turn = await executeChatTurn({
+        ...input(),
+        uiMessages: [
+          { id: 'm1', role: 'user', parts: [{ type: 'text', text }] },
+        ],
+        tools: eligible ? tools : {},
+      });
+      await expect(turn.streamResult.text).resolves.toBe('ok');
+      expect(mocks.model?.doStreamCalls[0]?.toolChoice).toEqual(choice);
+      if (choice.type === 'tool') {
+        expect(tools[choice.toolName].execute).toHaveBeenCalledTimes(1);
+        expect(mocks.model?.doStreamCalls[1]?.toolChoice).toEqual({
+          type: 'auto',
+        });
+      } else {
+        expect(tools.createMerch.execute).not.toHaveBeenCalled();
+        expect(tools.previewMerchOptions.execute).not.toHaveBeenCalled();
+      }
+    }
+  );
 });
 
 describe('chat attachment boundary with the real AI SDK', () => {

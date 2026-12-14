@@ -34,6 +34,30 @@ Existing debt is frozen per file in `scripts/lib/wall-clock-test-guard.ratchet.j
 - Seeds: `vi.spyOn(Math, 'random')`, a seeded generator passed in, `random.Random(1234)`. A quoted example is not a draw; a template or f-string interpolation still is.
 - Toolchains: `./.github/actions/setup-node-pnpm`, `actions/setup-python`, `actions/setup-go` in the same job that runs them.
 
+## Fixtures that run git
+
+A test fixture that creates commits sets its own identity and signing config. A GitHub-hosted runner has no `user.name`/`user.email`, so a bare `git commit` there fails with `Author identity unknown / fatal: empty ident name` while passing on every machine where a developer configured git — the verdict depends on the host, which is the thing this contract forbids.
+
+```js
+const git = (...args) =>
+  execFileSync('git', args, {
+    cwd: repo,
+    env: {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: join(repo, '.gitconfig'),
+      GIT_CONFIG_SYSTEM: '/dev/null',
+      GIT_AUTHOR_NAME: 'Test',
+      GIT_AUTHOR_EMAIL: 'test@example.com',
+      GIT_COMMITTER_NAME: 'Test',
+      GIT_COMMITTER_EMAIL: 'test@example.com',
+    },
+  });
+```
+
+`GIT_CONFIG_GLOBAL` at a scratch file and `GIT_CONFIG_SYSTEM=/dev/null` also keep the host's `commit.gpgsign` out of the fixture. A per-call `-c user.name=…` covers only the call that carries it; prefer repo `git config` or the env above so every commit the fixture makes is covered. Verify by running the suite with `HOME=/nonexistent` and the identity variables unset.
+
 ## Limits the gates do not cover
 
 Static checks: a live call built from a variable URL, or state shared through a database row, is not seen. Go modules and language toolchains are still fetched from their registries by the pinned setup actions.
+
+The git-identity rule above is a convention, not a gate. Whether a fixture covers every commit it makes depends on wrappers and helper modules, and a static rule cannot tell a fixture that injects `-c user.name` inside its own `git` wrapper from one that passes it at a single call site — the first is correct, the second is the bug. Two scans of the current tree bear that out: a file-level text check finds nothing, and an AST check with wrapper and import awareness flags 23 files that all do set an identity correctly. Until a rule can separate those, the check that catches this class is running the suite without a host identity (`HOME=/nonexistent`, `GIT_AUTHOR_*`/`GIT_COMMITTER_*` unset), which is what CI already does and what a local run does not.

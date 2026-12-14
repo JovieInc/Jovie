@@ -6,6 +6,18 @@ import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 
+test('The protected frame endpoint requires Mac Home and Inbox visual proof', () => {
+  const routing = routeChangedFiles([
+    'apps/web/app/api/mobile/v1/approvals/[id]/evidence/route.ts',
+  ]);
+  assert.deepEqual(routing.routes, []);
+  assert.deepEqual(routing.nativeScreens, [
+    'mac-approval-home',
+    'mac-approval-inbox',
+  ]);
+  assert.equal(routing.missingCoverage, undefined);
+});
+
 test('Mac Home and Inbox need separate dark Mac screenshots at the exact head', () => {
   const artifacts = mkdtempSync(join(tmpdir(), 'mac-visual-routing-'));
   const head = 'c'.repeat(40);

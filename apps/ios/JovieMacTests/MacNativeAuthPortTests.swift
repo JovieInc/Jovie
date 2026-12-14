@@ -1,9 +1,46 @@
 import AppKit
+import AuthenticationServices
 import SwiftUI
 import XCTest
 @testable import JovieMac
 
 final class MacNativeAuthPortTests: XCTestCase {
+  func testDesignFrameRequestBindsItemAndRevisionToTheOperatorWorkspace() throws {
+    let id = "6a08f69d-c445-4e8c-b7dd-f7c73ed2c863"
+    let revision = String(repeating: "a", count: 32)
+    let data = Data("""
+      {
+        "contract": "jovie.approval/v1", "workspace": "ov", "pendingCount": 1,
+        "items": [{
+          "contract": "jovie.approval/v1", "id": "\(id)", "workspace": "ov",
+          "state": "open", "revision": "\(revision)", "title": "Review the frame?",
+          "recommendation": "Review the Pen frame.", "hasProtectedDesignFrame": true,
+          "availableDecisions": []
+        }]
+      }
+      """.utf8)
+    let observation = try MacApprovalsClient.observation(from: data, workspace: .ovie, sequence: 1)
+    let card = try XCTUnwrap(observation.pending.first)
+    let path = "/api/mobile/v1/approvals/\(id)/evidence"
+    XCTAssertEqual(card.evidencePath, path)
+    XCTAssertEqual(card.evidenceRevision, revision)
+    XCTAssertTrue(card.availableDecisions.isEmpty)
+
+    let baseURL = try XCTUnwrap(URL(string: "https://staging.jov.ie"))
+    let key = MacApprovalEvidenceKey(workspace: .ovie, cardID: id, revision: revision, path: path)
+    let url = try MacApprovalsClient.evidenceURL(baseURL: baseURL, key: key)
+    XCTAssertEqual(url.absoluteString, "https://staging.jov.ie\(path)?workspace=ov&revision=\(revision)")
+
+    for rejected in [
+      MacApprovalEvidenceKey(workspace: .jovie, cardID: id, revision: revision, path: path),
+      MacApprovalEvidenceKey(workspace: .ovie, cardID: UUID().uuidString, revision: revision, path: path),
+      MacApprovalEvidenceKey(workspace: .ovie, cardID: id, revision: "old", path: path),
+      MacApprovalEvidenceKey(workspace: .ovie, cardID: id, revision: revision, path: "https://example.test/frame")
+    ] {
+      XCTAssertThrowsError(try MacApprovalsClient.evidenceURL(baseURL: baseURL, key: rejected))
+    }
+  }
+
   func testMacBuildUsesItsOwnBrowserClientAndCallback() throws {
     let attempt = String(repeating: "a", count: 43)
     let start = try XCTUnwrap(MobileBrowserAuthURLBuilder.signInURL(
@@ -71,6 +108,7 @@ final class MacNativeAuthPortTests: XCTestCase {
       repository: MeRepository(apiClient: apiClient, cache: MeCache(defaults: defaults)),
       brightnessManager: MacScreenBrightnessManager()
     )
+    appState.route = .signedOut
     var callbacks: [@Sendable (URL?, Error?) -> Void] = []
     var cancellations = 0
     let (deliveries, delivered) = AsyncStream.makeStream(of: Void.self)
@@ -113,7 +151,18 @@ final class MacNativeAuthPortTests: XCTestCase {
     XCTAssertTrue(auth.isOpening)
     XCTAssertTrue(pending.isCurrent(replacement))
     XCTAssertNil(auth.authErrorMessage)
-    auth.cancelCurrentAuth()
+
+    // A callback from the current browser session still ends the wait.
+    let currentCallback = try XCTUnwrap(callbacks.last)
+    currentCallback(nil, NSError(
+      domain: ASWebAuthenticationSessionErrorDomain,
+      code: ASWebAuthenticationSessionError.Code.canceledLogin.rawValue
+    ))
+    _ = await delivery.next()
+    XCTAssertFalse(auth.isOpening)
+    XCTAssertFalse(pending.hasCodeVerifier())
+    XCTAssertEqual(auth.authErrorMessage, MobileAuthCopy.cancellation)
+    XCTAssertEqual(cancellations, 1)
   }
 
   func testApprovalResponseUsesTheServerCountAndProtectedCardRevision() throws {
@@ -276,6 +325,10 @@ final class MacApprovalDecisionStateTests: XCTestCase {
       return original
     })
     XCTAssertTrue(state.isDeciding)
+    XCTAssertFalse(state.canMoveNext)
+    state.move(by: 1)
+    XCTAssertEqual(state.selected, approval)
+    state.select(next.id)
     XCTAssertEqual(state.selected, approval)
     XCTAssertEqual(state.pendingCount, 2)
     XCTAssertEqual(state.status, .current)

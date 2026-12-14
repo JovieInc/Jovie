@@ -139,6 +139,16 @@ describe('render input refresh eligibility', () => {
       'apps/web/lib/docs/parseMarkdownFrontmatter.ts',
       false,
     ],
+    [
+      'apps/web/app/api/images/upload/lib/blob-upload.ts',
+      'apps/web/app/api/images/upload/lib/blob-upload.ts',
+      false,
+    ],
+    [
+      'apps/web/app/api/images/upload/lib/constants.ts',
+      'apps/web/app/api/images/upload/lib/constants.ts',
+      false,
+    ],
   ])(
     'actual workflow preserves render inputs through an edit or rename from %s to %s',
     (from, to, visual) => {
@@ -243,6 +253,8 @@ describe('render input refresh eligibility', () => {
       'apps/web/tests/fixtures/hud-cockpit.ts',
       'apps/web/tests/fixtures/audio/tone.wav',
       'apps/web/lib/docs/parseMarkdownFrontmatter.ts',
+      'apps/web/app/api/images/upload/lib/blob-upload.ts',
+      'apps/web/app/api/images/upload/lib/constants.ts',
     ]) {
       assert.ok(eligible(path), path);
       assert.deepEqual(storyEvidenceEligibility([path]), {
@@ -271,6 +283,10 @@ describe('render input refresh eligibility', () => {
       'apps/web/tests/fixtures/README.md',
       'apps/web/lib/docs/parser.spec.ts',
       'apps/web/docs/guide.md',
+      'apps/web/app/api/images/upload/route.ts',
+      'apps/web/app/api/images/upload/lib/image-processing.ts',
+      'apps/web/app/api/images/upload/lib/blob-upload.test.ts',
+      'apps/web/app/actions/example.ts',
     ]) {
       assert.equal(isRenderInput(path), false, path);
       assert.equal(eligible(path), false, path);
@@ -279,5 +295,55 @@ describe('render input refresh eligibility', () => {
         visual: false,
       });
     }
+  });
+
+  it('recovers into a planner-only cache without opening the canonical publish gate', () => {
+    const plan = workflow.jobs['story-evidence-plan'];
+    const report = workflow.jobs['report-scheduled-failure'];
+    const canonical = workflow.jobs['component-story-evidence'];
+    const restore = plan.steps.find(
+      step => step.name === 'Restore story retry checkpoint'
+    );
+    const save = report.steps.find(
+      step => step.name === 'Save story retry checkpoint'
+    );
+    assert.equal(restore.with.key, save.with.key);
+    assert.equal(restore.with.path, save.with.path);
+    assert.match(restore.if, /ref_name == 'main'/);
+    assert.match(
+      report.env.RECOVER_STORY_CHECKPOINT,
+      /story-evidence-capture\.result == 'failure'/
+    );
+    assert.match(
+      report.env.RECOVER_STORY_CHECKPOINT,
+      /story-evidence-capture\.result == 'cancelled'/
+    );
+    assert.match(
+      plan.steps.find(step => step.id === 'plan').run,
+      /--prepare-reuse-dir "\$RUNNER_TEMP\/story-plan\/prior"/
+    );
+    assert.match(
+      canonical.if,
+      /story-evidence-capture\.result == 'success' \|\| needs\.story-evidence-capture\.result == 'skipped'/
+    );
+    const canonicalSave = canonical.steps.find(
+      step => step.name === 'Save story evidence'
+    );
+    assert.match(canonicalSave.with.key, /^component-story-evidence-/);
+    assert.ok(!save.with.key.startsWith('component-story-evidence-'));
+  });
+
+  it('uploads a deadline checkpoint before marking the shard incomplete', () => {
+    const capture = workflow.jobs['story-evidence-capture'];
+    const run = capture.steps.findIndex(step => step.id === 'capture');
+    const upload = capture.steps.findIndex(step =>
+      step.with?.name?.startsWith('story-shard-')
+    );
+    const reject = capture.steps.findIndex(step =>
+      step.if?.includes("steps.capture.outputs.incomplete == 'true'")
+    );
+    assert.ok(run >= 0 && run < upload && upload < reject);
+    assert.equal(capture.steps[reject].run, 'exit 1');
+    assert.equal(capture['timeout-minutes'], 25);
   });
 });

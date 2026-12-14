@@ -21,7 +21,6 @@
     "app/app/money/MoneyTrendChart.tsx",
     "app/exp/dev-overlay/page.tsx",
     "app/exp/library-v1/page.tsx",
-    "app/exp/page-builder/PageBuilderClient.tsx",
     "app/exp/right-rail-shotgun/page.tsx",
     "app/exp/shell-v1/ShellV1ExperimentClient.tsx",
     "app/investor-portal/_components/InvestorNav.tsx",

@@ -21,6 +21,27 @@ import {
 // Collected by this file's vitest command; not a second test entry.
 import './synthetic-canary-liveness.cases.mjs';
 
+it('reports a paused schedule without reading or dispatching GitHub runs', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'synthetic-paused-'));
+  const output = join(dir, 'output');
+  const github = { rest: vi.fn() };
+  try {
+    expect(
+      await main({
+        github,
+        env: { GITHUB_OUTPUT: output, SYNTHETIC_CANARY_DISPATCH: '1' },
+        workflowSource: 'on:\n  workflow_dispatch:\n',
+      })
+    ).toBe(0);
+    expect(github.rest).not.toHaveBeenCalled();
+    expect(readFileSync(output, 'utf8')).toBe(
+      'test_status=paused\nmissed_slot=false\n'
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 vi.mock('../../../packages/api-client/github.ts', () => ({
   createGitHubClient: vi.fn(),
 }));

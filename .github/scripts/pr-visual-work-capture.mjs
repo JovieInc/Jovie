@@ -1,3 +1,7 @@
+import {
+  FACE_APPROVALS_CAPTURE_FILES,
+  FACE_APPROVALS_CAPTURE_ROUTE,
+} from './pr-visual-face-approvals.mjs';
 /**
  * Work page capture: /app/library reads a database the secretless capture
  * runs without, so the Work page's own source renders the real LibrarySurface
@@ -27,6 +31,19 @@ const LIBRARY_DOCUMENTS_FILES = new Set([
 export const RELEASE_AUDIO_CAPTURE_ROUTE = `${LIBRARY_WORK_CAPTURE_ROUTE}?capture=audio-upload`;
 
 export const LIBRARY_WORK_AUDIO_CAPTURE_ROUTE = `${LIBRARY_WORK_CAPTURE_ROUTE}?capture=audio`;
+
+export const LIBRARY_WORK_SHARE_CAPTURE_ROUTE = `${LIBRARY_WORK_CAPTURE_ROUTE}?capture=share`;
+
+// The row Share menu: which assets it offers and the channel → placement
+// picker. They paint only with the menu open, so the Files screenshot cannot
+// show them; the share capture right-clicks a release and opens the picker.
+// presets.ts is the preset library the picker's placements are read from.
+const WORK_SHARE_MENU_FILES = new Set([
+  'apps/web/app/app/(shell)/library/library-share-action.ts',
+  'apps/web/lib/utm/presets.ts',
+  'apps/web/lib/utm/placement-tree.ts',
+  'apps/web/lib/utm/share-menu-items.ts',
+]);
 
 // These paths contribute to the audio detail shown by the Work inspector.
 const WORK_AUDIO_FILES = new Set([
@@ -70,10 +87,6 @@ const WORK_COMPONENT_FILES = new Set([
   'apps/web/components/features/library/library-file-versions.ts',
   'apps/web/components/features/library/resolve-library-status-glyph.ts',
   'apps/web/lib/queries/useWorkVersionsQuery.ts',
-  // Row action menu builders, read by the Work route's library-entity-actions
-  // and library-share-action, which already route here.
-  'apps/web/lib/utm/placement-tree.ts',
-  'apps/web/lib/utm/share-menu-items.ts',
   'apps/web/lib/screen-cert/LibraryWorkRenderFixture.tsx',
   'apps/web/lib/screen-cert/library-work-versions-fixture.ts',
 ]);
@@ -114,6 +127,13 @@ const WORK_INSPECTOR_STATES = new Map([
  */
 export function workCaptureRouting(file, changedFiles = []) {
   if (
+    file === 'apps/web/components/features/library/WorkInspectorActions.tsx' &&
+    changedFiles.some(path => FACE_APPROVALS_CAPTURE_FILES.has(path))
+  ) {
+    return { route: FACE_APPROVALS_CAPTURE_ROUTE };
+  }
+
+  if (
     file === 'apps/web/lib/screen-cert/ApprovedPhotosRenderFixture.tsx' ||
     // The shared loader is covered here when it ships together with the
     // Approved Photos view. Work loader changes alone still require proof.
@@ -142,6 +162,8 @@ export function workCaptureRouting(file, changedFiles = []) {
       };
     return { route: LIBRARY_WORK_AUDIO_CAPTURE_ROUTE };
   }
+  if (WORK_SHARE_MENU_FILES.has(file))
+    return { route: LIBRARY_WORK_SHARE_CAPTURE_ROUTE };
   const requiredState = WORK_INSPECTOR_STATES.get(file);
   if (requiredState)
     return { route: LIBRARY_WORK_CAPTURE_ROUTE, requiredState };

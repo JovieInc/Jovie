@@ -36,7 +36,11 @@ describe('canonical artist-site certification CLI adapter', () => {
 
       expect(certificate.status).toBe('RED');
       expect(certificate.safeToSend).toBe(false);
-      for (const id of ['profile_modes', 'refresh_back_retry']) {
+      for (const id of [
+        'profile_modes',
+        'profile/nav-survives-refresh',
+        'refresh_back_retry',
+      ]) {
         expect(certificate.failingChecks).toContainEqual(
           expect.objectContaining({
             id,
@@ -57,7 +61,11 @@ describe('canonical artist-site certification CLI adapter', () => {
       });
       expect(certificate.status).toBe('RED');
       expect(certificate.queue).toBe('blocked');
-      for (const id of ['profile_modes', 'refresh_back_retry']) {
+      for (const id of [
+        'profile_modes',
+        'profile/nav-survives-refresh',
+        'refresh_back_retry',
+      ]) {
         expect(certificate.failingChecks).toContainEqual(
           expect.objectContaining({
             id,
@@ -78,6 +86,13 @@ describe('canonical artist-site certification CLI adapter', () => {
     expect(
       certificate.checks.find(check => check.id === 'deferred_surfaces')?.detail
     ).toContain('pay-trigger');
+    expect(certificate.checks).toContainEqual(
+      expect.objectContaining({
+        id: 'profile/nav-survives-refresh',
+        status: 'passed',
+        detail: expect.stringContaining('first paint without JavaScript'),
+      })
+    );
     expect(JSON.parse(readFileSync(options.outputPath, 'utf8'))).toEqual(
       certificate
     );

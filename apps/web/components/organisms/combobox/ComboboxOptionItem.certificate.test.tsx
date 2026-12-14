@@ -33,7 +33,8 @@ describe('ComboboxOptionItem certificate', () => {
     const { container, onChange } = renderItem(option);
 
     const row = screen.getByRole('option', { name: /First Artist/ });
-    expect(row).toHaveAttribute('id', 'option-first-artist');
+    expect(row.id).not.toBe('');
+    expect(document.getElementById(row.id)).toBe(row);
     expect(row).toHaveAttribute('data-index', '0');
     expect(screen.getByText('FA')).toBeInTheDocument();
     await user.click(row);
