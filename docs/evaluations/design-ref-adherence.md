@@ -51,3 +51,39 @@ split's accuracy unavailable.
 3. Promote a change only if held-out accuracy exceeds the baseline with no increase in false accepts.
 4. Roll back changes that fail the comparison or have missing evidence.
 5. Keep findings advisory until held-out accuracy reaches 85% with zero false accepts.
+
+## Pen proposal comparison
+
+Ordinary review and sweep still use one direction. On an authorized Pen host,
+use only disposable, writer-owned PROPOSAL fixtures approved for the existing
+vision panel. Both arms can edit the live fixture; neither marks it ready.
+Never run on another writer's frame. Keep inputs, renders and receipts outside
+git. Freeze the held-out list before running either arm.
+
+For each fixture, put a private JSON file beside its locked captures:
+
+- `digest`: the original review receipt's `digestBefore`.
+- `pack`: the reference pack above. Use `width`, `height`, or
+  `<node name>.width` / `<node name>.height` for sizes, shared master names
+  for owners, and authored fill and font-size strings for tokens.
+- `alternatives`: key by each exact seed from `briefs.json` and provide
+  `{ "id": "targetNode", "value": "replacement" }`. Supply the other layout
+  orientation, a shorter equivalent text, and two local `images/` paths.
+- `media`: key by original and alternative image paths with `subject` and
+  `medium` labels. Use different subjects in the same medium, then the original
+  subject in a different medium (for example, a photo versus an illustration).
+
+Run `node scripts/pen-review/run.mjs review --frames ID --held-out FILE --arm single`
+then `--arm four` from the identical starting state. Stop if the first run
+changed the fixture and the owner has not restored it. The four previews are
+temporary headless exports. Tied candidates use the fraction of quiet readers
+plus one vote for the gates. If any reference is missing, compare all four
+on that scale. Equal panel scores preserve seed order. Only the winner is
+applied. The local `pen-eval.jsonl` records the ranking, not frame bodies.
+
+Pass all receipt pairs in order to
+`node scripts/pen-review/compare-directions.mjs SINGLE FOUR [SINGLE FOUR ...]`.
+Retain its output privately as regression cases keyed by case hash. A promotion
+requires complete passes, at least one higher final reference score, and no
+lower score, extra rounds, or additional confirmed material findings on any
+brief. Missing evidence or a tie keeps single review. Publish only aggregates.
