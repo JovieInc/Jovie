@@ -39,21 +39,26 @@ const SHA2 = 'd'.repeat(40);
 describe('Golden Path qualification', () => {
   it('counts distinct walk attempts, not surfaces, retries or admission bypasses', async () => {
     const backend = memoryBackend();
+    const recordedAt = '2026-10-28T20:01:00.000Z';
     const read = async () =>
-      goldenPathStatus(await readProdGoldenPathLedger(backend), new Date())
-        .qualification;
+      goldenPathStatus(
+        await readProdGoldenPathLedger(backend),
+        new Date(recordedAt)
+      ).qualification;
     const stage = (
       id: number,
       state: 'passed' | 'unavailable' | 'failed' = 'passed'
     ) =>
       recordProdGoldenPathRun({
         backend,
+        recordedAt,
         receipts: [],
         stagingWalk: { run: `${id}:1`, sha: SHA, state },
       });
     const prod = (id: number, failed = false) =>
       recordProdGoldenPathRun({
         backend,
+        recordedAt,
         receipts: PROD_GOLDEN_PATH_SURFACE_IDS.map(surface =>
           receipt({
             surface,
