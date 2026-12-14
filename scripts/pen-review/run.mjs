@@ -32,7 +32,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lintCopy } from '../../packages/copy/lint.ts';
@@ -42,6 +42,11 @@ import {
 } from '../../packages/copy/rules.ts';
 import { PATTERNS as CLAIM_PATTERNS } from '../invariants/stat-claims/check.mjs';
 import { brandChecks } from './brand-checks.mjs';
+import {
+  prepareDirections,
+  readExperiment,
+  scorePreview,
+} from './directions.mjs';
 import { fixerModel, fixPrompt } from './fixer.mjs';
 import { runPanel } from './judges.mjs';
 import { runChecks } from './lib.mjs';
@@ -51,7 +56,6 @@ import {
   decideRound,
   foreignUnsaved,
   frameDigest,
-  isProposalFrame,
   markReady,
   RECEIPT_SCHEMA,
   readLease,
@@ -63,7 +67,6 @@ import { recordTiming } from './metrics.mjs';
 import {
   CANONICAL_PEN,
   frameTrees,
-  listFrames,
   readFacts,
   renameFrame,
   saveLive,
@@ -71,16 +74,14 @@ import {
 } from './pen-bridge.mjs';
 
 import { renderTrusted } from './render-trusted.mjs';
-import { MAX_SWEEP_ATTEMPTS, recordSweepAttempt } from './sweep-state.mjs';
+import { recordSweepAttempt, STATE_DIR, sweepTargets } from './sweep-state.mjs';
 import { ownsLease } from './writer-identity.mjs';
 
 export { fixerModel, fixPrompt } from './fixer.mjs';
 export { renderTrusted } from './render-trusted.mjs';
+export { STATE_DIR, shouldReview, sweepTargets } from './sweep-state.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const STATE_DIR =
-  process.env.PEN_REVIEW_STATE ||
-  join(homedir(), '.local/state/jovie-pen-review');
 export const LEASE_PATH = join(STATE_DIR, 'writer.lease.json');
 const LEDGER = join(STATE_DIR, 'ledger.jsonl');
 
@@ -140,6 +141,7 @@ export async function reviewFrame(
     maxRounds = DEFAULT_MAX_ROUNDS,
     holder,
     assertLease = () => {},
+    experiment = null,
   },
   {
     getTrees = frameTrees,
@@ -149,6 +151,8 @@ export async function reviewFrame(
     rename = renameFrame,
     fix = runFixerAgent,
     record = ledger,
+    score = scorePreview,
+    directionTools = {},
   } = {}
 ) {
   const dir = join(receiptsDir, id);
@@ -172,6 +176,20 @@ export async function reviewFrame(
     rounds: [],
     verdict: null,
   };
+  if (experiment)
+    await prepareDirections({
+      tree,
+      receipt,
+      dir,
+      experiment,
+      maxRounds,
+      fixer,
+      directionTools,
+      stateDir: STATE_DIR,
+      record,
+      assertLease,
+      getTrees,
+    });
   function finishRound(r) {
     const finishedAt = now();
     receipt.rounds.push({ ...r, finishedAt });
@@ -188,6 +206,12 @@ export async function reviewFrame(
   for (let round = 0; round < maxRounds; round++) {
     assertLease();
     const digest = frameDigest(getTrees([id])[0]);
+    if (
+      round === 0 &&
+      receipt.directions &&
+      digest !== receipt.directions.ranks[0].digest
+    )
+      throw new Error('Live proposal does not match selected direction');
     if (receipt.rounds.at(-1)?.digest !== digest) quietRounds = 0;
     const r = { round, startedAt: now(), digest };
     const facts = getFacts(id);
@@ -241,6 +265,7 @@ export async function reviewFrame(
       ),
     };
     r.judges = panel.judges;
+    r.complete = panel.complete;
     // Missing evidence is never quiet: an incomplete panel cannot count toward a pass.
     const decision = decideRound({
       checks: findings,
@@ -268,6 +293,10 @@ export async function reviewFrame(
     }
     finishRound(r);
     if (decision.action === 'pass' || decision.action === 'fail') {
+      if (experiment)
+        receipt.eval.score = (
+          await score({ png: render.buf, facts, brief, experiment })
+        ).score;
       receipt.verdict = decision.action;
       break;
     }
@@ -286,7 +315,7 @@ export async function reviewFrame(
   const body = JSON.stringify(receipt, null, 2);
   receipt.receiptHash = sha(body);
   assertLease();
-  if (receipt.verdict === 'pass') {
+  if (receipt.verdict === 'pass' && !experiment) {
     rename(id, markReady(after.name, receipt.receiptHash));
     receipt.readyMarked = true;
   } else if (after.name !== stripReady(after.name)) {
@@ -305,39 +334,6 @@ export async function reviewFrame(
     finishedAt: receipt.finishedAt,
   });
   return receipt;
-}
-
-/** PROPOSAL frames (plus the explicit queue) whose content changed since their last review. */
-export function sweepTargets({
-  statePath = join(STATE_DIR, 'sweep-state.json'),
-  queuePath = join(STATE_DIR, 'queue.json'),
-} = {}) {
-  const state = existsSync(statePath)
-    ? JSON.parse(readFileSync(statePath, 'utf8'))
-    : {};
-  const queued = existsSync(queuePath)
-    ? JSON.parse(readFileSync(queuePath, 'utf8'))
-    : [];
-  const frames = listFrames().filter(
-    n => n.d <= 2 && isProposalFrame(n) && n.w <= 2000 && n.h <= 2400
-  );
-  const ids = [...new Set([...frames.map(f => f.id), ...queued])];
-  const trees = frameTrees(ids).filter(t => !t.missing);
-  return {
-    state,
-    statePath,
-    targets: trees.filter(t => shouldReview(t, state[t.id])).map(t => t.id),
-    trees,
-  };
-}
-
-/** A changed frame starts fresh; unchanged infrastructure failures get bounded retries. */
-export function shouldReview(tree, previous) {
-  return (
-    previous?.digest !== frameDigest(tree) ||
-    (['render-untrusted', 'error'].includes(previous?.verdict) &&
-      (previous.attempts ?? 0) < MAX_SWEEP_ATTEMPTS)
-  );
 }
 
 function arg(argv, name, fallback) {
@@ -431,6 +427,7 @@ async function main(argv) {
         holder,
       };
       let ids = (arg(argv, 'frames', '') || '').split(',').filter(Boolean);
+      opts.experiment = readExperiment(argv, cmd, ids, arg);
       let sweep;
       if (cmd === 'sweep') {
         sweep = sweepTargets();

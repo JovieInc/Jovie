@@ -528,8 +528,9 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - pull_request
+      - pull_request_target
     terminalReceipt: job:draft-stack-policy
-    jobCount: 1
+    jobCount: 2
   - name: E2E Full Browser Matrix
     path: .github/workflows/e2e-full-matrix.yml
     active: true
@@ -1355,6 +1356,7 @@ nodes:
       - Automation Liveness
       - Prod deploy paused skip
     triggeringStateTransition:
+      - deployment_status
       - push
       - repository_dispatch
       - schedule
@@ -1525,7 +1527,6 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - repository_dispatch
-      - schedule
       - workflow_dispatch
     terminalReceipt: job:monitor
     jobCount: 1
@@ -1540,7 +1541,6 @@ nodes:
     triggeringStateTransition:
       - push
       - repository_dispatch
-      - schedule
       - workflow_dispatch
     terminalReceipt: job:heartbeat
     jobCount: 1
@@ -1661,10 +1661,11 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - push
       - workflow_call
       - workflow_dispatch
-    terminalReceipt: job:evals
-    jobCount: 1
+    terminalReceipt: job:report-outcome
+    jobCount: 3
   - name: Smart Link Eval Record
     path: .github/workflows/smart-link-eval-record.yml
     active: true

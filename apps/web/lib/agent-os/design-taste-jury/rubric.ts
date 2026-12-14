@@ -5,6 +5,11 @@ import {
 } from './types';
 
 export const DESIGN_TASTE_JURY_RUBRIC = {
+  deletion: {
+    name: 'Deletion pass',
+    description:
+      'Ask what would be lost without each label, helper line, badge, or decorative element. List each removable item with its exact text or location and why it adds nothing. Recommend deletion, not replacement. Keep accessible names, constraints, status, consequences, and next steps. If nothing is redundant, report nothing.',
+  },
   'optical-alignment': {
     name: 'Optical alignment',
     description:
