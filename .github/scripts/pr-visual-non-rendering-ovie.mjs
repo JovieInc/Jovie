@@ -1,6 +1,8 @@
 // Ovie server operations and data paths that emit no markup.
 // Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const OVIE_DATA_FILES = [
+  'apps/web/lib/ovie/certifications/golden-path-apply.ts',
+  'apps/web/lib/ovie/certifications/golden-path-streak.ts',
   // Retired flag endpoints return authenticated JSON responses.
   'apps/web/app/api/admin/feature-flags/route.ts',
   'apps/web/app/api/admin/feature-flags/rollback/route.ts',

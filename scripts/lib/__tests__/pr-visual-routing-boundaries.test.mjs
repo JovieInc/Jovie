@@ -242,6 +242,8 @@ test('the golden-path evidence ingest route is not a rendered surface', () => {
 
 test('certificate data modules do not exempt Ovie UI or unknown neighbors', () => {
   const files = [
+    'golden-path-apply',
+    'golden-path-streak',
     'golden-path-funnel',
     'golden-path-status',
     'prod-golden-path-ledger',
