@@ -308,13 +308,19 @@ test('desktop window enters the authenticated chat shell instead of the web root
   );
 });
 
-test('desktop polls build-info and reloads idle app windows on deploy drift', async () => {
+test('desktop reads build-info at boot, then hourly at most while active, and reloads idle app windows on deploy drift', async () => {
   const mainSource =
     (await readFile(join(desktopRoot, 'src/main.ts'), 'utf8')) +
     (await readFile(join(desktopRoot, 'src/hud-build-reload.ts'), 'utf8'));
 
   for (const symbol of [
-    'HUD_BUILD_INFO_POLL_INTERVAL_MS',
+    'shouldCheckWebBuild',
+    'WEB_BUILD_CHECK_MIN_INTERVAL_MS',
+    'WEB_BUILD_ACTIVITY_TICK_MS',
+    'fingerprintFromCompletedResponse',
+    'createBuildHeaderWatcher',
+    'watchBuildHeader',
+    'startWebBuildWatch',
     'fetchHudBuildFingerprint',
     'getHudBuildFingerprint',
     'decideHudBuildReload',
@@ -329,7 +335,16 @@ test('desktop polls build-info and reloads idle app windows on deploy drift', as
   }
 
   assert.match(mainSource, /\/api\/health\/build-info/);
-  assert.match(mainSource, /60 \* 1000/);
+  // JOV-17313: no fixed-rate network poll. The old 60s timer cost ~43K
+  // requests a month per open app.
+  assert.doesNotMatch(mainSource, /HUD_BUILD_INFO_POLL_INTERVAL_MS/);
+  assert.match(
+    mainSource,
+    /WEB_BUILD_CHECK_MIN_INTERVAL_MS = 60 \* 60 \* 1000/
+  );
+  // The build rides on responses the app already makes (X-Jovie-Build).
+  assert.match(mainSource, /webRequest\.onCompleted\(/);
+  assert.match(mainSource, /'x-jovie-build'/);
   assert.match(
     mainSource,
     /BrowserWindow\.getAllWindows\(\)\.filter\(\s*isWebBuildReloadWindow\s*\)/
@@ -457,7 +472,10 @@ test('real startup scheduling preserves an explicit update check made before gat
         intervals.push({ callback, delay });
         return { unref() {} };
       },
-      HUD_BUILD_INFO_POLL_INTERVAL_MS: 60_000,
+      APP_ORIGIN: 'https://jov.ie',
+      session: { defaultSession: { webRequest: { onCompleted() {} } } },
+      startWebBuildWatch: (_webRequest, _origin, app) => app.check(),
+      reloadIdleWindowsForWebBuildChange() {},
       BrowserWindow: { getAllWindows: () => [{}] },
       isWebBuildReloadWindow: () => true,
       webBuildReloadPending: new Set(),
