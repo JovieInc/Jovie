@@ -2,6 +2,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
+test('jury capture inputs share one content stress story without covering other jury files', () => {
+  const directory = 'apps/web/lib/agent-os/design-taste-jury';
+  const inputs = ['change-aware', 'content-fixture', 'rubric', 'types'].map(
+    name => `${directory}/${name}.ts`
+  );
+  const route =
+    '/iframe.html?id=design-system-content-stress--matrix&viewMode=story';
+  for (const files of [...inputs.map(input => [input]), inputs]) {
+    const plan = routeChangedFiles(files);
+    assert.deepEqual(plan.routes, [route]);
+    assert.equal(plan.missingCoverage, undefined);
+  }
+  const sibling = `${directory}/issue-filing.ts`;
+  assert.deepEqual(routeChangedFiles([...inputs, sibling]).missingCoverage, [
+    { file: sibling, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('creator API changes capture the rendered profile read failure', () => {
   const creatorApi = 'apps/web/app/api/creator/route.ts';
   const profilePage = 'apps/web/app/[username]/page.tsx';
