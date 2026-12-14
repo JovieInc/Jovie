@@ -8,6 +8,11 @@ import {
 } from '@/lib/chat/retouch-capability';
 import { chatToolSchema } from '@/lib/chat/strict-schema';
 import type { getCurrentUserEntitlements } from '@/lib/entitlements/server';
+import {
+  aiChatRetouchBurstLimiter,
+  aiChatRetouchLimiter,
+  limitChatToolUse,
+} from '@/lib/rate-limit';
 import { executeRetouch } from '@/lib/services/retouching/executor';
 import { isRetouchConfigured } from '@/lib/services/retouching/provider-gemini';
 
@@ -80,6 +85,14 @@ export function createRetouchImageTool(input: {
             'No photo found to retouch. Attach the image you want retouched and ask again.',
         };
       }
+
+      // Per-account Gemini budget (JOV-17313): burst, then daily, like album art.
+      const limited = await limitChatToolUse(
+        [aiChatRetouchBurstLimiter, aiChatRetouchLimiter],
+        input.clerkUserId,
+        'Image retouching limit reached. Please try again later.'
+      );
+      if (limited) return limited;
 
       const result = await executeRetouch({
         clerkUserId: input.clerkUserId,

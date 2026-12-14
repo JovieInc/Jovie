@@ -2,6 +2,30 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const isRetouchConfiguredMock = vi.fn(() => true);
 const executeRetouchMock = vi.fn();
+const burstLimitMock = vi.fn();
+const dailyLimitMock = vi.fn();
+
+vi.mock('@/lib/rate-limit', () => ({
+  aiChatRetouchBurstLimiter: { limit: (id: string) => burstLimitMock(id) },
+  aiChatRetouchLimiter: { limit: (id: string) => dailyLimitMock(id) },
+  limitChatToolUse: async (
+    limiters: { limit: (id: string) => Promise<{ success: boolean }> }[],
+    userId: string,
+    message: string
+  ) => {
+    for (const limiter of limiters) {
+      const result = await limiter.limit(userId);
+      if (!result.success)
+        return {
+          success: false,
+          retryable: true,
+          errorCode: 'RATE_LIMITED',
+          error: message,
+        };
+    }
+    return null;
+  },
+}));
 
 vi.mock('@/lib/services/retouching/provider-gemini', () => ({
   isRetouchConfigured: () => isRetouchConfiguredMock(),
@@ -48,6 +72,23 @@ describe('createRetouchImageTool', () => {
   beforeEach(() => {
     isRetouchConfiguredMock.mockReset().mockReturnValue(true);
     executeRetouchMock.mockReset();
+    burstLimitMock.mockReset().mockResolvedValue({ success: true });
+    dailyLimitMock.mockReset().mockResolvedValue({ success: true });
+  });
+
+  it('reports a per-account retouch limit hit to the model before calling Gemini', async () => {
+    burstLimitMock.mockResolvedValue({ success: false });
+
+    const result = await buildTool().execute?.({}, {} as never);
+
+    expect(burstLimitMock).toHaveBeenCalledWith('clerk_user_1');
+    expect(dailyLimitMock).not.toHaveBeenCalled();
+    expect(executeRetouchMock).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      success: false,
+      retryable: true,
+      errorCode: 'RATE_LIMITED',
+    });
   });
 
   it('returns structured unprovisioned failure when the provider is not configured', async () => {
