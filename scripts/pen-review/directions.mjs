@@ -1,8 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { recordDirections } from '../design/pen-eval-ledger.mjs';
 import { judgeReference } from '../design-ref-judge.mjs';
-import { frameDigest } from './frame-identity.mjs';
+import { frameDigest, isProposalFrame } from './frame-identity.mjs';
 import { panelScore, runPanel } from './judges.mjs';
 import { exportFramesHeadless, runPen } from './pen-bridge.mjs';
 
@@ -158,4 +160,75 @@ export async function selectDirection(
     winner: rows[0].candidate,
     summary: { winner: ranks[0].axis, fallback, ranks },
   };
+}
+
+export function readExperiment(argv, cmd, ids, arg) {
+  if (argv.includes('--held-out')) {
+    if (cmd !== 'review' || ids.length !== 1)
+      throw new Error('Evaluate one proposal at a time');
+    const file = resolve(arg(argv, 'held-out', null));
+    return {
+      ...JSON.parse(readFileSync(file, 'utf8')),
+      root: dirname(file),
+      arm: arg(argv, 'arm', null),
+    };
+  }
+  return null;
+}
+
+export async function prepareDirections({
+  tree,
+  receipt,
+  dir,
+  experiment,
+  maxRounds,
+  fixer,
+  stateDir,
+  directionTools,
+  record,
+  assertLease,
+  getTrees,
+}) {
+  const {
+    frame: { id },
+    brief,
+  } = receipt;
+  const now = () => new Date().toISOString();
+  const sha = value => createHash('sha256').update(value).digest('hex');
+  if (
+    !isProposalFrame(tree) ||
+    experiment.digest !== receipt.digestBefore ||
+    !['single', 'four'].includes(experiment.arm)
+  )
+    throw new Error('Expected a matching held-out proposal and arm');
+  const { arm, root, ...inputs } = experiment;
+  receipt.eval = {
+    arm,
+    caseHash: sha(JSON.stringify({ inputs, brief, maxRounds, fixer })),
+    score: null,
+  };
+  if (arm === 'four') {
+    const {
+      select = selectDirection,
+      apply = applyDirection,
+      logDirections = r =>
+        recordDirections(join(stateDir, 'pen-eval.jsonl'), r),
+    } = directionTools;
+    const startedAt = now();
+    const { winner, summary } = await select(tree, brief, experiment);
+    receipt.directions = { ...summary, startedAt, finishedAt: now() };
+    logDirections(receipt);
+    writeFileSync(join(dir, 'receipt.json'), JSON.stringify(receipt, null, 2));
+    record({
+      stage: 'pen-review-directions',
+      frame: id,
+      startedAt,
+      finishedAt: receipt.directions.finishedAt,
+      action: 'pass',
+    });
+    assertLease();
+    if (frameDigest(getTrees([id])[0]) !== receipt.digestBefore)
+      throw new Error('Proposal changed during selection');
+    apply(winner);
+  }
 }

@@ -21,7 +21,6 @@
  * Kill switch: touch ~/.local/state/jovie-pen-review/disabled.
  */
 
-import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   copyFileSync,
@@ -40,15 +39,14 @@ import {
   DEAD_END_RULES,
   DEAD_END_TRANSIENT,
 } from '../../packages/copy/rules.ts';
-import { recordDirections } from '../design/pen-eval-ledger.mjs';
 import { PATTERNS as CLAIM_PATTERNS } from '../invariants/stat-claims/check.mjs';
 import { brandChecks } from './brand-checks.mjs';
 import {
-  applyDirection,
+  prepareDirections,
+  readExperiment,
   scorePreview,
-  selectDirection,
 } from './directions.mjs';
-import { fixerModel, fixPrompt } from './fixer.mjs';
+import { fixerModel, fixPrompt, runFixerAgent } from './fixer.mjs';
 import { runPanel } from './judges.mjs';
 import { runChecks } from './lib.mjs';
 import {
@@ -77,11 +75,12 @@ import {
 } from './pen-bridge.mjs';
 
 import { renderTrusted } from './render-trusted.mjs';
-import { MAX_SWEEP_ATTEMPTS, recordSweepAttempt } from './sweep-state.mjs';
+import { recordSweepAttempt, shouldReview } from './sweep-state.mjs';
 import { ownsLease } from './writer-identity.mjs';
 
-export { fixerModel, fixPrompt } from './fixer.mjs';
+export { fixerModel, fixPrompt, runFixerAgent } from './fixer.mjs';
 export { renderTrusted } from './render-trusted.mjs';
+export { shouldReview } from './sweep-state.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const STATE_DIR =
@@ -110,34 +109,6 @@ const CHECK_CTX = {
   claimPatterns: CLAIM_PATTERNS,
 };
 
-/** @param {string} prompt @param {{timeoutMs?: number, model?: string}} [opts] */
-export function runFixerAgent(
-  prompt,
-  { timeoutMs = 12 * 60_000, model = fixerModel(null) } = {}
-) {
-  const cwd = mkdtempSync(join(tmpdir(), 'pen-fixer-'));
-  const res = spawnSync(
-    'claude',
-    [
-      '-p',
-      prompt,
-      '--model',
-      model,
-      '--allowedTools',
-      'mcp__pencil__execute,mcp__pencil__get_app_state,mcp__pencil__read_skill',
-    ],
-    { cwd, encoding: 'utf8', timeout: timeoutMs }
-  );
-  return {
-    status: res.status,
-    out: String(res.stdout ?? '')
-      .trim()
-      .slice(-600),
-    err: String(res.stderr ?? '')
-      .trim()
-      .slice(-300),
-  };
-}
 export async function reviewFrame(
   id,
   {
@@ -156,11 +127,8 @@ export async function reviewFrame(
     rename = renameFrame,
     fix = runFixerAgent,
     record = ledger,
-    select = selectDirection,
-    apply = applyDirection,
     score = scorePreview,
-    logDirections = receipt =>
-      recordDirections(join(STATE_DIR, 'pen-eval.jsonl'), receipt),
+    directionTools = {},
   } = {}
 ) {
   const dir = join(receiptsDir, id);
@@ -184,41 +152,20 @@ export async function reviewFrame(
     rounds: [],
     verdict: null,
   };
-  if (experiment) {
-    if (
-      !isProposalFrame(tree) ||
-      experiment.digest !== receipt.digestBefore ||
-      !['single', 'four'].includes(experiment.arm)
-    )
-      throw new Error('Expected a matching held-out proposal and arm');
-    const { arm, root, ...inputs } = experiment;
-    receipt.eval = {
-      arm,
-      caseHash: sha(JSON.stringify({ inputs, brief, maxRounds, fixer })),
-      score: null,
-    };
-    if (arm === 'four') {
-      const startedAt = now();
-      const { winner, summary } = await select(tree, brief, experiment);
-      receipt.directions = { ...summary, startedAt, finishedAt: now() };
-      logDirections(receipt);
-      writeFileSync(
-        join(dir, 'receipt.json'),
-        JSON.stringify(receipt, null, 2)
-      );
-      record({
-        stage: 'pen-review-directions',
-        frame: id,
-        startedAt,
-        finishedAt: receipt.directions.finishedAt,
-        action: 'pass',
-      });
-      assertLease();
-      if (frameDigest(getTrees([id])[0]) !== receipt.digestBefore)
-        throw new Error('Proposal changed during selection');
-      apply(winner);
-    }
-  }
+  if (experiment)
+    await prepareDirections({
+      tree,
+      receipt,
+      dir,
+      experiment,
+      maxRounds,
+      fixer,
+      directionTools,
+      stateDir: STATE_DIR,
+      record,
+      assertLease,
+      getTrees,
+    });
   function finishRound(r) {
     const finishedAt = now();
     receipt.rounds.push({ ...r, finishedAt });
@@ -389,15 +336,6 @@ export function sweepTargets({
   };
 }
 
-/** A changed frame starts fresh; unchanged infrastructure failures get bounded retries. */
-export function shouldReview(tree, previous) {
-  return (
-    previous?.digest !== frameDigest(tree) ||
-    (['render-untrusted', 'error'].includes(previous?.verdict) &&
-      (previous.attempts ?? 0) < MAX_SWEEP_ATTEMPTS)
-  );
-}
-
 function arg(argv, name, fallback) {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : fallback;
@@ -489,16 +427,7 @@ async function main(argv) {
         holder,
       };
       let ids = (arg(argv, 'frames', '') || '').split(',').filter(Boolean);
-      if (argv.includes('--held-out')) {
-        if (cmd !== 'review' || ids.length !== 1)
-          throw new Error('Evaluate one proposal at a time');
-        const file = resolve(arg(argv, 'held-out', null));
-        opts.experiment = {
-          ...JSON.parse(readFileSync(file, 'utf8')),
-          root: dirname(file),
-          arm: arg(argv, 'arm', null),
-        };
-      }
+      opts.experiment = readExperiment(argv, cmd, ids, arg);
       let sweep;
       if (cmd === 'sweep') {
         sweep = sweepTargets();

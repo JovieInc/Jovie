@@ -3,6 +3,14 @@ import { frameDigest } from './frame-identity.mjs';
 
 export const MAX_SWEEP_ATTEMPTS = 3;
 
+export function shouldReview(tree, previous) {
+  return (
+    previous?.digest !== frameDigest(tree) ||
+    (['render-untrusted', 'error'].includes(previous?.verdict) &&
+      (previous.attempts ?? 0) < MAX_SWEEP_ATTEMPTS)
+  );
+}
+
 /** Persist failures as well as receipts so restarts cannot reset the retry budget. */
 export function recordSweepAttempt(sweep, id, receipt) {
   if (!sweep) return;
