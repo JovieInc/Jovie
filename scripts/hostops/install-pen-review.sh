@@ -5,8 +5,7 @@
 #   scripts/hostops/install-pen-review.sh            # install/refresh
 #   scripts/hostops/install-pen-review.sh --uninstall
 #
-# Triggers: WatchPaths on the canonical .pen file (every save is an event)
-# plus a 10-minute backstop sweep, which also catches live, unsaved edits.
+# Trigger: WatchPaths on the canonical .pen file (every save is an event).
 # Each run refreshes a dedicated detached checkout of origin/main, then runs
 # `scripts/pen-review/run.mjs sweep`: only PROPOSAL frames whose content
 # digest changed since their last review are reviewed.
@@ -95,7 +94,6 @@ cat >"$PLIST" <<PLIST
   <array>
     <string>$PEN_FILE</string>
   </array>
-  <key>StartInterval</key><integer>600</integer>
   <key>ThrottleInterval</key><integer>120</integer>
   <key>RunAtLoad</key><false/>
   <key>LowPriorityIO</key><true/>
@@ -114,4 +112,4 @@ PLIST
 plutil -lint "$PLIST" >/dev/null
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "installed $LABEL (watch: $PEN_FILE; backstop 600s; checkout $CHECKOUT)"
+echo "installed $LABEL (watch: $PEN_FILE; saves only; checkout $CHECKOUT)"

@@ -1,0 +1,227 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { load } from 'js-yaml';
+import type { LinearClient } from '../../packages/api-client/linear.ts';
+import { dispatch, type Issue } from './dispatch.mts';
+import { alert, stale } from './watch.mts';
+
+const delegate = { id: 'd8cbf2f3-6b61-4956-be72-744ba96d8e76' };
+
+test('the watchdog identifies completed failures by workflow path despite a dynamic run name', () => {
+  const workflow = load(
+    readFileSync('.github/workflows/ovie-watch.yml', 'utf8')
+  ) as { jobs: { watch: { if: string } } };
+  const condition = workflow.jobs.watch.if;
+  assert.ok(
+    condition.includes(
+      "github.event.workflow_run.path == '.github/workflows/ovie-dispatch.yml' && github.event.action == 'completed' && github.event.workflow_run.conclusion != 'success'"
+    )
+  );
+  assert.doesNotMatch(condition, /workflow_run\.name/);
+});
+function issue(
+  n: number,
+  tag = 'agent-ready',
+  overrides: Partial<Issue> = {}
+): Issue {
+  return {
+    id: String(n),
+    identifier: `JOV-${n}`,
+    title: 'Task',
+    description: null,
+    project: null,
+    assignee: null,
+    team: { key: 'JOV' },
+    state: { type: 'unstarted' },
+    priority: 0,
+    createdAt: '2026-12-01',
+    delegate: null,
+    labels: {
+      nodes: [{ name: 'agent-ready' }, { name: tag }],
+      pageInfo: { hasNextPage: false },
+    },
+    ...overrides,
+  };
+}
+function fake(
+  graphql: (query: string, vars: Record<string, unknown>) => unknown
+) {
+  return { graphql } as LinearClient;
+}
+function page(nodes: Issue[], endCursor: string | null = null) {
+  return {
+    issues: { nodes, pageInfo: { hasNextPage: !!endCursor, endCursor } },
+  };
+}
+
+test('dry run counts later pages, protects all lanes and orders by priority then age and ID', async () => {
+  const first = [
+    issue(1),
+    issue(2),
+    issue(3),
+    issue(4, 'area:infra'),
+    issue(5, 'pen'),
+    issue(6, 'repo:summer-config'),
+    issue(7, 'agent-ready', { team: { key: 'LYB' } }),
+    issue(8, 'agent-ready', { priority: 1 }),
+  ];
+  const second = [
+    issue(9, 'agent-ready', { delegate }),
+    issue(10, 'agent-ready', { delegate, state: { type: 'started' } }),
+  ];
+  const client = fake((query, { after }) => {
+    assert.match(query, /query Dispatch/);
+    return after ? page(second) : page(first, 'next');
+  });
+  await dispatch(client, false, summary => {
+    assert.match(summary, /jovie-web \| 3 \| 2 \| 4 \| JOV-8 /);
+    for (const [index, name] of [
+      'ops-infra',
+      'design-pen',
+      'summer',
+      'lyb-ios',
+    ].entries())
+      assert.ok(summary.includes(`${name} | 3 | 0 | 1 | JOV-${index + 4} `));
+  });
+});
+
+test('live rechecks holds, excludes unsafe assignments, and never overwrites a new delegate', async () => {
+  const issues = [
+    issue(1, 'needs-human-decision'),
+    issue(2, 'area:outbound'),
+    issue(3, 'money'),
+    issue(4, 'agent-ready', {
+      assignee: { name: 'Secrets', displayName: 'ops' },
+    }),
+    issue(5, 'agent-ready', { delegate: { id: 'other' } }),
+    issue(6),
+    issue(7),
+    issue(8),
+    issue(9),
+    issue(10, 'agent-ready', { description: 'Send an email' }),
+    issue(11, 'agent-ready', { state: { type: 'started' } }),
+    issue(12, 'agent-ready', { team: { key: 'SYM' } }),
+    issue(13, 'agent-ready', {
+      labels: { nodes: [], pageInfo: { hasNextPage: false } },
+    }),
+  ];
+  const writes: unknown[] = [];
+  const client = fake((query, vars) => {
+    if (query.includes('query Dispatch')) return page(issues);
+    if (query.includes('query Check')) {
+      if (vars.id === '6') return { issue: issue(6, 'needs-human-decision') };
+      if (vars.id === '7')
+        return { issue: issue(7, 'agent-ready', { delegate }) };
+      return { issue: issues.find(i => i.id === vars.id) };
+    }
+    writes.push(vars);
+    return { issueUpdate: { success: true, issue: { delegate } } };
+  });
+  await dispatch(client, true, () => {});
+  assert.deepEqual(writes, [
+    { id: '8', delegate: delegate.id },
+    { id: '9', delegate: delegate.id },
+  ]);
+});
+
+test('a rejected mutation fails the receipt but does not block unrelated work', async () => {
+  const issues = [issue(1), issue(2, 'design')];
+  const client = fake((query, { id }) => {
+    if (query.includes('query Dispatch')) return page(issues);
+    if (query.includes('query Check'))
+      return { issue: issues.find(i => i.id === id) };
+    return { issueUpdate: { success: id === '2', issue: { delegate } } };
+  });
+  let receipt = '';
+  await assert.rejects(
+    dispatch(client, true, s => {
+      receipt = s;
+    }),
+    /Unconfirmed/
+  );
+  assert.match(receipt, /failed[\s\S]*JOV-1[\s\S]*JOV-2/);
+});
+
+test('workspace label variants route once and full lanes do not borrow seats', async () => {
+  const nodes = [
+    issue(1, 'ws:ci'),
+    issue(2, 'design-system'),
+    issue(3, 'remediation:workflow-summer-eve-pin'),
+    issue(4, 'needs-human'),
+    issue(5, 'area:infra'),
+    issue(6, 'ci'),
+    issue(7, 'infra'),
+    issue(8, 'plan-approved', {
+      labels: {
+        nodes: [{ name: 'plan-approved' }],
+        pageInfo: { hasNextPage: false },
+      },
+    }),
+  ];
+  await dispatch(
+    fake(() => page(nodes)),
+    false,
+    summary => {
+      assert.match(summary, /ops-infra \| 3 \| 0 \| 4 \| JOV-1, JOV-5, JOV-6 /);
+      assert.match(summary, /design-pen \| 3 \| 0 \| 1 \| JOV-2 /);
+      assert.match(summary, /summer \| 3 \| 0 \| 1 \| JOV-3 /);
+      assert.match(summary, /jovie-web \| 3 \| 0 \| 1 \| JOV-8 /);
+    }
+  );
+});
+
+test('only live successes inside the hour reset the watchdog', () => {
+  const run = {
+    display_title: 'Ovie dispatch live',
+    updated_at: '2026-12-13T20:00:00Z',
+  };
+  const hour = Date.parse(run.updated_at) + 3600000;
+  assert.equal(stale([], hour), true);
+  assert.equal(stale([run], hour), true);
+  assert.equal(stale([run], hour - 1), false);
+  assert.equal(
+    stale([{ ...run, display_title: 'Ovie dispatch dry-run' }], hour - 1),
+    true
+  );
+});
+
+test('forced failure exits nonzero without credentials and repeated incidents reuse the same issue', async () => {
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/ovie-factory/dispatch.mts', 'force-failure'],
+    { env: {}, encoding: 'utf8' }
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /forced failure/);
+  const changes: string[] = [];
+  let incident: unknown;
+  const client = fake((query, vars) => {
+    if (query.includes('query Incident'))
+      return {
+        issues: {
+          nodes: incident
+            ? [{ id: incident, state: { type: 'completed' } }]
+            : [],
+        },
+        teams: {
+          nodes: [
+            {
+              id: 'team',
+              states: { nodes: [{ id: 'todo', type: 'unstarted' }] },
+            },
+          ],
+        },
+      };
+    const input = vars.input as { id: string; stateId: string };
+    if (!incident) incident = input.id;
+    assert.equal(vars.id ?? input.id, incident);
+    assert.equal(input.stateId, 'todo');
+    changes.push(query.includes('issueCreate') ? 'create' : 'update');
+    return { change: { success: true } };
+  });
+  await alert(client, 'failure');
+  await alert(client, 'stale');
+  assert.deepEqual(changes, ['create', 'update']);
+});
