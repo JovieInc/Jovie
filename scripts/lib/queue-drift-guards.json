@@ -114,7 +114,8 @@
       "scripts/invariants/table-chip-ratchet.baseline.json",
       "scripts/invariants/type-safety-ratchet.baseline.json",
       "scripts/pen-review/restated-helpers.baseline.json",
-      "scripts/shared-ui-visual-arbitrary.baseline.json"
+      "scripts/shared-ui-visual-arbitrary.baseline.json",
+      "scripts/anti-slop/design-rule-homes.baseline.json"
     ]
   },
   "exactMatch": [
