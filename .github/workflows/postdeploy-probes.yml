@@ -66,7 +66,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prod-pause:
+    uses: ./.github/workflows/prod-deploy-paused-skip.yml
+    with:
+      production_deployments_paused: ${{ vars.PRODUCTION_DEPLOYMENTS_PAUSED }}
+    secrets:
+      VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+
   resolve-target:
+    needs: prod-pause
+    if: ${{ needs.prod-pause.outputs.skip_prod_http != 'true' }}
     name: Resolve landed production target
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -728,7 +737,7 @@ jobs:
           # React render (Nov 10: chat loads 274/103/269 ms in parallel).
           [ -f tests/e2e/prod-cert-start-chat.spec.ts ] && specs+=(tests/e2e/prod-cert-start-chat.spec.ts)
           doppler run --project jovie-web --config prd \
-            --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL \
+            --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
             --no-fallback -- env -u DOPPLER_TOKEN \
               CI=true \
               BASE_URL="$PRODUCTION_BASE_URL" \
@@ -843,7 +852,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
         run: node scripts/lib/prod-cert-preview-target.mjs
 
   # Checkout's Stripe TEST route has a fixed staging URL. Both certification
@@ -949,7 +958,7 @@ jobs:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
           GOLDEN_PATH_REQUIRED: '1'
           GOLDEN_PATH_PREVIEW_CERTIFICATION: '1'
           FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
@@ -1018,6 +1027,24 @@ jobs:
           path: apps/web/test-results/
           retention-days: 3
           allow-markdown: 'true'
+      - &private-storyboard
+        name: Publish private signup storyboard (advisory)
+        if: ${{ !cancelled() && github.job == 'preview-certification' && github.ref == 'refs/heads/main' && steps.producer-integrity.outputs.status == 'success' && env.GOLDEN_PATH_CHECKOUT_TRACK == 'paid' }}
+        timeout-minutes: 3
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+          LINEAR_API_KEY: ${{ github.job == 'preview-certification' && secrets.LINEAR_API_KEY || '' }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$LINEAR_API_KEY" || "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]] ||
+            ! git diff --quiet "$GITHUB_SHA" -- apps/web/scripts/*flow-storyboard.* scripts/admin-page-shots-publish.mjs scripts/lib; then
+            echo "::warning::Private storyboard skipped: missing access or unverified harness"
+          elif timeout --kill-after=5s 90s node apps/web/scripts/publish-flow-storyboard.mjs; then
+            echo "Private storyboard published"
+          else
+            status=$?
+            echo "::warning::Private storyboard not confirmed (publisher exit $status)"
+          fi
 
   preview-certification-controls:
     name: Golden Path (Same-Build Isolated Preview, controls)
@@ -1082,7 +1109,7 @@ jobs:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
           GOLDEN_PATH_REQUIRED: '1'
           GOLDEN_PATH_PREVIEW_CERTIFICATION: '1'
           FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
@@ -1151,6 +1178,7 @@ jobs:
           path: apps/web/test-results/
           retention-days: 3
           allow-markdown: 'true'
+      - *private-storyboard
 
 
   # Step zero before artist outreach: crawl every page of the landed build as
@@ -1243,7 +1271,7 @@ jobs:
               mkdir -p tests/.auth
               echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
               doppler run --project jovie-web --config prd \
-                --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL \
+                --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
                 --no-fallback -- env -u DOPPLER_TOKEN \
                   CI=true \
                   BASE_URL="$PRODUCTION_BASE_URL" \
@@ -1581,7 +1609,7 @@ jobs:
           state_args=()
           if [ -n "${DOPPLER_TOKEN:-}" ]; then
             doppler run --project jovie-web --config prd \
-              --only-secrets=DATABASE_URL \
+              --only-secrets=DATABASE_URL,BETTER_AUTH_SECRET \
               --no-fallback -- env -u DOPPLER_TOKEN \
                 node scripts/invariants/pen-capture-auth.mjs \
                   --origin https://jov.ie \
@@ -1771,7 +1799,7 @@ jobs:
   remediation:
     name: File post-deploy probe remediation
     needs: [resolve-target, smoke, auth-smoke, lighthouse]
-    if: ${{ always() && (needs.resolve-target.result == 'failure' || needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.quota_deferred == 'true') }}
+    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && (needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.quota_deferred == 'true'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -1830,7 +1858,7 @@ jobs:
   notify-failure:
     name: Alert on post-deploy probe failure
     needs: [resolve-target, smoke, auth-smoke, lighthouse]
-    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success'))) }}
+    if: ${{ always() && (needs.resolve-target.result == 'failure' || (needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_probe == 'true' && needs.resolve-target.outputs.probe_notify_allowed == 'true' && (needs.smoke.result != 'success' || needs.lighthouse.result != 'success' || needs.auth-smoke.result != 'success'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

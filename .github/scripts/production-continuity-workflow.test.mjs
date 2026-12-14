@@ -150,6 +150,27 @@ it('loads the real remediation entrypoint with the selected repository runtime',
   assert.equal(child.stdout.trim(), 'success');
 });
 
+it('accepts production deployment and page events without checking out deployment code', () => {
+  const { on, jobs } = load(workflow);
+  assert.ok('deployment_status' in on);
+  assert.deepEqual(on.repository_dispatch.types, [
+    'clock_production_continuity',
+    'production_liveness_page',
+  ]);
+  assert.match(jobs['prod-pause'].if, /deployment.environment == 'Production'/);
+  for (const id of [
+    'observe',
+    'founder-alert',
+    'agent-ingress',
+    'remediation',
+  ]) {
+    const checkout = jobs[id].steps.find(step =>
+      step.uses?.startsWith('actions/checkout@')
+    );
+    assert.equal(checkout.with.ref, 'main');
+  }
+});
+
 it('keeps the external guard bounded, ordered, deduplicated, and credential-free', () => {
   for (const required of [
     /cron: '\*\/5 \* \* \* \*'/,
@@ -184,6 +205,25 @@ it('keeps the external guard bounded, ordered, deduplicated, and credential-free
   assert.doesNotMatch(workflow, /SENTRY_AUTH_TOKEN/);
   assert.doesNotMatch(workflow, /budgetAmountUsd|approvedEmergencyCeilingUsd/);
   assert.doesNotMatch(workflow, /contents: write|actions: write/);
+});
+
+it('keeps production drift blocker receipts report-only with read-only permissions', () => {
+  assert.match(workflow, /Record report-only production blocker receipt/);
+  const policy = load(workflow);
+  assert.equal(
+    policy.jobs['dedupe-drift-blocker'].concurrency.group,
+    'production-drift-blocker-state'
+  );
+  assert.equal(
+    policy.jobs['dedupe-drift-blocker'].concurrency['cancel-in-progress'],
+    false
+  );
+  assert.equal(policy.jobs['dedupe-drift-blocker'].permissions.actions, 'read');
+  assert.ok(
+    policy.jobs['dedupe-drift-blocker'].steps.some(step =>
+      step.uses?.startsWith('actions/upload-artifact@')
+    )
+  );
 });
 
 it('uses an event accepted by the real provider-recovery ingress', () => {

@@ -3,6 +3,7 @@ import type { SummerCardInput } from '@/lib/ovie/summer-cards';
 import {
   buildRecoveryBody,
   buildRecoveryEmail,
+  RECOVERY_SUBJECT,
   type RecoveryEmail,
   RecoveryEmailBlocked,
 } from './email';
@@ -30,7 +31,7 @@ export interface RunnerDeps {
     to: string,
     idempotencyKey: string,
     /** Idempotency key of the approving Ovie card; the gateway re-checks it. */
-    approvalKey: string | null
+    approvalKey: string
   ): Promise<{ ok: boolean }>;
   cardStatus(idempotencyKey: string): Promise<CardStatus>;
   fileCard(card: SummerCardInput): Promise<void>;
@@ -46,11 +47,6 @@ export interface RunResult {
   >;
 }
 
-export function cardKey(fixId: string, userId: string): string {
-  const digest = createHash('sha256').update(userId).digest('hex').slice(0, 24);
-  return `recovery-${fixId}-${digest}`;
-}
-
 function firstNameOf(user: StalledUser): string {
   return user.firstName?.trim().split(/\s+/u)[0] || 'there';
 }
@@ -62,12 +58,17 @@ export function buildApprovalCard(
   readyUrl: string
 ): SummerCardInput {
   const body = buildRecoveryBody({ fix, firstName: user.firstName }, readyUrl);
+  const message = `Subject: ${RECOVERY_SUBJECT}\nFrom: Tim White\nReply-to: Tim\n\n${body}`;
+  const digest = createHash('sha256')
+    .update(JSON.stringify([user.userId, user.email, message]))
+    .digest('hex')
+    .slice(0, 24);
   return {
-    idempotencyKey: cardKey(fix.id, user.userId),
+    idempotencyKey: `recovery-${fix.id}-message-${digest}`,
     kind: 'outbound',
     product: 'jov',
     title: `Recovery email to ${firstNameOf(user)} (${fix.issue})`,
-    body: `Subject: A hiccup when you signed up\nFrom: Tim White\nReply-to: Tim\n\n${body}\n\nApproving this also approves this template class (${fix.templateClass}): later sends of the same class go out automatically, capped at one per person per fix and two per person ever.`,
+    body: message,
     recommendation: 'Send',
     defaultIfSilent: 'Not sent. Nothing goes to a real person without a yes.',
     recipient: firstNameOf(user),
@@ -112,30 +113,22 @@ export async function runRecovery(deps: RunnerDeps): Promise<RunResult> {
     }
     const readyUrl = user.readyUrl as string;
 
-    let approved = await deps.ledger.isTemplateApproved(fix.templateClass);
-    let approvalKey = approved
-      ? await deps.ledger.templateApprovalKey(fix.templateClass)
-      : null;
-    if (!approved) {
-      const key = cardKey(fix.id, user.userId);
-      const status = await deps.cardStatus(key);
-      if (status === 'none') {
-        await deps.fileCard(buildApprovalCard(user, fix, readyUrl));
-        cardsFiled += 1;
-        awaitingApproval += 1;
-        continue;
-      }
-      if (status === 'pending') {
-        awaitingApproval += 1;
-        continue;
-      }
-      if (status === 'rejected') {
-        skip('rejected');
-        continue;
-      }
-      await deps.ledger.approveTemplate(fix.templateClass, deps.now, key);
-      approvalKey = key;
-      approved = true;
+    const card = buildApprovalCard(user, fix, readyUrl);
+    const approvalKey = card.idempotencyKey;
+    const status = await deps.cardStatus(approvalKey);
+    if (status === 'none') {
+      await deps.fileCard(card);
+      cardsFiled += 1;
+      awaitingApproval += 1;
+      continue;
+    }
+    if (status === 'pending') {
+      awaitingApproval += 1;
+      continue;
+    }
+    if (status === 'rejected') {
+      skip('rejected');
+      continue;
     }
 
     if (held) continue; // Built and approved, but nothing leaves without a postal address.

@@ -31,6 +31,37 @@ const workflow = /** @type {{ jobs: Record<string, WorkflowJob> }} */ (
   )
 );
 
+describe('production pause skips post-deploy work (JOV-16967)', () => {
+  it.each(
+    Object.entries(workflow.jobs).filter(([, job]) =>
+      job.needs?.includes('resolve-target')
+    )
+  )('skips %s when target resolution is skipped', (_name, job) => {
+    if (!job.if) throw new Error('Downstream job requires a condition');
+    const condition = job.if
+      .replace(/^\$\{\{\s*|\s*\}\}$/g, '')
+      .replace(/needs\.([\w-]+)/g, 'needs["$1"]');
+    expect(
+      runInNewContext(condition, {
+        always: () => true,
+        github: { event_name: 'workflow_dispatch', ref: 'refs/heads/main' },
+        needs: {
+          'resolve-target': {
+            result: 'skipped',
+            outputs: {
+              should_probe: 'true',
+              should_certify: 'true',
+              quota_deferred: 'true',
+              probe_notify_allowed: 'true',
+            },
+          },
+          smoke: { result: 'skipped' },
+        },
+      })
+    ).toBe(false);
+  });
+});
+
 describe('certification steps outside the workspace', () => {
   it.each(['missing', 'empty', 'recorded'])(
     'reports whether %s evidence can be uploaded',

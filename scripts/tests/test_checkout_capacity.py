@@ -14,6 +14,52 @@ import checkout_capacity as permits
 import checkout_recovery as recovery
 
 
+class CheckoutCapacityDoctorTest(unittest.TestCase):
+    @patch.object(permits, "enabled", return_value=True)
+    @patch.object(permits, "_gem_inventory")
+    def test_uses_gem_admission_inventory_and_preserves_unknown(self, inventory, enabled):
+        inventory.return_value = {f"checkout-{number}" for number in range(permits.LIMIT + 1)}
+        self.assertEqual(permits.observe_if_enabled(),
+                         {"physical": permits.LIMIT + 1, "limit": permits.LIMIT, "held": True})
+        inventory.side_effect = permits.CheckoutCapacityError("mount unavailable")
+        self.assertIsNone(permits.observe_if_enabled())
+        enabled.return_value = False
+        inventory.reset_mock()
+        self.assertIsNone(permits.observe_if_enabled())
+        inventory.assert_not_called()
+
+    def test_overflow_reuses_one_issue_and_only_clears_after_confirmed_recovery(self):
+        from scripts.tests.test_doctor import FakeTracker, doctor, obs
+
+        tracker = FakeTracker()
+        key = "checkout-capacity-exceeded"
+        state = {}
+
+        def tick(at, count):
+            capacity = None if count is None else {"physical": count, "limit": 10}
+            observed = obs(now=at, checkoutCapacity=capacity)
+            return doctor.reconcile(doctor.judge(observed, state), state, tracker, at)
+
+        state = tick(1000, 10)
+        self.assertNotIn(key, state["alerts"])
+        state = tick(1060, 11)
+        self.assertIn("11 mutable checkouts", state["alerts"][key])
+        state = tick(1120, 12)
+        self.assertIn("12 mutable checkouts", state["alerts"][key])
+        state = tick(1180, 10)
+        for at in (3000, 3060, 3120):
+            state = tick(at, None)
+        self.assertIn(key, state["alerts"])
+        for at in (3180, 3240):
+            state = tick(at, 10)
+        self.assertEqual(tracker.closed, [])
+        state = tick(5000, 10)
+        self.assertEqual(tracker.closed, [f"id-{key}"])
+        state = tick(5060, 11)
+        self.assertEqual([opened_key for opened_key, _ in tracker.opened], [key])
+        self.assertEqual([issue for issue, _ in tracker.reopened], [f"id-{key}"])
+
+
 class CheckoutCapacityTest(unittest.TestCase):
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()

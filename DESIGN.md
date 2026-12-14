@@ -32,12 +32,11 @@ instructions, use this order:
    skills. These are implementation aids or historical evidence, never
    authority over the sources above.
 
-**Pen is the master design canvas** (founder-locked 2026-11-28; supersedes
-Figma). Production matches Tim's locked frames: approved bindings in
-`docs/design-system/pen-bindings.json`. Load them with `pnpm design:pen-refs`
-before UI work; a mismatch fails. No locked frame:
-propose in Pen, never invent in code. See `.claude/rules/pen.md`. Figma is
-supporting only (token variables, Code Connect). Code owns tokens and
+**Ship path (2026-12-07):** invariants → code
+([`INVARIANTS_TO_CODE.md`](docs/design-system/INVARIANTS_TO_CODE.md)). Pen
+optional (reps/parity); bindings in `pen-bindings.json`; `pnpm design:pen-refs`
+when matching. `design:pen-diff` / `pen.matches-production` where locks exist.
+Pen edits: `.claude/rules/pen.md`. Figma supporting only. Code owns tokens and
 behavior. Color: ZiaWI `ziawi-color-sot-v1`
 (`apps/web/design/ziawi-color-sot.json`): ion `#11AFFF`,
 ultra/pulse/mint/orange/red, 5 elevations; no React-only color root.
@@ -167,7 +166,7 @@ unless linked below.
 | `contrast (raw colors)` | `error` | S | Yes | arbitraryHex=0; bareBgBlack=0; bareBgWhite=0; bareTextBlack=0; bareTextWhite=0 |
 | `deprecated-button-alias` | `error` | G | Yes | 83 |
 | `linear-namespace` | `error` | G + I | Yes | 661 |
-| `shadcn/no-restyle` | `error` | L + G | Yes | 209 files; 2790 messages (grandfathered) |
+| `shadcn/no-restyle` | `error` | L + G | Yes | 210 files; 2794 messages (grandfathered) |
 | `off-scale-step` | `error` | G + I | Yes | None; vs base |
 | `source-identity` | `error` | I | Yes | 1840 |
 | `spacing-scale (conservative)` | `error` | S + G | Yes | 587; armed=true; marketing=46; packages/ui=11; web-other=289; web-shell=241 |

@@ -34,6 +34,7 @@ function configuredEnv(extraEnv = {}) {
     VERCEL_OIDC_TOKEN: '',
     AI_GATEWAY_API_KEY: '',
     WARDEN_VERCEL_ENV_FILE: join(cache, 'missing.env.local'),
+    WARDEN_VERCEL_REFRESH: 'off',
     WARDEN_TRIAGE: 'off',
     WARDEN_PUSH_REVIEW: 'on',
     XDG_CACHE_HOME: cache,
@@ -120,8 +121,17 @@ describe('local review observations through the real hook', () => {
 
   it('binds the actual index and full worktree context, policy and model config without reusing unproven output', () => {
     const f = fixture();
-    f.invoke();
+    const bin = makeStub(
+      'vercel',
+      'touch "$XDG_CACHE_HOME/vercel-called"\nexit 1'
+    );
+    f.invoke({}, bin);
     const first = f.observation();
+    assert.equal(
+      existsSync(join(f.env.XDG_CACHE_HOME, 'vercel-called')),
+      false
+    );
+    assert.equal(first.commandAttempted, false);
     assert.equal(first.outcome, 'unavailable');
     assert.equal(first.head, null);
     assert.match(first.stagedTree, /^[a-f0-9]{40}$/);

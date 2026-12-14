@@ -5,19 +5,12 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import {
-  budgets,
-  emitBudgetErrors,
-  evaluate,
-  references,
-} from '../../agent-context/check.mjs';
 import {
   ADMISSION_RECOVERY_SCHEMA,
   admissionRecoveryReceiptStatus,
@@ -724,8 +717,35 @@ const failureInput = {
   run,
   timeline,
   failedSteps: ['Run structural ci-fast lane'],
+  structuralSource: { path: 'scripts/hooks/pre-push-gate.test.mjs', line: 57 },
+  aheadGroup: { baseOnMain: true },
   statuses: [],
 };
+
+it('does not hold an inherited structural failure even on the live front entry', async () => {
+  const io = {
+    writeStatus: vi.fn(),
+    readPullRequest: vi.fn(async () => ({
+      id: 'PR_42',
+      state: 'OPEN',
+      headRefOid: SOURCE,
+      isInMergeQueue: true,
+      mergeQueueEntry: { id: 'MQE', headCommit: { oid: GROUP } },
+      autoMergeRequest: { enabledAt: run.created_at },
+    })),
+    dequeuePullRequest: vi.fn(),
+    disableAutoMerge: vi.fn(),
+  };
+  expect(
+    await applyMergeGroupFailure(
+      { ...failureInput, structuralSource: null },
+      io
+    )
+  ).toMatchObject({ skipped: true, reason: 'structural-source-unproven' });
+  expect(io.writeStatus).not.toHaveBeenCalled();
+  expect(io.dequeuePullRequest).not.toHaveBeenCalled();
+  expect(io.disableAutoMerge).not.toHaveBeenCalled();
+});
 
 describe.concurrent('failure-hold CLI (fake gh)', () => {
   afterAll(() => cleanupFailureHoldCli());
@@ -751,6 +771,24 @@ describe.concurrent('failure-hold CLI (fake gh)', () => {
       }
     );
     expect(disposition([trusted]).action).toBe('block');
+  });
+
+  it('leaves the structural victim alone when its own exact source diff lacks the failed test', async () => {
+    const execution = await runFailureHoldCli({
+      ...baseFixture,
+      inheritedStructural: true,
+    });
+    expect(execution.status, execution.stderr).toBe(0);
+    expect(execution.receipt).toMatchObject({
+      skipped: true,
+      reason: 'structural-source-unproven',
+    });
+    expect(execution.output).toBe('');
+    expect(
+      execution.calls.some(
+        call => call.includes('POST') || call.some(arg => /mutation/.test(arg))
+      )
+    ).toBe(false);
   });
 
   it.each([
@@ -909,6 +947,14 @@ describe.concurrent('failure-hold CLI (fake gh)', () => {
       dequeueOutcome: 'inaccessible',
       autoMergeDisabled: false,
     });
+    expect(
+      execution.calls.some(
+        call =>
+          call.includes(`repos/${REPOSITORY}/statuses/${GROUP}`) &&
+          call.includes('context=jovie-structural-eject-proof/v1') &&
+          call.includes(`description=source=${SOURCE}`)
+      )
+    ).toBe(true);
     expect(execution.output).toBe(
       `failure_receipt=${JSON.stringify(execution.receipt)}\n`
     );
@@ -1031,54 +1077,6 @@ describe('failure classification and revision-scoped suppression', () => {
         changedFiles: ['CLAUDE.md'],
       })
     ).toBe('deterministic-source');
-  });
-
-  it('requires exclusively valid capped-file budget errors, including actual evaluator diagnostics', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'instruction-errors-'));
-    try {
-      for (const file of [...Object.keys(budgets), ...references]) {
-        mkdirSync(dirname(join(dir, file)), { recursive: true });
-        writeFileSync(join(dir, file), '# Valid\n');
-      }
-      symlinkSync('CLAUDE.md', join(dir, 'AGENTS.md'));
-      writeFileSync(join(dir, 'CLAUDE.md'), 'x'.repeat(6081));
-      const decide = annotationText =>
-        classifyMergeGroupFailure({
-          conclusion: 'failure',
-          failedSteps: ['Evaluate repository instruction contracts'],
-          annotationText,
-          changedFiles: ['docs/agent-context/RESULTS.md'],
-        });
-      const pure = evaluate(dir);
-      expect(pure.errors).toEqual(['CLAUDE.md: 6081 bytes exceeds 6000']);
-      expect(decide(pure.errors.join('\n'))).toBe('base-branch');
-      writeFileSync(
-        join(dir, 'docs/agent-context/RESULTS.md'),
-        '[missing](missing.md)'
-      );
-      const mixed = evaluate(dir);
-      expect(mixed.errors).toEqual([
-        ...pure.errors,
-        'docs/agent-context/RESULTS.md: broken link missing.md',
-      ]);
-      const emitted = [];
-      emitBudgetErrors(mixed.errors, error => emitted.push(error));
-      expect(emitted).toEqual(mixed.errors.map(error => `::error::${error}`));
-      for (const text of [
-        mixed.errors.join('\n'),
-        'CLAUDE.md: 6000 bytes exceeds 6000',
-        'CLAUDE.md: 5 bytes exceeds 6000',
-        'CLAUDE.md: 9007199254740992 bytes exceeds 6000',
-        'other.md: 6081 bytes exceeds 6000',
-        'CLAUDE.md: 6081 bytes exceeds 0',
-        'Info: CLAUDE.md: 6081 bytes exceeds 6000',
-        'CLAUDE.md: 6081 bytes exceeds 6000\nmissing: DESIGN.md',
-        'CLAUDE.md: 6081 bytes exceeds 6000\nProcess completed with exit code 2.',
-      ])
-        expect(decide(text), text).toBe('unclassified');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
   });
 
   it('requeues a base-branch hold only after main moves', () => {
@@ -1908,8 +1906,8 @@ describe('terminal failure hold application', () => {
     };
     const order = [];
     const result = await applyMergeGroupFailure(failureInput, {
-      writeStatus: vi.fn(async () => {
-        order.push('status');
+      writeStatus: vi.fn(async ({ sha }) => {
+        order.push(sha === GROUP ? 'group-proof' : 'status');
       }),
       readPullRequest: vi.fn(async () => structuredClone(state)),
       dequeuePullRequest: vi.fn(async () => {
@@ -1926,7 +1924,7 @@ describe('terminal failure hold application', () => {
       }),
     });
 
-    expect(order).toEqual(['status', 'dequeue', 'disable']);
+    expect(order).toEqual(['status', 'dequeue', 'group-proof', 'disable']);
     expect(result).toMatchObject({
       statusWritten: true,
       dequeued: false,

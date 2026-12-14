@@ -71,21 +71,21 @@ export const QUALITY_BAR_REFERENCES = deepFreeze({
 export const ATOM_MOLECULE_INVENTORY_RATCHET = deepFreeze([
   {
     root: 'packages/ui/atoms',
-    total: 47,
+    total: 48,
     sourceSetSha256:
-      '3c25bbfb24758c68b03aeea45c60ce01ac1514bbda8d76fc976b4df0112e150f',
+      'd07ac82842d70545c26613d50389894dec83c7d047f33fe7a2c8704788a36141',
   },
   {
     root: 'apps/web/components/**/atoms',
-    total: 118,
+    total: 119,
     sourceSetSha256:
-      '027e01367e0186e811ddd1d64cc8499d349addd49ec5fca4a875836ec3725538',
+      '623ee3e9ee9d0b3c2af4306af73dba91e657aca242c8ca268307f93e5bdce824',
   },
   {
     root: 'apps/web/components/**/molecules',
-    total: 178,
+    total: 179,
     sourceSetSha256:
-      '3c3a70576ed94bce8981e6dd18103ad097b2878ddf48e83e5039594d9c4938e3',
+      '351381ddf9b2b309a33304a81157dc4eccba55890b995ad20acea72392c2d052',
   },
   {
     root: 'registered-out-of-taxonomy/atoms',

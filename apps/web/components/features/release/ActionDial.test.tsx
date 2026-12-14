@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -28,6 +29,65 @@ afterEach(() => {
 
 const status = () => screen.getByRole('status').textContent;
 const link = () => screen.getByRole('link', { name: /^Stream Now with/ });
+
+describe('ActionDial provider picker', () => {
+  it('has one primary link and a named, visible selector with immediate keyboard selection', async () => {
+    const onSelect = vi.fn();
+    const onActivate = vi.fn();
+    const { container } = render(
+      <ActionDial
+        layout='picker'
+        options={OPTIONS}
+        selectedId='spotify'
+        actionLabel='Stream Now'
+        groupLabel='Choose a streaming service'
+        onSelect={onSelect}
+        onActivate={onActivate}
+      />
+    );
+    const listbox = screen.getByRole('listbox', {
+      name: 'Choose a streaming service',
+    });
+    expect(listbox).toHaveAccessibleDescription(
+      'Use the Up and Down arrow keys to change services.'
+    );
+    expect(screen.getByRole('option', { selected: true })).toHaveStyle({
+      opacity: '1',
+    });
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(
+      screen.queryByTestId('action-dial-selection')
+    ).not.toBeInTheDocument();
+    listbox.focus();
+    fireEvent.keyDown(listbox, { key: 'ArrowDown' });
+    expect(listbox).toHaveFocus();
+    expect(listbox).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getByRole('option', { selected: true }).id
+    );
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('apple');
+    expect(link()).toHaveAttribute('href', 'https://music.apple.com/song');
+    expect(link()).toHaveAccessibleName('Stream Now with Apple Music');
+    fireEvent.click(link());
+    expect(onActivate).toHaveBeenCalledExactlyOnceWith('apple');
+    await expectNoA11yViolations(container);
+  });
+
+  it('does not put a wheel on a single-provider action', () => {
+    render(
+      <ActionDial
+        layout='picker'
+        options={OPTIONS.slice(0, 1)}
+        selectedId='spotify'
+        actionLabel='Stream Now'
+        groupLabel='Choose a streaming service'
+        onSelect={vi.fn()}
+      />
+    );
+    expect(link()).toHaveAttribute('href', 'https://open.spotify.com/song');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+});
 
 describe('ActionDial semantics', () => {
   it('is a labelled listbox with positional options and an activedescendant', async () => {
@@ -426,19 +486,15 @@ describe('ActionDial preferred state', () => {
 });
 
 describe('ActionDial label centring', () => {
-  it('centres the service label in its row with the icon pinned aside', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { resolve } = await import('node:path');
-    const { DIAL_ICON_PINNED_CLASS, DIAL_LABEL_CLASS } = await import(
-      '@/lib/dial/dial-layout'
+  it('keeps the docked layout label centred with its icon pinned aside', () => {
+    render(<Fixture />);
+    const row = within(screen.getByRole('option', { name: 'Apple Music' }));
+    expect(row.getByText('Apple Music')).toHaveClass('text-center');
+    expect(row.getByText('Apple icon').parentElement).toHaveClass(
+      'absolute',
+      'inset-y-0',
+      'left-4',
+      'my-auto'
     );
-    const source = readFileSync(resolve(__dirname, './ActionDial.tsx'), 'utf8');
-    expect(source).toContain('className={DIAL_LABEL_CLASS}');
-    expect(source).toContain('DIAL_ICON_PINNED_CLASS');
-    expect(DIAL_LABEL_CLASS).toContain('text-center');
-    expect(DIAL_ICON_PINNED_CLASS).toContain(
-      'absolute inset-y-0 left-4 my-auto'
-    );
-    expect(source).not.toContain('justify-center gap-2.5');
   });
 });

@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { requireAuth } from '@/lib/auth/require-auth';
 import { getSessionContext } from '@/lib/auth/session';
 import { chatToolSchema } from '@/lib/chat/strict-schema';
+import { createChatVideoPlaybackUrl } from '@/lib/chat/video-playback';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
@@ -21,6 +22,7 @@ import {
 import { FILE_UPLOAD_POLICIES } from '@/lib/media/file-policy';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 const chatFileConfirmSchema = chatToolSchema({
   blobPathname: z.string().min(1),
@@ -63,11 +65,19 @@ export async function POST(request: NextRequest) {
       maxSizeBytes: FILE_UPLOAD_POLICIES.chat.maxFileSizeBytes,
     });
 
+    const playbackUrl = await createChatVideoPlaybackUrl(
+      verifiedBlob,
+      clerkUserId
+    ).catch(error => {
+      captureError('Chat video playback conversion failed', error);
+      return null;
+    });
+
     return NextResponse.json(
       {
         success: true,
-        blobUrl: verifiedBlob.url,
-        contentType: verifiedBlob.canonicalMimeType,
+        blobUrl: playbackUrl ?? verifiedBlob.url,
+        contentType: playbackUrl ? 'video/mp4' : verifiedBlob.canonicalMimeType,
       },
       { status: 200, headers: NO_STORE_HEADERS }
     );

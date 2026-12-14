@@ -36,6 +36,11 @@ for (const viewport of [
       await expect(download).toHaveAttribute('href', '/api/desktop/download');
     }
 
+    const install = surface.locator(
+      '[data-marketing-occurrence="install-details"]'
+    );
+    await expect(install.locator('svg')).toHaveCount(0);
+
     const platformHeading = surface.getByRole('heading', {
       level: 2,
       name: /^Mac Workspace$/,

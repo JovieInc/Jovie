@@ -159,8 +159,10 @@ the proxy is enabled.
 ### `WORKERS_AI_TOKEN`
 
 Bearer for the `jovie-workers-ai` relay Worker (`infra/workers-ai-relay`), the
-second model provider. Workers AI is paid from Cloudflare startup credits, so
-background calls go there first and the Vercel AI Gateway is the fallback; chat
+second model provider. Workers AI is not covered by Cloudflare Startup credits
+since 2026-12-01, so it bills the account's payment method; AI Gateway is
+excluded too ([program terms](https://www.cloudflare.com/forstartups/)). Background calls
+go there first and the Vercel AI Gateway is the fallback; chat
 stays Gateway-first and fails over to Workers AI when Gateway credits run out
 (`apps/web/lib/ai/routing.json`). When unset, Jovie is Gateway-only. The relay
 uses the Workers AI binding, so no Cloudflare API token is needed.
@@ -297,8 +299,9 @@ read the Vercel value. Job `ci-golden-path` sets
 test-mode USD 1200 cents/month price. The code default stays off, so any other
 caller that sees a price outside the contract names the GitHub secret and
 still rejects the price. The contract check stays in force either way. Claim
-checkout dogfood pins `price_1USkjzASl9B9udHvEYkZLYZp`, which satisfies the
-contract on main `134f9390`. Do not copy a value into this doc.
+checkout dogfood reads the same test secret. Price-ID changes must cite the
+checkout price reconciliation output in the PR so reviewers can verify the
+configured IDs resolve in the expected Stripe test account.
 
 ### `VISIBILITY_AUDIT_PAYMENT_LINK_URL`
 

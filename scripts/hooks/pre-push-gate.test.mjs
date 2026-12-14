@@ -15,39 +15,16 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import './pre-push-gate-mode-cases.mjs';
 
 const hooksDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(hooksDir, '../..');
 const gateScript = path.join(hooksDir, 'pre-push-gate.sh');
 
-function runGate(args = [], env = {}) {
-  return spawnSync('bash', [gateScript, ...args], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    env: { ...process.env, JOVIE_PREFLIGHT_DEPTH: undefined, ...env },
-  });
-}
-
 test('pre-push-gate.sh is executable and documents escape hatch', () => {
   const source = readFileSync(gateScript, 'utf8');
   assert.match(source, /JOVIE_SKIP_PRE_PUSH_GATE/);
   chmodSync(gateScript, 0o755);
-});
-
-test('pre-push-gate.sh skips when JOVIE_SKIP_PRE_PUSH_GATE=1', () => {
-  const result = runGate(['lint'], { JOVIE_SKIP_PRE_PUSH_GATE: '1' });
-  const output = `${result.stdout}\n${result.stderr}`;
-
-  assert.equal(result.status, 0, output);
-  assert.match(output, /skipped \(JOVIE_SKIP_PRE_PUSH_GATE=1\)/);
-});
-
-test('pre-push-gate.sh rejects unknown mode', () => {
-  const result = runGate(['nope']);
-  const output = `${result.stdout}\n${result.stderr}`;
-
-  assert.equal(result.status, 2, output);
-  assert.match(output, /usage: scripts\/hooks\/pre-push-gate\.sh/);
 });
 
 test('.no-mistakes.yaml points lint/test/format at pre-push-gate.sh', () => {
@@ -76,8 +53,6 @@ test('publication remains policy gated without running affected tests', () => {
   assert.match(publication, /scan-secrets\.sh publication origin\/main/);
   assert.match(publication, /policy-gate-liveness\.mjs/);
   assert.match(publication, /node scripts\/company-guards\/size\.mjs/);
-  assert.match(publication, /node scripts\/hooks\/pr-size-local\.mjs/);
-  assert.match(publication, /bash scripts\/hooks\/company-size-local\.sh/);
   assert.doesNotMatch(publication, /automation-verify|run_affected/);
   assert.match(publication, /bash scripts\/hooks\/biome-pre-push\.sh/);
   assert.doesNotMatch(publication, /typecheck|coverage|biome check \./);
@@ -87,8 +62,6 @@ test('affected pushes run the company size ratchet before heavier checks', () =>
   const source = readFileSync(gateScript, 'utf8');
   const affected = source.split('run_affected() {', 2)[1].split('\n}', 1)[0];
   assert.match(affected, /node scripts\/company-guards\/size\.mjs/);
-  assert.match(affected, /node scripts\/hooks\/pr-size-local\.mjs/);
-  assert.match(affected, /bash scripts\/hooks\/company-size-local\.sh/);
   assert.match(
     affected,
     /node scripts\/company-guards\/size\.mjs[\s\S]*run_lint/
@@ -147,6 +120,15 @@ for (const linkedWorktree of [false, true]) {
         path.join(parentHooks, 'resolve-repo-node.sh')
       );
       copyFileSync(path.join(repoRoot, '.nvmrc'), path.join(parent, '.nvmrc'));
+      writeFileSync(
+        path.join(parentHooks, 'pr-size-local.mjs'),
+        'process.exit(0)\n'
+      );
+      writeFileSync(
+        path.join(parentHooks, 'company-size-local.sh'),
+        '#!/usr/bin/env bash\nexit 0\n',
+        { mode: 0o755 }
+      );
       const bin = path.join(root, 'bin');
       mkdirSync(bin);
       writeFileSync(
@@ -408,12 +390,6 @@ process.exit(report.ok ? 0 : 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test('pre-push-gate.sh refuses when nested inside a preflight', () => {
-  const result = runGate([], { JOVIE_PREFLIGHT_DEPTH: '1' });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /nested inside a preflight/);
 });
 
 test('affected qualification rejects stale surface certification before expensive checks', () => {

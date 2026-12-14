@@ -33,18 +33,6 @@ export const WITHHELD_MARKETING_ROUTES: readonly WithheldMarketingRoute[] = [
     note: 'Restore /card to nav, footer, and sitemap when Jovie Card is live.',
   },
   {
-    route: '/demovideo',
-    reason: 'Legacy duplicate of the demo video route, which has no video.',
-    returnsWhen: 'A real product demo video is published.',
-    note: 'Restore with /demo/video once the demo video exists.',
-  },
-  {
-    route: '/demo/video',
-    reason: 'Page promises a product demo but has no video to play.',
-    returnsWhen: 'A real product demo video is published.',
-    note: 'Restore Product Demo links once the video is recorded and hosted.',
-  },
-  {
     route: '/youtube-thumbnails',
     reason: 'Page promises thumbnails but shows none.',
     returnsWhen: 'Thumbnail generation returns real results for a channel.',
@@ -55,12 +43,6 @@ export const WITHHELD_MARKETING_ROUTES: readonly WithheldMarketingRoute[] = [
     reason: 'Page is close to empty and lists nothing a visitor can connect.',
     returnsWhen: 'At least three live integrations are listed with real setup.',
     note: 'Restore the developers link and sitemap entry with real content.',
-  },
-  {
-    route: '/compare',
-    reason: 'Hub page is close to empty.',
-    returnsWhen: 'The hub lists published comparisons with real content.',
-    note: 'Leaf pages under /compare/* stay published; only the hub is withheld.',
   },
   {
     route: '/alternatives',

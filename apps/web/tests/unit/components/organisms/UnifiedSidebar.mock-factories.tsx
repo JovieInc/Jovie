@@ -29,6 +29,7 @@ export function nextLinkMock() {
 export function nextNavigationMock() {
   return {
     usePathname: () => unifiedPathnameMock(),
+    useSearchParams: () => new URLSearchParams(),
     useParams: () => ({}),
     useRouter: () => ({
       push: vi.fn(),
@@ -54,19 +55,28 @@ export function clerkSafeMock() {
   return { useAuthSafe: () => ({ signOut: signOutMock }) };
 }
 
+/** Records the rail/bell ownership the sidebar hands to the shared nav. */
+export const dashboardNavPropsMock = vi.fn();
+
 export function dashboardNavMock() {
   return {
     DashboardNav: ({
       children,
       penRail,
+      headerOwnsInbox,
     }: {
       readonly children?: ReactNode;
       readonly penRail?: boolean;
-    }) => (
-      <div data-testid='dashboard-nav'>
-        {penRail ? <button type='button'>Search Sidebar</button> : children}
-      </div>
-    ),
+      readonly headerOwnsInbox?: boolean;
+      readonly canSwitchWorkspaces?: boolean;
+    }) => {
+      dashboardNavPropsMock({ headerOwnsInbox, penRail });
+      return (
+        <div data-testid='dashboard-nav'>
+          {penRail ? <button type='button'>Search Sidebar</button> : children}
+        </div>
+      );
+    },
   };
 }
 
@@ -79,20 +89,25 @@ export function headerSearchSurfaceMock() {
 }
 
 export async function userButtonMock() {
-  const { BrandLogo } = await import('@/components/atoms/BrandLogo');
   return {
     UserButton: (props: {
       readonly showUserInfo?: boolean;
       readonly footerStatus?: object;
+      readonly canSwitchWorkspaces?: boolean;
     }) => {
       userButtonPropsMock(props);
-      return props.footerStatus ? (
+      return props.footerStatus || props.showUserInfo ? (
         <button
           type='button'
           data-testid='user-button'
+          data-sidebar-account=''
           aria-label='Tim White account'
         >
-          <BrandLogo size='control' aria-hidden />
+          <span
+            className='sidebar-footer-mark'
+            data-testid='footer-avatar'
+            data-seam=''
+          />
         </button>
       ) : (
         <div data-testid='user-button' />
@@ -112,6 +127,7 @@ export async function sidebarDockBridgeMock() {
     SidebarDockBridge: (props: {
       readonly collapsed: boolean;
       readonly penRail?: boolean;
+      readonly canSwitchWorkspaces?: boolean;
       readonly showEditorial?: boolean;
       readonly profileHref?: string;
       readonly userState?: { readonly hasClaimedHandle: boolean };
@@ -137,17 +153,14 @@ export async function sidebarDockBridgeMock() {
           <SidebarOPresence
             href={props.oHref}
             variant={props.variant}
-            account={
-              props.penRail
-                ? status => (
-                    <UserButton
-                      footerStatus={status}
-                      profileHref={props.profileHref}
-                      showUserInfo
-                    />
-                  )
-                : undefined
-            }
+            account={status => (
+              <UserButton
+                footerStatus={status}
+                canSwitchWorkspaces={props.canSwitchWorkspaces}
+                profileHref={props.profileHref}
+                showUserInfo
+              />
+            )}
           />
         </>
       );

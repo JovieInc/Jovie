@@ -27,7 +27,7 @@ describe('Remediation Sweep workflow contract', () => {
   it('grants the cross-repo token every permission the rollup needs', () => {
     const tokenStep = WORKFLOW.slice(
       WORKFLOW.indexOf('create-github-app-token'),
-      WORKFLOW.indexOf('Resolve dry run')
+      WORKFLOW.indexOf('Checkout private Ops data')
     );
     expect(tokenStep).toContain('summer-config');
     for (const permission of [

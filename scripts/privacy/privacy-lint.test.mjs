@@ -97,3 +97,34 @@ test('public rules ship no word list and no inclusive-language pack', () => {
   assert.doesNotMatch(rules, /useDefault|whitelist|blacklist|master|slave/i);
   assert.doesNotMatch(rules, /id = "offensive/);
 });
+
+test('cleaned public files stay free of chat provenance', () => {
+  const rules = fs.readFileSync(
+    new URL('./betterleaks.toml', import.meta.url),
+    'utf8'
+  );
+  const files = [
+    'apps/web/data/homepageEditorialCopy.ts',
+    'apps/web/data/marketing/copy.ts',
+    'apps/web/lib/dsp-coverage/distributor-stores.json',
+    'docs/evaluations/marketing-copy-peer-shadow.jsonl',
+    'scripts/invariants/ui-escape-holdout.test.mjs',
+  ];
+  const contents = files.map(file => ({
+    file,
+    text: fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'),
+  }));
+  const findings = [];
+  for (const id of ['chat-session-id', 'chat-upload-id', 'chat-capture-key']) {
+    const rule = rules
+      .split('[[rules]]')
+      .find(block => block.includes(`id = "${id}"\n`));
+    const pattern = rule?.match(/^regex = '''(.+)'''$/m)?.[1];
+    assert.ok(pattern, `Missing pattern for ${id}`);
+    const matcher = new RegExp(pattern);
+    for (const { file, text } of contents) {
+      if (matcher.test(text)) findings.push({ file, rule: id });
+    }
+  }
+  assert.deepEqual(findings, []);
+});

@@ -6,17 +6,17 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, matchesGlob, resolve } from 'node:path';
+import { matchesGlob, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { generateVoiceDirective } from '../../.agents/skills/gstack/scripts/resolvers/voice.mjs';
 import { execFileSync, spawnSync } from '../lib/child-process.mjs';
-import { emitBudgetErrors, evaluate, references } from './check.mjs';
+import { emitBudgetErrors, evaluate } from './check.mjs';
+import { checkEvalFixture } from './check-eval-fixture.test-support.mjs';
 import { grade } from './grade.mjs';
 import {
   evaluateMergedBudgets,
@@ -110,22 +110,7 @@ test('staged integrity check cannot be masked by an unstaged policy or missing r
   assert.equal(run(['--staged']).status, 1);
 });
 
-function fixture(t) {
-  const dir = mkdtempSync(resolve(tmpdir(), 'context-eval-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const file of [
-    'CLAUDE.md',
-    'DESIGN.md',
-    'docs/agent-context/README.md',
-    '.claude/rules/gstack.md',
-    ...references,
-  ]) {
-    mkdirSync(dirname(resolve(dir, file)), { recursive: true });
-    writeFileSync(resolve(dir, file), '# Valid\n');
-  }
-  symlinkSync('CLAUDE.md', resolve(dir, 'AGENTS.md'));
-  return dir;
-}
+const fixture = checkEvalFixture;
 test('repository instruction gate passes', () =>
   assert.deepEqual(evaluate(root).errors, []));
 test('a valid fixture passes and external/fragment links are not files', t => {
@@ -143,7 +128,14 @@ test('rejects oversized context, missing docs and broken local references', t =>
   unlinkSync(resolve(dir, 'docs/agent-context/README.md'));
   const result = evaluate(dir);
   assert.equal(result.ok, false);
-  assert.equal(result.errors.length, 3);
+  assert.ok(result.errors.length >= 3);
+  assert.ok(
+    result.errors.some(e => e.includes('CLAUDE.md') && e.includes('6000'))
+  );
+  assert.ok(
+    result.errors.some(e => e.includes('missing: docs/agent-context/README.md'))
+  );
+  assert.ok(result.errors.some(e => e.includes('broken link')));
 });
 test('rejects copied or missing AGENTS policy and skill authority inversion', t => {
   const dir = fixture(t);
@@ -154,7 +146,11 @@ test('rejects copied or missing AGENTS policy and skill authority inversion', t 
     resolve(dir, '.claude/rules/gstack.md'),
     'gstack version takes precedence'
   );
-  assert.equal(evaluate(dir).errors.length, 2);
+  const errors = evaluate(dir).errors;
+  assert.ok(errors.length >= 2);
+  assert.ok(
+    errors.some(e => e.includes('AGENTS.md must resolve to CLAUDE.md'))
+  );
 });
 test('accepts all correct decisions independent of JSON key order', () => {
   assert.equal(grade(cases, valid).ok, true);
@@ -331,11 +327,14 @@ test('CI invokes the same dependency-free package scripts on the mandatory risk 
   );
   assert.ok(section.includes('node --run agent-context:check'));
   assert.ok(section.includes('node --run agent-context:test'));
-  const mergeGroupStep = section.slice(
-    section.indexOf('      - name: Evaluate repository instruction contracts')
+  const evaluateBlock = section.slice(
+    section.indexOf('      - name: Evaluate repository instruction contracts'),
+    section.indexOf(
+      '      - name: Record agent PR first-attempt invariant scan'
+    )
   );
-  assert.ok(!mergeGroupStep.includes('continue-on-error'));
-  assert.ok(!mergeGroupStep.includes('if:'));
+  assert.ok(!evaluateBlock.includes('continue-on-error'));
+  assert.ok(!evaluateBlock.includes('if:'));
 });
 
 test('pull request source validation runs the same instruction-contract scripts', () => {

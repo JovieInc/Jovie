@@ -101,13 +101,15 @@ describe('certified landing-page grammar', () => {
         'utf8'
       )
     );
+    expect(workspaceLocks.default_profile).toBe(
+      LANDING_PAGE_PEN_WORKSPACE.profile
+    );
+    expect(
+      workspaceLocks.profiles[LANDING_PAGE_PEN_WORKSPACE.profile].status
+    ).toBe('active');
     expect(
       workspaceLocks.profiles[LANDING_PAGE_PEN_WORKSPACE.profile].canonical_path
-    ).toContain('Jovie Marketing Workspace.pen');
-    expect(
-      workspaceLocks.profiles[LANDING_PAGE_PEN_WORKSPACE.profile]
-        .read_only_paths[0]
-    ).toContain('canonical.lib.pen');
+    ).toContain('jovie-homepage-live.pen');
   });
 
   it('certifies a canonical candidate only after every ordered stage passes', () => {

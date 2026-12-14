@@ -1,6 +1,13 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+
+// AssistantMessageText prewarms ChatMarkdown on idle; block that so teardown
+// does not race a dynamic import after the jsdom environment is gone.
+vi.hoisted(() => {
+  vi.stubGlobal('requestIdleCallback', () => 0);
+});
+
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { fastRender } from '@/tests/utils/fast-render';
 import { AssistantMessageText } from './AssistantMessageText';
@@ -79,6 +86,21 @@ describe('AssistantMessageText', () => {
     const content = await screen.findByTestId('entity-chip-popover-content');
     expect(content).toHaveAttribute('data-entity-kind', 'profile');
     expect(content.textContent).toContain('Artist · You');
+  });
+
+  it('renders a Markdoc entity through the same scoped profile chip', async () => {
+    fastRender(
+      <EntityResolutionProvider profileId='p1' ownProfileLabel='Tim White'>
+        <AssistantMessageText
+          content={'Your page {% entity kind="profile" id="p1" /%} is live.'}
+        />
+      </EntityResolutionProvider>
+    );
+
+    expect(
+      await screen.findByTestId('entity-chip-popover-trigger')
+    ).toHaveTextContent('Profile: Tim White');
+    expect(screen.queryByText(/{%/)).toBeNull();
   });
 
   it("shows another creator's profile id as unavailable", () => {

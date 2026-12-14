@@ -4,11 +4,16 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
 import {
+  COMPONENT_CHECKER_CAPTURE_ROUTE,
+  captureFixturePersona,
+} from '../../../.github/scripts/pr-visual-auth-capture.mjs';
+import {
   assertCaptureResponse,
   assertCaptureSurface,
   isExpectedNotFoundConsoleError,
   NOT_FOUND_CAPTURE_ROUTE,
   PROFILE_NOT_FOUND_CAPTURE_ROUTE,
+  RETIRED_EDITOR_CAPTURE_ROUTE,
 } from '../../../.github/scripts/pr-visual-capture-not-found.mjs';
 import * as surfaces from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
@@ -215,4 +220,58 @@ test('the capture script uses the shared status rule', () => {
   ])
     assert.ok(capture.includes(call), `capture script lacks ${call}`);
   assert.ok(!capture.includes('response.ok()'), 'capture checks ok() inline');
+});
+
+test('routes retired editor files and live registry consumers to rendered proof', () => {
+  const plan = routeChangedFiles([
+    'apps/web/app/exp/README.md',
+    'apps/web/app/exp/page-builder/PageBuilderClient.tsx',
+    'apps/web/app/exp/page-builder/page-builder.css',
+    'apps/web/app/exp/page-builder/page.tsx',
+    'apps/web/lib/design-studio/registry.tsx',
+    'apps/web/lib/sections/registry.ts',
+  ]);
+  assert.deepEqual(plan.routes, [
+    '/demo/showcase/music-ai-command',
+    COMPONENT_CHECKER_CAPTURE_ROUTE,
+    RETIRED_EDITOR_CAPTURE_ROUTE,
+  ]);
+  assert.equal(plan.missingCoverage, undefined);
+  assert.equal(captureFixturePersona(COMPONENT_CHECKER_CAPTURE_ROUTE), 'admin');
+  assert.equal(captureFixturePersona(RETIRED_EDITOR_CAPTURE_ROUTE), null);
+});
+
+test('the retired editor accepts a streamed miss but still requires a visible boundary', async () => {
+  assert.doesNotThrow(() =>
+    assertCaptureResponse(RETIRED_EDITOR_CAPTURE_ROUTE, response(200))
+  );
+  assert.doesNotThrow(() =>
+    assertCaptureResponse(RETIRED_EDITOR_CAPTURE_ROUTE, response(404))
+  );
+  assert.throws(
+    () => assertCaptureResponse(RETIRED_EDITOR_CAPTURE_ROUTE, response(500)),
+    /HTTP 500/
+  );
+  await assert.rejects(
+    assertCaptureSurface(
+      { url: () => BASE_URL + '/signin' },
+      RETIRED_EDITOR_CAPTURE_ROUTE,
+      ''
+    ),
+    /redirected/
+  );
+  await assert.rejects(
+    assertCaptureSurface(
+      {
+        url: () => BASE_URL + RETIRED_EDITOR_CAPTURE_ROUTE,
+        getByTestId(id) {
+          assert.equal(id, 'not-found');
+          throw new Error('boundary missing');
+        },
+      },
+      RETIRED_EDITOR_CAPTURE_ROUTE,
+      ''
+    ),
+    /boundary missing/
+  );
 });

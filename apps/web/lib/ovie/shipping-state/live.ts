@@ -1,3 +1,4 @@
+import { getVercelOidcToken } from '@vercel/oidc';
 import { throughputFromWeeklyMergeCounts } from '../../../../../scripts/lib/shipping-slo.mjs';
 import { parseCapacityHorizon } from './client';
 import {
@@ -155,6 +156,7 @@ async function readJsonAuthority(
   try {
     const response = await io.fetch(url, {
       method: 'GET',
+      ...(headers.authorization ? { redirect: 'error' as const } : {}),
       headers: { accept: 'application/json', ...headers },
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -213,7 +215,6 @@ async function readBridgeReceipt(
 }
 
 const githubBackoffUntilByIo = new WeakMap<LiveIo, number>();
-
 function githubRateLimitBackoffMs(response: Response, nowMs: number): number {
   const retryAfterSeconds = Number(response.headers.get('retry-after'));
   const resetSeconds = Number(response.headers.get('x-ratelimit-reset'));
@@ -228,12 +229,10 @@ function githubRateLimitBackoffMs(response: Response, nowMs: number): number {
     Math.max(GITHUB_RATE_LIMIT_MIN_BACKOFF_MS, retryAfterMs, resetAfterMs)
   );
 }
-
 function nowOf(io: LiveIo): number {
   return io.nowMs ? io.nowMs() : Date.now();
 }
 
-/** Start of "today" for merge counts: midnight in America/Los_Angeles. */
 export function pacificMidnightIso(nowMs: number): string {
   const format = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Los_Angeles',
@@ -336,12 +335,12 @@ function okJsonRead(
     },
   };
 }
-
 async function readNamedUrl(
   io: LiveIo,
   sourceId: ShippingSourceId,
   url: string,
-  timeoutMs: number
+  timeoutMs: number,
+  headers?: Record<string, string>
 ): Promise<AuthorityRead> {
   return readJsonAuthority(
     io,
@@ -349,7 +348,8 @@ async function readNamedUrl(
     url,
     timeoutMs,
     'named authority',
-    'named authority payload was not an object'
+    'named authority payload was not an object',
+    headers
   );
 }
 
@@ -1490,29 +1490,29 @@ async function readBuildInfo(
   };
 }
 
-/** jov.ie build-info plus how many main commits production is missing. */
 export async function readLiveBuild(io: LiveIo): Promise<AuthorityRead> {
   return readBuildInfo(io, 'live-build-info');
 }
 
-/** staging.jov.ie build-info — the standing staging revision. */
 export async function readStagingBuild(io: LiveIo): Promise<AuthorityRead> {
   return readBuildInfo(io, 'staging-build-info');
 }
 
-/** Summer's public runtime health channel (`/runtime/v1/health`). */
 export async function readSummerRuntime(io: LiveIo): Promise<AuthorityRead> {
+  const token =
+    process.env.VERCEL_ENV === 'production'
+      ? await getVercelOidcToken().catch(() => '')
+      : '';
   const read = await readNamedUrl(
     io,
     'summer-runtime',
     NAMED_AUTHORITY_URLS['summer-runtime'],
-    PUBLIC_SOURCE_TIMEOUT_MS
+    PUBLIC_SOURCE_TIMEOUT_MS,
+    token ? { authorization: `Bearer ${token}` } : undefined
   );
   if (read.status !== 'ok' || !read.payload) return read;
-  const { identity } = read.payload;
-  // Deployed Summer reports `availability`; the checked-in materializer reports `status`.
   const availability = read.payload.availability ?? read.payload.status;
-  if (identity !== 'summer' || typeof availability !== 'string') {
+  if (read.payload.identity !== 'summer' || typeof availability !== 'string') {
     return malformed('summer-runtime', 'Summer runtime health was malformed');
   }
   return {

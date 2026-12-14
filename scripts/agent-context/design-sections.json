@@ -1,7 +1,7 @@
 [
   {
     "heading": "## Authority and precedence",
-    "sha256": "6594cd93d6cf544c3add610f435e61f7877cb206078ed76510d4d9f2dce4721b"
+    "sha256": "9262b3272b835c602bdf745a90009e412db2f7f8a508f00bcca90927cf210c41"
   },
   {
     "heading": "## Surface Classification",
@@ -21,11 +21,11 @@
   },
   {
     "heading": "## Use Tokens, Not Raw Colors",
-    "sha256": "4ada3c1a9b086f4781bf9a8535f67f2ab1f5fb5a7b2549deaefb9a7d3c2ddd7e"
+    "sha256": "8590380ee45646b5dc61a9c91cf0092fe1d4c1394d11fbdceaef83ca63889724"
   },
   {
     "heading": "## Color System",
-    "sha256": "1129f855c957bd13ca1c35f21a4e4a5d12aa8395cb0f1fde7e111730b1b59e89"
+    "sha256": "a495174fe17d1a04578a7cb6ac9e3d491a618b451304eb764432d9f75534168c"
   },
   {
     "heading": "## Spacing",
@@ -53,7 +53,7 @@
   },
   {
     "heading": "## Component Patterns",
-    "sha256": "331bbbeb1218cdae249c649d23f8d763b3d497b4f4b3c61b246ff63c7aa15abe"
+    "sha256": "1aaa5124ff900f1358430ba3eb789bd873e4421f06be95f9c7b044478cd88496"
   },
   {
     "heading": "## Full-Screen Status Screens",
@@ -65,7 +65,7 @@
   },
   {
     "heading": "## Text Casing",
-    "sha256": "1f4602a991c9b34afbe54f9a2f4475c9b5d3febd330d8971284b9f5f8e7fb0d4"
+    "sha256": "c993f1236035fe3a073ad2a0888dbaf8355cbd4a5c3d766bed64ce60cffc050a"
   },
   {
     "heading": "## Canonical Surface Split",
