@@ -22,7 +22,7 @@ export function fixPrompt(frame, issue, brief) {
  * dropped the only actions from a held-state card), so they go to Opus.
  */
 export function fixerModel(issue, env = process.env) {
-  const taste = issue?.source === 'judge' || issue?.source === 'clef-gate';
+  const taste = ['judge', 'clef-gate', 'founder'].includes(issue?.source);
   return taste
     ? env.PEN_REVIEW_TASTE_FIXER_MODEL || 'opus'
     : env.PEN_REVIEW_FIXER_MODEL || 'sonnet';

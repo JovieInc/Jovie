@@ -16,6 +16,7 @@ set -euo pipefail
 
 LABEL="co.jovie.ops.pen-review"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+PAGE_PLIST="$HOME/Library/LaunchAgents/$LABEL.pages.plist"
 SHARE="$HOME/.local/share/jovie-pen-review"
 STATE="$HOME/.local/state/jovie-pen-review"
 CHECKOUT="$SHARE/checkout"
@@ -24,7 +25,8 @@ PEN_FILE="${PEN_REVIEW_FILE:-$HOME/Documents/Jovie/Jovie Marketing Workspace/Jov
 
 if [[ "${1:-}" == "--uninstall" ]]; then
   launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-  rm -f "$PLIST"
+  launchctl bootout "gui/$(id -u)/$LABEL.pages" 2>/dev/null || true
+  rm -f "$PLIST" "$PAGE_PLIST"
   echo "removed $LABEL"
   exit 0
 fi
@@ -114,4 +116,27 @@ PLIST
 plutil -lint "$PLIST" >/dev/null
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
+launchctl bootout "gui/$(id -u)/$LABEL.pages" 2>/dev/null || true
+if [[ -f "$STATE/private/review.json" ]]; then
+  cat >"$PAGE_PLIST" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL.pages</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$(command -v node)</string>
+    <string>$CHECKOUT/scripts/pen-review/proposal-server.mjs</string>
+  </array>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>60</integer>
+  <key>StandardErrorPath</key><string>$STATE/launchd.log</string>
+</dict>
+</plist>
+PLIST
+  plutil -lint "$PAGE_PLIST" >/dev/null
+  launchctl bootstrap "gui/$(id -u)" "$PAGE_PLIST"
+else
+  rm -f "$PAGE_PLIST"
+fi
 echo "installed $LABEL (watch: $PEN_FILE; backstop 600s; checkout $CHECKOUT)"

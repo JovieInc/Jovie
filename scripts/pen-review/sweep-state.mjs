@@ -10,6 +10,7 @@ export function recordSweepAttempt(sweep, id, receipt) {
     receipt.digestAfter ?? frameDigest(sweep.trees.find(t => t.id === id));
   const previous = sweep.state[id];
   sweep.state[id] = {
+    ...(sweep.sequences ? { pinSeq: sweep.sequences.get(id) } : {}),
     digest,
     verdict: receipt.verdict,
     attempts: (previous?.digest === digest ? (previous.attempts ?? 0) : 0) + 1,
