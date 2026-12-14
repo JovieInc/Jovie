@@ -60,6 +60,8 @@ on:
     secrets:
       GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN:
         required: true
+      LINEAR_API_KEY:
+        required: false
 
 permissions:
   contents: read
