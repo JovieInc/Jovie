@@ -25,6 +25,7 @@ import {
   resolveWorkersAiAuth,
 } from '../invariants/clef-screenshot-evaluator.mjs';
 
+import { deletionCandidates } from './deletion.mjs';
 import { readInterfaceRules } from './interface-rules.mjs';
 
 // api-budget: cloudflare-api 120/hr - Pen review panel (up to 5 personas plus Clef confirms per round, sweep-bounded)
@@ -218,10 +219,31 @@ export async function runPanel({
     auth,
   });
   // The dignity reader sits on every panel (Tim, 2026-11-02): never optional per brief.
-  const panel = [...new Set([...personas, 'artist-dignity'])];
+  const panel = [...new Set([...personas, 'artist-dignity', 'deletion'])];
   const judges = await Promise.all(
     panel.map(async persona => {
       try {
+        if (persona === 'deletion') {
+          const findings = deletionCandidates(facts);
+          const result = {
+            persona,
+            status: 'ok',
+            findings,
+            material: false,
+            confirmed: false,
+          };
+          for (const finding of findings.slice(0, 3)) {
+            const p = await confirm({
+              auth,
+              png,
+              issue: finding.issue,
+              surface: brief.surface,
+            });
+            if (p >= CONFIRM_THRESHOLD)
+              return { ...result, ...finding, p, confirmed: true };
+          }
+          return result;
+        }
         const reply = parseJudgeReply(
           await vision({
             auth,
