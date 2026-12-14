@@ -17,7 +17,7 @@ Never fix a problem with only a guardrail at one layer. Fix code that generates 
 
 ## Output quality
 
-For user-facing output, state the mission and audience, run `pnpm output:check` on the rendered artifact, and include the `Output-check:` receipt in the PR. See JovieInc/ci `canon/OUTPUT-QUALITY-LOOP.md`.
+For user-facing output, state the mission and audience, run `pnpm output:check` on the rendered artifact, and include the `Output-check:` receipt in the PR. See the [output quality loop](https://github.com/JovieInc/ci/blob/main/canon/OUTPUT-QUALITY-LOOP.md).
 
 ## Task essentials
 
