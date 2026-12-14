@@ -1030,7 +1030,6 @@ jobs:
       - &private-storyboard
         name: Publish private signup storyboard (advisory)
         if: ${{ !cancelled() && github.job == 'preview-certification' && github.ref == 'refs/heads/main' && steps.producer-integrity.outputs.status == 'success' && env.GOLDEN_PATH_CHECKOUT_TRACK == 'paid' }}
-        continue-on-error: true
         timeout-minutes: 3
         env:
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
