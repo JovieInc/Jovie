@@ -47,8 +47,6 @@
     "lanes-clock:runner-health",
     "lanes-clock:cost-anomaly",
     "lanes-clock:sentry-recurrence",
-    "github:jovie:runner-heartbeat",
-    "github:jovie:runner-health-monitor",
     "github:jovie:cost-anomaly-gate",
     "github:jovie:sentry-autofix-recurrence",
     "github:jovie:ci-duration-ratchet",

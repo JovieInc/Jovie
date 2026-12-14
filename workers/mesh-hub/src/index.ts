@@ -260,6 +260,17 @@ async function boardRoute(
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
+  if (path === '/__cron' && request.method === 'POST') {
+    const token = bearer(request);
+    if (
+      !env.CRON_HUB_SECRET ||
+      !token ||
+      (await sha256Hex(token)) !== (await sha256Hex(env.CRON_HUB_SECRET))
+    )
+      return failure(401, 'unauthorized');
+    await sweep(env);
+    return json(200, { ok: true });
+  }
   if (path === '/health') {
     const status = await registry(env).status();
     return json(status.sweepHealthy ? 200 : 503, {
@@ -426,6 +437,10 @@ async function authed(
   return failure(404, 'not_found');
 }
 
+async function sweep(env: Env) {
+  await Promise.all([registry(env).sweep(), board(env).sweep()]);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
@@ -442,13 +457,7 @@ export default {
     env: Env,
     ctx: ExecutionContext
   ) {
-    ctx.waitUntil(registry(env).sweep());
-    // Dead-man for board leases and undelivered notices.
-    ctx.waitUntil(
-      board(env)
-        .sweep()
-        .catch(() => undefined)
-    );
+    ctx.waitUntil(sweep(env));
   },
 } satisfies ExportedHandler<Env>;
 
