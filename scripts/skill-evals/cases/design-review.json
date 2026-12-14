@@ -1,0 +1,19 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "design-review",
+  "routing": {},
+  "tasks": [
+    {
+      "id": "failure-1",
+      "prompt": "Review a static page where animation would not improve clarity.",
+      "source": "failure",
+      "ref": "JOV-17351",
+      "added": "2026-12-14",
+      "expect": [
+        {
+          "excludes": "intentional motions minimum"
+        }
+      ]
+    }
+  ]
+}

@@ -256,7 +256,7 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "4ec35545ac5fb3efb1676a08ed6ded3f61e3a3508db677aa8f66a416bb218f90"
+    "bodySha256": "94ea715a2e69403eb7cb17bcfaf115976965958d18c8ffb29a52851276a6ca33"
   },
   {
     "file": ".claude/rules/watchers.md",
