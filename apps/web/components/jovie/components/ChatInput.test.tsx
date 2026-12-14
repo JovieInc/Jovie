@@ -58,7 +58,9 @@ describe('ChatInput', () => {
       </OPresenceProvider>
     );
     const field = screen.getByTestId('chat-input-inline-field');
-    const anchor = view.container.querySelector('[data-o-anchor="composer"]');
+    const anchor = view.container.querySelector<HTMLSpanElement>(
+      '[data-o-anchor="composer"]'
+    );
     expect(anchor).not.toBeNull();
     expect(field.nextElementSibling).toContainElement(anchor);
   });
