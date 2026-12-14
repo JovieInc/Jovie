@@ -1,6 +1,6 @@
 # Pen variables (legacy parity check)
 
-Pen is the master design canvas (`DESIGN.md`). Token export and drift checks live in
+Code owns tokens and behavior; Pen is optional design reps (`DESIGN.md`). Token export and drift checks live in
 [`docs/design/FIGMA_VARIABLES.md`](../design/FIGMA_VARIABLES.md). This file
 only covers the older `pen-token-parity` check, which stays until nothing
 depends on it.
