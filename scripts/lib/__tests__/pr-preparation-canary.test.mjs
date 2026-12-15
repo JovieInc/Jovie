@@ -19,6 +19,7 @@ import {
   validatePlan,
 } from '../../pr-preparation-canary.mjs';
 import { tryGitHubRebase } from '../github-update-branch.mjs';
+import { liveRequiredContexts } from './fixtures/required-merge-check-contexts.mjs';
 
 const NOW = Date.parse('2026-08-16T19:00:00Z');
 const BASE = 'a'.repeat(40);
@@ -89,13 +90,7 @@ function plan(overrides = {}) {
 }
 
 function greenChecks() {
-  const names = ['PR Ready', 'Migration Guard', 'Fork PR Gate'];
-  return [
-    ...names,
-    'PR Size Guard',
-    'check-vercel-function-size',
-    'Company guards',
-  ].map(name => ({
+  return liveRequiredContexts.map(name => ({
     __typename: 'CheckRun',
     name,
     status: 'COMPLETED',
