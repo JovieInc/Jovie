@@ -68,6 +68,20 @@ fi
 # cheap, deterministic verdicts CI's required checks will reach, so skipping the
 # slow gate must not skip them. Only `git push --no-verify` skips git hooks; CI's
 # required PR Size Guard stays the backstop.
+MODE="${1:-lint}"
+
+# A usage error is decided by the argument alone. The size mirrors below read
+# this checkout (and the pinned guard needs the network), so validating the mode
+# after them made `pre-push-gate.sh <unknown>` exit 1 with a size failure instead
+# of 2 with the usage line (structural lane, 2026-12-08).
+case "$MODE" in
+  lint | test | affected | publication | format | all) ;;
+  *)
+    echo "usage: scripts/hooks/pre-push-gate.sh [lint|test|affected|publication|format|all]" >&2
+    exit 2
+    ;;
+esac
+
 node scripts/hooks/pr-size-local.mjs
 bash scripts/hooks/company-size-local.sh
 
