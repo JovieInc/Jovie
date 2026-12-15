@@ -26,14 +26,25 @@ GENERATED_RESOLVERS = {
         SHIPPING_SNAPSHOT_COMMAND),
     "docs/REPOSITORY_SOURCES.md": ("python3", "scripts/repository_docs.py", "--write"),
     "canon/SOURCES_OF_TRUTH.md": ("node", "scripts/sources-of-truth.mjs", "--write"),
-    ".github/workflow-topology.gen.yml": ("pnpm", "ci:topology:write"),
     "pnpm-lock.yaml": ("pnpm", "install", "--lockfile-only", "--ignore-scripts"),
-    "scripts/agent-context/rule-scopes.json": ("node", "scripts/agent-context/rule-scopes.mjs", "--write"),
 }
+# Generated files main no longer commits (derived where they are read). A branch that
+# still edits one conflicts as modify/delete, and main's deletion is the resolution.
+# Re-evaluate when no open PR carries any of these paths; then delete this set.
+RETIRED_GENERATED = frozenset({
+    ".github/workflow-topology.gen.yml",
+    "docs/product/generated/artist-launch-inventory.json",
+    "scripts/agent-context/design-sections.json",
+    "scripts/agent-context/rule-scopes.json",
+})
 
 
 def regenerate_merged_generated(worktree: Path, paths, log, *, resolvers, sh, guard=lambda: None) -> bool:
     """Restore and regenerate complete output families, including cleanly merged siblings."""
+    retired = sorted(set(paths) & RETIRED_GENERATED)
+    if retired and sh(["git", "rm", "-q", "-f", "--ignore-unmatch", "--", *retired],
+                      cwd=worktree, log=log).returncode:
+        return False
     commands = dict.fromkeys(resolvers[path] for path in sorted(set(paths) & resolvers.keys()))
     if not commands:
         return True

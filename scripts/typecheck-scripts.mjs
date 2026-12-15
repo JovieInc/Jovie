@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/typecheck-baseline.json","semantic":"exact-match","reason":"Not migrated: typecheck-scripts.mjs fails on entries for errors that no longer exist. Can fail a combined head."}
 /**
  * Typecheck coverage for the scripts/ tree with a shrink-only error baseline
  * (JOV-4327).

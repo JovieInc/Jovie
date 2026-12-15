@@ -9,11 +9,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildManifest } from './artist-launch-contract.mjs';
 import {
   CHAT_TOOLS_PATH,
   compareWithBase,
   gapTouches,
-  INVENTORY_PATH,
   parseChatToolIds,
   REGISTRY_PATH,
   requiredEntryPoints,
@@ -108,6 +108,7 @@ function parseJsonInput(raw, label) {
  *   resolveBaseFn?: (explicit: string | undefined) => ResolvedBase | null,
  *   readAtBaseFn?: (base: ResolvedBase | null, file: string) => unknown,
  *   changedFilesFn?: (base: ResolvedBase | null) => string[],
+ *   buildManifestFn?: (root: string) => { inventory: unknown[] },
  *   env?: NodeJS.ProcessEnv,
  *   log?: (line: string) => void,
  *   warn?: (line: string) => void,
@@ -153,17 +154,6 @@ export function main(argv = process.argv.slice(2), deps = {}) {
     logError(`outcome-coverage: ${CHAT_TOOLS_PATH} is missing`);
     return 1;
   }
-  const parsedInventory = parseJsonInput(
-    readFile(INVENTORY_PATH),
-    INVENTORY_PATH
-  );
-  const inventoryData = parsedInventory.value;
-  if (parsedInventory.error || !Array.isArray(inventoryData?.inventory)) {
-    logError(
-      `outcome-coverage: ${parsedInventory.error ?? `${INVENTORY_PATH} is missing inventory array`}`
-    );
-    return 1;
-  }
 
   let chatTools;
   try {
@@ -175,9 +165,10 @@ export function main(argv = process.argv.slice(2), deps = {}) {
     return 1;
   }
 
+  const manifest = (deps.buildManifestFn ?? buildManifest)(ROOT);
   const context = {
     chatTools,
-    required: requiredEntryPoints(inventoryData),
+    required: requiredEntryPoints(manifest),
     readFile,
   };
   const base = resolveBaseFn(baseRef);

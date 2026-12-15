@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/typecheck-tests-baseline.json","semantic":"unreviewed"}
 /** Shrink-only typecheck for the CI-matching web unit graph (JOV-5418). */
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

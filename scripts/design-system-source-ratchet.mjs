@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/design-system/source-identity.baseline.json","semantic":"unreviewed"}
 /**
  * Cheap source-PR identity gate for design-system debt (JOV-5301).
  * Filesystem scan only — no Vitest, no e2e.
