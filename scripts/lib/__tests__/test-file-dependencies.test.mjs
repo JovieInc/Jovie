@@ -202,3 +202,62 @@ test('separate selections reread changed modules and newly created or removed in
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a named directory selects tests for files added under it (#28610)', () => {
+  const root = fixture({
+    'scripts/a/registration.test.mjs': [
+      "import { stories } from './data.mjs';",
+      "const FEATURES = 'apps/web/components/features';",
+      'existsSync(path.join(ROOT, FEATURES, stories[0]));',
+    ].join('\n'),
+    'scripts/a/data.mjs':
+      "export const stories = ['views/V.states.stories.tsx'];",
+    'scripts/a/walker.test.mjs':
+      "readdirSync(join(ROOT, 'apps', 'web', 'styles'));",
+    'scripts/a/broad.test.mjs': "existsSync(join(ROOT, 'apps/web'));",
+    'scripts/a/unrelated.test.mjs': "existsSync(join(ROOT, 'docs/notes'));",
+    'apps/web/components/features/views/Existing.tsx': 'export {};',
+    'apps/web/styles/tokens.css': ':root {}',
+    'docs/notes/a.md': '# a',
+  });
+  try {
+    const tests = [
+      'scripts/a/registration.test.mjs',
+      'scripts/a/walker.test.mjs',
+      'scripts/a/broad.test.mjs',
+      'scripts/a/unrelated.test.mjs',
+    ];
+    // The story file does not exist on the base: only the directory names it.
+    assert.deepEqual(
+      testsAffectedBy(
+        tests,
+        ['apps/web/components/features/views/V.states.stories.tsx'],
+        root
+      ),
+      ['scripts/a/registration.test.mjs']
+    );
+    assert.deepEqual(
+      testsAffectedBy(tests, ['apps/web/styles/new.css'], root),
+      ['scripts/a/walker.test.mjs']
+    );
+    // Two-segment directories are too broad to select on.
+    assert.deepEqual(testsAffectedBy(tests, ['apps/web/README.md'], root), []);
+    assert.deepEqual(testsAffectedBy(tests, ['docs/notes/b.md'], root), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the story registration contract follows the feature story directory', () => {
+  const root = join(import.meta.dirname, '../../..');
+  const contract =
+    'scripts/lib/__tests__/pr-visual-story-capture-registration.test.mjs';
+  assert.deepEqual(
+    testsAffectedBy(
+      [contract],
+      ['apps/web/components/features/views/NewSurface.states.stories.tsx'],
+      root
+    ),
+    [contract]
+  );
+});

@@ -565,6 +565,11 @@ export function buildGistSloBlock(flat, evaluation, { now }) {
       productionPromoteHold: pick('remediation.production_promote_hold.p95'),
     },
     productionLagP95Seconds: pick('production_lag.merged_to_verified.p95'),
+    // First Source Validation run per merged PR head. Null means unmeasured
+    // (collector sample too small), never a 0% pass rate. JOVI-6 owns the
+    // collector; this field only publishes the value ci-rounds already computes.
+    firstAttemptCiPassRate: pick('source_validation.first_push_pass_rate'),
+    firstAttemptCiSamples: pick('source_validation.first_push_samples'),
     throughput: {
       mergesPerDay: pick('throughput.merges_per_day'),
       verifiedPerDay: pick('throughput.verified_per_day'),

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Wall/check budgets from the CI scenario; peak RSS from JOV-17105. Instantiations measured 2026-12-13 with pnpm turbo typecheck --filter=@jovie/web --force --log-prefix=none --output-logs=full -- --extendedDiagnostics (9 tasks).",
+  "marginFraction": 0.1,
+  "baseline": {
+    "wallTimeMs": 190000,
+    "peakRssKb": 5662310,
+    "instantiations": 9903417,
+    "checkMs": 135000
+  }
+}

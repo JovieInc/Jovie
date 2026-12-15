@@ -10,9 +10,7 @@
 
 import type { UTMPreset, UTMPresetCategory } from './types';
 
-/**
- * Social Media presets - for organic social posts
- */
+/** Social Media presets - for organic social posts */
 const SOCIAL_PRESETS: UTMPreset[] = [
   {
     id: 'instagram-story',
@@ -48,6 +46,18 @@ const SOCIAL_PRESETS: UTMPreset[] = [
       utm_medium: 'social',
       utm_campaign: '{{release_slug}}',
       utm_content: 'post',
+    },
+  },
+  {
+    id: 'tiktok-story',
+    label: 'TikTok Story',
+    description: 'Link sticker on a TikTok Story',
+    icon: 'Music2',
+    params: {
+      utm_source: 'tiktok',
+      utm_medium: 'social',
+      utm_campaign: '{{release_slug}}',
+      utm_content: 'story',
     },
   },
   {
@@ -228,9 +238,7 @@ const SOCIAL_PRESETS: UTMPreset[] = [
   },
 ];
 
-/**
- * Email & Newsletter presets
- */
+/** Email & Newsletter presets */
 const EMAIL_PRESETS: UTMPreset[] = [
   {
     id: 'newsletter',
@@ -305,9 +313,7 @@ const EMAIL_PRESETS: UTMPreset[] = [
   },
 ];
 
-/**
- * Paid Advertising presets
- */
+/** Paid Advertising presets */
 const PAID_PRESETS: UTMPreset[] = [
   {
     id: 'meta-ads',
@@ -424,9 +430,7 @@ const PAID_PRESETS: UTMPreset[] = [
   },
 ];
 
-/**
- * Music Platform presets
- */
+/** Music Platform presets */
 const MUSIC_PRESETS: UTMPreset[] = [
   {
     id: 'spotify-profile',
@@ -501,9 +505,7 @@ const MUSIC_PRESETS: UTMPreset[] = [
   },
 ];
 
-/**
- * Other/Miscellaneous presets
- */
+/** Other/Miscellaneous presets */
 const OTHER_PRESETS: UTMPreset[] = [
   {
     id: 'qr-print',
@@ -640,9 +642,7 @@ const OTHER_PRESETS: UTMPreset[] = [
   },
 ];
 
-/**
- * All UTM preset categories
- */
+/** All UTM preset categories */
 export const UTM_PRESET_CATEGORIES: UTMPresetCategory[] = [
   {
     id: 'social',
@@ -676,23 +676,17 @@ export const UTM_PRESET_CATEGORIES: UTMPresetCategory[] = [
   },
 ];
 
-/**
- * Flat list of all presets (for search)
- */
+/** Flat list of all presets (for search) */
 export const ALL_UTM_PRESETS: UTMPreset[] = UTM_PRESET_CATEGORIES.flatMap(
   category => category.presets
 );
 
-/**
- * Map of preset ID to preset (for quick lookup)
- */
+/** Map of preset ID to preset (for quick lookup) */
 export const UTM_PRESET_MAP: Record<string, UTMPreset> = Object.fromEntries(
   ALL_UTM_PRESETS.map(preset => [preset.id, preset])
 );
 
-/**
- * Map of preset ID to its category ID
- */
+/** Map of preset ID to its category ID */
 export const UTM_PRESET_CATEGORY_MAP: Record<string, string> =
   Object.fromEntries(
     UTM_PRESET_CATEGORIES.flatMap(category =>
@@ -700,9 +694,7 @@ export const UTM_PRESET_CATEGORY_MAP: Record<string, string> =
     )
   );
 
-/**
- * Common UTM source values for autocomplete
- */
+/** Common UTM source values for autocomplete */
 export const COMMON_UTM_SOURCES = [
   'instagram',
   'tiktok',
@@ -728,9 +720,7 @@ export const COMMON_UTM_SOURCES = [
   'sms',
 ] as const;
 
-/**
- * Common UTM medium values for autocomplete
- */
+/** Common UTM medium values for autocomplete */
 export const COMMON_UTM_MEDIUMS = [
   'social',
   'email',
@@ -755,9 +745,7 @@ export const COMMON_UTM_MEDIUMS = [
   'sound',
 ] as const;
 
-/**
- * Get default presets for quick access (most commonly used)
- */
+/** Get default presets for quick access (most commonly used) */
 export function getDefaultQuickPresets(): UTMPreset[] {
   return [
     UTM_PRESET_MAP['instagram-story'],
@@ -795,9 +783,7 @@ export function searchPresets(query: string): UTMPreset[] {
   });
 }
 
-/**
- * Get presets by category ID
- */
+/** Get presets by category ID */
 export function getPresetsByCategory(categoryId: string): UTMPreset[] {
   const category = UTM_PRESET_CATEGORIES.find(c => c.id === categoryId);
   return category?.presets ?? [];

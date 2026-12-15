@@ -31,4 +31,23 @@ describe('isProfileComplete', () => {
       })
     ).toBe(false);
   });
+  it('can finish onboarding privately only with an explicit private choice or existing proof hold', () => {
+    const profile = { ...complete, isPublic: false };
+    expect(
+      isProfileComplete({ ...profile, ownerPublicationChoice: false })
+    ).toBe(true);
+    expect(
+      isProfileComplete({ ...profile, ownerPublicationChoice: null })
+    ).toBe(false);
+    expect(
+      isProfileComplete({ ...profile, ownerPublicationChoice: true })
+    ).toBe(false);
+    expect(
+      isProfileComplete({
+        ...profile,
+        ownerPublicationChoice: false,
+        onboardingCompletedAt: null,
+      })
+    ).toBe(false);
+  });
 });

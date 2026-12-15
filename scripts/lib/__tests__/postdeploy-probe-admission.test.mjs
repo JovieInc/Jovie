@@ -3,6 +3,7 @@ import {
   admissionArtifactName,
   evaluateProbeAdmission,
   PROBE_JOBS,
+  probeTargetKey,
   recordProbeAttempt,
   reserveProbeAttempt,
   validateProbeReservation,
@@ -90,6 +91,37 @@ it('admits the first candidate only from a complete empty exact namespace', () =
     decision: 'admit-initial',
     admitted: true,
     failureCount: 0,
+  });
+});
+
+it('keeps target identity metadata stable across admission outcomes', () => {
+  const targetKey = probeTargetKey(context().target);
+  const outcomeArtifactName = admissionArtifactName(context().target);
+
+  expect(evaluateProbeAdmission(context(), history())).toMatchObject({
+    decision: 'admit-initial',
+    outcomeArtifactName,
+    targetKey,
+    notifyOnFailure: true,
+  });
+  expect(
+    evaluateProbeAdmission(context({ mode: 'manual' }), null)
+  ).toMatchObject({
+    decision: 'manual-override',
+    outcomeArtifactName,
+    targetKey,
+    notifyOnFailure: false,
+  });
+  expect(
+    evaluateProbeAdmission(
+      context({ target: { ...context().target, sha: 'invalid' } }),
+      history()
+    )
+  ).toMatchObject({
+    decision: 'defer-unknown',
+    outcomeArtifactName: '',
+    targetKey: '',
+    notifyOnFailure: false,
   });
 });
 

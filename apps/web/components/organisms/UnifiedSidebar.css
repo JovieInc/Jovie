@@ -11,7 +11,6 @@
   --app-shell-sidebar-icon-gap: 10px;
   --sidebar-action-height: var(--app-shell-header-height);
   --sidebar-search-height: var(--space-9);
-  --sidebar-rail-canvas: 243 244 246;
   --sidebar-rail-ink: 16 18 21;
   --sidebar-rail-secondary: 90 96 106;
   --sidebar-rail-glyph: 102 108 118;
@@ -22,17 +21,12 @@
 }
 
 .dark [data-pen-sidebar] {
-  --sidebar-rail-canvas: 3 4 6;
   --sidebar-rail-ink: 245 247 251;
   --sidebar-rail-secondary: 160 165 175;
   --sidebar-rail-glyph: 143 149 160;
   --sidebar-rail-hover: 17 18 20;
   --sidebar-rail-search: 19 20 23;
   --sidebar-rail-search-edge: 34 36 41;
-}
-
-[data-pen-sidebar] [data-sidebar="sidebar"] {
-  background: rgb(var(--sidebar-rail-canvas));
 }
 
 [data-pen-sidebar] .sidebar-pen-entry {

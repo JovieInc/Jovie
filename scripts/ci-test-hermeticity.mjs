@@ -172,7 +172,12 @@ function addedFindings(before, after) {
 }
 
 export function scan(baseRef, cwd = process.cwd()) {
-  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    });
   const trusted = git(
     'rev-parse',
     '--verify',

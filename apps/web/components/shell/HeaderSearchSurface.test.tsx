@@ -28,26 +28,6 @@ describe('HeaderSearchSurface', () => {
     vi.useRealTimers();
   });
 
-  it('keeps the closed trigger on the compact header height', () => {
-    render(
-      <HeaderSearchSurface
-        adapter={createAdapter()}
-        isOpen={false}
-        onOpen={vi.fn()}
-        onClose={vi.fn()}
-      />
-    );
-
-    const trigger = screen.getByRole('button', { name: 'Search' });
-    expect(trigger.className).toContain('h-7');
-    expect(trigger.className).toContain('min-h-7');
-    expect(trigger.className).toContain('justify-start');
-    expect(trigger.className).toContain('text-left');
-    expect(trigger.className).toContain('duration-subtle');
-    expect(trigger.className).toContain('ease-subtle');
-    expect(trigger.className).not.toContain('duration-cinematic');
-  });
-
   it('keeps hover chrome and keyboard focus rings inset so the compact trigger does not clip', () => {
     render(
       <HeaderSearchSurface

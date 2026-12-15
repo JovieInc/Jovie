@@ -156,7 +156,7 @@ Pre-launch, working and shipped beats polished and stalled. Apply without being 
    after accepting an exact production baseline with staging, journey and
    production proof; one lucky pass is not acceptance. After commissioning,
    relevant failures block again and the baseline cannot be reset.
-5. **Process is a cost.** A CI job, check, controller or gate that doesn't catch real defects gets deleted. A slow or polling one gets refactored to run fast and on events. Deleting is preferred to adding.
+5. **Process is a cost.** A CI job, check, controller or gate that doesn't catch real defects gets deleted. A slow or polling one gets refactored to run fast and on events. Deleting is preferred to adding. Every watcher (cron, timer, heartbeat, routine, poll) takes the first workable rung of event, piggyback, batch, then backoff polling, and carries a watcher card with its trigger, worst-case calls/day, cost, stop condition and circuit breaker ([watchers](../.claude/rules/watchers.md), Tim 2026-12-13).
 
 ### No flags on launch/core (contract v2 §1.16, EVENT 2026-11-19, Tim)
 
