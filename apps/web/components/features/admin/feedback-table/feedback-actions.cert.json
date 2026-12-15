@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The registry emits two fixed labels, 'Copy As Markdown' and 'Dismiss'; no caller copy reaches the rendered actions, so there is no long content to wrap.",
+    "offline": "The registry only builds action definitions and calls the caller's handlers; it never fetches. The offline flag came from the status union 'pending' | 'dismissed'; an in-flight dismiss is the LoadingDismissPending story."
+  }
+}

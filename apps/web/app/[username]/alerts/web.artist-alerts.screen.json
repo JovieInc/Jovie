@@ -1,0 +1,8 @@
+{
+  "id": "web.artist-alerts",
+  "platform": "web",
+  "owner": "artist-alerts",
+  "sources": ["apps/web/app/[username]/alerts/page.tsx"],
+  "viewports": ["desktop", "mobile"],
+  "yieldsTo": "web.public-profile-alerts"
+}

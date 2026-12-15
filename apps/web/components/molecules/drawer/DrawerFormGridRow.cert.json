@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The row lays out one label beside one control and owns no collection; the detector matched the items-center class in `'grid items-center gap-2'`."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Labels are fixed copy ('Listen now', 'Find tickets', 'Shop merch', 'Open in Spotify'); no caller text reaches the buttons.",
+    "offline": "The CTA never fetches; it reads the stored subscription from context and links out."
+  }
+}

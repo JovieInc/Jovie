@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The strip takes no error input; when the loop read fails the canvas passes items=[] and it shows its empty label (EmptyNotMeasured). The detector matched the text-error-text tone class for slow values."
+  }
+}
