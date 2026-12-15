@@ -5,7 +5,7 @@
 #   scripts/hostops/install-pen-review.sh            # install/refresh
 #   scripts/hostops/install-pen-review.sh --uninstall
 #
-# Trigger: WatchPaths on the canonical .pen file (every save is an event).
+# Trigger: WatchPaths on the canonical .pen file and private comment signal.
 # Each run refreshes a dedicated detached checkout of origin/main, then runs
 # `scripts/pen-review/run.mjs sweep`: only PROPOSAL frames whose content
 # digest changed since their last review are reviewed.
@@ -15,6 +15,7 @@ set -euo pipefail
 
 LABEL="co.jovie.ops.pen-review"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+PAGE_PLIST="$HOME/Library/LaunchAgents/$LABEL.pages.plist"
 SHARE="$HOME/.local/share/jovie-pen-review"
 STATE="$HOME/.local/state/jovie-pen-review"
 CHECKOUT="$SHARE/checkout"
@@ -23,7 +24,8 @@ PEN_FILE="${PEN_REVIEW_FILE:-$HOME/Documents/Jovie/Jovie Marketing Workspace/Jov
 
 if [[ "${1:-}" == "--uninstall" ]]; then
   launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-  rm -f "$PLIST"
+  launchctl bootout "gui/$(id -u)/$LABEL.pages" 2>/dev/null || true
+  rm -f "$PLIST" "$PAGE_PLIST"
   echo "removed $LABEL"
   exit 0
 fi
@@ -50,6 +52,8 @@ PEN_REVIEW_CHROMIUM="$(node -p 'require("node:path").resolve(process.argv[1])' "
 printf -v BROWSER_ENV 'export PEN_REVIEW_PLAYWRIGHT=%q\nexport PEN_REVIEW_CHROMIUM=%q' "$PEN_REVIEW_PLAYWRIGHT" "$PEN_REVIEW_CHROMIUM"
 
 mkdir -p "$SHARE" "$STATE" "$HOME/Library/LaunchAgents"
+mkdir -p -m 700 "$STATE/private"
+touch "$STATE/private/pin-event"
 if [[ ! -d "$CHECKOUT/.git" && ! -f "$CHECKOUT/.git" ]]; then
   git --git-dir="$REPO" fetch -q origin main
   git --git-dir="$REPO" worktree add -q --detach "$CHECKOUT" origin/main
@@ -93,6 +97,7 @@ cat >"$PLIST" <<PLIST
   <key>WatchPaths</key>
   <array>
     <string>$PEN_FILE</string>
+    <string>$STATE/private/pin-event</string>
   </array>
   <key>ThrottleInterval</key><integer>120</integer>
   <key>RunAtLoad</key><false/>
@@ -112,4 +117,27 @@ PLIST
 plutil -lint "$PLIST" >/dev/null
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "installed $LABEL (watch: $PEN_FILE; saves only; checkout $CHECKOUT)"
+launchctl bootout "gui/$(id -u)/$LABEL.pages" 2>/dev/null || true
+if [[ -f "$STATE/private/review.json" ]]; then
+  cat >"$PAGE_PLIST" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL.pages</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$(command -v node)</string>
+    <string>$CHECKOUT/scripts/pen-review/proposal-server.mjs</string>
+  </array>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>60</integer>
+  <key>StandardErrorPath</key><string>$STATE/launchd.log</string>
+</dict>
+</plist>
+PLIST
+  plutil -lint "$PAGE_PLIST" >/dev/null
+  launchctl bootstrap "gui/$(id -u)" "$PAGE_PLIST"
+else
+  rm -f "$PAGE_PLIST"
+fi
+echo "installed $LABEL (watch: $PEN_FILE and pin events; checkout $CHECKOUT)"

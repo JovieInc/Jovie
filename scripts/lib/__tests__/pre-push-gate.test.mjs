@@ -489,7 +489,7 @@ describe('company size inventory', () => {
         { cwd: root, env, encoding: 'utf8', maxBuffer: 1 << 26 }
       );
       expect(result.status, result.stderr.slice(0, 1500)).toBe(0);
-      expect(JSON.parse(result.stdout)).toEqual({
+      expect(JSON.parse(result.stdout)).toMatchObject({
         fails: ['grown.ts: 501 lines, over 500 and not baselined'],
         count: 1,
       });

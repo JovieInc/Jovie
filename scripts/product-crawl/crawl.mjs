@@ -20,6 +20,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
+import { buildManifest } from '../artist-launch-contract.mjs';
 import { skipSignedIn, uncoveredEntry } from './accepted-uncovered.mjs';
 import {
   bootstrapProtection,
@@ -103,9 +104,8 @@ const BYPASS = process.env.PLAYWRIGHT_VERCEL_BYPASS_SECRET || '';
 const closedInProduction = JSON.parse(
   await readFile('scripts/product-crawl/closed-in-production.json', 'utf8')
 ).routes;
-const inventory = JSON.parse(
-  await readFile('docs/product/generated/artist-launch-inventory.json', 'utf8')
-);
+// Derived from the checkout's App Router source at the point of use: never stale.
+const inventory = buildManifest();
 const routes = [
   ...new Set(
     inventory.inventory.filter(i => i.kind === 'page').map(i => i.route)

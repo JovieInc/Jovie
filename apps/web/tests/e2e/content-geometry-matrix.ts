@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/e2e/content-geometry.baseline.json","semantic":"shrink-only","id":"content-geometry","check":"pnpm --filter @jovie/web exec playwright test storybook-elevation.spec.ts --config=playwright.config.storybook.ts -g 'worst-case content' --workers=2"}
 import { expect, type Page, test } from '@playwright/test';
 import { contentFixture } from '@/lib/agent-os/design-taste-jury/content-fixture';
 import { CONTENT_STATES } from '@/lib/agent-os/design-taste-jury/types';

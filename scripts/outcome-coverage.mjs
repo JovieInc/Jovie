@@ -23,10 +23,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildManifest } from './artist-launch-contract.mjs';
 
 export const REGISTRY_PATH = 'docs/product/outcome-coverage.json';
-export const INVENTORY_PATH =
-  'docs/product/generated/artist-launch-inventory.json';
 export const CHAT_TOOLS_PATH = 'apps/web/lib/chat/chat-tool-inventory.ts';
 export const SCHEMA = 'jovie.outcome-coverage/v1';
 export const RUN_KINDS = Object.freeze([
@@ -319,9 +318,8 @@ export function main(argv = process.argv.slice(2)) {
   }
   const context = {
     chatTools: parseChatToolIds(readRepoFile(CHAT_TOOLS_PATH) ?? ''),
-    required: requiredEntryPoints(
-      JSON.parse(readRepoFile(INVENTORY_PATH) ?? '{"inventory":[]}')
-    ),
+    // Derived from App Router source, never a committed copy that can go stale.
+    required: requiredEntryPoints(buildManifest(ROOT)),
     readFile: readRepoFile,
   };
   const base = resolveBase(baseRef);

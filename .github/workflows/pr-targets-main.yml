@@ -3,8 +3,6 @@ name: PR targets main
 # JOV-INV-023: stacked/feature bases are a factory failure.
 # Fail-closed: every Jovie PR targets main. Stacked/feature bases are a
 # repeat factory failure (Graphite is dead; integration/loop-* is dormant).
-# This job is a required context on main and also runs on every other PR
-# base so agents cannot "succeed" by targeting a side branch.
 #
 # Read the current PR base: a queued synchronize event can still name a parent
 # branch after the PR has been retargeted to main. Bind that read to this event's
@@ -68,6 +66,9 @@ jobs:
               core.info(
                 `PR #${live.number} is a draft stack child on ${live.base.ref}; Draft stack policy enforces contract and depth`
               );
+              if (!/^integration\/.+/.test(live.base.ref)) {
+                core.setFailed('Draft intake is not delivery. Wait for the parent to merge into main and unstack this child. If the parent closed unmerged, recover or explicitly drop its work first.');
+              }
               return;
             }
             core.info(`PR #${live.number} targets main at ${live.head.sha}`);

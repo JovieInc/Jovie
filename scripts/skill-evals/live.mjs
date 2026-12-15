@@ -3,14 +3,12 @@
 // file in paired attempts with and without the skill, and grade each answer.
 // A difference inside the noise band is inconclusive.
 //
-// Calls go through the sanctioned eval route, routing.json caller `dev.evals`
-// (the metered Workers AI relay, WORKERS_AI_TOKEN), never a
-// consumer subscription CLI (JOV-10091, scripts/subscription-cli-guard.mjs).
+// The dev.evals route is metered. Keep scheduled and manual inference
+// blocked until a covered transport verifies capacity for the whole batch.
 // The model sees the task, plus the skill's SKILL.md in the "with" run, and
 // nothing else: no tools, files or memory. Whether an agent picks the right
 // skill is the routing eval's job (route.mjs), so skillInvoked rules are left
-// to it here. It spends relay credits, so it never runs on a PR: on demand, or
-// weekly from skill-evals-live.yml.
+// to it here. Missing evidence is not a successful eval.
 //
 //   node scripts/skill-evals/live.mjs --skill copywriting [--out receipt.json]
 //   node scripts/skill-evals/live.mjs --all --max-runs 24 [--out receipt.json]
@@ -29,7 +27,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { callRelay, routeFor, usdFor } from '../output-quality/judge-core.mjs';
+import { routeFor, usdFor } from '../output-quality/judge-core.mjs';
 import { collectCatalogVisibleSkills } from '../skill-catalog.mjs';
 import { loadCases } from './route.mjs';
 
@@ -147,7 +145,9 @@ export function grade(run, expect) {
  * One answer through the Workers AI relay. Throws on any relay failure.
  * @param {{ prompt: string, model: string, call?: (options: any) => Promise<{ text: string, usage?: any }> }} options
  */
-export async function runRelay({ prompt, model, call = callRelay }) {
+export async function runRelay({ prompt, model, call }) {
+  if (!call)
+    throw new Error('Workers AI is metered; covered inference required');
   const { text, usage } = await call({
     model,
     content: prompt,
