@@ -31,6 +31,7 @@ import { watchDeadInternalRoutes } from './pr-visual-capture-first-party-status.
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
+import { CAPTURE_VIEWPORTS as viewports } from './pr-visual-capture-manifest.mjs';
 import {
   assertCaptureResponse,
   assertCaptureSurface,
@@ -96,10 +97,6 @@ const exactHead = (() => {
   }
   return isExactSha(process.env.GITHUB_SHA) ? process.env.GITHUB_SHA : null;
 })();
-const viewports = {
-  desktop: { width: 1440, height: 900 },
-  mobile: { width: 390, height: 844 },
-};
 const CAPTURE_TIMEOUT_MS = 45_000;
 const CIRCUIT_BREAKER_FAILURES = 2;
 if (!Array.isArray(routes) || (routes.length === 0 && !storyFiles.length))
@@ -406,11 +403,14 @@ try {
       }
       if (eyes) await assertDarkFixture(page, expected);
       actions.push('capture-screenshot');
+      observed.finalUrl = page.url();
       await page.screenshot(
         eyes
           ? { path: outputPath, animations: 'disabled', caret: 'hide' }
           : { path: outputPath, fullPage: true }
       );
+      if (page.url() !== observed.finalUrl)
+        throw new Error('Capture destination changed during screenshot');
       result.status = 'captured';
       observed.coverage = 'captured';
     } catch (error) {

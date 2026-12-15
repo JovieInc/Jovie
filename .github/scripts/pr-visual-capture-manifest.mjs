@@ -7,7 +7,11 @@ import {
 import { hasPeopleCaptureState } from './pr-visual-people-capture.mjs';
 import { captureStoryId } from './pr-visual-story-capture.mjs';
 
-export const REQUIRED_CAPTURE_VIEWPORTS = ['desktop', 'mobile'];
+export const CAPTURE_VIEWPORTS = {
+  desktop: { width: 1440, height: 900 },
+  mobile: { width: 390, height: 844 },
+};
+export const REQUIRED_CAPTURE_VIEWPORTS = Object.keys(CAPTURE_VIEWPORTS);
 
 /**
  * Validate that a capture manifest proves every requested route at every

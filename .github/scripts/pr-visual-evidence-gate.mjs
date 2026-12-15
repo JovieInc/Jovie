@@ -6,10 +6,11 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { validPlaywrightPng } from '../../scripts/lib/playwright-png.mjs';
 import {
+  CAPTURE_VIEWPORTS,
   REQUIRED_CAPTURE_VIEWPORTS,
   validateCaptureManifest,
 } from './pr-visual-capture-manifest.mjs';
@@ -19,6 +20,7 @@ import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
   CRITICAL_JOURNEY_CAPTURE_SCHEMA,
+  resolveCaptureJourneyId,
   routeChangedFiles,
 } from './pr-visual-review.mjs';
 import { captureStoryId } from './pr-visual-story-capture.mjs';
@@ -43,16 +45,18 @@ function hasScreenshot(path) {
 
 const EXACT_SHA = /^[0-9a-f]{40}$/;
 
+// The docs and native-only routing checkout contains just the visual scripts.
+const requireWeb = createRequire(import.meta.url);
+
 function hasWebScreenshot(path, viewport) {
   try {
     if (!lstatSync(path).isFile()) return false;
+    const { validPlaywrightPng } = requireWeb(
+      '../../scripts/lib/playwright-png.mjs'
+    );
     const image = readFileSync(path);
     // Full-page captures can extend beyond the requested viewport.
     return (
-      Number.isInteger(viewport?.width) &&
-      viewport.width > 0 &&
-      Number.isInteger(viewport.height) &&
-      viewport.height > 0 &&
       validPlaywrightPng(image) &&
       image.readUInt32BE(16) >= viewport.width &&
       image.readUInt32BE(20) >= viewport.height
@@ -60,6 +64,14 @@ function hasWebScreenshot(path, viewport) {
   } catch {
     return false;
   }
+}
+
+function matchesTargets(expected, actual) {
+  return (
+    Array.isArray(actual) &&
+    actual.length === expected.length &&
+    expected.every((value, index) => value === actual[index])
+  );
 }
 
 function matchesRouting(routing) {
@@ -74,9 +86,8 @@ function matchesRouting(routing) {
   return (
     plan.shouldReview === routing.shouldReview &&
     plan.review_status === routing.review_status &&
-    Array.isArray(routing.routes) &&
-    plan.routes.length === routing.routes.length &&
-    plan.routes.every((route, index) => route === routing.routes[index])
+    matchesTargets(plan.routes, routing.routes) &&
+    matchesTargets(plan.nativeScreens ?? [], routing.nativeScreens ?? [])
   );
 }
 
@@ -134,14 +145,14 @@ function webEvidenceErrors(artifactDir, routing) {
   if (manifest.fixture?.revision !== head || manifest.fixture.mutable !== false)
     return ['manifest.json#fixture'];
   for (const name of REQUIRED_CAPTURE_VIEWPORTS) {
-    const viewport = manifest.viewports?.[name];
-    const browser = manifest.browser?.viewports?.[name];
-    if (
-      !viewport ||
-      viewport.width !== browser?.width ||
-      viewport.height !== browser?.height
-    )
-      return ['manifest.json#viewports'];
+    const expected = CAPTURE_VIEWPORTS[name];
+    for (const actual of [
+      manifest.viewports?.[name],
+      manifest.browser?.viewports?.[name],
+    ]) {
+      if (actual?.width !== expected.width || actual.height !== expected.height)
+        return ['manifest.json#viewports'];
+    }
   }
   const capturedRoutes = new Set(
     Array.isArray(manifest.routes) ? manifest.routes : []
@@ -168,9 +179,12 @@ function webEvidenceErrors(artifactDir, routing) {
       route: capture.route,
       viewportName: capture.viewport,
     });
+    const journey =
+      resolveCaptureJourneyId(capture.route) ??
+      artifactPath.replace(/\.png$/, '');
     if (
       capture.assertion?.preserved !== true ||
-      !capture.assertion.id?.startsWith('route-render:') ||
+      capture.assertion.id !== `route-render:${journey}` ||
       capture.observed?.coverage !== 'captured' ||
       !observedTarget(capture, manifest.artifact.baseUrl)
     )
@@ -178,7 +192,7 @@ function webEvidenceErrors(artifactDir, routing) {
     if (
       capture.path !== artifactPath ||
       capture.evidence?.screenshot !== artifactPath ||
-      !hasWebScreenshot(outputPath, manifest.viewports?.[capture.viewport])
+      !hasWebScreenshot(outputPath, CAPTURE_VIEWPORTS[capture.viewport])
     )
       missing.push(artifactPath);
   }

@@ -6,6 +6,7 @@ import { captureManifest } from '../../../.github/scripts/pr-visual-capture-brow
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import {
   buildCaptureArtifactPaths,
+  resolveCaptureJourneyId,
   routeChangedFiles,
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
@@ -57,7 +58,7 @@ export function visualGateFixture(file = contacts) {
       path,
       status: 'captured',
       assertion: {
-        id: 'route-render:' + path.slice(0, -4),
+        id: `route-render:${resolveCaptureJourneyId(route) ?? path.slice(0, -4)}`,
         preserved: true,
         expectedOutcome: 'Requested state visible',
       },
@@ -98,6 +99,40 @@ export function visualGateFixture(file = contacts) {
 }
 
 export const invalidWebCaptures = [
+  [
+    'other route assertion',
+    m => {
+      m.captures[0].assertion.id = 'route-render:marketing-home-render';
+    },
+    links,
+  ],
+  [
+    'two desktop contexts',
+    (m, { artifactDir }) => {
+      m.viewports.mobile = m.viewports.desktop;
+      m.browser.viewports.mobile = m.viewports.desktop;
+      writeFileSync(join(artifactDir, m.captures[1].path), screenshots.desktop);
+    },
+  ],
+  [
+    'dropped native screens',
+    (_, { routing }) => {
+      routing.files.push('apps/ios/JovieMac/MacApprovalPreview.swift');
+    },
+    links,
+  ],
+  [
+    'skipped review',
+    (_, { routing }) => {
+      routing.review_status = 'skipped';
+    },
+  ],
+  [
+    'unavailable review',
+    (_, { routing }) => {
+      routing.review_status = 'unavailable';
+    },
+  ],
   [
     'missing assertion identity',
     m => {
