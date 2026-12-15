@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   LIBRARY_WORK_FIXTURE_ASSETS,
@@ -50,6 +51,22 @@ describe('Work render fixture for PR visual capture', () => {
     expect(
       LIBRARY_WORK_FIXTURE_ASSETS.map(asset => asset.itemKind ?? 'release')
     ).toEqual(['release', 'release', 'release', 'merch', 'video', 'document']);
+  });
+
+  it('exposes the capture target only when the first right-click opens Share', async () => {
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(<LibraryWorkRenderFixture />);
+    expect(container).toHaveTextContent('Take Me Over');
+    const marker = 'library-work-render-fixture';
+    expect(within(container).queryByTestId(marker)).toBeNull();
+
+    document.body.appendChild(container);
+    render(<LibraryWorkRenderFixture />, { container, hydrate: true });
+    const fixture = within(container).getByTestId(marker);
+    fireEvent.contextMenu(within(fixture).getByText('Take Me Over'));
+    expect(
+      await screen.findByRole('menuitem', { name: 'Share', exact: true })
+    ).toBeVisible();
   });
 
   it('forwards grid context actions to the document card without opening it', async () => {

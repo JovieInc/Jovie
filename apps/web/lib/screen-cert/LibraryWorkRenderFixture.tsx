@@ -144,7 +144,11 @@ export function LibraryWorkRenderFixture() {
   const [queryClient] = useState(createFixtureQueryClient);
   return (
     <div
-      data-testid='library-work-render-fixture'
+      // Capture clicks as soon as it sees this marker. The server already
+      // paints the rows, but they can only handle input after hydration.
+      ref={node =>
+        node?.setAttribute('data-testid', 'library-work-render-fixture')
+      }
       className='flex min-h-screen flex-col bg-base text-primary-token lg:flex-row'
     >
       {/* The shell layout mounts this adapter; Work's search lives in ?q=. */}
