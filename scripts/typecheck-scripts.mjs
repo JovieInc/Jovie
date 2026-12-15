@@ -257,6 +257,13 @@ export function hasUnparseableTscFailure({ status, counts, globalErrors }) {
   return !compilerRunHasParseableDiagnostics({ status, counts, globalErrors });
 }
 
+/** Node/tsc exits vary (1 vs SIGABRT); output text is the stable signal. */
+export function isJavaScriptHeapExhaustion(output) {
+  return /JavaScript heap out of memory|Ineffective mark-compacts near heap limit/i.test(
+    String(output ?? '')
+  );
+}
+
 export function describeUnusableCompilerRun({
   status,
   output,
