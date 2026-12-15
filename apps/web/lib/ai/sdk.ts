@@ -336,7 +336,9 @@ const gatewaySelector = ((modelId: string) => {
   // Bounded first-chunk/idle time: a provider that accepts the call and then
   // goes silent must fail (and fail over) instead of leaving the turn open.
   const gatewayModel = withStreamStallGuard(getGatewayProvider()(modelId));
-  if (!requiresTokenPass(modelId)) return gatewayModel;
+  // A bare ID has no methods to wrap. routeCallProvider restricts it at the SDK boundary.
+  if (typeof gatewayModel === 'string' || !requiresTokenPass(modelId))
+    return gatewayModel;
   const restricted = Object.create(gatewayModel) as typeof gatewayModel;
   restricted.doGenerate = options =>
     gatewayModel.doGenerate(withTokenPass(options));
