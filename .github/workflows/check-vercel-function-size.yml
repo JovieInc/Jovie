@@ -81,6 +81,10 @@ jobs:
       # export and materialize-vercel-static need apps/web/public/product-screenshots.
       - name: Checkout product-screenshot export links
         run: git checkout HEAD -- apps/web/public/product-screenshots
+      # blob:none omits symlink targets under apps/web/public/brand; favicon exports
+      # symlink there and materialize-vercel-static must resolve them before deploy.
+      - name: Checkout public brand icon targets
+        run: git checkout HEAD -- apps/web/public/brand
       - name: Build and measure function sizes
         working-directory: apps/web
         timeout-minutes: 15
@@ -197,6 +201,9 @@ jobs:
       - name: Checkout product-screenshot export links
         if: steps.surfaces.outputs.applicable == 'true'
         run: git checkout HEAD -- apps/web/public/product-screenshots
+      - name: Checkout public brand icon targets
+        if: steps.surfaces.outputs.applicable == 'true'
+        run: git checkout HEAD -- apps/web/public/brand
       - name: Build and measure function sizes
         if: steps.surfaces.outputs.applicable == 'true'
         working-directory: apps/web
