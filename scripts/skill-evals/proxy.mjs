@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { callRelay, routeFor } from '../output-quality/judge-core.mjs';
+import { routeFor } from '../output-quality/judge-core.mjs';
 import {
   buildPrompt,
   grade,
@@ -83,13 +83,8 @@ export async function proxyPass({
       results.push(prior);
       continue;
     }
-    if (
-      run === runRelay &&
-      process.env.SKILL_EVAL_FUNDING !== 'approved-metered'
-    )
-      throw new Error(
-        'Workers AI is metered. Approval required before spending.'
-      );
+    if (run === runRelay)
+      throw new Error('Workers AI is metered; covered inference required');
     const pairs = [];
     let costUsd = 0;
     for (const task of row.tasks) {
@@ -105,17 +100,7 @@ export async function proxyPass({
             skillText: side === 'with' ? skillText : '',
           });
           requests.push(async () => {
-            const response = await run({
-              model,
-              prompt,
-              call: options =>
-                callRelay({
-                  ...options,
-                  maxAttempts: 1,
-                  reasoningEffort: 'low',
-                  maxTokens: 4096,
-                }),
-            });
+            const response = await run({ model, prompt });
             if (!response.text.trim()) throw new Error('Empty answer');
             costUsd += response.costUsd;
             const scored = grade(response, task.expect);
