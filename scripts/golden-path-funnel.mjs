@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"docs/product/golden-path-funnel-baseline.json","semantic":"combine-safe"}
 /**
  * Golden Path funnel map guard.
  *
