@@ -14,6 +14,11 @@ import test from 'node:test';
 
 import { compare, LIMIT, lineCount, run } from '../company-guards/size.mjs';
 
+const COMPANY_SIZE_GUARD = resolve(
+  import.meta.dirname,
+  '../company-guards/size.mjs'
+);
+
 test('company size ratchet counts like Company Guards and rejects growth', () => {
   assert.equal(lineCount('a\nb\n'), 2);
   assert.equal(lineCount('a\nb'), 2);
@@ -70,6 +75,19 @@ test('company size guard rejects growth introduced only by merging main', () => 
     assert.deepEqual(run({ cwd, baseRef: 'main' }).fails, [
       'merged tree: source.mjs: 501 lines, over 500 and not baselined',
     ]);
+    // The Company Guards job runs --combined-only: report the merge verdict
+    // alone, and fail the job on it.
+    const combined = spawnSync(
+      process.execPath,
+      [COMPANY_SIZE_GUARD, '--base-ref', 'main', '--combined-only'],
+      { cwd, encoding: 'utf8' }
+    );
+    assert.equal(combined.status, 1, combined.stderr);
+    assert.match(
+      combined.stderr,
+      /size-500: merged tree: source\.mjs: 501 lines/
+    );
+    assert.doesNotMatch(combined.stderr, /size-500: source\.mjs: 501/);
     // Removing the branch's addition leaves a valid 500-line merge.
     write(base);
     commit('repair within budget');

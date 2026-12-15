@@ -226,6 +226,18 @@ if grep -q 'SIZE_BASE_SHA' "$WF"; then
   fi
 fi
 
+# CI checkouts are usually shallow (ci-fast lanes run `fetch-depth: 1`), so the
+# merge base does not exist and this mirror would fall back to repo-wide: a file
+# some unrelated PR pushed over budget on main then failed whatever lane ran a
+# git push, not the change under test (2026-12-08: a 501-line file outside the
+# group's diff turned `structural` red through pre-push-gate.test.mjs). The
+# hosted, diff-scoped Company Guards job stays the authority in CI; the hard
+# fail stays for a developer push, where there is a full clone.
+if [[ -z "${base:-}" && "${GITHUB_ACTIONS:-}" == "true" ]]; then
+  say "no diff base in this shallow CI clone; skipping the repo-wide mirror (Company Guards in CI is authoritative)"
+  exit 0
+fi
+
 # The guard reads the working tree; CI reads the pushed commit. Say so when they differ.
 if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   say "warning: uncommitted tracked changes are included in this local count; CI measures the pushed commit"

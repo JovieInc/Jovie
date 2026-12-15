@@ -14,6 +14,7 @@ import {
 } from './lib/web-test-typecheck-diagnostics.mjs';
 import {
   evaluateTypecheckBaseline,
+  isJavaScriptHeapExhaustion,
   runTscProject,
 } from './typecheck-scripts.mjs';
 
@@ -63,10 +64,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     env: ensureMinHeapMb(process.env, WEB_TEST_TYPECHECK_HEAP_MB),
     runTsc(options) {
       const result = runTsc(options);
-      if (
-        result.signal === 'SIGABRT' &&
-        /^FATAL ERROR: .*JavaScript heap out of memory/m.test(result.output)
-      ) {
+      if (isJavaScriptHeapExhaustion(result.output)) {
         console.error(WEB_TEST_TYPECHECK_OOM);
         console.error(result.output);
         process.exit(75);
