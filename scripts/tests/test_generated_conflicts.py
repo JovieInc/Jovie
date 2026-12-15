@@ -232,9 +232,9 @@ class LockfileConflictTest(unittest.TestCase):
             checked = subprocess.run(["python3", generator], cwd=work, capture_output=True, text=True)
             self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
 
-    def test_rule_scopes_record_is_a_generated_resolver(self):
-        self.assertEqual(lane.remediation.GENERATED_RESOLVERS["scripts/agent-context/rule-scopes.json"],
-                         ("node", "scripts/agent-context/rule-scopes.mjs", "--write"))
+    def test_scoped_rules_have_no_generated_record(self):
+        # Rule scopes are derived from each rule's own frontmatter; no shared record to regenerate.
+        self.assertFalse(any("agent-context" in path for path in lane.remediation.GENERATED_RESOLVERS))
         self.assertIn("canon/automation-registry.jsonl", lane.remediation.RESOLVABLE_CONFLICT_FILES)
 
     def test_registry_edits_to_the_same_id_stay_unresolved(self):

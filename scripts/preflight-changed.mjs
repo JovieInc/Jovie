@@ -127,12 +127,6 @@ export const GENERATORS = [
     check: 'node scripts/ci-harness.mjs generate-docs --check',
   },
   {
-    id: 'scoped-rule-integrity',
-    when: /^\.claude\/rules\/|^scripts\/agent-context\/rule-scopes/,
-    write: 'node scripts/agent-context/rule-scopes.mjs --write',
-    check: 'node scripts/agent-context/rule-scopes.mjs',
-  },
-  {
     id: 'design-tokens-export',
     when: /^design\.tokens\.json$|^scripts\/generate-design-tokens-export\.mjs$/,
     write: 'node scripts/generate-design-tokens-export.mjs',

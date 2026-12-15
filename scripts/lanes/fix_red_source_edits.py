@@ -27,7 +27,6 @@ GENERATED_RESOLVERS = {
     "docs/REPOSITORY_SOURCES.md": ("python3", "scripts/repository_docs.py", "--write"),
     "canon/SOURCES_OF_TRUTH.md": ("node", "scripts/sources-of-truth.mjs", "--write"),
     "pnpm-lock.yaml": ("pnpm", "install", "--lockfile-only", "--ignore-scripts"),
-    "scripts/agent-context/rule-scopes.json": ("node", "scripts/agent-context/rule-scopes.mjs", "--write"),
 }
 # Generated files main no longer commits (derived where they are read). A branch that
 # still edits one conflicts as modify/delete, and main's deletion is the resolution.
