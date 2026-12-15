@@ -1095,7 +1095,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/preflight-offline-prepare.test.mjs',
   'scripts/installation-budget-sentinel.test.mjs',
   'scripts/layout-guard-pen-contracts.test.mjs',
-  'scripts/invariants/shell-ia.test.mjs', // JOV-INV-047 shell+IA registry.
+  'scripts/invariants/shell-ia.test.mjs scripts/invariants/shared-ci-pin.test.mjs', // JOV-INV-047, JOV-INV-050
   'scripts/lib/ci-vitest-heap.test.mjs',
   'scripts/ci-rounds-report.test.mjs scripts/ci-minutes-budget.test.mjs',
   'scripts/preflight-changed.test.mjs',
@@ -1355,7 +1355,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/canonical-profile-json-handoff.test.mjs scripts/lib/__tests__/canonical-host-shadow.test.mjs',
   'scripts/lib/__tests__/merge-group-shard-failure-hold.test.mjs scripts/lib/__tests__/merge-group-dequeue-reconciliation.test.mjs',
   'scripts/lib/__tests__/ci-structural-shards.test.mjs',
-  'scripts/lib/__tests__/merge-group-sibling-burn-contract.test.mjs',
+  'scripts/lib/__tests__/merge-group-sibling-burn-contract.test.mjs scripts/lib/__tests__/merge-group-unit-setup-contract.test.mjs',
   'scripts/lib/__tests__/gh-api-hold-retry.test.mjs',
   'scripts/lib/__tests__/prod-cert.test.mjs',
   'scripts/lib/__tests__/prod-cert-browser.test.mjs scripts/lib/__tests__/prod-cert-evidence.test.mjs scripts/lib/__tests__/prod-cert-verdict.test.mjs scripts/lib/__tests__/prod-cert-readback.test.mjs',
