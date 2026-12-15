@@ -3,10 +3,11 @@
 // @coverage-via apps/web/tests/unit/onboarding/OnboardingShell.sign-in-placement.test.tsx
 
 import { Button } from '@jovie/ui';
+import { type ReactNode, useId } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { ImageWithFallback } from '@/components/atoms/ImageWithFallback';
-import { JovieMarkElectric } from '@/components/atoms/JovieMarkElectric';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { JovieMarkElectric } from '@/components/molecules/JovieMarkSpark';
 import {
   ONBOARDING_ENTRY_SUPPORT,
   ONBOARDING_ENTRY_TITLE,
@@ -25,6 +26,7 @@ export type OnboardingEntryMode =
 interface OnboardingChatEmptyIntroProps {
   readonly mode: OnboardingEntryMode;
   readonly entryProfile?: StartEntryProfile | null;
+  readonly composer?: ReactNode;
   /** Taken handle: focus the composer so the visitor can ask for another name. */
   readonly onTryAnotherName?: () => void;
   /**
@@ -121,7 +123,7 @@ function EntryProfileCard({
   );
 }
 
-function getEntryCopy(mode: OnboardingEntryMode): {
+function getEntryCopy(mode: Exclude<OnboardingEntryMode, 'blank'>): {
   readonly title: string;
   readonly support: string | null;
 } {
@@ -137,7 +139,6 @@ function getEntryCopy(mode: OnboardingEntryMode): {
         title: 'Restoring your start',
         support: 'Checking the handoff from your last step.',
       };
-    case 'blank':
     case 'handle_entry':
       return {
         title: ONBOARDING_ENTRY_TITLE,
@@ -149,9 +150,52 @@ function getEntryCopy(mode: OnboardingEntryMode): {
 export function OnboardingChatEmptyIntro({
   mode,
   entryProfile,
+  composer,
   onTryAnotherName,
   onSuggestionSelect,
 }: OnboardingChatEmptyIntroProps) {
+  const headingId = useId();
+
+  if (mode === 'blank') {
+    return (
+      <section
+        aria-labelledby={headingId}
+        className='mx-auto my-auto flex w-full max-w-[45rem] flex-col gap-3 px-1'
+        data-entry-mode={mode}
+        data-testid='onboarding-empty-intro'
+      >
+        <h1
+          id={headingId}
+          className='text-balance text-lg font-medium text-primary-token'
+        >
+          {ONBOARDING_ENTRY_TITLE}
+        </h1>
+        {composer}
+        {onSuggestionSelect ? (
+          <div
+            className='flex flex-wrap items-center gap-x-2 gap-y-4'
+            data-testid='onboarding-starter-walkthrough'
+          >
+            {ONBOARDING_STARTER_SUGGESTIONS.map(suggestion => (
+              <Button
+                key={suggestion.label}
+                type='button'
+                variant='tertiary'
+                size='sm'
+                className='max-w-full whitespace-normal'
+                data-testid='onboarding-starter-suggestion'
+                data-suggestion-label={suggestion.label}
+                onClick={() => onSuggestionSelect(suggestion.prompt)}
+              >
+                {suggestion.label}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+      </section>
+    );
+  }
+
   if (mode === 'handle_entry' && entryProfile) {
     const copy = getHandleEntryCopy(entryProfile);
     return (
@@ -188,7 +232,6 @@ export function OnboardingChatEmptyIntro({
   }
 
   const copy = getEntryCopy(mode);
-  const isBlank = mode === 'blank';
 
   return (
     <div
@@ -209,32 +252,12 @@ export function OnboardingChatEmptyIntro({
         <h1 className='text-balance text-lg font-medium text-primary-token'>
           {copy.title}
         </h1>
-        {!isBlank && copy.support ? (
+        {copy.support ? (
           <p className='mt-2 text-sm leading-6 text-secondary-token'>
             {copy.support}
           </p>
         ) : null}
       </div>
-      {isBlank && onSuggestionSelect ? (
-        <div
-          className='flex flex-wrap items-center justify-center gap-x-2 gap-y-4'
-          data-testid='onboarding-starter-walkthrough'
-        >
-          {ONBOARDING_STARTER_SUGGESTIONS.map(suggestion => (
-            <Button
-              key={suggestion.label}
-              type='button'
-              variant='frosted-outline'
-              size='sm'
-              data-testid='onboarding-starter-suggestion'
-              data-suggestion-label={suggestion.label}
-              onClick={() => onSuggestionSelect(suggestion.prompt)}
-            >
-              {suggestion.label}
-            </Button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

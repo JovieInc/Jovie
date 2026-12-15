@@ -757,7 +757,7 @@ def test_merge_group_allocates_no_fixed_runner_probe() -> None:
     assert "push:" in heartbeat
     assert "branches: [main]" in heartbeat
     assert "merge_group:" not in heartbeat
-    assert "schedule:" in heartbeat
+    assert "schedule:" not in heartbeat
     assert "workflow_dispatch:" in heartbeat
     assert "pull_request:" not in heartbeat
     assert "workflow_run:" not in heartbeat

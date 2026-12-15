@@ -41,7 +41,7 @@ if (!(values.profile in FUZZ_RUNS)) {
 }
 const bin = resolve(values.bin);
 const only = values.only ? new Set(values.only.split(',')) : undefined;
-
+let legacyOutput = false;
 let handler = (_request, response) => response.end();
 let hits = 0;
 const sockets = new Set();
@@ -73,10 +73,12 @@ function run(args, options = {}) {
     command = process.execPath,
     prefix = [bin],
     shell = false,
+    text = true,
   } = options;
   return new Promise(done => {
     const started = Date.now();
-    const child = spawn(command, [...prefix, ...args], {
+    const argv = text && !legacyOutput ? ['--text', ...args] : args;
+    const child = spawn(command, [...prefix, ...argv], {
       env: {
         ...process.env,
         HTTP_PROXY: '',
@@ -130,6 +132,10 @@ function run(args, options = {}) {
     });
   });
 }
+
+legacyOutput =
+  values.profile === 'nightly' &&
+  /^\d/.test((await run(['--version'], { text: false })).stdout);
 const results = [];
 function check(failures, condition, reason) {
   if (!condition) failures.push(reason);
@@ -171,17 +177,10 @@ async function scenario(name, body) {
 async function expectFailure(args, code, phrase, options = {}) {
   const result = await run(args, options);
   const failures = contract(result);
-  check(
-    failures,
-    result.code === code,
-    `exit ${result.code}, expected ${code}`
-  );
-  const lines = result.stderr.trimEnd().split('\n').filter(Boolean).length;
-  check(
-    failures,
-    lines >= 1 && lines <= (code === 2 ? 2 : 1),
-    `expected one stderr line, got ${lines}`
-  );
+  check(failures, result.code === code, `expected exit ${code}`);
+  const count = result.stderr.trimEnd().split('\n').filter(Boolean).length;
+  const max = legacyOutput && code === 2 ? 2 : 1;
+  check(failures, count > 0 && count <= max, `stderr lines: ${count}`);
   if (phrase)
     check(
       failures,
@@ -199,7 +198,6 @@ function json(handlerBody, status = 200, headers = {}) {
     response.end(handlerBody);
   };
 }
-
 if (values['boundary-checks']) {
   const { runBoundaryScenarios } = await import('./chaos-boundaries.test.mjs');
   await runBoundaryScenarios({
@@ -219,15 +217,20 @@ if (values['boundary-checks']) {
 
 await scenario('version-and-help', async () => {
   const failures = [];
-  for (const args of [['--version'], ['--help'], ['--version', '--json']]) {
-    const result = await run(args);
+  for (const [args, code, field] of [
+    [['--version'], 0, 'version'],
+    [['--help'], 0, 'content'],
+    [['artist', 'get'], 2, 'error'],
+  ]) {
+    if (legacyOutput) args.push('--json');
+    const result = await run(args, { text: false });
     failures.push(...contract(result));
-    check(failures, result.code === 0, `${args.join(' ')} exit ${result.code}`);
-    check(failures, result.stdout.trim().length > 0, `${args} printed nothing`);
+    check(failures, result.code === code, `${args} exit ${result.code}`);
+    check(failures, result.stderr === '', `${args} wrote stderr`);
+    check(failures, JSON.parse(result.stdout)[field], `missing ${field}`);
   }
   return failures;
 });
-
 await scenario('success-json-and-text', async () => {
   handler = (request, response) => {
     if (request.url.endsWith('.txt')) {
@@ -264,27 +267,24 @@ await scenario('success-json-and-text', async () => {
 
 await scenario('usage-errors', async () => {
   const failures = [];
-  for (const args of [
-    ['bogus'],
-    ['artist'],
-    ['artist', 'get'],
-    ['docs', 'llms', '--nope'],
+  for (const [args, fix] of [
+    [['bogus'], 'jovie --help'],
+    [['artist'], 'jovie artist get --help'],
+    [['artist', 'get'], 'jovie artist get <username>'],
+    [['docs', 'llms', '--nope'], 'jovie --help'],
   ]) {
-    const { failures: f } = await expectFailure(args, 2, 'jovie --help');
+    const hint = legacyOutput ? 'jovie --help' : fix;
+    const { failures: f } = await expectFailure(args, 2, hint);
     failures.push(...f.map(reason => `${args.join(' ')}: ${reason}`));
   }
   const result = await run(['bogus', '--json']);
   check(failures, result.code === 2, `--json usage exit ${result.code}`);
-  try {
-    const parsed = JSON.parse(result.stdout.trim());
-    check(
-      failures,
-      parsed.error?.code === 'USAGE_ERROR',
-      'wrong JSON error code'
-    );
-  } catch {
-    failures.push('--json usage error is not one JSON line');
-  }
+  const parsed = JSON.parse(result.stdout);
+  check(
+    failures,
+    parsed.error?.code === 'USAGE_ERROR',
+    'wrong JSON error code'
+  );
   check(failures, result.stderr === '', '--json usage error wrote stderr');
   return failures;
 });

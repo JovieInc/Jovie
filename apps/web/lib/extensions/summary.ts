@@ -1,11 +1,12 @@
-import type {
-  ExtensionContextSummary,
-  ExtensionDiscoverySuggestion,
-  ExtensionEntitySummary,
-  ExtensionPageKind,
-  ExtensionPrimaryAction,
-  ExtensionShellCopy,
-  ExtensionSummaryResponse,
+import {
+  type ExtensionContextSummary,
+  type ExtensionEntitySummary,
+  type ExtensionPageKind,
+  type ExtensionPrimaryAction,
+  type ExtensionShellCopy,
+  type ExtensionSummaryResponse,
+  parseSpotifyArtistUrl,
+  spotifyArtistNameFromTitle,
 } from '@jovie/extension-contracts';
 import { and, asc, desc, eq, gte } from 'drizzle-orm';
 import { getSessionContext } from '@/lib/auth/session';
@@ -131,25 +132,38 @@ function formatDisplayDate(value: Date | string | null | undefined): string {
   }).format(date);
 }
 
-function hasPlatformLink(
-  links: readonly { platform: string }[],
-  platform: string
-): boolean {
-  return links.some(link => link.platform.toLowerCase() === platform);
-}
-
 export async function buildExtensionSummary(params: {
   subject: string;
   pageUrl: URL;
   pageTitle: string | null;
 }): Promise<ExtensionSummaryResponse> {
   const url = params.pageUrl;
-  const supportedPage = classifyPage(url);
   const { profile } = await getSessionContext({
     clerkUserId: params.subject,
     requireProfile: false,
   });
 
+  const artist = parseSpotifyArtistUrl(url);
+  if (artist) {
+    const artistName = spotifyArtistNameFromTitle(params.pageTitle);
+    return {
+      subject: params.subject,
+      status: 'ready',
+      context: buildContext(new URL(artist.artistUrl), artistName, {
+        kind: 'discovery',
+        label: 'Review artist',
+      }),
+      shellCopy: {
+        title: 'Review this artist',
+        body: 'Check the Spotify identity before opening Jovie.',
+      },
+      suggestion: null,
+      entities: [],
+      discoverySuggestions: [{ ...artist, artistName, hasProfile: !!profile }],
+    };
+  }
+
+  const supportedPage = classifyPage(url);
   if (!profile || !supportedPage) {
     return {
       subject: params.subject,
@@ -339,32 +353,6 @@ export async function buildExtensionSummary(params: {
     return [profileEntity, ...releaseEntities, ...tourEntities];
   })();
 
-  const discoverySuggestions: ExtensionDiscoverySuggestion[] = [];
-
-  if (
-    supportedPage.kind === 'discovery' &&
-    !hasPlatformLink(activeLinks, 'instagram')
-  ) {
-    discoverySuggestions.push({
-      id: 'instagram-link',
-      title: 'Add This Instagram',
-      body: 'Jovie can connect this Instagram profile to your artist identity.',
-      actionLabel: 'Add Link',
-    });
-  }
-
-  if (
-    url.hostname.toLowerCase() === 'open.spotify.com' &&
-    !hasPlatformLink(activeLinks, 'spotify')
-  ) {
-    discoverySuggestions.push({
-      id: 'spotify-link',
-      title: 'Add This Spotify Profile',
-      body: 'We found a Spotify surface that is not connected to your profile yet.',
-      actionLabel: 'Review Link',
-    });
-  }
-
   const suggestion = orderedEntities[0] ?? null;
 
   if (!suggestion) {
@@ -375,7 +363,7 @@ export async function buildExtensionSummary(params: {
       shellCopy: getShellCopy('no_match', supportedPage.kind, displayName),
       suggestion: null,
       entities: [],
-      discoverySuggestions,
+      discoverySuggestions: [],
     };
   }
 
@@ -386,6 +374,6 @@ export async function buildExtensionSummary(params: {
     shellCopy: getShellCopy('ready', supportedPage.kind, displayName),
     suggestion,
     entities: orderedEntities,
-    discoverySuggestions,
+    discoverySuggestions: [],
   };
 }

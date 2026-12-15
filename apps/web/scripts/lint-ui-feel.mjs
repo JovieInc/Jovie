@@ -30,6 +30,7 @@ import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isCanonicalFooterSeam } from './audit-marketing-css.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(__dirname, '..');
@@ -176,7 +177,10 @@ async function collectStylesheetViolations(patterns, cwd) {
         file: file.replaceAll('\\', '/'),
         line: declaration.source.start.line,
       };
-      if (hasInvalidGradient(declaration.value)) {
+      if (
+        hasInvalidGradient(declaration.value) &&
+        !isCanonicalFooterSeam(location.file, declaration)
+      ) {
         violations.push({ ...location, messageId: 'nonAccentGradient' });
       }
       if (

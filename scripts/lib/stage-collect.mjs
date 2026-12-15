@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { collectLinearIssues } from './stage-collect-linear.mjs';
+import { collectReleaseEvidence } from './stage-collect-production.mjs';
 
 export {
   canonicalLinearIdentifier,
@@ -180,6 +181,10 @@ export function collectMergedPrs({
         break;
       }
       const search = data?.search;
+      if (!Array.isArray(search?.nodes) || !search.pageInfo) {
+        failures.push(`${window}: incomplete merged-PR search`);
+        break;
+      }
       for (const node of search?.nodes ?? [])
         if (node?.number) prs.push(normalizePr(node, repository));
       if (!search?.pageInfo?.hasNextPage) break;
@@ -197,7 +202,7 @@ export function collectMergedPrs({
   return unique;
 }
 const RUN_JQ =
-  '[.workflow_runs[] | {id, nodeId: .node_id, title: .display_title, headSha: .head_sha, event, conclusion, createdAt: .created_at, startedAt: .run_started_at, updatedAt: .updated_at, url: .html_url, headCommitAt: .head_commit.timestamp}]';
+  '[.workflow_runs[] | {id, nodeId: .node_id, title: .display_title, headSha: .head_sha, event, conclusion, createdAt: .created_at, startedAt: .run_started_at, updatedAt: .updated_at, url: .html_url, headCommitAt: .head_commit.timestamp, attempt: .run_attempt, workflowPath: .path, headBranch: .head_branch, headRepository: .head_repository.full_name, repositoryId: .repository.id}]';
 /** Completed runs since `sinceMs`, in weeks so a 29-day query stays under 1000 rows. */
 export function listWorkflowRuns({
   gh,
@@ -220,13 +225,19 @@ export function listWorkflowRuns({
           RUN_JQ,
         ])
       );
-      const list = Array.isArray(parsed) ? parsed.flat() : [];
+      if (!Array.isArray(parsed)) {
+        failures.push(`${workflow} ${window}: incomplete workflow run listing`);
+        capped = false;
+        break;
+      }
+      const list = parsed.flat();
       for (const run of list) {
         if (!run?.id || seen.has(run.id)) continue;
         const at = Date.parse(run.createdAt ?? '');
         if (Number.isFinite(at) && at < sinceMs) continue;
         if (workflow.endsWith('-controller.yml')) {
           // Both controllers put the source CI identity in their run-name.
+          run.workflowHeadSha = run.headSha;
           run.headSha = CONTROLLER_SOURCE.exec(run.title ?? '')?.[1] ?? null;
           run.headCommitAt = null; // The controller commit time is unrelated.
           if (!run.headSha) {
@@ -443,10 +454,6 @@ export async function collectStageRaw({
     };
   const runFailures = [];
   const controllers = (await settle(sources, 'github-controller', () => {
-    // Unsuccessful runs keep their jobs too: a run that promoted and then
-    // failed a production probe or rolled back is a failed deployment (DORA
-    // change failure rate, scripts/lib/shipping-slo-dora.mjs). Skipped runs
-    // never start a job. Stage derivation still reads `production` only.
     const withJobs = listWorkflowRuns({
       gh,
       repository,
@@ -461,7 +468,7 @@ export async function collectStageRaw({
       run => run.conclusion !== 'success'
     );
     const released = new Set(
-      production
+      withJobs
         .filter(run =>
           (run.jobs ?? []).some(
             job =>
@@ -616,6 +623,15 @@ export async function collectStageRaw({
     windowDays: days,
     prs,
     controllers,
+    releaseReceipts: collectReleaseEvidence({
+      gh,
+      repository,
+      controllers,
+      sources,
+      prs,
+      prFailures,
+      runFailures,
+    }),
     lyb,
     linearIssues,
     feeds,

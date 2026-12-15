@@ -962,6 +962,22 @@ Needs-human, obsolete and ladder-exhausted share one PR comment marked
 Escalating, ladder-exhausted and surfaced PRs count toward the terminal cap (`slots × 4`)
 via `lane-fix-escalating` / `lane-fix-exhausted`.
 
+The existing `gem:lanes-tick` runs escalation reconciliation when due (by default every
+1,800 seconds). The six-hour progress window uses the newest timestamp from the exact current
+head commit, pending escalation, or rung for that head. Labels, comments, and other heads do
+not restart it. `updatedAt` is a fallback only when the head is valid and those timestamps are
+unavailable. A failed labeled-PR read does not advance the reconcile stamp; missing head
+identity, unreadable commit data, or a nonempty commit list that does not contain the head
+leaves that PR untouched and records the reason in the stamp.
+
+For a reconciliation repair, verify red/green with the existing
+`lanes-selftest-changed-tests` guard and `scripts/tests/test_escalation_reconcile.py`. To close
+the runtime ticket, match the installed Gem bundle digest/source revision and the PR's current
+head to the action in `runs/escalation-reconcile.jsonl`. For a bot-touched stalled head,
+require `progressAgeS` with a current-head `progressSource` (not `updatedAt`) and the applied
+`disposition` within one due interval of eligibility. The next ordinary reconcile stamp must
+confirm no repeat or error.
+
 Non-PR intake files one Linear issue immediately (JOV-13077, Tim 2026-11-19: Linear is the
 single source of truth): one issue per fingerprint, labeled `remediation`, `agent-ready` and
 `ws:ci` / `ws:release-deploy` / `ws:reliability`, created through the deterministic-UUID
@@ -1149,7 +1165,8 @@ The same files run inside `update()` before a release is installed anywhere.
 ### Production continuity clock (JOV-6909)
 
 Gem's existing minute tick checks the fixed `production-continuity.yml` workflow
-at most once every five minutes. When its latest invocation is overdue and no
+every 30 minutes as a backstop. Only repository dispatches count: main pushes
+and controller completions check drift, not availability. When overdue and no
 active run is observed, it requests that existing workflow on `main`. A separate
 in-progress lookup catches runs outside the recent 30-run window; the workflow's
 existing concurrency group serializes a race with GitHub's native schedule.
@@ -1162,7 +1179,16 @@ state records the budget before network calls, and an uncertain POST backs off
 15 minutes. Unreadable state and API errors never reset that budget or invent a
 successful observation. Inspect `continuity-clock.json` and `tick.json` in the
 existing lane state directory; the Sentry deadman remains authoritative when
-there are no accepted observations. There are no new credentials or timers.
+there are no accepted observations.
+
+JOV-17345 cutover: bind `CONTINUITY_DISPATCH_TOKEN` (repository dispatch only
+for JovieInc/Jovie) on prod-liveness. Confirm a page dispatch and a terminal
+production deployment both reach the hosted probe before deleting the temporary
+GitHub cron and setting `github_cron=False`. Verify the next lanes dispatch.
+Provision cron-hub STATE and matching task secrets before switching either
+Worker. Verify authenticated dispatch, `last_cron_at` and mesh `lastSweepAt`.
+Enable each hub task with removal of its native trigger, never both clocks.
+Restore the native trigger with hub dispatch disabled if freshness regresses.
 
 Adopt-first decision: **compose** the existing Gem/systemd clock, GitHub Actions
 workflow and Sentry monitor. Native schedule alone repeatedly omitted hours of

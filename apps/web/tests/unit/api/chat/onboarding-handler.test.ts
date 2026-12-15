@@ -230,7 +230,6 @@ function stubRuntimeEnv({
 describe('tryHandleAnonymousOnboardingChat', () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
-    vi.resetModules();
     vi.resetAllMocks();
     stubRuntimeEnv();
     hoisted.identityConflictMock.mockResolvedValue(null);
@@ -255,7 +254,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
 
   describe('fail-open bot check', () => {
     async function firstMessage(turnstileToken?: string) {
-      vi.resetModules();
       stubRuntimeEnv({ nodeEnv: 'production', vercelEnv: 'production' });
       // Kill switch on: the scripted reply answers, so no LLM is needed.
       hoisted.checkGateForUserMock.mockResolvedValue(true);
@@ -541,7 +539,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('serves the first signed-in onboarding turn when the account quota allows it', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     hoisted.getBetterAuthSessionMock.mockResolvedValue({
       user: { id: 'ba-user-1' },
@@ -598,7 +595,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('treats locator-less messages without mode as onboarding (JOV-5084)', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ nodeEnv: 'production', vercelEnv: 'production' });
     hoisted.isTurnstileConfiguredMock.mockReturnValue(true);
     hoisted.verifyTurnstileTokenMock.mockResolvedValue({
@@ -648,7 +644,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('does not let the removed onboarding rollout gate disable the live route', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ nodeEnv: 'production' });
     hoisted.checkGateForUserMock.mockResolvedValue(false);
     hoisted.isTurnstileConfiguredMock.mockReturnValue(true);
@@ -681,7 +676,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('serves the scripted fallback when the global chat kill-switch is enabled', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ nodeEnv: 'production' });
     hoisted.checkGateForUserMock.mockResolvedValue(true);
     hoisted.isTurnstileConfiguredMock.mockReturnValue(true);
@@ -707,7 +701,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('serves the scripted fallback when the AI gateway is not configured', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ gatewayKey: '' });
     const { tryHandleAnonymousOnboardingChat } = await import(
       '@/app/api/chat/onboarding-handler'
@@ -729,7 +722,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('serves the scripted fallback when executeChatTurn throws', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     hoisted.executeChatTurnMock.mockRejectedValue(
       new Error('anthropic 529 overloaded')
@@ -756,7 +748,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('alerts a distinct budget-exceeded event and still serves the scripted fallback', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     hoisted.executeChatTurnMock.mockRejectedValue(
       Object.assign(
@@ -799,7 +790,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('alerts a distinct insufficient-funds event and still serves the scripted fallback', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     hoisted.executeChatTurnMock.mockRejectedValue(
       Object.assign(
@@ -842,7 +832,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('opens the artist picker via fallback on a later turn when the LLM is down', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     hoisted.executeChatTurnMock.mockRejectedValue(new Error('provider down'));
     const { tryHandleAnonymousOnboardingChat } = await import(
@@ -872,7 +861,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('does not repeat the opener when a reloaded client resends only its newest message', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     hoisted.executeChatTurnMock.mockRejectedValue(new Error('provider down'));
     // The server already holds this session's first turn and its opener.
@@ -936,7 +924,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('honors LLM failure injection only when the server env enables it', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     vi.stubEnv('CHAT_LLM_FAILURE_INJECTION', '1');
     const { tryHandleAnonymousOnboardingChat } = await import(
@@ -969,7 +956,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('ignores the injection header when the env flag is not set', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     mockSuccessfulModelReply();
     const { tryHandleAnonymousOnboardingChat } = await import(
@@ -1126,7 +1112,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('ignores the injection header on production deploys even with the env flag', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ nodeEnv: 'production', vercelEnv: 'production' });
     vi.stubEnv('CHAT_LLM_FAILURE_INJECTION', '1');
     hoisted.checkGateForUserMock.mockResolvedValue(false);
@@ -1273,7 +1258,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('returns 503 when Turnstile is not configured outside dev (first turn)', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ nodeEnv: 'production' });
     hoisted.checkGateForUserMock.mockResolvedValue(false);
     hoisted.isTurnstileConfiguredMock.mockReturnValue(false);
@@ -1291,7 +1275,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('skips Turnstile verification in explicit E2E mock runtime', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ nodeEnv: 'test' });
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
     vi.stubEnv('NEXT_PUBLIC_AUTH_MOCK', '1');
@@ -1316,7 +1299,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('skips Turnstile for explicit public smoke runs on loopback', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ nodeEnv: 'production' });
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     hoisted.checkGateForUserMock.mockResolvedValue(true);
@@ -1344,7 +1326,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('ignores spoofed forwarded hosts for public smoke Turnstile bypass', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ nodeEnv: 'production' });
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     hoisted.checkGateForUserMock.mockResolvedValue(false);
@@ -1378,7 +1359,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('keeps Turnstile fail-closed in secure env even when mock flags are set', async () => {
-    vi.resetModules();
     stubRuntimeEnv({ nodeEnv: 'production', vercelEnv: 'preview' });
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
     vi.stubEnv('NEXT_PUBLIC_AUTH_MOCK', '1');
@@ -1411,7 +1391,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 
     function arrangeProduction({ passageGate = true } = {}) {
-      vi.resetModules();
       stubRuntimeEnv({ nodeEnv: 'production', vercelEnv: 'production' });
       vi.stubEnv('E2E_PROD_SIGNUP_EMAIL_BASE', 'canary@mail.example');
       hoisted.checkGateForUserMock.mockImplementation(
@@ -1555,7 +1534,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('dispatches executeChatTurn with mode=onboarding and the 7 onboarding tools', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     // Make executeChatTurn return a fake stream response.
     hoisted.executeChatTurnMock.mockResolvedValue({
@@ -1857,7 +1835,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('fails closed before streaming when anonymous persistence is unavailable', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     hoisted.appUserMock.mockResolvedValue(null);
     hoisted.findConversationMock.mockResolvedValue(null);
@@ -1880,7 +1857,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
 
   it('reuses an existing valid session cookie (no fresh cookie minted)', async () => {
-    vi.resetModules();
     stubRuntimeEnv();
     mockSuccessfulModelReply();
 
@@ -1916,7 +1892,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     }
 
     it('still 429s when the limiter trips and the E2E guard is off', async () => {
-      vi.resetModules();
       stubRuntimeEnv();
       vi.stubEnv('E2E_TEST_MODE', '');
       mockRateLimitExceeded();
@@ -1937,7 +1912,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     });
 
     it('skips the limiter entirely when the E2E guard is on', async () => {
-      vi.resetModules();
       stubRuntimeEnv();
       vi.stubEnv('E2E_TEST_MODE', '1');
       // Would 429 if it were consulted — the guard must not call it at all.
@@ -1958,7 +1932,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     });
 
     it('keeps limiting on production deploys even with E2E_TEST_MODE=1', async () => {
-      vi.resetModules();
       stubRuntimeEnv({ nodeEnv: 'production', vercelEnv: 'production' });
       vi.stubEnv('E2E_TEST_MODE', '1');
       hoisted.checkGateForUserMock.mockResolvedValue(true);
@@ -1989,7 +1962,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     }
 
     it('marks a request with no session cookie as first touch', async () => {
-      vi.resetModules();
       stubRuntimeEnv();
       mockChatTurnOk();
       const { tryHandleAnonymousOnboardingChat } = await import(
@@ -2007,7 +1979,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     });
 
     it('marks a request with a valid session cookie as an established session', async () => {
-      vi.resetModules();
       stubRuntimeEnv();
       mockChatTurnOk();
       const { tryHandleAnonymousOnboardingChat } = await import(
@@ -2029,7 +2000,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     });
 
     it('returns 503 + RATE_LIMIT_UNAVAILABLE when the limiter backend is down (not a fake 429)', async () => {
-      vi.resetModules();
       stubRuntimeEnv();
       hoisted.checkAnonymousChatRateLimitMock.mockResolvedValue({
         success: false,
@@ -2058,7 +2028,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     });
 
     it('includes retryAfter seconds in the denial body', async () => {
-      vi.resetModules();
       stubRuntimeEnv();
       hoisted.checkAnonymousChatRateLimitMock.mockResolvedValue({
         success: false,
@@ -2090,7 +2059,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     // message with no token and requires 403 TURNSTILE_REQUIRED — the same
     // contract as the deploy canary (canary-health-gate.yml).
     function stubNightlyQaEnv() {
-      vi.resetModules();
       stubRuntimeEnv({ nodeEnv: 'test' });
       vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
       vi.stubEnv('E2E_REQUIRE_TURNSTILE_GATE', '1');
@@ -2125,7 +2093,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     });
 
     it('honors a per-request E2E header without disarming the rest of the matrix', async () => {
-      vi.resetModules();
       stubRuntimeEnv({ nodeEnv: 'test' });
       vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
       vi.stubEnv('E2E_REQUIRE_TURNSTILE_GATE', '');
@@ -2182,7 +2149,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     });
 
     it('leaves the E2E bypass armed when the enforcement env is not set', async () => {
-      vi.resetModules();
       stubRuntimeEnv({ nodeEnv: 'test' });
       vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
       vi.stubEnv('NEXT_PUBLIC_AUTH_MOCK', '1');
@@ -2208,7 +2174,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     });
 
     it('does not unlock the gate on Vercel preview — secure env enforces with or without the flag', async () => {
-      vi.resetModules();
       stubRuntimeEnv({ nodeEnv: 'test', vercelEnv: 'preview' });
       vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '1');
       vi.stubEnv('E2E_REQUIRE_TURNSTILE_GATE', '1');
@@ -2321,7 +2286,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
   });
   describe('system-1 reply engine (JOV-9627)', () => {
     async function send(text: string) {
-      vi.resetModules();
       stubRuntimeEnv({
         nodeEnv: 'production',
         vercelEnv: 'production',
@@ -2380,7 +2344,6 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     });
 
     it('keeps the kill switch: off sends the turn to the model', async () => {
-      vi.resetModules();
       stubRuntimeEnv();
       hoisted.executeChatTurnMock.mockResolvedValue({
         streamResult: {

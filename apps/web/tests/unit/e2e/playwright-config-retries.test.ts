@@ -122,6 +122,13 @@ describe('playwright config retries', () => {
     expect(await loadRetries()).toBe(2);
   });
 
+  it('caps full-matrix nightly retries independently of the quarantine ledger', async () => {
+    process.env.CI = 'true';
+    process.env.E2E_FULL_MATRIX = '1';
+    process.env.BASE_URL = 'http://localhost:3220';
+    expect(await loadRetries()).toBe(1);
+  });
+
   it('does not retry outside CI', async () => {
     delete process.env.CI;
     delete process.env.BASE_URL;

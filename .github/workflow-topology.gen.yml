@@ -184,18 +184,6 @@ nodes:
       - workflow_call
     terminalReceipt: job:canary-health-gate
     jobCount: 1
-  - name: Changelog Writing Eval
-    path: .github/workflows/changelog-writing-eval.yml
-    active: true
-    category: source-validation
-    authoritativeProducer: Source Validation
-    authoritativeFor: []
-    allowedConsumers: []
-    triggeringStateTransition:
-      - pull_request
-      - workflow_dispatch
-    terminalReceipt: job:changelog-writing-eval
-    jobCount: 1
   - name: Chat Media Prod Smoke
     path: .github/workflows/chat-media-prod-smoke.yml
     active: true
@@ -386,7 +374,7 @@ nodes:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:ai-routing-drift
-    jobCount: 2
+    jobCount: 3
   - name: Crawl content fixture
     path: .github/workflows/crawl-content-fixture.yml
     active: true
@@ -531,6 +519,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:bind
     jobCount: 1
+  - name: Draft stack policy
+    path: .github/workflows/draft-stack-policy.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+      - pull_request_target
+    terminalReceipt: job:draft-stack-policy
+    jobCount: 2
   - name: E2E Full Browser Matrix
     path: .github/workflows/e2e-full-matrix.yml
     active: true
@@ -543,7 +543,7 @@ nodes:
       - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 5
   - name: Eve Pilot
     path: .github/workflows/eve-pilot.yml
     active: true
@@ -1065,6 +1065,18 @@ nodes:
       - repository_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 2
+  - name: Ovie dispatch
+    path: .github/workflows/ovie-dispatch.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers:
+      - Ovie dispatch watchdog
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:dispatch
+    jobCount: 1
   - name: Ovie Summer Canary
     path: .github/workflows/ovie-summer-canary.yml
     active: true
@@ -1078,6 +1090,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:canary
     jobCount: 2
+  - name: Ovie dispatch watchdog
+    path: .github/workflows/ovie-watch.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+      - workflow_run
+    terminalReceipt: job:watch
+    jobCount: 1
   - name: Pen draft accept
     path: .github/workflows/pen-draft-accept.yml
     active: true
@@ -1332,13 +1356,14 @@ nodes:
       - Automation Liveness
       - Prod deploy paused skip
     triggeringStateTransition:
+      - deployment_status
       - push
       - repository_dispatch
       - schedule
       - workflow_dispatch
       - workflow_run
-    terminalReceipt: job:observe-drift
-    jobCount: 7
+    terminalReceipt: job:dedupe-drift-blocker
+    jobCount: 8
   - name: Production Controller Health
     path: .github/workflows/production-controller-health.yml
     active: true
@@ -1502,7 +1527,6 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - repository_dispatch
-      - schedule
       - workflow_dispatch
     terminalReceipt: job:monitor
     jobCount: 1
@@ -1512,11 +1536,11 @@ nodes:
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Ovie dispatch watchdog
     triggeringStateTransition:
       - push
       - repository_dispatch
-      - schedule
       - workflow_dispatch
     terminalReceipt: job:heartbeat
     jobCount: 1
@@ -1628,7 +1652,7 @@ nodes:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 2
+    jobCount: 3
   - name: Skill evals (live)
     path: .github/workflows/skill-evals-live.yml
     active: true
@@ -1637,9 +1661,22 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - push
       - workflow_call
       - workflow_dispatch
-    terminalReceipt: job:evals
+    terminalReceipt: job:report-outcome
+    jobCount: 3
+  - name: Smart Link Eval Record
+    path: .github/workflows/smart-link-eval-record.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+      - workflow_dispatch
+    terminalReceipt: job:record
     jobCount: 1
   - name: SonarCloud
     path: .github/workflows/sonarcloud.yml
@@ -1812,6 +1849,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 10
+  - name: Taste guardrail re-audit
+    path: .github/workflows/taste-guardrail-reaudit.yml
+    active: true
+    category: telemetry-aggregation
+    authoritativeProducer: Delivery Control Receipts
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+    terminalReceipt: job:audit
+    jobCount: 1
   - name: Teleprompter Prod Smoke
     path: .github/workflows/teleprompter-prod-smoke.yml
     active: true
@@ -2140,6 +2188,12 @@ edges:
   - from: Ovie Summer Canary
     to: Prod deploy paused skip
     type: workflow_call
+  - from: Ovie dispatch
+    to: Ovie dispatch watchdog
+    type: workflow_run
+  - from: Runner Heartbeat
+    to: Ovie dispatch watchdog
+    type: workflow_run
   - from: Pen draft missing frames
     to: Pen draft pictures to Linear
     type: workflow_run

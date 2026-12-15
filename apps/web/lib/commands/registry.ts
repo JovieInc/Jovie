@@ -319,13 +319,6 @@ export function buildCommands(
       ['Contacts']
     ),
     nav(
-      'go-profile',
-      'Profile',
-      'Open your profile in the chat workspace.',
-      'UserCircle',
-      APP_ROUTES.CHAT_PROFILE_PANEL
-    ),
-    nav(
       'go-insights',
       'Insights',
       'Open the insights workspace.',

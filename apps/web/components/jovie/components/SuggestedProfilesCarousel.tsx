@@ -23,40 +23,15 @@ import { APP_ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils';
 import type { UseSuggestedProfilesReturn } from '../hooks/useSuggestedProfiles';
 import { PROFILE_NUDGE_IDS } from '../hooks/useSuggestedProfiles';
+import {
+  confidenceBadgeClass,
+  ICON_PLATFORM_MAP,
+  type SlideDirection,
+} from './suggested-profiles-copy';
 
 // ============================================================================
 // Platform icon mapping (provider_id -> SocialIcon platform name)
 // ============================================================================
-
-type SlideDirection = 'left' | 'right' | null;
-
-function confidenceBadgeClass(confidence: number): string {
-  if (confidence >= 0.8)
-    return 'bg-surface-1 border border-subtle text-success';
-  if (confidence >= 0.5)
-    return 'bg-surface-1 border border-subtle text-warning';
-  return 'bg-surface-1 border border-subtle text-error';
-}
-
-const ICON_PLATFORM_MAP: Record<string, string> = {
-  spotify: 'spotify',
-  apple_music: 'apple_music',
-  deezer: 'deezer',
-  youtube_music: 'youtube',
-  tidal: 'tidal',
-  soundcloud: 'soundcloud',
-  amazon_music: 'amazon',
-  musicbrainz: 'website',
-  instagram: 'instagram',
-  twitter: 'x',
-  tiktok: 'tiktok',
-  facebook: 'facebook',
-  youtube: 'youtube',
-  twitch: 'twitch',
-  discord: 'discord',
-  bandcamp: 'bandcamp',
-  website: 'website',
-};
 
 // ============================================================================
 // Sub-components
@@ -570,8 +545,22 @@ export function SuggestedProfilesCarousel({
     next();
   }, [next]);
 
-  // Don't render anything while loading or if there are no suggestions
-  if (isLoading || total === 0) return null;
+  if (isLoading) {
+    // A skeleton of the final card size: the suggestion slot must not shift
+    // the composer when the first suggestion arrives.
+    return (
+      <div
+        className='space-y-3'
+        aria-busy='true'
+        data-testid='suggested-profiles-loading'
+      >
+        <div className='h-40 animate-pulse rounded-xl border border-subtle bg-surface-1' />
+      </div>
+    );
+  }
+
+  // Nothing to suggest: the carousel occupies no space.
+  if (total === 0) return null;
 
   const current = suggestions[currentIndex];
   if (!current) return null;
