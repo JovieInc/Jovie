@@ -79,6 +79,19 @@ describe('AuthShell states', () => {
     sendOtpMock.mockResolvedValue({ data: {} });
   });
 
+  it('drops the entry handle and keeps the onboarding return on sign-in links', () => {
+    searchParamsState.value = 'plan=pro&handle=homepage';
+    render(<AuthShell mode='sign-up' compact fallbackRedirectUrl='/start' />);
+
+    expect(
+      screen.queryByRole('heading', { name: 'Claim @homepage' })
+    ).toBeNull();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/signin?redirect_url=%2Fstart'
+    );
+  });
+
   it('renders the sign-up surface with providers, email, legal copy and the sign-in cross-link', async () => {
     const { container } = render(
       <AuthShell mode='sign-up' suppressOneTap oppositeModeUrl='/signin' />

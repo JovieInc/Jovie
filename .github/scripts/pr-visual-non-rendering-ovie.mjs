@@ -14,6 +14,11 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/ovie/mcp/oauth-server.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
+  // JOV-16675: native API transport, push registration, and device persistence.
+  'apps/ios/Jovie/Core/APIClient.swift',
+  'apps/web/app/api/mobile/v1/push-devices/route.ts',
+  'apps/web/lib/db/schema/ios-push-devices.ts',
+  'apps/web/lib/notifications/ios-push-devices.ts',
   // JOV-16908: exact-revision native decision transport and source write.
   'apps/web/app/api/mobile/v1/approvals/[id]/decision/route.ts',
   'apps/web/lib/mobile/approvals.ts',

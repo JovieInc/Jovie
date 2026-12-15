@@ -15,6 +15,22 @@ Validator and report math: `scripts/lib/growth-registry.mjs`. CI lane: `growth-r
 
 Dead-man: an active loop with no event inside `expectedEventWindowHours` alerts.
 
+## Growth tactics
+
+Before proposing a loop, an experiment or a pricing or onboarding change, search the
+tactic registry and cite matching tactic ids as evidence:
+
+```bash
+node scripts/growth-tactics.mjs search <words> [--channel seo] [--stage conversion]
+```
+
+Registry: `canon/growth-tactics.jsonl`, one deduped tactic per line. Coverage per source
+video: `canon/growth-tactic-sources.json` (`node scripts/growth-tactics.mjs coverage --pending`).
+Readable index and the ranked ship-fast list: [TACTICS.md](TACTICS.md).
+To add a source, mark its videos in the coverage file, append tactics (merge sources into an
+existing line when the tactic is the same), then run `node scripts/growth-tactics.mjs --write`.
+A tactic is an idea, not approval: outbound, spend, pricing and public posts still need Tim's yes.
+
 ## claim-link-outreach
 Qualified lead, claim link minted, Tim-approved DM. Guardrail: opt-out or complaint rate.
 

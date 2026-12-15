@@ -32,7 +32,8 @@ export interface BetterAuthEmailOtpOptions {
     | '/signup'
     | '/signin'
     | `/signup?${string}`
-    | `/signin?${string}`;
+    | `/signin?${string}`
+    | `/start?${string}`;
   readonly recovery?: {
     readonly initialEmail: string;
     readonly resendCode?: boolean;

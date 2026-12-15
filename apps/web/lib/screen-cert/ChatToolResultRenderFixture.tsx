@@ -4,6 +4,7 @@ import '@/styles/system-b-app.css';
 
 import { CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME } from '@/components/jovie/chat-layout';
 import { ChatMessage } from '@/components/jovie/components/ChatMessage';
+import { EntityResolutionProvider } from '@/components/jovie/components/EntityResolutionProvider';
 import { toolEventToMessagePart } from '@/lib/chat/tool-events';
 import { buildRevenueChartCard } from '@/lib/ovie/summer-chart-cards';
 
@@ -36,7 +37,13 @@ const messages = [
   {
     id: 'fixture-chat-assistant',
     role: 'assistant',
-    parts: [revenueToolPart],
+    parts: [
+      {
+        type: 'text',
+        text: 'Revenue trend for {% entity kind="profile" id="fixture-creator" /%}.',
+      },
+      revenueToolPart,
+    ],
   },
 ] as const;
 
@@ -47,13 +54,18 @@ export function ChatToolResultRenderFixture() {
       className='min-h-dvh bg-base px-4 py-5 sm:px-5'
       data-testid='chat-tool-result-render-fixture'
     >
-      <div className={CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME}>
-        {messages.map(message => (
-          <div key={message.id} className='pb-4'>
-            <ChatMessage {...message} skipEntrance />
-          </div>
-        ))}
-      </div>
+      <EntityResolutionProvider
+        profileId='fixture-creator'
+        ownProfileLabel='Northstar Records'
+      >
+        <div className={CHAT_MESSAGE_CONTENT_SHELL_CLASSNAME}>
+          {messages.map(message => (
+            <div key={message.id} className='pb-4'>
+              <ChatMessage {...message} skipEntrance />
+            </div>
+          ))}
+        </div>
+      </EntityResolutionProvider>
     </main>
   );
 }

@@ -256,7 +256,7 @@ export function shellSidebarIaStructureFingerprint(): string {
 
 /** Mac / native chat command: match web pen-rail row geometry (JOV-7878, JOV-16959). */
 export const SHELL_SIDEBAR_CHAT_COMMAND_SPEC = {
-  webPenRowClass: 'sidebar-pen-entry sidebar-pen-action',
+  webPenRowClass: 'sidebar-pen-entry sidebar-pen-chat',
   webLabel: 'Chat',
   nativeMaxButtonHeightPx: 48,
   nativeFontSizePt: 16,

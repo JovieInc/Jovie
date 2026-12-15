@@ -77,9 +77,9 @@ describe('summer eve identity workflow', () => {
     };
     const { guard, check } = doc.jobs;
     expect(guard.outputs?.identity).toBe('${{ steps.scope.outputs.identity }}');
-    expect(check.needs).toBe('guard');
+    expect(check.needs).toEqual(['prod-pause', 'guard']);
     expect(check.if).toBe(
-      "${{ always() && needs.guard.outputs.identity == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}"
+      "${{ always() && needs.guard.outputs.identity == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (needs.prod-pause.result == 'skipped' || needs.prod-pause.outputs.skip_prod_http != 'true') }}"
     );
     expect(check.permissions?.['id-token']).toBe('write');
     expect(guard.permissions?.['id-token']).toBeUndefined();

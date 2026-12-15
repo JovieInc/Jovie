@@ -199,6 +199,7 @@ private struct MacApprovalPresentation: View {
                       )
                   }
                   .buttonStyle(.plain)
+                  .disabled(state.isDeciding)
                   .accessibilityAddTraits(card.id == state.selectedID ? .isSelected : [])
                 }
               }

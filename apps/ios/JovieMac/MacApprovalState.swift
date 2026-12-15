@@ -75,8 +75,8 @@ final class MacApprovalPreviewState {
   var selectedIndex: Int? { cards.firstIndex { $0.id == selectedID } }
   var selected: MacApprovalPreviewCard? { selectedIndex.map { cards[$0] } }
   var isDeciding: Bool { decisionTask != nil }
-  var canMovePrevious: Bool { selectedIndex.map { $0 > 0 } ?? false }
-  var canMoveNext: Bool { selectedIndex.map { $0 + 1 < cards.count } ?? false }
+  var canMovePrevious: Bool { !isDeciding && (selectedIndex.map { $0 > 0 } ?? false) }
+  var canMoveNext: Bool { !isDeciding && (selectedIndex.map { $0 + 1 < cards.count } ?? false) }
 
   init(workspace: MobileWorkspaceMode) {
     self.workspace = workspace
@@ -215,12 +215,13 @@ final class MacApprovalPreviewState {
   }
 
   func select(_ id: String) {
-    guard cards.contains(where: { $0.id == id }) else { return }
+    guard !isDeciding, cards.contains(where: { $0.id == id }) else { return }
     selectedID = id
   }
 
   func move(by offset: Int) {
-    guard let selectedIndex, cards.indices.contains(selectedIndex + offset) else { return }
+    guard !isDeciding, let selectedIndex, cards.indices.contains(selectedIndex + offset)
+    else { return }
     selectedID = cards[selectedIndex + offset].id
   }
 }
