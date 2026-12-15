@@ -1,3 +1,4 @@
+# @queue-drift-baseline {"baseline":"scripts/company-guards/model-pin-baseline.json","semantic":"shrink-only","id":"model-pin","check":"company-guards workflow: node .company-ci/guards/plugins/model-pin.mjs (JovieInc/ci canon/MODELS.md; per-file counts can only fall, so two green PRs combine safely)"}
 # Shared company guard suite from JovieInc/ci (canon/COMPANY.md).
 # Pin is bumped by a bot PR; a pin more than 72h behind the newest canon/guard
 # commit fails this check. The bot rewrites these two lines only:

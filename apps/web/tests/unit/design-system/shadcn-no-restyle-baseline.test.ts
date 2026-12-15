@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/design-system/shadcn-no-restyle.baseline.json","semantic":"unreviewed"}
 /**
  * Shrink-only ratchet for shadcn/no-restyle grandfathered call sites.
  * The JSON is the reviewable baseline. This test never writes it.

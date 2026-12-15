@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/lib/eval/assistants-ratchet/baseline-medians.json","semantic":"combine-safe"}
 /** Assistants CI ratchet — types, load, gate (Size Guard compact). */
 import baselineJson from './baseline-medians.json';
 
