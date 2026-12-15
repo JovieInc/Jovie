@@ -18,6 +18,7 @@ import {
   lengthenPageStacks,
   notePageErrors,
 } from './pr-visual-capture-page-errors.mjs';
+import { LIBRARY_WORK_SHARE_CAPTURE_ROUTE } from './pr-visual-work-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 
@@ -32,6 +33,20 @@ const FULL_PATH = LIBRARY_WORK_SHARE_MENU_PATH;
 const SUBMENU_OPEN_MS = 2_000;
 const PHONE_MAX_WIDTH = 640;
 
+const menuItem = (page, label) =>
+  visible(page.getByRole('menuitem', { name: label, exact: true }));
+
+// A menu can dismiss without changing the URL. Sample the open path after the
+// screenshot, without waiting for the menu to reappear or opening it again.
+export async function assertWorkShareStillOpen(page, route) {
+  if (route !== LIBRARY_WORK_SHARE_CAPTURE_ROUTE) return;
+  const shown = await Promise.all(
+    FULL_PATH.map(label => menuItem(page, label).isVisible())
+  );
+  if (!shown.every(Boolean))
+    throw new Error('Share menu changed during screenshot');
+}
+
 export async function prepareLibraryWorkShare(page, surface, title, timeout) {
   const width = page.viewportSize?.()?.width ?? Infinity;
   const phone = width < PHONE_MAX_WIDTH;
@@ -42,8 +57,7 @@ export async function prepareLibraryWorkShare(page, surface, title, timeout) {
     button: 'right',
     timeout,
   });
-  const item = label =>
-    visible(page.getByRole('menuitem', { name: label, exact: true }));
+  const item = label => menuItem(page, label);
   for (const [index, label] of SHARE_PATH.entries()) {
     const trigger = item(label);
     const opens = item(FULL_PATH[index + 1]);

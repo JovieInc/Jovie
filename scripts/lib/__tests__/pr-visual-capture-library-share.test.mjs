@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { hasAppFixtureCaptureState } from '../../../.github/scripts/pr-visual-capture-app-fixtures.mjs';
 import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 import {
+  assertWorkShareStillOpen,
   hasLibraryWorkShareState,
   LIBRARY_WORK_SHARE_MENU_PATH,
   prepareLibraryWorkShare,
@@ -52,6 +53,7 @@ function menuPage({
         events.push(`key:${name}:${key}:${options?.timeout}`);
         if (key === 'ArrowRight') shown.add(children[name]);
       }),
+      isVisible: async () => shown.has(name) && name !== missing,
       scrollIntoViewIfNeeded: async () => {},
       waitFor: async () => {
         if (!shown.has(name) || name === missing)
@@ -74,7 +76,7 @@ function menuPage({
   const surface = {
     getByText: text => locator(text),
   };
-  return { page, surface };
+  return { page, surface, hide: name => shown.delete(name) };
 }
 
 describe('library row Share menu capture', () => {
@@ -116,6 +118,22 @@ describe('library row Share menu capture', () => {
       'key:TikTok:ArrowRight:50',
     ]);
   });
+
+  it.each([390, 1440])(
+    'requires the visible Share path at screenshot time (%ipx)',
+    async width => {
+      const { page, surface, hide } = menuPage({ width });
+      await prepareLibraryWorkShare(page, surface, RELEASE, 50);
+      const actions = [...page.events];
+      await assertWorkShareStillOpen(page, SHARE);
+      hide('Story');
+      await expect(assertWorkShareStillOpen(page, SHARE)).rejects.toThrow(
+        'Share menu changed during screenshot'
+      );
+      await assertWorkShareStillOpen(page, WORK);
+      expect(page.events).toEqual(actions);
+    }
+  );
 
   it('fails when TikTok offers no placements', async () => {
     const { page, surface } = menuPage({ missing: 'Story' });

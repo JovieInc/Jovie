@@ -31,6 +31,7 @@ import { watchDeadInternalRoutes } from './pr-visual-capture-first-party-status.
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { enforceShellGeometryRatchet } from './pr-visual-capture-geometry-ratchet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
+import { assertWorkShareStillOpen } from './pr-visual-capture-library-share.mjs';
 import { CAPTURE_VIEWPORTS as viewports } from './pr-visual-capture-manifest.mjs';
 import {
   assertCaptureResponse,
@@ -409,6 +410,7 @@ try {
           ? { path: outputPath, animations: 'disabled', caret: 'hide' }
           : { path: outputPath, fullPage: true }
       );
+      await assertWorkShareStillOpen(page, route);
       if (page.url() !== observed.finalUrl)
         throw new Error('Capture destination changed during screenshot');
       result.status = 'captured';
@@ -480,20 +482,17 @@ await writeFile(
   join(outDir, 'manifest.json'),
   JSON.stringify(evidenceManifest, null, 2)
 );
-const validation = validateCaptureManifest(evidenceManifest, {
+const { failures } = validateCaptureManifest(evidenceManifest, {
   routes,
   viewportNames: Object.keys(viewports),
 });
-const validationFailures = validation.failures;
-if (validationFailures.length > 0) {
+if (failures.length > 0) {
   await writeFile(
     join(outDir, 'capture-validation.json'),
-    JSON.stringify({ ok: false, failures: validationFailures }, null, 2)
+    JSON.stringify({ ok: false, failures }, null, 2)
   );
   console.error('Visual capture validation failed:');
-  for (const failure of validationFailures) {
-    console.error(`- ${failure}`);
-  }
+  for (const failure of failures) console.error(`- ${failure}`);
   process.exitCode = 1;
 }
 
