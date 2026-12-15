@@ -47,6 +47,10 @@ import {
   validateMergeQueueRepoConfig,
   validateNativeDrainQueueLabelIsolation,
 } from '../merge-queue-guard.mjs';
+import {
+  greenStatuses,
+  liveRequiredContexts,
+} from './fixtures/required-merge-check-contexts.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const LIVE_NATIVE_RULESET_FIXTURE = JSON.parse(
@@ -55,24 +59,6 @@ const LIVE_NATIVE_RULESET_FIXTURE = JSON.parse(
     'utf8'
   )
 );
-
-const liveRequiredContexts = [
-  'PR Ready',
-  'Migration Guard',
-  'Fork PR Gate',
-  'PR Size Guard',
-  'check-vercel-function-size',
-  'Company guards',
-];
-
-const greenStatuses = [
-  { name: 'PR Ready', conclusion: 'SUCCESS' },
-  { name: 'Migration Guard', conclusion: 'SUCCESS' },
-  { name: 'Fork PR Gate', state: 'SUCCESS' },
-  { name: 'PR Size Guard', state: 'SUCCESS' },
-  { name: 'check-vercel-function-size', state: 'SUCCESS' },
-  { name: 'Company guards', state: 'SUCCESS' },
-];
 
 function buildUiFastTrackBody({
   checks = null,

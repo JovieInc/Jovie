@@ -218,17 +218,28 @@ describe('quota deferral retains reconciliation memory across a lost restore', (
         await main({
           argv: ['--file', '--previous', path],
           env: { GH_TOKEN: 'fixture-token' },
-          fetchImpl: async url =>
-            String(url).endsWith('/rate_limit')
-              ? new Response(
-                  JSON.stringify({ resources: { core: { remaining: 0 } } })
-                )
-              : new Response(
-                  kind === 'primary'
-                    ? '{"message":"API rate limit exceeded for installation"}'
-                    : '{}',
-                  { status: 403 }
-                ),
+          fetchImpl: async url => {
+            const target = String(url);
+            if (target.endsWith('/rate_limit')) {
+              return new Response(
+                JSON.stringify({ resources: { core: { remaining: 0 } } })
+              );
+            }
+            if (target.includes('api.github.com/graphql')) {
+              return new Response(
+                JSON.stringify({
+                  data: { repository: { pullRequests: { nodes: [] } } },
+                }),
+                { status: 200 }
+              );
+            }
+            return new Response(
+              kind === 'primary'
+                ? '{"message":"API rate limit exceeded for installation"}'
+                : '{}',
+              { status: 403 }
+            );
+          },
         });
         const saved = JSON.parse(readFileSync(path, 'utf8'));
         expect(saved[fingerprint]).toBe('red');
