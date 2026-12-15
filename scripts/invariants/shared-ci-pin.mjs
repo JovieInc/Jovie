@@ -1,9 +1,9 @@
-// JOV-INV-049: shared JovieInc/ci pins are bot-maintained; drift warns, bump health enforces.
+// JOV-INV-050: shared JovieInc/ci pins are bot-maintained; drift warns, bump health enforces.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const SHARED_CI_PIN_INVARIANT_ID = 'JOV-INV-049';
+export const SHARED_CI_PIN_INVARIANT_ID = 'JOV-INV-050';
 export const SHARED_CI_PIN_SCHEMA = 'jovie-shared-ci-pin/v1';
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Consumer pin drift gate (JOV-INV-049): warn on behind pins, dispatch bump, fail only on stale red bump PRs.
+// Consumer pin drift gate (JOV-INV-050): warn on behind pins, dispatch bump, fail only on stale red bump PRs.
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
