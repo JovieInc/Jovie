@@ -35,14 +35,14 @@ function getAvailablePort() {
   });
 }
 
-function makeFakeDoppler(binDir) {
-  const dopplerPath = path.join(binDir, 'doppler');
+function makeFakeVercel(binDir) {
+  const vercelPath = path.join(binDir, 'vercel');
 
   writeFileSync(
-    dopplerPath,
+    vercelPath,
     `#!/usr/bin/env bash
 set -euo pipefail
-printf '%s\\n' "$@" > "$JOVIE_FAKE_DOPPLER_CAPTURE"
+printf '%s\\n' "$@" > "$JOVIE_FAKE_VERCEL_CAPTURE"
 printf 'Ready in 1ms\\n'
 sleep 1
 `,
@@ -85,11 +85,11 @@ test('dev-web-fast keeps optional unset args behind a non-empty guard', () => {
 test('dev-web-fast starts when eval unset args are populated', async () => {
   const tmp = mkdtempSync(path.join(tmpdir(), 'jovie-dev-web-fast-test-'));
   const binDir = path.join(tmp, 'bin');
-  const capturePath = path.join(tmp, 'doppler-args.txt');
+  const capturePath = path.join(tmp, 'vercel-args.txt');
 
   try {
     mkdirSync(binDir, { recursive: true });
-    makeFakeDoppler(binDir);
+    makeFakeVercel(binDir);
 
     const port = await getAvailablePort();
     const result = spawnSync('bash', [devWebFastScript], {
@@ -106,7 +106,7 @@ test('dev-web-fast starts when eval unset args are populated', async () => {
         JOVIE_DISABLE_REDIS_FOR_EVALS: '1',
         JOVIE_ALLOW_PRODUCTION_UPSTASH: '',
         REDIS_URL: '',
-        JOVIE_FAKE_DOPPLER_CAPTURE: capturePath,
+        JOVIE_FAKE_VERCEL_CAPTURE: capturePath,
       },
       timeout: 10_000,
     });
@@ -117,11 +117,18 @@ test('dev-web-fast starts when eval unset args are populated', async () => {
     assert.match(output, /model provider env disabled for isolated evals/);
     assert.doesNotMatch(output, /ENV_UNSET_ARGS/);
 
-    const dopplerArgs = readFileSync(capturePath, 'utf8').trim().split('\n');
-    assert.ok(dopplerArgs.includes('-u'));
-    assert.ok(dopplerArgs.includes('UPSTASH_REDIS_REST_URL'));
-    assert.ok(dopplerArgs.includes('AI_GATEWAY_API_KEY'));
-    assert.ok(dopplerArgs.includes('pnpm'));
+    const vercelArgs = readFileSync(capturePath, 'utf8').trim().split('\n');
+    assert.deepEqual(vercelArgs.slice(0, 5), [
+      'env',
+      'run',
+      '--environment=development',
+      '--',
+      'env',
+    ]);
+    assert.ok(vercelArgs.includes('-u'));
+    assert.ok(vercelArgs.includes('UPSTASH_REDIS_REST_URL'));
+    assert.ok(vercelArgs.includes('AI_GATEWAY_API_KEY'));
+    assert.ok(vercelArgs.includes('pnpm'));
   } finally {
     rmSync(tmp, { force: true, recursive: true });
   }
@@ -130,11 +137,11 @@ test('dev-web-fast starts when eval unset args are populated', async () => {
 test('dev-web-fast unsets production Upstash by default', async () => {
   const tmp = mkdtempSync(path.join(tmpdir(), 'jovie-dev-web-fast-test-'));
   const binDir = path.join(tmp, 'bin');
-  const capturePath = path.join(tmp, 'doppler-args.txt');
+  const capturePath = path.join(tmp, 'vercel-args.txt');
 
   try {
     mkdirSync(binDir, { recursive: true });
-    makeFakeDoppler(binDir);
+    makeFakeVercel(binDir);
 
     const port = await getAvailablePort();
     const result = spawnSync('bash', [devWebFastScript], {
@@ -151,7 +158,7 @@ test('dev-web-fast unsets production Upstash by default', async () => {
         JOVIE_DISABLE_REDIS_FOR_EVALS: '0',
         JOVIE_ALLOW_PRODUCTION_UPSTASH: '',
         REDIS_URL: '',
-        JOVIE_FAKE_DOPPLER_CAPTURE: capturePath,
+        JOVIE_FAKE_VERCEL_CAPTURE: capturePath,
       },
       timeout: 10_000,
     });
@@ -161,14 +168,14 @@ test('dev-web-fast unsets production Upstash by default', async () => {
     assert.match(output, /in-memory rate limiter and cache/);
     assert.doesNotMatch(output, /ENV_UNSET_ARGS/);
 
-    const dopplerArgs = readFileSync(capturePath, 'utf8').trim().split('\n');
-    assert.ok(dopplerArgs.includes('-u'));
-    assert.ok(dopplerArgs.includes('UPSTASH_REDIS_REST_URL'));
-    assert.ok(dopplerArgs.includes('UPSTASH_REDIS_REST_TOKEN'));
-    assert.ok(!dopplerArgs.includes('AI_GATEWAY_API_KEY'));
-    assert.ok(dopplerArgs.includes('E2E_USE_TEST_AUTH_BYPASS=1'));
-    assert.ok(dopplerArgs.includes('NEXT_PUBLIC_AUTH_MOCK=1'));
-    assert.ok(dopplerArgs.includes('pnpm'));
+    const vercelArgs = readFileSync(capturePath, 'utf8').trim().split('\n');
+    assert.ok(vercelArgs.includes('-u'));
+    assert.ok(vercelArgs.includes('UPSTASH_REDIS_REST_URL'));
+    assert.ok(vercelArgs.includes('UPSTASH_REDIS_REST_TOKEN'));
+    assert.ok(!vercelArgs.includes('AI_GATEWAY_API_KEY'));
+    assert.ok(vercelArgs.includes('E2E_USE_TEST_AUTH_BYPASS=1'));
+    assert.ok(vercelArgs.includes('NEXT_PUBLIC_AUTH_MOCK=1'));
+    assert.ok(vercelArgs.includes('pnpm'));
   } finally {
     rmSync(tmp, { force: true, recursive: true });
   }
@@ -177,11 +184,11 @@ test('dev-web-fast unsets production Upstash by default', async () => {
 test('dev-web-fast can opt in to production Upstash', async () => {
   const tmp = mkdtempSync(path.join(tmpdir(), 'jovie-dev-web-fast-test-'));
   const binDir = path.join(tmp, 'bin');
-  const capturePath = path.join(tmp, 'doppler-args.txt');
+  const capturePath = path.join(tmp, 'vercel-args.txt');
 
   try {
     mkdirSync(binDir, { recursive: true });
-    makeFakeDoppler(binDir);
+    makeFakeVercel(binDir);
 
     const port = await getAvailablePort();
     const result = spawnSync('bash', [devWebFastScript], {
@@ -198,7 +205,7 @@ test('dev-web-fast can opt in to production Upstash', async () => {
         JOVIE_DISABLE_REDIS_FOR_EVALS: '0',
         JOVIE_ALLOW_PRODUCTION_UPSTASH: '1',
         REDIS_URL: '',
-        JOVIE_FAKE_DOPPLER_CAPTURE: capturePath,
+        JOVIE_FAKE_VERCEL_CAPTURE: capturePath,
       },
       timeout: 10_000,
     });
@@ -207,9 +214,9 @@ test('dev-web-fast can opt in to production Upstash', async () => {
     assert.equal(result.status, 0, output);
     assert.match(output, /JOVIE_ALLOW_PRODUCTION_UPSTASH is set/);
 
-    const dopplerArgs = readFileSync(capturePath, 'utf8').trim().split('\n');
-    assert.ok(!dopplerArgs.includes('UPSTASH_REDIS_REST_URL'));
-    assert.ok(dopplerArgs.includes('pnpm'));
+    const vercelArgs = readFileSync(capturePath, 'utf8').trim().split('\n');
+    assert.ok(!vercelArgs.includes('UPSTASH_REDIS_REST_URL'));
+    assert.ok(vercelArgs.includes('pnpm'));
   } finally {
     rmSync(tmp, { force: true, recursive: true });
   }

@@ -12,7 +12,6 @@ export const SANCTIONED_EXEMPTION_BASELINE = [
   // Proof-stat methodology: generated from apps/web/data/proof-stats/registry.json, not an authored recipe.
   '(marketing)/proof/methodology/page.tsx',
   '(marketing)/api-versioning/page.tsx',
-  '(marketing)/compare/page.tsx',
   '(marketing)/alternatives/page.tsx',
   'waitlist/invite/page.tsx',
   '(marketing)/ai/page.tsx',
@@ -22,8 +21,6 @@ export const SANCTIONED_EXEMPTION_BASELINE = [
   '(marketing)/integrations/page.tsx',
   '(marketing)/changelog/page.tsx',
   '(marketing)/changelog/[version]/page.tsx',
-  '(marketing)/demo/video/page.tsx',
-  '(marketing)/demovideo/page.tsx',
   '(marketing)/renders/page.tsx',
   '(marketing)/renders/[state]/page.tsx',
   '(profile-admission)/renders/profile-admission/page.tsx',

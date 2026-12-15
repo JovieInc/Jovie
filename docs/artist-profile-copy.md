@@ -38,7 +38,7 @@ it.
 
 ### Adaptive profile
 
-`Before a drop, a countdown can lead. When the music lands, listening takes
+`Before a launch, a countdown can lead. When the music lands, listening takes
 over. On tour, a nearby show can move up. Support stays close.`
 
 The four product states are Upcoming Release, Release Day, Touring, and Direct

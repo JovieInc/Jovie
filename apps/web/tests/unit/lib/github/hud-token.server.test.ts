@@ -80,7 +80,7 @@ describe('resolveHudGithubToken', () => {
       contents: 'read',
       issues: 'read',
       metadata: 'read',
-      pull_requests: 'read',
+      pull_requests: 'write',
     });
     // Near expiry it refreshes.
     await resolveHudGithubToken(fetchImpl, NOW + 57 * 60_000);

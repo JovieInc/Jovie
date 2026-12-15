@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, memo, Suspense, useMemo } from 'react';
+import { lazy, memo, Suspense, useEffect, useMemo, useRef } from 'react';
 import {
   type ChatToken,
   type EntityKind,
@@ -20,6 +20,37 @@ import { useEntityResolution } from './EntityResolutionProvider';
 const loadChatMarkdown = () =>
   import('./ChatMarkdown').then(module => ({ default: module.ChatMarkdown }));
 const LazyChatMarkdown = lazy(loadChatMarkdown);
+const LazyAssistantMarkdoc = lazy(async () => {
+  const { resolveChatMarkdoc } = await import('@/lib/chat/markdoc');
+
+  function AssistantMarkdoc({
+    content,
+    isStreaming = false,
+  }: AssistantMessageTextProps) {
+    const { markdown, invalidTagCount } = useMemo(
+      () => resolveChatMarkdoc(content, isStreaming),
+      [content, isStreaming]
+    );
+    const warnedContent = useRef<string | undefined>(undefined);
+
+    useEffect(() => {
+      if (
+        !isStreaming &&
+        invalidTagCount > 0 &&
+        warnedContent.current !== content
+      ) {
+        warnedContent.current = content;
+        console.warn('chat.markdoc.invalid_tag', { invalidTagCount });
+      }
+    }, [content, invalidTagCount, isStreaming]);
+
+    return (
+      <PlainAssistantMessageText content={markdown} isStreaming={isStreaming} />
+    );
+  }
+
+  return { default: AssistantMarkdoc };
+});
 
 if (typeof window !== 'undefined') {
   const idle = (
@@ -81,6 +112,35 @@ export function AssistantMessageText({
   isStreaming = false,
 }: AssistantMessageTextProps) {
   const content = rawContent.replace(/\s*\(source:\s*enrichment\)/gi, '');
+  const tagStart = content.indexOf('{%');
+  if (tagStart !== -1) {
+    return (
+      <Suspense
+        fallback={
+          <PlainAssistantMessageText
+            content={content.slice(0, tagStart)}
+            isStreaming={isStreaming}
+          />
+        }
+      >
+        <LazyAssistantMarkdoc content={content} isStreaming={isStreaming} />
+      </Suspense>
+    );
+  }
+  return (
+    <PlainAssistantMessageText
+      content={
+        isStreaming && content.endsWith('{') ? content.slice(0, -1) : content
+      }
+      isStreaming={isStreaming}
+    />
+  );
+}
+
+function PlainAssistantMessageText({
+  content,
+  isStreaming,
+}: AssistantMessageTextProps) {
   const tokens = useMemo(() => parseTokens(content), [content]);
 
   if (tokens.length === 1 && tokens[0]?.type === 'text') {

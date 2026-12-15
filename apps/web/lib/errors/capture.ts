@@ -8,22 +8,30 @@ import { getSentryMode, isSentryInitialized } from '@/lib/sentry/init';
 export function captureErrorInSentry(
   error: Error,
   context: string,
-  extra?: { componentStack?: string | null; digest?: string }
+  extra?: {
+    componentStack?: string | null;
+    digest?: string;
+    errorRef?: string;
+    deploymentSkew?: boolean;
+  }
 ): void {
   const sentryMode = getSentryMode();
   // Check both client-side state tracker and server-side Sentry.getClient()
   const isInitialized = isSentryInitialized() || !!Sentry.getClient();
 
   if (isInitialized) {
+    const { errorRef, deploymentSkew, ...details } = extra ?? {};
     try {
       Sentry.captureException(error, {
         extra: {
-          ...extra,
+          ...details,
           sentryMode,
         },
         tags: {
           errorBoundary: context,
           sentryMode,
+          ...(errorRef ? { error_ref: errorRef } : {}),
+          ...(deploymentSkew ? { deployment_skew: 'true' } : {}),
         },
       });
     } catch (sentryError) {

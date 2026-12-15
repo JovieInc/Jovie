@@ -1,8 +1,8 @@
 {
   "schema": "app-screen-pen-geometry/v1",
   "provenance": {
-    "lockProfile": "jovie-founder-design-studio",
-    "penFile": "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen",
+    "lockProfile": "jovie-canonical",
+    "penFile": "$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen",
     "readAt": "2026-09-27T16:12:53Z",
     "readMethod": "pencil MCP execute: Get(id, visitor, {resolveVariables: true}); read-only, no save, no mutation",
     "readSurface": "live_canvas",

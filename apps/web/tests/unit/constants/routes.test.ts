@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   APP_ROUTES,
   buildLyricsRoute,
+  buildReleaseDownloadsRoute,
   buildReleaseTasksRoute,
   buildSpotifyCatalogConnectionRoute,
   isDemoRoutePath,
@@ -12,6 +13,12 @@ import {
 describe('APP_ROUTES settings', () => {
   it('exposes the canonical settings usage route', () => {
     expect(APP_ROUTES.SETTINGS_USAGE).toBe('/app/settings/usage');
+  });
+
+  it('exposes the notifications settings alias that lands on Account', () => {
+    expect(APP_ROUTES.SETTINGS_NOTIFICATIONS).toBe(
+      '/app/settings/notifications'
+    );
   });
 
   it('exposes Chats as the canonical chat index route', () => {
@@ -66,7 +73,7 @@ describe('buildReleaseTasksRoute', () => {
 describe('Spotify catalog connection route', () => {
   it('builds the releases route that opens Spotify catalog connection', () => {
     expect(buildSpotifyCatalogConnectionRoute()).toBe(
-      '/app/dashboard/releases?connect=spotify'
+      '/app/library?view=releases&connect=spotify'
     );
   });
 
@@ -113,4 +120,10 @@ describe('isDemoRoutePath', () => {
     expect(isDemoRoutePath('/onboarding')).toBe(false);
     expect(isDemoRoutePath(null)).toBe(false);
   });
+});
+
+it('links directly to the release downloads workspace', () => {
+  expect(buildReleaseDownloadsRoute('release one')).toBe(
+    '/app/dashboard/releases/release%20one/downloads'
+  );
 });

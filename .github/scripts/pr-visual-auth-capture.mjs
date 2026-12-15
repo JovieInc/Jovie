@@ -1,4 +1,20 @@
+import { BILLING_SUCCESS_CAPTURE_ROUTE } from './pr-visual-capture-billing-success.mjs';
+import { ONBOARDING_CHECKOUT_CAPTURE_ROUTE } from './pr-visual-capture-onboarding.mjs';
+
+export const COMPONENT_CHECKER_CAPTURE_ROUTE =
+  '/exp/component-checker?id=marketing-hero';
+
+export function captureFixturePersona(route) {
+  if (route === COMPONENT_CHECKER_CAPTURE_ROUTE) return 'admin';
+  return route.startsWith('/app/') ||
+    route === BILLING_SUCCESS_CAPTURE_ROUTE ||
+    route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE
+    ? 'creator-ready'
+    : null;
+}
+
 export const AUTH_CAPTURE_ROUTES = [
+  ['apps/web/lib/sections/registry.ts', COMPONENT_CHECKER_CAPTURE_ROUTE],
   ['apps/web/app/(auth)/auth/native-return/page.tsx', '/auth/native-return'],
   ['apps/web/app/(auth)/auth/ios/complete/page.tsx', '/auth/native-return'],
   [
@@ -23,6 +39,13 @@ const HEADINGS = {
   '/mobile-auth-return': 'Start Again In The App',
 };
 export async function assertAuthCapture(page, route, timeout, actions, result) {
+  if (route === COMPONENT_CHECKER_CAPTURE_ROUTE) {
+    actions.push('assert-component-checker-preview');
+    await page
+      .getByTestId('component-checker-canvas')
+      .waitFor({ state: 'visible', timeout });
+    return;
+  }
   if (!Object.hasOwn(HEADINGS, route)) return;
   actions.push('assert-auth-surface');
   await page

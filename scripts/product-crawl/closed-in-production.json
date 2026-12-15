@@ -4,7 +4,7 @@
     {
       "prefix": "/demo",
       "exact": true,
-      "reason": "internal demo index, noindex; /demo/video stays public"
+      "reason": "internal demo index, noindex"
     },
     {
       "prefix": "/demo/audience",

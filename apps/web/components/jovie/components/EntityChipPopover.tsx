@@ -316,7 +316,11 @@ export function EntityChipPopover({
           {entity || sourceFact || pending ? (
             children
           ) : (
-            <EntityChip data={{ kind, id, label }} variant='transcript' />
+            <EntityChip
+              data={{ kind, id, label }}
+              variant='transcript'
+              state='unavailable'
+            />
           )}
         </PlainButton>
       </Trigger>

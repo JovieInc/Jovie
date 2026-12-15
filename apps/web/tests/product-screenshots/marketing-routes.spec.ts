@@ -216,7 +216,6 @@ test.describe('Marketing auth-entry prefetch boundary', () => {
     '/smart-links',
     '/launch',
     '/instant-merch',
-    '/waitlist/invite',
   ]) {
     test(`auth-entry waits for visitor intent on ${route}`, async ({
       page,
@@ -247,9 +246,7 @@ test.describe('Marketing auth-entry prefetch boundary', () => {
         }
       });
       await page.setViewportSize(
-        ['/artist-profiles', '/instant-merch', '/waitlist/invite'].includes(
-          route
-        )
+        ['/artist-profiles', '/instant-merch'].includes(route)
           ? { width: 390, height: 844 }
           : { width: 1440, height: 900 }
       );
@@ -296,7 +293,7 @@ test.describe('Public footer incremental content stability', () => {
       });
       try {
         const page = await context.newPage();
-        await page.goto('/demo/video', { waitUntil: 'load' });
+        await page.goto('/values', { waitUntil: 'load' });
         const footer = page.getByTestId('marketing-footer');
         const originalTop = (await footer.boundingBox())?.y;
         expect(originalTop).toBeDefined();

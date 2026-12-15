@@ -35,7 +35,8 @@ describe('summer eve identity workflow', () => {
     ]);
     expect(on.pull_request).not.toHaveProperty('paths');
     expect(on.pull_request).not.toHaveProperty('paths-ignore');
-    expect(cronGapMinutes(on).max).toBeLessThanOrEqual(60);
+    expect(on.schedule).toEqual([{ cron: '17 7 * * *' }]);
+    expect(cronGapMinutes(on).max).toBe(24 * 60);
     expect(workflow).toContain(
       'controller-hop-exception: jovie-controller-hop/v1'
     );
@@ -77,9 +78,9 @@ describe('summer eve identity workflow', () => {
     };
     const { guard, check } = doc.jobs;
     expect(guard.outputs?.identity).toBe('${{ steps.scope.outputs.identity }}');
-    expect(check.needs).toBe('guard');
+    expect(check.needs).toEqual(['prod-pause', 'guard']);
     expect(check.if).toBe(
-      "${{ always() && needs.guard.outputs.identity == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}"
+      "${{ always() && needs.guard.outputs.identity == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.prod-pause.result == 'success' && needs.prod-pause.outputs.skip_prod_http == 'false' }}"
     );
     expect(check.permissions?.['id-token']).toBe('write');
     expect(guard.permissions?.['id-token']).toBeUndefined();

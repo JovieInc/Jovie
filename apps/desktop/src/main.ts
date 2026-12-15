@@ -93,6 +93,7 @@ import {
   type ReadinessSender,
 } from './desktop-launch-readiness';
 import { installDesktopCspWatchdog } from './desktop-csp-watchdog';
+import { installStagingAccess } from './staging-access';
 import {
   parseDesktopNotificationRequest,
   resolveDesktopNotificationClickAction,
@@ -114,6 +115,7 @@ import {
 import {
   decideHudBuildReload,
   fetchHudBuildFingerprint,
+  startWebBuildWatch,
   isHudRoutePath,
   isWebBuildReloadPath,
   SESSION_WORK_PROBE,
@@ -250,7 +252,6 @@ const MAX_HOSTED_LOAD_RETRIES = APP_ENV === 'local' ? 3 : 1;
 const HOSTED_LOAD_RETRY_DELAY_MS = APP_ENV === 'local' ? 2_000 : 0;
 const { bootMs: RENDERER_BOOT_WATCHDOG_MS, loadMs: RENDERER_LOAD_WATCHDOG_MS } =
   rendererWatchdogMs(APP_ENV);
-const HUD_BUILD_INFO_POLL_INTERVAL_MS = 60 * 1000;
 const APP_ICON_FILENAME = 'icon.png';
 const APP_ICON_PATH = path.join(__dirname, '..', 'assets', APP_ICON_FILENAME);
 const APP_ICON_AVAILABLE = fs.existsSync(APP_ICON_PATH);
@@ -2486,6 +2487,8 @@ function createWindow(initialUrl = APP_ENTRY_URL): BrowserWindow {
     report: reportDesktopSecurityEvent,
   });
 
+  installStagingAccess(win.webContents.session, APP_ORIGIN);
+
   // Visibility safety net (JOV-3835): if `ready-to-show` never fires — e.g. a
   // signed-out initial navigation redirects to /signin, the in-window nav is
   // aborted to about:blank, and the separate auth-handoff window fails to
@@ -2947,15 +2950,11 @@ function requestAutomaticWebBuildCheck(): void {
 }
 
 function scheduleHudBuildAutoReload(): void {
-  requestAutomaticWebBuildCheck();
-
-  const interval = setInterval(() => {
-    requestAutomaticWebBuildCheck();
-  }, HUD_BUILD_INFO_POLL_INTERVAL_MS);
-
-  interval.unref?.();
-  powerMonitor.on('resume', () => {
-    requestAutomaticWebBuildCheck();
+  startWebBuildWatch(session.defaultSession.webRequest, APP_ORIGIN, {
+    power: powerMonitor,
+    pending: webBuildReloadPending,
+    reload: reloadIdleWindowsForWebBuildChange,
+    check: requestAutomaticWebBuildCheck,
   });
 }
 

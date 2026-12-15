@@ -2,7 +2,6 @@
 
 import { RailToggleButton } from '@/components/atoms/RailToggleButton';
 import { useSidebar } from '@/components/shell/SidebarContext';
-import { SIDEBAR_KEYBOARD_SHORTCUT_BARE } from '@/hooks/useSidebarKeyboardShortcut';
 
 interface SidebarCollapseButtonProps {
   readonly className?: string;
@@ -37,7 +36,6 @@ export function SidebarCollapseButton({
       openLabel={isPreview ? 'Pin sidebar' : 'Collapse sidebar'}
       closedLabel='Expand sidebar'
       onToggle={toggleSidebar}
-      shortcut={SIDEBAR_KEYBOARD_SHORTCUT_BARE}
       className={className}
       iconClassName={iconClassName}
       dataTestId='sidebar-rail-toggle'

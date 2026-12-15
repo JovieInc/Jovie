@@ -30,8 +30,9 @@ import type { LibraryMerchCard } from '@/lib/merch/types';
 import { useReleasesQuery } from '@/lib/queries/useReleasesQuery';
 import type { TeleprompterTakeSummary } from '@/lib/teleprompter/takes/contract';
 import type { PublicVideoListItem } from '@/lib/youtube-library/queries';
+import { ReleaseTableSkeleton } from '../../releases/loading';
 import { primaryProviderKeys, providerConfig } from './config';
-import { ReleaseTableSkeleton } from './loading';
+import { ReleasesClientBoundary } from './ReleasesClientBoundary';
 
 export type ReleaseCatalogView = 'list' | 'assets';
 
@@ -243,16 +244,18 @@ export function ReleaseCatalogPageClient({
   }
 
   return (
-    <ShellReleasesView
-      releases={releases ?? []}
-      providerConfig={providerConfig}
-      primaryProviders={primaryProviderKeys}
-      artistName={spotifyArtistName ?? appleMusicArtistName ?? null}
-      allowArtworkDownloads={allowArtworkDownloads}
-      spotifyConnected={spotifyConnected}
-      appleMusicConnected={appleMusicConnected}
-      initialImporting={spotifyImportStatus === 'importing'}
-      initialTotalCount={spotifyImportTotal}
-    />
+    <ReleasesClientBoundary>
+      <ShellReleasesView
+        releases={releases ?? []}
+        providerConfig={providerConfig}
+        primaryProviders={primaryProviderKeys}
+        artistName={spotifyArtistName ?? appleMusicArtistName ?? null}
+        allowArtworkDownloads={allowArtworkDownloads}
+        spotifyConnected={spotifyConnected}
+        appleMusicConnected={appleMusicConnected}
+        initialImporting={spotifyImportStatus === 'importing'}
+        initialTotalCount={spotifyImportTotal}
+      />
+    </ReleasesClientBoundary>
   );
 }

@@ -208,7 +208,7 @@ describe('ReleaseAudioAssetPanel', () => {
       url: 'https://cdn.example.com/uploaded.mp3',
       pathname: 'library/audio/uploaded.mp3',
     });
-    const fetchMock = vi.fn().mockResolvedValue(
+    const fetchMock = vi.fn().mockResolvedValueOnce(
       new Response(
         JSON.stringify({
           success: true,
@@ -216,6 +216,9 @@ describe('ReleaseAudioAssetPanel', () => {
         }),
         { status: 200 }
       )
+    );
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(Response.json({ snippet: null }))
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -234,16 +237,18 @@ describe('ReleaseAudioAssetPanel', () => {
       },
     });
 
-    await waitFor(() => {
-      expect(screen.getByTestId('release-audio-ready')).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByTestId('audio-waveform-editor')
+    ).toBeInTheDocument();
     expect(blobUploadMock).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/library/audio/confirm',
       expect.objectContaining({ method: 'POST' })
     );
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/library/audio/snippet?releaseId=release-1&previewUrl=https%3A%2F%2Fcdn.example.com%2Fuploaded.mp3'
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/library/audio/snippet?releaseId=release-1&previewUrl=https%3A%2F%2Fcdn.example.com%2Fuploaded.mp3'
+      )
     );
   });
 

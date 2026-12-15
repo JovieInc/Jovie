@@ -1,4 +1,6 @@
-// Narrow design-sync entry: the homepage surface only.
+// Narrow design-sync entry: legacy converter bundle (not the live `/` route).
+// Live homepage renders HomepageStoryHero via HomepageSpecSections; this entry
+// still exports older preview components until design-sync is retired (DSC-20).
 // Scoped to what apps/web/app/(home)/page.tsx composes so the converter bundles
 // ONLY these sections. Lazy shims (HomepageWorkspaceSectionLazy,
 // HomepageArtistProfilesCarouselLazy, FridayRhythmSectionLazy) are resolved here

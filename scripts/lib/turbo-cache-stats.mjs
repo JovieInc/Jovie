@@ -14,6 +14,26 @@ const BACKEND_RE = /turbo-cache: backend=(\S+)(?: role=(\S+))?/;
 const REMOTE_DISABLED_RE = /Remote caching disabled/;
 
 /**
+ * GitHub Actions prints the composite shell with `set -x`, so job logs often
+ * contain literal `echo "turbo-cache: backend=legacy …"` lines before the
+ * real probe output. Use the last non-echo match.
+ * @param {string} log
+ * @returns {{ backend: string | null, role: string | null }}
+ */
+export function parseTurboCacheBackend(log) {
+  let backend = null;
+  let role = null;
+  for (const line of String(log ?? '').split('\n')) {
+    if (line.includes('echo ') && line.includes('turbo-cache:')) continue;
+    const match = BACKEND_RE.exec(line);
+    if (!match) continue;
+    backend = match[1];
+    role = match[2] ?? null;
+  }
+  return { backend, role };
+}
+
+/**
  * @param {string} log one job's plain-text log
  * @returns {{ backend: string | null, role: string | null, remoteDisabled: boolean, turboRuns: number, tasksCached: number, tasksTotal: number }}
  */
@@ -26,10 +46,10 @@ export function parseTurboCacheLog(log) {
     tasksTotal += Number(match[2]);
     turboRuns += 1;
   }
-  const backend = BACKEND_RE.exec(String(log ?? ''));
+  const { backend, role } = parseTurboCacheBackend(log);
   return {
-    backend: backend ? backend[1] : null,
-    role: backend && backend[2] ? backend[2] : null,
+    backend,
+    role,
     remoteDisabled: REMOTE_DISABLED_RE.test(String(log ?? '')),
     turboRuns,
     tasksCached,

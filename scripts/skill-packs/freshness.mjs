@@ -35,7 +35,7 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from '../lib/child-process.mjs';
 import { runCatalogDiscovery, summarizeCatalogs } from './catalog.mjs';
 import { updatePins, validatePackPins } from './pins.mjs';
-import { scanUpstreamDelta } from './risk.mjs';
+import { scanPromptInjectionAdvisories, scanUpstreamDelta } from './risk.mjs';
 
 export { updatePins } from './pins.mjs';
 
@@ -327,6 +327,8 @@ export async function runFreshness({
           continue;
         }
         const risks = scanUpstreamDelta(baseTree, theirsTree);
+        const advisories = scanPromptInjectionAdvisories(baseTree, theirsTree);
+        if (advisories.length) record.promptInjectionAdvisories = advisories;
         if (plan.conflicts.length) {
           record.status = 'conflict';
           record.conflicts = plan.conflicts;

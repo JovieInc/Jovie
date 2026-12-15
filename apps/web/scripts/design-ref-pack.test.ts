@@ -148,7 +148,7 @@ describe('design reference packs', () => {
         path,
         sha256: createHash('sha256').update(bytes).digest('hex'),
         nodeId: 'cukwe',
-        penFile: 'Jovie Design Studio — canonical.lib.pen',
+        penFile: 'jovie-homepage-live.pen',
         certScreen: 'landing/homepage',
       });
       expect(after.packId).not.toBe(before.packId);

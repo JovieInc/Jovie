@@ -90,6 +90,25 @@ describe('HeaderSearchSurfaceFromContext', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Closed');
   });
 
+  it('shows the compact tooltip without a shortcut while keeping shortcut metadata', async () => {
+    render(
+      <HeaderActionsProvider>
+        <HeaderSearchSurfaceFromContext compact />
+      </HeaderActionsProvider>
+    );
+
+    await userEvent.tab();
+    expect(
+      screen.getByRole('button', { name: 'Search Jovie' })
+    ).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Search Jovie'
+    );
+    expect(
+      document.querySelector('[data-slot="shell-tooltip-content"] kbd')
+    ).toBeNull();
+  });
+
   it('renders the compact rail trigger on the shared header icon-button box', () => {
     render(
       <HeaderActionsProvider>

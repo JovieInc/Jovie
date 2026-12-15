@@ -68,7 +68,7 @@ Mark each row **Approved / Rejected / Revised** in Linear when Tim decides. Do n
 
 | ID | Decision | Proposed default | Owner | Status |
 | --- | --- | --- | --- | --- |
-| **D1** | Revenue-share split | **Artist 70% / Platform 30%** of net machine-access revenue attributed to that artist after Cloudflare MoR fees and any payment-rail costs. “Artist-majority” preserved; exact % is Tim’s call. | Tim | **Pending** |
+| **D1** | Revenue-share split | Tim called for pressure-testing the income share and consulting the YC agent on December 6, 2026 ([JOV-16915](https://linear.app/jovie/issue/JOV-16915)). | Tim | **Undecided** pending pressure-testing and YC-agent input |
 | **D2** | Opt-in model | Charging AI crawlers against an artist’s pages requires **explicit artist opt-in**. **Default OFF.** Clear copy that some AI services may then not access (or fully index) their content when they refuse to pay. | Tim | **Pending** |
 | **D3** | Payout floor + cadence | **Monthly** payout run; **$10.00 USD minimum** accrued balance; unpaid remainder rolls forward. Payouts only via **Stripe Connect Express** with `payoutsEnabled`. | Tim | **Pending** |
 | **D4** | Stablecoin / x402 (P2) | Platform **redeems USDC (or other stablecoin) to fiat** in treasury; artists are **always paid fiat** via Connect. No artist crypto wallets, gas, or tax-of-crypto handling in product. | Tim | **Pending** |
@@ -118,7 +118,7 @@ Canonical constants: `apps/web/lib/monetization/machine-access-payout-policy.ts`
 **Title:** Share AI Access Revenue  
 
 **Description:**  
-Optional opt-in (off by default). When on, Jovie may charge approved AI crawlers for automated access to your public profile and related pages, and share a majority of the net proceeds with you. Some AI services may reduce or stop accessing your content if they do not pay. You can turn this off anytime. Payouts are monthly in USD via Stripe Connect once your balance reaches $10.
+Optional opt-in (off by default). When on, Jovie may charge approved AI crawlers for automated access to your public profile and related pages, and share a portion of the net proceeds with you. Some AI services may reduce or stop accessing your content if they do not pay. You can turn this off anytime. Payouts are monthly in USD via Stripe Connect once your balance reaches $10.
 
 **Confirm dialog (opt-in):**  
 By turning this on, you authorize Jovie to (1) apply machine-access charges to automated requests for your opted-in content, (2) attribute those charges to your profile, and (3) pay you your revenue share under Jovie’s Machine-Access Revenue Share terms. You understand that charging may reduce free AI crawler access to your content.

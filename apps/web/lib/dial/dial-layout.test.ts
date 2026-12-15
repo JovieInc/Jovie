@@ -16,6 +16,10 @@ describe('rowLayout', () => {
   it('puts the docked row at the center, hidden behind the button', () => {
     expect(rowLayout(0)).toEqual({ y: 0, scale: 1, opacity: 0 });
   });
+  it('keeps the centered option visible in the separate picker', () => {
+    expect(rowLayout(0, false)).toEqual({ y: 0, scale: 1, opacity: 1 });
+    expect(rowLayout(1, false)).toEqual(rowLayout(1));
+  });
   it('places adjacent rows one step away at the resting opacity', () => {
     expect(rowLayout(1)).toEqual({ y: ROW_STEP_PX, scale: 1, opacity: 0.78 });
     expect(rowLayout(-1)).toEqual({

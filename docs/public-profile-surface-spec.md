@@ -127,7 +127,15 @@ copy and notify. Do not invent a second empty-state or Alerts story here.
 ### 2.4 Active State Determination
 
 Active destination is `resolvePublicProfileActiveDestination()` in
-`apps/web/lib/profile/route-config.ts`. Both shells must consume it.
+`apps/web/lib/profile/route-config.ts`. Both shells must consume it. The
+canonical request route (profile pathname and any supported mode query) supplies
+the initial mode. Render `aria-current="page"` on the active navigation item on
+first paint, including Home on a bare profile pathname, before hydration.
+
+Review changes to either shell by checking the active button on a fresh
+document and after refresh at compact and wide widths. The Golden Path live
+canonical profile navigation check certifies this as
+`profile/nav-survives-refresh`.
 
 - `tour` stays Events even when no dates exist.
 - `about` selects About.

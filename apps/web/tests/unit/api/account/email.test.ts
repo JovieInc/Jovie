@@ -21,11 +21,25 @@ vi.mock('drizzle-orm', () => ({
   eq: vi.fn(),
 }));
 
+vi.mock('@/lib/auth/request-session', () => ({
+  getRequestSession: vi.fn(async () => ({
+    user: {
+      id: 'ba_user_123',
+      email: 'artist@example.com',
+      emailVerified: true,
+      name: 'Artist',
+    },
+    session: { id: 'sess_123' },
+  })),
+}));
+
 vi.mock('@/lib/auth/session', () => ({
   withDbSession: vi.fn(
     async (callback: (userId: string) => Promise<Response>) =>
       callback('user_123')
   ),
+  isUnauthorizedSessionError: (error: unknown) =>
+    error instanceof Error && error.name === 'UnauthorizedSessionError',
 }));
 
 vi.mock('@/lib/rate-limit', () => ({

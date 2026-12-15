@@ -11,7 +11,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TableFilterDropdown } from './TableFilterDropdown';
 
 describe('TableFilterDropdown', () => {
@@ -181,5 +181,28 @@ describe('TableFilterDropdown keyboard focus', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+describe('TableFilterDropdown accessibility', () => {
+  it('has no axe violations on the toolbar trigger', async () => {
+    const { container } = render(
+      <TooltipProvider>
+        <TableFilterDropdown
+          iconOnly={false}
+          categories={[
+            {
+              id: 'status',
+              label: 'Status',
+              iconName: 'Hash',
+              options: [{ id: 'todo', label: 'Todo' }],
+              selectedIds: [],
+              onToggle: vi.fn(),
+            },
+          ]}
+        />
+      </TooltipProvider>
+    );
+    await expectNoA11yViolations(container);
   });
 });

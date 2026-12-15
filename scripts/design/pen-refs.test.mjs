@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import {
   exitCodeForPenRefsResult,
   formatPenRefs,
+  includesHomepagePenCustodyContext,
   main,
   resolvePenRefs,
 } from './pen-refs.mjs';
@@ -92,7 +93,11 @@ test('changed home source resolves the locked, hash-verified still', () => {
   assert.equal(gate.locked, true);
   assert.equal(gate.stills[0].ok, true);
   assert.ok(r.refs.some(x => x.kind === 'golden-path' && x.nodeId === 'cukwe'));
-  assert.match(formatPenRefs(r), /Optional: open stills/);
+  assert.equal(includesHomepagePenCustodyContext(r), true);
+  const text = formatPenRefs(r);
+  assert.match(text, /Optional: open stills/);
+  assert.match(text, /jovie-homepage-live\.pen/);
+  assert.match(text, /\bcukwe\b/);
 });
 
 test('an edited still fails closed as broken', () => {

@@ -121,9 +121,9 @@ is owned by the lanes fix loop, not this monitor.
 
 ## Synthetic Monitoring
 
-The `synthetic-monitoring.yml` workflow runs production canaries against jov.ie at `17 */6 * * *` UTC plus manual dispatch.
+The `synthetic-monitoring.yml` workflow is available via manual dispatch while its JOV-16969 production schedule and scheduled heartbeat checks are paused.
 
-JOV-6813's dead-man check runs in the existing Automation Liveness backstop
+When scheduled monitoring is active, JOV-6813's dead-man check runs in the existing Automation Liveness backstop
 (about every 25 minutes, driven by Production Continuity Guard; no new cron).
 It reads scheduled `main` runs and the **Production Synthetic Tests** job for
 the current attempt. A missed heartbeat after seven hours (six-hour interval
@@ -165,6 +165,11 @@ active, green-source Auto-Ready undrafts a draft only after
 PR Ready + required checks are SUCCESS and mergeability is CLEAN, and
 The finishing agent requests native Merge when ready against the exact head.
 An unchanged `ready_for_review` event never launches another CI flight.
+
+The Product Lane Receipt job checks that the intake receipt and the locally
+recorded job results name the same Actions SHA, run ID, and run attempt before
+evaluating the lane results. This is defense in depth on top of the same-run
+artifact download, not a response to an observed cross-run mix-up.
 
 <!-- ci-harness:start -->
 ## CI Agent Harness
@@ -222,7 +227,7 @@ Source `PR Ready` may require only `source-pr`/`both` jobs below. Merge-group `P
 | `Storybook Surface Matrix (combined)` | merge-group | combined-integration | `pnpm --filter @jovie/web exec playwright test tests/e2e/storybook-elevation.spec.ts tests/e2e/storybook-input.spec.ts --config=playwright.config.storybook.ts --project=chromium` |
 | `iOS Fast Unit + Coverage (combined)` | merge-group | combined-integration | `pnpm run ios:lint && bash apps/ios/scripts/run-unit-tests.sh && bash apps/ios/scripts/check_coverage.sh` |
 | `Mac Build + Test (combined)` | merge-group | combined-integration | `pnpm run macos:test && pnpm run macos:build && pnpm --filter @jovie/desktop run typecheck && pnpm --filter @jovie/desktop run test` |
-| `Cross-Product Integration (combined)` | merge-group | combined-integration | `pnpm --filter @jovie/auth-routing test && pnpm --filter @jovie/action-contracts test && pnpm --filter @jovie/audio-contracts test && pnpm --filter @jovie/release-channel-contracts test` |
+| `Cross-Product Integration (combined)` | merge-group | combined-integration | `pnpm --filter @jovie/auth-routing test && pnpm --filter @jovie/action-contracts test && pnpm --filter @jovie/audio-contracts test && pnpm --filter @jovie/release-channel-contracts test && pnpm --filter @jovie/preflight test` |
 | `Promptfoo Evals (deterministic)` | merge-group | combined-integration | `pnpm run evals` |
 | `Golden Eval Set (deterministic)` | merge-group | combined-integration | `pnpm run evals:golden` |
 | `Lighthouse (dashboard gate)` | merge-group | combined-integration | `pnpm --filter=@jovie/web run test:lighthouse:dashboard:pr` |

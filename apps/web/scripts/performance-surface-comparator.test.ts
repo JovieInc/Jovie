@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { selectInteractionHotPaths } from './performance-interaction-manifest';
 import { buildInteractionLatencyReport } from './performance-interaction-report';
 import {
@@ -26,7 +26,15 @@ const at = (minute: number) => new Date(epoch + minute * 60_000).toISOString();
 const now = epoch + 50 * 60_000;
 const candidateHead = 'c'.repeat(40);
 const directories: string[] = [];
+function stubGitConfig(globalConfig: string) {
+  for (const key of Object.keys(process.env))
+    if (key.startsWith('GIT_')) vi.stubEnv(key, undefined);
+  vi.stubEnv('GIT_CONFIG_GLOBAL', globalConfig);
+  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+}
+
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const path of directories.splice(0))
     rmSync(path, { recursive: true, force: true });
 });
@@ -95,18 +103,14 @@ const candidate = (
   profiles.map(p =>
     run(p, `${prefix}-${p.platform}`, head, minute, feedback, usable)
   );
-
-function compare(
+const compare = (
   baseline: TrustedSurfaceBaseline,
   runs = candidate(),
   head = candidateHead,
   checkedAt = now
-) {
-  return compareSurfaceMeasurements(baseline, runs, head, checkedAt);
-}
-
-function controlCohort(head: string, minutes: number[], lastFeedback = 40) {
-  return profiles.flatMap(p =>
+) => compareSurfaceMeasurements(baseline, runs, head, checkedAt);
+const controlCohort = (head: string, minutes: number[], lastFeedback = 40) =>
+  profiles.flatMap(p =>
     minutes.map((minute, index) =>
       run(
         p,
@@ -117,7 +121,6 @@ function controlCohort(head: string, minutes: number[], lastFeedback = 40) {
       )
     )
   );
-}
 
 function withFeedbackNoise(
   bundle: SurfaceBaselineBundle,
@@ -151,6 +154,9 @@ function fixture(
 ) {
   const root = mkdtempSync(join(tmpdir(), 'jovie-surface-'));
   directories.push(root);
+  const emptyConfig = join(root, 'empty.gitconfig');
+  writeFileSync(emptyConfig, '');
+  stubGitConfig(emptyConfig);
   const git = (...args: string[]) =>
     execFileSync('git', args, {
       cwd: root,
@@ -216,7 +222,7 @@ function fixture(
 }
 
 describe('trusted surface regression comparator', () => {
-  it('fails a regression below every absolute ceiling using existing report samples', () => {
+  it('compares regressions, improvements, and missing surfaces', () => {
     const f = fixture();
     const runs = candidate(candidateHead, 45, 150);
     expect(
@@ -231,13 +237,14 @@ describe('trusted surface regression comparator', () => {
       status: 'fail',
       reasons: [expect.stringContaining('regression:')],
     });
-  });
-
-  it('accepts legitimate improvement independently on desktop, phone, and native', () => {
-    const f = fixture();
     expect(compare(f.load(), candidate(candidateHead, 35, 120)).status).toBe(
       'pass'
     );
+    expect(compare(f.load(), candidate().slice(0, 1))).toMatchObject({
+      status: 'fail',
+      reasons: [expect.stringContaining('missing required surfaces')],
+    });
+    expect(compare(f.load(), []).status).toBe('fail');
   });
 
   it.each([
@@ -270,15 +277,6 @@ describe('trusted surface regression comparator', () => {
     expect(compare(f.load(), runs).status).toBe('fail');
   });
 
-  it('does not let a missing slower phone surface disappear', () => {
-    const f = fixture();
-    expect(compare(f.load(), candidate().slice(0, 1))).toMatchObject({
-      status: 'fail',
-      reasons: [expect.stringContaining('missing required surfaces')],
-    });
-    expect(compare(f.load(), []).status).toBe('fail');
-  });
-
   it('keeps a failed first attempt failed when its retry passes', () => {
     const f = fixture();
     const runs = candidate();
@@ -308,7 +306,7 @@ describe('trusted surface regression comparator', () => {
     });
   });
 
-  it('rejects incomplete, nonfinite, duplicate, or truncated samples', () => {
+  it('rejects malformed, stale, future, and wrong-head evidence', () => {
     const f = fixture();
     const baseline = f.load();
     const samples = candidate()[0]!.samples;
@@ -329,11 +327,6 @@ describe('trusted surface regression comparator', () => {
         ]).status
       ).toBe('fail');
     }
-  });
-
-  it('fails stale candidate, baseline, controls, future evidence, and wrong heads', () => {
-    const f = fixture();
-    const baseline = f.load();
     expect(
       compare(baseline, candidate(), candidateHead, epoch + 120 * 60_000).status
     ).toBe('fail');
@@ -391,13 +384,9 @@ describe('trusted surface regression comparator', () => {
     }
   );
 
-  it('rejects candidate-created baseline handles', () => {
-    const f = fixture();
-    expect(compare({ provenance: f.trust }).status).toBe('fail');
-  });
-
   it('ignores checkout policy edits and candidate-supplied ceilings or history', () => {
     const f = fixture();
+    expect(compare({ provenance: f.trust }).status).toBe('fail');
     writeFileSync(
       join(f.root, 'baseline.json'),
       '{"policy":"replaced by candidate"}'
@@ -420,8 +409,29 @@ describe('trusted surface regression comparator', () => {
     ).toBe('fail');
   });
 
-  it('rejects tampered digests, source refs, repository identity, and unreachable heads', () => {
+  it('rejects tampered evidence and rewritten repository origins', () => {
+    const ambientRoot = mkdtempSync(
+      join(tmpdir(), 'jovie-surface-git-config-')
+    );
+    directories.push(ambientRoot);
+    const ambientConfig = join(ambientRoot, 'ambient.gitconfig');
+    writeFileSync(
+      ambientConfig,
+      '[url "https://rewritten.invalid/"]\n\tinsteadOf = https://github.com/\n'
+    );
+    stubGitConfig(ambientConfig);
     const f = fixture();
+    expect(f.load().provenance.repository).toBe('JovieInc/Jovie');
+    const ref = 'refs/remotes/origin/release/2026-10';
+    f.git('update-ref', ref, f.trust.commit);
+    expect(
+      loadTrustedSurfaceBaseline(f.root, { ...f.trust, ref }, now).provenance
+        .commit
+    ).toBe(f.trust.commit);
+    vi.stubEnv('GIT_CONFIG_GLOBAL', ambientConfig);
+    expect(f.load).toThrow('repository provenance mismatch');
+    vi.stubEnv('GIT_CONFIG_GLOBAL', join(f.root, 'empty.gitconfig'));
+    expect(f.load().provenance.repository).toBe('JovieInc/Jovie');
     for (const override of [
       { digest: '0'.repeat(64) },
       { commit: f.head },
@@ -445,16 +455,6 @@ describe('trusted surface regression comparator', () => {
       history: [{ parentDigest: null, runs: candidate() }],
     }));
     expect(untrustedHead.load).toThrow();
-  });
-
-  it('loads release evidence only at the pinned release commit', () => {
-    const f = fixture();
-    const ref = 'refs/remotes/origin/release/2026-10';
-    f.git('update-ref', ref, f.trust.commit);
-    expect(
-      loadTrustedSurfaceBaseline(f.root, { ...f.trust, ref }, now).provenance
-        .commit
-    ).toBe(f.trust.commit);
   });
 
   it('qualifies declared noise with repeated identical-head controls', () => {

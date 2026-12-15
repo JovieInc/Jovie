@@ -3,8 +3,14 @@ import Network
 import SwiftUI
 
 #if DEBUG
+enum MacApprovalNavigationButton: Hashable {
+  case previous
+  case next
+}
+
 extension EnvironmentValues {
-  @Entry var observeMacApprovalNextFrame: ((CGRect) -> Void)? = nil
+  @Entry var observeMacApprovalNavigationFrame: ((MacApprovalNavigationButton, CGRect) -> Void)? = nil
+  @Entry var observeMacApprovalCardHeight: ((CGFloat) -> Void)? = nil
 }
 
 enum MacApprovalPreviewFixture {
@@ -96,7 +102,8 @@ private struct MacApprovalPresentation: View {
   private let readEvidence: @MainActor (MacApprovalEvidenceKey) async throws -> Data
   private let submitDecision: MacApprovalSubmitDecision?
   #if DEBUG
-  @Environment(\.observeMacApprovalNextFrame) private var observeNextFrame
+  @Environment(\.observeMacApprovalNavigationFrame) private var observeNavigationFrame
+  @Environment(\.observeMacApprovalCardHeight) private var observeCardHeight
   private var showsFixtureControls = false
   #endif
 
@@ -199,6 +206,7 @@ private struct MacApprovalPresentation: View {
                       )
                   }
                   .buttonStyle(.plain)
+                  .disabled(state.isDeciding)
                   .accessibilityAddTraits(card.id == state.selectedID ? .isSelected : [])
                 }
               }
@@ -320,12 +328,17 @@ private struct MacApprovalPresentation: View {
       Button("Previous approval", systemImage: "chevron.left") { state.move(by: -1) }
         .labelStyle(.iconOnly)
         .disabled(!state.canMovePrevious)
+      #if DEBUG
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+          observeNavigationFrame?(.previous, frame)
+        }
+      #endif
       Button("Next approval", systemImage: "chevron.right") { state.move(by: 1) }
         .labelStyle(.iconOnly)
         .disabled(!state.canMoveNext)
       #if DEBUG
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-          observeNextFrame?(frame)
+          observeNavigationFrame?(.next, frame)
         }
       #endif
       Text("\((state.selectedIndex ?? 0) + 1) of \(state.cards.count)")
@@ -335,7 +348,9 @@ private struct MacApprovalPresentation: View {
 
   private func approvalCard(_ card: MacApprovalPreviewCard) -> some View {
     VStack(alignment: .leading, spacing: JovieSpacing.large) {
-      MacApprovalEvidenceSlot(key: evidenceKey, evidence: evidence)
+      if let evidenceKey {
+        MacApprovalEvidenceSlot(key: evidenceKey, evidence: evidence)
+      }
       Text(card.question).font(JovieFont.display(size: 22))
       Text(card.recommendation).foregroundStyle(JovieColor.textSecondary)
       approvalDecisionButtons(for: card)
@@ -343,6 +358,11 @@ private struct MacApprovalPresentation: View {
     .padding(JovieSpacing.large)
     .frame(maxWidth: .infinity, alignment: .topLeading)
     .background(JovieColor.surface1, in: RoundedRectangle(cornerRadius: JovieRadius.medium))
+    #if DEBUG
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+      observeCardHeight?(height)
+    }
+    #endif
     .focusable(state.selected != nil)
     .onKeyPress(.leftArrow) {
       guard state.canMovePrevious else { return .ignored }

@@ -3,12 +3,12 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * /demovideo System B source contract.
+ * Demo video page System B source contract.
  *
  * Part of the founder-directed System A -> System B marketing migration
  * (DESIGN.md 2026-06-18). Mirrors the shipped about/support/download guards.
  *
- * The route file and DemoVideoPage carry the full strict contract: no
+ * DemoVideoPage carries the full strict contract: no
  * hex/rgba/gradient colors, no raw color scales, no literal white/black
  * utilities, no arbitrary values, no named shadow scales, no inline styles,
  * and no System A editorial type classes.
@@ -20,10 +20,7 @@ import { describe, expect, it } from 'vitest';
  * the debt cannot spread.
  */
 
-const strictSources = [
-  'app/(marketing)/demovideo/page.tsx',
-  'components/features/demo/DemoVideoPage.tsx',
-] as const;
+const strictSources = ['components/features/demo/DemoVideoPage.tsx'] as const;
 
 const playerSource = 'components/features/demo/DemoVideoPlayer.tsx' as const;
 
@@ -60,8 +57,8 @@ const forbiddenPlayerPatterns = [
   /\bmarketing-(?:h[1-6]|kicker|lead|body)-?linear\b|\bmarketing-kicker\b/,
 ] as const;
 
-describe('demovideo page System B source contract', () => {
-  it('keeps /demovideo visuals on named System B primitives', () => {
+describe('demo video page System B source contract', () => {
+  it('keeps demo video page visuals on named System B primitives', () => {
     for (const sourcePath of strictSources) {
       const source = readFileSync(resolve(process.cwd(), sourcePath), 'utf8');
       for (const pattern of forbiddenVisualPatterns) {
@@ -79,7 +76,7 @@ describe('demovideo page System B source contract', () => {
 
   it('keeps the System B token anchors in place', () => {
     const source = readFileSync(
-      resolve(process.cwd(), strictSources[1]),
+      resolve(process.cwd(), strictSources[0]),
       'utf8'
     );
 
@@ -90,7 +87,7 @@ describe('demovideo page System B source contract', () => {
 
   it('disables demo actions and shared header transitions for reduced motion', () => {
     const demoSource = readFileSync(
-      resolve(process.cwd(), strictSources[1]),
+      resolve(process.cwd(), strictSources[0]),
       'utf8'
     );
     const buttonSource = readFileSync(

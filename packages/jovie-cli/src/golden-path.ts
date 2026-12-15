@@ -33,12 +33,12 @@ export function draftRef(flags: Readonly<Record<string, string | undefined>>) {
   const draftToken = flags['draft-token']?.trim() ?? '';
   if (!UUID.test(draftId)) {
     throw new JovieInputError(
-      'A valid --draft-id (uuid) from workspace.create_draft is required.'
+      'Invalid draft ID. Pass the UUID from workspace.create_draft as `--draft-id`.'
     );
   }
   if (!draftToken || draftToken.length > 8192) {
     throw new JovieInputError(
-      'A --draft-token from artist.search_or_import is required (kept private; never share it).'
+      'Missing or invalid draft token. Pass the private token from artist.search_or_import as `--draft-token`.'
     );
   }
   return { draft_id: draftId, draft_token: draftToken };
@@ -78,7 +78,7 @@ async function runGoldenPathTool(
     Array.isArray(result.structuredContent)
   ) {
     throw new JovieRequestError(
-      'Golden path returned an invalid MCP response.',
+      'The onboarding service returned an invalid response. Check `--base-url`.',
       url,
       undefined,
       undefined,
@@ -94,7 +94,7 @@ async function runGoldenPathTool(
         ? content.code
         : 'GOLDEN_PATH_FAILED';
     throw new JovieRequestError(
-      `Golden path step failed: ${code}`,
+      `Onboarding step failed (${code}). Inspect the error with \`--json\`.`,
       url,
       undefined,
       undefined,
