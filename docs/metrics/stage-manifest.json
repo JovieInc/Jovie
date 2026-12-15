@@ -160,6 +160,52 @@
         }
       ]
     },
+    "queue-ejection": {
+      "entityId": "GitHub Actions run ID and attempt",
+      "description": "One queue-ejection ledger collection (TIM-239): main-red ejection incidents and failed merge-group receipts classified into recurring signature classes (failing check x workflow x path-class), threshold-gated to one deduped Linear issue per recurring class.",
+      "stages": [
+        {
+          "id": "collect",
+          "meaning": "ejection evidence read (failed merge-group runs, per-PR path classes, ejector incidents); a budget deferral fails the stage",
+          "producer": "queue-ejection-ledger.mjs",
+          "status": "pushed",
+          "source": "queue-ejection-ledger"
+        },
+        {
+          "id": "classify",
+          "meaning": "receipts grouped into signature classes and the recurrence threshold applied",
+          "producer": "queue-ejection-ledger.mjs",
+          "status": "pushed",
+          "source": "queue-ejection-ledger"
+        },
+        {
+          "id": "file",
+          "meaning": "terminal: one deduped Linear issue per recurring class upserted (fingerprint dedup); open when no filing was attempted",
+          "producer": "queue-ejection-ledger.mjs",
+          "status": "pushed",
+          "source": "queue-ejection-ledger"
+        }
+      ]
+    },
+    "merge-group-lockfile-proof": {
+      "entityId": "GitHub Actions run ID and attempt",
+      "stages": [
+        {
+          "id": "lookup",
+          "meaning": "look up the source run and its exact-input lockfile proof marker",
+          "producer": "ci.yml",
+          "status": "pushed",
+          "source": "merge-group-lockfile-proof"
+        },
+        {
+          "id": "compared",
+          "meaning": "terminal: compare bounded source lockfile proof against the executed combined-head check",
+          "producer": "ci.yml",
+          "status": "pushed",
+          "source": "merge-group-lockfile-proof"
+        }
+      ]
+    },
     "chat-comparison": {
       "entityId": "source SHA (build) or source SHA:attempt (smoke)",
       "stages": [
@@ -1076,9 +1122,18 @@
       "url": null,
       "owner": "LogYourBody release loop"
     },
+    "merge-group-lockfile-proof": {
+      "kind": "events",
+      "artifact": "merge-group-lockfile-proof/lockfile-proof-stage-events.ndjson",
+      "workflow": "ci.yml"
+    },
     "merge-group-proof-shadow": {
       "kind": "events",
       "artifact": "merge-group-proof-shadow/stage-events.ndjson"
+    },
+    "queue-ejection-ledger": {
+      "kind": "events",
+      "artifact": "queue-ejection-ledger/stage-events.ndjson"
     },
     "automation-liveness-receipts": {
       "kind": "events",
@@ -1137,7 +1192,13 @@
         "automation-run:started",
         "automation-run:finished"
       ],
-      "ci.yml": ["shipping:ready", "remediation:red", "remediation:green"],
+      "ci.yml": [
+        "shipping:ready",
+        "remediation:red",
+        "remediation:green",
+        "merge-group-lockfile-proof:lookup",
+        "merge-group-lockfile-proof:compared"
+      ],
       "lane-fix-relay.yml": ["remediation:classified"],
       "staging-controller.yml": ["release:staging"],
       "production-controller.yml": ["release:verified", "shipping:verified"],
@@ -1155,7 +1216,12 @@
         "native-typecheck-qualification:qualification",
         "native-typecheck-qualification:finished"
       ],
-      "shipping-slo.yml": ["metrics:stage-timings"]
+      "shipping-slo.yml": [
+        "metrics:stage-timings",
+        "queue-ejection:collect",
+        "queue-ejection:classify",
+        "queue-ejection:file"
+      ]
     },
     "exempt": {
       "ci-shard-contract-canary.yml": "contract self-test, not a delivery stage",

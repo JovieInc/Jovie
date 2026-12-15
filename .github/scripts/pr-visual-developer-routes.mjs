@@ -17,4 +17,15 @@ export const DEVELOPER_CAPTURE_ROUTES = [
     new Set(['apps/web/lib/agent-distribution/offers.ts']),
     ['/developers', '/developers/agents'],
   ],
+  [
+    new Set([
+      'apps/web/lib/changelog-filter-rules.ts',
+      'apps/web/lib/changelog-parser.ts',
+      'apps/web/lib/changelog-source.ts',
+      'apps/web/lib/customer-changelog-copy.ts',
+      'apps/web/lib/customer-changelog-editorial.ts',
+      'apps/web/lib/customer-changelog.ts',
+    ]),
+    ['/changelog', '/developers'],
+  ],
 ];

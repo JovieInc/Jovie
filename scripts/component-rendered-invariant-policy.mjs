@@ -252,6 +252,9 @@ export function evaluateRelationalGrid(snapshot) {
       'route, viewport, state, and theme are required'
     );
   }
+  if ('optical' in snapshot) {
+    evaluateOpticalGrid(snapshot.optical, fail);
+  }
   const elements = Array.isArray(snapshot.elements) ? snapshot.elements : [];
   if (elements.length === 0) {
     fail('grid-elements-missing', 'rendered column boxes are required');
@@ -291,6 +294,134 @@ export function evaluateRelationalGrid(snapshot) {
     );
   }
   return { ok: issues.length === 0, issues };
+}
+
+function isOpticalBox(box) {
+  return (
+    Number.isFinite(box?.x) &&
+    Number.isFinite(box.y) &&
+    Number.isFinite(box.width) &&
+    box.width > 0 &&
+    Number.isFinite(box.height) &&
+    box.height > 0
+  );
+}
+
+function isMeasuredList(value) {
+  return Array.isArray(value) && value.length > 0;
+}
+
+function evaluateOpticalGrid(optical, fail) {
+  const { maxWidth, baseline, samples } = optical ?? {};
+  if (
+    !Number.isFinite(maxWidth) ||
+    maxWidth <= 0 ||
+    !Number.isFinite(baseline) ||
+    baseline <= 0 ||
+    !isMeasuredList(samples)
+  ) {
+    fail(
+      'optical-grid-evidence-missing',
+      'max width, baseline and rendered samples are required'
+    );
+    return;
+  }
+  const widths = samples.map(sample => sample?.viewportWidth);
+  if (
+    !widths.some(
+      width => Number.isFinite(width) && width > 0 && width < maxWidth
+    ) ||
+    !widths.some(width => Number.isFinite(width) && width > maxWidth)
+  ) {
+    fail(
+      'optical-grid-widths-missing',
+      'measure below and above the grid max width'
+    );
+  }
+  for (const sample of samples) {
+    const { viewportWidth, box, columnCount, gutter, overlay, children, text } =
+      sample ?? {};
+    const report = (rule, target) => fail(rule, `${viewportWidth}w: ${target}`);
+    if (
+      !Number.isFinite(viewportWidth) ||
+      viewportWidth <= 0 ||
+      !isOpticalBox(box) ||
+      !Number.isSafeInteger(columnCount) ||
+      columnCount < 1 ||
+      !Number.isFinite(gutter) ||
+      gutter < 0 ||
+      box.width <= (columnCount - 1) * gutter
+    ) {
+      report(
+        'optical-grid-geometry-missing',
+        'grid box, columns and gutter are required'
+      );
+      continue;
+    }
+    const width = (box.width - (columnCount - 1) * gutter) / columnCount;
+    if (
+      !Array.isArray(overlay) ||
+      overlay.length !== columnCount ||
+      overlay.some(
+        (column, index) =>
+          !isOpticalBox(column) ||
+          boxesDiffer(column, {
+            x: box.x + index * (width + gutter),
+            y: box.y,
+            width,
+            height: box.height,
+          })
+      )
+    ) {
+      report(
+        'optical-grid-overlay-drift',
+        'overlay must match every computed column rectangle'
+      );
+    }
+    if (!isMeasuredList(children) || !isMeasuredList(text)) {
+      report(
+        'optical-grid-targets-missing',
+        'band children and text are required'
+      );
+      continue;
+    }
+    const starts = Array.from(
+      { length: columnCount },
+      (_, i) => box.x + i * (width + gutter)
+    );
+    const ends = starts.map(start => start + width);
+    for (const child of children) {
+      if (
+        !isOpticalBox(child?.box) ||
+        !starts.some(start => !differs(child.box.x, start)) ||
+        !ends.some(end => !differs(child.box.x + child.box.width, end))
+      ) {
+        report('optical-grid-child-edge-drift', child?.id);
+      }
+    }
+    for (const item of text) {
+      const offset = (item?.top - box.y) % baseline;
+      if (
+        !Number.isFinite(item?.top) ||
+        (offset + baseline) % baseline > baseline / 2
+      ) {
+        report('optical-grid-text-baseline-drift', item?.id);
+      }
+      if (item?.display === false) continue;
+      const start = starts[item?.column - 1];
+      if (
+        item?.display !== true ||
+        item.fontLoaded !== true ||
+        !Number.isInteger(item.column) ||
+        !Number.isFinite(start) ||
+        !Number.isFinite(item.inkLeft)
+      ) {
+        report('optical-grid-ink-evidence-missing', item?.id);
+      } else if (Math.abs(item.inkLeft - start) > 1) {
+        report('optical-grid-ink-left-drift', item.id);
+      }
+    }
+  }
 }
 
 export function evaluateSharedSearchGeometry(snapshot) {

@@ -25,6 +25,7 @@ import {
 
 export const MERCH_SOURCE_SELECTION_TITLE = 'Choose a merch phrase';
 export const MERCH_ZERO_DESIGNS_TITLE = 'No merch designs came back';
+const MERCH_PREVIEWS_UNAVAILABLE_TITLE = 'No saved merch previews';
 
 const MAX_SOURCE_CANDIDATE_BUTTONS = 4;
 
@@ -52,6 +53,16 @@ function isMerchSourceSelectionOutput(output: unknown): output is {
 
 function isZeroDesignMerchOutput(output: unknown): boolean {
   return isChatMerchDesignCarouselResult(output) && output.designs.length === 0;
+}
+
+function isMerchPreviewSummary(event: PersistedToolEvent): boolean {
+  return (
+    (event.toolName === 'createMerch' ||
+      event.toolName === 'previewMerchOptions') &&
+    event.output?.truncated === true &&
+    !isChatMerchDesignCarouselResult(event.output) &&
+    !isChatMerchGenerationResult(event.output)
+  );
 }
 
 function submitMerchPrompt(prompt: string): void {
@@ -113,6 +124,9 @@ export function merchOutcomeStatusTitle(
   if (isZeroDesignMerchOutput(event.output)) {
     return MERCH_ZERO_DESIGNS_TITLE;
   }
+  if (isMerchPreviewSummary(event)) {
+    return MERCH_PREVIEWS_UNAVAILABLE_TITLE;
+  }
   return null;
 }
 
@@ -155,6 +169,13 @@ export function renderMerchGenerationArtifact(
   }
   if (isChatMerchGenerationResult(output)) {
     return <ChatMerchOptionsCard result={output} />;
+  }
+  if (isMerchPreviewSummary(event)) {
+    return (
+      <output className='text-2xs text-secondary-token'>
+        {MERCH_PREVIEWS_UNAVAILABLE_TITLE}
+      </output>
+    );
   }
   return null;
 }

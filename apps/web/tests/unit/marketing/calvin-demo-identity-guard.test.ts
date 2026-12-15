@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { DEMO_EARNINGS_RESPONSE } from '@/components/features/demo/demo-surface-fixtures';
 import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -44,6 +45,14 @@ describe('Calvin Harris demo identity boundary', () => {
       expect(release.title).not.toMatch(/\bBlessings\b/u);
       expect(release.artistNames.join(' ')).not.toMatch(/\bTim\s+White\b/u);
       expect(release.artistNames.join(' ')).not.toMatch(/\bClementine\b/u);
+    }
+  });
+
+  it('uses reserved domains for demo earnings contacts', () => {
+    for (const tipper of DEMO_EARNINGS_RESPONSE.tippers) {
+      if (tipper.contactEmail !== null) {
+        expect(tipper.contactEmail.endsWith('@example.com')).toBe(true);
+      }
     }
   });
 

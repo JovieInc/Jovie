@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SocialIconRowMark } from './SocialIconRowMark';
 
 describe('SocialIconRowMark', () => {
@@ -22,5 +23,10 @@ describe('SocialIconRowMark', () => {
   it('returns nothing for platforms without a row mark', () => {
     const { container } = render(<SocialIconRowMark platform='spotify' />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('has no a11y violations as a decorative mark', async () => {
+    const { container } = render(<SocialIconRowMark platform='venmo' />);
+    await expectNoA11yViolations(container);
   });
 });
