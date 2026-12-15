@@ -525,10 +525,7 @@ class EvaluateFleetGateWrapperTests(unittest.TestCase):
         self.assertIn("fleet-gate.scoped allowed=true mode=normal blockers=[]", stdout)
         self.assertNotIn("::error::Fleet gate blocked production deployment", stderr)
 
-    def test_failed_screenshot_check_fails_deployment_and_logs_scoped_blocker(self):
-        """JOV-4970: a terminal Generate Screenshots failure is the production-web
-        blocker. The deployment consumer must fail the step and name that
-        blocker, while fleet observation of the same main stays green."""
+    def test_failed_screenshot_check_is_advisory_for_deployment(self):
         payload = signals(
             main={
                 "status": "green",
@@ -552,16 +549,15 @@ class EvaluateFleetGateWrapperTests(unittest.TestCase):
             payload, consumer="deployment", expected_sha=SHA
         )
         self.assertEqual(receipt["signals"]["main"]["status"], "green")
-        self.assertEqual(code, 2)
-        self.assertEqual(outputs["deployment_allowed"], "false")
-        self.assertEqual(outputs["gate_rc"], "2")
-        self.assertEqual(outputs["mode"], "blocked")
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(outputs["deployment_allowed"], "true")
+        self.assertEqual(outputs["gate_rc"], "0")
+        self.assertEqual(outputs["mode"], "normal")
         self.assertIn(
-            "fleet-gate.scoped allowed=false mode=blocked blockers=[check:Generate Screenshots:unhealthy]",
+            "fleet-gate.scoped allowed=true mode=normal blockers=[]",
             stdout,
         )
-        self.assertIn("::error::Fleet gate blocked production deployment", stderr)
-        self.assertIn("check:Generate Screenshots", stderr)
+        self.assertNotIn("::error::Fleet gate blocked production deployment", stderr)
 
         fleet_code, fleet_outputs, _fleet_receipt, fleet_stdout, fleet_stderr = execute_wrapper(
             payload

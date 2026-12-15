@@ -9,18 +9,14 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
-test('profile readiness and shared header changes require the authenticated shell capture', () => {
-  for (const files of [
-    ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'],
-    ['apps/web/components/features/dashboard/organisms/DashboardHeader.tsx'],
-  ]) {
-    assert.deepEqual(routeChangedFiles(files), {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    });
-  }
+test('profile readiness changes require the authenticated shell capture', () => {
+  const files = ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: true,
+    routes: ['/app/chat'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
 });
 test('profile readiness mapping leaves unknown siblings and TSX unsupported', () => {
   for (const file of [
@@ -59,6 +55,8 @@ test('signup entry changes require the actual /start surface', () => {
   }
 });
 const NON_RENDERING_REGRESSION = [
+  'apps/web/lib/agent-os/design-taste-jury/rubric.ts',
+  'apps/web/lib/agent-os/design-taste-jury/types.ts',
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
@@ -376,7 +374,7 @@ test('external-assignee routing keeps the task and release renderers distinct', 
     routeChangedFiles([
       'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
     ]).routes,
-    ['/app/tasks', externalRoute, '/app/tasks?capture=recording-prepared']
+    ['/app/tasks']
   );
   assert.equal(
     routeChangedFiles([

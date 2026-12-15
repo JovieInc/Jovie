@@ -1,3 +1,10 @@
+## Red-before-green
+
+<!-- Required only when the title starts with fix: or the bug-fix box is checked.
+     Delete this whole section otherwise. Both lines must be filled. -->
+- Failing command: `<cmd that failed before the fix>`
+- Failing run (before fix): <https://github.com/JovieInc/Jovie/actions/runs/ID>
+
 ## Summary
 
 Before:

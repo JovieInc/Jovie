@@ -182,17 +182,17 @@ describe('CommandPalette', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('opens on Cmd+K in the main plane and focuses the breadcrumb input', async () => {
+  it('opens on Cmd+K in the dialog overlay and focuses the search input', async () => {
     render(withDashboard(<CommandPalette />));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
     const input = await screen.findByLabelText('Command Palette Search');
     expect(input).toBeInTheDocument();
     // React applies autofocus by calling .focus() on mount, not by emitting
     // the deprecated HTML attribute — assert focus state instead.
     expect(input).toHaveFocus();
-    expect(screen.getByTestId('cmdk-main-plane')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByTestId('shared-command-palette')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('cancels a pending first open with Escape and can open again', async () => {
@@ -205,7 +205,7 @@ describe('CommandPalette', () => {
     );
     // Hold the lazy surface absent so this proves pending cancellation even
     // when previous tests have already loaded its dynamic import.
-    const view = render(withDashboard(controller, false, false));
+    const view = render(withDashboard(controller));
     const origin = screen.getByRole('button', { name: 'Return target' });
     origin.focus();
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
@@ -227,18 +227,18 @@ describe('CommandPalette', () => {
     }
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(origin).toHaveFocus());
-    expect(screen.queryByTestId('cmdk-main-plane')).toBeNull();
+    expect(screen.queryByTestId('shared-command-palette')).toBeNull();
 
     view.rerender(withDashboard(controller));
     fireEvent.keyDown(origin, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
     expect(screen.getByLabelText('Command Palette Search')).toHaveFocus();
   });
 
   it('continues to open on Ctrl+K independently of sidebar Search', async () => {
     render(withDashboard(<CommandPalette />));
     fireEvent.keyDown(globalThis.window, { key: 'k', ctrlKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
     expect(screen.getByLabelText('Command Palette Search')).toHaveFocus();
   });
 
@@ -265,7 +265,7 @@ describe('CommandPalette', () => {
       { metaKey: true, keyCode: 229 },
     ]) {
       expect(fireEvent.keyDown(origin, { key: 'k', ...modifier })).toBe(true);
-      expect(screen.queryByTestId('cmdk-main-plane')).toBeNull();
+      expect(screen.queryByTestId('shared-command-palette')).toBeNull();
     }
     const handled = new KeyboardEvent('keydown', {
       key: 'k',
@@ -275,21 +275,21 @@ describe('CommandPalette', () => {
     });
     handled.preventDefault();
     fireEvent(origin, handled);
-    expect(screen.queryByTestId('cmdk-main-plane')).toBeNull();
+    expect(screen.queryByTestId('shared-command-palette')).toBeNull();
     editor.focus();
     expect(fireEvent.keyDown(editor, { key: 'k', metaKey: true })).toBe(true);
-    expect(screen.queryByTestId('cmdk-main-plane')).toBeNull();
+    expect(screen.queryByTestId('shared-command-palette')).toBeNull();
 
     origin.focus();
     fireEvent.keyDown(origin, { key: 'k', metaKey: true });
     await screen.findByLabelText('Command Palette Search');
     editor.focus();
     expect(fireEvent.keyDown(editor, { key: 'k', metaKey: true })).toBe(true);
-    expect(screen.getByTestId('cmdk-main-plane')).toBeInTheDocument();
+    expect(screen.getByTestId('shared-command-palette')).toBeInTheDocument();
     expect(editor).toHaveFocus();
     origin.focus();
     fireEvent.keyDown(origin, { key: 'k', metaKey: true });
-    expect(screen.queryByTestId('cmdk-main-plane')).toBeNull();
+    expect(screen.queryByTestId('shared-command-palette')).toBeNull();
     await waitFor(() => expect(origin).toHaveFocus());
   });
 
@@ -306,7 +306,7 @@ describe('CommandPalette', () => {
     button.addEventListener('keydown', event => event.stopPropagation());
     button.focus();
     fireEvent.keyDown(button, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
   });
 
   it('opens the same main plane from the sidebar Search trigger', async () => {
@@ -320,9 +320,9 @@ describe('CommandPalette', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Search Jovie$/ }));
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
 
-    expect(screen.getByTestId('cmdk-main-plane')).toBeInTheDocument();
+    expect(screen.getByTestId('shared-command-palette')).toBeInTheDocument();
     expect(screen.getByLabelText('Command Palette Search')).toHaveFocus();
   });
 
@@ -338,11 +338,11 @@ describe('CommandPalette', () => {
 
     const trigger = screen.getByRole('button', { name: /Search Jovie$/ });
     fireEvent.click(trigger);
-    await screen.findByTestId('cmdk-main-plane');
-    expect(screen.getByTestId('cmdk-main-plane')).toBeInTheDocument();
+    await screen.findByTestId('shared-command-palette');
+    expect(screen.getByTestId('shared-command-palette')).toBeInTheDocument();
 
     fireEvent.click(trigger);
-    expect(screen.queryByTestId('cmdk-main-plane')).toBeNull();
+    expect(screen.queryByTestId('shared-command-palette')).toBeNull();
   });
 
   it('dismisses the main plane before a persistent sidebar destination runs', async () => {
@@ -357,11 +357,11 @@ describe('CommandPalette', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Search Jovie$/ }));
-    await screen.findByTestId('cmdk-main-plane');
-    expect(screen.getByTestId('cmdk-main-plane')).toBeInTheDocument();
+    await screen.findByTestId('shared-command-palette');
+    expect(screen.getByTestId('shared-command-palette')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Library' }));
-    expect(screen.queryByTestId('cmdk-main-plane')).toBeNull();
+    expect(screen.queryByTestId('shared-command-palette')).toBeNull();
   });
 
   it('commits the selected sidebar-triggered main-plane result with Enter', async () => {
@@ -376,7 +376,7 @@ describe('CommandPalette', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Search Jovie$/ }));
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
     const input = screen.getByLabelText('Command Palette Search');
     fireEvent.change(input, { target: { value: 'Calendar' } });
     expect(input).toHaveValue('Calendar');
@@ -397,7 +397,7 @@ describe('CommandPalette', () => {
   it('lists recent chats with safe fallback titles', async () => {
     render(withDashboard(<CommandPalette />));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
     expect(screen.getByText('Recent Chats')).toBeInTheDocument();
     expect(screen.getByText('Q1 release plan')).toBeInTheDocument();
     expect(screen.getByText('Conversation')).toBeInTheDocument();
@@ -410,7 +410,7 @@ describe('CommandPalette', () => {
     pathnameMock.mockReturnValue('/app/chat/thread-d');
     const { container } = render(withDashboard(<CommandPalette />));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
 
     const recentSection = container.querySelector(
       '[data-palette-section="recent-chats"]'
@@ -431,7 +431,7 @@ describe('CommandPalette', () => {
     pathnameMock.mockReturnValue('/app');
     render(withDashboard(<CommandPalette />, true));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
 
     const action = screen
       .getAllByRole('option')
@@ -445,7 +445,7 @@ describe('CommandPalette', () => {
     pathnameMock.mockReturnValue('/app');
     render(withDashboard(<CommandPalette />, true));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
 
     const action = screen
       .getAllByRole('option')
@@ -461,7 +461,7 @@ describe('CommandPalette', () => {
     pathnameMock.mockReturnValue('/app/ov/ops');
     render(withDashboard(<CommandPalette />, true));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
 
     const action = screen
       .getAllByRole('option')
@@ -477,7 +477,7 @@ describe('CommandPalette', () => {
     pathnameMock.mockReturnValue('/app/ov/shipping');
     render(withDashboard(<CommandPalette />, true));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
 
     const options = screen.getAllByRole('option');
     const text = options.map(el => el.textContent ?? '').join('|');
@@ -509,7 +509,7 @@ describe('CommandPalette', () => {
       pathnameMock.mockReturnValue('/app/ov');
       const ov = render(withDashboard(<CommandPalette />, true));
       fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-      await screen.findByTestId('cmdk-main-plane');
+      await screen.findByTestId('shared-command-palette');
       expect(screen.queryByText(/could not load/i)).not.toBeInTheDocument();
       ov.unmount();
 
@@ -517,7 +517,7 @@ describe('CommandPalette', () => {
       pathnameMock.mockReturnValue('/app');
       render(withDashboard(<CommandPalette />, true));
       fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-      await screen.findByTestId('cmdk-main-plane');
+      await screen.findByTestId('shared-command-palette');
       expect(screen.getByText(/could not load/i)).toBeInTheDocument();
     } finally {
       releasesState.isError = false;
@@ -530,7 +530,7 @@ describe('CommandPalette', () => {
     pathnameMock.mockReturnValue('/app/ov');
     render(withDashboard(<CommandPalette />, true));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
 
     const linear = screen
       .getAllByRole('option')
@@ -548,7 +548,7 @@ describe('CommandPalette', () => {
   it('does not leak the workspace action to non-admins', async () => {
     render(withDashboard(<CommandPalette />));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
 
     expect(screen.queryByText('Switch to OV')).not.toBeInTheDocument();
     expect(screen.queryByText('Switch to Jovie')).not.toBeInTheDocument();
@@ -558,7 +558,7 @@ describe('CommandPalette', () => {
     pushMock.mockClear();
     render(withDashboard(<CommandPalette />));
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
     const threadRow = screen
       .getAllByRole('option')
       .find(el => el.textContent?.includes('Q1 release plan'));
@@ -585,7 +585,7 @@ describe('CommandPalette', () => {
       expect(input).toHaveFocus();
       fireEvent.change(input, { target: { value: 'Settings' } });
       fireEvent.keyDown(input, { key: 'k', ...modifier });
-      expect(screen.queryByTestId('cmdk-main-plane')).toBeNull();
+      expect(screen.queryByTestId('shared-command-palette')).toBeNull();
       await waitFor(() => expect(origin).toHaveFocus());
       fireEvent.keyDown(origin, { key: 'k', ...modifier });
       expect(
@@ -635,12 +635,12 @@ describe('CommandPalette', () => {
     const origin = screen.getByRole('button', { name: 'Return target' });
     origin.focus();
     fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
-    await screen.findByTestId('cmdk-main-plane');
+    await screen.findByTestId('shared-command-palette');
     expect(screen.getByLabelText('Command Palette Search')).toHaveFocus();
     fireEvent.keyDown(screen.getByLabelText('Command Palette Search'), {
       key: 'Escape',
     });
-    expect(screen.queryByTestId('cmdk-main-plane')).toBeNull();
+    expect(screen.queryByTestId('shared-command-palette')).toBeNull();
     await waitFor(() => expect(origin).toHaveFocus());
   });
 });

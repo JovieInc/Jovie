@@ -2,6 +2,7 @@
 
 // @coverage-via apps/web/tests/components/molecules/DatePicker.test.tsx
 
+import { PlainButton } from '@jovie/ui';
 import {
   Popover,
   PopoverContent,
@@ -69,7 +70,7 @@ export function DatePicker({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
+        <PlainButton
           id={id}
           type='button'
           disabled={disabled}
@@ -85,7 +86,7 @@ export function DatePicker({
               ? format(selected, DATE_PICKER_DISPLAY_FORMAT)
               : placeholder}
           </span>
-        </button>
+        </PlainButton>
       </PopoverTrigger>
       <PopoverContent
         className='w-auto'
@@ -100,7 +101,6 @@ export function DatePicker({
             if (!date) return;
             onChange(format(date, DATE_PICKER_ISO_FORMAT));
           }}
-          autoFocus
         />
       </PopoverContent>
     </Popover>

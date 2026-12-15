@@ -185,10 +185,13 @@ class ClockTest(unittest.TestCase):
                                     clocks=(canary,))["clocks"][canary.name]["status"], "dispatch-requested")
 
     def test_failed_observe_never_waits_longer_than_the_clocks_own_interval(self):
-        # The five-minute continuity clock keeps its existing failure cadence.
         self.get_error = subprocess.TimeoutExpired("gh", 10)
         self.assertEqual(self.tick()["status"], "failed")
-        self.assertEqual(self.saved()["nextAttemptAt"], NOW + clock.CONTINUITY.interval_s)
+        self.assertEqual(self.saved()["nextAttemptAt"], NOW + 900)
+        runner = next(c for c in clock.CLOCKS if c.name == "runnerHeartbeat")
+        self.tick(clocks=(runner,))
+        saved = json.loads((self.path / runner.state_file).read_text())
+        self.assertEqual(saved["nextAttemptAt"], NOW + runner.interval_s)
 
     def test_successful_observe_keeps_the_interval_cadence(self):
         canary = next(c for c in clock.CLOCKS if c.name == "summerCanary")
@@ -270,6 +273,7 @@ class ClockTest(unittest.TestCase):
     def test_disk_denial_still_checks_production_without_launching_workers(self):
         import lane_runner as lane
         with patch.object(lane.disk_guard, "check", return_value={"admitted": False}), \
+             patch.object(lane, "open_prs_summary", return_value=[]), \
              patch.object(lane.continuity_clock, "tick", return_value={"status": "current"}) as probe, \
              patch.object(lane.credentials_spend, "tick", return_value={"status": "selftest-skipped"}), \
              patch.object(lane.doctor, "run"), patch.object(lane.subprocess, "Popen") as spawn:
@@ -282,6 +286,7 @@ class ClockTest(unittest.TestCase):
     def test_clock_error_does_not_prevent_existing_doctor_receipt(self):
         import lane_runner as lane
         with patch.object(lane.continuity_clock, "tick", side_effect=OSError("secret")), \
+             patch.object(lane, "open_prs_summary", return_value=[]), \
              patch.object(lane.doctor, "run") as doctor:
             self.assertEqual(lane.finish_dispatch(lane.Host(state=self.path, repo=self.path), {"error": None}), 0)
             doctor.assert_called_once()
@@ -392,14 +397,18 @@ class CadenceClocksTest(unittest.TestCase):
         self.calls.clear()
         # Five minutes later only the five-minute clocks are due again.
         clock.tick(self.path, "gem", self.api, NOW + 290)
-        self.assertEqual(self.posts(), ["event_type=clock_production_continuity",
-                                        "event_type=clock_main_red_eject"])
+        self.assertEqual(self.posts(), ["event_type=clock_main_red_eject"])
         self.calls.clear()
         clock.tick(self.path, "gem", self.api, NOW + 600)
         self.assertEqual(sorted(self.posts()), sorted([
-            "event_type=clock_production_continuity", "event_type=clock_main_red_eject",
+            "event_type=clock_main_red_eject",
             "event_type=clock_runner_heartbeat",
             "event_type=clock_runner_health_monitor"]))
+
+    def test_continuity_backstop_is_scoped_to_dispatches(self):
+        self.assertEqual(clock.CONTINUITY.interval_s, 1800)
+        self.assertEqual(clock.CONTINUITY.run_event, "repository_dispatch")
+        self.assertEqual([c.interval_s for c in clock.CLOCKS if c.name.startswith("runner")], [600, 600])
 
     def test_a_never_run_cronless_workflow_is_due_but_a_cron_backstopped_one_fails_closed(self):
         sweep = next(c for c in clock.CLOCKS if c.name == "staleBranchSweep")

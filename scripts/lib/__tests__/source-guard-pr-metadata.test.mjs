@@ -42,6 +42,7 @@ it.each(['pull_request', 'merge_group', 'push'])(
             'script-contracts',
             'merged-with-base-invariants',
             'gate-weakening-detector',
+            'runner-routing-python',
           ]
         : [];
     expect(selected(event, [workflow])).toEqual([

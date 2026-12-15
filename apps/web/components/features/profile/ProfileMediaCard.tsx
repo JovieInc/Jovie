@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@jovie/ui';
 import {
   Bell,
   CalendarPlus,
@@ -76,11 +77,11 @@ export interface ProfileMediaCardProps {
 }
 
 const ACCENT_CLASS_NAMES: Record<ProfileMediaCardAccent, string> = {
-  blue: 'text-sky-300',
-  orange: 'text-orange-300',
-  pink: 'text-pink-300',
-  purple: 'text-violet-300',
-  green: 'text-emerald-300',
+  blue: 'text-accent-blue-text',
+  orange: 'text-accent-orange',
+  pink: 'text-accent-pink-text',
+  purple: 'text-accent-purple-text',
+  green: 'text-accent-green',
 };
 
 const ACTION_ICONS: Record<ProfileMediaCardIcon, LucideIcon> = {
@@ -193,7 +194,7 @@ function CountdownGrid({
       {countdown.label ? (
         <span
           className={cn(
-            'block font-medium tracking-tight text-white/68',
+            'block font-medium tracking-tight text-on-media/70',
             compact ? 'text-3xs' : 'text-xs'
           )}
         >
@@ -211,7 +212,7 @@ function CountdownGrid({
             >
               {value}
             </span>
-            <span className='mt-1 block text-3xs font-semibold uppercase tracking-[0.12em] text-white/52'>
+            <span className='mt-1 block text-3xs font-semibold tracking-[0.12em] text-on-media/60'>
               {label}
             </span>
           </div>
@@ -231,13 +232,13 @@ function DatePill({
   return (
     <div
       className={cn(
-        'flex shrink-0 flex-col items-center justify-center border border-white/14 bg-white/10 text-(--color-text-tooltip) shadow-[0_12px_26px_rgba(0,0,0,0.2)] backdrop-blur-xl',
+        'flex shrink-0 flex-col items-center justify-center border border-glass-edge bg-glass-surface text-(--color-text-tooltip) shadow-md backdrop-blur-xl',
         compact
           ? 'min-w-8 rounded-lg px-1.5 py-1'
           : 'min-w-16 rounded-2xl px-3 py-2.5'
       )}
     >
-      <span className='text-3xs font-semibold uppercase tracking-[0.12em]'>
+      <span className='text-3xs font-semibold tracking-[0.12em]'>
         {datePill.month}
       </span>
       <span
@@ -249,7 +250,7 @@ function DatePill({
         {datePill.day}
       </span>
       {datePill.meta && !compact ? (
-        <span className='mt-1 text-3xs font-medium uppercase tracking-[0.06em] text-white/72'>
+        <span className='mt-1 text-3xs font-medium tracking-[0.06em] text-on-media/70'>
           {datePill.meta}
         </span>
       ) : null}
@@ -275,7 +276,7 @@ function CardAction({
       >
         {Icon ? (
           <Icon
-            className={cn('shrink-0', compact ? 'h-3 w-3' : 'h-4 w-4')}
+            className={cn('mr-2 shrink-0', compact ? 'h-3 w-3' : 'h-4 w-4')}
             fill={action.icon === 'Play' ? 'currentColor' : 'none'}
           />
         ) : null}
@@ -284,7 +285,7 @@ function CardAction({
       {action.showChevron ? (
         <ChevronRight
           className={cn(
-            'shrink-0 text-black/62',
+            'shrink-0 text-ink-on-media/60',
             compact ? 'h-3 w-3' : 'h-4 w-4'
           )}
         />
@@ -292,13 +293,13 @@ function CardAction({
     </>
   );
   const className = cn(
-    'inline-flex w-full min-w-0 items-center rounded-xl bg-white dark:bg-surface-1 text-black dark:text-white shadow-[0_8px_18px_rgba(0,0,0,0.24)] transition-opacity duration-subtle hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black',
+    'inline-flex w-full min-w-0 items-center rounded-xl bg-btn-primary text-btn-primary-foreground shadow-button-inset transition-opacity duration-subtle hover:bg-btn-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-bg-page',
     action.showChevron ? 'justify-between' : 'justify-center',
     compact
       ? 'min-h-11 gap-1 px-2.5 py-2 text-2xs font-bold'
       : 'min-h-11 gap-2 px-4 py-2 text-app font-bold',
     action.disabled &&
-      'cursor-not-allowed bg-white/14 text-white/42 hover:opacity-100'
+      'cursor-not-allowed bg-on-media/12 text-on-media/45 hover:bg-btn-primary'
   );
 
   if (action.disabled || (!action.href && !action.onClick)) {
@@ -339,14 +340,16 @@ function CardAction({
   }
 
   return (
-    <button
+    <Button
       type='button'
+      variant='primary'
+      size={compact ? 'sm' : 'md'}
       onClick={action.onClick}
       aria-label={action.ariaLabel}
-      className={className}
+      className={action.showChevron ? 'w-full justify-between' : 'w-full'}
     >
       {content}
-    </button>
+    </Button>
   );
 }
 
@@ -382,7 +385,7 @@ export function ProfileMediaCard({
   return (
     <article
       className={cn(
-        'relative min-w-0 overflow-hidden rounded-3xl border border-white/8 bg-(--profile-drawer-bg) text-left shadow-[0_18px_40px_-20px_rgba(0,0,0,0.7)]',
+        'relative min-w-0 overflow-hidden rounded-3xl border border-subtle bg-(--profile-drawer-bg) text-left shadow-lg',
         compact && 'rounded-xl',
         className
       )}
@@ -390,7 +393,7 @@ export function ProfileMediaCard({
     >
       <div
         className={cn(
-          'relative overflow-hidden bg-white/[0.08]',
+          'relative overflow-hidden bg-on-media/8',
           RATIO_CLASS_NAMES[ratio]
         )}
       >
@@ -412,14 +415,14 @@ export function ProfileMediaCard({
             imageClassName
           )}
           fallbackVariant={fallbackVariant}
-          fallbackClassName='bg-white/[0.04]'
+          fallbackClassName='bg-on-media/5'
         />
         <div
           className={cn(
             'absolute inset-0',
             landscape
-              ? 'bg-[linear-gradient(90deg,rgba(10,10,12,1)_0%,rgba(10,10,12,0.94)_28%,rgba(10,10,12,0.42)_58%,rgba(10,10,12,0.06)_100%)]'
-              : 'bg-[linear-gradient(180deg,rgba(0,0,0,0.12)_0%,rgba(0,0,0,0.46)_46%,rgba(0,0,0,0.9)_100%)]'
+              ? 'bg-gradient-to-r from-bg-base via-bg-base/70 via-30% to-transparent'
+              : 'bg-gradient-to-t from-bg-page/90 via-bg-page/40 via-50% to-transparent'
           )}
         />
 
@@ -444,7 +447,7 @@ export function ProfileMediaCard({
           <div className={cn('space-y-1.5', compact && 'space-y-1')}>
             <span
               className={cn(
-                'block font-bold uppercase text-white/72',
+                'block font-bold text-on-media/70',
                 accentClassName,
                 compact
                   ? 'text-3xs leading-none tracking-[0.14em]'
@@ -469,7 +472,7 @@ export function ProfileMediaCard({
             {subtitle ? (
               <span
                 className={cn(
-                  'block line-clamp-2 min-w-0 text-white/78 [overflow-wrap:anywhere]',
+                  'block line-clamp-2 min-w-0 text-on-media/80 [overflow-wrap:anywhere]',
                   compact ? 'text-3xs leading-tight' : 'text-app'
                 )}
               >
@@ -479,7 +482,7 @@ export function ProfileMediaCard({
             {locationLabel ? (
               <span
                 className={cn(
-                  'inline-flex max-w-full min-w-0 items-center gap-1.5 text-white/78 [overflow-wrap:anywhere]',
+                  'inline-flex max-w-full min-w-0 items-center gap-1.5 text-on-media/80 [overflow-wrap:anywhere]',
                   compact ? 'text-3xs' : 'text-xs'
                 )}
               >
@@ -495,7 +498,7 @@ export function ProfileMediaCard({
             {secondaryLocationLabel ? (
               <span
                 className={cn(
-                  'block min-w-0 truncate text-white/62 [overflow-wrap:anywhere]',
+                  'block min-w-0 truncate text-on-media/60 [overflow-wrap:anywhere]',
                   compact ? 'text-3xs' : 'text-xs'
                 )}
               >
@@ -513,14 +516,14 @@ export function ProfileMediaCard({
                   className={cn(
                     'h-1.5 w-1.5 rounded-full',
                     status.tone === 'green'
-                      ? 'bg-emerald-300'
+                      ? 'bg-accent-green'
                       : status.tone === 'blue'
-                        ? 'bg-sky-300'
+                        ? 'bg-accent-blue'
                         : status.tone === 'orange'
-                          ? 'bg-orange-300'
+                          ? 'bg-accent-orange'
                           : status.tone === 'purple'
-                            ? 'bg-violet-300'
-                            : 'bg-pink-300'
+                            ? 'bg-accent-purple'
+                            : 'bg-accent-pink'
                   )}
                   aria-hidden='true'
                 />
@@ -534,7 +537,7 @@ export function ProfileMediaCard({
         </div>
 
         {overlayActions ? (
-          <div className='absolute inset-x-0 bottom-0 z-20 bg-[linear-gradient(180deg,transparent,rgba(0,0,0,0.82)_42%,rgba(0,0,0,0.94)_100%)] px-3 pb-3 pt-10'>
+          <div className='absolute inset-x-0 bottom-0 z-20 bg-bg-base/65 px-3 pb-3 pt-10'>
             <div
               className={cn(
                 'grid gap-2',
@@ -551,12 +554,7 @@ export function ProfileMediaCard({
       </div>
 
       {!overlayActions && (action || secondaryAction) ? (
-        <div
-          className={cn(
-            'bg-black dark:bg-black',
-            compact ? 'p-1.5' : 'px-3 py-3'
-          )}
-        >
+        <div className={cn('bg-surface-1', compact ? 'p-1.5' : 'px-3 py-3')}>
           <div
             className={cn(
               'grid gap-2',

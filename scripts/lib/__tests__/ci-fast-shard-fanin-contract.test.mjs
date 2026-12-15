@@ -40,6 +40,8 @@ const WORKER_IF = `!cancelled() && needs.ci-lockfile-preflight.result == 'succes
   )
 )`;
 const FANIN_IF = WORKER_IF.replace('!cancelled()', 'always()');
+const NON_QUEUE_REMAINING_IF =
+  "always() && github.event_name != 'merge_group' && needs.ci-lockfile-preflight.result == 'success' && needs.ci-path-changes.result == 'success'";
 const PAIRS = [
   {
     fanin: 'ci-fast-remaining',
@@ -145,8 +147,12 @@ describe('ci-fast shard fan-in contracts', () => {
     ({ fanin, worker, matrix }) => {
       const job = jobs[fanin];
       const shard = jobs[worker];
-      expect(job.needs).toEqual([...WORKER_NEEDS, worker]);
-      expect(job.if).toBe(FANIN_IF);
+      const nonQueueOnly = fanin === 'ci-fast-remaining';
+      expect(job.needs).toEqual([
+        ...(nonQueueOnly ? WORKER_NEEDS.slice(0, 2) : WORKER_NEEDS),
+        worker,
+      ]);
+      expect(job.if).toBe(nonQueueOnly ? NON_QUEUE_REMAINING_IF : FANIN_IF);
       expect(shard.if).toBe(WORKER_IF);
       expect(shard.needs).toEqual(WORKER_NEEDS);
       expect(shard.strategy['fail-fast']).toBe(false);
@@ -161,6 +167,48 @@ describe('ci-fast shard fan-in contracts', () => {
       }
     }
   );
+
+  it('consumes the exact matrix result on merge groups and the existing wrapper elsewhere', () => {
+    const aggregate = jobs['ci-fast'];
+    expect(aggregate.needs).toContain('ci-fast-remaining-shards');
+    expect(aggregate.steps[0].env.REMAINING_SHARDS_RESULT).toBe(
+      '${{ needs.ci-fast-remaining-shards.result }}'
+    );
+    expect(aggregate.steps[0].env.REMAINING_RESULT).toBe(
+      '${{ needs.ci-fast-remaining.result }}'
+    );
+    const baseline = Object.fromEntries(
+      Object.keys(aggregate.steps[0].env).map(key => [key, 'success'])
+    );
+    const code = script('ci-fast', 'Require every ci-fast lane group to pass');
+    for (const result of ['success', 'failure', 'cancelled', 'skipped', '']) {
+      expect(
+        run(code, {
+          ...baseline,
+          GITHUB_EVENT_NAME: 'merge_group',
+          REMAINING_RESULT: 'skipped',
+          REMAINING_SHARDS_RESULT: result,
+        }).status
+      ).toBe(result === 'success' ? 0 : 1);
+      expect(
+        run(code, {
+          ...baseline,
+          GITHUB_EVENT_NAME: 'merge_group',
+          REMAINING_RESULT: 'success',
+          REMAINING_SHARDS_RESULT: result,
+        }).status
+      ).toBe(result === 'success' ? 0 : 1);
+      for (const event of ['pull_request', 'push', 'workflow_dispatch']) {
+        expect(
+          run(code, {
+            ...baseline,
+            GITHUB_EVENT_NAME: event,
+            REMAINING_RESULT: result,
+          }).status
+        ).toBe(result === 'success' ? 0 : 1);
+      }
+    }
+  });
 
   it('runs every nonstructural remaining command and selected browser proof once', () => {
     const worker = jobs['ci-fast-remaining-shards'];

@@ -8,6 +8,7 @@ on:
   workflow_run:
     workflows: ['desktop-release']
     types: [completed]
+    branches: [main]
   # No cron (JOV-INV-042). Stamp dwell waits on next desktop-release or workflow_dispatch.
   workflow_dispatch:
 

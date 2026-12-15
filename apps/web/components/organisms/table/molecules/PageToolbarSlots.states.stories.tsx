@@ -70,3 +70,16 @@ export const RtlOverflowFilters: Story = {
     ),
   ],
 };
+
+/** Loading: the toolbar is drawn while the first page of rows loads. */
+export const LoadingFirstResults: Story = {
+  decorators: [StoryFn => <div aria-busy='true'>{StoryFn()}</div>],
+};
+
+/** Offline: the toolbar stays usable while search waits for the network. */
+export const OfflineSearchPaused: Story = {
+  args: {
+    filters: [{ id: 'type', field: 'Type', value: 'Releases' }],
+  },
+  decorators: [StoryFn => <div aria-busy='false'>{StoryFn()}</div>],
+};
