@@ -1,5 +1,10 @@
 # jovie-workers-ai
 
+**Inference disabled (JOV-17368).** The deployment configuration omits the AI binding.
+A deployed relay with that configuration refuses inference even with a valid bearer.
+Verify live bindings and usage separately. Restore the binding only with confirmed funding.
+The following describes the historical interface and credential layout.
+
 OpenAI-compatible `/v1/chat/completions` (streaming, tools, vision) and `/v1/embeddings` on Cloudflare Workers, backed by the Workers AI
 `AI` binding. Jovie's second model provider. **Billing: Workers AI is not covered by Cloudflare Startup Program
 credits and has not been since 2026-12-01, so every call here bills the account's payment method; AI Gateway is also

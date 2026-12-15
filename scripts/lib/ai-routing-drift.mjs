@@ -88,7 +88,7 @@ export function declaredGatewayModels(routing) {
   return models;
 }
 
-/** Workers AI list price per 1,000 neurons (USD); neurons are what Cloudflare bills credits against. */
+/** Workers AI list price per 1,000 neurons (USD); before any account-specific adjustments. */
 export const WORKERS_AI_USD_PER_1K_NEURONS = 0.011;
 
 /** USD per day by date from `aiInferenceAdaptiveGroups` rows grouped by `date`. */
@@ -249,6 +249,23 @@ export function evaluateRouting({
   profiles = null,
 }) {
   const findings = evaluateSubsidyPools({ routing, profiles });
+  if (routing.providers?.['workers-ai']?.enabled === false) {
+    for (const [date, usd] of Object.entries(workersAiByDay ?? {})) {
+      if (
+        date >= routing.providers['workers-ai'].firstFullUtcDayDisabled &&
+        usd > 0
+      ) {
+        findings.push(
+          finding(
+            'critical',
+            'uncovered-workers-ai',
+            date,
+            `Workers AI recorded inference on ${date} while disabled (list price $${round(usd, 6)}).`
+          )
+        );
+      }
+    }
+  }
   const keyUsd = usdPerDayByKey(keyRows, days);
   const keyRequests = requestsPerDayByKey(keyRows, days);
   const modelUsd = usdPerDayByModel(modelRows, days);
@@ -264,7 +281,7 @@ export function evaluateRouting({
             'medium',
             'undeclared-gateway-key',
             key,
-            `Gateway key ${key} spends $${round(usd)}/day and no caller in routing.json declares it. Declare the caller or move it to Workers AI.`,
+            `Gateway key ${key} spends $${round(usd)}/day and no caller in routing.json declares it. Check the caller and its funding before permitting more usage.`,
             { usdPerDay: round(usd) }
           )
         );
@@ -274,7 +291,7 @@ export function evaluateRouting({
           'high',
           'gateway-over-ceiling',
           key,
-          `Gateway key ${key} spends $${round(usd)}/day, over the $${round(ceiling)}/day its declared routing allows. The documented route (workers-first or workers-ai-only) is not what is running.`,
+          `Gateway key ${key} spends $${round(usd)}/day, over the $${round(ceiling)}/day its declared routing allows. Check model attribution against the declared route.`,
           {
             usdPerDay: round(usd),
             ceilingUsdPerDay: round(ceiling),
@@ -306,7 +323,7 @@ export function evaluateRouting({
           'high',
           'relay-unhealthy',
           name,
-          `Workers AI relay ${name} did not answer its health check (${status}). Workers-first callers are falling back to the Gateway.`
+          `Workers AI relay ${name} did not answer its health check (${status}).`
         )
       );
   }
@@ -324,7 +341,7 @@ export function evaluateRouting({
             'high',
             'live-flag-missing',
             caller.id,
-            `${caller.id} is documented as ${caller.route} but ${flags.vercelProject} has no ${missing.join(', ')} in production, so it runs Gateway-only.`,
+            `${caller.id} is documented as ${caller.route} but ${flags.vercelProject} has no ${missing.join(', ')} in production, so its declared funding cannot be verified.`,
             { missing }
           )
         );
@@ -342,7 +359,7 @@ export function evaluateRouting({
           'critical',
           'gateway-runway',
           'vercel-ai-gateway-credits',
-          `Gateway credits last ${round(runway, 1)} days ($${round(credits.balanceUsd)} at $${round(totalUsd)}/day), under ${pageDays}. Traffic fails over to Workers AI where a twin exists; top up or move callers.`,
+          `Gateway credits last ${round(runway, 1)} days ($${round(credits.balanceUsd)} at $${round(totalUsd)}/day), under ${pageDays}. Check covered capacity before continuing.`,
           { runwayDays: round(runway, 1) }
         )
       );
@@ -355,11 +372,17 @@ export function evaluateRouting({
     gatewayUsdPerDay: round(Object.values(keyUsd).reduce((a, b) => a + b, 0)),
     workersAiUsdByDay: workersAiByDay
       ? Object.fromEntries(
-          Object.entries(workersAiByDay).map(([day, usd]) => [day, round(usd)])
+          Object.entries(workersAiByDay).map(([day, usd]) => [
+            day,
+            round(usd, 6),
+          ])
         )
       : null,
     workersAiUsdPerDay: workersAiByDay
-      ? round(Object.values(workersAiByDay).reduce((a, b) => a + b, 0) / days)
+      ? round(
+          Object.values(workersAiByDay).reduce((a, b) => a + b, 0) / days,
+          6
+        )
       : null,
     byKey: Object.fromEntries(
       Object.entries(keyUsd).map(([k, v]) => [
@@ -398,7 +421,7 @@ export function budgetExhaustedResult({ days, reason }) {
         'critical',
         'gateway-runway',
         'vercel-ai-gateway-budget',
-        `AI Gateway budget exhausted (${reason}); spend report unreadable, routing drift not evaluated this run. Traffic fails over to Workers AI where a twin exists.`,
+        `AI Gateway budget exhausted (${reason}); spend report unreadable, routing drift not evaluated this run. Token Pass routes stop when their allowance is exhausted.`,
         { runwayDays: 0 }
       ),
     ],

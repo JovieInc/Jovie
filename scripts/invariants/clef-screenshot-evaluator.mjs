@@ -19,9 +19,9 @@ import {
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createApiClient } from '../../packages/api-client/client.ts';
 import { providerSpec } from '../../packages/api-client/contract.ts';
 import { hashCredential } from '../../packages/api-client/store.ts';
+import { createWorkersAiClient } from '../lib/workers-ai-funding.mjs';
 import {
   resolveCaptureColorScheme,
   resolveCaptureViewport,
@@ -338,7 +338,7 @@ export function ensureConnectAttemptBudget() {
  * One Workers AI decision request through the shared provider client.
  * At most two transport attempts; waits and each attempt are bounded by timeoutMs.
  *
- * @param {{auth: {accountId: string, token: string}, model: string, state: string, questions: object, images: Buffer[], fetchImpl?: (url: string, init: any) => Promise<any>, timeoutMs?: number, createClient?: typeof createApiClient}} options
+ * @param {{auth: {accountId: string, token: string}, model: string, state: string, questions: object, images: Buffer[], fetchImpl?: (url: string, init: any) => Promise<any>, timeoutMs?: number, createClient?: typeof createWorkersAiClient}} options
  */
 export async function callClef({
   auth,
@@ -348,7 +348,7 @@ export async function callClef({
   images,
   fetchImpl = fetch,
   timeoutMs = 20_000,
-  createClient = createApiClient,
+  createClient = createWorkersAiClient,
 }) {
   const id = CLEF_MODELS[model];
   if (!id) throw new Error(`unknown model: ${model}`);

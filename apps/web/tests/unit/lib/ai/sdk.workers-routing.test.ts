@@ -25,59 +25,56 @@ vi.mock('@/lib/env-server', () => ({
   ),
 }));
 
-import { isProviderCreditError } from '@/lib/ai/credit-failover';
 import { gateway, routeCallProvider } from '@/lib/ai/sdk';
 import { STREAM_FIRST_CHUNK_TIMEOUT_MS } from '@/lib/ai/stream-stall-guard';
 
 const gatewayModel = (id: string) => mockGatewayModel(id);
-const modelOf = (args: readonly [unknown, ...unknown[]]) =>
-  (args[0] as { model: { provider: string; modelId: string } }).model;
-
 describe('Workers AI routing in the shared AI layer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     envState.WORKERS_AI_TOKEN = 'cf-test-token';
   });
 
-  it('sends background calls to Workers AI first, with low reasoning', () => {
-    const args = [
-      {
-        model: gatewayModel('zai/glm-5.3-flash'),
-        prompt: 'classify',
-        experimental_telemetry: { functionId: 'jovie-email-classifier' },
-      },
-    ] as const;
-    const routed = routeCallProvider(args, {});
-    const options = routed[0] as unknown as {
-      providerOptions: { workersAi: { reasoningEffort: string } };
-    };
+  it.each(['jovie-chat', 'jovie-insight-generator'])(
+    'restricts %s to Token Pass even with a stale Workers token and caller overrides',
+    functionId => {
+      const model = gatewayModel('zai/glm-5.3-flash');
+      const args = [
+        {
+          model,
+          experimental_telemetry: { functionId },
+          providerOptions: {
+            gateway: {
+              only: ['other'],
+              order: ['other'],
+              models: ['alternate'],
+              byok: { other: [{ apiKey: 'fixture' }] },
+              tags: ['test'],
+            },
+          },
+        },
+      ] as const;
+      const [routed] = routeCallProvider(args, {});
+      expect(routed.model).toBe(model);
+      expect(routed.providerOptions.gateway).toMatchObject({
+        only: ['token-pass'],
+        models: [],
+        byok: {},
+        tags: ['test'],
+      });
+      expect(routed.providerOptions.gateway.order).not.toContain('other');
+    }
+  );
 
-    expect(modelOf(routed).provider).toBe('workers-ai.chat');
-    expect(options.providerOptions.workersAi.reasoningEffort).toBe('low');
-  });
-
-  it('keeps chat on the Gateway (credit failover is in gateway())', () => {
-    const args = [
-      {
-        model: gatewayModel('zai/glm-5.3'),
-        prompt: 'hi',
-        experimental_telemetry: { functionId: 'jovie-chat' },
-      },
-    ] as const;
-
-    expect(routeCallProvider(args, {})).toBe(args);
-  });
-
-  it('leaves calls alone when Workers AI is not configured', () => {
+  it('also restricts strings without a Workers token', () => {
     envState.WORKERS_AI_TOKEN = undefined;
-    const args = [
-      {
-        model: gatewayModel('zai/glm-5.3-flash'),
-        experimental_telemetry: { functionId: 'jovie-insight-generator' },
-      },
-    ] as const;
-
-    expect(routeCallProvider(args, {})).toBe(args);
+    const [request] = routeCallProvider(
+      [{ model: 'zai/glm-5.3' }] as const,
+      {}
+    );
+    expect(request).toMatchObject({
+      providerOptions: { gateway: { only: ['token-pass'] } },
+    });
   });
 
   it('leaves models with no Workers AI twin alone (Jev stays on the Gateway)', () => {
@@ -108,59 +105,42 @@ describe('Workers AI routing in the shared AI layer', () => {
     expect(routeCallProvider(args, {})).toBe(args);
   });
 
-  it('fails a credit-exhausted Gateway call over to Workers AI (chat path)', async () => {
-    const gatewayError = Object.assign(
-      new Error('Insufficient funds. Add credits to continue.'),
-      { name: 'GatewayInternalServerError', statusCode: 402 }
-    );
-    expect(isProviderCreditError(gatewayError)).toBe(true);
-    mockGatewayModel.mockImplementationOnce((modelId: string) => ({
-      provider: 'gateway',
-      modelId,
-      doGenerate: vi.fn(async () => {
-        throw gatewayError;
-      }),
-      doStream: vi.fn(),
-    }));
-    const workersGenerate = vi.fn(async () => ({ text: 'from-workers-ai' }));
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(async () => {
-        workersGenerate();
-        return new Response(
-          JSON.stringify({
-            id: 'x',
-            model: '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
-            choices: [
-              {
-                index: 0,
-                finish_reason: 'stop',
-                message: { role: 'assistant', content: 'from-workers-ai' },
-              },
-            ],
-            usage: { prompt_tokens: 3, completion_tokens: 3, total_tokens: 6 },
-          }),
-          { status: 200, headers: { 'content-type': 'application/json' } }
-        );
+  it.each(['doStream', 'doGenerate'] as const)(
+    '%s stops on exhausted credit without a second provider',
+    async method => {
+      const rejected = Object.assign(new Error('No remaining credits'), {
+        statusCode: 403,
       });
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    const model = gateway('zai/glm-5.3-flash') as unknown as {
-      doGenerate: (options: unknown) => Promise<{
-        content: { type: string; text?: string }[];
-      }>;
-    };
-    const result = await model.doGenerate({
-      prompt: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
-    });
-
-    expect(workersGenerate).toHaveBeenCalledTimes(1);
-    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
-      '/v1/chat/completions'
-    );
-    expect(result.content[0]?.text).toBe('from-workers-ai');
-    fetchSpy.mockRestore();
-  });
+      const run = vi.fn().mockRejectedValue(rejected);
+      mockGatewayModel.mockReturnValueOnce({
+        provider: 'gateway',
+        modelId: 'zai/glm-5.3',
+        doGenerate: run,
+        doStream: run,
+      });
+      const network = vi
+        .spyOn(globalThis, 'fetch')
+        .mockRejectedValue(new Error('unexpected network'));
+      try {
+        const model = gateway('zai/glm-5.3') as unknown as Record<
+          typeof method,
+          (options: unknown) => Promise<unknown>
+        >;
+        await expect(model[method]({})).rejects.toBe(rejected);
+        expect(run).toHaveBeenCalledTimes(1);
+        expect(run).toHaveBeenCalledWith(
+          expect.objectContaining({
+            providerOptions: expect.objectContaining({
+              gateway: expect.objectContaining({ only: ['token-pass'] }),
+            }),
+          })
+        );
+        expect(network).not.toHaveBeenCalled();
+      } finally {
+        network.mockRestore();
+      }
+    }
+  );
 
   it('bounds a Gateway stream that never answers, even with no Workers AI twin', async () => {
     envState.WORKERS_AI_TOKEN = undefined;

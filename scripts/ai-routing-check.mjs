@@ -227,7 +227,10 @@ export async function main(
     modelRows,
     days,
     credits: creditsRead.ok ? creditsRead.value : null,
-    health: await relayHealth(fetchImpl),
+    health:
+      routing.providers?.['workers-ai']?.enabled === false
+        ? {}
+        : await relayHealth(fetchImpl),
     envNames: argv.includes('--vercel') ? vercelEnvNames(routing) : null,
     workersAiByDay: await readWorkersAiByDay(days, fetchImpl, env),
     profiles,

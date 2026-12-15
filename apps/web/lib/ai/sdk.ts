@@ -1,22 +1,14 @@
 import 'server-only';
 import { createGateway, gateway as defaultGateway } from '@ai-sdk/gateway';
 import * as ai from 'ai';
-import {
-  type AiProviderName,
-  createCreditFailoverModel,
-  isAbortError,
-} from '@/lib/ai/credit-failover';
+import type { AiProviderName } from '@/lib/ai/credit-failover';
 import {
   type AiUsageLike,
   buildAiReceipt,
   emitAiReceipt,
 } from '@/lib/ai/receipt';
-import { isChatCall, routeForCall } from '@/lib/ai/routing';
+import { isChatCall, requiresTokenPass } from '@/lib/ai/routing';
 import { withStreamStallGuard } from '@/lib/ai/stream-stall-guard';
-import {
-  isWorkersAiConfigured,
-  workersAiLanguageModel,
-} from '@/lib/ai/workers-ai';
 import {
   assertGatewayImageModelAllowed,
   assertGatewayModelAllowed,
@@ -183,54 +175,39 @@ function gatewayModelIdOf(model: unknown): string | undefined {
   return typeof id === 'string' ? id : undefined;
 }
 
-/**
- * Background calls (everything that is not chat) go to Workers AI first and
- * fall back to the Gateway on any Workers error (routing.json). Chat stays
- * Gateway-first; its credit failover lives in the `gateway()` selector below.
- * Models without a Workers AI twin, custom wrappers (the chat rotation model)
- * and runs with no WORKERS_AI_TOKEN are returned untouched. `served` is filled
- * with the provider that answered, for the receipt.
- */
-export function routeCallProvider<
-  ARGS extends readonly [unknown, ...unknown[]],
->(args: ARGS, served: { provider?: AiProviderName }): ARGS {
-  const [options, ...rest] = args;
-  const call = options as RoutableCall;
-  const identity = callIdentity(call);
-  if (routeForCall(identity) !== 'workers-first') return args;
-  const gatewayId = gatewayModelIdOf(call.model);
-  if (!gatewayId || !isWorkersAiConfigured()) return args;
-  const provider = (call.model as { provider?: unknown }).provider;
-  if (typeof provider === 'string' && !provider.startsWith('gateway')) {
-    return args;
-  }
-  const workers = workersAiLanguageModel(gatewayId);
-  if (!workers) return args;
-  const model = createCreditFailoverModel({
-    label: identity.functionId || 'untagged',
-    primary: { name: 'workers-ai', model: withStreamStallGuard(workers) },
-    secondary: {
-      name: 'gateway',
-      model: withStreamStallGuard(getGatewayProvider()(gatewayId)),
-    },
-    shouldFailover: error => !isAbortError(error),
-    served,
-  });
-  const providerOptions = (call.providerOptions ?? {}) as Record<
-    string,
-    unknown
-  >;
-  return [
-    {
-      ...(options as object),
-      model,
-      providerOptions: {
-        ...providerOptions,
-        workersAi: { reasoningEffort: BACKGROUND_REASONING_DEFAULT },
+// An ordinary Gateway credential can charge the team's general balance. Pin
+// the provider even for OIDC and remove caller-supplied routing alternatives.
+function withTokenPass<
+  Options extends { readonly providerOptions?: Record<string, unknown> },
+>(options: Options): Options {
+  const providers = options.providerOptions;
+  const gateway = (providers?.gateway ?? {}) as Record<string, unknown>;
+  return {
+    ...options,
+    providerOptions: {
+      ...providers,
+      gateway: {
+        ...gateway,
+        only: ['token-pass'],
+        order: ['token-pass'],
+        models: [],
+        byok: {},
       },
     },
-    ...rest,
-  ] as unknown as ARGS;
+  };
+}
+
+export function routeCallProvider<
+  ARGS extends readonly [unknown, ...unknown[]],
+>(args: ARGS, _served: { provider?: AiProviderName }): ARGS {
+  const [options, ...rest] = args;
+  const call = options as RoutableCall;
+  const id = gatewayModelIdOf(call.model);
+  if (!id || !requiresTokenPass(id)) return args;
+  const provider = (call.model as { provider?: unknown }).provider;
+  if (typeof provider === 'string' && !provider.startsWith('gateway'))
+    return args;
+  return [withTokenPass(call), ...rest] as unknown as ARGS;
 }
 
 function functionIdOf(options: unknown): string | undefined {
@@ -359,17 +336,13 @@ const gatewaySelector = ((modelId: string) => {
   // Bounded first-chunk/idle time: a provider that accepts the call and then
   // goes silent must fail (and fail over) instead of leaving the turn open.
   const gatewayModel = withStreamStallGuard(getGatewayProvider()(modelId));
-  // Credits can never be a single point of failure: if the Gateway reports
-  // insufficient funds or a spent key budget, replay the call on the Workers AI
-  // twin of the same model (routing.json). No token or no twin: unchanged.
-  const workersTwin = workersAiLanguageModel(modelId);
-  const workers = workersTwin ? withStreamStallGuard(workersTwin) : undefined;
-  if (!workers) return gatewayModel;
-  return createCreditFailoverModel({
-    label: 'gateway',
-    primary: { name: 'gateway', model: gatewayModel },
-    secondary: { name: 'workers-ai', model: workers },
-  });
+  if (!requiresTokenPass(modelId)) return gatewayModel;
+  const restricted = Object.create(gatewayModel) as typeof gatewayModel;
+  restricted.doGenerate = options =>
+    gatewayModel.doGenerate(withTokenPass(options));
+  restricted.doStream = options =>
+    gatewayModel.doStream(withTokenPass(options));
+  return restricted;
 }) as GatewayModelSelector;
 
 gatewaySelector.image = ((

@@ -7,7 +7,7 @@
 // would-Tim-read-this) adds a rubric, never a transport.
 //
 // Routes come from apps/web/lib/ai/routing.json and must be workers-ai-only
-// (Cloudflare credits, no new spend). Calls go through the shared api-client
+// (currently disabled for live use). Calls go through the shared api-client
 // (budget, breaker, retries). Frames are sent inline, so the judge sees the
 // prompt and the artifact and nothing else: no tools, files or memory.
 //
@@ -17,8 +17,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApiClient } from '../../packages/api-client/client.ts';
 import { hashCredential } from '../../packages/api-client/store.ts';
+import { createWorkersAiClient } from '../lib/workers-ai-funding.mjs';
 
 /** Workers AI bills neurons: $0.011 per 1,000 (ops/registry/capacity.json, cloudflare). */
 export const USD_PER_K_NEURONS = 0.011;
@@ -172,7 +172,7 @@ export async function callRelay({
   reasoningEffort = undefined,
   baseUrl = undefined,
   env = process.env,
-  createClient = createApiClient,
+  createClient = createWorkersAiClient,
 }) {
   const token = env.WORKERS_AI_TOKEN?.trim();
   if (!token) throw new Error('WORKERS_AI_TOKEN not set (doppler jovie-web)');

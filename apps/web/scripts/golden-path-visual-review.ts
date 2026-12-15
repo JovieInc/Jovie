@@ -19,6 +19,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import routingRegistry from '../lib/ai/routing.json';
 import {
   reviewKeyframeTraced,
   type TrackedModelReview,
@@ -200,6 +201,14 @@ export async function reviewWithModel(input: {
   readonly apiKey: string | undefined;
   readonly fetchImpl?: typeof fetch;
 }): Promise<ModelVerdict> {
+  if (
+    !input.fetchImpl &&
+    routingRegistry.providers['workers-ai'].enabled !== true
+  )
+    return {
+      verdict: 'unknown',
+      reason: 'Workers AI disabled by funding policy',
+    };
   if (!input.apiKey?.trim())
     return { verdict: 'unknown', reason: 'workers-ai not configured' };
   const identityContext = input.expectedArtistName
@@ -279,7 +288,11 @@ export function reviewKeyframe(
 ): Promise<TrackedModelReview<ModelVerdict>> {
   return reviewKeyframeTraced(
     () => reviewWithModel({ ...frame, apiKey: keys.workersAiToken }),
-    Boolean(keys.workersAiToken?.trim())
+    Boolean(
+      keys.workersAiToken?.trim() &&
+        (frame.fetchImpl ||
+          routingRegistry.providers['workers-ai'].enabled === true)
+    )
   );
 }
 

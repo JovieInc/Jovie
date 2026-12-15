@@ -508,3 +508,10 @@ test('embeddings: packs by size and bisects on context-window errors', async () 
   assert.equal((await res.json()).data.length, 60);
   assert.ok(seen.every(n => n <= 30));
 });
+
+test('an unbound deployment rejects inference and embeddings before dispatch', async () => {
+  const e = env({ AI: undefined });
+  for (const path of ['/v1/chat/completions', '/v1/embeddings']) {
+    assert.equal((await call(e, { path })).status, 403);
+  }
+});

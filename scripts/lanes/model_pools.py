@@ -6,7 +6,7 @@ subscription or Hyperagent, balanced by whichever pool's quota expires first. Th
 and a metered Anthropic API key remain forbidden. Tim, 2026-11-29: the separate anthropic-api-credits
 pool allows Summer's planner shadow through workload identity federation, with no API key, under its
 own spend guard and the Console monthly spend limit. It has no lane signals or executors.
-Non-Anthropic models keep their routes; nothing here governs them.
+The subscription preference only ranks routes already eligible for the same capability.
 
     model_pools.py check [--root DIR]   CI guard: fail when any config routes an Anthropic model
                                         through a forbidden or undeclared pool
@@ -15,7 +15,7 @@ Non-Anthropic models keep their routes; nothing here governs them.
                                         per-pool runs and busy time against capacity, as JSON
 
 The table also names every other pool the fleet uses (Codex, Grok, Devin, Kimi) with where its reset
-or expiry is read from; `balanced` spends the allowance that is lost first within a capability class.
+or expiry is read from. Prefer eligible Codex subscription capacity, then the earliest expiry.
 
 New autonomous assignments cannot use the protected Claude subscription until authenticated
 exact-task authorization is wired through the canonical dispatch boundary. Selectors and the
@@ -300,9 +300,9 @@ def guarded(availability, providers: dict, table: dict | None = None):
 
 def balanced(decision: dict, providers: dict, expiry_of, table: dict | None = None) -> dict:
     """Selector hook, applied to a routing decision. Among the available candidates of the chosen route's
-    capability class that still have soft allowance left (pressure below 1), the pool whose unused
+    capability class with soft allowance left, prefer the Codex subscription, then the pool whose unused
     allowance is lost first takes the run; a pool with no expiry reading sorts last and ties keep the
-    router's cost order. The decision gains `pool` (what was chosen and what was considered). When no
+    router's cost order. The decision gains `pool` (what was chosen and what was considered). When no Codex route is preferred and no
     candidate has an expiry reading the router's own choice stands, and a non-Anthropic decision with
     nothing to compare is returned unchanged. An Anthropic route on a forbidden pool is never a peer."""
     table = load() if table is None else table
@@ -339,12 +339,18 @@ def balanced(decision: dict, providers: dict, expiry_of, table: dict | None = No
              "expiry": expiry_of(row["lane"]) if pool_of(row) else {"expiresAt": None, "basis": "undeclared-pool"}}
             for row in peers]
     known = [row for row in rows if row["expiry"].get("expiresAt")]
-    if not known and not is_anthropic(chosen.get("model"), table):
+    preferred = [row for row, peer in zip(rows, peers)
+                 if row["pool"] == "codex-subscription" and peer.get("available")
+                 and float(peer.get("pressure") or 0) < 1]
+    if not preferred and not known and not is_anthropic(chosen.get("model"), table):
         return decision
-    if len({row["pool"] for row in rows}) < 2 or not known:
+    if len({row["pool"] for row in rows}) < 2 or not (preferred or known):
         own = next(row for row in rows if same(row))
         return {**decision, "pool": {**choose([own])[1], "rule": "single-pool"}}
     picked, record = choose(rows)
+    if preferred:
+        picked = preferred[0]
+        record.update(rule="codex-subscription-first", chosenPool=picked["pool"])
     if same(picked):
         return {**decision, "pool": record}
     winner = next(row for row in peers if row["lane"] == picked["lane"] and row["model"] == picked["model"])
@@ -353,7 +359,7 @@ def balanced(decision: dict, providers: dict, expiry_of, table: dict | None = No
     moved = {**chosen, **{key: winner[key] for key in chosen if key in winner},
              "alias": route.get("alias"), "costClass": route.get("costClass")}
     return {**decision, "chosen": moved, "pool": record,
-            "rationale": f"{decision.get('rationale', '')}; pool {record['chosenPool']} expires first "
+            "rationale": f"{decision.get('rationale', '')}; pool {record['chosenPool']} ({record['rule']}) "
                          f"(was {chosen['lane']}/{chosen['model']})"}
 
 

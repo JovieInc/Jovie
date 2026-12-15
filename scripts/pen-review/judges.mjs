@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 /**
  * System-1 judge panel for Pen PROPOSAL frames (cheap models only).
  *
@@ -17,7 +18,6 @@ import { join } from 'node:path';
  * Advisory evidence only: a judge verdict never certifies a design.
  */
 
-import { createApiClient } from '../../packages/api-client/client.ts';
 import { providerSpec } from '../../packages/api-client/contract.ts';
 import { hashCredential } from '../../packages/api-client/store.ts';
 import {
@@ -27,6 +27,7 @@ import {
   resolveWorkersAiAuth,
 } from '../invariants/clef-screenshot-evaluator.mjs';
 import { decodePng, resizeImage } from '../invariants/pen-still-diff-lib.mjs';
+import { createWorkersAiClient } from '../lib/workers-ai-funding.mjs';
 import { deletionCandidates } from './deletion.mjs';
 import { readInterfaceRules } from './interface-rules.mjs';
 
@@ -162,7 +163,7 @@ export async function callVision({
 }) {
   ensureConnectAttemptBudget();
   const spec = providerSpec('cloudflare');
-  const client = createApiClient({
+  const client = createWorkersAiClient({
     provider: 'cloudflare',
     credential: hashCredential('cloudflare', auth.token),
     authorize: h => h.set('Authorization', `Bearer ${auth.token}`),

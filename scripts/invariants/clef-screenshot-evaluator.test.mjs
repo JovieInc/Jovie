@@ -240,6 +240,13 @@ test('auth prefers the env token, then a fresh wrangler OAuth token', () => {
   );
 });
 
+test('live evaluation refuses even a configured credential before sending any images', async () => {
+  await assert.rejects(
+    callClef({ auth, model: 'clef', state: 's', questions: {}, images: [PNG] }),
+    /Workers AI disabled/
+  );
+});
+
 test('callClef posts data URIs and maps errors without leaking bodies', async () => {
   /** @type {any} */
   let seen;
@@ -296,6 +303,7 @@ test('callClef posts data URIs and maps errors without leaking bodies', async ()
       state: '',
       questions: {},
       images: [Buffer.from('GIF89a')],
+      createClient: clientFactory(),
       fetchImpl: async () => ({}),
     }),
     /PNG or JPEG/

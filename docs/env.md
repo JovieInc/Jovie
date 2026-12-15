@@ -158,14 +158,11 @@ the proxy is enabled.
 
 ### `WORKERS_AI_TOKEN`
 
-Bearer for the `jovie-workers-ai` relay Worker (`infra/workers-ai-relay`), the
-second model provider. Workers AI is not covered by Cloudflare Startup credits
-since 2026-12-01, so it bills the account's payment method; AI Gateway is
-excluded too ([program terms](https://www.cloudflare.com/forstartups/)). Background calls
-go there first and the Vercel AI Gateway is the fallback; chat
-stays Gateway-first and fails over to Workers AI when Gateway credits run out
-(`apps/web/lib/ai/routing.json`). When unset, Jovie is Gateway-only. The relay
-uses the Workers AI binding, so no Cloudflare API token is needed.
+Leave this unset. Cloudflare Workers AI is not covered by startup credits since
+2026-12-01 ([program terms](https://www.cloudflare.com/forstartups/)).
+Web GLM requests use Vercel Token Pass only. A stale relay token cannot enable
+paid fallback. The relay deploys without an AI binding. A credit denial stops
+the call and must be reported as unavailable.
 
 ### `WORKERS_AI_BASE_URL`
 

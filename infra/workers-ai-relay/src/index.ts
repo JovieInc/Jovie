@@ -26,7 +26,7 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_OUTPUT_TOKENS = 16384;
 
 export interface Env {
-  readonly AI: {
+  readonly AI?: {
     run(model: string, input: unknown, options?: unknown): Promise<unknown>;
   };
   readonly LIMITER?: {
@@ -188,6 +188,8 @@ export async function embeddings(
   body: Record<string, unknown>,
   env: Env
 ): Promise<Response> {
+  const ai = env.AI;
+  if (!ai) return err(403, 'Workers AI funding disabled');
   const model = body.model;
   const dims =
     typeof model === 'string' ? EMBEDDING_MODELS.get(model) : undefined;
@@ -208,7 +210,7 @@ export async function embeddings(
   const base64 = body.encoding_format === 'base64';
   const run = async (batch: string[]): Promise<number[][]> => {
     try {
-      const out = (await env.AI.run(model as string, {
+      const out = (await ai.run(model as string, {
         text: batch,
         truncate_inputs: true,
       })) as { data?: number[][] };
@@ -288,6 +290,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname === '/health') return json({ ok: true });
     if (!(await authorized(request, env))) return err(401, 'unauthorized');
+    if (!env.AI) return err(403, 'Workers AI funding disabled');
     if (pathname === '/v1/models' && request.method === 'GET')
       return json({
         object: 'list',

@@ -2,7 +2,7 @@
  * ASS-86/ASS-94 live `/app/chat` TTFT probe via the Workers AI relay harness.
  *
  * Measures request-start → first streamed content delta against the chat
- * flash twin (Workers AI credits; no Gateway, no prod DB writes). Soft-skips
+ * flash twin (live access requires confirmed funding). Soft-skips
  * when the relay cannot answer safely.
  *
  * DeepSeek V4.1 Flash reasons at `high` by default (Workers AI changelog
@@ -151,6 +151,8 @@ export async function probeOneChatFirstTokenMs(
 ): Promise<{ readonly ms: number } | { readonly error: string }> {
   const token = deps.token.trim();
   if (!token) return { error: 'WORKERS_AI_TOKEN empty' };
+  if (!deps.fetchImpl && AI_ROUTING.providers['workers-ai'].enabled !== true)
+    return { error: 'Workers AI disabled by funding policy' };
   const baseUrl = (deps.baseUrl?.trim() || CHAT_TTFT_RELAY_BASE_URL).replace(
     /\/+$/u,
     ''

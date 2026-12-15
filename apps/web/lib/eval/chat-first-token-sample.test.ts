@@ -179,6 +179,11 @@ describe('chat first-token sample', () => {
         { status: 200 }
       );
     };
+    await expect(probeOneChatFirstTokenMs({ token: 'stale' })).resolves.toEqual(
+      {
+        error: 'Workers AI disabled by funding policy',
+      }
+    );
     const live = await runLiveChatFirstTokenProbe({
       token: 'test-token',
       baseUrl: 'https://relay.example/v1',

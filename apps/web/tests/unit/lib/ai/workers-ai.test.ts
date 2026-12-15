@@ -1,6 +1,4 @@
-import { generateObject } from 'ai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
 
 const envState = vi.hoisted(() => ({
   WORKERS_AI_TOKEN: 'cf-test-token' as string | undefined,
@@ -17,7 +15,6 @@ vi.mock('@/lib/env-server', () => ({
 import {
   isWorkersAiConfigured,
   WORKERS_AI_MODEL_MAP,
-  WORKERS_AI_RELAY_BASE_URL,
   workersAiLanguageModel,
   workersAiModelFor,
 } from '@/lib/ai/workers-ai';
@@ -43,38 +40,10 @@ describe('lib/ai/workers-ai', () => {
     expect(workersAiLanguageModel('zai/glm-5.3-flash')).toBeUndefined();
   });
 
-  it('asks for schema-enforced structured output on the relay', async () => {
-    const bodies: Record<string, unknown>[] = [];
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
-      expect(String(url)).toBe(`${WORKERS_AI_RELAY_BASE_URL}/chat/completions`);
-      bodies.push(JSON.parse(String(init?.body)));
-      return new Response(
-        JSON.stringify({
-          id: 'x',
-          model: '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
-          choices: [
-            {
-              index: 0,
-              finish_reason: 'stop',
-              message: { role: 'assistant', content: '{"category":"spam"}' },
-            },
-          ],
-          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
-        }),
-        { status: 200, headers: { 'content-type': 'application/json' } }
-      );
-    });
-
-    const model = workersAiLanguageModel('zai/glm-5.3-flash');
-    expect(model).toBeDefined();
-    const { object } = await generateObject({
-      model: model as never,
-      schema: z.object({ category: z.enum(['spam', 'other']) }),
-      prompt: 'classify',
-    });
-
-    expect(object).toEqual({ category: 'spam' });
-    expect(bodies[0]?.model).toBe('@cf/deepseek-ai/deepseek-v4.1-flash-1017');
-    expect(bodies[0]?.response_format).toMatchObject({ type: 'json_schema' });
+  it('ignores a leftover bearer for both supported model tiers', () => {
+    expect(isWorkersAiConfigured()).toBe(false);
+    for (const id of Object.keys(WORKERS_AI_MODEL_MAP)) {
+      expect(workersAiLanguageModel(id)).toBeUndefined();
+    }
   });
 });

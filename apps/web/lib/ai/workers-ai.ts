@@ -4,22 +4,8 @@ import { AI_ROUTING } from '@/lib/ai/routing';
 import { env } from '@/lib/env-server';
 
 /**
- * Cloudflare Workers AI as a second model provider (paid from Cloudflare
- * startup credits, not the Vercel AI Gateway balance).
- *
- * Stock path: the AI SDK OpenAI-compatible provider against Jovie's Workers
- * AI relay (OpenAI-compatible `/v1/chat/completions`). `zai/glm-5.3` maps to
- * its same-weights Workers AI twin. `zai/glm-5.3-flash` no longer does:
- * Cloudflare retired its GLM 5.3 Flash twin on 2026-11-20 (410 Gone,
- * error 5028 — changelog "Planned model deprecations on Workers AI",
- * 2026-11-05), so its Workers AI twin is now
- * `@cf/deepseek-ai/deepseek-v4.1-flash-1017` (JOV-13141): 1M context,
- * function calling, reasoning, vision; $0.30 per M input tokens, $1.20 per M
- * output, $0.006 per M cached input (catalog 2026-11-19). A failover or a
- * Workers-first route changes the bill and, for the flash tier, the model.
- *
- * Off by default: with no `WORKERS_AI_TOKEN` every helper reports "not
- * configured" and callers keep their Gateway-only behavior.
+ * Legacy model map for offline evaluations. Workers AI is not covered by
+ * startup credits. Never infer permission from a leftover bearer.
  */
 
 /**
@@ -46,7 +32,10 @@ export function workersAiModelFor(gatewayModelId: string): string | undefined {
 }
 
 export function isWorkersAiConfigured(): boolean {
-  return Boolean(env.WORKERS_AI_TOKEN?.trim());
+  return (
+    AI_ROUTING.providers['workers-ai'].enabled &&
+    Boolean(env.WORKERS_AI_TOKEN?.trim())
+  );
 }
 
 function workersAiBaseUrl(): string {

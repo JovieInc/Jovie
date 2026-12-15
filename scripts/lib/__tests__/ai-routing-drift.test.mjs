@@ -32,11 +32,12 @@ describe('routing.json shape', () => {
 });
 
 describe('shipping reviewer policy', () => {
-  it('declares Cloudflare only and detects residual Gateway spend', () => {
+  it('keeps the inactive reviewer off paid fallback and detects residual Gateway spend', () => {
     expect(
       routing.callers.find(c => c.id === 'ci.golden-path-review')
     ).toMatchObject({
       route: 'workers-ai-only',
+      enabled: false,
       fallback: null,
       gatewayKey: null,
       models: ['@cf/deepseek-ai/deepseek-v4.1-flash-1017'],
@@ -97,6 +98,21 @@ describe('evaluateRouting', () => {
     expect(result.workersAiUsdPerDay).toBe(0.8);
   });
 
+  it('flags even sub-cent inference after the funding cutoff', () => {
+    const { findings } = evaluateRouting({
+      ...calm,
+      workersAiByDay: { '2026-12-15': 0.1, '2026-12-16': 0.0002 },
+    });
+    expect(findings).toHaveLength(1);
+    expect(findings).toContainEqual(
+      expect.objectContaining({
+        type: 'uncovered-workers-ai',
+        subject: '2026-12-16',
+        severity: 'critical',
+      })
+    );
+  });
+
   it('flags a declared key spending above its Gateway ceiling', () => {
     const { findings } = evaluateRouting({
       ...calm,
@@ -146,7 +162,7 @@ describe('evaluateRouting', () => {
     ]);
   });
 
-  it('flags a route documented as Workers-first whose Vercel flag is missing', () => {
+  it('flags incomplete Summer Token Pass configuration', () => {
     const { findings } = evaluateRouting({
       ...calm,
       envNames: { 'jovie-eve-shadow': ['SUMMER_WORKERS_AI_BASE_URL'] },
@@ -155,7 +171,7 @@ describe('evaluateRouting', () => {
     expect(findings[0]).toMatchObject({
       type: 'live-flag-missing',
       subject: 'summer.agent-turns',
-      missing: ['SUMMER_WORKERS_AI_PRIMARY_ENABLED', 'SUMMER_WORKERS_AI_TOKEN'],
+      missing: ['SUMMER_TOKEN_PASS_API_KEY', 'SUMMER_TOKEN_PASS_EXPIRES_AT'],
     });
   });
 

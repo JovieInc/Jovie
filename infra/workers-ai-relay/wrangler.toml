@@ -3,8 +3,7 @@ main = "src/index.ts"
 compatibility_date = "2026-09-29"
 workers_dev = true
 
-[ai]
-binding = "AI"
+# Workers AI is outside startup credits. Deploy without an inference binding.
 
 [[ratelimits]]
 name = "LIMITER"

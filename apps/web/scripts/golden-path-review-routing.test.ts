@@ -5,7 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import routingRegistry from '../lib/ai/routing.json';
 import { reviewKeyframeTraced } from './golden-path-review-routing';
 import type { KeyframeRecord } from './golden-path-visual-review';
-import { main, reviewKeyframe } from './golden-path-visual-review';
+import {
+  main,
+  reviewKeyframe,
+  reviewWithModel,
+} from './golden-path-visual-review';
 
 function record(): KeyframeRecord {
   return {
@@ -142,6 +146,30 @@ describe('shipping reviewer Cloudflare-only routing', () => {
 });
 
 describe('reviewKeyframe (Cloudflare only)', () => {
+  it('blocks a stale review credential before sending a screenshot', async () => {
+    const frame = { png: Buffer.from('x'), stepId: 'home', path: '/' };
+    const send = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new Error('unexpected fetch'));
+    try {
+      await expect(
+        reviewWithModel({ ...frame, apiKey: 'stale' })
+      ).resolves.toMatchObject({
+        verdict: 'unknown',
+        reason: 'Workers AI disabled by funding policy',
+      });
+      await expect(
+        reviewKeyframe(frame, { workersAiToken: 'stale' })
+      ).resolves.toMatchObject({
+        provider: null,
+        model: { verdict: 'unknown' },
+      });
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      send.mockRestore();
+    }
+  });
+
   it.each([undefined, '', '   '])(
     'makes no request without a configured token (%s)',
     async workersAiToken => {
