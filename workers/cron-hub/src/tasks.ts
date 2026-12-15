@@ -8,6 +8,20 @@ import type { Task } from './schedule.ts';
  */
 export const TASKS: readonly Task[] = [
   {
+    id: 'ovie-dispatch',
+    everyMin: 15,
+    url: 'https://api.github.com/repos/JovieInc/Jovie/actions/workflows/ovie-dispatch.yml/dispatches',
+    secret: 'OVIE_ACTIONS_TOKEN',
+    enabled: true,
+  },
+  {
+    id: 'ovie-watch',
+    everyMin: 15,
+    url: 'https://api.github.com/repos/JovieInc/Jovie/actions/workflows/ovie-watch.yml/dispatches',
+    secret: 'OVIE_ACTIONS_TOKEN',
+    enabled: true,
+  },
+  {
     id: 'mesh-hub',
     everyMin: 1,
     url: 'https://jovie-mesh-hub.tim-fd8.workers.dev/__cron',

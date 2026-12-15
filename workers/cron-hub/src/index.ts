@@ -1,3 +1,6 @@
+// api-budget: github-user-core 8/hr - one dispatch and one independent watchdog every fifteen minutes
+import { createGitHubClient } from '../../../packages/api-client/github.ts';
+import { MemoryLedgerStore } from '../../../packages/api-client/store.ts';
 /**
  * jovie-cron-hub: the one Cloudflare cron. Dispatches registered tasks
  * (src/tasks.ts) and exposes per-task freshness for the dead-man. Event-driven
@@ -12,6 +15,8 @@ import {
   type TaskState,
 } from './schedule.ts';
 import { TASKS } from './tasks.ts';
+
+const ledger = new MemoryLedgerStore();
 
 type KV = {
   get(k: string): Promise<string | null>;
@@ -40,6 +45,30 @@ export async function dispatch(
   const secret = env[task.secret];
   if (typeof secret !== 'string' || !secret) return false;
   try {
+    if (task.secret === 'OVIE_ACTIONS_TOKEN') {
+      if (task.id !== 'ovie-dispatch' && task.id !== 'ovie-watch') return false;
+      const path = `/repos/JovieInc/Jovie/actions/workflows/${task.id}.yml/dispatches`;
+      if (task.url !== `https://api.github.com${path}`) return false;
+      const github = createGitHubClient({
+        token: secret,
+        fetch: fetchImpl,
+        store: ledger,
+      });
+      const response = await github.rest(
+        'POST',
+        path,
+        task.id === 'ovie-dispatch'
+          ? { ref: 'main', inputs: { mode: 'live' } }
+          : { ref: 'main' },
+        {
+          headers: { 'user-agent': 'jovie-cron-hub/1' },
+          maxAttempts: 1,
+          timeoutMs: 10000,
+          maxWaitMs: 5000,
+        }
+      );
+      return response.status >= 200 && response.status < 300;
+    }
     const res = await fetchImpl(task.url, {
       method: 'POST',
       headers: { authorization: `Bearer ${secret}` },
@@ -74,8 +103,10 @@ export async function tick(
 }
 
 export default {
-  async scheduled(_event: unknown, env: Env) {
-    await tick(env);
+  async scheduled(event: { scheduledTime: number }, env: Env) {
+    const result = await tick(env, event.scheduledTime);
+    if (result.failed.length)
+      throw new Error(`Failed tasks: ${result.failed.join(', ')}`);
   },
   async fetch(_req: Request, env: Env) {
     const states = await loadStates(env, TASKS);
