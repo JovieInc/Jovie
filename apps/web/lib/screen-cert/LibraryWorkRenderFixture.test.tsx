@@ -65,7 +65,7 @@ describe('Work render fixture for PR visual capture', () => {
     const fixture = within(container).getByTestId(marker);
     fireEvent.contextMenu(within(fixture).getByText('Take Me Over'));
     expect(
-      await screen.findByRole('menuitem', { name: 'Share', exact: true })
+      await screen.findByRole('menuitem', { name: /^Share$/ })
     ).toBeVisible();
   });
 
