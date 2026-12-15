@@ -273,19 +273,23 @@ test('rollback stops pending signing, not the backstops or previously accepted w
 });
 
 test('a rollback during transport preserves the accepted run and excludes retries', async () => {
-  const sent = Promise.withResolvers<void>();
-  const response = Promise.withResolvers<{ status: number; runId: number }>();
+  let markSent!: () => void;
+  const sent = new Promise<void>(resolve => {
+    markSent = resolve;
+  });
+  let acknowledge!: () => void;
   const { sim, relay } = fixture({
-    transport: () => {
-      sent.resolve();
-      return response.promise;
-    },
+    transport: () =>
+      new Promise(resolve => {
+        acknowledge = () => resolve({ status: 200, runId: 55 });
+        markSent();
+      }),
   });
   const pending = relay.dispatch();
-  await sent.promise;
+  await sent;
   sim.rollback();
   assert.equal(sim.backstop('github-schedule', 'dispatch', 22), 'duplicate');
-  response.resolve({ status: 200, runId: 55 });
+  acknowledge();
   await pending;
   sim.start(55);
   assert.equal(sim.finish(55, 'succeeded').phase, 'succeeded');
