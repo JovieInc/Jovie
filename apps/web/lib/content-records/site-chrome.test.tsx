@@ -41,13 +41,13 @@ describe('site-chrome content kind', () => {
     const chrome = clone();
     chrome.footer.columns[0]!.links[0]!.label = 'Artist Profiles';
     expect(errorsOf(chrome)).toEqual([
-      expect.stringContaining('footer.product.artist-profiles.label'),
+      expect.stringContaining('footer.product.smart-links.label'),
     ]);
   });
 
   it('allows proper nouns inside sentence case', () => {
     const chrome = clone();
-    chrome.footer.columns[0]!.links[0]!.label = 'Jovie profiles';
+    chrome.footer.columns[0]!.links[1]!.label = 'Jovie smart links';
     expect(errorsOf(chrome)).toEqual([]);
   });
 
@@ -70,7 +70,7 @@ describe('site-chrome content kind', () => {
 
   it('rejects duplicate footer destinations', () => {
     const chrome = clone();
-    chrome.footer.columns[2]!.links[0]!.href = '/pricing';
+    chrome.footer.columns[0]!.links[1]!.href = '/about';
     expect(errorsOf(chrome).join(' ')).toContain('appears twice');
   });
 

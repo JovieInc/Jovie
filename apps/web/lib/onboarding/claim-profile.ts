@@ -1,8 +1,6 @@
 import 'server-only';
 
 import { and, desc, sql as drizzleSql, eq } from 'drizzle-orm';
-import { cookies } from 'next/headers';
-import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { requiresClaimVerification } from '@/lib/claim/claim-verification';
@@ -33,6 +31,7 @@ import {
   buildOnboardingSettings,
   type HeldClaimVerification,
 } from '@/lib/onboarding/claim-profile-settings';
+import { recordClaimedStage } from '@/lib/onboarding/claim-side-effects';
 import {
   type ClaimedOnboardingState,
   deriveClaimedOnboardingStateFromMessageRows,
@@ -49,7 +48,6 @@ import {
   SpotifyProfileIdentityConflictError,
 } from '@/lib/profile/spotify-profile-identity';
 import { ensureChatWorkRecord } from '@/lib/tasks/chat-work-record';
-import { ACQUISITION_COOKIE_NAME } from '@/lib/tracking/consent';
 import {
   type AccountMetricCohort,
   getAccountMetricCohort,
@@ -109,12 +107,6 @@ async function fetchExistingProfile(
   return profile ?? null;
 }
 
-function pickInitialProfileHandle(
-  proposedHandle: string | null
-): string | null {
-  return cleanProposedHandle(proposedHandle);
-}
-
 async function reserveFallbackProfileHandle(
   state: ClaimedOnboardingState,
   cleanedProposedHandle: string | null,
@@ -156,13 +148,6 @@ async function holdHighReachArtistForVerification(
       reach,
     },
   };
-}
-
-function hasMaterializableState(
-  state: ClaimedOnboardingState,
-  verification: HeldClaimVerification | null
-): boolean {
-  return Boolean(state.artist || state.handle || verification);
 }
 
 async function fetchMusicFetchProfile(
@@ -220,6 +205,7 @@ async function persistClaimedProfileRow({
 }: PersistClaimedProfileInput): Promise<{
   profileId: string;
   status: 'created' | 'updated';
+  isPublic: boolean | null;
 }> {
   if (existingProfile) {
     const [updated] = await tx
@@ -238,7 +224,11 @@ async function persistClaimedProfileRow({
           : {
               // Unproven never publishes; it also never un-publishes a page
               // that proof already made public.
-              ...(unproven ? {} : { isPublic: true }),
+              ...(unproven || existingProfile.ownerPublicationChoice === true
+                ? {}
+                : {
+                    isPublic: existingProfile.ownerPublicationChoice !== false,
+                  }),
               isClaimed: true,
               claimedAt: existingProfile.claimedAt ?? now,
               onboardingCompletedAt:
@@ -255,12 +245,16 @@ async function persistClaimedProfileRow({
           eq(creatorProfiles.userId, userId)
         )
       )
-      .returning({ id: creatorProfiles.id });
+      .returning({
+        id: creatorProfiles.id,
+        isPublic: creatorProfiles.isPublic,
+      });
 
     if (!updated) throw new Error('Profile ownership changed during claim');
     return {
       profileId: updated.id,
       status: 'updated',
+      isPublic: updated.isPublic,
     };
   }
 
@@ -282,13 +276,17 @@ async function persistClaimedProfileRow({
       ingestionStatus: 'idle',
       ...spotifyFields,
     })
-    .returning({ id: creatorProfiles.id });
+    .returning({ id: creatorProfiles.id, isPublic: creatorProfiles.isPublic });
 
   if (!created?.id) {
     throw new Error('Failed to create claimed onboarding profile');
   }
 
-  return { profileId: created.id, status: 'created' };
+  return {
+    profileId: created.id,
+    status: 'created',
+    isPublic: created.isPublic,
+  };
 }
 
 async function persistClaimedProfileWithHandleRetry({
@@ -315,8 +313,9 @@ async function persistClaimedProfileWithHandleRetry({
   profileId: string;
   handle: string;
   status: 'created' | 'updated';
+  isPublic: boolean | null;
 }> {
-  const cleanedProposedHandle = pickInitialProfileHandle(state.handle);
+  const cleanedProposedHandle = cleanProposedHandle(state.handle);
   let handle =
     cleanedProposedHandle ??
     (await reserveFallbackProfileHandle(
@@ -485,13 +484,13 @@ async function materializeProfile({
     { forceHold: requestedUnproven }
   );
   const unproven = requestedUnproven && verification !== null;
-  if (!hasMaterializableState(state, verification)) {
+  if (!state.artist && !state.handle && !verification) {
     return { profileId: null, handle: null, status: 'skipped' };
   }
 
   const now = new Date();
   const musicFetch = await fetchMusicFetchProfile(state);
-  const { profileId, handle, status } =
+  const { profileId, handle, status, isPublic } =
     await persistClaimedProfileWithHandleRetry({
       userId: verifiedUserId,
       state,
@@ -598,7 +597,13 @@ async function materializeProfile({
     metadata: {
       handle,
       status,
-      visibility: reserved ? 'reserved' : unproven ? 'unproven' : 'public',
+      visibility: reserved
+        ? 'reserved'
+        : unproven
+          ? 'unproven'
+          : isPublic === false
+            ? 'private'
+            : 'public',
       waitlistEntryId,
       spotifyArtistId:
         state.artist?.id ?? verification?.spotifyArtistId ?? null,
@@ -620,17 +625,4 @@ async function materializeProfile({
   }
 
   return { profileId, handle, status };
-}
-
-/** Journey-keyed golden-path stage. Never throws; no consent cookie, no row. */
-async function recordClaimedStage(): Promise<void> {
-  try {
-    const cookieStore = await cookies();
-    await recordArtistOfferStage(
-      cookieStore.get(ACQUISITION_COOKIE_NAME)?.value,
-      'claimed'
-    );
-  } catch {
-    // Measurement only: a request without a cookie store records nothing.
-  }
 }

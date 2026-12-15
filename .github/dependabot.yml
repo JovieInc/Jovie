@@ -196,6 +196,7 @@ updates:
   - package-ecosystem: 'github-actions'
     directories:
       - '/'
+      - '/.github/actions/checkout-ops-private'
       - '/.github/actions/check-path-changes'
       - '/.github/actions/evaluate-fleet-gate'
       - '/.github/actions/lfs-pull'

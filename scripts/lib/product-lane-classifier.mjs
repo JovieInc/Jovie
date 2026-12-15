@@ -52,7 +52,7 @@ const GATE_RECEIPTS = {
   },
   'cross-product': {
     tests:
-      'pnpm --filter @jovie/auth-routing test && pnpm --filter @jovie/action-contracts test && pnpm --filter @jovie/audio-contracts test && pnpm --filter @jovie/release-channel-contracts test',
+      'pnpm --filter @jovie/auth-routing test && pnpm --filter @jovie/action-contracts test && pnpm --filter @jovie/audio-contracts test && pnpm --filter @jovie/release-channel-contracts test && pnpm --filter @jovie/preflight test',
     artifact: 'cross-product shared-contract gate receipt',
   },
 };
@@ -246,7 +246,7 @@ const RULES = /** @type {Array<[string, string, string[], RegExp]>} */ ([
     'operations-tooling',
     'operations-tooling',
     [],
-    /^(\.github\/|scripts\/|apps\/(console|docs|eve-pilot|should-i-make)\/|workers\/(?:prod-liveness|competitor-watch|summer-store|cron-hub)\/|workers\/x402-artist-resource-proxy\/wrangler\.example\.jsonc$|\.agents\/|\.claude\/|\.codex\/|\.conductor\/|\.context\/|\.cursor\/|\.design-sync(?:-marketing)?\/|\.grok\/|\.hermes\/|\.husky\/|\.lavish\/|\.neon(?:\/|$)|\.no-mistakes\/|\.orchestrator\/|\.sonarlint\/|\.vscode\/|\.windsurf\/|\.zap\/|agentos\/|architecture\/|audits\/|canon\/|config\/slop-guard\/|creator_profiles(?:\/|$)|docs\/|github\/|ideation\/|infra\/|ops\/|prompts\/|tests\/|tools\/)/,
+    /^(\.github\/|scripts\/|apps\/(console|docs|eve-pilot|should-i-make)\/|workers\/(?:prod-liveness|competitor-watch|summer-store|cron-hub)\/|workers\/x402-artist-resource-proxy\/wrangler\.example\.jsonc$|\.agents\/|\.capy\/|\.claude\/|\.codex\/|\.conductor\/|\.context\/|\.cursor\/|\.design-sync(?:-marketing)?\/|\.grok\/|\.hermes\/|\.husky\/|\.lavish\/|\.neon(?:\/|$)|\.no-mistakes\/|\.orchestrator\/|\.sonarlint\/|\.vscode\/|\.windsurf\/|\.zap\/|agentos\/|architecture\/|audits\/|canon\/|config\/slop-guard\/|creator_profiles(?:\/|$)|docs\/|github\/|ideation\/|infra\/|ops\/|prompts\/|tests\/|tools\/)/,
   ],
   [
     'operations-root-file',

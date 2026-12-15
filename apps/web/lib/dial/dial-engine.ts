@@ -128,12 +128,16 @@ export class DialEngine {
     this.settle(0, time);
   }
 
-  /** Animate (or snap, with reduced motion) to `index`. */
-  moveTo(index: number, time: number = this.options.scheduler.now()): void {
+  /** Animate (or snap, with reduced motion or a discrete keyboard input) to `index`. */
+  moveTo(
+    index: number,
+    time: number = this.options.scheduler.now(),
+    immediate = false
+  ): void {
     const target = clamp(Math.round(index), 0, this.maxIndex);
     this.stopLoop();
     this.wheelAt = null;
-    if (this.reducedMotion) {
+    if (immediate || this.reducedMotion) {
       this.curve = null;
       this.state = 'idle';
       this.show(target, time);

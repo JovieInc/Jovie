@@ -1,8 +1,27 @@
 name: Repository documentation shadow
 on:
   pull_request:
+    paths: &projection-inputs
+      - repository-docs.json
+      - README.md
+      - AGENTS.md
+      - docs/DOCUMENTATION.md
+      - .nvmrc
+      - pnpm-workspace.yaml
+      - canon/OPERATING_SYSTEM.md
+      - canon/ENGINEERING.md
+      - canon/FLEET.md
+      - docs/company/REPOSITORY_SOURCE_CONTRACT.md
+      - docs/company/CI_TOOL_LICENSE
+      - scripts/repository_docs.py
+      - tests/test_repository_docs.py
+      - docs/REPOSITORY_SOURCES.md
+      - .github/scripts/repository-docs-ratchet.sh
+      - .github/workflows/repository-docs-shadow.yml
+      - scripts/lib/__tests__/stale-pr-base-sha.test.mjs
   push:
     branches: [main]
+    paths: *projection-inputs
   workflow_dispatch:
 permissions:
   contents: read

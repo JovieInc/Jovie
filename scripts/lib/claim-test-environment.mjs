@@ -66,7 +66,7 @@ function isLocalOrigin(value) {
 /** Compose existing admission with the trusted branch action's private artifact.
  * This validates configuration binding, not live DB contents/RLS or real signup.
  */
-export function validateClaimTestEnvironment(input, { now = Date.now() } = {}) {
+export function validateClaimDatabaseBinding(input, { now = Date.now() } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return {
       ok: false,
@@ -78,7 +78,6 @@ export function validateClaimTestEnvironment(input, { now = Date.now() } = {}) {
   const fail = code => blockers.add(code);
   const { admission, connection } = input;
   const expected = input.expected ?? {};
-  const stripe = input.stripe ?? {};
   if (
     !isLivePreviewEnvAdmission(admission, { now }) ||
     Date.parse(admission?.createdAt) > now ||
@@ -131,6 +130,19 @@ export function validateClaimTestEnvironment(input, { now = Date.now() } = {}) {
         fail('database_target_shared');
     }
   }
+  return {
+    ok: blockers.size === 0,
+    blockers: [...blockers].sort(),
+    genuineSignupProven: false,
+  };
+}
+
+export function validateClaimTestEnvironment(input, { now = Date.now() } = {}) {
+  const database = validateClaimDatabaseBinding(input, { now });
+  if (database.blockers.includes('environment_input_invalid')) return database;
+  const blockers = new Set(database.blockers);
+  const fail = code => blockers.add(code);
+  const stripe = input.stripe ?? {};
   if (!isLocalOrigin(input.appOrigin))
     fail('application_origin_not_isolated_local');
   if (input.authMode !== 'local-test-auth-bypass') {

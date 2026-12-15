@@ -234,6 +234,14 @@ jobs:
           node scripts/invariants/screen-audit.mjs --artifacts "$EVIDENCE_DIR" \
             --out "$RUNNER_TEMP/screen-audit.json" --file $flag
 
+      - name: Check delivery of off-main merges
+        if: ${{ !cancelled() && steps.github-read-token.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.github-read-token.outputs.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: node scripts/phantom-merges.mjs
+
   # Time bombs: a test that reads the real clock against a fixed fixture date
   # turns main red the moment that date passes (2026-10-13 00:00Z,
   # tests/unit/ovie/mcp-handler.test.ts). Run the suites a week ahead, off the

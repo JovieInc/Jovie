@@ -17,4 +17,6 @@ export const TEST_PLANNER_CONTRACT_TESTS = Object.freeze([
   'scripts/invariants/pen-still-diff-guardrails.test.mjs',
   'scripts/lib/__tests__/github-app-token-budget.test.mjs',
   'scripts/lib/__tests__/jovie-bot-installation-alert.test.mjs',
+  'scripts/invariants/e2e-matrix-topology.test.mjs',
+  'scripts/lib/__tests__/auto-ready-capy-writer.test.mjs',
 ]);

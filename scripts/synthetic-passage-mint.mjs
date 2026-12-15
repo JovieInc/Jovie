@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { pathToFileURL } from 'node:url';
 /**
  * The sanctioned way for our own agents (cert, demo, QA, golden-path walks)
  * through the /start bot check in production.
@@ -18,21 +19,9 @@
  * /start budget (4 fresh chats per IP per hour), which exists for real
  * people whose browsers cannot run Turnstile. Agents must not spend it.
  */
-import { createHmac, randomBytes } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
-import { derivePassageKeyBase64Url } from './synthetic-passage-key.mjs';
-
-export const PASSAGE_TOKEN_HEADER = 'x-jovie-synthetic-passage';
-/** The chat-health canary (apps/web/lib/synthetic/prodcert-identities.ts). */
+import { passage } from './lib/synthetic-passage.mjs';
+export const { PASSAGE_TOKEN_HEADER } = passage;
 export const DEFAULT_PASSAGE_SUBJECT = 'browse-ready+chat-health@jov.ie';
-// canary_reset / canary_checkout (JOV-9826): the internal canary-reset
-// endpoint and the Stripe test-mode canary checkout walk.
-const SCOPES = new Set([
-  'onboarding_chat',
-  'smartlink_click',
-  'canary_reset',
-  'canary_checkout',
-]);
 
 export function mintPassageTokenFromSecret(
   rootSecret,
@@ -43,26 +32,16 @@ export function mintPassageTokenFromSecret(
     ttl = 600,
   } = {}
 ) {
-  if (!SCOPES.has(scp)) throw new Error(`unknown passage scope ${scp}`);
-  if (!/^browse-ready\+[a-z0-9_-]+@jov\.ie$/u.test(sub)) {
-    throw new Error(`refusing non-canary passage subject ${sub}`);
-  }
-  const key = Buffer.from(derivePassageKeyBase64Url(rootSecret), 'base64url');
-  const iat = Math.floor(Date.now() / 1000);
-  const claims = {
+  if (!passage.PASSAGE_TOKEN_SCOPES.includes(scp))
+    throw new Error(`unknown passage scope ${scp}`);
+  if (!sub.startsWith('browse-ready+'))
+    throw new Error('refusing non-canary passage subject');
+  return passage.mintPassageToken(passage.derivePassageKey(rootSecret), {
     sub,
     scp,
-    iat,
-    exp: iat + Math.min(ttl, 600),
-    jti: randomBytes(18).toString('base64url'),
     run,
-  };
-  const body = Buffer.from(JSON.stringify(claims)).toString('base64url');
-  const sig = createHmac('sha256', key)
-    .update(`jsp1.${body}`)
-    .digest()
-    .toString('base64url');
-  return `jsp1.${body}.${sig}`;
+    ttlSeconds: Math.min(ttl, passage.PASSAGE_TOKEN_MAX_TTL_SECONDS),
+  });
 }
 
 /**

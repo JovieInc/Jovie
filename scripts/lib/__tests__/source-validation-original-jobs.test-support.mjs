@@ -7,6 +7,7 @@ import {
 import { normalizeFirstAttemptEventBase } from './source-validation-control-lean.test-support.mjs';
 import { withRouteJsAttribution } from './source-validation-coverage-migration.test-support.mjs';
 import { normalizeFleetEvidenceLookupFailure } from './source-validation-fleet-evidence-lookup.test-support.mjs';
+import { withLockfileSourceProof } from './source-validation-lockfile-proof.test-support.mjs';
 import {
   BASE_PROOF,
   CHECKOUT_UNIT,
@@ -18,13 +19,13 @@ import {
   PRESERVE_MERGED,
   PRODUCT_SCREENSHOTS,
   REMAINING_TWIN,
-  REUSE_STEP,
   SCRIPTS_TYPECHECK_TWIN,
   SETUP_MERGED_BROWSERS,
   SETUP_MERGED_DEPS,
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
   SETUP_PLAYWRIGHT_AFTER_UNITS,
+  SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
@@ -49,88 +50,24 @@ import {
   rewriteUnitSetupReuseGate,
 } from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
+import {
+  assertSourceGenerationPreserve,
+  normalizeSourceGenerationStep,
+  PRESERVE_SOURCE_GENERATION,
+  RESTORE_SOURCE_GENERATION,
+} from './source-validation-source-generation.test-support.mjs';
+import {
+  ensureMergedReuseGate,
+  isPlaywrightWarmMovedToContracts,
+  normalizeDiskReadStep,
+  normalizeReuseStep,
+  normalizeWebPartition,
+  withVitestBudget,
+} from './source-validation-unit-step-normalize.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Job} Job */
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
-/** Normalize pooled disk-read migration for unit job deepEqual. @param {Step} step */
-function normalizeDiskReadStep(step) {
-  if (!step?.run?.includes('SOURCE_GUARD_MODULE')) return step;
-  assert.match(step.run, /selectSourceGuards/);
-  assert.match(step.run, /listAllChangedFiles/);
-  if (step.run.includes('runSourceGuards')) {
-    assert.match(step.run, /ci-source-guard-pool\.mjs/);
-    assert.match(step.run, /process\.exitCode\s*=\s*code/);
-  } else {
-    assert.match(step.run, /spawnSync\(guard\.command/);
-    assert.match(step.run, /process\.exitCode\s*=\s*exitCode/);
-  }
-  return {
-    ...step,
-    // Drop concurrency export noise; pooling is opt-in via SOURCE_GUARD_CONCURRENCY.
-    run: 'SOURCE_GUARDS_NORMALIZED',
-    env: Object.fromEntries(
-      Object.entries(step.env ?? {}).filter(
-        ([key]) => key !== 'SOURCE_GUARD_CONCURRENCY'
-      )
-    ),
-  };
-}
-
-/**
- * CI-28: metadata reuse also requires a successful unit 4/4 job on the proof
- * run (fail closed). Normalize the owned script delta against origin/main.
- * @param {Step} step
- * @param {{ requireCi28?: boolean }} [opts]
- */
-function normalizeReuseStep(step, opts = {}) {
-  if (step?.id !== 'reuse' && step?.name !== REUSE_STEP) return step;
-  const run = String(step.run ?? '');
-  assert.match(run, /head_sha=\$HEAD_SHA&event=pull_request&status=completed/);
-  assert.match(run, /\.conclusion == "success"/);
-  if (opts.requireCi28 || /Affected Unit Tests \(4\/4\)/.test(run)) {
-    assert.match(run, /Affected Unit Tests \(4\/4\)/);
-    assert.match(run, /api-client\/cli\.ts/);
-    if (opts.requireCi28) {
-      assert.match(run, /Bind merged guard proof to base \$BASE_SHA/);
-      assert.match(run, /git -C .* ls-remote --exit-code origin/);
-      assert.match(run, /"\$live_base" == "\$BASE_SHA"/);
-      assert.deepEqual(step.env, {
-        ...step.env,
-        BASE_REF: '${{ github.base_ref }}',
-        BASE_SHA: '${{ github.event.pull_request.base.sha }}',
-        REQUIRE_LIVE_BASE:
-          "${{ github.job == 'unit' && contains(toJSON(matrix), '\"4/4\"') }}",
-      });
-    }
-  } else {
-    assert.match(run, /reuse=true/);
-  }
-  const env = { ...step.env };
-  delete env.BASE_REF;
-  delete env.BASE_SHA;
-  delete env.REQUIRE_LIVE_BASE;
-  return { ...step, env, run: 'PROOF_REUSE_NORMALIZED' };
-}
-
-/**
- * Ensure merged-guard steps gate on reuse (CI-28) for comparison with main.
- * @param {string} ifExpr
- */
-function ensureMergedReuseGate(ifExpr) {
-  if (ifExpr.includes("steps.reuse.outputs.reuse != 'true'")) return ifExpr;
-  if (ifExpr === "matrix.shard == '4/4'") {
-    return "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'";
-  }
-  if (ifExpr.startsWith("matrix.shard == '4/4' && ")) {
-    return ifExpr.replace(
-      "matrix.shard == '4/4' && ",
-      "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true' && "
-    );
-  }
-  return ifExpr;
-}
-
 /**
  * Owned MQ parity twins may also provision Node. Strip those clauses so
  * deepEqual still pins the rest of the Setup Node step against origin/main.
@@ -162,7 +99,6 @@ function normalizeSetupNodeStep(step, opts = {}) {
   }
   return next;
 }
-
 /**
  * CI-28: drop the unit 4/4 exception that kept checkout/fetch/guards live on
  * metadata reuse. Transform baseline forms to the gated shape for deepEqual.
@@ -201,21 +137,6 @@ function normalizeUnit4x4ReuseGate(step, opts = {}) {
   return step;
 }
 
-/** @param {Step} step */
-function normalizeWebPartition(step) {
-  if (![UNIT_WEB, UNIT_FLAKY_UPLOAD, UNIT_QUARANTINE].includes(step.name))
-    return step;
-  const ifExpr = String(step.if ?? '').replace(WEB_RUNNER_GATE, '');
-  if (step.name !== UNIT_WEB) return { ...step, if: ifExpr };
-  const env = { ...step.env };
-  delete env.UNIT_RUNNER;
-  const run = String(step.run).replace(
-    '--shard="${UNIT_RUNNER%/*}/3"',
-    '--shard=${{ matrix.shard }}'
-  );
-  return { ...step, if: ifExpr, env, run };
-}
-
 /** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
 function normalizeUnitJob(job, opts = {}) {
   return {
@@ -237,7 +158,7 @@ function normalizeUnitJob(job, opts = {}) {
         if (next.name === SETUP_NODE || next.name === SETUP_PLAYWRIGHT) {
           return normalizeSetupNodeStep(next, opts);
         }
-        return next;
+        return normalizeSourceGenerationStep(next);
       }),
   };
 }
@@ -265,9 +186,14 @@ export function assertOriginalJobsRetained(current, baseline) {
     requireAffTipPack: true,
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
+  withLockfileSourceProof(baseline.jobs.deterministic.steps);
   const linear = 'Require a Linear issue reference from trusted base';
+  const extension = 'Verify changed Chrome extension';
+  const hermeticity = 'Guard script tests against ambient GitHub inputs';
   const deterministicSteps = new Set([
     linear,
+    extension,
+    hermeticity,
     BRAND_STEP,
     'Run deterministic brand safety scan',
     'Set up Python for brand safety',
@@ -276,6 +202,22 @@ export function assertOriginalJobsRetained(current, baseline) {
     'Agent first-attempt invariants (advisory)',
   ]);
   assertReferencePackStep(current.jobs.deterministic);
+  const hermeticityStep = current.jobs.deterministic.steps?.find(
+    step => step.name === hermeticity
+  );
+  assert.equal(
+    hermeticityStep?.if,
+    "(matrix.lane == 'types') && (steps.reuse.outputs.reuse != 'true')"
+  );
+  assert.notEqual(hermeticityStep?.['continue-on-error'], true);
+  assert.equal(
+    hermeticityStep?.env?.SOURCE_EVENT_BASE,
+    '${{ github.event.pull_request.base.sha }}'
+  );
+  assert.match(
+    hermeticityStep?.run ?? '',
+    /node scripts\/ci-test-hermeticity\.mjs --base "\$SOURCE_EVENT_BASE"/
+  );
   const owned = new Set([
     ...deterministicSteps,
     MQ_PARITY_TOOLS,
@@ -288,6 +230,9 @@ export function assertOriginalJobsRetained(current, baseline) {
     UNIT_FLAKY_UPLOAD,
     PRODUCT_SCREENSHOTS,
     SETUP_PLAYWRIGHT_AFTER_UNITS,
+    SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
+    PRESERVE_SOURCE_GENERATION,
+    RESTORE_SOURCE_GENERATION,
   ]);
   const strip = job => ({
     ...job,
@@ -320,7 +265,9 @@ export function assertOriginalJobsRetained(current, baseline) {
           })
         : normalizeSourceJob(actual, { requireCi28: true });
     const right =
-      id === 'unit' ? normalizeUnitJob(job) : normalizeSourceJob(job);
+      id === 'unit'
+        ? normalizeUnitJob(withVitestBudget(job))
+        : normalizeSourceJob(job);
     assert.deepEqual(strip(left), strip(right), id);
     for (const name of owned) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
@@ -335,7 +282,10 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||
-              name === SETUP_PLAYWRIGHT_AFTER_UNITS)) ||
+              name === SETUP_PLAYWRIGHT_AFTER_UNITS ||
+              name === SETUP_PLAYWRIGHT_BEFORE_CONTRACTS ||
+              name === PRESERVE_SOURCE_GENERATION ||
+              name === RESTORE_SOURCE_GENERATION)) ||
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
@@ -345,11 +295,26 @@ export function assertOriginalJobsRetained(current, baseline) {
         kept.length,
         added.length
       );
+      const playwrightWarmMovedToContracts = isPlaywrightWarmMovedToContracts(
+        id,
+        name,
+        kept.length,
+        added.length,
+        actual.steps ?? []
+      );
       assert.ok(
-        kept.length === added.length || firstLanding || intentionalRemoval,
+        kept.length === added.length ||
+          firstLanding ||
+          intentionalRemoval ||
+          playwrightWarmMovedToContracts,
         `${id}: ${name}`
       );
-      if (!kept.length || name === PRODUCT_SCREENSHOTS || intentionalRemoval)
+      if (
+        !kept.length ||
+        name === PRODUCT_SCREENSHOTS ||
+        intentionalRemoval ||
+        playwrightWarmMovedToContracts
+      )
         continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
       if (name === MQ_PARITY_TOOLS && id === 'unit') {
@@ -381,14 +346,18 @@ export function assertOriginalJobsRetained(current, baseline) {
         continue;
       }
       assert.deepEqual(
-        added.map(normalizeWebPartition),
-        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
+        added.map(normalizeSourceGenerationStep).map(normalizeWebPartition),
+        kept
+          .map(normalizeFirstAttemptEventBase)
+          .map(normalizeSourceGenerationStep)
+          .map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }
   }
 
   const unitSteps = current.jobs.unit.steps;
+  assertSourceGenerationPreserve(unitSteps);
   const web = unitSteps.find(step => step.name === UNIT_WEB);
   assert.ok(web?.if?.includes(WEB_RUNNER_GATE));
   assert.equal(
@@ -482,6 +451,29 @@ export function assertOriginalJobsRetained(current, baseline) {
   }
 
   const steps = current.jobs.deterministic.steps;
+  assert.deepEqual(
+    steps.filter(step => step.name === extension),
+    [
+      {
+        name: extension,
+        if: "(matrix.lane == 'lint') && (steps.reuse.outputs.reuse != 'true')",
+        shell: 'bash',
+        env: { BASE_REF: '${{ github.base_ref }}' },
+        run: [
+          'set -euo pipefail',
+          'base_sha="$(git merge-base "origin/$BASE_REF" HEAD)"',
+          'changed="$(git diff --name-only --no-renames "$base_sha" HEAD -- apps/extension/ packages/extension-contracts/)"',
+          'if [[ -z "$changed" ]]; then exit 0; fi',
+          'pnpm --filter @jovie/extension-contracts typecheck',
+          'pnpm --filter @jovie/extension typecheck',
+          'pnpm --filter @jovie/extension lint',
+          'pnpm --filter @jovie/extension build',
+          'pnpm --filter @jovie/extension test',
+          '',
+        ].join('\n'),
+      },
+    ]
+  );
   const linearStep = steps.find(step => step.name === linear);
   assert.equal(linearStep.shell, 'bash');
   assert.match(linearStep.run, /linear-reference-requirement\.mjs/);

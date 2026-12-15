@@ -1,12 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import {
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -20,7 +13,14 @@ import {
   meshCredentials,
   meshRead,
   meshSend,
+  waitForMeshRetry,
 } from './mesh.js';
+import {
+  CORRELATION_ID,
+  listOutbox,
+  OUTBOX_RECIPIENT,
+  type OutboxEntry,
+} from './mesh-outbox.js';
 
 /**
  * Hub transport for `jovie mesh` (workers/mesh-hub; gbrain
@@ -53,12 +53,17 @@ const legacyEnabled = (deps: MeshDependencies) =>
 
 export function hubOrigin(deps: MeshDependencies): string {
   const raw = env(deps).JOVIE_MESH_HUB_URL?.trim() || MESH_HUB_DEFAULT_URL;
-  const url = new URL(raw);
+  const url = URL.parse(raw);
+  if (!url)
+    throw new JovieInputError('JOVIE_MESH_HUB_URL must be an origin URL.');
   const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
   if (
     (url.protocol !== 'https:' && !(loopback && url.protocol === 'http:')) ||
     url.username ||
-    url.password
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
   )
     throw new JovieInputError(
       'JOVIE_MESH_HUB_URL must be an https origin (http only on loopback).'
@@ -149,13 +154,6 @@ export function outboxDir(kind: string, deps: MeshDependencies): string {
   return join(root, kind, 'outbox');
 }
 
-type OutboxEntry = {
-  correlationId: string;
-  to: string;
-  body: string;
-  refs: string[];
-  createdAt: string;
-};
 const OUTBOX_TTL_MS = 7 * 86_400_000;
 
 function writeOutbox(dir: string, entry: OutboxEntry) {
@@ -164,31 +162,6 @@ function writeOutbox(dir: string, entry: OutboxEntry) {
   writeFileSync(`${file}.tmp`, JSON.stringify(entry), { mode: 0o600 });
   renameSync(`${file}.tmp`, file);
   return file;
-}
-
-function listOutbox(dir: string): { file: string; entry: OutboxEntry }[] {
-  let names: string[] = [];
-  try {
-    names = readdirSync(dir)
-      .filter(name => name.endsWith('.json'))
-      .sort();
-  } catch {
-    return [];
-  }
-  return names.flatMap(name => {
-    try {
-      return [
-        {
-          file: join(dir, name),
-          entry: JSON.parse(
-            readFileSync(join(dir, name), 'utf8')
-          ) as OutboxEntry,
-        },
-      ];
-    } catch {
-      return [];
-    }
-  });
 }
 
 async function postToHub(
@@ -226,7 +199,7 @@ export async function flushOutbox(
 ) {
   const dir = outboxDir(kind, deps);
   const report = { sent: 0, dropped: [] as string[], pending: 0 };
-  const entries = listOutbox(dir);
+  const entries = await listOutbox(dir);
   const now = (deps.now?.() ?? new Date()).getTime();
   for (const [index, { file, entry }] of entries.entries()) {
     if (now - Date.parse(entry.createdAt) > OUTBOX_TTL_MS) {
@@ -240,6 +213,7 @@ export async function flushOutbox(
       report.sent++;
     } catch (error) {
       if (!(error instanceof JovieRequestError)) throw error;
+      if (error.status === 401 || error.status === 403) throw error;
       if (error.retryable) {
         report.pending = entries.length - index;
         break;
@@ -261,7 +235,7 @@ export async function hubSend(
   if (!body.trim() || body.length > 4000)
     throw new JovieInputError('Message body must be 1–4000 characters.');
   const to = flags.to?.trim() || 'summer';
-  if (!(to === 'all' || /^[a-z][a-z0-9-]{1,31}$/.test(to)))
+  if (!OUTBOX_RECIPIENT.test(to))
     throw new JovieInputError(
       '--to must be summer, all, or a registered agent kind.'
     );
@@ -273,7 +247,7 @@ export async function hubSend(
     throw new JovieInputError('--refs takes at most 8 comma-separated refs.');
   const correlationId =
     flags['correlation-id']?.trim() || `mesh-${randomUUID()}`;
-  if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{7,127}$/.test(correlationId))
+  if (!CORRELATION_ID.test(correlationId))
     throw new JovieInputError(
       '--correlation-id must be 8–128 of [A-Za-z0-9_.:-].'
     );
@@ -466,19 +440,6 @@ export async function hubStatus(flags: Flags, deps: MeshDependencies) {
   return { ok: true, status, metrics };
 }
 
-const defaultSleep = (ms: number, signal?: AbortSignal) =>
-  new Promise<void>(resolve => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true }
-    );
-  });
-
 /**
  * `mesh watch` on the hub: long-poll (server holds 25 s), one line per message,
  * ack after emit. Reconnects with full-jitter backoff; auth errors end it.
@@ -486,7 +447,7 @@ const defaultSleep = (ms: number, signal?: AbortSignal) =>
 export async function hubWatch(flags: Flags, deps: MeshDependencies) {
   const emit =
     deps.emit ?? ((line: string) => process.stdout.write(`${line}\n`));
-  const sleep = deps.sleep ?? defaultSleep;
+  const sleep = deps.sleep ?? waitForMeshRetry;
   const credentials = await meshCredentials(flags, deps);
   const seen = new Set<string>();
   let backoff = 1_000;
