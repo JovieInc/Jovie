@@ -16,7 +16,7 @@ export function buildShaFromResponse(
     return null;
   }
 
-  const sha = response.headers.get(BUILD_RESPONSE_HEADER)?.trim();
+  const sha = response.headers?.get?.(BUILD_RESPONSE_HEADER)?.trim();
   return sha && BUILD_SHA_PATTERN.test(sha) ? sha : null;
 }
 

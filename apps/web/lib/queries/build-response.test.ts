@@ -15,6 +15,14 @@ describe('buildShaFromResponse', () => {
     ).toBe(SHA);
   });
 
+  it('ignores a successful response without headers', () => {
+    const response = { ok: true } as unknown as Response;
+
+    expect(
+      buildShaFromResponse('/api/dashboard/activity', response, ORIGIN)
+    ).toBeNull();
+  });
+
   it('ignores unsuccessful, external, missing, and malformed response identities', () => {
     expect(
       buildShaFromResponse(
