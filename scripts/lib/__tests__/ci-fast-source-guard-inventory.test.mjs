@@ -16,6 +16,26 @@ import { shardSourceGuards } from '../ci-source-guard-shard.mjs';
 const selected = (event, paths) =>
   selectSourceGuards(event, paths).map(guard => guard.id);
 
+it('requires a local Golden Path walk before queue admission only for sign-in surfaces', () => {
+  const id = 'golden-path-local-auth';
+  for (const path of [
+    'lib/auth/better-auth.ts',
+    'lib/synthetic/production-auth-otp.ts',
+    'app/(auth)/signin/page.tsx',
+    'app/api/auth/[...all]/route.ts',
+    'app/api/onboarding/conversation/route.ts',
+    'app/(public)/signup/page.tsx',
+    'app/start/page.tsx',
+    'lib/onboarding/session.ts',
+  ]) {
+    const files = [`apps/web/${path}`];
+    expect(selected('pull_request', files), path).toContain(id);
+    expect(selected('merge_group', files), path).not.toContain(id);
+  }
+  expect(
+    selected('pull_request', ['apps/web/app/pricing/page.tsx', 'docs/auth.md'])
+  ).not.toContain(id);
+});
 it('runs the structural runner and release-trigger contracts in source CI without path selection', () => {
   vi.stubEnv('GITHUB_EVENT_NAME', 'pull_request');
   let commands;

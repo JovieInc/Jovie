@@ -143,6 +143,8 @@ class RepairEndToEndTest(unittest.TestCase):
 
     def setUp(self):
         self._environ = dict(os.environ)
+        self._lane_runner = sys.modules.get("lane_runner")
+        self._lane_sh = getattr(self._lane_runner, "sh", None)
         os.environ.update({"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
                            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
         self.tmp = tempfile.TemporaryDirectory()
@@ -172,6 +174,13 @@ class RepairEndToEndTest(unittest.TestCase):
         os.environ.clear()
         os.environ.update(self._environ)
         self.tmp.cleanup()
+        # The worktree ladder points lane_runner.sh at git_only for the sweep process; restore
+        # it so a later test module that drives lane_runner (test_generated_conflicts) is not
+        # left running git-only.
+        if self._lane_runner is not None:
+            self._lane_runner.sh = self._lane_sh
+        else:
+            sys.modules.pop("lane_runner", None)
 
     def _press_state_conflict(self, head_rows):
         path = self.repo / PRESS_BASELINE

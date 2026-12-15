@@ -330,3 +330,9 @@ scripts/copy-inventory/inventory.gen.json
 *.afdesign
 *.penpot
 /ops-private/
+
+# Derived contracts, never committed: a shared generated copy made concurrent PRs
+# conflict. Print them with `pnpm ci:topology:print` and
+# `node scripts/artist-launch-contract.mjs --print`.
+.github/workflow-topology.gen.yml
+docs/product/generated/artist-launch-inventory.json
