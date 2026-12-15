@@ -84,6 +84,7 @@ jobs:
             scripts/lib/ci-vitest-heap.mjs
             scripts/ci-vitest-max-workers.mjs
             scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/web-test-selectors.mjs
             scripts/lib/ci-vitest-workers.mjs
             scripts/lib/ci-test-topology-guard.ratchet.json
             scripts/invariants/ci-test-topology.mjs
@@ -613,6 +614,7 @@ jobs:
             scripts/lib/ci-vitest-heap.mjs
             scripts/ci-vitest-max-workers.mjs
             scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/web-test-selectors.mjs
             scripts/lib/ci-vitest-workers.mjs
             scripts/lib/ci-test-topology-guard.ratchet.json
             scripts/invariants/ci-test-topology.mjs
@@ -926,6 +928,7 @@ jobs:
             scripts/lib/ci-vitest-heap.mjs
             scripts/ci-vitest-max-workers.mjs
             scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/web-test-selectors.mjs
             scripts/lib/ci-vitest-workers.mjs
             scripts/lib/ci-test-topology-guard.ratchet.json
             scripts/invariants/ci-test-topology.mjs
@@ -1099,6 +1102,7 @@ jobs:
             scripts/lib/ci-vitest-heap.mjs
             scripts/ci-vitest-max-workers.mjs
             scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/web-test-selectors.mjs
             scripts/lib/ci-vitest-workers.mjs
             scripts/lib/ci-test-topology-guard.ratchet.json
             scripts/invariants/ci-test-topology.mjs
