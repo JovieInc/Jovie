@@ -9,7 +9,7 @@
  * A profile is complete when it has:
  * - username and usernameNormalized (handle claimed)
  * - displayName (not empty after trim)
- * - isPublic (not explicitly false)
+ * - public, private by owner choice, or private pending proof
  * - onboardingCompletedAt (onboarding finished)
  *
  * Avatar is NOT checked here — it's enforced client-side by
@@ -34,6 +34,7 @@ export interface ProfileCompletenessFields {
   usernameNormalized: string | null;
   displayName: string | null;
   isPublic: boolean | null;
+  ownerPublicationChoice?: boolean | null;
   onboardingCompletedAt: Date | null;
   /**
    * A free-admission page waiting for ownership proof is private by design:
@@ -47,7 +48,9 @@ export function isProfileComplete(profile: ProfileCompletenessFields): boolean {
     Boolean(profile.username?.trim()) &&
     Boolean(profile.usernameNormalized?.trim()) &&
     Boolean(profile.displayName?.trim()) &&
-    (profile.isPublic !== false || profile.proofPending === true) &&
+    (profile.isPublic !== false ||
+      profile.ownerPublicationChoice === false ||
+      profile.proofPending === true) &&
     Boolean(profile.onboardingCompletedAt)
   );
 }

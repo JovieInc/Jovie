@@ -1,3 +1,8 @@
+import { prepareDestination } from 'next/dist/shared/lib/router/utils/prepare-destination';
+import {
+  getRedirectUrl,
+  unstable_getResponseFromNextConfig,
+} from 'next/experimental/testing/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 
@@ -59,6 +64,67 @@ describe('shell alias redirects', () => {
       source: APP_ROUTES.RELEASES,
       destination: `${APP_ROUTES.LIBRARY}?view=releases`,
       permanent: false,
+    });
+  });
+
+  it('redirects the legacy release list and tasks while retaining the downloads page', async () => {
+    const nextConfigModule = await import('../../../next.config.js');
+    const nextConfig = nextConfigModule.default ?? nextConfigModule;
+    const redirects = (await nextConfig.redirects()) as RedirectRule[];
+
+    expect(redirects).toEqual(
+      expect.arrayContaining([
+        {
+          source: APP_ROUTES.DASHBOARD_RELEASES,
+          destination: `${APP_ROUTES.LIBRARY}?view=releases`,
+          permanent: false,
+        },
+        {
+          source: `${APP_ROUTES.DASHBOARD_RELEASES}/:releaseId/tasks`,
+          destination: `${APP_ROUTES.RELEASES}/:releaseId/tasks`,
+          permanent: false,
+        },
+      ])
+    );
+    expect(redirects).not.toContainEqual(
+      expect.objectContaining({
+        source: `${APP_ROUTES.DASHBOARD_RELEASES}/:releaseId/downloads`,
+      })
+    );
+  });
+
+  it('preserves the task tab when redirecting a release task deep link', async () => {
+    const { default: nextConfig } = await import('../../../next.config.js');
+    const response = await unstable_getResponseFromNextConfig({
+      url: 'https://jov.ie/app/dashboard/releases/release_123/tasks?tab=checklist',
+      nextConfig: { redirects: nextConfig.redirects },
+    });
+
+    expect(response.status).toBe(307);
+    expect(getRedirectUrl(response)).toBe(
+      'https://jov.ie/app/releases/release_123/tasks?tab=checklist'
+    );
+  });
+
+  it('retains repeated filters in the redirect query', async () => {
+    const { default: nextConfig } = await import('../../../next.config.js');
+    const redirects = (await nextConfig.redirects()) as RedirectRule[];
+    const rule = redirects.find(
+      redirect => redirect.source === APP_ROUTES.DASHBOARD_RELEASES
+    );
+    if (!rule) throw new Error('Legacy releases redirect is missing');
+
+    const { parsedDestination } = prepareDestination({
+      appendParamsToQuery: false,
+      destination: rule.destination,
+      params: {},
+      query: { status: ['draft', 'scheduled'], q: 'A&B', view: 'audio' },
+    });
+
+    expect(parsedDestination.query).toEqual({
+      status: ['draft', 'scheduled'],
+      q: 'A&B',
+      view: 'releases',
     });
   });
 

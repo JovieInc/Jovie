@@ -2,7 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProviderKey, TrackViewModel } from '@/lib/discography/types';
+import type {
+  ProviderKey,
+  ReleaseViewModel,
+  TrackViewModel,
+} from '@/lib/discography/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TrackRow, TrackRowsContainer } from './TrackRow';
 
@@ -115,6 +119,39 @@ describe('TrackRow', () => {
     );
     expect(onClick).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
+  });
+
+  it('passes the canonical recording and provenance into track details', async () => {
+    const onTrackClick = vi.fn();
+    const tags = { genre: { value: 'House', source: 'file_tags' } } as const;
+    render(
+      <table>
+        <tbody>
+          <TrackRowsContainer
+            tracks={[{ ...track, recordingId: 'recording-1', tags }]}
+            release={
+              {
+                id: track.releaseId,
+                title: 'Release',
+                profileId: 'profile-1',
+              } as ReleaseViewModel
+            }
+            allProviders={['spotify']}
+            providerConfig={providerConfig}
+            columnCount={11}
+            onTrackClick={onTrackClick}
+          />
+        </tbody>
+      </table>
+    );
+    await userEvent.click(screen.getByText('Open Skies'));
+    expect(onTrackClick).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profileId: 'profile-1',
+        recordingId: 'recording-1',
+        tags,
+      })
+    );
   });
 
   it('explains an empty release in both layouts', async () => {

@@ -40,7 +40,6 @@
     "ios:tab-independent-swipe": 1,
     "ios:three-screen-ui-test": 1,
     "macos:rail-owner": 1,
-    "macos:sidebar-owner": 1,
-    "mobile-web:swipe-both-panes": 1
+    "macos:sidebar-owner": 1
   }
 }

@@ -1,7 +1,8 @@
 # Design loop
 
-Product design and redesign run as one constant, event-driven loop. Pen stays
-the master canvas (`DESIGN.md`); production is scored against it after every
+Product design and redesign run as one constant, event-driven loop. Code owns
+tokens and behavior and Pen is optional design reps (`DESIGN.md` ship path,
+Tim 2026-12-07); where a locked Pen frame exists, production is scored against it after every
 deploy, the worst surfaces get redesigned or rebuilt, Tim swipes, and what he
 approves ships and is checked again. No new cron, no controller on top of the
 existing loops: each stage is triggered by the event before it.

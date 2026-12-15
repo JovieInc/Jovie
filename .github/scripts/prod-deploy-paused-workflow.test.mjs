@@ -35,3 +35,19 @@ it('wires production continuity through the reusable gate', () => {
       continuityWorkflow.indexOf('observe:')
   );
 });
+
+it('calls the Summer chat probe only when cleared and tags the request', () => {
+  const doc = load(
+    readFileSync(
+      new URL('../workflows/ovie-summer-canary.yml', import.meta.url),
+      'utf8'
+    )
+  );
+  const job = doc.jobs.canary;
+  assert.equal(job.needs, 'prod-pause');
+  assert.match(job.if, /needs\.prod-pause\.outputs\.skip_prod_http == 'false'/);
+  const probe = job.steps.find(
+    step => step.name === 'Probe Summer through production'
+  );
+  assert.match(probe.run, /-A "JovieCI\/1\.0 \(ovie-summer-canary\)"/);
+});

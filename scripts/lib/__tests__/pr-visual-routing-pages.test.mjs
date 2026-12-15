@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { UNMAPPED_SURFACE } from './fixtures/unrouted-paths.mjs';
 
 // Changed files that map to a rendered page the capture can open: global
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
@@ -8,6 +9,7 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 test('captures public pricing when either feature copy source changes', () => {
   for (const file of [
+    'apps/web/lib/billing/offer-truth.ts',
     'apps/web/lib/billing/public-pricing-features.ts',
     'apps/web/lib/entitlements/registry.ts',
   ]) {
@@ -31,20 +33,48 @@ test('public metadata cache paths preserve the release OG capture route', () => 
     'apps/web/lib/cache/index.ts',
     'apps/web/lib/cache/tags.ts',
     'apps/web/lib/featured-creators.ts',
+    'apps/web/lib/share/og-image-metadata.ts',
   ];
-  const releaseImage = 'apps/web/app/[username]/[slug]/opengraph-image.tsx';
-  const originalRoute = routeChangedFiles([releaseImage]);
+  const ogImage = 'apps/web/app/[username]/[slug]/opengraph-image/route.tsx';
+  const originalRoute = routeChangedFiles([ogImage]);
   assert.equal(originalRoute.shouldReview, true);
-  assert.deepEqual(
-    routeChangedFiles([...cacheFiles, releaseImage]),
-    originalRoute
-  );
+  assert.deepEqual(routeChangedFiles([...cacheFiles, ogImage]), originalRoute);
 
   const unknown = 'apps/web/app/api/share/story/new-image/route.tsx';
   assert.deepEqual(
     routeChangedFiles([...cacheFiles, unknown]).missingCoverage,
     [{ file: unknown, reason: 'unsupported-surface' }]
   );
+});
+
+test('extension JSON routes and helpers are non-rendering, but adjacent web surfaces are not', () => {
+  const backend = [
+    'apps/web/app/api/extension/action-log/route.ts',
+    'apps/web/app/api/extension/actions/fill-preview/route.ts',
+    'apps/web/app/api/extension/session/status/route.ts',
+    'apps/web/lib/extensions/http.ts',
+    'apps/web/lib/extensions/page-url.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(backend), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  for (const file of [
+    'apps/web/app/api/extension/another/route.ts',
+    'apps/web/app/extension/page.tsx',
+    'apps/web/lib/extensions/Preview.tsx',
+  ]) {
+    assert.deepEqual(routeChangedFiles([...backend, file]), {
+      shouldReview: true,
+      routes: [],
+      reason: 'ui-change',
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  }
 });
 
 test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
@@ -139,7 +169,7 @@ test('release state banners capture the signed-in releases page', () => {
     'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners';
   const expected = {
     shouldReview: true,
-    routes: ['/app/dashboard/releases'],
+    routes: ['/app/library?view=releases'],
     reason: 'ui-change',
     review_status: 'advisory',
   };
@@ -148,6 +178,23 @@ test('release state banners capture the signed-in releases page', () => {
     expected
   );
   assert.deepEqual(routeChangedFiles([`${banner}.stories.tsx`]), expected);
+});
+
+test('release alias retirement captures the live Library matrix', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/dashboard/releases/page.tsx',
+      'apps/web/app/app/(shell)/dashboard/releases/[releaseId]/tasks/page.tsx',
+      'apps/web/app/app/(shell)/releases/loading.tsx',
+      'apps/web/lib/routing/legacy-release-redirects.js',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/library?view=releases'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
 });
 
 test('the shared toolbar search captures the real Work toolbar', () => {
@@ -262,7 +309,19 @@ test('the streamed shell requires its loaded producer alongside Contacts coverag
     ]),
     {
       shouldReview: true,
-      routes: ['/app/chat', '/app/contacts'],
+      routes: ['/app/chat', '/app/contacts', '/app/tasks'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/DashboardShellContent.test-helpers.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat', '/app/tasks'],
       reason: 'ui-change',
       review_status: 'advisory',
     }
@@ -288,7 +347,7 @@ test('the dashboards list captures its own signed-in page', () => {
       review_status: 'advisory',
     }
   );
-  const neighbor = 'apps/web/components/features/views/ViewRenderer.tsx';
+  const neighbor = UNMAPPED_SURFACE; // permanently unrouted, see fixtures
   assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
@@ -412,5 +471,28 @@ test('homepage artboard revisions are non-rendering and neighboring UI still fai
   });
   assert.deepEqual(routeChangedFiles([contract, preview]).missingCoverage, [
     { file: preview, reason: 'unsupported-surface' },
+  ]);
+});
+
+const policyFiles = [
+  'apps/web/lib/render-rights/publish-policy.ts',
+  'apps/web/lib/render-rights/publish-policy.test.ts',
+];
+
+test('the render rights policy does not produce a visual surface', () => {
+  assert.deepEqual(routeChangedFiles(policyFiles), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});
+
+test('an unknown UI file beside the render rights policy still fails closed', () => {
+  const file = 'apps/web/lib/render-rights/ReleasePreview.tsx';
+  const routing = routeChangedFiles([...policyFiles, file]);
+  assert.equal(routing.shouldReview, true);
+  assert.deepEqual(routing.missingCoverage, [
+    { file, reason: 'unsupported-surface' },
   ]);
 });

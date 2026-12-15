@@ -83,6 +83,21 @@ describe('SidebarChatAction', () => {
     expect(chat).not.toHaveAttribute('aria-current');
   });
 
+  it('uses the shared active nav pill when Chat is current', () => {
+    render(
+      <SidebarChatAction
+        current
+        pending={false}
+        recentChats={null}
+        onActivate={vi.fn()}
+      />
+    );
+    const chat = screen.getByRole('link', { name: 'Chat' });
+    expect(chat.className).toContain('bg-sidebar-accent-active');
+    expect(chat.className).toContain('shadow-(--sidebar-active-glow)');
+    expect(chat.className).not.toMatch(/sidebar-pen-chat\[aria-current/);
+  });
+
   it('has no accessibility violations', async () => {
     const { container } = render(
       <SidebarChatAction

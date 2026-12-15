@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { WaitlistInviteMessage } from '@/components/features/waitlist/WaitlistInviteMessage';
 import { APP_ROUTES } from '@/constants/routes';
 import { getCachedAuth, getCachedCurrentUser } from '@/lib/auth/cached';
+import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import {
   enforceOnboardingRateLimit,
   getOnboardingRateLimitMessage,
@@ -12,10 +13,11 @@ import {
   recordInviteOpened,
   recordInviteRedeemed,
 } from '@/lib/waitlist/invite-funnel';
+import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 import { redeemWaitlistInviteToken } from '@/lib/waitlist/redeem';
 
 interface WaitlistInvitePageProps {
-  readonly searchParams: Promise<{ token?: string }>;
+  readonly searchParams: Promise<{ token?: string | string[] }>;
 }
 
 export default async function WaitlistInvitePage({
@@ -23,7 +25,10 @@ export default async function WaitlistInvitePage({
 }: WaitlistInvitePageProps) {
   const { token } = await searchParams;
 
-  if (!token) {
+  if (typeof token !== 'string' || !token.trim()) {
+    if (!isPublicSignupClosed()) {
+      redirect(getPublicPriceClaim('pro').ctaHref);
+    }
     return (
       <WaitlistInviteMessage
         title='Invite link missing'

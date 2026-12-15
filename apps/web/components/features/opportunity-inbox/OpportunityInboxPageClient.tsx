@@ -73,6 +73,7 @@ export interface OpportunityInboxPageClientProps {
   readonly connectedDSPs?: readonly AvailableDSP[];
   readonly initialLinks?: readonly ProfileSocialLink[];
   readonly notices?: ReactNode;
+  readonly survey?: ReactNode;
 }
 
 function sortByStartDate(
@@ -88,6 +89,7 @@ export function OpportunityInboxPageClient({
   connectedDSPs = [],
   initialLinks = [],
   notices,
+  survey,
 }: OpportunityInboxPageClientProps) {
   const [inboxView, setInboxView] = useState(initialView);
   const [notes, setNotes] = useState('');
@@ -416,7 +418,6 @@ export function OpportunityInboxPageClient({
   const hasReviewableItems = cards.length > 0 || pendingTourDates.length > 0;
   const { setup, requestHomeFocus } = useHomeSetup({
     profileId,
-    connectedDSPs,
     initialLinks,
     inboxView,
     inboxPageRef,
@@ -477,16 +478,15 @@ export function OpportunityInboxPageClient({
         className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden'
         data-testid='opportunity-inbox-scroll'
       >
-        {notices}
         <div
           ref={inboxPageRef}
-          className={
-            showHomeSetup
-              ? 'min-h-full w-full px-3 py-5'
-              : 'system-b-opportunity-inbox-page'
-          }
+          className={cn(
+            'system-b-opportunity-inbox-page',
+            showHomeSetup && 'min-h-full'
+          )}
           data-testid='opportunity-inbox-content'
         >
+          {notices}
           {!showHomeSetup ? (
             <>
               <div
@@ -708,6 +708,7 @@ export function OpportunityInboxPageClient({
               </section>
             ) : null}
           </div>
+          {survey}
         </div>
       </div>
     </PageShell>

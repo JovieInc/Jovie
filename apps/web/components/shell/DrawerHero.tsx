@@ -1,5 +1,6 @@
 'use client';
 
+import { IconButton, PlainButton } from '@jovie/ui';
 import { MoreHorizontal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PlayIcon } from '@/components/atoms/PlayIcon';
@@ -84,7 +85,7 @@ function DrawerHeroArtworkSlot({
   }
 
   return (
-    <button
+    <PlainButton
       type='button'
       onClick={onPlay}
       aria-label={playLabel ?? `Play ${title}`}
@@ -93,13 +94,13 @@ function DrawerHeroArtworkSlot({
       {artwork}
       <span
         aria-hidden='true'
-        className='absolute inset-0 grid place-items-center bg-black/45 opacity-0 group-hover/art:opacity-100 transition-opacity duration-subtle ease-subtle'
+        className='absolute inset-0 grid place-items-center bg-ink-on-media/50 text-on-media opacity-0 group-hover/art:opacity-100 transition-opacity duration-subtle ease-subtle'
       >
-        <span className='h-8 w-8 rounded-full bg-white dark:bg-surface-1 text-black dark:text-white grid place-items-center'>
+        <span className='h-8 w-8 grid place-items-center'>
           <PlayIcon size={16} strokeWidth={2.5} fill='currentColor' />
         </span>
       </span>
-    </button>
+    </PlainButton>
   );
 }
 
@@ -253,7 +254,7 @@ export function DrawerHero({
     metaOverflow ?? (stableLayout ? 'scroll' : 'wrap');
   return (
     <section
-      className={cn('group/drawer p-3', className)}
+      className={cn('group group/drawer p-3', className)}
       data-density={density}
       data-testid={testId}
     >
@@ -291,18 +292,18 @@ export function DrawerHero({
                 {statusBadge}
                 {onMenu && (
                   <Tooltip label={menuLabel}>
-                    <button
-                      type='button'
-                      onClick={onMenu}
-                      className='h-6 w-6 rounded grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-1/70 transition-colors duration-subtle ease-subtle opacity-0 group-hover/drawer:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
-                      aria-label={menuLabel}
-                      aria-haspopup='menu'
-                    >
-                      <MoreHorizontal
-                        className='h-3.5 w-3.5'
-                        strokeWidth={2.25}
-                      />
-                    </button>
+                    <span className='inline-flex opacity-0 transition-opacity duration-subtle ease-subtle group-hover/drawer:opacity-100 group-focus-within/drawer:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100'>
+                      <IconButton
+                        type='button'
+                        size='xs'
+                        variant='ghost'
+                        onClick={onMenu}
+                        aria-label={menuLabel}
+                        aria-haspopup='menu'
+                      >
+                        <MoreHorizontal strokeWidth={2.25} />
+                      </IconButton>
+                    </span>
                   </Tooltip>
                 )}
               </div>

@@ -43,6 +43,7 @@ on:
   workflow_run:
     workflows: ['Source Validation', 'CI', 'PR Size Guard']
     types: [completed]
+    branches-ignore: [main]
   # ready_for_review: leaving draft emits no check completion (JOV-INV-029:
   # an unchanged head never earns a second CI flight), so this is the wake
   # that admits an already-green head. Sole ready_for_review subscriber.
@@ -78,6 +79,10 @@ on:
         description: 'Follow-up attempt after a required-green head stayed BLOCKED (0-4)'
         required: false
         default: '0'
+      compounding_jump:
+        description: 'Main-red path: dequeue if needed and admit with bounded jump: true'
+        required: false
+        default: 'false'
 
 permissions: {}
 
@@ -126,7 +131,9 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
+            scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/pre-land-changelog.mjs
@@ -226,17 +233,26 @@ jobs:
             .nvmrc
             packages/api-client
             scripts/merge-group-failure-hold.mjs
+            scripts/lib/merge-queue-ejection-reenrollment.mjs
             scripts/lib/merge-group-ahead-attribution.mjs
+            scripts/lib/merge-group-evidence-read.mjs
             scripts/lib/merge-group-admission.mjs
             scripts/lib/merge-queue-guard.mjs
             scripts/lib/pre-land-changelog.mjs
             scripts/version-fanout-guard.mjs
             scripts/lib/admission-hold-labels.json
             scripts/lib/merge-queue-guard-hold.mjs
+            scripts/lib/native-queue-policy-evidence.mjs
             scripts/lib/manual-queue-jumps.mjs
+            scripts/lib/compounding-queue-jump.mjs
+            scripts/lib/pr-preparation-safety.mjs
             .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
+      # enqueuePullRequest (incl. jump: true) and dequeuePullRequest for bounded
+      # compounding re-jump use contents + pull-requests on this installation.
+      # Do not add permission-merge-queues unless the installation already has it:
+      # an ungranted permission fails token mint and blocks every green enrollment.
       - name: Generate Jovie Bot token
         id: app-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
@@ -280,6 +296,7 @@ jobs:
           MERGE_STATE_RETRY_MS: '3000'
           FAILURE_HOLD_RECEIPT: ${{ needs.hold-failed-revision.outputs.failure_receipt || '' }}
           ADMISSION_RECOVERY_RECEIPT: ${{ needs.hold-failed-revision.outputs.admission_recovery_receipt || '' }}
+          COMPOUNDING_JUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.compounding_jump == 'true' && 'true' || 'false' }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
@@ -289,6 +306,12 @@ jobs:
             ));
             const guardPolicy = await import(pathToFileURL(
               `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-queue-guard-hold.mjs`
+            ));
+            const { checkFailures, time } = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/native-queue-policy-evidence.mjs`
+            ));
+            const jumpPolicy = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/lib/compounding-queue-jump.mjs`
             ));
             // Single source: scripts/lib/admission-hold-labels.json. Stop labels,
             // queue-poison, and lane-fix-red skip the sweep. The Lane Fix Relay
@@ -302,8 +325,77 @@ jobs:
               ...holdLabels.machineBlockLabels,
             ]);
             const BREAKER_LABEL = 'queue-breaker';
-            const MARKETING_LABEL = 'priority:marketing';
+            const MARKETING_LABEL = jumpPolicy.MARKETING_LABEL;
+            const forceCompoundingJump = process.env.COMPOUNDING_JUMP === 'true';
             if (BLOCKING.size < 2) throw new Error('admission hold labels are unreadable');
+            // Page the whole queue. The first:50 read truncated a 65-entry queue
+            // (2026-12-10), so a PR past position 50 looked absent from the live
+            // queue and every read that trusted it was wrong in the same way.
+            // A read that cannot see the end of the queue throws instead of
+            // answering from a partial list.
+            const QUEUE_PAGE_SIZE = 100;
+            const QUEUE_PAGE_LIMIT = 20;
+            const readQueueEntries = async () => {
+              const nodes = [];
+              let after = null;
+              for (let page = 0; page < QUEUE_PAGE_LIMIT; page += 1) {
+                const { repository } = await github.graphql(`
+                  query($owner:String!,$repo:String!,$after:String){
+                    repository(owner:$owner,name:$repo){
+                      mergeQueue(branch:"main"){
+                        entries(first:100, after:$after){
+                          pageInfo{hasNextPage endCursor}
+                          nodes{
+                            id position state enqueuedAt
+                            pullRequest{number labels(first:30){nodes{name}}}
+                          }
+                        }
+                      }
+                    }
+                  }`, { owner, repo, after });
+                const connection = repository?.mergeQueue?.entries;
+                nodes.push(...(connection?.nodes ?? []));
+                const cursor = connection?.pageInfo?.endCursor;
+                if (!connection?.pageInfo?.hasNextPage) break;
+                if (!cursor) throw new Error('merge queue page has no end cursor');
+                if (page === QUEUE_PAGE_LIMIT - 1) {
+                  throw new Error(`merge queue exceeded ${QUEUE_PAGE_LIMIT} pages of ${QUEUE_PAGE_SIZE}`);
+                }
+                after = cursor;
+              }
+              return nodes.map(node => ({
+                mergeQueueEntryId: node.id,
+                number: node.pullRequest.number,
+                position: node.position,
+                state: node.state,
+                enqueuedAt: node.enqueuedAt,
+                compounding: node.pullRequest.labels.nodes.some(
+                  label => label.name.toLowerCase() === jumpPolicy.COMPOUNDING_LABEL
+                ),
+              }));
+            };
+            // `isInMergeQueue` is a stored flag that can outlive the entry it
+            // describes. #28739 was ejected, the flag stayed true, and every
+            // sweep skipped it as already-enqueued for six hours while the only
+            // actor that could correct it was the one reading the flag
+            // (2026-12-10). Membership is confirmed against the live queue
+            // before a position is preserved, and read once per run.
+            let liveQueueNumbers;
+            const queueMembership = async () =>
+              liveQueueNumbers ??= new Set(
+                (await readQueueEntries()).map(entry => entry.number)
+              );
+            const readJumpBudget = async () => {
+              const mainSha = await readMainSha();
+              const statuses = await github.paginate(
+                github.rest.repos.listCommitStatusesForRef,
+                { owner, repo, ref: mainSha, per_page: 100 }
+              );
+              const status = statuses.find(
+                item => item.context === jumpPolicy.JUMP_BUDGET_CONTEXT
+              );
+              return { mainSha, budget: jumpPolicy.readJumpBudgetFromStatus(status ?? {}) };
+            };
             // Required checks green and no conflicts. UNSTABLE only adds a
             // non-required pending/red context (e.g. lane execution receipts).
             const ADMISSIBLE = new Set(['CLEAN', 'HAS_HOOKS', 'UNSTABLE']);
@@ -436,11 +528,11 @@ jobs:
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
                       id number state isDraft baseRefName headRefOid mergeStateStatus
-                      isInMergeQueue isCrossRepository
+                      isInMergeQueue isCrossRepository mergeable
                       autoMergeRequest { enabledAt }
                       labels(first: 100) { pageInfo { hasNextPage } nodes { name } }
                       commits(last: 1) {
-                        nodes { commit { committedDate statusCheckRollup { state } } }
+                        nodes { commit { committedDate } }
                       }
                       timelineItems(last: 1, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                         nodes { ... on RemovedFromMergeQueueEvent { createdAt reason actor { __typename login } } }
@@ -448,7 +540,7 @@ jobs:
                       breakerEvents: timelineItems(last: 100, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT, LABELED_EVENT]) {
                         nodes {
                           __typename
-                          ... on RemovedFromMergeQueueEvent { createdAt reason }
+                          ... on RemovedFromMergeQueueEvent { createdAt reason actor { __typename login } }
                           ... on LabeledEvent { createdAt label { name } }
                         }
                       }
@@ -458,6 +550,122 @@ jobs:
                     }
                   }
                 }`, { owner, repo, number })).repository.pullRequest;
+            // Only a per-PR BLOCKED candidate needs this evidence. Use active
+            // branch rules and check contexts from the immutable source commit.
+            const sourceCheckPageLimit = 5;
+            const sourceCheckPageSize = 100;
+            const sourceCheckCapacity = sourceCheckPageLimit * sourceCheckPageSize;
+            const sourceCheckHeadroomWarned = new Set();
+            const requiredChecksGreen = async headSha => {
+              try {
+                const rules = await github.paginate('GET /repos/{owner}/{repo}/rules/branches/{branch}', {
+                  owner, repo, branch: 'main', per_page: 100,
+                });
+                const required = rules.filter(rule => rule.type === 'required_status_checks')
+                  .flatMap(rule => rule.parameters.required_status_checks);
+                if (!required.length || required.some(check =>
+                  !check?.context || typeof check.context !== 'string' ||
+                  (check.integration_id != null && check.integration_id !== -1 &&
+                    (!Number.isSafeInteger(check.integration_id) || check.integration_id <= 0))
+                )) return false;
+                const reader = guardPolicy.guardReader({ github, token: process.env.RECHECK_TOKEN });
+                const nodes = [];
+                const seenNodes = new Set();
+                const seenCursors = new Set();
+                let after = null;
+                let totalCount;
+                for (let page = 0; page < sourceCheckPageLimit; page += 1) {
+                  const { repository } = await reader.graphql(`
+                    query BlockedSourceChecks($owner: String!, $repo: String!, $headSha: GitObjectID!, $first: Int!, $after: String) {
+                      repository(owner: $owner, name: $repo) {
+                        ref(qualifiedName: "refs/heads/main") { branchProtectionRule { id } }
+                        object(oid: $headSha) {
+                          ... on Commit {
+                            oid
+                            statusCheckRollup { contexts(first: $first, after: $after) {
+                              totalCount pageInfo { hasNextPage endCursor }
+                              nodes {
+                                __typename
+                                ... on CheckRun {
+                                  id databaseId name status conclusion startedAt completedAt
+                                  checkSuite { app { databaseId } }
+                                }
+                                ... on StatusContext { id context state createdAt updatedAt }
+                              }
+                            } }
+                          }
+                        }
+                      }
+                    }`, { owner, repo, headSha, first: sourceCheckPageSize, after });
+                  // Classic branch protection is outside the branch-rules response.
+                  if (repository?.ref?.branchProtectionRule !== null) return false;
+                  if (repository.object?.oid !== headSha) throw new Error('exact source commit missing');
+                  const contexts = repository.object.statusCheckRollup?.contexts;
+                  if (!Number.isSafeInteger(contexts?.totalCount) || contexts.totalCount < 0 ||
+                      !Array.isArray(contexts.nodes) || contexts.nodes.length > sourceCheckPageSize ||
+                      typeof contexts.pageInfo?.hasNextPage !== 'boolean') {
+                    throw new Error('incomplete source check page');
+                  }
+                  totalCount ??= contexts.totalCount;
+                  if (contexts.totalCount !== totalCount) throw new Error('source check total changed during pagination');
+                  if (totalCount >= sourceCheckCapacity * 0.7 && !sourceCheckHeadroomWarned.has(headSha)) {
+                    sourceCheckHeadroomWarned.add(headSha);
+                    core.warning(`Source check pagination for ${headSha}: ${totalCount}/${sourceCheckCapacity} contexts`);
+                  }
+                  if (totalCount > sourceCheckCapacity) throw new Error('source check page budget exceeded');
+                  for (const node of contexts.nodes) {
+                    const identity = node?.id ?? node?.databaseId;
+                    if (!identity || seenNodes.has(identity)) throw new Error('missing or repeated source check node');
+                    seenNodes.add(identity);
+                    nodes.push(node);
+                  }
+                  if (!contexts.pageInfo.hasNextPage) {
+                    if (nodes.length !== totalCount) throw new Error('source check pages do not match total');
+                    after = null;
+                    break;
+                  }
+                  const endCursor = contexts.pageInfo.endCursor;
+                  if (!contexts.nodes.length || nodes.length >= totalCount ||
+                      typeof endCursor !== 'string' || !endCursor || seenCursors.has(endCursor)) {
+                    throw new Error('source check cursor did not advance');
+                  }
+                  seenCursors.add(endCursor);
+                  after = endCursor;
+                }
+                if (after !== null) throw new Error('source check page budget exceeded');
+                const checks = nodes.map(node => ({
+                  kind: node.__typename,
+                  name: node.name ?? node.context,
+                  sha: headSha,
+                  appId: node.checkSuite?.app?.databaseId,
+                  id: node.databaseId ?? node.id,
+                  state: (node.__typename === 'CheckRun' && node.status !== 'COMPLETED'
+                    ? node.status
+                    : node.conclusion ?? node.state)?.toLowerCase(),
+                  startedAt: node.startedAt ?? node.createdAt,
+                  completedAt: node.completedAt ?? node.updatedAt,
+                }));
+                if (checks.some(check => !check.name ||
+                  !['CheckRun', 'StatusContext'].includes(check.kind)
+                )) return false;
+                return required.every(requirement => {
+                  const integrationId = requirement.integration_id > 0 ? requirement.integration_id : undefined;
+                  const named = checks.filter(check => check.name === requirement.context);
+                  if (integrationId && named.some(check => check.kind === 'CheckRun' && !check.appId)) return false;
+                  const matching = named.filter(check => !integrationId || check.appId === integrationId);
+                  if (!matching.length || matching.some(check => !time(check.startedAt))) return false;
+                  // A required name may be shared by a check run and a commit status.
+                  return ['CheckRun', 'StatusContext'].every(kind => {
+                    const results = matching.filter(check => check.kind === kind);
+                    return !results.length ||
+                      checkFailures(results, [{ context: requirement.context }], headSha).length === 0;
+                  });
+                });
+              } catch (error) {
+                core.warning(`Required-check evidence unavailable for ${headSha}: ${error.message}`);
+                return false;
+              }
+            };
             const readPr = async number => {
               try {
                 return await queryPr(number);
@@ -471,10 +679,7 @@ jobs:
               }
             };
             if (sweep) {
-              prs = prs.filter(ownCandidate).sort((a, b) =>
-                Number(!a.labels.some(l => l.name.toLowerCase() === MARKETING_LABEL)) -
-                Number(!b.labels.some(l => l.name.toLowerCase() === MARKETING_LABEL)) ||
-                String(a.updated_at ?? '').localeCompare(String(b.updated_at ?? '')) || a.number - b.number);
+              prs = prs.filter(ownCandidate).sort(jumpPolicy.compareIntakeCandidates);
             }
             const prefetched = new Map();
             if (sweep && prs.length > 1) {
@@ -515,12 +720,9 @@ jobs:
               };
               // UNKNOWN means GitHub has not recomputed mergeability since main
               // moved; the read itself starts that, so two short re-reads settle it.
-              // BLOCKED with a green rollup is the same lag lasting minutes
-              // (JOV-8788). Re-read it on the per-PR path only. A head that is
-              // still BLOCKED is not enrolled; one GITHUB_TOKEN dispatch looks
-              // again. Sweeps never sleep or dispatch for it.
-              const requiredChecksGreen = currentPr =>
-                currentPr?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state === 'SUCCESS';
+              // A required-green BLOCKED head can lag for minutes (JOV-8788).
+              // Re-read it on the per-PR path only. A head that is still
+              // BLOCKED gets one bounded dispatch and cannot enter the queue.
               const admissibleExceptState = currentPr => {
                 if (!currentPr || currentPr.state !== 'OPEN' || currentPr.baseRefName !== 'main') return false;
                 if (currentPr.isDraft || currentPr.isInMergeQueue || currentPr.isCrossRepository) return false;
@@ -534,14 +736,16 @@ jobs:
                 await sleep(retryMs * attempt);
                 pr = await readCurrent();
               }
-              const blockedWhileGreen = () =>
-                !sweep && pr?.mergeStateStatus === 'BLOCKED' &&
-                requiredChecksGreen(pr) && admissibleExceptState(pr);
-              for (let attempt = 1; blockedWhileGreen() && attempt <= 2; attempt += 1) {
+              const blockedWhileGreen = async () =>
+                !sweep && pr?.mergeStateStatus === 'BLOCKED' && pr.mergeable === 'MERGEABLE' &&
+                admissibleExceptState(pr) && await requiredChecksGreen(pr.headRefOid);
+              let greenBlocked = await blockedWhileGreen();
+              for (let attempt = 1; attempt <= 2 && greenBlocked; attempt += 1) {
                 await sleep(retryMs * attempt);
                 pr = await readCurrent();
+                greenBlocked = await blockedWhileGreen();
               }
-              if (blockedWhileGreen()) {
+              if (greenBlocked) {
                 const prNumber = String(candidate.number);
                 const next = blockedRecheck + 1;
                 if (blockedRecheck >= 4) {
@@ -587,12 +791,29 @@ jobs:
                 continue;
               }
               // Native membership owns accepted order. Labels and repeated events
-              // never dequeue or replay an entry whose combined checks may be running.
+              // never dequeue or replay an entry whose combined checks may be running,
+              // except the bounded compounding_jump dispatch from main-red-eject.
+              const compoundingRejump = Boolean(
+                forceCompoundingJump && pr?.isInMergeQueue && jumpPolicy.isCompoundingPr(pr)
+              );
               if (pr?.isInMergeQueue) {
-                receipt(pr, 'skip', 'already-enqueued:position-preserved');
-                continue;
+                // The flag is a receipt, not proof. Confirm the entry is really
+                // in the live queue before preserving its position; a receipt
+                // that disagrees with the queue is a failed admission, and
+                // skipping on it strands a green head forever (#28739).
+                const queued = (await queueMembership()).has(pr.number);
+                if (!queued) {
+                  core.warning(`#${pr.number} reports isInMergeQueue but is absent from the live merge queue; treating the receipt as a failed admission`);
+                  receipt(pr, 'stale-receipt', 'isInMergeQueue-absent-from-live-queue');
+                  // Correct the receipt so every downstream read of the flag
+                  // (eligibility, reenqueue planning) sees the live truth.
+                  pr = { ...pr, isInMergeQueue: false };
+                } else if (!compoundingRejump) {
+                  receipt(pr, 'skip', 'already-enqueued:position-preserved');
+                  continue;
+                }
               }
-              if (!eligible(pr)) {
+              if (!compoundingRejump && !eligible(pr)) {
                 if (pr && pr.state === 'OPEN' && !pr.isDraft && !pr.isInMergeQueue) {
                   // Name the real cause: a blocking label or a moved head is not a merge
                   // state, and a CLEAN reason beside a skip hid the stale lane-fix-red.
@@ -712,20 +933,21 @@ jobs:
               // 'allow' before the recovery-intent check) is still green and
               // CLEAN, so it is admitted again instead of waiting for a human.
               // Bounded: never a human dequeue, at most REENROLL_MAX_REMOVALS
-              // removals on this head, and REENROLL_DWELL_MS after the last
+              // automatic removals on this head, and REENROLL_DWELL_MS after the last
               // removal. A merge-group failure at the head writes a failure
               // hold, which still blocks above (JOV-6620 is untouched).
               const REENROLL_MAX_REMOVALS = 3, REENROLL_DWELL_MS = 5 * 60 * 1000;
-              const removalsOnHead = (pr.breakerEvents?.nodes || []).filter(event =>
-                event.__typename === 'RemovedFromMergeQueueEvent' &&
-                (!headCommittedAt || event.createdAt > headCommittedAt)).length;
-              const automaticRemoval = removalReason === 'failed_checks' ||
-                (removalReason === 'manual' && (removalActor?.__typename === 'Bot' || /\[bot\]$/i.test(String(removalActor?.login || ''))));
-              const ejectionReenroll = Boolean(removedUnchangedHead) && automaticRemoval && !humanDequeued &&
-                failureBeforeReenroll === 'allow' && failure.action === 'block' &&
-                ['removed-without-recovery-intent', 'no-current-admission-recovery'].includes(failure.reason) &&
-                removalsOnHead < REENROLL_MAX_REMOVALS &&
-                Date.now() - Date.parse(lastRemoval) >= REENROLL_DWELL_MS;
+              const automaticRemovalsOnHead = failurePolicy.countAutomaticQueueRemovals(
+                pr.breakerEvents?.nodes || [], headCommittedAt);
+              const automaticRemoval = failurePolicy.isAutomaticQueueRemoval({
+                reason: removalReason, actor: removalActor,
+              });
+              const ejectionReenroll = failurePolicy.automaticEjectionReenrollment({
+                removedUnchangedHead, automaticRemoval, humanDequeued,
+                failureBeforeReenroll, failure, automaticRemovalsOnHead,
+                maxRemovals: REENROLL_MAX_REMOVALS, lastRemoval,
+                dwellMs: REENROLL_DWELL_MS,
+              });
               // JOV-12617: Company guards is required on the group but has no
               // failure hold of its own, so check an unheld automatic ejection
               // for a guard verdict on this head before re-admitting it. Only a
@@ -734,7 +956,7 @@ jobs:
               if (Boolean(removedUnchangedHead) && automaticRemoval && !humanDequeued &&
                   failureBeforeReenroll === 'allow' && failure.action === 'block' &&
                   ['removed-without-recovery-intent', 'no-current-admission-recovery'].includes(failure.reason) &&
-                  removalsOnHead < REENROLL_MAX_REMOVALS) {
+                  automaticRemovalsOnHead < REENROLL_MAX_REMOVALS) {
                 const guardHold = await guardPolicy.guardEjectionHold({
                   repository: `${owner}/${repo}`, prNumber: pr.number, headSha: pr.headRefOid, statuses,
                   since: guardPolicy.guardWindowStart({ headCommittedAt, removedAt: lastRemoval,
@@ -870,18 +1092,57 @@ jobs:
                   }
                   if (!await breakerReleaseStillCurrent(false)) continue;
                 }
-                // Append through native exact-head admission. Even an empty queue
-                // snapshot can race a build start, so automatic admission never jumps.
+                const compoundingAdmission = jumpPolicy.isCompoundingPr(pr) || forceCompoundingJump;
+                const queueEntries = compoundingAdmission ? await readQueueEntries() : [];
+                const jumpBudget = compoundingAdmission
+                  ? await readJumpBudget()
+                  : { mainSha: null, budget: { count: 0, windowStartMs: Date.now() } };
+                const jumpDecision = compoundingAdmission
+                  ? jumpPolicy.compoundingJumpEligible({
+                      pr,
+                      queueEntries,
+                      jumpBudget: jumpBudget.budget,
+                      forceJump: forceCompoundingJump,
+                    })
+                  : { eligible: false, reason: 'not-compounding' };
+                const reenqueue = pr?.isInMergeQueue
+                  ? jumpPolicy.planCompoundingReenqueue(queueEntries, pr.number)
+                  : null;
+                const withJump = jumpDecision.eligible &&
+                  !(reenqueue && reenqueue.step === 'already-head');
+                if (reenqueue?.step === 'dequeue-then-enqueue-with-jump') {
+                  const entry = queueEntries.find(item => item.number === pr.number);
+                  if (!entry?.mergeQueueEntryId) throw new Error(`#${pr.number} missing merge queue entry id`);
+                  await github.graphql(
+                    `mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}`,
+                    { id: entry.mergeQueueEntryId }
+                  );
+                  core.notice(`DEQUEUED #${pr.number} before compounding jump (stale position ${reenqueue.staleAt})`);
+                }
                 enqueueAttempted = true;
+                const jumpInput = withJump ? ', jump: true' : '';
                 const r = await github.graphql(`
                   mutation($id: ID!, $oid: GitObjectID!) {
-                    enqueuePullRequest(input: { pullRequestId: $id, expectedHeadOid: $oid }) {
+                    enqueuePullRequest(input: { pullRequestId: $id, expectedHeadOid: $oid${jumpInput} }) {
                       mergeQueueEntry { position }
                     }
                   }`, { id: pr.id, oid: pr.headRefOid });
+                if (withJump) {
+                  const nextBudget = jumpPolicy.nextJumpBudget(jumpBudget.budget, true);
+                  await github.rest.repos.createCommitStatus({
+                    owner, repo, sha: jumpBudget.mainSha, state: 'success',
+                    context: jumpPolicy.JUMP_BUDGET_CONTEXT,
+                    description: jumpPolicy.jumpBudgetDescription(
+                      nextBudget.count, nextBudget.windowStartMs
+                    ),
+                  });
+                  core.notice(`COMPOUNDING_JUMP #${pr.number} (${jumpDecision.reason}; budget=${nextBudget.count}/${jumpPolicy.MAX_JUMPED})`);
+                } else if (jumpPolicy.isCompoundingPr(pr)) {
+                  core.info(`#${pr.number} compounding tail-admit: ${jumpDecision.reason}`);
+                }
                 enqueued += 1;
                 core.notice(`ENQUEUED #${pr.number} at position ${r.enqueuePullRequest.mergeQueueEntry.position}`);
-                receipt(pr, 'enqueued', `position=${r.enqueuePullRequest.mergeQueueEntry.position};basis=${failure.reason}`);
+                receipt(pr, 'enqueued', `position=${r.enqueuePullRequest.mergeQueueEntry.position};basis=${failure.reason};jump=${withJump ? jumpDecision.reason : 'none'}`);
                 if (breakerMarked && !breakerRestore) {
                   await github.rest.issues.removeLabel({
                     owner, repo, issue_number: pr.number, name: BREAKER_LABEL,

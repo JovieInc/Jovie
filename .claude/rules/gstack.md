@@ -12,6 +12,19 @@ This repo vendors a Jovie-customized fork of [gstack](https://github.com/garryta
 
 **Web browsing:** Playwright only (`pnpm exec playwright` or Playwright MCP). `/browse` and the gstack browse daemon are removed. Never invoke `$B`, never build `browse/dist/browse`, never use `mcp__claude-in-chrome__*`. `/qa` in this repo is Playwright tests, not the gstack browse loop.
 
+## Jovie overrides for gstack design skills
+
+`DESIGN.md` and `.claude/rules/ui.md` outrank the generic heuristics in `design-canonical`, `design-review`, `plan-design-review` and `design-consultation`. Where they disagree, Jovie wins:
+
+- Inter is Jovie's body and UI face and Satoshi its display face. Do not flag either as generic.
+- Ion, Ultra and Pulse (blue, purple, pink) are Jovie's accents, so blue and purple are not AI slop here. Two-tone and multi-colour gradients stay banned.
+- Motion must be earned. Zero motion is a valid result; never score it as a failure or ask for a minimum number of animations.
+- Product UI uses the Linear-compact app type scale (`text-app`). Do not apply 16px body floors to app UI.
+- Flat matte grounds are correct. Do not ask for gradient or pattern backgrounds.
+- No visible step numbers on cards, oversized faded numerals included.
+
+These overrides live here, not in the vendored fork, so the fork stays an unmodified upstream copy.
+
 ## Available Skills
 
 | Skill | Invocation | Purpose |
@@ -111,6 +124,15 @@ gstack skill files are part of the agent control plane. Keep them fast, stable, 
 - Writing/prompt/template authoring follows the writing-surface contract in `docs/writing/SURFACE_COVERAGE.md` (JOV-6475). Do not copy word lists or rubrics into skills: policy is `canon/VOICE.md`, executable rules are `packages/copy`, per-surface coverage is `scripts/invariants/writing-surfaces-registry.json`. Agent-authored GBrain pages retain source/date and distinguish proposals from observed facts.
 
 ## External Skill Governance
+
+When you change a vendored third-party skill, attach independent review or eval
+evidence bound to the PR head SHA and leave the PR for review. A collaborator
+can approve the current head in GitHub, or attest the same receipt in a
+commented GitHub review and in the PR body. Use
+`<!-- skill-pack-review/v1 {"reviewer":"<login or model>","head":"<sha>","verdict":"approve"} -->`
+for a review, or `<!-- jovie-skill-eval-receipt/v1 {"skill":"<pack>","head":"<sha>","verdict":"earns-its-place"} -->`
+for each evaluated pack. Independent review is required for manifest changes
+that alter pack definitions or update pins without changing their vendored content.
 
 Engineering agents may install third-party Agent Skills via the [`vercel-labs/skills`](https://github.com/vercel-labs/skills) CLI (`npx skills add | find | update`). The Jovie-owned discovery fork at `.claude/skills/find-skills/SKILL.md` is the canonical entry point for "find me a skill that does X" workflows. It is intentionally not lock-managed, so `skills update` cannot replace Jovie's safety policy with the upstream global-install workflow. External skills remain pinned in `skills-lock.json` at the repo root.
 
