@@ -57,6 +57,14 @@
       "removalCondition": "Shrink /cli prerender payload or re-baseline with route-render-modes --write once HTML is at or below the pre-launch byte budget.",
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48249250301/job/148115267350 measured /cli prerender at 94065 bytes versus 87296 recorded on main.",
       "expiresOn": "2026-12-31"
+    },
+    "/developers": {
+      "owner": "@itstimwhite",
+      "reason": "Added the bounded developer changelog section (#developer-changelog, capped at 6 entries) on /developers so API and agent-tool updates live with developers instead of leaking onto the artist-facing /changelog.",
+      "issue": "JOV-17173",
+      "removalCondition": "Remove once /developers prerender HTML is re-baselined on main or slimmed below 77896 bytes.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/48396401094/job/148633881229 measured /developers prerender HTML at 80704 bytes versus the recorded 73800 on main.",
+      "expiresOn": "2026-12-31"
     }
   },
   "routes": {
@@ -176,7 +184,6 @@
     "/app/dashboard/tipping": "dynamic",
     "/app/dashboard/tour-dates": "dynamic",
     "/app/earnings": "dynamic",
-    "/app/feature-flags": "dynamic",
     "/app/insights": "dynamic",
     "/app/jovie-work": "dynamic",
     "/app/library": "dynamic",
@@ -190,6 +197,7 @@
     "/app/releases/[releaseId]/tasks": "dynamic",
     "/app/settings": "dynamic",
     "/app/settings/account": "dynamic",
+    "/app/settings/notifications": "dynamic",
     "/app/settings/admin": "dynamic",
     "/app/settings/analytics": "dynamic",
     "/app/settings/artist-profile": "dynamic",
@@ -252,13 +260,11 @@
     "/demo/founder-video": "static html=36505",
     "/demo/onboarding": "static html=33161",
     "/demo/showcase/[surface]": "dynamic",
-    "/demo/video": "static html=33035",
-    "/demovideo": "static html=32548",
     "/desktop-auth": "dynamic",
     "/dev/hero-shell": "static html=27315",
     "/dev/root-not-found-probe": "static html=21253",
     "/dev/smart-links": "static html=25094",
-    "/developers": "static html=73800",
+    "/developers": "static html=80704",
     "/developers/agents": "static html=72591",
     "/developers/agents/offers.json": "static",
     "/download": "static html=99263",

@@ -267,9 +267,9 @@ function SidebarDockBridgeInner({
           <OFloatingComposer chatHref={oHref} placeholder='Ask Jovie' />
         ) : null}
       </div>
-      {!penRail && (
+      {!penRail ? (
         <div className='sidebar-identity-footer'>{renderAccount({})}</div>
-      )}
+      ) : null}
     </>
   );
 }

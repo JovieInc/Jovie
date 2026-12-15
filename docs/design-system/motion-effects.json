@@ -1,5 +1,21 @@
 {
   "schema": "jovie.motion-effects/v1",
+  "interactionReferences": {
+    "arrival": {
+      "source": "apps/web/components/homepage/v3/stage.css",
+      "selector": ".hv3-callout[data-placed=\"true\"]",
+      "duration": "--duration-subtle",
+      "easing": "--ease-out",
+      "opacityAtQuarters": [0, 0.825622, 0.971779, 0.997677, 1]
+    },
+    "update": {
+      "source": "apps/web/styles/design-system.css",
+      "selector": ".profile-liquid-glass-nav__lens[data-visible=\"true\"]",
+      "duration": "--duration-subtle",
+      "easing": "--ease-subtle",
+      "opacityAtQuarters": [0, 0.236587, 0.775561, 0.959368, 1]
+    }
+  },
   "note": "Registry of marketing motion effects (ASR-039). Canvas, WebGL and rAF-loop code under the marketing roots ships only inside an effect listed here, with a reduced-motion rest state, a static fallback and a perf budget. Files ending in / are directory prefixes. Guide: .claude/skills/design-system/guides/motion.md. Checked by scripts/invariants/art-direction/surface-media.mjs. Every WebGL or canvas-loop background also registers in apps/web/data/marketing/animatedBackgroundBudget.ts (static by default, <= 2ms per frame).",
   "effects": [
     {

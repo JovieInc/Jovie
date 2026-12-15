@@ -21,6 +21,7 @@ export const PROBE_JOBS = Object.freeze({
 });
 const REPOSITORY = 'JovieInc/Jovie';
 const WORKFLOW = '.github/workflows/postdeploy-probes.yml';
+const OUTCOME_ARTIFACT_PREFIX = 'postdeploy-probe-outcomes-';
 const SHA = /^[a-f0-9]{40}$/u;
 const DIGEST = /^[a-f0-9]{64}$/u;
 const MAX_PASS_AGE = 12 * 60 * 60 * 1000;
@@ -84,7 +85,7 @@ export function probeTargetKey(target) {
 }
 /** @param {ProbeTarget} target */
 export function admissionArtifactName(target) {
-  return `postdeploy-probe-outcomes-${probeTargetKey(target)}`;
+  return `${OUTCOME_ARTIFACT_PREFIX}${probeTargetKey(target)}`;
 }
 /** @param {ProbeContext} context @param {unknown} response @returns {Omit<ProbeAttempt, 'runAttempt'|'mode'>|null} */
 function jobOutcome(context, response) {
@@ -337,24 +338,25 @@ export function validateProbeReservation(context, artifact) {
 }
 /** @param {unknown} input @param {unknown} history */
 export function evaluateProbeAdmission(input, history) {
+  const validContext = contextValid(input);
+  const targetKey = validContext ? probeTargetKey(input.target) : '';
   const result = (decision, admitted, reason, failureCount = 0) => ({
     decision,
     admitted,
     reason,
     failureCount,
     quotaDeferred: decision === 'quota-deferred',
-    outcomeArtifactName: contextValid(input)
-      ? admissionArtifactName(input.target)
+    outcomeArtifactName: validContext
+      ? `${OUTCOME_ARTIFACT_PREFIX}${targetKey}`
       : '',
-    targetKey: contextValid(input) ? probeTargetKey(input.target) : '',
+    targetKey,
     notifyOnFailure:
       admitted &&
       failureCount === 0 &&
-      contextValid(input) &&
+      validContext &&
       input.mode === 'automatic',
   });
-  if (!contextValid(input))
-    return result('defer-unknown', false, 'context-malformed');
+  if (!validContext) return result('defer-unknown', false, 'context-malformed');
   if (input.mode === 'manual')
     return result('manual-override', true, 'explicit-manual');
   if (input.mode === 'clock')
