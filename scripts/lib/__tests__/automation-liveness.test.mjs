@@ -13,18 +13,16 @@ import {
 } from '../../automation-liveness.mjs';
 import { ADMISSION_BLOCKING_LABELS } from '../admission-hold-labels.mjs';
 import * as automationRegistry from '../automation-registry.mjs';
-import {
-  livenessDecisions,
-  livenessFingerprint,
-  loadRegistry,
-} from '../automation-registry.mjs';
+
+const { livenessDecisions, livenessFingerprint, loadRegistry } =
+  automationRegistry;
+
 import { applyRemediationDecisionWithRetry } from '../remediation-signal.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const registry = loadRegistry(repoRoot);
 
-// JOV-8843: the filing branch's intake is mocked so state-preservation tests
-// never reach Linear. Restore the mock per test that counts calls.
+// JOV-8843: intake is mocked so state tests never reach Linear.
 vi.mock('../remediation-signal.mjs', () => ({
   applyRemediationDecisionWithRetry: vi.fn(async () => ({ ok: true })),
 }));

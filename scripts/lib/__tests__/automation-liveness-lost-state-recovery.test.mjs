@@ -225,7 +225,7 @@ describe('quota deferral retains reconciliation memory across a lost restore', (
                 JSON.stringify({ resources: { core: { remaining: 0 } } })
               );
             }
-            if (target.includes('api.github.com/graphql')) {
+            if (target.includes('/graphql')) {
               return new Response(
                 JSON.stringify({
                   data: { repository: { pullRequests: { nodes: [] } } },
