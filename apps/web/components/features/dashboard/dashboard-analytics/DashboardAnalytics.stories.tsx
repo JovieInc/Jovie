@@ -5,6 +5,11 @@ import { type ReactNode, useState } from 'react';
 import { expect, within } from 'storybook/test';
 import type { DashboardData } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { DashboardDataProvider } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import {
+  buildEvidenceReceiptSet,
+  buildMetricReceipt,
+  resolveEvidenceWindow,
+} from '@/lib/analytics/evidence-receipt';
 import { STABLE_CACHE } from '@/lib/queries/cache-strategies';
 import { queryKeys } from '@/lib/queries/keys';
 import type { DashboardAnalyticsResponse } from '@/types/analytics';
@@ -46,6 +51,31 @@ const analytics: DashboardAnalyticsResponse = {
     { os: 'Unknown', count: 4 },
   ],
 };
+
+const emptyWindowEnd = new Date('2026-01-08T00:00:00.000Z');
+const emptyWindowStart = new Date('2026-01-01T00:00:00.000Z');
+const emptyContext = {
+  profileId: profile.id,
+  rangeEnd: emptyWindowEnd,
+  resolvedRangeStart: emptyWindowStart,
+};
+const emptyWindow = resolveEvidenceWindow(emptyWindowEnd, emptyWindowStart);
+const emptyEvidence = buildEvidenceReceiptSet(
+  (
+    [
+      ['profile_views', 'daily_bucket'],
+      ['unique_users', 'member_snapshot'],
+      ['subscribers', 'event'],
+    ] as const
+  ).map(([metric, grain]) =>
+    buildMetricReceipt(
+      { metric, grain, value: 0, availability: 'measured_zero' },
+      emptyContext,
+      emptyWindow
+    )
+  ),
+  emptyContext
+);
 
 type AnalyticsMode = 'data' | 'loading' | 'error' | 'offline';
 
@@ -135,15 +165,21 @@ export const Empty: Story = {
   parameters: {
     analyticsData: {
       profile_views: 0,
+      unique_users: 0,
+      subscribers: 0,
+      evidence: emptyEvidence,
       top_cities: [],
       top_countries: [],
       top_referrers: [],
+      top_links: [],
       top_operating_systems: [],
     } satisfies DashboardAnalyticsResponse,
   },
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('No views yet')).toBeVisible();
     await expect(
-      within(canvasElement).getByText('No operating system data yet')
+      canvas.getByText('No operating system data yet')
     ).toBeVisible();
   },
 };

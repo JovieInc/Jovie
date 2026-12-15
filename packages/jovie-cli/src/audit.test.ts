@@ -105,9 +105,9 @@ describe('jovie audit who', () => {
     ).toBe('Bearer read-secret');
     const text = stdout.read();
     expect(text).toContain('claude-lane-3');
-    expect(text).toContain('! pr.merge');
+    expect(text).toContain('Danger: pr.merge');
     expect(text).toContain('queue drained');
-    expect(text).toContain('UNATTRIBUTED (1)');
+    expect(text).toContain('Unattributed GitHub changes (1)');
     expect(text).toContain('itstimwhite');
     expect(text).not.toContain('read-secret');
   });
@@ -189,8 +189,8 @@ describe('jovie audit summary', () => {
     const text = stdout.read();
     expect(text).toContain('25.0%');
     expect(text).toContain('4 in 24h');
-    expect(text).toContain('DANGEROUS ACTIONS');
-    expect(text).toContain('UNATTRIBUTED (1)');
+    expect(text).toContain('Dangerous actions in the last 7 days (1)');
+    expect(text).toContain('Unattributed GitHub changes (1)');
   });
 });
 

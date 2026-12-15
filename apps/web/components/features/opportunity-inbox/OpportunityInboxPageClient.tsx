@@ -73,6 +73,7 @@ export interface OpportunityInboxPageClientProps {
   readonly connectedDSPs?: readonly AvailableDSP[];
   readonly initialLinks?: readonly ProfileSocialLink[];
   readonly notices?: ReactNode;
+  readonly survey?: ReactNode;
 }
 
 function sortByStartDate(
@@ -88,6 +89,7 @@ export function OpportunityInboxPageClient({
   connectedDSPs = [],
   initialLinks = [],
   notices,
+  survey,
 }: OpportunityInboxPageClientProps) {
   const [inboxView, setInboxView] = useState(initialView);
   const [notes, setNotes] = useState('');
@@ -416,7 +418,6 @@ export function OpportunityInboxPageClient({
   const hasReviewableItems = cards.length > 0 || pendingTourDates.length > 0;
   const { setup, requestHomeFocus } = useHomeSetup({
     profileId,
-    connectedDSPs,
     initialLinks,
     inboxView,
     inboxPageRef,
@@ -707,6 +708,7 @@ export function OpportunityInboxPageClient({
               </section>
             ) : null}
           </div>
+          {survey}
         </div>
       </div>
     </PageShell>

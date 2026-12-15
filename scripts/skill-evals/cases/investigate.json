@@ -1,0 +1,15 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "investigate",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Why is the Shipping SLO collector broken? pnpm is missing and the report turns missing data into zero.",
+        "source": "failure",
+        "ref": "TIM-273",
+        "added": "2026-12-12"
+      }
+    ]
+  },
+  "tasks": []
+}

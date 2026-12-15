@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
+import { useSessionSafe } from '@/hooks/useJovieAuth';
 import { hasAdvancedFeatures } from '@/lib/entitlements/registry';
 import { UNKNOWN_AVATAR_QUALITY } from '@/lib/profile/avatar-quality';
 import { useBillingStatusQuery } from '@/lib/queries';
@@ -21,7 +22,10 @@ export function useSettingsContext() {
   useEffect(() => {
     setArtist(selectedArtist);
   }, [selectedArtist]);
-  const { data: billingData } = useBillingStatusQuery();
+  const { isLoaded: isSessionLoaded, isSignedIn } = useSessionSafe();
+  const { data: billingData } = useBillingStatusQuery({
+    enabled: isSessionLoaded && isSignedIn,
+  });
   const isPro = billingData?.isPro ?? false;
   const isGrowth = hasAdvancedFeatures(billingData?.plan);
 

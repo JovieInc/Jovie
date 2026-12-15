@@ -6,7 +6,8 @@
     "build": "pnpm run typecheck && pnpm run test:artifact",
     "dev": "node scripts/build.mjs --watch",
     "lint": "biome lint src scripts",
-    "test": "pnpm run test:artifact && node scripts/vitest-wrapper.mjs",
+    "pack:dogfood": "node scripts/pack-dogfood.mjs",
+    "test": "pnpm run test:artifact && node --test scripts/check-artifact.test.mjs && node scripts/vitest-wrapper.mjs",
     "test:artifact": "node scripts/build.mjs && node scripts/check-artifact.mjs",
     "test:smoke": "pnpm run test:artifact && node scripts/smoke.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"

@@ -301,7 +301,7 @@ function TipsFinalCTA() {
       <MarketingContainer width='landing'>
         <div className='marketing-divider mb-12' />
 
-        <div className='grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start'>
+        <div className='grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start'>
           <div className='max-w-[31rem]'>
             <p className='marketing-kicker'>Claim your handle</p>
             {/* ui-casing-allow: marketing display headline */}

@@ -202,7 +202,7 @@ describe('jovie link', () => {
     );
     expect(result.stdout).not.toMatch(/\u001b/);
     expect(result.stderr).toBe(
-      'Several releases match. Re-run with the chosen URL: jovie link <url>\n'
+      'Several releases match. Run `jovie link <url>` with a candidate URL.\n'
     );
 
     const json = await cli(['link', 'Take Me Over', '--json'], api.fetchImpl);
@@ -371,9 +371,9 @@ describe('jovie link', () => {
   });
 
   it('is documented in --help and the skill', async () => {
-    const help = await cli(['--help']);
+    const help = await cli(['link', '--help']);
     expect(help.stdout).toContain('link <query>');
-    expect(help.stdout).toContain('3 link needs a choice');
+    expect(help.stdout).toContain('3 Choose a candidate URL');
     expect(help.stdout).toContain('16 UPSTREAM_FAILURE');
     expect(SKILL_MD).toContain('jovie link');
     expect(SKILL_MD).toContain('make_link');
