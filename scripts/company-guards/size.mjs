@@ -79,7 +79,11 @@ export function baselineFile(root) {
  * @param {{ cwd?: string, baseRef?: string }} [options]
  * @returns {{ fails: string[], combinedFails: string[], count: number }}
  */
-export function run({ cwd = process.cwd(), baseRef } = {}) {
+export function run({
+  cwd = process.cwd(),
+  baseRef,
+  combinedOnly = false,
+} = {}) {
   const root = repoRoot(cwd);
   /** @param {string[]} args */
   const git = args =>
@@ -101,22 +105,27 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
     ])
       .split('\0')
       .filter(Boolean);
-  const files = baseRef
-    ? changedFiles(git(['merge-base', baseRef, 'HEAD']).trim(), 'HEAD')
-    : git(['ls-files', '-z']).split('\0').filter(Boolean);
-  const current = measure(files, file => {
-    try {
-      return readFileSync(join(root, file), 'utf8');
-    } catch {
-      return null;
-    }
-  });
   const path = baselineFile(root);
   const baseline = existsSync(path)
     ? JSON.parse(readFileSync(path, 'utf8'))
     : {};
-  const fails = compare(current, baseline);
+  let fails = [];
   let combinedFails = [];
+  let count = 0;
+  if (!combinedOnly) {
+    const files = baseRef
+      ? changedFiles(git(['merge-base', baseRef, 'HEAD']).trim(), 'HEAD')
+      : git(['ls-files', '-z']).split('\0').filter(Boolean);
+    const current = measure(files, file => {
+      try {
+        return readFileSync(join(root, file), 'utf8');
+      } catch {
+        return null;
+      }
+    });
+    fails = compare(current, baseline);
+    count = Object.keys(current).length;
+  }
   if (baseRef) {
     // Independent additions can exceed the limit only in the merge. Match
     // hosted CI's combined source instead of trusting the branch's count.
@@ -126,12 +135,12 @@ export function run({ cwd = process.cwd(), baseRef } = {}) {
     combinedFails = compare(merged, baseline).map(
       fail => `merged tree: ${fail}`
     );
-    fails.push(...combinedFails);
+    if (!combinedOnly) fails.push(...combinedFails);
   }
   return {
     fails,
     combinedFails,
-    count: Object.keys(current).length,
+    count,
   };
 }
 
@@ -188,14 +197,15 @@ function main() {
   try {
     result = run({
       baseRef: baseIndex === -1 ? undefined : process.argv[baseIndex + 1],
+      combinedOnly,
     });
   } catch (error) {
-    // A checkout too old for `git merge-tree --write-tree` must not turn this
-    // additive check into a red required job; the pinned guard still runs.
+    // A shallow or too-old checkout may not have the merge base ref; the pinned
+    // guard still runs on the PR diff.
     if (
       combinedOnly &&
-      /merge-tree|unknown (?:option|switch)/i.test(
-        String(error?.stderr ?? error)
+      /merge-base|merge-tree|unknown (?:option|switch)|not a valid object|Not a valid object/i.test(
+        String(error?.stderr ?? error?.message ?? error)
       )
     ) {
       console.log(
