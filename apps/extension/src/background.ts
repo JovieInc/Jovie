@@ -18,6 +18,7 @@ chrome?.runtime?.onInstalled.addListener(() => {
   void enableActionClickPanel();
 });
 
-chrome?.action?.onClicked.addListener(() => {
-  void enableActionClickPanel();
+chrome?.action?.onClicked.addListener(tab => {
+  if (tab.windowId === undefined) return;
+  void chrome?.sidePanel?.open({ windowId: tab.windowId }).catch(() => {});
 });

@@ -162,8 +162,14 @@
       "core": false,
       "entryPoints": ["apps/web/app/api/account/email/route.ts#POST"],
       "chatTools": [],
-      "checks": [],
-      "gap": "No outcome check."
+      "checks": [
+        {
+          "file": "apps/web/tests/unit/api/account/email-session-bound.test.ts",
+          "test": "writes the normalized session email when the body is omitted",
+          "runs": "pr"
+        }
+      ],
+      "note": "Route-level: the stored email comes from the verified session, and a request body email can never set it."
     },
     {
       "id": "notification-preferences",

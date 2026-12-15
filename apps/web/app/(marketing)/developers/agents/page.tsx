@@ -5,6 +5,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { marketingOgImage } from '@/data/marketingOgCards';
 import snapshot from '@/lib/agent-distribution/generated/tools-list.snapshot.json';
 import { LISTING } from '@/lib/agent-distribution/listing';
+import { MARKETPLACE_OFFERS_PATH } from '@/lib/agent-distribution/offers';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import { documentTitle } from '@/lib/seo/document-title';
 
@@ -14,7 +15,17 @@ const PAGE_URL = `${BASE_URL}${APP_ROUTES.DEVELOPERS_AGENTS}`;
 export const metadata: Metadata = {
   title: documentTitle(PAGE_TITLE),
   description: LISTING.oneLiner,
-  alternates: { canonical: PAGE_URL },
+  alternates: {
+    canonical: PAGE_URL,
+    types: {
+      'application/json': [
+        {
+          url: `${BASE_URL}${MARKETPLACE_OFFERS_PATH}`,
+          title: 'Marketplace offer metadata',
+        },
+      ],
+    },
+  },
   openGraph: {
     title: PAGE_TITLE,
     description: LISTING.oneLiner,

@@ -1,22 +1,32 @@
 // Canonical prospective capacity gate for `pr-open open`.
+import { publicationClaimContext } from './lane-claim-key.mjs';
 /**
  * Uses the same observed capacity as the lanes' new-issue budget. Actual calls reserve
  * quota through the shared client. Missing evidence is provisional, never a claim of
  * unlimited capacity. The final request remains bounded and provider-enforced.
  */
-export function wipAdmission(branch, execute, cwd, priority = 'default') {
-  const result = execute(
-    'python3',
-    [
-      'scripts/lanes/pr_wip.py',
-      'admit',
-      '--branch',
-      branch,
-      '--priority',
-      priority,
-    ],
-    { cwd }
-  );
+/**
+ * @param {{ claimKey?: string | null, marketingSurface?: boolean }} [claim]
+ */
+export function wipAdmission(
+  branch,
+  execute,
+  cwd,
+  priority = 'default',
+  claim = {}
+) {
+  const { claimKey, marketingSurface } = claim;
+  const args = [
+    'scripts/lanes/pr_wip.py',
+    'admit',
+    '--branch',
+    branch,
+    '--priority',
+    priority,
+  ];
+  if (claimKey) args.push('--claim-key', claimKey);
+  if (marketingSurface) args.push('--marketing-surface');
+  const result = execute('python3', args, { cwd });
   let decision = null;
   try {
     decision = JSON.parse((result.stdout || '').trim().split('\n').pop());
@@ -33,7 +43,9 @@ export function wipAdmission(branch, execute, cwd, priority = 'default') {
       message:
         decision.reason === 'wip-cap'
           ? `wip-cap: ${decision.wipScope === 'session' ? 'this session' : `\`${decision.producer}/\``} already owns ${decision.wipUsed ?? decision.used} open PRs (cap ${decision.wipCap ?? decision.cap}). Finish before starting: land, repair or hand off ${(decision.landFirst ?? []).map(n => `#${n}`).join(' ') || 'them'} first.`
-          : `${decision.reason?.startsWith('github-') ? 'github-quota-deferred: ' : ''}${decision.reason}: current capacity defers this admission${decision.retryAt ? ` until ${new Date(decision.retryAt * 1000).toISOString()}` : ''}.`,
+          : decision.reason === 'claim-key-conflict'
+            ? `claim-key-conflict: another open PR already owns claim key \`${decision.claimKey}\`. Land or hand off ${(decision.landFirst ?? []).map(n => `#${n}`).join(' ') || 'it'} first.`
+            : `${decision.reason?.startsWith('github-') ? 'github-quota-deferred: ' : ''}${decision.reason}: current capacity defers this admission${decision.retryAt ? ` until ${new Date(decision.retryAt * 1000).toISOString()}` : ''}.`,
     };
   return {
     allowed: true,
@@ -69,7 +81,10 @@ export function withSessionMarker(body, env = process.env) {
  * and labels the PR `wip-override` so the census can count it. Lane runs never pass it.
  */
 export function wipGate(a, branch, { execute, log, record }) {
-  const wip = wipAdmission(branch, execute, a.repo, a.capacityPriority);
+  const wip = wipAdmission(branch, execute, a.repo, a.capacityPriority, {
+    claimKey: a.claimKey,
+    marketingSurface: a.marketingSurface,
+  });
   const override =
     !wip.allowed &&
     wip.reason === 'wip-cap' &&
@@ -80,6 +95,8 @@ export function wipGate(a, branch, { execute, log, record }) {
     allowed: wip.allowed,
     reason: wip.reason,
     priority: a.capacityPriority ?? 'default',
+    ...(a.claimKey ? { claimKey: a.claimKey } : {}),
+    ...(a.claimKeyPath ? { claimKeyPath: a.claimKeyPath } : {}),
     ...(override ? { override: a.wipOverride } : {}),
   });
   if (wip.message)
@@ -96,4 +113,26 @@ export function wipGate(a, branch, { execute, log, record }) {
     override,
     ...(refused && wip.reason !== 'wip-cap' ? { deferred: true } : {}),
   };
+}
+
+/** WIP gate plus marketing claim-key body stamp for `pr-open open`. */
+export function wipGateWithClaim(
+  a,
+  branch,
+  paths,
+  body,
+  { execute, log, record }
+) {
+  const claim = publicationClaimContext(paths, body);
+  const gate = wipGate(
+    {
+      ...a,
+      claimKey: claim.claimKey,
+      claimKeyPath: claim.claimKeyPath,
+      marketingSurface: claim.marketingSurface,
+    },
+    branch,
+    { execute, log, record }
+  );
+  return { ...gate, publishBody: claim.body };
 }

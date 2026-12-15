@@ -326,10 +326,10 @@ describe('sidebar header brand', () => {
     expect(screen.queryByTestId('ask-jovie-trigger')).toBeNull();
   });
 
-  it('shows the admin brand as a plain wordmark with no workspace menu', () => {
+  it('keeps the admin Pen rail header free of brand wordmark and workspace menu', () => {
     renderHeader({ data: { isAdmin: true } });
     const row = document.querySelector('[data-sidebar-brand-row]');
-    expect(row).toHaveTextContent('Jovie');
+    expect(row).not.toHaveTextContent('Jovie');
     expect(
       screen.queryByRole('button', { name: /Switch Workspace:/ })
     ).not.toBeInTheDocument();

@@ -123,51 +123,6 @@ export const MARKETING_FOOTER_COLUMNS: readonly MarketingFooterColumn[] =
     links: eligibleLinks(column.links),
   }));
 
-/**
- * Commercial pages for the flagged site-footer refresh.
- * Every href is an existing public route. Count stays between 4 and 6.
- */
-const RAW_PUBLIC_COMMERCIAL_FOOTER_LINKS = [
-  { href: APP_ROUTES.PRODUCT, label: 'Product' },
-  { href: APP_ROUTES.PRICING, label: 'Pricing' },
-  { href: APP_ROUTES.ARTIST_PROFILES, label: 'Artist Profiles' },
-  { href: APP_ROUTES.SMART_LINKS, label: 'Music Smart Links' },
-] as const satisfies readonly MarketingFooterLink[];
-
-export const PUBLIC_COMMERCIAL_FOOTER_LINKS: readonly MarketingFooterLink[] =
-  eligibleLinks(RAW_PUBLIC_COMMERCIAL_FOOTER_LINKS);
-
-export const PUBLIC_COMMERCIAL_FOOTER_COLUMN: MarketingFooterColumn = {
-  title: 'Product',
-  links: PUBLIC_COMMERCIAL_FOOTER_LINKS,
-};
-
-const GENERIC_SMART_LINKS_FOOTER_LINK = {
-  href: APP_ROUTES.SMART_LINKS,
-  label: 'Smart Links',
-} as const satisfies MarketingFooterLink;
-
-export function getPublicCommercialFooterLinks(
-  genericCreatorNav = false
-): readonly MarketingFooterLink[] {
-  if (!genericCreatorNav) return PUBLIC_COMMERCIAL_FOOTER_LINKS;
-  return PUBLIC_COMMERCIAL_FOOTER_LINKS.map(link =>
-    link.href === APP_ROUTES.SMART_LINKS
-      ? GENERIC_SMART_LINKS_FOOTER_LINK
-      : link
-  );
-}
-
-export function getPublicCommercialFooterColumn(
-  genericCreatorNav = false
-): MarketingFooterColumn {
-  if (!genericCreatorNav) return PUBLIC_COMMERCIAL_FOOTER_COLUMN;
-  return {
-    title: PUBLIC_COMMERCIAL_FOOTER_COLUMN.title,
-    links: getPublicCommercialFooterLinks(true),
-  };
-}
-
 export const MARKETING_LEGAL_LINKS: readonly MarketingFooterLink[] = [
   { href: APP_ROUTES.LEGAL_PRIVACY, label: 'Privacy' },
   { href: APP_ROUTES.LEGAL_TERMS, label: 'Terms' },

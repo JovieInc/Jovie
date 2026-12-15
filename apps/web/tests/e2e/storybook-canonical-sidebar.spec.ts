@@ -285,7 +285,9 @@ for (const product of [
           }
           const geometry = await page.evaluate(() => {
             const reference = document
-              .querySelector('[data-navigation-item-id] svg')!
+              .querySelector(
+                '[data-testid="ov-shell-nav"] [data-navigation-item-id] svg'
+              )!
               .getBoundingClientRect();
             return Array.from(
               document.querySelectorAll(

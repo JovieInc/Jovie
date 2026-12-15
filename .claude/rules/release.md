@@ -191,13 +191,14 @@ When evidence is incomplete, keep remediation running until the relevant machine
    A PR the queue ejected for failed checks must not be re-enqueued at the same
    head: push a repair first. Re-enqueuing a rejected head poisons and rebuilds
    every merge group behind it (JOV-6620).
-   Never pass `jump: true` to `enqueuePullRequest`, and never dequeue and
-   re-enqueue to change a PR's position. A jump restarts every merge group
-   already building, so its CI starts over. On 2026-10-31, agents jumped 8
-   `compounding` PRs in 24 minutes and no group finished in that window. Only
-   `merge-queue-green-enroll.yml` jumps, under its `MAX_JUMPED` and
-   `JUMP_BATCH_S` limits. If a fix has to land first, ask the queue owner;
-   do not jump it yourself.
+   Never pass `jump: true` to `enqueuePullRequest` yourself, and never dequeue
+   and re-enqueue to change a PR's position. A jump restarts merge groups already
+   building, so CI starts over. On 2026-10-31, unbounded agent jumps stalled the
+   queue. Only `merge-queue-green-enroll.yml` may jump, under
+   `scripts/lib/compounding-queue-jump.mjs` (`MAX_JUMPED` 2 per `JUMP_BATCH_S`
+   3600s, anti-starvation, eligibility checks; `main-red-revert` exempt from the
+   cap). If a fix has to land first, label it `compounding` and let Green Enroll
+   admit it; do not jump it yourself.
    Do not wait for the retired Auto-Enroll controller. GitHub owns required
    checks, native queue groups, and final merge; do not bypass them.
    Do not add, read, or retain the retired `merge-queue` label; authoritative
@@ -468,7 +469,7 @@ Source `PR Ready` may require only `source-pr`/`both` jobs below. Merge-group `P
 | `Storybook Surface Matrix (combined)` | merge-group | combined-integration | `pnpm --filter @jovie/web exec playwright test tests/e2e/storybook-elevation.spec.ts tests/e2e/storybook-input.spec.ts --config=playwright.config.storybook.ts --project=chromium` |
 | `iOS Fast Unit + Coverage (combined)` | merge-group | combined-integration | `pnpm run ios:lint && bash apps/ios/scripts/run-unit-tests.sh && bash apps/ios/scripts/check_coverage.sh` |
 | `Mac Build + Test (combined)` | merge-group | combined-integration | `pnpm run macos:test && pnpm run macos:build && pnpm --filter @jovie/desktop run typecheck && pnpm --filter @jovie/desktop run test` |
-| `Cross-Product Integration (combined)` | merge-group | combined-integration | `pnpm --filter @jovie/auth-routing test && pnpm --filter @jovie/action-contracts test && pnpm --filter @jovie/audio-contracts test && pnpm --filter @jovie/release-channel-contracts test` |
+| `Cross-Product Integration (combined)` | merge-group | combined-integration | `pnpm --filter @jovie/auth-routing test && pnpm --filter @jovie/action-contracts test && pnpm --filter @jovie/audio-contracts test && pnpm --filter @jovie/release-channel-contracts test && pnpm --filter @jovie/preflight test` |
 | `Promptfoo Evals (deterministic)` | merge-group | combined-integration | `pnpm run evals` |
 | `Golden Eval Set (deterministic)` | merge-group | combined-integration | `pnpm run evals:golden` |
 | `Lighthouse (dashboard gate)` | merge-group | combined-integration | `pnpm --filter=@jovie/web run test:lighthouse:dashboard:pr` |

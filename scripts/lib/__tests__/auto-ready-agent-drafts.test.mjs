@@ -419,8 +419,24 @@ describe('Auto-Ready App-token workflow', () => {
       'GH_TOKEN: ${{ steps.app-token.outputs.token }}'
     );
     expect(workflow).not.toContain('secrets.GITHUB_TOKEN');
-    expect(workflow).toContain('ref: main');
     expect(workflow).toContain('persist-credentials: false');
+  });
+
+  it('checks out trusted main policy before App-token mutations, not PR head', () => {
+    const greenSource = workflow.split(/^\s*green-source:\s*$/m)[1];
+    const greenCheckout = greenSource
+      .split('- name: Checkout main policy code')[1]
+      .split(/^\s+- name:/m)[0];
+    expect(greenCheckout).toMatch(/^\s+ref: main\s*$/m);
+    expect(greenCheckout).not.toMatch(/^\s+ref: \$\{\{ github\.sha \}\}\s*$/m);
+    const autoReady = workflow
+      .split(/^\s*auto-ready:\s*$/m)[1]
+      .split(/^\s*green-source:\s*$/m)[0];
+    const autoCheckout = autoReady
+      .split('- name: Checkout main policy code')[1]
+      .split(/^\s+- name:/m)[0];
+    expect(autoCheckout).toMatch(/^\s+ref: main\s*$/m);
+    expect(autoCheckout).not.toMatch(/^\s+ref: \$\{\{ github\.sha \}\}\s*$/m);
   });
 
   it('resolves bot review threads on the green head after the undraft', () => {

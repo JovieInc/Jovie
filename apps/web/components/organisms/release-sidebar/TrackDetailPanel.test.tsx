@@ -60,7 +60,7 @@ describe('TrackDetailPanel', () => {
       />
     );
 
-    fireEvent.click(screen.getByTitle('Measured'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit BPM' }));
     const input = screen.getByRole('textbox', { name: 'Edit BPM' });
     fireEvent.change(input, { target: { value: '126' } });
     fireEvent.keyDown(input, { key: 'Enter' });

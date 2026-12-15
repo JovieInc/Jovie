@@ -293,7 +293,7 @@ test.describe('Public footer incremental content stability', () => {
       });
       try {
         const page = await context.newPage();
-        await page.goto('/demo/video', { waitUntil: 'load' });
+        await page.goto('/values', { waitUntil: 'load' });
         const footer = page.getByTestId('marketing-footer');
         const originalTop = (await footer.boundingBox())?.y;
         expect(originalTop).toBeDefined();

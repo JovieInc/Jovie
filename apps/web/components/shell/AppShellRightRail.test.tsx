@@ -27,6 +27,7 @@ describe('AppShellRightRail certificate', () => {
     const rail = screen.getByTestId('app-shell-right-rail');
     expect(rail).toHaveAttribute('data-rail-below-header', 'true');
     expect(rail).toHaveClass('fixture-rail', 'shell-inspector-rail');
+    expect(rail).toHaveClass('min-w-0', 'overflow-x-clip');
     await expectNoA11yViolations(container);
   });
 

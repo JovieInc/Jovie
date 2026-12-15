@@ -180,6 +180,7 @@ class ApiClient:
                 return ApiResponse(hit["status"], dict(hit["headers"]), hit["body"], "ttl", 0)
 
         attempt = 0
+        named_installation = self.provider == "github" and self.credential.startswith("app-installation:")
         while True:
             prepared = self.hooks.prepare() if self.hooks else None
             denied: list = []
@@ -201,7 +202,10 @@ class ApiClient:
                         denied.append(spend)
                 return d
 
+            unpersisted = getattr(self.store, "unpersisted", 0)
             d = self._ledger(admit)
+            if named_installation and getattr(self.store, "unpersisted", 0) != unpersisted:
+                raise ApiError("budget", self.provider, "ledger-admission-unpersisted", retry_at=self.now() + 1000)
             self._transition(d.get("transition"), self.now())
             if denied:
                 spend = denied[0]

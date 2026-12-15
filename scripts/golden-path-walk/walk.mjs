@@ -6,15 +6,14 @@
 // screenshots, dom/NN.txt, console.json, canary.json. The same run feeds the
 // buyer-eval gate.
 //
-//   CRON_SECRET=… DATABASE_URL=… node scripts/golden-path-walk/walk.mjs
+//   CRON_SECRET=… DATABASE_URL=… BETTER_AUTH_SECRET=… node scripts/golden-path-walk/walk.mjs
 //     FLOW=./flow-new-user.mjs (default) | ./flow-returning.mjs
 //       | ./flow-chat-media.mjs (with BROWSER_CHANNEL=chrome)
 //     OUT=<dir> MOBILE=1 HANDLE=<chosen handle>
 //     EMAIL=<canary> (flow-returning: browse-ready+clerk_test@jov.ie)
 //
 // Safety: only prodcert canary addresses (lib/synthetic/prodcert-identities.ts);
-// the OTP is read from ba_verifications for that address only; the passage
-// token is the same HKDF(CRON_SECRET) scheme the prod-cert specs use; the
+// the shared OTP reader and passage mint enforce canary identity; the
 // teardown releases shared-pool artist bindings held by canary accounts
 // (same contract as releaseGoldenPathTestBindings). Run it from a host other
 // than your workstation if you walk often: anonymous chat is 20 msgs/IP/hour.
@@ -28,9 +27,41 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PRIVATE_LAUNCH_FIXTURE } from '../../apps/web/lib/synthetic/private-launch-fixture.ts';
+import { waitForProductionAuthOtp } from '../lib/synthetic-otp.mjs';
 import { installPassageRoute } from '../synthetic-passage-mint.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const flowPath = resolve(HERE, process.env.FLOW ?? './flow-new-user.mjs');
+if (
+  flowPath === join(HERE, 'flow-launch.mjs') ||
+  process.env.LAUNCH_CUSTODY !== undefined ||
+  [process.env.HANDLE, process.env.REPLY1].some(
+    value => value?.trim().toLowerCase() === PRIVATE_LAUNCH_FIXTURE.handle
+  )
+) {
+  process.stderr.write(
+    'Launch walk disabled: invite delivery and independent withdrawal are not available.\n'
+  );
+  process.exit(1);
+}
+const run = `gp${Date.now().toString(36)}`;
+const email =
+  process.env.EMAIL ?? `browse-ready+synthetic-prodcert-${run}@jov.ie`;
+const CANARY =
+  /^browse-ready\+(?:clerk_test|synthetic-prodcert-[a-z\d]{6,24})@jov\.ie$/u;
+if (!CANARY.test(email)) {
+  process.stderr.write('Walk refused: not a supported canary identity.\n');
+  process.exit(1);
+}
+const flow = await import(flowPath).then(
+  mod => mod.default,
+  () => null
+);
+if (typeof flow !== 'function') {
+  process.stderr.write('Walk refused: flow could not be loaded.\n');
+  process.exit(1);
+}
 const WEB = process.env.WEB_ROOT ?? resolve(HERE, '../../apps/web');
 const require = createRequire(process.env.PW_BASE ?? join(WEB, 'package.json'));
 const { chromium } = require('playwright');
@@ -50,13 +81,6 @@ const STOP_AFTER = process.env.STOP_AFTER ?? '';
 const VIEWPORT = process.env.MOBILE
   ? { width: 390, height: 844 }
   : { width: 1440, height: 900 };
-const run = `gp${Date.now().toString(36)}`;
-const email =
-  process.env.EMAIL ?? `browse-ready+synthetic-prodcert-${run}@jov.ie`;
-const CANARY =
-  /^browse-ready\+(?:clerk_test|synthetic-prodcert-[a-z\d]{6,24})@jov\.ie$/u;
-if (!CANARY.test(email))
-  throw new Error(`refusing non-canary identity ${email}`);
 // Shared e2e artist pool, read from its single source of truth.
 const POOL = [
   ...readFileSync(
@@ -68,15 +92,8 @@ mkdirSync(join(OUT, 'dom'), { recursive: true });
 mkdirSync(join(OUT, 'video'), { recursive: true });
 
 const sql = neon(process.env.DATABASE_URL);
-async function otp(startedAt) {
-  const id = `sign-in-otp-${email}`;
-  for (let i = 0; i < 45; i += 1) {
-    const rows =
-      await sql`SELECT value, created_at FROM ba_verifications WHERE identifier = ${id} AND created_at >= ${new Date(startedAt - 30000)} AND expires_at > now() ORDER BY created_at DESC LIMIT 1`;
-    if (rows[0]) return rows[0].value.slice(0, rows[0].value.lastIndexOf(':'));
-    await new Promise(r => setTimeout(r, 1000));
-  }
-  throw new Error('otp timeout');
+function otp(startedAtMs) {
+  return waitForProductionAuthOtp({ email, startedAtMs, timeoutMs: 45_000 });
 }
 
 // Chromium's fake camera and microphone, so a flow that records (the studio
@@ -186,10 +203,7 @@ const settle = (ms = 1500) => page.waitForTimeout(ms);
 
 let failure = null;
 try {
-  const mod = await import(
-    resolve(HERE, process.env.FLOW ?? './flow-new-user.mjs')
-  );
-  await mod.default({
+  await flow({
     page,
     snap,
     settle,
