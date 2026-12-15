@@ -30,10 +30,12 @@ GENERATED_RESOLVERS = {
 }
 # Generated files main no longer commits (derived where they are read). A branch that
 # still edits one conflicts as modify/delete, and main's deletion is the resolution.
-# Re-evaluate when no open PR carries either path; then delete this set.
+# Re-evaluate when no open PR carries any of these paths; then delete this set.
 RETIRED_GENERATED = frozenset({
     ".github/workflow-topology.gen.yml",
     "docs/product/generated/artist-launch-inventory.json",
+    "scripts/agent-context/design-sections.json",
+    "scripts/agent-context/rule-scopes.json",
 })
 
 
