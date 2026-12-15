@@ -1,8 +1,10 @@
 // api-budget: linear-requests 272/hr - eight ticks with four scan pages and up to fifteen rechecks and mutations each
 import { appendFileSync } from 'node:fs';
+import { ApiError } from '../../packages/api-client/client.ts';
 import {
   createLinearClient,
   type LinearClient,
+  LinearGraphQLError,
 } from '../../packages/api-client/linear.ts';
 import caps from './lanes.json' with { type: 'json' };
 
@@ -129,7 +131,7 @@ async function scan(client: LinearClient) {
           ],
         },
       },
-      { priority: 'poll' }
+      { priority: 'poll', timeoutMs: 45000 }
     );
     for (const issue of page.nodes) issues.set(issue.id, issue);
     if (!page.pageInfo.hasNextPage) break;
@@ -159,8 +161,10 @@ export async function dispatch(
     failed: [] as string[],
   }));
   let complete = false;
+  let scanned = false;
   try {
     const issues = await scan(client);
+    scanned = true;
     for (const row of rows) {
       const group = issues.filter(i => lane(i) === row.name);
       row.wip = group.filter(
@@ -206,25 +210,39 @@ export async function dispatch(
     if (rows.some(row => row.failed.length))
       throw new Error('Unconfirmed delegations');
     complete = true;
+  } catch (error) {
+    if (!scanned) {
+      const reason =
+        error instanceof ApiError
+          ? `${error.kind} (${error.status ?? 'no HTTP status'}, ${error.failure ?? 'unknown'})`
+          : error instanceof LinearGraphQLError
+            ? 'GraphQL error'
+            : 'invalid or incomplete response';
+      write(
+        `## Ovie ${live ? 'live' : 'dry run'} — scan failed: ${reason}\nLane counts unavailable. No delegations attempted.\n`
+      );
+    }
+    throw error;
   } finally {
-    write(
-      [
-        `## Ovie ${live ? 'live' : 'dry run'} — ${complete ? 'success' : 'failed'}`,
-        `Lane | Cap | Capy WIP | Eligible | ${live ? 'Delegated' : 'Would delegate'} | Unconfirmed`,
-        '---|---|---|---|---|---',
-        ...rows.map(r =>
-          [
-            r.name,
-            r.cap,
-            r.wip,
-            r.ready,
-            r.selected.join(', ') || '–',
-            r.failed.join(', ') || '–',
-          ].join(' | ')
-        ),
-        '',
-      ].join('\n')
-    );
+    if (scanned)
+      write(
+        [
+          `## Ovie ${live ? 'live' : 'dry run'} — ${complete ? 'success' : 'failed'}`,
+          `Lane | Cap | Capy WIP | Eligible | ${live ? 'Delegated' : 'Would delegate'} | Unconfirmed`,
+          '---|---|---|---|---|---',
+          ...rows.map(r =>
+            [
+              r.name,
+              r.cap,
+              r.wip,
+              r.ready,
+              r.selected.join(', ') || '–',
+              r.failed.join(', ') || '–',
+            ].join(' | ')
+          ),
+          '',
+        ].join('\n')
+      );
   }
 }
 
