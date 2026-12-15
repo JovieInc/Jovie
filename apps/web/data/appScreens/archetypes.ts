@@ -105,7 +105,7 @@ export const DESIGN_REFERENCE_ARCHETYPE_BY_ROUTE = Object.fromEntries([
   ),
   ...routes(
     'dashboard',
-    '/app/earnings,/app/insights,/app/admin/costs,/app/admin/growth,/app/admin/revenue-lift,/app/admin/system'
+    '/app/earnings,/app/admin/costs,/app/admin/growth,/app/admin/revenue-lift,/app/admin/system'
   ),
   ...routes(
     'detail',
@@ -150,8 +150,8 @@ function defineArchetype(
 export const APP_SCREEN_ARCHETYPE_REGISTRY = [
   defineArchetype('dashboard', {
     requiredSlots: ['metrics', 'summary', 'primaryAction'],
-    representativeScreenId: 'screen.insights',
-    representativeStoryId: 'app-screens-insights--reference',
+    representativeScreenId: 'screen.earnings',
+    representativeStoryId: 'app-screens-earnings--reference',
   }),
   defineArchetype('detail', {
     requiredSlots: ['entity', 'sections', 'actions'],

@@ -312,23 +312,31 @@ saturated but refined, never primary-colored or cartoonish.
    glow, or at most a faint soft (.12) tint behind a single peer item. Never a
    solid fill on a card, section, panel or button. Text and CTAs stay neutral,
    except the focus/link ion.
-4. **One accent per section; peers rotate.** A section gets one accent. If the
-   section is a set of peer items (a data series, a spec or feature grid, a
-   carousel, repeated cards), each item gets exactly one accent, rotating in
-   the fixed order below. One item never carries two colors.
-5. **Fixed order: ion, ultra, pulse, orange, mint, red.** Blue, purple and
+4. **One accent per section; rotate only to encode.** A section gets one
+   accent. Rotate accents across items only when each color encodes a distinct
+   series or value: six progress bars for five companies each with a
+   benchmark, metrics where each value has its own color, or a spec grid where
+   only the icons rotate and the rest stays black and white. When one item is
+   highlighted among peers (three pricing cards with one picked), only that
+   item gets the one accent; never rotate colors to decorate peers. One item
+   never carries two colors (Tim, 2026-12-14).
+5. **Fixed order: ion, ultra, pulse, mint, red.** Orange is not a Jovie
+   accent (Tim, 2026-12-05: 90%+ of every frame grayscale or blue, purple,
+   pink). Blue, purple and
    pink come first. Green and red come last. A rotation list equals this order
    or a prefix of it. Two adjacent items never share an accent.
 6. **Green and red mean success and failure.** As a decorative or series color,
    mint and red need a set of 6 or more peers (`GREEN_RED_MIN_SET`). Sets of 5
-   or fewer rotate only ion, ultra, pulse and orange; a 5-item set wraps to ion
-   for item 5, which is not adjacent to item 1. In a set of 1 to 4 items, and
+   or fewer rotate only ion, ultra and pulse, wrapping in order so adjacent
+   items never match. In a set of 1 to 4 items, and
    at 5, never use green or red as decoration; only real success and error
    status may. Status components are exempt by role (status props, variants),
    not by path. Use `getRotationAccent(index, setSize)` from
    `apps/web/lib/ui/accent-palette.ts` for dynamic sets.
 7. **No two-tone gradients, anywhere.** A gradient, shader or background uses
-   one accent and shades of that hue, centered on the exact token value.
+   one accent and shades of that hue, peaking at the exact token value. An
+   accent glow sits off-centre as a lit wedge, never a centred spot (Tim,
+   2026-12-14).
 8. **Image anchor.** A card carrying album art, release artwork or a photo
    picks the accent that complements the image by color theory and anchors the
    rotation; the next item cannot reuse it. Lower OKLCH chroma only (never
@@ -363,8 +371,8 @@ fade out at both ends (ASR-051). Image-generation prompt templates name
 the single hue and forbid secondary hues. Orange as a scene or cue color, and
 a literal triad, stay forbidden. The orange, red, and green rotation above
 does not apply to these marketing images or section accents. The prose
-frontend skill is not in this repo (`~/.codex/skills/frontend-skill`); this
-contract is the in-repo copy. Blocking source checks are
+frontend skill (summer-config `skills/frontend-skill`) ranks itself below this
+contract and carries none of these accent or imagery rules; this contract wins. Blocking source checks are
 `scripts/invariants/art-direction/accent.mjs` and `hue.mjs`; they ratchet
 source violations without certifying generated pixels or prompt compliance.
 
@@ -480,6 +488,7 @@ absent.
 - **A primary button is never grey-disabled by field validity.** Validate on submit. Disable only for a genuinely unavailable service.
 - **Composite fields (prefix/suffix, search pill, composer) use `CompositeField`**, which owns the radius-following focus ring. Never a raw `outline`/`ring-0` on the inner input (`lint-composite-field.mjs`).
 - Rendered counterpart: `tests/e2e/marketing-noise-budget.spec.ts` (text-layer budget, icon tiles, "Step N") with deliberate-red cases for the vision critic.
+- **Imagery and hero frames pass the taste critic before done** (`scripts/vision/taste-critic.mjs`, any agent: [TASTE_LIBRARY](../../docs/design-system/TASTE_LIBRARY.md#retrieval-critic)). A `kill` or `fix` is fixed at the source, never shipped.
 
 ### Copy Is the Message, Never the Brief
 
@@ -504,8 +513,8 @@ Exact exceptions in `scripts/invariants/copy-leak/config.json` require reasons.
 ### Text Casing Rules
 
 - All user-facing text must follow `DESIGN.md` casing rules.
-- **Title Case** for labels, headings, buttons, badges, column headers, nav items.
-- **Sentence case** for body text, descriptions, tooltips, toasts.
+- **Title Case** for labels, buttons, badges, column headers, nav items.
+- **Sentence case** for headings (app H1-H4, section and dialog titles; Tim, 2026-12-14), body text, descriptions, tooltips, toasts.
 - **Marketing surfaces** use sentence case for headlines, section headings and CTA labels (`docs/design-system/DETAILS.md` casing table, `docs/marketing/AGENT_GUIDE.md`). The Title Case lines above are for app UI.
 - Never lowercase the first word of a visible label or heading.
 - Use `capitalizeFirst()` from `apps/web/lib/utils/string-utils.ts` for dynamic data from the database.

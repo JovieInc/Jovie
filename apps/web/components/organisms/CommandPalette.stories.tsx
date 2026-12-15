@@ -11,7 +11,7 @@ import {
   useHeaderActions,
 } from '@/contexts/HeaderActionsContext';
 import { queryKeys } from '@/lib/queries/keys';
-import { CommandPalette, CommandPaletteMainSurface } from './CommandPalette';
+import { CommandPalette } from './CommandPalette';
 
 const STORY_PROFILE_ID = 'command-palette-story-profile';
 
@@ -109,15 +109,6 @@ function OpenPaletteOnMount() {
   return null;
 }
 
-function PaletteHeaderSlot() {
-  const { commandPaletteHeader } = useHeaderActions();
-  return (
-    <header className='flex h-12 shrink-0 items-center border-b border-(--app-shell-frame-seam) px-3.5'>
-      {commandPaletteHeader}
-    </header>
-  );
-}
-
 type ApiMockWindow = Window & {
   __jovieApiMock?: (request: {
     url: URL;
@@ -151,10 +142,7 @@ function CommandPaletteStorySurface({
         value={{ ...storyDashboardDataContext, isAdmin }}
       >
         <HeaderActionsProvider>
-          <div className='flex h-[44rem] w-[min(64rem,100vw)] flex-col overflow-hidden bg-(--app-shell-content-surface)'>
-            <PaletteHeaderSlot />
-            <CommandPaletteMainSurface />
-          </div>
+          <div className='flex h-[44rem] w-[min(64rem,100vw)] flex-col overflow-hidden bg-(--app-shell-content-surface)' />
           <CommandPalette />
           <OpenPaletteOnMount />
         </HeaderActionsProvider>

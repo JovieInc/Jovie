@@ -58,6 +58,11 @@ describe('/api/stripe/webhooks - Idempotency Handling', () => {
     } as any;
 
     mockConstructEvent.mockReturnValue(event);
+    const duplicateHandler = {
+      eventTypes: ['checkout.session.completed'] as const,
+      handle: mockHandlerHandle,
+    };
+    mockGetHandler.mockReturnValue(duplicateHandler);
 
     // Set up to return an already-processed event
     setSkipProcessing(true);

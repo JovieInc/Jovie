@@ -35,6 +35,7 @@ import { spawn, spawnSync } from '../child-process.mjs';
 import { resolveBaseRef } from '../git-base-ref.mjs';
 import { expectNativeControlExcludesPeeled } from './control-heavy-peel.test-support.mjs';
 import { expectControlStageOrder } from './control-stage-order.expect.mjs';
+import './tim212-staged-proof-selector-cases.mjs';
 
 const SERVICE_CENSUS_QUALIFICATION_INPUTS = [
   'scripts/lanes/service_census.py',

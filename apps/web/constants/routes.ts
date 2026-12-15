@@ -46,6 +46,8 @@ export const APP_ROUTES = {
   CONTACTS: '/app/contacts',
   /** Audience context inside the Contacts workspace. */
   CONTACTS_AUDIENCE: '/app/contacts?tab=audience',
+  /** Audience insights inside the Contacts workspace. */
+  CONTACTS_INSIGHTS: '/app/contacts?tab=insights',
   RELEASES: '/app/releases',
   TOUR_DATES: '/app/tour-dates',
   CALENDAR: '/app/calendar',
@@ -61,6 +63,7 @@ export const APP_ROUTES = {
   TASKS: '/app/tasks',
   CHAT: '/app/chat',
   CHAT_PROFILE_PANEL: '/app/chat?panel=profile',
+  /** Legacy insights path. Keep as a redirect source; use CONTACTS_INSIGHTS. */
   INSIGHTS: '/app/insights',
   /** YouTube packaging optimizer — revival queue + experiment dashboard (GH-10921) */
   YOUTUBE_REVIVAL: '/app/youtube',
@@ -74,7 +77,10 @@ export const APP_ROUTES = {
   // Settings
   SETTINGS: '/app/settings',
   SETTINGS_ACCOUNT: '/app/settings/account',
+  /** Fan notification preferences live on Account; this path scrolls there. */
+  SETTINGS_NOTIFICATIONS: '/app/settings/notifications',
   SETTINGS_PROFILE: '/app/settings/profile',
+  SETTINGS_PROFILE_MUSIC: '/app/settings/profile?tab=music',
   /** @deprecated Use SETTINGS_PROFILE — the artist-profile settings path is a legacy alias. */
   SETTINGS_ARTIST_PROFILE: '/app/settings/profile',
   SETTINGS_APPEARANCE: '/app/settings/appearance',
@@ -161,8 +167,6 @@ export const APP_ROUTES = {
   ADMIN_VISIBILITY_AUDIT: '/app/ov/visibility-audit',
   ADMIN_CERTIFICATIONS: '/app/ov/certifications',
   ADMIN_OUTBOUND: '/app/ov/outbound',
-  /** Legacy feature-flags route. Redirect-only; use ADMIN_FEATURES. */
-  LEGACY_FEATURE_FLAGS: '/app/feature-flags',
 
   // System
   UNAVAILABLE: '/unavailable',
@@ -193,7 +197,6 @@ export const APP_ROUTES = {
   BLOG_THE_MYSPACE_PROBLEM: '/blog/the-myspace-problem',
   COMPARE: '/compare',
   DEMO: '/demo',
-  DEMO_VIDEO: '/demovideo',
   DEVELOPERS: '/developers',
   DEVELOPERS_AGENTS: '/developers/agents',
   PROOF_METHODOLOGY: '/proof/methodology',

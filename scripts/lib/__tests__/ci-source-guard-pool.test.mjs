@@ -394,14 +394,16 @@ describe('merged-with-base-invariants pool', () => {
     vi.stubEnv('SOURCE_GUARD_CONCURRENCY', '3');
     // Unset nested override so the documented pool width applies.
     vi.stubEnv('MERGED_WITH_BASE_POOL_CONCURRENCY', undefined);
-    const nested = mergedWithBasePoolConcurrency(
-      MERGED_WITH_BASE_POOL_CONCURRENCY
-    );
     // Old code: Math.min(4, sourceGuardConcurrency()) → 3 under the workflow
     // default. Nested may still be capped by availableParallelism(), but must
     // not inherit the top-level default of 3.
     expect(MERGED_WITH_BASE_POOL_CONCURRENCY).toBe(4);
-    expect(nested).toBeGreaterThan(3);
+    expect(
+      mergedWithBasePoolConcurrency(MERGED_WITH_BASE_POOL_CONCURRENCY, 4)
+    ).toBe(4);
+    expect(
+      mergedWithBasePoolConcurrency(MERGED_WITH_BASE_POOL_CONCURRENCY, 2)
+    ).toBe(2);
   });
 
   it('honors SOURCE_GUARD_CONCURRENCY=1 as the serial Validate debug switch', () => {

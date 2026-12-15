@@ -4,8 +4,37 @@
 - Canonical code: `apps/web/lib/ovie/cost-ledger/`
 - Distinct from `apps/web/lib/finance/*` (JOV-4610), which is the
   **owner-scoped creator finance** domain. This ledger is the **company**
-  operating-cost projection — no `owner_user_id`, no creator sharing model,
-  no bookkeeping/GL ambition.
+operating-cost projection — no `owner_user_id`, no creator sharing model,
+no bookkeeping/GL ambition.
+
+## Cost to deliver: Neon invoice evidence (JOV-15149)
+
+The existing authorized burn-ledger publisher can include one optional
+`providerDelivery` field (`jovie.provider-delivery/v1`) in the same
+`ovie:finance:burn-ledger:v1` record. The Costs page reads it behind the
+existing admin check. Do not seed production from test fixtures or use this
+field as an ingestion endpoint. Only normalized values belong here: keep
+raw invoices, provider identifiers, transaction details and credentials in
+their restricted sources. Use stable opaque aliases and a source revision.
+
+- The finalized USD source invoice is the only billed amount for the Jovie
+  Neon account. A failed payment, duplicate receipt or prior revision does
+  not add to it. A conflicting receipt for the current revision withholds the
+  billed value. Applied credits are separate; never subtract them twice.
+- Cash paid requires a fresh independent ledger read with one matching full
+  payment. Vendor “paid,” missing settlement, partial payments and refunds
+  do not establish this value. Amounts are in integer cents.
+- Windows are half-open UTC intervals. Publish complete production cost
+  coverage only when the invoice is attributable to production and includes
+  the covered workload (including failed/retried work), not a mixed or
+  estimated allocation. Matched activity counts must be fresh, distinct and
+  complete for that window: eligible value-active workspaces and verified
+  successful outcomes, excluding internal, preview, test, bot and
+  unattributed activity. An unavailable count is `null`, not `0`.
+- Confirm a sanitized real source read, statement scope and expiry before
+  publishing. Verify the admin Costs amount, UTC interval and coverage against
+  that source on the served build. The synthetic Costs story proves rendering,
+  not live data. Provider-wide AI, other vendors and RevOps are not covered.
 
 ## Existing-truth audit (what is reused, not forked)
 

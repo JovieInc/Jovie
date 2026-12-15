@@ -140,6 +140,35 @@ describe('useModalFocusBoundary', () => {
     stray.remove();
   });
 
+  it('leaves focus in a floating menu layer opened over the dialog', () => {
+    render(<BoundaryHarness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    const layer = document.createElement('div');
+    layer.dataset.radixPopperContentWrapper = '';
+    const menuItem = document.createElement('button');
+    menuItem.textContent = 'Share';
+    layer.append(menuItem);
+    document.body.append(layer);
+
+    menuItem.focus();
+    expect(menuItem).toHaveFocus();
+    fireEvent.keyDown(menuItem, { key: 'Tab' });
+    expect(menuItem).toHaveFocus();
+    layer.remove();
+  });
+
+  it('does not make a menu layer that opened with the dialog inert', () => {
+    const layer = document.createElement('div');
+    layer.dataset.radixPopperContentWrapper = '';
+    document.body.append(layer);
+    render(<BoundaryHarness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+
+    expect(layer).not.toHaveAttribute('inert');
+    expect(layer).not.toHaveAttribute('aria-hidden');
+    layer.remove();
+  });
+
   it('closes only the topmost nested dialog on Escape', () => {
     function NestedHarness() {
       const [open, setOpen] = useState(true);

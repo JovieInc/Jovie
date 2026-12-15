@@ -76,16 +76,17 @@ describe('shipping SLO collector against real gh output shapes', () => {
       'added_to_merge_queue',
       'merged',
     ]);
-    expect(raw.productionVerifications).toEqual([
-      { sha: 'm7', verifiedAt: iso(10) },
-    ]);
+    expect(
+      calls.some(args => args[1]?.includes('production-controller.yml/runs'))
+    ).toBe(false);
     expect(raw.mergedPrs[0].files).toEqual([
       { filename: 'a.ts', status: 'modified', previousFilename: null },
     ]);
 
     const report = buildReport(raw, { schemaVersion: 1, metrics: {} }, { now });
     expect(report.metrics.mergeQueue.wait.n).toBe(1);
-    expect(report.metrics.productionLag.lag.n).toBe(1);
+    expect(report.metrics.productionLag.clocks.state).toBe('unknown');
+    expect(report.flat['production_lag.merged_to_verified.p95']).toBeNull();
   });
 
   it('parses single documents, NDJSON and empty output', () => {
