@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WhatShippedResponse } from '@/lib/hud/what-shipped';
+import { WHAT_SHIPPED_POLL_MS } from '@/lib/hud/what-shipped-policy';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { WhatShipped } from './WhatShipped';
 
@@ -39,7 +40,10 @@ function renderCard(props: Parameters<typeof WhatShipped>[0] = {}) {
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
   }
-  return render(<WhatShipped {...props} />, { wrapper: Wrapper });
+  return {
+    client,
+    ...render(<WhatShipped {...props} />, { wrapper: Wrapper }),
+  };
 }
 
 describe('WhatShipped', () => {
@@ -49,6 +53,7 @@ describe('WhatShipped', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -87,6 +92,63 @@ describe('WhatShipped', () => {
     const [url] = fetchMock.mock.calls[0] ?? [];
     expect(String(url)).toContain('/api/ops/what-shipped?kiosk=kiosk-1');
     await expectNoA11yViolations(container);
+  });
+
+  it('backs off identical populated polls and restores freshness when rows change', async () => {
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'Date',
+      ],
+    });
+    vi.setSystemTime(new Date('2026-12-15T00:00:00.000Z'));
+
+    const unchanged = response();
+    const changed = response({
+      items: [item(17300, 'New release shipped')],
+    });
+    fetchMock
+      .mockImplementationOnce(() => json(unchanged))
+      .mockImplementationOnce(() => json(unchanged))
+      .mockImplementationOnce(() => json(changed))
+      .mockImplementation(() => json(changed));
+    const { client } = renderCard();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByText('Keep workers alive')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WHAT_SHIPPED_POLL_MS);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Keep workers alive')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2 * WHAT_SHIPPED_POLL_MS - 1);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(client.getQueryData(['ops', 'what-shipped', null])).toEqual(changed);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WHAT_SHIPPED_POLL_MS - 1);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it('says nothing shipped after a successful empty read', async () => {
