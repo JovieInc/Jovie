@@ -85,11 +85,16 @@ export function visualGateFixture(file = contacts) {
   const manifest = captureManifest({
     exactHead: expectedHeadSha,
     baseUrl,
+    browserVersion: 'synthetic',
+    timeoutMs: 45_000,
+    workers: 1,
+    circuitBreakerFailures: 2,
     viewports: structuredClone(viewports),
     routes: [route],
     captures,
   });
   const stages = { build: 'success', server: 'success', capture: 'success' };
+  /** @param {unknown} [data] Includes deliberately malformed JSON values. */
   function verify(data = manifest) {
     writeFileSync(join(artifactDir, 'routing.json'), JSON.stringify(routing));
     writeFileSync(join(artifactDir, 'manifest.json'), JSON.stringify(data));
@@ -98,6 +103,11 @@ export function visualGateFixture(file = contacts) {
   return { artifactDir, stages, routing, manifest, verify };
 }
 
+/**
+ * @typedef {ReturnType<typeof visualGateFixture>} Fixture
+ * @typedef {Fixture['manifest']} Manifest
+ */
+/** @type {Array<[string, (manifest: Manifest, fixture: Fixture) => void, string?]>} */
 export const invalidWebCaptures = [
   [
     'other route assertion',
@@ -313,6 +323,7 @@ export const invalidWebCaptures = [
   ],
 ];
 
+/** @type {Array<[string, (manifest: Manifest) => void, string?]>} */
 export const validWebCaptures = [
   [
     'Storybook on its own port',
