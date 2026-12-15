@@ -76,7 +76,7 @@ export function baselineFile(root) {
 }
 
 /**
- * @param {{ cwd?: string, baseRef?: string }} [options]
+ * @param {{ cwd?: string, baseRef?: string, combinedOnly?: boolean }} [options]
  * @returns {{ fails: string[], combinedFails: string[], count: number }}
  */
 export function run({
@@ -204,7 +204,7 @@ function main() {
     // guard still runs on the PR diff.
     if (
       combinedOnly &&
-      /merge-base|merge-tree|unknown (?:option|switch)|not a valid object|Not a valid object/i.test(
+      /merge-base|merge-tree|unrelated histories|unknown (?:option|switch)|not a valid object|Not a valid object/i.test(
         String(error?.stderr ?? error?.message ?? error)
       )
     ) {
