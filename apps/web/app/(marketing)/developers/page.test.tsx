@@ -183,7 +183,7 @@ describe('developer guide contract vs llms guidance (JOV-6265)', () => {
       ['docs llms', "path: ['docs', 'llms']"],
       ['profile create', "path: ['profile', 'create']"],
       ['music resolve', "path: ['music', 'resolve']"],
-      ['link', "path: ['link']"],
+      ['link', "path: ['link', 'create']"],
     ]) {
       expect(cliPageSource, `CLI landing page must document ${page}`).toContain(
         `command: 'jovie ${page}'`
