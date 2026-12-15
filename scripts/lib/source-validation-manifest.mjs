@@ -113,8 +113,8 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/ci-workflow-topology.test.mjs'],
   },
   {
-    // Also enforces runner pins (workflow-runner-pin-check) and a fresh
-    // .github/workflow-topology.gen.yml.
+    // Also enforces runner pins (workflow-runner-pin-check). The DAG itself is
+    // derived, never committed (`pnpm ci:topology:print`).
     id: 'wf:topology',
     name: 'workflow topology + runner pins',
     command: 'node scripts/ci-workflow-topology.mjs',

@@ -21,6 +21,8 @@ git_housekeeping.install_process_fixture_env()
 git_housekeeping.install_isolated_tempdirs()
 import lane_runner as lane  # noqa: E402
 
+RULE_SCOPES = "scripts/agent-context/rule-scopes.json"
+RULE_SCOPES_COMMAND = ("node", "scripts/agent-context/rule-scopes.mjs", "--write")
 REGISTRY_HEADER = '{"schema": "jovie-automation-registry/v1"}\n'
 
 
@@ -44,11 +46,13 @@ class LockfileConflictTest(unittest.TestCase):
         return subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args], cwd=cwd,
                               check=True, capture_output=True, text=True).stdout.strip()
 
-    def repo(self, tmp: Path, pr_changes: dict, main_changes: dict | None = None):
+    def repo(self, tmp: Path, pr_changes: dict, main_changes: dict | None = None, base_extra: dict | None = None):
         origin, work = tmp / "origin.git", tmp / "work"
         self.git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp)
         self.git("clone", "-q", str(origin), str(work), cwd=tmp)
-        for name, text in {"package.json": "{}\n", "pnpm-lock.yaml": "base\n", "a.ts": "a\n"}.items():
+        for name, text in {"package.json": "{}\n", "pnpm-lock.yaml": "base\n", "a.ts": "a\n",
+                           **(base_extra or {})}.items():
+            (work / name).parent.mkdir(parents=True, exist_ok=True)
             (work / name).write_text(text)
         self.git("add", "-A", cwd=work)
         self.git("commit", "-qm", "base", cwd=work)
@@ -62,6 +66,9 @@ class LockfileConflictTest(unittest.TestCase):
         self.git("push", "-q", "origin", "HEAD:devin/jov-1-20260927", cwd=work)
         self.git("checkout", "-q", "main", cwd=work)
         for name, text in (main_changes or {"pnpm-lock.yaml": "main\n", "a.ts": "main\n"}).items():
+            if text is None:
+                (work / name).unlink()
+                continue
             (work / name).parent.mkdir(parents=True, exist_ok=True)
             (work / name).write_text(text)
         self.git("add", "-A", cwd=work)
@@ -84,8 +91,8 @@ class LockfileConflictTest(unittest.TestCase):
             if args[:2] == ["pnpm", "install"]:
                 (Path(cwd) / "pnpm-lock.yaml").write_text("regenerated\n")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
-            if args == ["pnpm", "ci:topology:write"]:
-                target = Path(cwd) / ".github/workflow-topology.gen.yml"
+            if args == list(RULE_SCOPES_COMMAND):
+                target = Path(cwd) / RULE_SCOPES
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text("regenerated\n")
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
@@ -115,18 +122,32 @@ class LockfileConflictTest(unittest.TestCase):
             self.assertEqual(pushed, "regenerated")
             self.assertEqual(self.git("show", "devin/jov-1-20260927:a.ts", cwd=origin), "main")
 
-    def test_generated_topology_conflict_is_regenerated_and_pushed(self):
+    def test_generated_file_conflict_is_regenerated_and_pushed(self):
         """JOV-7594: a generated-file conflict regenerates instead of hand-merging."""
-        path = ".github/workflow-topology.gen.yml"
+        path = RULE_SCOPES
         with tempfile.TemporaryDirectory() as tmp:
             origin, work = self.repo(Path(tmp), {path: "pr\n"},
                                      main_changes={path: "main\n", "a.ts": "main\n"})
             ok, calls = self.run_resolve(work)
             self.assertTrue(ok)
-            self.assertIn(["pnpm", "ci:topology:write"], calls)
+            self.assertIn(list(RULE_SCOPES_COMMAND), calls)
             self.assertNotIn(["pnpm", "install", "--lockfile-only", "--ignore-scripts"], calls)
             self.assertEqual(self.git("show", f"devin/jov-1-20260927:{path}", cwd=origin), "regenerated")
             self.assertEqual(self.git("show", "devin/jov-1-20260927:a.ts", cwd=origin), "main")
+
+    def test_retired_generated_file_takes_mains_deletion(self):
+        """Main stopped committing derived files; a branch that edited one takes the deletion."""
+        for path in sorted(lane.fix_red_source_edits.RETIRED_GENERATED):
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as tmp:
+                origin, work = self.repo(Path(tmp), {path: "pr\n", "pnpm-lock.yaml": "pr\n"},
+                                         main_changes={path: None, "pnpm-lock.yaml": "main\n"},
+                                         base_extra={path: "base\n"})
+                ok, _ = self.run_resolve(work)
+                self.assertTrue(ok)
+                tree = self.git("ls-tree", "-r", "--name-only", "devin/jov-1-20260927", cwd=origin)
+                self.assertNotIn(path, tree.splitlines())
+                self.assertEqual(self.git("show", "devin/jov-1-20260927:pnpm-lock.yaml", cwd=origin),
+                                 "regenerated")
 
     def test_shipping_snapshots_regenerate_once_from_main_and_fast_forward(self):
         paths = [f"docs/metrics/{name}-latest.json" for name in
@@ -246,24 +267,22 @@ class LockfileConflictTest(unittest.TestCase):
             self.assertEqual(self.git("show", "devin/jov-1-20260927:a.ts", cwd=origin), "main")
 
     def test_mixed_generated_conflicts_run_each_resolver_once(self):
-        topology = ".github/workflow-topology.gen.yml"
         with tempfile.TemporaryDirectory() as tmp:
-            origin, work = self.repo(Path(tmp), {"pnpm-lock.yaml": "pr\n", topology: "pr\n"},
-                                     main_changes={"pnpm-lock.yaml": "main\n", topology: "main\n"})
+            origin, work = self.repo(Path(tmp), {"pnpm-lock.yaml": "pr\n", RULE_SCOPES: "pr\n"},
+                                     main_changes={"pnpm-lock.yaml": "main\n", RULE_SCOPES: "main\n"})
             ok, calls = self.run_resolve(work)
             self.assertTrue(ok)
             self.assertEqual(calls.count(["pnpm", "install", "--lockfile-only", "--ignore-scripts"]), 1)
-            self.assertEqual(calls.count(["pnpm", "ci:topology:write"]), 1)
+            self.assertEqual(calls.count(list(RULE_SCOPES_COMMAND)), 1)
 
     def test_cleanly_merged_generated_file_is_also_regenerated(self):
-        topology = ".github/workflow-topology.gen.yml"
         with tempfile.TemporaryDirectory() as tmp:
             origin, work = self.repo(Path(tmp), {"pnpm-lock.yaml": "pr\n"},
-                                     main_changes={"pnpm-lock.yaml": "main\n", topology: "main topology\n"})
+                                     main_changes={"pnpm-lock.yaml": "main\n", RULE_SCOPES: "main scopes\n"})
             ok, calls = self.run_resolve(work)
             self.assertTrue(ok)
-            self.assertEqual(calls.count(["pnpm", "ci:topology:write"]), 1)
-            self.assertEqual(self.git("show", f"devin/jov-1-20260927:{topology}", cwd=origin), "regenerated")
+            self.assertEqual(calls.count(list(RULE_SCOPES_COMMAND)), 1)
+            self.assertEqual(self.git("show", f"devin/jov-1-20260927:{RULE_SCOPES}", cwd=origin), "regenerated")
 
     def test_a_source_conflict_is_left_to_the_agent_untouched(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -281,9 +300,9 @@ class LockfileConflictTest(unittest.TestCase):
             def shell(args, **kwargs):
                 calls.append(args)
                 failed = (failure == "checkout" and args[:2] == ["git", "checkout"]
-                          or failure == "generator" and args[0] == "pnpm")
+                          or failure == "generator" and args[0] == "node")
                 return SimpleNamespace(returncode=int(failed), stdout="", stderr="")
             with self.subTest(failure=failure), patch.object(lane, "sh", side_effect=shell):
                 self.assertFalse(lane.regenerate_merged_generated(
-                    Path("/not-used"), [".github/workflow-topology.gen.yml"], None))
+                    Path("/not-used"), [RULE_SCOPES], None))
             self.assertFalse(any(cmd[:2] == ["git", "add"] for cmd in calls))
