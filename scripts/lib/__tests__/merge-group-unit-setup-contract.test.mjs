@@ -38,6 +38,16 @@ function getStepBlock(jobBlock, stepName) {
 }
 
 describe('merge-group unit shard setup', () => {
+  it('resets checkout headers before adding the single SCM fetch header', () => {
+    const fetch = getStepBlock(
+      getJobBlock(CI_WORKFLOW, 'ci-unit-tests'),
+      'Fetch merge-group turbo SCM base'
+    );
+    expect(fetch).toContain(
+      '-c http.https://github.com/.extraheader= -c "http.https://github.com/.extraheader=$AUTH_HEADER"'
+    );
+  });
+
   it('keeps shallow checkout without Playwright warm or browser download', () => {
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
     expect(units).toContain(
