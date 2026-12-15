@@ -1,0 +1,10 @@
+{
+  "id": "web.ov-chat",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": [
+    "apps/web/app/app/(shell)/admin/chat/page.tsx",
+    "apps/web/app/app/(shell)/admin/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "web.cli-landing",
+  "platform": "web",
+  "owner": "cli-landing",
+  "sources": ["apps/web/app/(marketing)/cli/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

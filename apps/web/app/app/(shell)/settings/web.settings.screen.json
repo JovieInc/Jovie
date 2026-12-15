@@ -1,0 +1,7 @@
+{
+  "id": "web.settings",
+  "platform": "web",
+  "owner": "screen.settings",
+  "sources": ["apps/web/app/app/(shell)/settings/layout.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

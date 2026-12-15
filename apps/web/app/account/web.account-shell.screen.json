@@ -1,0 +1,7 @@
+{
+  "id": "web.account-shell",
+  "platform": "web",
+  "owner": "account-shell",
+  "sources": ["apps/web/app/account/layout.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

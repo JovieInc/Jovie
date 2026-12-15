@@ -186,6 +186,18 @@ describe('Source Validation manifest parity', () => {
   });
 });
 
+it.each([
+  'apps/web/app/(home)/web.homepage.screen.json',
+  'apps/ios/Jovie/Features/Chat/ios.chat.screen.json',
+  'apps/desktop/src/macos-electron.hud.screen.json',
+])('runs the screen registration gate for the declaration %s', file => {
+  expect(
+    selectManifestGuards([file]).some(
+      guard => guard.id === 'screen-registration'
+    )
+  ).toBe(true);
+});
+
 it('hydrates the staged merge without checking out a deleted HEAD asset', () => {
   const cwd = mkdtempSync(resolve(tmpdir(), 'jovie-lfs-merge-'));
   try {
