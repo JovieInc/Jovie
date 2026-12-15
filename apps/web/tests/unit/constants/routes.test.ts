@@ -15,6 +15,12 @@ describe('APP_ROUTES settings', () => {
     expect(APP_ROUTES.SETTINGS_USAGE).toBe('/app/settings/usage');
   });
 
+  it('exposes the notifications settings alias that lands on Account', () => {
+    expect(APP_ROUTES.SETTINGS_NOTIFICATIONS).toBe(
+      '/app/settings/notifications'
+    );
+  });
+
   it('exposes Chats as the canonical chat index route', () => {
     expect(APP_ROUTES.CHATS).toBe('/app/chats');
     expect(APP_ROUTES.THREADS).toBe('/app/threads');

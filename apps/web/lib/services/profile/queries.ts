@@ -667,7 +667,8 @@ async function fetchProfileFromDatabase(
  * Call this after profile updates.
  */
 export async function invalidateProfileEdgeCache(
-  usernameNormalized: string
+  usernameNormalized: string,
+  options?: { throwOnError?: boolean }
 ): Promise<void> {
   const redis = getRedis({
     signal: AbortSignal.timeout(PROFILE_EDGE_CACHE_TIMEOUT_MS),
@@ -679,6 +680,7 @@ export async function invalidateProfileEdgeCache(
     await redis.del(cacheKey);
   } catch (error) {
     logger.warn('Failed to invalidate edge cache', error, 'profile-service');
+    if (options?.throwOnError) throw error;
   }
 }
 

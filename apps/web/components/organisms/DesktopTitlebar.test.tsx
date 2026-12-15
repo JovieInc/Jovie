@@ -63,6 +63,7 @@ function renderTitlebar() {
   );
 }
 
+// JOV-17016: titlebar rail tooltip is label-only.
 describe('DesktopTitlebar', () => {
   beforeEach(() => {
     nav.isDesktop = true;
@@ -121,5 +122,6 @@ describe('DesktopTitlebar', () => {
       'utf8'
     );
     expect(source).toContain('electron-titlebar-inbox-bell');
+    expect(source).not.toContain('isOperatorSection');
   });
 });

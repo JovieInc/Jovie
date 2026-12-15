@@ -2305,7 +2305,8 @@ async function measureRoutesAgainstBudgets(
   const devMode = isLocalDevUrl(options.baseUrl);
   const { browser, close } = await launchReleaseMeasurementBrowser(
     options.baseUrl,
-    routes.map(route => route.id)
+    routes.map(route => route.id),
+    options.runs
   );
   try {
     const authCookies = loadAuthCookies(options.baseUrl, options.authPath);

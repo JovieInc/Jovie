@@ -97,12 +97,12 @@ test('an admin page that sent the non-admin test identity to /app is not covered
     signedInAt('/app/admin/costs', '/app'),
     signedInAt('/app/admin/costs', '/app', { viewport: 'phone' }),
     // An alias whose target is an admin page bounces the same way.
-    signedInAt('/app/feature-flags', '/app'),
+    signedInAt('/app/admin/waitlist', '/app'),
     // An admin who gets there lands on /app/ov/activity: that is the page.
     signedInAt('/app/admin/activity', '/app/ov/activity'),
   ];
   const rec = appReceipt(
-    ['/app/admin/costs', '/app/feature-flags', '/app/admin/activity'],
+    ['/app/admin/costs', '/app/admin/waitlist', '/app/admin/activity'],
     pages
   );
   assert.deepEqual(pageFindings(pages[0]), []);
@@ -117,7 +117,7 @@ test('an admin page that sent the non-admin test identity to /app is not covered
         'not covered (needs admin identity): the test identity was sent to /app',
       ],
       [
-        '/app/feature-flags',
+        '/app/admin/waitlist',
         'needs-admin',
         'not covered (needs admin identity): the test identity was sent to /app',
       ],

@@ -134,8 +134,11 @@ the new guard.
 Lane Fix Relay owns stale `lane-fix-red` cleanup. It uses the read app for evidence
 and the existing workflow token for label DELETE. A fresh open, same-repo revision
 must match the green evidence and its label episode; live head holds and unreadable
-evidence stay blocking. Diagnose `stale-label-delete-failed` in Relay before
-investigating admission latency: Green Enroll cannot clear the label.
+evidence stay blocking. If the roster state is lagging, Relay requires the complete
+exact-head check rollup (up to five 100-context pages). Look for the target's
+`stale-label-decision` reason and subsequent enrollment-wake receipt. At the
+roster limit, `stale-label-roster` means older PRs may not have been seen at all.
+Green Enroll cannot clear the label.
 
 ## Changelog
 

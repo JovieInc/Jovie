@@ -1,0 +1,138 @@
+name: CI workspace setup
+description: Prepare a pinned CI workspace and restore or publish scoped build caches.
+
+inputs:
+  checkout_ref:
+    description: Exact ref to check out; omit when the caller already checked out.
+  checkout_depth:
+    description: History depth when checkout is requested.
+    default: '1'
+  checkout_filter:
+    description: Optional partial clone filter.
+  checkout_sparse:
+    description: Optional sparse-checkout patterns, used without checkout_filter.
+  node_version_file:
+    description: Node version file; omit to retain the caller's Node runtime.
+  pnpm_version:
+    description: pnpm version; omit to retain the caller's pnpm runtime.
+  pnpm_lockfile:
+    description: Lockfile used to identify the pnpm store cache.
+    default: pnpm-lock.yaml
+  install_dependencies:
+    description: Run a frozen, prefer-offline pnpm install.
+    default: 'false'
+  install_chromium:
+    description: Install the workspace's Playwright Chromium revision.
+    default: 'false'
+  playwright_directory:
+    description: Workspace with the pinned Playwright binary.
+    default: '.'
+  cache_mode:
+    description: none, lookup, restore, or save; save is restricted to trusted default-branch events.
+    default: none
+  cache_path:
+    description: Path of the compiler, task, or dependency cache.
+  cache_key:
+    description: Exact compiler, task, or dependency cache key.
+  cache_restore_keys:
+    description: Ordered compatible fallback keys for a restore.
+  cache_pnpm_store:
+    description: Use the pnpm store path and lockfile-derived key instead of cache_path and cache_key.
+    default: 'false'
+
+outputs:
+  cache-hit:
+    description: Whether the lookup or restore matched the primary key.
+    value: ${{ steps.restore.outputs.cache-hit }}
+  cache-matched-key:
+    description: The key that matched the lookup or restore.
+    value: ${{ steps.restore.outputs.cache-matched-key }}
+  cache-primary-key:
+    description: Resolved primary key to save after a successful build.
+    value: ${{ steps.cache.outputs.key }}
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout requested ref
+      if: inputs.checkout_ref != ''
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.checkout_ref }}
+        fetch-depth: ${{ inputs.checkout_depth }}
+        filter: ${{ inputs.checkout_filter }}
+        sparse-checkout: ${{ inputs.checkout_sparse }}
+        persist-credentials: false
+    - name: Enable pinned pnpm
+      if: inputs.pnpm_version != ''
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        version: ${{ inputs.pnpm_version }}
+        run_install: false
+    - name: Prime Node toolcache (no GitHub API manifest call)
+      if: inputs.node_version_file != '' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
+      uses: ./.github/actions/prime-node-toolcache
+      with:
+        node-version-file: ${{ inputs.node_version_file }}
+    - name: Enable pinned Node
+      if: inputs.node_version_file != ''
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: ${{ inputs.node_version_file }}
+        package-manager-cache: false
+    - name: Resolve cache path and key
+      if: inputs.cache_mode != 'none'
+      id: cache
+      shell: bash
+      env:
+        CACHE_MODE: ${{ inputs.cache_mode }}
+        CACHE_PATH: ${{ inputs.cache_path }}
+        CACHE_KEY: ${{ inputs.cache_key }}
+        CACHE_PNPM_STORE: ${{ inputs.cache_pnpm_store }}
+        LOCKFILE_HASH: ${{ inputs.cache_pnpm_store == 'true' && hashFiles(inputs.pnpm_lockfile) || '' }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        set -euo pipefail
+        case "$CACHE_MODE" in
+          lookup|restore|save) ;;
+          *) echo "::error::Invalid cache mode: $CACHE_MODE"; exit 1 ;;
+        esac
+        if [[ "$CACHE_MODE" == save ]]; then
+          if [[ -z "$DEFAULT_BRANCH" || "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ||
+            ( "$GITHUB_EVENT_NAME" != push && "$GITHUB_EVENT_NAME" != workflow_dispatch ) ]]; then
+            echo "::error::Cache save is restricted to trusted default-branch events."
+            exit 1
+          fi
+        fi
+        if [[ "$CACHE_PNPM_STORE" == true ]]; then
+          [[ -n "$LOCKFILE_HASH" && -z "$CACHE_PATH" && -z "$CACHE_KEY" ]] || exit 1
+          CACHE_PATH="$(pnpm store path --silent)"
+          CACHE_KEY="pnpm-store-v1-${RUNNER_OS}-${RUNNER_ARCH}-$(pnpm --version)-${LOCKFILE_HASH}"
+        fi
+        [[ -n "$CACHE_PATH" && -n "$CACHE_KEY" && "$CACHE_PATH$CACHE_KEY" != *$'\n'* ]] || exit 1
+        printf 'path=%s\nkey=%s\n' "$CACHE_PATH" "$CACHE_KEY" >> "$GITHUB_OUTPUT"
+        printf 'ci-workspace-cache: mode=%s primary=%s\n' "$CACHE_MODE" "$CACHE_KEY"
+    - name: Read workspace cache
+      if: inputs.cache_mode == 'lookup' || inputs.cache_mode == 'restore'
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.cache.outputs.path }}
+        key: ${{ steps.cache.outputs.key }}
+        restore-keys: ${{ inputs.cache_restore_keys }}
+        lookup-only: ${{ inputs.cache_mode == 'lookup' }}
+    - name: Install locked dependencies
+      if: inputs.install_dependencies == 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile --prefer-offline
+    - name: Install requested Chromium revision
+      if: inputs.install_chromium == 'true'
+      shell: bash
+      working-directory: ${{ inputs.playwright_directory }}
+      run: pnpm exec playwright install chromium
+    - name: Save workspace cache
+      if: inputs.cache_mode == 'save' && steps.cache.outcome == 'success'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.cache.outputs.path }}
+        key: ${{ steps.cache.outputs.key }}

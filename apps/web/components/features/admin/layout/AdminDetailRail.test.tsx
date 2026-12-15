@@ -1,8 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DrawerSection } from '@/components/molecules/drawer/DrawerSection';
-import { SIDEBAR_WIDTH } from '@/lib/constants/layout';
+import { RAIL_WIDTH } from '@/components/molecules/drawer/entityRailConfig';
 import { AdminDetailRail } from './AdminDetailRail';
+
+vi.mock('@/components/molecules/drawer/entityRailConfig', () => ({
+  RAIL_WIDTH: 368,
+}));
 
 vi.mock('@/components/molecules/drawer/RightDrawer', () => ({
   RightDrawer: ({
@@ -47,7 +51,7 @@ describe('AdminDetailRail', () => {
     );
     expect(screen.getByTestId('drawer')).toHaveAttribute(
       'data-width',
-      String(SIDEBAR_WIDTH)
+      String(RAIL_WIDTH)
     );
     expect(container.querySelector('[data-surface-variant="card"]')).toBeNull();
     expect(screen.getByRole('heading', { name: 'Customer' })).toBeVisible();

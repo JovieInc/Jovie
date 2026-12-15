@@ -19,13 +19,16 @@ Every RECONCILE_S the dispatch tick reads the labeled PRs once and decides per P
   Remove the label so the escalation pass can plan the next rung.
 - ``live`` / ``surfaced``: leave it.
 
-Each decision is journaled (`runs/escalation-reconcile.jsonl`) for detect/act timing.
+Each applied action is journaled (`runs/escalation-reconcile.jsonl`) for detect/act timing.
 """
 from __future__ import annotations
 
 import json
+import math
 import os
+import re
 import time
+from datetime import datetime
 from pathlib import Path
 
 LABEL = "lane-fix-escalating"
@@ -40,17 +43,48 @@ def skipped() -> set[int]:
     return {int(x) for x in os.environ.get("LANES_ESCALATION_SKIP", "").replace(" ", "").split(",") if x.isdigit()}
 
 
-def untouched_s(pr: dict, now: float) -> float | None:
-    from datetime import datetime
+def _timestamp(value: object) -> float | None:
+    if type(value) in (int, float):
+        return value if math.isfinite(value) else None
+    if not isinstance(value, str):
+        return None
     try:
-        return now - datetime.fromisoformat(str(pr.get("updatedAt")).replace("Z", "+00:00")).timestamp()
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return stamp.timestamp() if stamp.tzinfo is not None else None
     except ValueError:
         return None
 
 
 def _rows(record: dict, head: str) -> list[dict]:
     return [row for row in record.get("escalations") or []
-            if isinstance(row, dict) and row.get("head") == head]
+            if head and isinstance(row, dict) and row.get("head") == head]
+
+
+def _pending_for_head(record: dict, head: str) -> dict | None:
+    pending = record.get("pendingEscalation")
+    return pending if head and isinstance(pending, dict) and pending.get("head") == head else None
+
+
+def progress_s(pr: dict, record: dict, now: float) -> tuple[float | None, str]:
+    """Return current-head progress age and its source (or why it is unknown)."""
+    head = pr.get("headRefOid")
+    if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}", head):
+        return None, "head-unverified"
+    commits = pr.get("commits")
+    if not isinstance(commits, list):
+        return None, "commits-unreadable"
+    commit = next((row for row in commits if isinstance(row, dict) and row.get("oid") == head), None)
+    if commits and commit is None:
+        return None, "head-commit-mismatch"
+    pending = _pending_for_head(record, head) or {}
+    candidates = [(_timestamp((commit or {}).get("committedDate")), "head-commit"),
+                  (_timestamp(pending.get("at")), "pending")]
+    candidates.extend((_timestamp(row.get("at")), "rung") for row in _rows(record, head))
+    at, source = max(((at, source) for at, source in candidates if at is not None),
+                     key=lambda item: item[0], default=(None, "updatedAt"))
+    if at is None:
+        at = _timestamp(pr.get("updatedAt"))
+    return (None, "progress-unavailable") if at is None else (now - at, source)
 
 
 def lane_can_repair(providers: dict, lane: str | None, slots=None) -> bool:
@@ -65,19 +99,19 @@ def disposition(pr: dict, record: dict | None, providers: dict, now: float, slot
     head = pr.get("headRefOid") or ""
     if record.get("escalated"):
         return "surfaced"
-    pending = record.get("pendingEscalation")
-    if isinstance(pending, dict) and pending:
-        at = pending.get("at")
+    pending = _pending_for_head(record, head)
+    if pending is not None:
+        at = _timestamp(pending.get("at"))
         if pending.get("lane") and not lane_can_repair(providers, pending["lane"], slots):
             return "stale"
-        if type(at) in (int, float) and now - at >= STALE_S:
+        if at is not None and now - at >= STALE_S:
             return "stale"
         return "live"
     rows = _rows(record, head)
     if not rows:
         return "orphan"
-    latest = max((float(row.get("at") or 0) for row in rows), default=0.0)
-    return "idle" if now - latest >= STALE_S else "live"
+    latest = max((at for row in rows if (at := _timestamp(row.get("at"))) is not None), default=None)
+    return "idle" if latest is not None and now - latest >= STALE_S else "live"
 
 
 def expire_pending(record: dict, now: float) -> dict:
@@ -113,39 +147,67 @@ def reconcile(state: Path, prs: list[dict], providers: dict, *, update_attempts,
         attempts = json.loads(path.read_text())
     except (OSError, ValueError):
         return {"at": now, "error": "attempts-unreadable"}
+    if not isinstance(attempts, dict):
+        return {"at": now, "error": "attempts-unreadable"}
     receipt = {"at": now, "seen": len(prs), "orphan": [], "stale": [], "idle": [], "live": 0, "surfaced": 0, "errors": []}
-    expire = []
+    expire = {}
     skip = skipped()
     receipt["skipped"] = []
+
+    def record_action(row: dict) -> None:
+        receipt[row["disposition"]].append(row["pr"])
+        try:
+            _journal(state, row)
+        except OSError as error:
+            receipt["errors"].append(f"{row['pr']}:{type(error).__name__}")
+
     for pr in sorted(prs, key=product_rank):
         number = pr.get("number")
         labels = {(l.get("name") if isinstance(l, dict) else str(l)) for l in pr.get("labels") or []}
-        idle_for = untouched_s(pr, now)
-        if number in skip or labels & HOLD_LABELS or idle_for is None or idle_for < STALE_S:
-            receipt["skipped"].append(number)  # owned elsewhere, held, or touched within STALE_S
+        if number in skip or labels & HOLD_LABELS:
+            receipt["skipped"].append(number)
             continue
-        kind = disposition(pr, attempts.get(str(number)), providers, now, slots)
+        record = attempts.get(str(number), {})
+        if not isinstance(record, dict):
+            receipt["errors"].append(f"{number}:attempt-unreadable")
+            continue
+        age, source = progress_s(pr, record, now)
+        if age is None:
+            receipt["errors"].append(f"{number}:{source}")
+            continue
+        if age < STALE_S:
+            receipt["skipped"].append(number)
+            continue
+        kind = disposition(pr, record, providers, now, slots)
         if kind in ("live", "surfaced"):
             receipt[kind] += 1
             continue
+        row = {"pr": number, "disposition": kind, "at": now, "head": pr["headRefOid"],
+               "title": (pr.get("title") or "")[:120], "updatedAt": pr.get("updatedAt"),
+               "progressAgeS": age, "progressSource": source}
         try:
             if kind == "stale":
-                expire.append(str(number))
+                expire[str(number)] = (record, row)
             elif remove_label(number) is False:
                 receipt["errors"].append(f"{number}:label")
-                continue
-            receipt[kind].append(number)
-            _journal(state, {"pr": number, "disposition": kind, "at": now, "head": pr.get("headRefOid"),
-                             "title": (pr.get("title") or "")[:120], "updatedAt": pr.get("updatedAt")})
+            else:
+                record_action(row)
         except Exception as error:  # one PR never stops the rest
             receipt["errors"].append(f"{number}:{type(error).__name__}")
     if expire:
+        applied = []
+
         def change(current: dict) -> None:
-            for key in expire:
-                record = current.get(key)
-                if isinstance(record, dict) and isinstance(record.get("pendingEscalation"), dict):
-                    current[key] = expire_pending(record, now)
+            for key, (record, row) in expire.items():
+                if current.get(key) != record:
+                    receipt["errors"].append(f"{key}:attempt-changed")
+                    continue
+                current[key] = expire_pending(record, now)
+                applied.append(row)
+
         update_attempts(change)
+        for row in applied:
+            record_action(row)
     return receipt
 
 
@@ -177,14 +239,14 @@ def fetch_labeled(gh=None) -> list[dict] | None:
     if gh is None:
         from gh_budget import gh_call as gh
     result = gh(["pr", "list", "--repo", "JovieInc/Jovie", "--label", LABEL, "--state", "open", "--limit", "300",
-                 "--json", "number,title,headRefOid,updatedAt,files,labels"], priority="repair")
+                 "--json", "number,title,headRefOid,updatedAt,files,labels,commits"], priority="repair")
     if result.returncode != 0:
         return None
     try:
-        rows = json.loads(result.stdout or "[]")
+        rows = json.loads(result.stdout)
     except ValueError:
         return None
-    return rows if isinstance(rows, list) else None
+    return rows if isinstance(rows, list) and all(isinstance(row, dict) for row in rows) else None
 
 
 def remove_label_via(gh=None):
