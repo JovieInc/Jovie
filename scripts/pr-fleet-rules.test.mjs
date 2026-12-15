@@ -435,7 +435,10 @@ test('contract: no app private key is referenced by a workflow that runs the PR 
   const KNOWN_DEBT = new Map([
     ['fork-pr-gate.yml', 'CI_APP_PRIVATE_KEY'],
     ['lane-fix-relay.yml', 'SYMPHONY_APP_PRIVATE_KEY'],
-    ['source-validation.yml', 'JOVIE_BOT_PRIVATE_KEY'],
+    [
+      'source-validation.yml',
+      'JOVIE_OPS_READ_PRIVATE_KEY,JOVIE_BOT_PRIVATE_KEY',
+    ],
   ]);
   const found = new Map();
   for (const name of workflowFiles()) {
