@@ -151,13 +151,24 @@ it('loads the real remediation entrypoint with the selected repository runtime',
 });
 
 it('accepts production deployment and page events without checking out deployment code', () => {
-  const { on, jobs } = load(workflow);
+  const { on, jobs, concurrency } = load(workflow);
   assert.ok('deployment_status' in on);
   assert.deepEqual(on.repository_dispatch.types, [
     'clock_production_continuity',
     'production_liveness_page',
   ]);
-  assert.match(jobs['prod-pause'].if, /deployment.environment == 'Production'/);
+  const { environment } = JSON.parse(
+    readFileSync(
+      new URL('../production-environment-secrets.json', import.meta.url),
+      'utf8'
+    )
+  );
+  assert.ok(
+    jobs['prod-pause'].if.includes(`deployment.environment == '${environment}'`)
+  );
+  assert.ok(
+    concurrency.group.includes(`deployment.environment != '${environment}'`)
+  );
   for (const id of [
     'observe',
     'founder-alert',
