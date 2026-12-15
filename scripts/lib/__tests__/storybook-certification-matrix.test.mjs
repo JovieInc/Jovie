@@ -142,9 +142,11 @@ describe('combined-head Storybook certification deduplication', () => {
     expect([...STORYBOOK_MATRIX_SPECS]).toEqual([
       'tests/e2e/storybook-agent-status.spec.ts',
       'tests/e2e/storybook-chat-composer-streaming.spec.ts',
+      'tests/e2e/storybook-chat-composer-typing.spec.ts',
       'tests/e2e/storybook-destructive-button.spec.ts',
       'tests/e2e/storybook-download-visual.spec.ts',
       'tests/e2e/storybook-elevation.spec.ts',
+      'tests/e2e/storybook-flat-sidebar.spec.ts',
       'tests/e2e/storybook-input.spec.ts',
       'tests/e2e/storybook-status-copy.spec.ts',
       'tests/e2e/storybook-marketing-faq.spec.ts',
@@ -219,7 +221,7 @@ describe('combined-head Storybook certification deduplication', () => {
       );
       expect(
         result.stdout.match(/tests\/e2e\/storybook-[\w-]+\.spec\.ts/g)
-      ).toHaveLength(24);
+      ).toHaveLength(26);
       expect(result.stdout).toContain(
         'tests/e2e/storybook-status-copy.spec.ts'
       );

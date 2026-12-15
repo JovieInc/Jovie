@@ -48,6 +48,8 @@ jobs:
       # shrink (scripts/lib/workflow-token-budget.ratchet.json).
       - name: Workflow GITHUB_TOKEN budget
         run: node scripts/workflow-token-budget-guard.mjs && node --test scripts/workflow-token-budget-guard.test.mjs
+      - name: Protect Golden Path gate floors
+        run: node scripts/ci/golden-path-gates.mts --guard
       # controller-hop-exception: jovie-controller-hop/v1
       # accountable-writer: Gem
       # capability-gap: PR Fleet Rules needs the schedule detector on source PRs. This step reads the local Git diff and emits a verdict.
@@ -59,12 +61,20 @@ jobs:
           base=$(git rev-parse --verify 'HEAD^1^{commit}')
           TURBO_SCM_BASE="$base" node scripts/schedule-trigger-guard.mjs
           node --test scripts/schedule-trigger-guard.test.mjs
+      # Tim 2026-12-13: new watchers need a cost card (.claude/rules/watchers.md).
+      # Ratchet on added lines only; reads the local Git diff, zero API calls.
+      - name: Guard new watchers without a cost card
+        shell: bash
+        run: |
+          base=$(git rev-parse --verify 'HEAD^1^{commit}')
+          TURBO_SCM_BASE="$base" node scripts/watcher-cost-guard.mjs
+          node --test scripts/watcher-cost-guard.test.mjs
       # The policy self-test depends only on the checked-out scripts, which a
       # label or body edit cannot change (a script change arrives as opened or
       # synchronize). Label and edit events still run the verdict step below.
       - name: Test fleet policy with coverage
         if: contains(fromJSON('["opened","synchronize","reopened"]'), github.event.action)
-        run: node --test --experimental-test-coverage --test-coverage-include=scripts/pr-fleet-rules.mjs --test-coverage-lines=95 --test-coverage-functions=100 --test-coverage-branches=90 scripts/pr-fleet-rules.test.mjs
+        run: node --test --experimental-test-coverage --test-coverage-include=scripts/pr-fleet-rules.mjs --test-coverage-lines=95 --test-coverage-functions=100 --test-coverage-branches=90 scripts/pr-fleet-rules.test.mjs scripts/pr-fleet-receipt.test.mjs
       # One evidence read prints the blast-radius warnings and enforces the
       # blocking rules. Two reads doubled this workflow's installation-budget
       # spend on every PR event. --advisory: this pull_request copy duplicates

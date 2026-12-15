@@ -128,6 +128,11 @@ test('source-validation wires typecheck and remaining twins onto Affected Unit T
     '${{ needs.source-base.outputs.sha }}'
   );
   assert.equal(
+    remaining.env.DESIGN_RATCHET_MERGE_BASE,
+    remaining.env.CI_FAST_LANE_BASE
+  );
+  assert.equal(typecheck.env.DESIGN_RATCHET_MERGE_BASE, undefined);
+  assert.equal(
     steps.some(step => step.name === 'Run scripts typecheck twin'),
     false,
     'Aff contracts scripts-typecheck twin must stay off (stories-scripts covers it)'
@@ -349,6 +354,10 @@ test('queue parity policy maps ci-fast typecheck and remaining shards to the sou
     policy.exemptions.some(e => e.job === 'ci.yml#ci-storybook-surfaces'),
     false
   );
+  assert.equal(
+    policy.exemptions.some(e => e.job === 'ci.yml#ci-fast-remaining'),
+    false
+  );
   const root = resolve(import.meta.dirname, '../..');
   const workflow = load(
     readFileSync(join(root, '.github/workflows/source-validation.yml'), 'utf8')
@@ -360,8 +369,4 @@ test('queue parity policy maps ci-fast typecheck and remaining shards to the sou
     /storybook-surface-matrix\.mjs/
   );
   assert.ok(workflow.jobs.ready.needs.includes('storybook-surfaces'));
-  const remainingFanIn = policy.exemptions.find(
-    e => e.job === 'ci.yml#ci-fast-remaining'
-  );
-  assert.equal(remainingFanIn?.kind, 'combined-head');
 });

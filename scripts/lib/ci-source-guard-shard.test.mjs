@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { listAllChangedFiles, SOURCE_GUARDS } from '../ci-fast-lanes.mjs';
 import {
+  INTERNALLY_SHARDED_GUARDS,
   parseSourceGuardBase,
   parseSourceGuardShard,
   partitionSourceGuardEntries,
@@ -67,6 +68,10 @@ test('heavy guards split their work and ordinary guards run once across all work
       command: 'pnpm exec vitest run tests/guards',
     },
     { id: 'merged-with-base-invariants', command: "bash -c 'run-merged-pool'" },
+    {
+      id: 'web-source-read-tests',
+      command: 'node "web-source-read-tests.mjs"',
+    },
     { id: 'cheap-b', command: 'node last.mjs' },
   ];
   const jobs = Array.from({ length: 8 }, (_, index) =>
@@ -89,13 +94,29 @@ test('heavy guards split their work and ordinary guards run once across all work
       job.find(guard => guard.id === 'merged-with-base-invariants').command,
       `JOVIE_SOURCE_POOL_SHARD=${shard} bash -c 'run-merged-pool'`
     );
+    assert.equal(
+      job.find(guard => guard.id === 'web-source-read-tests').command,
+      `node "web-source-read-tests.mjs" --shard=${shard}`
+    );
   }
   assert.deepEqual(shardSourceGuards(guards), guards);
   assert.equal(guards[1].command, 'node "script-contract-affected.mjs"');
 });
 
+test('the internally sharded guard list stays explicit', () => {
+  assert.deepEqual(
+    [...INTERNALLY_SHARDED_GUARDS],
+    ['script-contracts', 'merge-group-unit-guards', 'web-source-read-tests']
+  );
+  assert.ok(Object.isFrozen(INTERNALLY_SHARDED_GUARDS));
+});
+
 test('a changed heavy guard shape cannot silently shard only its last command', () => {
-  for (const id of ['script-contracts', 'merge-group-unit-guards']) {
+  for (const id of [
+    'script-contracts',
+    'merge-group-unit-guards',
+    'web-source-read-tests',
+  ]) {
     assert.throws(
       () =>
         shardSourceGuards(

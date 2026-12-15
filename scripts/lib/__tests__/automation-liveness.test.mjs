@@ -1358,8 +1358,7 @@ describe('dead-man liveness', () => {
       labels: { nodes: [], pageInfo: { hasNextPage: false } },
       ...extra,
     });
-    // PR Ready, Migration Guard and PR Size Guard are check runs; Fork PR
-    // Gate is a commit status. Green time is the latest required success.
+    // PR Ready and Migration Guard are runs; PR Size Guard and Fork PR Gate are statuses.
     const heads = greenMinutesAgo => ({
       check_runs: [
         {
@@ -1373,7 +1372,7 @@ describe('dead-man liveness', () => {
           completed_at: iso(greenMinutesAgo + 20),
         },
         {
-          name: 'PR Size Guard',
+          name: 'Migration Guard',
           conclusion: 'success',
           completed_at: iso(greenMinutesAgo + 25),
         },
@@ -1385,6 +1384,11 @@ describe('dead-man liveness', () => {
           context: 'Fork PR Gate',
           state: 'success',
           created_at: iso(greenMinutesAgo + 30),
+        },
+        {
+          context: 'PR Size Guard',
+          state: 'success',
+          created_at: iso(greenMinutesAgo + 35),
         },
       ],
     });
@@ -1475,6 +1479,12 @@ describe('dead-man liveness', () => {
           state: 'success',
           description: `class=${cls};n=1;run=1;try=1`,
           created_at: iso(20),
+        },
+        {
+          context: 'jovie-queue-failure-hold/v1',
+          state: 'success',
+          description: 'class=transient-infrastructure;n=1;run=2;try=1',
+          created_at: iso(10),
         },
       ],
     });

@@ -53,6 +53,9 @@ that throttle require current quota and assessment-cost evidence.
 
 ## When adding or changing automation
 
+- Every watcher, in a pipeline or not, follows the decision ladder and
+  watcher card in [watchers](watchers.md).
+
 - Before adding a schedule, name the event that should drive it. A schedule
   with no event is allowed only for work that is inherently time-based
   (nightly measurements, expiry checks, SLO snapshots), and its registry

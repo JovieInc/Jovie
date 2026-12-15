@@ -867,12 +867,10 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
                   event: { pull_request: { user: { login }, base: { ref } } },
                 },
               });
-              const expected =
-                reuse !== 'true' &&
-                !(login === 'dependabot[bot]' && ref === 'main');
               assert.equal(
                 actual,
-                expected,
+                reuse !== 'true' &&
+                  !(login === 'dependabot[bot]' && ref === 'main'),
                 `${step.name}: reuse=${reuse}, author=${login}, base=${ref}`
               );
             }
@@ -883,7 +881,10 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
         step.if === gate ||
           (job === 'coverage' &&
             step.if === `${gate} && steps.scope.outputs.build == 'true'`) ||
-          (job === 'unit' && step.if?.startsWith(`${gate} && `)),
+          (job === 'unit' && step.if?.startsWith(`${gate} && `)) ||
+          (job === 'migration' &&
+            step.if ===
+              `${gate} && steps.migration-scope.outputs.applicable == 'true'`),
         `${job}: ${step.name ?? step.uses}`
       );
     }

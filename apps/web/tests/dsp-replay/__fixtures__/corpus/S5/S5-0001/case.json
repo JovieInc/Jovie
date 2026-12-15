@@ -1,0 +1,27 @@
+{
+  "id": "S5-0001",
+  "release": "GBAYE9400100",
+  "input": {
+    "kind": "track",
+    "input": "Creep",
+    "artist": "Radiohead"
+  },
+  "expect": {
+    "status": "ambiguous",
+    "ambiguous": true,
+    "must_not_match": [
+      {
+        "title": "Creep (Live at Glastonbury)",
+        "artist": "Radiohead"
+      },
+      {
+        "title": "Creep (Acoustic)",
+        "artist": "Radiohead"
+      }
+    ],
+    "links_acceptable": [],
+    "links_min": 0
+  },
+  "tags": ["version-trap", "live", "acoustic"],
+  "notes": "Two version traps and one studio cut: the studio cut is not an exact search hit either, so the correct answer is a choice, not a guess."
+}

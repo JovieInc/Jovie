@@ -33,7 +33,7 @@ interface PublicProfileLayoutShellProps {
   readonly compactSurface: ReactNode;
   /** Wide desktop surface. `null` keeps every width on
    *  the compact surface, centered in a phone-width column at desktop widths
-   *  (the opt-out build: NEXT_PUBLIC_FEATURE_PROFILE_DESKTOP_SURFACE=0). */
+   *  (embedded previews). */
   readonly desktopSurface?: ReactNode;
   readonly desktopBanner?: ReactNode;
   readonly previewExitHref?: string;

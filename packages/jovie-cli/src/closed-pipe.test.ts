@@ -87,7 +87,7 @@ describe('fatal pipe fallback (JOV-13096)', () => {
       stderr.output
     );
     expect(code).toBe(1);
-    expect(stderr.read()).toContain('Unexpected error: disk gone');
+    expect(stderr.read()).toContain('Jovie stopped: disk gone');
     expect(stderr.read()).not.toContain('EPIPE');
   });
 });

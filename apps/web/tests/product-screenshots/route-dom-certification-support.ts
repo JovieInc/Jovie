@@ -50,10 +50,10 @@ export const profileViewports = [
 
 export const profileStates = [
   { id: 'menu', kind: 'drawer', trigger: 'Menu' },
-  { id: 'share', kind: 'drawer-menuitem', trigger: 'Share Profile' },
-  { id: 'pay', kind: 'drawer-menuitem', trigger: 'Pay' },
-  { id: 'contact', kind: 'drawer-menuitem', trigger: 'Contact' },
-  { id: 'credits', kind: 'drawer-menuitem', trigger: 'Release credits' },
+  { id: 'share', kind: 'drawer-action', trigger: 'Share Profile' },
+  { id: 'pay', kind: 'drawer-action', trigger: 'Pay' },
+  { id: 'contact', kind: 'drawer-action', trigger: 'Contact' },
+  { id: 'credits', kind: 'drawer-action', trigger: 'Release credits' },
   { id: 'tab-home', kind: 'tab', trigger: 'Home' },
   { id: 'tab-music', kind: 'tab', trigger: 'Music' },
   { id: 'tab-events', kind: 'tab', trigger: 'Events' },
@@ -128,7 +128,8 @@ export async function prepareProfileState(
   if (state.kind === 'drawer') return;
 
   await page
-    .getByRole('menuitem', { name: state.trigger, exact: true })
+    .getByRole('group', { name: 'Profile Actions' })
+    .getByRole('button', { name: state.trigger, exact: true })
     .click();
   if (state.id === 'credits') {
     await expect(page.getByRole('dialog', { name: 'Credits' })).toBeVisible();

@@ -12,10 +12,27 @@ export type HudAuthResult =
 
 export async function authorizeHud(
   kioskToken: string | null,
-  options?: { session?: 'cookie' | 'fresh'; privileged?: boolean }
+  options?: {
+    session?: 'cookie' | 'fresh';
+    privileged?: boolean;
+    /**
+     * Cookie-presence result from `getSessionCookie(request)`. Pass it and an
+     * unauthenticated poll is refused before any session, admin or privacy-lock
+     * read: with no cookie, `getFreshAuth()` cannot produce a session, so the
+     * answer is already known. Omit it to keep the full check.
+     */
+    hasSessionCookie?: boolean;
+  }
 ): Promise<HudAuthResult> {
   const expectedToken = env.HUD_KIOSK_TOKEN;
-  if (kioskToken && kioskToken === expectedToken) {
+  const kioskMatches = Boolean(kioskToken) && kioskToken === expectedToken;
+  if (!kioskMatches && options?.hasSessionCookie === false) {
+    return {
+      ok: false,
+      reason: expectedToken ? 'unauthorized' : 'not_configured',
+    };
+  }
+  if (kioskMatches) {
     // Token-only signage is independent machine authority. An interactive
     // signed-in browser still obeys its own optional privacy policy.
     try {
