@@ -271,6 +271,20 @@ describe('central Inbox bell', () => {
   });
 });
 
+it('renders a text Home entry when the titlebar owns the bell glyph', () => {
+  render(
+    <SidebarInboxLink
+      textHome
+      qualified
+      availability={{ state: 'empty', pendingCount: 0 }}
+    />
+  );
+  const home = screen.getByRole('link', { name: 'Home — all caught up' });
+  expect(home).toHaveClass('sidebar-pen-header-home-link');
+  expect(home).toHaveTextContent('Home');
+  expect(home.querySelector('svg')).toBeNull();
+});
+
 it('qualifies the bell alongside Home without marking zero pending items as unread', () => {
   const { container } = render(
     <SidebarInboxLink

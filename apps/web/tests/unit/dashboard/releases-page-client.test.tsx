@@ -1,5 +1,5 @@
 /**
- * ReleasesPageClient Tests
+ * ReleaseCatalogPageClient Tests
  * @critical — Client-first releases page with TanStack Query cache
  */
 import { render, screen, waitFor } from '@testing-library/react';
@@ -74,21 +74,21 @@ vi.mock('@/app/app/(shell)/dashboard/releases/config', () => ({
   providerConfig: {},
 }));
 
-vi.mock('@/app/app/(shell)/dashboard/releases/loading', () => ({
+vi.mock('@/app/app/(shell)/releases/loading', () => ({
   ReleaseTableSkeleton: () => (
     <div data-testid='release-skeleton'>Loading...</div>
   ),
 }));
 
-import { ReleasesPageClient } from '@/app/app/(shell)/dashboard/releases/ReleasesPageClient';
+import { ReleaseCatalogPageClient } from '@/app/app/(shell)/dashboard/releases/ReleaseCatalogPageClient';
 
-describe('@critical ReleasesPageClient', () => {
+describe('@critical ReleaseCatalogPageClient', () => {
   it('shows skeleton when loading with no cached data', () => {
     mockQueryResult.data = undefined as unknown as unknown[];
     mockQueryResult.isLoading = true;
     mockQueryResult.isError = false;
 
-    render(<ReleasesPageClient />);
+    render(<ReleaseCatalogPageClient view='list' />);
     expect(screen.getByTestId('release-skeleton')).toHaveTextContent(
       'Loading...'
     );
@@ -105,7 +105,7 @@ describe('@critical ReleasesPageClient', () => {
     mockQueryResult.error = new Error('load failed');
     capturedPageErrorState.props = null;
 
-    render(<ReleasesPageClient />);
+    render(<ReleaseCatalogPageClient view='list' />);
     expect(screen.getByTestId('page-error')).toHaveTextContent(
       'We could not load your releases. Retry the request or refresh the page.'
     );
@@ -131,7 +131,7 @@ describe('@critical ReleasesPageClient', () => {
     mockQueryResult.isLoading = false;
     mockQueryResult.isError = false;
 
-    render(<ReleasesPageClient />);
+    render(<ReleaseCatalogPageClient view='list' />);
     const exp = await waitFor(() => screen.getByTestId('releases-experience'));
     expect(exp).toHaveTextContent('Releases');
     expect(exp.getAttribute('data-count')).toBe('2');
@@ -145,7 +145,7 @@ describe('@critical ReleasesPageClient', () => {
     mockQueryResult.isLoading = false;
     mockQueryResult.isError = false;
 
-    render(<ReleasesPageClient />);
+    render(<ReleaseCatalogPageClient view='list' />);
     const exp = screen.getByTestId('releases-experience');
     expect(exp.getAttribute('data-count')).toBe('0');
   });
@@ -154,7 +154,7 @@ describe('@critical ReleasesPageClient', () => {
     // spotifyId is 'sp-123' in mockProfile → spotifyConnected = true
     // This is verified by the component passing it to ReleasesExperience
     mockQueryResult.data = [];
-    render(<ReleasesPageClient />);
+    render(<ReleaseCatalogPageClient view='list' />);
     expect(screen.getByTestId('releases-experience')).toHaveAttribute(
       'data-spotify-connected',
       'true'
@@ -167,7 +167,7 @@ describe('@critical ReleasesPageClient', () => {
     mockQueryResult.isError = true;
     mockQueryResult.error = new Error('background refetch failed');
 
-    render(<ReleasesPageClient />);
+    render(<ReleaseCatalogPageClient view='list' />);
     expect(screen.getByTestId('releases-experience')).toHaveAttribute(
       'data-count',
       '1'

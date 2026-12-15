@@ -107,6 +107,10 @@
     font-size: var(--text-app);
     line-height: 1rem;
   }
+
+  .identityContainer :global(.system-b-table-header-cell) {
+    padding-inline: 0.75rem;
+  }
   .identityContainer .identityLabel > [data-testid="presence-page-identity"] {
     max-width: 5rem;
     line-height: 1rem;

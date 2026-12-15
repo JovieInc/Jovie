@@ -253,9 +253,16 @@ describe('DashboardHeader', () => {
     expect(
       container.querySelector('.sm\\:px-\\(--app-shell-header-padding-x\\)')
     ).not.toBeNull();
-    // Layout is unchanged — the desktop row keeps the canonical header height.
-    expect(
-      container.querySelector('.sm\\:h-\\(--app-shell-header-height\\)')
-    ).not.toBeNull();
+  });
+
+  it('applies the canonical header height on the row at every breakpoint', () => {
+    const { container } = render(
+      <DashboardHeader breadcrumbs={[{ label: 'Audience' }]} />
+    );
+
+    const row = container.querySelector('[data-testid="dashboard-header-row"]');
+    expect(row?.className).toContain('h-(--app-shell-header-height)');
+    expect(row?.className).toContain('min-h-(--app-shell-header-height)');
+    expect(row?.className).not.toContain('pt-3');
   });
 });

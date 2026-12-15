@@ -173,6 +173,36 @@ function hasVendorLeak(entry: string): boolean {
   return VENDOR_PATTERNS.some(pattern => pattern.test(entry));
 }
 
+export type ChangelogAudience = 'artists' | 'developers';
+
+/** Normalize legacy "public" markers/receipts to the artist audience. */
+export function normalizeChangelogAudience(
+  value: unknown
+): ChangelogAudience | null {
+  if (value === 'artists' || value === 'public') return 'artists';
+  if (value === 'developers') return 'developers';
+  return null;
+}
+
+/**
+ * Public technical / API / CLI / agent-tool patterns that belong on developer
+ * surfaces (/developers, CHANGELOG.md), never on the artist-facing /changelog.
+ * Exported for the cross-language parity test.
+ */
+export const DEVELOPER_AUDIENCE_PATTERNS = [
+  /\b(?:OpenAPI|MCP|SDK|CLI|GraphQL|REST API|JSON Schema|JSON-LD)\b/,
+  /\bpublic API(?:\s+contract)?\b/i,
+  /\b(?:AI )?agents? can discover\b/i,
+  /\bagent tools?\b/i,
+  /\bpublic tool list\b/i,
+  /\bstable platform IDs?\b/i,
+  /\bHTTP\s+(?:GET|POST|PUT|PATCH|DELETE|header|status|429|503)\b/i,
+];
+
+export function isDeveloperOnlyCopy(entry: string): boolean {
+  return DEVELOPER_AUDIENCE_PATTERNS.some(pattern => pattern.test(entry));
+}
+
 export function isInternalEntry(entry: string): boolean {
   if (hasVendorLeak(entry)) return true;
 
@@ -186,7 +216,7 @@ export function isInternalEntry(entry: string): boolean {
   return false;
 }
 
-/** A customer outcome must not publish test, agent, or source-maintenance copy. */
+/** A public changelog outcome must not publish test, agent, or source-maintenance copy. */
 export function isCustomerCopy(entry: string): boolean {
   return (
     !isInternalEntry(entry) &&
@@ -194,4 +224,9 @@ export function isCustomerCopy(entry: string): boolean {
       entry
     )
   );
+}
+
+/** Artist-facing copy must also keep developer/API/agent-tool details out. */
+export function isArtistCopy(entry: string): boolean {
+  return isCustomerCopy(entry) && !isDeveloperOnlyCopy(entry);
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import {
   buildCaptureArtifactPaths,
@@ -10,6 +11,7 @@ import {
 
 import {
   compareShellGeometry,
+  measureShellGeometry,
   parityVerdict,
   writeShellGeometry,
 } from '../../../.github/scripts/pr-visual-shell-geometry.mjs';
@@ -94,6 +96,48 @@ function screen(route, headerHeight = 48) {
 }
 
 describe('PR visual shell geometry', () => {
+  it('measures the common content edge when a route adds an inline inset', async () => {
+    const box = x => ({
+      getClientRects: () => [{}],
+      checkVisibility: () => true,
+      getBoundingClientRect: () => ({
+        x,
+        y: 48,
+        width: 100,
+        height: 100,
+        left: x,
+        right: x + 100,
+      }),
+    });
+    const measureContent = async (routeInset, shellLeft = 260) => {
+      const elements = {
+        '[data-testid="dashboard-header"]': [box(shellLeft)],
+        '[data-app-shell-content-inset="true"]': [box(shellLeft)],
+        '[data-testid="app-shell-scroll"]': [box(shellLeft + routeInset)],
+      };
+      const frame = {
+        ...box(0),
+        querySelectorAll: selector =>
+          selector.split(', ').flatMap(key => elements[key] ?? []),
+      };
+      const page = {
+        evaluate: (callback, selectors) =>
+          runInNewContext(`(${callback.toString()})(selectors)`, {
+            selectors,
+            document: {
+              fonts: { ready: Promise.resolve() },
+              querySelectorAll: () => [frame],
+            },
+            window: { innerWidth: 1440 },
+          }),
+      };
+      return (await measureShellGeometry(page)).boxes.content.x;
+    };
+    expect(await measureContent(0)).toBe(260);
+    expect(await measureContent(8)).toBe(260);
+    expect(await measureContent(8, 264)).toBe(264);
+  });
+
   it('passes matching screens and accepts at most one pixel of cross-screen drift', () => {
     expect(
       compareShellGeometry([screen('/app/chat'), screen('/app/tasks')])

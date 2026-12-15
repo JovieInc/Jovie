@@ -1,4 +1,5 @@
 import { neon } from '@neondatabase/serverless';
+import { ENVELOPE_PREFIX, emailOtpAtRest } from '@/lib/auth/ba-secret-keys';
 import {
   isProdcertCanaryEmail,
   newProdcertUserEmail,
@@ -12,6 +13,29 @@ const MAX_ALLOWED_ATTEMPTS = 5;
 
 interface ProductionAuthOtpEnvironment {
   readonly DATABASE_URL?: string;
+  readonly BETTER_AUTH_SECRET?: string;
+  readonly BETTER_AUTH_SECRETS?: string;
+}
+
+/**
+ * Turns the stored code into the plaintext code. Defaults to the product's
+ * own `emailOtpAtRest.decrypt`, so this reader can never drift from how
+ * Better Auth stores sign-in codes (Dec 12 regression: #28912 encrypted
+ * codes at rest and this reader kept parsing plaintext, timing out every
+ * production release until it was fixed).
+ */
+export type DecryptStoredProductionAuthOtp = (
+  stored: string
+) => Promise<string>;
+
+export const ENCRYPTED_OTP_SECRET_MISSING =
+  'Production Better Auth OTP retrieval found an encrypted sign-in code but BETTER_AUTH_SECRET or BETTER_AUTH_SECRETS is not set for this step.';
+
+function hasBetterAuthSecret(environment: ProductionAuthOtpEnvironment) {
+  return Boolean(
+    environment.BETTER_AUTH_SECRET?.trim() ||
+      environment.BETTER_AUTH_SECRETS?.trim()
+  );
 }
 
 export interface ProductionAuthOtpRecord {
@@ -25,7 +49,7 @@ type LoadProductionAuthOtpRecord = (
   startedAtMs: number
 ) => Promise<ProductionAuthOtpRecord | null>;
 
-function buildSignInVerificationIdentifier(email: string): string {
+export function buildSignInVerificationIdentifier(email: string): string {
   return `sign-in-otp-${email.trim().toLowerCase()}`;
 }
 
@@ -39,11 +63,12 @@ export function isProductionCanaryOtpEmail(email: string): boolean {
   return isProdcertCanaryEmail(email);
 }
 
-export function extractProductionAuthOtp(
+export async function extractProductionAuthOtp(
   record: ProductionAuthOtpRecord,
   startedAtMs: number,
-  nowMs = Date.now()
-): string | null {
+  nowMs = Date.now(),
+  decryptStoredOtp: DecryptStoredProductionAuthOtp = emailOtpAtRest.decrypt
+): Promise<string | null> {
   const createdAtMs = new Date(record.created_at).getTime();
   const expiresAtMs = new Date(record.expires_at).getTime();
   if (
@@ -55,20 +80,19 @@ export function extractProductionAuthOtp(
     return null;
   }
 
+  // Better Auth stores `${storedOtp}:${attempts}`; storedOtp may be a `$ba$`
+  // envelope that itself contains colons, so split at the last one.
   const separatorIndex = record.value.lastIndexOf(':');
   if (separatorIndex <= 0) return null;
 
-  const otp = record.value.slice(0, separatorIndex);
+  const storedOtp = record.value.slice(0, separatorIndex);
   const attempts = record.value.slice(separatorIndex + 1);
-  if (
-    !OTP_PATTERN.test(otp) ||
-    !/^\d+$/.test(attempts) ||
-    Number(attempts) >= MAX_ALLOWED_ATTEMPTS
-  ) {
+  if (!/^\d+$/.test(attempts) || Number(attempts) >= MAX_ALLOWED_ATTEMPTS) {
     return null;
   }
 
-  return otp;
+  const otp = await decryptStoredOtp(storedOtp);
+  return OTP_PATTERN.test(otp) ? otp : null;
 }
 
 function createProductionAuthOtpLoader(
@@ -104,6 +128,7 @@ export async function waitForProductionAuthOtp({
   startedAtMs,
   environment = process.env as ProductionAuthOtpEnvironment,
   loadRecord,
+  decryptStoredOtp = emailOtpAtRest.decrypt,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   pollIntervalMs = DEFAULT_POLL_INTERVAL_MS,
 }: {
@@ -111,6 +136,7 @@ export async function waitForProductionAuthOtp({
   readonly startedAtMs: number;
   readonly environment?: ProductionAuthOtpEnvironment;
   readonly loadRecord?: LoadProductionAuthOtpRecord;
+  readonly decryptStoredOtp?: DecryptStoredProductionAuthOtp;
   readonly timeoutMs?: number;
   readonly pollIntervalMs?: number;
 }): Promise<string> {
@@ -127,7 +153,21 @@ export async function waitForProductionAuthOtp({
   while (Date.now() < deadline) {
     const record = await resolvedLoadRecord(normalizedEmail, startedAtMs);
     if (record) {
-      const otp = extractProductionAuthOtp(record, startedAtMs);
+      // Fail loud, not by timeout: an encrypted code with no key to read it
+      // is a config error in this step, never a slow email.
+      if (
+        record.value.startsWith(ENVELOPE_PREFIX) &&
+        decryptStoredOtp === emailOtpAtRest.decrypt &&
+        !hasBetterAuthSecret(environment)
+      ) {
+        throw new Error(ENCRYPTED_OTP_SECRET_MISSING);
+      }
+      const otp = await extractProductionAuthOtp(
+        record,
+        startedAtMs,
+        Date.now(),
+        decryptStoredOtp
+      );
       if (otp) return otp;
     }
     await new Promise(resolve => setTimeout(resolve, pollIntervalMs));

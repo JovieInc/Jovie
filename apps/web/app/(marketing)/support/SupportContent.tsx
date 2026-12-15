@@ -4,7 +4,7 @@ import { Button } from '@jovie/ui';
 import { ArrowRight } from 'lucide-react';
 import { useEffect } from 'react';
 import { MarketingContainer } from '@/components/marketing';
-import { DOCS_URL, SUPPORT_EMAIL } from '@/constants/domains';
+import { DOCS_URL } from '@/constants/domains';
 import { SUPPORT_PAGE_COPY } from '@/data/supportCopy';
 import { page, track } from '@/lib/analytics';
 import { trackHelpCenterEscalationLanding } from '@/lib/tracking/help-center-client';
@@ -88,6 +88,7 @@ export function SupportChannels() {
 
 /** Direct email fallback: a distinct path, not a repeat of the contact form. */
 export function SupportCta() {
+  const { address, title, body } = SUPPORT_PAGE_COPY.email;
   return (
     <MarketingContainer width='page' className='pb-24'>
       <section
@@ -101,10 +102,10 @@ export function SupportCta() {
           id='support-email-heading'
           className='text-2xl font-semibold tracking-tight text-primary-token text-balance line-clamp-2'
         >
-          {SUPPORT_PAGE_COPY.email.title}
+          {title}
         </h2>
         <p className='mt-4 text-base leading-relaxed text-secondary-token text-pretty'>
-          {SUPPORT_PAGE_COPY.email.body}
+          {body}
         </p>
         <Button
           asChild
@@ -113,12 +114,12 @@ export function SupportCta() {
           className='mt-6'
           onClick={() =>
             track('Support Email Clicked', {
-              email: SUPPORT_EMAIL,
+              email: address,
               source: 'support_page_cta',
             })
           }
         >
-          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+          <a href={`mailto:${address}`}>{address}</a>
         </Button>
       </section>
     </MarketingContainer>

@@ -3,7 +3,7 @@
  * Bind real Pen node ids into docs/pen-stills/golden-path/manifest.json.
  *
  * Fail-closed: never invent ids. Rejects pending-*, empty, or non-Pen-shaped
- * tokens. Use after Tim authors frames on jovie-founder-design-studio.
+ * tokens. Use after Tim authors frames on jovie-canonical (jovie-homepage-live.pen).
  *
  *   node scripts/design/bind-golden-path-nodes.mjs \
  *     --set landing/homepage=<id> --set claim/claim=<id> \

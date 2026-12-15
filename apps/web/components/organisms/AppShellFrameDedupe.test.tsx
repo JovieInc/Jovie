@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppShellFrameDedupe } from './AppShellFrameDedupe';
 
@@ -28,6 +28,31 @@ afterEach(() => {
 });
 
 describe('AppShellFrameDedupe', () => {
+  it('clears the frame shortcut reveal when its sidebar is removed', () => {
+    vi.useFakeTimers();
+    const frame = (revealSidebarShortcuts: boolean) => (
+      <div data-testid='frame' data-app-shell-frame='true' ref={paint}>
+        <AppShellFrameDedupe revealSidebarShortcuts={revealSidebarShortcuts} />
+      </div>
+    );
+    try {
+      const { rerender, unmount } = render(frame(true));
+      const target = screen.getByTestId('frame');
+      expect(fireEvent.keyDown(target, { key: 'p', ctrlKey: true })).toBe(
+        false
+      );
+      act(() => vi.advanceTimersByTime(1500));
+      expect(target).toHaveAttribute('data-sidebar-shortcuts', 'revealed');
+
+      rerender(frame(false));
+      expect(target).not.toHaveAttribute('data-sidebar-shortcuts');
+      expect(fireEvent.keyDown(target, { key: 'p', ctrlKey: true })).toBe(true);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves the landmark on a single frame', () => {
     render(
       <>

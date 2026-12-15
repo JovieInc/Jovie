@@ -8,8 +8,8 @@
  * names and trusted automation authors never manufacture missing proof.
  *
  * The one other way in is ship-on-green by default. A draft opened by a
- * trusted writer (Tim's account, which every agent writer pushes as, or a
- * Jovie App bot) is treated as "ship this when green" with no receipt and no
+ * trusted writer (Tim's account, which every agent writer pushes as, a
+ * Jovie App bot, or Capy's App) is treated as "ship this when green" with no receipt and no
  * marker, so a draft opened through the REST API ships like one opened by
  * `pnpm pr:open`. `<!-- jovie-auto-ready: on-green -->` still says the same
  * thing explicitly. The writer opts out with `<!-- jovie-auto-ready: park -->`
@@ -59,9 +59,15 @@ export function hasParkMarker(body) {
 }
 
 export const ON_GREEN_MARKER = 'jovie-auto-ready: on-green';
+// Capy's GitHub App. Capy's built-in rule forbids it from merging or enabling
+// auto-merge itself, so its drafts reach main only through this green-source
+// path, behind the same required checks, holds and park marker as every
+// other trusted writer. Tim, Dec 14 2026: "Open the PR".
+export const CAPY_PR_AUTHOR = 'capy-ai[bot]';
 export const ON_GREEN_WRITERS = Object.freeze([
   'itstimwhite',
   ...TRUSTED_BOT_AUTHORS,
+  CAPY_PR_AUTHOR,
 ]);
 const ON_GREEN_RE = /<!--\s*jovie-auto-ready:\s*on-green\s*-->/i;
 

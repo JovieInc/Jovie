@@ -111,12 +111,15 @@ describe('PayView', () => {
       '/api/tips/create-checkout',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({
-          profileId,
-          handle: 'artist',
-          amountCents: 1000,
-        }),
+        body: expect.any(String),
       })
     );
+    const [, options] = fetchMock.mock.lastCall ?? [];
+    expect(JSON.parse(options.body)).toEqual({
+      profileId,
+      handle: 'artist',
+      amountCents: 1000,
+      attemptId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    });
   });
 });

@@ -4,6 +4,7 @@ import { Badge } from '@jovie/ui';
 import { ShoppingBag, Ticket, TrendingUp } from 'lucide-react';
 import type { RefObject } from 'react';
 import { EmptyCell } from '@/components/atoms/EmptyCell';
+import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { TruncatedText } from '@/components/atoms/TruncatedText';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import {
@@ -13,7 +14,7 @@ import {
   TableCheckboxCell,
 } from '@/components/organisms/table';
 import { PersonCell } from '@/components/organisms/table/atoms/PersonCell';
-import { PlatformPill } from '@/features/dashboard/atoms/PlatformPill';
+import { SpotifyAccountIdentity } from '@/features/admin/SpotifyAccountIdentity';
 import type { WaitlistEntryRow } from '@/lib/admin/types';
 import type { CellContext, HeaderContext, Table } from '@/lib/tanstack-table';
 import {
@@ -92,14 +93,20 @@ export function renderPrimarySocialCell(entry: WaitlistEntryRow) {
   const username = extractUsername(entry.primarySocialUrlNormalized);
 
   return (
-    <PlatformPill
-      platformIcon={entry.primarySocialPlatform?.toLowerCase() ?? ''}
-      platformName={platformLabel}
-      primaryText={`@${username}`}
-      onClick={() =>
-        globalThis.open(entry.primarySocialUrlNormalized, '_blank')
-      }
-    />
+    <a
+      href={entry.primarySocialUrlNormalized}
+      target='_blank'
+      rel='noopener noreferrer'
+      className='inline-flex max-w-full min-w-0 items-center gap-1.5 rounded text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+      aria-label={`${platformLabel}: @${username}`}
+    >
+      <SocialIcon
+        platform={entry.primarySocialPlatform?.toLowerCase() ?? ''}
+        className='size-3 shrink-0'
+        aria-hidden
+      />
+      <span className='truncate'>@{username}</span>
+    </a>
   );
 }
 
@@ -114,14 +121,7 @@ export function renderSpotifyCell(entry: WaitlistEntryRow) {
 
   const displayName = entry.spotifyArtistName || 'Spotify';
 
-  return (
-    <PlatformPill
-      platformIcon='spotify'
-      platformName='Spotify'
-      primaryText={displayName}
-      onClick={() => globalThis.open(spotifyUrl, '_blank')}
-    />
-  );
+  return <SpotifyAccountIdentity displayName={displayName} href={spotifyUrl} />;
 }
 
 /**

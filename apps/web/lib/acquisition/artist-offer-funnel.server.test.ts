@@ -6,7 +6,10 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({ db: { execute } }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 
-import { getArtistOfferFunnelReport } from './artist-offer-funnel.server';
+import {
+  getArtistOfferFunnelReport,
+  getOfferLeaderboard,
+} from './artist-offer-funnel.server';
 
 describe('getArtistOfferFunnelReport diagnostics', () => {
   beforeEach(() => execute.mockReset());
@@ -49,4 +52,22 @@ describe('getArtistOfferFunnelReport diagnostics', () => {
       stageEventsInWindow: {},
     });
   });
+});
+
+it('ranks offers by observed paid rate and withholds low-sample rates', async () => {
+  execute.mockReset().mockResolvedValueOnce({
+    rows: [
+      { offerVersion: 'small', visits: 1, paid: 1 },
+      { offerVersion: 'bigger', visits: 100, paid: 9 },
+      { offerVersion: 'zero', visits: 20, paid: 0 },
+      { offerVersion: 'higher-rate', visits: 20, paid: 2 },
+    ],
+  });
+
+  expect(await getOfferLeaderboard()).toEqual([
+    { offerVersion: 'higher-rate', visits: 20, paid: 2, paidRate: 0.1 },
+    { offerVersion: 'bigger', visits: 100, paid: 9, paidRate: 0.09 },
+    { offerVersion: 'zero', visits: 20, paid: 0, paidRate: 0 },
+    { offerVersion: 'small', visits: 1, paid: 1, paidRate: null },
+  ]);
 });

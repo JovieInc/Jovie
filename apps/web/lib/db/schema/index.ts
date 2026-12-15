@@ -1308,6 +1308,7 @@ export {
   releaseDailyPosts,
   releaseMergeEvents,
 } from './release-communications';
+export { releaseFaceApprovals } from './release-face-approvals';
 // Release Tasks (Templates, Template Items, Tasks, Catalog, Clusters, Snapshots, Telemetry)
 export {
   type CustomTaskTelemetry,

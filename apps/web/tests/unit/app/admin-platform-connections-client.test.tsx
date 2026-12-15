@@ -28,7 +28,8 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: mockRefresh, push: mockPush }),
 }));
 
-vi.mock('@jovie/ui', () => ({
+vi.mock('@jovie/ui', async importOriginal => ({
+  ...(await importOriginal<typeof import('@jovie/ui')>()),
   Badge: ({ children }: { children: React.ReactNode }) => (
     <span>{children}</span>
   ),

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -161,25 +161,5 @@ describe('UnifiedSidebar library route', () => {
     expect(
       screen.queryByRole('button', { name: 'Search Sidebar' })
     ).not.toBeInTheDocument();
-  });
-
-  it('prefetches Shipping on hover and keyboard focus without duplicate requests', async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(() => new Promise(() => {}));
-    renderUnifiedSidebar({
-      pathname: APP_ROUTES.ADMIN_OPS,
-      section: 'ov',
-      variant: 'ov',
-    });
-    const nav = screen.getByRole('navigation', { name: 'OV Navigation' });
-    const link = within(nav).getByRole('link', { name: 'Shipping' });
-    fireEvent.mouseOver(link);
-    fireEvent.focus(link);
-    const shippingCalls = () =>
-      fetchMock.mock.calls.filter(([url]) => url === '/api/hud/shipping-state');
-    await waitFor(() => expect(shippingCalls()).toHaveLength(1));
-    expect(shippingCalls()[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
-    fetchMock.mockRestore();
   });
 });

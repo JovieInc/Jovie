@@ -27,9 +27,6 @@ const hoisted = vi.hoisted(() => ({
 vi.mock('@/app/[username]/[slug]/PreferredDspRedirect', () => ({
   PreferredDspRedirect: () => null,
 }));
-vi.mock('@/app/[username]/[slug]/PreserveSearchRedirect', () => ({
-  PreserveSearchRedirect: () => null,
-}));
 vi.mock('@/app/r/[slug]/ReleaseLandingPage', () => ({
   ReleaseLandingPage: hoisted.ReleaseLandingPage,
 }));
@@ -65,6 +62,9 @@ vi.mock('@/lib/entity/queries', () => ({
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('notFound');
+  },
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
   },
   permanentRedirect: (path: string) => {
     throw new Error(`permanentRedirect:${path}`);
@@ -297,6 +297,30 @@ describe('superseded base slug route resolution', () => {
     return Page({ params: Promise.resolve({ username: 'tim', slug }) });
   }
 
+  it.each([
+    [{}, '/tim/album/song'],
+    [
+      { dsp: 'spotify', tag: ['a b', 'x&y'], empty: '' },
+      '/tim/album/song?dsp=spotify&tag=a+b&tag=x%26y&empty=',
+    ],
+  ])(
+    'redirects a short track URL on the server with query %j',
+    async (query, location) => {
+      hoisted.getContentBySlug.mockResolvedValue({
+        type: 'track',
+        releaseSlug: 'album',
+        slug: 'song',
+      });
+      const { default: Page } = await import('./page');
+      await expect(
+        Page({
+          params: Promise.resolve({ username: 'tim', slug: 'song' }),
+          searchParams: Promise.resolve(query),
+        })
+      ).rejects.toThrow(`redirect:${location}`);
+    }
+  );
+
   it('308s /tim/take-me-over to /tim/take-me-over-2 when the resolver finds the single published sibling', async () => {
     hoisted.findRedirectByOldSlug.mockResolvedValue({
       type: 'release',
@@ -319,9 +343,9 @@ describe('superseded base slug route resolution', () => {
       currentSlug: 'take-me-over-with-tim-white',
     });
 
-    await expect(loadPage('take-me-over')).resolves.toMatchObject({
-      props: { href: '/tim/take-me-over-with-tim-white' },
-    });
+    await expect(loadPage('take-me-over')).rejects.toThrow(
+      'redirect:/tim/take-me-over-with-tim-white'
+    );
   });
 
   it('advertises the release canonical for the redirect page', async () => {
@@ -351,9 +375,9 @@ describe('superseded base slug route resolution', () => {
     hoisted.getContentBySlug.mockResolvedValue(trackFallback);
     hoisted.findRedirectByOldSlug.mockResolvedValue(alias);
 
-    await expect(loadPage('take-me-over')).resolves.toMatchObject({
-      props: { href: '/tim/all-this-noise-ep/take-me-over' },
-    });
+    await expect(loadPage('take-me-over')).rejects.toThrow(
+      'redirect:/tim/all-this-noise-ep/take-me-over'
+    );
   });
 
   it('falls through to the placeholder lookup / 404 when the resolver declines (seaside-heights, multi-candidate)', async () => {
@@ -396,18 +420,24 @@ describe('release share metadata (JOV-9626)', () => {
     });
   });
 
-  it('delegates og/twitter images to the collocated branded share-card route', async () => {
+  it('advertises the branded share card on the configured public origin', async () => {
     const { generateMetadata } = await import('./page');
     const metadata = await generateMetadata({
       params: Promise.resolve({ username: 'tim', slug: 'midnight-signal' }),
     });
-    // No explicit images: file-based metadata serves the branded
-    // 1200x630 /{username}/{slug}/opengraph-image card for both og:image
-    // and twitter:image.
-    expect(metadata.openGraph?.images).toBeUndefined();
-    expect(metadata.twitter?.images).toBeUndefined();
+    const images = [
+      {
+        url: 'https://jov.ie/tim/midnight-signal/opengraph-image',
+        alt: 'Release share card on Jovie with artwork, title and artist',
+        type: 'image/png',
+        width: 1200,
+        height: 630,
+      },
+    ];
+    expect(metadata.openGraph?.images).toEqual(images);
     expect(metadata.twitter).toMatchObject({
       card: 'summary_large_image',
+      images,
     });
     expect(metadata.openGraph?.title).toContain('Midnight Signal');
     expect(metadata.openGraph?.title).toContain('Tim White');

@@ -15,7 +15,13 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { load } from 'js-yaml';
 import { webCiContractTestsCommand } from '../../ci-fast-lanes.mjs';
+import {
+  assertActionlintScopeCases,
+  assertActionlintSetup,
+  normalizeActionlintSetup,
+} from './source-validation-actionlint.test-support.mjs';
 import { assertAffTipPackLiveShapes } from './source-validation-aff-tip-pack.test-support.mjs';
+import { normalizeReceiptOnlySetup } from './source-validation-control-lean.test-support.mjs';
 import {
   LEGACY_SOURCE_LANES,
   SOURCE_LANES,
@@ -33,7 +39,9 @@ const workflow = /** @type {Workflow} */ (
 function legacySixLanes() {
   const legacy = structuredClone(workflow);
   const source = legacy.jobs.deterministic;
+  normalizeReceiptOnlySetup(source);
   source.strategy.matrix.lane = [...LEGACY_SOURCE_LANES];
+  normalizeActionlintSetup(source.steps);
   source.steps = source.steps.filter(
     step =>
       ![
@@ -74,7 +82,17 @@ function legacySixLanes() {
 
 test('the exact legacy six-lane baseline retains every command while current requires all eight', () => {
   const legacy = legacySixLanes();
-  assertOriginalJobsRetained(workflow, legacy);
+  const current = structuredClone(workflow);
+  const firstAttempt = current.jobs.deterministic.steps.find(
+    step => step.name === 'Agent first-attempt invariants (advisory)'
+  );
+  if (firstAttempt?.if) {
+    firstAttempt.if = firstAttempt.if.replace(
+      "matrix.lane == 'control-contracts'",
+      "matrix.lane == 'control'"
+    );
+  }
+  assertOriginalJobsRetained(current, legacy);
   assert.throws(() => assertOriginalJobsRetained(legacy, legacy));
   for (const lane of LEGACY_SOURCE_LANES) {
     const incomplete = structuredClone(legacy);
@@ -91,8 +109,85 @@ test('the exact legacy six-lane baseline retains every command while current req
   }
 });
 
-test('workflows retain pinned runtimes and the complete actionlint invocation without workspace dependencies', () => {
+test('the advisory check preserves the event base for Source Validation and PR Ready', t => {
+  const repo = mkdtempSync(join(tmpdir(), 'source-validation-advisory-'));
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+  const run = (script, env = {}) =>
+    spawnSync('bash', ['-c', script], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: { ...process.env, ...env },
+    });
+  const setup = run(`
+    set -eu
+    git init -q -b main
+    git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm base --allow-empty
+    git update-ref refs/remotes/origin/main HEAD
+    git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm advanced --allow-empty
+    git remote add origin .
+    git switch --detach origin/main
+    git -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm pr --allow-empty
+    git rev-parse origin/main HEAD
+  `);
+  assert.equal(setup.status, 0, setup.stderr);
+  const [base, head] = setup.stdout.trim().split('\n');
+  symlinkSync(join(root, 'scripts'), join(repo, 'scripts'), 'dir');
+  writeFileSync(
+    join(repo, 'package.json'),
+    JSON.stringify({
+      scripts: { 'agent-context:first-attempt': 'node "$EVALUATOR"' },
+    })
+  );
+  const event = join(repo, 'event.json');
+  const pull_request = { base: { sha: base }, head: { sha: head } };
+  writeFileSync(event, JSON.stringify({ pull_request }));
+
   const steps = workflow.jobs.deterministic.steps;
+  const advisory = steps.find(
+    step => step.name === 'Agent first-attempt invariants (advisory)'
+  );
+  const contract = steps.find(
+    step => step.name === 'Run deterministic source contract'
+  );
+  const readyProof = workflow.jobs.ready.steps.find(
+    step => step.name === 'Require every source proof'
+  );
+  const evaluate = script =>
+    script
+      .replaceAll('${{ github.base_ref }}', 'main')
+      .replaceAll('${{ github.event.pull_request.base.sha }}', base);
+  const advisoryResult = run(evaluate(advisory.run), {
+    EXPECTED_HEAD: head,
+    GITHUB_EVENT_PATH: event,
+    EVALUATOR: join(root, 'scripts/agent-context/first-attempt-invariants.mjs'),
+    RUN_MODE: 'report',
+  });
+  assert.ok(
+    advisoryResult.stdout.includes(`"firstCommit":"${head}"`),
+    advisoryResult.stderr
+  );
+  const controlResult = run(evaluate(contract.run.split('selected()')[0]), {
+    EXPECTED_HEAD: head,
+    SOURCE_VALIDATION_LANE: 'control-contracts',
+  });
+  const readyResult = run(readyProof.run, {
+    RESULTS: [
+      controlResult.status === 0 ? 'success' : 'failure',
+      ...Array(7).fill('success'),
+    ].join(','),
+    SOURCE_BASE_SHA: base,
+  });
+  assert.deepEqual(
+    [advisoryResult.status, controlResult.status, readyResult.status],
+    [0, 0, 0],
+    [advisoryResult.stderr, controlResult.stderr, readyResult.stderr].join('\n')
+  );
+});
+
+test('workflows retain pinned runtimes and the complete actionlint invocation without workspace dependencies', () => {
+  const source = structuredClone(workflow.jobs.deterministic);
+  normalizeReceiptOnlySetup(source);
+  const { steps } = source;
   const checkout = steps.find(
     step =>
       typeof step.uses === 'string' &&
@@ -123,8 +218,6 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
     step => step.name === 'Fetch control tip and base history after restore'
   );
   assert.equal(controlFetch.if, "matrix.lane == 'control-contracts'");
-  // CI-106: control pins event base.sha (Aff pattern); other lanes still
-  // tip-fetch refs/heads/$BASE_REF before setup.
   assert.equal(
     controlFetch.env?.BASE_SHA,
     '${{ github.event.pull_request.base.sha }}'
@@ -153,42 +246,8 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
     /if \[\[ "\$lane" == control-contracts \]\]; then[\s\S]*?test "\$\(git rev-parse "origin\/\$\{\{ github\.base_ref \}\}"\)" = "\$\{\{ github\.event\.pull_request\.base\.sha \}\}"[\s\S]*?else\n\s+git fetch --no-tags origin "\$\{\{ github\.base_ref \}\}"/
   );
   assertAffTipPackLiveShapes(workflow.jobs.unit.steps);
-  const prime = steps.find(
-    step => step.name === 'Prime workflow download runtime'
-  );
-  const runtime = steps.find(
-    step => step.name === 'Setup workflow download runtime'
-  );
-  const go = steps.find(
-    step => step.name === 'Set up Go for source-pinned actionlint'
-  );
-  const lint = steps.find(
-    step => step.name === 'Lint changed workflows and actions (actionlint)'
-  );
-  assert.deepEqual(prime, {
-    name: 'Prime workflow download runtime',
-    if: "matrix.lane == 'workflows' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''",
-    uses: './.github/actions/prime-node-toolcache',
-  });
-  assert.deepEqual(runtime, {
-    name: 'Setup workflow download runtime',
-    if: "matrix.lane == 'workflows'",
-    uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
-    with: { 'node-version-file': '.nvmrc' },
-  });
-  assert.ok(steps.indexOf(prime) < steps.indexOf(runtime));
-  assert.ok(steps.indexOf(runtime) < steps.indexOf(lint));
-  assert.equal(go.with['go-version'], '1.26.10');
-  assert.equal(
-    go.if,
-    "(matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')"
-  );
-  assert.equal(lint.if, go.if);
-  assert.match(lint.run, /\nbash \.github\/scripts\/run-actionlint\.sh\n$/u);
-  assert.equal(lint['continue-on-error'], undefined);
-  assert.equal(lint.env.RELEASE_DOWNLOAD_TOKEN, '${{ github.token }}');
-  for (const step of [prime, runtime, go, lint])
-    assert.equal(step['continue-on-error'], undefined);
+  assertActionlintSetup(steps);
+  assertActionlintScopeCases(steps);
 });
 
 test('cold workflow download fallback runs the real pinned-runtime client with no installed packages', () => {

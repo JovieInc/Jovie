@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getArtistOfferFunnelReport: vi.fn(),
+  getOfferLeaderboard: vi.fn(),
   getCanonicalContactMetrics: vi.fn(),
   getFounderFunnelData: vi.fn(),
   getFounderFunnelStageRows: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock('@/components/molecules/ContentSurfaceCard', () => ({
 }));
 vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
   getArtistOfferFunnelReport: mocks.getArtistOfferFunnelReport,
+  getOfferLeaderboard: mocks.getOfferLeaderboard,
 }));
 vi.mock('@/components/features/admin/leads/GoldenPathFunnelPanel', () => ({
   GoldenPathFunnelPanel: ({ report }: { report: unknown }) => (
@@ -102,6 +104,7 @@ describe('AdminGrowthPage', () => {
     mocks.getCanonicalContactMetrics.mockResolvedValue({});
     mocks.getArtistOfferFunnelReport.mockResolvedValue({ goldenPath: {} });
     mocks.getPmfMetrics.mockResolvedValue({ surveyResponses: 0 });
+    mocks.getOfferLeaderboard.mockResolvedValue([]);
   });
 
   it('shows the PMF metric, and an honest error when it cannot be read', async () => {
@@ -140,6 +143,50 @@ describe('AdminGrowthPage', () => {
       })
     );
     expect(screen.getByText('Golden path unavailable')).toBeInTheDocument();
+  });
+
+  it('displays ranked offers and keeps low-sample offers visible', async () => {
+    mocks.getOfferLeaderboard.mockResolvedValue([
+      { offerVersion: 'profile-v1', visits: 20, paid: 2, paidRate: 0.1 },
+      { offerVersion: 'preview-v1', visits: 1, paid: 1, paidRate: null },
+    ]);
+    const { default: AdminGrowthPage } = await import('./page');
+
+    render(
+      await AdminGrowthPage({
+        searchParams: Promise.resolve({ view: 'leads' }),
+      })
+    );
+
+    expect(
+      screen.getByRole('list', { name: 'Offer Leaderboard' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('10% paid rate')).toBeInTheDocument();
+    expect(screen.getByText('Low sample')).toBeInTheDocument();
+  });
+
+  it('distinguishes empty results from a failed leaderboard read', async () => {
+    const { default: AdminGrowthPage } = await import('./page');
+    const empty = render(
+      await AdminGrowthPage({
+        searchParams: Promise.resolve({ view: 'leads' }),
+      })
+    );
+    expect(
+      screen.getByText('No tagged offers in this window.')
+    ).toBeInTheDocument();
+    empty.unmount();
+
+    mocks.getOfferLeaderboard.mockRejectedValue(new Error('db down'));
+    render(
+      await AdminGrowthPage({
+        searchParams: Promise.resolve({ view: 'leads' }),
+      })
+    );
+    expect(
+      screen.getByText('Offer results are unavailable. Reload to try again.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Golden path ready')).toBeInTheDocument();
   });
 
   it('discloses lifecycle stages that do not have authoritative cohort data', async () => {
