@@ -55,20 +55,28 @@ export function clerkSafeMock() {
   return { useAuthSafe: () => ({ signOut: signOutMock }) };
 }
 
+/** Records the rail/bell ownership the sidebar hands to the shared nav. */
+export const dashboardNavPropsMock = vi.fn();
+
 export function dashboardNavMock() {
   return {
     DashboardNav: ({
       children,
       penRail,
+      headerOwnsInbox,
     }: {
       readonly children?: ReactNode;
       readonly penRail?: boolean;
+      readonly headerOwnsInbox?: boolean;
       readonly canSwitchWorkspaces?: boolean;
-    }) => (
-      <div data-testid='dashboard-nav'>
-        {penRail ? <button type='button'>Search Sidebar</button> : children}
-      </div>
-    ),
+    }) => {
+      dashboardNavPropsMock({ headerOwnsInbox, penRail });
+      return (
+        <div data-testid='dashboard-nav'>
+          {penRail ? <button type='button'>Search Sidebar</button> : children}
+        </div>
+      );
+    },
   };
 }
 
@@ -81,7 +89,6 @@ export function headerSearchSurfaceMock() {
 }
 
 export async function userButtonMock() {
-  const { BrandLogo } = await import('@/components/atoms/BrandLogo');
   return {
     UserButton: (props: {
       readonly showUserInfo?: boolean;
@@ -93,9 +100,14 @@ export async function userButtonMock() {
         <button
           type='button'
           data-testid='user-button'
+          data-sidebar-account=''
           aria-label='Tim White account'
         >
-          <BrandLogo size='control' aria-hidden />
+          <span
+            className='sidebar-footer-mark'
+            data-testid='footer-avatar'
+            data-seam=''
+          />
         </button>
       ) : (
         <div data-testid='user-button' />
@@ -141,18 +153,14 @@ export async function sidebarDockBridgeMock() {
           <SidebarOPresence
             href={props.oHref}
             variant={props.variant}
-            account={
-              props.penRail
-                ? status => (
-                    <UserButton
-                      footerStatus={status}
-                      canSwitchWorkspaces={props.canSwitchWorkspaces}
-                      profileHref={props.profileHref}
-                      showUserInfo
-                    />
-                  )
-                : undefined
-            }
+            account={status => (
+              <UserButton
+                footerStatus={status}
+                canSwitchWorkspaces={props.canSwitchWorkspaces}
+                profileHref={props.profileHref}
+                showUserInfo
+              />
+            )}
           />
         </>
       );

@@ -181,7 +181,7 @@ describe('staging canary credential boundary', () => {
       'jovie-web',
       '--config',
       'stg',
-      '--only-secrets=DATABASE_URL',
+      '--only-secrets=DATABASE_URL,BETTER_AUTH_SECRET',
       '--no-fallback',
       '--',
       'env',

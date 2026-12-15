@@ -1,6 +1,5 @@
 import 'server-only';
 
-import crypto from 'node:crypto';
 import { z } from 'zod';
 import { env } from '@/lib/env-server';
 import {
@@ -447,27 +446,7 @@ export async function confirmOrder(
   return readData(payload);
 }
 
-export function verifyPrintfulWebhookSignature(params: {
-  readonly rawBody: string;
-  readonly signature: string | null;
-}): boolean {
-  if (!env.PRINTFUL_WEBHOOK_SECRET || !params.signature) {
-    return false;
-  }
-
-  const key = Buffer.from(env.PRINTFUL_WEBHOOK_SECRET, 'hex');
-  const expected = crypto
-    .createHmac('sha256', key)
-    .update(params.rawBody)
-    .digest('hex');
-  const expectedBuffer = Buffer.from(expected);
-  const receivedBuffer = Buffer.from(params.signature);
-
-  return (
-    expectedBuffer.length === receivedBuffer.length &&
-    crypto.timingSafeEqual(expectedBuffer, receivedBuffer)
-  );
-}
+export { verifyPrintfulWebhookSignature } from './webhook-signature';
 
 export interface PrintfulFile {
   readonly id: number;

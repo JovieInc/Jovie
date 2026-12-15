@@ -21,7 +21,7 @@ import {
   runProductLaneClassifier,
 } from '../product-lane-classifier.mjs';
 
-import { defineRepositoryClassificationTests } from './product-lane-classifier-repository.cases.mjs';
+import { defineProductLaneContractTests } from './product-lane-classifier-repository.cases.mjs';
 
 const ALL = ['ios', 'mac', 'web', 'cross-product'];
 const JS = ['mac', 'web', 'cross-product'];
@@ -35,7 +35,7 @@ const pkg = (before, after, desktop = {}) =>
   });
 
 describe('product lane classifier', () => {
-  defineRepositoryClassificationTests();
+  defineProductLaneContractTests();
   it('routes native playbook-only changes through web checks', () => {
     expect(
       classifyProductLanes([
@@ -169,6 +169,12 @@ describe('product lane classifier', () => {
     expect(() =>
       classifyProductLanes(['workers/summer-store-other/src/index.ts'])
     ).toThrow(ProductLaneClassificationError);
+  });
+
+  it('routes Capy agent rules through operations, not a product lane', () => {
+    const receipt = classifyProductLanes(['.capy/rules/autonomy.md']);
+    expect(receipt.selectedLanes).toEqual(['operations']);
+    expect(receipt.classifications[0].rule).toBe('operations-tooling');
   });
 
   it('routes the slop-guard baseline through operations, not a product lane', () => {

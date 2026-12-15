@@ -1,0 +1,21 @@
+{
+  "schema": "jovie-queue-ejection-ledger/v1",
+  "at": "2026-12-15T03:47:38.123Z",
+  "windowDays": 14,
+  "threshold": {
+    "minPrs": 3
+  },
+  "totals": {
+    "failedReceipts": null,
+    "entries": null,
+    "distinctPrs": null,
+    "unattributedChecks": null,
+    "ejectedPrsObserved": null
+  },
+  "queue_ejection_recurring_class_count": null,
+  "recurringClassCount": null,
+  "recurringShareOfReceipts": null,
+  "classes": [],
+  "recurring": [],
+  "deferred": "window-too-large: window too large: 62 PRs exceeds cap 60"
+}

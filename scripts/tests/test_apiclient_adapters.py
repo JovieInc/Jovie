@@ -67,6 +67,25 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual((len(fake.calls), len(prs)), (3, 120))
         self.assertIsNone(prs["1"])
 
+    def test_named_installation_defers_direct_http_without_durable_admission(self):
+        clock = FakeClock()
+        store = FileLedgerStore(tmp(self), now=clock.read, lock_timeout_ms=0)
+        credential = "app-installation:123"
+        store.transact("github", lambda ledger: credential_state(ledger, credential, clock.now)["buckets"].update(
+            core={"limit": 5000, "remaining": 1, "resetAt": clock.now + 60000, "observedAt": clock.now}))
+        lock = store.dir / "github.lock.d"
+        lock.mkdir()
+        (lock / "owner").write_text("other-process")
+        fake = FakeProvider("github", clock)
+        github = GitHubClient("rotated-token", credential=credential, store=store, transport=fake, now=clock.read)
+
+        with self.assertRaisesRegex(ApiError, "ledger-admission-unpersisted") as error:
+            github.rest("GET", "/repos/o/r/pulls", priority="repair", max_wait_ms=0)
+        self.assertEqual((error.exception.exit_code, error.exception.retry_at), (75, clock.now + 1000))
+        self.assertEqual(fake.calls, [])
+        self.assertEqual((lock / "owner").read_text(), "other-process")
+        self.assertEqual(store.read("github")["credentials"][credential]["buckets"]["core"]["remaining"], 1)
+
     def test_github_paginates_and_reuses_etags(self):
         def handler(req):
             page = int((req["query"].split("page=") + ["1"])[1] or 1)

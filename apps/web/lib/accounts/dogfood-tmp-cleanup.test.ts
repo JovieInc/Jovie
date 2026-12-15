@@ -49,7 +49,7 @@ afterAll(async () => client?.close());
 
 beforeEach(async () => {
   await client.exec(
-    'TRUNCATE ba_sessions, ba_accounts, ba_users, creator_profiles, users CASCADE'
+    'TRUNCATE ba_sessions, ba_accounts, ba_users, creator_profiles, users, test_account_leases CASCADE'
   );
 });
 
@@ -316,5 +316,33 @@ describe('prodcert-run family against PostgreSQL', () => {
     const tmp = await runDogfoodTmpCleanup(cleanupDb(), { apply: true, now });
     expect(tmp.candidates).toBe(0);
     expect(await state(old.id, old.baId)).toMatchObject(KEPT);
+  });
+
+  it('leaves launch-pass walk accounts to their separate retention policy', async () => {
+    const retainedEmail = run('laaaaaaaaaaaaaaaaaaaa');
+    const cleanupEmail = run('lbbbbbbbbbbbbbbbbbbbb');
+    const retained = await seed(retainedEmail, { ageDays: 3 });
+    const removed = await seed(cleanupEmail, { ageDays: 3 });
+    await client.query(
+      `insert into test_account_leases (email, owner, run_id, purpose, release_token_hash, created_at, expires_at)
+       values ($1, 'launch-pass', 'walk-1', 'walk', 'test-only', $3, $4),
+              ($2, 'other-agent', 'walk-2', 'walk', 'test-only', $3, $4)`,
+      [retainedEmail, cleanupEmail, daysAgo(4), daysAgo(2)]
+    );
+    await expect(
+      runDogfoodTmpCleanup(cleanupDb(), { apply: true, family: 'leased', now })
+    ).resolves.toMatchObject({ matched: 1, removed: 1, leasesClosed: 1 });
+    expect(await state(retained.id, retained.baId)).toMatchObject(KEPT);
+    expect(await state(removed.id, removed.baId)).toMatchObject({
+      deleted: true,
+    });
+    expect(
+      (
+        await client.query(
+          'select closed_at from test_account_leases where email = $1',
+          [retainedEmail]
+        )
+      ).rows
+    ).toEqual([{ closed_at: null }]);
   });
 });

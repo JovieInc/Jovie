@@ -12,6 +12,19 @@ This repo vendors a Jovie-customized fork of [gstack](https://github.com/garryta
 
 **Web browsing:** Playwright only (`pnpm exec playwright` or Playwright MCP). `/browse` and the gstack browse daemon are removed. Never invoke `$B`, never build `browse/dist/browse`, never use `mcp__claude-in-chrome__*`. `/qa` in this repo is Playwright tests, not the gstack browse loop.
 
+## Jovie overrides for gstack design skills
+
+`DESIGN.md` and `.claude/rules/ui.md` outrank the generic heuristics in `design-canonical`, `design-review`, `plan-design-review` and `design-consultation`. Where they disagree, Jovie wins:
+
+- Inter is Jovie's body and UI face and Satoshi its display face. Do not flag either as generic.
+- Ion, Ultra and Pulse (blue, purple, pink) are Jovie's accents, so blue and purple are not AI slop here. Two-tone and multi-colour gradients stay banned.
+- Motion must be earned. Zero motion is a valid result; never score it as a failure or ask for a minimum number of animations.
+- Product UI uses the Linear-compact app type scale (`text-app`). Do not apply 16px body floors to app UI.
+- Flat matte grounds are correct. Do not ask for gradient or pattern backgrounds.
+- No visible step numbers on cards, oversized faded numerals included.
+
+These overrides live here, not in the vendored fork, so the fork stays an unmodified upstream copy.
+
 ## Available Skills
 
 | Skill | Invocation | Purpose |
