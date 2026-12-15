@@ -349,4 +349,124 @@ describe('POST /api/audience/click', () => {
     expect(mockDbSelect).not.toHaveBeenCalled();
     expect(capturedInsertValues).toHaveLength(0);
   });
+
+  it('does not mutate an audience member from another profile', async () => {
+    const { withSystemIngestionSession } = await import(
+      '@/lib/ingestion/session'
+    );
+    const profileId = '123e4567-e89b-12d3-a456-426614174000';
+    const foreignId = '123e4567-e89b-12d3-a456-426614174099';
+    const updateWheres: unknown[] = [];
+
+    vi.mocked(withSystemIngestionSession).mockImplementationOnce(
+      async callback => {
+        const insert = vi.fn().mockImplementation(() => ({
+          values: vi.fn().mockImplementation(value => {
+            capturedInsertValues.push(value);
+            const base = Promise.resolve(undefined) as Promise<undefined> & {
+              onConflictDoNothing: ReturnType<typeof vi.fn>;
+            };
+            base.onConflictDoNothing = vi.fn().mockReturnValue({
+              returning: vi.fn().mockResolvedValue([
+                {
+                  id: 'local_member',
+                  visits: 0,
+                  engagementScore: 0,
+                  latestActions: [],
+                  geoCity: null,
+                  geoCountry: null,
+                  deviceType: 'unknown',
+                  spotifyConnected: false,
+                  tags: [],
+                },
+              ]),
+            });
+            return base;
+          }),
+        }));
+
+        await callback({
+          select: vi.fn().mockReturnValue({
+            from: vi.fn().mockReturnValue({
+              where: vi.fn().mockImplementation((clause: unknown) => ({
+                limit: vi.fn().mockImplementation(async () => {
+                  const text = clauseText(clause);
+                  if (
+                    text.includes(foreignId) &&
+                    !text.includes('creator_profile_id')
+                  ) {
+                    return [
+                      {
+                        id: foreignId,
+                        visits: 3,
+                        engagementScore: 10,
+                        latestActions: [],
+                        geoCity: 'Austin',
+                        geoCountry: 'US',
+                        deviceType: 'mobile',
+                        spotifyConnected: false,
+                        tags: ['fan'],
+                      },
+                    ];
+                  }
+                  return [];
+                }),
+              })),
+            }),
+          }),
+          insert,
+          update: vi.fn().mockReturnValue({
+            set: vi.fn().mockReturnValue({
+              where: vi.fn().mockImplementation((clause: unknown) => {
+                updateWheres.push(clause);
+                return Promise.resolve(undefined);
+              }),
+            }),
+          }),
+        } as never);
+      }
+    );
+
+    const response = await POST(
+      new NextRequest('http://localhost/api/audience/click', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profileId,
+          linkId: '123e4567-e89b-12d3-a456-426614174001',
+          linkType: 'social',
+          audienceMemberId: foreignId,
+        }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    const updated = updateWheres.map(clauseText).join('\n');
+    expect(updated).toContain('creator_profile_id');
+    expect(updated).not.toContain(foreignId);
+    expect(capturedInsertValues).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ audienceMemberId: foreignId }),
+      ])
+    );
+  });
 });
+
+function clauseText(clause: unknown): string {
+  const parts: string[] = [];
+  const walk = (node: unknown, depth = 0) => {
+    if (!node || depth > 8 || typeof node !== 'object') return;
+    const record = node as {
+      name?: unknown;
+      value?: unknown;
+      queryChunks?: unknown[];
+    };
+    if (typeof record.name === 'string') parts.push(record.name);
+    if (typeof record.value === 'string') parts.push(record.value);
+    if (Array.isArray(record.queryChunks)) {
+      for (const chunk of record.queryChunks) walk(chunk, depth + 1);
+    }
+  };
+  walk(clause);
+  return parts.join(' ');
+}

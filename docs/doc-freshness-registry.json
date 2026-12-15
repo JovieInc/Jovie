@@ -98,8 +98,8 @@
       "sources": [
         {
           "path": ".nvmrc",
-          "documentValue": "24.22.3",
-          "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
+          "documentValue": "24.24.0",
+          "sha256": "c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4"
         },
         {
           "path": "package.json",
@@ -398,7 +398,7 @@
     "CODEX.md": {
       "owner": "@itstimwhite",
       "claim": "Local hooks reference canonical setup and cleanup wrappers, with Node pinned locally.",
-      "documentSha256": "5377b1d2cc8042c0c9aa3d3fdf67f8b984f5e2e1bf7e017160c00c5281ea4499",
+      "documentSha256": "e8aedd33b6decd91aeadf4840de52d7bae0dd739365991793f952f94da4795a0",
       "sources": [
         {
           "path": ".codex/hooks.json",
@@ -406,8 +406,8 @@
         },
         {
           "path": ".nvmrc",
-          "documentValue": "24.22.3",
-          "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
+          "documentValue": "24.24.0",
+          "sha256": "c4ade2e66069e99fbaf073fd79df2ce24302e5f5965423bcf5ed04e1022f91d4"
         }
       ]
     },

@@ -67,7 +67,7 @@ describe('TrackSidebar', () => {
     );
     expect(screen.getByTitle('Apple Music')).toHaveTextContent('House');
     expect(
-      screen.getByRole('button', { name: 'Edit Title' })
+      screen.getByRole('button', { name: /^Edit Title:/ })
     ).toBeInTheDocument();
   });
 

@@ -21,6 +21,7 @@ export const references = [
   'docs/agent-context/EVALS.md',
   'docs/agent-context/RESULTS.md',
   'docs/design-system/DETAILS.md',
+  'docs/agents/vercel-platform.md',
 ];
 export function emitBudgetErrors(errors, write = console.error, warnings = []) {
   for (const error of errors) write(`::error::${error}`);

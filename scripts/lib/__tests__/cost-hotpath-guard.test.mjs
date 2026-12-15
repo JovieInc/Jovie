@@ -62,6 +62,21 @@ describe('cost-hotpath-guard rules', () => {
       'workflow-prod-target': 2,
     });
   });
+
+  it('flags clock-derived image cache-bust versions only in the image URL layer', () => {
+    const layer =
+      'export function version(url) {\n  return `${url}?v=${Date.now()}`;\n}\n';
+    expect(rulesFor('apps/web/lib/images/versioning.ts', layer)).toEqual({
+      'image-version-clock': 1,
+    });
+    expect(
+      rulesFor('apps/web/lib/images/versioning.ts', 'new Date().getTime();')
+    ).toEqual({ 'image-version-clock': 1 });
+    expect(
+      rulesFor('apps/web/lib/images/versioning.ts', 'const v = hash(url);')
+    ).toEqual({});
+    expect(rulesFor('apps/web/lib/other.ts', layer)).toEqual({});
+  });
 });
 
 describe('cost-hotpath-guard ratchet', () => {

@@ -270,15 +270,21 @@ const CODEX_BIN =
  * with `-i` image attachments. There is no API-key path: any other family or
  * a supplied apiKey throws.
  */
-export function subscriptionVisionTransport({ spawnImpl = spawnSync } = {}) {
+export function subscriptionVisionTransport({
+  spawnImpl = spawnSync,
+  env = process.env,
+  codexBin = CODEX_BIN,
+  codexArgs = [],
+  timeoutMs = 240_000,
+} = {}) {
   const run = (bin, args, input, cwd = tmpdir()) => {
     const result = spawnImpl(bin, args, {
       input,
       cwd,
       encoding: 'utf8',
-      timeout: 240_000,
+      timeout: timeoutMs,
       maxBuffer: 8 << 20,
-      env: { ...process.env, AI_GATEWAY_API_KEY: undefined },
+      env: { ...env, AI_GATEWAY_API_KEY: undefined },
     });
     if (result.status !== 0)
       throw new Error(
@@ -294,9 +300,10 @@ export function subscriptionVisionTransport({ spawnImpl = spawnSync } = {}) {
       const dir = mkdtempSync(join(tmpdir(), 'vision-eval-'));
       try {
         run(
-          CODEX_BIN,
+          codexBin,
           [
             'exec',
+            ...codexArgs,
             '-c',
             'features.hooks=false',
             '-c',

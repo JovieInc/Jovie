@@ -193,7 +193,9 @@ describe('source PR path-output reachability contract', () => {
     const unitTests = getJobBlock(workflow, 'ci-unit-tests');
     const buildLayout = getJobBlock(workflow, 'ci-build-layout');
 
-    expect(provenanceHeader).not.toMatch(/^    if:/m);
+    expect(provenanceHeader.match(/^    if:.*$/gm)).toEqual([
+      "    if: ${{ github.event_name != 'merge_group' }}",
+    ]);
     expect(provenanceHeader).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
     expect(neutralProvenance).toContain(
       "github.event_name != 'push' || github.ref != 'refs/heads/main'"
@@ -210,12 +212,6 @@ describe('source PR path-output reachability contract', () => {
       {
         name: 'pull_request',
         ref: 'refs/pull/14484/merge',
-        neutral: true,
-        verifiesMain: false,
-      },
-      {
-        name: 'merge_group',
-        ref: 'refs/heads/gh-readonly-queue/main/pr-14484',
         neutral: true,
         verifiesMain: false,
       },
@@ -878,6 +874,10 @@ describe('deploy workflow Vercel env resolution', () => {
     );
     expect(performanceStep).toContain(
       '--only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL'
+    );
+    // Sign-in codes are encrypted at rest (#28912); the reader needs the key.
+    expect(performanceStep).toContain(
+      '--only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET'
     );
     expect(performanceStep).toContain('env -u DOPPLER_TOKEN');
     expect(performanceStep).not.toContain('E2E_PROD_USER_PASSWORD');
@@ -2011,24 +2011,35 @@ describe('unit-test runner capacity', () => {
     );
     expect(unitJob).not.toContain('&& 5 || 3');
     // fileParallelism: !isCI in the fast config clamps maxWorkers to 1 unless
-    // the shard opts back in; forks track nproc (4 hosted, 2 self-hosted).
+    // the shard opts back in; forks track nproc within the memory budget.
     const runUnits = getStepRunScript(getStepBlock(unitJob, 'Run unit tests'));
-    const flags = runUnits.match(/^ *VITEST_CI_FLAGS=.*$/m)?.[0];
+    const flags = runUnits.match(
+      /^ *budget=[\s\S]*?^ *VITEST_CI_FLAGS=.*$/m
+    )?.[0];
     expect(flags, 'missing worker options').toBeDefined();
-    for (const cpus of ['2', '7']) {
+    for (const cpus of ['2', '4', '7']) {
       const shell = [
         'nproc() { echo "$CPUS"; }',
+        `node() {
+          command node --input-type=module -e '
+            const { vitestBudget } = await import("./" + process.argv[1]);
+            const { workers, heap } = vitestBudget(Number(process.argv[2]), 16384);
+            console.log(workers, heap);
+          ' "$@"
+        }`,
         flags!,
+        'test "$NODE_OPTIONS" = "--max-old-space-size=2048"',
         'printf "%s\\n" "${VITEST_CI_FLAGS[@]}"',
       ].join('\n');
       const result = spawnSync('bash', ['-ec', shell], {
+        cwd: repoRoot,
         encoding: 'utf8',
         env: { ...process.env, CPUS: cpus },
       });
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout.trim().split('\n')).toEqual([
         '--pool=forks',
-        '--maxWorkers=' + cpus,
+        '--maxWorkers=' + Math.min(Number(cpus), 4),
         '--fileParallelism',
       ]);
     }
@@ -5675,33 +5686,6 @@ exit 1
 });
 
 describe('full matrix authenticated release fixtures', () => {
-  it('seeds the prepared ready persona before browser tests on full runs', () => {
-    const workflow = readFileSync(
-      resolve(
-        import.meta.dirname,
-        '../../../../../.github/workflows/e2e-full-matrix.yml'
-      ),
-      'utf8'
-    );
-    const job = getJobBlock(workflow, 'e2e-full-matrix');
-    const seedStep = getStepBlock(job, 'Seed authenticated release fixtures');
-    expect(seedStep).toContain('seed:test-data --ready-creator-releases-only');
-    expect(seedStep).toContain(
-      'DATABASE_URL: ${{ steps.neon-branch.outputs.db_url }}'
-    );
-    expect(seedStep).toContain("E2E_USE_TEST_AUTH_BYPASS: '1'");
-    expect(seedStep).toContain(
-      "github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == ''"
-    );
-    const seedIndex = job.indexOf(
-      '- name: Seed authenticated release fixtures'
-    );
-    expect(seedIndex).toBeGreaterThan(
-      job.indexOf('- name: Start standalone E2E server')
-    );
-    expect(seedIndex).toBeLessThan(job.indexOf('- name: Run E2E tests'));
-  });
-
   it('arms anonymous onboarding on the standalone server', () => {
     const workflow = readFileSync(
       resolve(

@@ -21,6 +21,13 @@ would ask, with no secrets, customer data or private names.
   `node scripts/skill-evals/record.mjs --skill <name> --task "<prompt>" --expect-excludes "<wrong thing>" --ref <issue or PR>`
   (also `--expect-includes`, `--expect-regex`, `--expect-skill`)
 
+A red weekly eval receipt is itself the feed: when `live.mjs` reports a
+decisive negative lift, run
+`node scripts/skill-evals/record.mjs --from-receipt <receipts.json> --ref <the failing run>`
+to source the task cases that caught the skill onto that run, then fix the
+body. Transport `error` receipts re-run instead; no human needs to remember
+the manual flags for an eval failure.
+
 ## Fix it in the same PR
 
 1. Run `node scripts/skill-evals/route.mjs`. A routing case fails until the
