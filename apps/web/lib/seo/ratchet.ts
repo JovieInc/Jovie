@@ -1,4 +1,3 @@
-// @queue-drift-baseline {"baseline":"apps/web/lib/seo/ratchet-baseline.json","semantic":"unreviewed"}
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -392,8 +391,9 @@ export function parseRobotsTxt(text: string): {
   const sitemapUrls: string[] = [];
   const aiCrawlerAllows: Record<string, boolean> = {};
 
-  // Split on the first colon, not a regex: robots.txt is `Directive: value`, and
-  // a linear split avoids the backtracking risk of `\s*(.+)` patterns (S5852).
+  // Parse directives by splitting on the first colon rather than regex.
+  // robots.txt is a simple `Directive: value` format; a linear split avoids
+  // the super-linear backtracking risk of `\s*(.+)` style patterns (S5852).
   for (const line of lines) {
     const colonIndex = line.indexOf(':');
     if (colonIndex === -1) continue;
