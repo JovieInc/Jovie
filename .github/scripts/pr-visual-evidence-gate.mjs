@@ -1,8 +1,28 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { validPlaywrightPng } from '../../scripts/lib/playwright-png.mjs';
+import {
+  REQUIRED_CAPTURE_VIEWPORTS,
+  validateCaptureManifest,
+} from './pr-visual-capture-manifest.mjs';
+import { assertCaptureResponse } from './pr-visual-capture-not-found.mjs';
 import { nativeVisualSurfaces } from './pr-visual-native-surfaces.mjs';
+import {
+  blockingCaptureRuntimeFailures,
+  buildCaptureArtifactPaths,
+  CRITICAL_JOURNEY_CAPTURE_SCHEMA,
+  routeChangedFiles,
+} from './pr-visual-review.mjs';
+import { captureStoryId } from './pr-visual-story-capture.mjs';
+import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
@@ -22,6 +42,148 @@ function hasScreenshot(path) {
 }
 
 const EXACT_SHA = /^[0-9a-f]{40}$/;
+
+function hasWebScreenshot(path, viewport) {
+  try {
+    if (!lstatSync(path).isFile()) return false;
+    const image = readFileSync(path);
+    // Full-page captures can extend beyond the requested viewport.
+    return (
+      Number.isInteger(viewport?.width) &&
+      viewport.width > 0 &&
+      Number.isInteger(viewport.height) &&
+      viewport.height > 0 &&
+      validPlaywrightPng(image) &&
+      image.readUInt32BE(16) >= viewport.width &&
+      image.readUInt32BE(20) >= viewport.height
+    );
+  } catch {
+    return false;
+  }
+}
+
+function matchesRouting(routing) {
+  if (
+    !EXACT_SHA.test(routing.base_sha) ||
+    routing.merge_base_available !== true ||
+    !Array.isArray(routing.files) ||
+    !routing.files.every(file => typeof file === 'string')
+  )
+    return false;
+  const plan = routeChangedFiles(routing.files);
+  return (
+    plan.shouldReview === routing.shouldReview &&
+    plan.review_status === routing.review_status &&
+    Array.isArray(routing.routes) &&
+    plan.routes.length === routing.routes.length &&
+    plan.routes.every((route, index) => route === routing.routes[index])
+  );
+}
+
+function observedTarget({ route, observed }, baseUrl) {
+  try {
+    const { statusCode, finalUrl, runtimeFailures } = observed;
+    if (!Number.isInteger(statusCode) || !Array.isArray(runtimeFailures))
+      return false;
+    assertCaptureResponse(route, {
+      status: () => statusCode,
+      ok: () => statusCode >= 200 && statusCode < 300,
+    });
+    // Recheck the final record. A page error can arrive during the screenshot.
+    if (
+      blockingCaptureRuntimeFailures(runtimeFailures, { route, baseUrl }).length
+    )
+      return false;
+    const actual = new URL(finalUrl);
+    // Storybook runs on a separate origin and verifies the exact story id.
+    if (captureStoryId(route)) return actual.pathname + actual.search === route;
+    if (WAITLIST_CAPTURE_ROUTES.some(([, path]) => path === route))
+      return actual.href === new URL('/claim?plan=pro', baseUrl).href;
+    const expected = new URL(route, baseUrl);
+    return (
+      actual.origin === expected.origin &&
+      actual.pathname === expected.pathname &&
+      (!expected.search || actual.search === expected.search)
+    );
+  } catch {
+    return false;
+  }
+}
+
+// The plan comes from the routing job. A partial capture cannot narrow it
+// by dropping a route or viewport from its own manifest.
+function webEvidenceErrors(artifactDir, routing) {
+  const manifest = JSON.parse(
+    readFileSync(join(artifactDir, 'manifest.json'), 'utf8')
+  );
+  const { routes, head_sha: head } = routing;
+  if (
+    !EXACT_SHA.test(head) ||
+    routing.review_status !== 'advisory' ||
+    !matchesRouting(routing)
+  )
+    return ['routing.json#plan'];
+  if (manifest?.schema !== CRITICAL_JOURNEY_CAPTURE_SCHEMA)
+    return ['manifest.json#schema'];
+  if (manifest.sourceSha !== head) return ['manifest.json#sourceSha'];
+  if (
+    manifest.artifact?.revision !== head ||
+    manifest.artifact.kind !== 'exact-source-head-local-production-build'
+  )
+    return ['manifest.json#artifact'];
+  if (manifest.fixture?.revision !== head || manifest.fixture.mutable !== false)
+    return ['manifest.json#fixture'];
+  for (const name of REQUIRED_CAPTURE_VIEWPORTS) {
+    const viewport = manifest.viewports?.[name];
+    const browser = manifest.browser?.viewports?.[name];
+    if (
+      !viewport ||
+      viewport.width !== browser?.width ||
+      viewport.height !== browser?.height
+    )
+      return ['manifest.json#viewports'];
+  }
+  const capturedRoutes = new Set(
+    Array.isArray(manifest.routes) ? manifest.routes : []
+  );
+  if (
+    !routes.length ||
+    capturedRoutes.size !== routes.length ||
+    manifest.routes.length !== routes.length ||
+    !routes.every(route => capturedRoutes.has(route))
+  )
+    return ['manifest.json#routes'];
+
+  // Keep raw capture errors and page contents out of the public check output.
+  const validation = validateCaptureManifest(manifest, {
+    routes,
+    viewportNames: REQUIRED_CAPTURE_VIEWPORTS,
+  });
+  if (!validation.ok) return ['manifest.json#captures'];
+
+  const missing = [];
+  for (const capture of manifest.captures) {
+    const { artifactPath, outputPath } = buildCaptureArtifactPaths({
+      outDir: artifactDir,
+      route: capture.route,
+      viewportName: capture.viewport,
+    });
+    if (
+      capture.assertion?.preserved !== true ||
+      !capture.assertion.id?.startsWith('route-render:') ||
+      capture.observed?.coverage !== 'captured' ||
+      !observedTarget(capture, manifest.artifact.baseUrl)
+    )
+      missing.push(`manifest.json#assertion:${artifactPath}`);
+    if (
+      capture.path !== artifactPath ||
+      capture.evidence?.screenshot !== artifactPath ||
+      !hasWebScreenshot(outputPath, manifest.viewports?.[capture.viewport])
+    )
+      missing.push(artifactPath);
+  }
+  return missing;
+}
 
 /**
  * JOV-5459: Visual ENOENT is FAIL, not advisory.
@@ -50,14 +212,13 @@ export function evaluateVisualEvidence({
 
   const missingEvidence = [];
   const routingPath = join(artifactDir, 'routing.json');
-  const manifestPath = join(artifactDir, 'manifest.json');
   const bindHead = expectedHeadSha !== undefined;
   if (bindHead && !EXACT_SHA.test(String(expectedHeadSha))) {
     missingEvidence.push('expected-head-sha');
   }
 
   let shouldReview = false;
-  let requiresWebManifest = false;
+  let webPlan;
   let nativeCaptures;
   let nativeSourceSha;
   if (!existsSync(routingPath)) {
@@ -65,10 +226,20 @@ export function evaluateVisualEvidence({
   } else {
     try {
       const routing = JSON.parse(readFileSync(routingPath, 'utf8'));
-      shouldReview = Boolean(routing.shouldReview);
+      shouldReview = routing.shouldReview === true;
+      if (
+        typeof routing.shouldReview !== 'boolean' ||
+        (!shouldReview &&
+          (routing.nativeScreens?.length || !matchesRouting(routing))) ||
+        (routing.nativeScreens?.length &&
+          routing.files &&
+          !routing.routes?.length &&
+          !matchesRouting(routing))
+      )
+        missingEvidence.push('routing.json#shouldReview');
       const nativeScreens = routing.nativeScreens ?? [];
-      requiresWebManifest =
-        shouldReview && (!nativeScreens.length || routing.routes?.length > 0);
+      if (shouldReview && (!nativeScreens.length || routing.routes?.length > 0))
+        webPlan = routing;
       if (nativeScreens.length) {
         const directory = join(artifactDir, 'ios');
         try {
@@ -130,8 +301,16 @@ export function evaluateVisualEvidence({
     }
   }
 
-  if (requiresWebManifest && !existsSync(manifestPath)) {
-    missingEvidence.push('manifest.json');
+  if (webPlan && !missingEvidence.length) {
+    for (const stage of ['build', 'server', 'capture']) {
+      if (stages[stage] !== 'success' && !failedStages.includes(stage))
+        failedStages.push(stage);
+    }
+    try {
+      missingEvidence.push(...webEvidenceErrors(artifactDir, webPlan));
+    } catch {
+      missingEvidence.push('manifest.json');
+    }
   }
 
   const ok = failedStages.length === 0 && missingEvidence.length === 0;

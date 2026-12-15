@@ -1,5 +1,9 @@
 import { hasLaunchCaptureState } from './pr-visual-capture-launch.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+import {
+  LINKS_CAPTURE_ROUTE,
+  LINKS_CAPTURE_SELECTED_TITLE,
+} from './pr-visual-links-capture.mjs';
 import { hasPeopleCaptureState } from './pr-visual-people-capture.mjs';
 import { captureStoryId } from './pr-visual-story-capture.mjs';
 
@@ -64,6 +68,12 @@ export function validateCaptureManifest(manifest, expected = {}) {
           !String(capture.observed?.selectedContact ?? '').trim())
       )
         failures.push(`missing selected Contacts detail ${key}`);
+      if (
+        route === LINKS_CAPTURE_ROUTE &&
+        (capture.observed?.state !== 'links-inspector-tabs' ||
+          capture.observed?.selectedLink !== LINKS_CAPTURE_SELECTED_TITLE)
+      )
+        failures.push(`missing selected Links inspector ${key}`);
       const storyId = captureStoryId(route);
       if (storyId && capture.observed?.storyId !== storyId)
         failures.push(`missing observed story ${key}`);

@@ -37,6 +37,13 @@ import {
   selectLatestFailingSonarCheck,
 } from '../sonar-check-selection.mjs';
 
+import {
+  invalidWebCaptures,
+  routingFixture,
+  validWebCaptures,
+  visualGateFixture,
+} from './pr-visual-evidence-fixture.mjs';
+
 describe('bounded PR visual review contract', () => {
   it('classifies unavailable evidence and model output as successful advisory states', () => {
     expect(classifyReviewOutcome({ shouldReview: false })).toBe('skipped');
@@ -668,63 +675,57 @@ describe('fail-closed visual evidence gate (JOV-5459)', () => {
     }
   });
 
-  it('fails on any failed capture stage and passes complete or skipped evidence', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'visual-gate-'));
-    try {
-      await writeFile(
-        join(dir, 'routing.json'),
-        JSON.stringify({ shouldReview: true })
-      );
-      await writeFile(join(dir, 'manifest.json'), JSON.stringify([]));
-
-      const failed = evaluateVisualEvidence({
-        artifactDir: dir,
-        stages: { build: 'success', server: 'failure', capture: 'skipped' },
-      });
-      expect(failed.ok).toBe(false);
-      expect(failed.failedStages).toEqual(['server']);
-
-      const complete = evaluateVisualEvidence({
-        artifactDir: dir,
-        stages: { build: 'success', server: 'success', capture: 'success' },
-      });
-      expect(complete.ok).toBe(true);
-      expect(complete.status).toBe('completed');
-
-      await writeFile(
-        join(dir, 'routing.json'),
-        JSON.stringify({ shouldReview: false })
-      );
-      const skipped = evaluateVisualEvidence({
-        artifactDir: dir,
-        stages: { build: 'skipped', server: 'skipped', capture: 'skipped' },
-      });
-      expect(skipped.ok).toBe(true);
-      expect(skipped.status).toBe('skipped');
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+  it('accepts both real capture targets and rejects an empty manifest', () => {
+    const { verify } = visualGateFixture();
+    expect(verify()).toMatchObject({ ok: true, status: 'completed' });
+    expect(verify([])).toMatchObject({ ok: false, status: 'unavailable' });
   });
 
-  it('treats a cancelled capture stage as failure, not success (fail-closed)', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'visual-gate-'));
-    try {
-      await writeFile(
-        join(dir, 'routing.json'),
-        JSON.stringify({ shouldReview: true })
-      );
-      await writeFile(join(dir, 'manifest.json'), JSON.stringify([]));
+  it.each([
+    ['server', 'failure'],
+    ['capture', 'cancelled'],
+    ['capture', 'skipped'],
+    ['build', 'superseded'],
+    ['server', undefined],
+  ])('rejects required %s stage with outcome %s', (stage, result) => {
+    const { stages, verify } = visualGateFixture();
+    stages[stage] = result;
+    expect(verify()).toMatchObject({
+      ok: false,
+      status: 'unavailable',
+      failedStages: [stage],
+    });
+  });
 
-      const cancelled = evaluateVisualEvidence({
-        artifactDir: dir,
-        stages: { build: 'success', server: 'success', capture: 'cancelled' },
+  it.each(invalidWebCaptures)(
+    'rejects invalid %s evidence despite a green job',
+    (_, change, file) => {
+      const input = visualGateFixture(file);
+      change(input.manifest, input);
+      expect(input.verify()).toMatchObject({
+        ok: false,
+        status: 'unavailable',
       });
-      expect(cancelled.ok).toBe(false);
-      expect(cancelled.status).toBe('unavailable');
-      expect(cancelled.failedStages).toEqual(['capture']);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
     }
+  );
+
+  it.each(validWebCaptures)(
+    'accepts %s evidence from a complete capture',
+    (_, change, file) => {
+      const fixture = visualGateFixture(file);
+      change(fixture.manifest);
+      expect(fixture.verify()).toMatchObject({ ok: true, status: 'completed' });
+    }
+  );
+
+  it('rejects missing pixels and unavailable routing independently', async () => {
+    const { artifactDir, manifest, routing, verify } = visualGateFixture();
+    routing.merge_base_available = false;
+    expect(verify().ok).toBe(false);
+    routing.merge_base_available = true;
+    expect(verify().ok).toBe(true);
+    await rm(join(artifactDir, manifest.captures[1].path));
+    expect(verify().ok).toBe(false);
   });
 
   it('exits non-zero from the CLI on missing evidence and records the outcome file', async () => {
@@ -732,9 +733,8 @@ describe('fail-closed visual evidence gate (JOV-5459)', () => {
     try {
       const artifactDir = join(dir, 'pr-visual-artifacts');
       const gateScript = fileURLToPath(
-        new URL(
-          '../../../.github/scripts/pr-visual-evidence-gate.mjs',
-          import.meta.url
+        import.meta.resolve(
+          '../../../.github/scripts/pr-visual-evidence-gate.mjs'
         )
       );
       const headSha = 'a'.repeat(40);
@@ -761,7 +761,7 @@ describe('fail-closed visual evidence gate (JOV-5459)', () => {
 
       await writeFile(
         join(artifactDir, 'routing.json'),
-        JSON.stringify({ shouldReview: false, head_sha: headSha })
+        JSON.stringify(routingFixture(headSha))
       );
       const failedStage = run({ BUILD_OUTCOME: 'failure' });
       expect(failedStage.status).toBe(1);
@@ -803,7 +803,7 @@ describe('fail-closed visual evidence gate (JOV-5459)', () => {
     try {
       await writeFile(
         join(dir, 'routing.json'),
-        JSON.stringify({ shouldReview: false, head_sha: headSha })
+        JSON.stringify(routingFixture(headSha))
       );
       expect(
         evaluateVisualEvidence({
@@ -831,7 +831,7 @@ describe('fail-closed visual evidence gate (JOV-5459)', () => {
 
       await writeFile(
         join(dir, 'routing.json'),
-        JSON.stringify({ shouldReview: false })
+        JSON.stringify(routingFixture())
       );
       expect(
         evaluateVisualEvidence({
