@@ -26,11 +26,11 @@ export function attachElsewhereRoute(
   stemsHref: string | undefined
 ): { readonly label: string; readonly href: string } | null {
   if (kind === 'video') {
-    return { label: 'Open Videos', href: buildLibraryViewRoute('videos') };
+    return { label: 'Show Videos', href: buildLibraryViewRoute('videos') };
   }
   if (kind === 'document') {
     return {
-      label: 'Open Documents',
+      label: 'Show Documents',
       href: buildLibraryViewRoute('documents'),
     };
   }

@@ -78,6 +78,16 @@ describe('ProfileCompletionRedirect', () => {
     });
     expect(mocks.replace).not.toHaveBeenCalled();
   });
+  it('keeps the admitted owner of a finished explicitly private page in the dashboard', () => {
+    mount({
+      selectedProfile: {
+        ...COMPLETE_PROFILE,
+        isPublic: false,
+        ownerPublicationChoice: false,
+      },
+    });
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
 
   it('never redirects while the dashboard read failed, which would loop', async () => {
     const { container } = mount({

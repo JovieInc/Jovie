@@ -37,6 +37,7 @@ fi
 # skip ONLY when the caller opted in AND every pushed ref is under refs/preflight/.
 # Any real branch/tag in the same push falls through to the full gate.
 if [ "${JOVIE_PREFLIGHT_SCRATCH_PUSH:-}" = "1" ]; then
+  if [ -z "$push_refs" ]; then exit 0; fi
   scratch_only=1
   while read -r _lref _lsha rref _rsha; do
     case "$rref" in refs/preflight/*) ;; *) scratch_only=0 ;; esac
@@ -45,6 +46,21 @@ $push_refs
 EOF
   if [ "$scratch_only" = "1" ]; then exit 0; fi
 fi
+
+# Defensive recursion budget (JOV-17184): nested scratch-only pushes exit above;
+# any other re-entry into pre-push fails closed instead of recursing until OOM.
+pre_push_depth="${JOVIE_PRE_PUSH_DEPTH:-0}"
+case "$pre_push_depth" in
+  ''|*[!0-9]*)
+    echo "[pre-push] FAIL: invalid JOVIE_PRE_PUSH_DEPTH='$pre_push_depth'; refusing recursive hook entry." >&2
+    exit 1
+    ;;
+esac
+if [ "$pre_push_depth" -ge 1 ]; then
+  echo "[pre-push] FAIL: recursive pre-push hook invocation blocked (depth=$pre_push_depth)." >&2
+  exit 1
+fi
+export JOVIE_PRE_PUSH_DEPTH="$((pre_push_depth + 1))"
 
 # NOTE: git holds the ssh receive-pack connection open across this hook.
 # GitHub kills it after ~10 idle minutes, and a long gate then surfaces as
@@ -63,6 +79,17 @@ case "${JOVIE_PUSH_PHASE:-publication}" in
     exit 2
     ;;
 esac
+
+if [ -f scripts/eyes/check.mjs ]; then
+  while read -r _local_ref local_sha remote_ref _remote_sha; do
+    case "$local_sha" in ""|0000000000000000000000000000000000000000) continue ;; esac
+    case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+    node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/eyes/check.mjs --advisory --head "$local_sha" ||
+      echo "eyes: advisory receipt check failed; push continues." >&2
+  done <<EOF
+$push_refs
+EOF
+fi
 
 # Advisory local AI review (Sentry Warden): reports findings, never blocks.
 bash scripts/hooks/warden-local-review.sh branch

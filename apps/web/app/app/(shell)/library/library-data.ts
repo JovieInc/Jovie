@@ -25,6 +25,7 @@ import {
 } from '@/lib/library/profile-visibility';
 import type { LibraryRelationshipView } from '@/lib/library/track-drawer-types';
 import type { LibraryMerchCard } from '@/lib/merch/types';
+import { capitalizeFirst } from '@/lib/utils/string-utils';
 import type { PublicVideoListItem } from '@/lib/youtube-library/queries';
 import { hashLibraryWaveformSeed } from './library-waveform-peaks';
 
@@ -394,11 +395,12 @@ function youtubeCatalogType(
 export function buildLibraryDocumentAssets(
   documents: readonly CreatorDocumentListItem[],
   artistName: string,
-  approvalStatusByAssetId?: ReadonlyMap<string, LibraryApprovalStatus>,
-  profileVisibilityByAssetId?: ReadonlyMap<string, LibraryProfileVisibility>
+  approvals?: ReadonlyMap<string, LibraryApprovalStatus>,
+  visibility?: ReadonlyMap<string, LibraryProfileVisibility>
 ): LibraryReleaseAsset[] {
   return documents.map(document => {
     const assetId = `document-${document.id}`;
+    const href = `/app/library?document=${encodeURIComponent(document.id)}`;
     const asset: LibraryReleaseAsset = {
       itemKind: 'document',
       catalogType: 'document',
@@ -409,7 +411,7 @@ export function buildLibraryDocumentAssets(
       previewUrl: null,
       videoUrl: null,
       waveformSeed: hashLibraryWaveformSeed(assetId),
-      smartLinkPath: `/app/library?document=${encodeURIComponent(document.id)}`,
+      smartLinkPath: href,
       releaseDate: document.updatedAt,
       releaseType: 'single',
       status:
@@ -418,14 +420,8 @@ export function buildLibraryDocumentAssets(
           : document.stage === 'private_draft'
             ? 'draft'
             : 'scheduled',
-      approvalStatus: resolveLibraryApprovalStatus(
-        assetId,
-        approvalStatusByAssetId
-      ),
-      profileVisibility: resolveLibraryProfileVisibility(
-        assetId,
-        profileVisibilityByAssetId
-      ),
+      approvalStatus: resolveLibraryApprovalStatus(assetId, approvals),
+      profileVisibility: resolveLibraryProfileVisibility(assetId, visibility),
       lifecycleStatus: 'active',
       trackCount: 0,
       providerCount: 0,
@@ -443,9 +439,9 @@ export function buildLibraryDocumentAssets(
       primaryIsrc: null,
       distributor: null,
       totalDurationMs: null,
-      itemStatusLabel: document.kind === 'idea' ? 'Idea' : 'Document',
-      primaryActionLabel: 'Open Document',
-      primaryActionHref: `/app/library?document=${encodeURIComponent(document.id)}`,
+      itemStatusLabel: capitalizeFirst(document.kind),
+      primaryActionLabel: 'Edit',
+      primaryActionHref: href,
       description: document.plainText,
       updatedAt: document.updatedAt,
       documentStage: document.stage,

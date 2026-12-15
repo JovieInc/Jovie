@@ -30,8 +30,6 @@ import { WEB_TEST_TYPECHECK_HEAP_MB } from './web-test-selectors.mjs';
 export const RUNNER_MEMORY_MB = 16 * 1024;
 /** Kernel, turbo, pnpm and node_modules metadata outside the V8 heaps. */
 export const RUNNER_MEMORY_RESERVE_MB = 2 * 1024;
-/** Ceiling used when apps/web/package.json cannot be read. */
-export const DEFAULT_TYPECHECK_HEAP_MB = 8 * 1024;
 
 const LANE_SCRIPTS = Object.freeze({
   web: 'typecheck',
@@ -39,11 +37,12 @@ const LANE_SCRIPTS = Object.freeze({
   stories: 'typecheck:stories',
 });
 
-const heapOf = script =>
-  Number(
-    /--max-old-space-size=(\d+)/.exec(String(script ?? ''))?.[1] ??
-      DEFAULT_TYPECHECK_HEAP_MB
+const heapOf = script => {
+  const mb = Number(
+    /--max-old-space-size=(\d+)(?=\s|$)/.exec(String(script ?? ''))?.[1]
   );
+  return Number.isSafeInteger(mb) && mb > 0 ? mb : Infinity;
+};
 
 /**
  * Declared heap ceilings per typecheck lane, read from the package.json the
@@ -53,12 +52,13 @@ const heapOf = script =>
 export function typecheckHeapCeilingsMb() {
   let scripts = {};
   try {
-    scripts = JSON.parse(
-      readFileSync(
-        join(import.meta.dirname, '..', '..', 'apps', 'web', 'package.json'),
-        'utf8'
-      )
-    ).scripts;
+    scripts =
+      JSON.parse(
+        readFileSync(
+          join(import.meta.dirname, '..', '..', 'apps', 'web', 'package.json'),
+          'utf8'
+        )
+      ).scripts ?? {};
   } catch {
     scripts = {};
   }
@@ -74,10 +74,7 @@ export function typecheckHeapCeilingsMb() {
 
 /** @param {Record<string, number>} [ceilingsMb] */
 export function typecheckHeapTotalMb(ceilingsMb = typecheckHeapCeilingsMb()) {
-  return Object.values(ceilingsMb).reduce(
-    (sum, ceiling) => sum + (Number(ceiling) || 0),
-    0
-  );
+  return Object.values(ceilingsMb).reduce((sum, ceiling) => sum + ceiling, 0);
 }
 
 /**
@@ -98,8 +95,8 @@ export function overlapFitsRunnerMemory(
  * @param {NodeJS.ProcessEnv} [env]
  */
 export function runnerMemoryBudgetMb(env = process.env) {
-  const declared = Number.parseInt(env.CI_FAST_TYPECHECK_MEMORY_MB ?? '', 10);
-  if (!Number.isInteger(declared) || declared < RUNNER_MEMORY_RESERVE_MB)
+  const declared = Number(env.CI_FAST_TYPECHECK_MEMORY_MB);
+  if (!Number.isSafeInteger(declared) || declared < RUNNER_MEMORY_RESERVE_MB)
     return RUNNER_MEMORY_MB - RUNNER_MEMORY_RESERVE_MB;
   return declared - RUNNER_MEMORY_RESERVE_MB;
 }
@@ -129,11 +126,14 @@ export function typecheckOverlapReason(
 ) {
   const total = typecheckHeapTotalMb(ceilingsMb);
   const budget = runnerMemoryBudgetMb(env);
+  if (!Number.isFinite(total)) {
+    return 'serial (one or more typecheck heap ceilings are unknown)';
+  }
   if (shouldOverlapTypecheckLanes(env, ceilingsMb)) {
     return `overlapped (declared heaps ${total} MB within the ${budget} MB budget)`;
   }
   if (env.CI_FAST_TYPECHECK_OVERLAP === 'true') {
     return `serial (CI_FAST_TYPECHECK_OVERLAP=true refused: declared heaps ${total} MB exceed the ${budget} MB budget)`;
   }
-  return `serial (declared heaps ${total} MB exceed the ${budget} MB budget; set CI_FAST_TYPECHECK_OVERLAP=true only with ceilings that fit)`;
+  return `serial (overlap not requested; declared heaps ${total} MB, runner budget ${budget} MB)`;
 }

@@ -23,6 +23,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  existsSync,
   lstatSync,
   readFileSync,
   readlinkSync,
@@ -53,6 +54,33 @@ const EXTENSIONS = [
 ];
 const SHARED_SEED =
   /^(?:[^/]+|patches\/.*|apps\/web\/\.storybook\/(?:main\.ts|preview\.tsx|preview-head\.html|[^/]*\.css)|apps\/web\/app\/globals\.css|apps\/web\/styles\/.*|.*\/package\.json|.*\/tsconfig[^/]*\.json|.*\/(?:tailwind|postcss|vite)\.config\.[^/]+)$/;
+const TOOLING_SCRIPT = /^(?:invariants:|agent-context:|eyes:|ci:control:)/;
+const INSTALL_HOOK =
+  /^(?:preinstall|install|postinstall|prepublish|preprepare|prepare|postprepare|pnpm:devPreinstall|dependencies)$/;
+const CI_PREPARE =
+  'if [ -n "${VERCEL:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then exit 0; fi; if [ -e .git ] && [ -f scripts/hooks/configure-git-hooks.sh ]; then bash scripts/hooks/configure-git-hooks.sh; fi';
+
+function rootManifestProjection(root, data) {
+  const manifest = JSON.parse(data.toString());
+  const scripts = Object.entries(manifest.scripts ?? {});
+  if (
+    scripts.some(
+      ([name, command]) =>
+        INSTALL_HOOK.test(name) &&
+        (name !== 'prepare' || command !== CI_PREPARE)
+    )
+  )
+    return data;
+  const workflow = posix.join(root, '.github/workflows/visual-a11y.yml');
+  if (!existsSync(workflow)) return data;
+  const producer = readFileSync(workflow, 'utf8');
+  manifest.scripts = Object.fromEntries(
+    scripts.filter(
+      ([name]) => !TOOLING_SCRIPT.test(name) || producer.includes(name)
+    )
+  );
+  return Buffer.from(JSON.stringify(manifest));
+}
 const IMPORT_RES = [
   /\b(?:import|export)\s[^'"`;]*?\bfrom\s*(['"`])([^'"`\n]+)\1/g,
   /^\s*import\s*(['"])([^'"\n]+)\1/gm,
@@ -194,8 +222,10 @@ export function buildRenderGraph(root) {
   const storybookAliases = readStorybookAliases(root);
   const hashes = new Map(),
     edges = new Map();
-  const fileHash = path => {
-    if (hashes.has(path)) return hashes.get(path);
+  const fileHash = (path, projectRoot) => {
+    const projected = projectRoot && path === 'package.json';
+    const key = projected ? `${path}\0storybook` : path;
+    if (hashes.has(key)) return hashes.get(key);
     const absolute = posix.join(root, path),
       entry = lstatSync(absolute);
     let target = '';
@@ -206,12 +236,13 @@ export function buildRenderGraph(root) {
         throw new Error(`unsafe render symlink: ${path}`);
     } else if (!entry.isFile())
       throw new Error(`non-file render input: ${path}`);
-    const data = readFileSync(absolute);
+    const raw = readFileSync(absolute);
+    const data = projected && !target ? rootManifestProjection(root, raw) : raw;
     const digest = createHash('sha256')
       .update(`${path}\0${target}\0${data.length}\0`)
       .update(data)
       .digest('hex');
-    hashes.set(path, digest);
+    hashes.set(key, digest);
     return digest;
   };
   const resolveFile = base => {
@@ -306,9 +337,10 @@ export function buildRenderGraph(root) {
     }
     return { files: [...seen].sort(), unresolved };
   };
-  const digestOf = (label, files) => {
+  const digestOf = (label, files, projectRoot = false) => {
     const hash = createHash('sha256').update(label);
-    for (const path of files) hash.update(`${path}\0${fileHash(path)}\0`);
+    for (const path of files)
+      hash.update(`${path}\0${fileHash(path, projectRoot)}\0`);
     return hash.digest('hex');
   };
   return { root, all, inputs, closure, digestOf, depsOf };
@@ -356,7 +388,9 @@ export function componentRenderBindings(
     const paths = [...new Set(componentPaths)].sort();
     const graph = buildRenderGraph(root);
     const shared = graph.closure(
-      [...graph.inputs].filter(path => SHARED_SEED.test(path))
+      [...graph.inputs].filter(
+        path => path !== 'package.json' && SHARED_SEED.test(path)
+      )
     );
     if (shared.unresolved.length)
       throw new Error(
@@ -371,12 +405,14 @@ export function componentRenderBindings(
     const sharedFiles = [
       ...new Set([
         ...shared.files,
+        ...(graph.inputs.has('package.json') ? ['package.json'] : []),
         ...[...graph.inputs].filter(path => PRODUCER_INPUTS.has(path)),
       ]),
     ].sort();
     const sharedDigest = graph.digestOf(
       `${RENDER_INPUT_SCHEMA_V2}\0shared\0${JSON.stringify(profile)}\0`,
-      sharedFiles
+      sharedFiles,
+      !shared.files.includes('package.json')
     );
     const sharedSet = new Set(sharedFiles);
     stats.shared = sharedFiles.length;
@@ -398,7 +434,9 @@ export function componentRenderBindings(
         if (stats.unresolved.length < 20)
           stats.unresolved.push(`${path} <- ${own.unresolved[0]}`);
       } else {
-        const files = own.files.filter(file => !sharedSet.has(file));
+        const files = own.files.filter(
+          file => file === 'package.json' || !sharedSet.has(file)
+        );
         digest = graph.digestOf(
           `${RENDER_INPUT_SCHEMA_V2}\0component\0${sharedDigest}\0`,
           files

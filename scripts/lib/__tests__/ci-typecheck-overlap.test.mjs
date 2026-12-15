@@ -57,15 +57,13 @@ it('keeps co-located web tests in the dedicated test typecheck program', () => {
 
 describe('typecheck lane overlap policy', () => {
   it('serializes every event unless the declared heaps fit the runner', () => {
-    // Declared ceilings today: 3 x 8192 MB on a 16 GB runner.
-    const declared = typecheckHeapCeilingsMb();
+    const declared = { web: 8192, tests: 8192, stories: 8192 };
     expect(shouldOverlapTypecheckLanes({}, declared)).toBe(false);
-    expect(
-      shouldOverlapTypecheckLanes(
-        { GITHUB_EVENT_NAME: 'merge_group' },
-        declared
-      )
-    ).toBe(false);
+    for (const event of ['pull_request', 'merge_group', 'workflow_dispatch']) {
+      expect(
+        shouldOverlapTypecheckLanes({ GITHUB_EVENT_NAME: event }, declared)
+      ).toBe(false);
+    }
     expect(
       shouldOverlapTypecheckLanes(
         { CI_FAST_TYPECHECK_OVERLAP: 'true' },
@@ -83,6 +81,12 @@ describe('typecheck lane overlap policy', () => {
       )
     ).toBe(true);
     expect(shouldOverlapTypecheckLanes({}, fitting)).toBe(false);
+    expect(
+      shouldOverlapTypecheckLanes(
+        { CI_FAST_TYPECHECK_OVERLAP: 'false' },
+        fitting
+      )
+    ).toBe(false);
   });
 
   it('reads the heap ceilings from the scripts the lanes run', () => {
@@ -90,20 +94,26 @@ describe('typecheck lane overlap policy', () => {
       readFileSync(resolve(REPO_ROOT, 'apps/web/package.json'), 'utf8')
     ).scripts;
     const declared = typecheckHeapCeilingsMb();
-    expect(Object.keys(declared).sort()).toEqual(['stories', 'tests', 'web']);
-    for (const script of [
-      'typecheck',
-      'typecheck:tests',
-      'typecheck:stories',
-    ]) {
-      const ceiling = Number(
-        /--max-old-space-size=(\d+)/.exec(scripts[script])[1]
-      );
-      expect(Object.values(declared)).toContain(ceiling);
-    }
+    const ceiling = name =>
+      Number(/--max-old-space-size=(\d+)/.exec(scripts[name])[1]);
+    expect(declared).toEqual({
+      web: ceiling('typecheck'),
+      tests: ceiling('typecheck:tests'),
+      stories: ceiling('typecheck:stories'),
+    });
     expect(typecheckHeapTotalMb(declared)).toBe(
       Object.values(declared).reduce((sum, mb) => sum + mb, 0)
     );
+  });
+
+  it('refuses overlap when a heap ceiling is unknown', () => {
+    const env = {
+      CI_FAST_TYPECHECK_OVERLAP: 'true',
+      CI_FAST_TYPECHECK_MEMORY_MB: '65536',
+    };
+    const ceilings = { web: 8192, tests: Infinity, stories: 8192 };
+    expect(shouldOverlapTypecheckLanes(env, ceilings)).toBe(false);
+    expect(typecheckOverlapReason(env, ceilings)).toContain('unknown');
   });
 
   it('accepts a declared runner large enough to hold the three heaps', () => {
@@ -143,51 +153,55 @@ describe('typecheck lane overlap policy', () => {
     }
   });
 
-  it('serializes typecheck lanes on pull_request Source Validation twins', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'ci-fast-serial-pr-'));
-    const binDir = join(repo, 'bin');
-    try {
-      mkdirSync(binDir);
-      // Concurrency probe: serial cannot satisfy ≥4 concurrent stubs.
-      writeFileSync(
-        join(binDir, 'pnpm'),
-        `#!/bin/sh\ntouch "$0.$$"\nfor i in 1 2 3 4 5 6 7 8 9 10; do\n  [ "$(ls "${binDir}" | wc -l)" -ge 4 ] && { echo "dir=$TYPECHECK_SINGLEFLIGHT_DIR"; exit 0; }\n  sleep 0.5\ndone\nexit 9\n`
-      );
-      chmodSync(join(binDir, 'pnpm'), 0o755);
-      const result = spawnSync(
-        process.execPath,
-        [resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs')],
-        {
-          cwd: repo,
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            CI_FAST_LANE_GROUP: 'typecheck',
-            CI_FAST_LANES_OUT: join(repo, 'out.json'),
-            CI_FAST_ONLY_STRUCTURAL: 'false',
-            GITHUB_EVENT_NAME: 'pull_request',
-            TYPECHECK_SINGLEFLIGHT_DIR: '',
-            PATH: `${binDir}:${process.env.PATH}`,
-          },
-        }
-      );
-      expect(result.status, `${result.stdout}\n${result.stderr}`).not.toBe(0);
-      const { lanes } = JSON.parse(
-        readFileSync(join(repo, 'out.json'), 'utf8')
-      );
-      // First lane alone proves serial (later stubs may see leftover touches).
-      expect(lanes[0]).toEqual(
-        expect.objectContaining({ id: 'typecheck', status: 'failure' })
-      );
-      expect(lanes.map(lane => lane.id)).toEqual([
-        'typecheck',
-        'web-tests-typecheck',
-        'web-stories-typecheck',
-      ]);
-    } finally {
-      rmSync(repo, { recursive: true, force: true });
+  it.each(['pull_request', 'merge_group'])(
+    'serializes typecheck lanes on %s',
+    event => {
+      const repo = mkdtempSync(join(tmpdir(), 'ci-fast-serial-pr-'));
+      const binDir = join(repo, 'bin');
+      try {
+        mkdirSync(binDir);
+        // Concurrency probe: serial cannot satisfy ≥4 concurrent stubs.
+        writeFileSync(
+          join(binDir, 'pnpm'),
+          `#!/bin/sh\ntouch "$0.$$"\nfor i in 1 2 3 4 5 6 7 8 9 10; do\n  [ "$(ls "${binDir}" | wc -l)" -ge 4 ] && { echo "dir=$TYPECHECK_SINGLEFLIGHT_DIR"; exit 0; }\n  sleep 0.5\ndone\nexit 9\n`
+        );
+        chmodSync(join(binDir, 'pnpm'), 0o755);
+        const result = spawnSync(
+          process.execPath,
+          [resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs')],
+          {
+            cwd: repo,
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              CI_FAST_LANE_GROUP: 'typecheck',
+              CI_FAST_LANES_OUT: join(repo, 'out.json'),
+              CI_FAST_ONLY_STRUCTURAL: 'false',
+              CI_FAST_TYPECHECK_OVERLAP: undefined,
+              GITHUB_EVENT_NAME: event,
+              TYPECHECK_SINGLEFLIGHT_DIR: '',
+              PATH: `${binDir}:${process.env.PATH}`,
+            },
+          }
+        );
+        expect(result.status, `${result.stdout}\n${result.stderr}`).not.toBe(0);
+        const { lanes } = JSON.parse(
+          readFileSync(join(repo, 'out.json'), 'utf8')
+        );
+        // First lane alone proves serial (later stubs may see leftover touches).
+        expect(lanes[0]).toEqual(
+          expect.objectContaining({ id: 'typecheck', status: 'failure' })
+        );
+        expect(lanes.map(lane => lane.id)).toEqual([
+          'typecheck',
+          'web-tests-typecheck',
+          'web-stories-typecheck',
+        ]);
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
     }
-  });
+  );
 });
 
 describe('lane process reporting', () => {

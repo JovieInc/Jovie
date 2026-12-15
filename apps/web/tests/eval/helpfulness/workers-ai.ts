@@ -2,8 +2,9 @@
  * Cloudflare Workers AI client for the helpfulness eval, through the shared
  * API client layer (.claude/rules/external-apis.md).
  *
- * Workers AI runs on Cloudflare startup credits, not AI Gateway cash, so eval
- * turns and judges never draw the Gateway balance (cost guard 2026-10-28).
+ * Workers AI bills the account's payment method, not the AI Gateway balance, so
+ * eval turns and judges never draw the Gateway balance (cost guard 2026-10-28).
+ * Startup credits stopped covering Workers AI on 2026-12-01.
  * It hosts the production chat model (zai glm-5.3), so the subject is the
  * same model artists talk to.
  *

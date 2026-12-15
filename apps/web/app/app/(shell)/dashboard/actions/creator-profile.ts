@@ -13,6 +13,7 @@ import { unstable_noStore as noStore } from 'next/cache';
 import { attachFirstTouchReceipt } from '@/lib/acquisition/activation-receipt';
 import { appUserIdFilter } from '@/lib/auth/app-user-id';
 import { getCachedAuth } from '@/lib/auth/cached';
+import { currentProfileOwnerPredicate } from '@/lib/auth/profile-access';
 import { withDbSession } from '@/lib/auth/session';
 import { invalidateProfileCache } from '@/lib/cache/profile';
 import { db } from '@/lib/db';
@@ -64,9 +65,16 @@ export async function updateCreatorProfile(
   noStore();
 
   try {
-    const { userId } = await getCachedAuth();
+    const visibilityWrite = updates.isPublic !== undefined;
+    const { userId, actorUserId } = await getCachedAuth(
+      visibilityWrite ? { session: 'fresh' } : undefined
+    );
 
-    if (!userId) {
+    if (
+      !userId ||
+      (visibilityWrite &&
+        (actorUserId || typeof updates.isPublic !== 'boolean'))
+    ) {
       throw new Error('Unauthorized');
     }
 
@@ -86,13 +94,25 @@ export async function updateCreatorProfile(
       const [updatedProfile] = await db
         .update(creatorProfiles)
         .set({
-          ...updates,
+          marketingOptOut: updates.marketingOptOut,
+          displayName: updates.displayName,
+          bio: updates.bio,
+          avatarUrl: updates.avatarUrl,
+          onboardingCompletedAt: updates.onboardingCompletedAt,
+          username: updates.username,
+          usernameNormalized: updates.usernameNormalized,
+          isPublic: updates.isPublic,
+          ownerPublicationChoice:
+            typeof updates.isPublic === 'boolean'
+              ? updates.isPublic
+              : undefined,
           updatedAt: new Date(),
         })
         .where(
           and(
             eq(creatorProfiles.id, profileId),
-            eq(creatorProfiles.userId, user.id)
+            eq(creatorProfiles.userId, user.id),
+            visibilityWrite ? currentProfileOwnerPredicate(user.id) : undefined
           )
         )
         .returning();
@@ -102,7 +122,11 @@ export async function updateCreatorProfile(
       }
 
       // Use centralized cache invalidation
-      await invalidateProfileCache(updatedProfile.usernameNormalized);
+      await invalidateProfileCache(
+        updatedProfile.usernameNormalized,
+        undefined,
+        { privacyChanged: typeof updates.isPublic === 'boolean' }
+      );
 
       return updatedProfile;
     });

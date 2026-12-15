@@ -96,19 +96,16 @@ describe('claim verification persistence', () => {
     mocks.state.lockedRows = null;
     mocks.isSpotifyAvailable.mockReturnValue(true);
   });
-
   it('uses a stored follower count before asking Spotify', async () => {
     mocks.state.selectRows = [[{ followers: 120_000, name: 'Famous' }]];
     await expect(getClaimVerificationReach('famous')).resolves.toBe(120_000);
     expect(mocks.getArtist).not.toHaveBeenCalled();
   });
-
   it('falls back to Spotify and lets low-reach artists through', async () => {
     mocks.state.selectRows = [[]];
     mocks.getArtist.mockResolvedValue({ followerCount: 900, name: 'Indie' });
     await expect(getClaimVerificationReach('indie')).resolves.toBeNull();
   });
-
   it('fails closed when Spotify is asked and does not answer', async () => {
     mocks.state.selectRows = [[]];
     mocks.getArtist.mockRejectedValue(new Error('403'));
@@ -116,14 +113,12 @@ describe('claim verification persistence', () => {
       UNKNOWN_CLAIM_REACH
     );
   });
-
   it('keeps the self-serve path when Spotify is not configured', async () => {
     mocks.state.selectRows = [[]];
     mocks.isSpotifyAvailable.mockReturnValue(false);
     await expect(getClaimVerificationReach('x')).resolves.toBeNull();
     expect(mocks.getArtist).not.toHaveBeenCalled();
   });
-
   it('holds a claim with unknown reach, files no card and queues the recheck', async () => {
     mocks.state.selectRows = [[{ settings: { keep: true }, handle: 'h' }]];
     const record = await requestClaimVerification({
@@ -149,7 +144,6 @@ describe('claim verification persistence', () => {
     expect(mocks.recordStage).not.toHaveBeenCalled();
     expect(mocks.queueRecheck).toHaveBeenCalledWith('p1', 'unknown-artist');
   });
-
   it('re-queues the recheck for a held claim instead of filing a card', async () => {
     const hold = buildReachHold({
       spotifyArtistId: 'unknown-artist',
@@ -173,7 +167,6 @@ describe('claim verification persistence', () => {
     expect(mocks.fileCard).not.toHaveBeenCalled();
     expect(mocks.queueRecheck).toHaveBeenCalledWith('p1', 'unknown-artist');
   });
-
   it('stores an awaiting_payment request without touching other settings', async () => {
     mocks.state.selectRows = [[{ settings: { keep: true } }]];
     const record = await requestClaimVerification({
@@ -193,7 +186,52 @@ describe('claim verification persistence', () => {
     expect(mocks.fileCard).not.toHaveBeenCalled();
     expect(mocks.recordStage).not.toHaveBeenCalled();
   });
-
+  it('never overwrites an open request with a different artist', async () => {
+    mocks.state.selectRows = [
+      [
+        {
+          settings: { keep: true, claimVerification: awaiting },
+          handle: 'famous',
+        },
+      ],
+    ];
+    const record = await requestClaimVerification({
+      profileId: 'p1',
+      spotifyArtistId: 'intruder',
+      artistName: 'Intruder',
+      reach: 90_000,
+      paid: false,
+      now: paidAt,
+    });
+    expect(record).toEqual(awaiting);
+    expect([
+      mocks.state.updates,
+      mocks.fileCard.mock.calls,
+      mocks.recordStage.mock.calls,
+    ]).toEqual([[], [], []]);
+  });
+  it('never overwrites a paid request with a different artist', async () => {
+    const paid = buildClaimVerificationRequest({
+      spotifyArtistId: 'famous',
+      artistName: 'Famous',
+      reach: 2_400_000,
+      paid: true,
+      now: requestedAt,
+    });
+    mocks.state.selectRows = [
+      [{ settings: { claimVerification: paid }, handle: 'famous' }],
+    ];
+    const record = await requestClaimVerification({
+      profileId: 'p1',
+      spotifyArtistId: 'intruder',
+      artistName: 'Intruder',
+      reach: 90_000,
+      paid: true,
+      now: paidAt,
+    });
+    expect(record).toEqual(paid);
+    expect([mocks.state.updates, mocks.fileCard.mock.calls]).toEqual([[], []]);
+  });
   it('records payment on a reach hold without releasing it or filing a card', async () => {
     const hold = buildReachHold({
       spotifyArtistId: 'unknown-artist',
@@ -226,7 +264,6 @@ describe('claim verification persistence', () => {
     expect(mocks.fileCard).not.toHaveBeenCalled();
     expect(mocks.queueRecheck).toHaveBeenCalledWith('p1', 'unknown-artist');
   });
-
   it('persists webhook payment during a reach hold exactly once without review', async () => {
     const hold = buildReachHold({
       spotifyArtistId: 'unknown-artist',

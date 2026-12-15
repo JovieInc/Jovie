@@ -2,6 +2,7 @@
 
 import {
   buttonVariants,
+  CompositeField,
   HostDrawnInput,
   LoadingSkeleton,
   PlainButton,
@@ -493,36 +494,35 @@ export function SubscriptionSuccess({
           What should we call you?
         </p>
 
-        <SubscriptionPearlComposer
-          action={
+        <div className='subscription-name-composer'>
+          <CompositeField shape='pill' surface='none'>
+            <div className='subscription-name-field min-w-0 flex-1'>
+              <HostDrawnInput
+                ref={inputRef}
+                type='text'
+                aria-label='First Name'
+                placeholder='First name'
+                value={nameInput}
+                onChange={event => setNameInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                disabled={phase === 'saving'}
+                maxLength={100}
+                autoComplete='given-name'
+                style={noFontSynthesisStyle}
+              />
+            </div>
             <PlainButton
               onClick={() => {
                 handleSaveName();
               }}
               disabled={phase === 'saving' || !nameInput.trim()}
-              className={subscriptionPrimaryActionClassName}
+              className={cn('shrink-0', subscriptionPrimaryActionClassName)}
               style={noFontSynthesisStyle}
             >
               {phase === 'saving' ? 'Saving…' : 'Save'}
             </PlainButton>
-          }
-        >
-          <div className='subscription-name-field min-w-0 flex-1'>
-            <HostDrawnInput
-              ref={inputRef}
-              type='text'
-              aria-label='First Name'
-              placeholder='First name'
-              value={nameInput}
-              onChange={event => setNameInput(event.target.value)}
-              onKeyDown={handleKeyDown}
-              disabled={phase === 'saving'}
-              maxLength={100}
-              autoComplete='given-name'
-              style={noFontSynthesisStyle}
-            />
-          </div>
-        </SubscriptionPearlComposer>
+          </CompositeField>
+        </div>
 
         <PlainButton
           onClick={handleSkip}

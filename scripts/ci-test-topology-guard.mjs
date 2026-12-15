@@ -102,15 +102,19 @@ export function collectTopologyViolations({
   }
   if (
     /--maxWorkers=\$\(nproc\)/.test(ciYml) &&
-    ciYml.includes('Run unit tests')
+    ciYml.includes('Run unit tests') &&
+    !ciYml.includes('ci-vitest-heap.mjs')
   ) {
     errors.push(
-      'hosted unit tests must not use --maxWorkers=$(nproc) with multi-GB heaps; use scripts/ci-vitest-max-workers.mjs'
+      'hosted unit tests must not use bare --maxWorkers=$(nproc); budget workers via scripts/lib/ci-vitest-heap.mjs'
     );
   }
-  if (!ciYml.includes('ci-vitest-max-workers.mjs')) {
+  if (
+    !ciYml.includes('ci-vitest-heap.mjs') &&
+    !ciYml.includes('ci-vitest-max-workers.mjs')
+  ) {
     errors.push(
-      'ci.yml unit tests must resolve workers via scripts/ci-vitest-max-workers.mjs'
+      'ci.yml unit tests must resolve workers via scripts/lib/ci-vitest-heap.mjs (or ci-vitest-max-workers.mjs)'
     );
   }
 

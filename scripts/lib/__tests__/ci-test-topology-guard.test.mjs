@@ -18,7 +18,7 @@ test('merge-group unit tests use RAM-aware Vitest workers', () => {
   const ci = readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8');
   assert.match(
     ci,
-    /VITEST_MAX_WORKERS="\$\(node scripts\/ci-vitest-max-workers\.mjs\)"/
+    /budget=\$\(node scripts\/lib\/ci-vitest-heap\.mjs "\$\(nproc\)"\)/
   );
-  assert.match(ci, /"--maxWorkers=\$\{VITEST_MAX_WORKERS\}"/);
+  assert.match(ci, /"--maxWorkers=\$workers"/);
 });
