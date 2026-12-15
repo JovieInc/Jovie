@@ -11,18 +11,27 @@ import {
   lte,
   or,
 } from 'drizzle-orm';
-import { db } from '@/lib/db';
+import { type DbOrTransaction, db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import {
   type ApprovalQueueItemRow,
   approvalQueueEvents,
   approvalQueueItems,
 } from '@/lib/db/schema/approval-queue';
-import { APPROVAL_CONTRACT } from './contract';
+import { profileActionApprovals } from '@/lib/db/schema/profile-approvals';
+import { getProfileTeamRole } from '@/lib/team/approvals';
+import {
+  APPROVAL_CONTRACT,
+  type ApprovalDecidedVia,
+  type ApprovalDecision,
+} from './contract';
+import { profileApprovalRevision } from './profile-approval';
 import {
   type ApprovalQueueEvent,
   type ApprovalQueueIdentity,
   type ApprovalQueueStore,
+  actionEvent,
+  approvalQueueKey,
   closedEvent,
   openedEvent,
   type QueuedApproval,
@@ -88,6 +97,54 @@ function inQueue(identity: ApprovalQueueIdentity) {
   );
 }
 
+/** Share the source transaction so the profile decision and queue event commit together. */
+export async function closeProfileQueueItem(
+  tx: DbOrTransaction,
+  input: {
+    actorUserId: string;
+    approvalId: string;
+    revision: string;
+    decision: ApprovalDecision;
+    via: ApprovalDecidedVia;
+    decidedAt: Date;
+  }
+) {
+  const [row] = await tx
+    .update(approvalQueueItems)
+    .set({
+      state: 'decided',
+      decision: input.decision,
+      decidedVia: input.via,
+      decidedAt: input.decidedAt,
+      updatedAt: input.decidedAt,
+      claimedBy: null,
+      leaseExpiresAt: null,
+    })
+    .where(
+      and(
+        eq(approvalQueueItems.workspace, 'customer'),
+        eq(approvalQueueItems.recipientUserId, input.actorUserId),
+        eq(approvalQueueItems.source, 'profile-approval'),
+        eq(approvalQueueItems.sourceRef, input.approvalId),
+        eq(approvalQueueItems.revision, input.revision),
+        eq(approvalQueueItems.state, 'open')
+      )
+    )
+    .returning();
+  if (!row) return false;
+
+  const item = toQueued(row);
+  await tx
+    .insert(approvalQueueEvents)
+    .values([
+      eventRow(closedEvent(item)),
+      eventRow(
+        actionEvent(approvalQueueKey(item), item.id, item.id, input.decision)
+      ),
+    ]);
+  return true;
+}
+
 /** Postgres-backed queue store; every guarded write is one statement. */
 export const dbApprovalQueueStore: ApprovalQueueStore = {
   async get(id) {
@@ -144,6 +201,30 @@ export const dbApprovalQueueStore: ApprovalQueueStore = {
   open(item, now) {
     const at = new Date(now);
     return runAtomicDbOperation(async tx => {
+      if (item.source === 'profile-approval') {
+        // Lock in the same order as a source decision. A producer snapshot
+        // taken just before a legacy decision must never reopen that request.
+        const [approval] = await tx
+          .select()
+          .from(profileActionApprovals)
+          .where(eq(profileActionApprovals.id, item.sourceRef))
+          .for('update');
+        if (
+          !approval ||
+          approval.status !== 'pending' ||
+          approval.expiresAt <= new Date() ||
+          profileApprovalRevision(approval, item.recipientUserId) !==
+            item.revision ||
+          (
+            await getProfileTeamRole(
+              tx,
+              approval.creatorProfileId,
+              item.recipientUserId
+            )
+          ).role !== 'owner'
+        )
+          return { inserted: false, superseded: [] };
+      }
       const superseded = await tx
         .update(approvalQueueItems)
         .set({

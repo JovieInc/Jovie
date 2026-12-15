@@ -181,6 +181,11 @@ describe('CommonDropdown', () => {
 
       fireEvent.contextMenu(screen.getByTestId('collision-context-area'));
       expect(capturedContextContentProps.at(-1)?.collisionPadding).toBe(8);
+      // Below the pointer, so Radix shifts it sideways onto a phone screen.
+      expect(capturedContextContentProps.at(-1)).toMatchObject({
+        side: 'bottom',
+        align: 'start',
+      });
     });
   });
 

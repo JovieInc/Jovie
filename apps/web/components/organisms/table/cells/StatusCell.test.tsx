@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { StatusCell, type StatusCellTone } from './StatusCell';
 
 const TONE_DOT: ReadonlyArray<readonly [StatusCellTone, string]> = [
@@ -50,5 +51,14 @@ describe('StatusCell', () => {
       </StatusCell>
     );
     expect(screen.getByText('Dormant')).toHaveClass('shrink-0', 'text-2xs');
+  });
+});
+
+describe('StatusCell accessibility', () => {
+  it('has no axe violations for a quiet status row', async () => {
+    const { container } = render(
+      <StatusCell tone='positive'>Active</StatusCell>
+    );
+    await expectNoA11yViolations(container);
   });
 });

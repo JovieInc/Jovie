@@ -1,6 +1,6 @@
 # Section Registry Guide
 
-The landing-page section registry (commit `f5c0bc2d2`) is a typed catalog of every marketing-page section variant in the codebase. It powers two preview surfaces (`/exp/page-builder` and `/exp/component-checker`) and serves as the source of truth for "what sections exist, where they ship, and which are consolidation debt."
+The landing-page section registry (commit `f5c0bc2d2`) is a typed catalog of every marketing-page section variant in the codebase. It powers the `/exp/component-checker` preview and serves as the source of truth for "what sections exist, where they ship, and which are consolidation debt."
 
 Source: `apps/web/lib/sections/`. Variants live in `apps/web/lib/sections/variants/<category>.tsx`.
 
@@ -42,9 +42,8 @@ If a variant is imported by a component that is itself dormant or feature-flagge
 | `footer-cta` | Final CTA before footer. |
 | `footer` | Page footer (expanded or minimal). |
 
-## Preview surfaces
+## Preview surface
 
-- **`/exp/page-builder`** — admin-only surface for composing multiple sections into a full page. Toolbar lets you swap header, hero, body sections, footer CTA, and footer. Used to spot-check landing-page compositions before committing.
 - **`/exp/component-checker`** — admin-only surface for rendering one variant full-bleed. Arrow keys move within a category; ⌘+arrow jumps categories. Shows status, description, and component path. Use this to scan for consolidation opportunities and confirm orphaned status.
 
 ## Add a new variant

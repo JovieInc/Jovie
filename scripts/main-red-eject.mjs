@@ -42,13 +42,10 @@ import {
   readMarker,
   shouldFailOver,
   titles,
+  unmergeableObservation,
   verifyJump,
 } from './lib/main-red-eject.mjs';
-import {
-  applyFailingHeadEpisode,
-  decideFailingHead,
-  failingRequiredChecks,
-} from './lib/main-red-eject-failing-head.mjs';
+import { resolveFailingHead } from './lib/main-red-eject-failing-head.mjs';
 import {
   remediateUnrevertable,
   unattributedPlan,
@@ -307,7 +304,7 @@ function commandProbe(cmd) {
 async function queueEntries() {
   // headCommit = merge-group synthetic SHA (check-runs live here).
   // pullRequest.headRefOid = PR tip — eject-hold status + reconcile use this.
-  const q = `query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:"main"){entries(first:50){nodes{position state enqueuedAt headCommit{oid} pullRequest{number headRefOid labels(first:30){nodes{name}}}}}}}}`;
+  const q = `query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:"main"){entries(first:50){nodes{id position state enqueuedAt headCommit{oid} pullRequest{number headRefOid labels(first:30){nodes{name}}}}}}}}`;
   const [o, r] = REPO.split('/');
   const out = JSON.parse(
     await gh(
@@ -317,6 +314,7 @@ async function queueEntries() {
   );
   return (out.data.repository.mergeQueue?.entries.nodes ?? []).map(n => ({
     number: n.pullRequest.number,
+    queueEntryId: n.id,
     position: n.position,
     sha: n.headCommit?.oid ?? null,
     headRefOid: n.pullRequest.headRefOid ?? null,
@@ -358,7 +356,7 @@ function quotaDeferredError(cause) {
   });
 }
 
-async function dequeue(number) {
+async function dequeue(number, expectedHeadOid) {
   // Only dequeuePullRequest is imported on the happy path: contract tests mock
   // this module partially (main-red-eject-failing-head.test.mjs provides just
   // dequeuePullRequest), and vitest fails closed on any other export access.
@@ -369,6 +367,7 @@ async function dequeue(number) {
       backend: 'native',
       repository: REPO,
       number,
+      ...(expectedHeadOid ? { expectedHeadOid } : {}),
       ...runners,
     });
   try {
@@ -429,6 +428,8 @@ async function enqueueWithJump(number) {
       'merge-queue-green-enroll.yml',
       '-f',
       `pr_number=${number}`,
+      '-f',
+      'compounding_jump=true',
     ],
     'merge'
   );
@@ -651,38 +652,6 @@ async function mainCiGreen() {
   return latest?.status === 'completed' && latest.conclusion === 'success';
 }
 
-/** Dequeue a head whose merge group has a failed required check while main CI is green. */
-async function failingHead(head, doApply) {
-  if (!head.sha) return { failingHead: false };
-  const runs = [];
-  for (let page = 1; page <= 3; page += 1) {
-    const out = await api(
-      `repos/${REPO}/commits/${head.sha}/check-runs?per_page=100&page=${page}`,
-      'poll'
-    );
-    runs.push(...out.check_runs);
-    if (out.check_runs.length < 100) break;
-  }
-  const failing = failingRequiredChecks(runs);
-  if (!failing.length) return { failingHead: false };
-  const decision = decideFailingHead({
-    head: { ...head, position: 1 },
-    failing,
-    mainGreen: await mainCiGreen(),
-  });
-  if (!decision.dequeue || !doApply) return { failingHead: true, ...decision };
-  await dequeue(head.number);
-  // jovie-bot lane-fix-red is a merge-group hold (label_episodes.py). Eject
-  // job mints the Jovie Bot app token, so label+status are a jovie-bot episode.
-  const { labeled } = await applyFailingHeadEpisode({
-    gh,
-    repo: REPO,
-    head,
-    failing,
-  });
-  return { failingHead: true, ...decision, dequeued: true, labeled };
-}
-
 // ---- stuck head ------------------------------------------------------------
 
 export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
@@ -700,27 +669,43 @@ export async function stuckHead({ doApply = false, now = Date.now() } = {}) {
     );
   // Only an UNMERGEABLE head needs the first-sighting comment read: skip the call otherwise.
   if (head.state !== 'UNMERGEABLE')
-    return { stuck: false, metric, ...(await failingHead(head, doApply)) };
-  // First sighting is recorded on the PR (durable across runs); GitHub exposes no state-change time.
+    return {
+      stuck: false,
+      metric,
+      ...(await resolveFailingHead(head, doApply, {
+        api,
+        dequeue,
+        gh,
+        mainCiGreen,
+        queueEntries,
+        repo: REPO,
+      })),
+    };
+  // GitHub exposes no state-change time. A PR comment carries the first
+  // sighting across runs, scoped to the queue entry and source commit.
+  const { queueEntryId, headRefOid } = head;
+  if (!queueEntryId || !headRefOid)
+    return { stuck: false, reason: 'missing-queue-head-identity' };
   const comments = await api(
     `repos/${REPO}/issues/${head.number}/comments?per_page=100`,
     'poll'
   );
-  const seenMark = comments
-    .map(c => readMarker(c.body))
-    .find(m => m?.unmergeableSince);
-  const firstSeen = seenMark
-    ? { [head.number]: seenMark.unmergeableSince }
-    : {};
+  const since = unmergeableObservation(comments, head, now);
+  const firstSeen = since ? { [head.number]: since } : {};
   const verdict = detectStuckHead(entries, firstSeen, now);
   if (verdict.observe && doApply) {
+    const observation = marker({
+      queueEntryId,
+      headRefOid,
+      unmergeableSince: new Date(now).toISOString(),
+    });
     await gh([
       'api',
       '-X',
       'POST',
       `repos/${REPO}/issues/${head.number}/comments`,
       '-f',
-      `body=${marker({ unmergeableSince: new Date(now).toISOString() })}\nQueue head is UNMERGEABLE; dequeuing if it stays so for 5 minutes.`,
+      `body=${observation}\nQueue head is UNMERGEABLE; dequeuing if it stays so for 5 minutes.`,
     ]);
     return { ...verdict, recorded: true };
   }

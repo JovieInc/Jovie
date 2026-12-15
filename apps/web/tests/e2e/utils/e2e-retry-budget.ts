@@ -8,6 +8,9 @@ import fs from 'node:fs';
  */
 export const FALLBACK_CI_E2E_DEFAULT_RETRIES = 2;
 
+/** Nightly full browser matrix: one retry max so wall time stays inside shard budget. */
+export const E2E_FULL_MATRIX_CI_RETRIES = 1;
+
 /**
  * Default E2E retries come from `retryBudget.e2eDefaultRetries` in
  * apps/web/tests/quarantine.json, the same ledger the unit lanes read their
@@ -31,4 +34,15 @@ export function resolveE2eDefaultRetries({
     // Fall through to the pre-ledger CI default.
   }
   return FALLBACK_CI_E2E_DEFAULT_RETRIES;
+}
+
+export function resolveE2eFullMatrixRetries({
+  isCI,
+  isFullMatrix,
+}: {
+  readonly isCI: boolean;
+  readonly isFullMatrix: boolean;
+}): number | null {
+  if (!isCI || !isFullMatrix) return null;
+  return E2E_FULL_MATRIX_CI_RETRIES;
 }

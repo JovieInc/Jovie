@@ -1,3 +1,4 @@
+import './DesktopTitlebar.test-mocks';
 import { TooltipProvider } from '@jovie/ui';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

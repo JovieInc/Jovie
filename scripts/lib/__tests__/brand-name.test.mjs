@@ -376,7 +376,10 @@ test('bare public subdomains are checked while emails, fixture domains and URLs 
 });
 
 test('existing CLI source stays literal and adjacent named copy is still checked', () => {
-  const source = readFileSync(resolve('packages/jovie-cli/src/cli.ts'), 'utf8');
+  const source = readFileSync(
+    resolve('packages/jovie-cli/src/cli-usage.ts'),
+    'utf8'
+  );
   assert.ok(source.includes('Usage: jovie <command> [options]'));
   assert.deepEqual(scanText(source, { file: 'renamed-source.ts' }), []);
   const line = source.split('\n').length + 1;

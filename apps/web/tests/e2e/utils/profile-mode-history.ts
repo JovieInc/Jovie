@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, type Page, type TestInfo } from '@playwright/test';
-import { PROFILE_DESKTOP_SURFACE_SHIPPED } from './profile-desktop-surface';
+import { expectedPublicProfileLayout } from './profile-desktop-surface';
 
 /** The JOV-6571 four-mode contract, exercised through the real profile controls.
  *  Layout-aware (JOV-11623): at desktop widths the canonical desktop surface
@@ -27,14 +27,17 @@ export async function certifyProfileModeHistory(
   const href = (mode: string) =>
     `/${handle}?${mode === 'profile' ? '' : `mode=${mode}&`}source=${source}`;
   const desktop =
-    PROFILE_DESKTOP_SURFACE_SHIPPED &&
-    (page.viewportSize()?.width ?? 0) >= 1180;
+    expectedPublicProfileLayout(page.viewportSize()?.width ?? 0) === 'desktop';
   const surface = page.getByTestId(
     desktop ? 'profile-desktop-surface' : 'profile-compact-surface'
   );
   const nav = desktop
     ? surface.getByRole('navigation', { name: 'Profile Navigation' })
     : page.getByTestId('profile-bottom-nav');
+  // Wide destinations have hrefs, including the keyboard and modified-click
+  // behavior of links. Compact mode controls are buttons in the dock.
+  const destination = (label: string) =>
+    nav.getByRole(desktop ? 'link' : 'button', { name: label, exact: true });
   const ready = async () => {
     await expect(
       page.getByTestId(
@@ -95,9 +98,7 @@ export async function certifyProfileModeHistory(
       { timeout: 15_000 }
     );
     await expect(surface).toHaveAttribute('data-mode', mode);
-    await expect(
-      nav.getByRole('button', { name: label, exact: true })
-    ).toHaveAttribute('aria-current', 'page');
+    await expect(destination(label)).toHaveAttribute('aria-current', 'page');
     await observe(stage);
   };
   try {
@@ -110,9 +111,7 @@ export async function certifyProfileModeHistory(
       ).toBe(200);
       await ready();
       await aligned('profile', 'Home');
-      await expect(
-        nav.getByRole('button', { name: 'Events', exact: true })
-      ).toHaveCount(0);
+      await expect(destination('Events')).toHaveCount(0);
       await capture('direct-tour-hidden.png');
       stage = `direct-${entryMode}`;
     }
@@ -126,7 +125,7 @@ export async function certifyProfileModeHistory(
     const navBox = await nav.boundingBox();
     await capture(`direct-${entryMode}.png`);
     stage = 'home';
-    await nav.getByRole('button', { name: 'Home', exact: true }).click({
+    await destination('Home').click({
       noWaitAfter: true,
       timeout: 10_000,
     });
@@ -156,6 +155,8 @@ export async function certifyProfileModeHistory(
     ).toBe(200);
     await ready();
     await aligned('profile', 'Home');
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+    await capture('home-reloaded.png');
     const historyLength = await page.evaluate(() => history.length);
     stage = `back-${entryMode}`;
     await page.goBack({ waitUntil: 'domcontentloaded', timeout: 15_000 });
@@ -172,7 +173,7 @@ export async function certifyProfileModeHistory(
     ];
     for (const [mode, label] of nearby) {
       stage = `nearby-${mode}`;
-      const control = nav.getByRole('button', { name: label, exact: true });
+      const control = destination(label);
       await control.focus();
       await control.press('Enter');
       await aligned(mode, label);

@@ -1,6 +1,6 @@
 # Figma variables
 
-Figma is supporting only; Pen is the master design canvas (`DESIGN.md`). Code
+Figma is supporting only; Pen is optional design reps (`DESIGN.md`). Code
 tokens stay the source of truth. Figma variables are generated from them for
 sharing and Code Connect. Figma frames are never a gate or implementation
 reference.

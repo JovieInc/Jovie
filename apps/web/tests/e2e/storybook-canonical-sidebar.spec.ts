@@ -52,7 +52,7 @@ for (const theme of ['dark', 'light']) {
       1
     );
     await expect(nav.locator('[data-navigation-item-id="home"]')).toHaveCount(
-      0
+      1
     );
     const work = nav
       .getByRole('link', { name: 'Work', exact: true })
@@ -62,7 +62,7 @@ for (const theme of ['dark', 'light']) {
     const create = nav.getByRole('link', { name: 'Chat', exact: true });
     await expect(create).toHaveCount(1);
     await expect(create).toHaveAttribute('href', '/app/chat');
-    expect((await create.boundingBox())!.height).toBe(44);
+    expect((await create.boundingBox())!.height).toBe(row!.height);
     await create.focus();
     await expect(create).toBeFocused();
     await create.press('ArrowRight');
@@ -285,7 +285,9 @@ for (const product of [
           }
           const geometry = await page.evaluate(() => {
             const reference = document
-              .querySelector('[data-navigation-item-id] svg')!
+              .querySelector(
+                '[data-testid="ov-shell-nav"] [data-navigation-item-id] svg'
+              )!
               .getBoundingClientRect();
             return Array.from(
               document.querySelectorAll(
@@ -423,7 +425,8 @@ for (const history of ['composed-history', 'composed-empty-history']) {
       }
       await historyPanel.press('Escape');
       const box = await create.boundingBox();
-      expect(box!.height).toBe(44);
+      const work = nav.locator('[data-navigation-item-id="library"]');
+      expect(box!.height).toBe((await work.boundingBox())!.height);
       await page.screenshot({
         path: testInfo.outputPath(`${history}-${theme}-expanded.png`),
       });

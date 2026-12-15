@@ -48,13 +48,22 @@ function buildFallbackTurboArgs() {
   return [task, ...extraArgs];
 }
 
+function agentTypecheckConcurrencyArgs(taskName, args) {
+  if (taskName !== 'typecheck') return args;
+  if (process.env.CI || process.env.GITHUB_ACTIONS) return args;
+  if (args.some(a => a === '--concurrency' || a.startsWith('--concurrency=')))
+    return args;
+  return ['--concurrency=1', ...args];
+}
+
 const mergeBase = resolveMergeBase();
 const headSha = tryExec('git', ['rev-parse', 'HEAD']);
-const turboArgs = mergeBase
+let turboArgs = mergeBase
   ? mergeBase.mergeBase === headSha
     ? buildFallbackTurboArgs()
     : [task, '--affected', ...extraArgs]
   : buildFallbackTurboArgs();
+turboArgs = [task, ...agentTypecheckConcurrencyArgs(task, turboArgs.slice(1))];
 
 if (mergeBase) {
   if (mergeBase.mergeBase === headSha) {

@@ -1,5 +1,5 @@
 import { BASE_URL, getProfileUrl } from '@/constants/domains';
-import { APP_ROUTES } from '@/constants/routes';
+import { APP_ROUTES, buildReleaseTasksRoute } from '@/constants/routes';
 import type { AudienceSourceLink } from '@/lib/db/schema/analytics';
 import type { SocialLink } from '@/lib/db/schema/links';
 import type { ReleaseViewModel } from '@/lib/discography/types';
@@ -80,7 +80,7 @@ function sourceLinkEntityHref(
   link: Pick<AudienceSourceLink, 'destinationKind' | 'destinationId'>
 ): string | null {
   if (link.destinationKind === 'release' && link.destinationId) {
-    return `${APP_ROUTES.RELEASES}/${link.destinationId}`;
+    return buildReleaseTasksRoute(link.destinationId);
   }
   if (link.destinationKind === 'tour_date') {
     return APP_ROUTES.TOUR_DATES;
@@ -124,7 +124,7 @@ export function buildReleaseLinkRow(release: ReleaseViewModel): LinkRow {
     clicksLabel: '7d clicks',
     campaign: null,
     utmSummary: null,
-    entityHref: `${APP_ROUTES.RELEASES}/${release.id}`,
+    entityHref: buildReleaseTasksRoute(release.id),
     createdAt: release.releaseDate ?? null,
   };
 }

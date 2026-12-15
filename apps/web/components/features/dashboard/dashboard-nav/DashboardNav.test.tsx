@@ -38,6 +38,7 @@ describe('shell sidebar IA workspace', () => {
   it('exposes ov-shell-nav when workspace is ov', () => {
     renderDashboardNav({ renderFn: render, workspace: 'ov' });
     expect(screen.getByTestId('ov-shell-nav')).toBeInTheDocument();
+    expect(screen.getByTestId('ov-shell-nav')).toHaveClass('flex-none');
     expect(screen.queryByTestId('dashboard-nav')).not.toBeInTheDocument();
   });
 });
@@ -307,18 +308,21 @@ describe('DashboardNav route warming', () => {
   });
 });
 
-it('orders ship rail rows on the Pen rail without a sidebar Chat row', () => {
+it('keeps direct Chat access above the existing Pen rail destinations', () => {
   renderDashboardNav({
     renderFn: render,
     headerOwnsInbox: true,
     penRail: true,
   });
-  expect(screen.queryByRole('link', { name: 'Chat' })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Chat' })).toHaveAttribute(
+    'href',
+    APP_ROUTES.CHAT
+  );
   expect(
     screen
       .getAllByRole('link')
       .map(link => link.getAttribute('data-navigation-item-id'))
-  ).toEqual(['home', 'tasks', 'library', 'audience', 'presence']);
+  ).toEqual(['chat', 'home', 'tasks', 'library', 'audience', 'presence']);
   expect(screen.queryByRole('button', { name: 'Search Jovie' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import { SimpleTooltip } from '@jovie/ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
@@ -12,6 +13,7 @@ import {
   usePageComposerId,
   usePageComposerReplyPending,
 } from '@/components/organisms/o-presence/PageComposerHost';
+import { cn } from '@/lib/utils';
 import './ChatInputLeadingSlot.css';
 
 /**
@@ -66,38 +68,43 @@ function ComposerOAnchor() {
     hostId !== null && state.id === 'S3' && pageComposerId === hostId;
   const [breathing, endBreath] = useBreath(replyPending, owned);
   if (hostId === null) return null;
-  return (
+  const glyph = owned ? (
     <span
-      aria-hidden='true'
-      data-o-anchor='composer'
-      data-o-host={hostId}
-      data-o-vacant={owned ? undefined : 'true'}
-      className='flex size-7 shrink-0 items-center justify-center'
+      data-o-glyph=''
+      data-breathing={breathing ? 'true' : undefined}
+      onAnimationEnd={event => {
+        if (event.animationName === 'chat-input-o-breath') endBreath();
+      }}
+      className='chat-input-o-glyph'
     >
-      {owned ? (
+      <BrandLogo size={28} tone='muted' variant='jovie' rounded aria-hidden />
+    </span>
+  ) : null;
+  return (
+    <span className='flex size-8 shrink-0 items-center justify-center'>
+      <SimpleTooltip content='Jovie'>
+        {/* Decorative for assistive tech, so it must never be a focus stop:
+          SimpleTooltip would otherwise make this aria-hidden span tabbable. */}
         <span
-          data-o-glyph=''
-          data-breathing={breathing ? 'true' : undefined}
-          onAnimationEnd={event => {
-            if (event.animationName === 'chat-input-o-breath') endBreath();
-          }}
-          className='chat-input-o-glyph'
+          aria-hidden='true'
+          tabIndex={-1}
+          data-o-anchor='composer'
+          data-o-host={hostId}
+          data-o-vacant={owned ? undefined : 'true'}
+          className={cn(
+            'flex size-7 shrink-0 items-center justify-center',
+            !owned && 'invisible'
+          )}
         >
-          <BrandLogo
-            size='chrome'
-            tone='auto'
-            variant='jovie'
-            rounded
-            aria-hidden
-          />
+          {glyph}
         </span>
-      ) : null}
+      </SimpleTooltip>
     </span>
   );
 }
 
 interface ChatInputLeadingSlotProps {
-  /** `pill`: the hero pill, with its attach button. `field`: leads the field row. */
+  /** `pill`: the hero pill with attach. `field`: leads the field's toolbar. */
   readonly placement: 'pill' | 'field';
   readonly attach?: ReactNode;
 }

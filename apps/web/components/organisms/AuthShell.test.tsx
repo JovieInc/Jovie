@@ -1,8 +1,10 @@
 import { TooltipProvider } from '@jovie/ui';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { useSidebar } from '@/components/organisms/sidebar';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AppShellSection } from '@/types/app-shell';
@@ -16,10 +18,11 @@ const mocks = vi.hoisted(() => ({
   togglePreviewPanel: () => {},
   audioAction: vi.fn(),
   framePlaceholder: false,
+  isMobile: false,
 }));
 
 vi.mock('@/hooks/useBreakpoint', () => ({
-  useBreakpointDown: () => false,
+  useBreakpointDown: () => mocks.isMobile,
 }));
 vi.mock('@/lib/desktop/electron-runtime', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/desktop/electron-runtime')>()),
@@ -30,6 +33,7 @@ vi.mock('./AppShellFrame', () => ({
     sidebar,
     header,
     main,
+    rightPanel,
     mobileBottomNav,
     audioPlayer,
     placeholder,
@@ -37,6 +41,7 @@ vi.mock('./AppShellFrame', () => ({
     sidebar: ReactNode;
     header?: ReactNode;
     main: ReactNode;
+    rightPanel?: ReactNode;
     mobileBottomNav?: ReactNode;
     audioPlayer?: ReactNode;
     placeholder?: boolean;
@@ -47,6 +52,7 @@ vi.mock('./AppShellFrame', () => ({
         {sidebar}
         {header}
         <main>{main}</main>
+        {rightPanel}
         {mobileBottomNav}
         {audioPlayer}
       </div>
@@ -54,11 +60,22 @@ vi.mock('./AppShellFrame', () => ({
   },
 }));
 vi.mock('@/components/organisms/UnifiedSidebar', () => ({
-  UnifiedSidebar: ({ section }: { section: string }) => (
-    <nav aria-label='Sidebar' data-section={section}>
-      Sidebar
-    </nav>
-  ),
+  UnifiedSidebar: ({ section }: { section: string }) => {
+    const { isMobile, openMobile } = useSidebar();
+    if (isMobile) {
+      return openMobile
+        ? createPortal(
+            <div id='shell-left-rail' role='dialog' aria-label='Sidebar' />,
+            document.body
+          )
+        : null;
+    }
+    return (
+      <nav aria-label='Sidebar' data-section={section}>
+        Sidebar
+      </nav>
+    );
+  },
 }));
 vi.mock('@/features/dashboard/organisms/DashboardHeader', () => ({
   DashboardHeader: ({
@@ -125,6 +142,7 @@ function Shell({
   sidebarDefaultOpen = true,
   onSidebarOpenChange,
   framePlaceholder,
+  enableMobileSwipe,
   children = <p>Customer shell content</p>,
 }: {
   readonly section?: AppShellSection;
@@ -132,6 +150,7 @@ function Shell({
   readonly sidebarDefaultOpen?: boolean;
   readonly onSidebarOpenChange?: (open: boolean) => void;
   readonly framePlaceholder?: boolean;
+  readonly enableMobileSwipe?: boolean;
   readonly children?: ReactNode;
 }) {
   return (
@@ -143,6 +162,7 @@ function Shell({
           sidebarDefaultOpen={sidebarDefaultOpen}
           onSidebarOpenChange={onSidebarOpenChange}
           framePlaceholder={framePlaceholder}
+          enableMobileSwipe={enableMobileSwipe}
           showMobileTabs
         >
           {children}
@@ -153,6 +173,63 @@ function Shell({
 }
 
 describe('AuthShell', () => {
+  it('starts on main and opens and closes each mobile pane by swipe', () => {
+    mocks.isMobile = true;
+    try {
+      render(
+        <Shell enableMobileSwipe>
+          <p>Customer shell content</p>
+          <div data-shell-swipe-exclude=''>Swipeable row</div>
+        </Shell>
+      );
+      const main = screen.getByText('Customer shell content');
+      const sidebar = () => screen.queryByRole('dialog', { name: 'Sidebar' });
+      const rail = () => screen.queryByRole('dialog', { name: 'Context' });
+      const at = (clientX: number, clientY = 150) => ({
+        identifier: 1,
+        clientX,
+        clientY,
+      });
+      const swipe = (target: HTMLElement, startX: number, endX: number) => {
+        fireEvent.touchStart(target, { touches: [at(startX)] });
+        fireEvent.touchEnd(target, {
+          touches: [],
+          changedTouches: [at(endX)],
+        });
+      };
+
+      expect(main).toBeVisible();
+      expect(sidebar()).toBeNull();
+      expect(rail()).toBeNull();
+
+      swipe(screen.getByText('Swipeable row'), 100, 225);
+      expect(sidebar()).toBeNull();
+
+      swipe(main, 100, 225);
+      expect(sidebar()).toBeVisible();
+      swipe(screen.getByRole('dialog', { name: 'Sidebar' }), 225, 100);
+      expect(sidebar()).toBeNull();
+
+      swipe(main, 225, 100);
+      expect(rail()).toBeVisible();
+      swipe(screen.getByRole('dialog', { name: 'Context' }), 100, 225);
+      expect(rail()).toBeNull();
+      expect(main).toBeVisible();
+
+      fireEvent.touchStart(main, { touches: [at(100)] });
+      fireEvent.touchMove(main, { touches: [at(104, 180)] });
+      fireEvent.touchEnd(main, { touches: [], changedTouches: [at(220, 180)] });
+      expect(sidebar()).toBeNull();
+
+      fireEvent.touchStart(main, { touches: [at(225)] });
+      fireEvent.touchCancel(main);
+      fireEvent.touchEnd(main, { touches: [], changedTouches: [at(100)] });
+      expect(rail()).toBeNull();
+    } finally {
+      mocks.isMobile = false;
+    }
+  });
+
   it('puts the one search field in the shared top bar for customer and Ovie shells', async () => {
     const { unmount } = render(<Shell />);
     expect(

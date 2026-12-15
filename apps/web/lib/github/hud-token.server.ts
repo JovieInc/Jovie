@@ -12,13 +12,13 @@ import { logger } from '@/lib/utils/logger';
  * with every agent. Falls back to the static HUD_GITHUB_TOKEN when the app
  * env is absent or minting fails.
  */
-const READ_ONLY_PERMISSIONS = {
+const INSTALLATION_PERMISSIONS = {
   actions: 'read',
   checks: 'read',
   contents: 'read',
   issues: 'read',
   metadata: 'read',
-  pull_requests: 'read',
+  pull_requests: 'write',
 } as const;
 const REFRESH_MARGIN_MS = 5 * 60_000;
 
@@ -83,7 +83,7 @@ export async function resolveHudGithubToken(
           accept: 'application/vnd.github+json',
           authorization: `Bearer ${signAppJwt(config.appId, config.privateKey, nowMs)}`,
         },
-        body: JSON.stringify({ permissions: READ_ONLY_PERMISSIONS }),
+        body: JSON.stringify({ permissions: INSTALLATION_PERMISSIONS }),
       }
     );
     if (!response.ok)
@@ -106,7 +106,20 @@ export async function resolveHudGithubToken(
   }
 }
 
+/** Reuses the HUD installation token (PR write + HUD reads). */
+export async function resolveJovieBotGithubWriteToken(
+  fetchImpl: typeof fetch = fetch,
+  nowMs: number = Date.now()
+): Promise<string | undefined> {
+  return resolveHudGithubToken(fetchImpl, nowMs);
+}
+
 /** Test-only: forget the cached installation token. */
 export function resetHudGithubTokenForTests(): void {
+  cached = null;
+}
+
+/** Test-only: forget the cached write installation token. */
+export function resetJovieBotGithubWriteTokenForTests(): void {
   cached = null;
 }

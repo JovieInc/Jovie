@@ -1,10 +1,10 @@
 {
   "schema": "jovie-merge-queue-speed/v1",
-  "generatedAt": "2026-11-28T16:13:25.589Z",
+  "generatedAt": "2026-12-15T03:39:28.708Z",
   "windowHours": 24,
   "collection": {
     "status": "collected",
-    "collectionId": "46163426265/1",
+    "collectionId": "49455422654/1",
     "prRunsComplete": true,
     "groupRunsComplete": true,
     "mergedPrsComplete": true,
@@ -15,75 +15,75 @@
   "timingBasis": "latest-attempt-start-to-workflow-update",
   "runnerMinutesBasis": "latest-attempt-jobs; null unless all completed runs and job pages covered",
   "prCiSeconds": {
-    "n": 21,
-    "p50": 318,
-    "p95": 933
+    "n": 76,
+    "p50": 315,
+    "p95": 864
   },
   "mergeGroupCiSeconds": {
-    "n": 9,
-    "p50": 441,
-    "p95": 717
+    "n": 29,
+    "p50": 479,
+    "p95": 915
   },
   "groupOutcomes": {
     "2h": {
-      "success": 0,
-      "failure": 0,
+      "success": 3,
+      "failure": 1,
       "cancelled": 0,
-      "other": 0,
-      "successRate": null,
-      "successRateInclCancelled": null
-    },
-    "6h": {
-      "success": 0,
-      "failure": 0,
-      "cancelled": 0,
-      "other": 0,
-      "successRate": null,
-      "successRateInclCancelled": null
-    },
-    "24h": {
-      "success": 9,
-      "failure": 3,
-      "cancelled": 1,
       "other": 0,
       "successRate": 0.75,
-      "successRateInclCancelled": 0.692
+      "successRateInclCancelled": 0.75
+    },
+    "6h": {
+      "success": 6,
+      "failure": 8,
+      "cancelled": 1,
+      "other": 0,
+      "successRate": 0.429,
+      "successRateInclCancelled": 0.4
+    },
+    "24h": {
+      "success": 29,
+      "failure": 24,
+      "cancelled": 10,
+      "other": 0,
+      "successRate": 0.547,
+      "successRateInclCancelled": 0.46
     }
   },
   "unfinishedGroupRuns": 0,
-  "groupSuccessRate": 0.75,
-  "mergesPerHour": 0.42,
-  "merges": 10,
+  "groupSuccessRate": 0.547,
+  "mergesPerHour": 1.21,
+  "merges": 29,
   "mainFirstAdmission": {
     "basis": "First native ADD through GitHub mergedAt for PRs merged to main during the window. Excludes still-open and closed-unmerged PRs.",
     "firstEntryToMergeSeconds": {
-      "n": 10,
-      "p50": 516,
-      "p95": 1811
+      "n": 29,
+      "p50": 905,
+      "p95": 10769
     },
-    "mergedPrs": 10,
+    "mergedPrs": 29,
     "withoutNativeEntry": 0,
-    "reenteredPrs": 10,
+    "reenteredPrs": 29,
     "unknownPrs": 0,
     "duplicateRows": 0,
     "complete": true
   },
   "queueWaitSeconds": {
-    "n": 10,
+    "n": 29,
     "p50": null,
     "p95": null
   },
   "criticalPath": [],
   "mergeGroupRunnerMinutesPerMerge": null,
   "sampled": {
-    "prRuns": 36,
-    "groupRuns": 13,
-    "groupRunsWithJobs": 13,
-    "mergedPrs": 10
+    "prRuns": 139,
+    "groupRuns": 63,
+    "groupRunsWithJobs": 63,
+    "mergedPrs": 29
   },
   "batchSizeGate": {
     "target": 0.85,
-    "success2h": null,
+    "success2h": 0.75,
     "eligible": false
   },
   "repo": "JovieInc/Jovie"

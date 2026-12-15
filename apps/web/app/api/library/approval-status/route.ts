@@ -9,13 +9,14 @@ import {
   getLibraryApprovalStatusForAsset,
   upsertLibraryApprovalStatus,
 } from '@/lib/library/approval-status.server';
+import { LIBRARY_PROFILE_ITEM_KINDS } from '@/lib/library/profile-visibility';
 
 export const runtime = 'nodejs';
 
 const updateSchema = z.object({
   profileId: z.string().uuid(),
   assetId: z.string().min(1),
-  itemKind: z.enum(['release', 'merch', 'image', 'video', 'audio']),
+  itemKind: z.enum(LIBRARY_PROFILE_ITEM_KINDS),
   approvalStatus: z.enum(['draft', 'needs_review', 'approved', 'archived']),
 });
 

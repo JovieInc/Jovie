@@ -168,6 +168,7 @@ struct LibraryAsset: Identifiable, Equatable, Sendable {
   /// On-device file for locally recorded videos (teleprompter sessions).
   /// Nil for every remote storefront asset.
   let localVideoURL: URL?
+  let recordedAt: Date?
 
   init(
     id: String,
@@ -177,7 +178,8 @@ struct LibraryAsset: Identifiable, Equatable, Sendable {
     coverURL: URL?,
     liveStatLabel: String,
     publicURL: String?,
-    localVideoURL: URL? = nil
+    localVideoURL: URL? = nil,
+    recordedAt: Date? = nil
   ) {
     self.id = id
     self.name = name
@@ -187,6 +189,7 @@ struct LibraryAsset: Identifiable, Equatable, Sendable {
     self.liveStatLabel = liveStatLabel
     self.publicURL = publicURL
     self.localVideoURL = localVideoURL
+    self.recordedAt = recordedAt
   }
 
   var typeBadge: String { type.singularTitle }
@@ -238,7 +241,8 @@ enum LibraryVlogVideos {
         coverURL: nil,
         liveStatLabel: statLabel(for: session, now: now),
         publicURL: nil,
-        localVideoURL: videoURL
+        localVideoURL: videoURL,
+        recordedAt: session.createdAt
       )
     }
   }
@@ -294,6 +298,29 @@ enum LibraryFeed {
     return order.map { name in
       let items = grouped[name] ?? []
       return LibraryCollection(id: "collection-\(name)", name: name, items: items)
+    }
+  }
+
+  static func dailyVlogCollections(
+    from videos: [LibraryAsset],
+    calendar: Calendar = .current
+  ) -> [LibraryCollection] {
+    let takes = videos.compactMap { asset -> (date: Date, asset: LibraryAsset)? in
+      guard asset.type == .video, asset.localVideoURL != nil,
+        let recordedAt = asset.recordedAt else { return nil }
+      return (recordedAt, asset)
+    }.sorted { $0.date > $1.date }
+    let grouped = Dictionary(grouping: takes) { calendar.startOfDay(for: $0.date) }
+
+    let dayFormat = Date.FormatStyle(
+      date: .long, time: .omitted, calendar: calendar, timeZone: calendar.timeZone
+    )
+    return grouped.keys.sorted(by: >).map { day in
+      LibraryCollection(
+        id: "vlog-day-\(day.timeIntervalSinceReferenceDate)",
+        name: day.formatted(dayFormat),
+        items: grouped[day, default: []].map { $0.asset }
+      )
     }
   }
 

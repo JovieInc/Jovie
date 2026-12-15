@@ -27,6 +27,7 @@ import { db } from '@/lib/db';
 import { webhookEvents } from '@/lib/db/schema/suppression';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
+import { decodeBase64WebhookSecret } from '@/lib/security/webhook-secret-encoding';
 import { logger } from '@/lib/utils/logger';
 import {
   processBounceOrComplaint,
@@ -75,10 +76,12 @@ function verifySignature(
     const signedContent = `${messageId}.${timestamp}.${payload}`;
 
     // Extract the actual secret (remove whsec_ prefix if present)
-    const secretBytes = Buffer.from(
-      secret.startsWith('whsec_') ? secret.slice(6) : secret,
-      'base64'
-    );
+    // base64 decoding never throws, so a non-canonical secret must be
+    // refused rather than quietly signing with a degenerate key.
+    const secretBytes = decodeBase64WebhookSecret(secret);
+    if (!secretBytes) {
+      return false;
+    }
 
     const expectedSignature = createHmac('sha256', secretBytes)
       .update(signedContent)

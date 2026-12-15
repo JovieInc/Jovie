@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
+import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 
 const mocks = vi.hoisted(() => ({
   notFound: vi.fn(() => {
@@ -45,7 +46,7 @@ describe('AlternativesPage', () => {
       }
       expect(
         screen.getByRole('link', { name: 'Claim my free profile' })
-      ).toHaveAttribute('href', '/signup?plan=free');
+      ).toHaveAttribute('href', getPublicPriceClaim('free').ctaHref);
 
       unmount();
     }

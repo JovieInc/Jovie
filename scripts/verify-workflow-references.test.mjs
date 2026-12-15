@@ -187,7 +187,7 @@ function generatedFixture() {
         steps: [
           {
             id: 'source_guard_merge',
-            if: "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'",
+            if: "matrix.role == 'source-contracts' && steps.reuse.outputs.reuse != 'true'",
             run: 'echo dependency_changed=true',
           },
           ...selected,
@@ -266,7 +266,7 @@ test('generated references require the same-job producer, order, and condition',
         "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'";
     },
     steps => {
-      steps[1].if = steps[1].if.replace("'guard-unit'", "'parity'");
+      steps[1].if = steps[1].if.replace("'source-contracts'", "'parity'");
     },
     steps => {
       steps[1]['continue-on-error'] = true;

@@ -52,3 +52,19 @@ test('reverse trial analytics only classify the verified backend files', () => {
     { file: unknownUi, reason: 'unsupported-surface' },
   ]);
 });
+
+test('tip checkout API and Pay view require public profile and card checkout captures', () => {
+  for (const file of [
+    'apps/web/app/api/tips/create-checkout/route.ts',
+    'apps/web/components/features/profile/views/PayView.tsx',
+    'apps/web/components/features/profile/views/PayView.stories.tsx',
+  ]) {
+    const routing = routeChangedFiles([file]);
+    assert.equal(routing.shouldReview, true);
+    assert.deepEqual(routing.routes, [
+      '/demo/showcase/public-profile',
+      '/iframe.html?id=profile-payview--card-checkout-available&viewMode=story',
+    ]);
+    assert.equal(routing.missingCoverage, undefined);
+  }
+});
