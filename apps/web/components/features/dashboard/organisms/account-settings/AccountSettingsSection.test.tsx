@@ -21,7 +21,16 @@ vi.mock('@/features/dashboard/organisms/SettingsNotificationsSection', () => ({
 }));
 
 vi.mock('./SessionManagementCard', () => ({
-  SessionManagementCard: () => <div data-testid='session-management-card' />,
+  SessionManagementCard: ({
+    sessionsEnabled,
+  }: {
+    sessionsEnabled?: boolean;
+  }) => (
+    <div
+      data-testid='session-management-card'
+      data-sessions-enabled={String(sessionsEnabled)}
+    />
+  ),
   SessionManagementSkeleton: () => (
     <div data-testid='session-management-skeleton' />
   ),
@@ -88,6 +97,10 @@ describe('AccountSettingsSection', () => {
     expect(screen.getByText('Active Sessions')).toBeTruthy();
     // One sessions card; it owns its fixed loading geometry (no CLS).
     expect(screen.getAllByTestId('session-management-card')).toHaveLength(1);
+    expect(screen.getByTestId('session-management-card')).toHaveAttribute(
+      'data-sessions-enabled',
+      'true'
+    );
   });
 
   it('shows a loading skeleton while the session is pending', () => {
@@ -105,6 +118,35 @@ describe('AccountSettingsSection', () => {
     render(<AccountSettingsSection />);
     expect(screen.getByTestId('account-identity-loading')).toHaveClass(
       'min-h-32'
+    );
+    expect(screen.getByTestId('session-management-skeleton')).toBeTruthy();
+  });
+
+  it('defers session listing until auth hydration completes', () => {
+    useUserSafe.mockReturnValue({
+      isLoaded: true,
+      isSignedIn: true,
+      user: {
+        id: 'ba_user_1',
+        emailAddresses: [],
+        primaryEmailAddress: null,
+        imageUrl: null,
+        fullName: null,
+        firstName: null,
+        lastName: null,
+        username: null,
+      },
+    });
+    useSessionSafe.mockReturnValue({
+      isLoaded: false,
+      isSignedIn: true,
+      session: { id: 'ba_session_1', userId: 'ba_user_1' },
+    });
+
+    render(<AccountSettingsSection />);
+    expect(screen.getByTestId('session-management-card')).toHaveAttribute(
+      'data-sessions-enabled',
+      'false'
     );
   });
 

@@ -168,6 +168,7 @@ export async function callRelay({
   schemaName = 'audience_judgement',
   timeoutMs = 300_000,
   maxTokens = MAX_OUTPUT_TOKENS,
+  maxAttempts = 2,
   reasoningEffort = undefined,
   baseUrl = undefined,
   env = process.env,
@@ -205,7 +206,7 @@ export async function callRelay({
     priority: 'default',
     write: false,
     idempotent: true,
-    maxAttempts: 2,
+    maxAttempts,
     maxWaitMs: timeoutMs,
     timeoutMs,
   });

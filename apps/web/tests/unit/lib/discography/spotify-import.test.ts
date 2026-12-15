@@ -769,7 +769,6 @@ describe('spotify-import', () => {
         expect(query.sql).toContain(' and ');
       }
     );
-
     it.each(['create', 'shared', 'in_flight'])(
       'imports canonical Spotify editions only when ownership resolves to %s',
       async kind => {
@@ -817,6 +816,9 @@ describe('spotify-import', () => {
           total: 1,
           imported: Number(kind === 'create'),
           failed: 0,
+          success: kind === 'create',
+          sharedAlbums: Number(kind === 'shared'),
+          inFlightAlbums: Number(kind === 'in_flight'),
         });
         expect(mockResolveIngestOwnership).toHaveBeenCalledWith(testDb, {
           profileId: 'profile-123',

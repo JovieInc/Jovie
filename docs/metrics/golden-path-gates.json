@@ -1,0 +1,8 @@
+{
+  "golden-path": 0,
+  "synthetic-monitoring": 5,
+  "m2-revenue-path-canary": 16,
+  "golden-path-nightly": 20,
+  "stagingHealth": 16,
+  "stagingWalk": 1
+}

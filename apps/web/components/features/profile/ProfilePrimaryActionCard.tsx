@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@jovie/ui';
 import { Play } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useMemo } from 'react';
@@ -24,6 +25,11 @@ import { getProfileReleaseVisibility } from '@/lib/profile/release-visibility';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { cn } from '@/lib/utils';
 import type { Artist } from '@/types/db';
+import {
+  getDayLabel,
+  getMonthLabel,
+  getTourLocationLabel,
+} from './profile-primary-action-copy';
 
 export interface ProfilePrimaryActionCardRelease {
   readonly title: string;
@@ -115,19 +121,19 @@ function buildCardStyles(
   return {
     isShowcase,
     shellClassName: cn(
-      'group w-full rounded-(--profile-action-radius) border border-white/[0.08] bg-white/[0.05] text-left backdrop-blur-2xl transition-[background-color,box-shadow,opacity] duration-subtle hover:bg-white/[0.08] active:opacity-90',
+      'group w-full rounded-(--profile-action-radius) border border-glass-edge bg-glass-surface text-left backdrop-blur-2xl transition-[background-color,box-shadow,opacity] duration-subtle hover:bg-on-media/8 active:opacity-90',
       isShowcase
-        ? 'relative block min-h-50 overflow-hidden shadow-[0_18px_46px_rgba(0,0,0,0.34)] [@media(max-height:880px)]:min-h-43 [@media(max-height:760px)]:min-h-39'
+        ? 'relative block min-h-50 overflow-hidden shadow-lg [@media(max-height:880px)]:min-h-43 [@media(max-height:760px)]:min-h-39'
         : 'flex min-h-16 items-center gap-3 px-3 py-2.5',
       className
     ),
     artClassName: isShowcase ? 'h-12 w-12 rounded-xl' : 'h-11 w-11 rounded-xl',
     titleClassName: isShowcase
-      ? 'text-sm font-semibold leading-[1.12] text-white dark:text-white'
-      : 'text-app font-semibold leading-[1.1] text-white/92',
+      ? 'text-sm font-semibold leading-[1.12] text-on-media'
+      : 'text-app font-semibold leading-[1.1] text-on-media/90',
     metaClassName: isShowcase
-      ? 'text-2xs text-white/56'
-      : 'text-3xs text-white/52',
+      ? 'text-2xs text-on-media/60'
+      : 'text-3xs text-on-media/60',
   };
 }
 
@@ -172,37 +178,41 @@ function ReleaseCard({
             fallbackVariant='release'
           />
         ) : (
-          <div className='absolute inset-0 flex items-center justify-center bg-white/[0.055] text-white/42'>
+          <div className='absolute inset-0 flex items-center justify-center bg-on-media/5 text-on-media/45'>
             <Play className='h-12 w-12 fill-current' />
           </div>
         )}
         <span
           aria-hidden='true'
-          className='absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.04)_0%,rgba(0,0,0,0.24)_46%,rgba(0,0,0,0.74)_100%)]'
+          className='absolute inset-0 bg-gradient-to-t from-bg-page/75 via-bg-page/25 via-50% to-transparent'
         />
         <span
           aria-hidden='true'
-          className='absolute inset-x-0 bottom-0 h-24 bg-[radial-gradient(circle_at_24%_100%,rgba(255,255,255,0.18),transparent_46%)]'
+          className='absolute inset-x-0 bottom-0 h-24'
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 24% 100%, color-mix(in oklab, var(--color-on-media) 18%, transparent), transparent 46%)',
+          }}
         />
         <div className='relative z-10 flex min-h-50 flex-col justify-end p-4 [@media(max-height:880px)]:min-h-43 [@media(max-height:880px)]:p-3.5 [@media(max-height:760px)]:min-h-39 [@media(max-height:760px)]:p-3'>
           <div className='flex min-w-0 items-end justify-between gap-3'>
             <div className='min-w-0 flex-1'>
-              <p className='line-clamp-2 text-base font-semibold leading-[1.08] text-white dark:text-white [overflow-wrap:anywhere] [@media(max-height:880px)]:text-base [@media(max-height:760px)]:text-mid'>
+              <p className='line-clamp-2 text-base font-semibold leading-[1.08] text-on-media [overflow-wrap:anywhere] [@media(max-height:880px)]:text-base [@media(max-height:760px)]:text-mid'>
                 {state.release.title}
               </p>
               <div className='mt-1 space-y-0.5'>
-                <p className='truncate text-xs font-semibold leading-4 text-white/72'>
+                <p className='truncate text-xs font-semibold leading-4 text-on-media/70'>
                   {artist.name}
                 </p>
                 {state.collaboratorLine ? (
-                  <p className='truncate font-caption text-2xs leading-4 text-white/58'>
+                  <p className='truncate font-caption text-2xs leading-4 text-on-media/60'>
                     {state.collaboratorLine}
                   </p>
                 ) : null}
               </div>
             </div>
             {state.kind === 'release_countdown' && releaseDate ? (
-              <div className='shrink-0 rounded-2xl border border-white/12 bg-black/24 px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl'>
+              <div className='shrink-0 rounded-2xl border border-glass-edge bg-ink-on-media/20 px-3 py-2 shadow-sm backdrop-blur-xl'>
                 <ReleaseCountdown releaseDate={releaseDate} compact />
               </div>
             ) : (
@@ -222,7 +232,7 @@ function ReleaseCard({
       dataTestId={dataTestId}
     >
       {state.release.artworkUrl ? (
-        <ArtworkFrame size={44} className='h-11 w-11 bg-white/[0.05]'>
+        <ArtworkFrame size={44} className='h-11 w-11 bg-on-media/5'>
           <ImageWithFallback
             src={state.release.artworkUrl}
             alt={`${state.release.title} artwork`}
@@ -235,7 +245,7 @@ function ReleaseCard({
       ) : (
         <div
           className={cn(
-            'flex shrink-0 items-center justify-center bg-white/[0.05] text-white/62',
+            'flex shrink-0 items-center justify-center bg-on-media/5 text-on-media/60',
             styles.artClassName
           )}
         >
@@ -258,7 +268,7 @@ function ReleaseCard({
         </div>
       </div>
       {state.kind === 'release_countdown' && releaseDate ? (
-        <div className='shrink-0 rounded-2xl border border-white/10 bg-black/16 px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'>
+        <div className='shrink-0 rounded-2xl border border-glass-edge bg-ink-on-media/15 px-3 py-2 shadow-sm'>
           <ReleaseCountdown releaseDate={releaseDate} compact />
         </div>
       ) : (
@@ -293,11 +303,11 @@ function TourCard({
     >
       <div
         className={cn(
-          'flex shrink-0 flex-col items-center justify-center bg-white/[0.04] leading-none text-white dark:text-white',
+          'flex shrink-0 flex-col items-center justify-center bg-on-media/5 leading-none text-on-media',
           styles.artClassName
         )}
       >
-        <span className='text-3xs font-semibold uppercase tracking-[0.14em] text-white/48'>
+        <span className='text-3xs font-semibold tracking-[0.14em] text-on-media/60'>
           {getMonthLabel(state.tourDate.startDate)}
         </span>
         <span className='mt-1 text-xl font-bold tracking-[-0.06em]'>
@@ -359,7 +369,7 @@ function PlaylistCard({
       ) : (
         <div
           className={cn(
-            'flex shrink-0 items-center justify-center bg-white/[0.05] text-white/62',
+            'flex shrink-0 items-center justify-center bg-on-media/5 text-on-media/60',
             styles.artClassName
           )}
         >
@@ -425,7 +435,7 @@ function ListenCard({
       ) : (
         <div
           className={cn(
-            'flex shrink-0 items-center justify-center bg-white/[0.05] text-white/62',
+            'flex shrink-0 items-center justify-center bg-on-media/5 text-on-media/60',
             styles.artClassName
           )}
         >
@@ -441,8 +451,8 @@ function ListenCard({
 }
 
 const CTA_PILL_CLASS_NAME = cn(
-  'inline-flex h-7 items-center justify-center rounded-full border border-white/14 bg-white dark:bg-surface-1 px-5 text-2xs font-semibold text-black dark:text-white shadow-[0_10px_24px_rgba(255,255,255,0.16)]',
-  'group-hover:bg-white dark:group-hover:bg-surface-1 group-hover:text-black dark:group-hover:text-white'
+  'inline-flex h-7 items-center justify-center rounded-full border border-btn-primary bg-btn-primary px-5 text-2xs font-semibold text-btn-primary-foreground shadow-md',
+  'group-hover:bg-btn-primary-hover group-hover:text-btn-primary-foreground'
 );
 
 function getReleaseArtistNames(
@@ -494,28 +504,6 @@ function getUpcomingTourDates(
     );
 }
 
-function getMonthLabel(date: string) {
-  const dateValue = toDateValue(date);
-  if (!dateValue) {
-    return '';
-  }
-
-  return new Intl.DateTimeFormat('en-US', { month: 'short' }).format(dateValue);
-}
-
-function getDayLabel(date: string) {
-  const dateValue = toDateValue(date);
-  if (!dateValue) {
-    return '';
-  }
-
-  return new Intl.DateTimeFormat('en-US', { day: 'numeric' }).format(dateValue);
-}
-
-function getTourLocationLabel(tourDate: TourDateViewModel) {
-  return [tourDate.city, tourDate.region].filter(Boolean).join(', ');
-}
-
 function ActionCardShell({
   kind,
   href,
@@ -555,9 +543,14 @@ function ActionCardShell({
 
   if (onClick) {
     return (
-      <button type='button' onClick={onClick} {...sharedProps}>
+      <Button
+        type='button'
+        variant='tertiary'
+        onClick={onClick}
+        {...sharedProps}
+      >
         {children || 'Submit'}
-      </button>
+      </Button>
     );
   }
 
@@ -576,7 +569,7 @@ function ActionPill({
       className={cn(
         CTA_PILL_CLASS_NAME,
         emphasis === 'dark' &&
-          'border-white/14 bg-white/[0.08] text-white dark:text-white shadow-none hover:bg-white/[0.1] hover:text-white dark:text-white'
+          'border-glass-edge bg-on-media/8 text-on-media shadow-none hover:bg-on-media/10 hover:text-on-media'
       )}
     >
       {label}

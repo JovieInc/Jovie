@@ -6,13 +6,29 @@
   },
   {
     "file": ".claude/rules/auth.md",
-    "paths": ["apps/web/**/auth/**", "apps/web/proxy.ts", "apps/web/tests/**"],
-    "bodySha256": "fcab8fb978756731636d4353d09538a012e9257162bdbb5ced4ad95600bf3abe"
+    "paths": [
+      "apps/web/**/auth/**",
+      "apps/web/proxy.ts",
+      "apps/web/tests/**",
+      "apps/web/scripts/backfill-ba-account-tokens.ts"
+    ],
+    "bodySha256": "86589d4c701c278c1a279ebd6b6a1d5cb8229cfa336fcc4440dba61aee2319d1"
   },
   {
     "file": ".claude/rules/ci-branching.md",
     "paths": [".github/**", "scripts/ci-*", "scripts/lib/ci-*"],
-    "bodySha256": "c108e493c10d516ce508f7c55ab3f051b0082848fbc1855e12e93e445c78cc1c"
+    "bodySha256": "81469cc086d292dc77a392508a45f049fc77feb68289dddb3e14a57c4d59e1a5"
+  },
+  {
+    "file": ".claude/rules/ci-typecheck-telemetry.md",
+    "paths": [
+      ".github/workflows/ci.yml",
+      ".github/ci-harness/ci-typecheck-ci-ratchet.json",
+      "scripts/ci-typecheck-ci-telemetry.mjs",
+      "scripts/ci-fast-lanes.mjs",
+      "scripts/lib/ci-typecheck-telemetry.mjs"
+    ],
+    "bodySha256": "98bc6a230452f4c1211fb35b8ce26c875d7a7967a4a6dc34de2ad245e3f4c301"
   },
   {
     "file": ".claude/rules/code-style.md",
@@ -40,7 +56,7 @@
       "scripts/setup*",
       ".codex/**"
     ],
-    "bodySha256": "f852825ab0fa8450f0a0d65c1e9de8ebfd7d5d24393ed2c7a84654e9bafb6635"
+    "bodySha256": "eed2813b9e128715bad391a633c48dbdd5d55a34a42c21c54bb676614b0d335f"
   },
   {
     "file": ".claude/rules/event-driven.md",
@@ -51,7 +67,7 @@
       "canon/automation-registry.jsonl",
       "docs/metrics/**"
     ],
-    "bodySha256": "bc263b56178ed1bb8b5c36418ab8eb9e7c2159f64af9519a04d39f567d13a8d2"
+    "bodySha256": "9610408c2ec0927a9cac430cf14cae9da478538ebd02da8ebc7f9dde4eb939dd"
   },
   {
     "file": ".claude/rules/external-apis.md",
@@ -63,7 +79,7 @@
       "workers/**",
       "tools/**"
     ],
-    "bodySha256": "493b88d740d609d8a646d8b43bc3cb4f6759be8d3bf5e56d894819ac3b56674a"
+    "bodySha256": "352bc86e21f93544c7cb70920021b42d5cff3aa49a69b13893bc05e93a6cdbb4"
   },
   {
     "file": ".claude/rules/gstack.md",
@@ -72,7 +88,7 @@
       ".claude/skills/**",
       "docs/agent-context/**"
     ],
-    "bodySha256": "adaface3a5013d47ea7f48a477a7198d10b7034463a3200a96fac292887d955e"
+    "bodySha256": "7faab9de41cc6b6e98bffee30b5e1070c0fcad16f491e7360cab70aabf7bd26d"
   },
   {
     "file": ".claude/rules/hermes-air.md",
@@ -92,7 +108,7 @@
       ".github/actions/**",
       ".github/scripts/**"
     ],
-    "bodySha256": "bc62cf8f075ebef2862467117d0fa78d1483e27b8a82c8ccf7fc44771c24b737"
+    "bodySha256": "637d9e11cb7877e8f3a73d36cccc648a96ef2adbd3aa340d98eb39f06bf652e9"
   },
   {
     "file": ".claude/rules/infra.md",
@@ -158,7 +174,7 @@
   {
     "file": ".claude/rules/pr-stacking.md",
     "paths": [".github/**", "scripts/*pr*", "docs/PR_FLOW.md"],
-    "bodySha256": "43c5a50289369ce1152ca8716058e858fac5375a1701ab536b977bcd425840d5"
+    "bodySha256": "c4b12fe234fcb1a588ae7869e1c9f44bf4047c37732e86c44a91b30b19024696"
   },
   {
     "file": ".claude/rules/rate-limits.md",
@@ -181,7 +197,7 @@
       "docs/PR_FLOW.md",
       "RELEASE_CHECKLIST.md"
     ],
-    "bodySha256": "80d7ea292f2ae0af266621829cfeec6f11e16f98c7c4716b3523cc81be168fad"
+    "bodySha256": "a6c60f7569383efb5e047f71cfc85f23e2175b12ff4ea2394a96d24be998d559"
   },
   {
     "file": ".claude/rules/security.md",
@@ -192,7 +208,7 @@
       ".github/**",
       "scripts/**"
     ],
-    "bodySha256": "4509b7d4d9a9d8510773d769e4991dee6049d0da0d5221c50fcf0895a5184522"
+    "bodySha256": "2dedaed2bfafbe141370cff2c47be86a15e1cc1bf40346c9e56a9f13f30f659e"
   },
   {
     "file": ".claude/rules/source-of-truth.md",
@@ -229,7 +245,7 @@
       "**/vitest.config.*",
       "**/playwright.config.*"
     ],
-    "bodySha256": "44e87934ad88433f125cae3c7666c7eece49b4043e2d459ebffb60a91e0c6383"
+    "bodySha256": "28e4ea3340da04850ab152cb6321d13f05d87b41721d79a4b35dea0e16eaccb0"
   },
   {
     "file": ".claude/rules/ui.md",
@@ -240,6 +256,20 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "d5398232d74f86dfa59ee3fc47a74cc6785f7bd6989ca7a0b26c539b78a549b3"
+    "bodySha256": "4ec35545ac5fb3efb1676a08ed6ded3f61e3a3508db677aa8f66a416bb218f90"
+  },
+  {
+    "file": ".claude/rules/watchers.md",
+    "paths": [
+      "apps/**",
+      "packages/**",
+      "workers/**",
+      "scripts/**",
+      ".github/**",
+      "services/**",
+      "canon/automation-registry.jsonl",
+      "canon/schedulers.json"
+    ],
+    "bodySha256": "55379b1a442f204e3cb9da22411974f1927b44d8c110e9a36adee0a17cd277f9"
   }
 ]

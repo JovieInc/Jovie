@@ -4,7 +4,7 @@ Read `canon/OPERATING_SYSTEM.md` and `AGENTS.md` first. Codex uses the same
 canonical local bootstrap as humans and Claude: `bash scripts/codex-setup.sh`
 delegates to `scripts/setup.sh`. The wrapper selects the source-pinned Node
 runtime from nvm when already installed, including in non-interactive desktop
-hook shells. Current pins are Node 24.22.3 and pnpm 9.15.9.
+hook shells. Current pins are Node 24.24.0 and pnpm 9.15.9.
 
 ## Initial clone
 
@@ -122,3 +122,5 @@ install errors/signals, environment preservation, and SessionStart JSON:
 --test-coverage-branches=90 --test-coverage-functions=100
 scripts/codex-cloud-setup.test.mjs`. Source PR and structural CI use the same
 gate. Existing retention tests separately exercise cleanup/archive safety.
+
+Finish line: after UI changes run `pnpm eyes:check` and put its `--pr-note` receipt in the PR body (advisory; `--review` only after approved synthetic-screenshot egress).

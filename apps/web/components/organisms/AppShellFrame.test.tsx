@@ -56,6 +56,12 @@ describe('AppShellFrame certificate', () => {
 
     const main = screen.getByRole('main');
     expect(main).toHaveAttribute('id', 'main-content');
+    expect(main).toHaveClass('bg-(--app-shell-content-surface)');
+    expect(main).toContainElement(screen.getByText('Library'));
+    expect(main).toContainElement(screen.getByText('Main content'));
+    expect(main.closest('[data-app-shell-frame]')).toHaveClass(
+      'bg-(--app-shell-sidebar-background)'
+    );
     expect(main.closest('[data-app-shell-frame="true"]')).not.toBeNull();
     expect(screen.getByTestId('app-shell-sidebar-mount')).toContainElement(
       screen.getByRole('navigation', { name: 'Workspace' })
@@ -160,5 +166,13 @@ describe('AppShellFrame certificate', () => {
       <AppShellFrame sidebar={sidebar} main={<p>Route</p>} />
     );
     expect(container.innerHTML).not.toContain('dev-toolbar');
+  });
+
+  it('clips horizontal overflow on the sidebar mount slot', () => {
+    const { container } = render(
+      <AppShellFrame sidebar={sidebar} main={<p>Route</p>} />
+    );
+    const mount = container.querySelector('[data-app-shell-sidebar-mount]');
+    expect(mount).toHaveClass('min-w-0', 'overflow-x-clip');
   });
 });

@@ -112,6 +112,13 @@ describe('SettingsNavigation', () => {
       screen.queryByRole('button', { name: 'Sign Out' })
     ).not.toBeInTheDocument();
   });
+  it('keeps sign out separated from the editorial footer slot', () => {
+    renderNav();
+    expect(screen.getByRole('button', { name: 'Sign Out' })).toHaveClass(
+      'mt-2'
+    );
+  });
+
   it('keeps logout reachable by keyboard even when search has no matching settings', async () => {
     signOutMock.mockClear();
     renderNav();
@@ -146,6 +153,7 @@ describe('SettingsNavigation', () => {
     renderNav();
     const search = screen.getByRole('searchbox', { name: 'Search Settings' });
 
+    expect(search).toHaveAttribute('data-app-search-field', 'true');
     await userEvent.type(search, 'billing');
     const nav = screen.getByRole('navigation', { name: 'settings navigation' });
     expect(

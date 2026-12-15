@@ -1,7 +1,18 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ProfilePrimaryActionCard } from './ProfilePrimaryActionCard';
 import { PROFILE_STORY_ARTIST } from './profile-story-fixture';
+
+// The card labels upcoming dates, so the file pins the clock: a relative
+// release date and a tour date stay the same every run.
+beforeAll(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date('2026-01-15T00:00:00.000Z'));
+});
+
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 vi.mock('@/hooks/useUserLocation', () => ({
   useUserLocation: () => ({
@@ -61,5 +72,47 @@ describe('ProfilePrimaryActionCard', () => {
     expect(
       screen.queryByTestId('profile-primary-action-card')
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('ProfilePrimaryActionCard tour card', () => {
+  it('links the next tour date from the card shell', () => {
+    render(
+      <ProfilePrimaryActionCard
+        artist={PROFILE_STORY_ARTIST}
+        tourDates={[
+          {
+            id: 'show-1',
+            profileId: PROFILE_STORY_ARTIST.id,
+            externalId: null,
+            provider: 'manual',
+            eventType: 'tour',
+            confirmationStatus: 'confirmed',
+            reviewedAt: null,
+            title: null,
+            venueName: 'The Echo',
+            city: 'Los Angeles',
+            region: 'CA',
+            country: 'US',
+            startDate: '2026-02-20',
+            startTime: null,
+            timezone: null,
+            latitude: null,
+            longitude: null,
+            ticketUrl: 'https://tickets.example.com/show-1',
+            ticketStatus: 'available',
+            lastSyncedAt: null,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ]}
+        hasPlayableDestinations
+      />
+    );
+
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      'https://tickets.example.com/show-1'
+    );
   });
 });

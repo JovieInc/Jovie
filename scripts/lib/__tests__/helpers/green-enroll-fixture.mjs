@@ -89,6 +89,84 @@ export const current = number => ({
   timelineItems: { nodes: [] },
 });
 
+export const blockedGreen = (extra = {}) => ({
+  1: { mergeStateStatus: 'BLOCKED', ...extra },
+});
+export const requiredGreenWake = {
+  eventName: 'workflow_run',
+  payload: {
+    workflow_run: {
+      event: 'pull_request',
+      conclusion: 'success',
+      head_sha: sha,
+      head_branch: 'codex/jov-8817',
+      pull_requests: [{ number: 1 }],
+    },
+  },
+};
+export async function withFetch(run) {
+  const previous = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (...args) => {
+    calls.push(args);
+    return new Response(null, { status: 204 });
+  };
+  try {
+    return { result: await run(), calls };
+  } finally {
+    globalThis.fetch = previous;
+  }
+}
+
+export const [paginatedReady, ...paginatedOtherRequired] = greenSourceChecks;
+export const fullFirstPage = [
+  ...greenSourceChecks,
+  ...Array.from({ length: 100 - greenSourceChecks.length }, (_, index) => ({
+    ...paginatedReady,
+    databaseId: 1000 + index,
+    name: `Optional check ${index}`,
+  })),
+];
+export const laterReady = {
+  ...paginatedReady,
+  databaseId: 2000,
+  startedAt: '2026-11-14T03:49:00Z',
+  completedAt: '2026-11-14T03:50:00Z',
+};
+
+/** @param {{ totalCount?: number, endCursor?: string | null, pageInfo?: null }} options */
+export function sourcePage(nodes, options = {}) {
+  const { totalCount = 101, endCursor = null, ...overrides } = options;
+  return {
+    oid: sha,
+    statusCheckRollup: {
+      contexts: {
+        nodes,
+        totalCount,
+        pageInfo: { hasNextPage: endCursor !== null, endCursor },
+        ...overrides,
+      },
+    },
+  };
+}
+
+export async function paginatedBlockedWake(readPage, options = {}) {
+  const cursors = [];
+  const { result, calls } = await withFetch(() =>
+    fixture({
+      ...requiredGreenWake,
+      env: { RECHECK_TOKEN: 'ghs_test' },
+      overrides: blockedGreen(),
+      readSourceEvidence: after => {
+        cursors.push(after);
+        return readPage(after);
+      },
+      ...options,
+    })
+  );
+  return { result, calls, cursors };
+}
+
 export async function fixture(
   /** @type {any} */ {
     roster = [candidate(1)],
@@ -111,6 +189,7 @@ export async function fixture(
     effectSink,
     env = {},
     queueEntries = [],
+    queuePages,
     files = [{ filename: 'apps/web/page.tsx' }],
     requiredRules = sourceRules,
     readSourceEvidence = () => ({
@@ -135,8 +214,10 @@ export async function fixture(
   const gets = [];
   const mainReads = [];
   const labelRemovals = [];
+  const queueReads = [];
   const effects = {
     labelRemovals,
+    queueReads,
     mainReads,
     reads,
     mutations,
@@ -230,13 +311,32 @@ export async function fixture(
         return {
           repository: {
             ref: { branchProtectionRule: null },
-            object: await readSourceEvidence(),
+            object: await readSourceEvidence(params.after),
           },
         };
       }
       if (query.includes('mergeQueue(branch')) {
+        queueReads.push(params.after ?? null);
+        if (!queuePages) {
+          return {
+            repository: { mergeQueue: { entries: { nodes: queueEntries } } },
+          };
+        }
+        const index = Number(params.after ?? 0);
+        const nodes = queuePages[index] ?? [];
+        const hasNextPage = index + 1 < queuePages.length;
         return {
-          repository: { mergeQueue: { entries: { nodes: queueEntries } } },
+          repository: {
+            mergeQueue: {
+              entries: {
+                pageInfo: {
+                  hasNextPage,
+                  endCursor: hasNextPage ? String(index + 1) : null,
+                },
+                nodes,
+              },
+            },
+          },
         };
       }
       if (query.includes('dequeuePullRequest')) {

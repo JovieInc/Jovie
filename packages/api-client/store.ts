@@ -17,6 +17,8 @@ import {
 } from './policy.ts';
 
 export interface LedgerStore {
+  /** Number of transactions that could not persist because the lock was held. */
+  readonly unpersisted?: number;
   /** Read-modify-write one provider's ledger under the host lock. */
   transact<T>(provider: string, fn: (ledger: ProviderLedger) => T): Promise<T>;
   read(provider: string): Promise<ProviderLedger>;
@@ -99,10 +101,9 @@ export class FileLedgerStore implements LedgerStore {
   private readonly lockTimeoutMs: number;
   private readonly queues = new Map<string, Promise<unknown>>();
   /**
-   * Transactions that ran without persisting after a lock timeout. Budget
-   * accounting is advisory (an unreadable budget never blocks work), so a
-   * timeout degrades to "decide on a fresh read, record nothing" instead of
-   * failing the API call; this counter and the per-event log make it visible.
+   * Transactions that ran without persisting after a lock timeout. The store
+   * returns the decision from a fresh read; callers that require durable
+   * admission use this counter to defer instead of sending the request.
    */
   unpersisted = 0;
 
