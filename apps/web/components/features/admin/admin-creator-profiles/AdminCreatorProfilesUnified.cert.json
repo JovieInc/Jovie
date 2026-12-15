@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "Rows arrive as server props; its only client requests are row actions, whose network failure raises the same failure toast ErrorVerifyFailed shows, and load-more, whose failure is swallowed (fetchNextPage().catch), so there is no separate offline UI."
+  }
+}

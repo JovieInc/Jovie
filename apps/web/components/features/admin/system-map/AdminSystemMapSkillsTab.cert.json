@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The tab lists the static SKILL_REGISTRY, which ships non-empty; there is no runtime path that empties it. The detector matched the identifier items in a doc comment.",
+    "long-content": "Every card shows registry strings authored in source (short names and one-line descriptions); no user or runtime text reaches it, and SkillDocCard owns the wrapping (SkillDocCard.states.stories.tsx LongContentHeader)."
+  }
+}

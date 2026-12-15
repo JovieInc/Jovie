@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The composer has no failure UI: it clears its draft on submit and hands text to onSubmit, and its doc comment says callers attach their own .catch. The detector matched onSubmit and that .catch.",
+    "offline": "It never fetches; it forwards isLoading and isSubmitting to ChatInput (LoadingShell, LoadingSubmitting) and the caller's onSubmit owns any network work."
+  }
+}

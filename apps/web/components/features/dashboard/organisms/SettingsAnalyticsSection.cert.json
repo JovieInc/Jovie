@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Copy is fixed: \"Traffic Quality Filtering\" with \"High quality only\" / \"All traffic\"; no user-supplied text renders."
+  }
+}

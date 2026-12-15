@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "A failed contacts load while offline renders the same retry panel shown in the ErrorLoadFailed story; there is no separate offline UI."
+  }
+}

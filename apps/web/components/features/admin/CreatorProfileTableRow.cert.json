@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The row never fetches; its verify, feature, marketing, refresh and delete actions are parent callbacks, and a request that failed for lack of connectivity reaches it as status 'error', which ErrorActionsFailed shows."
+  }
+}

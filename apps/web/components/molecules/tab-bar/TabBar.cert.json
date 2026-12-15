@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "TabBar has no account, role or gated tab; the detector matched the ARIA attributes `role='tablist'` and `role='tab'`. A disabled tab is shown as PartialDisabledTab."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The profile header renders one artist; it owns no collection that could be empty, and a profile with no photo or tagline is the Partial story. The detector matched the items-center class."
+  }
+}

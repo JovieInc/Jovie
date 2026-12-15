@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "Its failures are transient status lines set by a user action (\"Could not copy payment link.\", \"Could not download PNG QR code.\") in the aria-live paragraph, and a failed QR preview falls back to the placeholder; no prop reaches them, so ProfilePaySurface.test.tsx covers each by interaction."
+  }
+}

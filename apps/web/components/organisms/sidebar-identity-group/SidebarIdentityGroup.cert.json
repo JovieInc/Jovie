@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The group renders one identity control and at most one Public Profile link; it owns no collection. A missing profile is the partial state (PartialWithoutPublicProfile). The detector matched the items-center class."
+  }
+}
