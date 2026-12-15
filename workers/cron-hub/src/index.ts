@@ -1,5 +1,8 @@
 // api-budget: github-user-core 8/hr - one dispatch and one independent watchdog every fifteen minutes
-import { createGitHubClient } from '../../../packages/api-client/github.ts';
+import {
+  createGitHubClient,
+  GITHUB_API,
+} from '../../../packages/api-client/github.ts';
 import { MemoryLedgerStore } from '../../../packages/api-client/store.ts';
 /**
  * jovie-cron-hub: the one Cloudflare cron. Dispatches registered tasks
@@ -48,7 +51,7 @@ export async function dispatch(
     if (task.secret === 'OVIE_ACTIONS_TOKEN') {
       if (task.id !== 'ovie-dispatch' && task.id !== 'ovie-watch') return false;
       const path = `/repos/JovieInc/Jovie/actions/workflows/${task.id}.yml/dispatches`;
-      if (task.url !== `https://api.github.com${path}`) return false;
+      if (task.url !== `${GITHUB_API}${path}`) return false;
       const github = createGitHubClient({
         token: secret,
         fetch: fetchImpl,

@@ -1,3 +1,4 @@
+import { GITHUB_API } from '../../../packages/api-client/github.ts';
 import type { Task } from './schedule.ts';
 
 /**
@@ -10,14 +11,14 @@ export const TASKS: readonly Task[] = [
   {
     id: 'ovie-dispatch',
     everyMin: 15,
-    url: 'https://api.github.com/repos/JovieInc/Jovie/actions/workflows/ovie-dispatch.yml/dispatches',
+    url: `${GITHUB_API}/repos/JovieInc/Jovie/actions/workflows/ovie-dispatch.yml/dispatches`,
     secret: 'OVIE_ACTIONS_TOKEN',
     enabled: true,
   },
   {
     id: 'ovie-watch',
     everyMin: 15,
-    url: 'https://api.github.com/repos/JovieInc/Jovie/actions/workflows/ovie-watch.yml/dispatches',
+    url: `${GITHUB_API}/repos/JovieInc/Jovie/actions/workflows/ovie-watch.yml/dispatches`,
     secret: 'OVIE_ACTIONS_TOKEN',
     enabled: true,
   },
