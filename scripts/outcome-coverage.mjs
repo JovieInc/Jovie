@@ -108,7 +108,7 @@ function parseJsonInput(raw, label) {
  *   resolveBaseFn?: (explicit: string | undefined) => ResolvedBase | null,
  *   readAtBaseFn?: (base: ResolvedBase | null, file: string) => unknown,
  *   changedFilesFn?: (base: ResolvedBase | null) => string[],
- *   buildManifestFn?: (root: string) => { inventory: unknown[] },
+ *   buildManifestFn?: typeof buildManifest,
  *   env?: NodeJS.ProcessEnv,
  *   log?: (line: string) => void,
  *   warn?: (line: string) => void,
@@ -168,7 +168,9 @@ export function main(argv = process.argv.slice(2), deps = {}) {
   const manifest = (deps.buildManifestFn ?? buildManifest)(ROOT);
   const context = {
     chatTools,
-    required: requiredEntryPoints(manifest),
+    required: requiredEntryPoints(
+      /** @type {Parameters<typeof requiredEntryPoints>[0]} */ (manifest)
+    ),
     readFile,
   };
   const base = resolveBaseFn(baseRef);
