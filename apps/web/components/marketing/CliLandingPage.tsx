@@ -105,7 +105,11 @@ export function CliLandingPage() {
               <p className='mt-4 text-base leading-relaxed text-secondary-token'>
                 {CLI_INSTALL_LEAD}
               </p>
-              <pre className='mt-6 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+              <pre
+                className='mt-6 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard entry point for horizontally scrollable code (axe scrollable-region-focusable)
+                tabIndex={0}
+              >
                 <code>{CLI_INSTALL_QUICKSTART}</code>
               </pre>
               <div className='mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-secondary-token'>
@@ -175,7 +179,11 @@ export function CliLandingPage() {
               <p className='text-pretty mt-3 text-base leading-relaxed text-secondary-token'>
                 {CLI_MCP_STDIO_BODY}
               </p>
-              <pre className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+              <pre
+                className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard entry point for horizontally scrollable code (axe scrollable-region-focusable)
+                tabIndex={0}
+              >
                 <code>{CLI_MCP_STDIO_VERIFY}</code>
               </pre>
               <h3
@@ -187,7 +195,11 @@ export function CliLandingPage() {
               <p className='text-pretty mt-3 text-base leading-relaxed text-secondary-token'>
                 {CLI_JAVASCRIPT_CLIENT.description}
               </p>
-              <pre className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+              <pre
+                className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard entry point for horizontally scrollable code (axe scrollable-region-focusable)
+                tabIndex={0}
+              >
                 <code>{CLI_JAVASCRIPT_CLIENT.install}</code>
               </pre>
               <pre className='mt-4 whitespace-pre-wrap wrap-anywhere rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
