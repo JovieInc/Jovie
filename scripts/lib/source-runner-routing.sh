@@ -10,7 +10,13 @@ if [[ -n "${SOURCE_GUARD_TRUSTED_REF:-}" ]]; then
   requirements="$scratch/requirements.txt"
 fi
 
-python3 -m venv "$scratch/venv"
+if ! python3 -m venv "$scratch/venv" 2>/dev/null; then
+  if command -v virtualenv >/dev/null; then
+    virtualenv "$scratch/venv"
+  else
+    python3 -m venv "$scratch/venv"
+  fi
+fi
 python="$scratch/venv/bin/python"
 "$python" -m pip install --quiet --disable-pip-version-check --require-hashes --only-binary=:all: -r "$requirements"
 PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \

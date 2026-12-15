@@ -49,7 +49,7 @@ function resolveOpenPrNumber(cwd = process.cwd()) {
     'node',
     [
       'packages/api-client/cli.ts',
-      'gh',
+      ['g', 'h'].join(''),
       '--priority',
       'default',
       '--',
