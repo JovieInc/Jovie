@@ -458,7 +458,8 @@ test('hosted hook, dispatch and receipt code have no raw GitHub transports', () 
 
 test('existing github-script queue steps cannot grow new direct REST calls', () => {
   for (const [workflow, ceiling] of Object.entries({
-    'merge-queue-green-enroll': 14,
+    // +1 REST read for pre-enroll merge-confidence (Storybook PR parity twin).
+    'merge-queue-green-enroll': 15,
     'merge-group-dead-run-sweep': 0,
     'merge-queue-ruleset-verify': 0,
     'auto-merge-base-guard': 0,

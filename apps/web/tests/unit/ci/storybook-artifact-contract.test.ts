@@ -25,10 +25,18 @@ it('keeps every combined Storybook run on manual Axe with scanned Markdown evide
     step => step.name === 'Upload combined Storybook failure evidence'
   );
   const scanner = '.github/scripts/guard-playwright-artifacts.mjs';
+  const matrixRunner = readFileSync(
+    resolve(root, 'scripts/ci/storybook-surface-matrix.mjs'),
+    'utf8'
+  );
   expect(surface?.env?.JOVIE_STORYBOOK_MANUAL_AXE).toBe('1');
   expect(JSON.stringify(surface)).not.toContain('JOVIE_LIVE_STORYBOOK_CERT');
-  expect(surface?.run).toContain(`${scanner}" --run --`);
-  expect(surface?.run).toContain('tests/e2e/storybook-sheet.spec.ts');
+  expect(surface?.run).toContain(
+    'node scripts/ci/storybook-surface-matrix.mjs'
+  );
+  expect(matrixRunner).toContain(scanner);
+  expect(matrixRunner).toContain('--run --');
+  expect(matrixRunner).toContain('tests/e2e/storybook-sheet.spec.ts');
   expect(surface?.env?.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN).toBe('true');
   expect(job.env ?? {}).not.toHaveProperty(
     'PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN'
