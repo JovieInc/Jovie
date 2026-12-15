@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { VIEW_HTML_BLOCK_CSP } from '@/lib/views/html-sandbox';
 import type { ViewSpec } from '@/lib/views/spec';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SAMPLE_VIEW_SPEC } from './ViewRenderer.stories';
 
 vi.mock('./ViewTable', () => ({
@@ -53,5 +54,21 @@ describe('ViewRenderer', () => {
     expect(
       screen.getByText('<img src=x onerror=alert(1)>')
     ).toBeInTheDocument();
+  });
+});
+
+describe('ViewRenderer certificate', () => {
+  it('has no axe violations for every block type', async () => {
+    const { container } = render(<ViewRenderer spec={SAMPLE_VIEW_SPEC} />);
+    await expectNoA11yViolations(container, { iframes: false });
+  });
+
+  it('has no axe violations for an empty spec', async () => {
+    const { container } = render(
+      <ViewRenderer
+        spec={{ schema: 'jovie.view.v1', title: 'Empty', blocks: [] }}
+      />
+    );
+    await expectNoA11yViolations(container, { iframes: false });
   });
 });

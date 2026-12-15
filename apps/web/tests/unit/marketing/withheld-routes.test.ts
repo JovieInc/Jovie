@@ -9,11 +9,9 @@ import {
 import { WITHHELD_MARKETING_ROUTES } from '@/data/marketing/withheldRoutes';
 import {
   getMarketingToolsFlyoutLinks,
-  getPublicCommercialFooterLinks,
   MARKETING_FOOTER_COLUMNS,
   MARKETING_NAV_LINKS,
   MARKETING_TOOLS_FLYOUT_LINKS,
-  PUBLIC_COMMERCIAL_FOOTER_LINKS,
 } from '@/data/marketingNavigation';
 import {
   getExactPublishedMarketingPaths,
@@ -33,8 +31,6 @@ type PageModule = {
 const PAGE_LOADERS: Record<string, () => Promise<PageModule>> = {
   '/card': () => import('@/app/(marketing)/card/page'),
   '/voice': () => import('@/app/(marketing)/voice/page'),
-  '/demovideo': () => import('@/app/(marketing)/demovideo/page'),
-  '/demo/video': () => import('@/app/(marketing)/demo/video/page'),
   '/youtube-thumbnails': () =>
     import('@/app/(marketing)/youtube-thumbnails/page'),
   '/integrations': () => import('@/app/(marketing)/integrations/page'),
@@ -50,8 +46,6 @@ function allNavHrefs(): string[] {
     ...MARKETING_NAV_LINKS,
     ...MARKETING_TOOLS_FLYOUT_LINKS,
     ...getMarketingToolsFlyoutLinks(true),
-    ...PUBLIC_COMMERCIAL_FOOTER_LINKS,
-    ...getPublicCommercialFooterLinks(true),
     ...MARKETING_FOOTER_COLUMNS.flatMap(column => column.links),
   ].map(link => sitemapPathname(link.href));
 }
@@ -62,8 +56,6 @@ describe('withheld marketing routes', () => {
       [
         APP_ROUTES.CARD,
         APP_ROUTES.VOICE,
-        '/demovideo',
-        '/demo/video',
         APP_ROUTES.YOUTUBE_THUMBNAILS,
         APP_ROUTES.INTEGRATIONS,
         APP_ROUTES.ALTERNATIVES,

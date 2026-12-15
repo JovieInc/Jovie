@@ -15,13 +15,6 @@ import { StaticArtistPage } from '@/features/profile/StaticArtistPage';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 
-// This lock covers the flagged desktop surface journey too; the shipped
-// default (flag off) keeps desktop on the compact column and is covered in
-// profile-compact-template.test.tsx.
-vi.hoisted(() => {
-  process.env.NEXT_PUBLIC_FEATURE_PROFILE_DESKTOP_SURFACE = '1';
-});
-
 vi.mock('@/lib/cookies/consent', () => ({
   saveConsent: vi.fn().mockResolvedValue(undefined),
 }));
@@ -245,7 +238,7 @@ describe('live public profile lock', () => {
     // Credits live in the overflow menu, not as a raw control in the shell.
     fireEvent.click(compact.getByRole('button', { name: 'Menu' }));
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Release credits' })
+      await screen.findByRole('button', { name: 'Release credits' })
     );
     expect(
       await screen.findByRole('heading', { name: 'Credits' })
@@ -254,15 +247,18 @@ describe('live public profile lock', () => {
     fireEvent.click(screen.getByTestId('profile-drawer-overlay'));
 
     fireEvent.click(compact.getByRole('button', { name: 'Menu' }));
+    const actions = within(
+      await screen.findByRole('group', { name: 'Profile Actions' })
+    );
     expect(
-      await screen.findByRole('menuitem', { name: 'Share Profile' })
+      actions.getByRole('button', { name: 'Share Profile' })
     ).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Pay' })).toBeInTheDocument();
+    expect(actions.getByRole('button', { name: 'Pay' })).toBeInTheDocument();
     expect(
-      screen.getByRole('menuitem', { name: 'Contact' })
+      actions.getByRole('button', { name: 'Contact' })
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Pay' }));
+    fireEvent.click(actions.getByRole('button', { name: 'Pay' }));
     expect(
       await screen.findByRole('button', { name: 'Custom Amount' })
     ).toBeInTheDocument();
@@ -322,7 +318,7 @@ describe('live public profile lock', () => {
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Release credits' })
+      await screen.findByRole('button', { name: 'Release credits' })
     );
     expect(
       await screen.findByRole('heading', { name: 'Credits' })

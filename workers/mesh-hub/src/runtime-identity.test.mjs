@@ -23,6 +23,31 @@ const { Mailbox } = await import('./mailbox.ts');
 const { Registry } = await import('./registry.ts');
 const { default: hub } = await import('./index.ts');
 
+test('only an authenticated cron hub can sweep registry and board', async () => {
+  const calls = [];
+  const namespace = {
+    idFromName: name => name,
+    get: name => ({ sweep: async () => calls.push(name) }),
+  };
+  const env = {
+    REGISTRY: namespace,
+    BOARD: namespace,
+    CRON_HUB_SECRET: 'x'.repeat(32),
+  };
+  const post = token =>
+    hub.fetch(
+      new Request('https://mesh.example/__cron', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}` },
+      }),
+      env
+    );
+  assert.equal((await post('y'.repeat(32))).status, 401);
+  assert.deepEqual(calls, []);
+  assert.equal((await post(env.CRON_HUB_SECRET)).status, 200);
+  assert.deepEqual(calls.sort(), ['board', 'registry']);
+});
+
 function context() {
   const db = new DatabaseSync(':memory:');
   let alarm = null;

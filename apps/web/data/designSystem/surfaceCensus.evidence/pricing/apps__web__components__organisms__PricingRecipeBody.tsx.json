@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/organisms/PricingRecipeBody.tsx",
-  "sha256": "98b1fc16bcbfffff0809ffca8b1f7521e94582c77e952e1ece8eb34a12f2fff9",
-  "at": "2026-11-29T03:38:14.256Z",
-  "ref": "Pricing shows the offer note from lib/billing/offer under the hero CTAs; verified by PricingRecipeBody.test.tsx 9/9, the locally served /pricing HTML, and the CI /pricing desktop and mobile captures"
+  "sha256": "3c6ad0e5bb45773641afae1f3f64b30a8aa094741c0f19ba6e1d9d35893c7292",
+  "at": "2026-12-10T06:31:56.522Z",
+  "ref": "TIM-207: dark local /pricing Chromium at 390x844, 1440x900 and 3440x1440; real comparison selector and CTA destinations; optical-spine evidence in Captain Drive JOVI-43/TIM-207/pricing-comparison. Pen reference unavailable."
 }

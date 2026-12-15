@@ -72,6 +72,7 @@ export const musicResolveFailureSchema = z.strictObject({
       'PAYLOAD_TOO_LARGE',
       'RATE_LIMITED',
       'RATE_LIMIT_UNAVAILABLE',
+      'UNSUPPORTED_INPUT',
       'UNSUPPORTED_MEDIA_TYPE',
       'UPSTREAM_FAILURE',
       'UPSTREAM_TIMEOUT',

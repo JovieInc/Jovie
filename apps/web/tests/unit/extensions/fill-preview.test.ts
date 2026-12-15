@@ -13,6 +13,27 @@ describe('buildExtensionFillPreview', () => {
     vi.clearAllMocks();
   });
 
+  it('does not return preview data for another profile’s release', async () => {
+    mockGetReleaseById.mockResolvedValue({
+      id: 'release_1',
+      creatorProfileId: 'another-profile',
+    });
+
+    const preview = await buildExtensionFillPreview(
+      {
+        workflowId: 'distrokid_release_form',
+        entityId: 'release_1',
+        entityKind: 'release',
+        pageUrl: 'https://distrokid.com/new',
+        pageVariant: null,
+        availableTargets: [],
+      },
+      'profile_1'
+    );
+
+    expect(preview).toBeNull();
+  });
+
   it('falls back when the page variant is not supported yet', async () => {
     mockGetReleaseById.mockResolvedValue({
       id: 'release_1',
