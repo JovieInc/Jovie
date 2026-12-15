@@ -73,6 +73,7 @@ export interface CliDependencies {
   readonly homeDir?: string;
   readonly workerToken?: string;
   readonly mesh?: MeshDependencies;
+  readonly signal?: AbortSignal;
   /** Whole-request deadline; tests shorten it to exercise hangs quickly. */
   readonly timeoutMs?: number;
 }
@@ -106,11 +107,18 @@ export function timeoutFromEnv(
   return ms;
 }
 
-function processAbortSignal(): AbortSignal {
+async function withProcessAbortSignal<T>(
+  run: (signal: AbortSignal) => Promise<T>
+): Promise<T> {
   const controller = new AbortController();
-  for (const name of ['SIGINT', 'SIGTERM'] as const)
-    process.once(name, () => controller.abort());
-  return controller.signal;
+  const abort = () => controller.abort();
+  const signals = ['SIGINT', 'SIGTERM'] as const;
+  for (const name of signals) process.once(name, abort);
+  try {
+    return await run(controller.signal);
+  } finally {
+    for (const name of signals) process.off(name, abort);
+  }
 }
 
 function writeLine(output: CliOutput, value: string): void {
@@ -136,33 +144,52 @@ export function debugDetail(error: unknown): string {
   return safeDiagnostic(lines.filter(Boolean).join('\n'));
 }
 
-function errorPayload(error: unknown): Record<string, unknown> {
+function errorPayload(error: unknown) {
+  const message = displayValue(
+    error instanceof Error ? error.message : String(error),
+    1_000
+  );
   if (error instanceof JovieRequestError) {
     return {
       code: error.code,
-      message: error.message,
+      message,
       ...(error.apiCode ? { apiCode: error.apiCode } : {}),
       ...(error.retryable === undefined ? {} : { retryable: error.retryable }),
       ...(error.status === undefined ? {} : { status: error.status }),
-      ...(error.responseBody ? { responseBody: error.responseBody } : {}),
+      ...(error.responseBody
+        ? { responseBody: displayValue(error.responseBody, 1_000) }
+        : {}),
       ...(error.retryAfterSeconds === undefined
         ? {}
         : { retryAfterSeconds: error.retryAfterSeconds }),
     };
   }
 
-  if (error instanceof JovieInputError) {
-    return { code: error.code, message: error.message };
+  if (error instanceof JovieInputError || error instanceof UsageError) {
+    return { code: error.code, message };
   }
 
-  if (error instanceof UsageError) {
-    return { code: error.code, message: error.message };
-  }
+  return { code: 'CLI_ERROR', message };
+}
 
-  return {
-    code: 'CLI_ERROR',
-    message: error instanceof Error ? error.message : String(error),
-  };
+function requestsOption(argv: readonly string[], option: string): boolean {
+  const end = argv.indexOf('--');
+  return (end === -1 ? argv : argv.slice(0, end)).includes(option);
+}
+
+function writeError(
+  error: unknown,
+  json: boolean,
+  stdout: CliOutput,
+  stderr: CliOutput,
+  hint = false
+): void {
+  const payload = errorPayload(error);
+  if (json) writeLine(stdout, JSON.stringify({ error: payload }));
+  else {
+    writeLine(stderr, payload.message);
+    if (hint) writeLine(stderr, USAGE_HINT);
+  }
 }
 
 /** Command flags declared in the table (e.g. --title), parsed as strings. */
@@ -309,25 +336,24 @@ async function execute(
       throw new UsageError('Unsupported option for mesh.');
     const watching = positionals[1] === 'watch';
     const { runMesh } = await import('./mesh.js');
-    const result = await runMesh(
-      positionals,
-      watching && values.json
-        ? { ...values.meshFlags, json: 'true' }
-        : values.meshFlags,
-      {
-        userAgent: `jovie-cli/${CLI_VERSION}`,
-        // Watch streams one line per message to stdout; Ctrl-C ends it.
-        ...(watching
-          ? {
-              emit: (line: string) =>
-                writeLine(dependencies.stdout ?? process.stdout, line),
-              signal: dependencies.mesh?.signal ?? processAbortSignal(),
-            }
-          : {}),
-        ...dependencies.mesh,
-      }
-    );
-    return watching ? undefined : result;
+    const mesh = {
+      userAgent: `jovie-cli/${CLI_VERSION}`,
+      ...dependencies.mesh,
+    };
+    if (!watching) return runMesh(positionals, values.meshFlags, mesh);
+    const watch = (signal: AbortSignal) =>
+      runMesh(
+        positionals,
+        values.json ? { ...values.meshFlags, json: 'true' } : values.meshFlags,
+        {
+          emit: line => writeLine(dependencies.stdout ?? process.stdout, line),
+          ...mesh,
+          signal,
+        }
+      );
+    if (mesh.signal) await watch(mesh.signal);
+    else await withProcessAbortSignal(watch);
+    return undefined;
   }
   if (strayFlags(values.meshFlags, COMMAND_FLAG_NAMES))
     throw new UsageError('Mesh options are only supported by mesh commands.');
@@ -433,6 +459,7 @@ function resourceOptions(
     baseUrl,
     workerToken: dependencies.workerToken ?? process.env.JOVIE_WORKER_TOKEN,
     fetchImpl: dependencies.fetchImpl,
+    signal: dependencies.signal,
     timeoutMs: dependencies.timeoutMs ?? timeoutFromEnv(),
     userAgent: `jovie-cli/${CLI_VERSION}`,
   };
@@ -444,7 +471,7 @@ export async function runCli(
 ): Promise<number> {
   const stdout = dependencies.stdout ?? process.stdout;
   const stderr = dependencies.stderr ?? process.stderr;
-  const requestedJson = argv.includes('--json');
+  const requestedJson = requestsOption(argv, '--json');
   let internalInvocation = COMMANDS.some(
     command => command.internal && command.path[0] === commandFamily(argv)
   );
@@ -458,13 +485,7 @@ export async function runCli(
     const usageError = new UsageError(
       message.replace(/^Unknown option '([^']+)'\..*$/s, 'Unknown option $1.')
     );
-    const payload = errorPayload(usageError);
-    if (requestedJson) {
-      writeLine(stdout, JSON.stringify({ error: payload }));
-    } else {
-      writeLine(stderr, `${payload.message}`);
-      writeLine(stderr, USAGE_HINT);
-    }
+    writeError(usageError, requestedJson, stdout, stderr, true);
     return internalInvocation ? 3 : 2;
   }
 
@@ -514,7 +535,7 @@ export async function runCli(
       });
       return 0;
     } catch (error) {
-      writeLine(stderr, errorPayload(error).message as string);
+      writeError(error, values.json === true, stdout, stderr);
       return 2;
     }
   }
@@ -548,13 +569,13 @@ export async function runCli(
     }
     return 0;
   } catch (error) {
-    const payload = errorPayload(error);
-    if (requestedJson || values.json) {
-      writeLine(stdout, JSON.stringify({ error: payload }));
-    } else {
-      writeLine(stderr, payload.message as string);
-      if (error instanceof UsageError) writeLine(stderr, USAGE_HINT);
-    }
+    writeError(
+      error,
+      values.json === true,
+      stdout,
+      stderr,
+      error instanceof UsageError
+    );
     if (values.debug) writeLine(stderr, debugDetail(error));
     if (internalInvocation) return 3;
     if (error instanceof LinkRequestError) return error.exitCode;
@@ -627,13 +648,13 @@ export function reportFatal(
     200
   )}. Rerun with --debug and report it with \`jovie report bug\`.`;
   try {
-    if (argv.includes('--json')) {
-      writeLine(
-        stdout,
-        JSON.stringify({ error: { code: 'CLI_ERROR', message } })
-      );
-    } else writeLine(stderr, message);
-    if (argv.includes('--debug')) writeLine(stderr, debugDetail(error));
+    writeError(
+      new Error(message),
+      requestsOption(argv, '--json'),
+      stdout,
+      stderr
+    );
+    if (requestsOption(argv, '--debug')) writeLine(stderr, debugDetail(error));
   } catch {
     // Output is gone; the exit code still reports the failure.
   }
@@ -671,14 +692,12 @@ if (isEntrypoint(import.meta.url, process.argv[1])) {
       const error = new JovieInputError(
         'Invalid proxy configuration. Check HTTP_PROXY and HTTPS_PROXY.'
       );
-      if (argv.includes('--json')) {
-        writeLine(
-          process.stdout,
-          JSON.stringify({ error: errorPayload(error) })
-        );
-      } else {
-        writeLine(process.stderr, error.message);
-      }
+      writeError(
+        error,
+        requestsOption(argv, '--json'),
+        process.stdout,
+        process.stderr
+      );
       process.exitCode = COMMANDS.some(
         command => command.internal && command.path[0] === commandFamily(argv)
       )

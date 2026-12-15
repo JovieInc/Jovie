@@ -194,8 +194,10 @@ export function assertOriginalJobsRetained(current, baseline) {
   });
   baseline = normalizeParallelMigration(withRouteJsAttribution(baseline));
   const linear = 'Require a Linear issue reference from trusted base';
+  const extension = 'Verify changed Chrome extension';
   const deterministicSteps = new Set([
     linear,
+    extension,
     BRAND_STEP,
     'Run deterministic brand safety scan',
     'Set up Python for brand safety',
@@ -427,6 +429,29 @@ export function assertOriginalJobsRetained(current, baseline) {
   }
 
   const steps = current.jobs.deterministic.steps;
+  assert.deepEqual(
+    steps.filter(step => step.name === extension),
+    [
+      {
+        name: extension,
+        if: "(matrix.lane == 'lint') && (steps.reuse.outputs.reuse != 'true')",
+        shell: 'bash',
+        env: { BASE_REF: '${{ github.base_ref }}' },
+        run: [
+          'set -euo pipefail',
+          'base_sha="$(git merge-base "origin/$BASE_REF" HEAD)"',
+          'changed="$(git diff --name-only --no-renames "$base_sha" HEAD -- apps/extension/ packages/extension-contracts/)"',
+          'if [[ -z "$changed" ]]; then exit 0; fi',
+          'pnpm --filter @jovie/extension-contracts typecheck',
+          'pnpm --filter @jovie/extension typecheck',
+          'pnpm --filter @jovie/extension lint',
+          'pnpm --filter @jovie/extension build',
+          'pnpm --filter @jovie/extension test',
+          '',
+        ].join('\n'),
+      },
+    ]
+  );
   const linearStep = steps.find(step => step.name === linear);
   assert.equal(linearStep.shell, 'bash');
   assert.match(linearStep.run, /linear-reference-requirement\.mjs/);
