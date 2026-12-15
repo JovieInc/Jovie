@@ -6,6 +6,10 @@ export const AI_BACKEND_FILES = [
   // Model routing data and the Workers AI provider map: server-side model
   // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
   'apps/web/lib/ai/routing.json',
+  // Provider selection and the live latency probe produce no markup.
+  // Covered by sdk.workers-routing and chat-first-token-sample tests.
+  'apps/web/lib/ai/routing.ts',
+  'apps/web/lib/eval/chat-first-token-live-probe.ts',
   'apps/web/lib/ai/workers-ai.ts',
   'apps/web/lib/ai/tools/bio-text.ts',
   'apps/web/lib/ai/tools/extract-bio-candidate.ts',

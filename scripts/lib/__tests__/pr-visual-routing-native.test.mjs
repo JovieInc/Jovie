@@ -328,6 +328,22 @@ test('Calendar changes select the native screenshot without a browser route', ()
   assert.equal(result.missingCoverage, undefined);
 });
 
+test('funding policy and timing probe have no UI, while adjacent views still require proof', () => {
+  const backend = [
+    'apps/web/lib/ai/routing.ts',
+    'apps/web/lib/eval/chat-first-token-live-probe.ts',
+  ];
+  assert.equal(routeChangedFiles(backend).shouldReview, false);
+  for (const file of [
+    'apps/web/lib/ai/routing-panel.tsx',
+    'apps/web/lib/eval/chat-first-token-panel.tsx',
+  ]) {
+    assert.deepEqual(routeChangedFiles([...backend, file]).missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
+});
+
 test('Flash Gateway attribution uses functional proofs while adjacent UI still routes', () => {
   const files = [
     'apps/web/lib/ai/sdk.ts',
