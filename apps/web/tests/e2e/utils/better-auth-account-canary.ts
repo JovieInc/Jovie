@@ -98,12 +98,7 @@ export function buildBetterAuthAccountCanaryLikePattern(
   return `${escapeLike(local)}+${CANARY_NAMESPACE}-%@${escapeLike(domain)}`;
 }
 
-/** Mirrors Better Auth 1.6.23 email-otp `toOTPIdentifier('sign-in', email)`. */
-export function buildBetterAuthSignInVerificationIdentifier(
-  email: string
-): string {
-  return `sign-in-otp-${email}`;
-}
+export { buildSignInVerificationIdentifier as buildBetterAuthSignInVerificationIdentifier } from '@/lib/synthetic/production-auth-otp';
 
 export function isExactBetterAuthAccountCanaryEmail(
   email: string,

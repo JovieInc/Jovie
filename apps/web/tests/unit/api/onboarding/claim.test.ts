@@ -490,6 +490,40 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
     expect(mockClearOnboardingSessionCookie).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the waitlist gate on the recovered-claim retry even when the interview said instant_access', async () => {
+    mockIsWaitlistGateEnabled.mockResolvedValue(true);
+    setupRecoveredClaim(
+      'conv_gate_recovery',
+      instantAccessDecisionMessageRows()
+    );
+    mockMaterializeClaimedOnboardingProfile.mockResolvedValue({
+      profileId: 'profile_reserved',
+      handle: 'coolartist',
+      status: 'created',
+    });
+
+    const res = await POST(makeRequest());
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({
+      claimed: 0,
+      alreadyClaimed: true,
+      conversationId: 'conv_gate_recovery',
+      waitlist: { entryId: 'entry-1', status: 'waitlisted' },
+    });
+    // The gate is account access, not admission: the retry must not publish
+    // the page or unlock checkout just because the model proposed instant_access.
+    expect(body).not.toHaveProperty('readyForCheckout');
+    expect(mockMaterializeClaimedOnboardingProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversationId: 'conv_gate_recovery',
+        visibility: 'reserved',
+        waitlistEntryId: 'entry-1',
+      })
+    );
+  });
+
   it('recovers an approved handoff and materializes checkout after a response is lost', async () => {
     setupRecoveredClaim(
       'conv_approved_recovery',

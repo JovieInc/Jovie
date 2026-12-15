@@ -36,7 +36,6 @@ export const DESKTOP_MARKETING_ROUTE_SEGMENTS = [
   'cli',
   'compare',
   'demo',
-  'demovideo',
   'developers',
   'download',
   'engineering',

@@ -20,6 +20,23 @@ export function applyProxyFromEnv(
   stderr: ProxyOutput,
   nodeVersion = process.versions.node
 ): void {
+  for (const raw of [
+    env.http_proxy || env.HTTP_PROXY,
+    env.https_proxy || env.HTTPS_PROXY,
+  ]) {
+    if (!raw) continue;
+    const url = new URL(raw);
+    if (
+      !['http:', 'https:'].includes(url.protocol) ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash ||
+      url.port === '0'
+    )
+      throw new Error('Expected an HTTP(S) proxy origin.');
+    decodeURIComponent(url.username);
+    decodeURIComponent(url.password);
+  }
   if (httpModule.setGlobalProxyFromEnv) {
     httpModule.setGlobalProxyFromEnv();
     return;
@@ -29,6 +46,6 @@ export function applyProxyFromEnv(
   if (env.NODE_USE_ENV_PROXY === '1') return;
   if (hasProxyConfiguration(env))
     stderr.write(
-      `HTTP(S)_PROXY is set, but Node.js v${nodeVersion} does not apply it by default; connecting directly. Use Node.js 24+, or set NODE_USE_ENV_PROXY=1 on Node 22.21+.\n`
+      `Node.js v${nodeVersion} will connect without a proxy. Set NODE_USE_ENV_PROXY=1 on Node.js 22.21+ or use Node.js 24+.\n`
     );
 }

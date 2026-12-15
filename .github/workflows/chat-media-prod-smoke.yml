@@ -1,6 +1,6 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main under GitHub environment "Production – jovie". Signs in only as the returning prodcert canary (browse-ready+clerk_test@jov.ie), sends one chat message with a generated PNG and MP4, and deletes that conversation in the same run. Doppler jovie-web/prd secrets are scoped to the walk step (DATABASE_URL and CRON_SECRET only). No deploy, alias, merge, flag or GitHub mutation.
+# necessary-trust-boundary: Runs only on canonical JovieInc/Jovie refs/heads/main under GitHub environment "Production – jovie". Signs in only as the returning prodcert canary (browse-ready+clerk_test@jov.ie), sends one chat message with a generated PNG and MP4, and deletes that conversation in the same run. Doppler jovie-web/prd secrets are scoped to the walk step (DATABASE_URL, BETTER_AUTH_SECRET and CRON_SECRET only). No deploy, alias, merge, flag or GitHub mutation.
 # removal-trigger: Fold into the production golden-path certification run once it walks chat attachments itself.
 name: Chat Media Prod Smoke
 
@@ -33,8 +33,8 @@ jobs:
     if: ${{ github.repository == 'JovieInc/Jovie' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment:
-      name: Production – jovie
+    # Observes production, deploys nothing. DOPPLER_TOKEN_PRD is repo-level, so
+    # the environment binding only added a false deployment record.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,7 +64,7 @@ jobs:
           test -n "${DOPPLER_TOKEN:-}"
           status=0
           doppler run --project jovie-web --config prd \
-            --only-secrets=DATABASE_URL,CRON_SECRET \
+            --only-secrets=DATABASE_URL,CRON_SECRET,BETTER_AUTH_SECRET \
             --no-fallback -- env -u DOPPLER_TOKEN \
               node scripts/golden-path-walk/walk.mjs || status=$?
           {

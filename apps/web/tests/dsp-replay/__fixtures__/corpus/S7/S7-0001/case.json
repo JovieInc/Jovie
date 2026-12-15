@@ -1,0 +1,15 @@
+{
+  "id": "S7-0001",
+  "release": "ZZABC0000000",
+  "input": {
+    "kind": "track",
+    "input": "ZZABC0000000"
+  },
+  "expect": {
+    "status": "no_match",
+    "links_acceptable": [],
+    "links_min": 0
+  },
+  "tags": ["dead-isrc"],
+  "notes": "Valid ISRC shape, no catalogue row anywhere. A clean no_match, never a crash."
+}
