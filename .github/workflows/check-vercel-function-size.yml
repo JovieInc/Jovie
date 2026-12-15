@@ -101,8 +101,8 @@ jobs:
             sleep 10
             [ "$i" -eq 3 ] && exit 1
           done
-          node ../../.github/scripts/materialize-vercel-static.mjs
-          node ../../.github/scripts/check-vercel-function-size.mjs --require
+          node ../../.github/scripts/materialize-vercel-static.mjs --root .
+          node ../../.github/scripts/check-vercel-function-size.mjs --require --root .
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
           COREPACK_ENABLE_STRICT: 0
@@ -221,8 +221,8 @@ jobs:
             sleep 10
             [ "$i" -eq 3 ] && exit 1
           done
-          node ../../.github/scripts/materialize-vercel-static.mjs
-          node ../../.github/scripts/check-vercel-function-size.mjs --require
+          node ../../.github/scripts/materialize-vercel-static.mjs --root .
+          node ../../.github/scripts/check-vercel-function-size.mjs --require --root .
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
           COREPACK_ENABLE_STRICT: 0
