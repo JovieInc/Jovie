@@ -20,4 +20,20 @@ export const AUTH_DATA_FILES = [
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
+  // JOVI-191: the final-response decorator sets CSP and consent cookies on
+  // an existing response; it renders nothing. The CSP policy suites cover it.
+  'apps/web/lib/auth/final-response.ts',
+  // JOV-230: the HUD gate returns a decision, never markup. The optional
+  // hasSessionCookie short-circuit reuses the same cookie-presence check the
+  // proxy runs, so a cookieless request is refused before any render path.
+  'apps/web/lib/auth/hud.ts',
+  // Better Auth secrets at rest: cipher helpers, the column allowlist and the
+  // ba_* table definitions. Server data only; no component renders them.
+  'apps/web/lib/auth/ba-token-encryption.ts',
+  'apps/web/lib/auth/ba-secret-keys.ts',
+  // Production auth canary OTP readback (DB read + decrypt); test harness
+  // data only. production-auth-otp.test.ts covers it.
+  'apps/web/lib/synthetic/production-auth-otp.ts',
+  'apps/web/lib/auth/ba-secret-columns.ts',
+  'apps/web/lib/db/schema/better-auth.ts',
 ];

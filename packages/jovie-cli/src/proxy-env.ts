@@ -46,6 +46,6 @@ export function applyProxyFromEnv(
   if (env.NODE_USE_ENV_PROXY === '1') return;
   if (hasProxyConfiguration(env))
     stderr.write(
-      `HTTP(S)_PROXY is set, but Node.js v${nodeVersion} does not apply it by default; connecting directly. Use Node.js 24+, or set NODE_USE_ENV_PROXY=1 on Node 22.21+.\n`
+      `Node.js v${nodeVersion} will connect without a proxy. Set NODE_USE_ENV_PROXY=1 on Node.js 22.21+ or use Node.js 24+.\n`
     );
 }

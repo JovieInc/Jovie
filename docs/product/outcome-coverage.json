@@ -194,6 +194,11 @@
       "chatTools": [],
       "checks": [
         {
+          "file": "apps/web/tests/unit/api/account/email-session-bound.test.ts",
+          "test": "writes the normalized session email when the body is omitted",
+          "runs": "pr"
+        },
+        {
           "file": "apps/web/tests/integration/account-email-outcome.test.ts",
           "test": "persists a valid email on the signed-in user only",
           "runs": "merge",
@@ -205,7 +210,8 @@
           "runs": "merge",
           "covers": ["apps/web/app/api/account/email/route.ts#POST"]
         }
-      ]
+      ],
+      "note": "Route-level: the stored email comes from the verified session, and a request body email can never set it."
     },
     {
       "id": "notification-preferences",

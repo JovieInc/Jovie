@@ -478,14 +478,16 @@ app-wide: web, mobile web, iOS, macOS, marketing, and public profiles.
 - **Neutrals dominate, peers stay equal.** Greys, black and white make up most
   of every screen. Accents are small, and no accent carries more weight than
   its peers: same tint and size per item.
-- **Peers rotate.** A section gets one accent. A set of peer items (series, spec
-  grid, carousel) gives each item one accent, rotating ion, ultra, pulse,
-  orange, mint, red. Green and red need a set of 6 or more; sets of 5 or fewer
-  use ion, ultra, pulse, orange and wrap.
-- **Visual-order rotation.** Assign blue (Ion) → purple (Ultra) → pink (Pulse) in
-  reading order on each surface. Two consecutive sections or cards never share
-  an accent. Orange enters only after those three are used on that surface.
-  Red and green enter only after all four, since they read as error and success.
+- **Rotate only to encode.** A section gets one accent. Rotate accents only
+  when each color encodes a distinct series or value (bars per company,
+  metrics per value, spec-grid icons with the rest black and white). One
+  highlighted item among peers, like the picked pricing card, gets the one
+  accent and the rest stay neutral (Tim, 2026-12-14; `.claude/rules/ui.md`
+  accent rule 4).
+- **Visual-order rotation.** When rotating, assign blue (Ion) → purple (Ultra) →
+  pink (Pulse) in reading order. Two adjacent items never share an accent.
+  Orange is not a Jovie accent. Red and green enter only in sets of 6 or more,
+  after the three, since they read as error and success.
 - **Image anchor.** When a card carries album art, release artwork, or a photo,
   choose the accent that best complements the image by color theory, and reject
   accents that clash with it (skin tones included). That choice anchors the
@@ -1070,7 +1072,7 @@ Quiet tool-call / streaming activity in the chat transcript is a first-class Sys
 | Native `alert()` / `confirm()` / `prompt()` | **NEVER** | Banned by `biome.json` `noRestrictedGlobals` and CI grep gate |
 
 **Copy rules (earn every word):**
-- **Title (Title Case):** name the action and its target. "Delete investor link?" not "Are you sure?"
+- **Title (sentence case):** name the action and its target. "Delete investor link?" not "Are you sure?"
 - **Description (Sentence case):** name the *external* consequence, not the internal record state. "Anyone with this URL will see a 404." not "This will be permanently removed."
 - **Confirm button (Title Case):** action verb. "Delete", "Dismiss all", "Cancel subscription" — never "OK" or "Yes"
 - **Cancel button:** keep the default "Cancel"
@@ -1160,7 +1162,7 @@ All full-screen takeover screens (offline, global error, root error, public erro
 
 | Context | Convention | Example |
 |---------|------------|---------|
-| Headings (H1-H4) | Title Case | "Grow Your Audience" |
+| Headings (H1-H4, section and dialog titles) | Sentence case (Tim, 2026-12-14) | "Grow your audience" |
 | Marketing display headlines | Sentence case | "Jovie runs your music career." |
 | Button labels | Title Case | "Copy Profile Link" |
 | Nav / tab labels | Title Case | "Dashboard", "Identified" |
@@ -1179,7 +1181,8 @@ All full-screen takeover screens (offline, global error, root error, public erro
 **Marketing display exception (founder-directed 2026-07-21):** large Satoshi
 display headlines on marketing/public surfaces (homepage hero and section
 titles) use sentence case — it reads more editorial and premium at display
-sizes. App/UI headings (H1-H4 inside the product) stay Title Case. In JSX,
+sizes. App/UI headings (H1-H4, section and dialog titles) use sentence case
+too (Tim, 2026-12-14); buttons, nav, column headers and badges keep Title Case. In JSX,
 mark intentional marketing sentence-case headlines with
 `{/* ui-casing-allow: marketing display headline */}`.
 
@@ -1265,7 +1268,7 @@ the JSX-comment form for a text child).
 
 ## Shell
 
-EVENT: icon/emoji glyphs are transparent at rest. A hover background must be circular, with equal dimensions and full rounding, owned by `IconGlyphFrame`. Keep an interactive parent's focus ring, hit target, accessible name, tooltip, and selected/pressed semantics. Do not put a rounded-square plate behind the glyph. Semantic status badges, avatars, and complete text actions keep their existing contracts. This applies to Jovie, Ovie, and generated marketing previews. EVENT: tooltips share the canonical compact surface, viewport-safe full wrapping, and 300ms discovery/300ms warm-up timing. Default nested providers reuse the app timing scope; explicit isolated notices and fixtures retain their own timing. History titles use single-line ellipsis with reserved date/action tracks; tooltips preserve the full clean display title.
+EVENT: icon/emoji glyphs are transparent at rest. Icons sit bare with no frame (`IconGlyphFrame` is retired, `.claude/rules/ui.md`). Keep an interactive parent's focus ring, hit target, accessible name, tooltip, and selected/pressed semantics. Do not put a rounded-square plate behind the glyph. Semantic status badges, avatars, and complete text actions keep their existing contracts. This applies to Jovie, Ovie, and generated marketing previews. EVENT: tooltips share the canonical compact surface, viewport-safe full wrapping, and 300ms discovery/300ms warm-up timing. Default nested providers reuse the app timing scope; explicit isolated notices and fixtures retain their own timing. History titles use single-line ellipsis with reserved date/action tracks; tooltips preserve the full clean display title.
 
 ## Entity identity (founder-locked 2026-10-13)
 

@@ -31,8 +31,7 @@ function flattenRewrites(
 }
 
 describe('OV mode routing', () => {
-  it('keeps the legacy feature-flags path redirect-only', () => {
-    expect(APP_ROUTES.LEGACY_FEATURE_FLAGS).toBe('/app/feature-flags');
+  it('keeps the admin feature-flags workspace under OV', () => {
     expect(APP_ROUTES.ADMIN_FEATURES).toBe('/app/ov/features');
   });
 

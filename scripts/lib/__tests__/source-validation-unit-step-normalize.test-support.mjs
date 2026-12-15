@@ -3,9 +3,49 @@ import {
   REUSE_STEP,
   SETUP_PLAYWRIGHT_AFTER_UNITS,
   SETUP_PLAYWRIGHT_BEFORE_CONTRACTS,
+  UNIT_FLAKY_UPLOAD,
+  UNIT_QUARANTINE,
+  UNIT_WEB,
+  WEB_RUNNER_GATE,
 } from './source-validation-migration-constants.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
+
+/** @param {Step} step */
+export function normalizeWebPartition(step) {
+  if (![UNIT_WEB, UNIT_FLAKY_UPLOAD, UNIT_QUARANTINE].includes(step.name))
+    return step;
+  const ifExpr = String(step.if ?? '').replace(WEB_RUNNER_GATE, '');
+  if (step.name !== UNIT_WEB) return { ...step, if: ifExpr };
+  const env = { ...step.env };
+  delete env.UNIT_RUNNER;
+  const run = String(step.run).replace(
+    '--shard="${UNIT_RUNNER%/*}/3"',
+    '--shard=${{ matrix.shard }}'
+  );
+  return { ...step, if: ifExpr, env, run };
+}
+
+/** @param {Step} step */
+function budgetStep(step) {
+  if (step.name !== UNIT_WEB) return step;
+  const run = String(step.run)
+    .replace(
+      'export NODE_OPTIONS="--max-old-space-size=3072"',
+      [
+        'budget=$(node scripts/lib/ci-vitest-heap.mjs "$(nproc)")',
+        'read -r workers heap <<< "$budget"',
+        'export NODE_OPTIONS="--max-old-space-size=$heap"',
+      ].join('\n')
+    )
+    .replace('--maxWorkers="$(nproc)"', '--maxWorkers="$workers"');
+  return { ...step, run };
+}
+
+/** @param {import('./source-validation-migration-constants.test-support.mjs').Job} job */
+export function withVitestBudget(job) {
+  return { ...job, steps: job.steps.map(budgetStep) };
+}
 
 /** Normalize pooled disk-read migration for unit job deepEqual. @param {Step} step */
 export function normalizeDiskReadStep(step) {

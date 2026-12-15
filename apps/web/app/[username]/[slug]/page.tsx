@@ -52,6 +52,10 @@ import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-inter
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
+import {
+  buildOgImageMetadata,
+  RELEASE_OG_ALT,
+} from '@/lib/share/og-image-metadata';
 import { toDateOnlySafe, toISOStringOrNull } from '@/lib/utils/date';
 import { safeJsonLdStringify } from '@/lib/utils/json-ld';
 import type { Artist } from '@/types/db';
@@ -725,6 +729,11 @@ export async function generateMetadata({
   const ogTitle = isMystery
     ? `New music from ${artistName}`
     : `${content.title} by ${artistName}`;
+  const image = buildOgImageMetadata(
+    RELEASE_OG_ALT,
+    creator.usernameNormalized,
+    content.slug
+  );
 
   return {
     title,
@@ -747,9 +756,7 @@ export async function generateMetadata({
       url: canonicalUrl,
       siteName: 'Jovie',
       locale: 'en_US',
-      // No `images` here: the collocated opengraph-image route serves the
-      // branded 1200x630 share card and file-based metadata wins whenever the
-      // object omits its images.
+      images: [image],
     },
     twitter: {
       card: 'summary_large_image',
@@ -757,6 +764,7 @@ export async function generateMetadata({
       description,
       creator: COMPANY_IDENTITY.xHandle,
       site: COMPANY_IDENTITY.xHandle,
+      images: [image],
     },
     other: {
       'music:musician': `${BASE_URL}/${creator.usernameNormalized}`,

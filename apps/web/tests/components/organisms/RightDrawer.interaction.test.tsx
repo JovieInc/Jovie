@@ -787,11 +787,12 @@ describe('RightDrawer', () => {
     );
 
     const background = screen.getByText('Background action');
-    const first = screen.getByRole('button', { name: 'First action' });
-    const last = screen.getByRole('button', { name: 'Last action' });
 
     await waitFor(() => expect(background.closest('[inert]')).not.toBeNull());
     expect(document.body.style.overflow).toBe('hidden');
+
+    const first = screen.getByRole('button', { name: 'First action' });
+    const last = screen.getByRole('button', { name: 'Last action' });
 
     last.focus();
     fireEvent.keyDown(document, { key: 'Tab' });
@@ -828,14 +829,14 @@ describe('RightDrawer', () => {
       </>
     );
 
-    const firstRail = screen.getByLabelText('First rail');
-    const secondRail = screen.getByLabelText('Second rail');
-
+    // Mobile portals mount after the effect (TIM-253); read the live surfaces.
     await waitFor(() => {
-      expect(firstRail).toHaveAttribute('aria-hidden', 'true');
-      expect(secondRail).toHaveAttribute('aria-modal', 'true');
+      const first = screen.getByLabelText('First rail');
+      const second = screen.getByLabelText('Second rail');
+      expect(first).toHaveAttribute('aria-hidden', 'true');
+      expect(second).toHaveAttribute('aria-modal', 'true');
+      expect(first.inert).toBe(true);
+      expect(second.inert).toBeFalsy();
     });
-    expect(firstRail.inert).toBe(true);
-    expect(secondRail.inert).toBeFalsy();
   });
 });

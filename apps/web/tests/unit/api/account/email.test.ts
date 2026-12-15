@@ -21,11 +21,27 @@ vi.mock('drizzle-orm', () => ({
   eq: vi.fn(),
 }));
 
+const mockGetRequestSession = vi.hoisted(() =>
+  vi.fn(async () => ({
+    user: {
+      id: 'ba_user_123',
+      email: 'artist@example.com',
+      emailVerified: true,
+      name: 'Artist',
+    },
+    session: { id: 'sess_123' },
+  }))
+);
+
 const mockWithDbSession = vi.hoisted(() =>
   vi.fn(async (callback: (userId: string) => Promise<Response>) =>
     callback('user_123')
   )
 );
+
+vi.mock('@/lib/auth/request-session', () => ({
+  getRequestSession: mockGetRequestSession,
+}));
 
 vi.mock('@/lib/auth/session', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/auth/session')>();

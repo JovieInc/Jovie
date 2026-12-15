@@ -23,6 +23,14 @@ export const Claimed: Story = {
   args: { state: 'claimed' },
 };
 
+export const UtilitiesWithAsk: Story = {
+  args: { state: 'unclaimed', utilities: 'phone-and-ask' },
+};
+
+export const UtilitiesWithoutAsk: Story = {
+  args: { state: 'unclaimed', utilities: 'phone' },
+};
+
 /** No upcoming tour dates: the events destination shows its empty copy. */
 export const EmptyTourDates: Story = {
   args: { state: 'unclaimed', tourDates: [] },
