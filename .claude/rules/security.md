@@ -6,6 +6,8 @@ paths: ["apps/web/app/api/**", "apps/web/lib/**", "packages/**", ".github/**", "
 
 CSP, webhooks, secrets, email, fail-closed persistence, biome-ignore, environment variables.
 
+Secret scans of real changes must not publish matched text or surrounding source in logs. Use Gitleaks verbose output only in synthetic fixture tests. Fully redact history scans, including retries. The staged scan must not emit finding records: pinned Gitleaks redacts before comparing findings with the exact public-digest baseline, so keep the staged comparison unredacted internally and publish only scanner status and diagnostics.
+
 ## Public/Webhook Coordination Must Be Durable
 
 - **NEVER** rely on in-memory rate-limit, dedupe, or coordination state for public endpoints, webhooks, or automation triggers.

@@ -474,7 +474,7 @@ describe('OnboardingChat states', () => {
     );
 
     await waitFor(() =>
-      expect(chat.sendMessage).toHaveBeenCalledWith({
+      expect(chat.sendMessage).toHaveBeenCalledExactlyOnceWith({
         text: 'I want to claim jov.ie/neonpulse.',
       })
     );

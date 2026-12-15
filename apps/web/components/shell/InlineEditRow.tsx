@@ -1,6 +1,6 @@
 'use client';
 
-import { CompositeField, HostDrawnInput } from '@jovie/ui';
+import { CompositeField, HostDrawnInput, PlainButton } from '@jovie/ui';
 import { Pencil } from 'lucide-react';
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -34,6 +34,12 @@ export interface InlineEditRowProps {
   readonly hideLabel?: boolean;
 }
 
+// 28px control row: the same canonical height the shell's header search field
+// uses (h-7/min-h-7). The value cell stretches to this height so the row's one
+// control clears the 24px WCAG target on both axes at every density.
+const ROW_CLASS =
+  'flex h-7 min-h-7 items-center gap-3 px-2 rounded-lg transition-colors duration-subtle ease-subtle';
+
 const TONE_CLASS: Record<InlineEditRowValueTone, string> = {
   default: '',
   mono: 'font-mono tracking-wide',
@@ -53,14 +59,19 @@ const TONE_CLASS: Record<InlineEditRowValueTone, string> = {
  * Read-only rows (no `onCommit`) drop the pencil and hover surface so
  * the row never advertises an edit affordance that does nothing.
  *
+ * The row is one pressable control, so its label and value are plain text
+ * inside it: a definition list cannot wrap the interactive element without
+ * breaking its own term/description structure. Callers stack rows in a plain
+ * container.
+ *
  * @example
  * ```tsx
- * <dl className='flex flex-col gap-0'>
+ * <div className='flex flex-col gap-0'>
  *   <InlineEditRow label='Title' value={track.title} onCommit={renameTitle} />
  *   <InlineEditRow label='Key' value={track.key} valueTone='mono' onCommit={updateKey} />
  *   <InlineEditRow label='BPM' value={String(track.bpm)} valueTone='tabular' onCommit={updateBpm} />
  *   <InlineEditRow label='ID' value={track.id} valueTone='tabular' />
- * </dl>
+ * </div>
  * ```
  */
 export function InlineEditRow({
@@ -74,7 +85,7 @@ export function InlineEditRow({
 }: InlineEditRowProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
-  const rowRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const readOnly = !onCommit;
@@ -133,8 +144,6 @@ export function InlineEditRow({
   const labelClass = hideLabel
     ? 'sr-only'
     : 'w-22 shrink-0 text-2xs text-quaternary-token';
-  const FieldName = hideLabel ? 'span' : 'dt';
-  const Value = hideLabel ? 'span' : 'dd';
 
   if (editing) {
     return (
@@ -144,73 +153,72 @@ export function InlineEditRow({
         surface='field'
         className={className}
       >
-        <div className='flex min-w-0 flex-1 items-center gap-3 px-2'>
-          <FieldName className={labelClass}>{label}</FieldName>
-          <div className={valueClass}>
-            <HostDrawnInput
-              ref={inputRef}
-              value={draft}
-              onChange={e => setDraft(e.target.value)}
-              onBlur={commit}
-              onKeyDown={onInputKey}
-              aria-label={`Edit ${label}`}
-              className='w-full'
-            />
-          </div>
+        <dt className={labelClass}>{label}</dt>
+        <dd className={cn(valueClass, 'm-0 flex min-h-6 items-center gap-2')}>
+          <HostDrawnInput
+            ref={inputRef}
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={onInputKey}
+            aria-label={`Edit ${label}`}
+            className='w-full self-stretch'
+          />
           <Pencil
             aria-hidden='true'
             className='size-3 shrink-0 text-quaternary-token'
           />
-        </div>
+        </dd>
       </CompositeField>
     );
   }
 
+  const rowContent = (
+    <>
+      <dt className={labelClass}>{label}</dt>
+      <dd className='relative m-0 flex min-h-full min-w-0 flex-1 items-center self-stretch'>
+        <span
+          className={cn(valueClass, readOnly && 'pe-0', !readOnly && 'pe-7')}
+        >
+          {value || '—'}
+        </span>
+        {sourceLabel && <span className='sr-only'>{sourceLabel}</span>}
+        {!readOnly && (
+          <PlainButton
+            ref={rowRef}
+            type='button'
+            onClick={enterEdit}
+            onDoubleClick={enterEdit}
+            aria-label={`Edit ${label}`}
+            className='absolute inset-0 flex w-full cursor-pointer items-center justify-end rounded-md pe-0.5 text-tertiary-token transition-colors duration-subtle ease-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55'
+          >
+            <Pencil
+              aria-hidden='true'
+              className='size-3.5 opacity-0 transition-opacity duration-subtle ease-subtle group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100'
+              strokeWidth={2.25}
+            />
+          </PlainButton>
+        )}
+      </dd>
+    </>
+  );
+
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: role is conditionally 'button' — static analysis can't resolve the ternary
-    // biome-ignore lint/a11y/noNoninteractiveElementInteractions: same — handlers route to enterEdit only when non-readOnly
+    // One row per definition list item. The term and description stay the
+    // structural elements a <dl> owns (a div child of <dl> may hold the pair);
+    // the whole value cell is a single native button when the row edits, so
+    // there is no nested or overlapping control and no role juggling.
     <div
-      ref={rowRef}
       className={cn(
-        'group/row flex items-center gap-3 h-app-control-sm px-2 rounded-lg transition-colors duration-subtle ease-subtle',
+        ROW_CLASS,
         readOnly
           ? 'hover:bg-transparent'
           : 'cursor-pointer hover:bg-surface-1/40',
         className
       )}
-      onClick={readOnly ? undefined : enterEdit}
-      onDoubleClick={readOnly ? undefined : enterEdit}
-      onKeyDown={
-        readOnly
-          ? undefined
-          : e => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                enterEdit();
-              }
-            }
-      }
-      role={readOnly ? undefined : 'button'}
-      tabIndex={readOnly ? undefined : 0}
       title={sourceLabel ?? (readOnly ? undefined : 'Click to edit')}
     >
-      <FieldName className={labelClass}>{label}</FieldName>
-      <Value className={valueClass}>{value || '—'}</Value>
-      {sourceLabel && <span className='sr-only'>{sourceLabel}</span>}
-      {!readOnly && (
-        <button
-          type='button'
-          tabIndex={-1}
-          onClick={e => {
-            e.stopPropagation();
-            enterEdit();
-          }}
-          aria-label={`Edit ${label}`}
-          className='shrink-0 inline-flex items-center justify-center h-5 w-5 rounded text-quaternary-token hover:text-primary-token hover:bg-surface-1/60 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--linear-bg-page) transition-opacity duration-subtle ease-subtle'
-        >
-          <Pencil className='h-3 w-3' strokeWidth={2.25} />
-        </button>
-      )}
+      {rowContent}
     </div>
   );
 }

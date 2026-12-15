@@ -208,13 +208,17 @@ export function CmdKPalette({
   const generatedListId = useId();
   const paletteDescriptionId = `${generatedListId}-description`;
 
-  // Reset when closing so the next open starts clean.
-  useEffect(() => {
+  // Reset on the closing edge, derived from the prop so a parent that closes
+  // the palette from outside also starts the next open clean. This is render
+  // time on purpose: an effect keyed on `open` would wipe a draft re-render.
+  const [lastOpen, setLastOpen] = useState(open);
+  if (lastOpen !== open) {
+    setLastOpen(open);
     if (!open) {
       setQuery('');
       setSelectedIndex(0);
     }
-  }, [open]);
+  }
 
   useLayoutEffect(() => {
     if (presentation === 'dialog' && open) inputRef.current?.focus();
@@ -533,7 +537,7 @@ export function CmdKPalette({
       </div>
       <div
         ref={resultsRef}
-        className='min-h-0 flex-1 overflow-y-scroll pb-2 pt-1.5'
+        className='max-h-96 min-h-0 overflow-y-auto overscroll-contain pb-2 pt-1.5'
         role='listbox'
         aria-label='Command Palette Results'
         aria-busy={isSearching}
@@ -572,7 +576,11 @@ export function CmdKPalette({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent variant='fullscreen' hideClose testId='cmdk-full-page'>
+      <DialogContent
+        hideClose
+        testId='cmdk-dialog'
+        className='flex w-overlay-viewport max-w-2xl flex-col overflow-hidden'
+      >
         <DialogPrimitive.Title className='sr-only'>
           Command palette
         </DialogPrimitive.Title>
@@ -580,7 +588,7 @@ export function CmdKPalette({
           Search routes, skills, releases, and recent conversations.
         </DialogPrimitive.Description>
         <div
-          className='mx-auto flex h-full w-full max-w-2xl flex-col'
+          className='flex w-full min-w-0 flex-col'
           data-testid='shared-command-palette'
           data-surface='cmdk'
         >

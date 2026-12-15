@@ -30,6 +30,8 @@ const failureInput = {
     { __typename: 'AddedToMergeQueueEvent', createdAt: '2026-12-03T18:07:15Z' },
   ],
   failedSteps: ['Run structural ci-fast lane'],
+  structuralSource: { path: 'scripts/hooks/pre-push-gate.test.mjs', line: 57 },
+  aheadGroup: { baseOnMain: true },
   statuses: [],
 };
 
