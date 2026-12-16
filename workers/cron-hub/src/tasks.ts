@@ -1,3 +1,4 @@
+import { GITHUB_API } from '../../../packages/api-client/github.ts';
 import type { Task } from './schedule.ts';
 
 /**
@@ -7,6 +8,27 @@ import type { Task } from './schedule.ts';
  * own `[triggers] crons` in the same deploy so it never runs twice.
  */
 export const TASKS: readonly Task[] = [
+  {
+    id: 'ovie-dispatch',
+    everyMin: 15,
+    url: `${GITHUB_API}/repos/JovieInc/Jovie/actions/workflows/ovie-dispatch.yml/dispatches`,
+    secret: 'OVIE_ACTIONS_TOKEN',
+    enabled: true,
+  },
+  {
+    id: 'ovie-watch',
+    everyMin: 15,
+    url: `${GITHUB_API}/repos/JovieInc/Jovie/actions/workflows/ovie-watch.yml/dispatches`,
+    secret: 'OVIE_ACTIONS_TOKEN',
+    enabled: true,
+  },
+  {
+    id: 'mesh-hub',
+    everyMin: 1,
+    url: 'https://jovie-mesh-hub.tim-fd8.workers.dev/__cron',
+    secret: 'CRON_SECRET_MESH_HUB',
+    enabled: false,
+  },
   {
     id: 'prod-liveness',
     everyMin: 1,

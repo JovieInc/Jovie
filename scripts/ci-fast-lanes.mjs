@@ -35,8 +35,13 @@ import {
   lanesCoverageRun,
   selectStructuralShard,
 } from './lib/ci-structural-shards.mjs';
-import { laneNote, laneResult } from './lib/ci-typecheck-lane-process.mjs';
+import { laneNote, runLaneProcess } from './lib/ci-typecheck-lane-process.mjs';
 import { shouldOverlapTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
+import {
+  annotateRunnerKillFailures,
+  captureTypecheck,
+  detectRunnerKillsInLanes,
+} from './lib/ci-typecheck-telemetry.mjs';
 
 export {
   escapeAnnotationMessage,
@@ -55,7 +60,7 @@ export {
 
 export { orderSourceGuardsByFailureRate } from './lib/source-guard-order.mjs';
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   appendFileSync,
@@ -402,7 +407,7 @@ export const SOURCE_GUARDS = Object.freeze([
     // No fetch: a --depth=1 fetch re-shallowed CI's unshallowed checkout.
     id: 'outcome-coverage',
     command:
-      'node scripts/outcome-coverage.mjs --check && node --test scripts/outcome-coverage.test.mjs && node scripts/golden-path-funnel.mjs --check && node --test scripts/golden-path-funnel.test.mjs',
+      'node scripts/outcome-coverage.mjs --check && node --test scripts/outcome-coverage.test.mjs scripts/outcome-coverage-cli.test.mjs && node scripts/golden-path-funnel.mjs --check && node --test scripts/golden-path-funnel.test.mjs',
     inputs:
       /^(?:apps\/web\/app\/|apps\/web\/lib\/chat\/chat-tool-inventory\.ts$|docs\/product\/(?:outcome-coverage\.json$|golden-path-funnel(?:-baseline)?\.json$|generated\/artist-launch-inventory\.json$)|docs\/pen-stills\/golden-path\/(?:manifest|step-scope)\.json$|apps\/web\/lib\/(?:analytics\/signup-funnel|server-analytics-allowlist)\.ts$|scripts\/(?:outcome-coverage|golden-path-funnel)|scripts\/ci-fast-lanes\.mjs$)/u,
     prOnly: false,
@@ -555,7 +560,7 @@ export const SOURCE_GUARDS = Object.freeze([
   Object.freeze({
     // Registry, prose drift, spelling; policy: docs/design-system/anti-slop-rules.json.
     id: 'anti-slop',
-    command: `node scripts/anti-slop/run.mjs validate && node scripts/anti-slop/brand-name.mjs && node scripts/anti-slop/dead-doc-paths.mjs && node --test --test-concurrency=1 --test-isolation=none scripts/anti-slop/anti-slop.test.mjs scripts/anti-slop/rsi-prevention/contract.test.mjs scripts/anti-slop/docs-first.test.mjs scripts/anti-slop/dead-doc-paths.test.mjs scripts/anti-slop/surface-literals.test.mjs scripts/anti-slop/founder-feedback.test.mjs`,
+    command: `node scripts/anti-slop/run.mjs validate && node scripts/anti-slop/brand-name.mjs && node scripts/anti-slop/dead-doc-paths.mjs && node scripts/anti-slop/design-rule-homes.mjs && node --test --test-concurrency=1 --test-isolation=none scripts/anti-slop/anti-slop.test.mjs scripts/anti-slop/rsi-prevention/contract.test.mjs scripts/anti-slop/docs-first.test.mjs scripts/anti-slop/dead-doc-paths.test.mjs scripts/anti-slop/design-rule-homes.test.mjs scripts/anti-slop/surface-literals.test.mjs scripts/anti-slop/founder-feedback.test.mjs`,
     inputs: /./u,
     prOnly: false,
   }),
@@ -607,13 +612,13 @@ export const SOURCE_GUARDS = Object.freeze([
     // outside the allowlisted mesh executors (JOV-10091).
     // Also runs price-literal-guard: a `$<digits>` price typed into apps/web app/components
     // source fails; prices derive from lib/config/plan-prices.ts (JOV-10183).
-    // Also runs wall-clock-test-guard: a test that reads the real clock and pins a calendar
-    // date without controlling the clock fails (44 merge groups on 2026-11-10).
+    // Also runs wall-clock-test-guard (a test pins a calendar date without controlling the clock;
+    // 44 merge groups on 2026-11-10) and queue-drift-guards --check (a baseline with no combine semantic).
     // Also runs hermetic-ci-guard: live network, unpinned tools, floating runner images,
     // unprovisioned toolchains, shared temp state and unseeded randomness (.claude/rules/hermetic-ci.md).
-    command: `node ${shellQuote(fileURLToPath(new URL('./external-api-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./model-id-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./metric-owners-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./ai-call-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./cost-hotpath-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./subscription-cli-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./price-literal-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./wall-clock-test-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./hermetic-ci-guard.mjs', import.meta.url)))} && python3 ${shellQuote(fileURLToPath(new URL('./lanes/model_pools.py', import.meta.url)))} check`,
+    command: `node ${shellQuote(fileURLToPath(new URL('./external-api-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./model-id-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./metric-owners-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./ai-call-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./cost-hotpath-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./subscription-cli-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./price-literal-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./wall-clock-test-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./hermetic-ci-guard.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('./lib/queue-drift-guards.mjs', import.meta.url)))} --check && python3 ${shellQuote(fileURLToPath(new URL('./lanes/model_pools.py', import.meta.url)))} check`,
     inputs:
-      /(?:\.(?:ts|tsx|js|mjs|cjs|mts|cts|py|sh|bash|ya?ml)$|^packages\/api-client\/providers\.json$|^apps\/web\/lib\/email\/stream-registry\.json$|^scripts\/lib\/(?:external-api-guard|mail-send-guard)\.|^scripts\/lib\/subscription-cli-guard\.json$|^scripts\/lib\/(?:price-literal-guard|wall-clock-test-guard|hermetic-ci-guard|cost-hotpath-guard)\.ratchet\.json$|^(?:apps\/web\/)?vercel\.json$|^scripts\/(?:lanes|hyperagent)\/[^/]+\.json$|^scripts\/backlog-orchestrator\/config\/model-registry\.json$|^ops\/(?:models\/task-registry|registry\/capacity)\.json$|^ops\/agents\/|^canon\/metrics\.json$|^scripts\/company-guards\/metric-owners-baseline\.json$)/u,
+      /(?:\.(?:ts|tsx|js|mjs|cjs|mts|cts|py|sh|bash|ya?ml)$|^packages\/api-client\/providers\.json$|^apps\/web\/lib\/email\/stream-registry\.json$|^scripts\/lib\/(?:external-api-guard|mail-send-guard)\.|^scripts\/lib\/subscription-cli-guard\.json$|^scripts\/lib\/(?:price-literal-guard|wall-clock-test-guard|hermetic-ci-guard|cost-hotpath-guard)\.ratchet\.json$|^(?:apps\/web\/)?vercel\.json$|^scripts\/(?:lanes|hyperagent)\/[^/]+\.json$|^scripts\/backlog-orchestrator\/config\/model-registry\.json$|^ops\/(?:models\/task-registry|registry\/capacity)\.json$|^ops\/agents\/|^canon\/metrics\.json$|^scripts\/company-guards\/metric-owners-baseline\.json$|baseline[^/]*\.json$|\.baseline\/)/u,
     prOnly: false, // metric-owners-guard: one computing owner per metric in canon/metrics.json (JOV-16610).
   }),
   Object.freeze({
@@ -1030,7 +1035,7 @@ export const STRUCTURAL_PYTHON_REGRESSION_COMMANDS = Object.freeze([
 ]);
 export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/agent-identity-parity.test.mjs',
-  'scripts/skill-evals/receipt.test.mjs scripts/skill-evals/live-outcome.test.mjs',
+  'scripts/skill-evals/receipt.test.mjs scripts/skill-evals/live-outcome.test.mjs scripts/skill-evals/release.test.mjs',
   'scripts/actions-runway/report.test.mjs',
   'scripts/skill-packs/catalog.test.mjs scripts/skill-packs/contract.test.mjs scripts/skill-packs/pins.test.mjs scripts/skill-packs/removal.test.mjs scripts/skill-packs/risk.test.mjs',
   'scripts/lib/__tests__/vitest-source-shard.test.mjs scripts/lib/__tests__/vitest-source-shard-integration.test.mjs',
@@ -1040,7 +1045,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/pr-visual-people-capture.test.mjs scripts/invariants/marketing-critic/viewport-frame.test.mjs',
   'scripts/lib/__tests__/pr-visual-privacy-routing.test.mjs', // JOVI-189 privacy paths stay non-rendering.
   'scripts/ios-certification-config.test.mjs',
-  'scripts/schedule-trigger-guard.test.mjs scripts/workflow-run-cascade-guard.test.mjs', // JOV-12720/JOV-17168 event guards.
+  'scripts/schedule-trigger-guard.test.mjs scripts/workflow-run-cascade-guard.test.mjs scripts/watcher-cost-guard.test.mjs', // JOV-12720/JOV-17168 event guards + watcher cost cards.
   'scripts/resolve-main-sha.test.mjs', // JOV-12497 SIGPIPE regression.
   '.github/scripts/lighthouse-build-baseline.test.mjs .github/scripts/rollback-rotation-veto.test.mjs',
   '.github/scripts/matrix-outcomes.test.mjs',
@@ -1052,7 +1057,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/summer/pr-no-stall.test.mjs scripts/summer/pr-no-stall-list.test.mjs scripts/summer/pr-no-stall-apply.test.mjs',
   'scripts/hostops/pen-golden-path-sync.test.mjs',
   'scripts/design/pen-inspect.test.mjs scripts/design/pen-refs.test.mjs',
-  'scripts/design/pen-eval-ledger.test.mjs',
+  'scripts/design/pen-eval-ledger.test.mjs scripts/pen-review/pins.test.mjs',
   'scripts/design/pen-draft-publish.test.mjs scripts/design/ref-boards.test.mjs',
   'scripts/admin-page-shots-publish.test.mjs',
   'scripts/design/pen-draft-picture.test.mjs scripts/design/pen-draft-lint.test.mjs',
@@ -1090,7 +1095,8 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/preflight-offline-prepare.test.mjs',
   'scripts/installation-budget-sentinel.test.mjs',
   'scripts/layout-guard-pen-contracts.test.mjs',
-  'scripts/invariants/shell-ia.test.mjs', // JOV-INV-047 shell+IA registry.
+  'scripts/invariants/shell-ia.test.mjs scripts/invariants/shared-ci-pin.test.mjs', // JOV-INV-047, JOV-INV-050
+  'scripts/lib/ci-vitest-heap.test.mjs',
   'scripts/ci-rounds-report.test.mjs scripts/ci-minutes-budget.test.mjs',
   'scripts/preflight-changed.test.mjs',
   'scripts/preflight-process-timeout.test.mjs',
@@ -1153,12 +1159,13 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/evals/release-task-cluster.test.mjs',
   'scripts/evals/summer-ops-card-copy.test.mjs scripts/smart-link-eval/run.test.mjs scripts/smart-link-eval/build-corpus.test.mjs',
   'scripts/buyer-eval/buyer-eval.test.mjs',
+  'scripts/output-quality/intent-eval.test.mjs scripts/output-quality/output-check.test.mjs',
   'scripts/buyer-eval/gate.test.mjs scripts/buyer-eval/homepage-pair.test.mjs',
   'scripts/investor-deck/investor-deck.test.mjs scripts/investor-deck/eval.test.mjs scripts/investor-deck/gate.test.mjs',
   'scripts/queue-dequeue.test.mjs',
   'scripts/fleet-audit/import-github-audit.test.mjs',
   'scripts/golden-path-walk/latency-gate.test.mjs scripts/golden-path-walk/launch-prerequisite.test.mjs',
-  'scripts/golden-path-walk/teleprompter-usage.test.mjs',
+  'scripts/golden-path-walk/teleprompter-usage.test.mjs scripts/golden-path-walk/shared-auth.test.mjs',
   'scripts/product-crawl/closed-in-production.test.mjs',
   'scripts/product-crawl/crawl.test.mjs',
   'scripts/product-crawl/orphaned-overlays.test.mjs',
@@ -1176,6 +1183,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/funnel-judge/coherence-screen.test.mjs',
   'scripts/gate-ladder/gate-ladder.test.mjs',
   'scripts/homepage-screenshot-output.test.mjs',
+  'scripts/phantom-merges.test.mjs',
   'scripts/invariants/art-direction/hue.test.mjs',
   'scripts/hooks/verify-git-hooks.test.mjs',
   'scripts/hooks/pre-push-gate.test.mjs',
@@ -1245,6 +1253,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/source-validation-dedup-workflow.test.mjs',
   'scripts/lib/__tests__/source-validation-coverage.test.mjs scripts/lib/__tests__/source-coverage-cap.test.mjs',
   'scripts/lib/__tests__/source-validation-migration.test.mjs scripts/lib/__tests__/source-validation-residual-lanes.test.mjs',
+  'scripts/ci/golden-path-gates.test.mts',
   'scripts/ci/mq-parity-scope.test.mjs',
   'scripts/linear-team-drift.test.mjs',
   'scripts/lib/__tests__/source-validation-brand-safety.test.mjs scripts/lib/__tests__/source-validation-lane-classification.test.mjs',
@@ -1267,6 +1276,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/observability-issue-github.test.mjs',
   'scripts/observability-issue-sync.test.mjs',
   'scripts/ops/firecrawl-crawl.test.mjs',
+  'scripts/ovie-factory/dispatch.test.mts',
   'scripts/performance-artifact-retention.test.mjs',
   'scripts/postmortem-linkage-check.test.mjs',
   'scripts/postmortem-review.test.mjs',
@@ -1298,7 +1308,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/web-ai-health-intake.test.mjs',
   'scripts/weekly-agent-readiness.test.mjs',
   'scripts/lib/__tests__/pr-fleet-rules-workflow.test.mjs',
-  'scripts/lib/__tests__/wake-fanout-contract.test.mjs',
+  'scripts/lib/__tests__/wake-fanout-contract.test.mjs scripts/lib/__tests__/merge-queue-runner-yield.test.mjs scripts/lib/__tests__/merge-queue-stall-guard.test.mjs',
   'scripts/design-system-source-ratchet.test.mjs',
   'scripts/review-escapes.test.mjs',
   'scripts/test-quality/test-duration-ratchet.test.mjs',
@@ -1345,7 +1355,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/canonical-profile-json-handoff.test.mjs scripts/lib/__tests__/canonical-host-shadow.test.mjs',
   'scripts/lib/__tests__/merge-group-shard-failure-hold.test.mjs scripts/lib/__tests__/merge-group-dequeue-reconciliation.test.mjs',
   'scripts/lib/__tests__/ci-structural-shards.test.mjs',
-  'scripts/lib/__tests__/merge-group-sibling-burn-contract.test.mjs',
+  'scripts/lib/__tests__/merge-group-sibling-burn-contract.test.mjs scripts/lib/__tests__/merge-group-unit-setup-contract.test.mjs',
   'scripts/lib/__tests__/gh-api-hold-retry.test.mjs',
   'scripts/lib/__tests__/prod-cert.test.mjs',
   'scripts/lib/__tests__/prod-cert-browser.test.mjs scripts/lib/__tests__/prod-cert-evidence.test.mjs scripts/lib/__tests__/prod-cert-verdict.test.mjs scripts/lib/__tests__/prod-cert-readback.test.mjs',
@@ -1443,7 +1453,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/doc-freshness.test.mjs',
   'scripts/lib/__tests__/flaky-test-filing.test.mjs',
   'scripts/lib/__tests__/gbrain-pool-env.test.mjs',
-  'scripts/lib/__tests__/github-installation-quota.test.mjs',
+  'scripts/lib/__tests__/github-installation-quota.test.mjs scripts/lib/__tests__/scorecard-push-gate.test.mjs',
   'scripts/lib/__tests__/main-red-eject-quota-failover.test.mjs',
   'scripts/lib/__tests__/github-rate-limit.test.mjs',
   'scripts/lib/__tests__/github-release-asset.test.mjs',
@@ -1533,7 +1543,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/seo-certify-workflow-contract.test.mjs',
   'scripts/lib/__tests__/sparse-checkout-import-closure.test.mjs',
   'scripts/lib/__tests__/manual-queue-jumps.test.mjs',
-  'scripts/lib/__tests__/compounding-queue-jump.test.mjs',
+  'scripts/lib/__tests__/compounding-queue-jump.test.mjs scripts/lib/__tests__/ci-pin-bump.test.mjs',
   'scripts/lib/__tests__/shipping-slo-collector.test.mjs',
   'scripts/lib/__tests__/shipping-slo-ranked-intake.test.mjs',
   'scripts/lib/__tests__/shipping-slo.test.mjs scripts/lib/__tests__/shipping-slo-freshness.test.mjs',
@@ -1551,7 +1561,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/tracker.test.mjs',
   'scripts/lib/__tests__/typecheck-singleflight-diagnostics.test.mjs',
   'scripts/lib/__tests__/typecheck-singleflight.test.mjs',
-  'scripts/lib/__tests__/typecheck-performance.test.mjs scripts/lib/__tests__/ci-typecheck-overlap.test.mjs',
+  'scripts/lib/__tests__/typecheck-performance.test.mjs scripts/lib/__tests__/ci-typecheck-overlap.test.mjs scripts/lib/__tests__/ci-typecheck-telemetry.test.mjs',
   'scripts/lib/__tests__/ui-story-coverage-policy.test.mjs',
   'scripts/lib/__tests__/ci-fast-pr-structural-guards.test.mjs',
   'scripts/lib/__tests__/ci-fast-trusted-base.test.mjs',
@@ -1561,7 +1571,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/ci-lanes-selftest-guard.test.mjs',
   'scripts/lib/__tests__/ci-release-import-closure.test.mjs',
   'scripts/lib/__tests__/public-feed-qualification.test.mjs',
-  'scripts/lib/__tests__/unstack-merged-parent.test.mjs',
+  'scripts/lib/__tests__/pr-stack.test.mjs scripts/lib/__tests__/pr-targets-main-contract.test.mjs scripts/lib/__tests__/unstack-merged-parent.test.mjs',
   'scripts/lib/__tests__/vercel-branch-exclusions.test.mjs',
   'scripts/lib/__tests__/visual-snapshot-compare.test.mjs',
   'scripts/lib/__tests__/visual-baseline-refresh.test.mjs',
@@ -1594,6 +1604,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/incident-dedupe.test.mjs',
   'scripts/lib/__tests__/ci-capacity.test.mjs',
   'scripts/lib/__tests__/tooling-health.test.mjs',
+  'scripts/lib/__tests__/ops-tick.test.mjs',
   'scripts/lib/__tests__/merge-queue-speed.test.mjs',
   'scripts/lib/__tests__/merge-queue-cancel-causes.test.mjs', // JOV-13109 MQ cancel causes.
   'scripts/lib/__tests__/source-qualification-receipt.test.mjs',
@@ -1602,7 +1613,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/brand-name-metadata.test.mjs',
   'scripts/lib/__tests__/source-guard-pr-metadata.test.mjs',
   'scripts/lib/__tests__/workers-inventory.test.mjs',
-  'scripts/lib/__tests__/setup-pinned-node.test.mjs scripts/lib/__tests__/classify-cache-restore.test.mjs scripts/lib/__tests__/pr-visual-story-capture.test.mjs scripts/lib/__tests__/pr-visual-story-capture-cert-states.test.mjs scripts/lib/__tests__/pr-visual-story-capture-size.test.mjs scripts/lib/__tests__/pr-visual-story-capture-registration.test.mjs',
+  'scripts/lib/__tests__/setup-pinned-node.test.mjs scripts/lib/__tests__/classify-cache-restore.test.mjs scripts/lib/__tests__/pr-visual-story-capture.test.mjs scripts/lib/__tests__/pr-visual-story-capture-hud-shipper.test.mjs scripts/lib/__tests__/pr-visual-story-capture-cert-states.test.mjs scripts/lib/__tests__/pr-visual-story-capture-size.test.mjs scripts/lib/__tests__/pr-visual-story-capture-registration.test.mjs',
   'scripts/lib/__tests__/screen-proof-resolver.transport-retry.test.mjs',
   'scripts/lib/__tests__/child-process.test.mjs',
   'scripts/lib/__tests__/sentry-autofix-recurrence-retry.test.mjs', // JOV-6813 marker-503 retry.
@@ -1625,7 +1636,7 @@ const selectedProductLanes = () =>
   );
 
 /** @typedef {{ catalogId: string | null, rows: object[], wallMs?: number, state?: string }} StructuralCommandReceipt */
-/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, failureKind?: 'infrastructure', structuralCommands?: StructuralCommandReceipt }} LaneResult */
+/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, exitCode?: number, failureKind?: 'infrastructure' | 'runner-kill', structuralCommands?: StructuralCommandReceipt }} LaneResult */
 
 const LANES = [
   {
@@ -2196,6 +2207,8 @@ function typecheckReceiptSkip() {
   return null;
 }
 
+const timedCompiler = `/usr/bin/time -f "ci-peak-kb=%M" /bin/sh -c 'exec "$@"' sh`;
+
 function runTypecheck() {
   // --force is mandatory (JOV-3499). Gate guard scans this file + ci.yml.
   const { eventName: event } = readCiContext(process.env);
@@ -2219,7 +2232,9 @@ function runTypecheck() {
     }
   }
   return shellAsync(
-    'pnpm turbo typecheck --affected --force',
+    process.env.GITHUB_ACTIONS === 'true'
+      ? `${timedCompiler} pnpm turbo typecheck --affected --force --log-prefix=none --output-logs=full -- --extendedDiagnostics`
+      : 'pnpm turbo typecheck --affected --force',
     typecheckEnvironment()
   );
 }
@@ -2251,7 +2266,7 @@ function runWebTestsTypecheck() {
   }
   // Own lock so it overlaps app tsc instead of queueing behind it.
   return shellAsync(
-    `TYPECHECK_SINGLEFLIGHT_DIR=.cache/typecheck-singleflight-tests ${WEB_TESTS_TYPECHECK_COMMAND}`,
+    `TYPECHECK_SINGLEFLIGHT_DIR=.cache/typecheck-singleflight-tests ${process.env.GITHUB_ACTIONS === 'true' ? timedCompiler : ''} ${WEB_TESTS_TYPECHECK_COMMAND}`,
     process.env.GITHUB_ACTIONS === 'true'
       ? { ...process.env, WEB_TEST_TYPECHECK_DIAGNOSTICS: '1' }
       : process.env
@@ -2589,26 +2604,8 @@ function shellQuote(value) {
   return `'${String(value).replace(/'/g, `'\\''`)}'`;
 }
 
-/** Async twin of shell() so structural commands can overlap. */
 export function shellAsync(command, env = process.env) {
-  return new Promise(resolveResult => {
-    const stdout = [];
-    const stderr = [];
-    const child = spawn(command, {
-      shell: true,
-      cwd: REPO_ROOT,
-      env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    child.stdout.on('data', chunk => stdout.push(chunk));
-    child.stderr.on('data', chunk => stderr.push(chunk));
-    child.on('error', error =>
-      resolveResult({ code: 1, output: String(error) })
-    );
-    child.on('close', (code, signal) =>
-      resolveResult(laneResult({ code, signal, stdout, stderr, command }))
-    );
-  });
+  return runLaneProcess(command, env, REPO_ROOT);
 }
 
 /** Sized for GitHub ubuntu-latest (4 vCPU / 16 GB); CI web Vitest is 1 fork. */
@@ -3415,13 +3412,19 @@ async function main() {
       const logExcerpt =
         status === 'failure'
           ? laneFailureExcerpt(lane.id, outcome.output)
-          : excerpt(outcome.output);
+          : excerpt(outcome.output.replace(/^ci-peak-kb=\d+\r?$/gm, ''));
 
+      const exitCode = outcome.code;
+      const kills = detectRunnerKillsInLanes({
+        lanes: [{ id: lane.id, status, exitCode, logExcerpt }],
+      });
       const infrastructureFailure =
+        !kills.length &&
         status === 'failure' &&
         isLaneInfrastructureFailure(lane.id, outcome.output);
       if (status === 'failure') {
-        annotateLaneFailure(lane, logExcerpt, infrastructureFailure);
+        if (kills.length) annotateRunnerKillFailures(kills);
+        else annotateLaneFailure(lane, logExcerpt, infrastructureFailure);
         if (failFast) failedFast = true;
       }
 
@@ -3453,6 +3456,9 @@ async function main() {
         status,
         logExcerpt,
         durationMs,
+        exitCode,
+        ...captureTypecheck(lane.id, outcome.output),
+        ...(kills.length ? { failureKind: 'runner-kill' } : {}),
         ...(infrastructureFailure ? { failureKind: 'infrastructure' } : {}),
         ...(lane.id === 'structural'
           ? {

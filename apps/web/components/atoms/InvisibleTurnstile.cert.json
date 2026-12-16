@@ -1,0 +1,19 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "While Cloudflare's script loads, InvisibleTurnstile renders only an off-screen, aria-hidden mount and reports status 'loading' to its owning form through onStateChange; Storybook bypasses the vendor script (it would need the network), so InvisibleTurnstile.test.tsx covers the load and its timeout.",
+    "error": "InvisibleTurnstile shows no error UI of its own: a failed script load or challenge clears the token and reports status 'error' with its message through onStateChange for the owning form to show, which InvisibleTurnstile.test.tsx covers without loading the vendor script.",
+    "partial": "InvisibleTurnstile takes no display data; its optional props are the onStateChange callback and the resetSignal counter, and the detector counted the optional message field of the state it reports, so nothing can be partially present.",
+    "long-content": "InvisibleTurnstile renders no caller text; its only string is the fixed aria-label 'Security Verification', and the status messages it reports go to the owning form (the detector matched message and label).",
+    "offline": "InvisibleTurnstile never fetches or mutates itself; losing the connection reaches it only as the vendor script failing or timing out, which it reports as status 'error' or 'timeout' through onStateChange, as InvisibleTurnstile.test.tsx covers.",
+    "rtl-overflow": "InvisibleTurnstile renders no text of its own; the challenge panel is Cloudflare's iframe, which follows the browser locale, and its status messages are shown by the owning form (the detector matched message and label)."
+  }
+}

@@ -5,7 +5,7 @@ Records a production golden-path walk as a canary and writes the
 gate read the same recording.
 
 ```sh
-CRON_SECRET=… DATABASE_URL=… OUT=… node scripts/golden-path-walk/walk.mjs # new visitor: homepage -> /start chat -> artist and handle -> email OTP -> live profile
+CRON_SECRET=… DATABASE_URL=… BETTER_AUTH_SECRET=… OUT=… node scripts/golden-path-walk/walk.mjs # new visitor: homepage -> /start chat -> artist and handle -> email OTP -> live profile
 FLOW=./flow-returning.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # sign-in -> app -> profile -> chat -> billing -> pricing
 FLOW=./flow-latency.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # 6 chat turns: ms to first visible answer -> latency.json
 FLOW=./flow-teleprompter.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # sign-in -> studio -> 3s fake-camera take -> saved, plays, in Library -> deleted

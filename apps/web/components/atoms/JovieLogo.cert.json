@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The logo always renders the fixed Jovie wordmark and owns no collection that could be empty. The detector matched the items-center class in \"cn('flex items-center gap-2', className)\"."
+  }
+}

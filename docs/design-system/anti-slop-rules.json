@@ -1737,7 +1737,7 @@
     {
       "id": "ASR-059",
       "title": "Editorial cards are full-bleed 2.40:1 frames",
-      "statement": "An editorial card on a marketing page is 2.40:1 with the one canonical media radius (--radius-lg, 12px), never fully rounded or pill-shaped, and its photo or video fills the card edge to edge: no border, stroke, padding, mat or inner frame. Each marketing page declares the visual language it leans into: precision, cinematic or mixed.",
+      "statement": "An editorial card on a marketing page is 2.40:1 with a media radius scaled to its size (DESIGN.md lock 4; Tim, 2026-12-14), never fully rounded or pill-shaped, and its photo or video fills the card edge to edge: no border, stroke, padding, mat or inner frame. Each marketing page declares the visual language it leans into: precision, cinematic or mixed.",
       "rationale": "Tim's through line: pages move between precision product and cinematic lifestyle, and the cinematic frame is the card itself, Apple style.",
       "source": {
         "by": "Tim White",
@@ -1765,7 +1765,7 @@
       "enforcement": {
         "kind": "static+vision",
         "status": "planned",
-        "check": "planned: rendered card check (aspect 2.40 plus or minus 2%, every corner radius equals --radius-lg and is below 25% of the short side, image box equals card box, no border or padding) beside ASR-057 in design-rules-guards, plus a vision judge that the render matches the page's declared language; seeded eval cases"
+        "check": "planned: rendered card check (aspect 2.40 plus or minus 2%, every corner radius comes from the radius scale, shrinks with the card and is below 25% of the short side, image box equals card box, no border or padding) beside ASR-057 in design-rules-guards, plus a vision judge that the render matches the page's declared language; seeded eval cases"
       }
     },
     {
@@ -1811,7 +1811,7 @@
     {
       "id": "ASR-061",
       "title": "Product shots are live code, composed and lit",
-      "statement": "Product UI on marketing pages is built in code from the real app components with fixture data, never screenshots, so drift stays minimal. Pen designs the frame, crop and lighting around those live components; code renders them. A precision-language product shot is cropped to the part that tells the story, set on one plane in a composed frame at the canonical media radius, and lit by one art-directed light source (key, rim or falloff); phones keep device corners, chrome stays muted, there is no fake 3D and the data is truthful. Photos and art live in file storage so they can be swapped without a deploy, with the taste lint run at upload. Any shot that truly cannot be code is flagged and labelled CONCEPT. A full-screen screenshot, an empty view or an unpolished state fails.",
+      "statement": "Product UI on marketing pages is built in code from the real app components with fixture data, never screenshots, so drift stays minimal. Pen designs the frame, crop and lighting around those live components; code renders them. A precision-language product shot is cropped to the part that tells the story, set on one plane in a composed frame at a media radius scaled to its size, and lit by one art-directed light source (key, rim or falloff); phones keep device corners, chrome stays muted, there is no fake 3D and the data is truthful. Photos and art live in file storage so they can be swapped without a deploy, with the taste lint run at upload. Any shot that truly cannot be code is flagged and labelled CONCEPT. A full-screen screenshot, an empty view or an unpolished state fails.",
       "rationale": "Linear and Raycast sell precision by showing a small, lit, perfect slice of the product, not the whole window.",
       "source": {
         "by": "Tim White",

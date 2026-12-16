@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "ProfileSection renders one required artist and an optional children slot; it owns no collection that could be empty. The detector matched the items-center layout classes."
+  }
+}

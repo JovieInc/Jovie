@@ -182,7 +182,8 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_ownership_history.py",
               "scripts/tests/test_escalation_reconcile.py", "scripts/tests/test_board_intake.py", "scripts/tests/test_linear_sync.py", "scripts/tests/test_binding_refill.py", "scripts/tests/test_priority_admission.py", "scripts/tests/test_lane_claim_key.py", "scripts/tests/test_claim_admission.py", "scripts/tests/test_pr_wip_cap.py", "scripts/tests/test_macos_pool.py",
               "scripts/tests/test_backlog_rank.py", "scripts/tests/test_decompose_pass.py",
-              "scripts/tests/test_pytest_hook_names.py", "scripts/tests/test_fix_red_missing_contract.py"]
+              "scripts/tests/test_pytest_hook_names.py", "scripts/tests/test_fix_red_missing_contract.py",
+              "scripts/tests/test_preserved_locations.py"]
 # Dependencies outside scripts/lanes for source admission and HUD PROMOTION (JOV-6836).
 RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-host-git.sh", "scripts/hooks/configure-git-hooks.sh", "scripts/hooks/verify-git-hooks.sh",
                   "scripts/lib/api-quota-report.mjs", "scripts/lib/api-quota-tally.mjs",
@@ -6275,8 +6276,9 @@ def render_fix_prompt(pr: dict, excerpt: str) -> str:
                    "number, renumber yours after main's and regenerate its snapshot/journal entry.",
                    "For a pnpm-lock.yaml conflict take main's lockfile and run `pnpm install --lockfile-only`.",
                    "Never hand-merge generated files: take main's generated copy, then run its canonical",
-                   "generator (`pnpm ci:topology:write` for workflow topology or",
-                   "`pnpm --filter @jovie/web drizzle:generate` for migration metadata).",
+                   "generator (`pnpm --filter @jovie/web drizzle:generate` for migration metadata).",
+                   "Main no longer commits .github/workflow-topology.gen.yml or the artist launch",
+                   "inventory JSON: when one conflicts, take main's deletion (`git rm`).",
                    "When the only conflict is scripts/preflight-changed.mjs in the NARROWED",
                    "merge-group-unit-guards command, union && prefixes and vitest paths with",
                    "fix_red_classes.merge_narrowed_guard_command. Unknown hunks stay unresolved.",
@@ -6378,7 +6380,7 @@ def resolve_generated_conflict(worktree: Path, branch: str, log, *, guard=lambda
     """JOV-6837/JOV-7594: a PR that conflicts with main only in machine-derived files needs
     no model. Merge main, take its copy of each conflicted generated file, run each file's
     canonical regenerator (remediation.GENERATED_RESOLVERS: `pnpm install --lockfile-only`
-    for pnpm-lock.yaml, `pnpm ci:topology:write` for workflow-topology.gen.yml), push (no
+    for pnpm-lock.yaml; main's deletion for a retired generated file), push (no
     force). Any other conflict, or a failed regeneration, aborts and leaves the PR to the
     agent."""
     guard()
@@ -7541,6 +7543,22 @@ def pr_recovery_held(host: Host, pr: dict, now: float | None = None) -> bool:
     return pr_events.pr_recovery_held(host, pr, now)
 
 
+def legacy_preserved_markers(host: Host) -> list[Path]:
+    """Discover preserved runs only in real direct children of the legacy root.
+
+    This is a discovery seam, not alternate-volume authority. Refuse symlinked
+    or escaped candidates rather than silently omitting retained source.
+    """
+    root = host.state / "worktrees"
+    markers = []
+    for marker in root.glob(f"*/{disk_guard.PRESERVED_REPAIR}"):
+        parent = marker.parent
+        if parent.is_symlink() or marker.is_symlink() or parent.resolve().parent != root.resolve():
+            raise RecoveryHandoff("preserved-location-invalid", parent)
+        markers.append(marker)
+    return markers
+
+
 def held_back_issues(host: Host, now: float | None = None) -> frozenset[str]:
     """Issues no lane may claim: an unexpired handoff cooldown, or a preserved worktree that
     names the issue (in its marker, or in its canonical run directory name). run_issue would
@@ -7553,7 +7571,7 @@ def held_back_issues(host: Host, now: float | None = None) -> frozenset[str]:
     held = {identifier for identifier, row in (cooldowns if isinstance(cooldowns, dict) else {}).items()
             if isinstance(row, dict) and isinstance(row.get("until"), (int, float)) and row["until"] > now}
     held |= fleet_ledger.external_held(host.state, now)  # Lola/Hyperagent/Summer hold it: do not duplicate
-    for marker_path in (host.state / "worktrees").glob(f"*/{disk_guard.PRESERVED_REPAIR}"):
+    for marker_path in legacy_preserved_markers(host):
         try:
             marker = json.loads(marker_path.read_text())
         except (OSError, ValueError):
@@ -7583,7 +7601,7 @@ def preserved_run(host: Host, *, pr=None, issue=None):
         if isinstance(row, dict):
             discovery_rows.append(row)
     matches = []
-    for marker_path in root.glob(f"*/{disk_guard.PRESERVED_REPAIR}"):
+    for marker_path in legacy_preserved_markers(host):
         try:
             marker = json.loads(marker_path.read_text())
             if not isinstance(marker, dict):

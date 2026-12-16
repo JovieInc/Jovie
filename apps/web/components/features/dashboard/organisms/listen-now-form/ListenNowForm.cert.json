@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The form has no gated action: any signed-in artist can save music links, and authorization lives in the profile and social-link mutations the hook calls."
+  }
+}

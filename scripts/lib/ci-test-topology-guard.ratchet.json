@@ -1,0 +1,10 @@
+{
+  "schema": "jovie-ci-test-topology-budget/v1",
+  "generatedAt": "2026-12-09T06:48:19.005Z",
+  "ceilingsMb": {
+    "web": 8192,
+    "tests": 8192,
+    "stories": 8192
+  },
+  "webTestTypecheckHeapMb": 8192
+}

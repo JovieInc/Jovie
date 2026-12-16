@@ -1,0 +1,7 @@
+{
+  "id": "web.admin-screenshots",
+  "platform": "web",
+  "owner": "admin-screenshots",
+  "sources": ["apps/web/app/app/(shell)/admin/screenshots/"],
+  "viewports": ["desktop", "mobile"]
+}

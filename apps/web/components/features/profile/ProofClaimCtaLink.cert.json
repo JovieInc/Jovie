@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The link holds no collection: label is required and, with no children, is drawn as the link text (RequestAccess, PartialFooterNoAriaLabel). The detector matched the items-center class in proofClaimFooterClassName."
+  }
+}

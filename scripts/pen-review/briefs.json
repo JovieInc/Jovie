@@ -2,6 +2,12 @@
   "schema": "pen-review-briefs/v1",
   "_comment": "Mission and audience per PROPOSAL family (first match on the frame name wins). The judge panel reads these; add a brief when a new proposal family lands. Personas: intended-user, premium-critic, buyer, heritage-manager. claims:false = product frame showing the user's own data; the marketing claims-ledger check is skipped.",
   "defaults": {
+    "directions": {
+      "layout": "Change only the arrangement of the content.",
+      "copy": "Express the same intent in fewer words.",
+      "mediaSubject": "Show a different subject in the same medium.",
+      "mediaType": "Show the same subject in a different medium."
+    },
     "audience": "an independent artist or their manager using Jovie",
     "mission": "make the next step obvious and trustworthy in one glance",
     "personas": ["intended-user", "premium-critic"]

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The overlay owns no collection; it draws one QR card or one reopen icon. The detector matched the items-center layout class. Hidden mode returns null.",
+    "error": "The only catch guards location.origin when reopening the card; failure logs and keeps the previous url, so there is no error face to draw."
+  }
+}

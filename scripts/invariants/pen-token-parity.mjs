@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"docs/pen-stills/pen-variable-baseline.json","semantic":"unreviewed"}
 /**
  * Check Pen variables against design.tokens.json.
  *

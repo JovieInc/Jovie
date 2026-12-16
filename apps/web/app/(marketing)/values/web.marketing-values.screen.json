@@ -1,0 +1,7 @@
+{
+  "id": "web.marketing-values",
+  "platform": "web",
+  "owner": "marketing-values",
+  "sources": ["apps/web/app/(marketing)/values/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

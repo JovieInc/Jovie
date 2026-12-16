@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "It renders four already-loaded counts and has no failure path; the detector matched tone='error', the icon colour of the Email Failures count. A failed waitlist read is handled by the page that loads the metrics."
+  }
+}

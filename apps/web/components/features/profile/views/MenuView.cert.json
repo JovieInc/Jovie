@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Entry labels are fixed registry titles ('Share Profile', 'Pay', 'Contact') plus the constant 'Release credits'; no caller text reaches the menu.",
+    "permission-denied": "The menu has no permission branch; the detector matched the ARIA attributes role='menu' and role='menuitem'."
+  }
+}

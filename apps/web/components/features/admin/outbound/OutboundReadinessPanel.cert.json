@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The panel renders the readiness prop and makes no request; a failed fetch is the isError state shown by ErrorLoadFailed."
+  }
+}

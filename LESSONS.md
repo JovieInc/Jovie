@@ -12,10 +12,9 @@ qualification audit of exhaustive coverage, reviewed text, local paths and exact
 guard anchors. Fixed fixtures in `harness-contract.test.mjs` test the verifier.
 A passing linkage receipt proves those references exist; it does not prove all linked tests ran or certify
 runtime behavior. Scoped rules are policy guards, not automated regression tests.
-No lesson is declared unable to recur in this inventory. H-EX-06 stays partial
-until shadow-qualification and promotion receipts meet `canon/ENGINEERING.md`;
-remaining policy-only fingerprints are listed in the linkage receipt and do not
-prove executable prevention.
+No lesson is declared unable to recur in this inventory. Remaining policy-only
+fingerprints are listed in the linkage receipt and do not prove executable
+prevention without named tests.
 
 ## Linkage audit — 2026-11-21 (RSI win #5)
 

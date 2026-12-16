@@ -1,0 +1,8 @@
+{
+  "id": "web.admin-growth",
+  "platform": "web",
+  "owner": "admin-growth",
+  "sources": ["apps/web/app/app/(shell)/admin/growth/page.tsx"],
+  "viewports": ["desktop", "mobile"],
+  "yieldsTo": "web.ov-founder-cockpit"
+}

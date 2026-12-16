@@ -1889,6 +1889,38 @@ jobs:
           path: ${{ runner.temp }}/ci-fast-lanes.json
           retention-days: 7
           if-no-files-found: warn
+      - name: Restore typecheck telemetry trend
+        if: ${{ !cancelled() }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .context/ci-typecheck-telemetry/trend.jsonl
+          key: ci-typecheck-telemetry-trend-${{ runner.os }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ci-typecheck-telemetry-trend-${{ runner.os }}-v1
+      - name: Record typecheck CI telemetry
+        if: ${{ !cancelled() }}
+        env:
+          CI: true
+          CI_FAST_LANES_OUT: ${{ runner.temp }}/ci-fast-lanes.json
+          CI_TYPECHECK_TELEMETRY_OUT: .context/ci-typecheck-telemetry/latest.json
+          CI_TYPECHECK_TELEMETRY_TREND: .context/ci-typecheck-telemetry/trend.jsonl
+        run: node scripts/ci-typecheck-ci-telemetry.mjs record --enforce --lanes "$CI_FAST_LANES_OUT"
+      - name: Save typecheck telemetry trend
+        if: ${{ !cancelled() && hashFiles('.context/ci-typecheck-telemetry/latest.json') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .context/ci-typecheck-telemetry/trend.jsonl
+          key: ci-typecheck-telemetry-trend-${{ runner.os }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Upload typecheck CI telemetry
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-typecheck-telemetry-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .context/ci-typecheck-telemetry/latest.json
+            .context/ci-typecheck-telemetry/trend.jsonl
+          retention-days: 30
+          if-no-files-found: error
 
   ci-fast-remaining:
     name: ci-fast (remaining)
@@ -5749,11 +5781,22 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history for vitest --changed (names via commit graph); the
-          # packages/ui entry runs no --changed/--affected selection.
-          fetch-depth: ${{ matrix.shard == 'packages/ui' && 1 || 0 }}
+          # merge_group runs turbo --affected from merge_group.base_sha (not
+          # vitest --changed); depth-1 avoids fetching every branch/tag. push
+          # main and workflow_dispatch keep full history for their paths.
+          fetch-depth: ${{ (github.event_name == 'merge_group' || matrix.shard == 'packages/ui') && 1 || 0 }}
           filter: blob:none # historical blobs lazy-fetch; saves ~30s × 5 shards/run
           clean: true
+
+      - name: Fetch merge-group turbo SCM base
+        if: github.event_name == 'merge_group'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_BRANCH: ${{ github.base_ref || 'main' }}
+          EXPECTED_HEAD: ${{ github.event.merge_group.head_sha }}
+          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/fetch-merge-group-scm-base.sh"
 
       - name: Materialize full tree (self-hosted)
         if: runner.environment != 'github-hosted'
@@ -5792,9 +5835,14 @@ jobs:
         uses: ./.github/actions/setup-node-pnpm
         with:
           reuse_merge_group_workspace: 'true'
+          skip_browser_download: ${{ github.event_name == 'merge_group' && 'true' || 'false' }}
+          prefer_prepared_workspace: ${{ github.event_name == 'merge_group' && 'true' || 'false' }}
 
       - name: Setup Playwright warm path
-        if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard != 'packages/ui'
+        if: >-
+          steps.check_changes.outputs.run_full_ci == 'true' &&
+          matrix.shard != 'packages/ui' &&
+          github.event_name != 'merge_group'
         uses: ./.github/actions/setup-playwright
 
       - name: Load quarantined unit tests
@@ -5835,16 +5883,10 @@ jobs:
           TURBO_SCM_HEAD: ${{ github.sha }}
           TURBO_SCM_BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || (github.event_name == 'push' && github.event.before || ((github.base_ref && format('origin/{0}', github.base_ref)) || '')) }}
         run: |
-          # Match Vitest forks to nproc: hosted ubuntu-latest (public repo) has
-          # 4 vCPUs, a pinned self-hosted runner 2. A fixed 2 idled half of each
-          # hosted shard (local shard 3/10: 169s -> 101s at 4, same results).
-          # --fileParallelism is required for those forks to exist: the
-          # fast config keeps CI files serial (fileParallelism: !isCI), which
-          # silently clamps maxWorkers to 1 and left one of the two CPUs idle.
-          # Shard 1/10 on 2 pinned CPUs: 557s serial -> 336s parallel, same
-          # 318 files / 2277 tests. In-file tests stay serial (maxConcurrency 1).
-          export NODE_OPTIONS="--max-old-space-size=3072"
-          VITEST_CI_FLAGS=(--pool=forks "--maxWorkers=$(nproc)" --fileParallelism)
+          budget=$(node scripts/lib/ci-vitest-heap.mjs "$(nproc)")
+          read -r workers heap <<< "$budget"
+          export NODE_OPTIONS="--max-old-space-size=$heap"
+          VITEST_CI_FLAGS=(--pool=forks "--maxWorkers=$workers" --fileParallelism)
           # Retry budget comes from apps/web/tests/quarantine.json
           RETRY_FLAG="--retry=${{ steps.quarantine.outputs.unit_default_retries }}"
           # Use shard-specific output file so Codecov Test Analytics receives every shard
@@ -7640,6 +7682,7 @@ jobs:
   # (JOV-4326) so the evidence has a single owner.
   ci-slop-guard:
     name: Slop Guard
+    # @queue-drift-baseline {"baseline":"config/slop-guard/baseline.json","semantic":"unreviewed"}
     # Company anti-slop ratchets (JOV-9975). Policy, tool versions and tool configs live in
     # JovieInc/ci (policy/JovieInc__Jovie/); this repo owns only config/slop-guard/baseline.json,
     # which may only shrink. Feeds PR Ready, so a red guard blocks the merge.

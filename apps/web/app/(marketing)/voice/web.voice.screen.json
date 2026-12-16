@@ -1,0 +1,7 @@
+{
+  "id": "web.voice",
+  "platform": "web",
+  "owner": "marketing-voice",
+  "sources": ["apps/web/app/(marketing)/voice/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}
