@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -59,11 +60,7 @@ test('JOV-INV-049: both web unit lanes consume the fork budget', () => {
         '${{ needs.source-base.outputs.sha }}'
       );
       assert.ok(run.includes('git hash-object --no-filters'));
-      assert.ok(
-        run.includes(
-          'git show "$SOURCE_BASE_SHA:scripts/lib/ci-vitest-heap.mjs" > "$heap_tool"'
-        )
-      );
+      assert.ok(run.includes('git cat-file blob "$heap_blob" > "$heap_tool"'));
     }
     assert.throws(() => checkBudget(run.replace('$workers', '$(nproc)')));
     assert.throws(() =>
@@ -165,7 +162,7 @@ test('pinned fallback serves an untouched old head, never resurrects a deleted h
 
   git('switch', '--detach', old);
   assert.equal(run(fixture, pinned).stdout.trim(), '1:1536');
-  assert.equal(run(fixture, old).status, 128);
+  assert.equal(run(fixture, old).status, 1);
   assert.equal(run(fixture, 'refs/heads/main').status, 1);
   assert.notEqual(run(fixture, 'f'.repeat(40)).status, 0);
 
@@ -229,7 +226,68 @@ test('pinned fallback serves an untouched old head, never resurrects a deleted h
   const unavailable = run(fixture, unavailablePin);
   assert.notEqual(unavailable.status, 0);
   assert.equal(unavailable.stdout, '');
-  assert.match(unavailable.stderr, /bad object|could not get object info/);
+  assert.match(
+    unavailable.stderr,
+    /bad file|bad object|could not get object info|Not a valid object name/
+  );
+
+  const allocated = readdirSync(scratch);
+  const badPinHelper = (mode, type, object, message) => {
+    const lib = treeWith(`${mode} ${type} ${object}\tci-vitest-heap.mjs`);
+    const scripts = treeWith(`040000 tree ${lib}\tlib`);
+    const rootTree = treeWith(`040000 tree ${scripts}\tscripts`);
+    return commitTree(rootTree, [old], message);
+  };
+  // The name in a symlink blob is itself valid JavaScript. Treating every
+  // blob as regular source would execute it and report a plausible budget.
+  mkdirSync(join(fixture, 'scripts/lib'), { recursive: true });
+  symlinkSync("console.log('7 4096');", helper);
+  const symlinkPin = commit('pin with symlink helper');
+  git('switch', '--detach', old);
+  const treeNode = treeWith(
+    `100644 blob ${git('rev-parse', `${pinned}:${relative}`)}\tindex.mjs`
+  );
+  const treePin = badPinHelper(
+    '040000',
+    'tree',
+    treeNode,
+    'pin with tree helper'
+  );
+  const gitlinkPin = badPinHelper(
+    '160000',
+    'commit',
+    pinned,
+    'pin with submodule helper'
+  );
+  for (const malformed of [symlinkPin, treePin, gitlinkPin]) {
+    const rejected = run(fixture, malformed);
+    assert.equal(rejected.status, 1);
+    assert.equal(rejected.stdout, '');
+    assert.match(rejected.stderr, /not a regular Git blob/);
+    assert.deepEqual(readdirSync(scratch), allocated);
+  }
+
+  // A malformed tree may claim 100644 while referring to an annotated
+  // tag; cat-file blob alone would peel the tag and accept its target.
+  const tagged = `object ${git('rev-parse', `${pinned}:${relative}`)}\ntype blob\ntag heap\ntagger Fixture <fixture@example.invalid> 1000000000 +0000\n\npinned helper tag\n`;
+  const tagInput = ['hash-object', '-t', 'tag', '--stdin'];
+  const tagObject = write =>
+    execFileSync('git', [...tagInput, ...(write ? ['-w'] : [])], {
+      cwd: fixture,
+      encoding: 'utf8',
+      input: tagged,
+    }).trim();
+  const malformedPin = badPinHelper(
+    '100644',
+    'blob',
+    tagObject(false),
+    'pin claims regular blob mode but contains a tag'
+  );
+  tagObject(true);
+  const wrongObject = run(fixture, malformedPin);
+  assert.equal(wrongObject.status, 1);
+  assert.equal(wrongObject.stdout, '');
+  assert.deepEqual(readdirSync(scratch), allocated);
 
   const shallow = join(root, 'shallow');
   git('clone', '--depth=1', `file://${fixture}`, shallow);
