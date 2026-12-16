@@ -47,7 +47,9 @@ function extractReceiptFetch(source) {
     !step.run.trim() ||
     step.uses !== undefined
   ) {
-    throw new Error(`Expected one executable authorize-staging step: ${receiptStepName}`);
+    throw new Error(
+      `Expected one executable authorize-staging step: ${receiptStepName}`
+    );
   }
   return step.run;
 }
@@ -56,12 +58,22 @@ const currentFetch = extractReceiptFetch(workflow);
 
 it('rejects a missing, ambiguous or non-executable receipt-fetch step', () => {
   for (const steps of [
-    [{ name: 'Observe latest-green train versus staging FIFO', run: 'echo wrong' }],
-    [{ name: receiptStepName, run: 'echo one' }, { name: receiptStepName, run: 'echo two' }],
+    [
+      {
+        name: 'Observe latest-green train versus staging FIFO',
+        run: 'echo wrong',
+      },
+    ],
+    [
+      { name: receiptStepName, run: 'echo one' },
+      { name: receiptStepName, run: 'echo two' },
+    ],
     [{ name: receiptStepName, uses: 'actions/checkout@v7' }],
   ]) {
     const source = JSON.stringify({ jobs: { 'authorize-staging': { steps } } });
-    expect(() => extractReceiptFetch(source)).toThrow('Expected one executable');
+    expect(() => extractReceiptFetch(source)).toThrow(
+      'Expected one executable'
+    );
   }
 });
 
