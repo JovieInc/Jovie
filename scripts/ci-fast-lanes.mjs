@@ -1391,6 +1391,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/component-story-completion.test.mjs',
   'scripts/lib/__tests__/component-story-completion.size500-2.test.mjs',
   'scripts/lib/__tests__/storybook-certification-matrix.test.mjs',
+  'scripts/lib/__tests__/storybook-surface-matrix.test.mjs',
   'scripts/lib/__tests__/mutation-sweep.test.mjs',
   'scripts/lib/__tests__/mutation-lifecycle.test.mjs',
   'scripts/lib/__tests__/mutation-sweep-timeout.test.mjs',
