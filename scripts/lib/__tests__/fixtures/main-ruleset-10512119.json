@@ -35,6 +35,7 @@
           { "context": "Migration Guard" },
           { "context": "Fork PR Gate" },
           { "context": "PR Size Guard" },
+          { "context": "check-vercel-function-size" },
           { "context": "Company guards" }
         ],
         "strict_required_status_checks_policy": false

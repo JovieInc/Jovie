@@ -13,18 +13,16 @@ import {
 } from '../../automation-liveness.mjs';
 import { ADMISSION_BLOCKING_LABELS } from '../admission-hold-labels.mjs';
 import * as automationRegistry from '../automation-registry.mjs';
-import {
-  livenessDecisions,
-  livenessFingerprint,
-  loadRegistry,
-} from '../automation-registry.mjs';
+
+const { livenessDecisions, livenessFingerprint, loadRegistry } =
+  automationRegistry;
+
 import { applyRemediationDecisionWithRetry } from '../remediation-signal.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const registry = loadRegistry(repoRoot);
 
-// JOV-8843: the filing branch's intake is mocked so state-preservation tests
-// never reach Linear. Restore the mock per test that counts calls.
+// JOV-8843: intake is mocked so state tests never reach Linear.
 vi.mock('../remediation-signal.mjs', () => ({
   applyRemediationDecisionWithRetry: vi.fn(async () => ({ ok: true })),
 }));
@@ -1018,27 +1016,29 @@ describe('dead-man liveness', () => {
     }
   );
 
-  it.each([
-    [{ name: 'AbortError' }, 'transient'],
-    [new Error('connection reset'), 'transient'],
-  ])('keeps a failed main-ref transport red (%j)', async (error, reason) => {
-    const buildFetch = fakeFetch({
-      'jov.ie/api/health/build-info': { commitSha: MAIN },
-    });
-    const { report } = await runLiveness({
-      registry: only('derived:jovie:production-promotion'),
-      nowMs: NOW,
-      fetchImpl: async url => {
-        if (String(url).includes('/git/ref/heads/main')) throw error;
-        return buildFetch(url);
-      },
-    });
-    expect(rowFor(report, 'derived:jovie:production-promotion')).toMatchObject({
-      status: 'unknown',
-      reason: `main-ref-${reason}`,
-    });
-    expect(livenessDecisions(report)[0].action).toBe('red');
-  });
+  it.each([[{ name: 'AbortError' }], [new Error('connection reset')]])(
+    'defers transient main-ref transport without filing red (%j)',
+    async error => {
+      const buildFetch = fakeFetch({
+        'jov.ie/api/health/build-info': { commitSha: MAIN },
+      });
+      const { report } = await runLiveness({
+        registry: only('derived:jovie:production-promotion'),
+        nowMs: NOW,
+        fetchImpl: async url => {
+          if (String(url).includes('/git/ref/heads/main')) throw error;
+          return buildFetch(url);
+        },
+      });
+      expect(
+        rowFor(report, 'derived:jovie:production-promotion')
+      ).toMatchObject({
+        status: 'unknown',
+        reason: 'main-ref-transient',
+      });
+      expect(livenessDecisions(report)).toEqual([]);
+    }
+  );
 
   it.each([
     {},

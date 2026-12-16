@@ -13,6 +13,7 @@ import { isCiPinBumpPr } from './ci-pin-bump.mjs';
 
 export const MARKETING_LABEL = 'priority:marketing';
 export const COMPOUNDING_LABEL = 'compounding';
+export const PROD_BLOCKING_LABEL = 'prod-blocking';
 export const REVERT_LABEL = 'main-red-revert';
 export const JUMP_BUDGET_CONTEXT = 'jovie-compounding-jump-window/v1';
 
@@ -41,7 +42,11 @@ export function hasLabel(pr, name) {
 }
 
 export function isCompoundingPr(pr) {
-  return hasLabel(pr, COMPOUNDING_LABEL) || isCiPinBumpPr(pr);
+  return (
+    hasLabel(pr, COMPOUNDING_LABEL) ||
+    isCiPinBumpPr(pr) ||
+    hasLabel(pr, PROD_BLOCKING_LABEL)
+  );
 }
 
 /** Lower sorts earlier on roster sweeps. */
