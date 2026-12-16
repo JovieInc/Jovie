@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/dsp-chip-ratchet.baseline.json","semantic":"combine-safe"}
 /**
  * DSP chip ratchet (Tim 2026-12-05: "consolidate onto one kind of component
  * for how DSPs look").

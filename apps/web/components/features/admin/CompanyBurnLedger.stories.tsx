@@ -1,7 +1,13 @@
 import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { CompanyBurnLedger } from '@/app/app/(shell)/admin/costs/CompanyBurnLedger';
+import { CostToDeliver } from '@/app/app/(shell)/admin/costs/CostToDeliver';
 import { decodeCompanyBurn } from '@/lib/ovie/cost-ledger/company-burn';
+import { reconcileProviderDelivery } from '@/lib/ovie/cost-ledger/provider-delivery';
+import {
+  providerDeliveryFixture,
+  providerDeliveryReadAt,
+} from '@/lib/ovie/cost-ledger/provider-delivery.fixture';
 
 const ledger = decodeCompanyBurn(
   {
@@ -43,5 +49,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const WithAlerts: Story = { args: { ledger } };
+export const WithAlerts: Story = {
+  args: { ledger },
+  render: args => (
+    <div className='space-y-6'>
+      <CompanyBurnLedger {...args} />
+      <CostToDeliver
+        delivery={reconcileProviderDelivery(
+          providerDeliveryFixture,
+          new Date(providerDeliveryReadAt)
+        )}
+      />
+    </div>
+  ),
+};
 export const AwaitingReadings: Story = { args: { ledger: null } };

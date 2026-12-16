@@ -195,6 +195,15 @@ describe('ProfileCompactTemplate states', () => {
     }
   });
 
+  it('renders the desktop surface beside the compact one with no flag (JOV-16765)', async () => {
+    renderTemplate();
+
+    expect(
+      await screen.findByTestId('profile-desktop-surface')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('profile-compact-surface')).toBeInTheDocument();
+  });
+
   it('has no Release credits pill in the desktop top chrome', async () => {
     renderTemplate({});
 

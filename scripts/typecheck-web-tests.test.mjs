@@ -214,7 +214,7 @@ for (const scenario of [
       '--extendedDiagnostics',
     ]);
     assert.equal(on.compiler.nodeOptions, off.compiler.nodeOptions);
-    assert.match(on.compiler.nodeOptions, /--max-old-space-size=12288/);
+    assert.match(on.compiler.nodeOptions, /--max-old-space-size=8192/);
     assert.deepEqual(off.receipts, []);
     assert.equal(on.receipts.length, 2);
     assert.deepEqual(on.receipts[0], {
@@ -347,5 +347,13 @@ test('compiler heap exhaustion is an infrastructure failure even after diagnosti
   const result = fixture(t).run({ abort: true, enabled: '1' });
   assert.equal(result.status, 75);
   assert.match(result.stderr, /FATAL ERROR: .*JavaScript heap out of memory/);
+  assert.ok(result.stderr.split('\n').includes(WEB_TEST_TYPECHECK_OOM));
+});
+
+test('compiler heap exhaustion on exit 1 without SIGABRT is infrastructure', t => {
+  const oom =
+    'FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory\n';
+  const result = fixture(t).run({ status: 1, output: oom });
+  assert.equal(result.status, 75);
   assert.ok(result.stderr.split('\n').includes(WEB_TEST_TYPECHECK_OOM));
 });

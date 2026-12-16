@@ -1,0 +1,7 @@
+{
+  "id": "web.admin-platform-connections",
+  "platform": "web",
+  "owner": "admin-platform-connections",
+  "sources": ["apps/web/app/app/(shell)/admin/platform-connections/"],
+  "viewports": ["desktop", "mobile"]
+}

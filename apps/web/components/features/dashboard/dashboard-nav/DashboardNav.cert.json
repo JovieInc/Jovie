@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The navigation renders routes for an already-authorized workspace. It owns no permission-denied action or data; the detector matched role='status' on the empty-history announcement."
+  }
+}

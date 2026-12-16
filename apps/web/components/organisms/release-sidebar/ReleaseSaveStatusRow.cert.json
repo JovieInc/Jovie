@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "Takes one status plus optional feedback; there is no partial data.",
+    "permission-denied": "False positive on role='status'; the row has no permission gate."
+  }
+}

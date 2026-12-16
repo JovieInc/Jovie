@@ -181,6 +181,17 @@ struct AppRouteManifestTests {
     #expect(source.contains(#".accessibilityIdentifier("settings-view")"#))
   }
 
+  // Golden: App Review 5.1.1(v) — an account someone can create in the app has
+  // to be deletable from the app, and the row has to be a real link, not a stub.
+  @Test func settingsOffersAccountDeletion() throws {
+    let source = try Self.jovieSource("Jovie/Features/Settings/SettingsView.swift")
+    #expect(source.contains(#"title: "Delete Account""#))
+    #expect(source.contains(#"destination: deleteAccountURL"#))
+    #expect(source.contains(#".accessibilityIdentifier("settings-delete-account")"#))
+    #expect(AppRouteManifest.entry(id: "settings.deleteAccount")?.classification == .shipped)
+    #expect(AppRouteManifest.entry(id: "settings.deleteAccount")?.presentation == .externalLink)
+  }
+
   // Golden: dashboard share uses the system share sheet, and root sheets the
   // manifest declares are still mounted on RootView.
   @Test func shareAndRootSheetsMatchManifest() throws {

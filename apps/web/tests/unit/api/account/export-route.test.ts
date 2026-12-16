@@ -111,4 +111,83 @@ describe('GET /api/account/export (JOV-6267)', () => {
     selectResults.queue.push([]);
     expect((await GET()).status).toBe(404);
   });
+
+  it('exports chat transcripts and feedback alongside profiles', async () => {
+    const now = new Date('2026-01-01T00:00:00.000Z');
+    selectResults.queue.push([
+      {
+        id: APP_UUID,
+        clerkId: CLERK_ID,
+        betterAuthUserId: BETTER_AUTH_ID,
+        name: 'Export Owner',
+        email: 'owner@example.com',
+        plan: 'free',
+        userStatus: 'active',
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+    selectResults.queue.push([]); // settings
+    selectResults.queue.push([]); // profiles → links/contacts skipped
+    selectResults.queue.push([
+      {
+        id: 'conv-1',
+        title: 'First chat',
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 'conv-2',
+        title: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]); // conversations
+    selectResults.queue.push([
+      {
+        id: 'fb-1',
+        message: 'Love it',
+        source: 'dashboard',
+        status: 'pending',
+        vote: null,
+        createdAt: now,
+      },
+    ]); // feedback
+    selectResults.queue.push([
+      {
+        id: 'msg-1',
+        conversationId: 'conv-1',
+        role: 'user',
+        content: 'hello',
+        createdAt: now,
+      },
+      {
+        id: 'msg-2',
+        conversationId: 'conv-1',
+        role: 'assistant',
+        content: 'hi',
+        createdAt: now,
+      },
+    ]); // messages
+
+    const { GET } = await import('@/app/api/account/export/route');
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.conversations).toHaveLength(2);
+    expect(body.conversations[0].messages).toHaveLength(2);
+    expect(body.conversations[0].messages[0]).toMatchObject({
+      conversationId: 'conv-1',
+      role: 'user',
+      content: 'hello',
+    });
+    expect(body.conversations[1].messages).toEqual([]);
+    expect(body.feedback).toHaveLength(1);
+    expect(body.feedback[0]).toMatchObject({
+      id: 'fb-1',
+      message: 'Love it',
+      source: 'dashboard',
+    });
+  });
 });

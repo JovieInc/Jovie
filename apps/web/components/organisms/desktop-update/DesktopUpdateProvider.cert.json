@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The provider draws no error UI of its own: it passes the updater's error phase to DesktopUpdateModal, whose ErrorState and ErrorNotRetryable stories show it; a browser canvas has no update bridge, so the provider renders only children.",
+    "long-content": "The provider has no copy of its own; it renders children plus DesktopUpdateModal, whose AvailableLongNotes story covers long release notes.",
+    "permission-denied": "Updates need no permission; the detector matched the comment 'passive update announcements still wait behind permission/error notices', which is about banner priority.",
+    "rtl-overflow": "The provider has no copy of its own; text direction belongs to its children and to DesktopUpdateModal, which renders the update copy."
+  }
+}

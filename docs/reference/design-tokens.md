@@ -42,7 +42,7 @@ The generation seeds: base hue/chroma, accent hue/chroma, contrast (0–100 cont
 - **Surfaces:** `--color-bg-base`, `--color-bg-surface-0..3`, `--color-bg-page`, `--color-bg-hover`, `--color-bg-elevated`, `--color-bg-input`, `--color-bg-active`, `--color-bg-button`, `--color-bg-tooltip` — layered elevation matching Linear's dark surface stops.
 - **Text hierarchy:** `--color-text-primary-token`, `-secondary-token`, `-tertiary-token`, `-quaternary-token`, `-disabled-token` (the `-token` suffix distinguishes these from Tailwind-generated names).
 - **Borders:** `--color-border-subtle` / `-default` / `-strong`.
-- **Accent spectrum:** `--color-accent` plus named accents (`-blue`, `-purple`, `-pink`, `-teal`, `-orange`, `-red`, `-green`, `-gray`), each with a `-subtle` variant; interaction states `--color-accent-hover` / `-active`.
+- **Accent spectrum:** `--color-accent` plus named accents (`-blue`, `-purple`, `-pink`, `-orange`, `-red`, `-green`, `-gray`; `-teal` is off-pack legacy, never new UI), each with a `-subtle` variant; interaction states `--color-accent-hover` / `-active`.
 - **Status:** `--color-error` (and foreground), warning/success/info equivalents.
 - **Platform brands:** `--color-brand-spotify|apple|youtube` with `-hover` and `-subtle` variants.
 
@@ -71,7 +71,7 @@ Per-surface recipe tokens for public app pages (chat bubbles, action cards, oppo
 Defined as **RGB triplets** (not full colors) so consumers can compose alpha: bridged in `@theme inline` as `--color-sidebar-*: rgb(var(--sidebar-*))`.
 
 ### Geist accent palette (`--geist-*`, ~36 tokens)
-Feature-surface accents: per-hue `-bg` / `-fg` / `-solid` triplets (blue, cyan, green, amber, etc.).
+Legacy per-hue `-bg` / `-fg` / `-solid` triplets. Not an accent source: `.claude/rules/ui.md` bans `--geist-*` and off-pack hues in new UI. Accent hexes come only from `apps/web/design/ziawi-color-sot.json`.
 
 ### Liquid glass (`--liquid-glass-*`)
 Translucent surface system: `--liquid-glass-bg(-solid)`, `-blur(-intense)`, `-border`, `-highlight`, `-shadow(-elevated)`, item hover/active/selected states.
@@ -79,7 +79,7 @@ Translucent surface system: `--liquid-glass-bg(-solid)`, `-blur(-intense)`, `-bo
 ### Scales
 - **Spacing:** `--space-*` on an 8px grid (plus `--space-px`); fluid layout tokens like `--page-pad`, `--section-gap`, `--card-pad` use `clamp()`.
 - **Radius:** `--radius-none|xs|sm|default|md|lg|xl|2xl|3xl|full|pill`.
-- **Typography:** `--font-sans|mono|features|settings|optical-sizing`, sizes (`--font-size-micro|mini|small|regular|large`), weights (`--font-weight-book|normal|medium|semibold|bold|heavy|nav`). Display font is Satoshi (`--font-display`), body/UI is Inter (`--font-sans`); Tailwind type scale adds `--text-3xs|2xs|app|mid` (13px `text-app` is the default UI size).
+- **Typography:** `--font-sans|mono|features|settings|optical-sizing`, sizes (`--font-size-micro|mini|small|regular|large`), weights (`--font-weight-book|normal|medium|semibold|bold|heavy|nav`). Display font is Satoshi (`--font-display`), body/UI is Inter (`--font-sans`); Tailwind type scale adds `--text-3xs|2xs|app|mid` (`text-app` is the default UI size; its value lives in [DETAILS.md](../design-system/DETAILS.md#type-scale--app-system-b)).
 - **Motion:** `--duration-instant|fast|normal|slow|slower|slowest|subtle|cinematic` with easings `--ease-linear|out|in-out|subtle|interactive|spring|cinematic`.
 - **Shadows:** `--shadow-card(-elevated)`, `--shadow-button-inset`, `--shadow-divider`, `--shadow-high`, `--shadow-color`.
 - **States:** `--state-*` interaction constants (e.g. `--state-disabled-opacity`).

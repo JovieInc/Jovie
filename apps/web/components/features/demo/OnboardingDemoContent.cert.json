@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The demo flow renders fixed fixture data with no fetch, user input beyond a local handle, or failure path, so this state cannot occur.",
+    "error": "The demo flow renders fixed fixture data with no fetch, user input beyond a local handle, or failure path, so this state cannot occur.",
+    "offline": "The demo flow renders fixed fixture data with no fetch, user input beyond a local handle, or failure path, so this state cannot occur.",
+    "long-content": "The demo flow renders fixed fixture data with no fetch, user input beyond a local handle, or failure path, so this state cannot occur."
+  }
+}

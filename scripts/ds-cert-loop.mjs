@@ -5,7 +5,8 @@
  *   node scripts/ds-cert-loop.mjs plan [--size 30] [--out-dir dir]
  *   node scripts/ds-cert-loop.mjs verify --order dir/dsc-01.json
  *   node scripts/ds-cert-loop.mjs verify --component a.tsx --component b.tsx
- *   node scripts/ds-cert-loop.mjs gate --shard my-branch [--order f]
+ *   node scripts/ds-cert-loop.mjs gate [--order f | --component a.tsx]
+ *     (writes each newly clean component's gates to its sibling .cert.json)
  * Add --root <checkout> to run against another checkout.
  * `verify` exits 1 and lists what is left until the order is done.
  */
@@ -21,7 +22,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { REPO_ROOT } from './component-ship-policy.mjs';
-import { readCertificationRegistry } from './lib/component-certification-registry.mjs';
+import {
+  mergeCertificationDeclaration,
+  readCertificationRegistry,
+} from './lib/component-certification-registry.mjs';
 import {
   formatStatus,
   newGates,
@@ -37,12 +41,7 @@ const { values, positionals } = parseArgs({
     'out-dir': { type: 'string', default: 'tmp/ds-cert-loop' },
     order: { type: 'string' },
     component: { type: 'string', multiple: true },
-    registry: {
-      type: 'string',
-      default: 'docs/design-system/component-certification.json',
-    },
     json: { type: 'boolean', default: false },
-    shard: { type: 'string' },
     root: { type: 'string' },
   },
 });
@@ -60,7 +59,7 @@ function certify(components) {
 }
 
 function gates() {
-  const { registry, errors } = readCertificationRegistry(root, values.registry);
+  const { registry, errors } = readCertificationRegistry(root);
   if (errors.length) {
     console.error(errors.join('\n'));
     process.exit(2);
@@ -133,38 +132,21 @@ if (command === 'verify') {
 }
 
 if (command === 'gate') {
-  if (!values.shard || !/^[\w.-]+$/.test(values.shard)) {
-    console.error('gate needs --shard <name> (letters, digits, . _ -)');
-    process.exit(2);
-  }
   const only = values.order
     ? readOrder(values.order).components
     : values.component;
-  const { owner } = readCertificationRegistry(root, values.registry);
   const added = newGates(certify(only), gates(), only);
-  const shard = join(
-    'docs/design-system/component-certification.d',
-    `${values.shard}.json`
-  );
-  // A component some file already names keeps its key there, widened to
-  // every static criterion; the rest go to this branch's own shard.
-  const byFile = new Map();
-  for (const [component, criteria] of Object.entries(added)) {
-    const file = owner.gates?.[component] ?? shard;
-    if (!byFile.has(file)) byFile.set(file, {});
-    byFile.get(file)[component] = criteria;
-  }
-  for (const [rel, entries] of byFile) {
-    const file = join(root, rel);
-    const doc = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-    const merged = { ...(doc.gates ?? {}), ...entries };
-    doc.gates = Object.fromEntries(
-      Object.entries(merged).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    );
-    writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
-  }
+  // Each component's gates live in its own sibling declaration, so batch
+  // branches that gate different components never touch the same file.
+  let files = 0;
+  for (const [component, criteria] of Object.entries(added))
+    if (
+      mergeCertificationDeclaration(root, component, { gates: criteria })
+        .changed
+    )
+      files += 1;
   console.log(
-    `ds-cert-loop gate: ${Object.keys(added).length} gate(s) in ${byFile.size} file(s)`
+    `ds-cert-loop gate: ${Object.keys(added).length} gate(s) in ${files} file(s)`
   );
   process.exit(0);
 }

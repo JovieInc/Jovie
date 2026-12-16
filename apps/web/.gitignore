@@ -33,3 +33,6 @@ public/robots.txt
 public/sitemap*.xml
 .gstack/
 /.swc
+
+# Offline replay scorecard output (generated, not committed)
+.eval/
