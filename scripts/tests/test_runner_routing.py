@@ -608,7 +608,7 @@ def test_wrong_run_identity_or_job_attestation_degrades_to_hosted(
 
 
 def _run_route_select(
-    tmp_path: Path, health: str
+    tmp_path: Path, health: str, *, warm_gate: str = "closed"
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     tmp_path.mkdir(parents=True, exist_ok=True)
     output = tmp_path / "github-output"
@@ -618,6 +618,8 @@ def _run_route_select(
             "GITHUB_OUTPUT": str(output),
             "HEARTBEAT_HEALTH": health,
             "HEARTBEAT_EVIDENCE": "bounded test evidence",
+            "WARM_GATE": warm_gate,
+            "WARM_EVIDENCE": "warm-canary test evidence",
         }
     )
     script = _step_run_script(
@@ -633,12 +635,15 @@ def _run_route_select(
     )
     runner_class = ""
     if output.exists():
-        runner_class = output.read_text(encoding="utf-8").strip().split("=", 1)[1]
+        for line in output.read_text(encoding="utf-8").splitlines():
+            if line.startswith("runner_class="):
+                runner_class = line.split("=", 1)[1]
+                break
     return result, runner_class
 
 
 def test_route_emits_only_non_sensitive_fixed_or_hosted_class(tmp_path: Path) -> None:
-    fixed_result, fixed = _run_route_select(tmp_path / "fixed", "up")
+    fixed_result, fixed = _run_route_select(tmp_path / "fixed", "up", warm_gate="open")
     hosted_dir = tmp_path / "hosted"
     hosted_dir.mkdir()
     hosted_result, hosted = _run_route_select(hosted_dir, "down")
@@ -701,15 +706,8 @@ def test_ci_route_is_trusted_secretless_bounded_and_nonblocking() -> None:
     assert ".github/scripts/await-runner-heartbeat.sh" in route
     assert ".github/scripts/query-runner-heartbeat.sh" in route
     assert route.count("continue-on-error: true") == 2
-    assert (
-        "name: Checkout trusted runner routing policy\n"
-        "        continue-on-error: true"
-    ) in route
-    assert (
-        "name: Query exact runner heartbeat\n"
-        "        id: heartbeat\n"
-        "        continue-on-error: true"
-    ) in route
+    assert "name: Checkout trusted runner routing policy\n        id: policy_checkout\n        continue-on-error: true" in route
+    assert "name: Query exact runner heartbeat\n        id: heartbeat\n        continue-on-error: true" in route
     assert 'if [ ! -x "$helper" ]' in route
     assert "secrets." not in route
     assert "GH_TOKEN: ${{ github.token }}" in route
