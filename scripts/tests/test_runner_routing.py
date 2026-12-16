@@ -706,6 +706,7 @@ def test_ci_route_is_trusted_secretless_bounded_and_nonblocking() -> None:
     assert ".github/scripts/await-runner-heartbeat.sh" in route
     assert ".github/scripts/query-runner-heartbeat.sh" in route
     assert route.count("continue-on-error: true") == 2
+    assert "Warm-canary gate helper is absent before landing" in route
     assert "name: Checkout trusted runner routing policy\n        id: policy_checkout\n        continue-on-error: true" in route
     assert "name: Query exact runner heartbeat\n        id: heartbeat\n        continue-on-error: true" in route
     assert 'if [ ! -x "$helper" ]' in route

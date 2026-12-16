@@ -402,7 +402,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: node scripts/lib/unit-runner-warm-canary-gate.mjs
+        run: |
+          set -uo pipefail
+          {
+            echo "warm_gate=closed"
+            echo "evidence=warm-canary gate unavailable; using hosted capacity"
+          } >> "$GITHUB_OUTPUT"
+          gate='scripts/lib/unit-runner-warm-canary-gate.mjs'
+          if [ ! -f "$gate" ]; then
+            echo "::notice::Warm-canary gate helper is absent before landing; using hosted capacity."
+            exit 0
+          fi
+          gate_output="$RUNNER_TEMP/unit-runner-warm-canary-output"
+          : > "$gate_output"
+          if GITHUB_OUTPUT="$gate_output" node "$gate"; then
+            cat "$gate_output" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Warm-canary gate evaluation failed; using hosted capacity."
+          fi
+          exit 0
 
       - name: Select conservative unit runner route
         id: route
