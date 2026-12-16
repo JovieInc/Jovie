@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Command palette focus clean</title>
+<style>
+  body { margin: 0; background: #08090a; color: #e6e6e6; font: 16px/1.5 sans-serif; }
+  /* Mirrors CmdKSearchField: CompositeField owns the ring; input stays outline-free. */
+  .panel { border-radius: 16px; border: 1px solid #333; width: 420px; overflow: hidden; }
+  .composite-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 12px;
+    border: 1px solid #444;
+    background: #111;
+  }
+  .composite-field input {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+  }
+  .composite-field input:focus,
+  .composite-field input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .composite-field:has(input:focus-visible) {
+    box-shadow: 0 0 0 2px rgb(60, 160, 255);
+  }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Command palette</h1>
+    <div class="panel">
+      <div class="composite-field">
+        <span aria-hidden="true">⌕</span>
+        <input type="search" placeholder="Search Jovie or run a command…" />
+        <span>Esc</span>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
