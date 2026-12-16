@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The options and selection cards never fetch: Save, Publish, Hoodie and Hat dispatch a jovie-chat-submit-prompt event that the chat composer sends as the next turn, so a lost connection is the chat transport's state. The nested publish confirmation is ChatMerchActionCard, which owns its own request states.",
+    "permission-denied": "Neither card has a permission or entitlement input; the detector matched role='status' on the mockup placeholder. An option that may not be published yet shows a disabled Publish button with its blocked reasons, which the Options and ErrorMockupFailed stories show."
+  }
+}

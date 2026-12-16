@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The drawer renders a user row its parent already loaded and never fetches; the detector matched the copy-failure toast toast.error(`Failed to copy ${label}`), which the certificate test covers.",
+    "permission-denied": "The drawer has no role or permission check (the admin route guards it); the detector matched the billing plan badge user.plan."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The fallback renders only after a table has already failed; it never loads anything itself. The detector matched the words 'loading the table' in its default error copy."
+  }
+}

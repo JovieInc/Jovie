@@ -149,7 +149,7 @@ AUDIT_CURATED = {
                    "target": 0, "measuredBy": "token permission inventory vs observed API calls (api-ledger)"}},
     10: {"title": "Reconcile .claude/rules/release.md with scripts/lanes/README.md on who enrolls PRs",
          "acceptance": ["Decide from code which statement is true (the enroll workflow is the sole queue writer per the lanes README)",
-                        "Both documents state the same rule; rule-scopes.json hashes are refreshed",
+                        "Both documents state the same rule",
                         "A test or check fails when the two documents contradict on the enrollment owner"],
          "metric": {"name": "contradictory statements about queue enrollment", "baseline": 1, "target": 0,
                     "measuredBy": "grep of both docs plus the new consistency check"}},

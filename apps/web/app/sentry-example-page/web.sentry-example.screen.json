@@ -1,0 +1,7 @@
+{
+  "id": "web.sentry-example",
+  "platform": "web",
+  "owner": "developer-tooling",
+  "sources": ["apps/web/app/sentry-example-page/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

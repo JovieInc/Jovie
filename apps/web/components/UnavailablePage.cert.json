@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The page holds no data: it takes no props and draws a fixed mark, heading and line. The detector matched the words support links in its doc comment.",
+    "long-content": "Every visible string is fixed copy in the component and it takes no props, so no caller text can grow. ErrorPhoneWidth shows the heading wrapping at 320px.",
+    "rtl-overflow": "Its only copy is the fixed English heading and line, centred, with no caller text or input; the page is served in English to blocked accounts, so no right-to-left text can reach it."
+  }
+}

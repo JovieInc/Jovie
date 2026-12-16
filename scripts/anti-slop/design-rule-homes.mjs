@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/anti-slop/design-rule-homes.baseline.json","semantic":"combine-safe"}
 /**
  * One home per design rule (JOV design-doc audit, 2026-12-14).
  *

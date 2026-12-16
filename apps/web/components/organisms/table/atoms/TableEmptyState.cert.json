@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "TableEmptyState is the settled empty result and has no loading branch; tables render skeleton rows while loading and swap this in only after data arrives. The detector matched the loading-to-empty layout-shift comment."
+  }
+}

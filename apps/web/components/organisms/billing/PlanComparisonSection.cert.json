@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Plan names, taglines and features come from the fixed PLAN_FEATURES registry, so no user-supplied content can overflow the cards."
+  }
+}

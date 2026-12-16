@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Renders null: it only seeds the shared player store with one fixed canonical release. The detector matched releases in the fixture import.",
+    "long-content": "Renders null and takes no props; the seeded track is the fixed canonical release, so there is no caller text.",
+    "rtl-overflow": "Renders null and takes no props, so it draws nothing a document direction could affect."
+  }
+}

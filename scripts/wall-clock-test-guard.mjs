@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/lib/wall-clock-assertion-baseline.json","semantic":"exact-match","reason":"Not migrated: no-wall-clock-assertions.test.mjs fails on stale entries. Can fail a combined head."}
 /**
  * node scripts/wall-clock-test-guard.mjs [--check]   fail on a new wall-clock time bomb shape in a test
  * node scripts/wall-clock-test-guard.mjs --write     lower the ratchet to today's counts (never raises it)

@@ -183,7 +183,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'screen-registration',
     name: 'screen registration gate',
     command: 'pnpm screen-registration-gate',
-    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)/,
+    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)|^apps\/.*\.screen\.json$/,
     covers: ['pnpm screen-registration-gate'],
   },
   {

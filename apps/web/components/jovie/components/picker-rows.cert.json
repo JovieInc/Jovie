@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "PickerRow renders exactly one row for one item and no collection; the empty list state belongs to the palette that maps over items.",
+    "permission-denied": "No permission-gated UI exists: a row only renders the item and callbacks it is given."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "NowMsContext is a timestamp provider with no UI of its own; it renders its children unchanged and owns no collection that could be empty.",
+    "long-content": "NowMsContext renders no text; it only supplies a number to consumers through context, so there is nothing to lengthen.",
+    "rtl-overflow": "NowMsContext renders no markup beyond its children, so document direction cannot change its output. The detector matched the children prop."
+  }
+}

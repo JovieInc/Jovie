@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "A locked smart link is a plan gate shown as a disabled Link action, covered by the existing SmartLinkLocked story and the locked-copy unit test; there is no separate denied screen"
+  }
+}
