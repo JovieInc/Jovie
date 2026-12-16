@@ -293,3 +293,88 @@ test('pinned fallback serves an untouched old head, never resurrects a deleted h
   git('clone', '--depth=1', `file://${fixture}`, shallow);
   assert.equal(run(shallow, pinned).status, 1);
 });
+
+test('pinned helper consumes exactly one LF-terminated Git tree tuple', t => {
+  const root = mkdtempSync(join(tmpdir(), 'pinned-heap-tuple-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const workflow =
+    /** @type {{jobs: {unit: {steps: Array<{name?: string, run?: string}>}}}} */ (
+      load(readFileSync('.github/workflows/source-validation.yml', 'utf8'))
+    );
+  const command = workflow.jobs.unit.steps.find(
+    step => step.name === 'Run web unit tests related to the exact PR diff'
+  )?.run;
+  assert.ok(typeof command === 'string');
+  const block = command.match(
+    /^  heap_entry=.*\n[\s\S]*?^  \[\[ "\$\(git cat-file -t.*$/m
+  )?.[0];
+  assert.ok(block);
+  const sha = 'a'.repeat(40);
+  const pathname = 'scripts/lib/ci-vitest-heap.mjs';
+  const row = (mode = '100644', type = 'blob', id = sha, name = pathname) =>
+    `${mode} ${type} ${id}\t${name}`;
+  const fixture = join(root, 'tree-output');
+  /** @type {Array<[string, string, string, string, number]>} */
+  const cases = [
+    ['regular 644', row() + '\n', 'blob', '0', 0],
+    ['regular 755', row('100755') + '\n', 'blob', '0', 0],
+    ['empty', '', 'blob', '0', 1],
+    ['missing terminal LF', row(), 'blob', '0', 1],
+    ['CRLF terminator', row() + '\r\n', 'blob', '0', 1],
+    ['extra terminal LF', row() + '\n\n', 'blob', '0', 1],
+    ['multiple entries', row() + '\n' + row() + '\n', 'blob', '0', 1],
+    ['unexpected NUL', row() + '\u0000\n', 'blob', '0', 1],
+    [
+      'incorrect exact path',
+      row('100644', 'blob', sha, 'different.mjs') + '\n',
+      'blob',
+      '0',
+      1,
+    ],
+    ['malformed delimiter', row().replace('\t', ' ') + '\n', 'blob', '0', 1],
+    [
+      'malformed object ID',
+      row('100644', 'blob', sha.slice(1)) + '\n',
+      'blob',
+      '0',
+      1,
+    ],
+    ['symlink', row('120000') + '\n', 'blob', '0', 1],
+    ['tree', row('040000', 'tree') + '\n', 'tree', '0', 1],
+    ['gitlink', row('160000', 'commit') + '\n', 'commit', '0', 1],
+    ['object type disagrees', row() + '\n', 'tag', '0', 1],
+    ['Git failed despite printing valid output', row() + '\n', 'blob', '2', 2],
+  ];
+  for (const [name, output, type, exit, expected] of cases) {
+    writeFileSync(fixture, output);
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        `set -euo pipefail
+git() {
+  if [[ "$1" == ls-tree ]]; then
+    cat "$TREE_FIXTURE"
+    return "$TREE_STATUS"
+  fi
+  printf '%s\\n' "$OBJECT_TYPE"
+}
+${block}`,
+      ],
+      {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          RUNNER_TEMP: root,
+          SOURCE_BASE_SHA: sha,
+          heap_tool: pathname,
+          TREE_FIXTURE: fixture,
+          TREE_STATUS: exit,
+          OBJECT_TYPE: type,
+        },
+      }
+    );
+    assert.equal(result.status, expected, `${name}: ${result.stderr}`);
+    assert.deepEqual(readdirSync(root), ['tree-output'], name);
+  }
+});
