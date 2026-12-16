@@ -9,8 +9,55 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { admissionBudget, hasProofBudget } from '../merge-group-budget.mjs';
 import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
+
+describe('merge group admission budget', () => {
+  const now = Date.UTC(2026, 11, 15, 12);
+  const reset = now / 1000 + 120;
+  const resources = {
+    core: { remaining: 32, reset },
+    graphql: { remaining: 16, reset },
+  };
+
+  it('requires fresh headroom across both resources for all eight builds', () => {
+    expect(admissionBudget(resources, now, 8).available).toBe(true);
+    for (const graphql of [
+      undefined,
+      { remaining: 15, reset },
+      { remaining: '16', reset },
+      { remaining: 16, reset: now / 1000 },
+    ]) {
+      expect(admissionBudget({ ...resources, graphql }, now, 8).available).toBe(
+        false
+      );
+    }
+  });
+
+  it('switches off a dry installation immediately and bounds the last token by the shared deadline', async () => {
+    const sleep = vi.fn();
+    const options = {
+      token: 'app',
+      env: { ADMISSION_APP_TOKEN: 'app' },
+      now: () => now,
+    };
+    const request = vi.fn(async () => ({
+      data: { resources: { ...resources, core: { remaining: 0, reset } } },
+    }));
+    const ready = ms => hasProofBudget(request, options, now + ms, sleep);
+    expect(await ready(590_000)).toBe(false);
+    expect(request).toHaveBeenCalledWith(
+      '/rate_limit',
+      expect.objectContaining({ token: 'app', deadlineMs: now + 5000 })
+    );
+    options.token = 'repo';
+    expect(await ready(120_000)).toBe(false);
+    expect(sleep).not.toHaveBeenCalled();
+    expect(await ready(590_000)).toBe(true);
+    expect(sleep).toHaveBeenCalledExactlyOnceWith(121_000);
+  });
+});
 
 // Every repo workflow shares one GITHUB_TOKEN REST bucket (5,000 calls/h per
 // repo), and merge-group rebuilds multiply each call. This ledger is the

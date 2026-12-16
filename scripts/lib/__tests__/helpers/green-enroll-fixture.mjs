@@ -377,6 +377,13 @@ export async function fixture(
         FAILURE_HOLD_RECEIPT: failureReceipt,
         ADMISSION_RECOVERY_RECEIPT: admissionRecoveryReceipt,
         MERGE_STATE_RETRY_MS: '0',
+        ADMISSION_RESOURCES: JSON.stringify({
+          core: { remaining: 500, reset: Math.floor(Date.now() / 1000) + 3600 },
+          graphql: {
+            remaining: 500,
+            reset: Math.floor(Date.now() / 1000) + 3600,
+          },
+        }),
         ...env,
       },
     },

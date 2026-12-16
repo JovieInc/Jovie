@@ -677,12 +677,7 @@ jobs:
     # Merge-gate pool (docs/ci/merge-queue-alternatives.md): hosted by default;
     # repo variable MERGE_GATE_POOL=fixed routes back to the gem pool.
     runs-on: ${{ vars.MERGE_GATE_POOL == 'fixed' && fromJSON('["self-hosted","Linux","X64","jovie-fixed"]') || 'ubuntu-latest' }}
-    # Must exceed MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS (66 min) plus the
-    # 10-minute check poll plus setup/checkout. The helper sleeps until
-    # x-ratelimit-reset inside that window. A hard cancel would eject the
-    # group. The wait stays in the helper: a workflow sleep before a GitHub
-    # read is polling debt (JOV-INV-042).
-    timeout-minutes: 78
+    timeout-minutes: 12
     outputs:
       admitted: ${{ steps.admission.outputs.admitted || 'false' }}
       obsolete: ${{ steps.admission.outputs.obsolete || 'false' }}
@@ -708,6 +703,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/lib/merge-group-admission.mjs
+            scripts/lib/merge-group-budget.mjs
             scripts/lib/github-rate-limit.mjs
           sparse-checkout-cone-mode: false
       # JOV-8754: admission is the queue's highest-priority REST caller. The
@@ -743,6 +739,7 @@ jobs:
             # Each attempt writes its own outputs; only the deciding attempt's
             # are published, so a failed app-token attempt leaves no trace.
             attempt_output="$RUNNER_TEMP/admission-output"
+            export ADMISSION_STARTED_MS="$(date +%s%3N)"
             : > "$attempt_output"
             if [[ -n "${ADMISSION_APP_TOKEN:-}" ]] &&
               GH_TOKEN="$ADMISSION_APP_TOKEN" GITHUB_OUTPUT="$attempt_output" node "$policy"; then

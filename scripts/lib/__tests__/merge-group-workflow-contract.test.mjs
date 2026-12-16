@@ -27,10 +27,7 @@ import {
   EXACT_HEAD_COVERAGE_STEP_TIMEOUT,
 } from '../changed-test-coverage.mjs';
 import { spawnSync } from '../child-process.mjs';
-import {
-  MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS,
-  MERGE_GROUP_ADMISSION_WAIT_MS,
-} from '../merge-group-admission.mjs';
+import { MERGE_GROUP_ADMISSION_WAIT_MS } from '../merge-group-admission.mjs';
 import {
   MERGE_GROUP_JOB_BUDGET_MS,
   MERGE_GROUP_POLICY_DEADLINE_MS,
@@ -568,7 +565,7 @@ describe('merge_group workflow contract', () => {
     expect(admission).toContain(
       'runs-on: ${{ vars.MERGE_GATE_POOL == \'fixed\' && fromJSON(\'["self-hosted","Linux","X64","jovie-fixed"]\') || \'ubuntu-latest\' }}'
     );
-    expect(admission).toContain('timeout-minutes: 78');
+    expect(admission).toContain('timeout-minutes: 12');
     expect(admission).not.toContain('sleep "$wait_s"');
     expect(admission).toContain('actions: read');
     expect(admission).toContain(
@@ -684,10 +681,9 @@ describe('merge_group workflow contract', () => {
     expect(
       admissionTimeoutMinutes * 60_000 - MERGE_GROUP_ADMISSION_WAIT_MS
     ).toBeGreaterThanOrEqual(90_000);
-    expect(MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS).toBe(66 * 60 * 1000);
-    expect(
-      admissionTimeoutMinutes * 60_000 - MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS
-    ).toBeGreaterThanOrEqual(MERGE_GROUP_ADMISSION_WAIT_MS + 90_000);
+    expect(admissionTimeoutMinutes).toBeLessThan(15);
+    expect(admission).toContain('scripts/lib/merge-group-budget.mjs');
+    expect(admission).toContain('export ADMISSION_STARTED_MS=');
 
     for (const jobId of ['ci-fast-typecheck', 'ci-fast-remaining-shards']) {
       const job = getJobBlock(CI_WORKFLOW, jobId);
@@ -3520,6 +3516,7 @@ ${selectedGateScript}`,
           job
         ).toEqual([
           'scripts/lib/merge-group-admission.mjs',
+          'scripts/lib/merge-group-budget.mjs',
           'scripts/lib/github-rate-limit.mjs',
         ]);
         expect(block, job).toContain('ref: main');
