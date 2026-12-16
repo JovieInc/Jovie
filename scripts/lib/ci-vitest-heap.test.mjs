@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { load } from 'js-yaml';
 import { vitestBudget } from './ci-vitest-heap.mjs';
@@ -16,7 +26,7 @@ test('forks fit CPU and memory with coordinator and native headroom', () => {
 function checkBudget(run) {
   assert.match(
     run,
-    /^budget=\$\(node scripts\/lib\/ci-vitest-heap\.mjs "\$\(nproc\)"\)\s+read -r workers heap <<< "\$budget"\s+export NODE_OPTIONS="--max-old-space-size=\$heap"/m
+    /^budget=\$\(node (?:scripts\/lib\/ci-vitest-heap\.mjs|"\$heap_tool") "\$\(nproc\)"\)\s+read -r workers heap <<< "\$budget"\s+export NODE_OPTIONS="--max-old-space-size=\$heap"/m
   );
   assert.equal(run.match(/--max-old-space-size/g)?.length, 1);
   assert.equal(run.match(/--maxWorkers/g)?.length, 1);
@@ -36,14 +46,31 @@ test('JOV-INV-049: both web unit lanes consume the fork budget', () => {
     ],
   ]) {
     const workflow =
-      /** @type {{jobs: Record<string, {steps: {name:string,run:string}[]}>}} */ (
+      /** @type {{jobs: Record<string, {steps: {name:string,run:string,env?:Record<string,string>}[]}>}} */ (
         load(readFileSync(`.github/workflows/${file}.yml`, 'utf8'))
       );
     const run = workflow.jobs[job].steps.find(s => s.name === step)?.run;
     assert.ok(run);
     checkBudget(run);
+    if (file === 'source-validation') {
+      const sourceStep = workflow.jobs[job].steps.find(s => s.name === step);
+      assert.equal(
+        sourceStep?.env?.SOURCE_BASE_SHA,
+        '${{ needs.source-base.outputs.sha }}'
+      );
+      assert.ok(run.includes('git hash-object --no-filters'));
+      assert.ok(
+        run.includes(
+          'git show "$SOURCE_BASE_SHA:scripts/lib/ci-vitest-heap.mjs" > "$heap_tool"'
+        )
+      );
+    }
     assert.throws(() => checkBudget(run.replace('$workers', '$(nproc)')));
-    assert.throws(() => checkBudget(run.replace('$heap', '3072')));
+    assert.throws(() =>
+      checkBudget(
+        run.replace('--max-old-space-size=$heap', '--max-old-space-size=3072')
+      )
+    );
   }
 });
 
@@ -60,4 +87,145 @@ test('profiled suites do not reintroduce per-case graph resets', () => {
     );
     assert.doesNotMatch(source, /beforeEach\([^{}]*\{\s*vi\.resetModules\(/);
   }
+});
+
+test('pinned fallback serves an untouched old head, never resurrects a deleted helper', t => {
+  const root = mkdtempSync(join(tmpdir(), 'pinned-heap-policy-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const scratch = join(root, 'runner');
+  mkdirSync(scratch);
+  const fixture = join(root, 'repo');
+  mkdirSync(fixture);
+  const git = (...args) =>
+    execFileSync('git', args, {
+      cwd: fixture,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+  git('init', '-q');
+  git('config', 'user.name', 'Fixture');
+  git('config', 'user.email', 'fixture@example.invalid');
+  git('config', 'commit.gpgSign', 'false');
+  const commit = message => {
+    git('add', '-A');
+    git('commit', '-qm', message);
+    return git('rev-parse', 'HEAD');
+  };
+  writeFileSync(join(fixture, 'README'), 'fixture');
+  const old = commit('old root');
+  const relative = 'scripts/lib/ci-vitest-heap.mjs';
+  mkdirSync(join(fixture, 'scripts/lib'), { recursive: true });
+  const helper = join(fixture, relative);
+  writeFileSync(helper, "console.log('1 1536');");
+  const pinned = commit('pin policy');
+  const command = load(
+    readFileSync('.github/workflows/source-validation.yml', 'utf8')
+  ).jobs.unit.steps.find(
+    step => step.name === 'Run web unit tests related to the exact PR diff'
+  ).run;
+  const shell =
+    command.split('pnpm --filter')[0] + 'printf "%s:%s\\n" "$workers" "$heap"';
+  const run = (cwd, pin) =>
+    spawnSync('bash', ['-c', shell], {
+      cwd,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        RUNNER_TEMP: scratch,
+        SOURCE_BASE_SHA: pin,
+        GIT_NO_LAZY_FETCH: '1',
+      },
+    });
+
+  writeFileSync(helper, "console.log('2 1792');");
+  commit('source changes the helper');
+  assert.equal(run(fixture, pinned).stdout.trim(), '2:1792');
+  writeFileSync(helper, "console.log('9 2048');");
+  assert.equal(run(fixture, pinned).status, 1);
+  git('restore', relative);
+  rmSync(helper);
+  assert.equal(run(fixture, pinned).status, 1);
+  symlinkSync(join(root, 'absent'), helper);
+  assert.equal(run(fixture, pinned).status, 1);
+  git('restore', relative);
+
+  rmSync(helper);
+  commit('source deletes tracked helper');
+  assert.equal(run(fixture, pinned).status, 1);
+  mkdirSync(join(fixture, 'scripts/lib'), { recursive: true });
+  writeFileSync(helper, "console.log('1 1536');");
+  assert.equal(run(fixture, pinned).status, 1);
+  rmSync(helper);
+
+  git('switch', '--detach', old);
+  assert.equal(run(fixture, pinned).stdout.trim(), '1:1536');
+  assert.equal(run(fixture, old).status, 128);
+  assert.equal(run(fixture, 'refs/heads/main').status, 1);
+  assert.notEqual(run(fixture, 'f'.repeat(40)).status, 0);
+
+  mkdirSync(join(fixture, 'scripts/lib'), { recursive: true });
+  writeFileSync(helper, "console.log('3 2048');");
+  commit('source adds helper from a pre-helper fork');
+  rmSync(helper);
+  commit('source deletes its own helper');
+  assert.equal(run(fixture, pinned).status, 1);
+
+  const commitTree = (tree, parents, message) =>
+    git(
+      'commit-tree',
+      tree,
+      ...parents.flatMap(parent => ['-p', parent]),
+      '-m',
+      message
+    );
+  const oldTree = git('rev-parse', `${old}^{tree}`);
+  const pinnedTree = git('rev-parse', `${pinned}^{tree}`);
+  const left = commitTree(oldTree, [old], 'left fork');
+  const right = commitTree(oldTree, [old], 'right fork');
+  const ambiguousSource = commitTree(
+    oldTree,
+    [left, right],
+    'source criss-cross'
+  );
+  const ambiguousPin = commitTree(
+    pinnedTree,
+    [right, left],
+    'target criss-cross'
+  );
+  assert.equal(
+    git('merge-base', '--all', ambiguousPin, ambiguousSource).split('\n')
+      .length,
+    2
+  );
+  git('switch', '--detach', ambiguousSource);
+  const ambiguous = run(fixture, ambiguousPin);
+  assert.equal(ambiguous.status, 1);
+  assert.equal(ambiguous.stdout, '');
+
+  // The pinned commit, its ancestry and path all exist, but the actual
+  // helper object is unavailable (for example an interrupted promisor fetch).
+  const treeWith = line =>
+    execFileSync('git', ['mktree', '--missing'], {
+      cwd: fixture,
+      encoding: 'utf8',
+      input: line + '\n',
+    }).trim();
+  const missingBlob = 'e'.repeat(40);
+  const libTree = treeWith(`100644 blob ${missingBlob}\tci-vitest-heap.mjs`);
+  const scriptsTree = treeWith(`040000 tree ${libTree}\tlib`);
+  const unavailableTree = treeWith(`040000 tree ${scriptsTree}\tscripts`);
+  const unavailablePin = commitTree(
+    unavailableTree,
+    [old],
+    'pin without helper object'
+  );
+  git('switch', '--detach', old);
+  const unavailable = run(fixture, unavailablePin);
+  assert.notEqual(unavailable.status, 0);
+  assert.equal(unavailable.stdout, '');
+  assert.match(unavailable.stderr, /bad object|could not get object info/);
+
+  const shallow = join(root, 'shallow');
+  git('clone', '--depth=1', `file://${fixture}`, shallow);
+  assert.equal(run(shallow, pinned).status, 1);
 });
