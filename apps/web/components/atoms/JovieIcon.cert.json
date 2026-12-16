@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "The icon draws one fixed music-note path; its two optional props are size (Sized, Compact) and className, so nothing can be partly present.",
+    "long-content": "It renders no text; the detector matched its text- colour classes. Rtl shows the mark beside right-to-left copy."
+  }
+}

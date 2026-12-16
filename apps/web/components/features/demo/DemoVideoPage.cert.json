@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The page takes no data and draws fixed copy; with the demo video flag off it renders null (covered in DemoVideoPage.test.tsx). The detector matched the items-center class.",
+    "long-content": "Takes no props: the headline and both calls to action are fixed copy."
+  }
+}

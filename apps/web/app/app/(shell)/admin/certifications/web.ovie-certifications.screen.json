@@ -1,0 +1,7 @@
+{
+  "id": "web.ovie-certifications",
+  "platform": "web",
+  "owner": "ovie-certifications",
+  "sources": ["apps/web/app/app/(shell)/admin/certifications/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

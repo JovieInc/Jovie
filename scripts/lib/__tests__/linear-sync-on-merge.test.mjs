@@ -3,6 +3,7 @@ import {
   chmodSync,
   copyFileSync,
   existsSync,
+  globSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -2390,7 +2391,9 @@ it('loads every transitive dependency from the workflow sparse checkout', () => 
   const paths = sparse[1]
     .trim()
     .split('\n')
-    .map(path => path.trim());
+    .flatMap(path =>
+      globSync(path.trim().replace(/^\//, ''), { cwd: repository })
+    );
   const root = mkdtempSync(join(tmpdir(), 'linear-sync-checkout-'));
   try {
     for (const path of paths) {

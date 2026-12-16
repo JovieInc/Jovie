@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The header renders the same title and plan sentence for every viewer; the detector matched the word plan in getPlanDisplayName(plan), which only names the plan."
+  }
+}
