@@ -1,0 +1,7 @@
+{
+  "waivers": {
+    "empty": "The skeleton draws a fixed four-chip rail, seven weekday stubs and a 42-cell month grid; it holds no data that could be empty. An empty calendar is CalendarPageClient's own state once events load.",
+    "long-content": "It renders no visible text: every bar is an empty skeleton block and its only string is the fixed aria-label, which the detector matched. CalendarRouteSkeleton.test.tsx asserts the grid holds no text.",
+    "offline": "The skeleton paints as the shell layout's Suspense fallback before any request runs and never fetches or submits, so connectivity cannot reach it."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The detector matched role='alert' on terminal claim-handoff copy (ONB-36). The card has no permission, role, or entitlement gate; identity-conflict is a claim ownership conflict shown as the same alert surface, covered by ChatProposeNextStepCard.test.tsx."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The strip always renders the four fixed entries built by buildHealthEntries (entries.map(entry => ...)); an unmeasured source shows as a muted entry, never as a missing one, so there is no empty collection."
+  }
+}

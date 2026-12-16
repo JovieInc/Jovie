@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "ActionBar lays out the buttons its caller passes as required children and holds no collection of its own; a toolbar with no actions passes no ActionBar (PageToolbar renders it only when end is set). The detector matched the items-center class."
+  }
+}

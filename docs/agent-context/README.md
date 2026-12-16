@@ -22,9 +22,10 @@ Markdown frontmatter does not itself enforce policy. Before non-file operations
 such as shipping, read the relevant workflow rule explicitly. [Claude loading
 semantics](https://code.claude.com/docs/en/memory).
 
-When editing a scoped rule, run `node scripts/agent-context/rule-scopes.mjs --write`
-and stage `scripts/agent-context/rule-scopes.json` with the rule. The hook reads
-the index; CI keeps body-hash and path checks and does not auto-regenerate.
+Each rule's `paths` frontmatter is its only scope declaration; no shared
+record lists rules. `node scripts/agent-context/rule-scopes.mjs` (`--staged` in
+the commit hook) fails on a rule without valid, nonempty `paths`, and CI runs
+the same check plus path-routing cases in `agent-context:test`.
 
 Keep stable instructions first and variable task material later when the provider
 permits. Preserve provider-owned message IDs, tool pairs, and reasoning items;

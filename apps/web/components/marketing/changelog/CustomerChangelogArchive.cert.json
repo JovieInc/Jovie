@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Months arrive as props from the route, so the feed never waits on data. The detector matched 'lazy loading' in the media comment; pendingTargetId is a scroll-and-focus hand-off, not a load.",
+    "offline": "The feed makes no network request: months, tombstones and technical releases are props, and filters and Load earlier run locally. The detector inferred offline only from the 'lazy loading' comment.",
+    "permission-denied": "The public changelog has no account, role or gated content. The detector matched role='status' on withdrawn-link notices and role='toolbar' on the category filter."
+  }
+}

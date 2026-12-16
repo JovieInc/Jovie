@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "MetaPixel renders no markup; denied marketing consent renders null, which MetaPixel.certificate.test.tsx covers. The detector matched 'gated on marketing consent' in the doc comment."
+  }
+}

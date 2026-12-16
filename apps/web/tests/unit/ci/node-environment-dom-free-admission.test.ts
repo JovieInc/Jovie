@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/node-environment-dom-free-off-node-baseline.json","semantic":"shrink-only","id":"node-environment-dom-free-off-node","check":"pnpm --filter @jovie/web exec vitest run --config vitest.config.ci-contracts.mts tests/unit/ci/node-environment-dom-free-admission.test.ts","tighten":"TIGHTEN_BASELINES=1 pnpm --filter @jovie/web exec vitest run --config vitest.config.ci-contracts.mts tests/unit/ci/node-environment-dom-free-admission.test.ts"}
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

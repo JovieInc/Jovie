@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/typecheck-tests-baseline.json","semantic":"unreviewed"}
 /** Shrink-only typecheck for the CI-matching web unit graph (JOV-5418). */
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,7 @@ import {
 } from './lib/web-test-typecheck-diagnostics.mjs';
 import {
   evaluateTypecheckBaseline,
+  isJavaScriptHeapExhaustion,
   runTscProject,
 } from './typecheck-scripts.mjs';
 
@@ -63,10 +65,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     env: ensureMinHeapMb(process.env, WEB_TEST_TYPECHECK_HEAP_MB),
     runTsc(options) {
       const result = runTsc(options);
-      if (
-        result.signal === 'SIGABRT' &&
-        /^FATAL ERROR: .*JavaScript heap out of memory/m.test(result.output)
-      ) {
+      if (isJavaScriptHeapExhaustion(result.output)) {
         console.error(WEB_TEST_TYPECHECK_OOM);
         console.error(result.output);
         process.exit(75);
