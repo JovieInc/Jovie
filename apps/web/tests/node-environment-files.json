@@ -167,6 +167,8 @@
   "lib/analytics/release-cycle-classification.test.ts",
   "lib/analytics/runtime-aware.test.ts",
   "lib/analytics/smart-link-admission.test.ts",
+  "lib/api-client/ledger-bridge.test.ts",
+  "lib/api-client/server.test.ts",
   "lib/api/route-access.test.ts",
   "lib/api/route-pipeline.test.ts",
   "lib/api/route-rate-limit.test.ts",
