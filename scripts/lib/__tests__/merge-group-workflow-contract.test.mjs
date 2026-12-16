@@ -683,7 +683,9 @@ describe('merge_group workflow contract', () => {
     ).toBeGreaterThanOrEqual(90_000);
     expect(admissionTimeoutMinutes).toBeLessThan(15);
     expect(admission).toContain('scripts/lib/merge-group-budget.mjs');
-    expect(admission).toContain('export ADMISSION_STARTED_MS=');
+    expect(admission).toMatch(
+      /ADMISSION_STARTED_MS="\$\(date \+%s%3N\)"\s+export ADMISSION_STARTED_MS\n/
+    );
 
     for (const jobId of ['ci-fast-typecheck', 'ci-fast-remaining-shards']) {
       const job = getJobBlock(CI_WORKFLOW, jobId);
