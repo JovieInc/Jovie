@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation('no-preference');
 
 declare global {
   interface Window {
@@ -30,7 +33,10 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByTestId('continuity-state')).toContainText(
     '"duration":1'
   );
-  // A user-started play lands in the mini; these tests drive the full player.
+  if (page.viewportSize()!.width < 1024) {
+    await expect(page.locator('[data-mobile-audio-surface]')).toBeVisible();
+    return;
+  }
   await page.getByRole('button', { name: /Show Player/ }).click();
   await expect(
     page.getByRole('button', { name: 'Hide Player', exact: true })
@@ -198,6 +204,7 @@ for (const [width, theme] of [
       }
       await page.getByRole('button', { name: action, exact: true }).click();
       if (width >= 1024) {
+        await page.getByRole('button', { name: /Show Player/ }).click();
         await page
           .getByRole('button', { name: 'Hide Player', exact: true })
           .click();
@@ -238,6 +245,7 @@ test('reduced motion and unavailable transition APIs settle without gating contr
   });
   await page.reload();
   await page.getByRole('button', { name: 'First track', exact: true }).click();
+  await page.getByRole('button', { name: /Show Player/ }).click();
   await page.getByRole('button', { name: 'Hide Player', exact: true }).click();
   await expect(page.getByRole('button', { name: /Show Player/ })).toBeFocused();
   await page.keyboard.press('Enter');

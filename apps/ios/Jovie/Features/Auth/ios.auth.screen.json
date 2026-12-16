@@ -1,0 +1,9 @@
+{
+  "id": "ios.auth",
+  "platform": "ios",
+  "owner": "auth-security",
+  "sources": ["apps/ios/Jovie/Features/Auth/"],
+  "viewports": ["compact"],
+  "excluded": true,
+  "reason": "Auth/security lane is out of scope"
+}

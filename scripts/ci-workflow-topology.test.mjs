@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { load as yamlLoad } from 'js-yaml';
-import { buildTopology, findCycle, syncTopology, validateTopology } from './ci-workflow-topology.mjs';
+import { buildTopology, findCycle, serializeTopology, syncTopology, validateTopology } from './ci-workflow-topology.mjs';
 import { scan as scanAiReviewBoundary } from './company-guards/ai-review-boundary.mjs';
 import { validateE2eMatrixTopology } from './invariants/e2e-matrix-topology.mjs';
 import { E2E_MATRIX_SHARD_COUNT } from './lib/e2e-matrix-topology.mjs';
@@ -247,39 +247,34 @@ test('release opportunity requires one staging completion path and rejects paral
   assert.match(validateTopology(topology).errors.join('\n'), /exactly one Production Controller opportunity through completed staging/);
 });
 
-test('committed workflow DAG stays synchronized with the workflows', () => {
+test('workflow DAG is valid for the repository', () => {
   assert.deepEqual(syncTopology().errors, []);
 });
 
-test('generator detects missing and stale DAGs, refreshes deterministically, and preserves output on invalid workflows', t => {
+test('the DAG is derived, not committed, and serializes deterministically from the workflows', t => {
+  assert.equal(fs.existsSync(new URL('../.github/workflow-topology.gen.yml', import.meta.url)), false,
+    'workflow-topology.gen.yml is derived on demand (pnpm ci:topology:print); committing it reintroduces merge conflicts');
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'topology-sync-'));
   t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
   const workflows = path.join(fixture, '.github/workflows');
   fs.cpSync(new URL('../.github/workflows', import.meta.url), workflows, { recursive: true });
   fs.copyFileSync(new URL('../.github/runner-pin-allowlist.json', import.meta.url), path.join(fixture, '.github/runner-pin-allowlist.json'));
-  const output = path.join(fixture, '.github/workflow-topology.gen.yml');
-  const stale = /generated workflow DAG is stale/;
-  assert.match(syncTopology(fixture).errors.join('\n'), stale);
-  assert.equal(fs.existsSync(output), false, 'check mode must not write');
-  assert.deepEqual(syncTopology(fixture, true).errors, []);
-  const initial = fs.readFileSync(output, 'utf8');
-  assert.deepEqual(syncTopology(fixture).errors, []);
-  assert.deepEqual(syncTopology(fixture, true).errors, []);
-  assert.equal(fs.readFileSync(output, 'utf8'), initial);
+  const print = () => {
+    const result = syncTopology(fixture);
+    assert.deepEqual(result.errors, []);
+    return serializeTopology(result.topology, result.normalPrCheckRecords);
+  };
+  const initial = print();
+  assert.equal(print(), initial);
+  assert.equal(fs.existsSync(path.join(fixture, '.github/workflow-topology.gen.yml')), false, 'validation must not write');
 
   const controller = path.join(workflows, 'production-controller.yml');
   const source = fs.readFileSync(controller, 'utf8');
   fs.writeFileSync(controller, source + '\n  topology-regression:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: "true"\n');
-  assert.match(syncTopology(fixture).errors.join('\n'), stale);
-  assert.equal(fs.readFileSync(output, 'utf8'), initial, 'stale check must not rewrite');
-  assert.deepEqual(syncTopology(fixture, true).errors, []);
-  assert.deepEqual(syncTopology(fixture).errors, []);
-  const updated = fs.readFileSync(output, 'utf8');
-  assert.notEqual(updated, initial);
+  assert.notEqual(print(), initial);
 
   fs.copyFileSync(controller, path.join(workflows, 'duplicate-controller.yml'));
-  assert.match(syncTopology(fixture, true).errors.join('\n'), /workflow names must be present and unique/);
-  assert.equal(fs.readFileSync(output, 'utf8'), updated, 'invalid topology must not replace the last valid DAG');
+  assert.match(syncTopology(fixture).errors.join('\n'), /workflow names must be present and unique/);
 });
 
 test('AI review stays advisory: blocking reviewers fail the boundary scan', t => {

@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/product-screenshots/shell-material-baseline.json","semantic":"unreviewed"}
 import { readFileSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';

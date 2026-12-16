@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+// @queue-drift-baseline {"baseline":"apps/web/test-performance-baseline.json","semantic":"unreviewed"}
 /**
  * Test Performance Guard
  *

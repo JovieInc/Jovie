@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Required caller-supplied mode list; an empty segmented control is not a product state; detector matched `.map(`/\"items\".",
+    "permission-denied": "No permission or entitlement branch; every viewer sees the same modes; detector matched \"role\"."
+  }
+}

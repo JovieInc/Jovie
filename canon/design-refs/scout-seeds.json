@@ -36,6 +36,7 @@
     {"url":"https://www.apple.com/ios/health/","surfaces":["marketing-icp"],"weight":0.75,"mood":["calm","premium"],"technique":["product-shot","editorial-type"],"why":"Product storytelling by audience need, with measured typography and product proof."},
     {"url":"https://developer.apple.com/design/human-interface-guidelines/onboarding","surfaces":["onboarding-start"],"weight":0.8,"mood":["focused","calm"],"technique":["editorial-type","product-shot"],"why":"Platform guidance on introducing value in context and keeping first-run steps brief."},
     {"url":"https://www.apple.com/apple-music/","surfaces":["artist-profile-release"],"weight":0.8,"mood":["editorial","premium"],"technique":["product-media","full-bleed-photo"],"why":"Artwork-forward music presentation with a clear listening action."},
+    {"url":"https://bandcamp.com/","surfaces":["artist-profile-release"],"weight":0.7,"mood":["indie","authentic"],"technique":["product-media","editorial-type"],"why":"Release art and playback as the public artist profile hero."},
     {"url":"https://www.figma.com/signup","surfaces":["onboarding-start"],"weight":0.7,"mood":["direct","calm"],"technique":["auth-choice","centered"],"why":"Single first-step choice framed by clear product context."},
     {"url":"https://www.doppler.com/","surfaces":["marketing-icp","app-shell"],"weight":0.55,"mood":["technical","premium"],"technique":["dark-ui","product-shot"],"why":"Developer-brand ICP page with dark product proof."}
   ]

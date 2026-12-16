@@ -217,6 +217,8 @@ apps/desktop/
 apps/desktop/*
 !apps/desktop/src/
 apps/desktop/src/*
+# Screen declarations co-located with desktop sources (scripts/invariants/screen-registry.mjs).
+!apps/desktop/src/*.screen.json
 !apps/desktop/src/preload-fullscreen.ts
 !apps/desktop/src/preload-runtime-marker.ts
 !apps/desktop/src/window-fullscreen-reveal.ts
@@ -328,3 +330,9 @@ scripts/copy-inventory/inventory.gen.json
 *.afdesign
 *.penpot
 /ops-private/
+
+# Derived contracts, never committed: a shared generated copy made concurrent PRs
+# conflict. Print them with `pnpm ci:topology:print` and
+# `node scripts/artist-launch-contract.mjs --print`.
+.github/workflow-topology.gen.yml
+docs/product/generated/artist-launch-inventory.json

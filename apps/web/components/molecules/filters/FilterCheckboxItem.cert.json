@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The component renders one required labeled menu item, not a list; the detector matched 'items-center' in trailingVisual.",
+    "permission-denied": "The menu item has no access-control branch; the detector matched role='menuitemcheckbox', not a permission check."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "PlayingBars draws three fixed bars and owns no collection; the detector matched the items-end and place-items-center classes.",
+    "partial": "Its only optional props are className and an aria label override, with no data to be partially present; PlayingBars.certificate.test.tsx covers both forms axe-clean.",
+    "long-content": "It renders no visible text: label is only the aria-label of the role='img' indicator, so long copy never reaches the layout.",
+    "permission-denied": "A now-playing indicator has no account, role or gated action; the detector matched role='img'.",
+    "rtl-overflow": "It renders three centred bars and no visible text (label is only the aria-label), so document direction does not change or overflow it."
+  }
+}

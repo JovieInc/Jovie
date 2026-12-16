@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The past-release state takes no collection to empty; it renders fixed copy and one action. The detector matched the items-center class on its wrapper.",
+    "permission-denied": "Anyone who owns the release can generate a plan; there is no role or gated action. The detector matched the word Plan in the copy 'Generate Release Plan Anyway'."
+  }
+}

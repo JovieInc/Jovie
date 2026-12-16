@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "MarketingFooterCta renders one link; label and href default to the shared claim-profile intent and the other optional props (analytics event and source, prefetch, sectionVariant, className) only add attributes, so the link is never partially present."
+  }
+}

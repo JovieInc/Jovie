@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The promo renders fixed copy with no props, so no content can overflow its layout; the detector matched the word text in the className text-accent and the description prop name."
+  }
+}

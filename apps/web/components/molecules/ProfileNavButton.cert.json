@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The button has no error UI: its only catch blocks swallow a failed clipboard write or event dispatch by design (`// clipboard access may fail in certain contexts`), which ProfileNavButton.test.tsx asserts leaves the trigger usable.",
+    "partial": "Its only optional props are className and loading, and each variant (logo menu, back link) always renders whole; the menu items that depend on sign-in and viewport width are asserted in ProfileNavButton.test.tsx.",
+    "long-content": "The button shows an icon only and the menu copy is fixed; the artist handle goes into hrefs and never into visible text, so no prop can lengthen what it draws.",
+    "offline": "It never fetches or mutates: every item is a link, a clipboard write or a window event, so lost connectivity only reaches it as the browser's own navigation error. The detector matched the loading prop, shown in LoadingProfile."
+  }
+}

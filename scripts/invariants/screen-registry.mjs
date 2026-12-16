@@ -1,205 +1,256 @@
-// Canonical screen registrations, consumed by the screen certification gate.
-function parseRegistry(raw) {
-  return raw
-    .trim()
-    .split('\n')
-    .map(line => {
-      const [id, platform, owner, sources, viewports, flag, reason] =
-        line.split('|');
-      return Object.freeze({
-        id,
-        platform,
-        owner,
-        sources: sources.split(','),
-        viewports: viewports.split(','),
-        ...(flag === 'x' ? { excluded: true, reason } : {}),
-      });
-    });
+// Screen registrations, consumed by the screen certification gate.
+//
+// There is no hand-kept list. Each screen declares itself in a
+// `<screen id>.screen.json` file next to the source it describes (the
+// directory of its first source), so a PR that adds or changes a screen never
+// edits a shared file. The registry is derived here, at import time, by
+// walking `apps/` for those declarations.
+//
+// A declaration holds { id, platform, owner, sources, viewports } and, for an
+// out-of-scope screen, { excluded: true, reason }. Sources stay repo-relative.
+// When two gated screens claim the same source, the gate classifies a change
+// to it by the first screen in registry order, so one of the two must say
+// `"yieldsTo": "<other id>"`; an unresolved overlap is a registry issue.
+//
+// Order: gated screens before excluded ones, then by platform (web,
+// macos-electron, ios), then by id, with each yielding screen moved to just
+// after the screen it yields to.
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SCREEN_DECLARATION_SUFFIX = '.screen.json';
+const SCREEN_DECLARATION_ROOT = 'apps';
+const PLATFORM_ORDER = Object.freeze(['web', 'macos-electron', 'ios']);
+const REQUIRED_KEYS = Object.freeze([
+  'id',
+  'platform',
+  'owner',
+  'sources',
+  'viewports',
+]);
+const OPTIONAL_KEYS = Object.freeze(['excluded', 'reason', 'yieldsTo']);
+// Only dependency trees and dot-directories (.next, .turbo) are skipped: a
+// declaration anywhere else under apps/ is part of the registry.
+const SKIPPED_DIRS = new Set(['node_modules']);
+
+const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+/** Repo-relative paths of every screen declaration under `apps/`, sorted. */
+function findScreenDeclarations(repoRoot = DEFAULT_ROOT) {
+  /** @type {string[]} */
+  const found = [];
+  const walk = (/** @type {string} */ dir) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        if (entry.name.startsWith('.') || SKIPPED_DIRS.has(entry.name))
+          continue;
+        walk(join(dir, entry.name));
+      } else if (entry.name.endsWith(SCREEN_DECLARATION_SUFFIX)) {
+        found.push(
+          relative(repoRoot, join(dir, entry.name)).split(sep).join('/')
+        );
+      }
+    }
+  };
+  walk(join(repoRoot, SCREEN_DECLARATION_ROOT));
+  return found.sort();
 }
 
-/** @type {readonly object[]} */
-export const SCREEN_REGISTRY = Object.freeze(
-  parseRegistry(
-    `
-web.homepage|web|marketing-home|apps/web/app/(home)/page.tsx,apps/web/app/(home)/layout.tsx,apps/web/app/content-preview/|desktop,mobile
-web.root-document|web|root-document-shell|apps/web/app/layout.tsx|desktop,mobile
-web.artists|web|marketing-artists|apps/web/app/artists/page.tsx|desktop,mobile
-web.waitlist|web|marketing-waitlist|apps/web/app/waitlist/page.tsx,apps/web/app/waitlist/layout.tsx,apps/web/app/waitlist/error.tsx|desktop,mobile
-web.developers|web|developer-documentation|apps/web/app/(marketing)/developers/page.tsx|desktop,mobile
-web.developers-agents|web|developer-agent-docs|apps/web/app/(marketing)/developers/agents/page.tsx|desktop,mobile
-web.proof-methodology|web|proof-methodology|apps/web/app/(marketing)/proof/methodology/page.tsx|desktop,mobile
-web.api-versioning-policy|web|api-versioning-policy|apps/web/app/(marketing)/api-versioning/page.tsx|desktop,mobile
-web.cli-landing|web|cli-landing|apps/web/app/(marketing)/cli/page.tsx|desktop,mobile
-web.sentry-example|web|developer-tooling|apps/web/app/sentry-example-page/page.tsx|desktop,mobile
-web.engineering-publication|web|engineering-publication|apps/web/app/(marketing)/engineering/page.tsx,apps/web/app/(marketing)/engineering/[slug]/page.tsx|desktop,mobile
-web.engineering-preview|web|engineering-preview|apps/web/app/(marketing)/engineering/preview/|desktop,mobile
-web.changelog|web|changelog|apps/web/app/(marketing)/changelog/|desktop,mobile
-web.blog|web|blog|apps/web/app/(marketing)/blog/|desktop,mobile
-web.marketing-ai|web|marketing-ai|apps/web/app/(marketing)/ai/page.tsx|desktop,mobile
-web.marketing-alternatives|web|marketing-alternatives|apps/web/app/(marketing)/alternatives/|desktop,mobile
-web.marketing-card|web|marketing-card|apps/web/app/(marketing)/card/page.tsx|desktop,mobile
-web.marketing-compare|web|marketing-compare|apps/web/app/(marketing)/compare/page.tsx,apps/web/app/(marketing)/compare/[slug]/page.tsx|desktop,mobile
-web.marketing-download|web|marketing-download|apps/web/app/(marketing)/download/page.tsx|desktop,mobile
-web.investor-portal|web|investor-portal|apps/web/app/investor-portal/|desktop,mobile
-web.marketing-launch|web|marketing-launch|apps/web/app/(marketing)/launch/page.tsx|desktop,mobile
-web.marketing-product|web|marketing-product|apps/web/app/(marketing)/product/page.tsx|desktop,mobile
-web.marketing-command-palette|web|marketing-command-palette|apps/web/app/(marketing)/product/command-palette/page.tsx|desktop,mobile
-web.marketing-release-scheduling|web|marketing-release-scheduling|apps/web/app/(marketing)/product/release-scheduling/page.tsx|desktop,mobile
-web.marketing-dsp-links|web|marketing-dsp-links|apps/web/app/(marketing)/product/dsp-links/page.tsx|desktop,mobile
-web.marketing-product-utm-links|web|marketing-product-utm-links|apps/web/app/(marketing)/product/utm-links/page.tsx|desktop,mobile
-web.marketing-isrc|web|marketing-isrc|apps/web/app/(marketing)/product/isrc/page.tsx|desktop,mobile
-web.marketing-pre-save|web|marketing-pre-save|apps/web/app/(marketing)/product/pre-save/page.tsx|desktop,mobile
-web.marketing-link-analytics|web|marketing-link-analytics|apps/web/app/(marketing)/product/link-analytics/page.tsx|desktop,mobile
-web.marketing-smart-links|web|marketing-smart-links|apps/web/app/(marketing)/smart-links/page.tsx|desktop,mobile
-web.marketing-pay|web|marketing-pay|apps/web/app/(marketing)/pay/page.tsx|desktop,mobile
-web.marketing-pricing|web|marketing-pricing|apps/web/app/(marketing)/pricing/page.tsx,apps/web/app/(marketing)/pricing/layout.tsx,apps/web/app/(marketing)/pricing/loading.tsx|desktop,mobile
-web.marketing-new|web|marketing-new|apps/web/app/(marketing)/new/page.tsx|desktop,mobile
-web.marketing-not-found|web|marketing-not-found|apps/web/app/(marketing)/not-found.tsx|desktop,mobile
-web.root-not-found|web|root-not-found|apps/web/app/not-found.tsx|desktop,mobile
-web.public-profile-not-found|web|public-profile-not-found|apps/web/app/[username]/not-found.tsx|desktop,mobile
-web.marketing-shell|web|marketing-shell|apps/web/app/(marketing)/layout.tsx|desktop,mobile
-web.marketing-about|web|marketing-about|apps/web/app/(marketing)/about/page.tsx|desktop,mobile
-web.marketing-values|web|marketing-values|apps/web/app/(marketing)/values/page.tsx|desktop,mobile
-web.marketing-solutions|web|marketing-solutions|apps/web/app/(marketing)/solutions/|desktop,mobile
-web.marketing-support|web|marketing-support|apps/web/app/(marketing)/support/page.tsx,apps/web/app/(marketing)/support/loading.tsx|desktop,mobile
-web.marketing-integrations|web|marketing-integrations|apps/web/app/(marketing)/integrations/page.tsx|desktop,mobile
-web.artist-profiles|web|marketing-artist-profiles|apps/web/app/(marketing)/artist-profiles/|desktop,mobile
-web.artist-profile|web|marketing-artist-profile|apps/web/app/(marketing)/artist-profile/page.tsx|desktop,mobile
-web.artist-notifications|web|marketing-artist-notifications|apps/web/app/(marketing)/artist-notifications/page.tsx|desktop,mobile
-web.voice|web|marketing-voice|apps/web/app/(marketing)/voice/page.tsx|desktop,mobile
-web.instant-merch|web|marketing-instant-merch|apps/web/app/(marketing)/instant-merch/|desktop,mobile
-web.youtube-thumbnails|web|marketing-youtube-thumbnails|apps/web/app/(marketing)/youtube-thumbnails/|desktop,mobile
-web.demo-book-landing|web|demo-book-landing|apps/web/app/demo/book-landing/page.tsx|desktop,mobile
-web.waitlist-invite|web|marketing-waitlist-invite|apps/web/app/waitlist/invite/page.tsx|desktop,mobile
-web.legal-shell|web|legal-shell|apps/web/app/(dynamic)/legal/layout.tsx|desktop,mobile
-web.legal-privacy|web|legal-privacy|apps/web/app/(dynamic)/legal/privacy/|desktop,mobile
-web.legal-terms|web|legal-terms|apps/web/app/(dynamic)/legal/terms/|desktop,mobile
-web.legal-cookies|web|legal-cookies|apps/web/app/(dynamic)/legal/cookies/|desktop,mobile
-web.legal-dmca|web|legal-dmca|apps/web/app/(dynamic)/legal/dmca/|desktop,mobile
-web.playlists-index|web|public-playlists|apps/web/app/(dynamic)/playlists/page.tsx,apps/web/app/(dynamic)/playlists/layout.tsx,apps/web/app/(dynamic)/playlists/genre/[genre]/page.tsx,apps/web/app/(dynamic)/playlists/mood/[mood]/page.tsx,apps/web/app/(dynamic)/playlists/[slug]/page.tsx|desktop,mobile
-web.brand|web|marketing-brand|apps/web/app/brand/page.tsx,apps/web/app/brand/layout.tsx|desktop,mobile
-web.marketing-renders|web|marketing-renders|apps/web/app/(marketing)/renders/,apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx,apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx|desktop,mobile
-web.profile-admission|web|profile-admission|apps/web/app/(profile-admission)/renders/profile-admission/page.tsx|desktop,mobile
-web.onboarding-renders|web|onboarding-renders|apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx|desktop,mobile
-web.app-loading|web|app-shell|apps/web/app/app/loading.tsx|desktop,mobile
-web.app-not-found|web|app-shell-not-found|apps/web/app/app/not-found.tsx|desktop,mobile
-web.app-shell|web|app-shell|apps/web/app/app/(shell)/layout.tsx|desktop,mobile
-web.money|web|screen.money|apps/web/app/app/money/page.tsx,apps/web/app/app/money/layout.tsx|desktop,mobile
-web.book-preview|web|book-preview|apps/web/app/app/book-preview/page.tsx|desktop,mobile
-web.dev-hero-shell|web|dev-hero-shell|apps/web/app/dev/hero-shell/page.tsx|desktop,mobile
-web.exp-library-v1|web|exp-library-v1|apps/web/app/exp/library-v1/page.tsx|desktop,mobile
-web.exp-right-rail-shotgun|web|exp-right-rail-shotgun|apps/web/app/exp/right-rail-shotgun/page.tsx|desktop,mobile
-web.public-profile|web|public-profile|apps/web/app/[username]/page.tsx,apps/web/app/[username]/layout.tsx,apps/web/components/features/profile/artist-notifications-cta/,apps/web/components/features/profile/subscribe/|desktop,mobile
-web.public-profile-about|web|public-profile|apps/web/app/[username]/about/page.tsx|desktop,mobile
-web.public-profile-alerts|web|public-profile|apps/web/app/[username]/alerts/page.tsx|desktop,mobile
-web.public-profile-notifications|web|public-profile|apps/web/app/[username]/notifications/page.tsx|desktop,mobile
-web.public-profile-shop|web|public-profile|apps/web/app/[username]/shop/page.tsx|desktop,mobile
-web.public-profile-merch|web|public-profile|apps/web/app/[username]/merch/[cardId]/|desktop,mobile
-web.tip-checkout-return|web|tip-checkout-return|apps/web/app/[username]/tip/thank-you/page.tsx|desktop,mobile
-web.auth|web|browser-input-assurance|apps/web/app/(auth)/,apps/web/app/@auth/,apps/web/app/auth-return/,apps/web/app/desktop-auth/,apps/web/app/mobile-auth-return/,apps/web/components/features/auth/|desktop,mobile
-web.artist-pay|web|artist-pay|apps/web/app/[username]/pay/page.tsx|desktop,mobile
-web.artist-alerts|web|artist-alerts|apps/web/app/[username]/alerts/page.tsx|desktop,mobile
-web.profile-mode-render|web|profile-mode-render|apps/web/app/[username]/profile-mode-render/,apps/web/app/[username]/profile-miss/page.tsx|desktop,mobile
-web.release-landing|web|release-landing|apps/web/app/r/[slug]/page.tsx,apps/web/app/r/[slug]/ReleaseLandingPage.tsx|desktop,mobile
-web.jovie-link-unclaimed|web|release-landing|apps/web/app/l/[code]/page.tsx,apps/web/app/l/[code]/claim/page.tsx|desktop,mobile
-web.smartlink-release|web|release-landing|apps/web/app/[username]/[...slug]/page.tsx,apps/web/app/[username]/[slug]/page.tsx,apps/web/app/[username]/[slug]/not-found.tsx|desktop,mobile
-web.smartlink-sounds|web|release-landing|apps/web/app/[username]/[slug]/sounds/page.tsx|desktop,mobile
-web.smartlink-track|web|release-landing|apps/web/app/[username]/[slug]/[trackSlug]/page.tsx|desktop,mobile
-web.out-link|web|wrapped-link-interstitial|apps/web/app/out/[id]/page.tsx,apps/web/app/out/[id]/loading.tsx|desktop,mobile
-web.report|web|abuse-report-intake|apps/web/app/report/page.tsx|desktop,mobile
-web.dashboard-releases|web|dashboard-releases|apps/web/app/app/(shell)/library/LibraryPageClient.tsx,apps/web/app/app/(shell)/releases/loading.tsx|desktop,mobile
-web.dashboard-release-plan|web|dashboard-release-plan|apps/web/app/app/(shell)/dashboard/release-plan/page.tsx|desktop,mobile
-web.dashboard-presence|web|dashboard-presence|apps/web/app/app/(shell)/dashboard/presence/page.tsx,apps/web/app/app/(shell)/dashboard/presence/loading.tsx|desktop,mobile
-web.dashboard-contacts|web|dashboard-contacts|apps/web/app/app/(shell)/dashboard/contacts/|desktop,mobile
-web.contacts|web|contacts|apps/web/app/app/(shell)/contacts/page.tsx,apps/web/app/api/dashboard/contacts/route.ts,apps/web/app/api/dashboard/contacts/_lib/screen-cert-fixture.ts,apps/web/lib/screen-cert/app-shell-fixture-gate.ts|desktop,mobile
-web.tasks|web|tasks|apps/web/app/app/(shell)/tasks/page.tsx,apps/web/app/app/(shell)/tasks/TasksRoute.tsx,apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts,apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts,apps/web/lib/screen-cert/app-shell-fixture-gate.ts|desktop,mobile
-web.presence|web|presence|apps/web/app/app/(shell)/presence/page.tsx|desktop,mobile
-web.profiles|web|profiles|apps/web/app/app/(shell)/profiles/page.tsx|desktop,mobile
-web.library|web|library|apps/web/app/app/(shell)/library/page.tsx|desktop,mobile
-web.links|web|links|apps/web/app/app/(shell)/links/page.tsx,apps/web/app/app/(shell)/dashboard/links/page.tsx,apps/web/app/app/(shell)/links/links-data.ts,apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts|desktop,mobile
-web.tour-dates|web|tour-dates|apps/web/app/app/(shell)/tour-dates/page.tsx|desktop,mobile
-web.chats|web|chats|apps/web/app/app/(shell)/chats/page.tsx|desktop,mobile
-web.insights|web|insights|apps/web/app/app/(shell)/insights/page.tsx,apps/web/app/app/(shell)/insights/loading.tsx|desktop,mobile
-web.library-private-share|web|library-asset-share|apps/web/app/p/[token]/|desktop,mobile
-web.dashboards|web|dashboards|apps/web/app/app/(shell)/dashboards/page.tsx|desktop,mobile
-web.shared-view|web|shared-view|apps/web/app/v/[token]/|desktop,mobile
-web.settings-admin-redirect|web|settings-admin-redirect|apps/web/app/app/(shell)/settings/admin/page.tsx|desktop,mobile
-web.settings-artist-profile|web|settings-artist-profile|apps/web/app/app/(shell)/settings/profile/page.tsx,apps/web/app/app/(shell)/settings/artist-profile/page.tsx,apps/web/app/app/(shell)/tipping/page.tsx|desktop,mobile
-web.settings-referral|web|settings-referral|apps/web/app/app/(shell)/settings/referral/page.tsx,apps/web/app/app/(shell)/settings/referral/ReferralCodeCopyClient.tsx|desktop,mobile
-web.investor-updates|web|investor-updates|apps/web/app/app/(shell)/admin/investors/updates/page.tsx|desktop,mobile
-web.investor-pipeline|web|investor-pipeline|apps/web/app/app/(shell)/admin/investors/page.tsx|desktop,mobile
-web.ovie-certifications|web|ovie-certifications|apps/web/app/app/(shell)/admin/certifications/page.tsx|desktop,mobile
-web.ovie-outbound|web|ovie-outbound|apps/web/app/app/(shell)/admin/outbound/page.tsx|desktop,mobile
-web.ov-hud-shell|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/hud/page.tsx|desktop,mobile
-web.ov-chat|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/chat/page.tsx,apps/web/app/app/(shell)/admin/page.tsx|desktop,mobile
-web.ov-inbox|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/inbox/page.tsx|desktop,mobile
-web.ov-design-review|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/design-review/page.tsx|desktop,mobile
-web.ov-integrations|web|settings-connectors|apps/web/app/app/(shell)/admin/integrations/page.tsx|desktop,mobile
-web.admin-chat-playground|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/chat-playground/page.tsx,apps/web/app/app/(shell)/admin/chat-playground/layout.tsx|desktop,mobile
-web.ov-founder-cockpit|web|ovie-founder-cockpit|apps/web/app/app/(shell)/admin/activity/page.tsx,apps/web/app/app/(shell)/admin/activity/loading.tsx,apps/web/app/app/(shell)/admin/growth/page.tsx,apps/web/app/app/(shell)/admin/operations/page.tsx,apps/web/app/app/(shell)/admin/product/page.tsx|desktop,mobile
-web.ov-agents|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/system/page.tsx,apps/web/app/app/(shell)/admin/room/page.tsx|desktop,mobile
-web.admin-loading|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/loading.tsx|desktop,mobile
-web.ov-company-presence|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/presence/page.tsx|desktop,mobile
-web.admin-costs|web|admin-costs|apps/web/app/app/(shell)/admin/costs/page.tsx|desktop,mobile
-web.admin-capacity|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/capacity/page.tsx|desktop,mobile
-web.admin-features|web|admin-features|apps/web/app/app/(shell)/admin/features/page.tsx|desktop,mobile
-web.admin-feature-registry|web|admin-feature-registry|apps/web/app/app/(shell)/admin/feature-registry/page.tsx|desktop,mobile
-web.admin-platform-connections|web|admin-platform-connections|apps/web/app/app/(shell)/admin/platform-connections/|desktop,mobile
-web.admin-growth|web|admin-growth|apps/web/app/app/(shell)/admin/growth/page.tsx|desktop,mobile
-web.admin-people|web|admin-people|apps/web/app/app/(shell)/admin/people/page.tsx|desktop,mobile
-web.admin-agent-runs|web|admin-agent-runs|apps/web/app/app/(shell)/admin/agent-runs/|desktop,mobile
-web.admin-ops-redirect|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/ops/page.tsx|desktop,mobile
-web.admin-yc-metrics-redirect|web|ovie-ops-shell|apps/web/app/app/(shell)/admin/growth/yc-metrics/page.tsx|desktop,mobile
-web.ov-lists|web|ovie-lists|apps/web/app/app/(shell)/admin/lists/|desktop,mobile
-web.admin-screenshots|web|admin-screenshots|apps/web/app/app/(shell)/admin/screenshots/|desktop,mobile
-web.admin-share-studio|web|admin-share-studio|apps/web/app/app/(shell)/admin/share-studio/page.tsx|desktop,mobile
-web.admin-wiki|web|admin-wiki|apps/web/app/app/(shell)/admin/wiki/|desktop,mobile
-web.admin-visibility-audit|web|admin-visibility-audit|apps/web/app/app/(shell)/admin/visibility-audit/page.tsx|desktop,mobile
-web.hud-isolated|web|ovie-ops-isolated|apps/web/app/hud/page.tsx,apps/web/app/hud/layout.tsx|desktop,mobile
-web.hud-tv|web|ovie-ops-isolated|apps/web/app/hud-tv/page.tsx|desktop,mobile
-web.hud-wiki|web|admin-wiki|apps/web/app/hud/wiki/|desktop,mobile
-web.youtube-channel-pilot|web|screen.youtube.channel-pilot|apps/web/app/app/(shell)/youtube/page.tsx,apps/web/app/app/(shell)/youtube/loading.tsx|desktop,mobile
-web.shipping-statistics|web|shipping-statistics|apps/web/app/app/(shell)/admin/shipping/page.tsx|desktop,mobile
-web.start|web|organism.onboarding-chat|apps/web/app/(dynamic)/start/page.tsx,apps/web/app/(dynamic)/start/layout.tsx|desktop,mobile
-web.app-root|web|screen.root|apps/web/app/app/(shell)/page.tsx|desktop,mobile
-web.chat|web|screen.chat|apps/web/app/app/(shell)/chat/page.tsx,apps/web/app/app/(shell)/chat/error.tsx|desktop,mobile
-web.jovie-work|web|screen.jovie.work|apps/web/app/app/(shell)/jovie-work/page.tsx|desktop,mobile
-web.settings-audience|web|screen.settings.audience|apps/web/app/app/(shell)/settings/audience/page.tsx|desktop,mobile
-web.settings-account|web|screen.settings.account|apps/web/app/app/(shell)/settings/account/page.tsx|desktop,mobile
-web.settings-notifications-redirect|web|settings-notifications-redirect|apps/web/app/app/(shell)/settings/notifications/page.tsx|desktop,mobile
-web.settings-analytics|web|screen.settings.analytics|apps/web/app/app/(shell)/settings/analytics/page.tsx|desktop,mobile
-web.settings-payments|web|screen.settings.payments|apps/web/app/app/(shell)/settings/payments/page.tsx|desktop,mobile
-web.settings-usage|web|screen.settings.usage|apps/web/app/app/(shell)/settings/usage/page.tsx|desktop,mobile
-web.settings-billing|web|screen.settings.billing|apps/web/app/app/(shell)/settings/billing/page.tsx|desktop,mobile
-web.settings-data-privacy|web|screen.settings.data-privacy|apps/web/app/app/(shell)/settings/data-privacy/page.tsx|desktop,mobile
-web.settings-connectors|web|settings-connectors|apps/web/app/app/(shell)/settings/connectors/|desktop,mobile
-web.settings|web|screen.settings|apps/web/app/app/(shell)/settings/layout.tsx|desktop,mobile
-web.onboarding-checkout|web|onboarding-checkout|apps/web/app/onboarding/checkout/page.tsx,apps/web/app/onboarding/checkout/loading.tsx|desktop,mobile
-web.billing-success|web|billing-success|apps/web/app/billing/success/page.tsx,apps/web/app/billing/success/loading.tsx|desktop,mobile
-web.billing-cancel|web|billing-cancel|apps/web/app/billing/cancel/page.tsx,apps/web/app/billing/cancel/loading.tsx|desktop,mobile
-web.billing-youtube-thumbnails|web|billing-youtube-thumbnails|apps/web/app/billing/youtube-thumbnails/page.tsx|desktop,mobile
-web.billing-youtube-thumbnails-success|web|billing-youtube-thumbnails-success|apps/web/app/billing/youtube-thumbnails/success/page.tsx|desktop,mobile
-web.billing-shell|web|billing-shell|apps/web/app/billing/layout.tsx|desktop,mobile
-web.claim|web|artist-claim-checkout|apps/web/app/claim/page.tsx,apps/web/app/claim/ClaimArtistSearch.tsx,apps/web/app/claim/agent/[draftId]/page.tsx,apps/web/app/claim/agent/[draftId]/AgentClaimScreen.tsx|desktop,mobile
-web.account-shell|web|account-shell|apps/web/app/account/layout.tsx|desktop,mobile
-web.account-creation-recovery|web|account-creation-recovery|apps/web/app/error/user-creation-failed/page.tsx,apps/web/app/error/user-creation-failed/loading.tsx|desktop,mobile
-web.root-error-boundary|web|screen.errors.root|apps/web/app/error.tsx,apps/web/app/global-error.tsx|desktop,mobile
-web.root-layout|web|screen.root|apps/web/app/layout.tsx|desktop,mobile
-web.ui-buttons|web|design-system-buttons|apps/web/app/ui/buttons/page.tsx|desktop,mobile
-macos-electron.hud|macos-electron|desktop-hud|apps/desktop/src/main.ts,apps/desktop/src/navigation.ts|desktop
-ios.dashboard|ios|ios-dashboard|apps/ios/Jovie/Features/Dashboard/DashboardView.swift,apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift|compact
-ios.chat|ios|ios-chat|apps/ios/Jovie/Features/Chat/MobileChatView.swift|compact
-ios.settings|ios|ios-settings|apps/ios/Jovie/Features/Settings/SettingsView.swift|compact
-ios.library|ios|ios-library|apps/ios/Jovie/Features/Library/|compact
-ios.library-photos|ios|ios-library-photos|apps/ios/Jovie/Features/Photos/PhotoSwipeView.swift|compact
-ios.teleprompter|ios|ios-teleprompter|apps/ios/Jovie/Features/Teleprompter/|compact
-ios.inbox|ios|ios-inbox|apps/ios/Jovie/Features/Inbox/|compact
-ios.calendar|ios|ios-calendar|apps/ios/Jovie/Features/Calendar/CalendarSurfaceView.swift|compact
-macos-electron.ovie-door|macos-electron|ovie|apps/desktop/src/ovie-door.ts|desktop|x|Product-surface implementation owned by Ovie
-macos-electron.auth-security|macos-electron|auth-security|apps/desktop/src/desktop-auth-security.ts|desktop|x|Auth/security lane is out of scope
-macos.menu-monitor|macos-electron|macos-menu-monitor|apps/macos/MenuMonitor/|desktop|x|MenuMonitor is out of scope
-ios.auth|ios|auth-security|apps/ios/Jovie/Features/Auth/|compact|x|Auth/security lane is out of scope
-ios.shell|ios|ios-shell|apps/ios/Jovie/Features/AppShell/|compact|x|iOS shell lane is out of scope
-`.trim()
+/** @param {unknown} value */
+const isStringList = value =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every(item => typeof item === 'string' && item.length > 0);
+
+/** @param {string} source */
+const declarationDir = source =>
+  source.endsWith('/') ? source.slice(0, -1) : dirname(source);
+
+/** @param {string} a @param {string} b */
+const sourcesOverlap = (a, b) => {
+  const prefix = (/** @type {string} */ s) => (s.endsWith('/') ? s : `${s}/`);
+  return a === b || a.startsWith(prefix(b)) || b.startsWith(prefix(a));
+};
+
+/**
+ * Parse one declaration. Returns the frozen registry entry (without
+ * `yieldsTo`), its `yieldsTo`, and any issues with the file.
+ * @param {string} path repo-relative declaration path
+ * @param {string} text file contents
+ */
+function parseScreenDeclaration(path, text) {
+  /** @type {string[]} */
+  const issues = [];
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch (error) {
+    return {
+      entry: null,
+      yieldsTo: null,
+      issues: [
+        `${path}: invalid JSON (${/** @type {Error} */ (error).message})`,
+      ],
+    };
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {
+      entry: null,
+      yieldsTo: null,
+      issues: [`${path}: must be an object`],
+    };
+  }
+  for (const key of Object.keys(raw)) {
+    if (!REQUIRED_KEYS.includes(key) && !OPTIONAL_KEYS.includes(key))
+      issues.push(`${path}: unknown key ${key}`);
+  }
+  for (const key of ['id', 'platform', 'owner']) {
+    if (typeof raw[key] !== 'string' || raw[key] === '')
+      issues.push(`${path}: ${key} must be a non-empty string`);
+  }
+  for (const key of ['sources', 'viewports']) {
+    if (!isStringList(raw[key]))
+      issues.push(`${path}: ${key} must be a non-empty list of strings`);
+  }
+  if (
+    typeof raw.id === 'string' &&
+    !path.endsWith(`/${raw.id}${SCREEN_DECLARATION_SUFFIX}`)
   )
-);
+    issues.push(
+      `${path}: file name must be ${raw.id}${SCREEN_DECLARATION_SUFFIX}`
+    );
+  if (
+    isStringList(raw.sources) &&
+    dirname(path) !== declarationDir(raw.sources[0])
+  )
+    issues.push(
+      `${path}: must sit next to its first source (${declarationDir(raw.sources[0])}/)`
+    );
+  if ('excluded' in raw && raw.excluded !== true)
+    issues.push(`${path}: excluded may only be true`);
+  if ('reason' in raw && raw.excluded !== true)
+    issues.push(`${path}: reason is only for excluded screens`);
+  if (
+    'yieldsTo' in raw &&
+    (typeof raw.yieldsTo !== 'string' || raw.yieldsTo === '')
+  )
+    issues.push(`${path}: yieldsTo must be a screen id`);
+  if (issues.length > 0) return { entry: null, yieldsTo: null, issues };
+  const entry = Object.freeze({
+    id: raw.id,
+    platform: raw.platform,
+    owner: raw.owner,
+    sources: raw.sources,
+    viewports: raw.viewports,
+    ...(raw.excluded ? { excluded: true, reason: raw.reason } : {}),
+  });
+  return { entry, yieldsTo: raw.yieldsTo ?? null, issues };
+}
+
+/** @param {{ id: string, platform: string, excluded?: boolean }} entry */
+const orderKey = entry => {
+  const platform = PLATFORM_ORDER.indexOf(entry.platform);
+  return [
+    entry.excluded ? 1 : 0,
+    platform < 0 ? PLATFORM_ORDER.length : platform,
+  ];
+};
+
+/**
+ * Order entries and check overlaps.
+ * @param {{ entry: any, yieldsTo: string | null, path: string }[]} parsed
+ */
+function orderScreenEntries(parsed) {
+  /** @type {string[]} */
+  const issues = [];
+  const sorted = [...parsed].sort((a, b) => {
+    const [ae, ap] = orderKey(a.entry);
+    const [be, bp] = orderKey(b.entry);
+    if (ae !== be) return ae - be;
+    if (ap !== bp) return ap - bp;
+    return a.entry.id < b.entry.id ? -1 : a.entry.id > b.entry.id ? 1 : 0;
+  });
+  const byId = new Map(sorted.map(item => [item.entry.id, item]));
+  const order = sorted.map(item => item.entry.id);
+  for (const item of sorted) {
+    if (!item.yieldsTo) continue;
+    const target = byId.get(item.yieldsTo);
+    if (!target || target === item) {
+      issues.push(
+        `${item.path}: yieldsTo names unknown screen ${item.yieldsTo}`
+      );
+      continue;
+    }
+    if (target.yieldsTo === item.entry.id) {
+      issues.push(
+        `${item.path}: ${item.entry.id} and ${item.yieldsTo} yield to each other`
+      );
+      continue;
+    }
+    const at = order.indexOf(item.entry.id);
+    if (at < order.indexOf(item.yieldsTo)) {
+      order.splice(at, 1);
+      order.splice(order.indexOf(item.yieldsTo) + 1, 0, item.entry.id);
+    }
+  }
+  const gated = sorted.filter(item => !item.entry.excluded);
+  for (let i = 0; i < gated.length; i += 1) {
+    for (let j = i + 1; j < gated.length; j += 1) {
+      const a = gated[i];
+      const b = gated[j];
+      const shared = a.entry.sources.find((/** @type {string} */ s) =>
+        b.entry.sources.some((/** @type {string} */ t) => sourcesOverlap(s, t))
+      );
+      if (!shared) continue;
+      if (a.yieldsTo === b.entry.id || b.yieldsTo === a.entry.id) continue;
+      issues.push(
+        `screens ${a.entry.id} and ${b.entry.id} both claim ${shared}; add "yieldsTo" to one declaration`
+      );
+    }
+  }
+  return {
+    entries: order.map(id => /** @type {any} */ (byId.get(id)).entry),
+    issues,
+  };
+}
+
+/**
+ * Derive the registry from every declaration under `apps/`.
+ * @param {{ repoRoot?: string }} [options]
+ * @returns {{ registry: readonly object[], issues: string[], declarations: string[] }}
+ */
+export function loadScreenRegistry({ repoRoot = DEFAULT_ROOT } = {}) {
+  const declarations = findScreenDeclarations(repoRoot);
+  /** @type {string[]} */
+  const issues = [];
+  const parsed = [];
+  for (const path of declarations) {
+    const result = parseScreenDeclaration(
+      path,
+      readFileSync(join(repoRoot, path), 'utf8')
+    );
+    issues.push(...result.issues);
+    if (result.entry) parsed.push({ ...result, path });
+  }
+  const ordered = orderScreenEntries(parsed);
+  issues.push(...ordered.issues);
+  return {
+    registry: Object.freeze(ordered.entries),
+    issues,
+    declarations,
+  };
+}
+
+const loaded = loadScreenRegistry();
+
+/** @type {readonly object[]} */
+export const SCREEN_REGISTRY = loaded.registry;
+/** Declaration problems; the screen certification gate fails on any. */
+export const SCREEN_REGISTRY_ISSUES = Object.freeze(loaded.issues);

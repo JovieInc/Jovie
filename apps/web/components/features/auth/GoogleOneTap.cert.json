@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "GoogleOneTap renders no markup; the One Tap prompt is drawn in Google-owned chrome, and the detector matched 'pending' in the comment about a pending sign-in provider.",
+    "error": "GoogleOneTap renders no markup; a dismissed, cooled-down or unauthorized prompt is swallowed by design so the provider buttons stay the path, which GoogleOneTap.test.tsx covers.",
+    "offline": "GoogleOneTap renders no markup and fetches nothing itself; without a connection Google Identity Services simply shows no prompt and the rejection is swallowed, as GoogleOneTap.test.tsx covers.",
+    "permission-denied": "GoogleOneTap has no gated action or permission input; the detector matched 'Plan decision' and 'gated' in its doc comment about the client-id gate."
+  }
+}
