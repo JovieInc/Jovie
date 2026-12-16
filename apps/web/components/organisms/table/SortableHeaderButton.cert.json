@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The header button renders one label and one sort glyph from its label and direction props; it owns no collection that could be empty. The detector matched the class 'items-center' on its Button."
+  }
+}

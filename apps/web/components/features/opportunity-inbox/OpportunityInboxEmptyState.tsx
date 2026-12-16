@@ -3,6 +3,7 @@
 import { Button, ProgressBar } from '@jovie/ui';
 import { ArrowRight, Check, Circle } from 'lucide-react';
 import Link from 'next/link';
+import type { ProfileCompletionStep } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { APP_ROUTES } from '@/constants/routes';
 import { HomeSetupComplete, type HomeSetupStep } from './HomeSetupComplete';
@@ -11,6 +12,8 @@ export interface HomeSetupProgress {
   readonly profileComplete: boolean;
   readonly musicConnected: boolean;
   readonly linksAdded: boolean;
+  readonly profileAction?: ProfileCompletionStep;
+  readonly musicAction?: ProfileCompletionStep;
 }
 
 /** Home setup uses only verified profile, music and link facts. Chat history
@@ -31,20 +34,25 @@ export function OpportunityInboxEmptyState({
     );
   }
 
-  const steps: readonly HomeSetupStep[] = [
+  const steps: (HomeSetupStep & { readonly href: string })[] = [
     {
       label: 'Complete Your Profile',
-      description: 'Add your name, photo, handle, and music.',
+      description: 'Add your name, photo, and handle.',
+      href: APP_ROUTES.SETTINGS_PROFILE,
+      ...setup.profileAction,
       complete: setup.profileComplete,
     },
     {
-      label: 'Connect Your Music',
+      label: 'Add Your Music Platforms',
       description: 'Add Spotify or another music platform.',
+      href: APP_ROUTES.SETTINGS_PROFILE_MUSIC,
+      ...setup.musicAction,
       complete: setup.musicConnected,
     },
     {
       label: 'Add Your Links',
       description: 'Add the places listeners can find you.',
+      href: APP_ROUTES.SETTINGS_PROFILE,
       complete: setup.linksAdded,
     },
   ];
@@ -53,6 +61,10 @@ export function OpportunityInboxEmptyState({
   if (completedCount === steps.length) {
     return <HomeSetupComplete />;
   }
+
+  const orderedSteps = steps.toSorted(
+    (a, b) => Number(a.complete) - Number(b.complete)
+  );
 
   return (
     <section
@@ -92,10 +104,10 @@ export function OpportunityInboxEmptyState({
           aria-label='Setup Completion'
         />
         <ol className='mt-3 divide-y divide-subtle'>
-          {steps.map(step => (
+          {orderedSteps.map(step => (
             <li key={step.label}>
               <Link
-                href={APP_ROUTES.SETTINGS_PROFILE}
+                href={step.href}
                 className='focus-ring-themed flex min-h-12 items-center gap-3 rounded-md py-3 hover:bg-surface-1'
               >
                 {step.complete ? (

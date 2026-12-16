@@ -741,7 +741,7 @@ def test_ci_route_is_trusted_secretless_bounded_and_nonblocking() -> None:
     assert 'degrade pending "current exact heartbeat' in query
     assert "for ((attempt = 1; attempt <= POLL_ATTEMPTS; attempt++))" in awaiter
     assert 'if [[ "$probe_state" != "pending" ]]' in awaiter
-    assert "ci-unit-runner-route" in units
+    assert "ci-unit-runner-route" in units and "ci-risk-classifier" in units
     assert "needs.ci-unit-runner-route.outputs.runner_class == 'fixed'" in units
     assert "vars.CI_UNIT_RUNNER" not in units
     assert "needs.ci-unit-runner-route.outputs.unit_max_parallel" in units
@@ -757,7 +757,7 @@ def test_merge_group_allocates_no_fixed_runner_probe() -> None:
     assert "push:" in heartbeat
     assert "branches: [main]" in heartbeat
     assert "merge_group:" not in heartbeat
-    assert "schedule:" in heartbeat
+    assert "schedule:" not in heartbeat
     assert "workflow_dispatch:" in heartbeat
     assert "pull_request:" not in heartbeat
     assert "workflow_run:" not in heartbeat

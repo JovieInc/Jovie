@@ -1,12 +1,7 @@
 #!/usr/bin/env node
 /** Exact Production Verified artifact → curated release PR. No email sends. */
 import { execFileSync } from 'node:child_process';
-import {
-  appendFileSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -273,9 +268,6 @@ if (plan.status === 'publish' && plan.result?.stories?.length) {
     console.error(
       `[writing-eval] ${result.entry.id} ${result.status}: ${result.fixes.join(' | ')}`
     );
-  // Keep GITHUB_OUTPUT compatible with production-controller.yml remediation resolution.
-  if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, 'writing_judge=ok\n');
   if (held.length)
     throw new Error(
       `Customer changelog writing rules held ${held.length} of ${evaluated.length} stories; reword the source marker text (see writing-eval.json).`

@@ -60,6 +60,18 @@ describe('PayLanding', () => {
     expect(input).toHaveValue('tim');
   });
 
+  it('places the final claim and its copy in one explicit compact track', () => {
+    render(<PayLanding />);
+
+    const heading = screen.getByRole('heading', {
+      name: 'Start turning payments into followers.',
+    });
+    const grid = heading.closest('.grid') as HTMLElement;
+
+    expect(grid).toHaveClass('grid-cols-1');
+    expect(within(grid).getByRole('button', { name: 'Claim' })).toBeVisible();
+  });
+
   it('stays axe-clean in a right-to-left document', async () => {
     const { container } = render(
       <div dir='rtl' lang='ar'>

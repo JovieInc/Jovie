@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The uploading label shows only while the avatar mutation is in flight, and a story has no prop or fast path that holds it on screen.",
+    "offline": "The form never fetches on render; an offline upload fails into the same alert shown by ErrorInvalidFileType.",
+    "partial": "The form renders one avatar and one button from required props; nothing loads in parts, and the no-photo variant is EmptyNoPhoto.",
+    "permission-denied": "The component reads no session or permission; the upload is available to whoever mounts it."
+  }
+}

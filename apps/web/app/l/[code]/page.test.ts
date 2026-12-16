@@ -102,6 +102,17 @@ describe('/l/[code] reader', () => {
     ).rejects.toThrow('NOT_FOUND');
   });
 
+  it('404s a stored link with no providers before click accounting', async () => {
+    mocks.find.mockResolvedValueOnce({ ...LINK, providers: [] });
+    const page = await import('./page');
+
+    await expect(
+      page.default({ params: Promise.resolve({ code: 'abcd2345' }) })
+    ).rejects.toThrow('NOT_FOUND');
+    expect(mocks.click).not.toHaveBeenCalled();
+    expect(mocks.track).not.toHaveBeenCalled();
+  });
+
   it('renders the release landing and records a human click', async () => {
     const page = await import('./page');
     const rendered = await page.default({

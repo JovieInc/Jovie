@@ -407,6 +407,10 @@ export function evaluateDesignExceptionRegistries(options = {}) {
   }
 
   const trustedBase = resolved.ref;
+  // The resolved ref is the head's own merge base; the receipt should name the
+  // base ref it was resolved from, so a stale head is not reported against a
+  // moving sha it never compared with.
+  const trustedBaseLabel = resolved.baseRef ?? trustedBase;
   const readCandidate =
     options.readCandidate ?? (path => readCandidateFile(repoRoot, path));
   const readBase =
@@ -449,7 +453,7 @@ export function evaluateDesignExceptionRegistries(options = {}) {
           both
             ? `required registry ${spec.path} is missing`
             : selfSeeded
-              ? `${spec.path} is absent from trusted base ${trustedBase}`
+              ? `${spec.path} is absent from trusted base ${trustedBaseLabel}`
               : `required registry ${spec.path} is missing on the candidate tree`
         )
       );
@@ -458,15 +462,20 @@ export function evaluateDesignExceptionRegistries(options = {}) {
     issues.push(...compareRegistry(spec, candidate.value, base.value, now));
   }
 
-  return { ok: issues.length === 0, trustedBase, issues };
+  return {
+    ok: issues.length === 0,
+    trustedBase,
+    trustedBaseLabel,
+    issues,
+  };
 }
 
 export function formatDesignExceptionRegistryResult(result) {
   if (result.ok) {
-    return `[design-exception-registry] PASS — ${DESIGN_EXCEPTION_REGISTRIES.length} registries shrink-only versus ${result.trustedBase}`;
+    return `[design-exception-registry] PASS — ${DESIGN_EXCEPTION_REGISTRIES.length} registries shrink-only versus ${result.trustedBaseLabel ?? result.trustedBase}`;
   }
   return [
-    `[design-exception-registry] FAIL — trusted base ${result.trustedBase ?? '(missing)'}`,
+    `[design-exception-registry] FAIL — trusted base ${result.trustedBaseLabel ?? result.trustedBase ?? '(missing)'}`,
     ...result.issues.map(
       item => `  [${item.code}] ${item.registry}: ${item.detail}`
     ),

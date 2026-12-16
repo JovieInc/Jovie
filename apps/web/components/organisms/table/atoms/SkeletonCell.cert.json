@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "SkeletonCell is itself a loading placeholder of fixed shape and takes no data, so there is no collection that can be empty. The detector matched the items-center class.",
+    "partial": "It holds no data: width, variant and className are placeholder geometry with defaults, so nothing can be partially present.",
+    "long-content": "It renders skeleton bars only, with no text from any caller, so nothing can run long. The detector matched the text variant name.",
+    "offline": "SkeletonCell never fetches or mutates; the table that shows it owns any network failure. The detector matched Skeleton."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The create form opens blank (the Empty state is the initial render) and failures surface as toasts from the create action, covered in AddReleaseSidebar.test.tsx; the fields are single-line controls inside the drawer, which truncates and mirrors long and right-to-left text.",
+    "error": "The create form opens blank (the Empty state is the initial render) and failures surface as toasts from the create action, covered in AddReleaseSidebar.test.tsx; the fields are single-line controls inside the drawer, which truncates and mirrors long and right-to-left text.",
+    "partial": "The create form opens blank (the Empty state is the initial render) and failures surface as toasts from the create action, covered in AddReleaseSidebar.test.tsx; the fields are single-line controls inside the drawer, which truncates and mirrors long and right-to-left text.",
+    "long-content": "The create form opens blank (the Empty state is the initial render) and failures surface as toasts from the create action, covered in AddReleaseSidebar.test.tsx; the fields are single-line controls inside the drawer, which truncates and mirrors long and right-to-left text.",
+    "rtl-overflow": "The create form opens blank (the Empty state is the initial render) and failures surface as toasts from the create action, covered in AddReleaseSidebar.test.tsx; the fields are single-line controls inside the drawer, which truncates and mirrors long and right-to-left text."
+  }
+}
