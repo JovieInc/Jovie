@@ -13,6 +13,8 @@ import {
   DISCORD_PROFILE_LINK,
   SPOTIFY_PROFILE_DSP,
 } from '@/tests/fixtures/profile-destinations';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { registerDesktopCaptionTests } from '@/tests/utils/profile-desktop-caption';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
@@ -232,6 +234,14 @@ describe('ProfileDesktopSurface', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([SPOTIFY_PROFILE_DSP]);
   });
 
+  it.each(['profile', 'listen', 'tour', 'about'] as const)(
+    'has no axe violations on the %s tab',
+    async activeMode => {
+      const { container } = renderDesktopSurface({ activeMode });
+      await expectNoA11yViolations(container);
+    }
+  );
+  registerDesktopCaptionTests(renderDesktopSurface, artist);
   it('keeps social destinations out of the Music listening actions', () => {
     mockGetCanonicalProfileDSPs.mockReturnValue([
       SPOTIFY_PROFILE_DSP,
@@ -328,6 +338,8 @@ describe('ProfileDesktopSurface', () => {
     });
 
     expect(screen.getByTestId('profile-desktop-surface')).toBeInTheDocument();
+    const menu = screen.getByRole('button', { name: 'Menu' });
+    expect(menu).toHaveAttribute('aria-haspopup', 'dialog');
     const navigation = screen.getByRole('navigation', {
       name: 'Profile Navigation',
     });
@@ -1154,16 +1166,15 @@ describe('ProfileDesktopSurface', () => {
 
     const secondary = screen.getByTestId('profile-desktop-secondary-grid');
     expect(secondary).toHaveClass('grid-cols-1', 'min-w-0'); // 1440px overlap
-    const selectedWork = within(secondary).getByText('Selected work');
+    const work = within(secondary).getByText('Selected work');
     const events = within(secondary).getByText('Events');
     expect(
-      selectedWork.compareDocumentPosition(events) &
-        Node.DOCUMENT_POSITION_FOLLOWING
+      work.compareDocumentPosition(events) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     expect(
       within(secondary).getByRole('button', { name: 'View all' })
     ).toBeInTheDocument();
-    expect(within(secondary).getAllByRole('link')).toHaveLength(3);
+    expect(work.closest('section')?.querySelectorAll('a')).toHaveLength(3);
     expect(screen.getByTestId('profile-desktop-payments-card')).toBeVisible();
     expect(screen.getByText('Send support directly.')).toBeVisible();
     screen.getByTestId('profile-desktop-open-payments').click();

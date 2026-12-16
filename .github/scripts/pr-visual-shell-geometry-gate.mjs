@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/shell-geometry.baseline.json","semantic":"combine-safe"}
 /**
  * JOV-16595: the rendered shell geometry report the PR visual capture writes
  * (pr-visual-artifacts/shell-geometry.json) is enforced against the

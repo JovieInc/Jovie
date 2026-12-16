@@ -1,11 +1,11 @@
 {
   "schema": "jovie-blog-publish-latency/v1",
-  "generatedAt": "2026-12-08T19:44:33.295Z",
+  "generatedAt": "2026-12-16T03:16:43.681Z",
   "sampleCount": 0,
   "classification": {
-    "mergedPrCount": 1643,
+    "mergedPrCount": 1403,
     "classifiedPrCount": 80,
-    "unclassifiedPrCount": 1563,
+    "unclassifiedPrCount": 1323,
     "complete": false
   },
   "cohorts": {

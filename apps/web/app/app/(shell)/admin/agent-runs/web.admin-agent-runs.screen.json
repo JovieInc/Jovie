@@ -1,0 +1,7 @@
+{
+  "id": "web.admin-agent-runs",
+  "platform": "web",
+  "owner": "admin-agent-runs",
+  "sources": ["apps/web/app/app/(shell)/admin/agent-runs/"],
+  "viewports": ["desktop", "mobile"]
+}

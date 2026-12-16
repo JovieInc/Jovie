@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
+
 import { DEMO_RELEASE_VIEW_MODELS } from '@/features/demo/mock-release-data';
 
 /**

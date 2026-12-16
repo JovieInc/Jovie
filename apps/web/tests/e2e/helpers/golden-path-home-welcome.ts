@@ -1,6 +1,36 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 
+export async function installHomeInsight(page: Page) {
+  const insight = {
+    id: 'home-tip-fixture',
+    insightType: 'tip_hotspot',
+    category: 'revenue',
+    priority: 'high',
+    title: '27 tip link clicks, zero tips completed',
+    description: '',
+    actionSuggestion: 'Close the conversion gap.',
+    confidence: '0.90',
+    status: 'active',
+    periodStart: new Date(Date.now() - 86_400_000).toISOString(),
+    periodEnd: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+  };
+  await page.route('**/api/insights/summary', route =>
+    route
+      .fulfill({
+        json: {
+          insights: [insight],
+          totalActive: 1,
+          lastGeneratedAt: new Date().toISOString(),
+        },
+      })
+      .catch(() => {})
+  );
+  return insight;
+}
+
 export type BoundingBox = NonNullable<
   Awaited<ReturnType<Locator['boundingBox']>>
 >;
@@ -52,23 +82,60 @@ export async function openHomeWelcome(
   return { initialGreeting, before };
 }
 
-export function measureHomeGreetingCenter(page: Page) {
+/**
+ * Home pins the greeting just above the docked composer (MDF-020). It used to
+ * center in the canvas, which left a large void between the greeting and the
+ * composer it introduces, so the contract is the gap from the greeting's bottom
+ * edge to the composer dock's top edge: never negative (the greeting must not
+ * ride over the composer) and never larger than the dock's own spacing.
+ *
+ * Measuring the gap — not the distance to the canvas center — is what catches
+ * the regression that shipped: a full-bleed region with `min-h-full` on the
+ * greeting group stretches the group and strands the greeting at the canvas
+ * top, which no `mt-auto` assertion on a class list can see.
+ */
+export function measureHomeGreetingPlacement(page: Page) {
   return page.evaluate(() => {
     const group = document.querySelector(
       '[data-testid="chat-empty-state-greeting-region"]'
     );
-    const usable = document.querySelector(
-      '[data-testid="chat-empty-state-above-scroll"]'
+    const dock = document.querySelector(
+      '[data-testid="chat-empty-state-centered-composer"]'
     );
-    if (!group || !usable) return null;
+    if (!group || !dock) return null;
     const box = group.getBoundingClientRect(),
-      region = usable.getBoundingClientRect();
-    const style = getComputedStyle(usable);
-    const top = region.top + parseFloat(style.paddingTop),
-      bottom = region.bottom - parseFloat(style.paddingBottom);
+      dockBox = dock.getBoundingClientRect();
     return {
-      delta: Math.abs((box.top + box.bottom) / 2 - (top + bottom) / 2),
-      tolerance: Math.max(4, (bottom - top) * 0.02),
+      gapToComposer: Math.round((dockBox.top - box.bottom) * 100) / 100,
+      tolerance: 48,
     };
   });
+}
+
+/**
+ * Independent deliberate red for the placement contract: float the greeting
+ * off the dock without touching a word of its content and require the contract
+ * to fail. A contract that stays green here is measuring nothing. Restores the
+ * group's exact inline style so the following geometry stages stay honest.
+ */
+export async function expectDisplacedGreetingIsRed(page: Page) {
+  const group = page.locator('[data-empty-chat-suggestions]');
+  const previousStyle = await group.getAttribute('style');
+  await group.evaluate(element => {
+    (element as HTMLElement).style.transform = 'translateY(-200px)';
+  });
+  try {
+    const displaced = await measureHomeGreetingPlacement(page);
+    expect(displaced).not.toBeNull();
+    if (displaced)
+      expect(
+        displaced.gapToComposer,
+        'a greeting floated off the dock must break the placement contract'
+      ).toBeGreaterThan(displaced.tolerance);
+  } finally {
+    await group.evaluate((element, style) => {
+      if (style === null) element.removeAttribute('style');
+      else element.setAttribute('style', style);
+    }, previousStyle);
+  }
 }

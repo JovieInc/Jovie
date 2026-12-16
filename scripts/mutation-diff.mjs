@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/mutation-score-baseline.json","semantic":"unreviewed"}
 // Diff-scoped mutation testing on changed high-risk apps/web source.
 //
 //   node scripts/mutation-diff.mjs --base <sha> --head <sha>

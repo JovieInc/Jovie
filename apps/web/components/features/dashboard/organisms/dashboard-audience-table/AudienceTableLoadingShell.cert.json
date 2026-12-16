@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The shell is the loading face of the Audience table and owns no collection that could be empty.",
+    "long-content": "The shell takes no props and draws fixed skeleton bars, so there is no caller text that could grow.",
+    "offline": "The shell never fetches or mutates and takes no props; the real offline handling lives in the table that replaces it."
+  }
+}

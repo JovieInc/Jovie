@@ -133,6 +133,17 @@ async function publish(extra, refusal) {
   }
 }
 
+test('non-main publication creates only a draft and never arms shipping', async () => {
+  const result = await publish(['--base', 'fixture/parent']);
+  assert.equal(result.code, 0, result.messages.join('\n'));
+  assert.deepEqual(
+    result.creates.map(call => call.args[1]),
+    ['create', 'edit']
+  );
+  assert.ok(result.creates[0].args.includes('--draft'));
+  assert.ok(result.creates[0].args.includes('fixture/parent'));
+});
+
 test('qualified repairs retain automatic reserve selection unless explicitly declined', async () => {
   for (const [extra, priority] of [
     [[], 'repair'],

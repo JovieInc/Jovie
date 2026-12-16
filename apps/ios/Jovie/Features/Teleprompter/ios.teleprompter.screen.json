@@ -1,0 +1,7 @@
+{
+  "id": "ios.teleprompter",
+  "platform": "ios",
+  "owner": "ios-teleprompter",
+  "sources": ["apps/ios/Jovie/Features/Teleprompter/"],
+  "viewports": ["compact"]
+}

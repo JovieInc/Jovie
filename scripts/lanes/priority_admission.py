@@ -42,6 +42,8 @@ from pathlib import Path
 
 import backlog_rank
 import binding_refill
+import claim_admission
+import lane_claim_key
 import linear_sync
 import urgent_sla
 import work_lane
@@ -355,7 +357,10 @@ def run(lane, host, team: str, client, now: float | None = None, floor: int = 0,
     non_code_todo = [row for row in all_todo if work_lane.own_lane(row)]
     goal = binding_refill.target(state, floor)
     by_sub = work_lane.by_sub_lane(todo)
-    depths = work_lane.sub_lane_depths(goal, by_sub)
+    depths = work_lane.sub_lane_depths(goal, by_sub, state)
+    claims = linear_sync._claims(state)
+    claim_holder_rows = {row["id"]: row for row in (*all_todo, *linear_sync.active(state, team))}
+    holders = claim_admission.active_holders(list(claim_holder_rows.values()), now=now, claims=claims)
     receipt.update(todo=len(todo), target=goal, ceiling=sum(map(work_lane.sub_lane_ceiling, depths.values())),
                    nonCodeTodo={lane: len(rows) for lane, rows in work_lane.by_lane(non_code_todo).items()},
                    codeSubLanes={sub: {"todo": len(by_sub[sub]), "target": depths[sub]} for sub in work_lane.SUB_LANES})
@@ -376,7 +381,13 @@ def run(lane, host, team: str, client, now: float | None = None, floor: int = 0,
         # A speed or non-code admission takes no code slot, so it never makes code give way.
         sub = None if work_lane.own_lane(row) else work_lane.code_sub_lane(row)
         mine = by_sub[sub] if sub else non_code_todo
-        full = bool(sub) and len(mine) >= OVERFLOW_PER_DEPTH * depths[sub]
+        key = lane_claim_key.issue_claim_key(row)
+        if not claim_admission.holder_free(key, row["identifier"], holders):
+            receipt["skipped"][row["identifier"]] = f"claim-key-held:{key}"
+            continue
+        budget = claim_admission.sub_lane_budget(state, sub, depths) if sub else None
+        sub_depth = budget if budget is not None else depths.get(sub, 0)
+        full = bool(sub) and len(mine) >= OVERFLOW_PER_DEPTH * sub_depth
         if full and (not displacement_order(mine, ranks, now) or len(receipt["displaced"]) >= MAX_DISPLACE_PER_TICK):
             receipt["skipped"][row["identifier"]] = f"sub-lane-full:{sub}"
             continue
@@ -386,7 +397,7 @@ def run(lane, host, team: str, client, now: float | None = None, floor: int = 0,
         why = ("speed win" if work_lane.is_speed(row) else "Summer portfolio rank %s" % ranks[row["identifier"]]
                if row["identifier"] in ranks else ("Urgent (P1)" if row.get("priority") == 1 else MARKETING_LABEL))
         displaced, was = None, len(mine)
-        if sub and was >= depths[sub] and len(receipt["displaced"]) < MAX_DISPLACE_PER_TICK:
+        if sub and was >= sub_depth and len(receipt["displaced"]) < MAX_DISPLACE_PER_TICK:
             displaced = next((v for v in displacement_order(mine, ranks, now) if _live_state(client, v["id"]) == "Todo"), None)
         if full and displaced is None:  # every same-sub-lane victim moved on in Linear meanwhile
             receipt["skipped"][row["identifier"]] = f"sub-lane-full:{sub}"
@@ -394,7 +405,7 @@ def run(lane, host, team: str, client, now: float | None = None, floor: int = 0,
         if displaced is not None:
             outbox.move(displaced["id"], "Backlog")
             outbox.comment(displaced["id"], f"Priority replacement: returned to Backlog so {row['identifier']} ({why}) can run now. "
-                                            f"The {sub} sub-lane's Todo was {was} of its depth {depths[sub]}; this item ranked lowest and "
+                                            f"The {sub} sub-lane's Todo was {was} of its depth {sub_depth}; this item ranked lowest and "
                                             f"oldest among its unclaimed Todo ({backlog_rank.explain(displaced, now)}). It is re-promoted by rank when the sub-lane has room.")
             mine.remove(displaced)
             receipt["displaced"].append(displaced["identifier"])
@@ -406,16 +417,18 @@ def run(lane, host, team: str, client, now: float | None = None, floor: int = 0,
         labelled = binding_refill.READY_LABEL in {str(label).lower() for label in row.get("labels") or ()}
         # "Label at admission" is read by Summer's quality check (labelled vs unlabelled revert/fail rate).
         outbox.comment(row["id"], f"Priority admission: promoted to Todo regardless of target ({why}; "
-                                  + (f"{sub} sub-lane Todo was {was} of {depths[sub]}" if sub else "own lane, no code slot")
+                                  + (f"{sub} sub-lane Todo was {was} of {sub_depth}" if sub else "own lane, no code slot")
                                   + (f"; displaced {displaced['identifier']}" if displaced else "")
                                   + f"). Claim order: speed wins, Summer rank, Urgent, marketing, then priority and age. Label at admission: {'present' if labelled else 'none'}.")
         mine.append(row)
+        holders[key] = row["identifier"]
         receipt["admitted"].append(row["identifier"])
         if not labelled:  # measured: admission no longer needs the retired agent-ready label
             receipt["admittedUnlabelled"].append(row["identifier"])
         _log(state, "priority-admissions.jsonl", {"id": row["identifier"], "issueId": row["id"], "admittedAt": now,
                                                   "urgent": row.get("priority") == 1, "ranked": row["identifier"] in ranks, "labelled": labelled,
                                                   "marketing": marketing_priority(row.get("labels")), "subLane": sub,
+                                                  "claimKey": key,
                                                   "backlogAgeS": round(now - (_epoch(row.get("createdAt")) or now)),
                                                   "displaced": displaced["identifier"] if displaced else None})
     receipt["urgentSla"] = urgent_sla.record(state, team, [r for sub in by_sub.values() for r in sub] + non_code_todo, now)

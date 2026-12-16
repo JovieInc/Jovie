@@ -1,0 +1,7 @@
+{
+  "id": "web.artist-profile",
+  "platform": "web",
+  "owner": "marketing-artist-profile",
+  "sources": ["apps/web/app/(marketing)/artist-profile/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

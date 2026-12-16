@@ -1,0 +1,63 @@
+{
+  "schema": "jovie.output-quality.policy/v1",
+  "mode": "warn",
+  "flip": "Review enforcement only after two consecutive full runs of `node scripts/output-quality/calibrate.mjs --write` match every fixture, including must-fail cases.",
+  "calibration": {
+    "fixtureHash": "7e1943bb5ce8fda6df1a3868561725d009133922afad713aacfa28a683b40e3b",
+    "consecutivePasses": 0,
+    "at": "2026-12-14T06:11:06.496Z",
+    "cases": 6,
+    "matched": 0,
+    "allMatched": false,
+    "results": [
+      {
+        "id": "clock-every-timezone",
+        "expect": "fail",
+        "mustFail": true,
+        "verdict": "abstain",
+        "score": null,
+        "runId": "20261214T061103-866c3c23"
+      },
+      {
+        "id": "clock-local-time",
+        "expect": "pass",
+        "mustFail": false,
+        "verdict": "abstain",
+        "score": null,
+        "runId": "20261214T061104-7b1a396d"
+      },
+      {
+        "id": "vendor-thanks-slop",
+        "expect": "fail",
+        "mustFail": true,
+        "verdict": "abstain",
+        "score": null,
+        "runId": "20261214T061106-809d1649"
+      },
+      {
+        "id": "vendor-thanks-good",
+        "expect": "pass",
+        "mustFail": false,
+        "verdict": "abstain",
+        "score": null,
+        "runId": "20261214T061106-efa343ff"
+      },
+      {
+        "id": "summer-text-dump",
+        "expect": "fail",
+        "mustFail": true,
+        "verdict": "abstain",
+        "score": null,
+        "runId": "20261214T061106-473bea55"
+      },
+      {
+        "id": "summer-text-one-ask",
+        "expect": "pass",
+        "mustFail": false,
+        "verdict": "abstain",
+        "score": null,
+        "runId": "20261214T061106-762d9fbf"
+      }
+    ]
+  }
+}

@@ -122,3 +122,26 @@ describe('SidebarLinkRow press', () => {
     ).toHaveClass('press');
   });
 });
+
+describe('SidebarLinkRow swipe action surfaces', () => {
+  it('paints copy and remove with semantic surfaces, never raw colours', () => {
+    render(
+      <SidebarLinkRow {...baseProps} isEditable onRemove={() => undefined} />
+    );
+
+    const copy = screen.getByRole('button', {
+      name: 'Copy Website link',
+      hidden: true,
+    });
+    const remove = screen.getByRole('button', {
+      name: 'Remove Website',
+      hidden: true,
+    });
+
+    expect(copy.className).toContain('bg-surface-2');
+    expect(remove.className).toContain('bg-error-subtle');
+    expect(`${copy.className} ${remove.className}`).not.toMatch(
+      /#[0-9a-f]{3,8}/i
+    );
+  });
+});

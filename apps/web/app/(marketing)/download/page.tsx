@@ -1,12 +1,5 @@
 import { Button, Link as UiLink } from '@jovie/ui';
-import {
-  ArrowDownToLine,
-  Check,
-  Laptop,
-  QrCode,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowDownToLine, Laptop } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -254,22 +247,18 @@ export default function DownloadPage() {
                   {DOWNLOAD_COPY.workflowTitle}
                 </h2>
               </div>
-              <div className='grid gap-x-10 gap-y-10 sm:grid-cols-2'>
+              <dl className='grid gap-x-10 gap-y-10 sm:grid-cols-2'>
                 {DOWNLOAD_COPY.features.map(row => (
-                  <section key={row.title}>
-                    <Check
-                      className='mb-4 size-4 text-secondary-token'
-                      aria-hidden='true'
-                    />
-                    <h3 className='text-balance text-xl font-semibold tracking-normal text-(--system-b-text-primary)'>
+                  <div key={row.title}>
+                    <dt className='text-balance text-xl font-semibold tracking-normal text-(--system-b-text-primary)'>
                       {row.title}
-                    </h3>
-                    <p className={`mt-3 text-mid leading-relaxed ${muted}`}>
+                    </dt>
+                    <dd className={`mt-3 text-mid leading-relaxed ${muted}`}>
                       {row.body}
-                    </p>
-                  </section>
+                    </dd>
+                  </div>
                 ))}
-              </div>
+              </dl>
             </div>
           </MarketingContainer>
         </section>
@@ -277,61 +266,24 @@ export default function DownloadPage() {
         <section
           className='border-y border-subtle bg-(--system-b-cinematic-black)'
           data-testid='marketing-section-feature-grid'
-          data-marketing-variant='3-large'
+          data-marketing-variant='requirements-ledger'
           data-marketing-owner='apps/web/app/(marketing)/download/page.tsx'
           data-marketing-occurrence='install-details'
         >
           <MarketingContainer width='page' className='py-16 sm:py-20 lg:py-24'>
-            <div className='grid gap-12 lg:grid-cols-2 lg:items-start'>
-              <div>
-                <p className='homepage-section-eyebrow'>
-                  {DOWNLOAD_COPY.installEyebrow}
-                </p>
-                <h2
-                  data-wrap='editorial-title'
-                  className='mt-4 text-balance text-4xl font-bold leading-tight tracking-normal text-(--system-b-text-primary) lg:text-5xl'
-                >
-                  {DOWNLOAD_COPY.installTitle}
-                </h2>
-              </div>
-              <div className='grid gap-8 sm:grid-cols-3'>
-                <div>
-                  <ShieldCheck
-                    className={`mb-4 size-5 ${muted}`}
-                    aria-hidden='true'
-                  />
-                  <h3 className='text-lg font-semibold text-(--system-b-text-primary)'>
-                    {DOWNLOAD_COPY.installCards[0].title}
-                  </h3>
-                  <p className={`mt-2 text-sm leading-relaxed ${soft}`}>
-                    {DOWNLOAD_COPY.installCards[0].body}
-                  </p>
-                </div>
-                <div>
-                  <Sparkles
-                    className={`mb-4 size-5 ${muted}`}
-                    aria-hidden='true'
-                  />
-                  <h3 className='text-lg font-semibold text-(--system-b-text-primary)'>
-                    {DOWNLOAD_COPY.installCards[1].title}
-                  </h3>
-                  <p className={`mt-2 text-sm leading-relaxed ${soft}`}>
-                    {DOWNLOAD_COPY.installCards[1].body}
-                  </p>
-                </div>
-                <div>
-                  <QrCode
-                    className={`mb-4 size-5 ${muted}`}
-                    aria-hidden='true'
-                  />
-                  <h3 className='text-lg font-semibold text-(--system-b-text-primary)'>
-                    {DOWNLOAD_COPY.installCards[2].title}
-                  </h3>
-                  <p className={`mt-2 text-sm leading-relaxed ${soft}`}>
-                    {DOWNLOAD_COPY.installCards[2].body}
-                  </p>
-                </div>
-              </div>
+            <div className='max-w-2xl'>
+              <p className='homepage-section-eyebrow'>
+                {DOWNLOAD_COPY.installEyebrow}
+              </p>
+              <h2
+                data-wrap='editorial-title'
+                className='mt-4 text-balance text-4xl font-bold leading-tight tracking-normal text-(--system-b-text-primary) lg:text-5xl'
+              >
+                {DOWNLOAD_COPY.installTitle}
+              </h2>
+              <p className={`mt-6 max-w-lg text-base leading-relaxed ${muted}`}>
+                {DOWNLOAD_COPY.installLead}
+              </p>
             </div>
 
             <dl className='mt-12 grid border-t border-subtle text-mid'>

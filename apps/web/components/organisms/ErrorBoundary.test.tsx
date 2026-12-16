@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRouter } from 'next/navigation';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureErrorInSentry } from '@/lib/errors/capture';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -21,6 +22,8 @@ describe('ErrorBoundary', () => {
 
   it('reports the error, shows the recovery card and retries, axe-clean', async () => {
     const reset = vi.fn();
+    const router = useRouter();
+    vi.mocked(router.refresh).mockClear();
     const user = userEvent.setup();
     const error = Object.assign(new Error('Request timed out'), {
       digest: 'abc123',
@@ -31,19 +34,34 @@ describe('ErrorBoundary', () => {
 
     expect(captureErrorInSentry).toHaveBeenCalledWith(error, 'dashboard', {
       digest: 'abc123',
+      errorRef: undefined,
+      deploymentSkew: false,
     });
     expect(
       screen.getByRole('heading', { name: 'Something went wrong' })
     ).toBeVisible();
     expect(
-      screen.getByText(
-        "We couldn't load this page. Give it another try, or head home."
-      )
+      screen.getByText("We couldn't load this page. Give it another try.")
     ).toBeVisible();
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('tags the Sentry event with the same reference the card shows', () => {
+    render(
+      <ErrorBoundary
+        error={new Error('Render failed')}
+        reset={vi.fn()}
+        context='Shell'
+      />
+    );
+
+    const [, , extra] = vi.mocked(captureErrorInSentry).mock.calls[0];
+    expect(extra?.errorRef).toMatch(/^ref-[a-z0-9]{4}-[a-f0-9]{4}$/);
+    expect(screen.getByText(`Error ID: ${extra?.errorRef}`)).toBeVisible();
   });
 
   it('shows a caller message and an error without a digest, axe-clean', async () => {
@@ -62,12 +80,16 @@ describe('ErrorBoundary', () => {
     expect(captureErrorInSentry).toHaveBeenCalledWith(
       expect.any(Error),
       'releases',
-      { digest: undefined }
+      {
+        digest: undefined,
+        errorRef: expect.stringMatching(/^ref-/),
+        deploymentSkew: false,
+      }
     );
     await expectNoA11yViolations(container);
   });
 
-  it('asks for a reload after a deployment skew and skips Sentry, axe-clean', async () => {
+  it('asks for a reload after a deployment skew and tags it in Sentry, axe-clean', async () => {
     const reset = vi.fn();
     const { container } = render(
       <ErrorBoundary
@@ -85,8 +107,30 @@ describe('ErrorBoundary', () => {
     expect(
       screen.queryByRole('button', { name: 'Try again' })
     ).not.toBeInTheDocument();
-    expect(captureErrorInSentry).not.toHaveBeenCalled();
+    expect(captureErrorInSentry).toHaveBeenCalledWith(
+      expect.any(Error),
+      'global',
+      { digest: undefined, errorRef: undefined, deploymentSkew: true }
+    );
     await expectNoA11yViolations(container);
+  });
+
+  it.each([
+    ['Turbopack', 'Failed to load chunk /_next/static/chunks/0a1b2c.js'],
+    ['webpack', 'Loading chunk 482 failed.'],
+    [
+      'Chromium dynamic import',
+      'Failed to fetch dynamically imported module: https://jov.ie/_next/static/chunks/x.js',
+    ],
+    ['WebKit dynamic import', 'Importing a module script failed.'],
+  ])('treats a stale %s chunk as an app update, not a dead end', (_, text) => {
+    render(
+      <ErrorBoundary error={new Error(text)} reset={vi.fn()} context='Shell' />
+    );
+
+    expect(screen.getByRole('heading', { name: 'App updated' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeVisible();
+    expect(screen.queryByText(/Error ID/)).not.toBeInTheDocument();
   });
 
   it('keeps long and right-to-left messages axe-clean', async () => {

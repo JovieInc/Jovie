@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "AuthInput is one text field whose optional props are keyboard hints and styling with defaults, so nothing can be partially present; an empty field is Email and a filled one is LongContentEmail."
+  }
+}

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { setTestAuthBypassSession } from '../helpers/auth';
 import {
+  chatComposerInputLocator,
   isClerkRedirectUrl,
   RETRY_CONFIG,
   SMOKE_TIMEOUTS,
@@ -16,6 +17,13 @@ const AUTHENTICATED_APP_SHELL_NAVIGATION_RETRY_DELAY_BUDGET =
     AUTHENTICATED_APP_SHELL_NAVIGATION_RETRIES
   ).reduce((total, delay) => total + delay, 0);
 const WELCOME_CHAT_BOOTSTRAP_REQUEST_TIMEOUT = 60_000;
+const DESKTOP_SHELL_USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36 JovieDesktop/26.12.1';
+const DESKTOP_START_ROUTE_BUDGET =
+  AUTHENTICATED_APP_SHELL_NAVIGATION_TIMEOUT *
+    (AUTHENTICATED_APP_SHELL_NAVIGATION_RETRIES + 1) +
+  AUTHENTICATED_APP_SHELL_NAVIGATION_RETRY_DELAY_BUDGET +
+  SMOKE_TIMEOUTS.VISIBILITY;
 const AUTHENTICATED_WELCOME_CHAT_SMOKE_BUFFER = 10_000;
 const AUTHENTICATED_WELCOME_CHAT_SMOKE_TIMEOUT =
   AUTHENTICATED_APP_SHELL_NAVIGATION_TIMEOUT *
@@ -100,9 +108,12 @@ test.describe('Signup Funnel Smoke @smoke', () => {
   });
 
   test('authenticated creator shell and welcome chat bootstrap stay healthy under auth bypass', async ({
+    browser,
     page,
   }) => {
-    test.setTimeout(AUTHENTICATED_WELCOME_CHAT_SMOKE_TIMEOUT);
+    test.setTimeout(
+      AUTHENTICATED_WELCOME_CHAT_SMOKE_TIMEOUT + DESKTOP_START_ROUTE_BUDGET
+    );
 
     if (!USE_TEST_AUTH_BYPASS) {
       test.skip(true, 'Run with E2E_USE_TEST_AUTH_BYPASS=1');
@@ -151,5 +162,45 @@ test.describe('Signup Funnel Smoke @smoke', () => {
     expect(bootstrapPayload.route ?? '').toMatch(
       /^\/app\/chat\/.+\?panel=profile&from=onboarding$/
     );
+
+    // The macOS app opens `/app/chat?runtime=electron` with a JovieDesktop
+    // user agent (apps/desktop/src/main.ts); TIM-216.
+    const desktop = await browser.newContext({
+      userAgent: DESKTOP_SHELL_USER_AGENT,
+    });
+    try {
+      const desktopPage = await desktop.newPage();
+      const desktopPageErrors: string[] = [];
+      desktopPage.on('pageerror', error =>
+        desktopPageErrors.push(error.message)
+      );
+      await setTestAuthBypassSession(
+        desktopPage,
+        'creator-ready',
+        'e2e-desktop-start-route-smoke-user'
+      );
+      const desktopResponse = await smokeNavigateWithRetry(
+        desktopPage,
+        '/app/chat?runtime=electron',
+        {
+          timeout: AUTHENTICATED_APP_SHELL_NAVIGATION_TIMEOUT,
+          retries: AUTHENTICATED_APP_SHELL_NAVIGATION_RETRIES,
+        }
+      );
+      expect(desktopResponse?.status() ?? 0).toBeLessThan(500);
+      await expect(chatComposerInputLocator(desktopPage)).toBeVisible({
+        timeout: SMOKE_TIMEOUTS.VISIBILITY,
+      });
+      await expect(
+        desktopPage.locator('body'),
+        'Desktop start route rendered a route error boundary'
+      ).not.toContainText(/something went wrong|app updated|error id:/i);
+      expect(
+        desktopPageErrors,
+        'Desktop start route threw in the page'
+      ).toEqual([]);
+    } finally {
+      await desktop.close();
+    }
   });
 });

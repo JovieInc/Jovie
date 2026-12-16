@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The button has no failure state of its own: it runs the caller's onRefresh (router.refresh in DashboardAnalytics) inside startTransition, and a failed refresh surfaces through that route's error boundary. The detector matched startTransition.",
+    "offline": "No request belongs to the button; an offline refresh fails in the caller's route refresh and its error boundary, not here. LoadingRefreshPending shows the only state the button draws while a refresh is in flight."
+  }
+}

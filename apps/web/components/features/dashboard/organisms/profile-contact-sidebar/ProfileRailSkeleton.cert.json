@@ -1,0 +1,6 @@
+{
+  "waivers": {
+    "empty": "The skeleton draws a fixed avatar, two identity bars, the share row and the Activity section's loading tiles from constants; it holds no data that could be empty. An empty profile is ProfileBentoView's own state once the preview loads.",
+    "offline": "The skeleton paints while the preview data is still absent and never fetches or submits, so connectivity cannot reach it."
+  }
+}
