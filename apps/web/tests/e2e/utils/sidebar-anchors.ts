@@ -82,10 +82,12 @@ export async function readSidebarAnchors(page: Page) {
         'nav [data-navigation-item-id]:not([data-navigation-item-id="chat"])'
       )
     ).map(row => {
+      const id = row.dataset.navigationItemId;
+      if (!id) throw new Error('Sidebar navigation row has no item ID');
       const box = row.getBoundingClientRect();
       const icon = row.querySelector('svg')?.getBoundingClientRect();
       return {
-        id: row.dataset.navigationItemId!,
+        id,
         top: box.top,
         height: box.height,
         iconY: icon ? icon.top + icon.height / 2 : null,
