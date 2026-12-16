@@ -78,27 +78,30 @@ describe('tests/node-environment-files.json', () => {
     expect(redundant).toEqual([]);
   });
 
-  // Keep each file within the normal test timeout, rather than parsing the
-  // whole corpus in one test. Both policies share the same parse and print.
-  it.each(files())(
-    'selects %s without browser references or DOM matchers',
-    entry => {
+  // One test keeps Vitest and the typechecker from materializing thousands of
+  // per-file test templates (it.each expansion) for the node routing manifest.
+  it('selects every listed file without browser references or DOM matchers', () => {
+    const browserViolations: string[] = [];
+    const matcherViolations: string[] = [];
+    for (const entry of files()) {
       const path = resolve(webRoot, entry);
       // Missing entries are reported by the stale-list check above.
-      if (!existsSync(path)) return;
+      if (!existsSync(path)) continue;
       const source = withoutComments(readFileSync(path, 'utf8'));
       const browserReference = source.match(DOM_OR_REACT_REFERENCE);
       const matcherCall = source.match(JEST_DOM_MATCHER_CALL);
-      expect(
-        browserReference
-          ? [`${entry} (references "${browserReference[0]}")`]
-          : []
-      ).toEqual([]);
-      expect(
-        matcherCall ? [`${entry} (calls "${matcherCall[1]}")`] : []
-      ).toEqual([]);
+      if (browserReference) {
+        browserViolations.push(
+          `${entry} (references "${browserReference[0]}")`
+        );
+      }
+      if (matcherCall) {
+        matcherViolations.push(`${entry} (calls "${matcherCall[1]}")`);
+      }
     }
-  );
+    expect(browserViolations).toEqual([]);
+    expect(matcherViolations).toEqual([]);
+  }, 120_000);
 
   it('flags DOM and hook usage but not identifiers that only contain the words', () => {
     for (const domUsage of [
