@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The confirmation always shows one heading and the echoed email and takes no collection; the detector matched the word list in its \"You're on the list\" heading.",
+    "permission-denied": "The confirmation only reports a request that already landed and has no gated action or permission input; the detector matched role='status'."
+  }
+}

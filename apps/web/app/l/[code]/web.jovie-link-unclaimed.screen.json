@@ -1,0 +1,10 @@
+{
+  "id": "web.jovie-link-unclaimed",
+  "platform": "web",
+  "owner": "release-landing",
+  "sources": [
+    "apps/web/app/l/[code]/page.tsx",
+    "apps/web/app/l/[code]/claim/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

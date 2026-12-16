@@ -164,7 +164,6 @@ test('new workflow needs ownership, topology regen, token budget; scripts test n
   );
   const open = items.filter(i => !i.done).map(i => i.item);
   assert.ok(open.some(i => /ownership/.test(i)));
-  assert.ok(open.some(i => /topology/.test(i)));
   assert.ok(open.some(i => /automation registry/.test(i)));
   assert.ok(open.some(i => /github-token-budget/.test(i)));
   assert.ok(open.some(i => /wired into a CI lane/.test(i)));
@@ -173,7 +172,6 @@ test('new workflow needs ownership, topology regen, token budget; scripts test n
 test('companion edits present in the diff clear the checklist', () => {
   const files = [
     file('.github/workflows/new-thing.yml', 'added'),
-    file('.github/workflow-topology.gen.yml'),
     file('canon/ownership.json'),
   ];
   const items = companionChecklist(files, p =>
@@ -320,17 +318,13 @@ test('arguments parse and unknown flags fail', () => {
   assert.ok(GENERATORS.some(g => g.id === 'workflow-topology'));
 });
 
-test('route and policy changes select launch inventory regeneration before guards', () => {
-  const generator = GENERATORS.find(g => g.id === 'artist-launch-inventory');
-  assert.ok(generator);
-  for (const source of [
-    'apps/web/app/api/admin/reference-review/route.ts',
-    'scripts/artist-launch-policy.mjs',
-    'scripts/artist-launch-contract.mjs',
-    'docs/product/generated/artist-launch-inventory.json',
-  ])
-    assert.ok(generator.when.test(source), source);
-  assert.equal(generator.when.test('apps/web/lib/unrelated.ts'), false);
+test('derived contracts are validated, never regenerated into committed files', () => {
+  assert.equal(
+    GENERATORS.some(g => g.id === 'artist-launch-inventory'),
+    false
+  );
+  const topology = GENERATORS.find(g => g.id === 'workflow-topology');
+  assert.equal(topology.write, topology.check);
 });
 
 test('host-only reds are downgraded on macOS but real reds are not', () => {

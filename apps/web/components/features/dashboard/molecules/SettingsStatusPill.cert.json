@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "state and status are two ways to pass one of three save states, plus className; a status record with no flag set renders the reserved invisible idle container, which SettingsStatusPill.test.tsx asserts, so no data can be partially shown."
+  }
+}

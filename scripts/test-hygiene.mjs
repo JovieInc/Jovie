@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/test-quality/test-hygiene-baseline.json","semantic":"shrink-only","id":"test-hygiene","check":"node scripts/test-hygiene.mjs","tighten":"node scripts/test-hygiene.mjs --tighten"}
 // Test-hygiene ratchet: fails when a test file gains a slop pattern that mutation
 // testing can't see (scripts/lib/test-hygiene.mjs lists them, plus the landmine
 // rules in scripts/lib/test-hygiene-landmines.mjs). Existing findings are counted

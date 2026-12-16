@@ -1,0 +1,14 @@
+{
+  "id": "web.auth",
+  "platform": "web",
+  "owner": "browser-input-assurance",
+  "sources": [
+    "apps/web/app/(auth)/",
+    "apps/web/app/@auth/",
+    "apps/web/app/auth-return/",
+    "apps/web/app/desktop-auth/",
+    "apps/web/app/mobile-auth-return/",
+    "apps/web/components/features/auth/"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

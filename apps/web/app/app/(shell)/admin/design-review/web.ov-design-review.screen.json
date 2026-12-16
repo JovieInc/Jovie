@@ -1,0 +1,7 @@
+{
+  "id": "web.ov-design-review",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": ["apps/web/app/app/(shell)/admin/design-review/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

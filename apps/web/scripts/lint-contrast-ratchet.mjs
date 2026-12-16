@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/contrast-ratchet.baseline.json","semantic":"combine-safe"}
 /**
  * Contrast ratchet guard — static source-file lint (JOV-11026/11038).
  *

@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The lockups own no collection: the detector matched the class in `'inline-flex items-center justify-center select-none text-on-media/92'`.",
+    "partial": "Each lockup takes only className (and the image logo a style); there is no optional content that could be missing.",
+    "long-content": "The marks are fixed brand wordmarks (disco:wax, Blanco y Negro, rec play) with no caller-supplied text to lengthen.",
+    "permission-denied": "No gated action: the detector matched `role='img'` on each lockup."
+  }
+}
