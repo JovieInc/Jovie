@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/native-spacing-scale.baseline.json","semantic":"combine-safe"}
 /**
  * Native second-spacing-scale detector (JOV-5865, parent JOV-3570).
  *

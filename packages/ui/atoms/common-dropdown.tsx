@@ -7,6 +7,7 @@ import * as React from 'react';
 
 import {
   CLOSED_MENU_ROOT_CLASS,
+  CONTEXT_MENU_PLACEMENT,
   contextMenuContentClasses,
   contextMenuContentCompactClasses,
   dropdownMenuContentClasses,
@@ -336,6 +337,7 @@ export function CommonDropdown(props: CommonDropdownProps) {
   function renderContextMenuContent() {
     const content = (
       <ContextMenuPrimitive.Content
+        {...CONTEXT_MENU_PLACEMENT}
         collisionPadding={OVERLAY_COLLISION_PADDING}
         data-menu-surface='toolbar'
         data-slot='common-dropdown-content'

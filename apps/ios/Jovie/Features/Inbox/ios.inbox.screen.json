@@ -1,0 +1,7 @@
+{
+  "id": "ios.inbox",
+  "platform": "ios",
+  "owner": "ios-inbox",
+  "sources": ["apps/ios/Jovie/Features/Inbox/"],
+  "viewports": ["compact"]
+}

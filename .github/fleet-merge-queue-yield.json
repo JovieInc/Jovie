@@ -1,0 +1,17 @@
+{
+  "schema": "jovie-fleet-merge-queue-yield/v1",
+  "killSwitchVar": "FLEET_YIELD_TO_MERGE_QUEUE",
+  "note": "When unset or not 'false', non-required workflows below defer all jobs that use ./.github/actions/merge-queue-runner-yield while merge_group runs are queued or in_progress. Merge Queue Green Enroll is excluded (supply-critical). Required PR checks never defer.",
+  "workflows": [
+    "lane-fix-relay.yml",
+    "flake-ledger.yml",
+    "fleet-rules-ready-rerun.yml",
+    "dependabot-pin-sync.yml"
+  ],
+  "excluded": [
+    "merge-queue-green-enroll.yml",
+    "source-validation.yml",
+    "ci.yml",
+    "fork-pr-gate.yml"
+  ]
+}

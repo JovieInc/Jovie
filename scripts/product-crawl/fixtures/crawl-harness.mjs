@@ -97,7 +97,6 @@ const INVENTORY = {
 export async function buildTree(inventory = INVENTORY) {
   const root = await mkdtemp(join(tmpdir(), 'product-crawl-test-'));
   await cp(here, join(root, 'scripts/product-crawl'), { recursive: true });
-  await mkdir(join(root, 'docs/product/generated'), { recursive: true });
   await mkdir(join(root, 'apps/web/scripts'), { recursive: true });
   await mkdir(join(root, 'scripts/lib'), { recursive: true });
   await cp(
@@ -120,9 +119,11 @@ export async function buildTree(inventory = INVENTORY) {
     join(root, 'apps/web/lib/synthetic/crawl-content-fixture.json')
   );
   await mkdir(join(root, 'node_modules/playwright'), { recursive: true });
+  // The crawl derives its inventory from scripts/artist-launch-contract.mjs; the
+  // fixture stands in for that module with a fixed inventory.
   await writeFile(
-    join(root, 'docs/product/generated/artist-launch-inventory.json'),
-    JSON.stringify(inventory)
+    join(root, 'scripts/artist-launch-contract.mjs'),
+    `export function buildManifest() { return ${JSON.stringify(inventory)}; }\n`
   );
   await writeFile(
     join(root, 'synthetic-state.json'),

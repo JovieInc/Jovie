@@ -32,11 +32,15 @@ def iso(epoch: float) -> str:
     return datetime.fromtimestamp(epoch, tz=timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def pr(number, branch, *, idle_days=0.0, age_days=1.0, labels=(), state="BLOCKED", draft=False, queued=False):
-    return {"number": number, "headRefName": branch, "updatedAt": iso(NOW - 60),
-            "lastCommitAt": iso(NOW - idle_days * DAY),
-            "createdAt": iso(NOW - max(age_days, idle_days) * DAY), "labels": [{"name": name} for name in labels],
-            "mergeStateStatus": state, "isDraft": draft, "isInMergeQueue": queued}
+def pr(number, branch, *, idle_days=0.0, age_days=1.0, labels=(), state="BLOCKED", draft=False, queued=False,
+       body=""):
+    row = {"number": number, "headRefName": branch, "updatedAt": iso(NOW - 60),
+           "lastCommitAt": iso(NOW - idle_days * DAY),
+           "createdAt": iso(NOW - max(age_days, idle_days) * DAY), "labels": [{"name": name} for name in labels],
+           "mergeStateStatus": state, "isDraft": draft, "isInMergeQueue": queued}
+    if body:
+        row["body"] = body
+    return row
 
 
 class PolicyFile(unittest.TestCase):

@@ -33,6 +33,8 @@ export const PIN_FILES = [
   'apps/should-i-make/package.json',
   'apps/web/package.json',
   'packages/jovie-cli/package.json',
+  'packages/jovie-cli/README.md',
+  'packages/jovie-cli/claude-plugin/README.md',
   'packages/jovie-cli/npm-aliases/jovie/package.json',
   'packages/jovie-cli/npm-aliases/jovie-cli/package.json',
   'packages/jovie-cli/npm-aliases/jovie-mcp/package.json',
@@ -50,6 +52,7 @@ export const PIN_FILES = [
   'apps/web/tests/unit/ci/node-runtime-contract.test.ts',
   'apps/web/tests/unit/ci/runner-setup-action.test.ts',
   'apps/web/tests/unit/marketing/cli-landing.test.tsx',
+  'apps/web/components/marketing/CliLandingPage.test.tsx',
   'apps/web/lib/music-resolver/parity/runtime.test.ts',
   'apps/web/components/marketing/CliLandingPage.tsx',
   'packages/jovie-cli/scripts/npm-publish-workflow.test.ts',
@@ -63,28 +66,13 @@ export const PIN_FILES = [
   'apps/ovie/README.md',
   'skills/jovie/README.md',
 ];
-// Records that quote a pin file's SHA-256 (whole file, or a scoped rule's body),
-// in the order they must be refreshed: a later record may fingerprint an
-// earlier one.
+// Records that quote a pin file's whole-file SHA-256, in the order they must be
+// refreshed: a later record may fingerprint an earlier one. A doc-review hash of
+// a scoped rule's body is a human review stamp and is never refreshed here.
 const FINGERPRINT_FILES = [
-  'scripts/agent-context/rule-scopes.json',
   'docs/doc-freshness-registry.json',
   'docs/REPOSITORY_SOURCES.md',
 ];
-const RULE_BODY = /^---\npaths: .+\n---\n\n([\s\S]*)$/;
-
-// Scoped-rule bodies are fingerprinted only by rule-scopes.json; a doc-review
-// hash elsewhere is a human review stamp and is never refreshed here.
-const RULE_BODY_RECORD = 'scripts/agent-context/rule-scopes.json';
-
-function recordHashes(hashes, before, after) {
-  hashes.file.set(sha256(before), sha256(after));
-  const [ruleBefore, ruleAfter] = [before, after].map(t => RULE_BODY.exec(t));
-  if (ruleBefore && ruleAfter)
-    hashes.ruleBody.set(sha256(ruleBefore[1]), sha256(ruleAfter[1]));
-}
-const DOCKER_IMAGE = /node:(\d+\.\d+\.\d+)-bookworm@sha256:[0-9a-f]{64}/g;
-
 const sha256 = text => createHash('sha256').update(text).digest('hex');
 const parse = version => {
   const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version.trim());
@@ -135,42 +123,11 @@ async function nodeTarballSha(version) {
   return line.split(/\s+/)[0];
 }
 
-async function dockerAmd64Digest(version) {
-  const { token } = /** @type {{ token: string }} */ (
-    await (
-      await fetchText(
-        'https://auth.docker.io/token?service=registry.docker.io&scope=repository:library/node:pull'
-      )
-    ).json()
-  );
-  /** @type {{ manifests?: { digest: string, platform?: { os?: string, architecture?: string } }[] }} */
-  const index = await (
-    await fetchText(
-      `https://registry-1.docker.io/v2/library/node/manifests/${version}-bookworm`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept:
-            'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json',
-        },
-      }
-    )
-  ).json();
-  const amd64 = index.manifests?.find(
-    entry =>
-      entry.platform?.os === 'linux' && entry.platform?.architecture === 'amd64'
-  );
-  if (!amd64)
-    throw new Error(`node:${version}-bookworm has no linux/amd64 image`);
-  return amd64.digest;
-}
-
 /**
  * @typedef {{ version: string }} Release
  * @typedef {{
  *   index?: () => Promise<Release[]>,
  *   tarballSha?: (version: string) => Promise<string>,
- *   dockerDigest?: (version: string) => Promise<string>,
  * }} Lookups
  * @param {{ root?: string, to?: string, latest?: boolean, lookups?: Lookups }} options
  */
@@ -195,26 +152,22 @@ export async function bump({ root = defaultRoot, to, latest, lookups = {} }) {
   if (!newer(target, from)) return { from, to: from, changed: [] };
 
   const tarballSha = await (lookups.tarballSha ?? nodeTarballSha)(target);
-  const dockerDigest = await (lookups.dockerDigest ?? dockerAmd64Digest)(
-    target
-  );
+  if (!/^[0-9a-f]{64}$/.test(tarballSha))
+    throw new Error(`invalid linux-x64 tarball checksum for ${target}`);
   const files = PIN_FILES.filter(file => existsSync(resolve(root, file)));
   const oldTarballSha = /^ARG NODE_LINUX_X64_SHA256=([0-9a-f]{64})$/m.exec(
     readFileSync(resolve(root, '.github/runner-image/Dockerfile'), 'utf8')
   )?.[1];
-  const hashes = { file: new Map(), ruleBody: new Map() };
+  const hashes = new Map();
   const changed = [];
   for (const file of files) {
     const path = resolve(root, file);
     const before = readFileSync(path, 'utf8');
     let after = replaceVersion(before, from, target);
     if (oldTarballSha) after = after.replaceAll(oldTarballSha, tarballSha);
-    after = after.replace(DOCKER_IMAGE, (match, version) =>
-      version === target ? `node:${target}-bookworm@${dockerDigest}` : match
-    );
     if (after === before) continue;
     writeFileSync(path, after);
-    recordHashes(hashes, before, after);
+    hashes.set(sha256(before), sha256(after));
     changed.push(file);
   }
   // Fingerprint records (docs/REPOSITORY_SOURCES.md and the like) quote the
@@ -225,11 +178,10 @@ export async function bump({ root = defaultRoot, to, latest, lookups = {} }) {
     const path = resolve(root, file);
     const before = readFileSync(path, 'utf8');
     let after = before;
-    const map = file === RULE_BODY_RECORD ? hashes.ruleBody : hashes.file;
-    for (const [old, next] of map) after = after.replaceAll(old, next);
+    for (const [old, next] of hashes) after = after.replaceAll(old, next);
     if (after !== before) {
       writeFileSync(path, after);
-      recordHashes(hashes, before, after);
+      hashes.set(sha256(before), sha256(after));
       if (!changed.includes(file)) changed.push(file);
     }
   }

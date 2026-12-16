@@ -61,26 +61,38 @@ jobs:
           # scope, so that token adds no least privilege over the deploy token this
           # repo already holds: use the dedicated one when it exists, otherwise
           # VERCEL_TOKEN. This step never passes --apply.
+          # A guard that cannot read usage is a DIFFERENT event from a spend
+          # threshold breach: it must not reuse the breach's remediation
+          # fingerprint, Slack wording or alert flag, and it must not stop the
+          # job before the rest of the evidence is collected. TIM-284: seven
+          # consecutive hourly reds on `vercel usage` read as background noise
+          # while spend climbed from ~$17 to ~$25 a day. Store the outage,
+          # annotate it, keep going, and let the last step fail the run with a
+          # title that names the event.
           fail_spend() {
             local message="$1"
-            jq -n --arg message "$message" '{schema:"jovie.spend-guard/v1",readStatus:"unavailable",spentUsd:null,alert:true,message:$message}' > spend-report.json
+            jq -n --arg message "$message" '{schema:"jovie.spend-guard/v1",readStatus:"unavailable",spentUsd:null,alert:false,guardStatus:"unavailable",message:$message}' > spend-report.json
             {
-              echo "remediation_required=true"
-              echo "remediation_detail=$message"
+              echo "guard_status=unavailable"
+              echo "guard_detail=$message"
               echo "read_status=unavailable"
-              echo "alert=true"
+              echo "alert=false"
+              echo "remediation_required="
+              echo "remediation_detail="
               echo "message=$message"
             } >> "$GITHUB_OUTPUT"
-            echo "::error::$message"
-            exit 1
+            echo "::error title=Spend guard is blind::$message"
+            exit 0
           }
-          test -n "$VERCEL_TOKEN" || fail_spend "No Vercel token (VERCEL_READONLY_TOKEN or VERCEL_TOKEN) is available; spend protection is blind. Usage and forecast are unknown."
-          node scripts/spend-guard.mjs > spend-report.json || fail_spend "Vercel billing read or evaluation failed; spend protection is blind. Usage and forecast are unknown."
-          jq -e '(.alert | type == "boolean") and (.message | type == "string" and length > 0)' spend-report.json >/dev/null || fail_spend "Vercel spend report is malformed; spend protection is blind. Usage and forecast are unknown."
+          test -n "$VERCEL_TOKEN" || fail_spend "No Vercel token (VERCEL_READONLY_TOKEN or VERCEL_TOKEN) is available; spend protection is blind. No threshold was evaluated."
+          node scripts/spend-guard.mjs > spend-report.json || fail_spend "Vercel billing read or evaluation failed; spend protection is blind. No threshold was evaluated."
+          jq -e '(.alert | type == "boolean") and (.message | type == "string" and length > 0)' spend-report.json >/dev/null || fail_spend "Vercel spend report is malformed; spend protection is blind. No threshold was evaluated."
           drift="$(jq -r '.budgetDrift // empty' spend-report.json)"
           alert="$(jq -r .alert spend-report.json)"
           message="$(jq -r .message spend-report.json)"
           {
+            echo "guard_status=ok"
+            echo "guard_detail="
             echo "read_status=success"
             if [ -n "$drift" ]; then
               echo "remediation_required=true"
@@ -128,6 +140,63 @@ jobs:
             -d "$(jq -n --arg m "$MESSAGE" '{text: ("Spend guard: " + $m)}')" --output "$response"
           test "$(cat "$response")" = ok || { echo "::error::Slack did not accept the spend alert."; exit 1; }
           echo "delivery_status=accepted" >> "$GITHUB_OUTPUT"
+
+      - name: Notify Slack that spend protection is blind
+        id: notify_blind
+        if: ${{ !cancelled() && steps.spend.outputs.guard_status == 'unavailable' }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          MESSAGE: ${{ steps.spend.outputs.guard_detail }}
+        run: |
+          set -euo pipefail
+          echo "delivery_status=failed" >> "$GITHUB_OUTPUT"
+          test -n "$SLACK_WEBHOOK_URL" || { echo "::error::Slack webhook unavailable; the guard outage was not delivered."; exit 1; }
+          response="$(mktemp)"
+          trap 'rm -f "$response"' EXIT
+          curl --fail --silent --show-error --max-time 20 -X POST "$SLACK_WEBHOOK_URL" -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg m "$MESSAGE" '{text: ("Spend guard UNAVAILABLE (not a spend breach; owner Summer): " + $m)}')" --output "$response"
+          test "$(cat "$response")" = ok || { echo "::error::Slack did not accept the guard-outage alert."; exit 1; }
+          echo "delivery_status=accepted" >> "$GITHUB_OUTPUT"
+
+      - name: File the guard's own failure
+        if: ${{ !cancelled() && steps.spend.outputs.guard_status == 'unavailable' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          REMEDIATION_MODE: monitor
+          # A separate fingerprint from `vercel-spend-guard`, so a broken guard
+          # and a breached budget are two issues, not one red shared between
+          # them. This issue is the wake for the guard's stated owner.
+          REMEDIATION_FINGERPRINT: vercel-spend-guard-unavailable
+          REMEDIATION_SOURCE: spend-guard.yml
+          REMEDIATION_CONCLUSION: failure
+          REMEDIATION_DETAIL: >-
+            owner: Summer (spend protection). The spend guard could not read
+            Vercel, so no spend threshold was evaluated in this run and a real
+            breach in this window is unobserved. Cause: ${{ steps.spend.outputs.guard_detail }}
+          REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REMEDIATION_FAIL_OPEN: '1'
+        run: node scripts/remediation-signal-intake.mjs
+
+      - name: Fail the run when the guard itself is blind
+        if: ${{ !cancelled() && steps.spend.outputs.guard_status == 'unavailable' }}
+        env:
+          GUARD_DETAIL: ${{ steps.spend.outputs.guard_detail }}
+          DELIVERY_STATUS: ${{ steps.notify_blind.outputs.delivery_status || 'not-requested' }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Spend protection evidence"
+            echo "Event: GUARD UNAVAILABLE, not a spend breach."
+            echo "Owner: Summer (spend protection), woken by the filed issue."
+            echo "Provider read/evaluation: unavailable"
+            echo "Thresholds evaluated: none"
+            echo "Slack transport: $DELIVERY_STATUS (acceptance is not founder acknowledgement)"
+            echo "Cause: $GUARD_DETAIL"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Spend guard unavailable::$GUARD_DETAIL"
+          exit 1
 
       - name: File or resolve spend remediation
         if: ${{ !cancelled() && steps.spend.outputs.remediation_required != '' }}

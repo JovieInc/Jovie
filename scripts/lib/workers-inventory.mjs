@@ -14,7 +14,7 @@ export const DEPLOYED_PATH = 'canon/deployed-workers.json';
 
 const NAME_RE = /^\s*"?name"?\s*[=:]\s*["']([^"']+)["']/m;
 
-/** Worker names declared by committed wrangler configs under workers/ and apps/. */
+/** Worker names declared by committed wrangler configs under workers/, apps/ and scripts/hostops/. */
 export function repoWorkerNames(root) {
   const names = new Set();
   const visit = (dir, depth) => {
@@ -31,6 +31,7 @@ export function repoWorkerNames(root) {
   };
   visit('workers', 3);
   visit('apps', 3);
+  visit('scripts/hostops', 1);
   return names;
 }
 

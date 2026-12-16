@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/ui-feel-interface-rules.baseline.json","semantic":"combine-safe"}
+// @queue-drift-baseline {"baseline":"apps/web/ui-feel-ratchet.baseline.json","semantic":"combine-safe"}
 /**
  * UI-feel ratchet guard (JOV-8197, epic JOV-3371).
  *
@@ -21,8 +23,7 @@
  *   node scripts/lint-ui-feel.mjs --list     # print file:line locations
  *   node scripts/lint-ui-feel.mjs --update   # lower the baseline
  *
- * Exit 0 = no count exceeds the baseline (shrink prints a notice). Exit 1 =
- * regression beyond the baseline.
+ * Exit 0 = no count exceeds the baseline (shrink prints a notice). Exit 1 = regression beyond the baseline.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -30,6 +31,7 @@ import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isCanonicalFooterSeam } from './audit-marketing-css.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(__dirname, '..');
@@ -176,7 +178,10 @@ async function collectStylesheetViolations(patterns, cwd) {
         file: file.replaceAll('\\', '/'),
         line: declaration.source.start.line,
       };
-      if (hasInvalidGradient(declaration.value)) {
+      if (
+        hasInvalidGradient(declaration.value) &&
+        !isCanonicalFooterSeam(location.file, declaration)
+      ) {
         violations.push({ ...location, messageId: 'nonAccentGradient' });
       }
       if (

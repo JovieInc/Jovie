@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "Detector false positive: the sidebar step list has { id: 'upgrade', label: 'Plan' }; the handle step has no plan or permission gate."
+  }
+}

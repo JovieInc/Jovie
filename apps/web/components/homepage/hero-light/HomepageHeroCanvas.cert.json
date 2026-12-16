@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The headline is a required string split into sentence beats, so there is always at least one beat; there is no collection that can be empty. The detector matched beats.map.",
+    "permission-denied": "A public marketing hero with an anonymous claim form; nothing is gated by account or role. The detector matched the phrase 'locked headline' in a doc comment."
+  }
+}

@@ -68,14 +68,16 @@ export function MenuView({
   ).map(entry => PROFILE_VIEW_REGISTRY[entry.key]);
 
   return (
-    <div className='flex flex-col gap-0.5' role='menu'>
+    <fieldset
+      className='flex min-w-0 flex-col gap-0.5'
+      aria-label='Profile Actions'
+    >
       {visibleEntries.map(entry => {
         const Icon = entry.icon;
         return (
           <PlainButton
             key={entry.key}
             type='button'
-            role='menuitem'
             className={PROFILE_DRAWER_MENU_ITEM_CLASS}
             onClick={() => onNavigate(entry.key)}
           >
@@ -87,7 +89,6 @@ export function MenuView({
       {onOpenReleaseCredits ? (
         <PlainButton
           type='button'
-          role='menuitem'
           className={PROFILE_DRAWER_MENU_ITEM_CLASS}
           onClick={onOpenReleaseCredits}
         >
@@ -95,6 +96,6 @@ export function MenuView({
           Release credits
         </PlainButton>
       ) : null}
-    </div>
+    </fieldset>
   );
 }

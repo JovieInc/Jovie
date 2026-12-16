@@ -1,0 +1,10 @@
+{
+  "id": "web.insights",
+  "platform": "web",
+  "owner": "insights",
+  "sources": [
+    "apps/web/app/app/(shell)/insights/page.tsx",
+    "apps/web/app/app/(shell)/insights/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

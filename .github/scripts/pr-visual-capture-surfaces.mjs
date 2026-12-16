@@ -1,4 +1,8 @@
 import {
+  ACCOUNT_CAPTURE_FILES,
+  ACCOUNT_CAPTURE_ROUTE,
+} from './pr-visual-account-capture-files.mjs';
+import {
   APP_FIXTURE_SHARED_FILES,
   CHAT_TOOL_RESULT_CAPTURE_FILES,
   HOME_SURVEY_CAPTURE_FILES,
@@ -21,6 +25,7 @@ import {
   FACE_APPROVALS_CAPTURE_ROUTE,
 } from './pr-visual-face-approvals.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
+import { marketingLandingCaptureRoute } from './pr-visual-marketing-landing-capture.mjs';
 import {
   NATIVE_UI_FILE,
   nativeVisualSurfacesForFile,
@@ -37,9 +42,11 @@ import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
+  LIBRARY_WORK_SHARE_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
 import {
+  DEMO_EARNINGS_CAPTURE_FILES,
   DEMO_RELEASES_CAPTURE_FILES,
   RELEASE_TABLE_CAPTURE_FILES,
   WORK_IA_NAV_CAPTURE_FILES,
@@ -68,15 +75,13 @@ const VALUES_CAPTURE_FILES = new Set([
 const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
 const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
-const BOOK_FILE =
-  /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 export const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CHAT_TOOL_RESULT_CAPTURE_ROUTE =
   '/renders/surfaces/chat-tool-result';
+export { ACCOUNT_CAPTURE_ROUTE } from './pr-visual-account-capture-files.mjs';
 export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 export { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
-export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const TASKS_CAPTURE_ROUTE = '/app/tasks';
 export const DASHBOARDS_CAPTURE_ROUTE = '/app/dashboards';
 export const RECORDING_TASK_CAPTURE_ROUTE =
@@ -113,6 +118,9 @@ const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
+// Co-located certification declarations are data for the DS gates; the
+// component beside them carries the pixels.
+const CERTIFICATION_DATA_FILE = /^apps\/web\/.*\.(?:cert|screen)\.json$/;
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/web\/(?:app|components|features|lib)\/.*\.test-helpers\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
@@ -120,17 +128,6 @@ const DASHBOARDS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboards/page.tsx',
   'apps/web/components/features/views/DashboardsTable.stories.tsx',
   'apps/web/components/features/views/DashboardsTable.tsx',
-]);
-const ACCOUNT_CAPTURE_FILES = new Set([
-  'apps/web/app/api/auth/[...all]/route.ts',
-  'apps/web/app/app/(shell)/settings/account/page.tsx',
-  'apps/web/components/features/dashboard/organisms/SettingsSection.tsx',
-  'apps/web/components/features/dashboard/organisms/account-settings/AccountSettingsSection.tsx',
-  'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.stories.tsx',
-  'apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.tsx',
-  'apps/web/lib/auth/api-key-policy.ts',
-  'apps/web/lib/auth/client.ts',
-  'apps/web/lib/screen-cert/account-read-fixture.server.ts',
 ]);
 const TASKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
@@ -233,9 +230,9 @@ const EXACT_CAPTURE_ROUTES = [
     new Set([`${PRODUCT_SHOTS}.ts`, `${PRODUCT_SHOTS}.manifest.json`]),
     '/artist-profiles',
   ],
+  [DEMO_EARNINGS_CAPTURE_FILES, '/demo/showcase/earnings'],
   [
-    // The demo Work list renders in the releases showcase surface (the same
-    // shell the hero capture route uses; /dev/hero-shell is development-only).
+    // The releases showcase serves the same shell as the development-only hero.
     DEMO_RELEASES_CAPTURE_FILES,
     DEMO_RELEASES_CAPTURE_ROUTE,
   ],
@@ -323,6 +320,12 @@ const EXACT_CAPTURE_ROUTES = [
     EXTERNAL_TASK_CAPTURE_ROUTE,
   ],
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
+  [
+    // The Share menu capture branches off the Work page capture, so a change to
+    // it shows both the closed page and the open menu.
+    new Set(['.github/scripts/pr-visual-capture-library-share.mjs']),
+    [LIBRARY_WORK_CAPTURE_ROUTE, LIBRARY_WORK_SHARE_CAPTURE_ROUTE],
+  ],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
@@ -335,6 +338,7 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
   const changed = files.filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
+      !CERTIFICATION_DATA_FILE.test(file) &&
       !NON_RENDERING_FILES.has(file) &&
       (UI_FILE.test(file) ||
         EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
@@ -406,14 +410,6 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
     }
     if (TASKS_CAPTURE_FILES.has(file)) {
       routes.add(TASKS_CAPTURE_ROUTE);
-      // Product B/C change this shared fixture together with their real UI.
-      if (
-        file ===
-        'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts'
-      ) {
-        routes.add(RECORDING_TASK_CAPTURE_ROUTE);
-        routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
-      }
       continue;
     }
     if (routeSharedViewCapture(file, routes)) continue;
@@ -454,7 +450,8 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
     } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
     else if (DASHBOARD_NAV_FILES.has(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (BOOK_FILE.test(file)) routes.add('/demo/book-landing');
+    else if (marketingLandingCaptureRoute(file))
+      routes.add(marketingLandingCaptureRoute(file));
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
     else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))

@@ -1,0 +1,7 @@
+{
+  "id": "web.ov-lists",
+  "platform": "web",
+  "owner": "ovie-lists",
+  "sources": ["apps/web/app/app/(shell)/admin/lists/"],
+  "viewports": ["desktop", "mobile"]
+}
