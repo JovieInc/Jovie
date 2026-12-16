@@ -392,9 +392,6 @@
       "gh-shell": 1,
       "provider-host": 2
     },
-    "scripts/doc-gardening-agent.mjs": {
-      "gh-subprocess": 2
-    },
     "scripts/docs-deploy-intake.mjs": {
       "provider-host": 4
     },

@@ -24,7 +24,6 @@ GENERATED_RESOLVERS = {
     **dict.fromkeys((f"docs/metrics/{name}-latest.json" for name in (
         "blog-publish-latency", "review-escapes", "shipping-slo", "stage-timings")),
         SHIPPING_SNAPSHOT_COMMAND),
-    "docs/REPOSITORY_SOURCES.md": ("python3", "scripts/repository_docs.py", "--write"),
     "canon/SOURCES_OF_TRUTH.md": ("node", "scripts/sources-of-truth.mjs", "--write"),
     "pnpm-lock.yaml": ("pnpm", "install", "--lockfile-only", "--ignore-scripts"),
 }
