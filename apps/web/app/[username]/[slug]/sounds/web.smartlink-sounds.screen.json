@@ -1,0 +1,7 @@
+{
+  "id": "web.smartlink-sounds",
+  "platform": "web",
+  "owner": "release-landing",
+  "sources": ["apps/web/app/[username]/[slug]/sounds/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "It holds no data: it is one 16 px mark and a fixed two-word note.",
+    "long-content": "The only text is the fixed 'Still loading' note, so no content can run long.",
+    "offline": "It fetches nothing; it is the placeholder a caller shows while its own load runs, and a lost connection leaves it as the same still O.",
+    "rtl-overflow": "The row is a flex item with logical gaps and the O is symmetric, so direction changes nothing it draws."
+  }
+}

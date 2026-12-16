@@ -36,8 +36,9 @@ def regenerate_lockfiles(
                     continue
                 metadata, path = entry.split("\t", 1)
                 name = Path(path).name
+                # Each pnpm project (root or a nested lockfile's) keeps its patches/ beside it.
                 if (name not in {"package.json", "pnpm-workspace.yaml"}
-                        and not (path.startswith("patches/") and path.endswith(".patch"))):
+                        and not ("/patches/" in f"/{path}" and path.endswith(".patch"))):
                     continue
                 mode, kind, sha = metadata.split()
                 if kind != "blob" or mode not in {"100644", "100755"}:

@@ -1,4 +1,10 @@
 import { expect, test } from '@playwright/test';
+import {
+  configureShellNavigation,
+  waitForShellStory,
+} from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ colorScheme: 'dark' });
 
@@ -20,6 +26,7 @@ for (const story of ['dashboard', 'admin-operator']) {
       await page.goto(
         `/iframe.html?id=organisms-unifiedsidebar--${story}&viewMode=story`
       );
+      await waitForShellStory(page);
       await expect(page.locator('html')).toHaveClass(/\bdark\b/);
       const home = page.getByRole('link', { name: 'Home', exact: true });
       await expect(home).toBeVisible();
@@ -33,7 +40,6 @@ for (const story of ['dashboard', 'admin-operator']) {
           page.getByRole('list', { name: 'Lists', exact: true })
         ).toBeVisible();
       }
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const geometry = await page.evaluate(() => {
         const rail = document.querySelector('[data-pen-sidebar]');
         const nav = rail?.querySelector('[data-testid="ov-shell-nav"]');

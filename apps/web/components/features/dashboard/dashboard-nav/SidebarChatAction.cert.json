@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Its own label is the fixed word Chat; the recent-chats list is a caller-owned node, so long titles belong to that list's stories, not this row.",
+    "offline": "The row never fetches: Chat is a plain link to /app/chat and the recent-chats list arrives as a prop, so an offline navigation fails in the router, outside this row.",
+    "rtl-overflow": "The row is an icon plus the fixed word Chat with no caller text, so nothing in it can overflow in a right-to-left document."
+  }
+}

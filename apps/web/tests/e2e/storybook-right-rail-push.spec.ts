@@ -1,4 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
+
+configureShellNavigation('no-preference');
 
 /**
  * Founder call (2026-11-08): the open or pinned desktop right rail pushes the
@@ -42,73 +48,49 @@ interface Frame {
   readonly pageOverflowX: number;
 }
 
-/** Samples route/rail geometry every frame until the drawer settles. */
-async function sampleUntilSettled(page: Page, settled: 'open' | 'closed') {
-  return page.evaluate(
-    ({ drawerSelector, settled }) =>
-      new Promise<Frame[]>(resolve => {
-        const frames: Frame[] = [];
-        const started = performance.now();
-        const tick = () => {
-          const route = document.querySelector('main')!;
-          const drawer = document.querySelector<HTMLElement>(drawerSelector)!;
-          const rail = drawer.getBoundingClientRect();
-          const phase = drawer.getAttribute('data-rail-phase');
-          frames.push({
-            phase,
-            routeRight: route.getBoundingClientRect().right,
-            railLeft: rail.left,
-            railWidth: rail.width,
-            railTop: rail.top,
-            railHeight: rail.height,
-            pageOverflowX:
-              document.documentElement.scrollWidth - window.innerWidth,
-          });
-          if (
-            (phase === settled && frames.length > 2) ||
-            performance.now() - started > 3000
-          ) {
-            resolve(frames);
-            return;
-          }
-          requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }),
-    { drawerSelector: DRAWER, settled }
+async function sampleUntilSettled(
+  page: Page,
+  settled: 'open' | 'closed',
+  activate: () => Promise<void>
+) {
+  const sampler = await page.evaluateHandle(drawerSelector => {
+    const frames: Frame[] = [];
+    let id = 0;
+    const sample = () => {
+      const drawer = document.querySelector<HTMLElement>(drawerSelector);
+      if (!drawer) return;
+      const rail = drawer.getBoundingClientRect();
+      frames.push({
+        phase: drawer.getAttribute('data-rail-phase'),
+        routeRight: document.querySelector('main')!.getBoundingClientRect()
+          .right,
+        railLeft: rail.left,
+        railWidth: rail.width,
+        railTop: rail.top,
+        railHeight: rail.height,
+        pageOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+      });
+    };
+    const tick = () => {
+      sample();
+      id = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => {
+      cancelAnimationFrame(id);
+      sample();
+      return frames;
+    };
+  }, DRAWER);
+  await activate();
+  await expect(page.locator(DRAWER)).toHaveAttribute(
+    'data-rail-phase',
+    settled
   );
-}
-
-/** Samples the drawer every frame for a fixed window that outlasts the
- * cinematic rail motion, so the last frame is the settled geometry even when
- * the phase reports `open` before the allocation finishes. */
-async function sampleFor(page: Page, milliseconds: number) {
-  return page.evaluate(
-    ({ drawerSelector, milliseconds }) =>
-      new Promise<Frame[]>(resolve => {
-        const frames: Frame[] = [];
-        const started = performance.now();
-        const tick = () => {
-          const drawer = document.querySelector<HTMLElement>(drawerSelector)!;
-          const rail = drawer.getBoundingClientRect();
-          frames.push({
-            phase: drawer.getAttribute('data-rail-phase'),
-            routeRight: document.querySelector('main')!.getBoundingClientRect()
-              .right,
-            railLeft: rail.left,
-            railWidth: rail.width,
-            railTop: rail.top,
-            railHeight: rail.height,
-            pageOverflowX:
-              document.documentElement.scrollWidth - window.innerWidth,
-          });
-          if (performance.now() - started > milliseconds) resolve(frames);
-          else requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }),
-    { drawerSelector: DRAWER, milliseconds }
-  );
+  await waitForShellLayout(page);
+  const frames = await sampler.evaluate(stop => stop());
+  await sampler.dispose();
+  return frames;
 }
 
 function expectNoOverlap(frames: readonly Frame[], step: string) {
@@ -162,8 +144,9 @@ for (const width of [1440, 1126, 1024]) {
       const route = page.locator('main');
       const closedRoute = (await route.boundingBox())!;
 
-      await toggle.click();
-      const opening = await sampleUntilSettled(page, 'open');
+      const opening = await sampleUntilSettled(page, 'open', () =>
+        toggle.click()
+      );
       expect(opening.at(-1)?.phase).toBe('open');
       expectNoOverlap(opening, 'opening');
       expectOneAxis(opening, 'opening');
@@ -193,8 +176,9 @@ for (const width of [1440, 1126, 1024]) {
       );
       expect(openRoute!.width).toBeLessThan(closedRoute.width);
 
-      await toggle.click();
-      const closing = await sampleUntilSettled(page, 'closed');
+      const closing = await sampleUntilSettled(page, 'closed', () =>
+        toggle.click()
+      );
       expect(closing.at(-1)?.phase).toBe('closed');
       expectNoOverlap(closing, 'closing');
       await expect
@@ -216,9 +200,9 @@ test('hover preview floats without moving the route, and pinning it pushes', asy
   const drawer = page.locator(DRAWER);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const previewing = sampleFor(page, 900);
-  await toggle.hover();
-  const previewFrames = await previewing;
+  const previewFrames = await sampleUntilSettled(page, 'open', () =>
+    toggle.hover()
+  );
   await expect(drawer).toHaveAttribute('data-rail-presentation', 'overlay');
   await expect(drawer).toHaveAttribute('data-rail-phase', 'open');
   // The preview slides in from the edge; it never drops into its inset.

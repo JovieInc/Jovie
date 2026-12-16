@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The list renders already-loaded member data; copy and QR failures surface only as toasts (tested), with no in-component error UI to show."
+  }
+}

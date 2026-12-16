@@ -1,3 +1,4 @@
+# @queue-drift-baseline {"baseline":"scripts/company-guards/model-pin-baseline.json","semantic":"shrink-only","id":"model-pin","check":"company-guards workflow: node .company-ci/guards/plugins/model-pin.mjs (JovieInc/ci canon/MODELS.md; per-file counts can only fall, so two green PRs combine safely)"}
 # Shared company guard suite from JovieInc/ci (canon/COMPANY.md).
 # Pin is bumped by a bot PR; a pin more than 72h behind the newest canon/guard
 # commit fails this check. The bot rewrites these two lines only:
@@ -83,7 +84,15 @@ jobs:
       - name: Size budgets never rise
         if: env.SIZE_BASE_SHA != ''
         run: node scripts/company-guards/size-ratchet.mjs --no-raise "$SIZE_BASE_SHA"
-      # github-token-budget: 3 calls/run - pin drift lists commits on canon, guards, and this workflow
+      # Two PRs can each stay under the ceiling and still merge over it: main
+      # was at 497 lines when a 488 -> 492 branch landed, so the queue tree
+      # carried 501. The pinned guard is diff-scoped against the base per file
+      # and cannot see the combination, so the repo-owned mirror checks the
+      # merged tree (base + head) here instead of after the next push to main.
+      - name: Combined tree size budgets
+        if: env.SIZE_BASE_SHA != ''
+        run: node scripts/company-guards/size.mjs --base-ref "$SIZE_BASE_SHA" --combined-only
+      # github-token-budget: 6 calls/run - pin drift history, bump PR health, optional ci dispatch
       - name: Run guards
         id: guards
         env:
@@ -110,8 +119,10 @@ jobs:
 
           echo "drift_status=$drift_status" >> "$GITHUB_OUTPUT"
           exit "$guards_status"
-      # The merge queue treats guard regressions and drift failures differently.
+      # Pin age warns; bump dispatch runs from JovieInc/ci (pin-bump + pin-drift-alert). Fail only on stale red bump bots.
       - name: Pin drift
         env:
           DRIFT_STATUS: ${{ steps.guards.outputs.drift_status }}
-        run: exit "${DRIFT_STATUS:?missing pin drift result}"
+          CI_PIN: ${{ steps.pin.outputs.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/company-guards/pin-drift-gate.mjs
