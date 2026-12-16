@@ -36,7 +36,11 @@ const workflow = readFileSync(
 const receiptStepName = 'Fetch sealed product-lane release receipt';
 
 function extractReceiptFetch(source) {
-  const steps = yamlLoad(source)?.jobs?.['authorize-staging']?.steps;
+  const parsed =
+    /** @type {{jobs?: {'authorize-staging'?: {steps?: unknown}}} | null | undefined} */ (
+      yamlLoad(source)
+    );
+  const steps = parsed?.jobs?.['authorize-staging']?.steps;
   const matches = Array.isArray(steps)
     ? steps.filter(step => step?.name === receiptStepName)
     : [];
