@@ -79,7 +79,7 @@ from fix_red_diff_edits import (  # noqa: F401
     balance_added_headings, balance_heading_line, snap_added_conservative_spacing, strip_added_legacy_cache_exports,
 )
 from fix_red_conflict_resolvers import (  # noqa: F401
-    resolve_additive_certificate_waivers, resolve_additive_node_test_file,
+    resolve_cert_declaration, resolve_additive_node_test_file,
     resolve_additive_node_tests_text, resolve_additive_statement_file,
 )
 from fix_red_pytest_count import resolve_pytest_count_file  # noqa: F401
@@ -242,13 +242,16 @@ def resolve_additive_list_conflict(worktree: Path, branch: str, log, *, sh, merg
                         return False
                     resolved[path] = text
                     continue
-                text = stage_choice(worktree, path, sh) if stage_choice else merge_entries(target.read_text())
+                if stage_choice:
+                    text = stage_choice(worktree, path, sh)
+                else:  # A cert declaration is JSON: a line union could revive a dropped gate.
+                    text = resolve_cert_declaration(worktree, path, sh)
+                    if text is None and not path.endswith(".cert.json"):
+                        text = merge_entries(target.read_text())
                 if text is None and not stage_choice:
                     text = resolve_additive_node_test_file(worktree, path, sh)
                 if text is None and not stage_choice:
                     text = resolve_additive_statement_file(worktree, path, sh)
-                if text is None and not stage_choice:
-                    text = resolve_additive_certificate_waivers(worktree, path, sh)
                 if text is None and not stage_choice:
                     text = resolve_subtractive_screen_debt(worktree, path, sh)
                 if text is None and not stage_choice:
