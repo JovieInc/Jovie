@@ -118,11 +118,17 @@ test('pinned fallback serves an untouched old head, never resurrects a deleted h
   const helper = join(fixture, relative);
   writeFileSync(helper, "console.log('1 1536');");
   const pinned = commit('pin policy');
-  const command = load(
-    readFileSync('.github/workflows/source-validation.yml', 'utf8')
-  ).jobs.unit.steps.find(
+  const workflow =
+    /** @type {{jobs: {unit: {steps: Array<{name?: string, run?: string}>}}}} */ (
+      load(readFileSync('.github/workflows/source-validation.yml', 'utf8'))
+    );
+  const command = workflow.jobs.unit.steps.find(
     step => step.name === 'Run web unit tests related to the exact PR diff'
-  ).run;
+  )?.run;
+  assert.ok(
+    typeof command === 'string',
+    'exact source unit step must be executable'
+  );
   const shell =
     command.split('pnpm --filter')[0] + 'printf "%s:%s\\n" "$workers" "$heap"';
   const run = (cwd, pin) =>
