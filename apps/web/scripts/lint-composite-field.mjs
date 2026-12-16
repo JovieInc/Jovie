@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/composite-field.baseline.json","semantic":"combine-safe"}
 /**
  * Composite-field focus guard.
  *

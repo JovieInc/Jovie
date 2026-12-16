@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The toolbar has no error prop or error view; the detector matched `onSubmit={onSubmitCreate}`. A failed create is shown by TasksPageClient, which owns the request.",
+    "offline": "The toolbar sends no request of its own; the detector matched `onSubmit={onSubmitCreate}`. TasksPageClient owns the create call and its offline handling."
+  }
+}

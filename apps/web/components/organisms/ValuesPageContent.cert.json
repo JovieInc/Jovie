@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Fixed VALUES_COPY copy, no data source, no empty state; detector matched `.map(`/\"items\".",
+    "long-content": "Fixed reviewed copy, no caller content to overflow; detector matched \"text\"/\"title\"."
+  }
+}

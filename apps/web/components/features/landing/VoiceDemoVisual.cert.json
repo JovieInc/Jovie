@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Self-contained local demo with fixed copy; it takes no data, so there is no empty, long-content or rtl-overflow variant",
+    "long-content": "Self-contained local demo with fixed copy; it takes no data, so there is no empty, long-content or rtl-overflow variant",
+    "rtl-overflow": "Self-contained local demo with fixed copy; it takes no data, so there is no empty, long-content or rtl-overflow variant"
+  }
+}

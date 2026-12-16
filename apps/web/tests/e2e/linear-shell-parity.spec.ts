@@ -1,5 +1,8 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { DEMO_RELEASE_VIEW_MODELS } from '@/features/demo/mock-release-data';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 // Intentional exception: this suite locks design-system parity across demo
 // surfaces, so computed-style assertions are the contract under test.

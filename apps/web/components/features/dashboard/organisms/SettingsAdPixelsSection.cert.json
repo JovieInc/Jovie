@@ -1,0 +1,18 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Pixel settings and health come from react-query data seeded by the page; this section renders no loading skeleton, error view, offline or long-content branch",
+    "error": "Pixel settings and health come from react-query data seeded by the page; this section renders no loading skeleton, error view, offline or long-content branch",
+    "offline": "Pixel settings and health come from react-query data seeded by the page; this section renders no loading skeleton, error view, offline or long-content branch",
+    "long-content": "Pixel settings and health come from react-query data seeded by the page; this section renders no loading skeleton, error view, offline or long-content branch",
+    "rtl-overflow": "Pixel settings and health come from react-query data seeded by the page; this section renders no loading skeleton, error view, offline or long-content branch"
+  }
+}

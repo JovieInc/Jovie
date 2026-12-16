@@ -1,0 +1,10 @@
+{
+  "id": "web.money",
+  "platform": "web",
+  "owner": "screen.money",
+  "sources": [
+    "apps/web/app/app/money/page.tsx",
+    "apps/web/app/app/money/layout.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

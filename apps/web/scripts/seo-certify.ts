@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/lib/seo/seo-certify-baseline.json","semantic":"unreviewed"}
 /**
  * `pnpm --filter web seo:certify` (JOV-7249).
  *

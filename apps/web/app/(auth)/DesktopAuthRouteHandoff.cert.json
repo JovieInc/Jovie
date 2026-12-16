@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "empty": "The route handoff takes no data and renders a fixed heading, status line and action set from DesktopAuthHandoffActions; there is no collection to empty. The detector matched the items-center class on its section."
+  }
+}

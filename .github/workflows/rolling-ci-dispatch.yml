@@ -80,6 +80,14 @@ jobs:
             scripts/lib/web-source-read-durations.json
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/ci-typecheck-lane-process.mjs
+            scripts/ci-test-topology-guard.mjs
+            scripts/lib/ci-vitest-heap.mjs
+            scripts/ci-vitest-max-workers.mjs
+            scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/web-test-selectors.mjs
+            scripts/lib/ci-vitest-workers.mjs
+            scripts/lib/ci-test-topology-guard.ratchet.json
+            scripts/invariants/ci-test-topology.mjs
             scripts/lib/ci-typecheck-telemetry.mjs
             scripts/lib/web-test-typecheck-diagnostics.mjs
             scripts/lib/source-guard-order.mjs
@@ -602,6 +610,14 @@ jobs:
             scripts/lib/web-source-read-durations.json
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/ci-typecheck-lane-process.mjs
+            scripts/ci-test-topology-guard.mjs
+            scripts/lib/ci-vitest-heap.mjs
+            scripts/ci-vitest-max-workers.mjs
+            scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/web-test-selectors.mjs
+            scripts/lib/ci-vitest-workers.mjs
+            scripts/lib/ci-test-topology-guard.ratchet.json
+            scripts/invariants/ci-test-topology.mjs
             scripts/lib/ci-typecheck-telemetry.mjs
             scripts/lib/web-test-typecheck-diagnostics.mjs
             scripts/lib/source-guard-order.mjs
@@ -908,6 +924,14 @@ jobs:
             scripts/lib/web-source-read-durations.json
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/ci-typecheck-lane-process.mjs
+            scripts/ci-test-topology-guard.mjs
+            scripts/lib/ci-vitest-heap.mjs
+            scripts/ci-vitest-max-workers.mjs
+            scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/web-test-selectors.mjs
+            scripts/lib/ci-vitest-workers.mjs
+            scripts/lib/ci-test-topology-guard.ratchet.json
+            scripts/invariants/ci-test-topology.mjs
             scripts/lib/ci-typecheck-telemetry.mjs
             scripts/lib/web-test-typecheck-diagnostics.mjs
             scripts/lib/source-guard-order.mjs
@@ -1074,6 +1098,14 @@ jobs:
             scripts/lib/web-source-read-durations.json
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/ci-typecheck-lane-process.mjs
+            scripts/ci-test-topology-guard.mjs
+            scripts/lib/ci-vitest-heap.mjs
+            scripts/ci-vitest-max-workers.mjs
+            scripts/lib/ci-test-topology-budget.mjs
+            scripts/lib/web-test-selectors.mjs
+            scripts/lib/ci-vitest-workers.mjs
+            scripts/lib/ci-test-topology-guard.ratchet.json
+            scripts/invariants/ci-test-topology.mjs
             scripts/lib/ci-typecheck-telemetry.mjs
             scripts/lib/web-test-typecheck-diagnostics.mjs
             scripts/lib/source-guard-order.mjs

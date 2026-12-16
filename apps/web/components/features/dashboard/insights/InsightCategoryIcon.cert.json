@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The chip draws one fixed aria-hidden glyph per category and lays out no text, so nothing can grow; the detector matched its text- colour class."
+  }
+}
