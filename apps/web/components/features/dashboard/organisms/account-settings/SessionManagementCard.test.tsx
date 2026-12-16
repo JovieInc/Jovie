@@ -133,7 +133,7 @@ describe('SessionManagementCard', () => {
     signOut.mockReturnValue(pending.promise);
     listSessions.mockResolvedValue({
       data: null,
-      error: { code: 'UNAUTHORIZED' },
+      error: { code: 'SESSION_NOT_FRESH' },
     });
     const view = render(
       <SessionManagementCard activeSessionId='session-current' />
@@ -219,6 +219,21 @@ describe('SessionManagementCard', () => {
     expect(signOut).toHaveBeenCalledWith({
       redirectUrl: '/signin?redirect_url=%2Fapp%2Fsettings%2Faccount',
     });
+  });
+
+  it('retries an unauthorized session read instead of signing the person out', async () => {
+    listSessions.mockResolvedValue({
+      data: null,
+      error: { code: 'UNAUTHORIZED', status: 401 },
+    });
+    render(<SessionManagementCard activeSessionId='session-current' />);
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Sign In Again' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Unable to load active sessions'
+    );
   });
 
   it('lists sessions, labels the current device, and hides the bulk action with one session', async () => {
@@ -314,6 +329,37 @@ describe('SessionManagementCard', () => {
     expect(
       screen.getByTestId('session-management-frame').lastElementChild?.className
     ).toBe(listClass);
+  });
+
+  it('does not reserve a tall empty list for sign-in-required session errors', async () => {
+    listSessions.mockResolvedValue({
+      data: null,
+      error: { code: 'SESSION_NOT_FRESH' },
+    });
+    render(
+      <SessionManagementCard
+        activeSessionId='session-current'
+        sessionsEnabled
+      />
+    );
+    await screen.findByText(
+      'Sign out of this device, then sign in again to manage active sessions.'
+    );
+    const list = screen.getByTestId(
+      'session-management-frame'
+    ).lastElementChild;
+    expect(list?.className ?? '').not.toContain('min-h-48');
+  });
+
+  it('does not list sessions until sessionsEnabled is true', () => {
+    render(
+      <SessionManagementCard
+        activeSessionId='session-current'
+        sessionsEnabled={false}
+      />
+    );
+    expect(screen.getAllByTestId('session-row-skeleton')).toHaveLength(3);
+    expect(listSessions).not.toHaveBeenCalled();
   });
 
   it('shows the card loading frame on its own while auth is still loading', () => {

@@ -50,6 +50,28 @@ function temp(t) {
   return root;
 }
 
+function importBaseHistory(seed, tree, depth, epoch) {
+  const ref = 'refs/heads/fixture-base';
+  const identity = `${gitEnv.GIT_COMMITTER_NAME} <${gitEnv.GIT_COMMITTER_EMAIL}>`;
+  const stream = ['feature done\n'];
+  for (let i = 0; i < depth; i += 1) {
+    const message = `base ${i}\n`;
+    stream.push(
+      `commit ${ref}\nmark :${i + 1}\ncommitter ${identity} ${epoch + i + 1} +0000\n`,
+      `data ${Buffer.byteLength(message)}\n${message}`,
+      i === 0 ? `M 040000 ${tree} \n` : `from :${i}\n`,
+      `\nget-mark :${i + 1}\n`
+    );
+  }
+  stream.push('done\n');
+  const history = git(seed, ['fast-import', '--quiet'], {
+    input: stream.join(''),
+  }).split('\n');
+  assert.equal(history.length, depth);
+  git(seed, ['update-ref', '-d', ref]);
+  return history;
+}
+
 function repository(t, { baseDepth = 320 } = {}) {
   const root = temp(t);
   const seed = join(root, 'seed');
@@ -81,12 +103,8 @@ function repository(t, { baseDepth = 320 } = {}) {
       }
     );
   }
-  const history = [];
-  for (let i = 0; i < baseDepth; i += 1) {
-    history.push(
-      commit(cleanTree, history.length ? [history.at(-1)] : [], `base ${i}`)
-    );
-  }
+  const history = importBaseHistory(seed, cleanTree, baseDepth, epoch);
+  epoch += baseDepth;
   const base = history.at(-1);
   const introduced = commit(secretTree, [base], 'introduce historical bait');
   const removed = commit(cleanTree, [introduced], 'remove historical bait');
@@ -172,6 +190,25 @@ function assertSameRange(fixture, path) {
   );
   return actual;
 }
+
+test('batched base history has the same commit objects as commit-tree', t => {
+  const fixture = repository(t, { baseDepth: 3 });
+  let parents = [];
+  for (const [index, oid] of fixture.history.entries()) {
+    const reference = fixture.commit(
+      fixture.cleanTree,
+      parents,
+      `base ${index}`,
+      1_735_689_601 + index
+    );
+    assert.equal(oid, reference);
+    parents = [reference];
+  }
+  assert.equal(
+    git(fixture.seed, ['for-each-ref', '--format=%(refname)']),
+    'refs/heads/feature\nrefs/heads/main'
+  );
+});
 
 test('bounded full-blob fetch preserves introduced-then-deleted source history', t => {
   const fixture = repository(t);

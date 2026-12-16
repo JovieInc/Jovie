@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The table receives rows its page already loaded; the loading face is AudienceTableLoadingShell, which has its own states story.",
+    "error": "The table has no error view: a failed member removal or copy only raises toast.error in the app-wide toaster, outside the table surface.",
+    "offline": "The table has no offline view: its fetch calls (remove member, source link) report failures through toast.error, outside the table surface."
+  }
+}

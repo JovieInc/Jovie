@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The page never draws a broken embed: on an embed failure it posts the video_embed_failed beacon and replaces the location with the artist profile, so there is no error screen to show (a story would navigate the frame away). VideoReleasePage.test.tsx asserts the beacon and the redirect."
+  }
+}

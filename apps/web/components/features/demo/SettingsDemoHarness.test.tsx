@@ -118,6 +118,20 @@ describe('SettingsDemoHarness certificate', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('keeps the signed-in profile rail out of seeded earnings demos', () => {
+    render(
+      <SettingsDemoHarness
+        dashboardData={DEMO_DASHBOARD_DATA}
+        earningsData={DEMO_EARNINGS_RESPONSE}
+      >
+        <Body />
+      </SettingsDemoHarness>
+    );
+
+    expect(h.seeded).toEqual(DEMO_EARNINGS_RESPONSE);
+    expect(h.hydrator).not.toHaveBeenCalled();
+  });
+
   it('hydrates no DSPs for a profile without links', () => {
     render(
       <SettingsDemoHarness dashboardData={DEMO_DASHBOARD_DATA}>

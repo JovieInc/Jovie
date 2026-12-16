@@ -42,11 +42,13 @@ import fleet_ledger  # noqa: E402  (claim ledger view, ready-work recorder)
 import factory_visibility  # noqa: E402  (factory adoption evidence projection)
 import factory_intake  # noqa: E402  (fleet-improvement signals -> agent-ready issues)
 import factory_signals  # noqa: E402  (recurring-alarm adapter)
-import linear_sync, urgent_sla, work_lane  # noqa: E402  (local Linear mirror and outbox status; Urgent SLA; per-lane measure)
+import linear_sync, urgent_sla, work_lane, claim_admission  # noqa: E402  (local Linear mirror and outbox status; Urgent SLA; per-lane measure; JOV-17144)
 import pathlib as _pl, sys as _sys  # noqa: E402
 _sys.path[:0] = [p for p in [str(_pl.Path(__file__).resolve().parent)] if p not in _sys.path]  # sibling module of the release
 from atomic_state import atomic_write_text  # noqa: E402
 import remediation  # noqa: E402
+import slo_freshness  # noqa: E402  (SLO snapshot age and freshness contract at read time)
+from slo_freshness import fetch_slo  # noqa: E402,F401  (re-export: callers import it from here)
 from public_feed import (  # noqa: E402  (public snapshot owner; preserve doctor read API)
     FEED_GROWTH_ALERT_S, FEED_SAMPLE_MIN_SPAN_S, FEED_SAMPLE_WINDOW_S,
     HEARTBEAT_FEED_KEYS, PUBLIC_CONDITION_DROP, PUBLIC_CONDITION_RESOLVED_KEEP_S,
@@ -653,6 +655,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         "linearSync": {**linear_sync.status(state, now), "urgentSla": urgent_sla.view(state)},
         # Per-lane queue age, throughput and blocked count (Tim 2026-11-22): a stuck lane shows up here.
         "laneMetrics": work_lane.view(state),
+        **claim_admission.doctor_observation(state, now),
         "publicFeed": read_json(state / "public-feed-sizes.json", {}),
         "installLag": {key: read_json(state / "update.json", {}).get(key) for key in ("behindS", "behindCommit", "error", "at")},
         "linearAppCredential": _linear_app_credential(lane),
@@ -1291,7 +1294,7 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
             alerts[f"pr-inventory-unavailable:{name}"] = (
                 f"{name} new-issue PR budget unknown: {budget.get('error') or 'incomplete read'}; new claims deferred")
     alerts.update({**linear_sync.alerts(obs.get("linearSync") or {}), **urgent_sla.alerts(obs.get("linearSync") or {}),
-                   **work_lane.alerts(obs.get("laneMetrics") or {})})
+                   **work_lane.alerts(obs.get("laneMetrics") or {}), **claim_admission.doctor_judge(obs)})
     gaps = alert_issue_gaps(dict(alerts), ((previous or {}).get("issues") or {}), time.time())
     if gaps:
         shown = "; ".join(f"{key} ({why[:80]})" for key, why in list(gaps.items())[:4])
@@ -2135,39 +2138,17 @@ def reconcile(alerts: dict[str, str], previous: dict, tracker: Tracker | None, n
 
 # ---------------------------------------------------------------- status feed
 
-SLO_CACHE_S = 3600
-
-
-def fetch_slo(host, lane) -> dict | None:
-    """Latest committed shipping-SLO snapshot (docs/metrics/shipping-slo-latest.json,
-    written daily by .github/workflows/shipping-slo.yml), cached for an hour so
-    ticks stay cheap. Best-effort: a failed fetch keeps the last cached copy."""
-    cache = host.state / "slo.json"
-    record = read_json(cache, {})
-    try:
-        fetched_at = datetime.fromisoformat(record["fetchedAt"].replace("Z", "+00:00")).timestamp()
-    except (KeyError, ValueError, AttributeError):
-        fetched_at = None
-    if fetched_at is not None and time.time() - fetched_at < SLO_CACHE_S and record.get("snapshot"):
-        return record["snapshot"]
-    try:
-        lane.load_github_env()
-        raw = lifecycle.run(
-            ["gh", "api", "repos/JovieInc/Jovie/contents/docs/metrics/shipping-slo-latest.json",
-             "-H", "Accept: application/vnd.github.raw"],
-            capture_output=True, text=True, timeout=20)
-        if raw.returncode == 0 and raw.stdout.strip():
-            snapshot = json.loads(raw.stdout)
-            cache.write_text(json.dumps({"fetchedAt": now_iso(), "snapshot": snapshot}))
-            return snapshot
-    except (OSError, ValueError, subprocess.SubprocessError):
-        pass
-    return record.get("snapshot")
-
-
 def status_feed(host, lane, obs: dict, alerts: dict, tick: dict, previous: dict | None = None,
                 conditions: dict[str, dict] | None = None) -> dict:
     """The few numbers Summer and other agents need, in one small JSON."""
+    slo = obs.get("slo")
+    # TIM-278/JOVI-236: the embedded snapshot carries its live age and the
+    # freshness contract's verdict, so a cancelled collector reads as stale
+    # instead of as today's numbers.
+    freshness = slo_freshness.slo_freshness(slo, time.time())
+    warning = slo_freshness.freshness_alert(freshness)
+    if warning:
+        alerts[slo_freshness.SLO_FRESHNESS_ALERT] = warning
     counts = obs.get("capacityByProvider") or {}
     throughput = lane.provider_throughput(
         obs.get("_receipts24h") or [],
@@ -2285,7 +2266,8 @@ def status_feed(host, lane, obs: dict, alerts: dict, tick: dict, previous: dict 
             "orphan_prs": (obs.get("reconcile") or {}).get("orphans") or [],
             "oldest_prs": [row for row in (obs.get("reconcile") or {}).get("dispositions") or []][:10],
             "dep_holds": (obs.get("reconcile") or {}).get("depHolds") or [],
-            "slo": obs.get("slo"),
+            "slo": slo,
+            "sloFreshness": freshness,
             "escalation": obs.get("escalation") or remediation.empty_escalation(),
             "remediation": obs.get("remediation") or remediation.empty_remediation(),
             "autoscale": _autoscale_block(host),

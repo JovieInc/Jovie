@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
-import type { ProfileMode } from '@/features/profile/contracts';
+import type {
+  ProfileMode,
+  ProfileUtilities,
+} from '@/features/profile/contracts';
 import { assertLiveProfileRoute } from '@/features/profile/live-profile-lock';
 import type { PublicRelease } from '@/features/profile/releases/types';
 import { ProfileCompactTemplate } from '@/features/profile/templates/ProfileCompactTemplate';
@@ -16,6 +19,7 @@ import type { AvatarSize } from '@/lib/utils/avatar-sizes';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { PressPhoto } from '@/types/press-photos';
+import { PublicProfileUtilities } from './PublicProfileUtilities';
 
 export type StaticArtistPagePresentation = 'full-public' | 'compact-preview';
 
@@ -29,6 +33,7 @@ export interface StaticArtistPageProps {
   readonly showBackButton: boolean;
   readonly showTourButton?: boolean;
   readonly showFooter?: boolean;
+  readonly utilities?: ProfileUtilities;
   /** Optional claim-safe banner rendered by the compact shell layer. */
   readonly profileBanner?: ReactNode;
   /** Whether fan-capture actions are available for this profile. */
@@ -76,6 +81,7 @@ export function StaticArtistPage({
   showBackButton,
   showTourButton,
   showFooter,
+  utilities,
   profileBanner,
   allowFanCapture = true,
   latestRelease,
@@ -139,7 +145,7 @@ export function StaticArtistPage({
   // Live public profiles and compact preview callers intentionally share the
   // same Apple-native compact shell. Homepage preview uses ProfileCompactSurface
   // directly, so StaticArtistPage should stay aligned to the current public UI.
-  return (
+  const profile = (
     <ProfileCompactTemplate
       key={`${presentation}-${viewModel.artist.id}`}
       mode={viewModel.mode}
@@ -179,5 +185,14 @@ export function StaticArtistPage({
       creditSegments={creditSegments}
       embeddedPreview={presentation === 'compact-preview'}
     />
+  );
+  return (
+    <PublicProfileUtilities
+      handle={viewModel.artist.handle}
+      artistName={viewModel.artist.name}
+      utilities={presentation === 'full-public' ? utilities : undefined}
+    >
+      {profile}
+    </PublicProfileUtilities>
   );
 }

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The component renders only a spinner with the fixed label 'Checking Availability' or a check or X icon; the handle and handleError props are read but never shown as text, so no copy can run long."
+  }
+}

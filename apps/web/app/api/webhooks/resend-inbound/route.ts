@@ -38,6 +38,7 @@ import { ServerFetchTimeoutError, serverFetch } from '@/lib/http/server-fetch';
 import { classifyEmail } from '@/lib/inbox/classifier';
 import { normalizeSubject } from '@/lib/inbox/constants';
 import { findThread } from '@/lib/inbox/threading';
+import { decodeBase64WebhookSecret } from '@/lib/security/webhook-secret-encoding';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -421,10 +422,12 @@ function verifySignature(
 
     const signatures = signature.split(' ');
     const signedContent = `${timestamp}.${payload}`;
-    const secretBytes = Buffer.from(
-      secret.startsWith('whsec_') ? secret.slice(6) : secret,
-      'base64'
-    );
+    // base64 decoding never throws, so a non-canonical secret must be
+    // refused rather than quietly signing with a degenerate key.
+    const secretBytes = decodeBase64WebhookSecret(secret);
+    if (!secretBytes) {
+      return false;
+    }
     const expectedSignature = createHmac('sha256', secretBytes)
       .update(signedContent)
       .digest('base64');

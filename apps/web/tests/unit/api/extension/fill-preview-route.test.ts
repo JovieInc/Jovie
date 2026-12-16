@@ -16,6 +16,21 @@ vi.mock('@/lib/extensions/fill-preview', () => ({
   buildExtensionFillPreview: mockBuildExtensionFillPreview,
 }));
 
+const previewRequest = (pageUrl = 'https://distrokid.com/new') =>
+  new Request('https://jov.ie/api/extension/actions/fill-preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      workflowId: 'distrokid_release_form',
+      entityId: 'release_1',
+      entityKind: 'release',
+      pageUrl,
+      pageVariant: 'release_form_v1',
+      availableTargets: [],
+      profileId: 'request-profile',
+    }),
+  });
+
 describe('POST /api/extension/actions/fill-preview', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -44,26 +59,60 @@ describe('POST /api/extension/actions/fill-preview', () => {
     const { POST } = await import(
       '@/app/api/extension/actions/fill-preview/route'
     );
-    const response = await POST(
-      new Request('http://localhost/api/extension/actions/fill-preview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workflowId: 'distrokid_release_form',
-          entityId: 'release_1',
-          entityKind: 'release',
-          pageUrl: 'https://distrokid.com/new',
-          pageVariant: 'release_form_v1',
-          availableTargets: [],
-        }),
-      })
-    );
+    const tab = new URL('https://distrokid.com/new?key=hidden#draft');
+    tab.username = 'fixture-user';
+    tab.password = 'fixture-password';
+    const response = await POST(previewRequest(tab.href));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       status: 'ready',
       entityId: 'release_1',
     });
+    expect(mockBuildExtensionFillPreview).toHaveBeenCalledWith(
+      expect.objectContaining({ pageUrl: 'https://distrokid.com/new' }),
+      'profile_1'
+    );
+  });
+
+  it('returns 404 for a signed-in user without an active profile', async () => {
+    mockWithSessionContext.mockImplementationOnce(
+      async (operation, options) => {
+        if (options?.requireProfile) throw new Error('Profile not found');
+        return operation({ profile: null });
+      }
+    );
+    const { POST } = await import(
+      '@/app/api/extension/actions/fill-preview/route'
+    );
+    const response = await POST(previewRequest());
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: 'Profile not found' });
+    expect(mockBuildExtensionFillPreview).not.toHaveBeenCalled();
+  });
+
+  it('returns 401 when signed out without building a preview', async () => {
+    mockWithSessionContext.mockRejectedValueOnce(new Error('Unauthorized'));
+    const { POST } = await import(
+      '@/app/api/extension/actions/fill-preview/route'
+    );
+    const response = await POST(previewRequest());
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'Unauthorized' });
+    expect(mockBuildExtensionFillPreview).not.toHaveBeenCalled();
+  });
+
+  it('rejects an internal browser URL before reading the session', async () => {
+    const { POST } = await import(
+      '@/app/api/extension/actions/fill-preview/route'
+    );
+    const response = await POST(previewRequest('chrome://settings'));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'Invalid page URL' });
+    expect(mockWithSessionContext).not.toHaveBeenCalled();
   });
 
   it('returns 404 when the release is not available', async () => {

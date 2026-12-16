@@ -3,6 +3,12 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { queryKeys } from '@/lib/queries/keys';
+import { useTaskStatsQuery } from '@/lib/queries/useTasksQuery';
+
+const { getTaskStats } = vi.hoisted(() => ({ getTaskStats: vi.fn() }));
+vi.mock('@/app/app/(shell)/dashboard/tasks/task-actions', () => ({
+  getTaskStats,
+}));
 
 vi.mock('@jovie/ui', () => ({
   TooltipProvider: ({
@@ -67,6 +73,15 @@ vi.mock('./DemoPlayerCapture', () => ({
 
 import { DemoAuthShell } from './DemoAuthShell';
 import { DemoClientProviders } from './DemoClientProviders';
+import {
+  DEMO_DASHBOARD_DATA,
+  FOUNDER_DEMO_DASHBOARD_DATA,
+} from './mock-dashboard-data';
+
+function DemoTaskCount({ profileId }: { readonly profileId?: string }) {
+  const { data } = useTaskStatsQuery(profileId);
+  return <output>{data?.activeTodoCount ?? 'missing'}</output>;
+}
 
 function DemoQueryProbe() {
   const queryClient = useQueryClient();
@@ -92,6 +107,22 @@ describe('DemoAuthShell', () => {
   afterEach(() => {
     params = new URLSearchParams();
   });
+
+  it.each([
+    [false, DEMO_DASHBOARD_DATA],
+    [true, FOUNDER_DEMO_DASHBOARD_DATA],
+  ] as const)(
+    'keeps the sidebar count local (capturePlayer=%s)',
+    (capture, data) => {
+      render(
+        <DemoAuthShell capturePlayer={capture}>
+          <DemoTaskCount profileId={data.selectedProfile?.id} />
+        </DemoAuthShell>
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('0');
+      expect(getTaskStats).not.toHaveBeenCalled();
+    }
+  );
 
   it('only mounts the capture player for the exact opt-in URL value', () => {
     params.set('capturePlayer', 'true');

@@ -819,20 +819,20 @@ class DoctorAndIntakeTest(unittest.TestCase):
     def test_ha_ci_remediator_poke_is_gone(self):
         needle = "ha-" + "ci-remediator-poke"
         skip = {".git", "node_modules", ".next", "browse", "__pycache__", "dist"}
+        suffixes = {".pyc", ".png", ".woff", ".woff2", ".jpg", ".jpeg", ".webp", ".gif"}
         hits = []
-        for path in ROOT.rglob("*"):
-            if not path.is_file() or any(part in skip for part in path.parts):
-                continue
-            if path.suffix in {".pyc", ".png", ".woff", ".woff2", ".jpg", ".jpeg", ".webp", ".gif"}:
-                continue
-            if path.resolve() == Path(__file__).resolve():
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeError):
-                continue
-            if needle in text:
-                hits.append(str(path.relative_to(ROOT)))
+        for directory, children, files in os.walk(ROOT):
+            children[:] = [name for name in children if name not in skip]
+            for name in files:
+                path = Path(directory, name)
+                if name in skip or path.suffix in suffixes or not path.is_file():
+                    continue
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except (OSError, UnicodeError):
+                    continue
+                if needle in text and path.resolve() != Path(__file__).resolve():
+                    hits.append(str(path.relative_to(ROOT)))
         self.assertEqual(hits, [])
 
 

@@ -60,8 +60,8 @@ class SwarmPolicyTest(unittest.TestCase):
         self.assertEqual((plan["action"], c["claim"]), ("agent", 1))
         plan, c = self._gate(red, False, "API rate limit exceeded for installation\n::error::x")
         self.assertEqual((plan["fix"], c["claim"], c["rerun"]), ("rerun-failed-jobs", 1, 1))
-        plan, c = self._gate(red, False, "generated workflow DAG is stale; run pnpm ci:topology:write\n::error::x")
-        self.assertEqual((plan["action"], plan["regen"], c["claim"]), ("regen", "pnpm ci:topology:write", 1))
+        plan, c = self._gate(red, False, "stale; run python3 scripts/repository_docs.py --write\n::error::x")
+        self.assertEqual((plan["action"], plan["regen"], c["claim"]), ("regen", swarm.REGEN[0][2], 1))
 
     def test_alias_review_owner_handoff_never_claims_or_reruns(self):
         error = ('Error: public-profile alias graduation review was due 2026-11-07T06:00:00Z '
@@ -185,8 +185,8 @@ class SwarmPolicyTest(unittest.TestCase):
         self.assertFalse(swarm.concrete_error("cleanup line\nPost job cleanup.\n--- tail ---\nAssertionError in tail"))
         self.assertTrue(swarm.concrete_error("AssertionError: expected 1\n--- tail ---\nx"))
         self.assertFalse(swarm.concrete_error(""))
-        joined = "generated workflow DAG is stale; run pnpm ci:topology:write"
-        self.assertEqual(next(c for _, p, c in swarm.REGEN if p.search(joined)), "pnpm ci:topology:write")
+        regen = "python3 scripts/repository_docs.py --write"
+        self.assertEqual(next(c for _, p, c in swarm.REGEN if p.search(f"docs are stale; run {regen}")), regen)
 
     def test_summary_reports_gate_skip_rate_and_alarms_on_cost_per_greened(self):
         import contextlib, io, tempfile

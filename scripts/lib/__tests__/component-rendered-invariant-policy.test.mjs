@@ -181,3 +181,119 @@ describe('design-eight-invariants-v1 ROI detectors', () => {
     );
   });
 });
+
+function opticalSample(viewportWidth) {
+  const box = {
+    x: viewportWidth > 1200 ? 120 : 16,
+    y: 8,
+    width: Math.min(1200, viewportWidth - 32),
+    height: 100,
+  };
+  const width = (box.width - 16) / 2;
+  const overlay = [
+    { ...box, width },
+    { ...box, x: box.x + width + 16, width },
+  ];
+  return {
+    viewportWidth,
+    box,
+    columnCount: 2,
+    gutter: 16,
+    overlay,
+    children: [{ id: 'intro', box: { ...overlay[0] } }],
+    text: [
+      {
+        id: 'title',
+        top: 20,
+        display: true,
+        column: 1,
+        fontLoaded: true,
+        inkLeft: box.x,
+      },
+      { id: 'body', top: 45, display: false },
+    ],
+  };
+}
+
+function checkOptical(mutate = (_optical, _wide) => {}) {
+  const optical = {
+    maxWidth: 1200,
+    baseline: 4,
+    samples: [opticalSample(390), opticalSample(1440)],
+  };
+  mutate(optical, optical.samples[1]);
+  return evaluateRelationalGrid({
+    ...GRID_CONTEXT,
+    elements: gridElements([720, 720]),
+    optical,
+  });
+}
+
+describe('rendered optical grid', () => {
+  it('accepts distinct starts and ends and measurable display ink at both widths', () => {
+    expect(checkOptical()).toEqual({ ok: true, issues: [] });
+  });
+
+  it.each([
+    ['optical-grid-widths-missing', optical => optical.samples.pop()],
+    [
+      'optical-grid-child-edge-drift',
+      (_, wide) => {
+        wide.children[0].box.width += 16;
+      },
+    ],
+    [
+      'optical-grid-overlay-drift',
+      (_, wide) => {
+        wide.overlay[1].x -= 16;
+      },
+    ],
+    [
+      'optical-grid-text-baseline-drift',
+      (_, wide) => {
+        wide.text[0].top += 3;
+      },
+    ],
+    [
+      'optical-grid-ink-left-drift',
+      (_, wide) => {
+        wide.text[0].inkLeft += 2;
+      },
+    ],
+    [
+      'optical-grid-ink-left-drift',
+      (_, wide) => {
+        wide.text[0].column = 2;
+      },
+    ],
+    [
+      'optical-grid-ink-evidence-missing',
+      (_, wide) => {
+        wide.text[0].fontLoaded = false;
+      },
+    ],
+    [
+      'optical-grid-ink-evidence-missing',
+      (_, wide) => {
+        delete wide.text[0].inkLeft;
+      },
+    ],
+    [
+      'optical-grid-targets-missing',
+      (_, wide) => {
+        wide.text.length = 0;
+      },
+    ],
+    [
+      'optical-grid-geometry-missing',
+      (_, wide) => {
+        wide.box.width = NaN;
+      },
+    ],
+  ])('rejects %s', (rule, mutate) => {
+    expect(checkOptical(mutate)).toMatchObject({
+      ok: false,
+      issues: [{ rule }],
+    });
+  });
+});

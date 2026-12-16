@@ -5,6 +5,7 @@ import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { hasMerchDesignPreview } from '@/lib/merch/design-preview';
 import type {
   MerchDesignCarouselResult,
   MerchDesignPreview,
@@ -56,7 +57,7 @@ function isProductsResponse(
 }
 
 function DesignArt({ design }: { readonly design: MerchDesignPreview }) {
-  if (design.status === 'ready' && design.preview_url) {
+  if (hasMerchDesignPreview(design)) {
     return (
       <Image
         src={design.preview_url}
@@ -98,9 +99,7 @@ export function prefetchMerchDesignPreviews(
 
   const urls = new Set(
     designs.flatMap(design =>
-      design.status === 'ready' && design.preview_url
-        ? [design.preview_url]
-        : []
+      hasMerchDesignPreview(design) ? [design.preview_url] : []
     )
   );
   for (const url of urls) {
@@ -430,7 +429,9 @@ export function ChatMerchDesignCarousel({
                 variant='secondary'
                 className='w-full whitespace-nowrap'
                 onClick={() => loadProducts(design)}
-                disabled={design.status !== 'ready' || pendingAction !== null}
+                disabled={
+                  !hasMerchDesignPreview(design) || pendingAction !== null
+                }
               >
                 {pendingAction === 'products' &&
                 chosenDesign?.id === design.id ? (
