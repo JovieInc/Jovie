@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.5.0
-doc-freshness: docs/marketing/DESIGN_INVARIANTS.md
--->
 # Marketing design invariants
 
 Owner: Jovie marketing/design owner; change authority: Tim White. Effective: 2026-09-13.
