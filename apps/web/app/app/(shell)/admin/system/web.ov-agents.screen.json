@@ -1,0 +1,10 @@
+{
+  "id": "web.ov-agents",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": [
+    "apps/web/app/app/(shell)/admin/system/page.tsx",
+    "apps/web/app/app/(shell)/admin/room/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

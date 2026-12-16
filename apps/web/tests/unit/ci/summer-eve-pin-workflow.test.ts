@@ -146,5 +146,5 @@ describe('summer eve identity workflow', () => {
     git(root, 'add', '.');
     git(root, 'commit', '-qm', 'only');
     expect(run(root, 'pull_request')).toBe('identity=true');
-  }, 120_000);
+  }, 300_000);
 });

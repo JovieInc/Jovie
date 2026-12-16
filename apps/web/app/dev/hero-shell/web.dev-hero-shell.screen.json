@@ -1,0 +1,7 @@
+{
+  "id": "web.dev-hero-shell",
+  "platform": "web",
+  "owner": "dev-hero-shell",
+  "sources": ["apps/web/app/dev/hero-shell/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The component renders one link and no collection, so there is no empty state.",
+    "offline": "No offline UI exists: the wrap request failing offline takes the onError branch that falls back to the original URL, which WrappedSocialLink.test.tsx covers."
+  }
+}

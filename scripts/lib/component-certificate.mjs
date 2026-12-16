@@ -478,7 +478,7 @@ export function certifyComponent({
     miss(
       'states',
       `no story for: ${stateMissing.join(', ')}`,
-      'Add a story export per state (names starting Loading, Empty, Error, Partial, LongContent, Offline, PermissionDenied, Rtl) or waive with a written reason in docs/design-system/component-certification.json'
+      `Add a story export per state (names starting Loading, Empty, Error, Partial, LongContent, Offline, PermissionDenied, Rtl) or waive with a written reason in the sibling ${path.replace(/\.tsx$/, '.cert.json')}`
     );
   } else criteria.push(crit('states', 'pass', { states: stateRows }));
 

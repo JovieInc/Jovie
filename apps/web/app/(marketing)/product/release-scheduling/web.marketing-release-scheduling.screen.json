@@ -1,0 +1,7 @@
+{
+  "id": "web.marketing-release-scheduling",
+  "platform": "web",
+  "owner": "marketing-release-scheduling",
+  "sources": ["apps/web/app/(marketing)/product/release-scheduling/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}
