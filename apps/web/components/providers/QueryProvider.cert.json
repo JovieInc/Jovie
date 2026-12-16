@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "QueryProvider takes only children; the detector counted optional fields on a global Window declaration and fenceBrowserQueryClient's generation parameter.",
+    "offline": "QueryProvider draws no offline UI; offline handling is TanStack's paused fetch plus refetch on reconnect in the client defaults, shown by each query's own consumer.",
+    "permission-denied": "The provider has no permission state. The detector matched 'Gated' in the comment on the E2E-only invalidation hook."
+  }
+}

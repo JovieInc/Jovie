@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/data/product-truth/claim-coverage-baseline.json","semantic":"unreviewed"}
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';

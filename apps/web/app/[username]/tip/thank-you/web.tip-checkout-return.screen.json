@@ -1,0 +1,7 @@
+{
+  "id": "web.tip-checkout-return",
+  "platform": "web",
+  "owner": "tip-checkout-return",
+  "sources": ["apps/web/app/[username]/tip/thank-you/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

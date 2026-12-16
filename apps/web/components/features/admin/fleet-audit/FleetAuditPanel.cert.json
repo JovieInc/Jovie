@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The panel has no role, plan or ownership gate; access is decided by the admin route that renders it. The detector matched role='img' on the storage budget meter (<div role='img' aria-label={...}>)."
+  }
+}

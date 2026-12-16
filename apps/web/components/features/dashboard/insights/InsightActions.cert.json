@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "InsightActions always renders the same Dismiss and Done pair for one insight id and owns no collection; the detector matched the items-center class.",
+    "long-content": "Both labels are fixed copy (Dismiss, Done) and the only prop is the insight id, so no caller text reaches the buttons; the detector matched text- size classes."
+  }
+}

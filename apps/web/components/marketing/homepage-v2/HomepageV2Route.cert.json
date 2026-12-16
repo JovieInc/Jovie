@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The route takes no props and renders fixed module copy (HOMEPAGE_V2_COPY, HOMEPAGE_V2_POWER_TILES), so no collection can be empty. The detector matched 'items' and one .map over those constants.",
+    "long-content": "The route takes no props and renders fixed module copy, so there is no content to lengthen per story; each section's own long-content state lives with that section (for example HomepageV2Ctas, ArtistProfileSpecWall)."
+  }
+}

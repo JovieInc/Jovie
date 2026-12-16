@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/type-safety-ratchet.baseline.json","semantic":"combine-safe"}
 /**
  * Type-safety escape ratchet (TS adoption audit 2026-11-19, Tim).
  *

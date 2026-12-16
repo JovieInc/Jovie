@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The trigger is an icon-only button with the fixed label='Export'; no caller text is drawn. The detector matched that label prop."
+  }
+}

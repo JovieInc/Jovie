@@ -36,6 +36,10 @@
       "reason": "Tooling manifests, lockfiles and snapshots. A future messages/ or locales/ catalog is NOT excluded and is in scope by design."
     },
     {
+      "path": "\\.(?:cert|screen)\\.json$",
+      "reason": "Certification declarations (component gates and waiver reasons, screen registrations) beside their sources; certificate and screen gate inputs, not shipped copy."
+    },
+    {
       "path": "^apps/web/scripts/|(?:^|/)(?:AGENTS|CLAUDE|README)\\.md$",
       "reason": "Developer tooling, seeds and engineering docs are not shipped copy."
     }
