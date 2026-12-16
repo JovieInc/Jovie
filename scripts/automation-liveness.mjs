@@ -67,8 +67,8 @@ import { runStageEvents } from './lib/liveness-stage-events.mjs';
 import { observeMergeQueueProgress } from './lib/observe-merge-queue-progress.mjs';
 import * as redGate from './lib/red-monitor-owner-gate.mjs';
 
-export { observeMergeQueueProgress };
 export { observeGreenToEnqueue } from './lib/automation-liveness-green-enqueue.mjs';
+export { observeMergeQueueProgress };
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TIMEOUT_MS = 10_000;
