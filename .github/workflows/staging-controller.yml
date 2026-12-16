@@ -247,6 +247,7 @@ jobs:
             current_main=""
             if [[ "$EXACT_SHA" =~ ^[0-9a-f]{40}$ ]]; then
               current_main="$(bash .github/scripts/resolve-main-sha.sh "$REPOSITORY" 2>/dev/null || true)"
+              # lineage-semantic: supersession-aware — only a proven descendant makes this generation neutral.
               if [[ "$current_main" =~ ^[0-9a-f]{40}$ ]] && [ "$current_main" != "$EXACT_SHA" ]; then
                 relation="$(gh_api "repos/$REPOSITORY/compare/${EXACT_SHA}...${current_main}" --jq '.status // "unknown"' 2>/dev/null || true)"
                 if [ "$relation" = ahead ]; then generation=superseded; else generation=unknown; fi
