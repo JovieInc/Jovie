@@ -27,9 +27,9 @@ with a `released-shared-failure` receipt in the log. 2026-11-11: shared evidence
 fault", and remediation classifies main-red as `wait`, so nothing was dispatched to fix main itself: a test that expired
 by the clock on an unchanged main (JOV-8737) failed every group for 8h with zero merges until a chat session noticed.
 `main_poison()` now files one remediation intake per shared signal (POISON_PRS distinct PR groups in SHARED_WINDOW_S) with
-source `merge-group-shared`, which routes to a fix lane like any model-fixable event. All GitHub access goes through
-the injected budgeted gh runner. Structural ci-fast failures belong to the exact-head first-failure
-controller; repetition is not proof of a structural culprit."""
+source `merge-group-shared`, which routes to a fix lane like any model-fixable event. Prod-blocking PRs (label
+`prod-blocking`) never take `lane-fix-red` (JOV-17156). All GitHub access goes through the injected budgeted gh runner.
+Structural ci-fast failures belong to the exact-head first-failure controller; repetition is not proof of a structural culprit."""
 from __future__ import annotations
 
 import json
@@ -43,7 +43,7 @@ from queue_breaker_evidence import STRUCTURAL_FAILURE_STEP, _gh, failing_check, 
 
 WINDOW_S, TRIP_FAILURES, STATE_KEEP_S, MAX_TRIPS_PER_TICK = 3 * 3600, 2, 24 * 3600, 2
 SHARED_WINDOW_S, MAX_SHARED_PEERS, MAX_SHARED_MAIN_RUNS = 6 * 3600, 5, 3
-STATE_FILE, LOG_FILE, HOLD_LABEL = "queue-breaker.json", "queue-breaker.jsonl", "lane-fix-red"
+STATE_FILE, LOG_FILE, HOLD_LABEL, PROD_BLOCKING_LABEL = "queue-breaker.json", "queue-breaker.jsonl", "lane-fix-red", "prod-blocking"
 QUEUE_QUERY = ("query($o:String!,$r:String!){repository(owner:$o,name:$r){mergeQueue(branch:\"main\"){entries(first:50)"
                "{nodes{state headCommit{oid} pullRequest{id number headRefOid}}}}}}")
 DEQUEUE = "mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}"
@@ -361,6 +361,19 @@ def sweep(state, run, now: float | None = None, repo: str = "JovieInc/Jovie", fi
         if len(fails) < TRIP_FAILURES:
             continue
         try:
+            pb_labels = [
+                l.get("name")
+                for l in json.loads(_gh(run, "api", f"repos/{repo}/pulls/{number}")).get(
+                    "labels"
+                )
+                or []
+            ]
+        except (RuntimeError, ValueError):
+            pb_labels = []
+        if PROD_BLOCKING_LABEL in pb_labels:
+            out.setdefault("skipped-prod-blocking", []).append(int(number))
+            continue
+        try:
             newest = sorted(fails, key=lambda f: f["at"], reverse=True)[:TRIP_FAILURES]
             check = _cached_check(run, repo, newest[0]["id"], cache)
             shared = shared_failure_evidence(run, repo, runs, number, check, now, cache)
@@ -451,6 +464,12 @@ def sweep(state, run, now: float | None = None, repo: str = "JovieInc/Jovie", fi
                         log.write(json.dumps({"at": now, "pr": int(number), "head": record.get("head"),
                                               "check": record.get("check"), "action": "released-shared-failure",
                                               "label_removed": removed, "shared": shared}) + "\n")
+                elif PROD_BLOCKING_LABEL in labels:
+                    if HOLD_LABEL in labels:
+                        _gh(run, "api", "-X", "DELETE", f"repos/{repo}/issues/{number}/labels/{HOLD_LABEL}")
+                    saved.pop(number, None)
+                    _gh(run, "api", "-X", "PUT", f"repos/{repo}/pulls/{number}/update-branch")
+                    out.setdefault("released-prod-blocking", []).append(int(number))
                 elif (HOLD_LABEL not in labels and not (record.get("check") or {}).get("structural")
                       and (record.get("check") or {}).get("step") != STRUCTURAL_FAILURE_STEP):
                     _gh(run, "api", f"repos/{repo}/issues/{number}/labels", "-f", f"labels[]={HOLD_LABEL}")
