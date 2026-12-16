@@ -995,11 +995,12 @@ jobs:
               const { deferEnrollment } = await import(pathToFileURL(
                 `${process.env.GITHUB_WORKSPACE}/scripts/lib/merge-group-budget.mjs`
               ));
+              const writeHeadStatus = status => github.rest.repos.createCommitStatus({
+                ...status, owner, repo, sha: pr.headRefOid,
+              });
               const wait = await deferEnrollment({
                 sample: process.env.ADMISSION_RESOURCES, statuses, now: Date.now(),
-                write: status => github.rest.repos.createCommitStatus({
-                  owner, repo, sha: pr.headRefOid, ...status,
-                }),
+                write: writeHeadStatus,
               });
               if (wait) {
                 core.notice(`#${pr.number} ${wait}`);
@@ -1078,8 +1079,8 @@ jobs:
                   currentRecovery.latest.runAttempt === failure.latest.runAttempt &&
                   currentRecovery.latest.completedAt === failure.latest.completedAt;
               };
-              const writeRetry = description => github.rest.repos.createCommitStatus({
-                owner, repo, sha: pr.headRefOid, state: 'success',
+              const writeRetry = description => writeHeadStatus({
+                state: 'success',
                 context: failurePolicy.FAILURE_RETRY_CONTEXT,
                 description, target_url: failure.latest.targetUrl,
               });
