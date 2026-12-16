@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { config } from '../../proxy';
+import { NextRequest } from 'next/server';
+import { config, default as middleware } from '../../proxy';
 
 describe('middleware convention', () => {
   const projectRoot = resolve(__dirname, '..', '..');
@@ -133,5 +134,120 @@ describe('middleware matcher — dot escape correctness (JOV-2236)', () => {
         expect(wouldMiddlewareRun(path)).toBe(true);
       });
     }
+  });
+});
+
+/**
+ * Cross-site request gate (proxy-level CSRF).
+ *
+ * The gate is decided in the proxy so a forged cross-site request is rejected
+ * before any route handler runs. These tests drive the real proxy export:
+ * cookie-less callers (webhooks) and non-browser clients keep working, a
+ * cookie-bearing foreign-origin unsafe request is refused with 403, and
+ * same-origin Server Action POSTs are untouched.
+ */
+describe('proxy cross-site request gate', () => {
+  const APP_ORIGIN = 'https://jov.ie';
+  const SESSION_COOKIE = 'better-auth.session_token=test-token';
+
+  function buildRequest(
+    path: string,
+    init: {
+      method: string;
+      origin?: string;
+      cookie?: string;
+      headers?: Record<string, string>;
+    }
+  ): NextRequest {
+    const headers = new Headers(init.headers ?? {});
+    if (init.origin) headers.set('origin', init.origin);
+    if (init.cookie) headers.set('cookie', init.cookie);
+    return new NextRequest(new URL(path, APP_ORIGIN), {
+      method: init.method,
+      headers,
+    });
+  }
+
+  async function run(request: NextRequest): Promise<Response> {
+    const response = await middleware(request, {
+      waitUntil: () => {},
+      passThroughOnException: () => {},
+    } as unknown as Parameters<typeof middleware>[1]);
+    return response as Response;
+  }
+
+  it('rejects a forged cross-site POST that carries a session cookie', async () => {
+    const response = await run(
+      buildRequest('/api/account/email', {
+        method: 'POST',
+        origin: 'https://evil.example',
+        cookie: SESSION_COOKIE,
+      })
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: 'cross_site_request_blocked',
+    });
+  });
+
+  it('rejects a cookie-bearing POST marked Sec-Fetch-Site: cross-site', async () => {
+    const response = await run(
+      buildRequest('/api/account/email', {
+        method: 'POST',
+        cookie: SESSION_COOKIE,
+        headers: { 'sec-fetch-site': 'cross-site' },
+      })
+    );
+
+    expect(response.status).toBe(403);
+  });
+
+  it('lets a cookie-less webhook through with a forged Origin', async () => {
+    const response = await run(
+      buildRequest('/api/stripe/webhook', {
+        method: 'POST',
+        origin: 'https://stripe.example',
+        headers: { 'sec-fetch-site': 'cross-site' },
+      })
+    );
+
+    expect(response.status).not.toBe(403);
+  });
+
+  it('lets a server-to-server POST through with no origin headers', async () => {
+    const response = await run(
+      buildRequest('/api/printful/webhook', { method: 'POST' })
+    );
+
+    expect(response.status).not.toBe(403);
+  });
+
+  it('lets a same-origin Server Action POST through', async () => {
+    const response = await run(
+      buildRequest('/app/profile', {
+        method: 'POST',
+        origin: APP_ORIGIN,
+        cookie: SESSION_COOKIE,
+        headers: {
+          'next-action': 'test-action-id',
+          'sec-fetch-site': 'same-origin',
+        },
+      })
+    );
+
+    expect(response.status).not.toBe(403);
+  });
+
+  it('does not touch GET navigation from any origin', async () => {
+    const response = await run(
+      buildRequest('/signin', {
+        method: 'GET',
+        origin: 'https://evil.example',
+        cookie: SESSION_COOKIE,
+      })
+    );
+
+    expect(response.status).not.toBe(403);
   });
 });

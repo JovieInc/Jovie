@@ -1,3 +1,6 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/brand-casing.baseline.json","semantic":"combine-safe"}
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/cinematic-aspect.baseline.json","semantic":"combine-safe"}
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/per-item-accent.baseline.json","semantic":"combine-safe"}
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';

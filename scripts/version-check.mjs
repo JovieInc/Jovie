@@ -6,11 +6,14 @@
  * - CalVer aligns with current UTC calendar month/year
  * - All package versions match version.json
  * - CHANGELOG latest release equals current version
+ *
+ * Pass --now <ISO timestamp> to replay the check at a fixed instant.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // JOVIE_RELEASE_ROOT: see scripts/desktop-release-guard.mjs — lets the
@@ -18,6 +21,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // release tree. Unset = operate on the tree this script is checked out in.
 const ROOT = process.env.JOVIE_RELEASE_ROOT ?? join(__dirname, '..');
 const VERSION_PATTERN = /^(\d{2})\.(1[0-2]|[1-9])\.(\d+)$/;
+const { values } = parseArgs({ options: { now: { type: 'string' } } });
+const now = values.now === undefined ? new Date() : new Date(values.now);
+if (Number.isNaN(now.getTime())) {
+  console.error('[version-check] --now must be a valid timestamp.');
+  process.exit(1);
+}
 
 const errors = [];
 
@@ -32,7 +41,6 @@ if (!parsed) {
 } else {
   const year = Number(parsed[1]);
   const month = Number(parsed[2]);
-  const now = new Date();
   const yy = now.getUTCFullYear() % 100;
   const mm = now.getUTCMonth() + 1;
   // Stamping is main-only and happens post-merge, so version.json lawfully

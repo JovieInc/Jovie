@@ -28,6 +28,11 @@ describe('Home survey render fixture', () => {
       survey.closest('[data-testid="opportunity-inbox-scroll"]')
     ).not.toBeNull();
     expect(
+      screen
+        .getByRole('link', { name: 'Start Chat' })
+        .compareDocumentPosition(survey) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
       screen.getByTestId('app-shell-mobile-bottom-surface')
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Very Disappointed' }));

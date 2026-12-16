@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "Every signed-in user sees the same intro catalog; the card gates nothing by role or plan. The detector matched role='region' on the card."
+  }
+}

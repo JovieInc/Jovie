@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "IconButton renders a single glyph with a required accessible label and carries no data payload; its optional props (variant, size, the ariaLabel alias) are presentation defaults, so nothing can be partially present."
+  }
+}

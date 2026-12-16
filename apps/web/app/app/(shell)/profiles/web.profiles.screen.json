@@ -1,0 +1,7 @@
+{
+  "id": "web.profiles",
+  "platform": "web",
+  "owner": "profiles",
+  "sources": ["apps/web/app/app/(shell)/profiles/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

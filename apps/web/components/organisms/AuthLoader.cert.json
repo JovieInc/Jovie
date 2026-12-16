@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "AuthLoader takes no data and draws one fixed mark and message; it owns no collection. The detector matched the items-center layout classes.",
+    "long-content": "The only text is the fixed 'Loading...' line and the fixed Loading label; there are no props, so no caller copy can grow.",
+    "offline": "AuthLoader never fetches or submits; it is the placeholder a route shows while its own data loads, so connectivity cannot change what it draws. The detector matched the word loading.",
+    "permission-denied": "The loader renders before any session or role is known and gates nothing. The detector matched role='status' on its announcement."
+  }
+}

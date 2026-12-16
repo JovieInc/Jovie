@@ -8,12 +8,18 @@ import {
   operatorNavigation,
   signInAsAdmin,
 } from './utils/admin-test-utils';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
 import { OV_SHELL_SIDEBAR_LINKS } from './utils/shell-sidebar-ia';
 import {
   SMOKE_TIMEOUTS,
-  smokeNavigateWithRetry,
+  smokeNavigate,
   waitForHydration,
 } from './utils/smoke-test-utils';
+
+configureShellNavigation();
 
 /**
  * Operator (Ovie) navigation tests.
@@ -43,18 +49,15 @@ const CUSTOMER_PAGES = FAST_ITERATION
 
 const NAVIGATION_OPTIONS = {
   timeout: FAST_ITERATION ? 90_000 : SMOKE_TIMEOUTS.NAVIGATION,
-  retries: FAST_ITERATION ? 3 : 2,
 };
 
 async function settleAdminNavigation(page: Page) {
-  await waitForHydration(page, { timeout: 15_000 }).catch(() => {});
-  await page
-    .waitForLoadState('domcontentloaded', { timeout: 5_000 })
-    .catch(() => {});
+  await waitForHydration(page, { timeout: 15_000 });
+  await waitForShellLayout(page);
 }
 
 async function gotoAdminRoute(page: Page, path: string) {
-  await smokeNavigateWithRetry(page, path, NAVIGATION_OPTIONS);
+  await smokeNavigate(page, path, NAVIGATION_OPTIONS);
   await settleAdminNavigation(page);
 }
 
@@ -213,14 +216,14 @@ test.describe('Admin Navigation Persistence @smoke', () => {
     for (const item of OV_SHELL_SIDEBAR_LINKS.filter(
       entry => entry.href !== APP_ROUTES.ADMIN_NOW
     )) {
-      // A previous workspace can still be normalizing its URL (Growth
-      // replaces itself with ?view=leads), which can swallow an early click.
-      // Retry the click until the destination sticks.
       const destination = new RegExp(`${item.href}(\\?.*)?$`);
-      await expect(async () => {
-        await nav.getByRole('link', { name: item.name, exact: true }).click();
-        await expect(page).toHaveURL(destination, { timeout: 10_000 });
-      }).toPass({ timeout: SMOKE_TIMEOUTS.NAVIGATION });
+      await nav.getByRole('link', { name: item.name, exact: true }).click();
+      await expect(page).toHaveURL(destination, {
+        timeout: SMOKE_TIMEOUTS.NAVIGATION,
+      });
+      if (item.href === APP_ROUTES.ADMIN_GROWTH) {
+        await expect(page.getByTestId('admin-growth-page')).toBeVisible();
+      }
       await settleAdminNavigation(page);
 
       const { hasError } = await checkForClientError(page);

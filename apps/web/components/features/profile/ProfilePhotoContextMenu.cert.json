@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The menu has no error UI: a failed download is sent to captureException and falls back to opening the image in a new tab (ProfilePhotoContextMenu.test.tsx covers this). The detector matched that catch block.",
+    "offline": "Offline is the same failed fetch: it is reported and the image opens in a new tab, with nothing drawn in the menu. The detector matched fetch( in the download handler."
+  }
+}

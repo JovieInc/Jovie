@@ -420,18 +420,24 @@ describe('release share metadata (JOV-9626)', () => {
     });
   });
 
-  it('delegates og/twitter images to the collocated branded share-card route', async () => {
+  it('advertises the branded share card on the configured public origin', async () => {
     const { generateMetadata } = await import('./page');
     const metadata = await generateMetadata({
       params: Promise.resolve({ username: 'tim', slug: 'midnight-signal' }),
     });
-    // No explicit images: file-based metadata serves the branded
-    // 1200x630 /{username}/{slug}/opengraph-image card for both og:image
-    // and twitter:image.
-    expect(metadata.openGraph?.images).toBeUndefined();
-    expect(metadata.twitter?.images).toBeUndefined();
+    const images = [
+      {
+        url: 'https://jov.ie/tim/midnight-signal/opengraph-image',
+        alt: 'Release share card on Jovie with artwork, title and artist',
+        type: 'image/png',
+        width: 1200,
+        height: 630,
+      },
+    ];
+    expect(metadata.openGraph?.images).toEqual(images);
     expect(metadata.twitter).toMatchObject({
       card: 'summary_large_image',
+      images,
     });
     expect(metadata.openGraph?.title).toContain('Midnight Signal');
     expect(metadata.openGraph?.title).toContain('Tim White');

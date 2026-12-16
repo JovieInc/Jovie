@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "No offline UI exists: the card never fetches, and its only async call is navigator.clipboard.writeText, whose rejection takes the toast.error('Failed to copy') path covered by ChatPitchCard.test.tsx."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "Hard failures surface through onStateChange to the OnboardingShell toast; the widget host renders no inline error UI.",
+    "offline": "The host never fetches; Cloudflare's script owns network failure and reports it through onStateChange.",
+    "permission-denied": "The widget has no role or plan gating."
+  }
+}
