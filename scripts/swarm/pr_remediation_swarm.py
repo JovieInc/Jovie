@@ -399,9 +399,7 @@ def take_claim(plan: dict, n: int) -> None:
 
 
 # Deterministic regenerations: the command comes from this table, never from a log.
-REGEN = (
-    ("repository-docs", re.compile(r"repository_docs\.py --write"), "python3 scripts/repository_docs.py --write"),
-)
+REGEN = ()
 # Classes a model cannot fix by editing files in the checkout.
 NOT_MODEL_FIXABLE = frozenset({"pr-body"})
 GATE_SKIPS = frozenset({"ci-running", "no-failing-checks", "no-concrete-error", "already-handled-sha",

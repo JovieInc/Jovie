@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.3.0
-doc-freshness: docs/marketing/COMPOSITION_RULES.md
--->
 # Marketing Composition Rules
 
 > **This is a commentary doc.** Normative composition rules live in the typed
