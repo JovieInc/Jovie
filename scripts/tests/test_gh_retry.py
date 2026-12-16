@@ -6607,7 +6607,7 @@ raise SystemExit("unexpected node args: " + repr(args))
     gh = tmp_path / "gh"
     gh.write_text(prefix + '''
 if args[:2] == ["pr", "checks"]:
-    emit([{"name": name, "bucket": "fail" if name == "PR Ready" and args[2] == "101" and fixture["result"] == "source-red" else "pass", "state": "FAILURE" if name == "PR Ready" and args[2] == "101" and fixture["result"] == "source-red" else "SUCCESS"} for name in ["PR Ready", "Migration Guard", "Fork PR Gate", "PR Size Guard", "Company guards"]])
+    emit([{"name": name, "bucket": "fail" if name == "PR Ready" and args[2] == "101" and fixture["result"] == "source-red" else "pass", "state": "FAILURE" if name == "PR Ready" and args[2] == "101" and fixture["result"] == "source-red" else "SUCCESS"} for name in ["PR Ready", "Migration Guard", "Fork PR Gate", "PR Size Guard", "check-vercel-function-size", "Company guards"]])
 if args[:2] == ["pr", "view"]:
     if "files" in args: emit(["CHANGELOG.md"] if args[2] == "102" else [])
     state = dict(fixture["states"][args[2]])
