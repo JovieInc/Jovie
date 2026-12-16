@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The workspace has no role or gated branch: any failed read, a 403 included, renders the same 'List unavailable' state (ErrorListUnavailable). The detector matched role='status' on the loading placeholder."
+  }
+}

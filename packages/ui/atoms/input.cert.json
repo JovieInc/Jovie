@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "Input never fetches or submits; it only renders the loading/pending flags its owner passes in, so connectivity is shown by the owning form, not the input."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Settings and capture cards render authored demo copy and a fixed platform list; empty, overlong or right-to-left runtime content cannot reach them.",
+    "long-content": "Settings and capture cards render authored demo copy and a fixed platform list; empty, overlong or right-to-left runtime content cannot reach them.",
+    "rtl-overflow": "Settings and capture cards render authored demo copy and a fixed platform list; empty, overlong or right-to-left runtime content cannot reach them."
+  }
+}

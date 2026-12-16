@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The section makes no request; it renders the status its caller passes, and an offline read arrives as status='error' with the retry button (ErrorState and LongContentError stories).",
+    "permission-denied": "A section has no gated content; the detector matched role='alert' on the error line and role='status' on the source notice."
+  }
+}

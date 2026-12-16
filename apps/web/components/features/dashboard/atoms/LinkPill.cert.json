@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The pill is presentational over props and makes no request; link verification failures are its error state.",
+    "permission-denied": "The component has no access check; callers decide whether to render it."
+  }
+}

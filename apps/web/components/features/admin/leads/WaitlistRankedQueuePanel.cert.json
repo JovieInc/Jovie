@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The panel is a pure props component with no fetch or pending state; the page loads the queue before rendering it. The detector matched the word pending in its doc comment ('The pending admission queue in spend order').",
+    "offline": "The panel makes no request and has no mutation, so it has no offline state. The detector matched the word pending in its doc comment ('The pending admission queue in spend order')."
+  }
+}

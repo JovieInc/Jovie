@@ -6276,8 +6276,9 @@ def render_fix_prompt(pr: dict, excerpt: str) -> str:
                    "number, renumber yours after main's and regenerate its snapshot/journal entry.",
                    "For a pnpm-lock.yaml conflict take main's lockfile and run `pnpm install --lockfile-only`.",
                    "Never hand-merge generated files: take main's generated copy, then run its canonical",
-                   "generator (`pnpm ci:topology:write` for workflow topology or",
-                   "`pnpm --filter @jovie/web drizzle:generate` for migration metadata).",
+                   "generator (`pnpm --filter @jovie/web drizzle:generate` for migration metadata).",
+                   "Main no longer commits .github/workflow-topology.gen.yml or the artist launch",
+                   "inventory JSON: when one conflicts, take main's deletion (`git rm`).",
                    "When the only conflict is scripts/preflight-changed.mjs in the NARROWED",
                    "merge-group-unit-guards command, union && prefixes and vitest paths with",
                    "fix_red_classes.merge_narrowed_guard_command. Unknown hunks stay unresolved.",
@@ -6379,7 +6380,7 @@ def resolve_generated_conflict(worktree: Path, branch: str, log, *, guard=lambda
     """JOV-6837/JOV-7594: a PR that conflicts with main only in machine-derived files needs
     no model. Merge main, take its copy of each conflicted generated file, run each file's
     canonical regenerator (remediation.GENERATED_RESOLVERS: `pnpm install --lockfile-only`
-    for pnpm-lock.yaml, `pnpm ci:topology:write` for workflow-topology.gen.yml), push (no
+    for pnpm-lock.yaml; main's deletion for a retired generated file), push (no
     force). Any other conflict, or a failed regeneration, aborts and leaves the PR to the
     agent."""
     guard()

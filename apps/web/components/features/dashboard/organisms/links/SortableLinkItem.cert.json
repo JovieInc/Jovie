@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Presentational row; the parent list owns loading",
+    "empty": "A row always renders one link; the empty list is rendered by the parent",
+    "offline": "No network access in this row"
+  }
+}

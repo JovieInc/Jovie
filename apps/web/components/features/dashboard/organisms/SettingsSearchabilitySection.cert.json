@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "A save that fails offline goes through the same failure path as the ErrorSaveFailed story; the section has no separate offline UI.",
+    "long-content": "The title, description and toggle label are fixed copy in the component; no caller text reaches it, so it cannot grow long."
+  }
+}

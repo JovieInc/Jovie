@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "long-content": "maxLength 9 caps the code at XXXX-XXXX and every label in the form is fixed product copy; the longest status copy renders in the owner's DesktopAuthStatus line (DesktopAuthClient's LongCopyPhoneSignIn story)."
+  }
+}

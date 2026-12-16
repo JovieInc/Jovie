@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The card is presentational over a model; it has no role or gated branch (a disabled CTA is the sold-out state, shown in UnavailableShow). The detector matched the person entity kind.",
+    "rtl-overflow": "The card lays out with flex and truncation on a model's text and takes no directional offsets; the surrounding grid owns direction."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The gallery maps the fixed PROFILE_STATE_TILES constant and takes no data prop (only testId), so its tile list cannot be empty.",
+    "partial": "No content prop can be omitted: the only optional props are testId on the section and className on the internal ProfileStateCard, and every tile comes from the fixed PROFILE_STATE_TILES constant.",
+    "long-content": "Every string comes from the fixed SHIPPED_SITES_SHOWCASE_COPY and PROFILE_STATE_TILES constants; the only prop is testId, so no caller can lengthen the copy."
+  }
+}

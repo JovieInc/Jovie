@@ -1,4 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import {
+  configureShellNavigation,
+  waitForShellStory,
+} from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ viewport: { width: 393, height: 852 }, hasTouch: true });
 
@@ -32,6 +38,7 @@ test('opens and dismisses both mobile panes from the shared shell', async ({
   await page.goto(
     '/iframe.html?id=organisms-authshell--mobile-three-screen&viewMode=story'
   );
+  await waitForShellStory(page);
   const main = page.locator('#main-content');
   const left = page.locator('#shell-left-rail');
   const right = page.getByRole('dialog', { name: 'Context', exact: true });
