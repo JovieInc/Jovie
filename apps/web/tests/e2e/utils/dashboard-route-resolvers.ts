@@ -213,33 +213,32 @@ export async function resolveReleaseTasksPathFromPage(
   }
 
   const sql = neon(databaseUrl);
-  const [user] = await sql<Array<{ id: string }>>`
+  const [user] = (await sql`
     select id from users where clerk_id = ${clerkUserId} limit 1
-  `;
+  `) as Array<{ id: string }>;
 
   if (!user?.id) {
     throw new Error('E2E test user was not found');
   }
 
-  const profiles = await sql<
-    Array<{
-      id: string;
-      user_id: string | null;
-      username: string;
-      username_normalized: string;
-      display_name: string | null;
-      avatar_url: string | null;
-      spotify_url: string | null;
-      apple_music_url: string | null;
-      youtube_url: string | null;
-      spotify_id: string | null;
-      apple_music_id: string | null;
-      youtube_music_id: string | null;
-      is_claimed: boolean | null;
-      created_at: string | null;
-      updated_at: string | null;
-    }>
-  >`
+  type ProfileRow = {
+    id: string;
+    user_id: string | null;
+    username: string;
+    username_normalized: string;
+    display_name: string | null;
+    avatar_url: string | null;
+    spotify_url: string | null;
+    apple_music_url: string | null;
+    youtube_url: string | null;
+    spotify_id: string | null;
+    apple_music_id: string | null;
+    youtube_music_id: string | null;
+    is_claimed: boolean | null;
+    created_at: string | null;
+    updated_at: string | null;
+  };
+  const profiles = (await sql`
     select
       id,
       user_id,
@@ -259,7 +258,7 @@ export async function resolveReleaseTasksPathFromPage(
     from creator_profiles
     where user_id = ${user.id}
     order by created_at asc
-  `;
+  `) as ProfileRow[];
 
   if (profiles.length === 0) {
     throw new Error('E2E test user does not own any creator profiles');
@@ -285,11 +284,11 @@ export async function resolveReleaseTasksPathFromPage(
     }))
   );
 
-  const [release] = await sql<Array<{ id: string }>>`select id
+  const [release] = (await sql`select id
       from discog_releases
       where creator_profile_id = ${selectedProfile.id}
       order by release_date desc nulls last, created_at desc
-      limit 1`;
+      limit 1`) as Array<{ id: string }>;
 
   if (!release?.id) {
     throw new Error('No seeded release found for the E2E test user');

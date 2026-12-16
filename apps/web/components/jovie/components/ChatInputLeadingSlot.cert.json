@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "It has no data: it is the always-reserved 28 px box that leads the chat input, and it draws nothing at all outside a page composer.",
+    "loading": "The slot fetches nothing. It reads the host's reply-pending flag only to breathe the O once, and it draws the same box and mark whether a reply is pending or not.",
+    "offline": "Nothing is fetched here; a lost connection is the chat transport's state, which the chat page shows."
+  }
+}

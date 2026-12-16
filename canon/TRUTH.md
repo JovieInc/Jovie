@@ -71,6 +71,11 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "here's three faces we have approvals on. We don't have approvals on these faces. And then it should automatically face swap them with fake people. with AI so that it's clean. Or remove them entirely if that's a better creative direction" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
   - "if you want to be in it like just click this button to accept if i don't hear from you in three days the video goes live w- without you in it and we'll just edit you out" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
   - "they got a one fucking click thing they can go to to sign a fucking, you know, a talent release digitally. And now you've got approval and boom, that gets greenlit. Otherwise, Jovie just holds it and then f- replaces that scene. And then in the future, if they accept future versions that reference that, would render with now the approved thing" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
+- **Jovie profiles will store role-based person facts such as height, waist, and shoe size for models. Jovie will display and share facts the creator makes public and share on-request facts only after the creator approves the request.**
+  - "have stats... height, waist, shoe size" — 2026-12-05, docs/product/creator-roles-and-person-facts.md:7
+  - "can display and store in the Jovie profile. And share" — 2026-12-05, docs/product/creator-roles-and-person-facts.md:8
+  - "on request or available" — 2026-12-05, docs/product/creator-roles-and-person-facts.md:9
+  - detail: [docs/product/creator-roles-and-person-facts.md](../docs/product/creator-roles-and-person-facts.md)
 
 ## What we won't do
 
@@ -98,18 +103,19 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 
 - **Very Apple: greys, black and white; colour only as thin lines, edges, dots or glows, one colour per section, on one focal point.**
   - "very apple" — 2026-11-21, founder chat (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - detail: [docs/design-system/DETAILS.md](../docs/design-system/DETAILS.md)
 - **Two visual languages: precision product (Linear, Raycast, Rekordbox dark) and cinematic lifestyle (over the shoulder, no faces, your moment).**
   - (paraphrase) two languages: precision product (Linear/Raycast/Rekordbox dark) and cinematic lifestyle (over-the-shoulder, no faces, "your moment") — 2026-12-05, founder call (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - detail: [docs/marketing/ART_DIRECTION_BIBLE.md](../docs/marketing/ART_DIRECTION_BIBLE.md)
 - **Every viewport is a composed frame: one accent, one focal point, balanced, composed like a DP would, and the whole chain matches lensing from capture to the rendered frame.**
   - "every viewport... a frame" — 2026-12-05, founder call (project memory)
   - "the whole chain has to match lensing" — 2026-12-05, founder call (project memory)
   - "6 yes" — 2026-12-06, Tim's answer on the dream pass list (Linear JOV-16743), Dec 5 8:18 PM PT
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
-- **Editorial cards are 2.40:1, fully rounded, full bleed, no borders.**
+  - detail: [docs/marketing/ART_DIRECTION_BIBLE.md](../docs/marketing/ART_DIRECTION_BIBLE.md)
+- **Editorial cards are 2.40:1, never fully round, full bleed, no borders.**
   - "just frame" — 2026-12-05, founder call (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - "Never fully round" — 2026-12-14, founder taste-call page
+  - detail: [docs/marketing/ART_DIRECTION_BIBLE.md](../docs/marketing/ART_DIRECTION_BIBLE.md)
 - **Concise copy wins: H1 and H2 at most two lines, H3 three, eyebrows one.**
   - "concise copy wins" — 2026-11-28, founder chat (project memory)
   - detail: [docs/writing/SURFACE_COVERAGE.md](../docs/writing/SURFACE_COVERAGE.md)
@@ -119,29 +125,29 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **When a frame fails the taste lint, fix it at the source and rebuild: reshoot, don't grade.**
   - "reshoot, don't grade" — 2026-12-05, founder call (project memory)
   - "don't block creative, but obviously you can't ship" — 2026-12-05, founder call (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - detail: [docs/marketing/ART_DIRECTION_BIBLE.md](../docs/marketing/ART_DIRECTION_BIBLE.md)
 - **Keep motion smooth and subtle across Jovie.**
   - "smooth suble always" — 2026-11-28, founder chat (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - detail: [.claude/rules/motion.md](../.claude/rules/motion.md)
 
 ## How we never look
 
 - **No grid lines and nothing literal; decorative lines fade into black at both ends.**
   - "no grid lines ever. no literal shit" — 2026-11-28, founder chat (project memory)
   - "smooth suble always" — 2026-11-28, founder chat (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - detail: [docs/design-system/data-display.md](../docs/design-system/data-display.md)
 - **Never the hand-drawn, playful look (drawn lines, doodly shapes, earth tones, Bandcamp palette).**
   - "I absolutely despise that whole design aesthetic" — 2026-12-05, founder call (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - detail: [docs/marketing/ART_DIRECTION_BIBLE.md](../docs/marketing/ART_DIRECTION_BIBLE.md)
 - **Buttons never fake 3D; shadow only for separation.**
   - (paraphrase) buttons never fake 3D, shadow for separation only — 2026-12-05, founder call (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - detail: [docs/design-system/DETAILS.md](../docs/design-system/DETAILS.md)
 - **No extra carding: a card needs intent (temporary, movable, or one of a set); empty states sit flat.**
   - (paraphrase) no extra carding — 2026-11-20, founder chat (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - detail: [.claude/rules/ui.md](../.claude/rules/ui.md)
 - **Competitor sites are copy benchmarks only, never design references.**
   - (paraphrase) Competitor sites (Bandcamp, Linkfire) are copy benchmarks only, never design refs. — 2026-12-05, founder call (project memory)
-  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+  - detail: [docs/marketing/ART_DIRECTION_BIBLE.md](../docs/marketing/ART_DIRECTION_BIBLE.md)
 
 ## How we operate
 

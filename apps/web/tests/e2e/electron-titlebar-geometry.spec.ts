@@ -28,6 +28,9 @@ import {
   installElectronRuntime,
   waitForSettledShell,
 } from './utils/electron-titlebar-runtime';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ storageState: { cookies: [], origins: [] } });
 registerElectronTitlebarFullscreenTest();
@@ -43,9 +46,11 @@ async function assertElectronShellControls(
   await expect(
     page.locator('header a[aria-label="New Conversation"]')
   ).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New Chat' })).toHaveCount(
-    expectedNewChatRows
-  );
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Dashboard Navigation' })
+      .getByRole('link', { name: 'Chat', exact: true })
+  ).toHaveCount(expectedNewChatRows);
 }
 
 test('titlebar DOM has a single sidebar toggle and no second main-cell band', async ({
@@ -222,7 +227,7 @@ test('Electron shell keeps one control contract across chat, calendar, tasks, li
   const routeChecks: ReadonlyArray<{
     readonly route: string;
     readonly persona: 'admin' | 'creator-ready';
-    readonly expectedNewChatRows: number;
+    readonly expectedNewChatRows: 0 | 1;
   }> = [
     {
       route: APP_ROUTES.CHAT,
@@ -263,7 +268,7 @@ test('Electron shell keeps one control contract across chat, calendar, tasks, li
     ].map(route => ({
       route,
       persona: 'creator-ready' as const,
-      expectedNewChatRows: 0,
+      expectedNewChatRows: 0 as const,
     })),
   ];
 
@@ -409,7 +414,7 @@ test('Electron shell keeps one control contract across chat, calendar, tasks, li
     }
     // JOV-8974: the main panel keeps the shell gutter on the right and
     // bottom, equal to the top gutter. Allow 1px for fractional layout.
-    const gap = geometry?.shellGap ?? 0;
+    const gap = geometry?.bodyPaddingTop ?? 0;
     expect(
       Math.abs(
         (geometry?.viewportWidth ?? 0) - (geometry?.mainContentRight ?? 0) - gap

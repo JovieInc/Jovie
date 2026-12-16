@@ -19,7 +19,6 @@ import {
   getProductCapability,
   ROUTE_CAPABILITY_BINDINGS,
 } from '@/data/product-truth/registry';
-import { FEATURE_FLAGS } from '@/lib/flags/marketing-static';
 import { isRenderFixturePathname } from '@/lib/render-fixture-policy';
 import type { RecipeId } from './recipes';
 import { getMarketingRecipe } from './recipes';
@@ -1159,7 +1158,7 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     bindingEvidence: {
       status: 'verified',
       source:
-        'ValuesPageContent mounts left-none hero and the seven value rows from valuesCopy (2026-12-01).',
+        'ValuesPageContent mounts left-none hero and creator-outcome rows from valuesCopy (JOV-17100).',
     },
     status: 'active',
     specVersion: '1.0.0',
@@ -1733,63 +1732,6 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       path: '/changelog/26.8.1',
       expected: 'page',
     },
-  },
-  {
-    glob: '(marketing)/demo/video/page.tsx',
-    renderedSections: [],
-    bindingEvidence: {
-      status: 'exempt',
-      source: 'sanctioned route manifest exemption',
-    },
-    exempt: {
-      reason:
-        'noindex demo surface — renders features/demo/DemoVideoPage; not section-composed',
-      linearId: 'JOV-4063',
-      approvedBy: 'tw',
-      prUrl: 'https://github.com/JovieInc/Jovie/pull/13460',
-    },
-    status: 'active',
-    specVersion: '1.0.0',
-    url: '/demo/video',
-    visualLanguage: 'mixed',
-    noindex: true,
-    ...(!FEATURE_FLAGS.SHOW_PRODUCT_DEMO_VIDEO
-      ? {
-          healthCheck: {
-            path: '/demo/video',
-            expected: 'redirect' as const,
-            allowedFinalPaths: ['/product'],
-          },
-        }
-      : {}),
-  },
-  {
-    glob: '(marketing)/demovideo/page.tsx',
-    renderedSections: [],
-    bindingEvidence: {
-      status: 'exempt',
-      source: 'sanctioned route manifest exemption',
-    },
-    exempt: {
-      reason: 'noindex duplicate of /demo/video — identical body; legacy route',
-      linearId: 'JOV-4063',
-      approvedBy: 'tw',
-      prUrl: 'https://github.com/JovieInc/Jovie/pull/13460',
-    },
-    status: 'active',
-    specVersion: '1.0.0',
-    url: '/demovideo',
-    visualLanguage: 'mixed',
-    noindex: true,
-    ...(!FEATURE_FLAGS.SHOW_PRODUCT_DEMO_VIDEO
-      ? {
-          healthCheck: {
-            path: '/demovideo',
-            expected: 'redirect' as const,
-            allowedFinalPaths: ['/product'],
-          },
-        }
-      : {}),
   },
   {
     glob: '(marketing)/renders/page.tsx',

@@ -1,0 +1,10 @@
+{
+  "id": "ios.dashboard",
+  "platform": "ios",
+  "owner": "ios-dashboard",
+  "sources": [
+    "apps/ios/Jovie/Features/Dashboard/DashboardView.swift",
+    "apps/ios/Jovie/Features/Dashboard/PublicProfileBrowserView.swift"
+  ],
+  "viewports": ["compact"]
+}

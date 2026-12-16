@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { buildManifest } from '../artist-launch-contract.mjs';
 import { probeTargetKey } from '../lib/postdeploy-probe-admission.mjs';
 
 export const VIEWPORTS = {
@@ -33,7 +34,6 @@ export function crawlProducerDigest(root) {
     ...readdirSync(join(root, 'scripts/product-crawl'))
       .filter(f => /\.(mjs|json)$/u.test(f) && !f.endsWith('.test.mjs'))
       .map(f => `scripts/product-crawl/${f}`),
-    'docs/product/generated/artist-launch-inventory.json',
     '.nvmrc',
     'package.json',
     'pnpm-lock.yaml',
@@ -53,6 +53,12 @@ export function crawlProducerDigest(root) {
         .update(readFileSync(join(root, file)))
         .digest('hex')}\n`
     );
+  // The launch inventory the crawl reads is derived from this checkout's source.
+  hash.update(
+    `artist-launch-inventory\0${createHash('sha256')
+      .update(JSON.stringify(buildManifest(root)))
+      .digest('hex')}\n`
+  );
   return hash.digest('hex');
 }
 

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The card renders a projected suggestion and never fetches. The detector matched the pending approval status, which is shown as Approve and Reject (PartialLocation, ReadOnlyNoHandlers stories).",
+    "offline": "The card never fetches or submits on its own; Approve and Reject are caller callbacks, so a network state belongs to the caller. The detector inferred it from the pending status."
+  }
+}

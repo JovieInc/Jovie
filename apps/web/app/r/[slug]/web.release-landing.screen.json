@@ -1,0 +1,10 @@
+{
+  "id": "web.release-landing",
+  "platform": "web",
+  "owner": "release-landing",
+  "sources": [
+    "apps/web/app/r/[slug]/page.tsx",
+    "apps/web/app/r/[slug]/ReleaseLandingPage.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

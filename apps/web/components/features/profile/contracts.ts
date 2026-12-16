@@ -23,6 +23,11 @@ export const PROFILE_MODE_KEYS = [
 
 export type ProfileMode = (typeof PROFILE_MODE_KEYS)[number];
 
+export type ProfileUtilities = 'phone' | 'phone-and-ask';
+
+export const PROFILE_PHONE_TRANSFER_MEDIA_QUERY =
+  '(min-width: 768px) and (any-pointer: fine)';
+
 export const SWIPEABLE_MODES = ['profile', 'tour', 'pay', 'about'] as const;
 
 export type SwipeableProfileMode = (typeof SWIPEABLE_MODES)[number];

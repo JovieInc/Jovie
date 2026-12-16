@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/repo-health-baseline.json","semantic":"unreviewed"}
 
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
@@ -76,6 +77,7 @@ const BINARY_ALLOWLIST = [
   /^\.agents\/skills\//,
   /^apps\/desktop\/assets\//,
   /^apps\/docs\/public\/proof\//,
+  /^apps\/extension\/public\/icons\/icon-(?:16|48|128)\.png$/,
   /^apps\/ios\/Jovie\/Resources\/Assets\.xcassets\//,
   /^apps\/should-i-make\/public\//,
   /^apps\/web\/assets\//,

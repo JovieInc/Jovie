@@ -1,0 +1,10 @@
+{
+  "id": "web.youtube-channel-pilot",
+  "platform": "web",
+  "owner": "screen.youtube.channel-pilot",
+  "sources": [
+    "apps/web/app/app/(shell)/youtube/page.tsx",
+    "apps/web/app/app/(shell)/youtube/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The card renders one asset and owns no collection: the detector matched the class in `'flex flex-wrap items-center gap-2'`. The empty press kit belongs to LibraryShareAssetLayouts."
+  }
+}

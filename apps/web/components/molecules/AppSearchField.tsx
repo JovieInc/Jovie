@@ -12,7 +12,8 @@ export interface AppSearchFieldProps {
   readonly onEscape?: () => void;
   readonly placeholder?: string;
   readonly ariaLabel: string;
-  readonly autoFocus?: boolean;
+  /** Move focus into the field when it mounts, for a field the user opened. */
+  readonly focusOnMount?: boolean;
   readonly inputRef?: React.Ref<HTMLInputElement>;
   readonly showClearButton?: boolean;
   readonly className?: string;
@@ -26,7 +27,7 @@ export function AppSearchField({
   onEscape,
   placeholder = 'Search…',
   ariaLabel,
-  autoFocus = false,
+  focusOnMount = false,
   inputRef,
   showClearButton = true,
   className,
@@ -34,6 +35,11 @@ export function AppSearchField({
 }: AppSearchFieldProps) {
   const internalInputRef = React.useRef<HTMLInputElement>(null);
   React.useImperativeHandle(inputRef, () => internalInputRef.current!, []);
+
+  React.useEffect(() => {
+    if (!focusOnMount) return;
+    internalInputRef.current?.focus({ preventScroll: true });
+  }, [focusOnMount]);
 
   return (
     <CompositeField
@@ -45,7 +51,6 @@ export function AppSearchField({
       <Search className='h-3.5 w-3.5 shrink-0 text-tertiary-token' />
       <HostDrawnInput
         ref={internalInputRef}
-        autoFocus={autoFocus}
         type='search'
         data-app-search-field='true'
         value={value}

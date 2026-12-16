@@ -5,6 +5,7 @@ import { createElement, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChatInput } from '@/components/jovie/components/ChatInput';
 import { fastRender } from '@/tests/utils/fast-render';
+import { mockTextareaMirrorLines } from '@/tests/utils/textarea-mirror-lines';
 
 vi.mock('@/hooks/useJovieAuth', async importOriginal => ({
   ...(await importOriginal<typeof import('@/hooks/useJovieAuth')>()),
@@ -82,6 +83,33 @@ describe('ChatInput hero pill in a narrow window (Ovie in the Mac app)', () => {
 
   it('still rounds a multiline draft to the docked radius below 900px', () => {
     narrowViewport();
-    expect(renderHero('Line one\nLine two').style.borderRadius).toBe('24px');
+    const restore = mockTextareaMirrorLines();
+    try {
+      expect(renderHero('Line one\nLine two').style.borderRadius).toBe('24px');
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe('ChatInput hero pill while typing', () => {
+  it('keeps the pill for a one-line first message so the text does not jump', () => {
+    const surface = renderHero('draft message');
+    expect(surface.style.borderRadius).toBe('9999px');
+    const row = screen.getByTestId('chat-composer-input-row');
+    expect(row.className).not.toContain('grid');
+  });
+
+  it('opens the card once the first message needs a second line', () => {
+    const restore = mockTextareaMirrorLines();
+    try {
+      const surface = renderHero('draft message\nsecond line');
+      expect(surface.style.borderRadius).toBe('24px');
+      const row = screen.getByTestId('chat-composer-input-row');
+      expect(row.className).toContain('content-start');
+      expect(row.className).not.toContain('min-h-22');
+    } finally {
+      restore();
+    }
   });
 });

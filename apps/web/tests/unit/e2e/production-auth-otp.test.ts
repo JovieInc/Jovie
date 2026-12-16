@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { emailOtpAtRest } from '@/lib/auth/ba-secret-keys';
+import { ENCRYPTED_OTP_SECRET_MISSING } from '@/lib/synthetic/production-auth-otp';
 import { PRODUCTION_AUTH_SMOKE_EMAIL } from '../../e2e/utils/production-auth-credentials';
 import {
   extractProductionAuthOtp,
@@ -14,27 +16,87 @@ const freshRecord = {
   expires_at: new Date(startedAtMs + 600_000),
 };
 
+const TEST_SECRET = 'unit-test-secret-value-32chars-min!!';
+
 describe('production Better Auth OTP retrieval', () => {
-  it('extracts only a fresh unexpired six-digit OTP with an attempt counter', () => {
+  afterEach(() => {
+    delete process.env.BETTER_AUTH_SECRET;
+  });
+
+  it('reads codes the product stores encrypted at rest (Dec 12 regression)', async () => {
+    process.env.BETTER_AUTH_SECRET = TEST_SECRET;
+    const envelope = await emailOtpAtRest.encrypt('654321');
+    expect(envelope.startsWith('$ba$')).toBe(true);
+    const encryptedRecord = { ...freshRecord, value: `${envelope}:0` };
+
     expect(
-      extractProductionAuthOtp(freshRecord, startedAtMs, startedAtMs + 2_000)
+      await extractProductionAuthOtp(
+        encryptedRecord,
+        startedAtMs,
+        startedAtMs + 2_000
+      )
+    ).toBe('654321');
+    expect(
+      await extractProductionAuthOtp(
+        { ...encryptedRecord, value: `${envelope}:5` },
+        startedAtMs,
+        startedAtMs + 2_000
+      )
+    ).toBeNull();
+    await expect(
+      waitForProductionAuthOtp({
+        email: PRODUCTION_AUTH_SMOKE_EMAIL,
+        startedAtMs,
+        environment: { BETTER_AUTH_SECRET: TEST_SECRET },
+        loadRecord: vi.fn().mockResolvedValue(encryptedRecord),
+        timeoutMs: 100,
+        pollIntervalMs: 1,
+      })
+    ).resolves.toBe('654321');
+  });
+
+  it('fails loud instead of timing out when an encrypted code has no key', async () => {
+    process.env.BETTER_AUTH_SECRET = TEST_SECRET;
+    const envelope = await emailOtpAtRest.encrypt('654321');
+    delete process.env.BETTER_AUTH_SECRET;
+    await expect(
+      waitForProductionAuthOtp({
+        email: PRODUCTION_AUTH_SMOKE_EMAIL,
+        startedAtMs,
+        environment: {},
+        loadRecord: vi
+          .fn()
+          .mockResolvedValue({ ...freshRecord, value: `${envelope}:0` }),
+        timeoutMs: 5_000,
+        pollIntervalMs: 1,
+      })
+    ).rejects.toThrow(ENCRYPTED_OTP_SECRET_MISSING);
+  });
+
+  it('extracts only a fresh unexpired six-digit OTP with an attempt counter', async () => {
+    expect(
+      await extractProductionAuthOtp(
+        freshRecord,
+        startedAtMs,
+        startedAtMs + 2_000
+      )
     ).toBe('123456');
     expect(
-      extractProductionAuthOtp(
+      await extractProductionAuthOtp(
         { ...freshRecord, value: '123456' },
         startedAtMs,
         startedAtMs + 2_000
       )
     ).toBeNull();
     expect(
-      extractProductionAuthOtp(
+      await extractProductionAuthOtp(
         { ...freshRecord, value: 'not-an-otp:0' },
         startedAtMs,
         startedAtMs + 2_000
       )
     ).toBeNull();
     expect(
-      extractProductionAuthOtp(
+      await extractProductionAuthOtp(
         { ...freshRecord, value: '123456:5' },
         startedAtMs,
         startedAtMs + 2_000
@@ -42,9 +104,9 @@ describe('production Better Auth OTP retrieval', () => {
     ).toBeNull();
   });
 
-  it('rejects stale and expired records', () => {
+  it('rejects stale and expired records', async () => {
     expect(
-      extractProductionAuthOtp(
+      await extractProductionAuthOtp(
         {
           ...freshRecord,
           created_at: new Date(startedAtMs - 31_000),
@@ -54,7 +116,7 @@ describe('production Better Auth OTP retrieval', () => {
       )
     ).toBeNull();
     expect(
-      extractProductionAuthOtp(
+      await extractProductionAuthOtp(
         {
           ...freshRecord,
           expires_at: new Date(startedAtMs + 1_000),

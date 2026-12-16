@@ -1,0 +1,7 @@
+{
+  "id": "web.marketing-solutions",
+  "platform": "web",
+  "owner": "marketing-solutions",
+  "sources": ["apps/web/app/(marketing)/solutions/"],
+  "viewports": ["desktop", "mobile"]
+}

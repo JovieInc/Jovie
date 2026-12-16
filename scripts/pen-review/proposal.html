@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proposal review</title>
+<style>
+  :root {color-scheme:dark;--canvas:#07080a;--surface:#151619;--line:#303136;--secondary:#a8abb4;--accent:#a9baff}
+  body {background:var(--canvas);color:#f7f8f8;font:14px/1.5 Inter,system-ui,sans-serif;margin:clamp(16px,4vw,64px)}
+  main {display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
+  h1 {font-size:20px;letter-spacing:-.03em;margin:0 0 24px}
+  h2 {font-size:15px;margin:0}
+  p {color:var(--secondary);overflow-wrap:anywhere;white-space:pre-wrap}
+  figure {position:relative;margin:0;cursor:crosshair;overflow:hidden;border:1px solid var(--line)}
+  img {display:block;width:100%}
+  #target {position:absolute;box-shadow:inset 0 0 0 2px var(--accent);pointer-events:none}
+  button,textarea,select {box-sizing:border-box;display:block;width:100%;font:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
+  button {background:#f7f8f8;color:var(--canvas);font-weight:600;cursor:pointer}
+  button:disabled {opacity:.5}
+  label {display:flex;gap:6px;align-items:center;min-height:40px}
+  article {border-top:1px solid var(--line);padding:16px 0}
+  a {color:var(--accent);margin-right:16px}
+  @media(max-width:800px){main{grid-template-columns:1fr;gap:20px}}
+</style>
+<h1>Proposal review</h1>
+<main>
+  <figure><img id="render" alt="Proposal"><div id="target" hidden></div></figure>
+  <aside>
+    <h2>Pin a comment</h2>
+    <p>Click the design or choose an element.</p>
+    <form hidden>
+      <select required aria-label="Element"><option value="">Choose an element</option></select>
+      <textarea required rows="4" maxlength="2000" aria-label="Comment" placeholder="What should change?"></textarea>
+      <label><input type="checkbox"> Propose as a lasting rule</label>
+      <button type="submit">Add comment</button>
+    </form>
+    <p role="status">Loading proposal…</p>
+    <section aria-label="Comments"></section>
+  </aside>
+</main>
+<script src="/review.js"></script>
+</html>

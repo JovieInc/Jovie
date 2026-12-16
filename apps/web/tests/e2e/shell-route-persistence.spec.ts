@@ -4,7 +4,10 @@ import { expect, type Page, type Request, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { setTestAuthBypassSession } from '../helpers/auth';
 import { resolveChatConversationPath } from './utils/dashboard-route-resolvers';
-import { smokeNavigateWithRetry } from './utils/smoke-test-utils';
+import { configureShellNavigation } from './utils/shell-navigation';
+import { smokeNavigate } from './utils/smoke-test-utils';
+
+configureShellNavigation();
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -286,24 +289,6 @@ async function expectRouteContent(
   await expect(page.locator(selector).first()).toBeVisible({ timeout: 45_000 });
 }
 
-async function resolveChatConversationPathWithRetry(
-  page: Page
-): Promise<string> {
-  let lastError: unknown;
-
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    try {
-      return await resolveChatConversationPath(page);
-    } catch (error) {
-      lastError = error;
-      if (attempt === 3) break;
-      await page.waitForTimeout(1500 * attempt);
-    }
-  }
-
-  throw lastError;
-}
-
 async function openLibraryReleasesView(page: Page): Promise<void> {
   // Releases has no sidebar row: it is a Work view reached through
   // /app/releases -> /app/library?view=releases. Rewriting a Work link's DOM
@@ -420,14 +405,14 @@ test('app shell persists across core app routes without duplicate request bursts
 
   const requests = attachRequestBudgetProbe(page);
 
-  await smokeNavigateWithRetry(page, APP_ROUTES.CHAT, {
+  await smokeNavigate(page, APP_ROUTES.CHAT, {
     timeout: 120_000,
     waitUntil: 'domcontentloaded',
   });
   await expectRouteContent(page, 'chat');
 
-  const chatThreadPath = await resolveChatConversationPathWithRetry(page);
-  await smokeNavigateWithRetry(page, APP_ROUTES.CHAT, {
+  const chatThreadPath = await resolveChatConversationPath(page);
+  await smokeNavigate(page, APP_ROUTES.CHAT, {
     timeout: 120_000,
     waitUntil: 'domcontentloaded',
   });

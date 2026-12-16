@@ -32,6 +32,10 @@ describe('AgentConnectorDocs certificate', () => {
     ).toBeInTheDocument();
     await user.tab();
     expect(
+      screen.getByRole('link', { name: 'Marketplace offer metadata (JSON)' })
+    ).toHaveFocus();
+    await user.tab();
+    expect(
       screen.getByRole('link', { name: 'Developers Overview' })
     ).toHaveFocus();
     await expectNoA11yViolations(container);

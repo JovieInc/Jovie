@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The card only ranks bottlenecks from metrics its parent already loaded and has no gated action or role check; the detector matched the list semantics role='listitem' on each row."
+  }
+}

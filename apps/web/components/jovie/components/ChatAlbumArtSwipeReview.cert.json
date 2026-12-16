@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The swipe deck has no error state of its own: its catch blocks only guard the localStorage read and write of the swipe-mode preference and fall back to 'undecided' or in-session state. Applying a candidate is the owner's mutation, and ChatAlbumArtCard renders that failure next to the deck."
+  }
+}
