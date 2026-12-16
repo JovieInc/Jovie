@@ -1,10 +1,10 @@
 {
   "schema": "jovie-merge-queue-speed/v1",
-  "generatedAt": "2026-12-15T03:39:28.708Z",
+  "generatedAt": "2026-12-16T18:04:01.187Z",
   "windowHours": 24,
   "collection": {
     "status": "collected",
-    "collectionId": "49455422654/1",
+    "collectionId": "49864908229/1",
     "prRunsComplete": true,
     "groupRunsComplete": true,
     "mergedPrsComplete": true,
@@ -15,75 +15,75 @@
   "timingBasis": "latest-attempt-start-to-workflow-update",
   "runnerMinutesBasis": "latest-attempt-jobs; null unless all completed runs and job pages covered",
   "prCiSeconds": {
-    "n": 76,
-    "p50": 315,
-    "p95": 864
+    "n": 89,
+    "p50": 229,
+    "p95": 694
   },
   "mergeGroupCiSeconds": {
-    "n": 29,
-    "p50": 479,
-    "p95": 915
+    "n": 18,
+    "p50": 414,
+    "p95": 500
   },
   "groupOutcomes": {
     "2h": {
-      "success": 3,
-      "failure": 1,
+      "success": 0,
+      "failure": 0,
       "cancelled": 0,
       "other": 0,
-      "successRate": 0.75,
-      "successRateInclCancelled": 0.75
+      "successRate": null,
+      "successRateInclCancelled": null
     },
     "6h": {
-      "success": 6,
-      "failure": 8,
-      "cancelled": 1,
+      "success": 3,
+      "failure": 2,
+      "cancelled": 0,
       "other": 0,
-      "successRate": 0.429,
-      "successRateInclCancelled": 0.4
+      "successRate": 0.6,
+      "successRateInclCancelled": 0.6
     },
     "24h": {
-      "success": 29,
-      "failure": 24,
-      "cancelled": 10,
+      "success": 18,
+      "failure": 42,
+      "cancelled": 2,
       "other": 0,
-      "successRate": 0.547,
-      "successRateInclCancelled": 0.46
+      "successRate": 0.3,
+      "successRateInclCancelled": 0.29
     }
   },
   "unfinishedGroupRuns": 0,
-  "groupSuccessRate": 0.547,
-  "mergesPerHour": 1.21,
-  "merges": 29,
+  "groupSuccessRate": 0.3,
+  "mergesPerHour": 0.79,
+  "merges": 19,
   "mainFirstAdmission": {
     "basis": "First native ADD through GitHub mergedAt for PRs merged to main during the window. Excludes still-open and closed-unmerged PRs.",
     "firstEntryToMergeSeconds": {
-      "n": 29,
-      "p50": 905,
-      "p95": 10769
+      "n": 19,
+      "p50": 35859,
+      "p95": 613509
     },
-    "mergedPrs": 29,
+    "mergedPrs": 19,
     "withoutNativeEntry": 0,
-    "reenteredPrs": 29,
+    "reenteredPrs": 19,
     "unknownPrs": 0,
     "duplicateRows": 0,
     "complete": true
   },
   "queueWaitSeconds": {
-    "n": 29,
+    "n": 19,
     "p50": null,
     "p95": null
   },
   "criticalPath": [],
   "mergeGroupRunnerMinutesPerMerge": null,
   "sampled": {
-    "prRuns": 139,
-    "groupRuns": 63,
-    "groupRunsWithJobs": 63,
-    "mergedPrs": 29
+    "prRuns": 196,
+    "groupRuns": 62,
+    "groupRunsWithJobs": 62,
+    "mergedPrs": 19
   },
   "batchSizeGate": {
     "target": 0.85,
-    "success2h": 0.75,
+    "success2h": null,
     "eligible": false
   },
   "repo": "JovieInc/Jovie"
