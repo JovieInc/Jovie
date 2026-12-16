@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The list never fetches or mutates: links, the pending add and every handler arrive as props. The detector matched the 'loading' row type that draws the adding-link skeleton (LoadingAddingLink)."
+  }
+}

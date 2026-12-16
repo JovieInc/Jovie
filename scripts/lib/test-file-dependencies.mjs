@@ -4,7 +4,7 @@
  * that names an existing repo file, from the test or its own directory
  * (`readFileSync(new URL('../../apps/web/lib/leads/constants.ts', import.meta.url))`,
  * `join(ROOT, 'apps/web/...')`, `resolve(root, 'DESIGN.md')`,
- * `new URL('./design-sections.json', import.meta.url)`).
+ * `new URL('./cases.json', import.meta.url)`).
  * A slashless `*.mjs` / `*.js` basename stays with the import walker. Treating
  * that mention as a read pulled unrelated module graphs into the selector.
  *

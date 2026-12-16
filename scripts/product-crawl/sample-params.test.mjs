@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { buildManifest } from '../artist-launch-contract.mjs';
 import {
   ACCEPTED_UNCOVERED,
   SIGNED_IN_SAFE,
@@ -32,9 +33,7 @@ const io = {
   list: d => (existsSync(at(d)) ? readdirSync(at(d)) : []),
   exists: p => existsSync(at(p)),
 };
-const inventory = JSON.parse(
-  io.read('docs/product/generated/artist-launch-inventory.json')
-);
+const inventory = buildManifest();
 const routes = [
   ...new Set(
     inventory.inventory.filter(i => i.kind === 'page').map(i => i.route)

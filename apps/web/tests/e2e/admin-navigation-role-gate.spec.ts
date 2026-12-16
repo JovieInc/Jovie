@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { configureShellNavigation } from './utils/shell-navigation';
 import { waitForHydration } from './utils/smoke-test-utils';
+
+configureShellNavigation();
 
 test.describe('Admin navigation role gate', () => {
   test.use({ storageState: { cookies: [], origins: [] } });

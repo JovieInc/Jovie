@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Renders one registered trust logo by id; the label is the logo's aria-label, not visible text, so there is no content to lengthen. The detector matched 'label'."
+  }
+}

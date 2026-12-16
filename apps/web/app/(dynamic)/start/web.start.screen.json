@@ -1,0 +1,10 @@
+{
+  "id": "web.start",
+  "platform": "web",
+  "owner": "organism.onboarding-chat",
+  "sources": [
+    "apps/web/app/(dynamic)/start/page.tsx",
+    "apps/web/app/(dynamic)/start/layout.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The table is presentational: its parent fetches the rows and passes isLoading to the state row, so it never requests anything and connectivity cannot reach it. The detector matched the isLoading prop."
+  }
+}

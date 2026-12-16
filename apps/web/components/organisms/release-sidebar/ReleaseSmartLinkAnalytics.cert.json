@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "A 403 shows the same 'Analytics unavailable' line as ErrorLoadingAnalytics; detector matched the test-auth bypass constants."
+  }
+}

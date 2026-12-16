@@ -1,0 +1,9 @@
+{
+  "id": "macos-electron.ovie-door",
+  "platform": "macos-electron",
+  "owner": "ovie",
+  "sources": ["apps/desktop/src/ovie-door.ts"],
+  "viewports": ["desktop"],
+  "excluded": true,
+  "reason": "Product-surface implementation owned by Ovie"
+}

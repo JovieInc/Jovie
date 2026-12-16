@@ -19,7 +19,7 @@
  * is read when the scripts/ one is absent. The guard fails only on a file/rule
  * not in the baseline or a count above it, and says when the baseline can
  * shrink. Paying offenders down is JOV-16611, not this guard.
- *
+ * @queue-drift-baseline {"baseline":"scripts/company-guards/metric-owners-baseline.json","semantic":"shrink-only","id":"metric-owners","check":"node scripts/metric-owners-guard.mjs (per file and rule counts can only fall, so two green PRs combine safely)"}
  * Exit codes: 0 ok, 1 new violations (or a refused baseline growth), 2 malformed
  * registry or baseline.
  */

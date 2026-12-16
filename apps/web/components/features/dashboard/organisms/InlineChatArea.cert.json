@@ -1,0 +1,21 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Transcript, loading and error state come from the server-backed useJovieChat hook, which a story cannot inject; covered with a mocked hook in InlineChatArea.test.tsx",
+    "empty": "Transcript, loading and error state come from the server-backed useJovieChat hook, which a story cannot inject; covered with a mocked hook in InlineChatArea.test.tsx",
+    "error": "Transcript, loading and error state come from the server-backed useJovieChat hook, which a story cannot inject; covered with a mocked hook in InlineChatArea.test.tsx",
+    "partial": "Transcript, loading and error state come from the server-backed useJovieChat hook, which a story cannot inject; covered with a mocked hook in InlineChatArea.test.tsx",
+    "long-content": "Transcript, loading and error state come from the server-backed useJovieChat hook, which a story cannot inject; covered with a mocked hook in InlineChatArea.test.tsx",
+    "offline": "Transcript, loading and error state come from the server-backed useJovieChat hook, which a story cannot inject; covered with a mocked hook in InlineChatArea.test.tsx",
+    "permission-denied": "Transcript, loading and error state come from the server-backed useJovieChat hook, which a story cannot inject; covered with a mocked hook in InlineChatArea.test.tsx",
+    "rtl-overflow": "Transcript, loading and error state come from the server-backed useJovieChat hook, which a story cannot inject; covered with a mocked hook in InlineChatArea.test.tsx"
+  }
+}

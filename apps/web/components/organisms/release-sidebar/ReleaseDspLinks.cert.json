@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "rtl-overflow": "Rows are flex with min-w-0 and the shared drawer link rows, with no physical offsets; direction is owned by the drawer."
+  }
+}

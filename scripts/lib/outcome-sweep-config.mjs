@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"canon/outcome-coverage-baseline.json","semantic":"combine-safe"}
 // The hosted outcome sweep reads this JSON without installing workspace packages.
 import fs from 'node:fs';
 import path from 'node:path';

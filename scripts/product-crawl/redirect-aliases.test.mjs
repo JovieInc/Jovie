@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { buildManifest } from '../artist-launch-contract.mjs';
 import { pageFindings, productReady, routeCoverage } from './ready-gate.mjs';
 import {
   CONDITIONAL_SCREENS,
@@ -19,9 +20,7 @@ const io = {
   read: p =>
     existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : null,
 };
-const inventory = JSON.parse(
-  io.read('docs/product/generated/artist-launch-inventory.json')
-);
+const inventory = buildManifest();
 const now = Date.parse('2026-11-08T03:00:00Z');
 const clean = (route, identity) => ({
   route,

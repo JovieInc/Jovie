@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "CommonDropdown renders caller-supplied items and never fetches or submits; isLoading is a caller flag, so lost connectivity can only reach it as the existing LoadingState or EmptyState stories.",
+    "permission-denied": "CommonDropdown has no permission, entitlement, or account-role input. The detector matched role='menu' and role='group' on the content. Callers disable the whole control with the disabled prop (DisabledDropdown) or omit an item they must not offer."
+  }
+}

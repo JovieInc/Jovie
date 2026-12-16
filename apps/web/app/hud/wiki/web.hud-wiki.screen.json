@@ -1,0 +1,7 @@
+{
+  "id": "web.hud-wiki",
+  "platform": "web",
+  "owner": "admin-wiki",
+  "sources": ["apps/web/app/hud/wiki/"],
+  "viewports": ["desktop", "mobile"]
+}

@@ -7682,6 +7682,7 @@ jobs:
   # (JOV-4326) so the evidence has a single owner.
   ci-slop-guard:
     name: Slop Guard
+    # @queue-drift-baseline {"baseline":"config/slop-guard/baseline.json","semantic":"unreviewed"}
     # Company anti-slop ratchets (JOV-9975). Policy, tool versions and tool configs live in
     # JovieInc/ci (policy/JovieInc__Jovie/); this repo owns only config/slop-guard/baseline.json,
     # which may only shrink. Feeds PR Ready, so a red guard blocks the merge.
