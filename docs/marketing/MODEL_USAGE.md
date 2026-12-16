@@ -1,7 +1,3 @@
-<!--
-spec-version: 1.3.0
-doc-freshness: docs/marketing/MODEL_USAGE.md
--->
 # Model usage ledger
 
 Runtime model names, token counts, durations, and billing were not exposed to

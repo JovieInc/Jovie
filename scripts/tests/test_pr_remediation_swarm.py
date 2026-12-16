@@ -3,6 +3,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "swarm"))
@@ -61,7 +62,10 @@ class SwarmPolicyTest(unittest.TestCase):
         plan, c = self._gate(red, False, "API rate limit exceeded for installation\n::error::x")
         self.assertEqual((plan["fix"], c["claim"], c["rerun"]), ("rerun-failed-jobs", 1, 1))
         plan, c = self._gate(red, False, "stale; run python3 scripts/repository_docs.py --write\n::error::x")
-        self.assertEqual((plan["action"], plan["regen"], c["claim"]), ("regen", swarm.REGEN[0][2], 1))
+        self.assertNotIn("regen", plan)
+        with patch.object(swarm, "REGEN", (("fixture", re.compile("refresh fixture"), "fixture"),)):
+            plan, c = self._gate(red, False, "refresh fixture\n::error::x")
+            self.assertEqual((plan["action"], plan["regen"], c["claim"]), ("regen", "fixture", 1))
 
     def test_alias_review_owner_handoff_never_claims_or_reruns(self):
         error = ('Error: public-profile alias graduation review was due 2026-11-07T06:00:00Z '
@@ -186,7 +190,7 @@ class SwarmPolicyTest(unittest.TestCase):
         self.assertTrue(swarm.concrete_error("AssertionError: expected 1\n--- tail ---\nx"))
         self.assertFalse(swarm.concrete_error(""))
         regen = "python3 scripts/repository_docs.py --write"
-        self.assertEqual(next(c for _, p, c in swarm.REGEN if p.search(f"docs are stale; run {regen}")), regen)
+        self.assertFalse(any(p.search(f"docs are stale; run {regen}") for _, p, _ in swarm.REGEN))
 
     def test_summary_reports_gate_skip_rate_and_alarms_on_cost_per_greened(self):
         import contextlib, io, tempfile
