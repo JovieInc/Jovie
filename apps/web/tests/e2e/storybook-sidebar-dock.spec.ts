@@ -1,4 +1,10 @@
 import { expect, test } from '@playwright/test';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
+
+configureShellNavigation();
 
 const combinations = [
   ['empty', []],
@@ -24,6 +30,7 @@ test('every stack combination fits in light and dark with 28px faces and 44px hi
       await expect(page.locator('html')).toHaveClass(new RegExp(theme));
       const dock = page.locator('[data-sidebar-dock]');
       await expect(dock.locator('[data-dock-card]')).toHaveCount(order.length);
+      await waitForShellLayout(page);
       expect(
         await dock
           .locator('[data-dock-card]')
@@ -65,10 +72,21 @@ test('dock changes preserve navigation coordinates and scroll', async ({
   const rail = page.locator('[data-dock-preview]');
   const anchor = rail.getByTestId('nav-anchor');
   await expect(rail.locator('[data-dock-card]')).toHaveCount(1);
+  await expect(anchor).toBeVisible();
+  await waitForShellLayout(page);
   const before = await anchor.boundingBox();
+  expect(before).not.toBeNull();
   await rail.getByRole('button', { name: "Dismiss what's new" }).click();
+  await expect(
+    rail.getByRole('button', { name: "Dismiss what's new" })
+  ).toHaveCount(0);
+  await waitForShellLayout(page);
   expect(await anchor.boundingBox()).toEqual(before);
   await rail.getByRole('button', { name: 'Dismiss Prompt' }).click();
+  await expect(
+    rail.getByRole('button', { name: 'Dismiss Prompt' })
+  ).toHaveCount(0);
+  await waitForShellLayout(page);
   expect(await anchor.boundingBox()).toEqual(before);
   expect(await rail.locator('nav').evaluate(node => node.scrollTop)).toBe(0);
 });

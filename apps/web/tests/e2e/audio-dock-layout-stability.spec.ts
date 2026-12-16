@@ -5,7 +5,7 @@
  *
  * How it works:
  * 1. Auth via the dev bypass (creator-ready persona) and land on /app/library.
- * 2. Start playback from a library preview control.
+ * 2. Start a library preview and expand the compact player.
  * 3. Assert `[data-testid="shell-audio-dock"]` reaches data-state=open, the
  *    main panel's height shrank by the dock height, and every sampled main
  *    content element kept identical x/width.
@@ -17,6 +17,12 @@
  */
 
 import { expect, test } from '@playwright/test';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
+
+configureShellNavigation();
 
 const BYPASS_URL =
   '/api/dev/test-auth/enter?persona=creator-ready&redirect=/app/library';
@@ -38,16 +44,11 @@ test('audio dock reveal moves only the main panel bottom edge', async ({
   const main = page.locator('#main-content');
   const dock = page.getByTestId('shell-audio-dock');
 
-  // Find a playable preview control. If the persona has no verified audio
-  // previews, the playback path cannot be exercised here — skip rather than
-  // fail on missing seed data.
-  const previewButtons = page.locator(
-    '[data-testid^="library-preview-row-"], [data-testid^="library-preview-card-"]'
-  );
-  if ((await previewButtons.count()) === 0) {
-    test.skip(true, 'No library preview assets available for this persona');
-    return;
-  }
+  const firstPreview = page
+    .getByRole('button', { name: /^Play Preview for / })
+    .first();
+  await expect(firstPreview).toBeVisible();
+  await waitForShellLayout(page);
 
   // Sample main-content geometry before playback starts.
   const contentProbe = page.locator('[data-app-shell-main-content]');
@@ -56,16 +57,14 @@ test('audio dock reveal moves only the main panel bottom edge', async ({
   expect(probeBefore).not.toBeNull();
   expect(mainBefore).not.toBeNull();
 
-  const firstPreview = previewButtons.first();
-  await firstPreview.scrollIntoViewIfNeeded();
-  await firstPreview.click({ force: true });
+  await firstPreview.click();
+  await page.locator('[data-audio-expand-player="true"]').click();
 
   // The dock opens; the panel bottom slides up in lockstep.
   await expect(dock).toHaveAttribute('data-state', 'open', {
     timeout: 15_000,
   });
-  // Wait for the cinematic reveal (~420ms) to settle.
-  await page.waitForTimeout(700);
+  await waitForShellLayout(page);
 
   const probeAfter = await contentProbe.boundingBox();
   const mainAfter = await main.boundingBox();
