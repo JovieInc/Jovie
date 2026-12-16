@@ -192,6 +192,7 @@ describe('restoreGeneration', () => {
       preserveDir: dirs.preserveDir,
       digest: DIGEST,
       freeBytes: Number.POSITIVE_INFINITY,
+      env: {},
       ...extra,
     });
   }

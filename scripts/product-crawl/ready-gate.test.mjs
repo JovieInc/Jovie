@@ -236,7 +236,7 @@ test('a reviewed closed-in-production route must keep answering 404', () => {
   assert.equal(isClosedInProduction('/demolition', closed), false);
   const index = [{ prefix: '/demo', exact: true, reason: 'index only' }];
   assert.equal(isClosedInProduction('/demo', index), true);
-  assert.equal(isClosedInProduction('/demo/video', index), false);
+  assert.equal(isClosedInProduction('/demo/audience', index), false);
   assert.equal(
     isClosedInProduction('/demo', [{ prefix: '/demo', reason: '' }]),
     false

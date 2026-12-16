@@ -1,0 +1,7 @@
+{
+  "id": "web.marketing-product",
+  "platform": "web",
+  "owner": "marketing-product",
+  "sources": ["apps/web/app/(marketing)/product/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

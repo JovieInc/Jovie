@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Switch is a boolean control that always holds on or off, so it has no empty value (the detector matched the items-center class); the off state is shown in Default.",
+    "partial": "Switch takes no data; its optional props (stateStyling, thumbClassName, thumbChildren, thumbTranslation) are owner styling hooks, so there is no partially loaded state to render."
+  }
+}

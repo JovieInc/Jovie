@@ -700,7 +700,7 @@ export async function observeEntry(entry, context) {
     return observeJsonTimestamp(receipt, context);
   if (receipt.kind === 'production-freshness')
     return observeProductionFreshness(receipt, context);
-  // JOV-INV-049: 60m stall budget while merge queue is non-empty.
+  // JOV-INV-051: 60m stall budget while merge queue is non-empty.
   if (receipt.kind === 'merge-queue-progress')
     return observeMergeQueueProgress(receipt, context);
   if (receipt.kind === 'linear-triage-dwell')

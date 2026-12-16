@@ -2,7 +2,7 @@
 import { resolve } from 'node:path';
 /**
  * Fails red when main has not advanced within the merge-queue stall budget
- * while the native merge queue is non-empty (JOV-17135 / JOV-INV-049).
+ * while the native merge queue is non-empty (JOV-17135 / JOV-INV-051).
  */
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {

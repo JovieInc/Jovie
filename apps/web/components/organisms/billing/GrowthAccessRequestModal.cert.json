@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The submitting state lasts only while the mutation is in flight, and a story has no prop that holds it; GrowthAccessRequestModal.test.tsx renders the pending state through the mutation mock.",
+    "error": "The form has no error face: a failed request leaves the dialog open and re-enables Submit, so nothing distinct could be shown.",
+    "offline": "The dialog never fetches on render; an offline submit is a failed request, which leaves the form open as described for error."
+  }
+}

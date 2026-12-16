@@ -1260,7 +1260,7 @@ describe('dead-man liveness', () => {
 
   // 2026-10-20 21:13-21:52Z: 10 entries sat AWAITING_CHECKS for 39 min and
   // nothing alarmed (JOV-8706). Silence while the queue is non-empty is red;
-  // max silence 60 min (JOV-17135 / JOV-INV-049).
+  // max silence 60 min (JOV-17135 / JOV-INV-051).
   it('a non-empty merge queue that stops merging is silent; an empty queue is fresh', async () => {
     const queue = (totalCount, enqueuedMinutesAgo, mergedMinutesAgo) => ({
       data: {
@@ -1358,8 +1358,7 @@ describe('dead-man liveness', () => {
       labels: { nodes: [], pageInfo: { hasNextPage: false } },
       ...extra,
     });
-    // PR Ready, Migration Guard and PR Size Guard are check runs; Fork PR
-    // Gate is a commit status. Green time is the latest required success.
+    // PR Ready and Migration Guard are runs; PR Size Guard and Fork PR Gate are statuses.
     const heads = greenMinutesAgo => ({
       check_runs: [
         {
@@ -1373,7 +1372,7 @@ describe('dead-man liveness', () => {
           completed_at: iso(greenMinutesAgo + 20),
         },
         {
-          name: 'PR Size Guard',
+          name: 'Migration Guard',
           conclusion: 'success',
           completed_at: iso(greenMinutesAgo + 25),
         },
@@ -1385,6 +1384,11 @@ describe('dead-man liveness', () => {
           context: 'Fork PR Gate',
           state: 'success',
           created_at: iso(greenMinutesAgo + 30),
+        },
+        {
+          context: 'PR Size Guard',
+          state: 'success',
+          created_at: iso(greenMinutesAgo + 35),
         },
       ],
     });
@@ -1475,6 +1479,12 @@ describe('dead-man liveness', () => {
           state: 'success',
           description: `class=${cls};n=1;run=1;try=1`,
           created_at: iso(20),
+        },
+        {
+          context: 'jovie-queue-failure-hold/v1',
+          state: 'success',
+          description: 'class=transient-infrastructure;n=1;run=2;try=1',
+          created_at: iso(10),
         },
       ],
     });

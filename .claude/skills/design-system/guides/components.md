@@ -12,7 +12,7 @@
 One `EntityRail`: chrome bar 44px, EntityHeader, exactly three key stats ("Not measured" when unwired), tabs max 4 in fixed order per entity type, PropertyRow list, shared ActivityFeed; width 360 (wide 480) from the shared rail width tokens. Open or pinned rails push at desktop (lg and up); only transient previews overlay. Below lg, the drawer uses a sheet. See [`AppShellRightRail.tsx`](../../../../apps/web/components/shell/AppShellRightRail.tsx) for the founder placement decision and [`RightDrawer.tsx`](../../../../apps/web/components/molecules/drawer/RightDrawer.tsx) for the sheet breakpoint. Ovie uses the same rail and nav shell, only the registry differs.
 
 ## Build flow for a component (golden path first)
-1. Art director updates or creates the Pen master (with all states from `docs/design-system/state-matrix.md`).
+1. Start from invariants and constraints (`docs/design-system/INVARIANTS_TO_CODE.md`); code owns the component. When a locked Pen master exists, read it, with all states from `docs/design-system/state-matrix.md`.
 2. Implementer reads the master (`Get ... resolveVariables`, `Export html-css` or `browser.return-element`), finds the existing owner, changes it, keeps the public contract.
 3. Add or update story, test and manifest entry; run `pnpm component-ship-gate` for the touched component.
 4. Render evidence: Storybook capture and staging screenshot beside the Pen screenshot.

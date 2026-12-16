@@ -1,0 +1,10 @@
+{
+  "id": "web.account-creation-recovery",
+  "platform": "web",
+  "owner": "account-creation-recovery",
+  "sources": [
+    "apps/web/app/error/user-creation-failed/page.tsx",
+    "apps/web/app/error/user-creation-failed/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

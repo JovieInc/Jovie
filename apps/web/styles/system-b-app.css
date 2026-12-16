@@ -979,6 +979,27 @@
   --color-skeleton-shimmer: rgba(255, 255, 255, 0.11);
 }
 
+body:has([data-app-shell-frame="true"]) {
+  & [data-rail-presentation],
+  & [data-rail-phase][role="dialog"] {
+    background-color: var(--color-bg-surface-2);
+  }
+
+  & [data-radix-popper-content-wrapper] > .bg-surface-elevated,
+  &
+    :is(
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"]
+    ).bg-surface-elevated {
+    --color-bg-elevated: var(--color-bg-surface-3);
+  }
+
+  &:has([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"])
+    [data-radix-popper-content-wrapper][aria-hidden="true"] {
+    z-index: var(--z-index-sheet) !important;
+  }
+}
+
 /* A selected row mode owns the same geometry during loading and after data arrives. */
 [data-table-row-mode] tbody > .system-b-table-row-height {
   height: var(--table-row-height);
@@ -5416,14 +5437,21 @@
    and a popover, light or dark. The group accent appears only as the kind
    glyph, a 1px ring on the thumbnail and the edge on hover or while open. */
 .system-b-entity-chip {
+  --chip-height: var(--space-7);
+  --chip-inset: calc((var(--chip-height) - var(--space-4)) / 2);
+  --chip-radius: var(--radius-md);
+  --chip-border: 1px;
   display: inline-flex;
   box-sizing: border-box;
+  height: var(--chip-height);
+  padding-inline: calc(var(--chip-inset) - var(--chip-border)) var(--space-2);
   min-width: 0;
   max-width: min(100%, 13.75rem);
   align-items: center;
   gap: var(--space-1-5);
-  border: 1px solid color-mix(in oklab, currentColor 14%, transparent);
-  border-radius: var(--radius-full);
+  border: var(--chip-border) solid
+    color-mix(in oklab, currentColor 14%, transparent);
+  border-radius: var(--chip-radius);
   background: color-mix(in oklab, currentColor 6%, transparent);
   color: inherit;
   font-weight: var(--font-weight-medium);
@@ -5437,8 +5465,6 @@
 
 .system-b-entity-chip[data-entity-variant="input"] {
   flex: none;
-  height: var(--space-7);
-  padding-inline: var(--space-1-5) var(--space-2);
   cursor: default;
   font-size: var(--text-app);
 }
@@ -5450,9 +5476,9 @@
 }
 
 .system-b-entity-chip[data-entity-variant="transcript"] {
-  height: var(--space-6);
+  --chip-height: var(--space-6);
+  --chip-radius: var(--radius-sm);
   margin-block: var(--space-0-5);
-  padding-inline: var(--space-1) var(--space-2);
 }
 
 .system-b-entity-chip-media {
@@ -5466,18 +5492,17 @@
 }
 
 .system-b-entity-chip-thumbnail {
-  width: var(--space-4);
-  height: var(--space-4);
-  border-radius: var(--radius-full);
-  box-shadow: 0 0 0 1px
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--chip-radius) - var(--chip-inset));
+  outline: 1px solid
     color-mix(in oklab, var(--jovie-entity-accent) 55%, transparent);
+  outline-offset: -1px;
   object-fit: cover;
 }
 
-/* Work artwork is square and uncropped; only people are circular. */
 .system-b-entity-chip[data-entity-group="work"]
   .system-b-entity-chip-thumbnail {
-  border-radius: var(--radius-xs);
   object-fit: contain;
 }
 

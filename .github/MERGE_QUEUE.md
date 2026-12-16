@@ -451,7 +451,7 @@ runtime behavior, or Summer commissioning.
 
 ## Monitoring and troubleshooting
 
-- **Main stall guard (JOV-INV-049):** When the native merge queue is non-empty,
+- **Main stall guard (JOV-INV-051):** When the native merge queue is non-empty,
   `main` must advance (a merge lands) at least once every **60 minutes**. The
   `Merge Queue Stall Guard` workflow fails red on breach; `automation-liveness`
   fails the heartbeat job on the same `github:jovie:merge-queue-progress`

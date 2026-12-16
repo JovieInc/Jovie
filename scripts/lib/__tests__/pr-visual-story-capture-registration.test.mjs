@@ -86,7 +86,10 @@ describe('cert consumer story registrations', () => {
       );
       return declared !== null && declared.has(id);
     });
-    expect(stale).toEqual([]);
+    expect(
+      stale,
+      'these story files have landed: delete their ids from unlandedStories in .github/scripts/pr-visual-story-capture-data.mjs in the PR that adds the story'
+    ).toEqual([]);
   });
 });
 

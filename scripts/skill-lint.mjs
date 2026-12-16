@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/skill-lint.baseline.json","semantic":"shrink-only","id":"skill-lint","check":"node scripts/skill-lint.mjs --base origin/main","tighten":"node scripts/skill-lint.mjs --tighten"}
 // Agent Skill linter (JOV-16167): every catalog-visible SKILL.md must be easy
 // for an agent to find, cheap to load and pinned.
 //

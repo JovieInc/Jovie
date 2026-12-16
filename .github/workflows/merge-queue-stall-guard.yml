@@ -9,6 +9,7 @@ on:
   workflow_run:
     workflows: ['Production Continuity Guard']
     types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

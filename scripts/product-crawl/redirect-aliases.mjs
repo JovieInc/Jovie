@@ -55,7 +55,6 @@ export const REDIRECT_ALIASES = Object.freeze({
   '/app/dashboard/profile': '/app/chat',
   '/app/dashboard/tasks': '/app/tasks',
   '/app/dashboard/tour-dates': '/app/tour-dates',
-  '/app/feature-flags': '/app/ov/features',
   '/app/jovie-work': '/app',
   '/app/profile': '/app/chat',
   '/app/profiles': '/app/presence',
