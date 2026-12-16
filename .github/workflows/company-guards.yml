@@ -92,7 +92,7 @@ jobs:
       - name: Combined tree size budgets
         if: env.SIZE_BASE_SHA != ''
         run: node scripts/company-guards/size.mjs --base-ref "$SIZE_BASE_SHA" --combined-only
-      # github-token-budget: 6 calls/run - pin drift history, bump PR health, optional ci dispatch
+      # github-token-budget: 8 calls/run - pin drift gate, bump health/dispatch, in-flight grace (graphql + contents)
       - name: Run guards
         id: guards
         env:
@@ -125,4 +125,22 @@ jobs:
           DRIFT_STATUS: ${{ steps.guards.outputs.drift_status }}
           CI_PIN: ${{ steps.pin.outputs.sha }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/company-guards/pin-drift-gate.mjs
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GITHUB_EVENT_PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          status="${DRIFT_STATUS:?missing pin drift result}"
+          node scripts/company-guards/pin-drift-gate.mjs
+          gate_exit=$?
+          if [ "$gate_exit" -ne 0 ]; then
+            exit "$gate_exit"
+          fi
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && node scripts/company-guards/pin-drift-inflight-grace.mjs; then
+            echo "::notice title=Pin drift deferred::In-flight compounding/ci-pin bump PR will refresh the pin; merge_group still requires the landed pin."
+            exit 0
+          fi
+          exit "$status"
