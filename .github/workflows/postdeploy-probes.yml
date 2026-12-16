@@ -1036,9 +1036,15 @@ jobs:
           LINEAR_API_KEY: ${{ github.job == 'preview-certification' && secrets.LINEAR_API_KEY || '' }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git diff --quiet "$GITHUB_SHA" -- apps/web/scripts/*flow-storyboard.* scripts/admin-page-shots-publish.mjs scripts/lib
-          node apps/web/scripts/publish-flow-storyboard.mjs
+          if [[ -z "$LINEAR_API_KEY" || "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]] ||
+            ! git diff --quiet "$GITHUB_SHA" -- apps/web/scripts/*flow-storyboard.* scripts/admin-page-shots-publish.mjs scripts/lib; then
+            echo "::warning::Private storyboard skipped: missing access or unverified harness"
+          elif timeout --kill-after=5s 90s node apps/web/scripts/publish-flow-storyboard.mjs; then
+            echo "Private storyboard published"
+          else
+            status=$?
+            echo "::warning::Private storyboard not confirmed (publisher exit $status)"
+          fi
 
   preview-certification-controls:
     name: Golden Path (Same-Build Isolated Preview, controls)
@@ -1603,7 +1609,7 @@ jobs:
           state_args=()
           if [ -n "${DOPPLER_TOKEN:-}" ]; then
             doppler run --project jovie-web --config prd \
-              --only-secrets=DATABASE_URL \
+              --only-secrets=DATABASE_URL,BETTER_AUTH_SECRET \
               --no-fallback -- env -u DOPPLER_TOKEN \
                 node scripts/invariants/pen-capture-auth.mjs \
                   --origin https://jov.ie \

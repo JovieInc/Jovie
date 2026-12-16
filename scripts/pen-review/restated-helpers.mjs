@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/pen-review/restated-helpers.baseline.json","semantic":"combine-safe"}
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';

@@ -288,10 +288,9 @@ describe('component certificate discovery and source reuse', () => {
         'fail'
       );
       assert.equal(criterion(scoped.certificates[2], 'tests').status, 'pass');
-      mkdirSync(join(root, 'docs/design-system'), { recursive: true });
       writeFileSync(
-        join(root, 'docs/design-system/component-certification.json'),
-        JSON.stringify({ gates: { [component]: ['tests', 'states'] } })
+        join(root, component.replace(/\.tsx$/, '.cert.json')),
+        JSON.stringify({ gates: ['tests', 'states'] })
       );
       const gate = spawnSync(
         process.execPath,

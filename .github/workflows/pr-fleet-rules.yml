@@ -74,7 +74,7 @@ jobs:
       # synchronize). Label and edit events still run the verdict step below.
       - name: Test fleet policy with coverage
         if: contains(fromJSON('["opened","synchronize","reopened"]'), github.event.action)
-        run: node --test --experimental-test-coverage --test-coverage-include=scripts/pr-fleet-rules.mjs --test-coverage-lines=95 --test-coverage-functions=100 --test-coverage-branches=90 scripts/pr-fleet-rules.test.mjs
+        run: node --test --experimental-test-coverage --test-coverage-include=scripts/pr-fleet-rules.mjs --test-coverage-lines=95 --test-coverage-functions=100 --test-coverage-branches=90 scripts/pr-fleet-rules.test.mjs scripts/pr-fleet-receipt.test.mjs
       # One evidence read prints the blast-radius warnings and enforces the
       # blocking rules. Two reads doubled this workflow's installation-budget
       # spend on every PR event. --advisory: this pull_request copy duplicates

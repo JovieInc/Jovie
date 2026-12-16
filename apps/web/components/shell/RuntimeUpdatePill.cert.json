@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The pill never fetches or submits: its press reloads the page on web or restarts the desktop app through the Electron bridge. Whether an update exists is useVersionMonitor's and the desktop updater's, and RuntimeUpdateProvider renders no pill without one."
+  }
+}

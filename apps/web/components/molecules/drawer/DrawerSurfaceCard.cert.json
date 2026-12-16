@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "The card is a styling wrapper: children is its only content and the optional props only pick the element, variant and data attributes (Flat, Card, BusySemanticSection stories), so there is no partial record to draw."
+  }
+}

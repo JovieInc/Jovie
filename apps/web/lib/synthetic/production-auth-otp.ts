@@ -49,7 +49,7 @@ type LoadProductionAuthOtpRecord = (
   startedAtMs: number
 ) => Promise<ProductionAuthOtpRecord | null>;
 
-function buildSignInVerificationIdentifier(email: string): string {
+export function buildSignInVerificationIdentifier(email: string): string {
   return `sign-in-otp-${email.trim().toLowerCase()}`;
 }
 

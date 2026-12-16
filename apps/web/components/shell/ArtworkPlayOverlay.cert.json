@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The overlay renders one play or pause button; there is no collection. The detector matched the word items in the place-items-center class.",
+    "long-content": "The overlay holds only an icon, with fixed aria-labels Play and Pause, so no caller text can overflow. The detector matched text in the text-on-media class.",
+    "rtl-overflow": "The overlay is a single icon centered by a grid with no inline text or direction-dependent layout. The detector matched text in the text-on-media class."
+  }
+}

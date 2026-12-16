@@ -1,5 +1,6 @@
 import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   type ComponentProps,
   type FormEvent,
@@ -8,11 +9,15 @@ import {
   useState,
 } from 'react';
 import { fn } from 'storybook/test';
+import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
+import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import type { ElectronAPI } from '@/lib/desktop/electron-bridge';
+import { queryKeys } from '@/lib/queries';
 import { ChatEmptyStateComposerRegion } from './ChatEmptyStateComposerRegion';
 import { ChatEmptyStateGreeting } from './ChatEmptyStateGreeting';
 import { ChatEmptyStateOpportunityCards } from './ChatEmptyStateOpportunityCards';
 import { ChatInput } from './ChatInput';
+import { EntityResolutionProvider } from './EntityResolutionProvider';
 
 type ChatInputStoryProps = ComponentProps<typeof ChatInput>;
 
@@ -125,6 +130,46 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
+
+export const ReleaseChip: Story = {
+  args: {
+    variant: 'default',
+    chips: [
+      {
+        type: 'entity',
+        uid: 'release-1',
+        kind: 'release',
+        id: 'rel_1',
+        label: 'Seaside Heights',
+      },
+    ],
+    onRemoveChipAt: fn(),
+  },
+  render: args => {
+    const client = new QueryClient();
+    client.setQueryData(queryKeys.releases.matrix('demo'), [
+      {
+        id: 'rel_1',
+        profileId: 'demo',
+        title: 'Seaside Heights',
+        artworkUrl: '/images/demo/artwork-1.png',
+        releaseType: 'single',
+        status: 'released',
+      },
+    ]);
+    return (
+      <QueryClientProvider client={client}>
+        <EntityResolutionProvider profileId='demo'>
+          <OPresenceProvider>
+            <PageComposerHost>
+              <ControlledChatInput {...args} />
+            </PageComposerHost>
+          </OPresenceProvider>
+        </EntityResolutionProvider>
+      </QueryClientProvider>
+    );
+  },
+};
 
 export const Drafting: Story = {
   args: {

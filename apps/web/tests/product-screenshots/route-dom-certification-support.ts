@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/product-screenshots/route-dom-marketing-baseline.json","semantic":"unreviewed"}
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';

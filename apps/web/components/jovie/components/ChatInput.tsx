@@ -1364,7 +1364,6 @@ function InputRow({
               : 'px-1 pt-0.5'
           )}
         >
-          {useHeroPill ? null : <ChatInputLeadingSlot placement='field' />}
           {chips && chips.length > 0 && onRemoveChipAt ? (
             <ChipTray chips={chips} onRemoveAt={onRemoveChipAt} />
           ) : null}
@@ -1423,6 +1422,7 @@ function InputRow({
           )}
         >
           <div className='flex min-w-0 items-center gap-2'>
+            {useHeroPill ? null : <ChatInputLeadingSlot placement='field' />}
             {useHeroPill ? null : attachButton}
           </div>
 

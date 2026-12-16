@@ -1,0 +1,11 @@
+{
+  "id": "web.waitlist",
+  "platform": "web",
+  "owner": "marketing-waitlist",
+  "sources": [
+    "apps/web/app/waitlist/page.tsx",
+    "apps/web/app/waitlist/layout.tsx",
+    "apps/web/app/waitlist/error.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

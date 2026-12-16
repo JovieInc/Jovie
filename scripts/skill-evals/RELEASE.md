@@ -35,3 +35,27 @@ head/model/skill keys on retry, and queues `repair` on negative lift or a
 drop in with-skill pass rate. A repair must reproduce the failing task
 and beat the prior result before promotion. Never publish private receipts
 or install model-generated changes automatically.
+
+## Metered proxy gate
+
+[Workers AI is excluded from Startup credits](https://www.cloudflare.com/forstartups/)
+since December 1, 2026. A configured relay is not spending permission.
+Weekly, manual, PR, paydown and release proxy runs refuse metered inference,
+including when the legacy funding override is set. Keep release planning dry
+until an included route can reserve the complete batch without overage.
+Do not take funding, transport, or runner code from a PR.
+
+- Run the trusted `changed.mjs` from the proposed checkout's working directory
+  with repository name, merge-base SHA, head SHA, fresh receipt file and call
+  ceiling (maximum 24). The runner checks tracked files, not PR executables.
+- `paydown.mjs PRIVATE_ROOT HEAD JOURNAL` uses the ranked catalog with frontend
+  first. It resumes matching fingerprints and does not retry a red case unless
+  the input changes. Keep the journal private.
+- `release-cli.mjs PRIVATE_ROOT BEFORE AFTER --proxy` records exact-model
+  evaluation as pending and shares one proxy pass across the changed pins.
+  Never label this as an exact-model result.
+
+All three use three pairs per task, no relay retries and no paid fallback.
+Every task needs at least two passing with-skill answers and nonnegative
+lift. A tie with all six answers wrong is red. A failed request is missing
+evidence, never a passing result.

@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "It takes no props and has no failure path: Continue only dispatches the jovie-chat-submit-prompt window event, and useJovieChat owns the resulting request and its errors. The detector matched 'submit' in that event name.",
+    "long-content": "Its only copy is the fixed CHAT_TOOL_STEP_LIMIT_AFFORDANCE_MESSAGE constant and the Continue label; no caller or model text reaches it, so nothing can overflow.",
+    "offline": "It never fetches or mutates; Continue hands the prompt to the chat through a window event, and the chat's own request shows any network error.",
+    "permission-denied": "It has no gated action or permission input; the detector matched role='status' on its live region."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "Presentational demo panel driven by fixture props; it has no permission gating and no rtl-specific layout",
+    "rtl-overflow": "Presentational demo panel driven by fixture props; it has no permission gating and no rtl-specific layout"
+  }
+}

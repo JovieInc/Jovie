@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "StatTile only draws the value or state its owner passes and never fetches; a source that cannot answer is shown as the not-measured state (NotMeasured). The detector matched the 'loading' state prop."
+  }
+}

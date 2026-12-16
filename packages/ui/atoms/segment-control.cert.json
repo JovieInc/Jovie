@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "SegmentControl is a controlled, synchronous view switch with no async work; the 'pending' match is a comment on Tabs.Trigger's disabled appearance, and owners disable an option while its view loads (PartialAvailability story).",
+    "empty": "options is an author-defined list of mutually exclusive views and callers never render the control without them; an empty tablist would be invalid ARIA (aria-required-children), so it is not a supported state.",
+    "offline": "SegmentControl never fetches or mutates; switching views is local state owned by the caller, so connectivity cannot change its rendering (the detector matched the word 'pending')."
+  }
+}

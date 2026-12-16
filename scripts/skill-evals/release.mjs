@@ -66,7 +66,7 @@ export function releaseModels(base, head) {
   return changedModels(read(base), read(head));
 }
 
-export function fleet(privateRoot) {
+export function privateSkills(privateRoot) {
   const catalog = ['skills', 'apps/summer/agent/skills'].flatMap(dir =>
     readdirSync(join(privateRoot, dir), { withFileTypes: true })
       .filter(
@@ -82,16 +82,20 @@ export function fleet(privateRoot) {
   const privateCases = JSON.parse(
     readFileSync(join(privateRoot, 'scripts/skill-cases.json'), 'utf8')
   );
+  return coveredSkills(catalog, [], privateCases).map(row => ({
+    ...row,
+    repo: 'summer-config',
+  }));
+}
+
+export function fleet(privateRoot) {
   return [
     ...coveredSkills(
       collectCatalogVisibleSkills(),
       loadCases(),
       releaseCases()
     ).map(row => ({ ...row, repo: 'jovie' })),
-    ...coveredSkills(catalog, [], privateCases).map(row => ({
-      ...row,
-      repo: 'summer-config',
-    })),
+    ...privateSkills(privateRoot),
   ];
 }
 
@@ -116,6 +120,7 @@ export function rank(skills, usage, history) {
         score: (count + 1) * impact,
         hasEval: tasks.length > 0,
         proxy: last ? Boolean(last.proxy) : null,
+        green: last?.green ?? null,
         verdict: last?.verdict ?? null,
         ranAt: last?.ranAt ?? null,
         path,

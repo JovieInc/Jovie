@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The page renders one release; it owns no collection. The detector matched items-center in `className='mt-5 flex w-full items-center justify-center rounded-xl ...'`.",
+    "permission-denied": "The page has no permission or gated state. The detector matched the doc comment `\"Coming Soon\" page for unreleased content from free-plan creators.`"
+  }
+}

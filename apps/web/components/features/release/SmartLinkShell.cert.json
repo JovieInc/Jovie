@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The shell has no failure UI: its only catch is useSmartLinkShare swallowing a cancelled share sheet or a refused clipboard copy, which draws nothing. SmartLinkShell.test.tsx asserts the swallowed copy failure; EmptyArtwork shows the nearest degraded state (no artwork)."
+  }
+}

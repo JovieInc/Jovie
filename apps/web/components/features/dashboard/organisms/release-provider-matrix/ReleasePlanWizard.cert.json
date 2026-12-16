@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The wizard is a fixed multiple-choice flow with no empty, error or network state of its own; submit failures are handled by the parent",
+    "error": "The wizard is a fixed multiple-choice flow with no empty, error or network state of its own; submit failures are handled by the parent",
+    "offline": "The wizard is a fixed multiple-choice flow with no empty, error or network state of its own; submit failures are handled by the parent"
+  }
+}

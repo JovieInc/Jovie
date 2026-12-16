@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { evaluateDraftStackPolicy } from '../../invariants/draft-stack-policy.mjs';
 import {
+  confirmStackParent,
   guardOpenPublication,
   stackPublicationBody,
 } from '../pr-open-stack.mjs';
@@ -75,6 +76,25 @@ it('resolves the parent before publishing and refuses invalid identifiers', () =
     guardOpenPublication(github, '.', { ...args, stackOn: NaN }, 'head')
   ).toThrow(/positive/);
 });
+
+it.each(['CLOSED', 'MERGED', 'moved', 'OPEN'])(
+  'rechecks the parent after push: %s',
+  state => {
+    const args = { cmd: 'open', base: 'main', stackOn: 1 };
+    const parent = { ...root, headRefOid: 'a'.repeat(40) };
+    const github = () => ({
+      status: 0,
+      stderr: '',
+      stdout: JSON.stringify(parent),
+    });
+    guardOpenPublication(github, '.', args, 'head');
+    if (state === 'moved') parent.headRefOid = 'b'.repeat(40);
+    else parent.state = state;
+    const confirm = () => confirmStackParent(github, '.', args);
+    if (state === 'OPEN') expect(confirm).not.toThrow();
+    else expect(confirm).toThrow(/holding child/);
+  }
+);
 
 it.each([null, 42])('links a native child with parent stack %s', stack => {
   const calls = [];

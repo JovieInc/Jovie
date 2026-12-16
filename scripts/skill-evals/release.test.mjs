@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { affected, requireReceipts } from './changed.mjs';
 import { coveredSkills } from './coverage.mjs';
+import { runRelay } from './live.mjs';
+import { green, proxyPass } from './proxy.mjs';
 import {
   changedModels,
   inventory,
@@ -26,6 +31,70 @@ const plan = {
   save: () => assert.fail('unexpected save'),
   now: () => '2026-01-01T00:00:00Z',
 };
+
+test('scheduled and ranked skill evals refuse the metered relay before inference', async () => {
+  await assert.rejects(
+    runRelay({ prompt: 'test', model }),
+    /covered inference required/
+  );
+  await assert.rejects(
+    proxyPass({ rows, head: 'test', limit: 6, file: 'unused' }),
+    /covered inference required/
+  );
+});
+
+test('skill and local references trip the gate without global debt blocking unrelated work', () => {
+  const path = 'skills/example/SKILL.md';
+  const text = '[guide](../../guide.md) and `docs/check.md`';
+  for (const changed of [
+    path,
+    'skills/example/helpers/run.sh',
+    'guide.md',
+    'docs/check.md',
+  ])
+    assert.ok(affected(path, text, [changed]));
+  assert.equal(affected(path, text, ['other.md']), false);
+});
+
+test('proxy receipts require an exact head, complete pairs, positive performance and nonnegative lift', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'eval-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const args = {
+    rows,
+    head: 'head',
+    limit: 6,
+    file: join(dir, 'receipts'),
+    now: plan.now,
+  };
+  const run = async () => ({ text: 'correct', costUsd: 0 });
+  await assert.rejects(proxyPass({ ...args, limit: 5, run }), /cap/);
+  const receipts = await proxyPass({ ...args, run });
+  requireReceipts(rows, receipts, 'head');
+  assert.throws(() => requireReceipts(rows, [], 'head'), /Missing/);
+  assert.throws(() => requireReceipts(rows, receipts, 'other'), /red/);
+  assert.equal(
+    green({ ...receipts[0], results: receipts[0].results.slice(1) }),
+    false
+  );
+  const red = await proxyPass({
+    ...args,
+    run: async ({ prompt }) => ({
+      text: prompt.includes('<skill>') ? 'wrong' : 'correct',
+      costUsd: 0,
+    }),
+  });
+  assert.equal(red[0].job, 'repair');
+  assert.throws(() => requireReceipts(rows, red, 'head'), /red/);
+  await assert.rejects(
+    proxyPass({
+      ...args,
+      run: async () => {
+        throw new Error('402');
+      },
+    }),
+    /funding/
+  );
+});
 
 test('main push covers every pin source including nested agent models', () => {
   const workflow = readFileSync(

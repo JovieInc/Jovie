@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "Presentational dialog; network failures arrive as verificationError props (ErrorDnsNotFound story) and ownership conflicts as domain_already_claimed",
+    "permission-denied": "Presentational dialog; network failures arrive as verificationError props (ErrorDnsNotFound story) and ownership conflicts as domain_already_claimed"
+  }
+}
