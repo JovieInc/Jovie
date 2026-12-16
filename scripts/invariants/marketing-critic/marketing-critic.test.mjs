@@ -92,6 +92,24 @@ describe('marketing critic detectors (Chromium)', () => {
     );
   });
 
+  it('flags square-focus-ring on the deliberate-red search field (JOV-17140 red)', async () => {
+    const found = await detect(fixture('red.html'));
+    const hit = found.find(f => f.detector === 'square-focus-ring');
+    assert.ok(hit, 'expected square-focus-ring on the square-outlined input');
+    assert.match(hit.message, /Square focus outline/);
+  });
+
+  it('stays silent on the composite-field command palette focus pattern (JOV-17140 green)', async () => {
+    const found = await detect(fixture('command-palette-focus-clean.html'));
+    assert.ok(
+      !found.some(f => f.detector === 'square-focus-ring'),
+      found
+        .filter(f => f.detector === 'square-focus-ring')
+        .map(f => f.message)
+        .join('; ')
+    );
+  });
+
   it('only reports touch-only copy on desktop widths', async () => {
     const found = await detect(fixture('red.html'), 390);
     assert.ok(!found.some(f => f.detector === 'desktop-touch-copy'));
