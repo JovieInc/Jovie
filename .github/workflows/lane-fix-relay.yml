@@ -76,7 +76,10 @@ jobs:
           ref: >-
             ${{ github.event_name == 'workflow_run'
             && github.event.workflow_run.head_repository.full_name == github.repository
-            && github.event.workflow_run.head_sha || 'main' }}
+            && github.event.workflow_run.head_sha
+            || github.event.pull_request.head.repo.full_name == github.repository
+            && github.event.pull_request.head.sha
+            || 'main' }}
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
