@@ -1,0 +1,7 @@
+{
+  "id": "ios.library-photos",
+  "platform": "ios",
+  "owner": "ios-library-photos",
+  "sources": ["apps/ios/Jovie/Features/Photos/PhotoSwipeView.swift"],
+  "viewports": ["compact"]
+}

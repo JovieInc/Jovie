@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "SignupFunnelBeacon renders no markup; trackFunnelStep and postJsonBeacon swallow a failed send by design (JOV-6585 fail-open), and the detector matched the catch in isSignupEntryHref, which returns false for an unparseable href as SignupFunnelBeacon.test.tsx covers."
+  }
+}

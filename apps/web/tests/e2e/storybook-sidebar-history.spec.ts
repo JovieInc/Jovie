@@ -1,4 +1,10 @@
 import { expect, test } from '@playwright/test';
+import {
+  configureShellNavigation,
+  waitForShellStory,
+} from './utils/shell-navigation';
+
+configureShellNavigation();
 
 const story = (name: string) =>
   `/iframe.html?id=dashboard-navigation-customer-rail--${name}&viewMode=story`;
@@ -22,6 +28,7 @@ test('desktop history is hidden on cold open and restores keyboard focus', async
     name: /Plan the full European summer/,
   });
   await page.goto(story('long-content-thread-titles'));
+  await waitForShellStory(page);
   await expect(title).toHaveCount(0);
   const trigger = page.getByRole('button', { name: 'Chat History' });
   await trigger.focus();
@@ -58,6 +65,7 @@ test.describe('mobile', () => {
     page,
   }, testInfo) => {
     await page.goto(story('long-content-thread-titles'));
+    await waitForShellStory(page);
     await page.keyboard.press('Control+b');
     const trigger = page.getByRole('button', { name: 'Chat History' });
     await expect(trigger).toBeVisible();

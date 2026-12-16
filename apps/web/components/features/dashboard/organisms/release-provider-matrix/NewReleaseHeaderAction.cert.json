@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Every label is fixed copy ('New Release' and the menu items). The detector matched the label prop passed to DashboardHeaderActionButton."
+  }
+}

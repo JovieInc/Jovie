@@ -1,0 +1,12 @@
+{
+  "id": "web.contacts",
+  "platform": "web",
+  "owner": "contacts",
+  "sources": [
+    "apps/web/app/app/(shell)/contacts/page.tsx",
+    "apps/web/app/api/dashboard/contacts/route.ts",
+    "apps/web/app/api/dashboard/contacts/_lib/screen-cert-fixture.ts",
+    "apps/web/lib/screen-cert/app-shell-fixture-gate.ts"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

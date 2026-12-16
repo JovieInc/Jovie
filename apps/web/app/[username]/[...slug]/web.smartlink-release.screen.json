@@ -1,0 +1,11 @@
+{
+  "id": "web.smartlink-release",
+  "platform": "web",
+  "owner": "release-landing",
+  "sources": [
+    "apps/web/app/[username]/[...slug]/page.tsx",
+    "apps/web/app/[username]/[slug]/page.tsx",
+    "apps/web/app/[username]/[slug]/not-found.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

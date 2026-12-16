@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "A pure presentation body: the route parses CHANGELOG.md and passes releases in, so it has no request or failure to show. The detector matched the catch in formatDate, which falls back to the raw date string, and the removed section's 'bg-error-subtle' tag class.",
+    "permission-denied": "The public changelog has no account, role or gated content. The detector matched 'founder-locked pen copy' in a casing comment."
+  }
+}

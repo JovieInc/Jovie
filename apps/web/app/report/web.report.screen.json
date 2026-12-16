@@ -1,0 +1,7 @@
+{
+  "id": "web.report",
+  "platform": "web",
+  "owner": "abuse-report-intake",
+  "sources": ["apps/web/app/report/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

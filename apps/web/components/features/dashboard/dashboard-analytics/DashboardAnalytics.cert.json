@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The page denies nothing: usePlanGate only passes maxRetentionDays to TimeRangeSelector, which owns how longer ranges are offered. The detector matched the word plan in usePlanGate."
+  }
+}

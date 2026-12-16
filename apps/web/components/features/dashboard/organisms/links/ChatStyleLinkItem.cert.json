@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "A row always renders one link; the empty list is rendered by ChatStyleLinkList",
+    "error": "Invalid links are reported by the parent list; the row has no error state",
+    "permission-denied": "No permission-gated behaviour in this row"
+  }
+}
