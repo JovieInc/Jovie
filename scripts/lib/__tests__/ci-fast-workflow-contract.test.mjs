@@ -1431,12 +1431,12 @@ describe('ci-fast bounded parallel workflow', () => {
       );
       chmodSync(join(binDir, 'pnpm'), 0o755);
       // Isolate typecheck dispatch just as the pnpm stub isolates other lanes.
-      // The real spelling guard is exercised in brand-name.test.mjs.
+      // Real guards: brand-name.test.mjs and queue-drift-guards.test.mjs.
       writeFileSync(
         join(binDir, 'node'),
         [
           '#!/bin/sh',
-          'case "$*" in *scripts/anti-slop/*) exit 0 ;; esac',
+          'case "$*" in *scripts/anti-slop/*|*scripts/lib/queue-drift-guards.mjs*) exit 0 ;; esac',
           `exec '${process.execPath}' "$@"`,
           '',
         ].join('\n')

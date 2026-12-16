@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/anti-slop/surface-literals.baseline.json","semantic":"combine-safe"}
 /**
  * Surface-literal scan: the registered-copy rules (packages/copy/rules.ts, the
  * list the copy gate and canon/VOICE.md use) applied to every string literal

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Its only input is the signupClosed flag and all of its own copy is fixed; long typed values belong to the forms it hosts (AuthShell and WaitlistRoleForm), so the page itself has no caller text to overflow.",
+    "permission-denied": "The page's only gate is closed public signup, which the SignupClosed and RtlSignupClosed stories show (the role form plus a Log in path); signed-in visitors are redirected by AuthenticatedAuthEntryGuard. The detector matched the WaitlistRoleForm name."
+  }
+}

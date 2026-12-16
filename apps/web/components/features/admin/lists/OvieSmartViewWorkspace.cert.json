@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The page only reads a query; a failed request is the Error state, and the component has no separate offline UI.",
+    "permission-denied": "Access is enforced by the admin route before this component mounts; it renders no denied state."
+  }
+}

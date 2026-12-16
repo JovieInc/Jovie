@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The only loading UI is the Suspense fallback shown while the lazy filter and export chunks download; no prop or mock can hold it in a story. ReleaseTableSubheader.certificate.test.tsx asserts the disabled 'Loading Filters' placeholder.",
+    "offline": "It fetches nothing: filter counts derive from the allReleases prop. The detector matched Suspense, which only wraps the lazy filter and export chunks."
+  }
+}

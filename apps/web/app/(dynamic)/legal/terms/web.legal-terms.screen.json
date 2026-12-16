@@ -1,0 +1,7 @@
+{
+  "id": "web.legal-terms",
+  "platform": "web",
+  "owner": "legal-terms",
+  "sources": ["apps/web/app/(dynamic)/legal/terms/"],
+  "viewports": ["desktop", "mobile"]
+}

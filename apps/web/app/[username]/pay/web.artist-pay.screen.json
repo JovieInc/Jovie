@@ -1,0 +1,7 @@
+{
+  "id": "web.artist-pay",
+  "platform": "web",
+  "owner": "artist-pay",
+  "sources": ["apps/web/app/[username]/pay/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

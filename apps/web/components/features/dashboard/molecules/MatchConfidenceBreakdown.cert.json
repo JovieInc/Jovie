@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "A pure display of five numeric scores with no fetch, handler or failure input; the detector matched the colour classes \"text-error\" and \"bg-error/60\" used for a low score (LowConfidence)."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The summary has no gated or role-dependent branch; every visitor sees the public offer. The detector matched the words plan (the public pricing plan id) and entitlement (the PRICING_COMPARISON row name each inclusion cites)."
+  }
+}

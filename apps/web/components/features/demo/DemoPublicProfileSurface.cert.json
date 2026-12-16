@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Fixed demo fixture: the artist, releases and links are authored constants in source (a catalog of one featured release), so empty, overlong or right-to-left runtime content cannot reach this surface.",
+    "long-content": "Fixed demo fixture: the artist, releases and links are authored constants in source (a catalog of one featured release), so empty, overlong or right-to-left runtime content cannot reach this surface.",
+    "rtl-overflow": "Fixed demo fixture: the artist, releases and links are authored constants in source (a catalog of one featured release), so empty, overlong or right-to-left runtime content cannot reach this surface."
+  }
+}

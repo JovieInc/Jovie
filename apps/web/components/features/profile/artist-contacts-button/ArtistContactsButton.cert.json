@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The trigger is an icon-only button whose only label is the fixed aria-label 'Contacts'; artistName reaches only ContactDrawer's title, whose LongContentContacts story covers a long name."
+  }
+}

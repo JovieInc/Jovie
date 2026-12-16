@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The page has no permission branch; the detector matched the word plan in the doc comment '(plan spec for SEO internal linking on mobile'."
+  }
+}

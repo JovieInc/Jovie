@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.setTimeout(240_000);
 test.use({ viewport: { width: 1440, height: 900 } });
