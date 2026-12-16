@@ -3783,10 +3783,9 @@ jobs:
         run: pnpm --filter @jovie/extension typecheck && pnpm --filter @jovie/extension test && pnpm --filter @jovie/extension build && pnpm --filter @jovie/observability-ingest typecheck && pnpm --filter @jovie/observability-ingest test && pnpm --filter @jovie/canary-otp typecheck && pnpm --filter @jovie/canary-otp test && pnpm --filter @jovie/mesh-hub typecheck && pnpm --filter @jovie/mesh-hub test && node --experimental-strip-types --test workers/prod-liveness/src/index.test.mjs workers/cron-hub/src/index.test.mjs
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
-      # Surface-elevation matrix (JOV-2156): screenshot every allowed/banned
-      # surface nesting combination from .claude/rules/ui.md against Storybook
-      # in light + dark mode. Secret-free (Storybook aliases mock Clerk/auth);
-      # committed baselines gate the combined head — failures block the queue.
+      # Preserve the behavioral and screenshot regressions independently of
+      # the declaration-driven surface inventory. Both report through the
+      # advisory queue proof; neither is a production hold.
       - name: Run surface elevation matrix (Storybook)
         run: |
           set -euo pipefail
@@ -3839,6 +3838,8 @@ jobs:
                   tests/e2e/storybook-smart-link-reachability.spec.ts \
                   --config=playwright.config.storybook.ts --project=chromium --reporter=line \
                   --workers=2 --shard="$STORYBOOK_SHARD/6"
+              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+                node "$GITHUB_WORKSPACE/scripts/ci/storybook-surface-matrix.mjs"
               exit 0
             fi
             sleep 2
@@ -3848,6 +3849,7 @@ jobs:
         env:
           STORYBOOK_BASE_URL: http://localhost:6006
           STORYBOOK_SHARD: ${{ matrix.shard }}
+          FONTCONFIG_FILE: ${{ github.workspace }}/scripts/ci/storybook-fonts.conf
           MERGE_GROUP_DIFF_BASE_SHA: ${{ needs.ci-path-changes.outputs.path_diff_base_sha }}
           CI: true
           JOVIE_STORYBOOK_MANUAL_AXE: '1'
