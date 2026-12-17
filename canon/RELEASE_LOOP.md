@@ -112,11 +112,21 @@ The benchmark is internal. For each ISRC in a certify corpus:
 2. The same ISRC goes through the Musicfetch and Chartmetric APIs, using only access we
    already have (parity code in `apps/web/lib/music-resolver/parity`). Record how many
    services each returns.
-3. Verify every service link each of them found. The verified union is that song's bar.
+3. Check that each service they report really carries the recording. The verified union
+   of services is that song's bar.
    Example: we find 40, Musicfetch 50, Chartmetric 100; once verified, the bar is 100.
-4. For every verified service we missed, find out why and fix the resolver. Iterate until
+4. For every verified service we missed, find out why and fix our resolver so it finds
+   the link from our own sources. Iterate until
    our verified count meets the bar, and add each miss to the corpus (RSI).
 5. Store the per-ISRC counts (ours, each benchmark, verified union) with each run.
+
+Benchmarking, not reverse engineering (Tim, 2026-12-17: "I don't want to be reverse
+engineering it. I want to be benchmarking it."). Their results are counts and targets
+only. Never copy their returned links or data into our smart links or catalog, and do not
+try to replicate how they work. Our resolver earns each link from our own sources (Apple
+Music and MusicBrainz first, Spotify as fallback, never scraping Spotify). Benchmark
+resolvers are a short list, each added only where we have proper API access and its terms
+allow benchmarking use; more can be added on those terms.
 
 The benchmark never blocks release. It blocks outreach to that artist until our count
 meets the bar. If either API needs a new paid plan or key, the run stops and reports it

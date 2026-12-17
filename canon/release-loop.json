@@ -217,6 +217,17 @@
         "chartmetric",
         "verified_union",
         "missed_services"
+      ],
+      "benchmark_not_reverse_engineering": "Benchmark results are counts and targets only: never copy their links or data into our links or catalog, never replicate their method. Our resolver earns each link from our own sources (Apple Music, MusicBrainz first; Spotify fallback; no scraping).",
+      "resolvers": [
+        {
+          "name": "Musicfetch",
+          "condition": "existing API access; terms allow benchmarking"
+        },
+        {
+          "name": "Chartmetric",
+          "condition": "existing API access; terms allow benchmarking"
+        }
       ]
     },
     {
