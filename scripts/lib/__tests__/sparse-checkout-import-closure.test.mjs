@@ -370,6 +370,15 @@ describe('workflow dependency skew (JOV-17472)', () => {
     }
   });
 
+  it('passes a source tree without workflows', () => {
+    const root = fixtureRepo({ 'scripts/entry.mjs': 'export {};\n' });
+    try {
+      expect(skewGuard([], root)).toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('holds the repository: trusted heads, current generated lists, ratchet', () => {
     expect(skewGuard([], REPO_ROOT)).toBe(0);
   });

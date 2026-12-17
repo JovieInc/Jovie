@@ -413,7 +413,9 @@ export function syncGeneratedSparseLists(root, workflow) {
 
 /** @param {string} root */
 export function workflowFiles(root) {
-  return readdirSync(join(root, '.github/workflows'))
+  const dir = join(root, '.github/workflows');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
     .filter(name => name.endsWith('.yml') || name.endsWith('.yaml'))
     .sort();
 }
