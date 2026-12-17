@@ -37,6 +37,12 @@
       "verbatim": false,
       "date": "2026-12-17",
       "where": "founder call (speech transcript, 10:33 AM PT)"
+    },
+    {
+      "text": "separate shipping from releases, separate releases from dog fooding, make these independent kind of structures",
+      "verbatim": true,
+      "date": "2026-12-17",
+      "where": "founder call (speech transcript, 10:43 AM PT)"
     }
   ],
   "roadmap": {
@@ -254,5 +260,22 @@
     "wrong_recording_rate": "Share of calls that link the wrong recording or write a link for an input that must be rejected.",
     "bad_call_rate": "wrong_recording_rate plus duplicate links: a second link for a recording that already has one.",
     "p95_existing_ms": "95th percentile wall time of calls that return an existing link (the cache-hit path targets hit)."
+  },
+  "tracks": {
+    "ship": {
+      "gated_on": "CI, merge queue and Golden Path",
+      "on_miss": "that change waits; others ship"
+    },
+    "dogfood": {
+      "gated_on": "works on Tim's account and agents through the real public path",
+      "on_miss": "that feature waits",
+      "open_question": "Tim's standing rule forbids flags before certification; whether dogfood uses a flag is his call. Until then, no flag."
+    },
+    "release": {
+      "gated_on": "each surface's release and certify metrics",
+      "on_miss": "a persistent goal job drives the missed metric; other surfaces continue"
+    },
+    "isolation": "Per-surface circuit breaker (JOV-16646): a bottleneck stops only that product.",
+    "hud": "Ovie heads-up display: next candidate as 'N of M metrics' with what holds each one; certified candidates move to a recently certified list. Reads gate receipts only."
   }
 }

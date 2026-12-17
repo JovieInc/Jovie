@@ -14,6 +14,49 @@ Machine-readable contract: [`release-loop.json`](./release-loop.json) (roadmap, 
 gates, thresholds, history). Eval runner: `packages/jovie-cli/scripts/release-gate.mjs`.
 If this page and the JSON disagree, the JSON wins and this page is fixed.
 
+## Three independent tracks
+
+> "separate shipping from releases, separate releases from dog fooding, make these
+> independent kind of structures" ... "as soon as like something gets bottlenecked, it
+> just shuts down the whole fucking company rather than shutting down just that product."
+> (Tim, founder call, 2026-12-17, speech transcript)
+
+Shipping, dogfooding and releasing are separate tracks. None waits on another, and a
+bottleneck stops only the product it belongs to.
+
+| Track | What moves | Gated on | When it misses |
+| --- | --- | --- | --- |
+| Ship | Every change to main, all the time; bug fixes fast | Its own quality gates (CI, merge queue, Golden Path) | That change waits; other changes keep shipping |
+| Dogfood | New features in front of Tim's account and agents first | The feature works on Tim's account | That feature waits; shipping continues |
+| Release | A surface's version goes to its audience: marketplace, app, CLI, MCP | That surface's release and certify metrics | A persistent goal job drives the missed metric until it passes; other surfaces and shipping continue |
+
+Each surface (CLI, MCP server, Claude plugin, apps, growth loops) has its own gates and
+its own circuit breaker (JOV-16646): the first failure pauses runs on that flow only,
+one repair job is opened, and runs resume after it merges. Allocation is deterministic
+and learns: agent time goes to the surface whose next missed metric unlocks the most,
+measured by what each fix actually moved.
+
+### Open question for Tim: flags
+
+Tim's standing rule is no feature flags before launch or for uncertified work: flag only
+after something has shipped, been certified, passed canary and stayed stable, with flags
+added and removed automatically. The dogfood track above was described with new features
+behind a flag. Until Tim decides, the standing rule holds and dogfood means Tim's account
+and agents use the feature through its real public path, with no flag.
+
+### Heads-up display in Ovie
+
+One view in Ovie shows the release pipeline:
+
+- **Top:** the next release candidate as a small pipeline, for example "CLI: 4 of 5
+  release metrics", each metric with its value, its floor and what holds it (the issue
+  and the agent on it).
+- **When every metric passes:** the candidate reads "certified for release" and moves to
+  a "recently certified" list with its next step ("CLI: prepping for marketplace"); the
+  top moves to the next candidate.
+- Data comes from the gate receipts and `release-loop.json` history only, never a
+  hand-kept number.
+
 ## The loop
 
 1. **Roadmap.** One roadmap with two parts. *Locked* is the ordered list of slices we
