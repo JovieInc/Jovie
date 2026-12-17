@@ -38,4 +38,7 @@ export const AI_BACKEND_FILES = [
   // JOV-16108: merch feedback miner turns picks into eval cases; server-only,
   // feedback-cases.test.ts proves it.
   'apps/web/lib/merch/feedback-cases.ts',
+  // JOV-16952: landed-PR SQL and cost receipt classification; no markup.
+  'apps/web/lib/coding-agent-runs/cost-per-landed-pr.ts',
+  'apps/web/lib/coding-agent-runs/cost-receipts.ts',
 ];
