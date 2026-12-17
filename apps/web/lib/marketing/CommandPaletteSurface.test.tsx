@@ -1,12 +1,17 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { SkipToContent } from '@/components/atoms/SkipToContent';
 import { CommandPaletteSurface } from './CommandPaletteSurface';
 
 function renderPalette() {
   render(<CommandPaletteSurface />);
+  const input = screen.getByRole('combobox', {
+    name: 'Command Palette Search',
+  });
+  input.focus();
   return {
-    input: screen.getByRole('combobox', { name: 'Command Palette Search' }),
+    input,
     surface: screen.getByTestId('shared-command-palette'),
   };
 }
@@ -18,6 +23,26 @@ function expectSelected(input: HTMLElement, row: HTMLElement) {
 }
 
 describe('CommandPaletteSurface', () => {
+  it('leaves the skip link first and the demo search reachable on the next Tab', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <SkipToContent />
+        <main id='main-content'>
+          <CommandPaletteSurface />
+        </main>
+      </>
+    );
+
+    expect(document.body).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole('combobox', { name: 'Command Palette Search' })
+    ).toHaveFocus();
+  });
+
   it.each([{ metaKey: true }, { ctrlKey: true }])(
     'selects the advertised indexed result with %j and commits only on Enter',
     modifier => {

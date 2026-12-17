@@ -1,0 +1,10 @@
+{
+  "id": "web.billing-success",
+  "platform": "web",
+  "owner": "billing-success",
+  "sources": [
+    "apps/web/app/billing/success/page.tsx",
+    "apps/web/app/billing/success/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

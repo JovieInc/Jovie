@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The boundary draws one recovery card for one caught error and owns no collection that could be empty. The detector matched the items-center layout classes.",
+    "permission-denied": "A recovery card with one retry or reload action and no gated action or permission input; the detector matched role='alert'.",
+    "offline": "The card paints from the caught error and never reads the network. Try again calls router.refresh(), whose failure when offline is the router's, and a chunk that failed to load already shows Reload. ErrorBoundary.test.tsx covers both."
+  }
+}

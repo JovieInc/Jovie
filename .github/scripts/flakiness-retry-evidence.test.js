@@ -29,6 +29,184 @@ function withFakeGitHub(routes, fn) {
   });
 }
 
+test('CI recovers only the same run and shard across partial reruns', async () => {
+  const unit = (shard, conclusion, run_attempt) => ({
+    name: `Unit Tests (${shard}/4)`,
+    run_attempt,
+    steps: [{ name: 'Run unit tests', conclusion }],
+  });
+  const runs = [31, 32].map(id => ({
+    id,
+    head_sha: 'same-commit',
+    run_attempt: id === 31 ? 3 : 1,
+  }));
+  const jobs = {
+    '31/1': [
+      unit(1, 'failure', 1),
+      unit(2, 'success', 1),
+      unit(3, 'failure', 1),
+      unit(4, 'skipped', 1),
+      { name: 'E2E Tests', conclusion: 'failure' },
+    ],
+    '31/2': [
+      unit(2, 'success', 2),
+      unit(4, 'failure', 2),
+      { name: 'E2E Tests', conclusion: 'success' },
+    ],
+    '31/3': [
+      unit(1, 'success', 3),
+      unit(4, 'success', 3),
+      unit(3, 'success', 2),
+    ],
+    '32/1': [unit(1, 'failure', 1)],
+  };
+  const routes = p => {
+    if (p.includes('/workflows/ci.yml/runs?'))
+      return { body: { workflow_runs: runs } };
+    if (!p.includes('/jobs'))
+      return { body: { artifacts: [], workflow_runs: [] } };
+    const match = p.match(/\/runs\/(\d+)\/attempts\/(\d+)\/jobs/);
+    assert.ok(match, `Jobs must be read by exact attempt: ${p}`);
+    const attemptJobs = jobs[`${match[1]}/${match[2]}`];
+    assert.ok(attemptJobs, `Unexpected attempt: ${p}`);
+    return { body: { jobs: attemptJobs } };
+  };
+  await withFakeGitHub(routes, async () => {
+    const report = await flakiness.analyzeFlakiness('t', 'JovieInc', 'Jovie', {
+      focus: { id: 31, run_attempt: 3 },
+    });
+    assert.equal(report.totalRuns, 2);
+    assert.equal(report.runsWithRetries, 1);
+    assert.equal(report.runsWithFailures, 2);
+    assert.deepEqual(
+      report.observedWorkflowReruns.map(row => [
+        row.runId,
+        row.job,
+        row.failedAttempt,
+        row.passedAttempt,
+      ]),
+      [
+        [31, 'Unit Tests (1/4)', 1, 3],
+        [31, 'Unit Tests (4/4)', 2, 3],
+      ]
+    );
+    assert.deepEqual(report.testStats.get('Unit Tests › Run unit tests'), {
+      failures: 2,
+      successes: 3,
+      retries: 2,
+      runs: 5,
+      lastFailure: undefined,
+    });
+    const earlierWake = await flakiness.analyzeFlakiness(
+      't',
+      'JovieInc',
+      'Jovie',
+      {
+        focus: { id: 31, run_attempt: 2 },
+      }
+    );
+    assert.deepEqual(earlierWake.observedWorkflowReruns, []);
+  });
+});
+
+test('exact-attempt jobs paginate before comparison', async () => {
+  const { fetchAttemptJobs } = require('./flakiness-workflow-attempts');
+  const requests = [];
+  const jobs = await fetchAttemptJobs(
+    async p => {
+      requests.push(p);
+      return {
+        total_count: 101,
+        jobs: p.endsWith('page=1')
+          ? Array.from({ length: 100 }, (_, id) => ({ id }))
+          : [{ id: 100 }],
+      };
+    },
+    '/runs/31',
+    2
+  );
+  assert.deepEqual(requests, [
+    '/runs/31/attempts/2/jobs?per_page=100&page=1',
+    '/runs/31/attempts/2/jobs?per_page=100&page=2',
+  ]);
+  assert.equal(jobs.at(-1).id, 100);
+});
+
+test('confirmed workflow evidence dedupes the issue and each recurrence through Linear intake', async () => {
+  const { planWorkflowRerunFiling } = await import(
+    '../../scripts/lib/flaky-test-filing.mjs'
+  );
+  const { upsertLinearIssueByTitleFingerprint } = await import(
+    '../../scripts/lib/linear-issue-intake.mjs'
+  );
+  const row = {
+    job: 'Unit Tests (1/3)',
+    step: 'Run unit tests',
+    runId: 42,
+    failedAttempt: 1,
+    passedAttempt: 2,
+  };
+  const [first, second] = planWorkflowRerunFiling(
+    [row, row, { ...row, runId: 43 }],
+    'JovieInc/Jovie'
+  );
+  assert.equal(first.fingerprint, second.fingerprint);
+  assert.notEqual(first.evidenceMarker, second.evidenceMarker);
+  assert.match(first.description, /runs\/42\/attempts\/1/);
+  assert.match(first.description, /runs\/42\/attempts\/2/);
+  assert.notEqual(
+    planWorkflowRerunFiling(
+      [{ ...row, job: 'Unit Tests (2/3)' }],
+      'JovieInc/Jovie'
+    )[0].fingerprint,
+    first.fingerprint
+  );
+  const comments = [];
+  let issue;
+  const fetchImpl = async (_url, init) => {
+    const { query, variables } = JSON.parse(init.body);
+    let data;
+    if (query.includes('FindIssueByFingerprint')) {
+      data = { issues: { nodes: issue ? [issue] : [] } };
+    } else if (query.includes('CreateDedupedLinearIssue')) {
+      assert.equal(issue, undefined);
+      issue = {
+        id: 'fixture',
+        title: variables.title,
+        description: variables.description,
+      };
+      data = { issueCreate: { success: true, issue } };
+    } else if (query.includes('ListLinearIssueComments')) {
+      data = {
+        issue: {
+          comments: { nodes: comments, pageInfo: { hasNextPage: false } },
+        },
+      };
+    } else if (query.includes('AddLinearIssueComment')) {
+      const comment = { id: 'comment-fixture', body: variables.body };
+      comments.push(comment);
+      data = { commentCreate: { success: true, comment } };
+    } else {
+      assert.fail(`Unexpected Linear operation: ${query}`);
+    }
+    return new Response(JSON.stringify({ data }));
+  };
+  for (const [plan, action] of [
+    [first, 'created'],
+    [first, 'unchanged'],
+    [second, 'commented'],
+    [second, 'unchanged'],
+  ]) {
+    const result = await upsertLinearIssueByTitleFingerprint({
+      ...plan,
+      apiKey: 'mock-ci-step-intake',
+      fetchImpl,
+    });
+    assert.equal(result.action, action, JSON.stringify(result));
+  }
+  assert.equal(comments.length, 1);
+});
+
 test('parseJunitXml extracts failures and flaky retries', () => {
   const xml = `<?xml version="1.0"?>
   <testsuite name="x">

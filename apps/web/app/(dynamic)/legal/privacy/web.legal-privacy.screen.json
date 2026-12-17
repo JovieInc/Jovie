@@ -1,0 +1,7 @@
+{
+  "id": "web.legal-privacy",
+  "platform": "web",
+  "owner": "legal-privacy",
+  "sources": ["apps/web/app/(dynamic)/legal/privacy/"],
+  "viewports": ["desktop", "mobile"]
+}

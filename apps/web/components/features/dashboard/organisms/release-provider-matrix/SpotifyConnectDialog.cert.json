@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "The dialog searches an external artist index; partial data, long names and permission limits are not separate render states: names truncate in the result row, and claimed artists render as disabled options (covered in SpotifyConnectDialog.test.tsx). Offline is driven by the window offline event and covered there too.",
+    "long-content": "The dialog searches an external artist index; partial data, long names and permission limits are not separate render states: names truncate in the result row, and claimed artists render as disabled options (covered in SpotifyConnectDialog.test.tsx). Offline is driven by the window offline event and covered there too.",
+    "offline": "The dialog searches an external artist index; partial data, long names and permission limits are not separate render states: names truncate in the result row, and claimed artists render as disabled options (covered in SpotifyConnectDialog.test.tsx). Offline is driven by the window offline event and covered there too.",
+    "permission-denied": "The dialog searches an external artist index; partial data, long names and permission limits are not separate render states: names truncate in the result row, and claimed artists render as disabled options (covered in SpotifyConnectDialog.test.tsx). Offline is driven by the window offline event and covered there too."
+  }
+}

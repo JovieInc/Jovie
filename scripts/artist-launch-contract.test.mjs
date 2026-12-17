@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -13,7 +13,6 @@ import {
   buildInventory,
   buildManifest,
   exportsOf,
-  MANIFEST,
   main,
   ROOT,
   routePath,
@@ -35,9 +34,16 @@ function fixture(run) {
   }
 }
 
-test('checked-in launch inventory matches every current App Router entry point', () => {
+test('derived launch inventory is valid for every current App Router entry point', () => {
   assert.match(main(['--check']), /records; runtime UNVERIFIED/);
-  const manifest = JSON.parse(readFileSync(join(ROOT, MANIFEST), 'utf8'));
+  assert.equal(
+    existsSync(
+      join(ROOT, 'docs/product/generated/artist-launch-inventory.json')
+    ),
+    false,
+    'the inventory is derived where it is read; a committed copy makes route PRs conflict'
+  );
+  const manifest = JSON.parse(main(['--print']));
   assert.deepEqual(validateManifest(manifest), []);
   assert.deepEqual(
     manifest.surfaces.map(s => s.id),
@@ -131,7 +137,7 @@ test('new routes/actions default to C and cannot silently pass inventory parity'
     assert.equal(added.find(r => r.kind === 'action').export, 'mutate');
   }));
 
-test('checks fail on new, removed and renamed routes until the inventory is reviewed', () =>
+test('new routes derive as deferred and removed or renamed routes fail the check', () =>
   fixture(({ root, write }) => {
     // Minimal complete policy lets this exercise the actual CLI's parity boundary.
     for (const surface of SURFACES) {
@@ -152,16 +158,17 @@ test('checks fail on new, removed and renamed routes until the inventory is revi
           `'use server'; ${names.map(name => `export async function ${name}() {}`).join('\n')}`
         );
     }
-    mkdirSync(join(root, 'docs/product'), { recursive: true });
-    assert.match(main(['--write'], root), /runtime UNVERIFIED/);
     assert.match(main(['--check'], root), /records/);
     write(
       'apps/web/app/unreviewed/page.tsx',
       'export default function Page() {}'
     );
-    assert.throws(() => main(['--check'], root), /inventory drift/);
-    assert.match(main(['--write'], root), /runtime UNVERIFIED/);
     assert.match(main(['--check'], root), /records/);
+    const added = JSON.parse(main(['--print'], root)).inventory.find(
+      r => r.route === '/unreviewed'
+    );
+    assert.equal(added.classification, 'C');
+    assert.equal(existsSync(join(root, 'docs')), false, 'checks never write');
     rmSync(join(root, 'apps/web/app/unreviewed/page.tsx'));
     rmSync(join(root, 'apps/web/app/signin/page.tsx'));
     assert.throws(() => main(['--check'], root), /orphan (entry|route)/);
@@ -261,7 +268,7 @@ test('runs the cheap launch contract on route changes in PR and combined-head CI
   for (const event of ['pull_request', 'merge_group', 'push']) {
     for (const path of [
       'apps/web/app/app/new/page.tsx',
-      MANIFEST,
+      'scripts/artist-launch-contract.mjs',
       'scripts/artist-launch-policy.mjs',
     ]) {
       assert.ok(

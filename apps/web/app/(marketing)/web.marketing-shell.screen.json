@@ -1,0 +1,7 @@
+{
+  "id": "web.marketing-shell",
+  "platform": "web",
+  "owner": "marketing-shell",
+  "sources": ["apps/web/app/(marketing)/layout.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

@@ -170,7 +170,6 @@ const NATIVE_EXTERNAL_PREFIXES = [
   '/changelog',
   '/compare',
   '/demo',
-  '/demovideo',
   '/docs',
   '/download',
   '/launch',

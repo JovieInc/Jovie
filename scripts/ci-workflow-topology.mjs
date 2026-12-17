@@ -142,8 +142,12 @@ export function validateTopology({ policy: rules, nodes, edges }) {
     errors.push('main SHA workflow-run budget did not fall by at least 75%');
   return { errors, normalPrCheckRecords };
 }
-export function syncTopology(repoRoot = root, write = false) {
-  const outputPath = path.join(repoRoot, '.github/workflow-topology.gen.yml');
+// The DAG is derived, never committed: every PR that touched a workflow used to
+// rewrite one shared file, so concurrent PRs collided on it. `--print` emits it.
+export function serializeTopology(topology, normalPrCheckRecords) {
+  return yamlDump({ ...topology.policy, generatedAt: 'deterministic', normalPrCheckRecords, nodes: topology.nodes, edges: topology.edges }, { lineWidth: -1, noRefs: true });
+}
+export function syncTopology(repoRoot = root) {
   const topology = buildTopology(repoRoot);
   const result = validateTopology(topology);
   // AI review boundary: a workflow or script pairing a model-backed reviewer
@@ -153,20 +157,16 @@ export function syncTopology(repoRoot = root, write = false) {
     result.errors.push(
       `ai-review boundary: ${v.file} pairs an AI reviewer with blocking signal "${v.signal}"; AI review stays advisory (no requestChanges, --fail-on, failCheck, or required check)`,
     );
-  const serialized = yamlDump({ ...topology.policy, generatedAt: 'deterministic', normalPrCheckRecords: result.normalPrCheckRecords, nodes: topology.nodes, edges: topology.edges }, { lineWidth: -1, noRefs: true });
   result.errors.push(...checkRunnerPins({ workflowsDir: path.join(repoRoot, '.github/workflows'), allowlistPath: path.join(repoRoot, '.github/runner-pin-allowlist.json') }));
-  if (write) {
-    if (!result.errors.length) fs.writeFileSync(outputPath, serialized);
-  } else if (!fs.existsSync(outputPath) || fs.readFileSync(outputPath, 'utf8') !== serialized)
-    result.errors.push('generated workflow DAG is stale; run pnpm ci:topology:write');
   return { ...result, topology };
 }
 function main() {
-  const result = syncTopology(root, process.argv.includes('--write'));
+  const result = syncTopology(root);
   const { topology } = result;
   if (result.errors.length) {
     console.error(result.errors.join('\n'));
     process.exitCode = 1;
-  } else console.log(`workflow topology valid: ${topology.nodes.length} workflows, ${topology.edges.length} edges, ${result.normalPrCheckRecords} normal PR checks`);
+  } else if (process.argv.includes('--print')) process.stdout.write(serializeTopology(topology, result.normalPrCheckRecords));
+  else console.log(`workflow topology valid: ${topology.nodes.length} workflows, ${topology.edges.length} edges, ${result.normalPrCheckRecords} normal PR checks`);
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

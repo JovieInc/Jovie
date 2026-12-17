@@ -4,6 +4,7 @@ import type { McpAuth } from './mcp-oauth-do.ts';
 import type { Registry } from './registry.ts';
 
 export type Env = {
+  CRON_HUB_SECRET?: string;
   MAILBOX: DurableObjectNamespace<Mailbox>;
   REGISTRY: DurableObjectNamespace<Registry>;
   BOARD: DurableObjectNamespace<Board>;
