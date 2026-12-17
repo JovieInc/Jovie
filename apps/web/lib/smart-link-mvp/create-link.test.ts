@@ -226,6 +226,102 @@ describe('createSmartLink', () => {
     expect(db.rows).toHaveLength(0);
   });
 
+  it('searches a plain song name that is not an artist (name-query-needs-choice)', async () => {
+    const db = memory();
+    const searched: string[] = [];
+    const result = await createSmartLink({
+      query: 'never gonna give you up rick astley',
+      origin: ORIGIN,
+      actor: anonymous,
+      store: db.store,
+      resolver: {
+        ...resolver({ n: 0 }),
+        async resolveArtist() {
+          return { ok: false, code: 'NOT_FOUND', retryable: false };
+        },
+        async searchTracks(query) {
+          searched.push(query);
+          return {
+            ok: true,
+            value: [
+              {
+                id: 'a',
+                name: 'Never Gonna Give You Up',
+                artist: 'Rick Astley',
+                url: 'https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8',
+                artworkUrl: null,
+              },
+              {
+                id: 'b',
+                name: 'Never Gonna Give You Up (2022 Remaster)',
+                artist: 'Rick Astley',
+                url: 'https://music.apple.com/us/song/1624945512',
+                artworkUrl: null,
+              },
+            ],
+          };
+        },
+      },
+      allocateCode: () => 'abcd2345',
+    });
+    expect(searched).toEqual(['never gonna give you up rick astley']);
+    expect(result.status).toBe('needs_choice');
+    expect(db.rows).toHaveLength(0);
+  });
+
+  it('creates the exact recording a plain song name spells out', async () => {
+    const db = memory();
+    const url = 'https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8';
+    const result = await createSmartLink({
+      query: 'Never Gonna Give You Up Rick Astley',
+      kind: 'track',
+      origin: ORIGIN,
+      actor: anonymous,
+      store: db.store,
+      resolver: {
+        ...resolver({ n: 0 }),
+        async searchTracks() {
+          return {
+            ok: true,
+            value: [
+              {
+                id: url,
+                name: 'Never Gonna Give You Up',
+                artist: 'Rick Astley',
+                url,
+                artworkUrl: null,
+              },
+            ],
+          };
+        },
+      },
+      allocateCode: () => 'abcd2345',
+    });
+    expect(result.status).toBe('created');
+    expect(db.rows).toHaveLength(1);
+  });
+
+  it('keeps an explicit artist kind from falling back to a song search', async () => {
+    const db = memory();
+    const calls = { n: 0 };
+    const result = await createSmartLink({
+      query: 'nobody by this name',
+      kind: 'artist',
+      origin: ORIGIN,
+      actor: anonymous,
+      store: db.store,
+      resolver: {
+        ...resolver(calls),
+        async resolveArtist() {
+          return { ok: false, code: 'NOT_FOUND', retryable: false };
+        },
+      },
+      allocateCode: () => 'abcd2345',
+    });
+    expect(result).toMatchObject({ status: 'not_found', code: 'NOT_FOUND' });
+    expect(calls.n).toBe(0);
+  });
+
   it('asks for a choice on an artist name and does not insert', async () => {
     const db = memory();
     const calls = { n: 0 };

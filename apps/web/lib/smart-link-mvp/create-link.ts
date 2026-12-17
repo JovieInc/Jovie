@@ -5,7 +5,7 @@ import {
   type LinkCandidate,
   type LinkResult,
 } from './contract';
-import { sameRecording, splitArtistTitle } from './match';
+import { queryNamesRecording } from './match';
 import { parseLinkQuery, providerKeyForUrl } from './parse-input';
 import type {
   CanonicalRelease,
@@ -243,6 +243,14 @@ export async function createSmartLink(
     const resolved = await input.resolver.resolveArtist(
       parsed.source === 'url' ? parsed.url : parsed.query
     );
+    // A bare name that is no artist is most often a song: "title artist".
+    if (
+      !resolved.ok &&
+      resolved.code === 'NOT_FOUND' &&
+      parsed.source === 'text' &&
+      input.kind === undefined
+    )
+      return createFromTrackSearch(input, parsed.query);
     if (!resolved.ok) return failure(resolved.code, input.origin);
     if (resolved.value.status === 'choices')
       return choices(resolved.value.candidates);
@@ -289,16 +297,21 @@ export async function createSmartLink(
     );
   }
 
-  const found = await input.resolver.searchTracks(parsed.query);
+  return createFromTrackSearch(input, parsed.query);
+}
+
+async function createFromTrackSearch(
+  input: CreateLinkInput,
+  query: string
+): Promise<LinkResult> {
+  const found = await input.resolver.searchTracks(query);
   if (!found.ok) return failure(found.code, input.origin);
   if (found.value.length === 0) return failure('NOT_FOUND', input.origin);
   const only = found.value[0];
-  const split = splitArtistTitle(parsed.query);
   const exactMatch =
     found.value.length === 1 &&
     Boolean(only?.url) &&
-    split !== null &&
-    sameRecording(split, {
+    queryNamesRecording(query, {
       artist: only?.artist ?? '',
       title: only?.name ?? '',
     });
