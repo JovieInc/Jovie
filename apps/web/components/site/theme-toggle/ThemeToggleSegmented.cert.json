@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The rail always draws the same three theme buttons (system, light, dark) and renders no data collection; the detector matched the items-center class.",
+    "long-content": "No caller text paints: the button names and icons are fixed in code, and the one caller string, shortcutDescription, renders only inside an sr-only span.",
+    "permission-denied": "Every theme choice is open to everyone and nothing is gated; the detector matched role='toolbar' on the rail."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "ActionPill is a pure presentational button with no request of its own; the detector matched type?: 'button' | 'submit'. Any submit outcome belongs to the caller's form.",
+    "offline": "It never fetches; the detector matched the 'submit' button type. Offline handling belongs to whatever the caller's onClick or form does."
+  }
+}

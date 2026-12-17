@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "AudienceLastCell renders only a compact relative time (now, 5m, 3h, 12d) or an em dash computed from lastSeenAt; there is no caller text to lengthen. The detector matched the text-2xs class."
+  }
+}

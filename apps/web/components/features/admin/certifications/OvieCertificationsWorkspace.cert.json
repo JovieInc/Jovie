@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The workspace has no role or permission check of its own (the admin route guards it); the detector matched role='toolbar' on the state filter bar. A 403 decision reason is rendered by CertificationDetailRail through decisionError."
+  }
+}

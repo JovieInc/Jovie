@@ -315,7 +315,9 @@ export async function meshSend(
   deps: MeshDependencies = {}
 ): Promise<Record<string, unknown>> {
   if (!body.trim() || body.length > 4000)
-    throw new JovieInputError('Message body must be 1–4000 characters.');
+    throw new JovieInputError(
+      'Invalid message length. Pass 1–4000 characters.'
+    );
   const to = flags.to?.trim() || 'summer';
   if (!isRecipient(to))
     throw new JovieInputError(
@@ -574,21 +576,30 @@ export async function runMesh(
   deps: MeshDependencies = {}
 ): Promise<Record<string, unknown>> {
   const [, action, arg, ...extra] = positionals;
-  if (extra.length) throw new JovieInputError('Too many arguments for mesh.');
+  if (extra.length)
+    throw new JovieInputError(
+      'Too many mesh arguments. Quote the message or remove extra values.'
+    );
   const hub = await import('./mesh-hub.js');
   const useHub = hub.hubEnabled(deps);
   if (action === 'send') {
     if (arg === undefined)
-      throw new JovieInputError('Missing required argument <message>.');
+      throw new JovieInputError(
+        'Missing message. Run `jovie mesh send "<message>"`.'
+      );
     return useHub ? hub.hubSend(arg, flags, deps) : meshSend(arg, flags, deps);
   }
   if (action === 'ack') {
     if (arg === undefined)
-      throw new JovieInputError('Missing required argument <id>.');
+      throw new JovieInputError(
+        'Missing message ID. Run `jovie mesh ack <id>`.'
+      );
     return hub.hubAck(arg, flags, deps);
   }
   if (arg !== undefined)
-    throw new JovieInputError(`Unexpected argument for mesh ${action}.`);
+    throw new JovieInputError(
+      `Unexpected argument for mesh ${action}. Remove the extra value.`
+    );
   if (action === 'read')
     return useHub ? hub.hubRead(flags, deps) : meshRead(flags, deps);
   if (action === 'watch') {

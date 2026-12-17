@@ -21,7 +21,10 @@
     {"path": "apps/web/data/artistNotificationsCopy.ts", "reason": "Copy rendered by the artist-notifications route"},
     {"path": "apps/web/data/youtubeThumbnailsCopy.ts", "reason": "Copy rendered by the YouTube-thumbnails route"},
     {"path": "apps/web/app/investor-portal/", "reason": "Dedicated investor audience portal"},
-    {"path": "apps/web/data/investorAnswerReuseCopy.ts", "reason": "Investor-audience answers"}
+    {"path": "apps/web/data/investorAnswerReuseCopy.ts", "reason": "Investor-audience answers"},
+    {"path": "apps/web/app/(marketing)/cli/", "reason": "CLI product docs reference music APIs and profile flows"},
+    {"path": "apps/web/components/marketing/CliLandingPage.tsx", "reason": "Rendered only by /cli"},
+    {"path": "apps/web/data/marketing/cliLandingCopy.ts", "reason": "Copy rendered by /cli"}
   ],
   "editorialOutOfScope": [
     {"path": "apps/web/app/(marketing)/blog/", "reason": "Editorial. The article subject chooses the nouns."},

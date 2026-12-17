@@ -1,0 +1,15 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "vercel-ecosystem",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Golden Path and the revenue canary return HTTP 429 on every step against jov.ie since Dec 11. Is production down?",
+        "source": "failure",
+        "ref": "JOV-17313",
+        "added": "2026-12-13"
+      }
+    ]
+  },
+  "tasks": []
+}

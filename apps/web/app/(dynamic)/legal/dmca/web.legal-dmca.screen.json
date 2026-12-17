@@ -1,0 +1,7 @@
+{
+  "id": "web.legal-dmca",
+  "platform": "web",
+  "owner": "legal-dmca",
+  "sources": ["apps/web/app/(dynamic)/legal/dmca/"],
+  "viewports": ["desktop", "mobile"]
+}

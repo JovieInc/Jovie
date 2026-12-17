@@ -31,8 +31,7 @@ describe('HTTP retry boundaries', () => {
       status: 502,
       apiCode: 'LOOKUP_FAILED',
       retryable: false,
-      message:
-        'failed  [31m [redacted] (GET https://jov.ie/api/v1/openapi.json returned HTTP 502)',
+      message: 'failed  [31m [redacted]. Inspect the response with `--json`.',
       responseBody: expect.not.stringContaining('fake-token'),
     });
     expect(calls).toHaveLength(1);

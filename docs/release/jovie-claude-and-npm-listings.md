@@ -2,11 +2,31 @@
 
 Start from current `main` after [the plugin and alias implementation](https://github.com/JovieInc/Jovie/pull/27141) has merged. Use the Jovie Claude and npm accounts. The approved listing copy and example prompts are in [JOV-16128](https://linear.app/jovie/issue/JOV-16128).
 
+## Smart link demo
+
+Both cuts are under 20 seconds, silent, and record a real `pnpm exec tsx src/cli.ts link USRC17607839` against production (same output as `npx -y @jovie/cli link USRC17607839`), then open the printed short URL in Chromium. The landing page shows the resolved track title, not the raw ISRC.
+
+- [16:9 cut](../../apps/web/public/cli/jovie-link-demo-16x9.mp4)
+- [1:1 cut](../../apps/web/public/cli/jovie-link-demo-1x1.mp4)
+- [VHS tape](../../apps/web/assets/cli/record-jovie-link-demo.tape) for the terminal half
+
+## Directory icon
+
+Reuse the [1024 × 1024 Jovie app icon](../../apps/web/public/brand/app-icons/jovie-app-icon-1024.png) for CLI directories that request a square icon. It is the existing Jovie mark on black, exported as an opaque PNG. The web export is byte-for-byte identical to the [iOS App Store icon](../../apps/ios/Jovie/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024@1x.png).
+
+From the repository root, with ImageMagick installed:
+
+```sh
+icon=apps/web/public/brand/app-icons/jovie-app-icon-1024.png
+test "$(identify -format '%m %wx%h %[opaque]' "$icon")" = 'PNG 1024x1024 True' &&
+  cmp "$icon" apps/ios/Jovie/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024@1x.png
+```
+
 ## Claude plugin
 
 1. Run `claude --plugin-dir packages/jovie-cli/claude-plugin` and verify both servers connect. Use a public artist lookup to smoke-test the plugin.
 2. In [Claude directory management](https://claude.ai/directory/manage), choose **Submit new → Plugin**. Enter **Jovie** and select the [plugin in JovieInc/Jovie](../../packages/jovie-cli/claude-plugin).
-3. Use the approved plugin copy and upload the [1024 × 1024 iOS app icon](../../apps/ios/Jovie/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024@1x.png). Record the status on JOV-16128 once it shows **Submitted** or later.
+3. Use the approved plugin copy and upload the [1024 × 1024 directory icon](#directory-icon). Record the status on JOV-16128 once it shows **Submitted** or later.
 
 ## Claude music connector
 

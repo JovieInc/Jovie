@@ -1,0 +1,7 @@
+{
+  "id": "web.jovie-work",
+  "platform": "web",
+  "owner": "screen.jovie.work",
+  "sources": ["apps/web/app/app/(shell)/jovie-work/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

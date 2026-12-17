@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/design-noise.baseline.json","semantic":"shrink-only","id":"design-noise","check":"node apps/web/scripts/lint-design-noise.mjs","tighten":"node apps/web/scripts/lint-design-noise.mjs --tighten"}
 /**
  * Design-noise guard (founder bans, 2026-10-28): static, ratcheted.
  *

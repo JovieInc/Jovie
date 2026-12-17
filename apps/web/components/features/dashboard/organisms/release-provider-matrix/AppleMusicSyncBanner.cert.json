@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "No error branch exists: a failed confirm or reject only records a breadcrumb in the mutation hook's onError and re-enables the buttons, and a failed match query leaves the banner hidden (LoadingEligibilityHidden).",
+    "offline": "Offline has no face of its own: with no match data the banner state is 'hidden' and it renders nothing, the same output as LoadingEligibilityHidden."
+  }
+}

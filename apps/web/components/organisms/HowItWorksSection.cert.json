@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "rtl-overflow": "The section is a centered grid of text cards with no physical offsets except the decorative top border gradient, which is aria-hidden chrome."
+  }
+}

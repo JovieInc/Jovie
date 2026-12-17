@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "WaitlistOutcomeView renders one outcome from a fixed copy table and its next steps are a fixed three-item list; it takes no collection that can be empty. The detector matched 'list' in the pending title and the list-decimal class."
+  }
+}

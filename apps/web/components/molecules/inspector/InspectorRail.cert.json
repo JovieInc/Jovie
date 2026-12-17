@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The shell never fetches: callers drive isLoading and children, so offline data shows as the Loading story or the caller's own Error body. The detector matched isLoading.",
+    "permission-denied": "The shell has no account or gated action of its own; the detector matched role='tabpanel' and the [role=\"tab\"] focus selector."
+  }
+}
