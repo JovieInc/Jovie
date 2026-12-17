@@ -420,7 +420,7 @@ export function DashboardNav({
     <>
       <div className='flex min-h-0 flex-1 flex-col overflow-anchor-none'>
         <nav
-          className='flex min-h-0 flex-1 flex-col overflow-anchor-none overflow-clip'
+          className='flex flex-none flex-col overflow-anchor-none overflow-clip'
           aria-label={
             workspace === 'ov' ? 'OV Navigation' : 'Dashboard Navigation'
           }
@@ -447,7 +447,7 @@ export function DashboardNav({
             <SidebarGroup
               className={penRail ? 'sidebar-pen-nav p-0' : 'p-0 lg:pt-1'}
             >
-              {penRail ? (
+              {penRail && workspace === 'customer' ? (
                 <SidebarChatAction
                   current={
                     normalizeTrailingSlash(pathname) === chatNavItem.href &&
@@ -487,7 +487,16 @@ export function DashboardNav({
             </SidebarCollapsibleGroup>
           ) : null}
         </nav>
-        {operatorLists}
+        {operatorLists ? (
+          <div className='mt-4 shrink-0' data-shell-sidebar-slot='groups'>
+            {operatorLists}
+          </div>
+        ) : null}
+        <div
+          className='min-h-0 flex-1'
+          data-shell-sidebar-slot='spacer'
+          aria-hidden='true'
+        />
       </div>
       {contextMenuOverlay}
     </>

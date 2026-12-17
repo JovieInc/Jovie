@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The page takes no props and renders fixed command, job and FAQ constants defined beside it, so no list can be empty.",
+    "long-content": "The page takes no props: all copy is fixed constants reviewed in cli-landing.test.tsx, and long commands already scroll inside focusable regions (asserted in CliLandingPage.test.tsx).",
+    "rtl-overflow": "The page takes no props and ships one fixed English body; there is no caller-supplied copy to mirror."
+  }
+}

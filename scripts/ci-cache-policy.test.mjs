@@ -10,6 +10,14 @@ const repoRoot = path.resolve(
 );
 const read = file => readFileSync(path.join(repoRoot, file), 'utf8');
 
+test('merge-queue unit shards persist V8 node compile cache', () => {
+  const workflow = read('.github/workflows/ci.yml');
+  assert.match(workflow, /name: Restore V8 node compile cache/);
+  assert.match(workflow, /jovie-node-compile-cache-v1-/);
+  assert.match(workflow, /hashFiles\('\.nvmrc', 'pnpm-lock\.yaml'\)/);
+  assert.match(workflow, /name: Save V8 node compile cache/);
+});
+
 test('Python workflows cache the pinned pytest dependency set', () => {
   for (const file of [
     '.github/workflows/ci.yml',

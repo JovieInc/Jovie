@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/design-system/destructive-red-drift.baseline/","semantic":"combine-safe"}
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';

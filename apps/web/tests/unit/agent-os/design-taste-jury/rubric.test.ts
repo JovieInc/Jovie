@@ -8,6 +8,12 @@ import {
 describe('design-taste-jury rubric', () => {
   it('gives jurors named checks for each non-deterministic UI-feel criterion', () => {
     expect(DESIGN_TASTE_JURY_RUBRIC).toMatchObject({
+      deletion: {
+        name: 'Deletion pass',
+        description: expect.stringMatching(
+          /why it adds nothing.*deletion, not replacement/i
+        ),
+      },
       'optical-alignment': {
         name: 'Optical alignment',
         description: expect.stringMatching(/perceived centering.*baselines/i),

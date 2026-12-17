@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "SuggestedDspMatches fetch failure is the Error face (ErrorLoadFailed story and the query error branch): Retry calls refetch() whether the browser is offline or the API rejects. There is no separate offline shell."
+  }
+}

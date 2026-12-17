@@ -118,7 +118,10 @@ export function AccountSettingsSection({
           its height (phone CLS 0.175 on Nov 8). */}
       {isSignedIn ? (
         <SettingsPanel title='Active Sessions'>
-          <SessionManagementCard activeSessionId={session?.id} />
+          <SessionManagementCard
+            activeSessionId={session?.id}
+            sessionsEnabled={isLoaded}
+          />
         </SettingsPanel>
       ) : isLoaded ? null : (
         <SettingsPanel title='Active Sessions'>

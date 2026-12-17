@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "DeferredSection wraps one required children slot and owns no collection; the detector matched the entries argument of its IntersectionObserver callback.",
+    "partial": "Its optional props (placeholder size, rootMargin, class names and test id) are geometry and styling with defaults, not content fields, so nothing can be partially present; Default and CompactPlaceholder show the two placeholder shapes."
+  }
+}

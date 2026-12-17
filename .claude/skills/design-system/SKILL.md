@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Entry point for Jovie design-system work: invariants→code ship path, tokens, components, optional Pen reps/parity, certification. Use first for UI, design, token, component or visual QA; routes to one sub-guide.
+description: Entry point for Jovie design-system work: invariants→code, tokens, components, pinned right rail push/overlay, Pen parity, and certification. Use first for UI, design, token, component or visual QA.
 ---
 
 # design-system (single entry)

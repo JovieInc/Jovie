@@ -1,0 +1,7 @@
+{
+  "id": "ios.calendar",
+  "platform": "ios",
+  "owner": "ios-calendar",
+  "sources": ["apps/ios/Jovie/Features/Calendar/CalendarSurfaceView.swift"],
+  "viewports": ["compact"]
+}

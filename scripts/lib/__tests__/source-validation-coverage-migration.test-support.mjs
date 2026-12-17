@@ -68,6 +68,10 @@ export function normalizeCoverageMatrix(job) {
   assert.equal(job.steps.indexOf(setup[0]), scopeIndex + 1);
   assert.equal(job.steps.indexOf(coverage), scopeIndex + 2);
   assert.equal(scope.if, `matrix.proof == 'build' && ${NOT_REUSED}`);
+  if ('JOVIE_SOURCE_COVERAGE_CAP' in coverage.env) {
+    assert.equal(coverage.env.JOVIE_SOURCE_COVERAGE_CAP, 'true');
+    delete coverage.env.JOVIE_SOURCE_COVERAGE_CAP;
+  }
   if (plan) {
     delete coverage.env.SELECTION;
     delete coverage.env.BASE_SHA;

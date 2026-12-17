@@ -1,0 +1,7 @@
+{
+  "id": "web.app-loading",
+  "platform": "web",
+  "owner": "app-shell",
+  "sources": ["apps/web/app/app/loading.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

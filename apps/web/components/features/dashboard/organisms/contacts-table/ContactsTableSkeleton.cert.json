@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The shell draws a fixed toolbar and ContactsTable's own skeleton rows; it holds no data that could be empty. An empty contacts list is ContactsTable's own state once the chunk mounts.",
+    "long-content": "Its only visible text is the fixed Contacts and Audience tab labels and the fixed contacts column headers; no caller text reaches it. LoadingNarrow shows the table at phone width.",
+    "offline": "The shell paints while the table chunk loads and never fetches or submits; a chunk that fails to load throws to the route's error boundary, so connectivity cannot reach the shell itself."
+  }
+}

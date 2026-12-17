@@ -62,19 +62,19 @@ class Clock:
 
 CLOCKS = (
     # Vercel spend pauses and outages on Jovie and Summer (production-continuity.yml).
-    # workflow_run is historical: PR19436 removed it, but GitHub still returns those runs.
-    Clock("continuity", "production-continuity.yml", "clock_production_continuity", 300,
-          "continuity-clock.json", frozenset({"workflow_run"})),
+    Clock("continuity", "production-continuity.yml", "clock_production_continuity", 1800,
+          "continuity-clock.json", ignored_events=frozenset({"workflow_run"}),
+          run_event="repository_dispatch"),
     # Queue-head dwell can expire without a CI or Main Health verdict.
     Clock("mainRedEject", "main-red-eject.yml", "clock_main_red_eject", 300,
           "main-red-eject-clock.json", github_cron=False,
           run_event="repository_dispatch"),
     # An offline self-hosted runner emits no event; the queued heartbeat is the signal.
     Clock("runnerHeartbeat", "runner-heartbeat.yml", "clock_runner_heartbeat", 600,
-          "runner-heartbeat-clock.json", frozenset({"push"})),
+          "runner-heartbeat-clock.json", frozenset({"push"}), github_cron=False),
     # The hosted observer of that heartbeat.
     Clock("runnerHealth", "runner-health-monitor.yml", "clock_runner_health_monitor", 600,
-          "runner-health-clock.json"),
+          "runner-health-clock.json", github_cron=False),
     # Runaway production event volume (cost) can start with no deploy.
     Clock("costAnomaly", "cost-anomaly-gate.yml", "clock_cost_anomaly_gate", 900,
           "cost-anomaly-clock.json"),

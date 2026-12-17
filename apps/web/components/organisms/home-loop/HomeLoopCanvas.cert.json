@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The canvas makes no request; it renders loopStatus and asksStatus from the Home page reads, and an offline read lands as their error status, shown with retry in the ErrorState and PartialShippingReadFailed stories."
+  }
+}

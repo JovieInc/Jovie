@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The board takes no error input; a failed shipping read is drawn by the enclosing HomeLoopSection (its ErrorState story). The detector matched the border-l-error and text-error classes that mark blocked cards."
+  }
+}

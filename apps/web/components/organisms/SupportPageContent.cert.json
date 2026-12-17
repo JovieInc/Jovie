@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "SupportPageContent takes no props: the hero, both help paths and the email fallback read fixed SUPPORT_PAGE_COPY constants and the support address, so no caller text can grow. The detector matched the hero title and text utility classes."
+  }
+}

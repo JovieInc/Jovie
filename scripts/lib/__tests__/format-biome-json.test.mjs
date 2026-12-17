@@ -66,6 +66,23 @@ describe('formatBiomeJson', () => {
     biomeAccepts(overflow);
   });
 
+  it('packs long number arrays onto Biome-width lines', () => {
+    const value = {
+      unknownRuns: [
+        49041600112, 49041600113, 49041600114, 49041600115, 49041600116,
+        49041600117, 49041600118, 49041600119, 49041600120, 49041600121,
+      ],
+    };
+    const formatted = formatBiomeJson(value);
+
+    assert.deepEqual(JSON.parse(formatted), value);
+    assert.match(
+      formatted,
+      /49041600112, 49041600113, 49041600114, 49041600115, 49041600116,\n/
+    );
+    biomeAccepts(formatted);
+  });
+
   it('collapses nested primitive arrays and leaves object layout expanded', () => {
     const formatted = formatBiomeJson({
       samples: [

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "A provider row renders one label and optional icon; it owns no collection. The detector matched items-center in SMART_LINK_PRIMARY_PROVIDER_BUTTON_CLASSNAME ('group flex min-h-13 w-full items-center ...')."
+  }
+}
