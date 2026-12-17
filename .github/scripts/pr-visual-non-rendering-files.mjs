@@ -6,8 +6,10 @@ import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { CREATOR_DOCUMENT_FILES } from './pr-visual-non-rendering-creator-documents.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
+import { FLAG_RETIREMENT_FILES } from './pr-visual-non-rendering-flag-retirement.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { INGESTION_FLOW_FILES } from './pr-visual-non-rendering-ingestion.mjs';
 import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
@@ -16,6 +18,7 @@ import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-pho
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
+import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
@@ -26,21 +29,19 @@ export const NON_RENDERING_FILES = new Set([
   ...AI_BACKEND_FILES,
   ...AUDIENCE_DATA_FILES,
   ...AUTH_DATA_FILES,
+  ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   ...ROUTE_ERROR_RECOVERY_FILES,
-  // Document APIs emit no markup. Library surfaces have rendered stories.
-  'apps/web/app/api/library/documents/releases/route.ts',
-  'apps/web/app/api/library/documents/route.ts',
-  'apps/web/lib/creator-documents/domain.ts',
-  'apps/web/lib/creator-documents/types.ts',
+  ...FLAG_RETIREMENT_FILES,
+  ...CREATOR_DOCUMENT_FILES,
   // JOV-16900: image URL versioning returns a string and renders nothing; unit suites cover it.
   'apps/web/lib/images/versioning.ts',
-  'apps/web/lib/db/creator-documents/document-queries.ts',
-  'apps/web/lib/db/creator-documents/store.ts',
-  'apps/web/lib/db/schema/creator-documents.ts',
+  // TIM-277: Cache-Control policy returns header objects for next.config and
+  // renders nothing; next-config-cache-headers.test.ts covers every value.
+  'apps/web/lib/routing/cache-header-policy.js',
   ...MARKETING_ASSEMBLER_FILES,
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
@@ -91,6 +92,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  'apps/web/lib/agent-os/design-taste-jury/rubric.ts',
+  'apps/web/lib/agent-os/design-taste-jury/types.ts',
   // JOV-16672: the dashboard approval endpoint returns JSON; profile-approval-queue.test.ts proves decision behavior.
   'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
@@ -491,4 +494,7 @@ export const NON_RENDERING_FILES = new Set([
   ...PIPELINE_BACKEND_FILES,
   ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,
+  // JOV-17313: canary HTTP evaluation and Vercel edge classification return receipts, not UI.
+  'apps/web/lib/canaries/m2-revenue-path.ts',
+  'apps/web/lib/canaries/vercel-edge.ts',
 ]);

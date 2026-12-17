@@ -32,13 +32,13 @@ The harness, not the model, owns:
 | File-overlap admission: declared paths, then the workstream map, are compared with the cached open-PR inventory and In Progress lane tasks; hot control-plane and duplicate migration-number collisions wait, shared/generated files sequence, other overlaps flag | `file_overlap.py`, `overlap_inventory()` |
 | Hotspot admission (JOV-7708): an issue whose predicted touch set (named file paths, else its workstream area; Symphony-throughput = the lanes harness) hits a hotspot an open, non-parked PR holds waits as `hotspot-held:<path>#<pr>`. Hotspots = a static seed (lanes harness, `code-flags.ts`, command/product-truth registries, `node-environment-files.json`, `destructive-red-drift.baseline.json`) plus any file two open PRs touch; an unreadable file list admits ungated | `pool_rejections()`, `hotspot_holds()`, `open_hotspot_holds()` |
 | Sweep (every 30 min per lane): retire only explicitly labeled duplicates after live head, hold and queue revalidation; preserve unlabelled stale drafts | `sweep_lane_prs()` |
-| Generated-file conflicts: merge main, restore its generated copies (including cleanly merged outputs), run each file's canonical regenerator (`pnpm install --lockfile-only` for `pnpm-lock.yaml`, `pnpm ci:topology:write` for `.github/workflow-topology.gen.yml`, `node scripts/agent-context/rule-scopes.mjs --write` for `scripts/agent-context/rule-scopes.json`), push; after resolving source conflicts, reuse the same regeneration helper | `resolve_generated_conflict()`, `regenerate_merged_generated()`, `remediation.GENERATED_RESOLVERS` |
+| Generated-file conflicts: merge main, restore its generated copies (including cleanly merged outputs), run each file's canonical regenerator (`pnpm install --lockfile-only` for `pnpm-lock.yaml`; a retired generated file in `RETIRED_GENERATED` takes main's deletion), push; after resolving source conflicts, reuse the same regeneration helper | `resolve_generated_conflict()`, `regenerate_merged_generated()`, `remediation.GENERATED_RESOLVERS` |
 | Shell `&&` conflicts: when every hunk is only an `&&` chain, keep base order and append head-only prefixes; `node --test` and vitest paths follow the same rule | `resolve_and_chain_conflict()`, `fix_red_classes.resolve_and_chain_text()` |
 | Quoted-list conflicts: when every hunk is only `'path',` or `"path",` entries, keep main's order and append head-only lines; double-quoted rows are then sorted so JSON path registries stay lexicographic. Any other hunk stays for the model | `resolve_additive_list_conflict()`, `fix_red_classes.resolve_additive_quoted_list_text()` |
 | Identifier-list conflicts: when every hunk is one comma-separated line of slugs, keep main's order and append head-only tokens; any other hunk stays for the model. The repair mutation budget is the class list plus the model dispatch, so a new class still runs | `resolve_identifier_list_conflict()`, `fix_red_classes.merge_additive_identifier_list()`, `conflict_resolvers()` |
 | Awaited destructure conflicts: when every hunk starts with `const { names } = await expr;` for the same expression, keep main's names then head-only names and union the trailing statements. Aliases, a changed expression, or any other hunk stay for the model | `resolve_additive_list_conflict()`, `fix_red_source_edits.resolve_complementary_destructure_text()` |
 | Liveness quota conflicts: when every hunk is the quota-deferral union in `github-json-read.mjs` or `automation-liveness.mjs`, keep the rate-limit classifier short-circuit and the spent-budget deferral. Any other hunk stays for the model | `resolve_additive_list_conflict()`, `fix_red_liveness_quota.resolve_liveness_quota_text()` |
-| Certification JSON conflicts: component waivers that only add rows are written as their union, sorted by component path as the certificate gate requires. Screen debt that only drops rows keeps main's remaining order and drops either side's removals. A changed value stays unresolved | `resolve_additive_list_conflict()`, `resolve_additive_certificate_waivers()`, `resolve_subtractive_screen_debt()` |
+| Certification JSON conflicts: a co-located `<Component>.cert.json` merges three-way: gates as a set in criteria order, waivers per state. Screen debt that only drops rows keeps main's remaining order and drops either side's removals. A changed value stays unresolved | `resolve_additive_list_conflict()`, `resolve_cert_declaration()`, `resolve_subtractive_screen_debt()` |
 | Slot locks that die with their holder | `Locked` |
 | Worktree from `origin/main`: a pre-installed pool slot when one is ready (`worktreeSource: pool` on the receipt), else fresh; shared-store hardlink install; background refill; afterwards an idle, clean checkout with fresh origin publication proof is recycled into the pool (`verdict: recycled` in `worktree-removals.jsonl`) or removed. Busy, dirty, unpublished or unverified source is preserved with a cleanup receipt; its branch is deleted only after successful checkout retirement | `run_issue()`, `worktree_pool.take()`, `remove_worktree()`, `worktree_pool.recycle()` |
 | GBrain context pack in the prompt, plus the repo contract | `context_pack()`, `render_prompt()` |
@@ -1165,7 +1165,8 @@ The same files run inside `update()` before a release is installed anywhere.
 ### Production continuity clock (JOV-6909)
 
 Gem's existing minute tick checks the fixed `production-continuity.yml` workflow
-at most once every five minutes. When its latest invocation is overdue and no
+every 30 minutes as a backstop. Only repository dispatches count: main pushes
+and controller completions check drift, not availability. When overdue and no
 active run is observed, it requests that existing workflow on `main`. A separate
 in-progress lookup catches runs outside the recent 30-run window; the workflow's
 existing concurrency group serializes a race with GitHub's native schedule.
@@ -1178,7 +1179,16 @@ state records the budget before network calls, and an uncertain POST backs off
 15 minutes. Unreadable state and API errors never reset that budget or invent a
 successful observation. Inspect `continuity-clock.json` and `tick.json` in the
 existing lane state directory; the Sentry deadman remains authoritative when
-there are no accepted observations. There are no new credentials or timers.
+there are no accepted observations.
+
+JOV-17345 cutover: bind `CONTINUITY_DISPATCH_TOKEN` (repository dispatch only
+for JovieInc/Jovie) on prod-liveness. Confirm a page dispatch and a terminal
+production deployment both reach the hosted probe before deleting the temporary
+GitHub cron and setting `github_cron=False`. Verify the next lanes dispatch.
+Provision cron-hub STATE and matching task secrets before switching either
+Worker. Verify authenticated dispatch, `last_cron_at` and mesh `lastSweepAt`.
+Enable each hub task with removal of its native trigger, never both clocks.
+Restore the native trigger with hub dispatch disabled if freshness regresses.
 
 Adopt-first decision: **compose** the existing Gem/systemd clock, GitHub Actions
 workflow and Sentry monitor. Native schedule alone repeatedly omitted hours of

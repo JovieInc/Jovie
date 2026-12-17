@@ -24,7 +24,9 @@ describe('UTM placement tree', () => {
       'YouTube',
     ]);
     const tiktok = tree.find(channel => channel.id === 'platform:tiktok');
+    // Tim's own example: "on TikTok, and then on a TikTok story".
     expect(tiktok?.placements.map(placement => placement.label)).toEqual([
+      'Story',
       'Bio',
       'Post',
       'Sound Campaign',

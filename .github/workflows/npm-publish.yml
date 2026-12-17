@@ -470,8 +470,9 @@ jobs:
           printf 'install_root=%s\n' "$install_root" >> "$GITHUB_OUTPUT"
           installed_cli="$install_root/node_modules/.bin/jovie"
           test -x "$installed_cli"
-          test "$("$installed_cli" --version)" = "$RELEASE_VERSION"
-          "$installed_cli" --help | grep -F 'Jovie for agents'
+          installed_version=$("$installed_cli" --version --json | node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).version')
+          test "$installed_version" = "$RELEASE_VERSION"
+          "$installed_cli" --help --json | grep -Fq 'Usage: jovie'
           "$installed_cli" api openapi \
             --base-url https://jov.ie \
             --json \

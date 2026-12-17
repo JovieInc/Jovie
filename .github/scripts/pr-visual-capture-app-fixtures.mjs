@@ -5,6 +5,10 @@ import {
   prepareHomeSurveyCapture,
 } from './pr-visual-capture-home-survey.mjs';
 import {
+  hasLibraryWorkShareState,
+  prepareLibraryWorkShare,
+} from './pr-visual-capture-library-share.mjs';
+import {
   CHAT_TOOL_RESULT_CAPTURE_ROUTE,
   FOUNDER_FUNNEL_CAPTURE_ROUTE,
   HOME_SURVEY_CAPTURE_ROUTE,
@@ -19,6 +23,7 @@ import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_AUDIO_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
+  LIBRARY_WORK_SHARE_CAPTURE_ROUTE,
   RELEASE_AUDIO_CAPTURE_ROUTE,
 } from './pr-visual-work-capture.mjs';
 
@@ -169,6 +174,13 @@ async function prepareLibraryWork(page, timeout, route) {
       state: 'visible',
       timeout,
     });
+  if (route === LIBRARY_WORK_SHARE_CAPTURE_ROUTE)
+    return prepareLibraryWorkShare(
+      page,
+      surface,
+      LIBRARY_WORK_SELECTED,
+      timeout
+    );
   await visible(surface.getByText(selectedWork, { exact: true })).click({
     timeout,
   });
@@ -374,6 +386,7 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
   if (
     route === LIBRARY_WORK_CAPTURE_ROUTE ||
     route === LIBRARY_WORK_AUDIO_CAPTURE_ROUTE ||
+    route === LIBRARY_WORK_SHARE_CAPTURE_ROUTE ||
     route === RELEASE_AUDIO_CAPTURE_ROUTE
   )
     return prepareLibraryWork(page, timeout, route);
@@ -439,6 +452,8 @@ export function hasAppFixtureCaptureState(route, observed) {
       observed.progressPercent === 0 &&
       observed.presentationOnly === true
     );
+  if (route === LIBRARY_WORK_SHARE_CAPTURE_ROUTE)
+    return hasLibraryWorkShareState(observed, LIBRARY_WORK_SELECTED);
   if (
     route === LIBRARY_WORK_CAPTURE_ROUTE ||
     route === LIBRARY_WORK_AUDIO_CAPTURE_ROUTE

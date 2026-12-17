@@ -177,7 +177,11 @@ const tagged = (lines, tag) =>
 
 /** Pen-side: every visible node with absolute bounds, raw + resolved props. */
 export function factsSnippet(id) {
-  return `const F=${JSON.stringify(id)};const raw={};const refs={};Get(F,n=>{if(n.ref)refs[n.id]=n.ref});const out=[];const root=Get(F,{depth:0});
+  return factsForExpression(JSON.stringify(id));
+}
+
+function factsForExpression(expression) {
+  return `const F=${expression};const raw={};const refs={};Get(F,n=>{if(n.ref)refs[n.id]=n.ref});const out=[];const root=Get(F,{depth:0});
 Get(F,(n,c)=>{if(n.enabled===false){c.skipChildren();return}raw[n.id]={fill:n.fill,stroke:n.stroke,fontSize:n.fontSize,fontFamily:n.fontFamily,gap:n.gap,padding:n.padding,cornerRadius:n.cornerRadius}},{resolveInstances:true});
 Get(F,(n,c)=>{if(n.enabled===false){c.skipChildren();return}let x=0,y=0,p=c;while(p&&p.depth>0){x+=p.bounds.x;y+=p.bounds.y;p=p.parentCtx}
 const seg=n.id.split("/")[0];if(!(seg in refs)){try{refs[seg]=Get(seg,{depth:0}).ref||null}catch(e){refs[seg]=null}}const ref=n.ref||refs[n.id];let refName,segRefName;const nm=r=>{try{return Get(r,{depth:0}).name}catch(e){return undefined}};if(ref)refName=nm(ref);if(refs[seg])segRefName=nm(refs[seg]);
@@ -246,7 +250,7 @@ export function exportFrames(ids, dir, { scale = 1, ...opts } = {}) {
 /**
  * @param {string[]} ids
  * @param {string} dir
- * @param {{scale?: number, snapshot?: string, live?: object, run?: typeof runPen, treesReader?: typeof frameTrees}} [opts]
+ * @param {{scale?: number, snapshot?: string, live?: object, run?: typeof runPen, treesReader?: typeof frameTrees, withFacts?: boolean}} [opts]
  */
 export function exportFramesHeadless(
   ids,
@@ -257,6 +261,7 @@ export function exportFramesHeadless(
     live = {},
     run = runPen,
     treesReader = frameTrees,
+    withFacts = false,
   } = {}
 ) {
   mkdirSync(dir, { recursive: true });
@@ -287,6 +292,7 @@ export function exportFramesHeadless(
       `const has=Get((n,c)=>{if(c.depth>0){c.skipChildren();return}return n.id===${JSON.stringify(id)}||undefined}).length>0;const b=${JSON.stringify(body, (k, v) => (k === 'id' ? undefined : v))};${v}=has?Replace(${JSON.stringify(id)},b):Insert(document,{...b,x:0,y:-200000});Print("MAP"+JSON.stringify([${JSON.stringify(id)},${v}]))`,
       `Export([${v}],"png",${JSON.stringify(warm)},{scale:${Number(scale)}})`,
       `Export([${v}],"png",${JSON.stringify(rendered)},{scale:${Number(scale)}})`,
+      ...(withFacts ? [factsForExpression(v)] : []),
     ];
   });
   try {
@@ -296,6 +302,7 @@ export function exportFramesHeadless(
       timeoutMs: 300_000,
     });
     const map = Object.fromEntries(res.flatMap(r => tagged(r.lines, 'MAP')));
+    const facts = res.flatMap(r => tagged(r.lines, 'FACTS'));
     return ids.map(id => {
       if (!map[id]) throw new Error(`missing export mapping for ${id}`);
       const src = join(rendered, `${map[id]}.png`);
@@ -306,6 +313,7 @@ export function exportFramesHeadless(
         id,
         path,
         buf,
+        ...(withFacts ? { facts: facts.find(f => f.id === map[id]) } : {}),
         md5: createHash('md5').update(buf).digest('hex'),
       };
     });

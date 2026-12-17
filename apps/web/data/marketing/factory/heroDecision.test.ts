@@ -227,7 +227,7 @@ describe('route hero audit', () => {
         "/blog": "ok: left-content",
         "/blog/category/*": "ok: left-content",
         "/card": "ok: left-content",
-        "/cli": "unlocked-code-variant: centered-none -> npm-copy",
+        "/cli": "wrong-variant: split-screenshot-right -> npm-copy",
         "/compare": "ok: left-content",
         "/compare/*": "ok: left-content",
         "/download": "ok: f-layout-desktop-screenshot",

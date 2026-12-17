@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The scrub bar owns no collection; cues are optional markers drawn as fixed SVG dots. The detector matched the items-center layout class. AwaitingMetadata shows the zero-duration face.",
+    "partial": "Optional cues, loopMode and loopSection only change overlays; ReadOnly omits the seek control and Default shows the full bar. There is no half-loaded data face."
+  }
+}

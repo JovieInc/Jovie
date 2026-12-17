@@ -108,18 +108,16 @@ export const NARROWED = {
   },
 };
 
-/** Generators whose output must be committed. `write` rewrites, `check` verifies. */
+/**
+ * Generators run before guards. `write` rewrites committed output, `check` verifies.
+ * Derived contracts with no committed output (the workflow DAG, the artist launch
+ * inventory) only validate: a shared committed copy made concurrent PRs conflict.
+ */
 export const GENERATORS = [
-  {
-    id: 'artist-launch-inventory',
-    when: /^apps\/web\/app\/|^scripts\/artist-launch-|^docs\/product\/generated\/artist-launch-inventory\.json$/,
-    write: 'node scripts/artist-launch-contract.mjs --write',
-    check: 'node scripts/artist-launch-contract.mjs --check',
-  },
   {
     id: 'workflow-topology',
     when: /^\.github\/workflows\/[^/]+\.ya?ml$|^scripts\/ci-workflow-topology\.mjs$/,
-    write: 'node scripts/ci-workflow-topology.mjs --write',
+    write: 'node scripts/ci-workflow-topology.mjs',
     check: 'node scripts/ci-workflow-topology.mjs',
   },
   {
@@ -127,12 +125,6 @@ export const GENERATORS = [
     when: /^\.github\/workflows\/|^scripts\/ci-harness\.mjs$|^docs\/ci-harness/,
     write: 'node scripts/ci-harness.mjs generate-docs --write',
     check: 'node scripts/ci-harness.mjs generate-docs --check',
-  },
-  {
-    id: 'scoped-rule-integrity',
-    when: /^\.claude\/rules\/|^scripts\/agent-context\/rule-scopes/,
-    write: 'node scripts/agent-context/rule-scopes.mjs --write',
-    check: 'node scripts/agent-context/rule-scopes.mjs',
   },
   {
     id: 'design-tokens-export',
@@ -866,7 +858,7 @@ export async function main({
       await formatChangedFiles(cwd, baseRef, childEnv);
       const changedByGen = git(cwd, ['status', '--porcelain'])
         .split('\n')
-        .filter(l => /workflow-topology|ci-harness|design-tokens|llms/.test(l));
+        .filter(l => /ci-harness|design-tokens|llms/.test(l));
       if (changedByGen.length)
         log(
           `  note  generators wrote output; stage and commit:\n        ${changedByGen.join('\n        ')}`

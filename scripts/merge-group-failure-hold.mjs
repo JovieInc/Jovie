@@ -106,7 +106,14 @@ const FETCH_TIMEOUT_CASCADE_STEPS = new Set([
 ]);
 const LANE_AGGREGATE_STEP = 'Require every ci-fast lane group to pass';
 const LANE_AGGREGATE_TITLE = 'ci-fast failed closed';
+
 // "ci-fast (structural web)" reports itself as `structural-web`.
+export {
+  automaticEjectionReenrollment,
+  countAutomaticQueueRemovals,
+  isAutomaticQueueRemoval,
+} from './lib/merge-queue-ejection-reenrollment.mjs';
+
 const laneOfJob = name =>
   String(name ?? '')
     .replace(/^ci-fast \((.*)\)$/, '$1')

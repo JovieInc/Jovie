@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The fallback renders only after the error boundary has caught an error, so it has no loading phase; the detector matched 'while loading your dashboard' in its default message."
+  }
+}

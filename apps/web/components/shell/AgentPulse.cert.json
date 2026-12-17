@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "AgentPulse takes only two styling props (className, durationMs) and no data, so there is nothing to be partially present. AgentPulse.certificate.test.tsx renders the default and the overridden ring axe-clean.",
+    "long-content": "It renders one aria-hidden decorative ring with no visible text; the detector matched title='Agent working', a fixed hover title, so no caller copy can grow.",
+    "rtl-overflow": "It renders one aria-hidden inset ring (absolute inset-0) with no text, so direction cannot change or overflow it; the detector matched title='Agent working'."
+  }
+}

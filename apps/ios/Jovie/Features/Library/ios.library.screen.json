@@ -1,0 +1,7 @@
+{
+  "id": "ios.library",
+  "platform": "ios",
+  "owner": "ios-library",
+  "sources": ["apps/ios/Jovie/Features/Library/"],
+  "viewports": ["compact"]
+}

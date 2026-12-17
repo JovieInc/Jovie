@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The strip draws a fixed count of decorative bars (32 unless bars is set) and takes no data, so it has no collection to empty. The detector matched the items-center class and the word list in the array-index-key comment."
+  }
+}
