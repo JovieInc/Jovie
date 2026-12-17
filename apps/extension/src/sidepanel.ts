@@ -5,6 +5,7 @@ import type {
   ExtensionPrimaryActionKind,
   ExtensionSummaryResponse,
 } from '@jovie/extension-contracts';
+import { createArtistCaptureCard } from './artist-capture-card.js';
 import type { AdapterResponse } from './content-adapters.js';
 import {
   type FieldMutationResult,
@@ -22,11 +23,13 @@ import {
   fetchSessionStatus,
   fetchSummary,
   getAuthenticatedSubject,
+  getTabArtist,
   hasDomainPermission,
   openSignIn,
   requestDomainPermission,
   resolveActiveTab,
   resolveApiBaseUrl,
+  reviewedSpotifyArtistHandoffUrl,
 } from './sidepanel-access.js';
 
 declare const chrome: ChromeGlobal | undefined;
@@ -632,38 +635,70 @@ function renderEntityDetail(entity: ExtensionEntitySummary) {
   return section;
 }
 
-function renderDiscovery(summary: ExtensionSummaryResponse) {
-  if (summary.discoverySuggestions.length === 0) return null;
-
-  const section = document.createElement('section');
-  section.className = 'stack-sm';
-
-  const title = document.createElement('p');
-  title.className = 'eyebrow';
-  title.textContent = 'Suggestions';
-  section.appendChild(title);
-
-  for (const suggestion of summary.discoverySuggestions) {
-    const card = document.createElement('div');
-    card.className = 'card stack-sm discovery-card';
-
-    const heading = document.createElement('h3');
-    heading.className = 'section-title';
-    heading.textContent = suggestion.title;
-
-    const body = document.createElement('p');
-    body.className = 'section-body';
-    body.textContent = suggestion.body;
-
-    const action = document.createElement('p');
-    action.className = 'discovery-action';
-    action.textContent = suggestion.actionLabel;
-
-    card.append(heading, body, action);
-    section.appendChild(card);
+async function openArtistHandoff(
+  handoffUrl: string,
+  summary: ExtensionSummaryResponse,
+  generation: number
+) {
+  const { origin, currentTabId, currentTabUrl } = state;
+  if (
+    state.loading ||
+    state.busy ||
+    state.summary !== summary ||
+    generation !== loadGeneration ||
+    currentTabId === null ||
+    !chrome?.tabs
+  ) {
+    return;
   }
 
-  return section;
+  setState({ busy: true, statusMessage: null });
+  try {
+    const [flags, activeOrigin] = await Promise.all([
+      fetchFlags(origin),
+      resolveApiBaseUrl(currentTabUrl),
+    ]);
+    const tab = await resolveActiveTab();
+    if (generation !== loadGeneration) return;
+    if (
+      getAuthenticatedSubject(flags) !== summary.subject ||
+      activeOrigin !== origin ||
+      tab?.id !== currentTabId ||
+      tab.pendingUrl ||
+      normalizePageUrl(tab.url) !== currentTabUrl
+    ) {
+      void load();
+      return;
+    }
+    await chrome.tabs.create({ url: handoffUrl });
+  } catch {
+    if (generation === loadGeneration) {
+      setState({ statusMessage: 'Unable to open Jovie. Try again.' });
+    }
+  } finally {
+    if (generation === loadGeneration) setState({ busy: false });
+  }
+}
+
+function renderDiscovery(summary: ExtensionSummaryResponse) {
+  const artist = summary.discoverySuggestions[0];
+  if (!artist) return null;
+  const handoffUrl = reviewedSpotifyArtistHandoffUrl(
+    artist,
+    state.currentTabUrl,
+    state.origin
+  );
+  if (!handoffUrl) return null;
+  const generation = loadGeneration;
+
+  return createArtistCaptureCard(
+    artist,
+    createButton(
+      artist.hasProfile ? 'Open in Jovie' : 'Start onboarding on Jovie',
+      'primary',
+      () => void openArtistHandoff(handoffUrl, summary, generation)
+    )
+  );
 }
 
 function renderPreviewCard(
@@ -946,9 +981,11 @@ async function load() {
       throw new Error('Unable to validate the current Jovie session.');
     }
 
-    const scope = currentTab.url
-      ? { origin, subject, tabUrl: currentTab.url }
-      : null;
+    const artist = getTabArtist(currentTab.url);
+    const scope =
+      currentTab.url && !artist
+        ? { origin, subject, tabUrl: currentTab.url }
+        : null;
     await activateExtensionSessionCache(storage, origin, subject).catch(
       () => {}
     );
@@ -965,7 +1002,10 @@ async function load() {
       });
     }
 
-    const summaryResult = await fetchSummary(origin, currentTab);
+    const summaryResult = await fetchSummary(
+      origin,
+      artist ? { ...currentTab, url: artist.artistUrl } : currentTab
+    );
     if (generation !== loadGeneration) return;
 
     if (
@@ -1024,6 +1064,20 @@ async function load() {
 }
 
 function renderReady(summary: ExtensionSummaryResponse) {
+  if (summary.status === 'ready' && summary.context.pageKind === 'discovery') {
+    const discovery = renderDiscovery(summary);
+    if (discovery) {
+      renderShell([discovery]);
+    } else {
+      renderEmptyState(
+        'Unable to review this artist',
+        'Refresh the panel to load this Spotify artist again.',
+        createButton('Refresh', 'primary', () => void load())
+      );
+    }
+    return;
+  }
+
   if (summary.status === 'unsupported') {
     renderEmptyState(summary.shellCopy.title, summary.shellCopy.body);
     return;
@@ -1064,11 +1118,6 @@ function renderReady(summary: ExtensionSummaryResponse) {
   }
 
   children.push(candidateList);
-
-  const discovery = renderDiscovery(summary);
-  if (discovery) {
-    children.push(discovery);
-  }
 
   const selectedEntity = getSelectedEntity();
   const pendingField = getPendingField();

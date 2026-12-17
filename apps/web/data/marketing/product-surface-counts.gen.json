@@ -106,13 +106,13 @@
     ]
   },
   "trackedLinks": {
-    "presetCount": 55,
+    "presetCount": 56,
     "categoryCount": 5,
     "categories": [
       {
         "id": "social",
         "label": "Social Media",
-        "presetCount": 18
+        "presetCount": 19
       },
       {
         "id": "email",

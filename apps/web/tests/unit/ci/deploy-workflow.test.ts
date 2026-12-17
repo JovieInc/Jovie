@@ -866,6 +866,10 @@ describe('deploy workflow Vercel env resolution', () => {
     expect(performanceStep).toContain(
       '--only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL'
     );
+    // Sign-in codes are encrypted at rest (#28912); the reader needs the key.
+    expect(performanceStep).toContain(
+      '--only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET'
+    );
     expect(performanceStep).toContain('env -u DOPPLER_TOKEN');
     expect(performanceStep).not.toContain('E2E_PROD_USER_PASSWORD');
     expect(performanceStep).not.toContain('E2E_CLERK_USER_USERNAME');
@@ -1998,24 +2002,35 @@ describe('unit-test runner capacity', () => {
     );
     expect(unitJob).not.toContain('&& 5 || 3');
     // fileParallelism: !isCI in the fast config clamps maxWorkers to 1 unless
-    // the shard opts back in; forks track nproc (4 hosted, 2 self-hosted).
+    // the shard opts back in; forks track nproc within the memory budget.
     const runUnits = getStepRunScript(getStepBlock(unitJob, 'Run unit tests'));
-    const flags = runUnits.match(/^ *VITEST_CI_FLAGS=.*$/m)?.[0];
+    const flags = runUnits.match(
+      /^ *budget=[\s\S]*?^ *VITEST_CI_FLAGS=.*$/m
+    )?.[0];
     expect(flags, 'missing worker options').toBeDefined();
-    for (const cpus of ['2', '7']) {
+    for (const cpus of ['2', '4', '7']) {
       const shell = [
         'nproc() { echo "$CPUS"; }',
+        `node() {
+          command node --input-type=module -e '
+            const { vitestBudget } = await import("./" + process.argv[1]);
+            const { workers, heap } = vitestBudget(Number(process.argv[2]), 16384);
+            console.log(workers, heap);
+          ' "$@"
+        }`,
         flags!,
+        'test "$NODE_OPTIONS" = "--max-old-space-size=2048"',
         'printf "%s\\n" "${VITEST_CI_FLAGS[@]}"',
       ].join('\n');
       const result = spawnSync('bash', ['-ec', shell], {
+        cwd: repoRoot,
         encoding: 'utf8',
         env: { ...process.env, CPUS: cpus },
       });
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout.trim().split('\n')).toEqual([
         '--pool=forks',
-        '--maxWorkers=' + cpus,
+        '--maxWorkers=' + Math.min(Number(cpus), 4),
         '--fileParallelism',
       ]);
     }

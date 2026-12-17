@@ -14,7 +14,7 @@
 | Layer | Role | Canonical source |
 | --- | --- | --- |
 | Written contract | Precedence, founder locks | `DESIGN.md`, `.claude/rules/ui.md` |
-| Pen | Master design canvas (Tim locks screens) | Approved bindings + stills in `docs/design-system/pen-bindings.json`; ZiaWI color |
+| Pen | Optional design reps; locked frames are parity targets (code owns tokens and behavior, Tim 2026-12-07) | Approved bindings + stills in `docs/design-system/pen-bindings.json`; ZiaWI color |
 | Code | Tokens + behavior | `design-system.css`, `design.tokens.json`, `@jovie/ui` |
 | Figma | Supporting only (token variables, Code Connect, bridge) | `docs/design/FIGMA_VARIABLES.md` |
 | Paper / bridges | Scratch only | Paper, Figma MCP — never override written contract |
@@ -33,14 +33,14 @@
 
 ## Hard Rules
 
-- Never invent color hexes — project Pen node ZiaWI. Add non-color shared tokens only in `design-system.css`.
+- Never invent color hexes — project `apps/web/design/ziawi-color-sot.json`. Add non-color shared tokens only in `design-system.css`.
 - Never import local `@/components/atoms/*` for primitives covered by `@jovie/ui`.
 - Use semantic Tailwind utilities (`text-primary-token`, `bg-surface-1`, `duration-subtle`) instead of raw colors, hex, or arbitrary motion.
 - Motion: only `duration-subtle ease-subtle` or `duration-cinematic ease-cinematic`.
 - Public/marketing width: `max-w-public-content` (`--ds-public-content-max` = 1298px).
 - Prose width: `max-w-prose-canonical` (`--ds-prose-max` = 680px).
 - No emoji in UI — use Lucide icons or approved SVGs.
-- Title Case for labels/buttons; sentence case for body, tooltips, and toasts.
+- Title Case for labels/buttons; sentence case for headings, body, tooltips, and toasts.
 
 ## Canonical Invariants
 
@@ -53,7 +53,7 @@
 - `marketing-o-mark-32` — The marketing O-mark is visibly 32px and control-aligned.
 - `no-serif-product-source` — Product source uses Inter and Satoshi only; serif media requires an exact approved exception.
 - `one-hero-per-story` — A page has one hero; adjacent sections never restate the same introduction.
-- `pen-source-identity-boundary` — Pen (+ZiaWI for color) is the publishable design SoT; unmapped Pen nodes stay proposal until source identity and required persistence receipts pass. Figma and Paper are never publishable SoT.
+- `pen-source-identity-boundary` — Code owns tokens and behavior; color hexes live in apps/web/design/ziawi-color-sot.json and Pen is optional design reps (Tim, 2026-12-07; DESIGN.md ship path). A Pen node is proposal until it maps to a source identity with required persistence receipts. Figma and Paper are never publishable SoT.
 - `product-page-shows-product` — Every product page demonstrates the real product UI, callouts never overlap unintentionally, and no section below the hero ships as unstyled text.
 - `rail-owned-overlay-retention` — Open interactive overlays belong to their rail through open ARIA control relationships, including nested portals. Retain rail presentation until dismissal or detachment, release afterward, ignore unrelated/opposite portals, and preserve persistent pin intent.
 - `semantic-accent-only` — Accent color communicates semantic state or a named data category, never decoration.
@@ -427,7 +427,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--ease-subtle`: var(--ds-motion-subtle-easing)
 - `--page-pad`: clamp(16px, 4vw, 32px)
 
-## Shared UI Components (149 atom primitives)
+## Shared UI Components (150 atom primitives)
 
 Import from `@jovie/ui` — do not recreate local atom copies.
 
@@ -511,6 +511,7 @@ Import from `@jovie/ui` — do not recreate local atom copies.
 - **HostDrawnSelect** — `packages/ui/atoms/host-drawn-field.tsx`
 - **HostDrawnTextarea** — `packages/ui/atoms/host-drawn-field.tsx`
 - **IconButton** — `packages/ui/atoms/icon-button.tsx`
+- **ImageAnnotationSurface** — `packages/ui/atoms/image-annotation-surface.tsx`
 - **InlineOfflineNotice** — `packages/ui/atoms/inline-offline.tsx`
 - **InlineSubscribe** — `packages/ui/atoms/inline-subscribe.tsx`
 - **Input** — `packages/ui/atoms/input.tsx`

@@ -11,11 +11,17 @@ import {
   openDraftAnchor,
 } from './utils/shell-control-quality-helpers';
 import { inspectShellMaterial } from './utils/shell-material-detector';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
 import { controls, expectRailPushesRoute } from './utils/shell-rail-controls';
 import {
   gotoAuthenticatedChatRoute,
   waitForHydration,
 } from './utils/smoke-test-utils';
+
+configureShellNavigation('no-preference');
 
 test.use({
   storageState: { cookies: [], origins: [] },
@@ -23,6 +29,7 @@ test.use({
 });
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.install();
   await page.goto(
     '/api/dev/test-auth/enter?persona=creator-ready&redirect=/app',
     { waitUntil: 'domcontentloaded' }
@@ -184,19 +191,10 @@ for (const side of ['right'] as const) {
       await controls(page, side).click();
     await expect(
       page
-        .locator(
-          side === 'left'
-            ? '#shell-left-rail'
-            : '[data-testid="app-shell-right-rail"] [data-rail-phase]'
-        )
+        .locator('[data-testid="app-shell-right-rail"] [data-rail-phase]')
         .first()
     ).toHaveAttribute('data-rail-phase', 'closed');
-    await page.evaluate(
-      () =>
-        new Promise(resolve =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve))
-        )
-    );
+    await waitForShellLayout(page);
     const notes = homeFocusAnchor(page);
     await notes.focus();
     await page.mouse.move(700, 450);
@@ -205,11 +203,7 @@ for (const side of ['right'] as const) {
     const cookies = (await page.context().cookies()).filter(
       c => c.name === 'sidebar:state'
     );
-    const inspector = page.locator(
-      side === 'left'
-        ? '#shell-left-rail [data-sidebar="sidebar"]'
-        : '#shell-artist-profile-rail'
-    );
+    const inspector = page.locator('#shell-artist-profile-rail');
     // The left flyout has its own spec below (hover intent, pin, Esc).
     for (let cycle = 0; cycle < 10; cycle++) {
       await controls(page, side).hover();
@@ -241,7 +235,7 @@ for (const side of ['right'] as const) {
     await controls(page, side).press('Enter');
     await expect(controls(page, side)).toHaveAccessibleName(/Hide .* profile/);
     await page.mouse.move(700, 450);
-    await page.waitForTimeout(SHELL_RAIL_PREVIEW_GRACE_MS + 30);
+    await page.clock.fastForward(SHELL_RAIL_PREVIEW_GRACE_MS);
     await expect(controls(page, side)).toHaveAttribute('aria-expanded', 'true');
     // Founder call (2026-11-08): the preview floats; a pinned rail pushes.
     await expectRailPushesRoute(plane, inspector, initial);
@@ -270,7 +264,7 @@ test('left flyout: hover intent peeks, Escape closes, pin pushes, unpin returns,
   // A pass-through shorter than the intent dwell never flickers it open.
   await page.mouse.move(railX, 300);
   await page.mouse.move(700, 450);
-  await page.waitForTimeout(SHELL_RAIL_PREVIEW_INTENT_MS + 80);
+  await page.clock.fastForward(SHELL_RAIL_PREVIEW_INTENT_MS);
   await expect(rail).not.toHaveAttribute('data-rail-preview', 'true');
 
   // Dwell on the rail peeks: floats over content, never pushes it.
@@ -290,7 +284,7 @@ test('left flyout: hover intent peeks, Escape closes, pin pushes, unpin returns,
 
   // Pin from a fresh peek: the content plane yields (pushes), no overlay.
   await page.mouse.move(700, 450);
-  await page.waitForTimeout(SHELL_RAIL_PREVIEW_GRACE_MS + 30);
+  await page.clock.fastForward(SHELL_RAIL_PREVIEW_GRACE_MS);
   await page.mouse.move(railX, 300);
   await expect(rail).toHaveAttribute('data-rail-preview', 'true');
   await rail.getByRole('button', { name: 'Pin sidebar' }).click();
@@ -399,10 +393,14 @@ test('route navigation keeps the shell attached and inspects rendered materials 
 test('chat profile stays mounted through closed, opening and interrupted exits', async ({
   page,
 }, testInfo) => {
-  await page.getByRole('link', { name: 'New Chat', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Dashboard Navigation' })
+    .getByRole('link', { name: 'Chat', exact: true })
+    .click();
   // E2E chat intentionally disables this surface unless its existing
   // profile fixture parameter is set; production enables it by default.
   await gotoAuthenticatedChatRoute(page, {
+    retries: 0,
     path: '/app/chat?panel=profile',
   });
   await expect(

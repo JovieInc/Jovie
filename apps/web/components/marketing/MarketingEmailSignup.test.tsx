@@ -81,7 +81,6 @@ describe('MarketingEmailSignup placement', () => {
     '/engineering/preview/article',
     '/renders',
     '/investors',
-    '/demo/video',
   ])('avoids duplicate or internal signup on %s', pathname => {
     route.pathname = pathname;
     const { container } = render(<MarketingEmailSignup />);

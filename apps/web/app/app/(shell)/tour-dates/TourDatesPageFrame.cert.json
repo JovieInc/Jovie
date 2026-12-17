@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "offline": "The frame is a static PageShell around its children and never fetches or submits; the detector matched the word skeleton in its doc comment. Offline tour data is TourDatesPageClient's own state."
+  }
+}

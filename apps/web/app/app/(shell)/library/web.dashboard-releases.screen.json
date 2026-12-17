@@ -1,0 +1,10 @@
+{
+  "id": "web.dashboard-releases",
+  "platform": "web",
+  "owner": "dashboard-releases",
+  "sources": [
+    "apps/web/app/app/(shell)/library/LibraryPageClient.tsx",
+    "apps/web/app/app/(shell)/releases/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

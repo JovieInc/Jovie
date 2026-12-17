@@ -10,6 +10,7 @@ import {
   isSupportedNativeBuildConcurrency,
   mergeNativeQueuePolicyObservations,
   NATIVE_QUEUE_POLICY,
+  REQUIRED_MERGE_STATUSES,
 } from './lib/merge-queue-guard.mjs';
 
 // The live repository variable and active ruleset both use GitHub native; keep bare
@@ -38,13 +39,7 @@ const DEFAULT_ENROLLMENT_POSTCONDITION_ATTEMPTS = 6;
 const DEFAULT_ENROLLMENT_POSTCONDITION_DELAY_MS = 2_000;
 const CI_WORKFLOW_PATH = '.github/workflows/ci.yml';
 const NATIVE_MUTATION_AUTHORIZATIONS = new Set(['test-fixture']);
-const REQUIRED_CHECKS = Object.freeze([
-  'PR Ready',
-  'Migration Guard',
-  'Fork PR Gate',
-  'PR Size Guard',
-  'Company guards',
-]);
+const REQUIRED_CHECKS = REQUIRED_MERGE_STATUSES;
 const NATIVE_QUEUE_ENTRY_STATES = new Set([
   'QUEUED',
   'AWAITING_CHECKS',

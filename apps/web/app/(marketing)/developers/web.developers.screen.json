@@ -1,0 +1,7 @@
+{
+  "id": "web.developers",
+  "platform": "web",
+  "owner": "developer-documentation",
+  "sources": ["apps/web/app/(marketing)/developers/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

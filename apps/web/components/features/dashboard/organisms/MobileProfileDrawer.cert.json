@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "An icon-only trigger whose only prop is onOpen; it holds no collection. The detector matched the items-center class on the button.",
+    "long-content": "Every visible part is fixed: a PanelRight icon and aria-label=\"Open Profile Panel\"; no caller text reaches it. The detector matched that aria-label and the text-secondary-token class."
+  }
+}

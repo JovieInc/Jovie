@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "InstantlyPixel always renders null and owns no collection; the detector matched 'ALLOW-list' and 'DENY-list' in its comments."
+  }
+}

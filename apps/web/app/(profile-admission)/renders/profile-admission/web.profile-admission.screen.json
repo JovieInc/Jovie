@@ -1,0 +1,9 @@
+{
+  "id": "web.profile-admission",
+  "platform": "web",
+  "owner": "profile-admission",
+  "sources": [
+    "apps/web/app/(profile-admission)/renders/profile-admission/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

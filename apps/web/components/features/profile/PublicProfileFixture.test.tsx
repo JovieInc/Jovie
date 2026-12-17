@@ -1,10 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, use } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { HOMEPAGE_PROFILE_PREVIEW_TOUR_DATES } from '@/components/features/home/homepage-profile-preview-fixture';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { PublicProfileFixture } from './PublicProfileFixture';
+import { ProfilePhoneTransferContext } from './profile-phone-transfer-context';
 
 vi.mock('@/features/profile/ClaimBanner', () => ({
   ClaimBanner: ({
@@ -49,6 +50,7 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
     <div
       data-preview={String(embeddedPreview)}
       data-testid='profile-template'
+      data-phone-handle={use(ProfilePhoneTransferContext)}
       data-tour-dates={String(tourDates.length)}
       data-show-pay={String(Boolean(showPayButton))}
       data-release-credits={String(releaseCredits?.length ?? 0)}
@@ -62,6 +64,17 @@ vi.mock('@/features/profile/templates/ProfileCompactTemplate', () => ({
 }));
 
 describe('PublicProfileFixture', () => {
+  it.each(['phone', 'phone-and-ask'] as const)(
+    'uses the shared %s utility policy',
+    utilities => {
+      render(<PublicProfileFixture utilities={utilities} />);
+      expect(screen.getByTestId('profile-template')).toHaveAttribute(
+        'data-phone-handle',
+        'unfazed'
+      );
+    }
+  );
+
   it('renders the single-word clipping regression through the real fixture props', () => {
     render(<PublicProfileFixture displayName='UNMARKED' />);
 
