@@ -279,7 +279,24 @@
     "dogfood": {
       "gated_on": "works on Tim's account and agents through the real public path",
       "on_miss": "that feature waits",
-      "open_question": "Tim's standing rule forbids flags before certification; whether dogfood uses a flag is his call. Until then, no flag."
+      "flags": {
+        "source": "Tim 2026-12-17 (voice): flag only the first launch of a surface; hold by confidence x blast radius; every flag expires; perpetual only if catastrophic and untestable on a cohort",
+        "allowed": "first launch of a surface only",
+        "hold_matrix": {
+          "high_confidence_low_blast": "none: flag off when dogfood checks pass",
+          "high_confidence_high_blast": "hours, then sticky 10% and 50% steps",
+          "low_confidence_low_blast": "hours to a day",
+          "low_confidence_high_blast": "days to weeks, with 10% and 50% steps"
+        },
+        "expiry_required": true,
+        "owner_required": true,
+        "perpetual_hold": "only catastrophic changes that cannot be tested safely on a small cohort",
+        "kill_switch": "one per surface, defaults on, rollback only, flipped by the circuit breaker, drill-tested",
+        "stale_cleanup": "removal PR when a flag serves one value to everyone for 7 days or passes expiry; merges on green",
+        "canary": "small sticky slice compared with current release on gate metrics; fail rolls back automatically and opens one repair job",
+        "ci_both_paths": true,
+        "removal": "automatic; manual acceptable until automated"
+      }
     },
     "release": {
       "gated_on": "each surface's release and certify metrics",
