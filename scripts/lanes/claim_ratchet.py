@@ -26,6 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from atomic_state import atomic_write_text  # noqa: E402
 import linear_claim  # noqa: E402
 import repair_budget  # noqa: E402
 
@@ -136,7 +137,7 @@ def observe(state: Path, now: float, *, fetch=None, fetch_remote: bool = True) -
         except (OSError, ValueError) as error:
             block = {**live, "error": f"baseline-unreadable: {error}", "at": now}
     try:
-        path.write_text(json.dumps(block))
+        atomic_write_text(path, json.dumps(block))
     except OSError:
         pass
     return {"claimRatchet": block}
@@ -168,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "paydown":
         lowered = paydown(live, baseline)
         if lowered != baseline:
-            BASELINE_PATH.write_text(json.dumps({**lowered, "measuredAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
+            atomic_write_text(BASELINE_PATH, json.dumps({**lowered, "measuredAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
                                                 indent=2) + "\n")
         print(json.dumps({metric: lowered[metric] for metric in METRICS}))
         return 0
