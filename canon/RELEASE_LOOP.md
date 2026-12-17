@@ -27,7 +27,7 @@ bottleneck stops only the product it belongs to.
 | Track | What moves | Gated on | When it misses |
 | --- | --- | --- | --- |
 | Ship | Every change to main, all the time; bug fixes fast | Its own quality gates (CI, merge queue, Golden Path) | That change waits; other changes keep shipping |
-| Dogfood | New features in front of Tim's account and agents first | The feature works on Tim's account | That feature waits; shipping continues |
+| Dogfood | New features in front of Tim's account and agents first (a first launch may use an expiring flag, see Flags) | The feature works on Tim's account | That feature waits; shipping continues |
 | Release | A surface's version goes to its audience: marketplace, app, CLI, MCP | That surface's release and certify metrics | A persistent goal job drives the missed metric until it passes; other surfaces and shipping continue |
 
 Each surface (CLI, MCP server, Claude plugin, apps, growth loops) has its own gates and
@@ -36,13 +36,54 @@ one repair job is opened, and runs resume after it merges. Allocation is determi
 and learns: agent time goes to the surface whose next missed metric unlocks the most,
 measured by what each fix actually moved.
 
-### Open question for Tim: flags
+### Flags: a surface's first launch only (Tim, 2026-12-17)
 
-Tim's standing rule is no feature flags before launch or for uncertified work: flag only
-after something has shipped, been certified, passed canary and stayed stable, with flags
-added and removed automatically. The dogfood track above was described with new features
-behind a flag. Until Tim decides, the standing rule holds and dogfood means Tim's account
-and agents use the feature through its real public path, with no flag.
+> "dog food should go behind a flag, but only the first time we shipped that surface...
+> whether or not someone can see something is purely based on confidence of whether or
+> not it's gonna work... not whether or not I've seen it."
+
+1. **When a flag is allowed.** Only the first launch of a surface (a new product, flow or
+   tool nobody has used) may ship behind a release flag for dogfood. Later changes to that
+   surface ship live. Visibility follows confidence that it works, never whether Tim has
+   seen it.
+2. **How long it holds.** Confidence and blast radius set the hold, mechanically:
+
+   | | Low blast radius | High blast radius |
+   | --- | --- | --- |
+   | **High confidence** | No hold: flag turns off as soon as dogfood checks pass | Hours: dogfood checks, then a sticky 10% and 50% step |
+   | **Low confidence** | Hours to a day | Days to weeks, with 10% and 50% steps |
+
+   Blast radius counts who and what a failure reaches (signup, money, data, everyone vs
+   one tool). Confidence comes from the gate receipts, not from opinion.
+3. **Every release flag expires.** It carries an owner and an expiry set from the matrix.
+   At expiry the flag either turns off (feature live for everyone) because checks passed,
+   or a repair job opens; it never sits silently.
+4. **Perpetual hold** only for a change that could break everything and cannot be tested
+   safely on a small group of users.
+5. **Removal is automatic.** Flags are added, turned off and deleted by agents; manual
+   removal is acceptable while the automation is built (Tim's standing rule: he never
+   manages flags).
+
+**Adopted from fast-shipping teams (benchmark, 2026-12-17).** We compared our loop with
+how Ramp, Anthropic's Claude Code team, Replit, Stripe, GitHub, Meta, Netflix, Linear
+and Vercel ship (sources in the PR). The rules we take:
+
+6. **Two kinds of flag.** Release flags (above) always expire. Each surface may keep one
+   kill switch that defaults on, only rolls back, never hides unshipped work, and is what
+   its circuit breaker flips (consistent with OS §1.16). Kill switches are drill-tested so
+   a rollback is known to work before it is needed.
+7. **Stale flags clean themselves up.** When a release flag has served one value to
+   everyone for 7 days, or passes its expiry, a job opens the PR that deletes it and its
+   dead code; it merges on green. CI rejects a new flag with no owner or expiry.
+8. **Canaries judge themselves.** A production promotion first serves a small sticky slice
+   and is compared with the current release on the surface's gate metrics. A fail rolls
+   back automatically and opens one repair job; a pass promotes. "Roll back first, ask
+   questions later."
+9. **Both sides tested.** While a release flag is live, CI runs the surface's tests with
+   the flag on and off.
+
+What we already match: ship continuously to internal users first and release externally
+on a short cadence, keep changes small, and be willing to unship.
 
 ### Heads-up display in Ovie
 
