@@ -169,6 +169,7 @@
 		A0J0V3632P00000000000004 /* PhotoDeckRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000003 /* PhotoDeckRenderer.swift */; };
 		A0J0V3632P00000000000006 /* PhotoSwipeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000005 /* PhotoSwipeView.swift */; };
 		A0J0V3632P0000000000000A /* PhotoDeckSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000009 /* PhotoDeckSummary.swift */; };
+		A0J0V3632P0000000000000C /* PhotoSwipeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P0000000000000B /* PhotoSwipeModel.swift */; };
 		A0J0V3632P00000000000008 /* PhotoSwipeLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0J0V3632P00000000000007 /* PhotoSwipeLedgerTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -355,6 +356,7 @@
 		A0J0V3632P00000000000003 /* PhotoDeckRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoDeckRenderer.swift; sourceTree = "<group>"; };
 		A0J0V3632P00000000000005 /* PhotoSwipeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeView.swift; sourceTree = "<group>"; };
 		A0J0V3632P00000000000009 /* PhotoDeckSummary.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoDeckSummary.swift; sourceTree = "<group>"; };
+		A0J0V3632P0000000000000B /* PhotoSwipeModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeModel.swift; sourceTree = "<group>"; };
 		A0J0V3632P00000000000007 /* PhotoSwipeLedgerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoSwipeLedgerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -468,6 +470,7 @@
 				A0J0V3632P00000000000001 /* PhotoSwipeLedger.swift */,
 				A0J0V3632P00000000000003 /* PhotoDeckRenderer.swift */,
 				A0J0V3632P00000000000009 /* PhotoDeckSummary.swift */,
+				A0J0V3632P0000000000000B /* PhotoSwipeModel.swift */,
 				A0J0V3632P00000000000005 /* PhotoSwipeView.swift */,
 			);
 			path = Photos;
@@ -1060,6 +1063,7 @@
 				A0J0V3632P00000000000002 /* PhotoSwipeLedger.swift in Sources */,
 				A0J0V3632P00000000000004 /* PhotoDeckRenderer.swift in Sources */,
 				A0J0V3632P0000000000000A /* PhotoDeckSummary.swift in Sources */,
+				A0J0V3632P0000000000000C /* PhotoSwipeModel.swift in Sources */,
 				A0J0V3632P00000000000006 /* PhotoSwipeView.swift in Sources */,
 				A0J0V3632A0000000000000C /* CalendarSurfaceView.swift in Sources */,
 				A0J0V3632A0000000000000E /* InboxSurfaceView.swift in Sources */,
