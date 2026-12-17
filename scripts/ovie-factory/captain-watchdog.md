@@ -62,5 +62,5 @@ reports.
 - Never put secrets in Linear, the log or the thread.
 - To change behavior, change `captain-watchdog.mts` and its tests through a
   PR. Never improvise decisions in a run.
-- Add every misclassified failure text to `captain-watchdog.cases.json` with
+- Add every misclassified failure text to `captain-watchdog.json` with
   its correct kind, in a PR.

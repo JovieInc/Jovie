@@ -1,5 +1,57 @@
 {
-  "_comment": "Recorded captain failure texts (JOV-17329). Every misclassified failure the watchdog meets is added here with its correct kind.",
+  "_comment": "Captain watchdog config (JOV-17329): the captain roster it checks, and recorded failure texts replayed as eval cases. Add every misclassified failure to cases with its correct kind.",
+  "captains": [
+    {
+      "name": "Links",
+      "thread": "JOVI-305",
+      "charter": "JOV-17323"
+    },
+    {
+      "name": "Profiles",
+      "thread": "JOVI-307",
+      "charter": "JOV-17324"
+    },
+    {
+      "name": "Library",
+      "thread": "JOVI-310",
+      "charter": "JOV-17325"
+    },
+    {
+      "name": "Presence",
+      "thread": "JOVI-311",
+      "charter": "JOV-17326"
+    },
+    {
+      "name": "Factory",
+      "thread": "JOVI-313",
+      "charter": "JOV-17329"
+    },
+    {
+      "name": "Stream 1",
+      "thread": "JOVI-17",
+      "charter": null
+    },
+    {
+      "name": "Stream 2",
+      "thread": "JOVI-248",
+      "charter": null
+    },
+    {
+      "name": "Stream 3",
+      "thread": "JOVI-45",
+      "charter": null
+    },
+    {
+      "name": "Stream 4",
+      "thread": "JOVI-6",
+      "charter": null
+    },
+    {
+      "name": "Stream 5",
+      "thread": "JOVI-13",
+      "charter": null
+    }
+  ],
   "cases": [
     {
       "source": "JOVI-313 2026-12-14T05:50Z, JOVI-17 and JOVI-6 2026-12-17",

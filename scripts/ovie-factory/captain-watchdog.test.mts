@@ -11,7 +11,7 @@ import {
 
 const cases = JSON.parse(
   readFileSync(
-    new URL('./captain-watchdog.cases.json', import.meta.url),
+    new URL('./captain-watchdog.json', import.meta.url),
     'utf8'
   )
 ).cases as {

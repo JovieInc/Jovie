@@ -1,6 +1,6 @@
 // Captain watchdog snapshot (JOV-17329). Run verbatim as an execute program from the jovie checkout.
 const repo = '/workspace/jovie/scripts/ovie-factory';
-const roster = JSON.parse((await tools.capy.read({ path: `${repo}/captains.json` })).content.replace(/^\s*\d+\t/gm, ''));
+const roster = JSON.parse((await tools.capy.read({ path: `${repo}/captain-watchdog.json` })).content.replace(/^\s*\d+\t/gm, ''));
 const closed = ['completed', 'canceled', 'duplicate'];
 const parse = v => (typeof v === 'string' ? JSON.parse(v) : v);
 const rank = p => (typeof p === 'object' && p !== null ? p.value : p) || 5;
