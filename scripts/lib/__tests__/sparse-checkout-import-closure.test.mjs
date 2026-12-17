@@ -1,584 +1,29 @@
 import {
-  existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  ratchetViolations,
+  main as skewGuard,
+  tighten,
+} from '../../workflow-dependency-skew-guard.mjs';
+import {
+  coveredScripts,
+  executedScriptPaths,
+  repositorySparseImportGaps,
+  sparseCheckoutLists,
+  sparseImportGaps,
+  syncGeneratedSparseLists,
+  untrustedHeadExecutions,
+} from '../sparse-checkout-closure.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
-const SCRIPT_EXT = new Set([
-  '.mjs',
-  '.js',
-  '.cjs',
-  '.mts',
-  '.cts',
-  '.ts',
-  '.tsx',
-  '.sh',
-  '.py',
-]);
-
-/**
- * scanned-paths.mjs calls latencyAllowlistEntries() while the module
- * initializes, outside try/catch. The JSON is not an import, and omitting
- * it turns a successful module load into ENOENT.
- * @type {Record<string, readonly string[]>}
- */
-const MODULE_INIT_FILES = {
-  'scripts/invariants/scanned-paths.mjs': [
-    'scripts/invariants/latency-sensitive-execution-allowlist.json',
-  ],
-};
-
-/**
- * @param {string} source
- */
-function stripComments(source) {
-  let out = '';
-  let state = 'code';
-  for (let index = 0; index < source.length; index += 1) {
-    const char = source[index] ?? '';
-    const next = source[index + 1] ?? '';
-    if (state === 'code') {
-      if (char === '/' && next === '/') {
-        state = 'line';
-        index += 1;
-        continue;
-      }
-      if (char === '/' && next === '*') {
-        state = 'block';
-        index += 1;
-        continue;
-      }
-      if (char === "'" || char === '"' || char === '`') {
-        state = char;
-        out += char;
-        continue;
-      }
-      out += char;
-      continue;
-    }
-    if (state === 'line') {
-      if (char === '\n') {
-        state = 'code';
-        out += char;
-      }
-      continue;
-    }
-    if (state === 'block') {
-      if (char === '*' && next === '/') {
-        state = 'code';
-        index += 1;
-        continue;
-      }
-      if (char === '\n') out += char;
-      continue;
-    }
-    out += char;
-    if (char === '\\') {
-      out += next;
-      index += 1;
-      continue;
-    }
-    if (char === state) state = 'code';
-  }
-  return out;
-}
-
-/**
- * @param {string} code
- * @param {number} index
- */
-function insideTry(code, index) {
-  /** @type {number[]} */
-  const tryBrace = [];
-  let brace = 0;
-  let state = 'code';
-  for (let cursor = 0; cursor < index; cursor += 1) {
-    const char = code[cursor] ?? '';
-    if (state === 'code') {
-      if (char === "'" || char === '"' || char === '`') {
-        state = char;
-        continue;
-      }
-      if (code.startsWith('try', cursor) && boundaryBefore(code, cursor)) {
-        let look = cursor + 3;
-        while (look < index && /\s/.test(code[look] ?? '')) look += 1;
-        if ((code[look] ?? '') === '{') tryBrace.push(brace);
-      }
-      if (char === '{') brace += 1;
-      if (char === '}') {
-        brace -= 1;
-        while (
-          tryBrace.length > 0 &&
-          (tryBrace[tryBrace.length - 1] ?? 0) >= brace
-        ) {
-          tryBrace.pop();
-        }
-      }
-      continue;
-    }
-    if (char === '\\') {
-      cursor += 1;
-      continue;
-    }
-    if (char === state) state = 'code';
-  }
-  return tryBrace.length > 0;
-}
-
-/**
- * @param {string} code
- * @param {number} index
- */
-function boundaryBefore(code, index) {
-  if (index === 0) return true;
-  return /\W/.test(code[index - 1] ?? '');
-}
-
-/**
- * @param {string} source
- * @param {string} extension
- */
-function localSpecifiers(source, extension) {
-  const code = stripComments(source);
-  /** @type {{ spec: string, guarded: boolean }[]} */
-  const specs = [];
-  if (extension === '.sh') {
-    for (const match of code.matchAll(
-      /(?:^|\n)\s*(?:source|\.)\s+['"]?(\.[^'"\s]+)/g
-    )) {
-      specs.push({ spec: match[1] ?? '', guarded: false });
-    }
-    return specs;
-  }
-  if (extension === '.py') {
-    return pythonSpecifiers(code);
-  }
-  for (const pattern of [
-    /\bfrom\s+['"](\.[^'"]+)['"]/g,
-    /\bimport\s+['"](\.[^'"]+)['"]/g,
-    /\brequire\(\s*['"](\.[^'"]+)['"]\s*\)/g,
-  ]) {
-    for (const match of code.matchAll(pattern)) {
-      specs.push({ spec: match[1] ?? '', guarded: false });
-    }
-  }
-  for (const match of code.matchAll(/\bimport\(\s*['"](\.[^'"]+)['"]\s*\)/g)) {
-    const spec = match[1] ?? '';
-    specs.push({
-      spec,
-      guarded: insideTry(code, match.index ?? 0),
-    });
-  }
-  return specs;
-}
-
-/**
- * @param {string} code
- */
-function pythonSpecifiers(code) {
-  /** @type {{ spec: string, guarded: boolean }[]} */
-  const specs = [];
-  /** @type {string[]} */
-  const inserts = ['.'];
-  for (const match of code.matchAll(
-    /sys\.path\.insert\(\s*\d+\s*,\s*(?:['"]([^'"]+)['"]|str\(\s*Path\(__file__\)\.resolve\(\)\.parent(?:\s*\/\s*['"]([^'"]+)['"])?\s*\))/g
-  )) {
-    if (match[1]) inserts.push(match[1]);
-    else inserts.push(match[2] ? `./${match[2]}` : '.');
-  }
-  for (const match of code.matchAll(
-    /^(?:import|from)\s+([A-Za-z_][A-Za-z0-9_]*)\b/gm
-  )) {
-    const name = match[1] ?? '';
-    for (const insert of inserts) {
-      const spec = insert === '.' ? `./${name}.py` : `${insert}/${name}.py`;
-      specs.push({ spec, guarded: false });
-    }
-  }
-  return specs;
-}
-
-/**
- * @param {string} root
- * @param {string} fromRel
- * @param {string} spec
- */
-function resolveSpecifier(root, fromRel, spec) {
-  const base = spec.startsWith('.')
-    ? resolve(root, dirname(fromRel), spec)
-    : resolve(root, spec);
-  const candidates = [
-    base,
-    `${base}.mjs`,
-    `${base}.js`,
-    `${base}.cjs`,
-    `${base}.ts`,
-    `${base}.py`,
-    `${base}.json`,
-    join(base, 'index.mjs'),
-    join(base, 'index.js'),
-  ];
-  return candidates.find(candidate => {
-    if (!existsSync(candidate)) return false;
-    return statSync(candidate).isFile();
-  });
-}
-
-/** @param {string} path */
-function extensionOf(path) {
-  const dot = path.lastIndexOf('.');
-  return dot === -1 ? '' : path.slice(dot);
-}
-
-/** @param {string} entry */
-function normalizeSparse(entry) {
-  return entry.replace(/^\//, '').replace(/\/$/, '').replace(/^\.\//, '');
-}
-
-/**
- * @param {string} root
- * @param {readonly string[]} sparsePaths
- * @param {string} rel
- */
-function sparseCovers(root, sparsePaths, rel) {
-  const norm = rel.replace(/\\/g, '/').replace(/^\.\//, '');
-  for (const entry of sparsePaths) {
-    const path = normalizeSparse(entry);
-    if (norm === path) return true;
-    const absolute = join(root, path);
-    if (
-      existsSync(absolute) &&
-      statSync(absolute).isDirectory() &&
-      (norm === path || norm.startsWith(`${path}/`))
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
- * @param {string} root
- * @param {readonly string[]} sparsePaths
- */
-function coveredScripts(root, sparsePaths) {
-  /** @type {string[]} */
-  const scripts = [];
-  for (const entry of sparsePaths) {
-    const path = normalizeSparse(entry);
-    const absolute = join(root, path);
-    if (!existsSync(absolute)) continue;
-    if (statSync(absolute).isDirectory()) {
-      const stack = [absolute];
-      while (stack.length > 0) {
-        const dir = stack.pop();
-        if (!dir) continue;
-        for (const name of readdirSync(dir)) {
-          if (name === 'node_modules' || name === '__tests__') continue;
-          const child = join(dir, name);
-          if (statSync(child).isDirectory()) stack.push(child);
-          else if (SCRIPT_EXT.has(extensionOf(name))) {
-            scripts.push(relative(root, child).replace(/\\/g, '/'));
-          }
-        }
-      }
-      continue;
-    }
-    if (SCRIPT_EXT.has(extensionOf(path))) scripts.push(path);
-  }
-  return scripts;
-}
-
-/**
- * @param {string} root
- * @param {readonly string[]} sparsePaths
- * @param {string} label
- * @param {readonly string[]} [extraRoots]
- */
-export function sparseImportGaps(root, sparsePaths, label, extraRoots = []) {
-  /** @type {string[]} */
-  const gaps = [];
-  /** @type {string[]} */
-  const pending = [
-    ...sparsePaths
-      .map(normalizeSparse)
-      .filter(path => SCRIPT_EXT.has(extensionOf(path))),
-    ...extraRoots,
-  ];
-  const seen = new Set();
-  while (pending.length > 0) {
-    const rel = pending.pop();
-    if (!rel || seen.has(rel)) continue;
-    seen.add(rel);
-    if (!sparseCovers(root, sparsePaths, rel)) {
-      gaps.push(
-        extraRoots.includes(rel)
-          ? `${label}: ${rel} is executed but not sparse-checked out`
-          : `${label}: ${rel} is imported but not sparse-checked out`
-      );
-      continue;
-    }
-    const absolute = join(root, rel);
-    if (!existsSync(absolute) || !statSync(absolute).isFile()) continue;
-    const extension = extensionOf(rel);
-    if (!SCRIPT_EXT.has(extension)) continue;
-    const source = readFileSync(absolute, 'utf8');
-    for (const { spec, guarded } of localSpecifiers(source, extension)) {
-      if (!spec || guarded) continue;
-      const resolved = resolveSpecifier(root, rel, spec);
-      if (!resolved) {
-        if (extension !== '.py') {
-          gaps.push(`${label}: ${rel} imports ${spec}, which does not resolve`);
-        }
-        continue;
-      }
-      const child = relative(root, resolved).replace(/\\/g, '/');
-      if (!sparseCovers(root, sparsePaths, child)) {
-        gaps.push(
-          `${label}: ${rel} imports ${child}, which is not in the sparse-checkout`
-        );
-        continue;
-      }
-      if (SCRIPT_EXT.has(extensionOf(child))) pending.push(child);
-    }
-    for (const required of MODULE_INIT_FILES[rel] ?? []) {
-      if (!sparseCovers(root, sparsePaths, required)) {
-        gaps.push(
-          `${label}: ${rel} reads ${required} while initializing, which is not in the sparse-checkout`
-        );
-      }
-    }
-  }
-  return gaps;
-}
-
-/**
- * @param {string} workflow
- */
-export function sparseCheckoutLists(workflow) {
-  /** @type {string[][]} */
-  const lists = [];
-  const lines = workflow.split('\n');
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index] ?? '';
-    const inline = line.match(/^(\s+)sparse-checkout:\s+(\S.*?)\s*$/);
-    if (inline && inline[2] !== '|') {
-      lists.push([inline[2].replace(/^['"]|['"]$/g, '')]);
-      continue;
-    }
-    const block = line.match(/^(\s+)sparse-checkout:\s*\|\s*$/);
-    if (!block) continue;
-    const keyIndent = block[1].length;
-    /** @type {string[]} */
-    const paths = [];
-    for (let cursor = index + 1; cursor < lines.length; cursor += 1) {
-      const next = lines[cursor] ?? '';
-      if (next.trim() === '') continue;
-      const item = next.match(/^(\s+)(\S.*)$/);
-      if (!item || item[1].length <= keyIndent) break;
-      paths.push(item[2].trim());
-      index = cursor;
-    }
-    lists.push(paths);
-  }
-  return lists;
-}
-
-/**
- * @param {string} jobText
- */
-function jobSteps(jobText) {
-  /** @type {string[][]} */
-  const steps = [];
-  for (const line of jobText.split('\n')) {
-    if (/^ {6}- /.test(line)) steps.push([line]);
-    else if (steps.length > 0) steps[steps.length - 1]?.push(line);
-  }
-  return steps.map(step => step.join('\n'));
-}
-
-/**
- * @param {string} step
- */
-function sparsePathsInStep(step) {
-  const lists = sparseCheckoutLists(step);
-  return lists.length === 0 ? null : (lists[0] ?? []);
-}
-
-/**
- * @param {string} step
- */
-function checkoutPath(step) {
-  const match = step.match(/^\s+path:\s*['"]?([^'"\s]+)['"]?\s*$/m);
-  return match?.[1]?.replace(/\/$/, '') ?? '';
-}
-
-/**
- * @param {string} text
- */
-function executedScriptPaths(text) {
-  /** @type {string[]} */
-  const paths = [];
-  for (const match of text.matchAll(
-    /(?:^|[\s;&|`(])(?:node|bash|sh|python3|python)\s+([A-Za-z0-9_./-]+\.(?:mjs|js|cjs|sh|py))\b/g
-  )) {
-    paths.push(match[1] ?? '');
-  }
-  return paths.filter(Boolean);
-}
-
-/**
- * Inline Python that inserts a repo directory and imports a module from it.
- * @param {string} text
- * @param {string} root
- */
-function inlinePythonModules(text, root) {
-  /** @type {string[]} */
-  const modules = [];
-  const code = stripComments(text);
-  /** @type {string[]} */
-  const inserts = [];
-  for (const match of code.matchAll(
-    /sys\.path\.insert\(\s*\d+\s*,\s*['"]([^'"]+)['"]\s*\)/g
-  )) {
-    inserts.push(match[1] ?? '');
-  }
-  if (inserts.length === 0) return modules;
-  for (const match of code.matchAll(
-    /^(?:import|from)\s+([A-Za-z_][A-Za-z0-9_]*)\b/gm
-  )) {
-    const name = match[1] ?? '';
-    for (const insert of inserts) {
-      const rel = `${insert.replace(/\/$/, '')}/${name}.py`;
-      if (existsSync(join(root, rel))) modules.push(rel);
-    }
-  }
-  return modules;
-}
-
-/**
- * @param {string} workflow
- */
-function splitJobs(workflow) {
-  const lines = workflow.split('\n');
-  const jobsAt = lines.findIndex(line => line === 'jobs:');
-  if (jobsAt === -1) return [];
-  /** @type {{ name: string, text: string }[]} */
-  const jobs = [];
-  /** @type {string[] | null} */
-  let current = null;
-  /** @type {string} */
-  let name = '';
-  for (let index = jobsAt + 1; index < lines.length; index += 1) {
-    const line = lines[index] ?? '';
-    const job = line.match(/^ {2}([A-Za-z0-9_-]+):\s*(?:#.*)?$/);
-    if (job) {
-      if (current) jobs.push({ name, text: current.join('\n') });
-      name = job[1] ?? '';
-      current = [];
-      continue;
-    }
-    current?.push(line);
-  }
-  if (current) jobs.push({ name, text: current.join('\n') });
-  return jobs;
-}
-
-/**
- * @param {string} root
- * @param {string} workflowName
- * @param {string} workflow
- */
-function workflowSparseImportGaps(root, workflowName, workflow) {
-  /** @type {string[]} */
-  const gaps = [];
-  for (const job of splitJobs(workflow)) {
-    const steps = jobSteps(job.text);
-    /** @type {{ prefix: string, paths: string[], full: boolean }[]} */
-    const checkouts = [];
-    /** @type {string[]} */
-    const runBodies = [];
-    for (const step of steps) {
-      const sparse = sparsePathsInStep(step);
-      if (sparse) {
-        checkouts.push({
-          prefix: checkoutPath(step),
-          paths: sparse,
-          full: false,
-        });
-      } else if (/uses:\s*actions\/checkout@/.test(step)) {
-        checkouts.push({ prefix: checkoutPath(step), paths: [], full: true });
-      }
-      const run = step.match(/\n {8}run:\s*(?:\|\s*)?\n([\s\S]*)$/);
-      const inline = step.match(/\n {8}run:\s*(\S.*?)\s*$/);
-      if (run) runBodies.push(run[1] ?? '');
-      else if (inline) runBodies.push(inline[1] ?? '');
-    }
-    const sparseCheckouts = checkouts.filter(checkout => !checkout.full);
-    if (sparseCheckouts.length === 0) continue;
-    const runText = runBodies.join('\n');
-    for (const checkout of sparseCheckouts) {
-      /** @type {string[]} */
-      const roots = [];
-      const prefix = checkout.prefix;
-      for (const executed of [
-        ...executedScriptPaths(runText),
-        ...inlinePythonModules(runText, root),
-      ]) {
-        if (prefix) {
-          if (executed === prefix || executed.startsWith(`${prefix}/`)) {
-            roots.push(executed.slice(prefix.length + 1));
-          }
-          continue;
-        }
-        const ownedByOther = checkouts.some(
-          other =>
-            other.prefix &&
-            (executed === other.prefix ||
-              executed.startsWith(`${other.prefix}/`))
-        );
-        if (!ownedByOther) roots.push(executed);
-      }
-      gaps.push(
-        ...sparseImportGaps(
-          root,
-          checkout.paths,
-          `${workflowName} ${job.name}`,
-          roots
-        )
-      );
-    }
-  }
-  return gaps;
-}
-
-/**
- * @param {string} root
- */
-export function repositorySparseImportGaps(root) {
-  const workflows = readdirSync(join(root, '.github/workflows')).filter(name =>
-    name.endsWith('.yml')
-  );
-  /** @type {string[]} */
-  const gaps = [];
-  for (const name of workflows) {
-    const workflow = readFileSync(
-      join(root, '.github/workflows', name),
-      'utf8'
-    );
-    gaps.push(...workflowSparseImportGaps(root, name, workflow));
-  }
-  return gaps.sort();
-}
 
 describe('sparse-checkout import closure', () => {
   it('fails when a checked-out script imports a file the sparse list omits', () => {
@@ -704,5 +149,226 @@ describe('sparse-checkout import closure', () => {
         'staging authorize'
       )
     ).toEqual([]);
+  });
+});
+
+/**
+ * @param {Record<string, string>} files
+ */
+function fixtureRepo(files) {
+  const root = mkdtempSync(join(tmpdir(), 'dependency-skew-'));
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  return root;
+}
+
+const YIELD_ACTION = `name: Yield
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: node packages/api-client/cli.ts gh -- api x
+`;
+
+/**
+ * @param {string} ref
+ * @param {string} [extra]
+ */
+function workflowRunWorkflow(ref, extra = '') {
+  return `name: Fixture
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${ref}
+          fetch-depth: 1${extra}
+      - uses: ./.github/actions/yield
+      - run: node --experimental-strip-types scripts/entry.mjs
+`;
+}
+
+describe('workflow dependency skew (JOV-17472)', () => {
+  it('finds executed scripts behind node flags and in TypeScript', () => {
+    expect(
+      executedScriptPaths(
+        'node --experimental-strip-types scripts/a.mjs --days 2\nnode --import tsx scripts/b.ts\nbash "scripts/c.sh"\nnode packages/api-client/cli.ts gh'
+      )
+    ).toEqual([
+      'scripts/a.mjs',
+      'scripts/b.ts',
+      'scripts/c.sh',
+      'packages/api-client/cli.ts',
+    ]);
+  });
+
+  it('flags a workflow_run job that runs local code from the old PR head', () => {
+    const folded = `>-
+            \${{ github.event.workflow_run.head_repository.full_name == github.repository
+            && github.event.workflow_run.head_sha || 'main' }}`;
+    expect(
+      untrustedHeadExecutions('fixture.yml', workflowRunWorkflow(folded))
+    ).toEqual([
+      "fixture.yml gate: runs .github/actions/yield from a checkout of the triggering run's head (workspace root); check out trusted main for actions and scripts and read PR content into its own path",
+      "fixture.yml gate: runs scripts/entry.mjs from a checkout of the triggering run's head (workspace root); check out trusted main for actions and scripts and read PR content into its own path",
+    ]);
+    expect(
+      untrustedHeadExecutions('fixture.yml', workflowRunWorkflow('main'))
+    ).toEqual([]);
+    expect(
+      untrustedHeadExecutions(
+        'fixture.yml',
+        workflowRunWorkflow(
+          '${{ github.event.workflow_run.head_sha }}',
+          '\n          # head-checkout-exception: analyzes this exact main commit'
+        )
+      )
+    ).toEqual([]);
+    const prContentInOwnPath = workflowRunWorkflow('main').replace(
+      '      - uses: ./.github/actions/yield',
+      `      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.event.workflow_run.head_sha }}
+          path: pr
+      - uses: ./.github/actions/yield`
+    );
+    expect(untrustedHeadExecutions('fixture.yml', prContentInOwnPath)).toEqual(
+      []
+    );
+    expect(
+      untrustedHeadExecutions(
+        'fixture.yml',
+        workflowRunWorkflow(
+          '${{ github.event.workflow_run.head_sha }}'
+        ).replace(/workflow_run:\n(?: {4}.*\n)+/, 'push:\n')
+      )
+    ).toEqual([]);
+  });
+
+  it('generates a marked sparse list from the job closure', () => {
+    const workflow = workflowRunWorkflow(
+      'main',
+      `
+          # sparse-closure: .nvmrc data/routing.json
+          sparse-checkout: |
+            .nvmrc
+            scripts/
+          sparse-checkout-cone-mode: false`
+    );
+    const root = fixtureRepo({
+      '.nvmrc': '24\n',
+      'data/routing.json': '{}\n',
+      '.github/actions/yield/action.yml': YIELD_ACTION,
+      'packages/api-client/cli.ts': "import { gh } from './gh.ts';\ngh();\n",
+      'packages/api-client/gh.ts': 'export function gh() {}\n',
+      'scripts/entry.mjs':
+        "import { helper } from './lib/helper.mjs';\nhelper();\n",
+      'scripts/lib/helper.mjs':
+        "import '../../apps/web/lib/constants/models.ts';\nexport function helper() {}\n",
+      'apps/web/lib/constants/models.ts': 'export const MODEL = "x";\n',
+      'scripts/unrelated.mjs': 'export {};\n',
+    });
+    try {
+      const { text, errors } = syncGeneratedSparseLists(root, workflow);
+      expect(errors).toEqual([]);
+      expect(sparseCheckoutLists(text)).toEqual([
+        [
+          '.github/actions/yield',
+          '.nvmrc',
+          'apps/web/lib/constants/models.ts',
+          'data/routing.json',
+          'packages/api-client/cli.ts',
+          'packages/api-client/gh.ts',
+          'scripts/entry.mjs',
+          'scripts/lib/helper.mjs',
+        ],
+      ]);
+      expect(text).toContain('# sparse-closure: .nvmrc data/routing.json');
+      expect(text).toContain('          sparse-checkout-cone-mode: false');
+      expect(syncGeneratedSparseLists(root, text).text).toBe(text);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a marker root or import that does not exist', () => {
+    const workflow = workflowRunWorkflow(
+      'main',
+      `
+          # sparse-closure: gone.json
+          sparse-checkout: |
+            gone.json`
+    );
+    const root = fixtureRepo({
+      '.github/actions/yield/action.yml': 'name: Yield\n',
+      'scripts/entry.mjs': "import './missing.mjs';\n",
+    });
+    try {
+      expect(syncGeneratedSparseLists(root, workflow).errors.sort()).toEqual([
+        'gate: gone.json does not exist',
+        'gate: scripts/entry.mjs imports ./missing.mjs, which does not resolve',
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('ratchets hand-written sparse lists down only', () => {
+    expect(
+      ratchetViolations({ 'a.yml': 2, 'b.yml': 1 }, { 'a.yml': 2 })
+    ).toEqual([{ file: 'b.yml', found: 1, allowed: 0 }]);
+    expect(ratchetViolations({ 'a.yml': 3 }, { 'a.yml': 2 })).toEqual([
+      { file: 'a.yml', found: 3, allowed: 2 },
+    ]);
+    expect(
+      tighten({ 'a.yml': 1, 'new.yml': 4 }, { 'a.yml': 2, 'gone.yml': 1 })
+    ).toEqual({ 'a.yml': 1 });
+  });
+
+  it('fails a new hand-written list and passes once it is generated', () => {
+    const handWritten = workflowRunWorkflow(
+      'main',
+      `
+          sparse-checkout: |
+            scripts/entry.mjs`
+    );
+    const root = fixtureRepo({
+      '.github/workflows/fixture.yml': handWritten,
+      '.github/actions/yield/action.yml': 'name: Yield\n',
+      'scripts/entry.mjs': 'export {};\n',
+      'scripts/lib/sparse-checkout-handwritten.ratchet.json':
+        '{"schema":"jovie.sparse-checkout-handwritten-ratchet/v1","entries":{}}\n',
+    });
+    try {
+      expect(skewGuard([], root)).toBe(1);
+      writeFileSync(
+        join(root, '.github/workflows/fixture.yml'),
+        handWritten.replace(
+          '          sparse-checkout: |',
+          '          # sparse-closure:\n          sparse-checkout: |'
+        )
+      );
+      expect(skewGuard([], root)).toBe(1);
+      expect(skewGuard(['--write'], root)).toBe(0);
+      expect(skewGuard([], root)).toBe(0);
+      expect(
+        sparseCheckoutLists(
+          readFileSync(join(root, '.github/workflows/fixture.yml'), 'utf8')
+        )
+      ).toEqual([['.github/actions/yield', 'scripts/entry.mjs']]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('holds the repository: trusted heads, current generated lists, ratchet', () => {
+    expect(skewGuard([], REPO_ROOT)).toBe(0);
   });
 });
