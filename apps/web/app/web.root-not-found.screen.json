@@ -1,0 +1,7 @@
+{
+  "id": "web.root-not-found",
+  "platform": "web",
+  "owner": "root-not-found",
+  "sources": ["apps/web/app/not-found.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

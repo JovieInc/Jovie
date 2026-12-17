@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The carousel has no permission or entitlement input; the detector matched role='status' on the rendering and mockup-failed placeholders. Without a profileId it does not call the merch action route at all and sends the choice as a chat prompt instead."
+  }
+}

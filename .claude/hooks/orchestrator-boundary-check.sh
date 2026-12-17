@@ -5,11 +5,16 @@
 # Older launchers may still export HERMES_PROFILE. That name is a fallback,
 # not a runtime to start.
 
-if command -v jq &> /dev/null; then
-  file_path=$(echo "$TOOL_INPUT" | jq -r '.file_path // empty' 2>/dev/null)
-else
-  file_path=$(echo "$TOOL_INPUT" | grep -oP '"file_path"\s*:\s*"\K[^"]+' 2>/dev/null || true)
-fi
+# Input is Claude Code's JSON event on stdin; exit 2 blocks (lib/hook-input.sh).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-input.sh" || {
+  echo "hook library missing: .claude/hooks/lib/hook-input.sh" >&2
+  exit 1
+}
+exec 1>&2
+
+hook_is_file_write_tool || exit 0
+hook_require_string file_path
+file_path="$(hook_rel_path "$(hook_field file_path)")"
 
 if [ -z "$file_path" ]; then
   exit 0
@@ -42,7 +47,7 @@ case "$file_path" in
     echo "Required manifest fields:"
     echo "  hud_id, kpi, owner, runtime, model_route, worktree,"
     echo "  gstack_skills, gbrain_queries, hard_gates, expected_output, verification"
-    exit 1
+    exit 2
     ;;
 esac
 

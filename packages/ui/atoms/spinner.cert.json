@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Spinner draws a single in-flight indicator with no data or collection to be empty; the detector matched the word 'list' in its usage comment.",
+    "partial": "Spinner has no data that can arrive in part: it is one indeterminate ring, and omitted props only fall back to the md size, primary tone and 'Loading' label.",
+    "offline": "Spinner only shows that an action is in flight; whether that action is offline is decided by its owner, which swaps the spinner for InlineOfflineNotice.",
+    "permission-denied": "Spinner has no gated action or permission input; the detector matched role='status' on its live region."
+  }
+}

@@ -32,6 +32,7 @@ import {
   resolveCanonicalState,
 } from './canonical-user-state';
 import { getCachedDevTestAuthSession } from './dev-test-auth.server';
+import type { ProfileCompletenessFields } from './profile-completeness';
 import { checkUserStatus } from './status-checker';
 import { determineUserStatus, type UserLifecycleStatus } from './user-status';
 import { getWaitlistAccess } from './waitlist-access';
@@ -146,6 +147,7 @@ interface AuthGateRecord {
   profileUsernameNormalized: string | null;
   profileDisplayName: string | null;
   profileIsPublic: boolean | null;
+  ownerPublicationChoice?: boolean | null;
   profileAvatarUrl: string | null;
   profileOnboardingCompletedAt: Date | null;
   profileSettings?: unknown;
@@ -161,15 +163,9 @@ interface AuthGateDbUser {
   deletedAt: Date | null;
 }
 
-interface AuthGateProfile {
+interface AuthGateProfile extends ProfileCompletenessFields {
   id: string;
-  username: string | null;
-  usernameNormalized: string | null;
-  displayName: string | null;
   avatarUrl: string | null;
-  isPublic: boolean | null;
-  onboardingCompletedAt: Date | null;
-  proofPending?: boolean;
   isClaimed: true;
 }
 
@@ -615,6 +611,7 @@ async function loadAuthGateRecord(
         profileUsernameNormalized: creatorProfiles.usernameNormalized,
         profileDisplayName: creatorProfiles.displayName,
         profileIsPublic: creatorProfiles.isPublic,
+        ownerPublicationChoice: creatorProfiles.ownerPublicationChoice,
         profileAvatarUrl: creatorProfiles.avatarUrl,
         profileOnboardingCompletedAt: creatorProfiles.onboardingCompletedAt,
         profileSettings: creatorProfiles.settings,
@@ -674,6 +671,7 @@ function toAuthGateProfile(
     displayName: dbResult.profileDisplayName,
     avatarUrl: dbResult.profileAvatarUrl,
     isPublic: dbResult.profileIsPublic,
+    ownerPublicationChoice: dbResult.ownerPublicationChoice,
     onboardingCompletedAt: dbResult.profileOnboardingCompletedAt,
     ...(isProofBlockingPublication(dbResult.profileSettings)
       ? { proofPending: true }

@@ -5,7 +5,7 @@ Records a production golden-path walk as a canary and writes the
 gate read the same recording.
 
 ```sh
-CRON_SECRET=… DATABASE_URL=… OUT=… node scripts/golden-path-walk/walk.mjs # new visitor: homepage -> /start chat -> artist and handle -> email OTP -> live profile
+CRON_SECRET=… DATABASE_URL=… BETTER_AUTH_SECRET=… OUT=… node scripts/golden-path-walk/walk.mjs # new visitor: homepage -> /start chat -> artist and handle -> email OTP -> live profile
 FLOW=./flow-returning.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # sign-in -> app -> profile -> chat -> billing -> pricing
 FLOW=./flow-latency.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # 6 chat turns: ms to first visible answer -> latency.json
 FLOW=./flow-teleprompter.mjs EMAIL=browse-ready+clerk_test@jov.ie node scripts/golden-path-walk/walk.mjs # sign-in -> studio -> 3s fake-camera take -> saved, plays, in Library -> deleted
@@ -42,6 +42,13 @@ recipient, exact target and session-owner checks before writes, and an
 independent withdrawal that survives runner loss and verifies the retained
 fixture is private. Signing in to an operator-prepared account does not certify
 fresh signup. No launch evidence is emitted by this refusal.
+
+The registered launch handle stays outside ordinary assignment and discovery.
+During this private-only phase, the public document, profile read model,
+creator JSON, feed and share image also refuse it even if a row is accidentally
+marked public. Removing this protection requires an independently enforced
+publication deadline and a crash-tested withdrawal path. The provisioner
+and recorder cannot grant public access.
 
 ### Operator: prepare the private row only
 

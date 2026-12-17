@@ -19,6 +19,14 @@ export const METRIC_DEFS = Object.freeze([
   { key: 'ci_walltime.merge_group.p95', unit: 'seconds', direction: 'lower' },
   { key: 'merge_queue.wait.p95', unit: 'seconds', direction: 'lower' },
   { key: 'merge_queue.ejection_rate', unit: 'ratio', direction: 'lower' },
+  {
+    key: 'queue_ejection.recurring_class_count',
+    unit: 'count',
+    direction: 'lower',
+    // The queue-ejection ledger classifies ejections into recurring signature
+    // classes (TIM-239); the count is driven to 0 by fixing the classes, not
+    // by ratcheting this number.
+  },
   { key: 'lead_time.devin.p95', unit: 'seconds', direction: 'lower' },
   { key: 'lead_time.codex.p95', unit: 'seconds', direction: 'lower' },
   { key: 'lead_time.other.p95', unit: 'seconds', direction: 'lower' },

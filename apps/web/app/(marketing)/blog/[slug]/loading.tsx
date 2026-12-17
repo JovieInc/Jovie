@@ -1,11 +1,12 @@
 import { MarketingContainer } from '@/components/marketing';
+import { BlogArticleFrame } from '../components/BlogArticleFrame';
 
 /**
  * Loading skeleton for individual blog post pages.
  */
 export default function BlogPostLoading() {
   return (
-    <article className='py-16 sm:py-20 lg:py-24'>
+    <BlogArticleFrame className='py-16 sm:py-20 lg:py-24'>
       <MarketingContainer width='prose'>
         <header className='mb-8 md:mb-12'>
           {/* Back link skeleton */}
@@ -35,6 +36,6 @@ export default function BlogPostLoading() {
           ))}
         </div>
       </MarketingContainer>
-    </article>
+    </BlogArticleFrame>
   );
 }

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/shell-ia.baseline.json","semantic":"combine-safe"}
 /**
  * JOV-INV-047: one canonical shell and IA across every Jovie surface.
  *

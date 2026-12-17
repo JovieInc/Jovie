@@ -16,6 +16,7 @@ import {
   filterNavigationPageMap,
   loadArticleRegistry,
 } from '@/lib/article-registry.mjs';
+import { HELP_CENTER_TITLE } from '@/lib/help-center-home.mjs';
 import { DOCS_ORIGIN } from '@/lib/help-center-seo.mjs';
 import { buildHelpNav } from '@/lib/help-nav.mjs';
 
@@ -27,14 +28,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(DOCS_ORIGIN),
-  title: {
-    default: 'Jovie Help Center',
-    template: '%s | Jovie Help Center',
-  },
+  title: HELP_CENTER_TITLE,
   description:
     'Clear answers for building your profile, sharing your work, and understanding your audience.',
   openGraph: {
-    siteName: 'Jovie Help Center',
+    siteName: HELP_CENTER_TITLE,
     type: 'website',
   },
   twitter: {

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Detector false positive: the card renders one mismatch and owns no collection; the matches are the class names list-none and items-center. The empty list belongs to CatalogHealthSection.",
+    "permission-denied": "Detector false positive: the only matches are the ARIA attributes role='status' and role='alert'; the card has no permission or plan gate."
+  }
+}

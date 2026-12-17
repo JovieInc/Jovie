@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The section is public marketing copy with no account, role or gated action. The detector matched {quote.role}, the quoted person's job title; a closed real-quote gate renders nothing (EmptyGateClosed)."
+  }
+}

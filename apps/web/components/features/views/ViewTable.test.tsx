@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ViewTable } from './ViewTable';
 
 describe('ViewTable', () => {
@@ -21,5 +22,21 @@ describe('ViewTable', () => {
     expect(
       container.querySelector('[data-table-row-mode="dense"]')
     ).not.toBeNull();
+  });
+});
+
+describe('ViewTable certificate', () => {
+  it('has no axe violations with rows', async () => {
+    const { container } = render(
+      <ViewTable
+        caption='Fans by city'
+        columns={[
+          { key: 'city', label: 'City' },
+          { key: 'fans', label: 'Fans' },
+        ]}
+        rows={[{ city: 'Los Angeles', fans: 120 }]}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });

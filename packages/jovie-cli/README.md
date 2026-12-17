@@ -34,8 +34,8 @@ automated install. A repository build is not proof that npm has the package.
 
 | Command | Request |
 | --- | --- |
-| `link <query>` (alias `link create <query>`) | `POST /api/links` with `{ query, kind? }`; an ISRC, a UPC, or a Spotify, Apple Music, YouTube/YouTube Music, Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. Prints the short link, then the claim link. `--kind track\|artist` narrows a name |
-| `music resolve <input>` | Read-only `resolve` tool on `/api/music/mcp`; artist names/URLs/MBIDs, track URLs/ISRCs, album URLs/UPCs, and artist/title searches |
+| `link <query>` (alias `link create <query>`) | `POST /api/links` with `{ query, kind? }`; an ISRC, a UPC, or a Spotify, Apple Music, or Deezer track, album, or artist URL. Prints the short link, then the claim link. `--kind track\|artist` narrows a name |
+| `music resolve <input>` | Read-only `resolve` tool on `/api/music/mcp`; artist names/URLs/MBIDs, Spotify/Apple Music/Deezer track and album URLs, ISRCs, UPCs, and artist/title searches |
 | `creator lookup <url-or-handle>` | `GET /api/agents/creator-lookup`; YouTube channel URL or `youtube:handle` for extraction; YouTube, Instagram, TikTok, or Linktree URL or `platform:handle` for existing Jovie profiles. See source limits below. |
 | `profile create <url>` | `POST /api/agents/profiles` with a Spotify artist URL |
 | `artist get <username>` | `GET /api/v1/{username}` |
@@ -126,7 +126,7 @@ custom websites return `UNSUPPORTED_URL` (HTTP 422, exit 1); they are outside
 this command's supported sources. A Linktree link in a YouTube result does not
 imply support for extracting that Linktree page.
 
-`--json` emits JSON for API responses and wraps text resources as
+`--json` and piped stdout emit JSON for API responses and wrap text resources as
 `{"content":"..."}`. Failures print `{"error":{...}}`, and API failures carry
 the server's stable `apiCode` (for example `RATE_LIMITED` or
 `ARTIST_NOT_FOUND`). Successful commands
@@ -134,6 +134,8 @@ exit `0`, request/response failures exit `1`, and invalid usage exits `2`.
 `link` adds `3` and `10`-`16` (above).
 
 `--help --json` returns `{ "content": "..." }`; `--version --json` returns `{ "version": "..." }`.
+Pass `--text` to keep the bare URL, raw Markdown, or version string in an
+existing pipe. Batch and MCP output always use their own record formats.
 
 Reads make up to three attempts with backoff for transient failures (connection
 resets, 502 without an error code, 503, 504, and 429 with `Retry-After` of 5 seconds

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The feed is presentational: its parent fetches the events and passes isLoading, so it never requests anything and connectivity cannot reach it. The detector matched the isLoading prop.",
+    "permission-denied": "The feed has no account, role or gated action. The detector matched role='feed' and role='status' on its list and loading regions."
+  }
+}

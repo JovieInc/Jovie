@@ -1,0 +1,7 @@
+{
+  "waivers": {
+    "error": "The tracker returns null in every state. Unreadable or full session storage is caught and falls through to a single tracked event, so there is no failure to draw; DashboardLoadTracker.test.tsx asserts the one event when storage throws and an axe-clean render.",
+    "loading": "The tracker draws nothing while the dashboard loads; it only watches the page's own skeletons to time the first fully loaded frame (first-dashboard-ready.ts). The loading faces belong to shell-route-skeleton.tsx and OpportunityInboxRouteSkeleton.tsx, which carry the loading stories.",
+    "offline": "The tracker renders null with or without a network. Its first-dashboard sample goes out by a fire-and-forget beacon that never throws (json-beacon.ts), so an offline load records nothing and shows nothing; first-dashboard-ready.test.ts asserts no sink failure can throw."
+  }
+}

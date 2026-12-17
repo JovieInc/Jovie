@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The search renders only inside the admin HUD, which the page gates before mounting it; the component has no role or permission branch. The detector matched the word exceptions, which are live operational exceptions, not access errors."
+  }
+}

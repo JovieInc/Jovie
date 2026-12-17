@@ -394,10 +394,17 @@ jobs:
           rm -rf "$out"
           shopt -s nullglob
           shards=("$RUNNER_TEMP"/story/story-shard-*)
-          node scripts/component-story-evidence.mjs --merge \
-            --reuse-dir "$RUNNER_TEMP/story/story-plan/prior" \
-            --expect "$CAPTURE" --out-dir "$out" "${shards[@]}" \
-            | tee -a "$GITHUB_STEP_SUMMARY"
+          merge_story() {
+            node scripts/component-story-evidence.mjs --merge \
+              --reuse-dir "$RUNNER_TEMP/story/story-plan/prior" \
+              --expect "$CAPTURE" --out-dir "$out" "$@" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          if ((${#shards[@]})); then
+            merge_story "${shards[@]}"
+          else
+            merge_story
+          fi
       - name: Report run budget
         env:
           CAPTURE: ${{ needs.story-evidence-plan.outputs.capture }}
