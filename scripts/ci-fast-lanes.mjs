@@ -1519,7 +1519,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/fleet-relay.test.mjs',
   'scripts/lib/__tests__/capacity-registry.test.mjs',
   'scripts/lib/__tests__/fleet-registry.test.mjs',
-  'scripts/lib/__tests__/remediation-sweep.test.mjs scripts/lib/__tests__/remediation-description.test.mjs',
+  'scripts/lib/__tests__/remediation-sweep.test.mjs scripts/lib/__tests__/remediation-description.test.mjs scripts/lib/__tests__/remediation-plan-intake.test.mjs',
   'scripts/lib/__tests__/bot-finding-recovery.test.mjs',
   'scripts/lib/__tests__/bot-finding-cursor-restore.test.mjs',
   'scripts/lib/__tests__/linear-issue-evidence.test.mjs',
