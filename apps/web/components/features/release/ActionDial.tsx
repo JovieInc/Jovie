@@ -20,6 +20,7 @@ import {
   ActionDialPickerHighlight,
   ActionDialRows,
   ActionDialSelectionCue,
+  actionDialPrimaryChrome,
   actionDialStreamIcon,
 } from '@/lib/dial/action-dial-chrome';
 import { DialEngine, type DialState } from '@/lib/dial/dial-engine';
@@ -437,19 +438,9 @@ export function ActionDial({
     listboxRef.current?.focus({ preventScroll: true });
   };
 
+  const chrome = actionDialPrimaryChrome(count, picker, releaseReel);
   const action = (
-    <div
-      ref={actionRef}
-      className={cn(
-        !picker && 'absolute inset-x-3 z-10',
-        !picker &&
-          (releaseReel
-            ? 'top-1/2 -translate-y-1/2'
-            : count === 1
-              ? 'top-3'
-              : 'top-20')
-      )}
-    >
+    <div ref={actionRef} className={chrome.position}>
       <SmartLinkProviderButton
         label={actionLabel}
         icon={actionIcon}
@@ -458,12 +449,7 @@ export function ActionDial({
         primary
         disabled={disabled}
         ariaLabel={`${actionLabel} with ${active.label}`}
-        className={cn(
-          'w-full gap-3 tracking-tight [&_svg]:h-7 [&_svg]:w-7',
-          releaseReel && 'min-h-11 gap-2 [&>span]:font-normal [&_svg]:size-6',
-          picker &&
-            'focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-btn-primary-foreground'
-        )}
+        className={chrome.button}
         onClick={event => {
           if (!picker && suppressClickRef.current) {
             event.preventDefault();

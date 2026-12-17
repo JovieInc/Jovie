@@ -19,6 +19,31 @@ interface DialRowOption extends DialChromeOption {
   readonly label: string;
 }
 
+/** Shared action chrome; the public release uses the Pen-centered reel. */
+export function actionDialPrimaryChrome(
+  count: number,
+  picker: boolean,
+  releaseReel: boolean
+) {
+  return {
+    position: cn(
+      !picker && 'absolute inset-x-3 z-10',
+      !picker &&
+        (releaseReel
+          ? 'top-1/2 -translate-y-1/2'
+          : count === 1
+            ? 'top-3'
+            : 'top-20')
+    ),
+    button: cn(
+      'w-full gap-3 tracking-tight [&_svg]:h-7 [&_svg]:w-7',
+      releaseReel && 'min-h-11 gap-2 [&>span]:font-normal [&_svg]:size-6',
+      picker &&
+        'focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-btn-primary-foreground'
+    ),
+  };
+}
+
 export function ActionDialPickerHighlight() {
   return (
     <>
