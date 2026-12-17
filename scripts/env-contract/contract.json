@@ -407,7 +407,7 @@
     },
     "HERMES_HOME": {
       "required": [],
-      "optional": "Falls back to ~/.hermes for the local what-shipped state file."
+      "optional": "Falls back to a .hermes folder in the user's home directory for the local what-shipped state file (lib/ops/what-shipped.ts); not used on Vercel."
     },
     "HERMES_HUD_API_KEY": {
       "required": [],
