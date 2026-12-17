@@ -245,6 +245,234 @@
       "required": [],
       "optional": "Declared in the env schema for E2E tooling; not read by deployed runtime code."
     },
+    "E2E_ENVIRONMENT": {
+      "required": [],
+      "optional": "Read only by the Playwright synthetic config as a request header label; defaults to 'unknown'."
+    },
+    "E2E_PROD_MAILBOX_CLIENT_ID": {
+      "required": [],
+      "optional": "Declared in the env schema for the production OTP canary runner; not read by deployed runtime code."
+    },
+    "E2E_PROD_MAILBOX_CLIENT_SECRET": {
+      "required": [],
+      "optional": "Declared in the env schema for the production OTP canary runner; not read by deployed runtime code."
+    },
+    "E2E_PROD_MAILBOX_PROVIDER": {
+      "required": [],
+      "optional": "Declared in the env schema for the production OTP canary runner; not read by deployed runtime code."
+    },
+    "E2E_PROD_MAILBOX_QUERY_FROM": {
+      "required": [],
+      "optional": "Declared in the env schema for the production OTP canary runner; not read by deployed runtime code."
+    },
+    "E2E_PROD_MAILBOX_REFRESH_TOKEN": {
+      "required": [],
+      "optional": "Declared in the env schema for the production OTP canary runner; not read by deployed runtime code."
+    },
+    "E2E_PROD_OTP_CHECK_TOKEN": {
+      "required": [],
+      "optional": "Declared in the env schema for the production OTP canary runner; not read by deployed runtime code."
+    },
+    "E2E_PROD_OTP_CHECK_URL": {
+      "required": [],
+      "optional": "Declared in the env schema for the production OTP canary runner; not read by deployed runtime code."
+    },
+    "E2E_PROD_SIGNUP_EMAIL_BASE": {
+      "required": [],
+      "optional": "Production waitlist canary only; the canary receipt route answers 503 and synthetic-address handling is skipped when unset."
+    },
+    "E2E_PROD_SIGNUP_PASSWORD": {
+      "required": [],
+      "optional": "Declared in the env schema for the production signup canary runner; not read by deployed runtime code."
+    },
+    "E2E_REQUIRE_TURNSTILE_GATE": {
+      "required": [],
+      "optional": "Nightly-canary switch, inert on Vercel production and preview; off when unset."
+    },
+    "E2E_TEST_MODE": {
+      "required": [],
+      "optional": "E2E-only relaxations, hard-ignored on production; off when unset."
+    },
+    "E2E_USE_TEST_AUTH_BYPASS": {
+      "required": [],
+      "optional": "E2E-only auth bypass, refused on secure Vercel deployments; off when unset."
+    },
+    "ELEVENLABS_API_KEY": {
+      "required": [],
+      "optional": "Voice clone and voice promo tools fail closed with a not-configured result when unset."
+    },
+    "ELEVENLABS_WEBHOOK_SECRET": {
+      "required": [],
+      "optional": "Voice-pipeline webhook rejects requests when unset (fail closed); the voice feature is not on a core path."
+    },
+    "ENABLE_IMPERSONATION": {
+      "required": [],
+      "optional": "Admin impersonation stays off in production when unset."
+    },
+    "EVE_CORE_CHAT_AUTH_TOKEN": {
+      "required": [],
+      "optional": "Eve core-chat shadow bridge reports missing_auth and stays off when unset."
+    },
+    "EVE_CORE_CHAT_MODE": {
+      "required": [],
+      "optional": "Eve core-chat shadow bridge is disabled unless set to 'shadow'."
+    },
+    "EVE_CORE_CHAT_URL": {
+      "required": [],
+      "optional": "Eve core-chat shadow bridge reports missing_endpoint and stays off when unset."
+    },
+    "EXA_API_KEY": {
+      "required": [],
+      "optional": "Lead discovery search logs 'Search API not configured' and skips when unset (lib/leads/google-cse.ts)."
+    },
+    "EXTENSION_DISABLED_DOMAINS": {
+      "required": [],
+      "optional": "Kill-switch list; no domains are disabled when unset (lib/extensions/flags.ts)."
+    },
+    "FEATURE_AI_OUTPUT_LEAK_GUARD": {
+      "required": [],
+      "optional": "Override; LEAK_GUARD_DEFAULT_ENABLED applies when unset (lib/eval/leak-guard.ts)."
+    },
+    "FEATURE_INSTANTLY_OUTBOUND": {
+      "required": [],
+      "optional": "Default-off flag; Instantly outbound stays disabled when unset."
+    },
+    "FINANCE_DISABLE": {
+      "required": [],
+      "optional": "Emergency kill switch; finance surfaces follow the CREATOR_FINANCE flag when unset."
+    },
+    "FIRST_SALE_TEXT_LIVE": {
+      "required": [],
+      "optional": "Unset is dry-run: the first-sale webhook logs but does not text (lib/merch/first-sale-text.ts)."
+    },
+    "FLAGS_SECRET": {
+      "required": [],
+      "optional": "Vercel Toolbar flags discovery endpoint; the toolbar cannot list flags when unset, app flag evaluation is unaffected."
+    },
+    "FLEET_AUDIT_READ_TOKEN": {
+      "required": [],
+      "optional": "Ovie fleet-audit view returns no data when unset (lib/ovie/fleet-audit.server.ts)."
+    },
+    "FLEET_AUDIT_URL": {
+      "required": [],
+      "optional": "Falls back to the built-in DEFAULT_URL (lib/ovie/fleet-audit.server.ts)."
+    },
+    "GBRAIN_API_KEY": {
+      "required": [],
+      "optional": "Wiki gbrain client returns 'not configured' and the wiki/brain panels show no data when unset (lib/wiki/gbrain-client.ts)."
+    },
+    "GBRAIN_API_URL": {
+      "required": [],
+      "optional": "Falls back to http://127.0.0.1:7801; gbrain reads are skipped anyway without GBRAIN_API_KEY."
+    },
+    "GBRAIN_HEALTH_URL": {
+      "required": [],
+      "optional": "HUD gbrain health tile reports unknown when unset (lib/hud/metrics.ts)."
+    },
+    "GH_DISPATCH_TOKEN": {
+      "required": [],
+      "optional": "Linear and Sentry webhooks log a warning and skip the GitHub dispatch when unset; internal automation only."
+    },
+    "GMAIL_HISTORY_WINDOW_DAYS": {
+      "required": [],
+      "optional": "Tuning override; defaults to DEFAULT_GMAIL_WINDOW_DAYS (30)."
+    },
+    "GOOGLE_CALENDAR_DEFAULT_WINDOW_DAYS": {
+      "required": [],
+      "optional": "Tuning override; defaults to 90 days past and 365 future."
+    },
+    "GOOGLE_OAUTH_CLIENT_ID": {
+      "required": [],
+      "optional": "Google/YouTube connector authorize routes redirect back with google_not_configured when unset; sign-in uses AUTH_GOOGLE_CLIENT_ID instead."
+    },
+    "GOOGLE_OAUTH_CLIENT_SECRET": {
+      "required": [],
+      "optional": "Google/YouTube connector authorize routes redirect back with google_not_configured when unset; sign-in uses AUTH_GOOGLE_CLIENT_SECRET instead."
+    },
+    "GOOGLE_OAUTH_REDIRECT_URI_BASE": {
+      "required": [],
+      "optional": "Falls back to the request origin plus /api/connectors/google."
+    },
+    "HELICONE_API_KEY": {
+      "required": [],
+      "optional": "Helicone headers are omitted and AI calls go straight to the Gateway when unset (lib/ai/sdk.ts)."
+    },
+    "HELICONE_GATEWAY_BASE_URL": {
+      "required": [],
+      "optional": "AI calls use the AI Gateway directly when unset (lib/ai/sdk.ts)."
+    },
+    "HERMES_CODEX_BIN": {
+      "required": [],
+      "optional": "Copy transport falls back to the bundled codex binary, then 'codex' on PATH."
+    },
+    "HERMES_HOME": {
+      "required": [],
+      "optional": "Falls back to a .hermes folder in the user's home directory for the local what-shipped state file (lib/ops/what-shipped.ts); not used on Vercel."
+    },
+    "HERMES_HUD_API_KEY": {
+      "required": [],
+      "optional": "Hermes HUD events ingest rejects every request when unset (fail closed); internal HUD only."
+    },
+    "HUD_AGENT_RUNS_FIXTURES": {
+      "required": [],
+      "optional": "Fixture switch for the HUD page; real agent runs are shown when unset."
+    },
+    "HUD_GEM_BRIDGE_TOKEN": {
+      "required": [],
+      "optional": "Ovie shipping state omits the gem bridge source when unset."
+    },
+    "HUD_GEM_BRIDGE_URL": {
+      "required": [],
+      "optional": "Ovie shipping state omits the gem bridge source when unset."
+    },
+    "HUD_GITHUB_OWNER": {
+      "required": [],
+      "optional": "HUD GitHub reads return not configured, and design-lab dispatch falls back to VERCEL_GIT_REPO_OWNER, when unset."
+    },
+    "HUD_GITHUB_REPO": {
+      "required": [],
+      "optional": "HUD GitHub reads return not configured, and design-lab dispatch falls back to VERCEL_GIT_REPO_SLUG, when unset."
+    },
+    "HUD_GITHUB_TOKEN": {
+      "required": [],
+      "optional": "HUD GitHub reads use the Jovie bot app when configured, else return not configured (lib/github/hud-token.server.ts)."
+    },
+    "HUD_GITHUB_WORKFLOW": {
+      "required": [],
+      "optional": "HUD deployment workflow reads return not configured when unset (lib/deployments/github.ts)."
+    },
+    "HUD_KIOSK_TOKEN": {
+      "required": [],
+      "optional": "HUD kiosk token auth is unavailable when unset; admins still reach the HUD through a session."
+    },
+    "HUD_STARTUP_LOGO_URL": {
+      "required": [],
+      "optional": "HUD branding shows no logo when unset."
+    },
+    "HUD_STARTUP_NAME": {
+      "required": [],
+      "optional": "HUD branding defaults to 'Jovie'."
+    },
+    "IMPERSONATION_SECRET": {
+      "required": [],
+      "optional": "Falls back to URL_ENCRYPTION_KEY for admin impersonation signing (lib/admin/impersonation.ts)."
+    },
+    "INGESTION_CRON_SECRET": {
+      "required": [],
+      "optional": "Falls back to CRON_SECRET (required) for the ingestion jobs route."
+    },
+    "INSTANTLY_API_KEY": {
+      "required": [],
+      "optional": "Outbound readiness reports Instantly not configured and campaigns are not pushed when unset."
+    },
+    "INSTANTLY_CAMPAIGN_ID": {
+      "required": [],
+      "optional": "Instantly webhook answers 503 'not configured' and outbound readiness reports not configured when unset."
+    },
+    "INSTANTLY_WEBHOOK_SECRET": {
+      "required": [],
+      "optional": "Instantly webhook answers 503 'not configured' when unset (fail closed); outbound is default-off."
+    },
     "NEXT_PUBLIC_APP_URL": { "required": ["preview"] },
     "NEXT_PUBLIC_BETTER_AUTH_URL": { "required": ["production", "preview"] },
     "NEXT_PUBLIC_DEMO_RECORDING": {
