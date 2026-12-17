@@ -813,7 +813,7 @@
       "required": [],
       "optional": "Versioned-keyring rotation; new writes use the legacy PII_ENCRYPTION_KEY envelope when unset."
     },
-    "PII_ENCRYPTION_KEY": { "required": ["production", "preview"] },
+    "PII_ENCRYPTION_KEY": { "required": ["production"] },
     "PII_ENCRYPTION_KEYRING": {
       "required": [],
       "optional": "Versioned-keyring rotation; only needed once PII_ENCRYPTION_ACTIVE_KEY_ID is set."
