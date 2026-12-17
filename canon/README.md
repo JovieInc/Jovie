@@ -38,4 +38,7 @@ Read in this order:
    roadmap, smallest slice, release and certify gates, ratchet, distribution. Contract in
    `release-loop.json`; eval runner `packages/jovie-cli/scripts/release-gate.mjs`.
 
+16. [`ENTITLEMENTS.md`](./ENTITLEMENTS.md) — who gets each feature, free and paid limits, where and how it is
+   gated: the decision tree every feature runs, one verdict (`lib/entitlements/verdict.ts`) and per-surface paywall rules.
+
 Operational files (`CLAUDE.md`, `.claude/rules/*`, `docs/*`, skills, scripts, workflows) implement this canon. If they conflict, update the lower-level file or escalate to Tim.
