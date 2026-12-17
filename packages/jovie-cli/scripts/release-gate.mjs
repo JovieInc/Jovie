@@ -14,6 +14,9 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { percentile } from '../../../scripts/lib/stats.mjs';
+
+export { percentile };
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const LOOP_PATH = resolve(here, '../../../canon/release-loop.json');
@@ -169,14 +172,6 @@ export function scoreCase(testCase, obs, groupCodes) {
     }
   }
   return { ...result, outcome: 'correct', reliable };
-}
-
-export function percentile(values, p) {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[
-    Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)
-  ];
 }
 
 /** Aggregate case results into gate metrics. Pure. */

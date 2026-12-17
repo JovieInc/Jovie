@@ -201,9 +201,17 @@
     },
     {
       "stage": "benchmark",
-      "rule": "For each song, run the same lookup through Musicfetch or Chartmetric (existing access only; a new paid plan or key stops and goes to Tim). Where results differ, verify which is right. A verified service link we lack is a miss for that song, and the verified result becomes that song's bar. Does not block release; blocks outreach to that artist.",
+      "rule": "Internal. Per ISRC: record how many services our resolver returns and how many Musicfetch and Chartmetric return (existing access only; a new paid plan or key stops and goes to Tim). Verify their links; the verified union is that song's bar. Fix the resolver for every verified miss until our count meets the bar, and store the per-ISRC counts. Does not block release; blocks outreach to that artist. A public stat from a verified sample needs Tim's yes.",
       "existing_code": "apps/web/lib/music-resolver/parity",
-      "needs_tim": "only if access needs new spend or a key"
+      "needs_tim": "only if access needs new spend or a key",
+      "stores": [
+        "isrc",
+        "ours",
+        "musicfetch",
+        "chartmetric",
+        "verified_union",
+        "missed_services"
+      ]
     },
     {
       "stage": "certify-targets",
