@@ -34,4 +34,8 @@ Read in this order:
 14. [`MERGE_QUEUE_STEWARD.md`](./MERGE_QUEUE_STEWARD.md) — merge-queue steward playbook: targets, proven-culprit
    triage, flake handling and failure-class guards. Mechanics stay in `.github/MERGE_QUEUE.md`.
 
+15. [`RELEASE_LOOP.md`](./RELEASE_LOOP.md) — always be shipping, releasing and distributing: locked
+   roadmap, smallest slice, release and certify gates, ratchet, distribution. Contract in
+   `release-loop.json`; eval runner `packages/jovie-cli/scripts/release-gate.mjs`.
+
 Operational files (`CLAUDE.md`, `.claude/rules/*`, `docs/*`, skills, scripts, workflows) implement this canon. If they conflict, update the lower-level file or escalate to Tim.

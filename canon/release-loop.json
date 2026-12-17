@@ -1,0 +1,308 @@
+{
+  "$schema_note": "Machine-readable release loop. Spec: canon/RELEASE_LOOP.md. Gates only ever ratchet stricter (packages/jovie-cli/scripts/release-gate.mjs --ratchet).",
+  "version": 1,
+  "founder_words": [
+    {
+      "text": "we need to always be shipping, always be releasing, and always be distributing and marketing",
+      "verbatim": true,
+      "date": "2026-12-17",
+      "where": "founder call"
+    },
+    {
+      "text": "as soon as the CLI can hit one link with X percent accuracy, X percent reliability, X percent performance, and sub X percent of bad calls, then we release the CLI. And then we immediately follow up on ratcheting those up.",
+      "verbatim": false,
+      "date": "2026-12-17",
+      "where": "founder call (speech transcript)"
+    },
+    {
+      "text": "does the thing say what it's gonna do",
+      "verbatim": false,
+      "date": "2026-12-17",
+      "where": "founder call (speech transcript): the release bar is the YC bare minimum, not his quality bar; Spotify in gets Apple back and vice versa at least 30-40% of the time is shippable"
+    },
+    {
+      "text": "I don't want to be holding growth loops while we're shipping something",
+      "verbatim": false,
+      "date": "2026-12-17",
+      "where": "founder call (speech transcript)"
+    },
+    {
+      "text": "it's almost like a two-tiered thing where it's like, yeah, okay, it's some percentage on one gate, but then there's also like a benchmark ... the benchmark could be non-blocking, but it should certainly be a follow-up ... or potentially it's blocking on reaching out to that customer",
+      "verbatim": true,
+      "date": "2026-12-17",
+      "where": "founder call (speech transcript, 10:33 AM PT)"
+    },
+    {
+      "text": "If we do that for the first 10 artists, maybe ... you can drop the ratchet a little bit and go to the next 100, drop it a little bit, go to the next 1,000.",
+      "verbatim": false,
+      "date": "2026-12-17",
+      "where": "founder call (speech transcript, 10:33 AM PT)"
+    },
+    {
+      "text": "separate shipping from releases, separate releases from dog fooding, make these independent kind of structures",
+      "verbatim": true,
+      "date": "2026-12-17",
+      "where": "founder call (speech transcript, 10:43 AM PT)"
+    }
+  ],
+  "roadmap": {
+    "locked": [
+      {
+        "id": "smart-links",
+        "name": "Smart links for musicians",
+        "decided": "2026-12-17",
+        "slices": [
+          {
+            "id": "cli-smart-link",
+            "order": 1,
+            "outcome": "Anyone, with no account, runs the public CLI on a Spotify, Apple Music, Deezer or ISRC input and gets back one working Jovie smart link for that recording, claimable later.",
+            "surface": "npm @jovie/cli `jovie link`",
+            "gate": "cli-smart-link-release@1",
+            "distribution": [
+              "npm",
+              "mcp-registry",
+              "claude-plugin",
+              "launch-posts"
+            ],
+            "status": "released",
+            "certify_gate": "cli-smart-link-certify@1",
+            "released_note": "Public on npm (@jovie/cli) and the MCP Registry since 2026-09-27; the release gate formalizes the bar it already ships at."
+          },
+          {
+            "id": "pre-release-countdown",
+            "order": 2,
+            "outcome": "A fan can get notified about a song that is not out yet, with a countdown on the same smart link page.",
+            "surface": "smart link page + `jovie link` on a pre-release",
+            "gate": null,
+            "status": "next"
+          },
+          {
+            "id": "non-music-media",
+            "order": 3,
+            "outcome": "The same smart link flow works for podcasts, TV shows and YouTube videos.",
+            "surface": "`jovie link` on podcast, TV and YouTube inputs",
+            "gate": null,
+            "status": "queued"
+          },
+          {
+            "id": "artist-profile",
+            "order": 4,
+            "outcome": "The CLI issues an artist profile as well as a smart link.",
+            "surface": "`jovie profile create`",
+            "gate": null,
+            "status": "queued"
+          },
+          {
+            "id": "account-many-links",
+            "order": 5,
+            "outcome": "The CLI makes several smart links and an account that holds them.",
+            "surface": "CLI + claim flow",
+            "gate": null,
+            "status": "queued"
+          }
+        ]
+      }
+    ],
+    "unlocked": [
+      {
+        "id": "marketplace-plugins",
+        "name": "One-click installs from ChatGPT, Grok and other agent marketplaces",
+        "unlock_condition": "Each marketplace unlocks only after its dogfood agent passes the slice gate through that marketplace."
+      }
+    ]
+  },
+  "distribution_ladder": [
+    {
+      "step": "dogfood",
+      "rule": "One marketplace agent at a time runs the released slice's eval corpus through that marketplace's install path; it must pass the same gate as the CLI.",
+      "first_marketplace": "claude-plugin",
+      "needs_tim": false
+    },
+    {
+      "step": "list",
+      "rule": "A passing dogfood run unlocks that marketplace's public listing. Submitting a public listing is outbound and waits on Tim's yes.",
+      "needs_tim": true
+    },
+    {
+      "step": "announce",
+      "rule": "Launch posts from the launch kit go out only on Tim's yes.",
+      "needs_tim": true
+    }
+  ],
+  "gates": {
+    "cli-smart-link-release@1": {
+      "slice": "cli-smart-link",
+      "stage": "release",
+      "corpus": "packages/jovie-cli/scripts/release-gate.corpus.json",
+      "min_conclusive_cases": 8,
+      "max_inconclusive_share": 0.2,
+      "thresholds": {
+        "reliability_min": 0.9,
+        "accuracy_min": 0.9,
+        "cross_provider_min": 0.4,
+        "wrong_recording_rate_max": 0.1,
+        "p95_existing_ms_max": 6000
+      },
+      "ratchet": {
+        "next": "cli-smart-link-release@2",
+        "rule": "After each launch every floor moves to the measured value less its margin when that is stricter, and never loosens.",
+        "margin": {
+          "reliability": 0.02,
+          "accuracy": 0.02,
+          "cross_provider": 0.1,
+          "wrong_recording_rate": 0.02,
+          "p95_existing_ms_factor": 1.25
+        }
+      },
+      "history": []
+    },
+    "cli-smart-link-certify@1": {
+      "slice": "cli-smart-link",
+      "stage": "certify",
+      "corpus": "packages/jovie-cli/scripts/release-gate.corpus.json",
+      "corpus_note": "Run with --corpus on the founder-catalog and target-artist corpora once they are built.",
+      "min_conclusive_cases": 8,
+      "max_inconclusive_share": 0.1,
+      "thresholds": {
+        "reliability_min": 0.98,
+        "accuracy_min": 0.95,
+        "cross_provider_min": 0.8,
+        "bad_call_rate_max": 0.01,
+        "p95_existing_ms_max": 3000
+      },
+      "ratchet": {
+        "next": "cli-smart-link-certify@2",
+        "rule": "Same as release: tighten only.",
+        "margin": {
+          "reliability": 0.005,
+          "accuracy": 0.01,
+          "cross_provider": 0.05,
+          "bad_call_rate": 0.005,
+          "p95_existing_ms_factor": 1.2
+        },
+        "targets": {
+          "reliability_min": 0.995,
+          "accuracy_min": 0.99,
+          "cross_provider_min": 0.9,
+          "bad_call_rate_max": 0.005,
+          "p95_existing_ms_max": 2000
+        }
+      },
+      "history": []
+    }
+  },
+  "stages": [
+    {
+      "stage": "release",
+      "gate": "<slice>-release",
+      "rule": "Low bar (YC bare minimum): the tool does what it says, a documented outcome every time, no wrong recordings, cross-provider matches at least 40% of the time. Passing ships the slice to its first public surface. Growth loops never wait on later stages.",
+      "needs_tim": false
+    },
+    {
+      "stage": "certify-founder",
+      "gate": "<slice>-certify",
+      "corpus": "packages/jovie-cli/scripts/certify-corpora/tim-white.json",
+      "rule": "Every released Tim White song resolves to its claimed page with the other big services listed. Tim looks at every link himself; the checked set goes to him (Summer or Ray may text it to him) and is shown in his chat with screenshots. The next artist starts only after his look.",
+      "needs_tim": "to receive the set"
+    },
+    {
+      "stage": "benchmark",
+      "rule": "Internal. Per ISRC: record how many services our resolver returns and how many each benchmark provider returns (existing access only; a new paid plan or key stops and goes to Tim). Verify their links; the verified union is that song's bar. Fix the resolver for every verified miss until our count meets the bar, and store the per-ISRC counts. Does not block release; blocks outreach to that artist. A public stat from a verified sample needs Tim's yes.",
+      "existing_code": "apps/web/lib/music-resolver/parity",
+      "needs_tim": "only if access needs new spend or a key",
+      "stores": [
+        "isrc",
+        "ours",
+        "provider_counts",
+        "verified_union",
+        "missed_services"
+      ],
+      "benchmark_not_reverse_engineering": "Benchmark results are counts and targets only: never copy their links or data into our links or catalog, never replicate their method. Our resolver earns each link from our own sources (Apple Music, MusicBrainz first; Spotify fallback; no scraping).",
+      "resolvers": [
+        {
+          "name": "Musicfetch",
+          "condition": "existing API access; terms allow benchmarking"
+        },
+        {
+          "name": "second provider",
+          "condition": "existing API access; terms allow benchmarking"
+        }
+      ]
+    },
+    {
+      "stage": "certify-targets",
+      "gate": "<slice>-certify",
+      "corpus": "the first 30-50 target artists' catalogs, built as links first",
+      "rule": "Pre-build and certify links for target artists' discographies so their first run is a fast cache hit. Coverage relaxes as confidence grows (confidence ratchet).",
+      "needs_tim": false,
+      "confidence_ratchet": [
+        {
+          "cohort": "first 10 artists",
+          "coverage": "every released song, benchmarked"
+        },
+        {
+          "cohort": "next 100 artists",
+          "coverage": "top releases by streams plus a random sample; full discography for any artist with a miss"
+        },
+        {
+          "cohort": "next 1,000 artists",
+          "coverage": "a smaller random sample; widen again whenever the miss rate rises"
+        },
+        {
+          "rule": "Relaxing a cohort's coverage requires the previous cohort's bad-call rate to stay under the certify floor; any miss in a sample sends that artist back to full coverage."
+        }
+      ]
+    },
+    {
+      "stage": "distribute",
+      "rule": "Marketplace listings, outreach and launch posts. Each is outbound and waits on Tim's yes. Dogfood runs before each listing.",
+      "needs_tim": true,
+      "outreach": {
+        "rule": "Each artist cleared by certify and benchmark gets one drafted personal message in Ovie's inbox, leading with their pre-built working link for a recent release. Mention a shared label only where verified for that artist. No digs at competitors in cold messages, and any factual claim about a competitor is verified before use. Copy goes past the YC agent. Nothing is sent without Tim's explicit yes on each message.",
+        "status": "not started: no drafts until a cohort is cleared"
+      }
+    }
+  ],
+  "metrics": {
+    "reliability": "Share of calls that end in a documented outcome that is not a service failure (feature disabled, budget exhausted, upstream failure).",
+    "accuracy": "Share of calls whose outcome is the expected one: the right link, a choice for an ambiguous name, a rejection for bad input.",
+    "cross_provider": "Share of Spotify inputs whose link includes Apple Music, and of Apple Music inputs whose link includes Spotify.",
+    "wrong_recording_rate": "Share of calls that link the wrong recording or write a link for an input that must be rejected.",
+    "bad_call_rate": "wrong_recording_rate plus duplicate links: a second link for a recording that already has one.",
+    "p95_existing_ms": "95th percentile wall time of calls that return an existing link (the cache-hit path targets hit)."
+  },
+  "tracks": {
+    "ship": {
+      "gated_on": "CI, merge queue and Golden Path",
+      "on_miss": "that change waits; others ship"
+    },
+    "dogfood": {
+      "gated_on": "works on Tim's account and agents through the real public path",
+      "on_miss": "that feature waits",
+      "flags": {
+        "source": "Tim 2026-12-17 (voice): flag only the first launch of a surface; hold by confidence x blast radius; every flag expires; perpetual only if catastrophic and untestable on a cohort",
+        "allowed": "first launch of a surface only",
+        "hold_matrix": {
+          "high_confidence_low_blast": "none: flag off when dogfood checks pass",
+          "high_confidence_high_blast": "hours, then sticky 10% and 50% steps",
+          "low_confidence_low_blast": "hours to a day",
+          "low_confidence_high_blast": "days to weeks, with 10% and 50% steps"
+        },
+        "expiry_required": true,
+        "owner_required": true,
+        "perpetual_hold": "only catastrophic changes that cannot be tested safely on a small cohort",
+        "kill_switch": "one per surface, defaults on, rollback only, flipped by the circuit breaker, drill-tested",
+        "stale_cleanup": "removal PR when a flag serves one value to everyone for 7 days or passes expiry; merges on green",
+        "canary": "small sticky slice compared with current release on gate metrics; fail rolls back automatically and opens one repair job",
+        "ci_both_paths": true,
+        "removal": "automatic; manual acceptable until automated"
+      }
+    },
+    "release": {
+      "gated_on": "each surface's release and certify metrics",
+      "on_miss": "a persistent goal job drives the missed metric; other surfaces continue"
+    },
+    "isolation": "Per-surface circuit breaker (JOV-16646): a bottleneck stops only that product.",
+    "hud": "Ovie heads-up display: next candidate as 'N of M metrics' with what holds each one; certified candidates move to a recently certified list. Reads gate receipts only."
+  }
+}
