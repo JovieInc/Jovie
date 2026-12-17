@@ -219,6 +219,11 @@ test('marketing routes suite also runs the exact marketing route spec pre-merge,
     assert.ok(production.run.includes(part), `screenshots.yml lost ${part}`);
     assert.ok(capture.run.includes(part), `pre-merge capture lost ${part}`);
   }
+  // Keep every route: the suite is split by Playwright shards, never by a
+  // grep, and both shards must run (fail-fast false) on free runners.
+  assert.deepEqual(marketingRoutes.strategy?.matrix?.shard, [1, 2]);
+  assert.equal(marketingRoutes.strategy['fail-fast'], false);
+  assert.match(capture.run, /--shard=\$\{\{ matrix\.shard \}\}\/2/);
 });
 test('PR visual review lane runs the same exact marketing route spec on PRs, unskipped', () => {
   const lane = load(

@@ -4,6 +4,11 @@
 export const CONNECTOR_BILLING_FILES = [
   // Backend paths for production analytics and public acquisition APIs.
   'apps/web/app/api/acquisition/route.ts',
+  // JOV-230: public beacons and the durable claim behind them return JSON and
+  // a counted/filtered/duplicate verdict; neither paints. Their route suites
+  // prove the dedupe, fail-open and empty-UA behavior.
+  'apps/web/app/api/px/route.ts',
+  'apps/web/lib/traffic/write-dedupe.ts',
   'apps/web/lib/rate-limit/public-anonymous-config.ts',
   'apps/web/lib/rate-limit/public-anonymous-limiters.ts',
   'apps/web/lib/tracking/fire-subscribe-event.ts',
@@ -41,4 +46,10 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
   'apps/web/lib/stripe/checkout-return-origin.ts',
+  // Entitlement verdict, per-surface denial payloads and the feature catalog
+  // return data only; verdict.test.ts proves them. Painted paywalls keep their
+  // own capture inputs (canon/ENTITLEMENTS.md).
+  'apps/web/lib/entitlements/features.ts',
+  'apps/web/lib/entitlements/surfaces.ts',
+  'apps/web/lib/entitlements/verdict.ts',
 ];

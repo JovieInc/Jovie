@@ -1,0 +1,11 @@
+{
+  "id": "web.homepage",
+  "platform": "web",
+  "owner": "marketing-home",
+  "sources": [
+    "apps/web/app/(home)/page.tsx",
+    "apps/web/app/(home)/layout.tsx",
+    "apps/web/app/content-preview/"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

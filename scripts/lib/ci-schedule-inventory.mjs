@@ -135,10 +135,6 @@ export const CRON_KEEP_REASONS = Object.freeze({
     'external: third-party profile pages change with no event Jovie can subscribe to',
   '.github/workflows/remediation-sweep.yml':
     'external and calendar: domain expiry (RDAP), Vercel production ERROR, and age deadlines on drafts and holds',
-  '.github/workflows/runner-health-monitor.yml':
-    'external: offline self-hosted runners emit no event; hosted observer of the heartbeat',
-  '.github/workflows/runner-heartbeat.yml':
-    'external: an offline self-hosted runner emits no event; the queued heartbeat is the only liveness signal',
   '.github/workflows/security.yml':
     'external: dependency and SAST advisories publish on their own clock (JOV-7565); pushes already scan new code',
   '.github/workflows/sentry-autofix-recurrence.yml':

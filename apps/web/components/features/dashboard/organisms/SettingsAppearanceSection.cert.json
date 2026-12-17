@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Copy is fixed: THEME_OPTIONS labels and descriptions plus \"High Contrast\"; no user-supplied text renders."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "rtl-overflow": "The footer is a flex and grid layout with wrapping link rows and no physical offsets except the profile legal links pinned to the viewport corner by design; direction is owned by the page."
+  }
+}

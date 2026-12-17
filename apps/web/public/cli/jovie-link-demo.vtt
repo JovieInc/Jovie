@@ -1,0 +1,7 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:12.000
+Terminal: pnpm exec tsx src/cli.ts link USRC17607839 prints jov.ie short and claim URLs.
+
+00:00:08.000 --> 00:00:12.000
+Browser: the Crazy Eyes smart link opens on jov.ie.

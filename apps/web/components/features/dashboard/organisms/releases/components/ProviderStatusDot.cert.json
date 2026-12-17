@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "It is a fixed 16px badge whose three labels come from PROVIDER_STATUS_LABELS; no caller text is drawn. The detector matched the label lookup.",
+    "permission-denied": "It has no permission input: status and accent are its only props. The detector matched role='img'."
+  }
+}

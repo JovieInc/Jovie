@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The feed has no offline UI of its own: react-query pauses the fetch while offline and keeps the last loaded list, and a fetch that fails lands on the ErrorLoadFailed story. A distinct offline treatment would be a design call."
+  }
+}

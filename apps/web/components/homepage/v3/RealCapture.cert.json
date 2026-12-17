@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "RealCapture renders one image chosen by a typed id from the fixed HOMEPAGE_REAL_CAPTURES map; every id resolves through getMarketingExportImage, which throws for an unknown or unexported scenario, so there is no empty capture to render.",
+    "partial": "A capture's src, size and alt come together from the screenshot catalog and the map; the only optional props are sizes, priority, decorative and className, which are rendering flags, so no capture can be partially present.",
+    "long-content": "RealCapture renders no text: the alt text is fixed copy in the map and the pixels are a cropped image (object-fit cover), so no caller or record can lengthen what it lays out.",
+    "rtl-overflow": "RealCapture is one absolutely filled image with no text or directional layout; the capture's own chrome reads as captured, so there is nothing to mirror."
+  }
+}

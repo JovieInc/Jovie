@@ -33,14 +33,15 @@ export const DESIGN_CI_JUDGE_VITEST_MARKER =
  * Paths that require the design-ci-judge vitest cluster on the PR merged-with-base
  * pool. Includes judge sources plus runtime data deps the router test loads
  * (`canon/invariants.jsonl` via registry.mjs, screen-certification /
- * screen-registry, appScreens + marketing component registries). Does not list
+ * screen-registry and its co-located `<id>.screen.json` declarations under apps/,
+ * appScreens + marketing component registries). Does not list
  * every unit source path (e.g. page.tsx) — those are metadata strings in the
  * registries; content edits alone do not change routing assertions.
  * Merge-group structural still runs the full `invariants:check` chain.
  * Empty/unreadable diffs fail closed (keep the entry).
  */
 export const DESIGN_CI_JUDGE_VITEST_PATHS =
-  /^(?:apps\/web\/(?:scripts\/design-ci-judge|lib\/agent-os\/design-ci-judge|app\/api\/internal\/ovie\/(?:design-ci-judge-evidence|certification-evidence)|data\/(?:appScreens\/|marketing\/)|package\.json$|vitest\.config\.mts$)|scripts\/invariants\/(?:design-ci-judge|registry\.mjs$|screen-certification|screen-registry)|canon\/invariants\.jsonl$|scripts\/lib\/merged-with-base-pool-config\.mjs$|scripts\/lib\/ci-source-guard-pool\.mjs$|scripts\/ci-fast-lanes\.mjs$|package\.json$)/u;
+  /^(?:apps\/web\/(?:scripts\/design-ci-judge|lib\/agent-os\/design-ci-judge|app\/api\/internal\/ovie\/(?:design-ci-judge-evidence|certification-evidence)|data\/(?:appScreens\/|marketing\/)|package\.json$|vitest\.config\.mts$)|scripts\/invariants\/(?:design-ci-judge|registry\.mjs$|screen-certification|screen-registry)|apps\/.*\.screen\.json$|canon\/invariants\.jsonl$|scripts\/lib\/merged-with-base-pool-config\.mjs$|scripts\/lib\/ci-source-guard-pool\.mjs$|scripts\/ci-fast-lanes\.mjs$|package\.json$)/u;
 
 /**
  * Unique substring of the ~61s screen-certification node --test segment
@@ -67,7 +68,7 @@ export const SCREEN_CERTIFICATION_TEST_MARKER =
  * split.
  */
 export const SCREEN_CERTIFICATION_TEST_PATHS =
-  /^(?:scripts\/invariants\/(?:screen-certification|screen-registry|screen-decision-routing|screen-proof-resolver|screen-proof-emit|browser-owned-input|product-reference-coherence|registry\.mjs$)|apps\/web\/tests\/product-screenshots\/|\.github\/workflows\/screenshots\.yml$|canon\/invariants\.jsonl$|scripts\/lib\/merged-with-base-pool-config\.mjs$|scripts\/lib\/ci-source-guard-pool\.mjs$|scripts\/ci-fast-lanes\.mjs$|package\.json$)/u;
+  /^(?:scripts\/invariants\/(?:screen-certification|screen-registry|screen-decision-routing|screen-proof-resolver|screen-proof-emit|browser-owned-input|product-reference-coherence|registry\.mjs$)|apps\/.*\.screen\.json$|apps\/web\/tests\/product-screenshots\/|\.github\/workflows\/screenshots\.yml$|canon\/invariants\.jsonl$|scripts\/lib\/merged-with-base-pool-config\.mjs$|scripts\/lib\/ci-source-guard-pool\.mjs$|scripts\/ci-fast-lanes\.mjs$|package\.json$)/u;
 
 /** @type {readonly {marker: string, paths: RegExp, reason: string}[]} */
 const MERGED_WITH_BASE_PATH_GATES = Object.freeze([

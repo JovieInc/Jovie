@@ -1,0 +1,7 @@
+{
+  "id": "web.hud-tv",
+  "platform": "web",
+  "owner": "ovie-ops-isolated",
+  "sources": ["apps/web/app/hud-tv/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

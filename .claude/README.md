@@ -61,6 +61,14 @@ Hooks run automatically on agent events. Configured in `settings.json`.
 | `Edit\|Write` | `file-protection-check.sh` | 5s | Protect critical files from edits |
 | `Edit\|Write` | `infra-guardrails-check.sh` | 5s | Guard cron and scheduling changes |
 | `Edit\|Write` | `orchestrator-boundary-check.sh` | 5s | Block non-coding profiles from product/CI edits |
+| `Bash` | `prod-db-session-guard.mjs` | 5s | Block session-scoped Postgres settings |
+
+PreToolUse guards read Claude Code's JSON event from stdin through
+`hooks/lib/hook-input.sh`, compare repo-relative paths, and block only with
+exit 2 (reason on stderr). Other nonzero exits are non-blocking failures.
+They help agents avoid mistakes; CI, branch protection and server-side
+controls remain the enforcement boundary. Tests:
+`node --test .claude/hooks/pretool-guards.test.mjs`.
 
 ### PostToolUse
 | Matcher | Hook | Timeout | Purpose |

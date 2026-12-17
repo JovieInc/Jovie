@@ -41,3 +41,32 @@ test('resolver evidence matching is non-rendering without exempting neighboring 
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
 });
+
+test('route error recovery keeps rendered evidence without opening the gate', () => {
+  // TIM-216: the details card paints, so it resolves to its composed state
+  // story; the Sentry dispatch, the stale-deployment predicates and the
+  // chunk-error hook emit no markup.
+  const recovery = [
+    'apps/web/lib/errors/capture.ts',
+    'apps/web/lib/errors/deployment-skew.ts',
+    'apps/web/lib/hooks/useChunkErrorHandler.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(recovery), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const plan = routeChangedFiles([
+    'apps/web/components/features/feedback/ErrorDetails.tsx',
+    'apps/web/components/organisms/ErrorBoundary.tsx',
+    ...recovery,
+  ]);
+  assert.deepEqual(plan.routes, [
+    '/',
+    '/iframe.html?id=features-feedback-errordetails-states--error-with-digest&viewMode=story',
+  ]);
+  assert.equal(plan.missingCoverage, undefined);
+  assert.equal(plan.review_status, 'advisory');
+});

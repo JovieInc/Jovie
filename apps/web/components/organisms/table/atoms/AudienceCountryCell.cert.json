@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The cell text is formatCountryLabel(geoCountry), which returns a two-letter code or 'Unknown' (code.slice(0, 2).toUpperCase()), so no input can produce long text."
+  }
+}
