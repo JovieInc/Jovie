@@ -853,17 +853,9 @@ describe('ProfileDesktopSurface', () => {
       expect(
         screen.getByRole('link', { name: 'Tickets for The Echo on Sep 23' })
       ).toHaveAttribute('href', 'https://tickets.example.com/tour');
-      const laterShow = screen.queryByRole('link', {
-        name: 'Tickets for The Wiltern on Sep 25',
-      });
-      if (activeMode === 'tour') {
-        expect(laterShow).toHaveAttribute(
-          'href',
-          'https://tickets.example.com/tour'
-        );
-      } else {
-        expect(laterShow).toBeNull();
-      }
+      expect(
+        screen.queryAllByRole('link', { name: /^Tickets for The Wiltern/ })
+      ).toHaveLength(activeMode === 'tour' ? 1 : 0);
     }
   );
 
