@@ -19,6 +19,7 @@ import argparse
 import json
 import math
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -126,9 +127,49 @@ def _claim_key_conflict(prs: list[dict], claim_key: str) -> list[int]:
     return found
 
 
+# JOV-17473 / JOV-INV-052: 44 PRs closed as superseded or duplicate in a month and 123 Linear keys had more
+# than one PR. A new PR names the Linear issue it delivers, and that key is a claim: one open PR
+# per key. Automation producers that open work without an issue are listed in the policy.
+LINEAR_KEY = re.compile(r"(?<![A-Za-z0-9])((?:JOV|LYB|SYM)-[1-9]\d*)(?![A-Za-z0-9])", re.IGNORECASE)
+LINEAR_CLAIM_MARKER = re.compile(r"<!-- linear-claim-key: ((?:JOV|LYB|SYM)-[1-9]\d*) -->", re.IGNORECASE)
+
+
+def linear_key_of(pr: dict) -> str | None:
+    """The Linear key an open PR holds: its claim marker, else its branch, else its title. A key
+    only mentioned in prose is a reference, not a claim."""
+    for pattern, text in ((LINEAR_CLAIM_MARKER, pr.get("body")), (LINEAR_KEY, pr.get("headRefName")),
+                          (LINEAR_KEY, pr.get("title"))):
+        found = pattern.search(str(text or ""))
+        if found:
+            return found.group(1).upper()
+    return None
+
+
+def linear_key_required(producer: str, policy: dict) -> bool:
+    return producer not in set((policy or {}).get("linearKeyExemptProducers") or [])
+
+
+def stack_ancestors(prs: list[dict], base: str | None) -> set[str]:
+    """Branches this PR stacks on: its base, that PR's base, and so on (a stack shares one key)."""
+    heads = {pr.get("headRefName"): pr.get("baseRefName") for pr in prs}
+    chain: set[str] = set()
+    while base and base in heads and base not in chain:
+        chain.add(base)
+        base = heads[base]
+    return chain
+
+
+def linear_key_holders(prs: list[dict], key: str, branch: str | None = None, base: str | None = None) -> list[int]:
+    """Open PRs that already hold `key`, oldest first: never this branch, nor the stack it belongs to."""
+    own = {branch, *stack_ancestors(prs, base)}
+    return _oldest_first([pr for pr in prs if linear_key_of(pr) == key and pr.get("headRefName") not in own
+                          and not (branch and branch in stack_ancestors(prs, pr.get("baseRefName")))])
+
+
 def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, capacity: dict | None = None,
           session_prs: list[dict] | None = None, claim_key: str | None = None,
-          marketing_surface: bool = False) -> dict:
+          marketing_surface: bool = False, linear_key: str | None = None, branch: str | None = None,
+          base: str | None = None, linear_checked: bool = False) -> dict:
     """Prospective admission; actual calls reserve quota at the shared client.
 
     Refuses `wip-cap` when the producer's unheld open PRs (or, for a per-session producer
@@ -145,7 +186,21 @@ def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, 
     decision = {**capacity, "producer": producer, "used": None if mine is None else len(mine),
                 "cap": cap_for(producer, policy), "reservation": "at-request", "wipScope": scope,
                 "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None,
-                "claimKey": claim_key}
+                "claimKey": claim_key, "linearKey": linear_key}
+    if linear_checked and capacity.get("allowed") is not False:
+        if not linear_key and linear_key_required(producer, policy):
+            decision.update(allowed=False, reason="linear-key-required",
+                            nextAction="name the Linear issue in the branch or title (e.g. JOV-123), or pass --linear-key")
+            return decision
+        if linear_key and prs is None:
+            decision.update(allowed=False, reason="linear-key-unverified",
+                            nextAction="the open-PR inventory was unreadable; retry once GitHub answers")
+            return decision
+        holders = linear_key_holders(prs, linear_key, branch, base) if linear_key else []
+        if holders:
+            decision.update(allowed=False, reason="linear-key-conflict", landFirst=holders[:10],
+                            nextAction="land, repair or hand off the open PR on this Linear key instead of opening another")
+            return decision
     if marketing_surface and claim_key and capacity.get("allowed") is not False:
         conflict = _claim_key_conflict(prs, claim_key) if prs is not None else []
         if conflict:
@@ -377,7 +432,7 @@ EXPIRY_COMMENT = ("🤖 pr-wip: closing this idle PR ({why}). Policy: `scripts/l
 
 OPEN_PRS_QUERY = ("query($endCursor:String){repository(owner:\"JovieInc\",name:\"Jovie\"){pullRequests("
                   "states:OPEN,first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number "
-                  "headRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt "
+                  "title headRefName baseRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt "
                   "labels(first:20){nodes{name}} body commits(last:1){nodes{commit{committedDate}}}}}}}")
 
 
@@ -426,6 +481,14 @@ def safe_inventory(read) -> list[dict] | None:
         return None
 
 
+def read_inventory(read) -> list[dict] | None:
+    """Like safe_inventory, but an empty open-PR list stays a list (no holders), not unreadable."""
+    try:
+        return read()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def close_pr(number: int, body: str, run_gh=None) -> bool:
     """Close with a comment through the budgeted client; the branch is never deleted."""
     if run_gh is None:
@@ -456,6 +519,8 @@ def main(argv: list[str] | None = None) -> int:
                       or os.environ.get("CODEX_SESSION_ID") or "")
     gate.add_argument("--claim-key", default="")
     gate.add_argument("--marketing-surface", action="store_true")
+    gate.add_argument("--linear-key", default=None, help="claim key for pr-open; an empty value means none was found")
+    gate.add_argument("--base", default=None, help="the new PR's base branch; a stack shares its parent's key")
     run = sub.add_parser("expire")
     run.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
@@ -464,14 +529,24 @@ def main(argv: list[str] | None = None) -> int:
         producer = producer_of(args.branch)
         capacity = observe_capacity(refresh=True, priority=args.priority)
         exempt = cap_for(producer, policy) is None and not per_session(producer, policy)
-        prs = None if exempt or capacity.get("allowed") is False else safe_inventory(fetch_open_prs)
+        linear_checked = args.linear_key is not None
+        linear_key = (args.linear_key or "").strip().upper() or None
+        wants_inventory = not exempt or bool(linear_key)
+        if not wants_inventory or capacity.get("allowed") is False:
+            prs = None
+        elif linear_key:
+            prs = read_inventory(fetch_open_prs)  # an empty list is a real inventory for the key check
+        else:
+            prs = safe_inventory(fetch_open_prs)
         sessions = (fetch_session_prs(args.session) if args.session and per_session(producer, policy)
                     and capacity.get("allowed") is not False else None)
         claim_key = str(args.claim_key or "").strip() or None
         decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, claim_key=claim_key,
-                         marketing_surface=bool(args.marketing_surface))
+                         marketing_surface=bool(args.marketing_surface), linear_key=linear_key,
+                         branch=args.branch, base=args.base, linear_checked=linear_checked)
         print(json.dumps(decision))
-        return 0 if decision["allowed"] else 3 if decision["reason"] == "wip-cap" else 75
+        refused_now = ("wip-cap", "linear-key-required", "linear-key-conflict")
+        return 0 if decision["allowed"] else 3 if decision["reason"] in refused_now else 75
     prs = fetch_open_prs()
     if prs is None:
         print(json.dumps({"error": "open-prs-unreadable"}))

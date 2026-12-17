@@ -655,6 +655,54 @@ def claim_active(number: int, sha: str | None, sh=run, now: float | None = None,
     return False
 
 
+# JOV-17473 / JOV-INV-052: one PR took 95 fix claims on a single head (Dec 17 doctrine audit). Local attempt
+# budgets are per host and refunds hand attempts back, so nothing bounded the claims a head
+# collected across hosts. The durable claim comments are the one count every host can read: at
+# REPAIR_CLAIMS_PER_HEAD fix claims a head escalates to its owner with its failure class instead
+# of being claimed again. Only a new head (a material change) opens a new budget.
+REPAIR_CLAIMS_PER_HEAD = 3
+REPAIR_BUDGET_SPENT = "repair-budget-spent"
+
+
+def head_repair_claims(number: int, sha: str | None, sh=run, *, timeout: float = 30) -> int | None:
+    """Fix claims any host posted on this exact head, from the PR's durable claim comments.
+    None when the comments are unreadable; the read is unbounded by time, unlike claim_active."""
+    if not isinstance(sha, str) or not sha.strip():
+        return None
+    listed = sh(["gh", "api", "--paginate", f"repos/{REPO}/issues/{number}/comments?per_page=100",
+                 "--jq", ".[] | select(.body | startswith(\"🤖 lane claim \")) | .body"], timeout=timeout)
+    if listed.returncode != 0:
+        return None
+    count = 0
+    for line in (listed.stdout or "").splitlines():
+        if not line.startswith("🤖 lane claim "):
+            continue
+        fields = dict(part.split("=", 1) for part in line.split()[3:] if "=" in part)
+        if fields.get("kind") == "fix" and fields.get("sha") == sha:
+            count += 1
+    return count
+
+
+def repair_budget_reason(number: int, sha: str | None, sh=run, *, record: dict | None = None,
+                         timeout: float = 30) -> str | None:
+    """Why this head may not take another fix claim, else None. Unreadable evidence refuses,
+    like claim_active; only a proven spent budget escalates."""
+    if spent_budget(record or {}, sha):
+        return REPAIR_BUDGET_SPENT
+    claims = head_repair_claims(number, sha, sh, timeout=timeout)
+    if claims is None:
+        return "repair-budget-unreadable"
+    return REPAIR_BUDGET_SPENT if claims >= REPAIR_CLAIMS_PER_HEAD else None
+
+
+def spent_budget(record: dict, sha: str | None) -> bool:
+    """This host's evidence that the head's claim budget is gone: an escalated budget on this
+    head, or as many claims charged here as the whole head may take. Refunds never return it."""
+    if not isinstance(sha, str) or not sha:
+        return False
+    return record.get("budgetSpentHead") == sha or repair_order.head_claims(record, sha) >= REPAIR_CLAIMS_PER_HEAD
+
+
 def terminal_signal(pr: dict) -> bool:
     """A fix-exhausted PR is parked evidence, not fresh repair-queue inventory."""
     return PREFIX + EXHAUSTED in {label.lower() for label in label_names(pr)}
@@ -1834,6 +1882,8 @@ def claim_event_pr(host, lane, name: str, prs: list[dict], now: float | None = N
             continue
         if entry.get("sha") == pr["headRefOid"]:
             pr = {**pr, "gateEvidence": entry.get("evidence", [])}
+        if lane.repair_budget_refused(host, pr, record):
+            continue
         if not charge_reentry(lane, path, pr, record, name, now):
             continue
         if PREFIX + EXHAUSTED in {label.lower() for label in label_names(pr)}:

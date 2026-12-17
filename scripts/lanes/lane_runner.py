@@ -4545,6 +4545,33 @@ def post_claim(number: int, sha: str, kind: str) -> None:
             pass  # the claim comment already posted; the ledger row is best-effort
 
 
+def repair_budget_refused(host: Host, pr: dict, record: dict | None = None) -> bool:
+    """JOV-17473 / JOV-INV-052: at most pr_events.REPAIR_CLAIMS_PER_HEAD fix claims per head across every
+    host. A spent budget escalates once; unreadable claim evidence only skips this pass."""
+    reason = pr_events.repair_budget_reason(pr["number"], pr.get("headRefOid"), sh, record=record)
+    if reason == pr_events.REPAIR_BUDGET_SPENT:
+        escalate_repair_budget(host, pr, record or {})
+    return reason is not None
+
+
+def escalate_repair_budget(host: Host, pr: dict, record: dict) -> None:
+    """Hand a head whose repair budget is spent to its owner with the failure class: one surface
+    comment, the exhausted label and an escalated record, so no lane claims this head again.
+    Only a new head re-enters repair (JOV-7089)."""
+    number, head = pr["number"], pr["headRefOid"]
+    if record.get("budgetSpentHead") == head:
+        return
+    held = json.loads(held_path(host).read_text()) if held_path(host).exists() else {}
+    classified = remediation.classify_blocker(pr, held.get(str(number)), record)
+    reason = (f"{pr_events.REPAIR_CLAIMS_PER_HEAD} repair claims on head `{head[:7]}` did not make it green; "
+              "the lanes stop claiming it and hand it to the owning captain")
+    sh(["gh", "pr", "comment", str(number), "--repo", REPO_SLUG, "--body",
+        remediation.surface_body(pr, classified, reason)])
+    pr_events.add_label(number, pr_events.EXHAUSTED, sh)
+    update_json(host.state / "fix-attempts.json", lambda rows, number=number, head=head, cls=classified["cls"]: rows.update(
+        {str(number): {**rows.get(str(number), {}), "escalated": True, "budgetSpentHead": head, "budgetClass": cls}}))
+
+
 def held_path(host: Host) -> Path:
     return host.state / "held.json"
 
@@ -6180,6 +6207,8 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
         # Head/custody reads can wait. Refresh both native repair kinds before
         # taking local accounting locks; a gate claim is also active custody.
         if claimed_elsewhere(live["number"], live["headRefOid"], ("fix", "gate"), timeout=30):
+            continue
+        if repair_budget_refused(host, live, record):
             continue
         now = time.time()
 
@@ -9160,6 +9189,8 @@ def claim_red_pr(host: Host, name: str, prs: list[dict] | None = None) -> dict |
         entry = held.get(str(pr["number"]), {})
         if entry.get("sha") == pr["headRefOid"]:
             pr = {**pr, "gateEvidence": entry.get("evidence", [])}
+        if repair_budget_refused(host, pr, attempts.get(str(pr["number"]), {})):
+            return None
         if not pr_events.charge_reentry(THIS, path, pr, attempts.get(str(pr["number"]), {}), name, now):
             return None
         if pr_events.PREFIX + pr_events.EXHAUSTED in {label.lower() for label in pr_events.label_names(pr)}:

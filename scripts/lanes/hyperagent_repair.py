@@ -265,6 +265,10 @@ class Lease:
                                   kind="fix", exclude_host=deps.host):
             self.lock.release()
             return "claimed-elsewhere"
+        if pr_events.repair_budget_reason(number, sha, lambda args, **kw: deps.gh(args[1:] if args[:1] == ["gh"] else args),
+                                          record=attempts.get(str(number), {})):
+            self.lock.release()
+            return "repair-budget"
         taken = False
 
         def take(data):
