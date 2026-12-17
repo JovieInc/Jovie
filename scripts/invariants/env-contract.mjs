@@ -12,10 +12,10 @@
  * That list may only shrink: a new read must be declared, not added there.
  *
  *   node scripts/invariants/env-contract.mjs           check
- *   node scripts/invariants/env-contract.mjs --write   shrink the baseline (never grows it)
+ *   node scripts/invariants/env-contract.mjs --write   shrink the baseline (never grows it; deletes it once empty)
  *   node scripts/invariants/env-contract.mjs --init    create contract + baseline from today's tree
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -183,7 +183,11 @@ export function run({
     const kept = (pendingBaseline.keys ?? []).filter(
       key => reads.has(key) && !declared.has(key)
     );
-    writeJson(root, PENDING_BASELINE_PATH, pendingDocument(kept));
+    if (kept.length > 0) {
+      writeJson(root, PENDING_BASELINE_PATH, pendingDocument(kept));
+    } else if (existsSync(path.join(root, PENDING_BASELINE_PATH))) {
+      rmSync(path.join(root, PENDING_BASELINE_PATH));
+    }
     log(
       `env-contract: pending-review baseline ${pendingBaseline.keys?.length ?? 0} -> ${kept.length}`
     );

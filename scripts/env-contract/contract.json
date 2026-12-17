@@ -123,6 +123,7 @@
       "required": [],
       "optional": "Local-dev fallback only; production and preview authenticate Vercel Blob through OIDC plus BLOB_STORE_ID (lib/blob-config.ts)."
     },
+    "BLOB_STORE_ID": { "required": ["production", "preview"] },
     "BLOB_WEBHOOK_PUBLIC_KEY": {
       "required": [],
       "optional": "Declared in the env schema; not read by deployed runtime code."
@@ -605,6 +606,7 @@
       "required": [],
       "optional": "Falls back to URL_ENCRYPTION_KEY for lead attribution signing (lib/leads/funnel-events.ts)."
     },
+    "LEGAL_MAILING_ADDRESS": { "required": ["production"] },
     "LINEAR_API_KEY": {
       "required": [],
       "optional": "HUD, design-lab and fleet Linear reads throw or return not configured when unset; internal tooling only."
@@ -754,6 +756,7 @@
       "required": [],
       "optional": "CSP violation reporting to Sentry is omitted when unset."
     },
+    "NEXT_PUBLIC_SENTRY_DSN": { "required": ["production"] },
     "NEXT_PUBLIC_SENTRY_DSN_DEV": {
       "required": [],
       "optional": "Development-only Sentry DSN; deployed builds use NEXT_PUBLIC_SENTRY_DSN."
@@ -765,6 +768,9 @@
     "NEXT_PUBLIC_SHOW_OPERATOR_BANNER": {
       "required": [],
       "optional": "The operator banner is hidden in production when unset."
+    },
+    "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY": {
+      "required": ["production", "preview"]
     },
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY": { "required": ["production", "preview"] },
     "NEXT_PUBLIC_YANDEX_SITE_VERIFICATION": {
@@ -807,6 +813,7 @@
       "required": [],
       "optional": "Versioned-keyring rotation; new writes use the legacy PII_ENCRYPTION_KEY envelope when unset."
     },
+    "PII_ENCRYPTION_KEY": { "required": ["production", "preview"] },
     "PII_ENCRYPTION_KEYRING": {
       "required": [],
       "optional": "Versioned-keyring rotation; only needed once PII_ENCRYPTION_ACTIVE_KEY_ID is set."
@@ -859,6 +866,7 @@
       "required": [],
       "optional": "Defaults to DEFAULT_DESIGN_PARTNER_CONFIG.creatorUsername."
     },
+    "RESEND_API_KEY": { "required": ["production", "preview"] },
     "RESEND_FROM_EMAIL": {
       "required": [],
       "optional": "Declared in the env schema; not read by deployed runtime code (senders are set in code)."
@@ -875,6 +883,7 @@
       "required": [],
       "optional": "Declared in the env schema; not read by deployed runtime code."
     },
+    "RESEND_WEBHOOK_SECRET": { "required": ["production"] },
     "REVALIDATE_SECRET": {
       "required": [],
       "optional": "Declared in the env schema; not read by deployed runtime code."
@@ -891,6 +900,7 @@
       "required": [],
       "optional": "Declared in the env schema; not read by deployed runtime code."
     },
+    "SENTRY_DSN": { "required": ["production"] },
     "SENTRY_DSN_DEV": {
       "required": [],
       "optional": "Development-only Sentry DSN; deployed builds use SENTRY_DSN."
@@ -928,6 +938,8 @@
       "required": [],
       "optional": "Timeout override; the Spotify client default applies when unset (lib/spotify/env.ts)."
     },
+    "SPOTIFY_CLIENT_ID": { "required": ["production", "preview"] },
+    "SPOTIFY_CLIENT_SECRET": { "required": ["production", "preview"] },
     "SPOTIFY_OAUTH_REDIRECT_URI_BASE": {
       "required": [],
       "optional": "Falls back to the request origin plus /api/connectors/spotify."
@@ -943,6 +955,10 @@
     "STRIPE_CANARY_WEBHOOK_SECRET": {
       "required": [],
       "optional": "Staging-only second signer for the Stripe canary; ignored on production, and the primary secret still verifies."
+    },
+    "STRIPE_CONNECT_WEBHOOK_SECRET": { "required": ["production"] },
+    "STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY": {
+      "required": ["production", "preview"]
     },
     "STRIPE_PRICE_FOUNDING_MONTHLY": {
       "required": [],
@@ -986,6 +1002,7 @@
       "required": [],
       "optional": "Merch Stripe webhook answers 'not configured' (fail closed) when unset; merch checkout is not on the core subscription path."
     },
+    "STRIPE_WEBHOOK_SECRET_TIPS": { "required": ["production"] },
     "STRYKER_CONCURRENCY": {
       "required": [],
       "optional": "Mutation-testing config only (stryker.*.config.mjs); defaults to 4 in CI, 2 locally."
@@ -1103,6 +1120,9 @@
       "required": [],
       "optional": "Playlist cover generation skips the Unsplash photo and logs when unset."
     },
+    "UPSTASH_REDIS_REST_TOKEN": { "required": ["production"] },
+    "UPSTASH_REDIS_REST_URL": { "required": ["production"] },
+    "URL_ENCRYPTION_KEY": { "required": ["production", "preview"] },
     "VERCEL_API_TOKEN": {
       "required": [],
       "optional": "The admin deploy status route answers not configured when unset."
@@ -1174,6 +1194,8 @@
     "VERCEL_GIT_COMMIT_REF",
     "VERCEL_GIT_COMMIT_SHA",
     "VERCEL_GIT_PULL_REQUEST_ID",
+    "VERCEL_GIT_REPO_OWNER",
+    "VERCEL_GIT_REPO_SLUG",
     "VERCEL_OIDC_TOKEN",
     "VERCEL_PROJECT_PRODUCTION_URL",
     "VERCEL_REGION",
