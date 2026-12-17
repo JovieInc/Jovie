@@ -324,3 +324,17 @@ export function readAtRevision(root, revision, relativePath) {
     return null;
   }
 }
+
+/** True when the revision names a commit in this clone. */
+export function revisionExists(root, revision) {
+  if (!revision) return false;
+  try {
+    execFileSync('git', ['cat-file', '-e', `${revision}^{commit}`], {
+      cwd: root,
+      stdio: 'ignore',
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

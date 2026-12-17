@@ -3,7 +3,10 @@
   "store": "vercel:jovie",
   "note": "Which environments need each env key the web app reads. The env-contract check fails a PR that reads an undeclared key, and fails a PR whose new requirement is not set in Vercel. Names only; never put values here.",
   "keys": {
-    "AI_GATEWAY_API_KEY": { "required": ["production", "preview"] },
+    "AI_GATEWAY_API_KEY": {
+      "required": [],
+      "optional": "On Vercel, OIDC authenticates the AI Gateway when the static key is unset (lib/ai/gateway-availability.ts)."
+    },
     "AUTH_APPLE_CLIENT_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_KEY_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_PRIVATE_KEY": { "required": ["production", "preview"] },

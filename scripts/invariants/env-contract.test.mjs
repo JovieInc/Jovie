@@ -162,9 +162,16 @@ function vercelReturning(envs) {
 }
 
 /**
- * @param {{ base: object | null, head: object, envs?: object[], env?: Record<string, string>, fetchImpl?: any }} options
+ * @param {{ base: object | null, head: object, envs?: object[], env?: Record<string, string>, fetchImpl?: any, baseExists?: boolean }} options
  */
-async function storeRun({ base, head, envs = [], env = {}, fetchImpl }) {
+async function storeRun({
+  base,
+  head,
+  envs = [],
+  env = {},
+  fetchImpl,
+  baseExists = false,
+}) {
   const root = fixtureRoot(head);
   const lines = [];
   const summaryPath = path.join(root, 'summary.md');
@@ -180,6 +187,7 @@ async function storeRun({ base, head, envs = [], env = {}, fetchImpl }) {
     fetchImpl: fetchImpl ?? vercelReturning(envs),
     log: line => lines.push(line),
     readBase: () => (base ? JSON.stringify(base) : null),
+    hasRevision: () => baseExists,
     summaryPath,
     attempts: 1,
   });
@@ -298,4 +306,19 @@ test('the repository contract parses and passes the static check', async () => {
     error: line => errors.push(line),
   });
   assert.equal(code, 0, errors.join('\n'));
+});
+
+test('launch run: a base with no contract blocks nothing and lists gaps as existing', async () => {
+  const head = contractWith({
+    DATABASE_URL: { required: ['production', 'preview'] },
+    AI_KEY: { required: ['production'] },
+  });
+  const envs = [{ key: 'DATABASE_URL', target: ['production', 'preview'] }];
+  const launch = await storeRun({ base: null, head, envs, baseExists: true });
+  assert.equal(launch.code, 0);
+  assert.match(launch.output, /Launch run/);
+  assert.match(launch.output, /AI_KEY/);
+  // An unreadable base revision is not a launch: the gap still blocks.
+  const unknown = await storeRun({ base: null, head, envs, baseExists: false });
+  assert.equal(unknown.code, 1);
 });

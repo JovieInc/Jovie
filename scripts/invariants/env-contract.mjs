@@ -64,7 +64,6 @@ export const PLATFORM_KEYS = Object.freeze([
 // production-release.yml checks before the staging and production deploys.
 const BOTH = ['production', 'preview'];
 export const BOOTSTRAP_REQUIRED = Object.freeze({
-  AI_GATEWAY_API_KEY: BOTH,
   AUTH_APPLE_CLIENT_ID: BOTH,
   AUTH_APPLE_KEY_ID: BOTH,
   AUTH_APPLE_PRIVATE_KEY: BOTH,
@@ -107,7 +106,16 @@ function formatEntry(entry) {
 export function formatContract(contract) {
   const lines = Object.entries(contract.keys)
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, entry]) => `    ${JSON.stringify(key)}: ${formatEntry(entry)}`);
+    .map(([key, entry]) => {
+      const line = `    ${JSON.stringify(key)}: ${formatEntry(entry)}`;
+      // Biome keeps an object on one line only while it fits in 80 columns.
+      if (line.length <= 80) return line;
+      const fields = Object.entries(entry).map(
+        ([name, value]) =>
+          `      ${JSON.stringify(name)}: ${JSON.stringify(value)}`
+      );
+      return `    ${JSON.stringify(key)}: {\n${fields.join(',\n')}\n    }`;
+    });
   const head = JSON.stringify(
     { schema: contract.schema, store: contract.store, note: contract.note },
     null,

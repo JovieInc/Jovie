@@ -24,6 +24,7 @@ import {
   introducedRequirements,
   loadJson,
   readAtRevision,
+  revisionExists,
 } from './lib.mjs';
 
 function argValue(argv, flag) {
@@ -44,6 +45,7 @@ export async function run({
   fetchImpl = fetch,
   log = console.log,
   readBase = readAtRevision,
+  hasRevision = revisionExists,
   summaryPath = env.GITHUB_STEP_SUMMARY,
   attempts = 3,
 } = {}) {
@@ -53,14 +55,31 @@ export async function run({
     return 1;
   }
   const baseRevision = argValue(argv, '--base');
+  if (!baseRevision) {
+    log('::error::--base <git-rev> is required');
+    return 2;
+  }
   const baseText = readBase(root, baseRevision, CONTRACT_PATH);
-  const baseContract = baseText ? JSON.parse(baseText) : null;
+  // Launch day: the base revision exists but has no contract yet, so every
+  // requirement already lived in production-release.yml and validate-env.ts.
+  // Nothing is new; gaps warn and the paydown owns them.
+  const launch = baseText === null && hasRevision(root, baseRevision);
+  const baseContract = launch
+    ? headContract
+    : baseText
+      ? JSON.parse(baseText)
+      : null;
   const introduced = introducedRequirements(baseContract, headContract);
   const introducedList = [...introduced].flatMap(([key, envs]) =>
     envs.map(environment => ({ key, environment }))
   );
 
   const summary = ['## Env contract: Vercel store check', ''];
+  if (launch)
+    summary.push(
+      'Launch run: the base has no contract yet, so no requirement counts as new.',
+      ''
+    );
   const finish = code => {
     if (summaryPath) appendFileSync(summaryPath, `${summary.join('\n')}\n`);
     return code;
