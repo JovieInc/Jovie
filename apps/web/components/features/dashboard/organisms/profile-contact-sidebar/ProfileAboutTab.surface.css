@@ -2,22 +2,13 @@
    call sites stay layout-only. */
 
 .profile-about-bio-field :where(textarea[data-host-drawn]) {
-  border: 1px solid var(--app-shell-frame-seam);
-  border-radius: var(--radius-lg, 0.5rem);
-  background-color: var(--color-surface-0);
-  padding: 0.625rem 0.75rem;
   color: var(--color-text-secondary-token);
   font-size: var(--text-xs);
   line-height: 1.625;
-  outline: none;
 }
 
 .profile-about-bio-field :where(textarea[data-host-drawn]::placeholder) {
   color: var(--color-text-tertiary-token);
-}
-
-.profile-about-bio-field :where(textarea[data-host-drawn]:focus) {
-  border-color: var(--color-border-focus);
 }
 
 .profile-about-add-photo[data-slot="plain-button"] {

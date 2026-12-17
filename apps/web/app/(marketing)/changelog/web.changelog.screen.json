@@ -1,0 +1,7 @@
+{
+  "id": "web.changelog",
+  "platform": "web",
+  "owner": "changelog",
+  "sources": ["apps/web/app/(marketing)/changelog/"],
+  "viewports": ["desktop", "mobile"]
+}

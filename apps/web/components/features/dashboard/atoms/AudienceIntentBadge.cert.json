@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The badge text is the fixed High, Medium or Low label from AUDIENCE_INTENT_BADGE_STYLES; no caller text reaches it, and DotBadge keeps the pill on one line. The detector matched the label field."
+  }
+}

@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/routes/shell-redirect-stubs.baseline.json","semantic":"unreviewed"}
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';

@@ -1,14 +1,16 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Readable } from 'node:stream';
+import { PassThrough, Readable } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 
 import {
   type BatchLine,
   DEFAULT_BATCH_CONCURRENCY,
+  MAX_BATCH_BYTES,
   MAX_BATCH_CONCURRENCY,
   MAX_BATCH_INPUTS,
+  MAX_BATCH_LINE_BYTES,
   parseBatchLine,
   rateLimitPauseMs,
   readBatchInputs,
@@ -134,6 +136,72 @@ describe('runBatch', () => {
     expect(summary.succeeded).toBe(2);
   });
 
+  it('rechecks an extended cooldown before dispatch even after retries are exhausted', async () => {
+    const fail = new Map<string, (error: Error) => void>();
+    let clock = 0;
+    const sleepers: { until: number; wake: () => void }[] = [];
+    const calls: [string, number][] = [];
+    const done = runBatch({
+      inputs: ['a', 'b', 'c'],
+      concurrency: 2,
+      maxAttempts: 1,
+      now: () => clock,
+      sleep: delay =>
+        new Promise(resolve =>
+          sleepers.push({ until: clock + delay, wake: resolve })
+        ),
+      run: input => {
+        calls.push([input, clock]);
+        return input === 'c'
+          ? Promise.resolve(input)
+          : new Promise((_resolve, reject) => fail.set(input, reject));
+      },
+      onLine: () => {},
+    });
+
+    fail.get('a')?.(rateLimited(1));
+    await new Promise(resolve => setImmediate(resolve));
+    expect(sleepers.map(sleeper => sleeper.until)).toEqual([1_000]);
+    fail.get('b')?.(rateLimited(2));
+    await new Promise(resolve => setImmediate(resolve));
+    clock = 1_000;
+    sleepers[0]?.wake();
+    await new Promise(resolve => setImmediate(resolve));
+    expect(calls).toEqual([
+      ['a', 0],
+      ['b', 0],
+    ]);
+    expect(sleepers.map(sleeper => sleeper.until)).toEqual([1_000, 2_000]);
+    clock = 2_000;
+    sleepers[1]?.wake();
+    expect(await done).toEqual({ total: 3, succeeded: 1, failed: 2 });
+    expect(calls[2]).toEqual(['c', 2_000]);
+  });
+
+  it('cancels a Retry-After wait without dispatching more work', async () => {
+    const controller = new AbortController();
+    const calls: string[] = [];
+    const lines: BatchLine[] = [];
+    const result = runBatch({
+      inputs: ['a', 'b'],
+      concurrency: 1,
+      signal: controller.signal,
+      run: async input => {
+        calls.push(input);
+        throw rateLimited(60);
+      },
+      onLine: line => lines.push(line),
+    });
+    const aborted = expect(result).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    controller.abort();
+    await aborted;
+    expect(calls).toEqual(['a']);
+    expect(lines).toEqual([]);
+  });
+
   async function oneInput(
     run: (attempt: number) => Promise<unknown>,
     options: {
@@ -214,6 +282,9 @@ describe('runBatch', () => {
       MAX_BATCH_CONCURRENCY
     );
     expect((await peakConcurrency(inputs, 0)).peak).toBe(1);
+    expect((await peakConcurrency(inputs, Number.NaN)).peak).toBe(
+      DEFAULT_BATCH_CONCURRENCY
+    );
   });
 });
 
@@ -260,27 +331,88 @@ describe('batch helpers', () => {
   it('accepts plain lines and JSON objects with an input field', () => {
     expect(parseBatchLine('  ISRC1 ')).toBe('ISRC1');
     expect(parseBatchLine('{"input":"ISRC2"}')).toBe('ISRC2');
-    expect(parseBatchLine('{"query":"x"}')).toBe('{"query":"x"}');
-    expect(parseBatchLine('{not json')).toBe('{not json');
   });
 
-  it('reads stdin, a file, and enforces the input cap', async () => {
-    expect(
-      await readBatchInputs(undefined, Readable.from('a\n\n b \r\n'))
-    ).toEqual(['a', 'b']);
-    expect(
-      await readBatchInputs('-', Readable.from('{"input":"c"}\n'))
-    ).toEqual(['c']);
-    const dir = mkdtempSync(join(tmpdir(), 'jovie-batch-'));
+  it.each(['{not json', '{"query":"x"}', '{"input":1}', '{"input":" "}'])(
+    'rejects invalid object input %s',
+    line => expect(() => parseBatchLine(line, 7)).toThrow(/line 7/)
+  );
+
+  it('reads split UTF-8, BOM, CRLF, blanks and an unterminated last line', async () => {
+    const source = Buffer.from('\uFEFFone\r\n \t\r\n{"input":"😺"}\r\nlast');
+    const bytes = Array.from(source, byte => Buffer.from([byte]));
+    expect(await readBatchInputs(undefined, Readable.from(bytes))).toEqual([
+      'one',
+      '😺',
+      'last',
+    ]);
+  });
+
+  it('reads a regular file and rejects invalid bytes in a file', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'jovie-batch-'));
     const file = join(dir, 'inputs.txt');
-    writeFileSync(file, 'one\ntwo\n');
-    expect(await readBatchInputs(file, undefined)).toEqual(['one', 'two']);
-    const tooMany = `${'x\n'.repeat(MAX_BATCH_INPUTS + 1)}`;
-    await expect(readBatchInputs('-', Readable.from(tooMany))).rejects.toThrow(
-      /at most/
+    try {
+      await writeFile(file, 'one\ntwo\n');
+      expect(await readBatchInputs(file, undefined)).toEqual(['one', 'two']);
+      await writeFile(file, Buffer.from([0xe2, 0x82]));
+      await expect(readBatchInputs(file, undefined)).rejects.toThrow(/UTF-8/);
+      await expect(readBatchInputs(dir, undefined)).rejects.toThrow(
+        /Cannot read batch input file/
+      );
+      await expect(
+        readBatchInputs(join(dir, 'missing'), undefined)
+      ).rejects.toThrow(/Cannot read batch input file/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    { data: Buffer.from([0x80]), message: /line 1.*UTF-8/ },
+    { data: Buffer.from([0x61, 0x00]), message: /line 1.*binary/ },
+    { data: 'ok\n{"input":"\\u0000"}', message: /line 2.*binary/ },
+    { data: 'ok\n{"input":"truncated', message: /line 2.*JSON/ },
+  ])('rejects corrupted stdin: $message', async ({ data, message }) => {
+    await expect(readBatchInputs('-', Readable.from([data]))).rejects.toThrow(
+      message
+    );
+  });
+
+  it('enforces the input, raw-line and total-byte caps', async () => {
+    const inputs = 'x\n'.repeat(MAX_BATCH_INPUTS);
+    expect(await readBatchInputs('-', Readable.from(inputs))).toHaveLength(
+      MAX_BATCH_INPUTS
     );
     await expect(
-      readBatchInputs('/nonexistent/inputs.txt', undefined)
-    ).rejects.toThrow(/Cannot read batch input file/);
+      readBatchInputs('-', Readable.from(`${inputs}x`))
+    ).rejects.toThrow(/at most.*inputs/);
+    const line = 'é'.repeat(MAX_BATCH_LINE_BYTES / 2);
+    expect(await readBatchInputs('-', Readable.from(line))).toEqual([line]);
+    await expect(
+      readBatchInputs('-', Readable.from([line, 'x']))
+    ).rejects.toThrow(/line 1 exceeds/);
+    const whitespace = Buffer.alloc(MAX_BATCH_LINE_BYTES, 0x20);
+    const padded = Buffer.concat([whitespace.subarray(1), Buffer.from('\n')]);
+    const chunks = Array.from(
+      { length: MAX_BATCH_BYTES / padded.length },
+      () => padded
+    );
+    expect(await readBatchInputs('-', Readable.from(chunks))).toEqual([]);
+    await expect(
+      readBatchInputs('-', Readable.from([...chunks, 'x']))
+    ).rejects.toThrow(/at most.*bytes/);
+  });
+
+  it('cancels a blocked stdin read', async () => {
+    const controller = new AbortController();
+    const stdin = new PassThrough();
+    const aborted = expect(
+      readBatchInputs('-', stdin, controller.signal)
+    ).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    controller.abort();
+    await aborted;
+    expect(stdin.destroyed).toBe(true);
   });
 });

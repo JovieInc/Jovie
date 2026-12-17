@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "JoviePixel renders no markup; a failed beacon or mutation is fire-and-forget by design and shows nothing. The detector matched the @ts-expect-error comments.",
+    "offline": "Offline sends fail silently through sendBeacon or the tracking mutation and show nothing; the component always returns null. The detector matched mutate and submit."
+  }
+}

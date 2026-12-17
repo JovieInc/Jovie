@@ -1,0 +1,7 @@
+{
+  "id": "web.engineering-preview",
+  "platform": "web",
+  "owner": "engineering-preview",
+  "sources": ["apps/web/app/(marketing)/engineering/preview/"],
+  "viewports": ["desktop", "mobile"]
+}

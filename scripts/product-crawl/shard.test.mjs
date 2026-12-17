@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { buildManifest } from '../artist-launch-contract.mjs';
 import { productReady } from './ready-gate.mjs';
 import {
   inShard,
@@ -12,12 +12,7 @@ import {
 
 const routes = [
   ...new Set(
-    JSON.parse(
-      readFileSync(
-        'docs/product/generated/artist-launch-inventory.json',
-        'utf8'
-      )
-    )
+    buildManifest()
       .inventory.filter(i => i.kind === 'page')
       .map(i => i.route)
   ),

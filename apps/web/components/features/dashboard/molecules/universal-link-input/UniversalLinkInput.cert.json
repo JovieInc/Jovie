@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "Invalid pasted text simply stays in the field with the submit button disabled; there is no error surface or server round trip to render (the artist-search error state is covered in UniversalLinkInputArtistSearchMode stories).",
+    "permission-denied": "The input has no gated action. The microphone permission error is a transient panel that needs a real getUserMedia rejection, which Storybook cannot trigger; the panel itself is the permission-error story of UniversalLinkInputUrlMode and the rejection path is asserted in tests/components/dashboard/UniversalLinkInput.voice-recording.test.tsx."
+  }
+}

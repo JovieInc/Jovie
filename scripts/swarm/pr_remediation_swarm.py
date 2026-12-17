@@ -400,7 +400,6 @@ def take_claim(plan: dict, n: int) -> None:
 
 # Deterministic regenerations: the command comes from this table, never from a log.
 REGEN = (
-    ("workflow-topology", re.compile(r"generated workflow DAG is stale|ci:topology:write"), "pnpm ci:topology:write"),
     ("repository-docs", re.compile(r"repository_docs\.py --write"), "python3 scripts/repository_docs.py --write"),
 )
 # Classes a model cannot fix by editing files in the checkout.

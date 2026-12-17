@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The panel takes no props and always maps the four fixed RELATIONSHIP_DATA rows; the list can never be empty.",
+    "long-content": "The panel takes no props and renders only the fixed RELATIONSHIP_DATA names, actions and times; there is no caller copy that could run long."
+  }
+}

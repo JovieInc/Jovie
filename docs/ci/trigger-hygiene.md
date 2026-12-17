@@ -10,7 +10,9 @@ constraint; spawn noise is the cheapest capacity to buy back.
 
 1. **Filter at the `on:` level whenever GitHub allows it** — event `types`,
    `branches`, `paths`, `paths-ignore`. A non-matching event then never creates
-   a run at all. Do NOT add `paths` filters to workflows that produce required
+   a run at all. New `workflow_run` listeners must include a `branches` or `branches-ignore` filter;
+   `scripts/workflow-run-cascade-guard.mjs` enforces this on workflow diffs
+   (JOV-17168). Do NOT add `paths` filters to workflows that produce required
    status checks (path-skipped required checks stay pending and wedge the
    merge queue) — use the path-changes job pattern inside CI instead.
 
@@ -22,7 +24,9 @@ constraint; spawn noise is the cheapest capacity to buy back.
    did for every non-`agent-ready` label event).
 
 3. **Fleet-wide scanners use the earliest event that changes their decision.**
-   Merge-queue drain and PR conflict handling can reconcile from CI events.
+   Main Red Eject reads merge-group CI results on the existing Gem clock and
+   reacts directly to Main Health on `main`. Queue admission and PR conflict
+   handling reconcile from source events.
    Auto-Ready has two wakes: writer-proof recovery stays manual, and
    green-source undraft listens to successful `workflow_run` / `check_suite`
    for required source checks (not `synchronize`, not cron).

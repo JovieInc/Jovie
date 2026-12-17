@@ -10,8 +10,12 @@ const mockExecute = vi.hoisted(() => vi.fn());
 const mockAtomic = vi.hoisted(() => vi.fn());
 const mockAcquisitionIpLimit = vi.hoisted(() => vi.fn());
 const mockAcquisitionGlobalLimit = vi.hoisted(() => vi.fn());
+const mockClaimTrafficWrite = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: mockGetCachedAuth }));
 vi.mock('@/lib/db', () => ({ db: { execute: mockExecute } }));
+vi.mock('@/lib/traffic/write-dedupe', () => ({
+  claimTrafficWrite: mockClaimTrafficWrite,
+}));
 vi.mock('@/lib/db/legacy-transaction', () => ({
   runAtomicDbOperation: (fn: (tx: unknown) => unknown, options: unknown) => {
     mockAtomic(options);
@@ -78,6 +82,7 @@ describe('POST /api/acquisition', () => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
     resetRateLimitMocks();
+    mockClaimTrafficWrite.mockReset().mockResolvedValue('claimed');
     mockExecute.mockResolvedValue({ rows: [{ id: 'journey' }] });
   });
 
@@ -200,6 +205,54 @@ describe('POST /api/acquisition', () => {
     expect(sqlText).toContain('WHERE id = ');
     expect(sqlText).not.toContain('better_auth_user_id =');
     expect(sqlText).toContain('0f8b2c1e-5d3a-4f6b-9a7c-1e2d3c4b5a69');
+  });
+
+  it('collapses a repeated capture of the same journey and path into one write', async () => {
+    mockClaimTrafficWrite.mockResolvedValue('duplicate');
+    mockGetCachedAuth.mockResolvedValue({ userId: null });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      recorded: true,
+      linked: false,
+      acquisitionId: '7f5bb735-8e88-4d78-ae32-5228cc12a8bb',
+    });
+    expect(mockClaimTrafficWrite).toHaveBeenCalledWith([
+      'acquisition',
+      '7f5bb735-8e88-4d78-ae32-5228cc12a8bb',
+      '',
+      'anonymous',
+    ]);
+    expect(mockExecute).not.toHaveBeenCalled();
+  });
+
+  it('keys the dedupe on the user so the sign-in link is never swallowed', async () => {
+    mockGetCachedAuth.mockResolvedValue({
+      userId: '0f8b2c1e-5d3a-4f6b-9a7c-1e2d3c4b5a69',
+    });
+
+    await POST(request());
+
+    expect(mockClaimTrafficWrite).toHaveBeenCalledWith([
+      'acquisition',
+      '7f5bb735-8e88-4d78-ae32-5228cc12a8bb',
+      '',
+      '0f8b2c1e-5d3a-4f6b-9a7c-1e2d3c4b5a69',
+    ]);
+    expect(mockExecute).toHaveBeenCalled();
+  });
+
+  it('keeps writing when the dedupe store is unavailable', async () => {
+    mockClaimTrafficWrite.mockResolvedValue('unavailable');
+    mockGetCachedAuth.mockResolvedValue({ userId: null });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ recorded: true });
+    expect(mockExecute).toHaveBeenCalledTimes(1);
   });
 
   it('uses a constant actor id, never the request-supplied journey id', async () => {

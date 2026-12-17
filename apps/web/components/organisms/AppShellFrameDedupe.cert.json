@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "AppShellFrameDedupe renders null. It only strips the frame attribute, duplicate test ids and retained text from hidden shell copies, so it has no text or box of its own that can overflow; the detector matched the textContent walk.",
+    "rtl-overflow": "AppShellFrameDedupe renders null and lays nothing out, so text direction never reaches it; the dedupe pass is direction-agnostic DOM bookkeeping on the frames it finds."
+  }
+}

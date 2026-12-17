@@ -21,6 +21,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { collectCatalogVisibleSkills } from '../skill-catalog.mjs';
 import { parseFrontmatter } from '../skill-lint.mjs';
+import { coveredSkills, releaseCases } from './coverage.mjs';
 
 export const CASES_DIR = 'scripts/skill-evals/cases';
 export const CASE_SCHEMA = 'jovie-skill-eval/v1';
@@ -157,9 +158,11 @@ export function runRouting({ catalog, cases, k = TOP_K }) {
 
 function main(argv) {
   const root = process.cwd();
+  const cases = loadCases({ root });
+  coveredSkills(collectCatalogVisibleSkills({ root }), cases, releaseCases());
   const { results, misses } = runRouting({
     catalog: loadCatalog({ root }),
-    cases: loadCases({ root }),
+    cases,
   });
   const method = 'TF-IDF description tripwire';
   if (argv.includes('--json')) {

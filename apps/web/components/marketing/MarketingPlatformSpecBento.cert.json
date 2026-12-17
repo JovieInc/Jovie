@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The bento maps the fixed PLATFORM_SPEC_TILES constant and takes no data prop (only testId), so its tile list cannot be empty.",
+    "long-content": "Every string comes from the fixed PLATFORM_SPEC_BENTO_COPY and PLATFORM_SPEC_TILES constants; the only prop is testId, so no caller can lengthen the copy."
+  }
+}
