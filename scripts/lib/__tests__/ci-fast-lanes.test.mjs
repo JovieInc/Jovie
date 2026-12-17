@@ -2354,7 +2354,9 @@ describe('source-read guard selection', () => {
       id => id !== 'art-direction' || guards.includes(id)
     );
     expect(picked).toEqual([
-      ...(path.startsWith('apps/web/') ? ['launch-core-flag-ratchet'] : []),
+      ...(path.startsWith('apps/web/')
+        ? ['launch-core-flag-ratchet', 'release-flags']
+        : []),
       ...guards,
       ...apiGuard(path),
       ...domainGuard(path),

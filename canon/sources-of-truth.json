@@ -147,6 +147,16 @@
       ]
     },
     {
+      "id": "release-flag-lifecycle",
+      "title": "Release-flag lifecycle (kind, owner, hold class, expiry)",
+      "owner": {
+        "kind": "file",
+        "ref": "canon/release-flags.json",
+        "note": "One entry per flag in code. Release flags carry owner, hold class and expiry; legacy only shrinks. Checked by scripts/release-flags-check.mjs."
+      },
+      "derived": ["scripts/company-guards/launch-core-flag-check.mjs"]
+    },
+    {
       "id": "rate-limits",
       "title": "Rate limits and API budgets",
       "owner": {
