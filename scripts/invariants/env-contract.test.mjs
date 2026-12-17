@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -321,4 +328,34 @@ test('launch run: a base with no contract blocks nothing and lists gaps as exist
   // An unreadable base revision is not a launch: the gap still blocks.
   const unknown = await storeRun({ base: null, head, envs, baseExists: false });
   assert.equal(unknown.code, 1);
+});
+
+test('--write deletes the pending baseline once every key is declared', async () => {
+  const { run } = await import('./env-contract.mjs');
+  const root = mkdtempSync(path.join(tmpdir(), 'env-contract-write-'));
+  const write = (file, text) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  };
+  write('apps/web/package.json', JSON.stringify({ dependencies: {} }));
+  write('apps/web/lib/a.ts', 'export const a = process.env.DECLARED_KEY;\n');
+  write(
+    'scripts/env-contract/contract.json',
+    JSON.stringify(contractWith({ DECLARED_KEY: { required: ['production'] } }))
+  );
+  write(
+    'scripts/env-contract/pending-review.baseline.gen.json',
+    JSON.stringify({ keys: ['DECLARED_KEY'] })
+  );
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  execFileSync('git', ['add', '-A'], { cwd: root });
+  const quiet = { log: () => {}, error: () => {} };
+  assert.equal(run({ root, argv: ['--write'], ...quiet }), 0);
+  assert.equal(
+    existsSync(
+      path.join(root, 'scripts/env-contract/pending-review.baseline.gen.json')
+    ),
+    false
+  );
+  assert.equal(run({ root, argv: [], ...quiet }), 0);
 });
