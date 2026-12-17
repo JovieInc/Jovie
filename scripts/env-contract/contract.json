@@ -473,8 +473,236 @@
       "required": [],
       "optional": "Instantly webhook answers 503 'not configured' when unset (fail closed); outbound is default-off."
     },
+    "INVESTOR_CONTENT_DIR": {
+      "required": [],
+      "optional": "Local-only private content path; ignored in production, falls back to JOVIE_PRIVATE_DIR."
+    },
+    "IOS_TESTFLIGHT_PUBLIC_LINK": {
+      "required": [],
+      "optional": "The iOS access endpoint returns no install URL when unset."
+    },
+    "JOVIE_ALLOW_PRODUCTION_UPSTASH": {
+      "required": [],
+      "optional": "Safety override for non-production runtimes; production Redis is blocked outside production when unset."
+    },
+    "JOVIE_BOT_APP_ID": {
+      "required": [],
+      "optional": "HUD GitHub auth falls back to HUD_GITHUB_TOKEN when the bot app is not configured."
+    },
+    "JOVIE_BOT_INSTALLATION_ID": {
+      "required": [],
+      "optional": "HUD GitHub auth falls back to HUD_GITHUB_TOKEN when the bot app is not configured."
+    },
+    "JOVIE_BOT_PRIVATE_KEY": {
+      "required": [],
+      "optional": "HUD GitHub auth falls back to HUD_GITHUB_TOKEN when the bot app is not configured."
+    },
+    "JOVIE_BUILD_DEPLOYED_AT": {
+      "required": [],
+      "optional": "Build-info stamp; the deployed-at field is omitted when unset."
+    },
+    "JOVIE_DEV_MEMORY_MONITOR": {
+      "required": [],
+      "optional": "Declared in the env schema for local dev tooling; not read by deployed runtime code."
+    },
+    "JOVIE_ENABLE_AGNOST": {
+      "required": [],
+      "optional": "Local-dev switch only; production exports Agnost traces regardless."
+    },
+    "JOVIE_ENABLE_LANGFUSE": {
+      "required": [],
+      "optional": "Local-dev switch to export Langfuse traces (lib/observability/langfuse.ts); deployed runtimes ignore it."
+    },
+    "JOVIE_ENABLE_LOCAL_SENTRY": {
+      "required": [],
+      "optional": "Local-dev switch only; deployed runtimes load Sentry regardless."
+    },
+    "JOVIE_FACEBOOK_ACCESS_TOKEN": {
+      "required": [],
+      "optional": "Jovie's own Meta conversions forwarding is skipped when unset; creator pixels are unaffected."
+    },
+    "JOVIE_FACEBOOK_PIXEL_ID": {
+      "required": [],
+      "optional": "Jovie's own Meta pixel is omitted when unset; creator pixels are unaffected."
+    },
+    "JOVIE_FLEET_ENABLED": {
+      "required": [],
+      "optional": "Internal fleet canary stays disabled when unset."
+    },
+    "JOVIE_FLEET_LINEAR_TEAM_ID": {
+      "required": [],
+      "optional": "Fleet runtime runs without Linear when unset; the fleet is default-off."
+    },
+    "JOVIE_GOOGLE_API_SECRET": {
+      "required": [],
+      "optional": "Jovie's own GA4 server forwarding is skipped when unset."
+    },
+    "JOVIE_GOOGLE_MEASUREMENT_ID": {
+      "required": [],
+      "optional": "Jovie's own GA4 server forwarding is skipped when unset."
+    },
+    "JOVIE_IOS_APNS_KEY_ID": {
+      "required": [],
+      "optional": "iOS push is skipped (getApnsConfig returns null) when unset; email and in-app notifications still work."
+    },
+    "JOVIE_IOS_APNS_PRIVATE_KEY": {
+      "required": [],
+      "optional": "iOS push is skipped (getApnsConfig returns null) when unset; email and in-app notifications still work."
+    },
+    "JOVIE_IOS_APNS_TEAM_ID": {
+      "required": [],
+      "optional": "iOS push is skipped (getApnsConfig returns null) when unset; email and in-app notifications still work."
+    },
+    "JOVIE_IOS_APNS_TOPIC": {
+      "required": [],
+      "optional": "Defaults to ie.jov.Jovie."
+    },
+    "JOVIE_IOS_REAL_BROWSER_AUTH_TOKEN": {
+      "required": [],
+      "optional": "Dev/E2E rate-limit bypass, refused in production; off when unset."
+    },
+    "JOVIE_ONLINE_SCORER_SAMPLE_RATE": {
+      "required": [],
+      "optional": "Tuning override; the built-in default sample rate applies when unset."
+    },
+    "JOVIE_PRIVATE_DIR": {
+      "required": [],
+      "optional": "Local-only private content path; ignored in production."
+    },
+    "JOVIE_PROMPTFOO_EXPECT_MODEL_KEYS_DISABLED": {
+      "required": [],
+      "optional": "Read only by promptfoo eval shell scripts; never by the deployed app."
+    },
+    "JOVIE_SPOTIFY_ACCESS_TOKEN": {
+      "required": [],
+      "optional": "Manual override; the Jovie Spotify account token is refreshed from the stored connection when unset."
+    },
+    "JOVIE_SYSTEM_CLERK_USER_ID": {
+      "required": [],
+      "optional": "Fallback system user; the platform-connections settings row is used first, and Jovie-account Spotify features are skipped when both are missing."
+    },
+    "JOVIE_TIKTOK_ACCESS_TOKEN": {
+      "required": [],
+      "optional": "Jovie's own TikTok events forwarding is skipped when unset."
+    },
+    "JOVIE_TIKTOK_PIXEL_ID": {
+      "required": [],
+      "optional": "Jovie's own TikTok events forwarding is skipped when unset."
+    },
+    "LANGFUSE_BASE_URL": {
+      "required": [],
+      "optional": "Defaults to https://cloud.langfuse.com."
+    },
+    "LANGFUSE_PUBLIC_KEY": {
+      "required": [],
+      "optional": "Langfuse online scoring is skipped when unset (lib/eval/scorers/online.ts)."
+    },
+    "LANGFUSE_SECRET_KEY": {
+      "required": [],
+      "optional": "Langfuse online scoring is skipped when unset (lib/eval/scorers/online.ts)."
+    },
+    "LEAD_ATTRIBUTION_SECRET": {
+      "required": [],
+      "optional": "Falls back to URL_ENCRYPTION_KEY for lead attribution signing (lib/leads/funnel-events.ts)."
+    },
+    "LINEAR_API_KEY": {
+      "required": [],
+      "optional": "HUD, design-lab and fleet Linear reads throw or return not configured when unset; internal tooling only."
+    },
+    "LINEAR_WEBHOOK_SECRET": {
+      "required": [],
+      "optional": "Linear webhook logs a warning and skips when unset; internal automation only."
+    },
+    "MERCURY_ACCOUNT_ID": {
+      "required": [],
+      "optional": "Declared in the env schema; not read by deployed runtime code."
+    },
+    "MERCURY_API_BASE_URL": {
+      "required": [],
+      "optional": "Defaults to https://api.mercury.com/api/v1."
+    },
+    "MERCURY_API_KEY": {
+      "required": [],
+      "optional": "Admin Mercury banking metrics return null (tile hidden) when neither MERCURY_API_TOKEN nor this is set."
+    },
+    "MERCURY_API_TOKEN": {
+      "required": [],
+      "optional": "Falls back to MERCURY_API_KEY; admin Mercury metrics are hidden when both are unset."
+    },
+    "MERCURY_CHECKING_ACCOUNT_ID": {
+      "required": [],
+      "optional": "Declared in the env schema; not read by deployed runtime code."
+    },
+    "METADATA_HASH_KEY": {
+      "required": [],
+      "optional": "Tip intents fall back to an unkeyed hash of the handle for Stripe metadata when unset (app/api/create-tip-intent/route.ts)."
+    },
+    "MUSICFETCH_API_TOKEN": {
+      "required": [],
+      "optional": "MusicFetch enrichment and release resolution report not configured and are skipped when unset."
+    },
+    "MUSICFETCH_DAILY_HARD_LIMIT": {
+      "required": [],
+      "optional": "Budget override; DEFAULT_DAILY_HARD_LIMIT applies when unset."
+    },
+    "MUSICFETCH_MONTHLY_HARD_LIMIT": {
+      "required": [],
+      "optional": "Budget override; DEFAULT_MONTHLY_HARD_LIMIT applies when unset."
+    },
+    "NATIVE_SMS_ENABLED": {
+      "required": [],
+      "optional": "Default-off flag; SMS intents answer disabled and the CTA is hidden when unset. STOP/HELP still process."
+    },
+    "NEXT_DISABLE_TOOLBAR": {
+      "required": [],
+      "optional": "Demo-recording switch to hide dev chrome; off when unset."
+    },
+    "NEXT_ENABLE_TOOLBAR": {
+      "required": [],
+      "optional": "Vercel Toolbar is enabled on preview regardless; this only opts other environments in."
+    },
+    "NEXT_IGNORE_TYPECHECK": {
+      "required": [],
+      "optional": "CI build switch; Next.js typechecks during build when unset."
+    },
+    "NEXT_PUBLIC_ADMIN_EMAIL_DOMAIN": {
+      "required": [],
+      "optional": "Defaults to jov.ie (lib/env-public.ts)."
+    },
+    "NEXT_PUBLIC_APP_HOSTNAME": {
+      "required": [],
+      "optional": "Defaults to jov.ie (lib/env-public.ts)."
+    },
     "NEXT_PUBLIC_APP_URL": { "required": ["preview"] },
+    "NEXT_PUBLIC_APP_VERSION": {
+      "required": [],
+      "optional": "Build info falls back to version.json; the menu shows 0.0.0 when both are missing."
+    },
+    "NEXT_PUBLIC_AUTH_MOCK": {
+      "required": [],
+      "optional": "Local/E2E auth mock switch; off when unset."
+    },
+    "NEXT_PUBLIC_AUTH_PROXY_DISABLED": {
+      "required": [],
+      "optional": "Local/E2E switch; the auth proxy stays on when unset."
+    },
     "NEXT_PUBLIC_BETTER_AUTH_URL": { "required": ["production", "preview"] },
+    "NEXT_PUBLIC_BING_SITE_VERIFICATION": {
+      "required": [],
+      "optional": "The Bing verification meta tag is omitted when unset."
+    },
+    "NEXT_PUBLIC_BUILD_SHA": {
+      "required": [],
+      "optional": "Version and Sentry release fall back to VERCEL_GIT_COMMIT_SHA when unset."
+    },
+    "NEXT_PUBLIC_CI": {
+      "required": [],
+      "optional": "CI-only switch that disables client tracking and Sentry; off when unset."
+    },
+    "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": {
+      "required": [],
+      "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
+    },
     "NEXT_PUBLIC_DEMO_RECORDING": {
       "required": [],
       "optional": "Demo-recording mode flag; off when unset."
@@ -708,9 +936,221 @@
       "required": [],
       "optional": "Optional Spotify redirect override; validated as optional in lib/spotify/env.ts."
     },
+    "STATSIG_SERVER_SECRET": {
+      "required": [],
+      "optional": "Feature flags use their code defaults when unset (lib/flags/statsig.ts)."
+    },
+    "STRIPE_CANARY_WEBHOOK_SECRET": {
+      "required": [],
+      "optional": "Staging-only second signer for the Stripe canary; ignored on production, and the primary secret still verifies."
+    },
+    "STRIPE_PRICE_FOUNDING_MONTHLY": {
+      "required": [],
+      "optional": "Retired founding tier; webhook mapping falls back to the hardcoded LEGACY_STRIPE_PRICE_IDS when unset (lib/stripe/legacy-prices.ts)."
+    },
+    "STRIPE_PRICE_GROWTH_MONTHLY": {
+      "required": [],
+      "optional": "Legacy price mapping only (lib/stripe/config.ts buildLegacyPriceMappings); checkout uses STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY, and the retired price just goes unmapped when unset."
+    },
+    "STRIPE_PRICE_GROWTH_YEARLY": {
+      "required": [],
+      "optional": "Legacy price mapping only (lib/stripe/config.ts buildLegacyPriceMappings); checkout uses STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY, and the retired price just goes unmapped when unset."
+    },
+    "STRIPE_PRICE_MAX_MONTHLY": {
+      "required": [],
+      "optional": "Legacy price mapping only (lib/stripe/config.ts buildLegacyPriceMappings); checkout uses STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY, and the retired price just goes unmapped when unset. Max is contact-sales."
+    },
+    "STRIPE_PRICE_MAX_YEARLY": {
+      "required": [],
+      "optional": "Legacy price mapping only (lib/stripe/config.ts buildLegacyPriceMappings); checkout uses STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY, and the retired price just goes unmapped when unset. Max is contact-sales."
+    },
+    "STRIPE_PRICE_PRO_ANNUAL": {
+      "required": [],
+      "optional": "Legacy price mapping only (lib/stripe/config.ts buildLegacyPriceMappings); checkout uses STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY, and the retired price just goes unmapped when unset."
+    },
+    "STRIPE_PRICE_PRO_MONTHLY": {
+      "required": [],
+      "optional": "Legacy price mapping only (lib/stripe/config.ts buildLegacyPriceMappings); checkout uses STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY, and the retired price just goes unmapped when unset."
+    },
+    "STRIPE_PRICE_PRO_YEARLY": {
+      "required": [],
+      "optional": "Legacy price mapping only (lib/stripe/config.ts buildLegacyPriceMappings); checkout uses STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY, and the retired price just goes unmapped when unset."
+    },
+    "STRIPE_PRICE_YOUTUBE_THUMBNAILS_FOUNDER_MONTHLY": {
+      "required": [],
+      "optional": "Product-specific founder offer; the YouTube thumbnails billing page hides the offer when unset (lib/stripe/config.ts)."
+    },
     "STRIPE_SECRET_KEY": { "required": ["production", "preview"] },
     "STRIPE_WEBHOOK_SECRET": { "required": ["production", "preview"] },
-    "TURNSTILE_SECRET_KEY": { "required": ["production", "preview"] }
+    "STRIPE_WEBHOOK_SECRET_MERCH": {
+      "required": [],
+      "optional": "Merch Stripe webhook answers 'not configured' (fail closed) when unset; merch checkout is not on the core subscription path."
+    },
+    "STRYKER_CONCURRENCY": {
+      "required": [],
+      "optional": "Mutation-testing config only (stryker.*.config.mjs); defaults to 4 in CI, 2 locally."
+    },
+    "STRYKER_REPORT_FILE": {
+      "required": [],
+      "optional": "Mutation-testing config only (stryker.*.config.mjs); defaults to reports/mutation/*.json."
+    },
+    "STRYKER_TEMP_DIR": {
+      "required": [],
+      "optional": "Mutation-testing config only (stryker.*.config.mjs); defaults to .stryker-tmp."
+    },
+    "STRYKER_TEST_FILES": {
+      "required": [],
+      "optional": "Mutation-testing config only (stryker.*.config.mjs), set by the mutation CLI; never read by the deployed app."
+    },
+    "SUMMER_BOTTLENECK_PRODUCER_SIGNING_KEY_ID": {
+      "required": [],
+      "optional": "Internal Summer bottleneck route logs 'signing key unavailable' and refuses when unset."
+    },
+    "SUMMER_BOTTLENECK_PRODUCER_SIGNING_PRIVATE_KEY": {
+      "required": [],
+      "optional": "Internal Summer bottleneck route logs 'signing key unavailable' and refuses when unset."
+    },
+    "SUMMER_CUSTOMER_VOICE_SIGNATURE_SECRET": {
+      "required": [],
+      "optional": "Customer-voice events go unsigned until the shared key is configured (lib/customer-voice/signature.ts)."
+    },
+    "SYNTHETIC_PASSAGE_TOKENS_DISABLED": {
+      "required": [],
+      "optional": "Kill switch; canary passage tokens stay enabled when unset."
+    },
+    "SYNTHETIC_PLAYWRIGHT_JSON_OUTPUT_FILE": {
+      "required": [],
+      "optional": "Read only by the Playwright synthetic config; defaults to test-results/results.json."
+    },
+    "TELEGRAM_BOT_TOKEN": {
+      "required": [],
+      "optional": "Declared in the env schema; not read by deployed runtime code."
+    },
+    "TELEGRAM_WEBHOOK_SECRET": {
+      "required": [],
+      "optional": "Declared in the env schema; not read by deployed runtime code."
+    },
+    "TEST_CLERK_USER_ID": {
+      "required": [],
+      "optional": "Test-auth fixture fallback; DEFAULT_TEST_CREATOR_USER_ID applies when unset."
+    },
+    "TEST_WORKER_INDEX": {
+      "required": [],
+      "optional": "Set by the Playwright runner for DB pool diagnostics; null when unset."
+    },
+    "TIP_PLATFORM_FEE_PERCENT": {
+      "required": [],
+      "optional": "Fee override; the built-in default platform fee applies when unset."
+    },
+    "TRACK_DAILY_SNAPSHOT_USERNAMES": {
+      "required": [],
+      "optional": "No usernames are snapshotted when unset."
+    },
+    "TRACK_DAILY_SNAPSHOTS": {
+      "required": [],
+      "optional": "Default-off flag; the track daily snapshot job is a no-op when unset."
+    },
+    "TRACKING_RATE_LIMIT_CLICKS_PER_HOUR": {
+      "required": [],
+      "optional": "Rate-limit override; defaults to 10000."
+    },
+    "TRACKING_RATE_LIMIT_VISITS_PER_HOUR": {
+      "required": [],
+      "optional": "Rate-limit override; defaults to 50000."
+    },
+    "TRACKING_TOKEN_SECRET": {
+      "required": [],
+      "optional": "Audience click/visit token validation is skipped when unset; OAuth and pre-save state fall back to CRON_SECRET."
+    },
+    "TURNSTILE_SECRET_KEY": { "required": ["production", "preview"] },
+    "TWILIO_ACCOUNT_SID": {
+      "required": [],
+      "optional": "Outbound SMS and phone verification report not configured when unset; SMS is default-off."
+    },
+    "TWILIO_API_KEY_SECRET": {
+      "required": [],
+      "optional": "Phone verification falls back to TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN when unset."
+    },
+    "TWILIO_API_KEY_SID": {
+      "required": [],
+      "optional": "Phone verification falls back to TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN when unset."
+    },
+    "TWILIO_AUTH_TOKEN": {
+      "required": [],
+      "optional": "Outbound SMS and phone verification report not configured when unset; SMS is default-off."
+    },
+    "TWILIO_AUTH_TOKEN_SECONDARY": {
+      "required": [],
+      "optional": "Rotation-only second signer for the SMS webhook; the primary token verifies when unset."
+    },
+    "TWILIO_AUTH_TOKEN_SECONDARY_EXPIRES_AT": {
+      "required": [],
+      "optional": "Rotation-only expiry for the secondary SMS signer; unused when no secondary token is set."
+    },
+    "TWILIO_FROM_NUMBER": {
+      "required": [],
+      "optional": "Falls back to TWILIO_MESSAGING_SERVICE_SID; outbound SMS reports not configured when both are unset."
+    },
+    "TWILIO_MESSAGING_SERVICE_SID": {
+      "required": [],
+      "optional": "Falls back to TWILIO_FROM_NUMBER; outbound SMS reports not configured when both are unset."
+    },
+    "TWILIO_VERIFY_SERVICE_SID": {
+      "required": [],
+      "optional": "Phone verification throws 'not configured' when unset; SMS is default-off."
+    },
+    "UNSPLASH_ACCESS_KEY": {
+      "required": [],
+      "optional": "Playlist cover generation skips the Unsplash photo and logs when unset."
+    },
+    "VERCEL_API_TOKEN": {
+      "required": [],
+      "optional": "The admin deploy status route answers not configured when unset."
+    },
+    "VERCEL_DEPLOYMENT_TIME": {
+      "required": [],
+      "optional": "Build info falls back to the generated BUILD_DEPLOYED_AT_MS stamp."
+    },
+    "VERCEL_PRODUCTION_DEPLOY_HOOK": {
+      "required": [],
+      "optional": "The admin promote route answers 'Deploy hook not configured' when unset."
+    },
+    "VERCEL_PROJECT_ID": {
+      "required": [],
+      "optional": "The admin deploy status route answers not configured, and synthetic cohort readiness flags a binding mismatch, when unset."
+    },
+    "VERCEL_TEAM_ID": {
+      "required": [],
+      "optional": "The admin deploy status route answers not configured when unset."
+    },
+    "VISIBILITY_AUDIT_PAYMENT_LINK_URL": {
+      "required": [],
+      "optional": "The visibility-audit offer stays hidden when unset."
+    },
+    "VITEST_POOL_ID": {
+      "required": [],
+      "optional": "Set by Vitest for DB pool diagnostics; null when unset."
+    },
+    "WORKERS_AI_BASE_URL": {
+      "required": [],
+      "optional": "Defaults to WORKERS_AI_RELAY_BASE_URL (lib/ai/workers-ai.ts)."
+    },
+    "WORKERS_AI_TOKEN": {
+      "required": [],
+      "optional": "Cloudflare Workers AI is off when unset; models go through the AI Gateway."
+    },
+    "XAI_API_KEY": {
+      "required": [],
+      "optional": "Declared in the env schema for scripts; album art authenticates through the AI Gateway instead."
+    },
+    "YOUTUBE_DATA_API_KEY": {
+      "required": [],
+      "optional": "YouTube snapshot sources skip and packaging intelligence returns no video context when unset."
+    },
+    "YOUTUBE_OAUTH_REDIRECT_URI_BASE": {
+      "required": [],
+      "optional": "Falls back to the request origin plus /api/connectors/youtube."
+    }
   },
   "platform": [
     "CI",
