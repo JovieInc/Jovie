@@ -16,7 +16,11 @@ vi.mock('@/lib/server-analytics', () => ({
   trackServerEvent: mockTrackServerEvent,
 }));
 
-import { logEntitlementDenial } from '@/lib/entitlements/demand-signal';
+import {
+  logDeniedVerdict,
+  logEntitlementDenial,
+} from '@/lib/entitlements/demand-signal';
+import { decideEntitlement } from '@/lib/entitlements/verdict';
 
 describe('logEntitlementDenial', () => {
   beforeEach(() => {
@@ -50,6 +54,37 @@ describe('logEntitlementDenial', () => {
         source: 'chat-tool-locked-stub',
       }),
       undefined
+    );
+  });
+
+  it('sends a denied verdict through the same stream with plan and usage (JOV-17481)', async () => {
+    const verdict = decideEntitlement(
+      { plan: 'free', billingVerification: 'verified', contactsLimit: 100 },
+      'contactsLimit',
+      { used: 100 }
+    );
+    if (verdict.allowed) throw new Error('expected a denial');
+
+    await logDeniedVerdict(verdict, {
+      surface: 'web',
+      source: 'server-action',
+      userId: 'user-1',
+      plan: 'free',
+    });
+
+    expect(mockTrackServerEvent).toHaveBeenCalledWith(
+      'entitlement_denial',
+      expect.objectContaining({
+        gate: 'contactsLimit',
+        surface: 'web',
+        source: 'server-action',
+        code: 'QUOTA_EXHAUSTED',
+        planRequired: 'pro',
+        currentPlan: 'free',
+        used: 100,
+        limit: 100,
+      }),
+      'user-1'
     );
   });
 });
