@@ -315,6 +315,28 @@ export function underPrefix(path, prefix) {
 }
 
 /**
+ * A local action, the scripts it runs and the local actions it uses.
+ * @param {string} root
+ * @param {Set<string>} roots
+ * @param {string} action
+ */
+function addAction(root, roots, action) {
+  if (roots.has(action)) return;
+  roots.add(action);
+  for (const name of ['action.yml', 'action.yaml']) {
+    const file = join(root, action, name);
+    if (!existsSync(file)) continue;
+    const text = readFileSync(file, 'utf8');
+    for (const script of executedScriptPaths(text)) {
+      roots.add(normalizeSparse(script));
+    }
+    for (const match of text.matchAll(LOCAL_USES)) {
+      addAction(root, roots, normalizeSparse(match[1] ?? ''));
+    }
+  }
+}
+
+/**
  * Executed scripts and local actions a job takes from one checkout.
  * @param {string} root
  * @param {string} workflow
@@ -346,15 +368,7 @@ function checkoutRoots(root, workflow, jobName, keyLine) {
     for (const match of step.text.matchAll(LOCAL_USES)) {
       const used = normalizeSparse(match[1] ?? '');
       if (!mine(used)) continue;
-      const action = strip(used);
-      roots.add(action);
-      for (const name of ['action.yml', 'action.yaml']) {
-        const file = join(root, action, name);
-        if (!existsSync(file)) continue;
-        for (const script of executedScriptPaths(readFileSync(file, 'utf8'))) {
-          roots.add(normalizeSparse(script));
-        }
-      }
+      addAction(root, roots, strip(used));
     }
     const run = runBody(step.text);
     for (const executed of [
