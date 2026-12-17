@@ -241,3 +241,35 @@ export function summarizeMerchPicks(
     byGarmentColor: withRates(byGarmentColor),
   };
 }
+
+export interface MerchFeedbackOptionDbRow
+  extends Omit<MerchFeedbackOptionRow, 'previewUrl'> {
+  readonly generationBatchId: string;
+  readonly mockupUrls: readonly string[];
+}
+
+/** Attach each generation's options, with the first mockup as its preview. */
+export function groupMerchFeedbackRows(
+  batches: readonly Omit<MerchFeedbackBatchRow, 'options'>[],
+  options: readonly MerchFeedbackOptionDbRow[]
+): MerchFeedbackBatchRow[] {
+  return batches.map(batch => ({
+    ...batch,
+    options: options
+      .filter(option => option.generationBatchId === batch.id)
+      .map(({ generationBatchId: _batch, mockupUrls, ...option }) => ({
+        ...option,
+        previewUrl: mockupUrls[0] ?? null,
+      })),
+  }));
+}
+
+/** The miner's output file: when, how far back, pick rates, then the cases. */
+export function formatMerchFeedbackReport(
+  cases: readonly MerchFeedbackCase[],
+  days: number,
+  now: Date
+): string {
+  const summary = summarizeMerchPicks(cases);
+  return `${JSON.stringify({ generatedAt: now.toISOString(), days, summary, cases }, null, 2)}\n`;
+}

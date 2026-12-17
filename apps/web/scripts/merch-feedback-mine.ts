@@ -28,7 +28,8 @@ import {
 } from '@/lib/db/schema/merch';
 import {
   buildMerchFeedbackCases,
-  type MerchFeedbackBatchRow,
+  formatMerchFeedbackReport,
+  groupMerchFeedbackRows,
   summarizeMerchPicks,
 } from '@/lib/merch/feedback-cases';
 
@@ -102,28 +103,13 @@ async function main(): Promise<void> {
         )
     : [];
 
-  const rows: MerchFeedbackBatchRow[] = batches.map(batch => ({
-    ...batch,
-    options: options
-      .filter(option => option.generationBatchId === batch.id)
-      .map(option => ({
-        id: option.id,
-        optionNumber: option.optionNumber,
-        designLane: option.designLane,
-        designName: option.designName,
-        colorway: option.colorway,
-        learning: option.learning,
-        previewUrl: option.mockupUrls[0] ?? null,
-      })),
-  }));
-
-  const cases = buildMerchFeedbackCases(rows, messages);
+  const cases = buildMerchFeedbackCases(
+    groupMerchFeedbackRows(batches, options),
+    messages
+  );
   const summary = summarizeMerchPicks(cases);
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(
-    out,
-    `${JSON.stringify({ generatedAt: new Date().toISOString(), days, summary, cases }, null, 2)}\n`
-  );
+  writeFileSync(out, formatMerchFeedbackReport(cases, days, new Date()));
   console.log(
     `${batches.length} generations, ${summary.picked} picked, ${summary.feedbackOnly} feedback only -> ${out}`
   );

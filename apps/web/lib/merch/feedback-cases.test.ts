@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildMerchFeedbackCases,
+  formatMerchFeedbackReport,
+  groupMerchFeedbackRows,
   MERCH_FEEDBACK_MAX_CHARS,
   MERCH_FEEDBACK_MAX_MESSAGES,
   type MerchFeedbackBatchRow,
@@ -148,5 +150,72 @@ describe('summarizeMerchPicks', () => {
       picked: 2,
       rate: 0.5,
     });
+  });
+});
+
+describe('groupMerchFeedbackRows', () => {
+  it('attaches each generation its own options with the first mockup', () => {
+    const rows = groupMerchFeedbackRows(
+      [
+        {
+          id: 'b1',
+          createdAt: new Date(0),
+          chatConversationId: 'c1',
+          selectedOptionId: 'o1',
+        },
+        {
+          id: 'b2',
+          createdAt: new Date(1),
+          chatConversationId: null,
+          selectedOptionId: null,
+        },
+      ],
+      [
+        {
+          id: 'o1',
+          generationBatchId: 'b1',
+          optionNumber: 1,
+          designLane: 'graphic',
+          designName: 'Swell',
+          colorway: 'navy',
+          learning: {},
+          mockupUrls: ['https://cdn.test/a.png', 'https://cdn.test/b.png'],
+        },
+        {
+          id: 'o2',
+          generationBatchId: 'b1',
+          optionNumber: 2,
+          designLane: 'typographic',
+          designName: 'Type',
+          colorway: 'white',
+          learning: {},
+          mockupUrls: [],
+        },
+      ]
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0].options.map(o => [o.id, o.previewUrl])).toEqual([
+      ['o1', 'https://cdn.test/a.png'],
+      ['o2', null],
+    ]);
+    expect(rows[0].options[0]).not.toHaveProperty('generationBatchId');
+    expect(rows[1].options).toEqual([]);
+  });
+});
+
+describe('formatMerchFeedbackReport', () => {
+  it('writes when, how far back, the summary and the cases', () => {
+    const cases = buildMerchFeedbackCases([batch('b1', 0, 1)], []);
+    const text = formatMerchFeedbackReport(
+      cases,
+      30,
+      new Date('2026-12-17T00:00:00Z')
+    );
+    expect(text.endsWith('\n')).toBe(true);
+    const report = JSON.parse(text);
+    expect(report.generatedAt).toBe('2026-12-17T00:00:00.000Z');
+    expect(report.days).toBe(30);
+    expect(report.summary.picked).toBe(1);
+    expect(report.cases).toHaveLength(1);
   });
 });
