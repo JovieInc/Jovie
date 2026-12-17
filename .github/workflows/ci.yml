@@ -2350,7 +2350,10 @@ jobs:
     name: ci-fast (profile browser)
     # Secret-free browser proof for public-profile visual, accessibility, and
     # runtime behavior. The aggregate makes this required on PR and merge-group
-    # heads whenever the bounded profile surface selector matches.
+    # heads whenever the bounded profile surface selector matches. Main pushes
+    # run it too, even when the queue already proved the commit and Path
+    # Changes is skipped (JOV-17262), so a profile break shows red on the main
+    # commit it landed on.
     needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
@@ -2360,7 +2363,10 @@ jobs:
     if: >-
       !cancelled() &&
       needs.ci-lockfile-preflight.result == 'success' &&
-      needs.ci-path-changes.result == 'success' &&
+      (
+        needs.ci-path-changes.result == 'success' ||
+        (github.event_name == 'push' && needs.ci-path-changes.result == 'skipped')
+      ) &&
       (
         github.event_name != 'merge_group' ||
         (
@@ -2399,7 +2405,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "merge_group" ]]; then
-            BASE="${{ github.event.merge_group.base_sha }}"
+            # Under HEADGREEN a green successor lands every entry beneath it,
+            # and merge_group.base_sha is only the predecessor entry. Diff the
+            # whole combined tree against protected main (JOV-17262).
+            BASE="$(git merge-base origin/main HEAD)"
           elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
             git fetch origin "${{ github.base_ref }}" --no-tags
             BASE="origin/${{ github.base_ref }}"
@@ -2517,7 +2526,6 @@ jobs:
         env:
           GIT_NO_LAZY_FETCH: '1'
           EVENT: ${{ github.event_name }}
-          MG_BASE: ${{ github.event.merge_group.base_sha }}
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
         run: bash .github/scripts/viewport-sweep-admission.sh
