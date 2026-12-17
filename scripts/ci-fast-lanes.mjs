@@ -610,10 +610,8 @@ export const SOURCE_GUARDS = Object.freeze([
     // Also runs ai-call-guard (Gateway spend is tagged via apps/web/lib/ai/sdk.ts) and cost-hotpath-guard (shrink-only).
     // Also runs subscription-cli-guard: no `claude -p` / `codex exec` from automation, evals or CI
     // outside the allowlisted mesh executors (JOV-10091).
-    // Also runs price-literal-guard: a `$<digits>` price typed into apps/web app/components
-    // source fails; prices derive from lib/config/plan-prices.ts (JOV-10183).
-    // Also runs entitlement-gate-guard: a raw plan comparison or registry bypass in apps/web
-    // fails; gates go through lib/entitlements/verdict.ts (canon/ENTITLEMENTS.md, shrink-only).
+    // Also price-literal-guard (no typed `$<digits>` prices; lib/config/plan-prices.ts, JOV-10183) and
+    // entitlement-gate-guard (no raw plan checks; gates use lib/entitlements/verdict.ts, canon/ENTITLEMENTS.md).
     // Also runs wall-clock-test-guard (a test pins a calendar date without controlling the clock;
     // 44 merge groups on 2026-11-10) and queue-drift-guards --check (a baseline with no combine semantic).
     // Also runs hermetic-ci-guard: live network, unpinned tools, floating runner images,
@@ -1594,8 +1592,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/model-id-guard.test.mjs scripts/lib/__tests__/metric-owners-guard.test.mjs scripts/lib/__tests__/stats.test.mjs',
   'scripts/lib/__tests__/ai-gateway-report.test.mjs',
   'scripts/lib/__tests__/ai-call-guard.test.mjs scripts/lib/__tests__/cost-hotpath-guard.test.mjs',
-  'scripts/lib/__tests__/price-literal-guard.test.mjs',
-  'scripts/lib/__tests__/entitlement-gate-guard.test.mjs',
+  'scripts/lib/__tests__/price-literal-guard.test.mjs scripts/lib/__tests__/entitlement-gate-guard.test.mjs',
   'scripts/lib/__tests__/hermetic-ci-guard.test.mjs',
   'scripts/lib/__tests__/wall-clock-test-guard.test.mjs',
   'scripts/lib/__tests__/subscription-cli-guard.test.mjs',
