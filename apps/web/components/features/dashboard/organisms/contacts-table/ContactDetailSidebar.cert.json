@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The sidebar makes no network call; it hands edits to onSave, and an offline save failure reaches it only as contact.error, which the ErrorSaveFailed story covers.",
+    "permission-denied": "The sidebar has no permission gate. The detector matched role, which here is the contact type select (ContactRole), not an access role."
+  }
+}

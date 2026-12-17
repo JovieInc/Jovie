@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The disclosure renders one summary and its children; it owns no collection that could be empty. The detector matched the list-none class on the summary."
+  }
+}

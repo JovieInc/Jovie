@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "ChatEmptyStateGreeting never fetches or mutates; its owner resolves the next step, and when that read cannot complete the owner passes no action, which the EmptyNoNextStep story shows (the profile review link).",
+    "permission-denied": "The greeting has no gated action or permission input: the only actions are the owner-supplied draft prompt and the profile review link; the detector matched role='status' on the loading line."
+  }
+}

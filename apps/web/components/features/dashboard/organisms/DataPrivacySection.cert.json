@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The section draws no failure face: a failed export or delete is reported by the mutation hooks' toast (\"useDeleteAccountMutation surfaces the failure toast.\"), outside this component, and the buttons return to idle. DataPrivacySection.test.tsx covers a failed delete that does not sign out.",
+    "offline": "An offline export or delete fails the fetch and lands in the same mutation-hook toast as any other failure, outside this component; the section keeps its idle rows."
+  }
+}

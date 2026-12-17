@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { shipIntent } from './lib/auto-ready-provenance.mjs';
 import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
 import {
+  confirmStackParent,
   guardOpenPublication,
   maybeFinalizeStackChild,
   stackPublicationBody,
@@ -562,7 +563,7 @@ export async function main(
   };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --stack-on N for draft child stacks; --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --stack-on N for draft child stacks; --linear-key JOV-N names the claimed issue when the branch and title do not; --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -783,7 +784,7 @@ export async function main(
       noRepairReserve: a.noRepairReserve === true,
     });
     const wip = wipGateWithClaim(
-      { ...a, capacityPriority },
+      { ...a, capacityPriority, prTitle: title },
       git(['branch', '--show-current']).stdout.trim(),
       files.map(f => f.filename),
       body,
@@ -797,6 +798,7 @@ export async function main(
       writeFileSync(bodyFile, withSessionMarker(wip.publishBody));
       const published = publishHead(git, a);
       if ('status' in published) return published.status;
+      confirmStackParent(github, a.repo, a);
       const { branch } = published;
       const keepDraft =
         a.base !== 'main' ||
@@ -837,7 +839,10 @@ export async function main(
         !a.stackOn &&
         body.includes(PR_URL_PLACEHOLDER)
       ) {
-        writeFileSync(bodyFile, body.replaceAll(PR_URL_PLACEHOLDER, url));
+        writeFileSync(
+          bodyFile,
+          withSessionMarker(wip.publishBody).replaceAll(PR_URL_PLACEHOLDER, url)
+        );
         const edited = github(a.repo, [
           'pr',
           'edit',

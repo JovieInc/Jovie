@@ -1,0 +1,10 @@
+{
+  "id": "web.settings-referral",
+  "platform": "web",
+  "owner": "settings-referral",
+  "sources": [
+    "apps/web/app/app/(shell)/settings/referral/page.tsx",
+    "apps/web/app/app/(shell)/settings/referral/ReferralCodeCopyClient.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

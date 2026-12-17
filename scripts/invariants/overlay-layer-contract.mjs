@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/overlay-layer-contract.baseline.json","semantic":"unreviewed"}
 /**
  * JOV-INV-039: overlay layer contract.
  *

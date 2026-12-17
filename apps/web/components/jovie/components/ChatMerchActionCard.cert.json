@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The card renders one merch action from its props; it owns no collection that could be empty.",
+    "offline": "The card never fetches on render; a failed confirm while offline surfaces through the same mutation error state shown by ErrorConfirmFails.",
+    "loading": "The confirming state lasts only between the confirm press and the server response, driven by the mutation, so a story cannot hold it on screen."
+  }
+}

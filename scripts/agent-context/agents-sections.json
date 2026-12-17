@@ -16,12 +16,12 @@
   },
   {
     "heading": "## Finish line",
-    "sha256": "bf5885a49927edafc659aa61949c18a5466b3c227c043473dd5e7c6e6b5b57be",
+    "sha256": "c847ac25886ebede6a8a6552d5a3a82986e158e0fb7fddcb288e06fb9466173d",
     "shard": "docs/agents/ci-and-checks.md"
   },
   {
     "heading": "## Load context on demand",
-    "sha256": "2f673188d049c736f790c63e8d8486cd41e8a9d426a2e5bd7a49920772399708",
+    "sha256": "466c3f43c64f64f527163fe5868ec337ade530d2641155245392ec0b4259a18b",
     "shard": "docs/agents/project-context.md"
   },
   {
@@ -31,7 +31,7 @@
   },
   {
     "heading": "## Pre-generation",
-    "sha256": "25f1703a49bbb744ae9070d327f3c910c4512cadad15fdf9a0e03f0d4508de21",
+    "sha256": "153d4f91fbe7ebef6f761906f44f161d5df1ec146b576aae1056896351e29e23",
     "shard": "AGENTS.md"
   },
   {

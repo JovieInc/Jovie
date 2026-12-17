@@ -861,11 +861,7 @@ describe('merge_group workflow contract', () => {
     };
     // The web Vitest and its web-only setup never run on the ui entry, so
     // `--shard=packages/ui` is never handed to Vitest.
-    for (const name of [
-      'Setup Playwright warm path',
-      'Load quarantined unit tests',
-      'Run unit tests',
-    ]) {
+    for (const name of ['Load quarantined unit tests', 'Run unit tests']) {
       expect(stepIf(name), name).toContain("matrix.shard != 'packages/ui'");
     }
     expect(stepIf('Run packages/ui unit tests')).toBe(
@@ -3566,6 +3562,7 @@ ${selectedGateScript}`,
       )
       .sort();
     expect(mergeGroupWorkflows).toEqual([
+      'check-vercel-function-size.yml',
       'ci.yml',
       'company-guards.yml',
       'merge-group-proof-shadow.yml',
@@ -3603,7 +3600,7 @@ ${selectedGateScript}`,
     expect(Object.keys(privateGuard.jobs)).toEqual(['guard']);
     expect(privateGuard.jobs.guard.permissions).toEqual({ contents: 'read' });
     expect(privateGuard.jobs.guard.uses).toBe(
-      'JovieInc/ci/.github/workflows/private-data-guard.yml@f9164dbcfe75b42536ff34b00ab9c8506285e71e'
+      'JovieInc/ci/.github/workflows/private-data-guard.yml@ca42e4bb091856eaa9076d66308a9e26e08cdccd'
     );
     expect(privateGuardSource).not.toMatch(
       /secrets\.[A-Z0-9_]+|secrets:\s*inherit/

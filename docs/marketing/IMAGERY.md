@@ -34,14 +34,14 @@ doc-freshness: docs/marketing/IMAGERY.md
 7. **Negative space.** Roughly half the stage is quiet near-black. The headline and CTA own a declared quiet zone; imagery never enters it. No band of empty page taller than half a viewport.
 8. **Grid.** Edges land on the 4px beat and the section grid; sibling cards share equal heights and aligned top edges; optical margins are balanced (top and bottom within 2px of each other). Misalignment reads cheap and is machine-checked in CI.
 9. **Rounded and hairline.** Radius from `--radius-*`, 1px hairline from `--color-border-subtle`. Frames and radius are CSS, never baked into pixels.
-10. **Floating-UI accent (ASR-069).** At most one per page: a real capture of Jovie UI placed in 3D (tilt, perspective or exploded layers), lit like product photography, rendered offline to an image or loop. Every layer shares the page's one lens, grain and vignette. Core product shots stay flat and truthful, and the page still ships images and CSS, never runtime WebGL. Exploded views use separately captured DOM layers, never a sliced screenshot.
+10. **Floating-UI accent (ASR-069).** At most one per page: a real capture of Jovie UI placed in 3D (tilt, perspective or exploded layers), lit like product photography, rendered offline to an image or loop. Every layer shares the page's one lens, grain and vignette. Core product shots stay on one plane and truthful: a cropped real capture lit with one art-directed light (ASR-061), and the page still ships images and CSS, never runtime WebGL. Exploded views use separately captured DOM layers, never a sliced screenshot.
 11. **Spec grids (ASR-021 exception).** In the precision language a spec grid tile may hold one glyph from the DS icon set, sized to the label, on the tile's own neutral surface. No coloured wrapper behind the glyph and no emoji.
 
 ## 2. Light and material
 
 - **Matte.** Near-black surfaces, depth from tonal steps and soft shadow. No specular glass shine, no glossy gradient, no noisy hero, no animated or looping background.
 - **Near-monochrome.** Color is an accent: one thin line, one lit wedge, or one small glow. One hue per image and per section (Ion, Ultra or Pulse). Never wallpaper, never two hues.
-- **Light is single-source.** One lit wedge from one corner; everything else falls off to neutral black. Texture is fine grain, grid lines or edge-light lines, felt rather than seen.
+- **Light is single-source.** One lit wedge from one corner; everything else falls off to neutral black. Texture is fine grain or edge-light lines, felt rather than seen. Never grid lines (canon/TRUTH.md).
 - **Plates are smooth.** Generated plates pass the smoothness and hue gates in `images.mjs` and declare an accent in their sidecar.
 
 ## 3. Real UI versus abstract

@@ -1,4 +1,7 @@
 import { expect, type Locator, test } from '@playwright/test';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 function readRowStyle(row: Locator) {
   return row.evaluate(element => {
