@@ -285,7 +285,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: ['email'],
     meter: 'per-creator email quota + reserveIncludedReleaseEmail',
     status: 'partial',
-    debt: 'Send tiers (QUOTA_LIMITS) live in notifications/quota.ts outside the registry; release-email-cap.ts trial branches compare plan strings.',
+    debt: 'Send tiers (QUOTA_LIMITS) live in notifications/quota.ts outside the registry; release-email-cap.ts still compares raw plan strings.',
   },
   {
     key: 'canEditSmartLinks',

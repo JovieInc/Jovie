@@ -7,8 +7,6 @@ const mocks = vi.hoisted(() => ({
   logDeniedVerdict: vi.fn(),
 }));
 
-vi.mock('server-only', () => ({}));
-vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: mocks.getCachedAuth }));
 vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: mocks.getCurrentUserEntitlements,
@@ -17,16 +15,6 @@ vi.mock('@/lib/entitlements/demand-signal', () => ({
   logDeniedVerdict: mocks.logDeniedVerdict,
 }));
 vi.mock('@/lib/db', () => ({ db: {} }));
-vi.mock('@/lib/chat/release-writes', () => ({
-  mergeOwnedArtworkMetadata: vi.fn(),
-}));
-vi.mock('@/lib/services/canvas/artwork-face-clearance', () => ({
-  isArtworkClearedForCanvas: vi.fn(),
-}));
-vi.mock('@/lib/services/canvas/artwork-face-review', () => ({
-  artworkFaceReviewKey: vi.fn(),
-  readArtworkFaceReview: vi.fn(),
-}));
 vi.mock('@/lib/services/canvas/service', () => ({
   buildCanvasMetadata: vi.fn(),
   getCanvasGenerationJob: vi.fn(),

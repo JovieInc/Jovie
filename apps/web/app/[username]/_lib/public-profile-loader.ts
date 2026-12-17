@@ -256,11 +256,7 @@ const fetchProfileAndLinks = async (
       ? null
       : await getCreatorMetaPixelId(
           result.id,
-          normalizeCreatorPixelPlan(
-            result.userPlan,
-            result.userTrialEndsAt,
-            result.userIsPro
-          )
+          normalizeCreatorPixelPlan(result)
         );
 
     return {
@@ -402,23 +398,17 @@ async function readCachedProfileBody(
  * the cached body, so a just-upgraded artist sees Pro behavior immediately.
  */
 function normalizeCreatorPixelPlan(
-  plan: string | null | undefined,
-  trialEndsAt: Date | string | null | undefined,
-  isPro: boolean | null | undefined
+  owner: Pick<PublicationAuthority, 'userPlan' | 'userIsPro'> & {
+    readonly userTrialEndsAt?: Date | string | null;
+  }
 ): string | null {
-  if (!plan) return null;
-  const parsedTrialEndsAt =
-    trialEndsAt instanceof Date
-      ? trialEndsAt
-      : typeof trialEndsAt === 'string'
-        ? new Date(trialEndsAt)
-        : null;
+  if (!owner.userPlan) return null;
+  const trialEndsAt =
+    owner.userTrialEndsAt == null ? null : new Date(owner.userTrialEndsAt);
   return resolveEffectivePlan(
-    plan,
-    parsedTrialEndsAt && !Number.isNaN(parsedTrialEndsAt.getTime())
-      ? parsedTrialEndsAt
-      : null,
-    isPro
+    owner.userPlan,
+    trialEndsAt && !Number.isNaN(trialEndsAt.getTime()) ? trialEndsAt : null,
+    owner.userIsPro
   );
 }
 
@@ -439,11 +429,7 @@ async function withFreshEntitlements(
       ? null
       : await getCreatorMetaPixelId(
           authority.id,
-          normalizeCreatorPixelPlan(
-            authority.userPlan,
-            authority.userTrialEndsAt,
-            authority.userIsPro
-          )
+          normalizeCreatorPixelPlan(authority)
         ),
   };
 }

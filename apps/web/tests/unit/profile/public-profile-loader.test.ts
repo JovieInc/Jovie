@@ -41,9 +41,7 @@ vi.mock('next/cache', () => ({
   ),
 }));
 
-vi.mock('@/lib/db', () => ({
-  db: { select: vi.fn() },
-}));
+vi.mock('@/lib/db', () => ({ db: { select: vi.fn() } }));
 
 vi.mock('@/lib/entitlements/registry', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/entitlements/registry')>()),
