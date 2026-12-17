@@ -37,7 +37,7 @@ indexes the registry directly and ignores server overrides; tool-error
 classification sniffs message text.
 
 **Limits outside the registry.** `FREE_LINKS_PER_MONTH = 3`,
-`SMART_LINK_SOFT_CAP = 100` (copied in 3 files), `notifications/quota.ts`
+`SMART_LINK_SOFT_CAP = 100` (copied in 3 files), `apps/web/lib/notifications/quota.ts`
 `QUOTA_LIMITS` (free/pro/enterprise), plan-tiered Apple Music limiters, chat
 tool step limits (8 / 3), file cap 20 per message.
 
@@ -50,7 +50,7 @@ tool step limits (8 / 3), file cap 20 per message.
 3. Release plan denial says Pro and logs `planRequired=pro`; only Max grants it.
 4. `canvas/generate` checks `aiCanUseTools` (true on Free) while its copy says
    Pro is required.
-5. `notifications/quota.ts` defaults every creator to the Free quota tier
+5. `apps/web/lib/notifications/quota.ts` defaults every creator to the Free quota tier
    (no caller passes a tier; inferred, stored rows not checked).
 6. Fail-open: contacts limit skipped when entitlements throw; retouch treats
    missing entitlements as unlimited. Analytics falls back to 7 days, below

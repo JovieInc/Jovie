@@ -73,7 +73,7 @@ Same verdict everywhere; only the presentation changes.
 | Public API, MCP | HTTP 402 for `ENTITLEMENT_REQUIRED` and for `QUOTA_EXHAUSTED` when a higher plan raises the limit; 429 when no plan does; 503 + `retryable` for `ENTITLEMENT_UNVERIFIED`. Body `{ error: { code, messageKey, message, retryable, gate, upgrade?, quota? } }`. MCP keeps the code in `error.data`. Never 403 (that means auth) and never 200 with empty data. |
 | CLI | One plain-text line from the verdict plus `jovie upgrade`; the JSON body under `--json`; a distinct exit code for entitlement denials. |
 | Chat (web and mobile) | The tool stays visible to the model as a locked stub; the stub returns the locked payload; the UI shows one upgrade CTA per assistant message. Quota hits carry upgrade data, not a bare 429. |
-| iOS | Structured error and a handoff to `settings.billing` (web). Swift never evaluates entitlements (`bindings/swift.md`). |
+| iOS | Structured error and a handoff to `settings.billing` (web). Swift never evaluates entitlements (`packages/action-contracts/bindings/swift.md`). |
 | Public profile, email | Hidden. The feature silently does not render or send. |
 | Image / visual | When a generated asset is the paid output (merch, album art), a free preview may render watermarked or low-res at the point of use, with the upgrade CTA beside it. Decided per feature in the catalog. |
 
