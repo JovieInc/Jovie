@@ -172,21 +172,21 @@ describe('developer guide contract vs llms guidance (JOV-6265)', () => {
     ]
       .map(readWebSource)
       .join('\n');
-    const cliPageSource = readWebSource(
-      'components/marketing/CliLandingPage.tsx'
-    );
+    const cliPageSource = readWebSource('data/marketing/cliLandingCopy.ts');
 
     // Every command the CLI landing page documents must exist in the CLI
     // command table. The only write the CLI may expose is profile create.
     for (const [page, path] of [
-      ['artist get <username>', "path: ['artist', 'get']"],
-      ['artist llms <username>', "path: ['artist', 'llms']"],
+      ['artist get', "path: ['artist', 'get']"],
+      ['artist llms', "path: ['artist', 'llms']"],
       ['api openapi', "path: ['api', 'openapi']"],
       ['docs llms', "path: ['docs', 'llms']"],
-      ['profile create <spotify-artist-url>', "path: ['profile', 'create']"],
+      ['profile create', "path: ['profile', 'create']"],
+      ['music resolve', "path: ['music', 'resolve']"],
+      ['link', "path: ['link', 'create']"],
     ]) {
       expect(cliPageSource, `CLI landing page must document ${page}`).toContain(
-        `jovie ${page}`
+        `command: 'jovie ${page}'`
       );
       expect(cliSource, `CLI implementation must implement ${page}`).toContain(
         path

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The drawer renders an artifact its parent already holds (or null for no selection) and never fetches; the detector matched the human-gate label key pending: 'Pending'.",
+    "offline": "The drawer neither fetches nor mutates; it only renders the passed artifact and its outbound links. The offline flag came from the pending: 'Pending' label match."
+  }
+}

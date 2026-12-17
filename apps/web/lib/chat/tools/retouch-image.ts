@@ -8,6 +8,7 @@ import {
 } from '@/lib/chat/retouch-capability';
 import { chatToolSchema } from '@/lib/chat/strict-schema';
 import type { getCurrentUserEntitlements } from '@/lib/entitlements/server';
+import { decideEntitlement } from '@/lib/entitlements/verdict';
 import { executeRetouch } from '@/lib/services/retouching/executor';
 import { isRetouchConfigured } from '@/lib/services/retouching/provider-gemini';
 
@@ -71,6 +72,18 @@ export function createRetouchImageTool(input: {
         return buildUnavailablePayload(capability);
       }
 
+      const dailyLimit = input.entitlements?.aiRetouchDailyLimit;
+      const budget = decideEntitlement(
+        input.entitlements ?? {},
+        'aiRetouchDailyLimit',
+        { used: 0, requested: 0 }
+      );
+      if (!budget.allowed || typeof dailyLimit !== 'number') {
+        return buildUnavailablePayload(
+          resolveRetouchCapability({ entitlements: null })
+        );
+      }
+
       if (!input.sourceImageUrl) {
         return {
           success: false as const,
@@ -86,7 +99,7 @@ export function createRetouchImageTool(input: {
         sourceImageUrl: input.sourceImageUrl,
         instructions: instructions?.trim() || null,
         conversationId: input.conversationId,
-        dailyLimit: input.entitlements?.aiRetouchDailyLimit ?? null,
+        dailyLimit,
       });
 
       if (!result.success) {

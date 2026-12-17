@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The badge text is one of the four fixed AUDIENCE_STATE_LABELS (High, Rising, Dormant, Subscriber); no caller text reaches it, so it cannot grow long."
+  }
+}

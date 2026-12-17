@@ -1,0 +1,10 @@
+{
+  "id": "web.profile-mode-render",
+  "platform": "web",
+  "owner": "profile-mode-render",
+  "sources": [
+    "apps/web/app/[username]/profile-mode-render/",
+    "apps/web/app/[username]/profile-miss/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "BlogAuthorPage is presentation only: the server route loads posts and the profile before it renders, so the body has no loading branch. The detector matched 'content/profile loading' in its doc comment.",
+    "offline": "The body never fetches or submits; the server route owns every request, so connectivity cannot change what it draws. The detector matched the word loading in its doc comment."
+  }
+}

@@ -284,6 +284,12 @@ describe('event-driven admission contract (JOV-INV-042)', () => {
       'scripts/sync.mjs': 'issueUpdate(id: $id, input: { stateId })',
     };
     const read = path => scripts[path] ?? null;
+    expect(
+      admissionSignals(
+        'sparse-checkout: |\n  scripts/enroll.mjs\n  scripts/lanes/x.py\nrun: echo ok',
+        read
+      )
+    ).toEqual([]);
     expect(admissionSignals('run: node scripts/enroll.mjs', read)).toEqual([
       'merge-queue enqueue/dequeue',
     ]);

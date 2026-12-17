@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"ops/registry/secrets-lint-baseline.json","semantic":"unreviewed"}
 /**
  * Metadata-only secrets lint. Prints rule/subject/message, never a value.
  *

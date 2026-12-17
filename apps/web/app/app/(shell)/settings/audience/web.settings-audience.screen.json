@@ -1,0 +1,7 @@
+{
+  "id": "web.settings-audience",
+  "platform": "web",
+  "owner": "screen.settings.audience",
+  "sources": ["apps/web/app/app/(shell)/settings/audience/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

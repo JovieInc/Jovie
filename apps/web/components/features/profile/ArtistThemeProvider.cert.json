@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The provider renders only its children and has no error branch; useArtistThemeMutation saves silently ('This mutation is silent (no toasts)'), and the only throw is useArtistTheme's TypeError for a hook used outside the provider, a developer error.",
+    "offline": "The provider renders only its children; a theme save that cannot reach the network has no UI here, because the chosen theme is applied locally first and useArtistThemeMutation saves silently."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "tabs and children are required slots; the optional props only add a controls slot, a section kind, class names and the surface variant (Card and Flat stories), so there is no partial record to draw."
+  }
+}

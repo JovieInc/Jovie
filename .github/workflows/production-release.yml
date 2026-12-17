@@ -1482,7 +1482,7 @@ jobs:
             mkdir -p tests/.auth
             echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
             if ! doppler run --project jovie-web --config prd \
-              --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL \
+              --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
               --no-fallback -- env -u DOPPLER_TOKEN \
                 CI=true \
                 BASE_URL="$deployment_url" \
@@ -2255,6 +2255,23 @@ jobs:
             sleep 4
           done
 
+      - name: Check anonymous staging social previews (advisory)
+        id: staging-social-previews
+        env:
+          EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_DEPLOYMENT_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if timeout 90s node .github/scripts/staging-public-unfurls.mjs; then
+            status=passed
+          else
+            status=failed
+            echo "::warning::Anonymous staging social previews failed; this does not roll back staging."
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "Anonymous staging social previews: $status (advisory; see step log)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Write typed staging deployment receipt
         id: receipt
         env:
@@ -2375,6 +2392,10 @@ jobs:
         run: |
           echo "::warning::Staging freshness exceeded 10 minutes (SLO alarm, not a gate). Next: inspect this controller's staging build/canary timings. Proof: staging-deployment-${{ inputs.expected_sha }}."
 
+  # JOV-17209: The experimental GitHub ledger publisher is deferred. Its
+  # deployments: write request prevented both controllers from starting.
+  # Production Verified and exact alias/build receipts remain authoritative;
+  # do not restore ledger publication inside this reusable workflow.
   sentry-error-gate:
     name: Sentry Error Gate (production)
     needs: [promote-production]

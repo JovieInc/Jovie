@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { MemoryLedgerStore } from '../packages/api-client/store.ts';
+import { PR_READY_EVIDENCE_ROW } from './lib/__tests__/pr-ready-fleet-evidence-row.test-support.mjs';
 import { stepBlocks } from './lib/workflow-token-budget.mjs';
 import {
   evaluateFleetRules,
@@ -510,14 +511,19 @@ test('contract: Fleet Rules Evidence is base-branch code only and never hands th
     assert.equal(mints, expected.mints);
     assert.equal((text.match(/secrets\./g) ?? []).length, mints);
     assert.doesNotMatch(text, /permission-[a-z-]+: write/);
-    // Every checkout is main, sparse, without persisted credentials.
     const checkouts = (text.match(/actions\/checkout@/g) ?? []).length;
     assert.ok(checkouts >= 1);
-    const sparseCheckouts =
+    const sparseOnMain = (
       text.match(
         /ref: main\n\s+fetch-depth: 1\n\s+persist-credentials: false\n\s+sparse-checkout:/g
-      ) ?? [];
-    assert.equal(sparseCheckouts.length, checkouts);
+      ) ?? []
+    ).length;
+    const sparseYieldHop =
+      file === 'fleet-rules-ready-rerun.yml' &&
+      text.includes("github.event_name == 'workflow_run'")
+        ? 1
+        : 0;
+    assert.equal(sparseOnMain + sparseYieldHop, checkouts);
     assert.doesNotMatch(text, /github\.event\.pull_request\.head\.(ref|repo)/);
     assert.doesNotMatch(text, /GH_READ_TOKEN:\s*\$\{\{\s*github\.token/);
     if (expected.permissions) assert.match(text, expected.permissions);
@@ -1145,18 +1151,7 @@ test('PR Ready executes the exact-head evidence gate and denies missing, failed,
       join(dir, 'packages/api-client/cli.ts'),
       'process.stdout.write(process.env.RUNS);'
     );
-    const row = {
-      path: '.github/workflows/fleet-rules-evidence.yml',
-      display_title: 'fleet-rules #42 base=main',
-      head_branch: 'dependabot/example',
-      head_repository: { id: 1 },
-      created_at: '2026-10-29T01:00:00Z',
-      id: 42,
-      head_sha: 'a'.repeat(40),
-      status: 'completed',
-      conclusion: 'success',
-      html_url: 'https://github.com/o/r/actions/runs/42',
-    };
+    const row = PR_READY_EVIDENCE_ROW;
     for (const [name, rows, expected] of [
       ['success', [row], 0],
       ['failed dependency review', [{ ...row, conclusion: 'failure' }], 1],
@@ -1202,6 +1197,10 @@ test('PR Ready executes the exact-head evidence gate and denies missing, failed,
           HEAD_REPO_ID: '1',
           REPOSITORY: 'o/r',
           EVENT_UPDATED_AT: row.created_at,
+          // The gate now holds for the verdict (TIM-248); this case pins the
+          // exit-code matrix of a spent window, so it must not wait for one.
+          EVIDENCE_WAIT_SECONDS: '0',
+          EVIDENCE_POLL_SECONDS: '1',
           RUNS: JSON.stringify({ workflow_runs: rows }),
         },
       });
@@ -1222,6 +1221,7 @@ test('fleet policy regressions run before workspace dependencies are installed',
       'scripts/pr-fleet-rules.test.mjs',
       'scripts/pr-fleet-rules.mjs',
       'scripts/lib/workflow-token-budget.mjs',
+      'scripts/lib/__tests__/pr-ready-fleet-evidence-row.test-support.mjs',
       'scripts/lib/wins-ledger.mjs',
       'scripts/lib/wins-measure/classify.mjs',
       'packages/api-client',

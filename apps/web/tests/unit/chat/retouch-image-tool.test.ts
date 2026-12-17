@@ -77,6 +77,18 @@ describe('createRetouchImageTool', () => {
     expect(executeRetouchMock).not.toHaveBeenCalled();
   });
 
+  it('fails closed when entitlements grant access but carry no daily limit (JOV-17481)', async () => {
+    const tool = buildTool({ aiRetouchDailyLimit: null });
+    const result = await tool.execute?.({}, {} as never);
+
+    expect(result).toMatchObject({
+      success: false,
+      errorCode: 'PLAN_UNAVAILABLE',
+      retryable: false,
+    });
+    expect(executeRetouchMock).not.toHaveBeenCalled();
+  });
+
   it('returns a structured no-image failure when no attachment is present', async () => {
     const tool = buildTool({ sourceImageUrl: null });
     const result = await tool.execute?.({}, {} as never);

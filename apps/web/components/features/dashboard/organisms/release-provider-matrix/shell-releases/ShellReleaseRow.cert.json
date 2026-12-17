@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "A row renders one release and owns no collection; the list empty state lives in ShellReleasesView.",
+    "error": "The row has no error state; sync problems are reported by the parent view, and the row only shows a syncing pulse.",
+    "permission-denied": "The row has no permission-gated state; plan limits surface as the smartLinkLockReason lock icon, covered by SmartLinkLocked."
+  }
+}

@@ -173,6 +173,21 @@ const authStateStories = [
   ],
 ];
 
+// dsc-01 slice B (image annotation): the atom is a packages/ui primitive with
+// no app route of its own, so without this entry `packages/ui/atoms/*` falls
+// through to the public-home fallback and "certifies" on a `/` capture that
+// never renders the component. Its own story is the whole evidence.
+const dsc01bAtomStories = [
+  [
+    'packages/ui/atoms/image-annotation-surface.tsx',
+    'ui-atoms-imageannotationsurface--default',
+  ],
+  [
+    'packages/ui/atoms/image-annotation-surface.stories.tsx',
+    'ui-atoms-imageannotationsurface--default',
+  ],
+];
+
 // Components whose only state story is the companion above.
 const certStateStoryAliases = [
   [
@@ -214,6 +229,7 @@ for (const [file, id] of [
   ...certStateStoryAliases,
   ...adminStateStories,
   ...authStateStories,
+  ...dsc01bAtomStories,
 ]) {
   certStateRouteById.set(file, id);
 }
@@ -224,6 +240,7 @@ export function registerCertStateStoryRoutes(storyRoutes) {
     ...certStateStoryAliases,
     ...adminStateStories,
     ...authStateStories,
+    ...dsc01bAtomStories,
   ]) {
     storyRoutes.set(file, story(id));
   }
@@ -234,4 +251,5 @@ export {
   authStateStories,
   certStateStories,
   certStateStoryAliases,
+  dsc01bAtomStories,
 };

@@ -27,7 +27,7 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-import lane_claim_key as lck  # noqa: E402
+import lane_claim_key as lck, linear_claim  # noqa: E402  (linear_claim: JOV-INV-052)
 POLICY_PATH = Path(os.environ.get("LANES_PR_WIP_POLICY", HERE / "pr-wip-policy.json"))
 # Parked, not the producer's to land: human holds plus repair-exhausted, escalated and queue-poisoned PRs.
 HOLD_LABELS = frozenset({"hold", "gated", "incident", "queue-deferred", "lane-fix-exhausted", "lane-fix-escalating", "queue-poison"})
@@ -128,7 +128,7 @@ def _claim_key_conflict(prs: list[dict], claim_key: str) -> list[int]:
 
 def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, capacity: dict | None = None,
           session_prs: list[dict] | None = None, claim_key: str | None = None,
-          marketing_surface: bool = False) -> dict:
+          marketing_surface: bool = False, linear: dict | None = None) -> dict:
     """Prospective admission; actual calls reserve quota at the shared client.
 
     Refuses `wip-cap` when the producer's unheld open PRs (or, for a per-session producer
@@ -145,7 +145,10 @@ def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, 
     decision = {**capacity, "producer": producer, "used": None if mine is None else len(mine),
                 "cap": cap_for(producer, policy), "reservation": "at-request", "wipScope": scope,
                 "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None,
-                "claimKey": claim_key}
+                "claimKey": claim_key, "linearKey": (linear or {}).get("key")}
+    if linear is not None and capacity.get("allowed") is not False and \
+            (refused := linear_claim.refusal(producer, policy, **linear)):
+        return {**decision, **refused}
     if marketing_surface and claim_key and capacity.get("allowed") is not False:
         conflict = _claim_key_conflict(prs, claim_key) if prs is not None else []
         if conflict:
@@ -456,6 +459,8 @@ def main(argv: list[str] | None = None) -> int:
                       or os.environ.get("CODEX_SESSION_ID") or "")
     gate.add_argument("--claim-key", default="")
     gate.add_argument("--marketing-surface", action="store_true")
+    gate.add_argument("--linear-key", default=None)  # pr-open's claim key; empty means none found
+    gate.add_argument("--base", default=None)  # the new PR's base branch: a stack shares one key
     run = sub.add_parser("expire")
     run.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
@@ -469,9 +474,11 @@ def main(argv: list[str] | None = None) -> int:
                     and capacity.get("allowed") is not False else None)
         claim_key = str(args.claim_key or "").strip() or None
         decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, claim_key=claim_key,
-                         marketing_surface=bool(args.marketing_surface))
+                         marketing_surface=bool(args.marketing_surface), linear=None if args.linear_key is None or
+                         capacity.get("allowed") is False else linear_claim.context(
+                             (args.linear_key or "").strip().upper() or None, args.branch, args.base))
         print(json.dumps(decision))
-        return 0 if decision["allowed"] else 3 if decision["reason"] == "wip-cap" else 75
+        return 0 if decision["allowed"] else 3 if decision["reason"] in ("wip-cap", *linear_claim.REFUSED) else 75
     prs = fetch_open_prs()
     if prs is None:
         print(json.dumps({"error": "open-prs-unreadable"}))

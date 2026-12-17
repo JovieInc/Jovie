@@ -242,16 +242,26 @@ export function main(env = process.env, io = makeIo(env), log = say) {
     log('warning', 'Could not list live queue refs; sweep skipped.');
     return { cancelled: [] };
   }
-  const commits = io.read(`repos/${repo}/commits?sha=main&per_page=100`);
-  if (!Array.isArray(commits)) {
-    log('warning', 'Could not read recent main commits; sweep skipped.');
-    return { cancelled: [] };
-  }
-  const plan = planDeadRunCancels({
+  // A live ref is sufficient to keep a run. Only read recent main when
+  // at least one eligible run could be cancelled.
+  let plan = planDeadRunCancels({
     runs,
     liveRefs,
-    mainShas: commits.map(commit => commit?.sha),
+    mainShas: [],
+    maxCancels: 1,
   });
+  if (plan.cancel.length > 0) {
+    const commits = io.read(`repos/${repo}/commits?sha=main&per_page=100`);
+    if (!Array.isArray(commits)) {
+      log('warning', 'Could not read recent main commits; sweep skipped.');
+      return { cancelled: [] };
+    }
+    plan = planDeadRunCancels({
+      runs,
+      liveRefs,
+      mainShas: commits.map(commit => commit?.sha),
+    });
+  }
   log(
     'notice',
     `${runs.length} unfinished merge_group runs: ${plan.cancel.length} dead, ${plan.live} on live groups, ${plan.landed} landed.`

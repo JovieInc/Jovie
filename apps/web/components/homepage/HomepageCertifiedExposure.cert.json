@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The exposure receipt renders null and only calls page() and track() once on mount; analytics failures are swallowed by the analytics client, so there is no failure to draw. The detector matched 'Search-submit' in its doc comment.",
+    "long-content": "The component renders null: it has no text to overflow. The detector matched 'name-search' in its doc comment. HomepageCertifiedExposure.certificate.test.tsx asserts it adds nothing to an axe-clean page.",
+    "offline": "The component renders null and never fetches; offline only changes whether the analytics beacon is delivered, which has no visual state. The detector matched 'Search-submit' in its doc comment.",
+    "rtl-overflow": "The component renders null: it has no text or layout to mirror."
+  }
+}

@@ -4,6 +4,11 @@
 export const CONNECTOR_BILLING_FILES = [
   // Backend paths for production analytics and public acquisition APIs.
   'apps/web/app/api/acquisition/route.ts',
+  // JOV-230: public beacons and the durable claim behind them return JSON and
+  // a counted/filtered/duplicate verdict; neither paints. Their route suites
+  // prove the dedupe, fail-open and empty-UA behavior.
+  'apps/web/app/api/px/route.ts',
+  'apps/web/lib/traffic/write-dedupe.ts',
   'apps/web/lib/rate-limit/public-anonymous-config.ts',
   'apps/web/lib/rate-limit/public-anonymous-limiters.ts',
   'apps/web/lib/tracking/fire-subscribe-event.ts',
@@ -41,4 +46,17 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
   'apps/web/lib/stripe/checkout-return-origin.ts',
+  // Entitlement verdict, per-surface denial payloads and the feature catalog
+  // return data only; verdict.test.ts proves them. Painted paywalls keep their
+  // own capture inputs (canon/ENTITLEMENTS.md).
+  'apps/web/lib/entitlements/features.ts',
+  'apps/web/lib/entitlements/surfaces.ts',
+  'apps/web/lib/entitlements/verdict.ts',
+  // JOV-17481: server-side gates that return plans, budgets, retention and
+  // demand events, not markup; their unit suites prove each verdict.
+  'apps/web/lib/analytics/authorized-read.ts',
+  'apps/web/lib/chat/tools/retouch-image.ts',
+  'apps/web/lib/entitlements/creator-plan.ts',
+  'apps/web/lib/entitlements/demand-signal.ts',
+  'apps/web/lib/services/retouching/executor.ts',
 ];

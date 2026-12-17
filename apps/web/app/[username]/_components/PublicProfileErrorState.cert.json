@@ -1,0 +1,7 @@
+{
+  "waivers": {
+    "empty": "The alert holds no data; its only prop is retryHref. The detector matched the items-center layout classes. ErrorTransientRead shows the one face it draws.",
+    "long-content": "Every visible string is fixed copy in the component and retryHref only sets the Try Again href, so no caller text can grow. ErrorPhoneWidth shows the copy wrapping at 320px; the detector matched the heading id and the icon's title.",
+    "permission-denied": "A public read-failure page with no gated action or permission input; the detector matched role='alert' (ErrorTransientRead)."
+  }
+}

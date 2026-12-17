@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/offer-claims/baseline.json","semantic":"shrink-only","id":"offer-claims","check":"node scripts/invariants/offer-claims/check.mjs","tighten":"node scripts/invariants/offer-claims/check.mjs --tighten"}
 // Offer-claims guard (offer-truth design, fleet/offer-truth.md).
 //
 // Every user-visible sentence about price, trial, billing, renewal,

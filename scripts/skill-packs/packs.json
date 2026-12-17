@@ -17,15 +17,23 @@
           "review/specialists/*.md"
         ],
         "exclude": [
+          "review/specialists/red-team.md",
           "review/specialists/state-machines.md",
           "review/specialists/targeted.md"
-        ]
+        ],
+        "excludeSections": {
+          "review/checklist.md": [
+            "#### Gate Integrity",
+            "#### Approval Classes and Data Repairs",
+            "#### Timing-Dependent Tests"
+          ]
+        }
       },
-      "ref": "6749a1b899db97c1bae22faac51b59d48898969a",
-      "upstreamVersion": "1.106.5.0",
+      "ref": "746976e1d44a2f2c7ed774b7753bb05a03fc55d0",
+      "upstreamVersion": "1.109.2.0",
       "versionFile": "VERSION",
-      "note": "Jovie fork of upstream v0.14.5.0 (JOV-14996). Only the scope is tracked: the review checklist and specialists, as prose. Everything else upstream is machinery Jovie does not run (browse daemon, telemetry, setup, gstack-* bins), generated from our own templates, or both. Left out on purpose: state-machines.md and targeted.md drive gstack bins we do not ship, and upstream's design-checklist.md and greptile-triage.md now come from its design catalog and review-bot bins. Tracks release tags, not HEAD.",
-      "previousRef": "778934c098f5d5c5e33931ed9c9ecee1807f9fe7",
+      "note": "Jovie fork of upstream v0.14.5.0 (JOV-14996). Tracks release tags, not HEAD. Only admitted review prose is merged. The excluded checklist sections depend on unshipped gate and approval tools or overlap Jovie's timing rules. Jovie still uses the upstream-deleted red-team checklist and keeps it as an overlay. The other excluded specialists drive gstack bins we do not ship. Design and Greptile guidance likewise remain outside scope.",
+      "previousRef": "6749a1b899db97c1bae22faac51b59d48898969a",
       "resolvedAt": "2026-11-29"
     },
     {

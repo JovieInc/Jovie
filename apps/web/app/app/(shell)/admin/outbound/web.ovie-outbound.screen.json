@@ -1,0 +1,7 @@
+{
+  "id": "web.ovie-outbound",
+  "platform": "web",
+  "owner": "ovie-outbound",
+  "sources": ["apps/web/app/app/(shell)/admin/outbound/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}
