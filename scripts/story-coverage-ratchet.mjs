@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/story-coverage-baseline.json","semantic":"unreviewed"}
 
 /**
  * Multi-root story-coverage ratchet (JOV-4421 / visual-testing Phase 2+).

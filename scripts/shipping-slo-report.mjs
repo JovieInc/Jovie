@@ -16,7 +16,7 @@
  *         --json <path>   write the full machine-readable report
  *       Exit 0 always on success; the verdict object carries regressions so
  *       the workflow can decide whether to file slo-regression issues.
- *
+ * @queue-drift-baseline {"baseline":"docs/metrics/shipping-slo-baseline.json","semantic":"unreviewed"}
  * Raw input shape (produced by `collect` / consumed by `report`):
  *   { collectedAt, runs: {pull_request:[], merge_group:[], main:[]},
  *     mergedPrs: [{number,title,headRefName,createdAt,mergedAt,mergeCommitSha}],

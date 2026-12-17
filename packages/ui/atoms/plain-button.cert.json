@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "PlainButton renders the children its caller passes and owns no collection or data, so it has no empty state of its own.",
+    "error": "PlainButton makes no request and validates nothing; an error belongs to the action its caller wires to onClick.",
+    "offline": "PlainButton makes no network request, so it behaves the same offline; connectivity belongs to the caller's action."
+  }
+}

@@ -23,13 +23,12 @@ HOT_FILES = frozenset({
 })
 SHARED_FILES = frozenset({
     "pnpm-lock.yaml",
-    ".github/workflow-topology.gen.yml",
     "docs/CRON_REGISTRY.md",
     "scripts/ci-fast-lanes.mjs",
 })
 WORKSTREAM_PATHS = {
     "symphony-throughput": tuple(sorted(HOT_FILES)),
-    "ci": (".github/workflows/*", ".github/workflow-topology.gen.yml", "scripts/ci-fast-lanes.mjs"),
+    "ci": (".github/workflows/*", "scripts/ci-fast-lanes.mjs"),
     "docs-changelog": ("README.md", "**/README.md"),
     "ovie-ops": ("scripts/lanes/hud.py", "scripts/lanes/doctor.py"),
     "release-deploy": (".github/workflows/*", "scripts/ci-fast-lanes.mjs"),
@@ -141,7 +140,7 @@ def shared_file(path: str) -> bool:
 
 def generated_file(path: str) -> bool:
     lowered = path.lower()
-    return (path == ".github/workflow-topology.gen.yml" or ".gen." in Path(path).name
+    return (".gen." in Path(path).name
             or ".generated." in Path(path).name or "/generated/" in lowered or "/__generated__/" in lowered
             or path.endswith("/meta/_journal.json") or
             ("/meta/" in path and Path(path).name.endswith("_snapshot.json")))

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The demo renders one fixed release with real artwork and provider rows; it has no collection or empty state.",
+    "long-content": "Every string is a fixed, verified demo constant (title, artist, listen links), so no variable-length content can reach the surface."
+  }
+}

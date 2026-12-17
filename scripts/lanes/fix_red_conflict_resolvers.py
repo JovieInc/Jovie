@@ -436,48 +436,62 @@ def _load_json_object_stages(worktree: Path, rel: str, sh, field: str, accept,
     return base, ours, theirs
 
 
-def _waiver_rows(value) -> bool:
-    return isinstance(value, dict) and all(
-        isinstance(row, dict) and row and all(
-            isinstance(reason, str) and reason.strip() for reason in row.values())
-        for row in value.values())
-
-
 def _debt_rows(value) -> bool:
     return isinstance(value, dict) and all(
         isinstance(reason, str) and reason.strip() for reason in value.values())
 
 
-def _gate_rows(value) -> bool:
-    criteria = {"ds-owner", "tokens", "states", "tests", "a11y", "frontend-rules", "forced-caps"}
-    return isinstance(value, dict) and all(
-        isinstance(row, list) and row and all(isinstance(item, str) and item in criteria for item in row)
-        and len(row) == len(set(row)) for row in value.values())
+CERT_CRITERIA = ("ds-owner", "tokens", "states", "tests", "a11y", "frontend-rules", "forced-caps")
+_CERT_DECLARATION = re.compile(r"^(?:apps|packages)/.+\.cert\.json$")
 
 
-def resolve_additive_certificate_waivers(worktree: Path, rel: str, sh) -> str | None:
-    """Union new component gate and waiver rows, proven against Git's three stages.
+def _cert_gates(value) -> bool:
+    return value is None or (isinstance(value, list) and all(
+        isinstance(item, str) and item in CERT_CRITERIA for item in value) and len(value) == len(set(value)))
 
-    This is authored policy, not generated metadata. Existing rows and every
-    other policy field must be unchanged; ambiguous edits remain unresolved.
-    The union is written sorted by component path, as the certificate gate
-    requires (`node scripts/component-certificate.mjs --sort`).
+
+def _cert_waivers(value) -> bool:
+    return value is None or (isinstance(value, dict) and all(
+        isinstance(reason, str) and reason.strip() for reason in value.values()))
+
+
+def resolve_cert_declaration(worktree: Path, rel: str, sh) -> str | None:
+    """Three-way merge of a co-located `<Component>.cert.json`, proven against Git's stages.
+
+    Gates merge as a set (kept where both sides keep it, added or dropped where
+    one side changed it) in criteria order; waivers merge per state. A state
+    both sides changed differently, or any other field, stays unresolved.
     """
-    if rel != "docs/design-system/component-certification.json":
+    if not _CERT_DECLARATION.match(rel):
         return None
-    loaded = _load_json_object_stages(worktree, rel, sh, "waivers", _waiver_rows,
-                                      additional_fields={"gates": _gate_rows})
+    loaded = _load_json_object_stages(worktree, rel, sh, "waivers", _cert_waivers,
+                                      additional_fields={"gates": _cert_gates})
     if loaded is None:
         return None
     base, ours, theirs = loaded
-    for field in ("gates", "waivers"):
-        for document in (ours, theirs):
-            if any(document[field].get(key) != value for key, value in base[field].items()):
+    merged = dict(theirs)
+    if any(doc.get("gates") is not None for doc in loaded):
+        b, o, t = (set(doc.get("gates") or ()) for doc in loaded)
+        gates = (o & t) | ((o | t) - b)
+        merged["gates"] = [item for item in CERT_CRITERIA if item in gates]
+        if not merged["gates"]:
+            merged.pop("gates")
+    if any(doc.get("waivers") is not None for doc in loaded):
+        b, o, t = (doc.get("waivers") or {} for doc in loaded)
+        waivers = {}
+        for state in [*t, *(key for key in o if key not in t), *(key for key in b if key not in o and key not in t)]:
+            values = b.get(state), o.get(state), t.get(state)
+            if values[1] == values[0]:
+                value = values[2]
+            elif values[2] == values[0] or values[1] == values[2]:
+                value = values[1]
+            else:
                 return None
-        merged = dict(theirs[field])
-        for key, value in ours[field].items():
-            if key in merged and merged[key] != value:
-                return None
-            merged[key] = value
-        theirs[field] = dict(sorted(merged.items()))
-    return json.dumps(theirs, ensure_ascii=False, indent=2) + "\n"
+            if value is not None:
+                waivers[state] = value
+        merged["waivers"] = waivers
+        if not waivers:
+            merged.pop("waivers")
+    if "gates" not in merged and "waivers" not in merged:
+        return None
+    return json.dumps(merged, ensure_ascii=False, indent=2) + "\n"

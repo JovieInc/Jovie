@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Both menu lists come from fixed constants in universalLinkInput.constants.ts (ARTIST_SEARCH_PLATFORMS and PLATFORM_OPTIONS), so there is no data set that can be empty. The detector matched the .map calls over those constants.",
+    "long-content": "Every label is a fixed platform name from universalLinkInput.constants.ts and the trigger is an icon-only button, so no user-supplied text can overflow."
+  }
+}

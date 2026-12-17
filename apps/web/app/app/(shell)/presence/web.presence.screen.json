@@ -1,0 +1,7 @@
+{
+  "id": "web.presence",
+  "platform": "web",
+  "owner": "presence",
+  "sources": ["apps/web/app/app/(shell)/presence/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

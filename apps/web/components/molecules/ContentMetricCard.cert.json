@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The card is presentational: its parent fetches the metric and passes the value, so it never requests anything and connectivity cannot reach it. The detector matched the word skeletons in a comment.",
+    "permission-denied": "The card has no account, role or gated action. The detector matched the optional role prop it forwards to its surface."
+  }
+}
