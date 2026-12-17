@@ -58,7 +58,8 @@ completeness check for a case: if its cassettes are missing, the run says so.
 
 ## Current baseline (seed corpus, 12 cases)
 
-`composite 0.786`, guardrail `B5` tripped: three of four outage cases end in a
-200 that quietly drops a provider (Apple 429, Deezer 503) or in `no_match`
-while every upstream is down. That is the Phase 2B backlog, recorded rather
-than hidden.
+`composite 0.797`, guardrail `B5` tripped: two of four outage cases end in a
+200 that quietly drops a provider (Apple 429, Deezer 503). An all-provider
+outage now answers `upstream_error` instead of `no_match`. The remaining
+silent cases need the per-provider status on the wire, which is the Phase 2B
+backlog, recorded rather than hidden.

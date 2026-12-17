@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "note": "Company-wide rules only. Repository-specific rules stay in each repository's native hooks. Rules deny or stay silent; nothing here can allow a tool call.",
+  "rules": [
+    {
+      "id": "protected-branch-push",
+      "profile": "shell",
+      "segmentAll": [
+        "(^|\\s)git(\\s+-C\\s+\\S+)?\\s+push(\\s|$)",
+        "(\\s|^)(\\+?|\\S*:)(refs/heads/)?(main|master)(\\s|$)"
+      ],
+      "reason": "Pushing to main or master is not allowed; push a branch and open a PR through the merge queue."
+    },
+    {
+      "id": "hook-bypass",
+      "profile": "shell",
+      "segmentAll": [
+        "(^|\\s)git(\\s+-C\\s+\\S+)?\\s+(commit|push|merge|rebase)(\\s|$)",
+        "\\s--no-verify(\\s|$)"
+      ],
+      "reason": "--no-verify bypasses the repository's git hooks; fix the failing check instead."
+    },
+    {
+      "id": "admin-merge",
+      "profile": "shell",
+      "segmentAll": ["(^|\\s)gh\\s+pr\\s+merge(\\s|$)", "\\s--admin(\\s|$)"],
+      "reason": "gh pr merge --admin bypasses branch protection; use the merge queue."
+    },
+    {
+      "id": "package-publish",
+      "profile": "shell",
+      "segmentAll": ["^\\s*(sudo\\s+)?(npm|pnpm|yarn)\\s+publish(\\s|$)"],
+      "reason": "Publishing packages needs an explicit human release decision."
+    },
+    {
+      "id": "production-deploy",
+      "profile": "shell",
+      "segmentAny": [
+        "^\\s*(\\S+\\s+)?vercel\\s+(deploy\\s+)?([^;&|]*\\s)?(--prod|promote)(\\s|$)",
+        "^\\s*(\\S+\\s+)?wrangler\\s+deploy(\\s|$)"
+      ],
+      "reason": "Production deploys need Tim's explicit approval."
+    },
+    {
+      "id": "destructive-rm",
+      "profile": "shell",
+      "segmentAll": [
+        "^\\s*(sudo\\s+)?rm\\s+-[a-zA-Z]*r[a-zA-Z]*\\s+([^;&|]*\\s)?[\"']?(/|/\\*|~|~/|\\$HOME|\\$\\{HOME\\}|\\.|\\./|\\.\\.|\\.\\./)[\"']?(\\s|$)"
+      ],
+      "reason": "Removing the filesystem root, home or current directory is not allowed."
+    },
+    {
+      "id": "raw-device-write",
+      "profile": "shell",
+      "segmentAny": [
+        ">\\s*/dev/(sd|hd|nvme|disk|rdisk|mmcblk|xvd|vd)[a-z0-9]*",
+        "^\\s*(sudo\\s+)?mkfs(\\.[a-z0-9]+)?(\\s|$)",
+        "^\\s*(sudo\\s+)?dd\\s+([^;&|]*\\s)?of=/dev/"
+      ],
+      "reason": "Raw block-device writes are not allowed."
+    },
+    {
+      "id": "secret-file-modify",
+      "profile": "file.modify",
+      "kinds": ["write", "edit", "delete", "move"],
+      "pathPattern": "(^|/)\\.env(\\.[^/]+)?$",
+      "exceptPattern": "(^|/)\\.env\\.(example|sample|template)$",
+      "reason": "Agents must not create or change secret env files; secrets live in Doppler."
+    },
+    {
+      "id": "secret-file-read",
+      "profile": "file.read",
+      "pathPattern": "(^|/)(\\.env(\\.[^/]+)?|\\.ssh/id_[^/]+|fleet-audit\\.secret)$",
+      "exceptPattern": "(^|/)(\\.env\\.(example|sample|template)|\\.ssh/id_[^/]+\\.pub)$",
+      "reason": "Agents must not read credential files; use the configured secret manager."
+    }
+  ]
+}

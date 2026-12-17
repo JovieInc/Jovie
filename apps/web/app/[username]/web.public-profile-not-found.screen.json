@@ -1,0 +1,7 @@
+{
+  "id": "web.public-profile-not-found",
+  "platform": "web",
+  "owner": "public-profile-not-found",
+  "sources": ["apps/web/app/[username]/not-found.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

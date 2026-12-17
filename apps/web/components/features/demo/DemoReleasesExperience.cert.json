@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The releases come from fixed demo fixtures for each variant, so no input empties the list; the empty release list belongs to ShellReleasesView and ReleasesEmptyState."
+  }
+}

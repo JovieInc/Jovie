@@ -214,7 +214,7 @@
         "method": "Cloudflare dashboard Billing > Credits (no credit API found)",
         "live": null
       },
-      "notes": "Programme started 2026-06-09; 0% used. Credits exclude Registrar and AI Gateway; R2 capped at $10k, Workers AI at $50k.",
+      "notes": "Programme started 2026-06-09; 0% used. Credits exclude Registrar, AI Gateway and (since 2026-12-01) Workers AI; R2 capped at $2,500 at Tier 3. Source: cloudflare.com/forstartups, read 2026-12-10.",
       "expiries": [
         {
           "id": "startup-credits",

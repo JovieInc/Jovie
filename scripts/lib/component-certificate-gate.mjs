@@ -1,8 +1,9 @@
 /**
  * Component certificate gate (jovie.component-certificate/v1).
  *
- * `docs/design-system/component-certification.json` `gates` maps a source path
- * prefix to the criteria every component under it must pass. A gated
+ * `gates`, derived from each component's sibling `<Component>.cert.json`
+ * (lib/component-certification-registry.mjs), maps a source path or
+ * directory prefix to the criteria every component under it must pass. A gated
  * criterion that is `fail` or `unknown` blocks; `pass` and `na` clear it.
  * The gate only ratchets up: add a prefix once a layer is clean, and add a
  * criterion once its evidence producer exists, so certification can't regress.
@@ -68,6 +69,6 @@ export function formatGateResult(result) {
       f =>
         `  ${f.component} [${f.criterion}] ${f.status}${f.detail ? `: ${f.detail}` : ''}`
     ),
-    'Fix the component, or for a state the component cannot reach, add a written waiver in docs/design-system/component-certification.json.',
+    'Fix the component, or for a state the component cannot reach, add a written waiver in the sibling <Component>.cert.json next to it.',
   ].join('\n');
 }

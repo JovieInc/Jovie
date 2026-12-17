@@ -149,8 +149,12 @@ describe('same-build Preview harness custody', () => {
     expect(preview.env?.STAGING_DOPPLER_TOKEN).toBeUndefined();
   });
 
-  it('discards the production connection before loading only the isolated staging DB', () => {
-    const env = journeyEnvironment(runnerTemp);
+  it('discards the production connection before loading the isolated staging DB and OTP key', () => {
+    const env = {
+      ...journeyEnvironment(runnerTemp),
+      BETTER_AUTH_SECRET: 'discard',
+      BETTER_AUTH_SECRETS: 'discard',
+    };
     const run = vi.fn().mockReturnValue({ status: 0 });
     expect(
       runStagingCanary(
@@ -167,7 +171,7 @@ describe('same-build Preview harness custody', () => {
       'jovie-web',
       '--config',
       'stg',
-      '--only-secrets=DATABASE_URL',
+      '--only-secrets=DATABASE_URL,BETTER_AUTH_SECRET',
       '--no-fallback',
       '--',
       'env',
@@ -176,6 +180,8 @@ describe('same-build Preview harness custody', () => {
     expect(options.env.DOPPLER_TOKEN).toBe('fixture-staging-token');
     expect(options.env.PROD_DATABASE_HOST).toBe('ep-production.example.test');
     expect(options.env.DATABASE_URL).toBeUndefined();
+    expect(options.env.BETTER_AUTH_SECRET).toBeUndefined();
+    expect(options.env.BETTER_AUTH_SECRETS).toBeUndefined();
     expect(options.env.STAGING_DOPPLER_TOKEN).toBeUndefined();
     expect(env.DATABASE_URL).toBe(productionUrl);
   });

@@ -1,0 +1,8 @@
+{
+  "waivers": {
+    "partial": "The mark takes a pose name and optional numbers, never partially loaded data; a missing label simply makes it decorative, which is its default.",
+    "long-content": "It draws one path in a fixed square and carries no text, so no caller content can grow it; the label, when given, is a screen-reader title only.",
+    "permission-denied": "A graphic has no account, role or gated action.",
+    "rtl-overflow": "It is a symmetric glyph with no text and no left or right offsets, so a right-to-left sidebar mirrors its box and nothing else."
+  }
+}

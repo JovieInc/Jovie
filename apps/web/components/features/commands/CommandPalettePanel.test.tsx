@@ -14,9 +14,16 @@ describe('CommandPalettePanel', () => {
   it('shows the default registry groups with Profile ungated and capped at five per group', () => {
     render(<CommandPalettePanel />);
 
-    expect(
-      screen.getByRole('combobox', { name: 'Command Palette Search' })
-    ).toBeVisible();
+    const input = screen.getByRole('combobox', {
+      name: 'Command Palette Search',
+    });
+    expect(input).toBeVisible();
+    // Marketing critic square-focus-ring: the rounded frame owns focus, not the bare input.
+    expect(input).toHaveAttribute('data-host-drawn', '');
+    expect(input.closest('[data-component="composite-field"]')).toHaveAttribute(
+      'data-shape',
+      'md'
+    );
     expect(screen.getAllByRole('option')).toHaveLength(10);
     expect(screen.getByRole('option', { name: /^Home/ })).toHaveAttribute(
       'aria-selected',
@@ -25,8 +32,10 @@ describe('CommandPalettePanel', () => {
     expect(screen.getByRole('option', { name: /^Work/ })).toBeVisible();
     expect(screen.getByRole('option', { name: /^Audience/ })).toBeVisible();
     expect(screen.queryByRole('option', { name: /^Contacts/ })).toBeNull();
-    // Presence Profile and the chat profile panel share the noun; both stay in the nav cap.
-    expect(screen.getAllByRole('option', { name: /^Profile/ })).toHaveLength(2);
+    expect(
+      screen.getByRole('option', { name: /^Profile/ })
+    ).toHaveAccessibleName(/^Profile.*Who you are and how you are represented/);
+    expect(screen.getByRole('option', { name: /^Insights/ })).toBeVisible();
     expect(
       screen.getByRole('option', { name: /^Generate pitch/ })
     ).toBeVisible();

@@ -53,6 +53,8 @@ export function prepareStagingCanaryEnvironment(
     PROD_DATABASE_HOST: productionHost,
   };
   for (const name of [
+    'BETTER_AUTH_SECRET',
+    'BETTER_AUTH_SECRETS',
     'DATABASE_URL',
     'DATABASE_URL_MAIN',
     'PROD_DATABASE_URL',
@@ -121,7 +123,7 @@ export function runStagingCanary(
         'jovie-web',
         '--config',
         'stg',
-        '--only-secrets=DATABASE_URL',
+        '--only-secrets=DATABASE_URL,BETTER_AUTH_SECRET',
         '--no-fallback',
         '--',
         'env',

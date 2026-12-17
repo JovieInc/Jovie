@@ -1,0 +1,113 @@
+{
+  "$schema": "jovie.autoresearch-loops/v1",
+  "note": "Improvement loops on key metrics (autoresearch recipe: one editable scope, a frozen evaluator, one scalar metric, keep or reset). Program: docs/evals/autoresearch/PROGRAM.md. Trial ends 2026-12-20.",
+  "trial": {
+    "endsOn": "2026-12-20",
+    "expandWhen": "two or more loops ship a kept gain on their hidden set: add two more loops",
+    "stopWhen": "no loop ships a kept gain: stop the loops and keep only the raised floors"
+  },
+  "caps": {
+    "runner": "codex",
+    "fallback": "claude-sonnet (latest), logged on the loop's issue",
+    "fallbackUsdPerLoopPerNight": 3,
+    "sessionsPerLoopPerNight": 1,
+    "plateauNights": 3,
+    "outbound": "none",
+    "secrets": "none"
+  },
+  "loops": [
+    {
+      "id": "smart-links",
+      "rank": 1,
+      "status": "active",
+      "metric": "identity accuracy on the dev split; wrong artist must stay 0",
+      "evaluate": "node scripts/smart-link-eval/run.mjs --offline --split=dev",
+      "hidden": "node scripts/smart-link-eval/run.mjs --offline --split=holdout",
+      "editable": [
+        "apps/web/lib/smart-link-mvp/",
+        "apps/web/lib/music-resolver/",
+        "apps/web/lib/discography/provider-links.ts"
+      ],
+      "frozen": [
+        "scripts/smart-link-eval/",
+        "apps/web/lib/dsp-enrichment/providers/musicbrainz.ts"
+      ],
+      "keep": "dev identity rises, no metric falls on either split, wrong artist 0; the PR raises fixtures/score-floor.json",
+      "noiseFloor": "none: offline replay is deterministic",
+      "wakeOn": [
+        "apps/web/lib/smart-link-mvp/",
+        "apps/web/lib/music-resolver/",
+        "scripts/smart-link-eval/fixtures/recordings.json"
+      ],
+      "holdoutRule": "the worker never opens holdout cases; the hidden set is checked once per session, and a fresh unseen sample is recorded before the Dec 20 verdict"
+    },
+    {
+      "id": "merge-queue-time",
+      "rank": 2,
+      "status": "active",
+      "metric": "median wall time of ci.yml merge_group runs over the last 20 runs",
+      "evaluate": "GitHub Actions run history for ci.yml, event merge_group, last 20 completed runs",
+      "hidden": "the same median on the next 20 merge_group runs after the change lands",
+      "editable": [
+        ".github/workflows/ci.yml",
+        "scripts/ci-fast-lanes.mjs",
+        "scripts/ci-trigger-registry.json"
+      ],
+      "frozen": [
+        "required check names",
+        "the set of tests that run in the merge group"
+      ],
+      "keep": "median falls by more than the noise floor and no required check or test is dropped, skipped or quarantined",
+      "noiseFloor": "two standard deviations of the last 20 run times",
+      "wakeOn": [".github/workflows/ci.yml", "scripts/ci-fast-lanes.mjs"]
+    },
+    {
+      "id": "money-auth-test-strength",
+      "rank": 3,
+      "status": "active",
+      "metric": "mutation score per billing, auth and Stripe file",
+      "evaluate": "node scripts/mutation-diff.mjs --files <one target file>",
+      "hidden": "mutation score on a second file in the same area that the session did not target",
+      "editable": ["test files only, beside the target"],
+      "frozen": [
+        "all non-test source",
+        "scripts/mutation-diff.mjs",
+        "scripts/lib/mutation-diff.mjs"
+      ],
+      "keep": "the target's score rises and every existing test still passes; source code is never changed",
+      "noiseFloor": "none: same mutants each run",
+      "knownLimits": "about 21 minutes per file (billing/health route.ts measured 44.55%), so a night allows only a few files; a narrower mutant subset is the first improvement",
+      "wakeOn": [
+        "apps/web/lib/stripe/",
+        "apps/web/app/api/billing/",
+        "apps/web/lib/auth/"
+      ]
+    },
+    {
+      "id": "homepage-weight",
+      "rank": 4,
+      "status": "deferred",
+      "deferredUntil": "design system certified (Tim, 2026-12-06: \"homepage should defer til ds is certifyed\")",
+      "metric": "homepage JavaScript and image bytes on first load",
+      "evaluate": "defined when the loop starts",
+      "wakeOn": ["design system certification"]
+    },
+    {
+      "id": "typecheck-time",
+      "rank": 5,
+      "status": "active",
+      "metric": "median of 3 cold runs of the web typecheck",
+      "evaluate": "rm -rf apps/web/.cache/tsbuildinfo && time pnpm --filter @jovie/web typecheck (3 runs, median)",
+      "hidden": "the same median on a second machine class (the CI typecheck shard time)",
+      "editable": ["apps/web/tsconfig*.json", "type-only code in apps/web"],
+      "frozen": ["compiler strictness flags", "the files typechecked"],
+      "keep": "median falls by more than the noise floor with the same diagnostics (zero errors) and no strictness flag loosened",
+      "noiseFloor": "two standard deviations of the 3 baseline runs",
+      "wakeOn": [
+        "apps/web/tsconfig.json",
+        "apps/web/tsconfig.typecheck.json",
+        "package.json"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Only next/dynamic fallbacks load: null for PayDrawer and a static idle ProfileNotificationsButton; no loading UI of the shell's own.",
+    "error": "Detector matched the '// @ts-expect-error - joviePixel' comments; the shell has no error UI.",
+    "offline": "The shell makes no request of its own; detector matched the next/dynamic 'loading:' option."
+  }
+}

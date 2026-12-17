@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The row renders exactly one artifact and owns no collection; the detector matched the items-start and items-center classes.",
+    "loading": "The row renders an artifact its parent already holds and never fetches; the detector matched the human-gate label key pending: 'Review Required'.",
+    "offline": "The row neither fetches nor mutates; its only handler is onSelect(artifact). The offline flag came from the pending: 'Review Required' label match."
+  }
+}

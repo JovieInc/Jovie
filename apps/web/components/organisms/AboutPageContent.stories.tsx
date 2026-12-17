@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 import {
   MARKETING_STORY_DESCRIPTION,
   marketingFullscreenParameters,
@@ -38,4 +39,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Web016About: Story = {};
+export const Web016About: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('link', { name: 'support@jov.ie' })
+    ).toHaveAttribute('href', 'mailto:support@jov.ie');
+  },
+};

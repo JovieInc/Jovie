@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import {
   ArtDirectionSchema,
   buildDesignRefContext,
 } from '@/lib/agent-os/design-reference-corpus/refs-context';
+import { interactionReferences } from '../../../docs/design-system/motion-effects.json';
 import { loadBindings } from '../../../scripts/design/pen-bindings-lib.mjs';
 import { readScreens } from '../../../scripts/lib/component-cert-screens.mjs';
+import { findMotionOpportunities, motionPrompt } from './design-motion';
 import { bindingPages, readSurfaceSources } from './design-ref-pack-sources';
 import { designRefsDir, loadCorpus, loadDirections } from './design-refs-store';
 
@@ -96,7 +98,12 @@ const manifestSchema = z.object({
   ),
 });
 
-export function buildRefPack(root: string, surface: string, route?: string) {
+export function buildRefPack(
+  root: string,
+  surface: string,
+  route?: string,
+  states: unknown = []
+) {
   const refs = designRefsDir(root);
   const context = buildDesignRefContext(
     loadCorpus(refs),
@@ -232,7 +239,14 @@ export function buildRefPack(root: string, surface: string, route?: string) {
       url: reference.source.url ?? undefined,
     })),
   });
-  return { packId: sha256(JSON.stringify(manifest)), ...manifest };
+  const pack = {
+    ...manifest,
+    motion: {
+      references: interactionReferences,
+      proposals: findMotionOpportunities(states),
+    },
+  };
+  return { packId: sha256(JSON.stringify(pack)), ...pack };
 }
 
 export function runRefPack(
@@ -245,6 +259,7 @@ export function runRefPack(
     options: {
       surface: { type: 'string' },
       route: { type: 'string' },
+      states: { type: 'string' },
       json: { type: 'boolean' },
       prompt: { type: 'boolean' },
     },
@@ -252,10 +267,13 @@ export function runRefPack(
   const surface = values.surface?.trim().toLowerCase();
   if (!surface || (values.json && values.prompt)) {
     throw new Error(
-      'usage: design:ref-pack --surface <surface> [--route <path>] [--json | --prompt]'
+      'usage: design:ref-pack --surface <surface> [--route <path>] [--states <file>] [--json | --prompt]'
     );
   }
-  const pack = buildRefPack(root, surface, values.route);
+  const states = values.states
+    ? JSON.parse(readFileSync(resolve(root, values.states), 'utf8'))
+    : [];
+  const pack = buildRefPack(root, surface, values.route, states);
   const output = join(outputDir, `${pack.packId}.json`);
   const json = JSON.stringify(pack, null, 2);
   mkdirSync(outputDir, { recursive: true });
@@ -274,6 +292,7 @@ export function runRefPack(
         rule => `- ${rule.principle} → ${rule.jovie}`
       ),
       ...pack.direction.antiGoals.map(goal => `- Avoid ${goal}`),
+      ...motionPrompt(pack.motion.proposals),
     ].join('\n');
   }
   return values.json ? json : relative(root, output);

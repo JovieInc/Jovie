@@ -5,7 +5,7 @@ For app and component motion (durations, easing ladder, press and hover rules) r
 ## Decisions
 - Matte and near-black by default. Depth is tonal steps (canvas `#030406`, then shell, then card), a soft shadow and fine grain.
 - No glass shine, no specular highlights. Colour in a scene is judged at ship (ASR-054), not limited here.
-- Motion carries the story between scenes. Nothing loops for decoration except the matte field's very slow drift (at most 0.012 uv/s) and grain shimmer.
+- Motion carries the story between scenes. Nothing loops for decoration except grain shimmer (the matte field drift was removed 2026-10-29).
 - Every effect has a static fallback that is the designed rest state. `prefers-reduced-motion` means the rest state with no `requestAnimationFrame` scheduled.
 - Every effect pauses offscreen (IntersectionObserver) and in hidden tabs. GL renders at half resolution, capped at 30fps. CSS effects animate `transform` and `opacity` only.
 - Curves and durations are the cinematic tokens (`--ease-cinematic`, `--duration-cinematic`). No raw `cubic-bezier` in components; `pnpm --filter @jovie/web run lint:motion-css` enforces it.
