@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/invariants/icp-language/baseline.json","semantic":"exact-match","reason":"Not migrated: id-set ratchet; resolved ids must be deleted in the same tree. Can fail a combined head."}
 /** Word-boundary ICP terms. artistic ≠ artist. artist-profile is not copy. */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

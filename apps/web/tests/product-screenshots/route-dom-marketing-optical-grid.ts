@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/product-screenshots/route-dom-marketing-optical-grid.baseline.json","semantic":"shrink-only","id":"marketing-optical-grid-debt","check":"pnpm --filter @jovie/web exec playwright test --config=playwright.config.screenshots.ts tests/product-screenshots/route-dom-certification.spec.ts"}
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { evaluateRelationalGrid } from '../../../../scripts/component-rendered-invariant-policy.mjs';

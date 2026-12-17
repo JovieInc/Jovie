@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "SubscribeForm only routes to ArtistNotificationsCTA or TwoStepNotificationsCTA; the inline submit error lives in useSubscriptionForm and is certified there (subscription-form-states.test.tsx). The detector matched 'error' in the doc comment.",
+    "offline": "A failed or offline submit is handled inside useSubscriptionForm, not by this router, which draws no network state of its own. The detector matched 'submit' in the doc comment.",
+    "permission-denied": "The form has no permission state: the two-step choice is made by the caller, as the doc comment's 'Gated by Pro entitlement at the call-site' says, which is what the detector matched."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The column takes no props and renders ChangelogEmailSignup's fixed copy, so there is no content to lengthen. The detector matched 'page title' in its doc comment; the signup's own states belong to ChangelogEmailSignup."
+  }
+}

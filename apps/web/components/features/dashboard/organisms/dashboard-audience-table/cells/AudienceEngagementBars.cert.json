@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The meter draws five fixed-height bars and the fixed label 'Engagement N of 5' from a 0-100 score; there is no caller text to lengthen. The detector matched aria-label.",
+    "permission-denied": "The meter has no permission input or gated action; the detector matched role='img' on the bar group."
+  }
+}

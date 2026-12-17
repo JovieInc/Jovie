@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/stat-claims/baseline.json","semantic":"shrink-only","id":"stat-claims","check":"node scripts/invariants/stat-claims/check.mjs","tighten":"node scripts/invariants/stat-claims/check.mjs --tighten"}
 // Stat-claims guard (proof-stat registry, apps/web/data/proof-stats).
 //
 // Every numeric claim in marketing copy (counts of artists or users, speed or

@@ -40,7 +40,7 @@ export const POLLING_SCOPE =
  * calls, so it is out of scope too.
  */
 export const POLLING_EXCLUDE =
-  /(?:\.|\/)(?:test|spec)\.[a-z]+$|__tests__\/|scripts\/schedule-trigger-guard\.mjs$/;
+  /(?:\.|\/)(?:test|spec)\.[a-z]+$|__tests__\/|scripts\/(?:schedule-trigger|watcher-cost)-guard\.mjs$/;
 
 /** A comment line (JS, shell, Python or YAML) never counts as polling evidence. */
 export function isCommentLine(line) {

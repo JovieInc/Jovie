@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The skeleton maps a fixed three-entry PLAN_CARD_SKELETONS constant; it takes no data, so there is nothing that can be empty.",
+    "offline": "The skeleton takes no props and makes no request; connectivity belongs to the billing page that shows it while its own queries load."
+  }
+}

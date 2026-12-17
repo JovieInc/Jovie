@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The icon is a bundled SVG resolved synchronously from PROVIDER_CONFIG and SocialIcon, so nothing loads. The detector matched the phrase 'centralized icon loading' in the file's doc comment.",
+    "offline": "The icon makes no network request; brand marks ship as bundled SVGs, so it renders identically offline. The detector matched the word loading in the doc comment.",
+    "long-content": "The component renders a single fixed-size icon and no visible text (the label is an aria-label), so there is no content that could run long. The detector matched text- colour classes."
+  }
+}

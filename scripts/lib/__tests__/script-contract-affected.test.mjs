@@ -236,17 +236,13 @@ test('other diffs run only contracts whose derived reads they touch', () => {
   }
 });
 
-test('root DESIGN.md and ./design-sections.json select the instruction contract', () => {
+test('root DESIGN.md and the design details doc select the instruction contract', () => {
   const contract = 'scripts/agent-context/check.test.mjs';
   assert.deepEqual(testsAffectedBy([contract], ['DESIGN.md'], ROOT), [
     contract,
   ]);
   assert.deepEqual(
-    testsAffectedBy(
-      [contract],
-      ['scripts/agent-context/design-sections.json'],
-      ROOT
-    ),
+    testsAffectedBy([contract], ['docs/design-system/DETAILS.md'], ROOT),
     [contract]
   );
   const selected = selectScriptContracts(['DESIGN.md'], { root: ROOT });

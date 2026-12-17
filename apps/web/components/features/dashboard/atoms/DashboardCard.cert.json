@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "DashboardCard is a layout surface whose only data is children; variant, padding, hover and the ARIA passthroughs are presentation options with defaults, so nothing can be partially present.",
+    "permission-denied": "The card gates nothing: the detector matched its role ARIA passthrough prop. Any locked content is the caller's children, which certify their own permission states."
+  }
+}

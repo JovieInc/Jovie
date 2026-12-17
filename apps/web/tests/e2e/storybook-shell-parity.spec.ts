@@ -1,5 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
 import { controls } from './utils/shell-rail-controls';
+
+configureShellNavigation();
 
 async function shellGeometry(page: Page) {
   return page.evaluate(() => {
@@ -35,16 +41,20 @@ test('compact desktop rhythm preserves neighboring touch targets below lg', asyn
   );
   const nav = page.getByRole('navigation', { name: 'Dashboard Navigation' });
   await expect(nav).toBeVisible({ timeout: 60_000 });
-  const create = nav.locator('[data-navigation-item-id="chat"]');
+  const neighbor = nav.locator('[data-navigation-item-id="audience"]');
   const destination = nav.locator('[data-navigation-item-id="presence"]');
-  const createBox = await create.boundingBox();
+  await waitForShellLayout(page);
+  const neighborBox = await neighbor.boundingBox();
   const destinationBox = await destination.boundingBox();
-  expect(createBox).not.toBeNull();
+  expect(neighborBox).not.toBeNull();
   expect(destinationBox).not.toBeNull();
   const hitOwners = await page.evaluate(
-    ({ create, destination }) =>
+    ({ neighbor, destination }) =>
       [
-        { x: create.x + create.width / 2, y: create.y + create.height - 1 },
+        {
+          x: neighbor.x + neighbor.width / 2,
+          y: neighbor.y + neighbor.height - 1,
+        },
         { x: destination.x + destination.width / 2, y: destination.y + 1 },
       ].map(point =>
         document
@@ -52,9 +62,13 @@ test('compact desktop rhythm preserves neighboring touch targets below lg', asyn
           ?.closest<HTMLElement>('[data-navigation-item-id]')
           ?.getAttribute('data-navigation-item-id')
       ),
-    { create: createBox!, destination: destinationBox! }
+    { neighbor: neighborBox!, destination: destinationBox! }
   );
-  expect(hitOwners).toEqual(['chat', 'presence']);
+  expect(hitOwners).toEqual(['audience', 'presence']);
+  await page.getByRole('button', { name: 'Open Composer' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Close Composer' })
+  ).toHaveAttribute('aria-expanded', 'true');
 });
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
@@ -108,6 +122,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         await page.keyboard.press('Enter');
         await expect(toggle).toHaveAttribute('aria-pressed', 'true');
       }
+      await waitForShellLayout(page);
       const reopened = await shellGeometry(page);
       expect(reopened.rows.map(row => row.y)).toEqual(
         expanded.rows.map(row => row.y)
@@ -118,8 +133,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     expect(customer.header).toEqual(operator.header);
     expect(customer.brand).toEqual(operator.brand);
     expect(customer.main).toEqual(operator.main);
-    expect(customer.rows[0]?.height).toBe(44);
-    expect(customer.rows.slice(1).every(row => row.height === 28)).toBe(true);
+    expect(customer.rows[0]?.id).toBe('chat');
+    expect(customer.rows.every(row => row.height === 28)).toBe(true);
     expect(operator.rows.every(row => row.height === 28)).toBe(true);
     await testInfo.attach('shared-shell-geometry.json', {
       body: JSON.stringify({ reducedMotion, customer, operator }),

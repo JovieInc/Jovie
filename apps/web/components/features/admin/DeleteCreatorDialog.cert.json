@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The deleted-data list is a fixed constant (three rows unclaimed, five claimed), never empty; with no profile the dialog renders nothing, which DeleteCreatorDialog.test.tsx asserts."
+  }
+}
