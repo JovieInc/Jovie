@@ -158,7 +158,7 @@ afterAll(() => {
 function getSentryStatsRequests(action: string): string[] {
   return (
     action.match(
-      /STATS_RESPONSE=\$\(sentry_read_json[\s\S]*?"https:\/\/sentry\.io\/api\/0\/organizations\/\$SENTRY_ORG\/events-stats\/"\)/g
+      /STATS_RESPONSE=\$\(sentry_read_json[\s\S]*?"https:\/\/sentry\.io\/api\/0\/organizations\/\$SENTRY_ORG\/events-timeseries\/"\)/g
     ) ?? []
   );
 }
@@ -4851,7 +4851,12 @@ describe('production promotion exact-artifact contract', () => {
     expect(statsRequests[2]).toContain(
       '--data-urlencode "query=event.type:error environment:vercel-production release:$CANDIDATE_RELEASE"'
     );
-    expect(sentryAction).not.toContain('events-stats/?project=');
+    for (const request of statsRequests) {
+      expect(request).toContain('--data-urlencode "dataset=errors"');
+      expect(request).toContain('--data-urlencode "yAxis=count()"');
+    }
+    // Sentry retired events-stats with HTTP 410; it must not come back.
+    expect(sentryAction).not.toContain('events-stats');
     expect(sentryAction).not.toContain('SENTRY_ORG:\n        required: true');
   });
 
