@@ -204,80 +204,37 @@
   },
   "capabilityRoutes": {
     "ab-testing": [],
-    "ad-pixels": [
-      "/pricing"
-    ],
-    "agent-readable-profile-summary": [
-      "/{username}/llms.txt"
-    ],
-    "ai-assistant": [
-      "/pricing"
-    ],
+    "ad-pixels": ["/pricing"],
+    "agent-readable-profile-summary": ["/{username}/llms.txt"],
+    "ai-assistant": ["/pricing"],
     "ai-retouching": [],
     "album-art-generation": [],
-    "analytics": [
-      "/pricing"
-    ],
-    "app-download": [
-      "/download"
-    ],
-    "artist-notifications": [
-      "/artist-notifications"
-    ],
-    "artist-profiles": [
-      "/artist-profiles"
-    ],
+    "analytics": ["/pricing"],
+    "app-download": ["/download"],
+    "artist-notifications": ["/artist-notifications"],
+    "artist-profiles": ["/artist-profiles"],
     "automatic-links": [],
-    "cli": [
-      "/cli"
-    ],
+    "cli": ["/cli"],
     "developer-api": [],
     "email-campaigns": [],
-    "fan-crm": [
-      "/pricing"
-    ],
+    "fan-crm": ["/pricing"],
     "fan-subscriptions": [],
     "inbox": [],
-    "instant-merch": [
-      "/instant-merch"
-    ],
-    "jovie-card": [
-      "/card"
-    ],
-    "pay": [
-      "/pay"
-    ],
-    "priority-support": [
-      "/pricing"
-    ],
+    "instant-merch": ["/instant-merch"],
+    "jovie-card": ["/card"],
+    "pay": ["/pay"],
+    "priority-support": ["/pricing"],
     "profile-monitoring": [],
-    "public-ask": [
-      "/api/profile/{username}/ask",
-      "/{username}"
-    ],
-    "public-profile": [
-      "/pricing",
-      "/product"
-    ],
-    "release-launch": [
-      "/launch",
-      "/new"
-    ],
+    "public-ask": ["/api/profile/{username}/ask", "/{username}"],
+    "public-profile": ["/pricing", "/product"],
+    "release-launch": ["/launch", "/new"],
     "selective-reach": [],
-    "smart-links": [
-      "/smart-links"
-    ],
+    "smart-links": ["/smart-links"],
     "team-management": [],
-    "verified-badge": [
-      "/pricing"
-    ],
-    "voice": [
-      "/voice"
-    ],
+    "verified-badge": ["/pricing"],
+    "voice": ["/voice"],
     "white-label": [],
-    "youtube-thumbnails": [
-      "/youtube-thumbnails"
-    ]
+    "youtube-thumbnails": ["/youtube-thumbnails"]
   },
   "proofDigests": {
     "dogfood-tim-human-link-clicks-90d": "3c934602603eac7f",
