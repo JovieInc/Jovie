@@ -23,8 +23,15 @@ const state = vi.hoisted(() => {
     async findByIsrc(isrc) {
       return rows.find(row => row.isrc === isrc) ?? null;
     },
-    async findByProviderKey(providerKey) {
-      return rows.find(row => row.providerKey === providerKey) ?? null;
+    async findByUpc(upc) {
+      return rows.find(row => row.upc === upc) ?? null;
+    },
+    async findByProviderKeys(keys) {
+      return (
+        rows.find(
+          row => row.providerKey !== null && keys.includes(row.providerKey)
+        ) ?? null
+      );
     },
     async findCanonical() {
       return canonical;

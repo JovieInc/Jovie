@@ -429,6 +429,45 @@ describe('in-house cross-DSP resolver', () => {
     expect(result.links).toEqual([expect.objectContaining({ url: album.url })]);
   });
 
+  it('finds the other services for an album URL by its exact UPC', async () => {
+    const spotifyAlbum = {
+      ...album,
+      provider: 'spotify',
+      url: 'https://open.spotify.com/album/5YkdYrO76wLf0fl62y5rSQ',
+      upc: '198391390616',
+    };
+    const albumsByUpc = vi.fn(async () => [
+      { ...album, upc: '198391390616' },
+      {
+        ...spotifyAlbum,
+        url: 'https://open.spotify.com/album/otherMarketEditionId1',
+      },
+      {
+        ...album,
+        provider: 'deezer',
+        url: 'https://www.deezer.com/album/583315242',
+        upc: '0198391390616',
+      },
+      {
+        ...album,
+        provider: 'deezer',
+        url: 'https://www.deezer.com/album/999',
+        upc: '111111111111',
+      },
+    ]);
+    const result = await resolveInHouse(
+      { kind: 'album', url: spotifyAlbum.url },
+      sources({ albumByUrl: async () => spotifyAlbum, albumsByUpc })
+    );
+    expect(albumsByUpc).toHaveBeenCalledWith('198391390616', 'US');
+    expect(result.status).toBe('resolved');
+    expect(result.links.map(link => link.url)).toEqual([
+      album.url,
+      'https://www.deezer.com/album/583315242',
+      spotifyAlbum.url,
+    ]);
+  });
+
   it('resolves an exact album search but keeps distinct releases ambiguous', async () => {
     const query = {
       kind: 'album' as const,

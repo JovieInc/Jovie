@@ -1,18 +1,47 @@
 import 'server-only';
 
-import { and, sql as drizzleSql, eq, gte, lt } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  sql as drizzleSql,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  or,
+} from 'drizzle-orm';
 import { BASE_URL } from '@/constants/app';
 import { db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
-import { discogRecordings } from '@/lib/db/schema/content';
+import {
+  discogRecordings,
+  discogReleases,
+  discogReleaseTracks,
+  providerLinks,
+} from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
   type SmartLinkArtistCreditRow,
   type SmartLinkProviderRow,
   smartLinks,
 } from '@/lib/db/schema/smart-links';
-import { FREE_LINKS_PER_MONTH } from './contract';
-import type { NewStoredLink, SmartLinkStore, StoredLink } from './types';
+import { PROVIDER_CONFIG } from '@/lib/discography/config';
+import type { ProviderKey } from '@/lib/discography/types';
+import { FREE_LINKS_PER_MONTH, type LinkProvider } from './contract';
+import {
+  type ProviderKeyParts,
+  providerKeyForUrl,
+  providerKeyParts,
+  providerKeysForLink,
+} from './parse-input';
+import type {
+  CanonicalRelease,
+  LinkIdentity,
+  NewStoredLink,
+  SmartLinkStore,
+  StoredLink,
+} from './types';
 
 function isUniqueViolation(error: unknown): boolean {
   const seen = new Set<unknown>();
@@ -64,6 +93,341 @@ function stored(row: {
   };
 }
 
+/** Stored link rows the candidate prefilter may return before exact checks. */
+const PROVIDER_MATCH_LIMIT = 20;
+
+function partsOf(keys: readonly string[]): ProviderKeyParts[] {
+  return keys.flatMap(key => {
+    const parts = providerKeyParts(key);
+    return parts ? [parts] : [];
+  });
+}
+
+/** Leading zeros differ between UPC-A and EAN-13 for one barcode. */
+function upcDigits(upc: string): string {
+  return upc.replace(/^0+/, '');
+}
+
+function linkProvider(row: { providerId: string; url: string }): LinkProvider {
+  const config = PROVIDER_CONFIG[row.providerId as ProviderKey];
+  return {
+    key: row.providerId,
+    label: config?.label ?? row.providerId,
+    url: row.url,
+  };
+}
+
+function uniqueProviders(
+  rows: readonly { providerId: string; url: string }[]
+): LinkProvider[] {
+  const byProvider = new Map<string, LinkProvider>();
+  for (const row of rows) {
+    if (!byProvider.has(row.providerId)) {
+      byProvider.set(row.providerId, linkProvider(row));
+    }
+  }
+  return [...byProvider.values()];
+}
+
+/** The dedupe key a catalog provider link row answers to. */
+function catalogRowKeys(
+  row: { providerId: string; externalId: string | null; url: string },
+  scope: 'album' | 'track'
+): string[] {
+  const keys = [providerKeyForUrl(row.url)];
+  if (row.externalId) {
+    keys.push(
+      `${scope === 'album' ? 'album:' : ''}${row.providerId}:${row.externalId}`
+    );
+  }
+  return keys.filter((key): key is string => Boolean(key));
+}
+
+function catalogRowFilter(parts: readonly ProviderKeyParts[]) {
+  return or(
+    ...parts.map(part =>
+      and(
+        eq(providerLinks.providerId, part.provider),
+        or(
+          eq(providerLinks.externalId, part.id),
+          drizzleSql`${providerLinks.url} like ${`%${part.id}%`}`
+        )
+      )
+    )
+  );
+}
+
+async function releaseLinkRows(releaseId: string) {
+  return db
+    .select({ providerId: providerLinks.providerId, url: providerLinks.url })
+    .from(providerLinks)
+    .where(
+      and(
+        eq(providerLinks.ownerType, 'release'),
+        eq(providerLinks.releaseId, releaseId)
+      )
+    );
+}
+
+async function recordingLinkRows(recordingId: string) {
+  return db
+    .select({ providerId: providerLinks.providerId, url: providerLinks.url })
+    .from(providerLinks)
+    .innerJoin(
+      discogReleaseTracks,
+      eq(discogReleaseTracks.id, providerLinks.releaseTrackId)
+    )
+    .where(
+      and(
+        eq(providerLinks.ownerType, 'release_track'),
+        eq(discogReleaseTracks.recordingId, recordingId)
+      )
+    );
+}
+
+/**
+ * The page for one recording: its single when it has one, else its track page
+ * on the smallest release. The bare recording slug is the last resort.
+ */
+async function canonicalRecording(row: {
+  recordingId: string;
+  slug: string;
+  title: string;
+  username: string;
+  artist: string | null;
+}): Promise<CanonicalRelease> {
+  const [appearance] = await db
+    .select({
+      releaseId: discogReleases.id,
+      releaseSlug: discogReleases.slug,
+      trackSlug: discogReleaseTracks.slug,
+      totalTracks: discogReleases.totalTracks,
+      artworkUrl: discogReleases.artworkUrl,
+    })
+    .from(discogReleaseTracks)
+    .innerJoin(
+      discogReleases,
+      eq(discogReleases.id, discogReleaseTracks.releaseId)
+    )
+    .where(
+      and(
+        eq(discogReleaseTracks.recordingId, row.recordingId),
+        isNull(discogReleases.deletedAt)
+      )
+    )
+    .orderBy(asc(discogReleases.totalTracks), asc(discogReleases.releaseDate))
+    .limit(1);
+  const single = appearance !== undefined && appearance.totalTracks <= 1;
+  const path = !appearance
+    ? row.slug
+    : single
+      ? appearance.releaseSlug
+      : `${appearance.releaseSlug}/${appearance.trackSlug}`;
+  const [trackLinks, singleLinks] = await Promise.all([
+    recordingLinkRows(row.recordingId),
+    single ? releaseLinkRows(appearance.releaseId) : Promise.resolve([]),
+  ]);
+  return {
+    pageUrl: `${BASE_URL}/${row.username}/${path}`,
+    title: row.title,
+    artist: row.artist,
+    artworkUrl: appearance?.artworkUrl ?? null,
+    providers: uniqueProviders([...trackLinks, ...singleLinks]),
+  };
+}
+
+async function canonicalByIsrc(isrc: string): Promise<CanonicalRelease | null> {
+  const [row] = await db
+    .select({
+      recordingId: discogRecordings.id,
+      slug: discogRecordings.slug,
+      title: discogRecordings.title,
+      username: creatorProfiles.usernameNormalized,
+      artist: creatorProfiles.displayName,
+    })
+    .from(discogRecordings)
+    .innerJoin(
+      creatorProfiles,
+      eq(creatorProfiles.id, discogRecordings.creatorProfileId)
+    )
+    .where(
+      and(eq(discogRecordings.isrc, isrc), eq(creatorProfiles.isPublic, true))
+    )
+    .limit(1);
+  if (!row?.username) return null;
+  return canonicalRecording({ ...row, username: row.username });
+}
+
+async function canonicalRelease(row: {
+  releaseId: string;
+  slug: string;
+  title: string;
+  artworkUrl: string | null;
+  username: string | null;
+  artist: string | null;
+}): Promise<CanonicalRelease | null> {
+  if (!row.username) return null;
+  return {
+    pageUrl: `${BASE_URL}/${row.username}/${row.slug}`,
+    title: row.title,
+    artist: row.artist,
+    artworkUrl: row.artworkUrl,
+    providers: uniqueProviders(await releaseLinkRows(row.releaseId)),
+  };
+}
+
+const releaseColumns = {
+  releaseId: discogReleases.id,
+  slug: discogReleases.slug,
+  title: discogReleases.title,
+  artworkUrl: discogReleases.artworkUrl,
+  username: creatorProfiles.usernameNormalized,
+  artist: creatorProfiles.displayName,
+};
+
+async function canonicalByAlbumKeys(
+  keys: readonly string[]
+): Promise<CanonicalRelease | null> {
+  const parts = partsOf(keys).filter(part => part.scope === 'album');
+  if (parts.length === 0) return null;
+  const rows = await db
+    .select({
+      ...releaseColumns,
+      providerId: providerLinks.providerId,
+      externalId: providerLinks.externalId,
+      url: providerLinks.url,
+    })
+    .from(providerLinks)
+    .innerJoin(discogReleases, eq(discogReleases.id, providerLinks.releaseId))
+    .innerJoin(
+      creatorProfiles,
+      eq(creatorProfiles.id, discogReleases.creatorProfileId)
+    )
+    .where(
+      and(
+        eq(providerLinks.ownerType, 'release'),
+        isNull(discogReleases.deletedAt),
+        eq(creatorProfiles.isPublic, true),
+        catalogRowFilter(parts)
+      )
+    )
+    .limit(PROVIDER_MATCH_LIMIT);
+  const match = rows.find(row =>
+    catalogRowKeys(row, 'album').some(key => keys.includes(key))
+  );
+  return match ? canonicalRelease(match) : null;
+}
+
+async function canonicalByTrackKeys(
+  keys: readonly string[]
+): Promise<CanonicalRelease | null> {
+  const parts = partsOf(keys).filter(part => part.scope === 'track');
+  if (parts.length === 0) return null;
+  const rows = await db
+    .select({
+      recordingId: discogRecordings.id,
+      slug: discogRecordings.slug,
+      title: discogRecordings.title,
+      username: creatorProfiles.usernameNormalized,
+      artist: creatorProfiles.displayName,
+      providerId: providerLinks.providerId,
+      externalId: providerLinks.externalId,
+      url: providerLinks.url,
+    })
+    .from(providerLinks)
+    .innerJoin(
+      discogReleaseTracks,
+      eq(discogReleaseTracks.id, providerLinks.releaseTrackId)
+    )
+    .innerJoin(
+      discogRecordings,
+      eq(discogRecordings.id, discogReleaseTracks.recordingId)
+    )
+    .innerJoin(
+      creatorProfiles,
+      eq(creatorProfiles.id, discogRecordings.creatorProfileId)
+    )
+    .where(
+      and(
+        eq(providerLinks.ownerType, 'release_track'),
+        eq(creatorProfiles.isPublic, true),
+        catalogRowFilter(parts)
+      )
+    )
+    .limit(PROVIDER_MATCH_LIMIT);
+  const match = rows.find(
+    row =>
+      row.username &&
+      catalogRowKeys(row, 'track').some(key => keys.includes(key))
+  );
+  if (!match?.username) return null;
+  return canonicalRecording({ ...match, username: match.username });
+}
+
+async function canonicalByUpc(upc: string): Promise<CanonicalRelease | null> {
+  const digits = upcDigits(upc);
+  if (!digits) return null;
+  const [row] = await db
+    .select(releaseColumns)
+    .from(discogReleases)
+    .innerJoin(
+      creatorProfiles,
+      eq(creatorProfiles.id, discogReleases.creatorProfileId)
+    )
+    .where(
+      and(
+        drizzleSql`ltrim(${discogReleases.upc}, '0') = ${digits}`,
+        isNull(discogReleases.deletedAt),
+        eq(creatorProfiles.isPublic, true)
+      )
+    )
+    .limit(1);
+  return row ? canonicalRelease(row) : null;
+}
+
+async function findCanonical(
+  input: LinkIdentity
+): Promise<CanonicalRelease | null> {
+  if (input.isrc) {
+    const byIsrc = await canonicalByIsrc(input.isrc);
+    if (byIsrc) return byIsrc;
+  }
+  const keys = input.providerKeys ?? [];
+  const byKey =
+    (await canonicalByAlbumKeys(keys)) ?? (await canonicalByTrackKeys(keys));
+  if (byKey) return byKey;
+  return input.upc ? canonicalByUpc(input.upc) : null;
+}
+
+async function findByProviderKeys(
+  keys: readonly string[]
+): Promise<StoredLink | null> {
+  const parts = partsOf(keys);
+  if (keys.length === 0) return null;
+  const rows = await db
+    .select()
+    .from(smartLinks)
+    .where(
+      or(
+        inArray(smartLinks.providerKey, [...keys]),
+        ...parts.map(
+          part =>
+            drizzleSql`${smartLinks.providers}::text like ${`%${part.id}%`}`
+        )
+      )
+    )
+    .orderBy(asc(smartLinks.createdAt))
+    .limit(PROVIDER_MATCH_LIMIT);
+  const own = rows.find(
+    row => row.providerKey !== null && keys.includes(row.providerKey)
+  );
+  const listed = rows.find(row =>
+    providerKeysForLink(row).some(key => keys.includes(key))
+  );
+  const match = own ?? listed;
+  return match ? stored(match) : null;
+}
+
 function nextUtcMonth(month: Date): Date {
   return new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1));
 }
@@ -84,44 +448,24 @@ export function createSmartLinkStore(): SmartLinkStore {
         .limit(1);
       return row ? stored(row) : null;
     },
-    async findByProviderKey(providerKey) {
+    async findByUpc(upc) {
+      const digits = upcDigits(upc);
+      if (!digits) return null;
       const [row] = await db
         .select()
         .from(smartLinks)
-        .where(eq(smartLinks.providerKey, providerKey))
+        .where(
+          and(
+            drizzleSql`ltrim(${smartLinks.upc}, '0') = ${digits}`,
+            drizzleSql`${smartLinks.providerKey} like 'album:%'`
+          )
+        )
+        .orderBy(asc(smartLinks.createdAt))
         .limit(1);
       return row ? stored(row) : null;
     },
-    async findCanonical(input) {
-      if (!input.isrc) return null;
-      const [row] = await db
-        .select({
-          slug: discogRecordings.slug,
-          title: discogRecordings.title,
-          username: creatorProfiles.usernameNormalized,
-          artist: creatorProfiles.displayName,
-          isPublic: creatorProfiles.isPublic,
-        })
-        .from(discogRecordings)
-        .innerJoin(
-          creatorProfiles,
-          eq(creatorProfiles.id, discogRecordings.creatorProfileId)
-        )
-        .where(
-          and(
-            eq(discogRecordings.isrc, input.isrc),
-            eq(creatorProfiles.isPublic, true)
-          )
-        )
-        .limit(1);
-      if (!row?.username) return null;
-      return {
-        pageUrl: `${BASE_URL}/${row.username}/${row.slug}`,
-        title: row.title,
-        artist: row.artist,
-        artworkUrl: null,
-      };
-    },
+    findByProviderKeys,
+    findCanonical,
     async countAnonymousInMonth(subjectHash, month) {
       const [row] = await db
         .select({
