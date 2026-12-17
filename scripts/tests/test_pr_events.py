@@ -96,7 +96,6 @@ def fake_lane(shell, claimed=False):
         MAX_FIX_ATTEMPTS=runner.MAX_FIX_ATTEMPTS, held_path=runner.held_path, update_json=runner.update_json,
         now_iso=runner.now_iso, best_per_issue=runner.best_per_issue, load_providers=lambda: PROVIDERS,
         claimed_elsewhere=lambda number, sha, kind, **kwargs: claimed, post_claim=lambda number, sha, kind: posted.append(number),
-        repair_budget_refused=lambda host, pr, record=None: False,
         publication_revocation=runner.publication_revocation,
         reconcile_fix_target=lambda pr: {**pr, "state": "OPEN"})
     def publish(host, target):
@@ -2704,7 +2703,6 @@ class NativeQueueClaimTest(unittest.TestCase):
                 live = {**target, "state": "OPEN"};shell = Shell()
                 with patch.object(runner, "sh", shell), patch.object(runner, "reconcile_fix_target", return_value=live), \
                         patch.object(runner, "claimed_elsewhere", return_value=False), \
-                        patch.object(runner, "repair_budget_refused", return_value=False), \
                         patch.object(runner, "load_providers", return_value=providers), patch.object(runner, "post_claim") as posted:
                     selected = runner.claim_red_pr(host, name, [target])
                 self.assertEqual(selected is not None, allowed)

@@ -4,7 +4,7 @@
 Two classes from the 2026-12-17 doctrine audit share one fix point, pr-open and the claim system:
 44 PRs closed as superseded or duplicate in a month (123 Linear keys with more than one PR), and
 one PR took 95 fix claims on a single head SHA. pr-open now refuses a second open PR on a Linear
-key (pr_wip.admit) and the lanes refuse a fourth fix claim on one head (pr_events.repair_budget_reason).
+key (linear_claim) and the lanes refuse a fourth fix claim on one head (repair_budget).
 This module measures what is still open against `claim-ratchet.json`:
 
   duplicateLinearKeys    open PRs beyond the first that hold the same Linear key
@@ -25,8 +25,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import pr_events  # noqa: E402
-import pr_wip  # noqa: E402
+import linear_claim  # noqa: E402
+import repair_budget  # noqa: E402
 
 BASELINE_PATH = HERE / "claim-ratchet.json"
 SCHEMA = "jovie-claim-ratchet/v1"
@@ -58,7 +58,7 @@ def census(prs: list[dict]) -> dict:
     one key, so a PR whose base is another holder's branch is not a duplicate."""
     holders: dict[str, list[dict]] = {}
     for pr in prs:
-        key = pr_wip.linear_key_of(pr)
+        key = linear_claim.linear_key_of(pr)
         if key:
             holders.setdefault(key, []).append(pr)
     duplicates = {}
@@ -70,7 +70,7 @@ def census(prs: list[dict]) -> dict:
     over = []
     for pr in prs:
         claims = head_claims(pr)
-        if claims > pr_events.REPAIR_CLAIMS_PER_HEAD:
+        if claims > repair_budget.REPAIR_CLAIMS_PER_HEAD:
             over.append({"pr": int(pr["number"]), "head": pr.get("headRefOid"), "claims": claims})
     over.sort(key=lambda row: (-row["claims"], row["pr"]))
     return {

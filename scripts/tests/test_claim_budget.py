@@ -18,8 +18,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts/lanes"))
 import claim_ratchet  # noqa: E402
 import lane_runner as runner  # noqa: E402
-import pr_events  # noqa: E402
+import linear_claim  # noqa: E402
 import pr_wip  # noqa: E402
+import repair_budget as rb  # noqa: E402
 
 HEALTHY = {"allowed": True, "known": True, "reason": "within-capacity", "blockers": [], "unknown": []}
 POLICY = {"minCap": 2, "defaultCap": 3, "caps": {"codex": 2}, "exemptProducers": ["tim", "dependabot"],
@@ -38,17 +39,17 @@ def claim(sha, kind="fix", host="gem"):
 
 class LinearKeyOf(unittest.TestCase):
     def test_marker_then_branch_then_title_and_never_prose(self):
-        self.assertEqual(pr_wip.linear_key_of(open_pr(1, "x", body="<!-- linear-claim-key: JOV-9 -->")), "JOV-9")
-        self.assertEqual(pr_wip.linear_key_of(open_pr(1, "capy/jov-17473-claims", title="JOV-1")), "JOV-17473")
-        self.assertEqual(pr_wip.linear_key_of(open_pr(1, "codex/fix", title="fix: thing (JOV-42)")), "JOV-42")
-        self.assertIsNone(pr_wip.linear_key_of(open_pr(1, "codex/fix", title="fix", body="Related to JOV-5")))
-        self.assertIsNone(pr_wip.linear_key_of(open_pr(1, "codex/utf-8", title="handle UTF-8 names")))
+        self.assertEqual(linear_claim.linear_key_of(open_pr(1, "x", body="<!-- linear-claim-key: JOV-9 -->")), "JOV-9")
+        self.assertEqual(linear_claim.linear_key_of(open_pr(1, "capy/jov-17473-claims", title="JOV-1")), "JOV-17473")
+        self.assertEqual(linear_claim.linear_key_of(open_pr(1, "codex/fix", title="fix: thing (JOV-42)")), "JOV-42")
+        self.assertIsNone(linear_claim.linear_key_of(open_pr(1, "codex/fix", title="fix", body="Related to JOV-5")))
+        self.assertIsNone(linear_claim.linear_key_of(open_pr(1, "codex/utf-8", title="handle UTF-8 names")))
 
 
 class LinearAdmission(unittest.TestCase):
     def admit(self, prs, branch, key, base="main"):
-        return pr_wip.admit(prs, pr_wip.producer_of(branch), POLICY, capacity=HEALTHY, linear_key=key,
-                            branch=branch, base=base, linear_checked=True)
+        return pr_wip.admit(prs, pr_wip.producer_of(branch), POLICY, capacity=HEALTHY,
+                            linear={"key": key, "branch": branch, "base": base})
 
     def test_second_open_pr_on_a_key_is_refused_and_names_the_holder(self):
         prs = [open_pr(10, "codex/jov-7-a"), open_pr(11, "codex/other")]
@@ -82,7 +83,7 @@ class LinearAdmission(unittest.TestCase):
 
     def test_capacity_refusal_still_wins(self):
         closed = {**HEALTHY, "allowed": False, "reason": "github-quota"}
-        decision = pr_wip.admit([], "codex", POLICY, capacity=closed, linear_key=None, linear_checked=True)
+        decision = pr_wip.admit([], "codex", POLICY, capacity=closed, linear={"key": None})
         self.assertEqual(decision["reason"], "github-quota")
 
     def test_cli_exit_codes(self):
@@ -96,67 +97,89 @@ class LinearAdmission(unittest.TestCase):
             self.assertEqual(pr_wip.main(["admit", "--branch", "glm/jov-9-b", "--linear-key", "jov-9"]), 0)
 
 
-class Shell:
+class Gh:
+    """Canned budgeted gh: argument lists without the binary, dict results."""
     def __init__(self, comments=None, code=0):
         self.comments, self.code, self.calls = comments or [], code, []
 
-    def __call__(self, args, timeout=30, **_):
-        self.calls.append(args)
-        if args[:3] == ["gh", "api", "--paginate"]:
-            return SimpleNamespace(returncode=self.code, stdout="\n".join(self.comments), stderr="")
-        return SimpleNamespace(returncode=0, stdout="", stderr="")
+    def __call__(self, args):
+        self.calls.append(list(args))
+        if args[:2] == ["api", "--paginate"]:
+            return {"code": self.code, "stdout": "\n".join(self.comments), "stderr": ""}
+        return {"code": 0, "stdout": "", "stderr": ""}
 
 
 class RepairBudget(unittest.TestCase):
     def test_counts_only_fix_claims_on_the_exact_head_across_hosts(self):
-        shell = Shell([claim(HEAD, host="gem"), claim(HEAD, host="air"), claim(HEAD, kind="gate"), claim("b" * 40)])
-        self.assertEqual(pr_events.head_repair_claims(5, HEAD, shell), 2)
-        self.assertIsNone(pr_events.repair_budget_reason(5, HEAD, shell))
+        gh = Gh([claim(HEAD, host="gem"), claim(HEAD, host="air"), claim(HEAD, kind="gate"), claim("b" * 40)])
+        self.assertEqual(rb.head_repair_claims(5, HEAD, gh), 2)
+        self.assertIsNone(rb.repair_budget_reason(5, HEAD, gh))
 
     def test_third_claim_spends_the_head(self):
-        shell = Shell([claim(HEAD, host=host) for host in ("gem", "air", "mbp")])
-        self.assertEqual(pr_events.repair_budget_reason(5, HEAD, shell), pr_events.REPAIR_BUDGET_SPENT)
+        gh = Gh([claim(HEAD, host=host) for host in ("gem", "air", "mbp")])
+        self.assertEqual(rb.repair_budget_reason(5, HEAD, gh), rb.REPAIR_BUDGET_SPENT)
 
     def test_local_head_claims_spend_without_a_read_and_refunds_do_not_return_it(self):
-        shell = Shell()
+        gh = Gh()
         record = {"sha": HEAD, "count": 0, "headClaims": 3}
-        self.assertEqual(pr_events.repair_budget_reason(5, HEAD, shell, record=record), pr_events.REPAIR_BUDGET_SPENT)
-        self.assertEqual(shell.calls, [])
+        self.assertEqual(rb.repair_budget_reason(5, HEAD, gh, record), rb.REPAIR_BUDGET_SPENT)
+        self.assertEqual(gh.calls, [])
 
     def test_new_head_opens_a_new_budget(self):
         record = {"sha": "b" * 40, "headClaims": 9, "budgetSpentHead": "b" * 40}
-        self.assertIsNone(pr_events.repair_budget_reason(5, HEAD, Shell(), record=record))
+        self.assertIsNone(rb.repair_budget_reason(5, HEAD, Gh(), record))
 
     def test_unreadable_claims_refuse_without_escalating(self):
-        self.assertEqual(pr_events.repair_budget_reason(5, HEAD, Shell(code=1)), "repair-budget-unreadable")
+        self.assertEqual(rb.repair_budget_reason(5, HEAD, Gh(code=1)), "repair-budget-unreadable")
 
 
 class Escalation(unittest.TestCase):
-    def test_spent_budget_surfaces_once_with_the_failure_class(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            host = SimpleNamespace(state=Path(tmp))
-            shell = Shell([claim(HEAD, host=host_) for host_ in ("gem", "air", "mbp")])
-            pr = {"number": 5, "headRefOid": HEAD, "headRefName": "codex/jov-1-x", "labels": [],
-                  "mergeStateStatus": "BLOCKED", "statusCheckRollup": []}
-            with patch.object(runner, "sh", shell), \
-                 patch.object(runner.remediation, "classify_blocker", return_value={"cls": "fixable-by-model"}), \
-                 patch.object(runner.pr_events, "add_label", return_value=True) as label:
-                self.assertTrue(runner.repair_budget_refused(host, pr, {}))
-                record = json.loads((Path(tmp) / "fix-attempts.json").read_text())["5"]
-                self.assertTrue(runner.repair_budget_refused(host, pr, record))
-            comments = [call for call in shell.calls if call[:3] == ["gh", "pr", "comment"]]
-            self.assertEqual(len(comments), 1)
-            self.assertIn("fixable-by-model", comments[0][-1])
-            label.assert_called_once()
-            self.assertEqual((record["escalated"], record["budgetSpentHead"], record["budgetClass"]),
-                             (True, HEAD, "fixable-by-model"))
+    def claim_with(self, tmp, comments, code=0):
+        gh, labels = Gh(comments, code), []
+        with patch.object(rb, "budgeted", return_value=gh), \
+             patch("remediation.classify_blocker", return_value={"cls": "fixable-by-model"}):
+            refused = rb.refuse_claim(5, HEAD, None, Path(tmp), labels.append)
+        return refused, gh, labels
 
-    def test_open_budget_claims_normally(self):
+    def test_spent_budget_refuses_and_surfaces_once_with_the_failure_class(self):
         with tempfile.TemporaryDirectory() as tmp:
-            host = SimpleNamespace(state=Path(tmp))
-            with patch.object(runner, "sh", Shell([claim(HEAD)])):
-                self.assertFalse(runner.repair_budget_refused(host, {"number": 5, "headRefOid": HEAD}, {}))
-            self.assertFalse((Path(tmp) / "fix-attempts.json").exists())
+            spent = [claim(HEAD, host=host) for host in ("gem", "air", "mbp")]
+            first, gh, labels = self.claim_with(tmp, spent)
+            again, gh_again, labels_again = self.claim_with(tmp, spent)
+            record = json.loads((Path(tmp) / "fix-attempts.json").read_text())["5"]
+        self.assertTrue(first and again)
+        comments = [call for call in gh.calls + gh_again.calls if call[:2] == ["pr", "comment"]]
+        self.assertEqual(len(comments), 1)
+        self.assertIn("fixable-by-model", comments[0][-1])
+        self.assertEqual((labels, labels_again), ([5], []))
+        self.assertEqual((record["escalated"], record["budgetSpentHead"], record["budgetClass"]),
+                         (True, HEAD, "fixable-by-model"))
+
+    def test_open_or_unreadable_budget_claims_normally(self):
+        for comments, code in (([claim(HEAD)], 0), ([], 1)):
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp:
+                refused, _, labels = self.claim_with(tmp, comments, code)
+                self.assertFalse(refused)
+                self.assertEqual(labels, [])
+                self.assertFalse((Path(tmp) / "fix-attempts.json").exists())
+
+    def test_post_claim_posts_nothing_when_the_budget_is_spent(self):
+        with patch.object(runner.repair_budget, "refuse_claim", return_value=True), \
+             patch.object(runner, "sh") as sh:
+            self.assertIs(runner.post_claim(5, HEAD, "fix"), False)
+        sh.assert_not_called()
+
+    def test_post_claim_budgeted_read_goes_through_the_lane_runner(self):
+        calls = []
+
+        def sh(args, timeout=600, **_):
+            calls.append(args)
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"JOVIE_API_STATE": "memory"}), \
+             patch.object(runner, "sh", sh), patch.object(runner, "lane_state_dir", return_value=Path(tmp)):
+            runner.post_claim(5, HEAD, "fix")
+        self.assertTrue(any("comments?per_page=100" in " ".join(call) for call in calls))
+        self.assertTrue(any(call[1:3] == ["pr", "comment"] for call in calls))
 
 
 def node(number, branch, *, head=HEAD, base="main", comments=(), title=""):
