@@ -41,6 +41,10 @@
     "ci.yml#ci-fast-remaining-shards": {
       "pr": "source-validation.yml#unit",
       "command": "node scripts/ci-fast-lanes.mjs"
+    },
+    "check-vercel-function-size.yml#merge-group-size": {
+      "pr": "check-vercel-function-size.yml#source-size",
+      "command": "node ../../.github/scripts/check-vercel-function-size.mjs --require"
     }
   },
   "exemptions": [
