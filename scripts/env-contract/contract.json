@@ -247,11 +247,239 @@
     },
     "NEXT_PUBLIC_APP_URL": { "required": ["preview"] },
     "NEXT_PUBLIC_BETTER_AUTH_URL": { "required": ["production", "preview"] },
+    "NEXT_PUBLIC_DEMO_RECORDING": {
+      "required": [],
+      "optional": "Demo-recording mode flag; off when unset."
+    },
+    "NEXT_PUBLIC_E2E_MODE": {
+      "required": [],
+      "optional": "E2E-only client mode; off when unset."
+    },
+    "NEXT_PUBLIC_FEATURE_MAX_PLAN": {
+      "required": [],
+      "optional": "Defaults to 'false': Max stays contact-sales (lib/env-public.ts)."
+    },
+    "NEXT_PUBLIC_FEATURE_THEME_SWITCHING": {
+      "required": [],
+      "optional": "Default-off flag; the default theme is used when unset."
+    },
+    "NEXT_PUBLIC_GA_MEASUREMENT_ID": {
+      "required": [],
+      "optional": "The GA4 gtag script is omitted when unset."
+    },
     "NEXT_PUBLIC_GOOGLE_CLIENT_ID": { "required": ["production", "preview"] },
+    "NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION": {
+      "required": [],
+      "optional": "The Google verification meta tag is omitted when unset."
+    },
+    "NEXT_PUBLIC_IMAGE_RENDER_DEBUG": {
+      "required": [],
+      "optional": "Non-production debug logging for images; off when unset."
+    },
+    "NEXT_PUBLIC_INSTANTLY_PIXEL_ID": {
+      "required": [],
+      "optional": "The Instantly/Leadsy pixel is omitted when unset."
+    },
+    "NEXT_PUBLIC_JOVIE_WORKTREE_IDENTITY": {
+      "required": [],
+      "optional": "Local worktree label for dev chrome; omitted when unset."
+    },
+    "NEXT_PUBLIC_MARKETING_VISIBLE_PLANS": {
+      "required": [],
+      "optional": "All marketing pricing plans are shown when unset (data/marketingPricingPlans.ts)."
+    },
+    "NEXT_PUBLIC_PINTEREST_VERIFICATION": {
+      "required": [],
+      "optional": "The Pinterest verification meta tag is omitted when unset."
+    },
     "NEXT_PUBLIC_PROFILE_HOSTNAME": { "required": ["preview"] },
     "NEXT_PUBLIC_PROFILE_URL": { "required": ["preview"] },
+    "NEXT_PUBLIC_SENTRY_CSP_REPORT_URI": {
+      "required": [],
+      "optional": "CSP violation reporting to Sentry is omitted when unset."
+    },
+    "NEXT_PUBLIC_SENTRY_DSN_DEV": {
+      "required": [],
+      "optional": "Development-only Sentry DSN; deployed builds use NEXT_PUBLIC_SENTRY_DSN."
+    },
+    "NEXT_PUBLIC_SENTRY_RELEASE": {
+      "required": [],
+      "optional": "Falls back to VERCEL_GIT_COMMIT_SHA, then NEXT_PUBLIC_BUILD_SHA."
+    },
+    "NEXT_PUBLIC_SHOW_OPERATOR_BANNER": {
+      "required": [],
+      "optional": "The operator banner is hidden in production when unset."
+    },
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY": { "required": ["production", "preview"] },
+    "NEXT_PUBLIC_YANDEX_SITE_VERIFICATION": {
+      "required": [],
+      "optional": "The Yandex verification meta tag is omitted when unset."
+    },
+    "ONBOARDING_SYSTEM1_ENGINE": {
+      "required": [],
+      "optional": "Rollback switch; unset uses the default deterministic guided onboarding flow."
+    },
+    "OPENAI_API_KEY": {
+      "required": [],
+      "optional": "Declared in the env schema and used by eval scripts; deployed runtime models go through the AI Gateway."
+    },
+    "OUTBOUND_SMS_ENABLED": {
+      "required": [],
+      "optional": "Default-off provider gate; outbound SMS short-circuits before Twilio when unset."
+    },
+    "OVIE_SUMMER_EVE_DEPLOYMENT_ORIGIN": {
+      "required": [],
+      "optional": "Deprecated and ignored; the schema asks for it to be deleted from Vercel."
+    },
+    "OVIE_SUMMER_EVE_EXPECTED_DEPLOYMENT_ID": {
+      "required": [],
+      "optional": "Deprecated and ignored; the schema asks for it to be deleted from Vercel."
+    },
+    "OVIE_SUMMER_EVE_PROTECTION_BYPASS_SECRET": {
+      "required": [],
+      "optional": "Summer shadow calls go without the protection-bypass header when unset."
+    },
+    "OVIE_SUMMER_FOUNDER_APP_USER_ID": {
+      "required": [],
+      "optional": "Summer founder auth reports unconfigured and the summer-canary cron answers founder_unconfigured when unset; internal only."
+    },
+    "OVIE_WEB_ORIGIN": {
+      "required": [],
+      "optional": "Opt-in extra trusted auth origin for the private Ovie app; the static trusted origins apply when unset."
+    },
+    "PII_ENCRYPTION_ACTIVE_KEY_ID": {
+      "required": [],
+      "optional": "Versioned-keyring rotation; new writes use the legacy PII_ENCRYPTION_KEY envelope when unset."
+    },
+    "PII_ENCRYPTION_KEYRING": {
+      "required": [],
+      "optional": "Versioned-keyring rotation; only needed once PII_ENCRYPTION_ACTIVE_KEY_ID is set."
+    },
+    "PLAYWRIGHT_TEST_BASE_URL": {
+      "required": [],
+      "optional": "Read only by the Playwright synthetic config as the test target; never by the deployed app."
+    },
+    "PRINTFUL_API_BASE_URL": {
+      "required": [],
+      "optional": "Defaults to PRINTFUL_DEFAULT_BASE_URL (lib/printful/client.ts)."
+    },
+    "PRINTFUL_API_KEY": {
+      "required": [],
+      "optional": "Merch fulfillment reports Printful not configured when unset (isPrintfulConfigured)."
+    },
+    "PRINTFUL_STORE_ID": {
+      "required": [],
+      "optional": "The X-PF-Store-Id header is omitted and the key's default store is used when unset."
+    },
+    "PRINTFUL_WEBHOOK_SECRET": {
+      "required": [],
+      "optional": "Printful webhook answers 'not configured' (fail closed) when unset; merch fulfillment is not on a core path."
+    },
+    "PRODUCTION_WAITLIST_CANARY_READ_TOKEN": {
+      "required": [],
+      "optional": "Waitlist canary receipt route answers 503 when unset; canary only."
+    },
+    "PUBLIC_NOAUTH_SMOKE": {
+      "required": [],
+      "optional": "Smoke-test switch, ignored on secure Vercel deployments; off when unset."
+    },
+    "REDIS_URL": {
+      "required": [],
+      "optional": "Local Redis for development only; deployed runtimes use Upstash (lib/redis-store.ts)."
+    },
+    "RELEASE_COMMUNICATIONS_WEBHOOK_SECRET": {
+      "required": [],
+      "optional": "Internal release-communications merge-events route rejects requests (fail closed) when unset."
+    },
+    "RELEASE_EMAIL_CANARY_INBOX": {
+      "required": [],
+      "optional": "Unset keeps the release-email canary scope off (every audience send denied by default)."
+    },
+    "RELEASE_EMAIL_CANARY_PROFILE_ID": {
+      "required": [],
+      "optional": "Unset keeps the release-email canary scope off (every audience send denied by default)."
+    },
+    "RELEASE_TO_REVENUE_DESIGN_PARTNER_USERNAME": {
+      "required": [],
+      "optional": "Defaults to DEFAULT_DESIGN_PARTNER_CONFIG.creatorUsername."
+    },
+    "RESEND_FROM_EMAIL": {
+      "required": [],
+      "optional": "Declared in the env schema; not read by deployed runtime code (senders are set in code)."
+    },
+    "RESEND_INBOUND_WEBHOOK_SECRET": {
+      "required": [],
+      "optional": "Resend inbound webhook rejects requests (fail closed) and the release-email canary skips inbox reads when unset."
+    },
+    "RESEND_RECEIVING_API_KEY": {
+      "required": [],
+      "optional": "Falls back to RESEND_API_KEY for received-email bodies."
+    },
+    "RESEND_REPLY_TO_EMAIL": {
+      "required": [],
+      "optional": "Declared in the env schema; not read by deployed runtime code."
+    },
+    "REVALIDATE_SECRET": {
+      "required": [],
+      "optional": "Declared in the env schema; not read by deployed runtime code."
+    },
+    "REVENUECAT_LYB_SECRET_API_KEY": {
+      "required": [],
+      "optional": "The LYB MRR sub-job is skipped in daily maintenance and the tile reads unavailable when unset."
+    },
+    "SENTRY_AUTH_TOKEN": {
+      "required": [],
+      "optional": "Build skips source-map upload and the admin Sentry metrics tile is hidden when unset."
+    },
+    "SENTRY_DEV_PROJECT": {
+      "required": [],
+      "optional": "Declared in the env schema; not read by deployed runtime code."
+    },
+    "SENTRY_DSN_DEV": {
+      "required": [],
+      "optional": "Development-only Sentry DSN; deployed builds use SENTRY_DSN."
+    },
+    "SENTRY_ORG_SLUG": {
+      "required": [],
+      "optional": "The admin Sentry metrics tile reports unconfigured when unset."
+    },
+    "SENTRY_WEBHOOK_SECRET": {
+      "required": [],
+      "optional": "The Sentry webhook logs a warning and skips the lane-fix dispatch when unset; internal automation only."
+    },
+    "SERPAPI_API_KEY": {
+      "required": [],
+      "optional": "Lead discovery falls back to Exa search, and profile search skips the SerpAPI provider, when unset."
+    },
     "SESSION_SECRET": { "required": ["production", "preview"] },
+    "SLACK_WEBHOOK_URL": {
+      "required": [],
+      "optional": "Admin Slack alerts are disabled (SLACK_ENABLED false) when unset."
+    },
+    "SMS_DEMO_BYPASS_PRO_GATE": {
+      "required": [],
+      "optional": "Declared in the env schema as a demo-window switch; not read by deployed runtime code."
+    },
+    "SMS_INTENT_SECRET": {
+      "required": [],
+      "optional": "SMS intents throw before issuing when unset; SMS subscribe is default-off behind NATIVE_SMS_ENABLED."
+    },
+    "SOUNDCLOUD_CLIENT_ID": {
+      "required": [],
+      "optional": "SoundCloud Pro badge detection is skipped when the client id is empty."
+    },
+    "SPOTIFY_API_TIMEOUT_MS": {
+      "required": [],
+      "optional": "Timeout override; the Spotify client default applies when unset (lib/spotify/env.ts)."
+    },
+    "SPOTIFY_OAUTH_REDIRECT_URI_BASE": {
+      "required": [],
+      "optional": "Falls back to the request origin plus /api/connectors/spotify."
+    },
+    "SPOTIFY_REDIRECT_URI": {
+      "required": [],
+      "optional": "Optional Spotify redirect override; validated as optional in lib/spotify/env.ts."
+    },
     "STRIPE_SECRET_KEY": { "required": ["production", "preview"] },
     "STRIPE_WEBHOOK_SECRET": { "required": ["production", "preview"] },
     "TURNSTILE_SECRET_KEY": { "required": ["production", "preview"] }
