@@ -1,6 +1,6 @@
 // watcher: trigger=no Capy webhook for failed threads; hourly Capy automation (schedule, America/Los_Angeles)
 //   calls/day=24 runs x (10 thread reads + 5 charter reads + 5 comment reads + <=10 sends) = 720 worst case
-//   cost=0: model on the Codex subscription (openai/gpt-6.2-sol), Capy and Linear reads are free
+//   cost=0: model on the Codex subscription (Sol), Capy and Linear reads are free
 //   stop=permanent captain health signal; exit review Dec 28 (JOV-17329)
 //   breaker=3 stalls in 30 min -> hold retries, alert once; closes on the next run under that rate
 import {

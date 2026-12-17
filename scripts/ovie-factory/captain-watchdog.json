@@ -56,7 +56,7 @@
     {
       "source": "JOVI-313 2026-12-14T05:50Z, JOVI-17 and JOVI-6 2026-12-17",
       "code": "LLM.Error.InvalidRequest",
-      "message": "Codex doesn't serve this model on your plan: The 'gpt-6.3-astra' model is not supported when using Codex with a ChatGPT account. Pick another model.",
+      "message": "Codex doesn't serve this model on your plan: The 'Astra 6.3' model is not supported when using Codex with a ChatGPT account. Pick another model.",
       "kind": "model_unavailable"
     },
     {
