@@ -1,0 +1,171 @@
+# Release loop
+
+Always be shipping, always be releasing, always be distributing.
+
+> "we need to always be shipping, always be releasing, and always be distributing and
+> marketing ... Because right now, all we're doing is always building." (Tim, founder
+> call, 2026-12-17)
+
+Building is not the goal. Every slice of work ends in something real people can run,
+measured against a gate, then put in front of more people. The loop never stops: as
+soon as a slice is released, its gate gets stricter and the next slice starts.
+
+Machine-readable contract: [`release-loop.json`](./release-loop.json) (roadmap, stages,
+gates, thresholds, history). Eval runner: `packages/jovie-cli/scripts/release-gate.mjs`.
+If this page and the JSON disagree, the JSON wins and this page is fixed.
+
+## The loop
+
+1. **Roadmap.** One roadmap with two parts. *Locked* is the ordered list of slices we
+   are committed to; it changes only on Tim's word. *Unlocked* is everything else, and
+   an unlocked item moves into the locked list only when its unlock condition is met.
+2. **Smallest shippable slice.** Take the next locked slice and cut it to the smallest
+   outcome a real user can use end to end ("a working smart link from a Spotify URL",
+   not "smart link infrastructure"). Ship code to main on green as usual.
+3. **Verify the outcome.** Prove the outcome in production with a real call, not a
+   test double: input in, the promised result out, on the public surface.
+4. **Release gate.** Run the slice's eval corpus through the real public surface and
+   score it. Pass means the slice is released to its first public surface.
+5. **Certify.** A stricter gate before we send the result to people: first on Tim's own
+   account, then on the first target customers.
+6. **Distribute.** Put the certified slice where people find it: marketplaces, outreach,
+   launch posts. Dogfood each marketplace with one agent before listing it.
+7. **Ratchet.** After every launch, each gate floor moves up to what we measured, less a
+   margin. Floors never loosen.
+8. **Next slice.** Start step 2 on the next locked slice. Growth loops never wait for
+   a later stage of the current slice.
+
+Every production failure becomes a corpus case (RSI): the run that found it adds the
+input and the expected outcome, the fix must make that case pass, and the case stays
+in the corpus forever. A promotion happens only when the new version beats the
+baseline on the same corpus, and a regression rolls back.
+
+## Stages and gates
+
+| Stage | Bar | Corpus | Needs Tim |
+| --- | --- | --- | --- |
+| Release | Low (YC bare minimum): does what it says, every outcome documented, no wrong recordings, the other provider found at least 40% of the time | Curated slice corpus | No |
+| Certify on Tim's catalog | High: the bar before we send links to people. Every song resolves to its claimed page with the big services listed | Every released Tim White song (`certify-corpora/tim-white.json`) | He looks at every link before the next artist |
+| Benchmark | Per song: our services vs Musicfetch or Chartmetric; a verified link we lack is a miss | Same songs | Only if access needs new spend or a key |
+| Certify on target customers | High, links pre-built so their first run is a cache hit; coverage relaxes by confidence ratchet | Target artists' discographies | No (building links only; no contact) |
+| Distribute | Dogfood per marketplace; outreach drafts in Ovie's inbox | Same corpus through each marketplace's install path | Yes: every listing, message and post |
+
+Tim's words on the release bar (founder call, 2026-12-17, paraphrased from speech):
+the release bar is the YC bare minimum, not his quality bar; "does the thing say what
+it's gonna do"; Spotify in gets Apple back and vice versa "at least 30, 40% of the time"
+is shippable; a higher bar applies before we send it to people. He asked agents to set
+the numbers, since his instinct is to set them higher than is reasonable to ship.
+
+### Benchmark
+
+Tim's words (founder call, 2026-12-17): "it's almost like a two-tiered thing ... some
+percentage on one gate, but then there's also like a benchmark ... the benchmark could be
+non-blocking, but it should certainly be a follow-up ... or potentially it's blocking on
+reaching out to that customer."
+
+For every song in a certify corpus, run the same lookup through Musicfetch or Chartmetric,
+using only access we already have (the parity code is in
+`apps/web/lib/music-resolver/parity`). Where the results differ, verify which is right. A
+service link that exists and we lack (Beatport, Apple Music, Tidal) is a miss, and the
+verified result becomes that song's bar. The benchmark never blocks release. It blocks
+outreach to that artist until the misses are fixed. If either service needs a new paid
+plan or key, the run stops and reports it to Tim.
+
+### Confidence ratchet for target artists
+
+Every target artist's first run should be a cache hit on a link we already checked.
+Coverage relaxes only as confidence is earned:
+
+- **First 10 artists:** every released song, benchmarked.
+- **Next 100:** top releases plus a random sample; full discography for any artist with a miss.
+- **Next 1,000:** a smaller sample; widen again whenever the miss rate rises.
+
+A cohort relaxes only if the previous cohort's bad-call rate stayed under the certify floor.
+
+### Outreach
+
+Once an artist clears certify and benchmark, they get one drafted personal message in
+Ovie's inbox that leads with their pre-built, working link for a recent release. A shared
+label is mentioned only where it is verified for that artist. Cold messages carry no digs
+at competitors, and any factual claim about a competitor is verified before it is used.
+The copy goes past the YC agent. Nothing is sent without Tim's explicit yes on each one.
+
+### Metrics
+
+Each gate threshold is `<metric>_min` or `<metric>_max`. The runner checks every one.
+
+- **reliability**: share of calls ending in a documented outcome that is not a service
+  failure (feature disabled, budget exhausted, upstream failure).
+- **accuracy**: share of calls with the expected outcome: the right link, a list of
+  candidates for an ambiguous name, a rejection for bad input.
+- **cross_provider**: share of Spotify inputs whose link includes Apple Music, and of
+  Apple Music inputs whose link includes Spotify.
+- **wrong_recording_rate**: share of calls that link the wrong recording or write a
+  link for an input that must be rejected. Blocks release.
+- **bad_call_rate**: wrong recordings plus duplicates (a second link for a recording
+  that already has one). Blocks certify.
+- **p95_existing_ms**: 95th percentile time of calls that return an existing link,
+  which is the path a pre-built target customer hits.
+
+Rate-limited calls are inconclusive, not failures. A run with too many inconclusive
+calls exits 2 and decides nothing.
+
+### Ratchet
+
+`release-gate.mjs --ratchet` runs only on a pass. For each threshold it moves the floor
+to the measured value less the gate's margin when that is stricter, and records the run
+in the gate's `history`. It never loosens a floor. Loosening is a founder decision
+recorded in `truth.jsonl`, not something a run can do.
+
+## Who does what
+
+- **Capy captains and Codex tasks** implement: fixes, corpus growth, CI wiring, link
+  pre-builds. Implementation always goes through them.
+- **Claude** scopes slices, writes gates and corpora, reviews, and reports.
+- **Summer or Ray** sends Tim the certified set from his catalog, on his yes.
+- **Tim** decides only taste, spend and outbound: what goes in the locked roadmap,
+  anything that costs beyond existing plans, and every public listing, outreach message
+  and post. Agents prepare everything up to the click and ask with screenshots.
+
+Nothing in this loop texts, emails, posts, publishes a new listing or claims a package
+name without Tim's yes. Releasing to a surface we already publish to automatically
+(npm `@jovie/cli` on main, the MCP Registry entry) is not new outbound.
+
+## Run it
+
+```bash
+pnpm --filter @jovie/cli build
+NODE_USE_ENV_PROXY=1 pnpm --filter @jovie/cli release:gate -- --out /tmp/gate.json
+pnpm --filter @jovie/cli release:gate -- --gate cli-smart-link-certify@1 --corpus <catalog.json>
+```
+
+The runner calls production through the published contract and respects the public
+limits (per-IP hourly limit, three new links per month without an account). Corpus
+positives use recordings that already have links, so a run writes no new links.
+
+## Current slice: no-account CLI smart link
+
+`jovie link <Spotify, Apple Music, Deezer URL or ISRC>` returns one claimable Jovie smart
+link. Public on npm (`@jovie/cli`) and the MCP Registry since 2026-09-27, and published
+automatically on every main push.
+
+First live run, 2026-12-17, release gate `cli-smart-link-release@1`: **fail**.
+Reliability 100%, cross-provider 100%, no wrong recordings, p95 on existing links 2.7s.
+Accuracy 80% against a 90% floor, from two cases:
+
+- a Deezer track already listed on a link created a second link for the same song;
+- a plain name such as "never gonna give you up rick astley" returns "not found",
+  because name search only works in the "Artist - Title" form.
+
+Both are filed for Capy.
+
+First founder-catalog check, 2026-12-17: Tim's profile lists 21 releases (about 50 tracks
+with EPs and remix packages). 20 of 21 release pages list Spotify, Apple Music and Deezer;
+"Don't Let Go" has Apple Music only; none list Tidal, Amazon Music, YouTube Music or
+Beatport. Running `jovie link` on the latest release's Spotify URL made a new unclaimed
+link with Spotify only, instead of returning the claimed page `jov.ie/tim/never-say-a-word`.
+The catalog does not pass certify yet; the fixes are filed for Capy.
+
+Next slices in the locked roadmap: pre-release countdown,
+non-music media (podcasts, TV, YouTube), artist profile, then an account with many
+links.
