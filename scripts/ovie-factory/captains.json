@@ -1,0 +1,54 @@
+{
+  "captains": [
+    {
+      "name": "Links",
+      "thread": "JOVI-305",
+      "charter": "JOV-17323"
+    },
+    {
+      "name": "Profiles",
+      "thread": "JOVI-307",
+      "charter": "JOV-17324"
+    },
+    {
+      "name": "Library",
+      "thread": "JOVI-310",
+      "charter": "JOV-17325"
+    },
+    {
+      "name": "Presence",
+      "thread": "JOVI-311",
+      "charter": "JOV-17326"
+    },
+    {
+      "name": "Factory",
+      "thread": "JOVI-313",
+      "charter": "JOV-17329"
+    },
+    {
+      "name": "Stream 1",
+      "thread": "JOVI-17",
+      "charter": null
+    },
+    {
+      "name": "Stream 2",
+      "thread": "JOVI-248",
+      "charter": null
+    },
+    {
+      "name": "Stream 3",
+      "thread": "JOVI-45",
+      "charter": null
+    },
+    {
+      "name": "Stream 4",
+      "thread": "JOVI-6",
+      "charter": null
+    },
+    {
+      "name": "Stream 5",
+      "thread": "JOVI-13",
+      "charter": null
+    }
+  ]
+}

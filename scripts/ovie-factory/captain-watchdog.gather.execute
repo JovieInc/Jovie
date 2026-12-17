@@ -1,0 +1,56 @@
+// Captain watchdog snapshot (JOV-17329). Run verbatim as an execute program from the jovie checkout.
+const repo = '/workspace/jovie/scripts/ovie-factory';
+const roster = JSON.parse((await tools.capy.read({ path: `${repo}/captains.json` })).content.replace(/^\s*\d+\t/gm, ''));
+const closed = ['completed', 'canceled', 'duplicate'];
+const parse = v => (typeof v === 'string' ? JSON.parse(v) : v);
+const rank = p => (typeof p === 'object' && p !== null ? p.value : p) || 5;
+const latest = values => values.filter(Boolean).sort().at(-1) ?? null;
+
+const charters = new Set(roster.captains.map(c => c.charter).filter(Boolean));
+
+async function charterOf(id) {
+  if (!id) return { open: 0, next: null, movedAt: null };
+  const issue = parse(await tools.linear.getIssue({ id, fields: ['id', 'title', 'statusType', 'relations'] }));
+  const { comments = [] } = parse(await tools.linear.listComments({ issueId: id, limit: 10, orderBy: 'createdAt' }));
+  const movedAt = latest(comments.filter(c => !/^Captain watchdog/i.test(c.body ?? '')).map(c => c.createdAt));
+  if (closed.includes(issue.statusType)) return { open: 0, next: null, movedAt };
+  const related = (issue.relations?.relatedTo ?? []).filter(r => !charters.has(r.id)).slice(0, 8);
+  const lanes = [];
+  for (const r of related) {
+    const it = parse(await tools.linear.getIssue({ id: r.id, fields: ['id', 'title', 'statusType', 'priority'] }));
+    if (!closed.includes(it.statusType)) lanes.push(it);
+  }
+  lanes.sort((a, b) => rank(a.priority) - rank(b.priority));
+  const top = lanes[0] ?? issue;
+  return { open: Math.max(lanes.length, 1), next: `${top.id} ${top.title}`.slice(0, 140), movedAt };
+}
+
+const captains = [];
+for (const c of roster.captains) {
+  let t = null;
+  try {
+    t = await tools.thread.get({ thread_id: c.thread });
+  } catch {}
+  const charter = await charterOf(c.charter);
+  const said = (t?.recent ?? []).filter(m => m.role === 'assistant').map(m => m.created_at);
+  captains.push({
+    name: c.name,
+    thread: c.thread,
+    charter: c.charter,
+    status: t ? t.status : 'missing',
+    model: t?.model?.id ?? null,
+    failure: t?.failure ?? null,
+    updatedAt: t?.updated_at ?? null,
+    openAsks: t?.open_asks_count ?? 0,
+    awaitingCi: t?.awaiting_ci?.length ?? 0,
+    queued: Boolean(t?.queued),
+    lastMovementAt: latest([...said, charter.movedAt]),
+    openCharterWork: charter.open,
+    nextLane: charter.next,
+  });
+}
+const snapshot = { now: new Date(await now()).toISOString(), captains };
+await tools.capy.bash({ command: 'mkdir -p ~/.capy/work/captain-watchdog' });
+const home = (await tools.capy.bash({ command: 'echo -n $HOME' })).output.trim().split('\n').at(-1);
+await tools.capy.write({ path: `${home}/.capy/work/captain-watchdog/snapshot.json`, content: JSON.stringify(snapshot, null, 2) });
+return captains.map(c => `${c.name} ${c.thread} ${c.status} asks=${c.openAsks} work=${c.openCharterWork} moved=${c.lastMovementAt}`);
