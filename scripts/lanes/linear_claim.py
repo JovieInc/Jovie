@@ -7,11 +7,18 @@ in JOV-17144 admission: one open PR per key. A stack shares its root's key. Prod
 """
 from __future__ import annotations
 
+import json
 import re
+import sys
+from pathlib import Path
 
 LINEAR_KEY = re.compile(r"(?<![A-Za-z0-9])((?:JOV|LYB|SYM)-[1-9]\d*)(?![A-Za-z0-9])", re.IGNORECASE)
 LINEAR_CLAIM_MARKER = re.compile(r"<!-- linear-claim-key: ((?:JOV|LYB|SYM)-[1-9]\d*) -->", re.IGNORECASE)
 REFUSED = ("linear-key-required", "linear-key-conflict")
+REPO_OWNER, REPO_NAME = "JovieInc", "Jovie"
+LIGHT_QUERY = ("query($endCursor:String){repository(owner:\"%s\",name:\"%s\"){pullRequests(states:OPEN,first:100,"
+               "after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number title headRefName baseRefName createdAt}}}}"
+               % (REPO_OWNER, REPO_NAME))
 
 
 def linear_key_of(pr: dict) -> str | None:
@@ -43,8 +50,8 @@ def holders(prs: list[dict], key: str, branch: str | None = None, base: str | No
     return [int(pr["number"]) for pr in sorted(rows, key=lambda pr: str(pr.get("createdAt") or ""))]
 
 
-def refusal(prs: list[dict] | None, producer: str, policy: dict, key: str | None,
-            branch: str | None = None, base: str | None = None) -> dict | None:
+def refusal(producer: str, policy: dict, key: str | None, branch: str | None = None, base: str | None = None,
+            prs: list[dict] | None = None) -> dict | None:
     """The admission refusal for this key, else None."""
     if not key:
         if producer in set((policy or {}).get("linearKeyExemptProducers") or []):
@@ -61,11 +68,32 @@ def refusal(prs: list[dict] | None, producer: str, policy: dict, key: str | None
     return None
 
 
-def inventory(read, key: str | None, fallback):
-    """A keyed admission keeps an empty inventory as a real list; others use `fallback(read)`."""
-    if not key:
-        return fallback(read)
-    try:
-        return read()
-    except Exception:  # noqa: BLE001
+def _rows(result) -> list[dict] | None:
+    if result.get("code") != 0:
         return None
+    try:
+        return [json.loads(line) for line in (result.get("stdout") or "").split("\n") if line.strip()]
+    except ValueError:
+        return None
+
+
+def holder_inventory(key: str, run_gh=None) -> list[dict] | None:
+    """Open PRs that could hold `key`: all branches and titles, plus bodies of the PRs a search
+    for the key finds. None when either read fails, which defers the publication."""
+    if run_gh is None:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from apiclient import run_gh  # noqa: PLC0415  (the one client layer)
+    light = _rows(run_gh(["api", "graphql", "--paginate", "-f", f"query={LIGHT_QUERY}",
+                          "--jq", ".data.repository.pullRequests.nodes[] | tojson"], priority="report"))
+    found = _rows(run_gh(["api", "-X", "GET", "search/issues", "-f",
+                          f'q=repo:{REPO_OWNER}/{REPO_NAME} is:pr is:open "{key}"',
+                          "--jq", ".items[] | {number, body} | tojson"], priority="report"))
+    if light is None or found is None:
+        return None
+    bodies = {row.get("number"): row.get("body") for row in found}
+    return [{**row, "body": bodies.get(row.get("number"))} for row in light]
+
+
+def context(key: str | None, branch: str | None, base: str | None, read=None) -> dict:
+    """The `linear` admission argument: the key, where it publishes, and the holders read."""
+    return {"key": key, "branch": branch, "base": base, "prs": (read or holder_inventory)(key) if key else []}

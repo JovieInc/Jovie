@@ -48,8 +48,8 @@ class LinearKeyOf(unittest.TestCase):
 
 class LinearAdmission(unittest.TestCase):
     def admit(self, prs, branch, key, base="main"):
-        return pr_wip.admit(prs, pr_wip.producer_of(branch), POLICY, capacity=HEALTHY,
-                            linear={"key": key, "branch": branch, "base": base})
+        return pr_wip.admit([], pr_wip.producer_of(branch), POLICY, capacity=HEALTHY,
+                            linear={"key": key, "branch": branch, "base": base, "prs": prs})
 
     def test_second_open_pr_on_a_key_is_refused_and_names_the_holder(self):
         prs = [open_pr(10, "codex/jov-7-a"), open_pr(11, "codex/other")]
@@ -90,11 +90,26 @@ class LinearAdmission(unittest.TestCase):
         prs = [open_pr(10, "codex/jov-7-a")]
         with patch.object(pr_wip, "load_policy", return_value=POLICY), \
              patch.object(pr_wip, "observe_capacity", return_value=HEALTHY), \
-             patch.object(pr_wip, "fetch_open_prs", return_value=prs), \
+             patch.object(pr_wip, "fetch_open_prs", return_value=[]), \
+             patch.object(linear_claim, "holder_inventory", side_effect=lambda key: prs), \
              patch("sys.stdout"):
             self.assertEqual(pr_wip.main(["admit", "--branch", "glm/jov-7-b", "--linear-key", "JOV-7"]), 3)
             self.assertEqual(pr_wip.main(["admit", "--branch", "glm/x", "--linear-key", ""]), 3)
             self.assertEqual(pr_wip.main(["admit", "--branch", "glm/jov-9-b", "--linear-key", "jov-9"]), 0)
+
+
+class HolderInventory(unittest.TestCase):
+    def test_merges_search_bodies_into_the_light_inventory_and_fails_closed(self):
+        light = "\n".join(json.dumps(row) for row in (open_pr(10, "codex/x"), open_pr(11, "codex/y")))
+        replies = {"graphql": {"code": 0, "stdout": light}, "search/issues": {
+            "code": 0, "stdout": json.dumps({"number": 11, "body": "<!-- linear-claim-key: JOV-7 -->"})}}
+
+        def run_gh(args, priority=None):
+            return next(reply for name, reply in replies.items() if name in args)
+        rows = linear_claim.holder_inventory("JOV-7", run_gh)
+        self.assertEqual(linear_claim.holders(rows, "JOV-7", "glm/other"), [11])
+        replies["search/issues"] = {"code": 75, "stdout": ""}
+        self.assertIsNone(linear_claim.holder_inventory("JOV-7", run_gh))
 
 
 class Gh:

@@ -7,13 +7,14 @@ one PR took 95 fix claims on a single head SHA. pr-open now refuses a second ope
 key (linear_claim) and the lanes refuse a fourth fix claim on one head (repair_budget).
 This module measures what is still open against `claim-ratchet.json`:
 
-  duplicateLinearKeys    open PRs beyond the first that hold the same Linear key
+  duplicateLinearKeys    open PRs beyond the first that hold the same Linear key (branch or title;
+                         PR bodies are left out because GitHub times out on them past page one)
   headsOverRepairBudget  open PRs whose current head carries more than REPAIR_CLAIMS_PER_HEAD fix claims
 
 The doctor observes it at most hourly and raises `claim-ratchet` when either count passes its
 baseline. `paydown` lowers a baseline to the live count; nothing ever raises one.
 
-api-budget: github-user-graphql 2/hr - doctor observation, one paginated open-PR read (<=4 pages) per hour
+api-budget: github-user-graphql 8/hr - doctor observation, one paginated open-PR read (<=8 pages of 25, no PR bodies) per hour
 """
 from __future__ import annotations
 
@@ -36,8 +37,8 @@ OBSERVE_TTL_S = 3600
 ALERT_KEY = "claim-ratchet"
 CLAIM_PREFIX = "🤖 lane claim "
 QUERY = ("query($endCursor:String){repository(owner:\"JovieInc\",name:\"Jovie\"){pullRequests("
-         "states:OPEN,first:50,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number title "
-         "headRefName baseRefName headRefOid createdAt body comments(last:100){nodes{body}}}}}}")
+         "states:OPEN,first:25,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number title "
+         "headRefName baseRefName headRefOid createdAt comments(last:100){nodes{body}}}}}}")
 
 
 def head_claims(pr: dict) -> int:

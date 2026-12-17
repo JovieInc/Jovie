@@ -147,7 +147,7 @@ def admit(prs: list[dict] | None, producer: str, policy: dict | None = None, *, 
                 "wipUsed": None if counted is None else len(counted), "wipCap": cap, "wipKnown": counted is not None,
                 "claimKey": claim_key, "linearKey": (linear or {}).get("key")}
     if linear is not None and capacity.get("allowed") is not False and \
-            (refused := linear_claim.refusal(prs, producer, policy, **linear)):
+            (refused := linear_claim.refusal(producer, policy, **linear)):
         return {**decision, **refused}
     if marketing_surface and claim_key and capacity.get("allowed") is not False:
         conflict = _claim_key_conflict(prs, claim_key) if prs is not None else []
@@ -380,7 +380,7 @@ EXPIRY_COMMENT = ("🤖 pr-wip: closing this idle PR ({why}). Policy: `scripts/l
 
 OPEN_PRS_QUERY = ("query($endCursor:String){repository(owner:\"JovieInc\",name:\"Jovie\"){pullRequests("
                   "states:OPEN,first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{number "
-                  "title headRefName baseRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt "
+                  "headRefName isDraft mergeStateStatus isInMergeQueue createdAt updatedAt "
                   "labels(first:20){nodes{name}} body commits(last:1){nodes{commit{committedDate}}}}}}}")
 
 
@@ -469,15 +469,14 @@ def main(argv: list[str] | None = None) -> int:
         producer = producer_of(args.branch)
         capacity = observe_capacity(refresh=True, priority=args.priority)
         exempt = cap_for(producer, policy) is None and not per_session(producer, policy)
-        linear_key = (args.linear_key or "").strip().upper() or None
-        prs = None if (exempt and not linear_key) or capacity.get("allowed") is False \
-            else linear_claim.inventory(fetch_open_prs, linear_key, safe_inventory)
+        prs = None if exempt or capacity.get("allowed") is False else safe_inventory(fetch_open_prs)
         sessions = (fetch_session_prs(args.session) if args.session and per_session(producer, policy)
                     and capacity.get("allowed") is not False else None)
         claim_key = str(args.claim_key or "").strip() or None
         decision = admit(prs, producer, policy, capacity=capacity, session_prs=sessions, claim_key=claim_key,
-                         marketing_surface=bool(args.marketing_surface), linear=None if args.linear_key is None
-                         else {"key": linear_key, "branch": args.branch, "base": args.base})
+                         marketing_surface=bool(args.marketing_surface), linear=None if args.linear_key is None or
+                         capacity.get("allowed") is False else linear_claim.context(
+                             (args.linear_key or "").strip().upper() or None, args.branch, args.base))
         print(json.dumps(decision))
         return 0 if decision["allowed"] else 3 if decision["reason"] in ("wip-cap", *linear_claim.REFUSED) else 75
     prs = fetch_open_prs()
