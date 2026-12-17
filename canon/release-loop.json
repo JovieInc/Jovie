@@ -207,14 +207,13 @@
     },
     {
       "stage": "benchmark",
-      "rule": "Internal. Per ISRC: record how many services our resolver returns and how many Musicfetch and Chartmetric return (existing access only; a new paid plan or key stops and goes to Tim). Verify their links; the verified union is that song's bar. Fix the resolver for every verified miss until our count meets the bar, and store the per-ISRC counts. Does not block release; blocks outreach to that artist. A public stat from a verified sample needs Tim's yes.",
+      "rule": "Internal. Per ISRC: record how many services our resolver returns and how many each benchmark provider returns (existing access only; a new paid plan or key stops and goes to Tim). Verify their links; the verified union is that song's bar. Fix the resolver for every verified miss until our count meets the bar, and store the per-ISRC counts. Does not block release; blocks outreach to that artist. A public stat from a verified sample needs Tim's yes.",
       "existing_code": "apps/web/lib/music-resolver/parity",
       "needs_tim": "only if access needs new spend or a key",
       "stores": [
         "isrc",
         "ours",
-        "musicfetch",
-        "chartmetric",
+        "provider_counts",
         "verified_union",
         "missed_services"
       ],
@@ -225,7 +224,7 @@
           "condition": "existing API access; terms allow benchmarking"
         },
         {
-          "name": "Chartmetric",
+          "name": "second provider",
           "condition": "existing API access; terms allow benchmarking"
         }
       ]

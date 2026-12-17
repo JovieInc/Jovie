@@ -89,7 +89,7 @@ baseline on the same corpus, and a regression rolls back.
 | --- | --- | --- | --- |
 | Release | Low (YC bare minimum): does what it says, every outcome documented, no wrong recordings, the other provider found at least 40% of the time | Curated slice corpus | No |
 | Certify on Tim's catalog | High: the bar before we send links to people. Every song resolves to its claimed page with the big services listed | Every released Tim White song (`packages/jovie-cli/scripts/certify-corpora/tim-white.json`) | He looks at every link before the next artist |
-| Benchmark | Per ISRC: our verified service count reaches the verified union of ours, Musicfetch's and Chartmetric's | Same songs | Only if access needs new spend or a key |
+| Benchmark | Per ISRC: our verified service count reaches the verified union of ours and each benchmark provider's | Same songs | Only if access needs new spend or a key |
 | Certify on target customers | High, links pre-built so their first run is a cache hit; coverage relaxes by confidence ratchet | Target artists' discographies | No (building links only; no contact) |
 | Distribute | Dogfood per marketplace; outreach drafts in Ovie's inbox | Same corpus through each marketplace's install path | Yes: every listing, message and post |
 
@@ -109,12 +109,12 @@ reaching out to that customer."
 The benchmark is internal. For each ISRC in a certify corpus:
 
 1. Our resolver returns N services (DSPs) for the recording.
-2. The same ISRC goes through the Musicfetch and Chartmetric APIs, using only access we
+2. The same ISRC goes through each benchmark provider's API (Musicfetch today), using only access we
    already have (parity code in `apps/web/lib/music-resolver/parity`). Record how many
    services each returns.
 3. Check that each service they report really carries the recording. The verified union
    of services is that song's bar.
-   Example: we find 40, Musicfetch 50, Chartmetric 100; once verified, the bar is 100.
+   Example: we find 40, one provider 50, another 100; once verified, the bar is 100.
 4. For every verified service we missed, find out why and fix our resolver so it finds
    the link from our own sources. Iterate until
    our verified count meets the bar, and add each miss to the corpus (RSI).
