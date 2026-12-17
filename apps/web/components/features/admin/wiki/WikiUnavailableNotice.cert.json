@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The notice takes no props and renders one fixed sentence; the detector matched the word text in class names such as text-lg."
+  }
+}

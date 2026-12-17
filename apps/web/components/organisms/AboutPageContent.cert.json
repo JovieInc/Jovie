@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Every list on the page maps over fixed ABOUT_COPY constants (sections, related links) and ABOUT_FAQ_ITEMS, which are never empty; the component takes no props, so there is no empty-data state.",
+    "long-content": "AboutPageContent takes no props: the headline, sections, contact, related links and FAQ are fixed ABOUT_COPY strings, so no caller text can grow. The detector matched the section text and label fields of that copy."
+  }
+}

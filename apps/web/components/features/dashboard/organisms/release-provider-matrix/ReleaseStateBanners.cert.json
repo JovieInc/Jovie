@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "It only composes banners from props and never fetches. The detector matched the isLoading prop it forwards to AppleMusicSyncBanner."
+  }
+}

@@ -112,7 +112,7 @@ describe('buildSourceLinkRow', () => {
     expect(row.lastScannedAt).toBe('2026-09-05T07:00:00.000Z');
     expect(row.campaign).toBe('Fall Tour');
     expect(row.utmSummary).toBe('qr_code / print / fall-tour');
-    expect(row.entityHref).toBe('/app/releases/release-9');
+    expect(row.entityHref).toBe('/app/releases/release-9/tasks');
   });
 
   it('marks archived links archived', () => {
@@ -134,7 +134,7 @@ describe('buildReleaseLinkRow', () => {
     expect(row.destination).toBe('https://open.spotify.com/album/xyz');
     expect(row.status).toBe('active');
     expect(row.clicks).toBe(17);
-    expect(row.entityHref).toBe('/app/releases/release-9');
+    expect(row.entityHref).toBe('/app/releases/release-9/tasks');
   });
 
   it('maps draft and scheduled releases to matching link statuses', () => {

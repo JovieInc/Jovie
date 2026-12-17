@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "empty": "The options list is a fixed set of buttons, and Copy Sign-in Link always renders, so an open list is never empty; the stories show the copy-only and full sets. The detector matched the items-center class on the utility row."
+  }
+}

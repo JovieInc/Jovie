@@ -282,8 +282,20 @@ describe('plan + apply on a red main with nothing to revert', () => {
     routes = world({ log: TIME_BOMB }).filter(
       ([k]) => !k.includes(INTAKE_LABEL)
     );
-    const done = await apply(await plan({ mode: 'apply', now: NOW }));
-    expect(done.intake.error).toContain('unrouted gh call');
+    // Capture the expected warning: printed raw, its `::warning::` prefix
+    // became a real Actions annotation on every CI run that executed this
+    // file and read as a production intake failure (2026-12-14, run
+    // 49229387560).
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const done = await apply(await plan({ mode: 'apply', now: NOW }));
+      expect(done.intake.error).toContain('unrouted gh call');
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(/^::warning::remediation intake failed: /u)
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 

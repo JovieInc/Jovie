@@ -80,6 +80,7 @@ export const APP_ROUTES = {
   /** Fan notification preferences live on Account; this path scrolls there. */
   SETTINGS_NOTIFICATIONS: '/app/settings/notifications',
   SETTINGS_PROFILE: '/app/settings/profile',
+  SETTINGS_PROFILE_MUSIC: '/app/settings/profile?tab=music',
   /** @deprecated Use SETTINGS_PROFILE — the artist-profile settings path is a legacy alias. */
   SETTINGS_ARTIST_PROFILE: '/app/settings/profile',
   SETTINGS_APPEARANCE: '/app/settings/appearance',
@@ -166,8 +167,6 @@ export const APP_ROUTES = {
   ADMIN_VISIBILITY_AUDIT: '/app/ov/visibility-audit',
   ADMIN_CERTIFICATIONS: '/app/ov/certifications',
   ADMIN_OUTBOUND: '/app/ov/outbound',
-  /** Legacy feature-flags route. Redirect-only; use ADMIN_FEATURES. */
-  LEGACY_FEATURE_FLAGS: '/app/feature-flags',
 
   // System
   UNAVAILABLE: '/unavailable',
@@ -198,7 +197,6 @@ export const APP_ROUTES = {
   BLOG_THE_MYSPACE_PROBLEM: '/blog/the-myspace-problem',
   COMPARE: '/compare',
   DEMO: '/demo',
-  DEMO_VIDEO: '/demovideo',
   DEVELOPERS: '/developers',
   DEVELOPERS_AGENTS: '/developers/agents',
   PROOF_METHODOLOGY: '/proof/methodology',

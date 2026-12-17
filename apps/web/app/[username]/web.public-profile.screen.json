@@ -1,0 +1,12 @@
+{
+  "id": "web.public-profile",
+  "platform": "web",
+  "owner": "public-profile",
+  "sources": [
+    "apps/web/app/[username]/page.tsx",
+    "apps/web/app/[username]/layout.tsx",
+    "apps/web/components/features/profile/artist-notifications-cta/",
+    "apps/web/components/features/profile/subscribe/"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

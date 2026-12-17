@@ -10,9 +10,9 @@ vi.mock('@/lib/mobile/photos/approved-read', () => ({
   readApprovedPhotoPage: photos.list,
 }));
 
+import { isOvieWriteTool } from '@/lib/ovie/mcp/authorize';
 import { handleOvieMcpRequest } from '@/lib/ovie/mcp/handler';
 import { MemoryOperatingStore } from '@/lib/ovie/mcp/store';
-import { isOvieWriteTool } from '@/lib/ovie/mcp/tools';
 
 const founder = {
   authenticated: true,

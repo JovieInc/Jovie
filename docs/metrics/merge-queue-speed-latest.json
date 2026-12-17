@@ -1,10 +1,10 @@
 {
   "schema": "jovie-merge-queue-speed/v1",
-  "generatedAt": "2026-11-28T16:13:25.589Z",
+  "generatedAt": "2026-12-16T18:04:01.187Z",
   "windowHours": 24,
   "collection": {
     "status": "collected",
-    "collectionId": "46163426265/1",
+    "collectionId": "49864908229/1",
     "prRunsComplete": true,
     "groupRunsComplete": true,
     "mergedPrsComplete": true,
@@ -15,14 +15,14 @@
   "timingBasis": "latest-attempt-start-to-workflow-update",
   "runnerMinutesBasis": "latest-attempt-jobs; null unless all completed runs and job pages covered",
   "prCiSeconds": {
-    "n": 21,
-    "p50": 318,
-    "p95": 933
+    "n": 89,
+    "p50": 229,
+    "p95": 694
   },
   "mergeGroupCiSeconds": {
-    "n": 9,
-    "p50": 441,
-    "p95": 717
+    "n": 18,
+    "p50": 414,
+    "p95": 500
   },
   "groupOutcomes": {
     "2h": {
@@ -34,52 +34,52 @@
       "successRateInclCancelled": null
     },
     "6h": {
-      "success": 0,
-      "failure": 0,
+      "success": 3,
+      "failure": 2,
       "cancelled": 0,
       "other": 0,
-      "successRate": null,
-      "successRateInclCancelled": null
+      "successRate": 0.6,
+      "successRateInclCancelled": 0.6
     },
     "24h": {
-      "success": 9,
-      "failure": 3,
-      "cancelled": 1,
+      "success": 18,
+      "failure": 42,
+      "cancelled": 2,
       "other": 0,
-      "successRate": 0.75,
-      "successRateInclCancelled": 0.692
+      "successRate": 0.3,
+      "successRateInclCancelled": 0.29
     }
   },
   "unfinishedGroupRuns": 0,
-  "groupSuccessRate": 0.75,
-  "mergesPerHour": 0.42,
-  "merges": 10,
+  "groupSuccessRate": 0.3,
+  "mergesPerHour": 0.79,
+  "merges": 19,
   "mainFirstAdmission": {
     "basis": "First native ADD through GitHub mergedAt for PRs merged to main during the window. Excludes still-open and closed-unmerged PRs.",
     "firstEntryToMergeSeconds": {
-      "n": 10,
-      "p50": 516,
-      "p95": 1811
+      "n": 19,
+      "p50": 35859,
+      "p95": 613509
     },
-    "mergedPrs": 10,
+    "mergedPrs": 19,
     "withoutNativeEntry": 0,
-    "reenteredPrs": 10,
+    "reenteredPrs": 19,
     "unknownPrs": 0,
     "duplicateRows": 0,
     "complete": true
   },
   "queueWaitSeconds": {
-    "n": 10,
+    "n": 19,
     "p50": null,
     "p95": null
   },
   "criticalPath": [],
   "mergeGroupRunnerMinutesPerMerge": null,
   "sampled": {
-    "prRuns": 36,
-    "groupRuns": 13,
-    "groupRunsWithJobs": 13,
-    "mergedPrs": 10
+    "prRuns": 196,
+    "groupRuns": 62,
+    "groupRunsWithJobs": 62,
+    "mergedPrs": 19
   },
   "batchSizeGate": {
     "target": 0.85,

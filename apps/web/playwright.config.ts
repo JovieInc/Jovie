@@ -195,7 +195,7 @@ export default defineConfig({
   projects: [
     {
       name: 'marketing-route-health',
-      testMatch: /marketing-route-health\.spec\.ts/,
+      testMatch: /marketing-(?:route-health|blog-stability)\.spec\.ts/,
       // This gate must exercise the anonymous public surface directly. It
       // intentionally does not depend on the authenticated app setup project.
       use: { ...devices['Desktop Chrome'] },

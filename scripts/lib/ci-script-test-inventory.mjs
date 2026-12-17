@@ -274,6 +274,7 @@ export function mapTestReferences(commands, files) {
   const add = (file, source) => {
     if (known.has(file)) refs.get(file)?.add(source);
   };
+  let filesByDirectory;
   for (const command of commands) {
     const scriptsRoot = SCRIPTS_VITEST_CONTEXT.test(command.text);
     for (const match of command.text.matchAll(TEST_TOKEN)) {
@@ -284,7 +285,26 @@ export function mapTestReferences(commands, files) {
       for (const candidate of candidates) {
         if (candidate.includes('*')) {
           const pattern = globToRegExp(candidate);
-          for (const file of files)
+          const firstWildcard = candidate.indexOf('*');
+          const lastSlash = candidate.lastIndexOf('/');
+          const fixedDirectory =
+            !candidate.includes('**') && firstWildcard > lastSlash;
+          let matchingFiles = files;
+          if (fixedDirectory) {
+            if (!filesByDirectory) {
+              filesByDirectory = new Map();
+              for (const file of files) {
+                const slash = file.lastIndexOf('/');
+                const directory = slash === -1 ? '' : file.slice(0, slash + 1);
+                const directoryFiles = filesByDirectory.get(directory);
+                if (directoryFiles) directoryFiles.push(file);
+                else filesByDirectory.set(directory, [file]);
+              }
+            }
+            matchingFiles =
+              filesByDirectory.get(candidate.slice(0, lastSlash + 1)) ?? [];
+          }
+          for (const file of matchingFiles)
             if (pattern.test(file)) add(file, command.source);
         } else add(candidate, command.source);
       }

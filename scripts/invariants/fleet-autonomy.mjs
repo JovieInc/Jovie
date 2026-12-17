@@ -77,7 +77,10 @@ export function validateFleetAutonomy(
       'pr-targets-main.yml must run on every pull_request base, not only main'
     );
   }
-  if (!workflow.includes('PRs must target main')) {
+  if (
+    !workflow.includes("live.base.ref !== 'main'") ||
+    !workflow.includes('must stay draft until unstacked onto main')
+  ) {
     errors.push('pr-targets-main.yml must fail closed when base is not main');
   }
   if (

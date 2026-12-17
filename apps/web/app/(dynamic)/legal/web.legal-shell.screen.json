@@ -1,0 +1,7 @@
+{
+  "id": "web.legal-shell",
+  "platform": "web",
+  "owner": "legal-shell",
+  "sources": ["apps/web/app/(dynamic)/legal/layout.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

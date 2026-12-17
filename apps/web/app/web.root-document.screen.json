@@ -1,0 +1,7 @@
+{
+  "id": "web.root-document",
+  "platform": "web",
+  "owner": "root-document-shell",
+  "sources": ["apps/web/app/layout.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

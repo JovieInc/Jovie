@@ -121,7 +121,13 @@ describe('PricingRecipeBody', () => {
       })
     ).toBeNull();
     expect(screen.getByTestId('plans-slot')).toBeVisible();
-    expect(screen.getByTestId('comparison-slot')).toBeVisible();
+    const comparison = screen.getByRole('region', {
+      name: 'Compare All Features',
+    });
+    expect(within(comparison).getByTestId('comparison-slot')).toBeVisible();
+    expect(
+      within(comparison).getByText('What each plan includes.')
+    ).toBeVisible();
     expect(screen.getByTestId('audit-offer-slot')).toBeVisible();
     expect(screen.getByText(expectedRequestAccessCopy)).toBeVisible();
     // Hero owns the free claim; plan cards own Free and Enterprise; the

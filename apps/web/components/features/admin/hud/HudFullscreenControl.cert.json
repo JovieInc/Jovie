@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The control renders two icon buttons whose only text is fixed copy (label = isFullscreen ? 'Exit fullscreen' : 'Fullscreen', plus 'Close'); it takes no caller text that could grow. The detector matched the aria-label and title attributes."
+  }
+}

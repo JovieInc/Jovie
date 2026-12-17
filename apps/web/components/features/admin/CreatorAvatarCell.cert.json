@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "Upload failures are surfaced inside AvatarUploadable and the notifications toast (onError); the cell itself renders no error UI to show."
+  }
+}

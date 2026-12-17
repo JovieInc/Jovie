@@ -1,0 +1,101 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Summer
+# capability-gap: Cloud-agent and worker PATs lack issues:write and cannot dispatch compounding jump enroll; prod-blocking recovery must run on hosted Actions with the Jovie Bot app token (JOV-17156).
+# removal-trigger: Remove when every shipping actor uses a token that can apply prod-blocking label/enroll mutations, or Summer proves 30 consecutive days with zero 403 handoffs in P0 recovery.
+name: Prod-blocking shipping handoff
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Prod-blocking PR to clear holds, add compounding, and jump-enroll'
+        required: true
+        type: number
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: prod-blocking-handoff-${{ inputs.pr_number }}
+  cancel-in-progress: true
+
+jobs:
+  recover:
+    name: Recover prod-blocking PR
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Validate input
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          n="${PR_NUMBER}"
+          [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -gt 0 ] || {
+            echo "::error::pr_number must be a positive integer"
+            exit 1
+          }
+
+      - name: Generate Jovie Bot token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+
+      - name: Apply prod-blocking git ops and jump enroll
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e "
+          import { spawnSync } from 'node:child_process';
+          import {
+            applyProdBlockingGitOps,
+            dispatchGreenEnrollJump,
+          } from './scripts/lib/prod-blocking-shipping-handoff.mjs';
+
+          const pr = Number(process.env.PR_NUMBER);
+          const repo = process.env.GH_REPO;
+          const ghArgs = args => {
+            const done = spawnSync('gh', [...args, '-R', repo], {
+              encoding: 'utf8',
+              env: process.env,
+            });
+            return {
+              ok: done.status === 0,
+              stderr: done.stderr ?? '',
+              stdout: done.stdout ?? '',
+            };
+          };
+
+          const ops = applyProdBlockingGitOps(ghArgs, {
+            repo,
+            prNumber: pr,
+          });
+          if (!ops.ok) {
+            console.error('::error::prod-blocking git ops failed at', ops.step, ops.stderr);
+            process.exit(1);
+          }
+          const enroll = dispatchGreenEnrollJump(spawnSync, pr, { repo });
+          if (!enroll.ok) {
+            console.error('::error::green enroll jump dispatch failed', enroll.reason);
+            process.exit(1);
+          }
+          console.log('::notice title=prod-blocking-handoff::PR #' + pr + ' cleared and jump-enroll dispatched');
+          "

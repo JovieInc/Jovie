@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The workspace sits on an admin-only route that the server layout gates before it renders, and it takes no role or permission input. The detector matched role='toolbar' on the view tabs."
+  }
+}
