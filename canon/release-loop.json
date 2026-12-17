@@ -43,6 +43,12 @@
       "verbatim": true,
       "date": "2026-12-17",
       "where": "founder call (speech transcript, 10:43 AM PT)"
+    },
+    {
+      "text": "every single part of the company, every single capability ... has to be measured on some kind of binary metric of is this acceptable? Is it not acceptable? And acceptable just means the bare minimum for yeah, we can put this out in the world and start learning ... It doesn't mean perfect ... Stop trying to achieve PMF before you fucking ship something ... Ship the smallest thing that we can get out in the world and learn from.",
+      "verbatim": true,
+      "date": "2026-12-17",
+      "where": "founder call (speech transcript, 12:30 PM PT)"
     }
   ],
   "roadmap": {
@@ -129,6 +135,21 @@
       "needs_tim": true
     }
   ],
+  "acceptable_gate": {
+    "source": "Tim, founder call, 2026-12-17 12:30 PM PT",
+    "rule": "Every capability has one binary acceptable-to-ship gate: the bare minimum to put it in front of real users and start learning, not perfect and not product-market fit. It ships the moment the gate passes, then the gate ratchets.",
+    "verdict": ["acceptable", "not_acceptable"],
+    "acceptable_means": "release-stage gate verdict is pass; fail and inconclusive are not acceptable; no partial credit",
+    "gate_stage": "release",
+    "ship_on_pass": true,
+    "no_pmf_wait": true,
+    "quality_after_launch": "The bar rises after launch through RSI on real user picks and feedback: each failure becomes a corpus case and the floors ratchet.",
+    "no_quality_spend_before_demand": "No quality work beyond the acceptable gate on a capability no user has asked for yet.",
+    "capabilities": {
+      "cli-smart-link": "cli-smart-link-release@1"
+    },
+    "new_capability": "A capability is registered here with its release gate before work on it starts; a capability with no gate cannot ship."
+  },
   "gates": {
     "cli-smart-link-release@1": {
       "slice": "cli-smart-link",
