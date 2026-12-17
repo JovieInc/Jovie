@@ -12,16 +12,18 @@ import {
   ratchetViolations,
   main as skewGuard,
   tighten,
+  untrustedHeadExecutions,
 } from '../../workflow-dependency-skew-guard.mjs';
 import {
   coveredScripts,
   executedScriptPaths,
+  sparseImportGaps,
+} from '../sparse-checkout-closure.mjs';
+import {
   repositorySparseImportGaps,
   sparseCheckoutLists,
-  sparseImportGaps,
   syncGeneratedSparseLists,
-  untrustedHeadExecutions,
-} from '../sparse-checkout-closure.mjs';
+} from '../workflow-sparse-checkout.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 

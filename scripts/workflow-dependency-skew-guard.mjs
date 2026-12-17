@@ -21,15 +21,97 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  handWrittenSparseCounts,
-  syncGeneratedSparseLists,
-  untrustedHeadExecutions,
-  workflowFiles,
+  executedScriptPaths,
+  normalizeSparse,
 } from './lib/sparse-checkout-closure.mjs';
+import {
+  checkoutPath,
+  handWrittenSparseCounts,
+  isCheckout,
+  jobStepBlocks,
+  LOCAL_USES,
+  runBody,
+  splitJobs,
+  syncGeneratedSparseLists,
+  underPrefix,
+  workflowFiles,
+} from './lib/workflow-sparse-checkout.mjs';
 
 export const RATCHET_PATH =
   'scripts/lib/sparse-checkout-handwritten.ratchet.json';
 export const RATCHET_SCHEMA = 'jovie.sparse-checkout-handwritten-ratchet/v1';
+
+const UNTRUSTED_REF =
+  /github\.event\.(?:workflow_run\.head_(?:sha|branch)|pull_request\.head\.(?:sha|ref)|workflow_run\.pull_requests)/;
+const HEAD_CHECKOUT_EXCEPTION = /#\s*head-checkout-exception:\s*\S/;
+/**
+ * The `ref:` value of a checkout step, folded scalars included.
+ * @param {string} step
+ */
+function checkoutRef(step) {
+  const lines = step.split('\n');
+  const at = lines.findIndex(line => /^\s+ref:/.test(line));
+  if (at === -1) return '';
+  const indent = (lines[at]?.match(/^\s*/)?.[0] ?? '').length;
+  const value = [lines[at] ?? ''];
+  for (const line of lines.slice(at + 1)) {
+    if (line.trim() && (line.match(/^\s*/)?.[0] ?? '').length <= indent) break;
+    value.push(line);
+  }
+  return value.join('\n');
+}
+
+/** @param {string} workflow */
+function triggers(workflow) {
+  const jobsAt = workflow.search(/^jobs:/m);
+  return jobsAt === -1 ? workflow : workflow.slice(0, jobsAt);
+}
+
+/**
+ * A workflow_run job that checks out the triggering run's head and then runs
+ * a local action or repo script from that tree executes whatever the old PR
+ * head had, so an action or helper added on main later is missing there.
+ * Trusted code comes from main; PR content goes to its own `path:`. A job
+ * that must execute the exact head it analyzes says why on that checkout with
+ * `# head-checkout-exception: <reason>`.
+ * @param {string} workflowName
+ * @param {string} workflow
+ */
+export function untrustedHeadExecutions(workflowName, workflow) {
+  if (!/^\s+workflow_run:/m.test(triggers(workflow))) return [];
+  const lines = workflow.split('\n');
+  /** @type {string[]} */
+  const findings = [];
+  for (const { name: job } of splitJobs(workflow)) {
+    /** @type {Map<string, boolean>} */
+    const untrusted = new Map();
+    for (const step of jobStepBlocks(lines, job)) {
+      if (isCheckout(step.text)) {
+        untrusted.set(
+          checkoutPath(step.text),
+          UNTRUSTED_REF.test(checkoutRef(step.text)) &&
+            !HEAD_CHECKOUT_EXCEPTION.test(step.text)
+        );
+        continue;
+      }
+      /** @type {string[]} */
+      const executed = [
+        ...[...step.text.matchAll(LOCAL_USES)].map(match => match[1] ?? ''),
+        ...executedScriptPaths(runBody(step.text)),
+      ].map(normalizeSparse);
+      for (const path of executed) {
+        const owner = [...untrusted.keys()]
+          .filter(prefix => !prefix || underPrefix(path, prefix))
+          .sort((a, b) => b.length - a.length)[0];
+        if (owner === undefined || !untrusted.get(owner)) continue;
+        findings.push(
+          `${workflowName} ${job}: runs ${path} from a checkout of the triggering run's head (${owner || 'workspace root'}); check out trusted main for actions and scripts and read PR content into its own path`
+        );
+      }
+    }
+  }
+  return findings;
+}
 
 /**
  * @param {Record<string, number>} counts

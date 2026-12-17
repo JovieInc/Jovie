@@ -211,12 +211,16 @@ function stripYamlComments(source) {
     .join('\n');
 }
 
+// A sparse-checkout list names files a job may read, not scripts it runs.
+const SPARSE_LIST_RE =
+  /^( *)sparse-checkout: *(?:\|.*\n(?:\1 +\S.*\n|[ \t]*\n)*|\S.*$)/gm;
+
 /**
  * @param {string} [source]
  * @param {(path: string) => string | null} [readScript]
  */
 export function admissionSignals(source = '', readScript = () => null) {
-  const text = stripYamlComments(source);
+  const text = stripYamlComments(source).replace(SPARSE_LIST_RE, '');
   const texts = [text];
   for (const match of text.matchAll(LOCAL_SCRIPT_RE)) {
     if (MEASUREMENT_INTAKE.has(match[1])) continue;
