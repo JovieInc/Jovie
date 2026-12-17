@@ -68,6 +68,8 @@ interface ActionDialProps {
   readonly className?: string;
   readonly disabled?: boolean;
   readonly layout?: 'docked' | 'picker';
+  /** Public release reel bound to Pen master z5Ykm. */
+  readonly releaseReel?: boolean;
 }
 
 export function ActionDial({
@@ -82,6 +84,7 @@ export function ActionDial({
   className,
   disabled = false,
   layout = 'docked',
+  releaseReel = false,
 }: Readonly<ActionDialProps>) {
   const count = options.length;
   const picker = layout === 'picker';
@@ -162,7 +165,7 @@ export function ActionDial({
       }
       for (const [index, row] of rowRefs.current) {
         const distance = index - position;
-        const layout = rowLayout(distance, !picker);
+        const layout = rowLayout(distance, !picker, releaseReel);
         row.style.transform = `translate3d(0, ${layout.y}px, 0) scale(${layout.scale})`;
         row.style.opacity = String(layout.opacity);
         const tappable = rowIsTappable(distance);
@@ -177,7 +180,7 @@ export function ActionDial({
         icon.style.opacity = String(Math.max(0, 1 - Math.abs(distance)));
       }
     },
-    [picker]
+    [picker, releaseReel]
   );
 
   const pulse = useCallback(() => {
@@ -439,7 +442,12 @@ export function ActionDial({
       ref={actionRef}
       className={cn(
         !picker && 'absolute inset-x-3 z-10',
-        !picker && (count === 1 ? 'top-3' : 'top-20')
+        !picker &&
+          (releaseReel
+            ? 'top-1/2 -translate-y-1/2'
+            : count === 1
+              ? 'top-3'
+              : 'top-20')
       )}
     >
       <SmartLinkProviderButton
@@ -452,6 +460,7 @@ export function ActionDial({
         ariaLabel={`${actionLabel} with ${active.label}`}
         className={cn(
           'w-full gap-3 tracking-tight [&_svg]:h-7 [&_svg]:w-7',
+          releaseReel && 'min-h-11 gap-2 [&>span]:font-normal [&_svg]:size-6',
           picker &&
             'focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-btn-primary-foreground'
         )}
@@ -526,6 +535,7 @@ export function ActionDial({
               uid={uid}
               preferredId={preferredId}
               picker={picker}
+              releaseReel={releaseReel}
               rowRefs={rowRefs}
               onPick={pick}
             />
@@ -548,6 +558,7 @@ export function ActionDial({
             multi={count > 1}
             hintId={hintId}
             hint={hint}
+            showCaption={!releaseReel}
           />
           <p className='sr-only' role='status' aria-live='polite'>
             {settled.label} selected
