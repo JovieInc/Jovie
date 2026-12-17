@@ -46,4 +46,10 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
   'apps/web/lib/stripe/checkout-return-origin.ts',
+  // Entitlement verdict, per-surface denial payloads and the feature catalog
+  // return data only; verdict.test.ts proves them. Painted paywalls keep their
+  // own capture inputs (canon/ENTITLEMENTS.md).
+  'apps/web/lib/entitlements/features.ts',
+  'apps/web/lib/entitlements/surfaces.ts',
+  'apps/web/lib/entitlements/verdict.ts',
 ];
