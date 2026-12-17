@@ -14,91 +14,147 @@ struct PhotoCandidate: Identifiable, Sendable {
   let editedJPEG: Data
   let score: Double
   let filters: [String]
+  /// What Vision measured, and where this photo ranked among those scored.
+  let breakdown: PhotoScore
+  let rank: Int
+}
+
+/// Today's deck plus the receipt for how it was picked.
+struct PhotoDeckBuild: Sendable {
+  let deck: [PhotoCandidate]
+  let summary: PhotoDeckSummary
 }
 
 /// Picks the best recent photos and edits them, entirely on device.
-/// Ranking: Vision aesthetics (utility shots dropped) plus face capture
-/// quality, with near-duplicates collapsed by feature print. Edit:
+/// Ranking: Vision aesthetics (utility shots and weak shots dropped) plus
+/// face capture quality, with near-duplicates collapsed by feature print.
+/// Every photo is scored before it can be picked; the summary counts each
+/// drop so the screen can show what was checked. Edit:
 /// Core Image auto adjustment, no red-eye, no crop (art-direction canon:
 /// natural, very Apple, no LUTs).
 enum PhotoDeckRenderer {
   static let engine = "coreimage-auto/v1"
   static let deckSize = 15
   static let lookbackDays = 30
-  static let rankerVersion = "v1"
+  static let rankerVersion = "v2"
   static let faceWeight = 0.3
   static let maxScored = 120
   static let duplicateDistance: Float = 0.4
+  /// Vision aesthetics floor (-1...1). Below it a photo is a weak shot and
+  /// never reaches the deck, even when that leaves the deck short.
+  static let minAesthetics = -0.3
 
   private static let context = CIContext(options: [.useSoftwareRenderer: false])
 
   static func buildDeck(
     skip: (String) -> Bool,
     limit: Int,
+    now: Date = Date(),
     progress: @escaping @Sendable (String) -> Void
-  ) async -> [PhotoCandidate] {
-    guard limit > 0 else { return [] }
+  ) async -> PhotoDeckBuild {
+    let since = Calendar.current.date(byAdding: .day, value: -lookbackDays, to: now) ?? now
+    var summary = PhotoDeckSummary(since: since, until: now)
+    guard limit > 0 else { return PhotoDeckBuild(deck: [], summary: summary) }
     let options = PHFetchOptions()
     options.includeHiddenAssets = false
     options.includeAllBurstAssets = true
     options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-    let since = Calendar.current.date(byAdding: .day, value: -lookbackDays, to: Date()) ?? Date()
     options.predicate = NSPredicate(format: "creationDate > %@", since as NSDate)
     let result = PHAsset.fetchAssets(with: .image, options: options)
+    summary.found = result.count
 
     var assets: [PHAsset] = []
     for index in 0..<result.count {
       let asset = result.object(at: index)
-      if asset.mediaSubtypes.contains(.photoScreenshot) || skip(asset.localIdentifier) { continue }
-      assets.append(asset)
-      if assets.count >= maxScored { break }
+      if asset.mediaSubtypes.contains(.photoScreenshot) {
+        summary.screenshots += 1
+        continue
+      }
+      if skip(asset.localIdentifier) {
+        summary.alreadySwiped += 1
+        continue
+      }
+      if assets.count < maxScored { assets.append(asset) }
     }
 
     struct Scored {
       let asset: PHAsset
-      let score: Double
+      let score: PhotoScore
       let print: VNFeaturePrintObservation?
     }
 
     var scored: [Scored] = []
     for (index, asset) in assets.enumerated() {
-      if Task.isCancelled { return [] }
-      progress("Looking at \(index + 1) of \(assets.count) recent photos")
+      if Task.isCancelled { return PhotoDeckBuild(deck: [], summary: summary) }
+      progress("Scoring photo \(index + 1) of \(assets.count) from the last \(lookbackDays) days")
       guard let thumb = image(for: asset, longEdge: 512),
             let cg = thumb.cgImage
-      else { continue }
-      guard let result = score(cg) else { continue }
-      scored.append(Scored(asset: asset, score: result.score, print: result.print))
+      else {
+        summary.unreadable += 1
+        continue
+      }
+      switch score(cg) {
+      case .unreadable:
+        summary.unreadable += 1
+      case .document:
+        summary.checked += 1
+        summary.documents += 1
+      case let .scored(photoScore, print):
+        summary.checked += 1
+        if passesQualityFloor(photoScore) {
+          scored.append(Scored(asset: asset, score: photoScore, print: print))
+        } else {
+          summary.weak += 1
+        }
+      }
     }
 
     scored.sort {
-      if $0.score == $1.score { return $0.asset.localIdentifier < $1.asset.localIdentifier }
-      return $0.score > $1.score
+      if $0.score.total == $1.score.total { return $0.asset.localIdentifier < $1.asset.localIdentifier }
+      return $0.score.total > $1.score.total
     }
-    var picked: [Scored] = []
-    for candidate in scored {
+    var picked: [(scored: Scored, rank: Int)] = []
+    for (position, candidate) in scored.enumerated() {
+      if picked.count >= limit { break }
       let isDuplicate = picked.contains { existing in
         var distance: Float?
-        if let a = candidate.print, let b = existing.print {
+        if let a = candidate.print, let b = existing.scored.print {
           var measured: Float = .greatestFiniteMagnitude
           if (try? a.computeDistance(&measured, to: b)) != nil { distance = measured }
         }
-        return isNearDuplicate(candidate.asset.burstIdentifier, existing.asset.burstIdentifier, distance: distance)
+        return isNearDuplicate(
+          candidate.asset.burstIdentifier,
+          existing.scored.asset.burstIdentifier,
+          distance: distance
+        )
       }
-      if !isDuplicate { picked.append(candidate) }
-      if picked.count >= limit { break }
+      if isDuplicate {
+        summary.duplicates += 1
+      } else {
+        picked.append((scored: candidate, rank: position + 1))
+      }
     }
 
     var deck: [PhotoCandidate] = []
     for (index, pick) in picked.enumerated() {
-      if Task.isCancelled { return deck }
-      progress("Editing \(index + 1) of \(picked.count)")
-      guard let original = image(for: pick.asset, longEdge: 2048),
-            let candidate = prepare(id: pick.asset.localIdentifier, original: original, score: pick.score)
+      if Task.isCancelled { break }
+      progress("Editing \(index + 1) of \(picked.count) picks")
+      guard let original = image(for: pick.scored.asset, longEdge: 2048),
+            let candidate = prepare(
+              id: pick.scored.asset.localIdentifier,
+              original: original,
+              breakdown: pick.scored.score,
+              rank: pick.rank
+            )
       else { continue }
       deck.append(candidate)
     }
-    return deck
+    summary.picked = deck.count
+    return PhotoDeckBuild(deck: deck, summary: summary)
+  }
+
+  static func passesQualityFloor(_ score: PhotoScore) -> Bool {
+    score.aesthetics >= minAesthetics
   }
 
   static func isNearDuplicate(_ firstBurst: String?, _ secondBurst: String?, distance: Float?) -> Bool {
@@ -106,7 +162,7 @@ enum PhotoDeckRenderer {
     return (distance ?? .infinity) < duplicateDistance
   }
 
-  static func prepare(id: String, original: UIImage, score: Double) -> PhotoCandidate? {
+  static func prepare(id: String, original: UIImage, breakdown: PhotoScore, rank: Int) -> PhotoCandidate? {
     guard let edit = autoEdit(original),
           let originalJPEG = exportJPEG(original),
           let editedJPEG = exportJPEG(edit.image)
@@ -117,8 +173,10 @@ enum PhotoDeckRenderer {
       original: preview(original),
       originalJPEG: originalJPEG,
       editedJPEG: editedJPEG,
-      score: score,
-      filters: edit.filters
+      score: breakdown.total,
+      filters: edit.filters,
+      breakdown: breakdown,
+      rank: rank
     )
   }
 
@@ -131,11 +189,25 @@ enum PhotoDeckRenderer {
   }
 
 #if DEBUG
-  static func fixtureDeck() -> [PhotoCandidate] {
-    ["StorefrontMerchSummerRunHoodie", "StorefrontMerchNightDriveTee"].compactMap { name in
+  static func fixtureDeck(now: Date = Date()) -> PhotoDeckBuild {
+    let names = ["StorefrontMerchSummerRunHoodie", "StorefrontMerchNightDriveTee"]
+    let scores = [PhotoScore(aesthetics: 0.62, faceQuality: nil), PhotoScore(aesthetics: 0.41, faceQuality: 0.74)]
+    let deck = names.enumerated().compactMap { index, name -> PhotoCandidate? in
       guard let image = UIImage(named: name) else { return nil }
-      return prepare(id: name, original: normalized(image), score: 0)
+      return prepare(id: name, original: normalized(image), breakdown: scores[index], rank: index + 1)
     }
+    var summary = PhotoDeckSummary(
+      since: Calendar.current.date(byAdding: .day, value: -lookbackDays, to: now) ?? now,
+      until: now
+    )
+    summary.found = 9
+    summary.screenshots = 2
+    summary.checked = 7
+    summary.documents = 1
+    summary.duplicates = 2
+    summary.weak = 2
+    summary.picked = deck.count
+    return PhotoDeckBuild(deck: deck, summary: summary)
   }
 #endif
 
@@ -171,7 +243,13 @@ enum PhotoDeckRenderer {
     }
   }
 
-  private static func score(_ image: CGImage) -> (score: Double, print: VNFeaturePrintObservation?)? {
+  enum ScoreOutcome {
+    case unreadable
+    case document
+    case scored(PhotoScore, VNFeaturePrintObservation?)
+  }
+
+  private static func score(_ image: CGImage) -> ScoreOutcome {
     let aesthetics = VNCalculateImageAestheticsScoresRequest()
     let faces = VNDetectFaceCaptureQualityRequest()
     let print = VNGenerateImageFeaturePrintRequest()
@@ -179,13 +257,15 @@ enum PhotoDeckRenderer {
     do {
       try handler.perform([aesthetics, faces, print])
     } catch {
-      return nil
+      return .unreadable
     }
-    guard let observation = aesthetics.results?.first else { return nil }
-    if observation.isUtility { return nil }
-    let faceQuality = (faces.results ?? []).compactMap(\.faceCaptureQuality).max() ?? 0
-    let total = rank(aesthetics: Double(observation.overallScore), faceQuality: Double(faceQuality))
-    return (total, print.results?.first)
+    guard let observation = aesthetics.results?.first else { return .unreadable }
+    if observation.isUtility { return .document }
+    let faceQuality = (faces.results ?? []).compactMap(\.faceCaptureQuality).max().map(Double.init)
+    return .scored(
+      PhotoScore(aesthetics: Double(observation.overallScore), faceQuality: faceQuality),
+      print.results?.first
+    )
   }
 
   static func rank(aesthetics: Double, faceQuality: Double) -> Double {
