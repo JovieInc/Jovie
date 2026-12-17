@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The header shows no failure; 'error' matched only the recording badge's error tone, which the Recording story shows. Save failures render in StudioTakesSheet's ErrorNoneSaved story."
+  }
+}

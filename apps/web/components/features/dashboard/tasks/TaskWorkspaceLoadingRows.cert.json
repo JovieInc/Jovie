@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "It is the Tasks loading geometry: it always draws the same five fixed placeholder rows and owns no data that could be empty. The detector matched the .map over that fixed row list.",
+    "offline": "It takes no props and makes no request; it is what the Tasks route shows while its data loads, so going offline cannot change what it draws.",
+    "permission-denied": "It has no gated action or role check. The detector matched role='status'."
+  }
+}

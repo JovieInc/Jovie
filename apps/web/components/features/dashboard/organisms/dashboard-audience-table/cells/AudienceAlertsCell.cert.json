@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "Detector false positive: the only match is the ARIA attribute role='img' on the channel chip; the cell has no permission or plan gate."
+  }
+}

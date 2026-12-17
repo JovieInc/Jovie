@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "Unreachable as a rendered state: a failed discovery request surfaces only as the transient toast from onError (toast.error('Failed to trigger discovery')); the toolbar itself renders no error UI.",
+    "offline": "Unreachable as a rendered state: an offline discovery request fails into the same onError toast; the toolbar renders no offline UI and reads no network status."
+  }
+}

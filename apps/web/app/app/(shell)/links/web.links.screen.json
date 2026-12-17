@@ -1,0 +1,12 @@
+{
+  "id": "web.links",
+  "platform": "web",
+  "owner": "links",
+  "sources": [
+    "apps/web/app/app/(shell)/links/page.tsx",
+    "apps/web/app/app/(shell)/dashboard/links/page.tsx",
+    "apps/web/app/app/(shell)/links/links-data.ts",
+    "apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,21 +1,539 @@
 {
   "schema": "jovie-queue-ejection-ledger/v1",
-  "at": "2026-12-15T03:47:38.123Z",
+  "at": "2026-12-16T18:11:36.277Z",
   "windowDays": 14,
   "threshold": {
     "minPrs": 3
   },
   "totals": {
-    "failedReceipts": null,
-    "entries": null,
-    "distinctPrs": null,
-    "unattributedChecks": null,
-    "ejectedPrsObserved": null
+    "failedReceipts": 92,
+    "entries": 92,
+    "distinctPrs": 54,
+    "unattributedChecks": 0,
+    "ejectedPrsObserved": 0
   },
-  "queue_ejection_recurring_class_count": null,
-  "recurringClassCount": null,
-  "recurringShareOfReceipts": null,
-  "classes": [],
-  "recurring": [],
-  "deferred": "window-too-large: window too large: 62 PRs exceeds cap 60"
+  "queue_ejection_recurring_class_count": 11,
+  "recurringClassCount": 11,
+  "recurringShareOfReceipts": 0.913,
+  "classes": [
+    {
+      "fingerprint": "queue-eject-830a262e222c2607",
+      "check": "Company guards",
+      "workflow": ".github/workflows/company-guards.yml",
+      "pathClass": "apps/web",
+      "failedRuns": 29,
+      "distinctPrs": 22,
+      "firstSeen": "2026-12-10T19:32:57Z",
+      "lastSeen": "2026-12-14T07:20:32Z",
+      "exampleRuns": [
+        {
+          "runId": 49234374496,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49234374496",
+          "pr": 28610
+        },
+        {
+          "runId": 49118327949,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49118327949",
+          "pr": 29069
+        },
+        {
+          "runId": 49005121901,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49005121901",
+          "pr": 29028
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-8abbd2255ecf8f24",
+      "check": "Database Certification (isolated Neon)",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "scripts",
+      "failedRuns": 20,
+      "distinctPrs": 4,
+      "firstSeen": "2026-12-16T01:13:49Z",
+      "lastSeen": "2026-12-16T07:23:07Z",
+      "exampleRuns": [
+        {
+          "runId": 49743244104,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49743244104",
+          "pr": 28544
+        },
+        {
+          "runId": 49741139129,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49741139129",
+          "pr": 28525
+        },
+        {
+          "runId": 49741132605,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49741132605",
+          "pr": 28474
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-1694aa34c9a994b5",
+      "check": "ci-fast (structural python)",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "scripts",
+      "failedRuns": 15,
+      "distinctPrs": 3,
+      "firstSeen": "2026-12-16T06:29:25Z",
+      "lastSeen": "2026-12-16T12:05:21Z",
+      "exampleRuns": [
+        {
+          "runId": 49792437587,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49792437587",
+          "pr": 28525
+        },
+        {
+          "runId": 49788858727,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49788858727",
+          "pr": 28525
+        },
+        {
+          "runId": 49785534159,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49785534159",
+          "pr": 28525
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-4946cb4e676b6385",
+      "check": "ci-fast (remaining shard 2/3)",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "scripts",
+      "failedRuns": 13,
+      "distinctPrs": 3,
+      "firstSeen": "2026-12-16T06:29:25Z",
+      "lastSeen": "2026-12-16T11:25:43Z",
+      "exampleRuns": [
+        {
+          "runId": 49785534159,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49785534159",
+          "pr": 28525
+        },
+        {
+          "runId": 49784036999,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49784036999",
+          "pr": 28525
+        },
+        {
+          "runId": 49782745867,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49782745867",
+          "pr": 28525
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-82580f179419273c",
+      "check": "Company guards",
+      "workflow": ".github/workflows/company-guards.yml",
+      "pathClass": "scripts",
+      "failedRuns": 6,
+      "distinctPrs": 5,
+      "firstSeen": "2026-12-10T19:37:29Z",
+      "lastSeen": "2026-12-14T07:12:26Z",
+      "exampleRuns": [
+        {
+          "runId": 49233253018,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49233253018",
+          "pr": 29150
+        },
+        {
+          "runId": 49232428398,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49232428398",
+          "pr": 29150
+        },
+        {
+          "runId": 48660951878,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48660951878",
+          "pr": 28920
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-e65f4476b6c857b4",
+      "check": "Fork PR Gate",
+      "workflow": ".github/workflows/pr-size-guard.yml",
+      "pathClass": "apps/web",
+      "failedRuns": 6,
+      "distinctPrs": 4,
+      "firstSeen": "2026-12-05T23:58:34Z",
+      "lastSeen": "2026-12-09T08:31:03Z",
+      "exampleRuns": [
+        {
+          "runId": 48261581070,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48261581070",
+          "pr": 28451
+        },
+        {
+          "runId": 48147343759,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48147343759",
+          "pr": 28240
+        },
+        {
+          "runId": 48140322601,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48140322601",
+          "pr": 28240
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-fe378583bd0fa169",
+      "check": "PR Size Guard",
+      "workflow": ".github/workflows/pr-size-guard.yml",
+      "pathClass": "apps/web",
+      "failedRuns": 6,
+      "distinctPrs": 4,
+      "firstSeen": "2026-12-05T23:58:34Z",
+      "lastSeen": "2026-12-09T08:31:03Z",
+      "exampleRuns": [
+        {
+          "runId": 48261581070,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48261581070",
+          "pr": 28451
+        },
+        {
+          "runId": 48147343759,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48147343759",
+          "pr": 28240
+        },
+        {
+          "runId": 48140322601,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48140322601",
+          "pr": 28240
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-77ea3d0a4ce37679",
+      "check": "Database Certification (isolated Neon)",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "apps/web",
+      "failedRuns": 5,
+      "distinctPrs": 4,
+      "firstSeen": "2026-12-15T22:50:39Z",
+      "lastSeen": "2026-12-16T07:09:23Z",
+      "exampleRuns": [
+        {
+          "runId": 49741136119,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49741136119",
+          "pr": 28537
+        },
+        {
+          "runId": 49739594217,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49739594217",
+          "pr": 28537
+        },
+        {
+          "runId": 49695009018,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49695009018",
+          "pr": 29185
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-787ea717598c41f3",
+      "check": "Fork PR Gate",
+      "workflow": ".github/workflows/pr-size-guard.yml",
+      "pathClass": "scripts",
+      "failedRuns": 4,
+      "distinctPrs": 4,
+      "firstSeen": "2026-12-06T23:57:12Z",
+      "lastSeen": "2026-12-07T00:01:36Z",
+      "exampleRuns": [
+        {
+          "runId": 47719670544,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47719670544",
+          "pr": 27854
+        },
+        {
+          "runId": 47719542137,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47719542137",
+          "pr": 28052
+        },
+        {
+          "runId": 47719399150,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47719399150",
+          "pr": 28036
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-d08034a1cc762c64",
+      "check": "PR Size Guard",
+      "workflow": ".github/workflows/pr-size-guard.yml",
+      "pathClass": "scripts",
+      "failedRuns": 4,
+      "distinctPrs": 4,
+      "firstSeen": "2026-12-06T23:57:12Z",
+      "lastSeen": "2026-12-07T00:01:36Z",
+      "exampleRuns": [
+        {
+          "runId": 47719670544,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47719670544",
+          "pr": 27854
+        },
+        {
+          "runId": 47719542137,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47719542137",
+          "pr": 28052
+        },
+        {
+          "runId": 47719399150,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47719399150",
+          "pr": 28036
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-324434de4aea6115",
+      "check": "Company guards",
+      "workflow": ".github/workflows/company-guards.yml",
+      "pathClass": ".github",
+      "failedRuns": 3,
+      "distinctPrs": 3,
+      "firstSeen": "2026-12-10T22:21:56Z",
+      "lastSeen": "2026-12-10T22:24:51Z",
+      "exampleRuns": [
+        {
+          "runId": 48662081459,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48662081459",
+          "pr": 28938
+        },
+        {
+          "runId": 48661869851,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48661869851",
+          "pr": 28931
+        },
+        {
+          "runId": 48661569784,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48661569784",
+          "pr": 28703
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-11ac784bccdabaad",
+      "check": "ci-fast (remaining shard 1/3)",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "scripts",
+      "failedRuns": 2,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-16T07:23:07Z",
+      "lastSeen": "2026-12-16T07:30:59Z",
+      "exampleRuns": [
+        {
+          "runId": 49744440472,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49744440472",
+          "pr": 28544
+        },
+        {
+          "runId": 49743244104,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49743244104",
+          "pr": 28544
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-2b85bf23c5219cea",
+      "check": "ci-fast (typecheck)",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "apps/web",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-16T12:47:14Z",
+      "lastSeen": "2026-12-16T12:47:14Z",
+      "exampleRuns": [
+        {
+          "runId": 49800074692,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49800074692",
+          "pr": 28242
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-45c3c6999dbc6f26",
+      "check": "PR Size Guard",
+      "workflow": ".github/workflows/pr-size-guard.yml",
+      "pathClass": "docs",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-05T17:17:54Z",
+      "lastSeen": "2026-12-05T17:17:54Z",
+      "exampleRuns": [
+        {
+          "runId": 47547001871,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47547001871",
+          "pr": 27639
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-5aa74821854cc833",
+      "check": "Fork PR Gate",
+      "workflow": ".github/workflows/pr-size-guard.yml",
+      "pathClass": "pnpm-lock.yaml",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-06T00:00:21Z",
+      "lastSeen": "2026-12-06T00:00:21Z",
+      "exampleRuns": [
+        {
+          "runId": 47585389907,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47585389907",
+          "pr": 27713
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-689f7fadcae15577",
+      "check": "Fork PR Gate",
+      "workflow": ".github/workflows/pr-size-guard.yml",
+      "pathClass": "docs",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-05T17:17:54Z",
+      "lastSeen": "2026-12-05T17:17:54Z",
+      "exampleRuns": [
+        {
+          "runId": 47547001871,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47547001871",
+          "pr": 27639
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-7050b2598cb1cd77",
+      "check": "Company guards",
+      "workflow": ".github/workflows/company-guards.yml",
+      "pathClass": ".claude",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-10T22:25:30Z",
+      "lastSeen": "2026-12-10T22:25:30Z",
+      "exampleRuns": [
+        {
+          "runId": 48662198756,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/48662198756",
+          "pr": 28940
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-71d478bae04ff771",
+      "check": "PR Size Guard",
+      "workflow": ".github/workflows/pr-size-guard.yml",
+      "pathClass": "pnpm-lock.yaml",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-06T00:00:21Z",
+      "lastSeen": "2026-12-06T00:00:21Z",
+      "exampleRuns": [
+        {
+          "runId": 47585389907,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/47585389907",
+          "pr": 27713
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-7536ca566d1045bc",
+      "check": "Unit Runner Route",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "scripts",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-16T05:14:38Z",
+      "lastSeen": "2026-12-16T05:14:38Z",
+      "exampleRuns": [
+        {
+          "runId": 49724787828,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49724787828",
+          "pr": 28474
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-84fab0a87629c9fd",
+      "check": "Unit Tests",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "scripts",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-15T21:56:51Z",
+      "lastSeen": "2026-12-15T21:56:51Z",
+      "exampleRuns": [
+        {
+          "runId": 49657383212,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49657383212",
+          "pr": 28392
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-92fe1d0f38a1ade3",
+      "check": "Company guards",
+      "workflow": ".github/workflows/company-guards.yml",
+      "pathClass": "packages/preflight",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-13T13:56:50Z",
+      "lastSeen": "2026-12-13T13:56:50Z",
+      "exampleRuns": [
+        {
+          "runId": 49118330562,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49118330562",
+          "pr": 29065
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-990a28bf086e29af",
+      "check": "Database Certification (isolated Neon)",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "LESSONS.guards.json",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-16T05:48:29Z",
+      "lastSeen": "2026-12-16T05:48:29Z",
+      "exampleRuns": [
+        {
+          "runId": 49729447477,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49729447477",
+          "pr": 28516
+        }
+      ]
+    },
+    {
+      "fingerprint": "queue-eject-d6055fec789af902",
+      "check": "ci-fast (profile browser)",
+      "workflow": ".github/workflows/ci.yml",
+      "pathClass": "apps/web",
+      "failedRuns": 1,
+      "distinctPrs": 1,
+      "firstSeen": "2026-12-15T23:52:46Z",
+      "lastSeen": "2026-12-15T23:52:46Z",
+      "exampleRuns": [
+        {
+          "runId": 49678044309,
+          "url": "https://github.com/JovieInc/Jovie/actions/runs/49678044309",
+          "pr": 29179
+        }
+      ]
+    }
+  ],
+  "recurring": [
+    "queue-eject-830a262e222c2607",
+    "queue-eject-8abbd2255ecf8f24",
+    "queue-eject-1694aa34c9a994b5",
+    "queue-eject-4946cb4e676b6385",
+    "queue-eject-82580f179419273c",
+    "queue-eject-e65f4476b6c857b4",
+    "queue-eject-fe378583bd0fa169",
+    "queue-eject-77ea3d0a4ce37679",
+    "queue-eject-787ea717598c41f3",
+    "queue-eject-d08034a1cc762c64",
+    "queue-eject-324434de4aea6115"
+  ]
 }

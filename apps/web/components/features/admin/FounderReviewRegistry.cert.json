@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "A failed decision write keeps the draft and shows the server message in the rail (covered by the keeps the draft and surfaces the server error test); the registry has no standing error screen."
+  }
+}

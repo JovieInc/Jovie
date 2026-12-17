@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The page has no error branch: it reads only data from useReleaseTasksQuery, so a failed load renders the same empty playbook as EmptyNoTasks, and a failed toggle is rolled back inside the mutation hook. The detector matched toggle.mutate.",
+    "offline": "Offline has no face of its own: without task data the page renders the empty playbook covered by EmptyNoTasks, and the toggle mutation queues inside its hook. The detector matched toggle.mutate."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The card has no permission or gated state. The detector matched the ARIA attribute `role='tablist'` on the range selector.",
+    "error": "The card renders caller-supplied series and has no failure path. The detector matched the colour class `: 'text-error'` on a down trend."
+  }
+}

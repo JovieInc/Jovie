@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -10,7 +10,6 @@ import {
 } from './artist-launch-policy.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const MANIFEST = 'docs/product/generated/artist-launch-inventory.json';
 const HTTP_METHODS = new Set([
   'DELETE',
   'GET',
@@ -161,10 +160,15 @@ export function buildInventory(root = ROOT, surfaces = SURFACES) {
   );
 }
 
+/**
+ * The launch inventory, derived from App Router source wherever it is read.
+ * Nothing commits a copy: a shared generated file made concurrent route PRs
+ * conflict, and a derived value cannot go stale. `--print` emits it.
+ */
 export function buildManifest(root = ROOT, surfaces = SURFACES) {
   return {
     schema: 'jovie.artist-launch/v1',
-    generatedBy: 'node scripts/artist-launch-contract.mjs --write',
+    generatedBy: 'node scripts/artist-launch-contract.mjs --print',
     scope:
       'web App Router entry points, module-level app server actions, and declared editing controls',
     status: 'unverified',
@@ -317,24 +321,14 @@ export function serializeManifest(manifest) {
 }
 
 export function main(args, root = ROOT) {
-  if (args.length !== 1 || !['--check', '--write'].includes(args[0]))
+  if (args.length !== 1 || !['--check', '--print'].includes(args[0]))
     throw new Error(
-      'usage: node scripts/artist-launch-contract.mjs --check|--write'
+      'usage: node scripts/artist-launch-contract.mjs --check|--print'
     );
   const manifest = buildManifest(root);
   const errors = validateManifest(manifest, root);
   if (errors.length) throw new Error(errors.join('\n'));
-  const output = resolve(root, MANIFEST);
-  const serialized = serializeManifest(manifest);
-  if (args[0] === '--write') {
-    mkdirSync(dirname(output), { recursive: true });
-    writeFileSync(output, serialized);
-  } else if (
-    serializeManifest(JSON.parse(readFileSync(output, 'utf8'))) !== serialized
-  )
-    throw new Error(
-      'launch inventory drift: classify/review new routes and regenerate the manifest'
-    );
+  if (args[0] === '--print') return serializeManifest(manifest).trimEnd();
   return `artist launch contract: ${manifest.inventory.length} records; runtime UNVERIFIED`;
 }
 

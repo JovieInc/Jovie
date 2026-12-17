@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "FeatureCard renders one card from scalar title, description and metric props and owns no collection; the detector matched the items-center class on the metric badge."
+  }
+}

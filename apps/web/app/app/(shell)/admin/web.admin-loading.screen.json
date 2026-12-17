@@ -1,0 +1,7 @@
+{
+  "id": "web.admin-loading",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": ["apps/web/app/app/(shell)/admin/loading.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

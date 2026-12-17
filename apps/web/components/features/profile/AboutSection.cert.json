@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "No loading state: the detector matched the image attribute loading={index < 2 ? 'eager' : 'lazy'} on the press photo grid.",
+    "error": "No error UI exists: when a press photo download fails, the catch block falls back to globalThis.open(photo.blobUrl, '_blank', 'noopener,noreferrer'), which AboutSection.certificate.test.tsx covers.",
+    "offline": "No offline UI exists: the only request is the press photo fetch(, and an offline failure takes the same catch fallback that opens the original photo in a new tab."
+  }
+}

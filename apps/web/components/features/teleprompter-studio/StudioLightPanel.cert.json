@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Every label is fixed copy and every value is a bounded number (brightness 0 to 100%, warmth in kelvin, edge width in px), so no caller text reaches the panel and nothing can grow past the Edges and FullWhite stories.",
+    "empty": "The light panel always has settings: it opens with saved or default ring light values, so there is no empty state."
+  }
+}

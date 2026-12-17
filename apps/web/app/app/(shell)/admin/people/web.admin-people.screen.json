@@ -1,0 +1,7 @@
+{
+  "id": "web.admin-people",
+  "platform": "web",
+  "owner": "admin-people",
+  "sources": ["apps/web/app/app/(shell)/admin/people/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

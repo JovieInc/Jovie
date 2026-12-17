@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The widget is a public profile surface open to every visitor and checks no role or entitlement. The detector matched the role field on chat messages (visitor or jovie)."
+  }
+}

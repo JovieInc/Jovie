@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "These are list primitives that render the children a caller passes; they hold no data, so an empty section belongs to the caller (see the sidebar group EmptyGroup story). The detector matched the items-center class.",
+    "offline": "The primitives make no request; SidebarMenuSkeleton is a static placeholder the caller shows while its own data loads. The detector matched the Skeleton import."
+  }
+}
