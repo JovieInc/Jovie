@@ -148,6 +148,7 @@
     "sonarcloud.yml": {"runsPerMergedPr":0.1,"triggers":["workflow_dispatch","workflow_run:Test Coverage Audit"]},
     "source-admission-review-signal.yml": {"runsPerMergedPr":1.2,"triggers":["pull_request_review:dismissed","pull_request_review:submitted"]},
     "source-validation.yml": {"runsPerMergedPr":6.4,"triggers":["pull_request:edited","pull_request:labeled","pull_request:opened","pull_request:reopened","pull_request:synchronize","pull_request:unlabeled"]},
+    "release-flag-sweep.yml": {"runsPerMergedPr":0,"triggers":["repository_dispatch:clock_release_flag_sweep","workflow_dispatch"]},
     "spend-guard.yml": {"runsPerMergedPr":0.2,"triggers":["repository_dispatch:clock_spend_guard","workflow_dispatch"]},
     "staging-controller.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_run:CI"]},
     "staging-profile-mirror.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_dispatch","workflow_run:Staging Controller"]},

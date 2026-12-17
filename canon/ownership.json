@@ -151,6 +151,7 @@
     {"id": "workflow:pr-remediation-swarm", "kind": "workflow", "owner": "gem-lanes", "status": "active", "ref": ".github/workflows/pr-remediation-swarm.yml"},
     {"id": "workflow:screenshots", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/screenshots.yml"},
     {"id": "workflow:security-suppression-audit", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/security-suppression-audit.yml"},
+    {"id": "workflow:release-flag-sweep", "kind": "workflow", "owner": "gem-lanes", "status": "active", "ref": ".github/workflows/release-flag-sweep.yml", "note": "Fired daily by the lanes clock (repository_dispatch clock_release_flag_sweep); registry entry lanes-clock:release-flag-sweep. JOV-17470."},
     {"id": "workflow:spend-guard", "kind": "workflow", "owner": "gem-hostops", "status": "active", "ref": ".github/workflows/spend-guard.yml", "note": "Hourly Vercel spend guard (scripts/spend-guard.mjs); registry entry in canon/automation-registry.jsonl."},
     {"id": "workflow:security", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/security.yml"},
     {"id": "workflow:sentry-autofix-recurrence", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/sentry-autofix-recurrence.yml"},
