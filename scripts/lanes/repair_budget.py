@@ -133,4 +133,3 @@ def lease_refusal(number: int, sha: str, deps, attempts: dict) -> str | None:
     if pr_events.claim_active(number, sha, gh, deps.clock(), kind="fix", exclude_host=deps.host):
         return "claimed-elsewhere"
     return "repair-budget" if repair_budget_reason(number, sha, gh, attempts.get(str(number), {})) else None
-
