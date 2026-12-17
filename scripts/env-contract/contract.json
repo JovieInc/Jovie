@@ -3,9 +3,101 @@
   "store": "vercel:jovie",
   "note": "Which environments need each env key the web app reads. The env-contract check fails a PR that reads an undeclared key, and fails a PR whose new requirement is not set in Vercel. Names only; never put values here.",
   "keys": {
+    "ACQUISITION_FIRST_TOUCH_SECRET": {
+      "required": [],
+      "optional": "Falls back to LEAD_ATTRIBUTION_SECRET, then URL_ENCRYPTION_KEY, for first-touch envelope signing (lib/acquisition/first-touch-envelope.ts)."
+    },
+    "AGENT_OS_WORKFLOWS_ENABLED": {
+      "required": [],
+      "optional": "Feature flag; unset keeps AgentOS workflows disabled (lib/agent-os/workflows.ts)."
+    },
+    "AGNOST_ORG_ID": {
+      "required": [],
+      "optional": "Falls back to the built-in DEFAULT_AGNOST_ORG_ID; Agnost AI telemetry is skipped when neither is set (lib/observability/agnost.ts)."
+    },
+    "AI_CONNECTORS_DAILY_TOKEN_BUDGET": {
+      "required": [],
+      "optional": "Tuning override; defaults to DEFAULT_DAILY_TOKEN_BUDGET (100000) per user per day."
+    },
     "AI_GATEWAY_API_KEY": {
       "required": [],
       "optional": "On Vercel, OIDC authenticates the AI Gateway when the static key is unset (lib/ai/gateway-availability.ts)."
+    },
+    "ALBUM_ART_GENERATION_BURST_LIMIT": {
+      "required": [],
+      "optional": "Rate-limit override; defaults to 2 (lib/rate-limit/config.ts)."
+    },
+    "ALBUM_ART_GENERATION_DAILY_LIMIT": {
+      "required": [],
+      "optional": "Rate-limit override; defaults to 6 (lib/rate-limit/config.ts)."
+    },
+    "ALBUM_ART_IMAGE_MODEL": {
+      "required": [],
+      "optional": "Model override; the built-in Gateway image model is used when unset (lib/services/album-art/provider-xai.ts)."
+    },
+    "ANALYTICS_RETENTION_DAYS": {
+      "required": [],
+      "optional": "Retention override; defaults to 90 days (lib/analytics/data-retention.ts)."
+    },
+    "ANALYZE": {
+      "required": [],
+      "optional": "Build-time switch for @next/bundle-analyzer in next.config.js; off when unset."
+    },
+    "APPLE_MUSIC_DEVELOPER_TOKEN": {
+      "required": [],
+      "optional": "Apple pre-save skips the library check when unset (app/api/pre-save/apple/route.ts)."
+    },
+    "APPLE_MUSIC_KEY_ID": {
+      "required": [],
+      "optional": "Apple Music DSP enrichment throws AppleMusicNotConfiguredError and the provider is skipped when unset."
+    },
+    "APPLE_MUSIC_PRIVATE_KEY": {
+      "required": [],
+      "optional": "Apple Music DSP enrichment throws AppleMusicNotConfiguredError and the provider is skipped when unset."
+    },
+    "APPLE_MUSIC_TEAM_ID": {
+      "required": [],
+      "optional": "Apple Music DSP enrichment throws AppleMusicNotConfiguredError and the provider is skipped when unset."
+    },
+    "APPLE_WALLET_APNS_PRODUCTION": {
+      "required": [],
+      "optional": "Boolean switch; unset uses the APNs sandbox for wallet pass pushes."
+    },
+    "APPLE_WALLET_AUTH_TOKEN_SECRET": {
+      "required": [],
+      "optional": "Apple Wallet profile passes answer 503 'not configured' when unset (app/api/wallet/apple/profile-pass/route.ts)."
+    },
+    "APPLE_WALLET_PASS_TYPE_IDENTIFIER": {
+      "required": [],
+      "optional": "Apple Wallet profile passes answer 503 'not configured' when unset (app/api/wallet/apple/profile-pass/route.ts)."
+    },
+    "APPLE_WALLET_SIGNER_CERT_PEM": {
+      "required": [],
+      "optional": "Apple Wallet profile passes answer 503 'not configured' when unset (app/api/wallet/apple/profile-pass/route.ts)."
+    },
+    "APPLE_WALLET_SIGNER_KEY_PASSPHRASE": {
+      "required": [],
+      "optional": "Only needed when the signer key is encrypted; passes sign without it otherwise."
+    },
+    "APPLE_WALLET_SIGNER_KEY_PEM": {
+      "required": [],
+      "optional": "Apple Wallet profile passes answer 503 'not configured' when unset (app/api/wallet/apple/profile-pass/route.ts)."
+    },
+    "APPLE_WALLET_TEAM_IDENTIFIER": {
+      "required": [],
+      "optional": "Apple Wallet profile passes answer 503 'not configured' when unset (app/api/wallet/apple/profile-pass/route.ts)."
+    },
+    "APPLE_WALLET_WWDR_CERT_PEM": {
+      "required": [],
+      "optional": "Apple Wallet profile passes answer 503 'not configured' when unset (app/api/wallet/apple/profile-pass/route.ts)."
+    },
+    "ARTIST_DAILY_SNAPSHOT_LIMIT": {
+      "required": [],
+      "optional": "Cap override; defaults to ARTIST_DAILY_SNAPSHOT_CAP (lib/artist-snapshots/contract.ts)."
+    },
+    "ARTIST_DAILY_SNAPSHOTS": {
+      "required": [],
+      "optional": "Default-off flag; unset keeps the artist-daily-snapshots cron a no-op."
     },
     "AUTH_APPLE_CLIENT_ID": { "required": ["production", "preview"] },
     "AUTH_APPLE_KEY_ID": { "required": ["production", "preview"] },
@@ -13,10 +105,146 @@
     "AUTH_APPLE_TEAM_ID": { "required": ["production", "preview"] },
     "AUTH_GOOGLE_CLIENT_ID": { "required": ["production", "preview"] },
     "AUTH_GOOGLE_CLIENT_SECRET": { "required": ["production", "preview"] },
+    "BANDSINTOWN_APP_ID": {
+      "required": [],
+      "optional": "Bandsintown sync reports not configured and is skipped when unset (lib/bandsintown/env.ts)."
+    },
+    "BASE_URL": {
+      "required": [],
+      "optional": "Read only by Playwright configs (synthetic, chat-production, admin page shots) as the test target; never by the deployed app."
+    },
     "BETTER_AUTH_SECRET": { "required": ["production", "preview"] },
+    "BETTER_AUTH_SECRETS": {
+      "required": [],
+      "optional": "Rotation keyring; BETTER_AUTH_SECRET (required) is used when unset (lib/auth/ba-secret-keys.ts)."
+    },
     "BETTER_AUTH_URL": { "required": ["production", "preview"] },
+    "BLOB_READ_WRITE_TOKEN": {
+      "required": [],
+      "optional": "Local-dev fallback only; production and preview authenticate Vercel Blob through OIDC plus BLOB_STORE_ID (lib/blob-config.ts)."
+    },
+    "BLOB_WEBHOOK_PUBLIC_KEY": {
+      "required": [],
+      "optional": "Declared in the env schema; not read by deployed runtime code."
+    },
+    "BULK_PRESS_PHOTO_IMPORT_EVIDENCE_OVERRIDE": {
+      "required": [],
+      "optional": "Manual evidence override; unset means the real activation evidence is collected."
+    },
+    "CAPACITY_LIVE_FILE": {
+      "required": [],
+      "optional": "Local overlay file for the admin capacity view; skipped when unset (lib/admin/capacity.ts)."
+    },
+    "CHAT_LLM_FAILURE_INJECTION": {
+      "required": [],
+      "optional": "Test-only failure injection, hard-ignored on production; off when unset."
+    },
+    "CIRCUIT_BREAKER_FAILURE_THRESHOLD": {
+      "required": [],
+      "optional": "Spotify circuit-breaker tuning; defaults to 10."
+    },
+    "CIRCUIT_BREAKER_FAILURE_WINDOW_MS": {
+      "required": [],
+      "optional": "Spotify circuit-breaker tuning; defaults to 120000 ms."
+    },
+    "CIRCUIT_BREAKER_MIN_REQUEST_COUNT": {
+      "required": [],
+      "optional": "Spotify circuit-breaker tuning; defaults to 20."
+    },
+    "CIRCUIT_BREAKER_RESET_TIMEOUT_MS": {
+      "required": [],
+      "optional": "Spotify circuit-breaker tuning; defaults to 60000 ms."
+    },
+    "CIRCUIT_BREAKER_SUCCESS_THRESHOLD": {
+      "required": [],
+      "optional": "Spotify circuit-breaker tuning; defaults to 2."
+    },
+    "CLAIM_EXPECTED_BRANCH_ID": {
+      "required": [],
+      "optional": "Synthetic private-launch fixture guard; the fixture refuses to provision when unset, which is the safe default."
+    },
+    "CLERK_SECRET_KEY": {
+      "required": [],
+      "optional": "Legacy Clerk key, only defaulted by the Playwright chat-production config; Better Auth replaced Clerk."
+    },
+    "CLOUDFLARE_API_TOKEN": {
+      "required": [],
+      "optional": "Cloudflare zone analytics (AI crawler intelligence) report not configured and are skipped when unset."
+    },
+    "CLOUDFLARE_ZONE_ID": {
+      "required": [],
+      "optional": "Cloudflare zone analytics (AI crawler intelligence) report not configured and are skipped when unset."
+    },
+    "CODEX_BIN": {
+      "required": [],
+      "optional": "Copy transport falls back to HERMES_CODEX_BIN, then the bundled codex binary, then 'codex' on PATH."
+    },
+    "CONTENT_PUBLISH_SECRET": {
+      "required": [],
+      "optional": "Agent content-publish bearer; the internal publish route fails closed with 401 when unset, no customer path depends on it."
+    },
     "CRON_SECRET": { "required": ["production", "preview"] },
+    "CRON_TRUSTED_HOSTS": {
+      "required": [],
+      "optional": "Extra cron host allowlist; DEFAULT_TRUSTED_CRON_HOSTS apply when unset (lib/cron/auth.ts)."
+    },
     "DATABASE_URL": { "required": ["production", "preview"] },
+    "DB_ACQUISITION_TIMEOUT_MS": {
+      "required": [],
+      "optional": "Pool tuning; defaults to DEFAULT_ACQUISITION_TIMEOUT_MS, clamped in lib/db/client/connection.ts."
+    },
+    "DB_POOL_MAX": {
+      "required": [],
+      "optional": "Pool tuning; defaults to DEFAULT_POOL_MAX, capped at 20 (lib/db/client/connection.ts)."
+    },
+    "DB_STATEMENT_TIMEOUT_MS": {
+      "required": [],
+      "optional": "Pool tuning; defaults to DEFAULT_STATEMENT_TIMEOUT_MS, clamped in lib/db/client/connection.ts."
+    },
+    "DEMO_CLERK_USER_ID": {
+      "required": [],
+      "optional": "Demo-recording fixture user; the analytics route skips the demo branch when unset."
+    },
+    "DEMO_RECORDING": {
+      "required": [],
+      "optional": "Demo-recording mode flag; off when unset."
+    },
+    "DEMO_VIDEO_POSTER_URL": {
+      "required": [],
+      "optional": "Falls back to the bundled DEMO_POSTER_PUBLIC_PATH (lib/demo-video.ts)."
+    },
+    "DEMO_VIDEO_URL": {
+      "required": [],
+      "optional": "Falls back to the bundled DEMO_VIDEO_PUBLIC_PATH (lib/demo-video.ts)."
+    },
+    "DOGFOOD_JUDGE_SIGNING_KEY": {
+      "required": [],
+      "optional": "Internal dogfood-judge evidence route; records go unsigned/unverified when unset, no customer path depends on it."
+    },
+    "DOGFOOD_RESOLVED_SHA": {
+      "required": [],
+      "optional": "Synthetic fixture guard; the fixture refuses to provision when unset, which is the safe default."
+    },
+    "E2E_ALLOW_DEV_CSP": {
+      "required": [],
+      "optional": "E2E-only CSP relaxation; off when unset."
+    },
+    "E2E_BETTER_AUTH_USER_ID": {
+      "required": [],
+      "optional": "E2E test-auth fixture user; test bypass is inert when unset."
+    },
+    "E2E_CLERK_ADMIN_USERNAME": {
+      "required": [],
+      "optional": "E2E fixture admin email; defaults to DEFAULT_ADMIN_EMAIL in dev test auth."
+    },
+    "E2E_CLERK_USER_ID": {
+      "required": [],
+      "optional": "E2E test-auth fixture user; test bypass is inert when unset."
+    },
+    "E2E_CLERK_USER_USERNAME": {
+      "required": [],
+      "optional": "Declared in the env schema for E2E tooling; not read by deployed runtime code."
+    },
     "NEXT_PUBLIC_APP_URL": { "required": ["preview"] },
     "NEXT_PUBLIC_BETTER_AUTH_URL": { "required": ["production", "preview"] },
     "NEXT_PUBLIC_GOOGLE_CLIENT_ID": { "required": ["production", "preview"] },
