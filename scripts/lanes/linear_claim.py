@@ -4,6 +4,14 @@
 (2026-12-17 doctrine audit). A new PR names the Linear issue it delivers, and that key is a claim
 in JOV-17144 admission: one open PR per key. A stack shares its root's key. Producers listed in
 `linearKeyExemptProducers` open machine work with no issue and only skip naming one.
+
+The holder read is its own light inventory: the shared open-PR query carries every PR body and
+GitHub times it out past the first page (2026-12-17: page two of 100 returned an HTML error, so
+admission silently saw no PRs). Branches and titles come from a body-free query; claim markers
+come from one search for the key, whose items carry their bodies.
+
+api-budget: github-user-graphql 12/hr - pr-open admit, one light open-PR read (<=3 pages) per keyed publication
+api-budget: github-search 12/hr - pr-open admit, one search per keyed publication
 """
 from __future__ import annotations
 
