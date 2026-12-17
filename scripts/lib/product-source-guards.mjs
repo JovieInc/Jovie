@@ -34,9 +34,9 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
     // Release-flag lifecycle (JOV-17470, canon/RELEASE_LOOP.md Flags): every flag in
     // code has a ledger entry; a release flag without owner, expiry or hold class
     // fails; legacy only shrinks; live release flags run their tests on and off.
+    // Unit tests run in script-contracts (SCRIPT_CONTRACT_VITEST_TESTS).
     id: 'release-flags',
-    command:
-      'node scripts/release-flags-check.mjs && node scripts/release-flags-check.mjs --both-paths && pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/release-flags.test.mjs',
+    command: `node ${shellQuote(fileURLToPath(new URL('../release-flags-check.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('../release-flags-check.mjs', import.meta.url)))} --both-paths`,
     inputs:
       /^(?:apps\/web\/|canon\/release-flags\.json$|scripts\/(?:release-flags-check|lib\/release-flags|lib\/__tests__\/release-flags\.test|lib\/product-source-guards)\.mjs$)/u,
     prOnly: true,

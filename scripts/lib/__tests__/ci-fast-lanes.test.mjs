@@ -2669,6 +2669,10 @@ describe('source-read guard selection', () => {
         expect(guard.command).toContain('/lib/source-runner-routing.sh');
         continue;
       }
+      if (guard.id === 'release-flags') {
+        expect(guard.command).toContain('/release-flags-check.mjs');
+        continue;
+      }
       if (guard.id === 'launch-core-flag-ratchet') {
         expect(guard.prOnly).toBe(true);
         expect(guard.command).toContain('launch-core-flag-check.mjs --ratchet');

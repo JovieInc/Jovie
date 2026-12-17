@@ -12,7 +12,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   bothPathMatrix,
   LEDGER_PATH,
@@ -20,8 +19,14 @@ import {
   validateLedger,
 } from './lib/release-flags.mjs';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
+// Source Validation runs this from trusted main inside the PR checkout, so the
+// ledger is read from the working directory. A head older than the ledger skips.
+const root = process.cwd();
 const readText = path => readFileSync(join(root, path), 'utf8');
+if (!existsSync(join(root, LEDGER_PATH))) {
+  console.log(`release-flags: skipped (${LEDGER_PATH} is not on this head)`);
+  process.exit(0);
+}
 const ledger = JSON.parse(readText(LEDGER_PATH));
 
 function readBaseLedger() {
