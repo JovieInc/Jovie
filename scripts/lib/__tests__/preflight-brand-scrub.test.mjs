@@ -8,42 +8,66 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { changedFiles } from '../git-base-ref.mjs';
-import { brandScrubCheck, brandScrubPaths } from '../preflight-brand-scrub.mjs';
+import {
+  brandScrubCheck,
+  brandScrubPaths,
+  SCRUBBER,
+} from '../preflight-brand-scrub.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
-const scrubber = 'scripts/brand-scrub.py';
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))
 );
 
-test('selects the paths the Source Validation brand scrub scans', () => {
+/** @param {import('node:test').TestContext} t @param {Record<string,string>} tree */
+function fixture(t, tree) {
+  const dir = mkdtempSync(join(tmpdir(), 'preflight-brand-scrub-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const [file, text] of Object.entries(tree)) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  }
+  return dir;
+}
+
+test('selects the existing paths the Source Validation brand scrub scans', t => {
+  const scanned = [
+    'canon/RELEASE_LOOP.md',
+    'apps/docs/page.mdx',
+    'notes.txt',
+    'docs/diagram.svg',
+  ];
+  const skipped = [
+    'node_modules/pkg/README.md',
+    '.cache/x.md',
+    'drizzle/migrations/meta.txt',
+    'apps/web/lib/a.ts',
+  ];
+  const dir = fixture(
+    t,
+    Object.fromEntries([...scanned, ...skipped].map(p => [p, 'x\n']))
+  );
   assert.deepEqual(
-    brandScrubPaths([
-      { filename: 'canon/RELEASE_LOOP.md', status: 'added' },
-      { filename: 'apps/docs/page.mdx', status: 'modified' },
-      { filename: 'notes.txt', status: 'renamed' },
-      { filename: 'docs/diagram.svg', status: 'modified' },
-      { filename: 'docs/old.md', status: 'removed' },
-      { filename: 'node_modules/pkg/README.md', status: 'added' },
-      { filename: '.cache/x.md', status: 'added' },
-      { filename: 'drizzle/migrations/meta.txt', status: 'added' },
-      { filename: 'apps/web/lib/a.ts', status: 'modified' },
-    ]),
-    [
-      'canon/RELEASE_LOOP.md',
-      'apps/docs/page.mdx',
-      'notes.txt',
-      'docs/diagram.svg',
-    ]
+    brandScrubPaths(
+      dir,
+      [...scanned, ...skipped, 'docs/plans/deleted.md'].map(filename => ({
+        filename,
+      }))
+    ),
+    scanned
   );
-  assert.equal(
-    brandScrubCheck([{ filename: 'apps/web/lib/a.ts', status: 'modified' }]),
-    null
-  );
-  const check = brandScrubCheck([{ filename: "it's.md", status: 'added' }]);
+});
+
+test('builds a quoted command only when the repo has a scrubber', t => {
+  const dir = fixture(t, { "it's.md": 'x\n', 'a.ts': 'x\n' });
+  assert.equal(brandScrubCheck(dir, [{ filename: "it's.md" }]), null);
+  mkdirSync(join(dir, 'scripts'));
+  writeFileSync(join(dir, SCRUBBER), '');
+  assert.equal(brandScrubCheck(dir, [{ filename: 'a.ts' }]), null);
+  const check = brandScrubCheck(dir, [{ filename: "it's.md" }]);
   assert.equal(check?.id, 'brand-scrub');
   assert.match(
     check?.command ?? '',
@@ -53,37 +77,34 @@ test('selects the paths the Source Validation brand scrub scans', () => {
 
 /** @type {Array<[string, string, number, RegExp]>} */
 const scenarios = [
-  ['clean', '# Release loop\n', 0, /brand-scrub: OK/],
+  ['clean', '# Release loop\n', 0, /brand-scrub: OK — 1 file\(s\) checked/],
   [
     'competitor',
     '# Release loop\nBenchmarked against DistroKid.\n',
     1,
-    /competitor brand 'DistroKid'/,
+    /\[competitor_brand\] canon\/RELEASE_LOOP\.md:2 — competitor brand 'DistroKid'/,
   ],
 ];
 
 for (const [label, document, expectedStatus, expectedMessage] of scenarios) {
   test(`a changed ${label} doc exits ${expectedStatus} in preflight`, t => {
-    const work = mkdtempSync(join(tmpdir(), 'preflight-brand-scrub-'));
-    t.after(() => rmSync(work, { recursive: true, force: true }));
+    const work = fixture(t, { 'docs/plans/old.md': '# Old\n' });
     const git = (/** @type {string[]} */ ...args) =>
       execFileSync('git', args, { cwd: work, env, encoding: 'utf8' });
     git('init', '-q', '-b', 'main');
     git('config', 'user.email', 'test@example.com');
     git('config', 'user.name', 'test');
     mkdirSync(join(work, 'scripts'));
-    mkdirSync(join(work, 'canon'));
-    copyFileSync(join(root, scrubber), join(work, scrubber));
-    writeFileSync(join(work, 'canon/OLD.md'), '# Old\n');
+    copyFileSync(join(root, SCRUBBER), join(work, SCRUBBER));
     git('add', '.');
     git('commit', '-qm', 'base');
     git('switch', '-qc', 'pr');
-    git('rm', '-q', 'canon/OLD.md');
-    git('commit', '-qm', 'remove a doc');
-    mkdirSync(join(work, 'canon'), { recursive: true });
+    git('rm', '-q', 'docs/plans/old.md');
+    git('commit', '-qm', 'remove a strategy doc');
+    mkdirSync(join(work, 'canon'));
     writeFileSync(join(work, 'canon/RELEASE_LOOP.md'), document);
 
-    const check = brandScrubCheck(changedFiles(work, 'main').files);
+    const check = brandScrubCheck(work, changedFiles(work, 'main').files);
     assert.ok(check);
     const result = spawnSync('bash', ['-c', check.command], {
       cwd: work,
@@ -93,9 +114,5 @@ for (const [label, document, expectedStatus, expectedMessage] of scenarios) {
     const output = result.stdout + result.stderr;
     assert.equal(result.status, expectedStatus, output);
     assert.match(output, expectedMessage);
-    assert.match(
-      output,
-      label === 'clean' ? /1 file\(s\) checked/ : /RELEASE_LOOP\.md:2/
-    );
   });
 }

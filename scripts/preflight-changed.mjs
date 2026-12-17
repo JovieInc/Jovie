@@ -674,7 +674,7 @@ export async function main({
     cmd(g.id, g.name, g.command, g.phase ?? 1, g.timeoutMs);
   }
   for (const c of dateChecks(paths, baseRef)) cmd(c.id, c.name, c.command);
-  const brandScrub = brandScrubCheck(files);
+  const brandScrub = brandScrubCheck(cwd, files);
   if (brandScrub) cmd(brandScrub.id, brandScrub.name, brandScrub.command);
 
   const bio = biomeTargets(files);
