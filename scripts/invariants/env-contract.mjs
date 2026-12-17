@@ -3,7 +3,7 @@
  * Env contract, static half (no secrets, no network).
  *
  * Every env key the Vercel-deployed web app reads (apps/web plus the workspace
- * packages it depends on) must be declared in config/env/contract.json with
+ * packages it depends on) must be declared in scripts/env-contract/contract.json with
  * the environments that need it. The store half
  * (scripts/env-contract/store-check.mjs) then holds Vercel to that list on
  * every PR.
@@ -127,7 +127,7 @@ export function formatContract(contract) {
 function pendingDocument(keys) {
   return {
     schema: PENDING_SCHEMA,
-    note: 'Keys the web app read before config/env/contract.json existed. Shrink-only: declare each in the contract (required environments, or optional with a reason) and run node scripts/invariants/env-contract.mjs --write.',
+    note: 'Keys the web app read before scripts/env-contract/contract.json existed. Shrink-only: declare each in the contract (required environments, or optional with a reason) and run node scripts/invariants/env-contract.mjs --write.',
     keys: [...keys].sort(),
   };
 }

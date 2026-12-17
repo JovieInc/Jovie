@@ -139,9 +139,9 @@ test('only requirements the PR introduces block; older gaps are reported', () =>
 
 function fixtureRoot(contract) {
   const root = mkdtempSync(path.join(tmpdir(), 'env-contract-'));
-  mkdirSync(path.join(root, 'config/env'), { recursive: true });
+  mkdirSync(path.join(root, 'scripts/env-contract'), { recursive: true });
   writeFileSync(
-    path.join(root, 'config/env/contract.json'),
+    path.join(root, 'scripts/env-contract/contract.json'),
     formatContract(contract)
   );
   return root;

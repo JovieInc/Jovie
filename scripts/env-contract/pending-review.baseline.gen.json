@@ -1,6 +1,6 @@
 {
   "schema": "jovie.env-contract-pending/v1",
-  "note": "Keys the web app read before config/env/contract.json existed. Shrink-only: declare each in the contract (required environments, or optional with a reason) and run node scripts/invariants/env-contract.mjs --write.",
+  "note": "Keys the web app read before scripts/env-contract/contract.json existed. Shrink-only: declare each in the contract (required environments, or optional with a reason) and run node scripts/invariants/env-contract.mjs --write.",
   "keys": [
     "ACQUISITION_FIRST_TOUCH_SECRET",
     "AGENT_OS_WORKFLOWS_ENABLED",

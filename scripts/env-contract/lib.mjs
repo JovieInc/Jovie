@@ -1,4 +1,4 @@
-// @queue-drift-baseline {"baseline":"config/env/pending-review.baseline.gen.json","semantic":"combine-safe"}
+// @queue-drift-baseline {"baseline":"scripts/env-contract/pending-review.baseline.gen.json","semantic":"combine-safe"}
 // api-budget: vercel-api 90/hr - one env-name listing per PR push and merge-group run (about 30/hr at peak), up to three attempts each
 // Env contract: one declaration of which environments need each env key that
 // the Vercel-deployed web app reads, plus the checks that hold code and the
@@ -15,9 +15,9 @@ import { createApiClient } from '../../packages/api-client/client.ts';
 import { providerSpec } from '../../packages/api-client/contract.ts';
 import { hashCredential } from '../../packages/api-client/store.ts';
 
-export const CONTRACT_PATH = 'config/env/contract.json';
+export const CONTRACT_PATH = 'scripts/env-contract/contract.json';
 export const PENDING_BASELINE_PATH =
-  'config/env/pending-review.baseline.gen.json';
+  'scripts/env-contract/pending-review.baseline.gen.json';
 export const CONTRACT_SCHEMA = 'jovie.env-contract/v1';
 export const PENDING_SCHEMA = 'jovie.env-contract-pending/v1';
 export const ENVIRONMENTS = Object.freeze([

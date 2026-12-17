@@ -42,7 +42,7 @@ jobs:
         run: test -f .github/actions/setup-node-pnpm/action.yml
       - uses: ./.github/actions/setup-node-pnpm
       # Env contract (store half): a key this merge group newly requires must be
-      # set in Vercel for every environment config/env/contract.json names.
+      # set in Vercel for every environment scripts/env-contract/contract.json names.
       # Names only; the script never reads or prints a value.
       - name: Env contract (required keys are set in Vercel)
         timeout-minutes: 3
@@ -159,7 +159,7 @@ jobs:
         with:
           node-version-file: '.nvmrc'
       # Env contract (store half): a key this PR newly requires must be set in
-      # Vercel for every environment config/env/contract.json names. Runs on
+      # Vercel for every environment scripts/env-contract/contract.json names. Runs on
       # every PR, whatever it touches. Names only; never reads a value.
       - name: Env contract (required keys are set in Vercel)
         timeout-minutes: 3
