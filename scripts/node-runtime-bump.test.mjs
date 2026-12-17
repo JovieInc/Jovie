@@ -46,7 +46,6 @@ function fixture() {
     '.github/workflows/pr-conflict-handler.yml': `image: 'node@sha256:${'d'.repeat(64)}'\nNODE_VERSION: '24.22.2'\nNODE_LINUX_X64_SHA256: '${OLD_TAR}'\n`,
     'apps/web/tests/unit/ci/runner-setup-action.test.ts': `expect(x).toMatch(/v24\\.22\\.2/);\nexpect(y).toContain('${OLD_TAR}');\n`,
     '.claude/rules/environment.md': rule,
-    'scripts/agent-context/rule-scopes.json': `{"bodySha256":"${sha('Use Node 24.22.2.\n')}"}\n`,
     'docs/REPOSITORY_SOURCES.md': `- .nvmrc (SHA-256 \`${sha('24.22.2\n')}\`)\n`,
     // Evidence that only quotes a version is history, not a pin.
     'docs/operations/evidence/run.jsonl': '{"node":"24.22.2"}\n',
@@ -113,8 +112,8 @@ test('--latest moves every pin consumer and carries fingerprints forward', async
   assert.match(contract, /v24\\\.23\\\.1/);
   assert.match(contract, new RegExp(NEW_TAR));
   assert.equal(
-    read(root, 'scripts/agent-context/rule-scopes.json'),
-    `{"bodySha256":"${sha('Use Node 24.23.1.\n')}"}\n`
+    read(root, '.claude/rules/environment.md'),
+    '---\npaths: ["scripts/setup*"]\n---\n\nUse Node 24.23.1.\n'
   );
   assert.match(
     read(root, 'docs/REPOSITORY_SOURCES.md'),

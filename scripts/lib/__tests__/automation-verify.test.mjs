@@ -35,6 +35,7 @@ import { spawn, spawnSync } from '../child-process.mjs';
 import { resolveBaseRef } from '../git-base-ref.mjs';
 import { expectNativeControlExcludesPeeled } from './control-heavy-peel.test-support.mjs';
 import { expectControlStageOrder } from './control-stage-order.expect.mjs';
+import './tim212-staged-proof-selector-cases.mjs';
 
 const SERVICE_CENSUS_QUALIFICATION_INPUTS = [
   'scripts/lanes/service_census.py',
@@ -4457,7 +4458,6 @@ describe('linear sync on merge selection', () => {
     'scripts/lib/linear-sync-on-merge.mjs',
     'scripts/lib/__tests__/linear-sync-on-merge.test.mjs',
     'docs/REPOSITORY_SOURCES.md',
-    'scripts/agent-context/rule-scopes.json',
     'scripts/run-affected-tests.mjs',
   ];
 

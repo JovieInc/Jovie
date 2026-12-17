@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "Saving and avatar upload go through server actions and mutation hooks that surface their own failures; the step renders no distinct offline layout."
+  }
+}

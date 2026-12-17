@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ viewport: { width: 1126, height: 798 } });
 
-// One optical column: the account mark, Chat and every nav icon share the
-// x32 sidebar column (Pen shell, docs/design-system/shell-ia.md).
 for (const story of ['dashboard', 'admin-dashboard', 'composed-history']) {
   test(`${story} keeps the account mark, Chat and nav icons on one column`, async ({
     page,
@@ -27,18 +28,21 @@ for (const story of ['dashboard', 'admin-dashboard', 'composed-history']) {
         document
           .querySelector('[data-shell-rail-motion="left"]')
           ?.getBoundingClientRect().left ?? Number.NaN;
-      const mark = document.querySelector('.sidebar-footer-mark');
+      const account = document.querySelector<HTMLElement>(
+        '[data-sidebar-footer-trigger]'
+      )!;
+      const mark = account.querySelector('.sidebar-footer-mark');
       const rows = document.querySelectorAll(
         'nav[aria-label="Dashboard Navigation"] a[data-navigation-item-id]'
       );
       return {
-        mark: center(mark) - left,
+        mark: center(mark) - left - account.clientLeft,
         icons: Array.from(rows, row => center(row.querySelector('svg')) - left),
       };
     });
     expect(column.icons.length).toBeGreaterThan(1);
-    for (const icon of column.icons) expect(icon).toBe(32);
-    expect(column.mark).toBe(32);
+    for (const icon of column.icons) expect(icon).toBe(20);
+    expect(column.mark).toBe(column.icons[0]);
   });
 }
 
@@ -84,17 +88,20 @@ for (const [story, selectedWorkspace] of [
     await account.press('Enter');
     await expect(account).toHaveAttribute('aria-expanded', 'true');
     await expect(avatar).toHaveCSS('opacity', '1');
-    await expect(page.getByRole('menuitem', { name: 'Profile' })).toBeVisible();
+    await expect(
+      page.getByRole('menuitem', { name: /^Open profile for / })
+    ).toBeVisible();
     await snapshot('open');
 
     await page
-      .getByRole('menuitem', { name: 'Workspace', exact: true })
+      .getByRole('menuitem', { name: 'Switch Workspace', exact: true })
       .press('ArrowRight');
-    await expect(
-      page.getByRole('menuitemradio', {
-        name: selectedWorkspace,
-        checked: true,
-      })
-    ).toBeVisible();
+    const selected = page.getByRole('menuitem', {
+      name: selectedWorkspace,
+      exact: true,
+    });
+    await expect(selected).toBeVisible();
+    await expect(selected).toHaveAttribute('data-selected', 'true');
+    await expect(selected).toBeDisabled();
   });
 }

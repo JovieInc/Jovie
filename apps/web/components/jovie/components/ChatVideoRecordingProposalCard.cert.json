@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The card renders one title, one script and two fixed actions from a required payload; it lists no collection (payload.questions is handed to the recorder, never drawn). The detector matched the items-center class on the uploaded row.",
+    "permission-denied": "The card has no role, plan or gated branch: anyone who is shown the proposal can upload or record. The detector matched role='alert' on the failed-upload line, which ErrorUploadFailed shows."
+  }
+}

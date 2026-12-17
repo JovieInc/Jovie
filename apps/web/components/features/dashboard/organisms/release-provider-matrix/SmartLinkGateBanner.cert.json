@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "It takes two counts, not a collection, and its parent mounts it only when releasedCount exceeds the soft cap or unreleasedCount is above zero. The detector matched the word releases in its copy."
+  }
+}

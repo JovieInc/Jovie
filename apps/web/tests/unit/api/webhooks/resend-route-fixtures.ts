@@ -17,7 +17,7 @@ const mockLoggerInfo = vi.hoisted(() => vi.fn());
 const mockLoggerWarn = vi.hoisted(() => vi.fn());
 const mockLoggerError = vi.hoisted(() => vi.fn());
 const mockResendSecret = vi.hoisted(
-  () => `whsec_${Buffer.from('resend-secret').toString('base64')}`
+  () => `whsec_${Buffer.from('resend-webhook-test-secret').toString('base64')}`
 );
 const mockWebhookConfig = vi.hoisted(() => ({ RESEND_WEBHOOK_SECRET: '' }));
 

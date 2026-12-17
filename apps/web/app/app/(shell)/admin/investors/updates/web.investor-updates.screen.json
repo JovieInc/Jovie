@@ -1,0 +1,7 @@
+{
+  "id": "web.investor-updates",
+  "platform": "web",
+  "owner": "investor-updates",
+  "sources": ["apps/web/app/app/(shell)/admin/investors/updates/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

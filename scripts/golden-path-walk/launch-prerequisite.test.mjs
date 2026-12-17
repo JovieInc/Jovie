@@ -31,17 +31,21 @@ test('rejects unsupported walks before opening browser, DB or artifacts', t => {
       error: 'Walk refused: flow could not be loaded.\n',
     },
   ]) {
-    const result = spawnSync(process.execPath, [walk], {
-      env: {
-        ...env,
-        PW_BASE: 'invalid-require-base',
-        OUT: out,
-        ORIGIN: 'http://127.0.0.1:1',
-        DATABASE_URL: 'invalid',
-      },
-      encoding: 'utf8',
-      timeout: 5_000,
-    });
+    const result = spawnSync(
+      process.execPath,
+      ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', walk],
+      {
+        env: {
+          ...env,
+          PW_BASE: 'invalid-require-base',
+          OUT: out,
+          ORIGIN: 'http://127.0.0.1:1',
+          DATABASE_URL: 'invalid',
+        },
+        encoding: 'utf8',
+        timeout: 5_000,
+      }
+    );
     assert.ifError(result.error);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The only loading frame is the image shimmer shown until next/image fires onLoad, which lasts as long as the network does, so no story can hold it; the shimmer is asserted in ComboboxOptionItem.certificate.test.tsx.",
+    "empty": "The row renders exactly one option passed in by ComboboxDropdown; an empty list is the dropdown's no-results state (ComboboxDropdown EmptySearchResults story).",
+    "offline": "The row makes no request; an image that cannot load while offline takes the same initials fallback as the ErrorImageFallback story."
+  }
+}

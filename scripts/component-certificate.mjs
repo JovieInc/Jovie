@@ -3,9 +3,9 @@
  * Component certificate CLI.
  *   node scripts/component-certificate.mjs --all [--out report.json] [--summary]
  *   node scripts/component-certificate.mjs --component apps/web/components/x/Y.tsx [--spec]
- *   node scripts/component-certificate.mjs --gate   (fail on any gated criterion in component-certification.json
- *     or a shard in component-certification.d/)
- *   node scripts/component-certificate.mjs --sort   (sort gates, waivers and screen debt by component path)
+ *   node scripts/component-certificate.mjs --gate   (fail on any gated criterion a component's
+ *     sibling <Component>.cert.json declares; see lib/component-certification-registry.mjs)
+ *   node scripts/component-certificate.mjs --sort   (sort screen debt by component path)
  * Optional evidence inputs (absent evidence = `unknown`, which counts as missing):
  *   --mutation-state sweep-state.json  --a11y a11y.json  --visual visual.json  --journeys journeys.json
  */
@@ -32,10 +32,7 @@ import {
   mutationStateKey,
   mutationTestsFor,
 } from './lib/component-certificate-mutation.mjs';
-import {
-  readCertificationRegistry,
-  sortCertificationRegistry,
-} from './lib/component-certification-registry.mjs';
+import { readCertificationRegistry } from './lib/component-certification-registry.mjs';
 import { loadStoryReceipts } from './lib/component-story-receipts.mjs';
 
 const { values } = parseArgs({
@@ -56,10 +53,6 @@ const { values } = parseArgs({
     benchmarks: {
       type: 'string',
       default: 'docs/design-system/component-benchmarks.json',
-    },
-    registry: {
-      type: 'string',
-      default: 'docs/design-system/component-certification.json',
     },
     sha: { type: 'string', default: 'unknown' },
     guards: { type: 'boolean', default: false },
@@ -113,12 +106,10 @@ const readWithCompanions = (rel, suffix) => {
   return parts.length ? parts.join('\n') : null;
 };
 
-// gates, waivers and screen debt stay sorted by component path (the gate
-// checks it), so a new entry lands at its own place rather than where every
-// PR appends.
+// Screen debt stays sorted by component path (the gate checks it), so a new
+// entry lands at its own place rather than where every PR appends.
 if (values.sort) {
   const { sortByPath } = await import('./lib/component-cert-screens.mjs');
-  sortCertificationRegistry(root, values.registry);
   const abs = values.screens.startsWith('/')
     ? values.screens
     : join(root, values.screens);
@@ -138,12 +129,14 @@ if (values.guards) {
   process.exit(s.errors.length ? 1 : 0);
 }
 
+// A scoped --component report reads only those components' declarations.
 const { registry, errors: registryErrors } = readCertificationRegistry(
   root,
-  values.registry,
-  { policy: {}, waivers: {} }
+  values.all || values.gate || !values.component
+    ? {}
+    : { only: values.component }
 );
-const policy = { ...DEFAULT_POLICY, ...(registry.policy ?? {}) };
+const policy = DEFAULT_POLICY;
 const mutation =
   readJson(values['mutation-state'], { modules: {} }).modules ?? {};
 const { a11y, visual, renderInputs, renderInputsFor } = loadStoryReceipts(

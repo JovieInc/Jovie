@@ -42,6 +42,7 @@ import { WAITLIST_CAPTURE_ROUTES } from './pr-visual-waitlist-capture.mjs';
 import {
   LIBRARY_DOCUMENTS_CAPTURE_ROUTE,
   LIBRARY_WORK_CAPTURE_ROUTE,
+  LIBRARY_WORK_SHARE_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
 import {
@@ -117,6 +118,9 @@ const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
+// Co-located certification declarations are data for the DS gates; the
+// component beside them carries the pixels.
+const CERTIFICATION_DATA_FILE = /^apps\/web\/.*\.(?:cert|screen)\.json$/;
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/web\/(?:app|components|features|lib)\/.*\.test-helpers\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
@@ -316,6 +320,12 @@ const EXACT_CAPTURE_ROUTES = [
     EXTERNAL_TASK_CAPTURE_ROUTE,
   ],
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
+  [
+    // The Share menu capture branches off the Work page capture, so a change to
+    // it shows both the closed page and the open menu.
+    new Set(['.github/scripts/pr-visual-capture-library-share.mjs']),
+    [LIBRARY_WORK_CAPTURE_ROUTE, LIBRARY_WORK_SHARE_CAPTURE_ROUTE],
+  ],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
@@ -328,6 +338,7 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
   const changed = files.filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
+      !CERTIFICATION_DATA_FILE.test(file) &&
       !NON_RENDERING_FILES.has(file) &&
       (UI_FILE.test(file) ||
         EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
@@ -399,14 +410,6 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
     }
     if (TASKS_CAPTURE_FILES.has(file)) {
       routes.add(TASKS_CAPTURE_ROUTE);
-      // Product B/C change this shared fixture together with their real UI.
-      if (
-        file ===
-        'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts'
-      ) {
-        routes.add(RECORDING_TASK_CAPTURE_ROUTE);
-        routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
-      }
       continue;
     }
     if (routeSharedViewCapture(file, routes)) continue;

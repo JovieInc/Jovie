@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/invariants/art-direction/surface-media.baseline.json","semantic":"exact-match","reason":"Not migrated: id-set ratchet (art-direction/ratchet.mjs); resolved ids must be deleted in the same tree. Can fail a combined head."}
 /**
  * Canvas, WebGL, and video on marketing pages must be scoped, keep a
  * non-WebGL fallback, and honor prefers-reduced-motion. ASR-039: no motion

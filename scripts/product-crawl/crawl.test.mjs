@@ -68,7 +68,7 @@ test('producer scope proves the actual clean checkout and manual invocation with
   t.after(() => rm(root, { recursive: true, force: true }));
   const files = [
     'scripts/product-crawl/crawl.mjs',
-    'docs/product/generated/artist-launch-inventory.json',
+    'apps/web/app/page.tsx',
     '.nvmrc',
     'package.json',
     'pnpm-lock.yaml',

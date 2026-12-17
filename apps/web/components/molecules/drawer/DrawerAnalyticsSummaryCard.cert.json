@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The card fetches nothing and has no connectivity input: it draws the state its owner passes, so analytics that cannot load while offline reach it as state='error' (ErrorState story). The detector matched state='loading'."
+  }
+}
