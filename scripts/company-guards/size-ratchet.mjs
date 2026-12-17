@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/company-guards/size-baseline.json","semantic":"shrink-only","id":"size-500","check":"node scripts/company-guards/size-ratchet.mjs --no-raise origin/main","tighten":"node scripts/company-guards/size-ratchet.mjs --tighten"}
 // size-500 budgets are shrink-only. The pinned guard (JovieInc/ci
 // guards/size.mjs) fails a file that grows past its entry here and passes a
 // file that stays the same or shrinks, so a PR that does not grow a big file

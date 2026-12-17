@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The menu only lists caller-supplied actions and has no data, request or failure path.",
+    "permission-denied": "A caller omits or disables actions the person may not use; the overlay itself has no permission check (see the disabled item in the Partial story)."
+  }
+}

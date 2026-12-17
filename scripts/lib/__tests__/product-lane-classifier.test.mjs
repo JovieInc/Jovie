@@ -171,6 +171,12 @@ describe('product lane classifier', () => {
     ).toThrow(ProductLaneClassificationError);
   });
 
+  it('routes Capy agent rules through operations, not a product lane', () => {
+    const receipt = classifyProductLanes(['.capy/rules/autonomy.md']);
+    expect(receipt.selectedLanes).toEqual(['operations']);
+    expect(receipt.classifications[0].rule).toBe('operations-tooling');
+  });
+
   it('routes the slop-guard baseline through operations, not a product lane', () => {
     const receipt = classifyProductLanes(['config/slop-guard/baseline.json']);
     expect(receipt.selectedLanes).toEqual(['operations']);

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "MarketingHeader is public site chrome with no gated action or permission input; the detector matched 'locked' in the homepage conversion-lock comment."
+  }
+}

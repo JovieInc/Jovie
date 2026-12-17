@@ -57,7 +57,7 @@ jobs:
             mkdir -p tests/.auth
             echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
             doppler run --project jovie-web --config prd \
-              --only-secrets=DATABASE_URL \
+              --only-secrets=DATABASE_URL,BETTER_AUTH_SECRET \
               --no-fallback -- env -u DOPPLER_TOKEN -u LINEAR_API_KEY \
                 CI=true \
                 BASE_URL=https://jov.ie \

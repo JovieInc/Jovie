@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/invariants/art-direction/hue.baseline.json","semantic":"exact-match","reason":"Not migrated: id-set ratchet (art-direction/ratchet.mjs); resolved ids must be deleted in the same tree. Can fail a combined head."}
 /**
  * No orange hues and no literal triad in marketing CSS or design.tokens.json.
  *

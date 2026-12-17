@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The only loading UI is the next/dynamic fallback (loading: () => <div className='mb-4 h-12 rounded-lg skeleton' />) shown while the InlineChatArea code chunk downloads; it is a code-split fallback, not a state the manager's props or data can hold.",
+    "error": "Unreachable: the detector matched the word submit in handleChatSubmit, which only forwards a message to the inline chat or router.push; the manager renders no error UI (the link input and suggestion children own theirs).",
+    "offline": "Unreachable: the manager itself makes no request; handleChatSubmit only forwards a message or navigates, so there is no offline UI here (children own their network states)."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "web.marketing-support",
+  "platform": "web",
+  "owner": "marketing-support",
+  "sources": [
+    "apps/web/app/(marketing)/support/page.tsx",
+    "apps/web/app/(marketing)/support/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

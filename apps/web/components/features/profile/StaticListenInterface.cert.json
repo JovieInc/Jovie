@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "Every failure in a provider press (cookie or storage write, analytics, deep link) is caught and falls back to opening the provider URL in a new tab; the row has no error UI. The detector matched those catch blocks.",
+    "offline": "StaticListenInterface never fetches; a press only stores the preference and opens the provider URL in a new tab, so connectivity only affects that tab. The detector matched the local isLoading flag, which LoadingOpeningProvider shows."
+  }
+}

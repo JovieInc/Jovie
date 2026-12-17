@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The card renders a fixed portal link, one cancel button and a confirm dialog with a fixed four-item list of lost features; it owns no collection that can be empty.",
+    "error": "The section takes no error prop: handleCancelSubscription belongs to the billing page, which reports a failed cancellation itself; this card only shows the pending confirm button (PendingCancellation story).",
+    "offline": "The section makes no request of its own; the cancel mutation and its network failure live in the billing page that passes handleCancelSubscription and cancelMutationPending.",
+    "permission-denied": "Only a subscribed user reaches this card and every subscriber may cancel; the detector matched PRO_PLAN_DISPLAY_NAME, which is the plan name in the dialog copy."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "TypeBadge renders one required label and owns no collection; the detector matched the items-center class.",
+    "permission-denied": "A decorative type pill has no account or gated action; the detector matched the words 'contact role' in its doc comment."
+  }
+}

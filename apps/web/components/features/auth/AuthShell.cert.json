@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Providers come from the hardcoded allowlist in lib/auth/oauth-providers.ts (Google and Apple always on), so the zero-provider email-only branch is a fail-safe no real render reaches and a story cannot reach without mocking that module; AuthShell.test.tsx covers it by mocking the allowlist.",
+    "permission-denied": "AuthShell has no permission input or gated action; the detector matched the offer plan. A provider that denies consent returns to the page with ?error=, which SignInOauthErrorBanner on the sign-in page classifies outside this shell."
+  }
+}

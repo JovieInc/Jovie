@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "A skeleton stands in for content that has not arrived and holds no data; line counts below 1 clamp to one placeholder line, so an empty result is the owner's empty state, which replaces the skeleton.",
+    "offline": "Skeleton never fetches; when the owner's request fails offline it replaces the placeholder with InlineOfflineNotice instead of leaving the shimmer running.",
+    "permission-denied": "Skeleton is an aria-hidden layout placeholder with no gated action or permission input; the detector matched role='status' on the LoadingSkeleton owner."
+  }
+}

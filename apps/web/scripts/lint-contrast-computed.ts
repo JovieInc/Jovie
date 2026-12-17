@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+// @queue-drift-baseline {"baseline":"apps/web/contrast-computed.baseline.json","semantic":"unreviewed"}
 
 /**
  * Computed-contrast gate CLI (JOV #12012).

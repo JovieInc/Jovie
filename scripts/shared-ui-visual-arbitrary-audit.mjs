@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/shared-ui-visual-arbitrary.baseline.json","semantic":"combine-safe"}
 /**
  * Shared-UI visual arbitrary-value audit (JOV-5437): shrink-only
  * file/value/count for all production TypeScript under packages/ui.

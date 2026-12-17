@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Every label comes from the fixed SEGMENT_OPTIONS list in the component; no caller text reaches the menu, so it cannot grow long."
+  }
+}

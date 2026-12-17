@@ -293,7 +293,14 @@ Green Enroll appends entries through native admission. Ordinary product PRs stay
 FIFO. Verified `compounding` PRs sort ahead on roster sweeps and may use bounded
 `jump: true` through the single enroll mutation site (`scripts/lib/compounding-queue-jump.mjs`:
 `MAX_JUMPED` 2 per `JUMP_BATCH_S` 3600s, anti-starvation for a young non-compounding
-head, main-red revert exempt from the cap). Green Enroll warns and saves a
+head, main-red revert exempt from the cap). Company-guards pin bumps
+(`compounding/ci-pin-*`, `chore(ci): bump company guards pin`) sort ahead of
+other compounding PRs, may jump even when the hourly compounding cap is full, and
+the lanes backstop dispatches Green Enroll with `compounding_jump` after five
+minutes if they stay CLEAN and unqueued. While a green in-flight bump exists,
+pull_request pin drift may defer on non-bump heads
+(`scripts/company-guards/pin-drift-inflight-grace.mjs`); merge_group still
+requires the landed pin. Green Enroll warns and saves a
 receipt when a newer entry from another actor is ahead of an older entry.
 Shipping SLO deduplicates those receipts by native entry ID and reports
 `manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.
@@ -451,6 +458,20 @@ runtime behavior, or Summer commissioning.
 
 ## Monitoring and troubleshooting
 
+- **Main stall guard (JOV-INV-051):** When the native merge queue is non-empty,
+  `main` must advance (a merge lands) at least once every **60 minutes**. The
+  `Merge Queue Stall Guard` workflow fails red on breach; `automation-liveness`
+  fails the heartbeat job on the same `github:jovie:merge-queue-progress`
+  budget; `scripts/lanes/throughput_sentinel.py` alarms
+  `throughput-queue-no-merge` on the same condition. Registry:
+  `canon/automation-registry.jsonl` (`maxSilenceMinutes: 60`).
+- **Fleet runner yield (JOV-17135):** While any `merge_group` run is queued or
+  in progress, non-required fleet workflows listed in
+  `.github/fleet-merge-queue-yield.json` defer their jobs via
+  `.github/actions/merge-queue-runner-yield`. Set repository variable
+  `FLEET_YIELD_TO_MERGE_QUEUE=false` to disable yield fleet-wide. Merge Queue
+  Green Enroll and every required PR check stay subscribed; nothing skips
+  `merge_group` CI.
 - Queue state: GitHub's repository merge queue UI or
   `node scripts/merge-queue-backend.mjs list-state` with authenticated `gh`.
 - PR not entering: inspect the exact-head Merge when ready request, current

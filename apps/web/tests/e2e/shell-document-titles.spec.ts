@@ -5,7 +5,10 @@ import {
   setTestAuthBypassSession,
   waitForAuthenticatedHealth,
 } from '../helpers/auth';
+import { configureShellNavigation } from './utils/shell-navigation';
 import { waitForHydration } from './utils/smoke-test-utils';
+
+configureShellNavigation();
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
