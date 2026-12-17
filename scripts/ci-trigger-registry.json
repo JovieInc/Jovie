@@ -50,6 +50,7 @@
     "desktop-dogfood.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_dispatch","workflow_run:CI"]},
     "desktop-release.yml": {"runsPerMergedPr":0.9,"triggers":["workflow_dispatch","workflow_run:Production Controller"]},
     "doc-gardening-agent.yml": {"runsPerMergedPr":0,"triggers":["push","workflow_dispatch"]},
+    "doctrine-loop-emit.yml": {"runsPerMergedPr":0.05,"triggers":["push"]},
     "dogfood-feed-bind.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "draft-stack-policy.yml": {"runsPerMergedPr":8,"triggers":["pull_request:converted_to_draft","pull_request:edited","pull_request:opened","pull_request:ready_for_review","pull_request:reopened","pull_request:synchronize","pull_request_target:edited","pull_request_target:opened","pull_request_target:ready_for_review","pull_request_target:reopened"]},
     "e2e-full-matrix.yml": {"runsPerMergedPr":0.1,"triggers":["repository_dispatch:clock_e2e_full_matrix","workflow_dispatch"]},
