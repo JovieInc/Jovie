@@ -35,4 +35,7 @@ export const AI_BACKEND_FILES = [
   'apps/web/lib/release-tasks/classify-task-cluster.ts',
   // JOV-16549: the provider test covers Gateway eligibility.
   'apps/web/lib/services/retouching/provider-gemini.ts',
+  // JOV-16108: merch feedback miner turns picks into eval cases; server-only,
+  // feedback-cases.test.ts proves it.
+  'apps/web/lib/merch/feedback-cases.ts',
 ];
