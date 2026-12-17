@@ -114,11 +114,21 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc packages/api-client
           sparse-checkout: |
-            .github/actions
+            .github/actions/prime-node-toolcache
+            .github/actions/report-outcome
             .nvmrc
             packages/api-client
-            scripts/lib
+            scripts/lib/linear-cooldown.mjs
+            scripts/lib/linear-issue-evidence.mjs
+            scripts/lib/linear-issue-intake.mjs
+            scripts/lib/linear-retry.mjs
+            scripts/lib/remediation-incident-groups.mjs
+            scripts/lib/remediation-recurrence.mjs
+            scripts/lib/remediation-resolution.mjs
+            scripts/lib/remediation-signal.mjs
+            scripts/lib/workflow-outcome-proof.mjs
             scripts/remediation-signal-intake.mjs
       - uses: ./.github/actions/report-outcome
         with:
