@@ -109,6 +109,7 @@ describe('getCreatorEntitlements', () => {
       {
         claimedUserId: 'user_claimed',
         claimedPlan: 'pro',
+        claimedIsPro: true,
         claimedStripePriceId: 'legacy-price',
         legacyUserId: 'user_legacy',
         legacyPlan: 'free',
@@ -132,6 +133,7 @@ describe('getCreatorEntitlements', () => {
         claimedPlan: null,
         legacyUserId: 'user_legacy',
         legacyPlan: 'pro',
+        legacyIsPro: true,
         legacyStripePriceId: 'legacy-price',
       },
     ]);
@@ -141,6 +143,38 @@ describe('getCreatorEntitlements', () => {
     expect(selectMock).toHaveBeenCalledTimes(1);
     expect(orderByMock).toHaveBeenCalledTimes(1);
     expect(result).toEqual({
+      plan: 'pro',
+      entitlements: getEntitlements('pro'),
+    });
+  });
+
+  it('treats a cancelled subscriber still stored as pro as Free (JOV-17481)', async () => {
+    installQueryResult([
+      {
+        claimedUserId: 'user_cancelled',
+        claimedPlan: 'pro',
+        claimedIsPro: false,
+        claimedStripePriceId: 'legacy-price',
+      },
+    ]);
+
+    expect(await getCreatorEntitlements('profile_cancelled')).toEqual({
+      plan: 'free',
+      entitlements: getEntitlements('free'),
+    });
+  });
+
+  it('keeps legacy founding subscribers on Pro under the canonical plan id', async () => {
+    installQueryResult([
+      {
+        claimedUserId: 'user_founding',
+        claimedPlan: 'founding',
+        claimedIsPro: true,
+        claimedStripePriceId: 'legacy-price',
+      },
+    ]);
+
+    expect(await getCreatorEntitlements('profile_founding')).toEqual({
       plan: 'pro',
       entitlements: getEntitlements('pro'),
     });
@@ -189,7 +223,12 @@ describe('getBatchCreatorEntitlements', () => {
         },
       ],
       [
-        { id: 'user_a', plan: 'pro', stripePriceId: 'legacy-price' },
+        {
+          id: 'user_a',
+          plan: 'pro',
+          isPro: true,
+          stripePriceId: 'legacy-price',
+        },
         { id: 'user_z', plan: 'free' },
       ]
     );
@@ -341,6 +380,7 @@ describe('paid fan send provenance', () => {
       {
         claimedUserId: 'owner',
         claimedPlan: 'pro',
+        claimedIsPro: true,
         claimedStripePriceId: 'visibility-price',
       },
     ]);
@@ -357,7 +397,14 @@ describe('paid fan send provenance', () => {
           legacyUserId: null,
         },
       ],
-      [{ id: 'owner', plan: 'pro', stripePriceId: 'visibility-price' }]
+      [
+        {
+          id: 'owner',
+          plan: 'pro',
+          isPro: true,
+          stripePriceId: 'visibility-price',
+        },
+      ]
     );
 
     expect(

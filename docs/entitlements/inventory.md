@@ -43,6 +43,13 @@ tool step limits (8 / 3), file cap 20 per message.
 
 ## Correctness bugs (agents fix, no pricing change)
 
+All six fixed in the first paydown slice (JOV-17481), each with a regression
+test: public plans honour `isPro` and legacy names, the release email check
+canonicalises `founding`/`growth`, release plan denials name Max, canvas
+generation gates on `canGenerateAlbumArt`, the email quota tier follows the
+creator's plan, and billing outages fall back to Free's limits
+(`UNVERIFIED_ENTITLEMENTS`) instead of failing open or dropping below Free.
+
 1. `creator-plan.ts` ignores `isPro`: a cancelled user stored as `pro` keeps
    Pro on public surfaces (pixels, pre-release pages, promo downloads, emails).
 2. `release-email-cap.ts` uses `Object.hasOwn(ENTITLEMENT_REGISTRY, plan)`, so

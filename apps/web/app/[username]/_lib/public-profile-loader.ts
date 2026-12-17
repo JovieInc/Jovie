@@ -256,7 +256,11 @@ const fetchProfileAndLinks = async (
       ? null
       : await getCreatorMetaPixelId(
           result.id,
-          normalizeCreatorPixelPlan(result.userPlan, result.userTrialEndsAt)
+          normalizeCreatorPixelPlan(
+            result.userPlan,
+            result.userTrialEndsAt,
+            result.userIsPro
+          )
         );
 
     return {
@@ -399,7 +403,8 @@ async function readCachedProfileBody(
  */
 function normalizeCreatorPixelPlan(
   plan: string | null | undefined,
-  trialEndsAt?: Date | string | null
+  trialEndsAt: Date | string | null | undefined,
+  isPro: boolean | null | undefined
 ): string | null {
   if (!plan) return null;
   const parsedTrialEndsAt =
@@ -412,7 +417,8 @@ function normalizeCreatorPixelPlan(
     plan,
     parsedTrialEndsAt && !Number.isNaN(parsedTrialEndsAt.getTime())
       ? parsedTrialEndsAt
-      : null
+      : null,
+    isPro
   );
 }
 
@@ -435,7 +441,8 @@ async function withFreshEntitlements(
           authority.id,
           normalizeCreatorPixelPlan(
             authority.userPlan,
-            authority.userTrialEndsAt
+            authority.userTrialEndsAt,
+            authority.userIsPro
           )
         ),
   };

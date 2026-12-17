@@ -10,6 +10,7 @@ const mocked = vi.hoisted(() => ({
   revalidateTag: vi.fn(),
   updateTag: vi.fn(),
   noStore: vi.fn(),
+  logDeniedVerdict: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/cached', () => ({
@@ -20,6 +21,9 @@ vi.mock('@/lib/auth/session', () => ({
 }));
 vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: mocked.getEntitlements,
+}));
+vi.mock('@/lib/entitlements/demand-signal', () => ({
+  logDeniedVerdict: mocked.logDeniedVerdict,
 }));
 vi.mock('@/lib/contacts/queries', () => ({
   getDashboardContacts: mocked.getDashboardContacts,
@@ -290,6 +294,45 @@ describe('contacts actions', () => {
     );
 
     await expect(saveContact(validInput())).resolves.toEqual(savedContact);
+  });
+
+  it("fails closed at Free's limit when entitlement lookup is unavailable (JOV-17481)", async () => {
+    const tx = transactionForCreate(100);
+    mocked.getEntitlements.mockRejectedValue(new Error('billing unavailable'));
+    const { saveContact } = await import(
+      '@/app/(shell)/dashboard/contacts/actions'
+    );
+
+    await expect(saveContact(validInput())).rejects.toThrow(
+      "We couldn't confirm your plan just now"
+    );
+    expect(tx.insert).not.toHaveBeenCalled();
+  });
+
+  it('logs the contacts limit denial as demand signal', async () => {
+    transactionForCreate(100);
+    mocked.getEntitlements.mockResolvedValue({
+      userId: 'user-1',
+      plan: 'free',
+      billingVerification: 'verified',
+      contactsLimit: 100,
+    });
+    const { saveContact } = await import(
+      '@/app/(shell)/dashboard/contacts/actions'
+    );
+
+    await expect(saveContact(validInput())).rejects.toThrow(
+      'Contact limit reached'
+    );
+    expect(mocked.logDeniedVerdict).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: 'contactsLimit',
+        code: 'QUOTA_EXHAUSTED',
+        used: 100,
+        limit: 100,
+      }),
+      expect.objectContaining({ surface: 'web', userId: 'user-1' })
+    );
   });
 
   it('does not retire unseen assignments from an older single-role client', async () => {
