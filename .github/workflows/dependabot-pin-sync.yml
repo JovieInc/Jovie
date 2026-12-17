@@ -45,16 +45,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: >-
-            ${{ github.event.workflow_run.head_repository.full_name == github.repository
-            && github.event.workflow_run.head_sha || 'main' }}
+          ref: main
           fetch-depth: 1
           persist-credentials: false
+          # sparse-closure: .nvmrc package.json packages/api-client
           sparse-checkout: |
+            .github/actions/merge-queue-runner-yield
+            .github/actions/prime-node-toolcache
             .nvmrc
             package.json
-            .github/actions/merge-queue-runner-yield/action.yml
-            .github/actions/prime-node-toolcache
             packages/api-client
           sparse-checkout-cone-mode: false
       - name: Prime Node toolcache (no GitHub API manifest call)

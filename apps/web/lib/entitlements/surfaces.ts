@@ -102,7 +102,7 @@ const GATE_LABELS: Partial<Record<Denied['key'], string>> = {
   analyticsRetentionDays: 'Analytics history',
   canAccessMerchCreation: 'Merch creation',
   canAccessTasksWorkspace: 'Tasks',
-  canGenerateReleasePlans: 'Release plans',
+  canGenerateReleasePlans: 'Release plan generation',
   canGenerateAlbumArt: 'Album art generation',
   canAccessAiRetouching: 'AI retouching',
   canExportContacts: 'Contact export',
@@ -164,7 +164,20 @@ export function toEntitlementErrorBody(verdict: Denied): EntitlementErrorBody {
   };
 }
 
+type PresentationFor<
+  S extends EntitlementSurface,
+  P = EntitlementPresentation,
+> = P extends { readonly surface: infer Shown }
+  ? S extends Shown
+    ? P
+    : never
+  : never;
+
 /** Present a denied verdict for one surface. */
+export function presentDenial<S extends EntitlementSurface>(
+  verdict: Denied,
+  surface: S
+): PresentationFor<S>;
 export function presentDenial(
   verdict: Denied,
   surface: EntitlementSurface

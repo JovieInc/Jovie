@@ -1,0 +1,24 @@
+{
+  "schema": "jovie.env-contract-pending/v1",
+  "note": "Keys the web app read before scripts/env-contract/contract.json existed. Shrink-only: declare each in the contract (required environments, or optional with a reason) and run node scripts/invariants/env-contract.mjs --write.",
+  "keys": [
+    "BLOB_STORE_ID",
+    "LEGAL_MAILING_ADDRESS",
+    "NEXT_PUBLIC_SENTRY_DSN",
+    "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY",
+    "PII_ENCRYPTION_KEY",
+    "RESEND_API_KEY",
+    "RESEND_WEBHOOK_SECRET",
+    "SENTRY_DSN",
+    "SPOTIFY_CLIENT_ID",
+    "SPOTIFY_CLIENT_SECRET",
+    "STRIPE_CONNECT_WEBHOOK_SECRET",
+    "STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY",
+    "STRIPE_WEBHOOK_SECRET_TIPS",
+    "UPSTASH_REDIS_REST_TOKEN",
+    "UPSTASH_REDIS_REST_URL",
+    "URL_ENCRYPTION_KEY",
+    "VERCEL_GIT_REPO_OWNER",
+    "VERCEL_GIT_REPO_SLUG"
+  ]
+}

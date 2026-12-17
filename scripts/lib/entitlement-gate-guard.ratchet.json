@@ -44,7 +44,7 @@
     "apps/web/lib/chat/skills/registry.ts": 2,
     "apps/web/lib/domain/profile.ts": 1,
     "apps/web/lib/email/paid-welcome.ts": 2,
-    "apps/web/lib/notifications/release-email-cap.ts": 4,
+    "apps/web/lib/notifications/release-email-cap.ts": 2,
     "apps/web/lib/notifications/service.ts": 1,
     "apps/web/lib/queries/usePlanGate.ts": 13,
     "apps/web/lib/rate-limit/config.ts": 4,

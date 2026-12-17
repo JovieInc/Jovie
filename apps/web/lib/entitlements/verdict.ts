@@ -44,6 +44,18 @@ export type ResolvedEntitlements = Readonly<
     }
 >;
 
+/**
+ * What a gate decides on when billing cannot be read: Free's values, marked
+ * unverified. Work inside Free's limits continues; anything past them is
+ * ENTITLEMENT_UNVERIFIED (retry), never an upgrade pitch and never fail-open.
+ */
+export const UNVERIFIED_ENTITLEMENTS: ResolvedEntitlements = {
+  ...ENTITLEMENT_REGISTRY.free.booleans,
+  ...ENTITLEMENT_REGISTRY.free.limits,
+  plan: 'free',
+  billingVerification: 'unavailable',
+};
+
 export interface EntitlementUpgrade {
   /** False when no purchasable plan grants more (Max at its limit). */
   readonly eligible: boolean;

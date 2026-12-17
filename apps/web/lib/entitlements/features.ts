@@ -70,7 +70,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: ['chat'],
     meter: 'retouch jobs since UTC midnight (lib/services/retouching/jobs.ts)',
     status: 'partial',
-    debt: 'retouch-image.ts treats missing entitlements as unlimited (fail-open); DAILY_LIMIT_REACHED is its own code.',
+    debt: 'Budget is decided by decideEntitlement and fails closed; the chat result still uses its own DAILY_LIMIT_REACHED code instead of the presented QUOTA_EXHAUSTED stub.',
   },
   {
     key: 'aiPitchGenPerRelease',
@@ -92,7 +92,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: ['web'],
     meter: 'count(creatorContactPeople) in the save transaction',
     status: 'partial',
-    debt: 'contacts/actions.ts skips the limit when entitlements throw (fail-open); actions invoke is not wired.',
+    debt: 'Web save is decided by decideEntitlement and fails closed at Free limits; actions invoke is not wired.',
   },
   {
     key: 'chatFileUploadLimit',
@@ -124,7 +124,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: ['web'],
     meter: null,
     status: 'partial',
-    debt: 'authorized-read.ts falls back to 7 days when billing throws, below the free 30.',
+    debt: 'Retention is clamped by clampRangeToRetention, not a decideEntitlement verdict; a billing outage uses Free retention.',
   },
   {
     key: 'smartLinksLimit',
@@ -179,7 +179,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: ['api', 'public-profile'],
     meter: null,
     status: 'partial',
-    debt: 'Settings UI gates on isPro; public surfaces use creator-plan.ts which ignores isPro (cancelled users keep pixels).',
+    debt: 'Settings UI gates on isPro instead of the verdict.',
   },
   {
     key: 'canAutoCreateLinks',
@@ -210,7 +210,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: ['chat'],
     meter: null,
     status: 'partial',
-    debt: 'True on Free in the registry, but chat forces it false unless verified Pro; canvas/generate copy says Pro yet lets Free through; mobile skips the downgrade.',
+    debt: 'True on Free in the registry, but chat forces it false unless verified Pro; mobile skips the downgrade.',
   },
   {
     key: 'canGenerateAlbumArt',
@@ -253,7 +253,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: ['web'],
     meter: null,
     status: 'partial',
-    debt: 'Denial copy and demand signal name Pro, but only Max grants it (tasks-gate.ts:103).',
+    debt: 'RELEASE_PLAN_LOCKED code outside the shared vocabulary; chat path not yet presented through presentDenial.',
   },
   {
     key: 'canAccessMetadataSubmissionAgent',
@@ -274,7 +274,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: ['public-profile'],
     meter: null,
     status: 'partial',
-    debt: 'creator-plan.ts ignores isPro, so cancelled Pro keeps pre-release pages.',
+    debt: 'Settings path is not yet routed through decideEntitlement.',
   },
   {
     key: 'canSendNotifications',
@@ -285,7 +285,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: ['email'],
     meter: 'per-creator email quota + reserveIncludedReleaseEmail',
     status: 'partial',
-    debt: 'release-email-cap.ts drops founding/growth; notifications/quota.ts QUOTA_LIMITS defaults every creator to the free tier.',
+    debt: 'Send tiers (QUOTA_LIMITS) live in notifications/quota.ts outside the registry; release-email-cap.ts still compares raw plan strings.',
   },
   {
     key: 'canEditSmartLinks',
