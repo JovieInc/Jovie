@@ -164,7 +164,12 @@ test('source-validation runs the queue Ovie and eval commands on their own parit
     for (const [key, value] of Object.entries(ci.jobs[job].env))
       assert.equal(evals.env[key], value, `${job} env ${key}`);
   const setup = steps.find(
-    s => s.name === 'Setup Node.js and pnpm' && /mq-parity/.test(String(s.if))
+    s => s.name === 'Setup Node.js and pnpm for Ovie and eval parity'
+  );
+  assert.equal(setup.uses, './.github/actions/setup-node-pnpm');
+  assert.ok(
+    steps.indexOf(setup) < steps.indexOf(typecheck),
+    'setup runs before the Ovie and eval twins'
   );
   assert.match(
     setup.if,

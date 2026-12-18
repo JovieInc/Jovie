@@ -1488,7 +1488,7 @@ jobs:
       # CI-108: typecheck restores early (above). Late setup covers remaining +
       # contracts only (still gated on scope/mq-parity so skip paths stay lean).
       - name: Setup Node.js and pnpm
-        if: steps.reuse.outputs.reuse != 'true' && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true') || ((matrix.parity_group == 'ovie-typecheck' || matrix.parity_group == 'ovie-build') && steps.mq-parity.outputs.ovie == 'true') || (matrix.parity_group == 'evals' && steps.mq-parity.outputs.evals == 'true'))
+        if: steps.reuse.outputs.reuse != 'true' && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
         uses: ./.github/actions/setup-node-pnpm
         with:
           # The other measured Ready pole uses the same validated full tree.
@@ -1556,6 +1556,12 @@ jobs:
       # JOV-17595: the queue's Ovie typecheck/build and deterministic eval
       # jobs (ci.yml) run the same commands here first, so these families can
       # no longer fail for the first time in the merge queue.
+      - name: Setup Node.js and pnpm for Ovie and eval parity
+        if: steps.reuse.outputs.reuse != 'true' && (((matrix.parity_group == 'ovie-typecheck' || matrix.parity_group == 'ovie-build') && steps.mq-parity.outputs.ovie == 'true') || (matrix.parity_group == 'evals' && steps.mq-parity.outputs.evals == 'true'))
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          save_package_cache: 'false'
+          skip_browser_download: 'true'
       - name: Typecheck independent Ovie app (ci-typecheck-ovie twin)
         if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.ovie == 'true' && matrix.parity_group == 'ovie-typecheck' && hashFiles('apps/ovie/package.json') != ''
         run: pnpm --filter @jovie/ovie typecheck
