@@ -1,0 +1,215 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { buildPsqlArgs } from '../../db/prod-read.mjs';
+import { CAPY_UNMEASURED, collectCi } from '../../inbox-coverage.mjs';
+import {
+  computeInboxCoverage,
+  coverageWindow,
+  fromDatabaseExport,
+  inboxCoverageExportSql,
+  linearNeedsTimRequest,
+} from '../inbox-coverage.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const fixture = () =>
+  JSON.parse(
+    readFileSync(join(here, 'fixtures/inbox-coverage-snapshot.json'), 'utf8')
+  );
+
+describe('computeInboxCoverage', () => {
+  it('scores each request against the five-minute appearance budget', () => {
+    const report = computeInboxCoverage(fixture());
+    expect(report.sources.summer).toMatchObject({
+      requests: 4,
+      covered: 2,
+      late: 1,
+      missing: 1,
+      resolvedBeforeAppearing: 1,
+      coverage: 0.5,
+    });
+    expect(report.sources.linear).toMatchObject({
+      requests: 1,
+      covered: 1,
+      coverage: 1,
+    });
+    expect(report.coverage).toMatchObject({
+      slice1: 0.6,
+      slice1Requests: 5,
+      slice1Covered: 3,
+      measured: 0.5,
+      measuredRequests: 6,
+    });
+    expect(report.gate).toMatchObject({ min: 0.9, pass: false });
+  });
+
+  it('never covers a source the approval contract has no source for', () => {
+    const report = computeInboxCoverage(fixture());
+    expect(report.sources.ci).toMatchObject({
+      inboxSource: null,
+      requests: 1,
+      missing: 1,
+      coverage: 0,
+    });
+  });
+
+  it('lists an unmeasured source with what is missing and keeps it out of coverage', () => {
+    const report = computeInboxCoverage(fixture());
+    expect(report.sources.capy.status).toBe('unmeasured');
+    expect(report.unmeasured).toEqual([
+      expect.objectContaining({
+        source: 'capy',
+        missing: 'a read-only Capy API credential',
+      }),
+    ]);
+  });
+
+  it('counts overlapping items for one ask as duplicates and stale open items as lost', () => {
+    const { guards } = computeInboxCoverage(fixture());
+    expect(guards).toMatchObject({
+      itemsOpenedInWindow: 5,
+      duplicateItems: 1,
+      lostItems: 1,
+      expiredItems: 1,
+    });
+    expect(guards.itemCreatedToDecidedSeconds).toEqual({
+      n: 2,
+      p50: 600,
+      p95: 1800,
+    });
+  });
+
+  it('is replayable: input order and reruns never change the report', () => {
+    const shuffled = fixture();
+    shuffled.inboxItems.reverse();
+    shuffled.sources.summer.requests.reverse();
+    expect(computeInboxCoverage(shuffled)).toEqual(
+      computeInboxCoverage(fixture())
+    );
+  });
+
+  it('refuses a snapshot observed before the window has had its budget', () => {
+    const early = { ...fixture(), observedAt: '2026-12-08T00:04:59.000Z' };
+    expect(() => computeInboxCoverage(early)).toThrow(/appearance budget/);
+  });
+});
+
+describe('collectors', () => {
+  it('exports ids and timestamps through one read-only statement', () => {
+    const sql = inboxCoverageExportSql({
+      ...coverageWindow('2026-12-08T00:00:00Z'),
+      observedAt: '2026-12-08T01:00:00Z',
+    });
+    expect(() =>
+      buildPsqlArgs('postgres://ep-a-pooler.example/db', sql)
+    ).not.toThrow();
+    expect(sql).not.toMatch(/title|body|payload|recommendation/);
+  });
+
+  it('normalizes Postgres timestamps from the export', () => {
+    const parts = fromDatabaseExport({
+      summerCards: [
+        {
+          id: 'sc_1',
+          createdAt: '2026-12-02T10:00:00.000Z',
+          decidedAt: null,
+          resolution: null,
+        },
+      ],
+      inboxItems: [
+        {
+          itemId: 'i1',
+          source: 'summer',
+          sourceRef: 'sc_1',
+          dedupeKey: 'apv',
+          state: 'open',
+          openedAt: '2026-12-02T10:01:00.0765+00:00',
+          decidedAt: null,
+        },
+      ],
+    });
+    expect(parts.inboxItems[0].openedAt).toBe('2026-12-02T10:01:00.076Z');
+    expect(parts.summer.requests[0]).toMatchObject({
+      sourceRef: 'sc_1',
+      resolvedAt: null,
+    });
+  });
+
+  it('dates a Linear request from the first needs-Tim label it gained', () => {
+    const request = linearNeedsTimRequest({
+      id: 'uuid-1',
+      identifier: 'JOV-9',
+      createdAt: '2026-11-01T00:00:00.000Z',
+      completedAt: null,
+      canceledAt: '2026-12-03T00:00:00.000Z',
+      labels: { nodes: [{ name: 'tim-action-required' }] },
+      history: {
+        nodes: [
+          {
+            createdAt: '2026-12-02T00:00:00.000Z',
+            addedLabels: [{ name: 'tim-action-required' }],
+          },
+          {
+            createdAt: '2026-11-15T00:00:00.000Z',
+            addedLabels: [{ name: 'bug' }],
+          },
+        ],
+      },
+    });
+    expect(request).toEqual({
+      sourceRef: 'uuid-1',
+      aliases: ['JOV-9'],
+      createdAt: '2026-12-02T00:00:00.000Z',
+      resolvedAt: '2026-12-03T00:00:00.000Z',
+    });
+    expect(
+      linearNeedsTimRequest({ labels: { nodes: [{ name: 'bug' }] } })
+    ).toBeNull();
+  });
+
+  it('reads CI gates from reviewer-protected deployments and runs awaiting approval', () => {
+    const gh = path => {
+      if (path.endsWith('/environments?per_page=100'))
+        return {
+          environments: [
+            {
+              name: 'Production',
+              protection_rules: [{ type: 'required_reviewers' }],
+            },
+            { name: 'Preview', protection_rules: [] },
+          ],
+        };
+      if (path.includes('/deployments?'))
+        return [
+          { id: 7, created_at: '2026-12-02T00:00:00Z' },
+          { id: 6, created_at: '2026-11-01T00:00:00Z' },
+        ];
+      return { workflow_runs: [{ id: 9, created_at: '2026-12-03T00:00:00Z' }] };
+    };
+    const ci = collectCi({
+      ...coverageWindow('2026-12-08T00:00:00Z'),
+      repos: ['o/r'],
+      gh,
+    });
+    expect(ci.requests.map(request => request.sourceRef)).toEqual([
+      'o/r#deployment:7',
+      'o/r#run:9',
+    ]);
+    expect(
+      collectCi({
+        start: 'a',
+        end: 'b',
+        repos: ['o/r'],
+        gh: () => {
+          throw new Error('HTTP 403');
+        },
+      })
+    ).toMatchObject({ status: 'unmeasured' });
+  });
+
+  it('keeps Capy asks unmeasured with the missing credential named', () => {
+    expect(CAPY_UNMEASURED).toMatchObject({ status: 'unmeasured' });
+    expect(CAPY_UNMEASURED.missing).toMatch(/credential/);
+  });
+});
