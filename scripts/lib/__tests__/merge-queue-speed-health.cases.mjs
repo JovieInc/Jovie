@@ -15,6 +15,133 @@ const run = (id, conclusion, minutesAgo, wallMin = 10, extra = {}) => ({
 });
 
 describe('merge-queue speed evidence health', () => {
+  it.each([
+    ['unique push', rows => rows, true],
+    [
+      'branch creation',
+      rows => [{ ...rows[0], activity_type: 'branch_creation' }],
+      false,
+    ],
+    [
+      'uncaptured force push',
+      rows => [{ ...rows[0], activity_type: 'force_push' }],
+      false,
+    ],
+    [
+      'same SHA pushed again',
+      rows => [...rows, { ...rows[0], id: 2, timestamp: at(19) }],
+      false,
+    ],
+    [
+      'different head at merge',
+      rows => [
+        ...rows,
+        { ...rows[0], id: 2, after: rows[0].before, timestamp: at(12) },
+      ],
+      false,
+    ],
+    ['tie at merge', rows => [{ ...rows[0], timestamp: at(10) }], false],
+    [
+      'full Activity page',
+      rows =>
+        Array.from({ length: 100 }, (_, i) => ({ ...rows[0], id: i + 1 })),
+      false,
+    ],
+    ['missing Activity', () => [], false],
+    [
+      'failed Activity request',
+      () => {
+        throw new Error('unavailable');
+      },
+      false,
+    ],
+  ])(
+    'qualifies exact source push evidence: %s',
+    (_label, activity, matched) => {
+      const head = 'a'.repeat(40);
+      const before = 'b'.repeat(40);
+      const ref = 'refs/heads/topic/with-slash';
+      const repo = { databaseId: 100 };
+      const pr = {
+        number: 7,
+        baseRefName: 'main',
+        createdAt: at(30),
+        mergedAt: at(10),
+        repository: repo,
+        headRepository: repo,
+        headRefOid: head,
+        headRefName: ref.slice('refs/heads/'.length),
+        timelineItems: { nodes: [] },
+      };
+      const summary = collect({
+        repo: 'fixture/repo',
+        now: NOW,
+        gh([endpoint]) {
+          if (endpoint.includes('/activity?')) {
+            expect(new URLSearchParams(endpoint.split('?')[1]).get('ref')).toBe(
+              ref
+            );
+            return activity([
+              {
+                id: 1,
+                ref,
+                timestamp: at(20),
+                activity_type: 'push',
+                before,
+                after: head,
+                actor: { email: 'not-for-telemetry@example.invalid' },
+              },
+            ]);
+          }
+          if (endpoint === 'graphql')
+            return {
+              data: {
+                search: {
+                  issueCount: 1,
+                  nodes: [pr],
+                  pageInfo: { hasNextPage: false },
+                },
+              },
+            };
+          if (endpoint.includes('source-validation.yml'))
+            return {
+              total_count: 1,
+              workflow_runs: [
+                run(42, 'success', 18, 7, {
+                  head_sha: head,
+                  head_branch: pr.headRefName,
+                  head_repository: { id: repo.databaseId },
+                  repository: { id: repo.databaseId },
+                }),
+              ],
+            };
+          return { total_count: 0, workflow_runs: [] };
+        },
+      });
+      expect(summary.sourcePushEvidence).toMatchObject({
+        sampled: 1,
+        matched: Number(matched),
+        unknown: Number(!matched),
+        receipts: matched
+          ? [
+              {
+                pr: 7,
+                activityId: 1,
+                before,
+                sourceSha: head,
+                pushedAt: at(20),
+                sourceValidationRunId: 42,
+                firstAllRequiredGreenAt: null,
+              },
+            ]
+          : [],
+      });
+      expect(summary.mainMergeThroughput.merged24h).toBe(1);
+      expect(JSON.stringify(summary)).not.toContain('example.invalid');
+      expect(JSON.stringify(summary)).not.toContain(ref);
+    }
+  );
+
   it('keeps complete run and merge receipts when optional job evidence fails', () => {
     const calls = [];
     const s = collect({

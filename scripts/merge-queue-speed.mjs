@@ -4,7 +4,7 @@
 // wait, merges/hour and merge-group runner-minutes per merge.
 // Writes docs/metrics/merge-queue-speed-latest.json; shipping-slo embeds its
 // digest block in the lanes status gist that Summer reads.
-// api-budget: github-app-core 220/hr - once a day from shipping-slo: <=20 run-list pages + <=200 job reads (11/hr averaged)
+// api-budget: github-app-core 220/hr - daily run lists, job reads and <=10 Activity reads within the same cap
 // api-budget: github-app-graphql 10/hr - once a day: <=5 search pages for merged PRs and their enqueue events
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -25,9 +25,153 @@ const gh = args =>
     execFileSync(
       process.execPath,
       [API_CLIENT_CLI, 'gh', '--priority', 'report', '--', 'api', ...args],
-      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+      {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+        ...(args[0].includes('/activity?') && {
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }),
+      }
     )
   );
+
+const SHA = /^[a-f0-9]{40}$/;
+const CORE_READ_LIMIT = 220;
+const MAX_ACTIVITY_READS = 10;
+
+function matchSourcePush(rows, pr, prRuns) {
+  const ref = `refs/heads/${pr.headRefName}`;
+  if (
+    !Array.isArray(rows) ||
+    rows.length >= 100 ||
+    rows.some(
+      row =>
+        row?.ref !== ref ||
+        !Number.isSafeInteger(row.id) ||
+        row.id <= 0 ||
+        !SHA.test(row.before) ||
+        !SHA.test(row.after) ||
+        !Number.isFinite(Date.parse(row.timestamp))
+    ) ||
+    new Set(rows.map(row => row.id)).size !== rows.length
+  )
+    return null;
+  const merged = Date.parse(pr.mergedAt);
+  const opened = Date.parse(pr.createdAt);
+  const prior = rows.filter(row => {
+    const at = Date.parse(row.timestamp);
+    return at > opened && at <= merged;
+  });
+  const matches = prior.filter(row => row.after === pr.headRefOid);
+  if (matches.length !== 1) return null;
+  const [push] = matches;
+  const pushed = Date.parse(push.timestamp);
+  if (
+    push.activity_type !== 'push' ||
+    push.before === push.after ||
+    /^0+$/.test(push.before) ||
+    pushed >= merged ||
+    prior.some(row => row.id !== push.id && Date.parse(row.timestamp) >= pushed)
+  )
+    return null;
+  const run = prRuns.find(run => {
+    const created = Date.parse(run.created_at);
+    return (
+      Number.isSafeInteger(run.id) &&
+      run.id > 0 &&
+      run.head_sha === push.after &&
+      run.head_branch === pr.headRefName &&
+      run.repository?.id === pr.repository.databaseId &&
+      run.head_repository?.id === pr.headRepository.databaseId &&
+      created >= pushed &&
+      created < merged
+    );
+  });
+  return run
+    ? {
+        pr: pr.number,
+        activityId: push.id,
+        before: push.before,
+        sourceSha: push.after,
+        pushedAt: push.timestamp,
+        sourceValidationRunId: run.id,
+        firstAllRequiredGreenAt: null,
+      }
+    : null;
+}
+
+function collectSourcePushEvidence({
+  gh,
+  repo,
+  mergedPrs,
+  prRuns,
+  limit,
+  complete,
+}) {
+  const sameRepository = pr =>
+    Number.isSafeInteger(pr.repository?.databaseId) &&
+    pr.repository.databaseId > 0 &&
+    pr.repository.databaseId === pr.headRepository?.databaseId;
+  const excluded = mergedPrs.filter(
+    pr =>
+      Number.isSafeInteger(pr.repository?.databaseId) &&
+      Number.isSafeInteger(pr.headRepository?.databaseId) &&
+      !sameRepository(pr)
+  ).length;
+  const candidates = mergedPrs
+    .filter(
+      pr =>
+        sameRepository(pr) &&
+        Number.isSafeInteger(pr.number) &&
+        pr.number > 0 &&
+        typeof pr.headRefName === 'string' &&
+        pr.headRefName.length > 0 &&
+        SHA.test(pr.headRefOid) &&
+        Number.isFinite(Date.parse(pr.createdAt))
+    )
+    .sort(
+      (a, b) => b.mergedAt.localeCompare(a.mergedAt) || b.number - a.number
+    );
+  let sampled = 0;
+  const receipts = [];
+  if (complete) {
+    for (const pr of candidates.slice(0, limit)) {
+      sampled++;
+      const query = new URLSearchParams({
+        ref: `refs/heads/${pr.headRefName}`,
+        time_period: 'day',
+        per_page: '100',
+      });
+      let rows;
+      try {
+        rows = gh([
+          `repos/${repo}/activity?${query}`,
+          '--jq',
+          'map({id,activity_type,ref,before,after,timestamp})',
+        ]);
+      } catch {
+        break;
+      }
+      const receipt = matchSourcePush(rows, pr, prRuns);
+      if (receipt) receipts.push(receipt);
+    }
+  }
+  const sharedIds = new Set(
+    receipts
+      .map(row => row.activityId)
+      .filter((id, i, ids) => ids.indexOf(id) !== i)
+  );
+  const matched = receipts.filter(row => !sharedIds.has(row.activityId));
+  return {
+    basis: 'github-repository-activity',
+    completeInventory: complete,
+    sampled,
+    matched: matched.length,
+    excludedCrossRepo: excluded,
+    unknown: complete ? mergedPrs.length - excluded - matched.length : null,
+    receipts: matched,
+  };
+}
 
 export function collect({
   gh,
@@ -42,6 +186,11 @@ export function collect({
   if (!Number.isInteger(maxJobs) || maxJobs < 1 || maxJobs > 200)
     throw new Error('--max-jobs must be an integer from 1 to 200');
   const completeness = {};
+  let coreReads = 0;
+  const coreGh = args => {
+    coreReads++;
+    return gh(args);
+  };
   // Always cover the advertised 24h/6h/2h windows; caps remain unchanged.
   const collectionHours = Math.max(hours, 24);
   const since = new Date(now - collectionHours * 3_600_000).toISOString();
@@ -52,7 +201,7 @@ export function collect({
     let totalCount;
     let consistent = true;
     for (let page = 1; page <= 10; page++) {
-      const body = gh([
+      const body = coreGh([
         `repos/${repo}/actions/workflows/${workflow}/runs?event=${event}&created=>=${since}&per_page=100&page=${page}`,
       ]);
       if (page === 1) totalCount = body.total_count;
@@ -96,7 +245,7 @@ export function collect({
         Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0
           ? `/attempts/${run.run_attempt}`
           : '';
-      page = gh([
+      page = coreGh([
         `repos/${repo}/actions/runs/${run.id}${attempt}/jobs?per_page=100`,
       ]);
     } catch {
@@ -122,7 +271,9 @@ export function collect({
     search(query:$q,type:ISSUE,first:100,after:$after) {
       issueCount pageInfo { hasNextPage endCursor }
       nodes { ... on PullRequest {
-        number baseRefName mergedAt
+        number baseRefName createdAt mergedAt headRefName headRefOid
+        repository { databaseId }
+        headRepository { databaseId }
         firstAdmission: timelineItems(itemTypes:[ADDED_TO_MERGE_QUEUE_EVENT],first:1) {
           nodes { ... on AddedToMergeQueueEvent { createdAt } }
         }
@@ -180,7 +331,12 @@ export function collect({
       mergedPrs.push({
         number: pr.number,
         baseRefName: pr.baseRefName,
+        createdAt: pr.createdAt,
         mergedAt: pr.mergedAt,
+        headRefName: pr.headRefName,
+        headRefOid: pr.headRefOid,
+        repository: pr.repository,
+        headRepository: pr.headRepository,
         firstAdmission: pr.firstAdmission,
         admissionCount: pr.timelineItems.totalCount,
         enqueuedAt: pr.timelineItems.nodes.map(n => n.createdAt),
@@ -219,6 +375,18 @@ export function collect({
     },
   });
   summary.repo = repo;
+  summary.sourcePushEvidence = collectSourcePushEvidence({
+    gh: coreGh,
+    repo,
+    mergedPrs: mergedPrs.filter(
+      pr =>
+        pr.baseRefName === 'main' &&
+        Date.parse(pr.mergedAt) > now - hours * 3_600_000
+    ),
+    prRuns,
+    limit: Math.min(MAX_ACTIVITY_READS, CORE_READ_LIMIT - coreReads),
+    complete: summary.mainMergeThroughput.complete,
+  });
   return summary;
 }
 

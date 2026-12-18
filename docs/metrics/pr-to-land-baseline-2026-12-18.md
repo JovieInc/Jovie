@@ -37,7 +37,16 @@ clock. Read it alongside workflow outcomes and unfinished counts, not as
 enqueue-to-merge latency. A cancelled workflow does not prove its queue entry
 was ejected or superseded.
 
-Exact A, B and C require receipt joins not provided by the current snapshot:
-the exact PR head arrival, first all-required green under the policy in force
-at that time, and the native queue entry bound to the same head. Existing PR CI
-wall-time and PR timeline wait fields are diagnostics, not substitutes.
+`sourcePushEvidence` is a bounded sample of ordinary GitHub Repository
+Activity pushes, not Stage A latency. It joins the exact landed source SHA
+and same-repository ref to a source-validation run. Branch creation, force
+push, repeated SHA, missing receipt and ambiguous ordering do not qualify.
+The sample uses up to ten reads from the collector's existing API budget.
+`matched`, `unknown`, `sampled` and `excludedCrossRepo` describe coverage,
+and `completeInventory` describes the merged-PR cohort, not the Activity feed.
+An incomplete merged-PR read gives no verdict or count for unknown heads.
+
+Exact A, B and C still require the first all-required green under the policy
+in force at that time and the native queue exit bound to the same entry.
+`firstAllRequiredGreenAt` remains null. Existing PR CI wall-time and PR
+timeline wait fields are diagnostics, not substitutes.
