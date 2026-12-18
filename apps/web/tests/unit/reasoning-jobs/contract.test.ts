@@ -54,7 +54,7 @@ describe('reasoning job contract', () => {
           contextRefs: Array.from({ length: 30 }, (_, i) => `JOV-${i + 1}`),
           topN: 42,
           deadline: '2026-12-19T00:00:00Z',
-          escalation: { schema: 'summer.judgment-escalation/v1', model: 'gpt' },
+          escalation: { schema: 'summer.judgment-escalation/v0' },
         })
       )
     );

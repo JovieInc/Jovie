@@ -197,8 +197,7 @@ export function parseReasoningJob(issue: {
       escalation &&
       typeof escalation === 'object' &&
       !Array.isArray(escalation) &&
-      Reflect.get(escalation, 'schema') === 'summer.judgment-escalation/v1' &&
-      Reflect.get(escalation, 'model') === 'claude-opus-5-5'
+      Reflect.get(escalation, 'schema') === 'summer.judgment-escalation/v1'
         ? (escalation as Record<string, unknown>)
         : null,
   };
