@@ -1,4 +1,4 @@
-import { exemptNonRenderingGaps } from '../../scripts/lib/rendering-reachability.mjs';
+import { renderingReviewPlan } from '../../scripts/lib/rendering-reachability.mjs';
 import {
   ACCOUNT_CAPTURE_FILES,
   ACCOUNT_CAPTURE_ROUTE,
@@ -295,6 +295,7 @@ const EXACT_CAPTURE_ROUTES = [
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
     new Set([
+      'apps/web/app/[username]/[slug]/page.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
@@ -485,25 +486,7 @@ export function routeChangedFiles(
     else if (fallback) routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
     else missingCoverage.push({ file, reason: 'unsupported-surface' });
   }
-  const { gaps, nonRendering } = exemptNonRenderingGaps(root, missingCoverage);
-  const nonRenderingField = nonRendering.length ? { nonRendering } : {};
-  if (!routes.size && !gaps.length && !nativeScreens.size)
-    return {
-      shouldReview: false,
-      routes: [],
-      reason: 'no-rendering-surface',
-      review_status: 'skipped',
-      ...nonRenderingField,
-    };
-  return {
-    shouldReview: true,
-    routes: [...routes].sort((a, b) => a.localeCompare(b)),
-    ...(nativeScreens.size ? { nativeScreens: [...nativeScreens].sort() } : {}),
-    reason: 'ui-change',
-    review_status: gaps.length ? 'unavailable' : 'advisory',
-    ...(gaps.length ? { missingCoverage: gaps } : {}),
-    ...nonRenderingField,
-  };
+  return renderingReviewPlan(root, missingCoverage, routes, nativeScreens);
 }
 
 export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';

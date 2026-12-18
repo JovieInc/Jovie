@@ -26,7 +26,7 @@ describe('Plan Configuration (Entitlement Registry)', () => {
       expect(free.booleans).toEqual({
         canExportContacts: false,
         canAccessAdvancedAnalytics: false,
-        canFilterSelfFromAnalytics: false,
+        canFilterSelfFromAnalytics: true,
         canAccessAdPixels: false,
         canAccessInbox: false,
         canAutoCreateLinks: false,
@@ -41,9 +41,9 @@ describe('Plan Configuration (Entitlement Registry)', () => {
         canSendNotifications: false,
         canEditSmartLinks: true,
         canAccessPreSave: false,
-        canAccessTipping: false,
+        canAccessTipping: true,
         canAccessUrlEncryption: false,
-        canAccessStripeConnect: false,
+        canAccessStripeConnect: true,
         canAccessFanSubscriptions: false,
         canAccessEmailCampaigns: false,
         canAccessApiKeys: false,
@@ -88,7 +88,7 @@ describe('Plan Configuration (Entitlement Registry)', () => {
         canAccessPreSave: true,
         canAccessTipping: true,
         canAccessUrlEncryption: true,
-        canAccessStripeConnect: false,
+        canAccessStripeConnect: true,
         canAccessFanSubscriptions: false,
         canAccessEmailCampaigns: false,
         canAccessApiKeys: false,
@@ -302,7 +302,7 @@ describe('Plan Configuration (Entitlement Registry)', () => {
       // Pro-only features stay false
       expect(booleans.canExportContacts).toBe(false);
       expect(booleans.canAccessAdvancedAnalytics).toBe(false);
-      expect(booleans.canFilterSelfFromAnalytics).toBe(false);
+      expect(booleans.canFilterSelfFromAnalytics).toBe(true);
       expect(booleans.canAccessAdPixels).toBe(false);
       expect(booleans.canBeVerified).toBe(false);
       expect(booleans.canAccessFutureReleases).toBe(false);

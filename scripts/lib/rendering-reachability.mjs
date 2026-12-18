@@ -52,8 +52,10 @@ function walk(root, rel) {
   const out = [];
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    const parent = String(entry.parentPath ?? entry.path ?? abs);
-    const normalized = join(rel, relative(abs, join(parent, entry.name)));
+    const normalized = join(
+      rel,
+      relative(abs, join(entry.parentPath, entry.name))
+    );
     if (SKIP_DIR.test(normalized)) continue;
     out.push(normalized);
   }
@@ -176,5 +178,32 @@ export function exemptNonRenderingGaps(root, missingCoverage) {
   return {
     gaps: missingCoverage.filter(entry => !skip.has(entry.file)),
     nonRendering: exempt,
+  };
+}
+
+export function renderingReviewPlan(
+  root,
+  missingCoverage,
+  routes,
+  nativeScreens
+) {
+  const { gaps, nonRendering } = exemptNonRenderingGaps(root, missingCoverage);
+  const nonRenderingField = nonRendering.length ? { nonRendering } : {};
+  if (!routes.size && !gaps.length && !nativeScreens.size)
+    return {
+      shouldReview: false,
+      routes: [],
+      reason: 'no-rendering-surface',
+      review_status: 'skipped',
+      ...nonRenderingField,
+    };
+  return {
+    shouldReview: true,
+    routes: [...routes].sort((a, b) => a.localeCompare(b)),
+    ...(nativeScreens.size ? { nativeScreens: [...nativeScreens].sort() } : {}),
+    reason: 'ui-change',
+    review_status: gaps.length ? 'unavailable' : 'advisory',
+    ...(gaps.length ? { missingCoverage: gaps } : {}),
+    ...nonRenderingField,
   };
 }
