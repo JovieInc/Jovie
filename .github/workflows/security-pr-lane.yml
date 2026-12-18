@@ -66,6 +66,7 @@ jobs:
             packages/api-client/providers.json
             packages/api-client/store.ts
             packages/api-client/types.ts
+            scripts/lib/admission-hold-labels.json
             scripts/lib/security-fast-track.mjs
             scripts/security-pr-lane.mjs
           sparse-checkout-cone-mode: false
