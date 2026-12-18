@@ -123,6 +123,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
+          # head-checkout-exception: CI on main is the only trigger (branches: [main]); carryover reads the release lineage of the exact main SHA it promotes.
           # Sparse patterns from the resolver checkout stay on this workspace.
           # Omitting them here left staging-lane-carryover.mjs off disk
           # (run 38828092050). History stays complete; the worktree is the

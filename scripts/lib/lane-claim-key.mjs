@@ -87,3 +87,26 @@ export function publicationClaimContext(paths, body) {
       : body;
   return { body: stamped, claimKey, claimKeyPath, marketingSurface };
 }
+
+const LINEAR_KEY = /(?<![A-Za-z0-9])((?:JOV|LYB|SYM)-[1-9]\d*)(?![A-Za-z0-9])/i;
+export const LINEAR_MARKER_PREFIX = '<!-- linear-claim-key:';
+
+/**
+ * The Linear key a new PR claims (JOV-17473): an explicit --linear-key, else the branch, else
+ * the title. Prose mentions in the body are references, not claims. '' means none was found.
+ * @param {{ explicit?: string, branch?: string, title?: string }} source
+ */
+export function linearClaimKey({ explicit, branch, title } = {}) {
+  for (const text of [explicit, branch, title]) {
+    const found = String(text || '').match(LINEAR_KEY);
+    if (found) return found[1].toUpperCase();
+  }
+  return '';
+}
+
+/** Stamp the claimed Linear key so pr_wip.py counts this PR as its holder. */
+export function stampLinearKey(body, key) {
+  const text = String(body || '');
+  if (!key || text.includes(LINEAR_MARKER_PREFIX)) return text;
+  return `${text.trimEnd()}\n\n${LINEAR_MARKER_PREFIX} ${key} -->\n`;
+}

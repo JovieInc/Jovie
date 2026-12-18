@@ -427,12 +427,17 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
+          # sparse-closure: .node-version apps/web/lib/ai/routing.json packages/api-client
           sparse-checkout: |
+            .github/actions/prime-node-toolcache
             .node-version
-            .github/actions/prime-node-toolcache/
             apps/web/lib/ai/routing.json
-            scripts/
-            packages/api-client/
+            apps/web/lib/constants/ai-models.ts
+            packages/api-client
+            scripts/ai-gateway-report.mjs
+            scripts/ai-routing-check.mjs
+            scripts/lib/ai-routing-drift.mjs
+            scripts/lib/credentials-live-reads.mjs
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
         with:

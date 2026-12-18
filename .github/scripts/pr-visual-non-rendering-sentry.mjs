@@ -3,5 +3,6 @@
 // unit tests (sentry-config, sentry-runtime-config, build-config) prove behavior.
 export const SENTRY_BACKEND_FILES = [
   'apps/web/lib/sentry/build-config.cjs',
+  'apps/web/lib/sentry/build-config.mjs',
   'apps/web/lib/sentry/config.ts',
 ];
