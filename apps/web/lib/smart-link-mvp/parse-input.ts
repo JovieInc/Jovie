@@ -63,6 +63,39 @@ export function providerKeyForUrl(value: string): string | null {
   return null;
 }
 
+/**
+ * Every dedupe identity a link answers to: its own key plus the key of each
+ * catalog URL it lists. One listed provider id means one recording.
+ */
+export function providerKeysForLink(link: {
+  readonly providerKey?: string | null;
+  readonly providers: readonly { readonly url: string }[];
+}): string[] {
+  const keys = [
+    link.providerKey ?? null,
+    ...link.providers.map(provider => providerKeyForUrl(provider.url)),
+  ].filter((key): key is string => Boolean(key));
+  return [...new Set(keys)];
+}
+
+export interface ProviderKeyParts {
+  readonly scope: 'track' | 'album' | 'artist';
+  readonly provider: string;
+  readonly id: string;
+}
+
+/** Split a dedupe key; ids are catalog ids, so they never carry SQL wildcards. */
+export function providerKeyParts(key: string): ProviderKeyParts | null {
+  const match =
+    /^(?:(album|artist):)?(spotify|apple_music|deezer):([A-Za-z0-9]+)$/.exec(
+      key
+    );
+  if (!match?.[2] || !match[3]) return null;
+  const scope =
+    match[1] === 'album' || match[1] === 'artist' ? match[1] : 'track';
+  return { scope, provider: match[2], id: match[3] };
+}
+
 function isArtistUrl(value: string): boolean {
   let url: URL;
   try {

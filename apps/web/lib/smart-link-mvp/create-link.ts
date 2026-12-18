@@ -6,10 +6,15 @@ import {
   type LinkResult,
 } from './contract';
 import { queryNamesRecording } from './match';
-import { parseLinkQuery, providerKeyForUrl } from './parse-input';
+import {
+  parseLinkQuery,
+  providerKeyForUrl,
+  providerKeysForLink,
+} from './parse-input';
 import type {
   CanonicalRelease,
   CreateLinkInput,
+  LinkIdentity,
   ResolvedRelease,
   SmartLinkStore,
   StoredLink,
@@ -73,7 +78,7 @@ function fromCanonical(canonical: CanonicalRelease): LinkResult {
     title: canonical.title,
     artist: canonical.artist,
     artworkUrl: canonical.artworkUrl,
-    providers: [],
+    providers: [...canonical.providers],
     claimUrl: null,
     claimed: true,
   };
@@ -85,25 +90,50 @@ function choices(candidates: readonly LinkCandidate[]): LinkResult {
 
 async function findExisting(
   store: SmartLinkStore,
-  input: { readonly isrc?: string | null; readonly providerKey?: string | null }
+  input: LinkIdentity
 ): Promise<StoredLink | null> {
   if (input.isrc) {
     const byIsrc = await store.findByIsrc(input.isrc);
     if (byIsrc) return byIsrc;
   }
-  if (input.providerKey) return store.findByProviderKey(input.providerKey);
+  if (input.providerKeys?.length) {
+    const byProvider = await store.findByProviderKeys(input.providerKeys);
+    if (byProvider) return byProvider;
+  }
+  if (input.upc) return store.findByUpc(input.upc);
   return null;
 }
 
+/** A UPC names a whole album, so only album links answer to it. */
+function isAlbumKey(providerKey: string | null): boolean {
+  return providerKey?.startsWith('album:') ?? false;
+}
+
+function identityOf(link: StoredLink | ResolvedRelease): LinkIdentity {
+  return {
+    isrc: link.isrc,
+    upc: isAlbumKey(link.providerKey) ? link.upc : null,
+    providerKeys: providerKeysForLink(link),
+  };
+}
+
+/**
+ * One recording, one link. A claimed page wins over every unclaimed link,
+ * including one stored before the artist claimed the release.
+ */
 async function reuseOrCanonical(
   store: SmartLinkStore,
   origin: string,
-  input: { readonly isrc?: string | null; readonly providerKey?: string | null }
+  input: LinkIdentity
 ): Promise<LinkResult | null> {
   const canonical = await store.findCanonical(input);
   if (canonical) return fromCanonical(canonical);
   const existing = await findExisting(store, input);
-  return existing ? fromStored(existing, origin, 'existing') : null;
+  if (!existing) return null;
+  const claimed = await store.findCanonical(identityOf(existing));
+  return claimed
+    ? fromCanonical(claimed)
+    : fromStored(existing, origin, 'existing');
 }
 
 async function persist(
@@ -113,10 +143,8 @@ async function persist(
   kind: 'track' | 'artist'
 ): Promise<LinkResult> {
   const providerKey = release.providerKey;
-  const reused = await reuseOrCanonical(input.store, input.origin, {
-    isrc: release.isrc,
-    providerKey,
-  });
+  const identity = identityOf(release);
+  const reused = await reuseOrCanonical(input.store, input.origin, identity);
   if (reused) return reused;
   if (release.providers.length === 0) return failure('NOT_FOUND', input.origin);
 
@@ -150,10 +178,7 @@ async function persist(
     if (inserted !== 'conflict') {
       return fromStored(inserted, input.origin, 'created');
     }
-    const again = await reuseOrCanonical(input.store, input.origin, {
-      isrc: release.isrc,
-      providerKey,
-    });
+    const again = await reuseOrCanonical(input.store, input.origin, identity);
     if (again) return again;
     if (anonymousHash && anonymousMonth) {
       const used = await input.store.countAnonymousInMonth(
@@ -197,15 +222,22 @@ export async function createSmartLink(
   if (parsed.kind === 'track' && parsed.source !== 'text') {
     const reused = await reuseOrCanonical(input.store, input.origin, {
       isrc: parsed.source === 'isrc' ? parsed.isrc : null,
-      providerKey: parsed.source === 'url' ? parsed.providerKey : null,
+      providerKeys:
+        parsed.source === 'url' && parsed.providerKey
+          ? [parsed.providerKey]
+          : [],
     });
     if (reused) return reused;
   }
 
-  if (parsed.kind === 'album' && parsed.source === 'url') {
-    const reused = await reuseOrCanonical(input.store, input.origin, {
-      providerKey: parsed.providerKey,
-    });
+  if (parsed.kind === 'album') {
+    const reused = await reuseOrCanonical(
+      input.store,
+      input.origin,
+      parsed.source === 'url'
+        ? { providerKeys: [parsed.providerKey] }
+        : { upc: parsed.upc }
+    );
     if (reused) return reused;
   }
 
@@ -213,7 +245,7 @@ export async function createSmartLink(
     const providerKey = providerKeyForUrl(parsed.url);
     if (providerKey) {
       const reused = await reuseOrCanonical(input.store, input.origin, {
-        providerKey,
+        providerKeys: [providerKey],
       });
       if (reused) return reused;
     }

@@ -346,6 +346,7 @@ describe('createSmartLink', () => {
       title: 'Creep',
       artist: 'Radiohead',
       artworkUrl: null,
+      providers: [],
     });
     const result = await createSmartLink({
       query: 'GBAYE9200070',

@@ -33,6 +33,21 @@ const GUARD_INVOCATIONS = [
 ];
 
 describe('exact-build performance gate lanes', () => {
+  it('keeps the slow releases warmups separate from tip and tour on both hosts', () => {
+    for (const file of ['production-release', 'production-controller']) {
+      const source = readFileSync(
+        join(root, `.github/workflows/${file}.yml`),
+        'utf8'
+      );
+      const routes = source.match(/routes='(public-profile-[^']+)'/)?.[1];
+      const groups = routes?.split(' ') ?? [];
+      expect(groups.slice(0, 3)).toContain('public-profile-releases');
+      expect(groups.slice(3)).toEqual(
+        expect.arrayContaining(['public-profile-tip', 'public-profile-tour'])
+      );
+    }
+  });
+
   it('overlaps both alias groups and replays their logs without interleaving', () => {
     const temp = mkdtempSync(join(tmpdir(), 'alias-groups-'));
     try {
