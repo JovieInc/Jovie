@@ -118,6 +118,10 @@ CLOCKS = (
     Clock("autoReadyGreenDrafts", "auto-ready-agent-drafts.yml", "clock_auto_ready_green_drafts",
           20 * 60, "auto-ready-green-drafts-clock.json", github_cron=False,
           run_event="repository_dispatch"),
+    # Release flags expire by date (JOV-17470); no event fires when one passes. Daily removal PRs
+    # for stale or expired flags, and one repair job when a removal cannot land.
+    Clock("releaseFlagSweep", "release-flag-sweep.yml", "clock_release_flag_sweep", 86400,
+          "release-flag-sweep-clock.json", github_cron=False),
     # Hourly Vercel budget forecast and runtime-log signatures (2026-10-29 pause went unwarned ~1 h).
     Clock("spendGuard", "spend-guard.yml", "clock_spend_guard", 3600,
           "spend-guard-clock.json", github_cron=False),

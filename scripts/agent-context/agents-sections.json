@@ -21,7 +21,7 @@
   },
   {
     "heading": "## Load context on demand",
-    "sha256": "4f0c79faac3041b09b25c90fb64f77c3cd5278d0714d7e2dc5d6ffc21b7be0d8",
+    "sha256": "466c3f43c64f64f527163fe5868ec337ade530d2641155245392ec0b4259a18b",
     "shard": "docs/agents/project-context.md"
   },
   {
@@ -31,7 +31,7 @@
   },
   {
     "heading": "## Pre-generation",
-    "sha256": "048aca560f966a679daa8a2b26a0bacfb4676310373b577d9348b0cc56a688f6",
+    "sha256": "153d4f91fbe7ebef6f761906f44f161d5df1ec146b576aae1056896351e29e23",
     "shard": "AGENTS.md"
   },
   {

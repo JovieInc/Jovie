@@ -48,11 +48,12 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: false
+          # sparse-closure: .nvmrc package.json packages/api-client
           sparse-checkout: |
+            .github/actions/merge-queue-runner-yield
+            .github/actions/prime-node-toolcache
             .nvmrc
             package.json
-            .github/actions/merge-queue-runner-yield/action.yml
-            .github/actions/prime-node-toolcache
             packages/api-client
           sparse-checkout-cone-mode: false
       - name: Prime Node toolcache (no GitHub API manifest call)
@@ -66,6 +67,7 @@ jobs:
         uses: ./.github/actions/merge-queue-runner-yield
         with:
           github-token: ${{ github.token }}
+          yield-disabled: ${{ vars.FLEET_YIELD_TO_MERGE_QUEUE == 'false' }}
 
   prepare:
     name: Sync pins without write credentials

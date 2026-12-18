@@ -1445,6 +1445,7 @@ function planAffectedTests(
     '.github/actions/sentry-error-gate/action.yml',
     '.github/scripts/sentry-read-json.sh',
     'scripts/lib/__tests__/sentry-error-gate-request.test.mjs',
+    'scripts/lib/__tests__/helpers/sentry-fixture-timeout.mjs',
   ]);
   const sentryDeploymentContract =
     'apps/web/tests/unit/ci/deploy-workflow.test.ts';

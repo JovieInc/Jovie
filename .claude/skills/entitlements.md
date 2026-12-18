@@ -2,6 +2,8 @@
 
 Use this skill whenever you touch plan gating, feature flags, limits, billing-derived access, or admin authorization behavior.
 
+Doctrine: `canon/ENTITLEMENTS.md` (decision tree + surface paywall rules).
+
 ## Canonical Sources (in priority order)
 
 1. `apps/web/lib/entitlements/registry.ts`
@@ -19,7 +21,7 @@ Use this skill whenever you touch plan gating, feature flags, limits, billing-de
 
 ### 1) Definition
 
-- Plans are `free | pro | growth`.
+- Plans are `free | trial | pro | max` (legacy `founding` → pro, `growth` → max).
 - Plan booleans + limits are defined once in `ENTITLEMENT_REGISTRY`.
 - Registry helpers (`getEntitlements`, `checkBoolean`, `getLimit`, `isProPlan`, `hasAdvancedFeatures`) must stay deterministic and side-effect free.
 
@@ -36,6 +38,9 @@ Use this skill whenever you touch plan gating, feature flags, limits, billing-de
 
 ### 3) Enforcement
 
+- Decide with `decideEntitlement(resolved, key, { used })` (`lib/entitlements/verdict.ts`) and present with `presentDenial(verdict, surface)` (`lib/entitlements/surfaces.ts`); log with `logEntitlementDenial(toDenialSignal(...))`.
+- New feature or key: answer the decision tree and add its `FEATURE_CATALOG` entry (`lib/entitlements/features.ts`); the catalog test fails otherwise.
+- `scripts/entitlement-gate-guard.mjs` fails CI on new raw plan comparisons (`plan === 'pro'`), `isProPlan()`, `hasAdvancedFeatures()` or direct `ENTITLEMENT_REGISTRY[...]` reads outside `lib/entitlements`.
 - Gate access in API routes/actions via `getCurrentUserEntitlements()`.
 - Never infer paid access from plan string alone in call-sites; rely on resolved booleans and limits.
 - Admin authorization must rely on `isAdmin` from entitlements (backed by role check), not billing row fields.

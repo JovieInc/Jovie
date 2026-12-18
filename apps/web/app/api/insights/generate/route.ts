@@ -4,6 +4,10 @@ import { getSessionContext } from '@/lib/auth/session';
 import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import {
+  limitUserOr429,
+  userAiGenerationLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
 import { aggregateMetrics } from '@/lib/services/insights/data-aggregator';
 import { generateInsights } from '@/lib/services/insights/insight-generator';
 import {
@@ -19,7 +23,8 @@ import { MIN_TOTAL_CLICKS } from '@/lib/services/insights/thresholds';
  * POST /api/insights/generate
  *
  * Triggers AI insight generation for the authenticated user's creator profile.
- * Rate limited to 1 generation per hour per user.
+ * Rate limited to 1 generation per hour per profile (DB cooldown) plus the
+ * shared per-account AI budget (userAiGeneration, JOV-17313).
  */
 export async function POST() {
   try {
@@ -63,6 +68,8 @@ export async function POST() {
         { status: 429, headers: NO_STORE_HEADERS }
       );
     }
+    const limited = await limitUserOr429(userAiGenerationLimiter, clerkUserId);
+    if (limited) return limited;
 
     // Create a generation run record
     const run = await createGenerationRun(profile.id);
