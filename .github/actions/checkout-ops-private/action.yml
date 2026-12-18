@@ -1,0 +1,89 @@
+name: Checkout Ops private (Origin-first)
+description: >
+  Sparse-checkout Jovie private material from jovie/Ops without spending the
+  shared Jovie Bot GitHub App installation (112037986) when Origin CI auth is
+  available. Falls back to a dedicated Ops-read GitHub App, then legacy caller token.
+inputs:
+  path:
+    description: Workspace subdirectory for the checkout
+    required: false
+    default: ops-private
+  sparse-checkout:
+    description: Sparse cone paths under the Ops repo (newline-separated)
+    required: true
+  origin-token:
+    description: Bearer token for https://origin.cursor.com (CURSOR_ORIGIN_CI_TOKEN)
+    required: false
+    default: ''
+  ops-read-app-id:
+    description: GitHub App id scoped to JovieInc/Ops contents:read only
+    required: false
+    default: ''
+  ops-read-private-key:
+    description: Private key for the Ops-read GitHub App
+    required: false
+    default: ''
+  legacy-github-token:
+    description: Deprecated fallback (shared Jovie Bot installation token)
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Checkout via Origin git (no GitHub installation quota)
+      if: inputs.origin-token != ''
+      shell: bash
+      env:
+        ORIGIN_TOKEN: ${{ inputs.origin-token }}
+        CHECKOUT_PATH: ${{ inputs.path }}
+        SPARSE_PATHS: ${{ inputs.sparse-checkout }}
+      run: |
+        set -euo pipefail
+        rm -rf "$CHECKOUT_PATH"
+        export GIT_TERMINAL_PROMPT=0
+        git -c http.extraHeader="AUTHORIZATION: bearer ${ORIGIN_TOKEN}" \
+          clone --depth 1 --filter=blob:none --sparse \
+          https://origin.cursor.com/jovie/Ops.git "$CHECKOUT_PATH"
+        cd "$CHECKOUT_PATH"
+        while IFS= read -r path; do
+          [[ -n "${path// }" ]] || continue
+          git sparse-checkout set "$path"
+        done <<< "$SPARSE_PATHS"
+
+    - name: Mint Ops-read GitHub App token
+      id: ops-read
+      if: inputs.origin-token == '' && inputs.ops-read-private-key != '' && inputs.ops-read-app-id != ''
+      uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      with:
+        app-id: ${{ inputs.ops-read-app-id }}
+        private-key: ${{ inputs.ops-read-private-key }}
+        owner: JovieInc
+        repositories: Ops
+        permission-contents: read
+
+    - name: Checkout Ops via dedicated GitHub App
+      if: inputs.origin-token == '' && inputs.ops-read-private-key != ''
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: JovieInc/Ops
+        token: ${{ steps.ops-read.outputs.token }}
+        path: ${{ inputs.path }}
+        sparse-checkout: ${{ inputs.sparse-checkout }}
+        persist-credentials: false
+
+    - name: Checkout Ops via legacy shared token
+      if: inputs.origin-token == '' && inputs.ops-read-private-key == '' && inputs.legacy-github-token != ''
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: JovieInc/Ops
+        token: ${{ inputs.legacy-github-token }}
+        path: ${{ inputs.path }}
+        sparse-checkout: ${{ inputs.sparse-checkout }}
+        persist-credentials: false
+
+    - name: Require Origin or Ops-read credentials
+      if: inputs.origin-token == '' && inputs.ops-read-private-key == '' && inputs.legacy-github-token == ''
+      shell: bash
+      run: |
+        echo '::error::checkout-ops-private: set secrets.CURSOR_ORIGIN_CI_TOKEN (preferred) or JOVIE_OPS_READ_* App credentials. Shared Jovie Bot fallback was not provided.'
+        exit 1

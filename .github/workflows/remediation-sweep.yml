@@ -79,14 +79,15 @@ jobs:
 
       # The credentials check reads private grants from JovieInc/Ops
       # (jovie-private/). Without them it fails loudly and files an alert.
-      - name: Checkout private Ops data
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout private Ops data (Origin-first)
+        uses: ./.github/actions/checkout-ops-private
         with:
-          repository: JovieInc/Ops
-          token: ${{ steps.github-read-token.outputs.token }}
           path: ops-private
           sparse-checkout: jovie-private
-          persist-credentials: false
+          origin-token: ${{ secrets.CURSOR_ORIGIN_CI_TOKEN }}
+          ops-read-app-id: ${{ vars.JOVIE_OPS_READ_APP_ID }}
+          ops-read-private-key: ${{ secrets.JOVIE_OPS_READ_PRIVATE_KEY }}
+          legacy-github-token: ${{ steps.github-read-token.outputs.token }}
 
       - name: Install whois
         run: command -v whois >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq whois)
