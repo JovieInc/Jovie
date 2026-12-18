@@ -20,6 +20,7 @@ import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
 import { PER_ACCOUNT_RATE_LIMIT_FILES } from './pr-visual-non-rendering-rate-limit.mjs';
 import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
+import { SENTRY_BACKEND_FILES } from './pr-visual-non-rendering-sentry.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
@@ -29,6 +30,7 @@ export const NON_RENDERING_FILES = new Set([
   ...ACCOUNT_EMAIL_DATA_FILES,
   ...AI_BACKEND_FILES,
   ...AUDIENCE_DATA_FILES,
+  ...SENTRY_BACKEND_FILES,
   ...AUTH_DATA_FILES,
   ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
@@ -70,7 +72,6 @@ export const NON_RENDERING_FILES = new Set([
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
-  'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
   'apps/web/lib/admin/funnel-metrics.ts',
   'apps/web/lib/admin/overview.ts',
@@ -335,7 +336,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
   'apps/web/lib/stripe/customer-sync/queries.ts',
-  'apps/web/lib/stripe/customer-sync/types.ts',
   'apps/web/lib/stripe/customer-sync/update-status.ts',
   'apps/web/lib/stripe/webhooks/base-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
