@@ -5,6 +5,7 @@ const hoisted = vi.hoisted(() => ({
   getSessionContextMock: vi.fn(),
   handleUploadPresignedMock: vi.fn(),
   issueSignedTokenMock: vi.fn(),
+  userLimitMock: vi.fn(),
 }));
 
 vi.mock('@vercel/blob/client', () => ({
@@ -21,6 +22,13 @@ vi.mock('@/lib/auth/require-auth', () => ({
 
 vi.mock('@/lib/auth/session', () => ({
   getSessionContext: hoisted.getSessionContextMock,
+}));
+
+vi.mock('@/lib/rate-limit/user-cost-limiters', async importOriginal => ({
+  ...(await importOriginal<
+    typeof import('@/lib/rate-limit/user-cost-limiters')
+  >()),
+  userUploadsLimiter: { limit: hoisted.userLimitMock },
 }));
 
 const OWNER = 'clerk_user_123';
@@ -40,6 +48,7 @@ describe('chat files upload token API (JOV-5872)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     hoisted.requireAuthMock.mockResolvedValue({ userId: OWNER, error: null });
+    hoisted.userLimitMock.mockResolvedValue({ success: true });
     hoisted.getSessionContextMock.mockResolvedValue({
       profile: { id: 'profile_123' },
     });
@@ -48,6 +57,28 @@ describe('chat files upload token API (JOV-5872)', () => {
       clientSigningToken: 'signing',
       validUntil: Date.now() + 60_000,
     });
+  });
+
+  it('returns 429 with rate-limit headers before signing when the per-account upload budget is spent (JOV-17313)', async () => {
+    hoisted.userLimitMock.mockResolvedValue({
+      success: false,
+      limit: 60,
+      remaining: 0,
+      reset: new Date(Date.now() + 60_000),
+    });
+
+    const response = await callRoute();
+
+    expect(response.status).toBe(429);
+    expect(hoisted.userLimitMock).toHaveBeenCalledWith(OWNER);
+    expect(response.headers.get('X-RateLimit-Limit')).toBe('60');
+    expect(response.headers.get('X-RateLimit-Remaining')).toBe('0');
+    expect(response.headers.get('Retry-After')).toBeTruthy();
+    expect(await response.json()).toEqual({
+      error: expect.stringMatching(/too many requests/i),
+    });
+    expect(hoisted.handleUploadPresignedMock).not.toHaveBeenCalled();
+    expect(hoisted.getSessionContextMock).not.toHaveBeenCalled();
   });
 
   it('signs owner-scoped chat paths with the file-policy MIME set and size', async () => {

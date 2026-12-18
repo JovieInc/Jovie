@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The surface renders URL-backed view tabs around caller content and has no gated action or permission input; access to each workspace is decided by the route before it renders. The detector matched role='tab' and role='tablist'."
+  }
+}

@@ -85,7 +85,7 @@ import ownership  # noqa: E402  (started-state live-owner invariant)
 from process_ownership import process_group_alive, process_snapshot, process_stop_signal_grace  # noqa: E402
 import fleet_ledger  # noqa: E402  (external agent claims, stranded-claim view)
 import cloud_lane_dispatch, cloud_lane  # noqa: E402  (JOV-10357 dormant adapter; every effect gated by LANES_CLOUD_ENABLED)
-import empty_review, pr_events  # noqa: E402
+import empty_review, pr_events, repair_budget  # noqa: E402
 import repair_order  # noqa: E402  (one fair claim order for event and polling repair)
 import remediation  # noqa: E402  (classifier, router, escalation ladder)
 import model_pools  # noqa: E402  (Anthropic models: subscription or Hyperagent only; refusal before spawn)
@@ -159,6 +159,7 @@ CLAIM_TTL_S = pr_events.CLAIM_TTL_S
 HOST = socket.gethostname().split(".")[0]
 # Every file a release must pass before `current` moves to it.
 LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
+              "scripts/tests/test_repair_status_terminal.py",
               "scripts/tests/test_codex_lane.py", "scripts/tests/test_hud.py", "scripts/tests/test_devin_free_policy.py",
               "scripts/tests/test_doctor.py", "scripts/tests/test_quota_drain.py", "scripts/tests/test_public_feed.py", "scripts/tests/test_pr_events.py", "scripts/tests/test_pr_events_repair_evidence.py", "scripts/tests/test_pr_events_locking_evidence.py", "scripts/tests/test_pr_events_blast_radius.py", "scripts/tests/test_pr_body_markup.py", "scripts/tests/test_repair_win.py", "scripts/tests/test_fix_red_win_envelope.py",
               "scripts/tests/test_reason_lane.py", "scripts/tests/test_reason_publication.py", "scripts/tests/test_reason_dispatch.py", "scripts/tests/test_yc_corpus.py", "scripts/tests/test_canon_corpus.py",
@@ -181,7 +182,8 @@ LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_facto
               "scripts/tests/test_ownership_history.py",
               "scripts/tests/test_escalation_reconcile.py", "scripts/tests/test_board_intake.py", "scripts/tests/test_linear_sync.py", "scripts/tests/test_binding_refill.py", "scripts/tests/test_priority_admission.py", "scripts/tests/test_lane_claim_key.py", "scripts/tests/test_claim_admission.py", "scripts/tests/test_pr_wip_cap.py", "scripts/tests/test_macos_pool.py",
               "scripts/tests/test_backlog_rank.py", "scripts/tests/test_decompose_pass.py",
-              "scripts/tests/test_pytest_hook_names.py", "scripts/tests/test_fix_red_missing_contract.py"]
+              "scripts/tests/test_pytest_hook_names.py", "scripts/tests/test_fix_red_missing_contract.py",
+              "scripts/tests/test_preserved_locations.py"]
 # Dependencies outside scripts/lanes for source admission and HUD PROMOTION (JOV-6836).
 RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-host-git.sh", "scripts/hooks/configure-git-hooks.sh", "scripts/hooks/verify-git-hooks.sh",
                   "scripts/lib/api-quota-report.mjs", "scripts/lib/api-quota-tally.mjs",
@@ -196,7 +198,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   # Subsidy pool burn policy (floor, burn order) that codex_lane reads at runtime.
                   "apps/web/lib/ai/routing.json",
                   # Shared client layer (budgeted gh) used by the throughput sentinel.
-                  "scripts/apiclient/__init__.py", "scripts/apiclient/__main__.py", "scripts/apiclient/cache.py", "scripts/apiclient/client.py", "scripts/apiclient/contract.py", "scripts/apiclient/credentials.py", "scripts/apiclient/fake.py", "scripts/apiclient/gh.py", "scripts/apiclient/github.py", "scripts/apiclient/headers.py", "scripts/apiclient/legacy.py", "scripts/apiclient/linear.py", "scripts/apiclient/policy.py", "scripts/apiclient/store.py",
+                  "scripts/apiclient/__init__.py", "scripts/apiclient/__main__.py", "scripts/apiclient/cache.py", "scripts/apiclient/client.py", "scripts/apiclient/contract.py", "scripts/apiclient/credentials.py", "scripts/apiclient/fake.py", "scripts/apiclient/gh.py", "scripts/apiclient/github.py", "scripts/apiclient/headers.py", "scripts/apiclient/legacy.py", "scripts/apiclient/linear.py", "scripts/apiclient/policy.py", "scripts/apiclient/store.py", "scripts/tests/tim212_phase_timing.py",
                   "packages/api-client/providers.json",
                   "scripts/lib/github-rate-limit.mjs",
                   # The shipped failure-hold module uses the canonical Node client.
@@ -4516,7 +4518,9 @@ def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None
     return active
 
 
-def post_claim(number: int, sha: str, kind: str) -> None:
+def post_claim(number: int, sha: str, kind: str) -> bool | None:
+    if kind == "fix" and repair_budget.refuse_claim(number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh)):
+        return False  # JOV-INV-052: the head holds its claim budget; it escalated instead
     claim_at = now_iso()
     body = f"🤖 lane claim kind={kind} sha={sha} host={HOST} at={claim_at}"
     # JOV-8931: a claim for a relayed red check carries the dispatch stamps so
@@ -6226,9 +6230,9 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
             if charged:
                 raise  # Durable charge plus failed summary: stop this scan; never refund/reset.
             continue
-        post_claim(live["number"], live["headRefOid"], "fix")
-        return {**live, "dossier": pending["dossier"],
-                "liftHold": pending.get("subtype") == "human-hold"}
+        if post_claim(live["number"], live["headRefOid"], "fix") is not False:
+            return {**live, "dossier": pending["dossier"],
+                    "liftHold": pending.get("subtype") == "human-hold"}
     return None
 
 
@@ -6274,8 +6278,9 @@ def render_fix_prompt(pr: dict, excerpt: str) -> str:
                    "number, renumber yours after main's and regenerate its snapshot/journal entry.",
                    "For a pnpm-lock.yaml conflict take main's lockfile and run `pnpm install --lockfile-only`.",
                    "Never hand-merge generated files: take main's generated copy, then run its canonical",
-                   "generator (`pnpm ci:topology:write` for workflow topology or",
-                   "`pnpm --filter @jovie/web drizzle:generate` for migration metadata).",
+                   "generator (`pnpm --filter @jovie/web drizzle:generate` for migration metadata).",
+                   "Main no longer commits .github/workflow-topology.gen.yml or the artist launch",
+                   "inventory JSON: when one conflicts, take main's deletion (`git rm`).",
                    "When the only conflict is scripts/preflight-changed.mjs in the NARROWED",
                    "merge-group-unit-guards command, union && prefixes and vitest paths with",
                    "fix_red_classes.merge_narrowed_guard_command. Unknown hunks stay unresolved.",
@@ -6377,7 +6382,7 @@ def resolve_generated_conflict(worktree: Path, branch: str, log, *, guard=lambda
     """JOV-6837/JOV-7594: a PR that conflicts with main only in machine-derived files needs
     no model. Merge main, take its copy of each conflicted generated file, run each file's
     canonical regenerator (remediation.GENERATED_RESOLVERS: `pnpm install --lockfile-only`
-    for pnpm-lock.yaml, `pnpm ci:topology:write` for workflow-topology.gen.yml), push (no
+    for pnpm-lock.yaml; main's deletion for a retired generated file), push (no
     force). Any other conflict, or a failed regeneration, aborts and leaves the PR to the
     agent."""
     guard()
@@ -7540,6 +7545,22 @@ def pr_recovery_held(host: Host, pr: dict, now: float | None = None) -> bool:
     return pr_events.pr_recovery_held(host, pr, now)
 
 
+def legacy_preserved_markers(host: Host) -> list[Path]:
+    """Discover preserved runs only in real direct children of the legacy root.
+
+    This is a discovery seam, not alternate-volume authority. Refuse symlinked
+    or escaped candidates rather than silently omitting retained source.
+    """
+    root = host.state / "worktrees"
+    markers = []
+    for marker in root.glob(f"*/{disk_guard.PRESERVED_REPAIR}"):
+        parent = marker.parent
+        if parent.is_symlink() or marker.is_symlink() or parent.resolve().parent != root.resolve():
+            raise RecoveryHandoff("preserved-location-invalid", parent)
+        markers.append(marker)
+    return markers
+
+
 def held_back_issues(host: Host, now: float | None = None) -> frozenset[str]:
     """Issues no lane may claim: an unexpired handoff cooldown, or a preserved worktree that
     names the issue (in its marker, or in its canonical run directory name). run_issue would
@@ -7552,7 +7573,7 @@ def held_back_issues(host: Host, now: float | None = None) -> frozenset[str]:
     held = {identifier for identifier, row in (cooldowns if isinstance(cooldowns, dict) else {}).items()
             if isinstance(row, dict) and isinstance(row.get("until"), (int, float)) and row["until"] > now}
     held |= fleet_ledger.external_held(host.state, now)  # Lola/Hyperagent/Summer hold it: do not duplicate
-    for marker_path in (host.state / "worktrees").glob(f"*/{disk_guard.PRESERVED_REPAIR}"):
+    for marker_path in legacy_preserved_markers(host):
         try:
             marker = json.loads(marker_path.read_text())
         except (OSError, ValueError):
@@ -7582,7 +7603,7 @@ def preserved_run(host: Host, *, pr=None, issue=None):
         if isinstance(row, dict):
             discovery_rows.append(row)
     matches = []
-    for marker_path in root.glob(f"*/{disk_guard.PRESERVED_REPAIR}"):
+    for marker_path in legacy_preserved_markers(host):
         try:
             marker = json.loads(marker_path.read_text())
             if not isinstance(marker, dict):
@@ -7947,10 +7968,13 @@ def end_abandoned_attempt(host: Host, opened: dict, error: BaseException) -> dic
     """
     if not opened:
         return None
+    canceled = isinstance(error, RunStopped)
     try:
         return execution_attempt.finish(
-            host.state / "runs" / "execution-attempts.jsonl", opened["ident"], opened["fence"], "failed_unknown",
-            {"failureClass": "harness_crash", "failureFingerprint": execution_attempt.digest([type(error).__name__]),
+            host.state / "runs" / "execution-attempts.jsonl", opened["ident"], opened["fence"],
+            "canceled" if canceled else "failed_unknown",
+            {"failureClass": "repair_canceled" if canceled else "harness_crash",
+             "failureFingerprint": execution_attempt.digest([type(error).__name__]),
              "evidenceDigest": execution_attempt.digest(f"{type(error).__name__}:{error}"[:300]),
              "costs": {}, "dependencies": []}, coordination=opened["coordination"])
     except Exception:
@@ -8089,6 +8113,7 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
     if preserved:
         worktree, prior = preserved
         receipt.update(worktree=str(worktree), resumedFrom=prior["runId"])
+    execution_failed = False
     with open(runs / f"{run_id}.log", "w") as log:
         try:
             unreadable = [0]  # consecutive unavailable reads while the agent runs
@@ -8258,11 +8283,13 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
         except RecoveryHandoff as error:
             receipt.update(verdict="recovery-handoff", reasons=[str(error)], recovery=error.evidence)
         except subprocess.TimeoutExpired:
+            execution_failed = True
             receipt.update(verdict="failed", reasons=["timeout"])
         except WorktreeUnavailable as error:
             # Usually the PR merged or closed between listing and this run: nothing to fix.
             receipt.update(verdict="skipped", reasons=[f"worktree-unavailable:{error}"[:300]])
         except Exception as error:
+            execution_failed = True
             receipt.update(verdict="failed", reasons=[f"harness-error:{type(error).__name__}:{error}"[:300]])
         finally:
             if checkout_capacity.enabled():
@@ -8290,13 +8317,38 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
     # Preserve the existing bounded recovery envelope and repeated-failure fingerprint.
     target_unavailable = (receipt.get("verdict") == "reconcile-unavailable"
                           and receipt.get("cancellation", {}).get("reason") == "target-state-unavailable")
+    preserved_queue_pause = False
+    cancellation = receipt.get("cancellation", {})
+    if (receipt.get("verdict") == "cancelled" and cancellation.get("reason") == "target-pr-queued"
+            and cancellation.get("observedState") == "OPEN" and cancellation.get("observedHead") == pr["headRefOid"]):
+        try:
+            marker = maintenance_json(worktree / disk_guard.PRESERVED_REPAIR, limit=16384)
+            preserved_queue_pause = (
+                isinstance(marker, dict)
+                and marker.get("schema") == "jovie-preserved-repair/v1"
+                and marker.get("runId") == run_id
+                and marker.get("pr") == pr["number"]
+                and marker.get("headBefore") == pr["headRefOid"]
+            )
+        except (OSError, ValueError, TypeError):
+            preserved_queue_pause = False
+    if pushed:
+        result, failure_class = "succeeded", None
+    elif preserved_queue_pause:
+        result, failure_class = "failed_known", "repair_queue_paused"
+    elif receipt.get("verdict") in ("cancelled", "revoked"):
+        result, failure_class = "canceled", "repair_canceled"
+    elif execution_failed:
+        result, failure_class = "failed_known", "repair_execution_failed"
+    else:
+        result, failure_class = "failed_known", "target_state_unavailable" if target_unavailable else "repair_incomplete"
     evidence = {"before": pr["headRefOid"], "after": receipt.get("headAfter")}
     if target_unavailable:
         evidence["targetObservation"] = {key: receipt["cancellation"].get(key)
                                        for key in ("reason", "stage", "observedState")}
     receipt["execution"] = execution_attempt.finish(
-        runs / "execution-attempts.jsonl", ident, claimed["fencingToken"], "succeeded" if pushed else "failed_known",
-        {"failureClass": None if pushed else "target_state_unavailable" if target_unavailable else "repair_incomplete",
+        runs / "execution-attempts.jsonl", ident, claimed["fencingToken"], result,
+        {"failureClass": failure_class,
          "failureFingerprint": None if pushed else execution_attempt.digest(receipt.get("reasons", ["no-head-change"])),
          "evidenceDigest": execution_attempt.digest(evidence),
          "costs": {"apiCalls": 1}, "mutationsPerformed": ["source_push"] if pushed else [],
@@ -9114,7 +9166,8 @@ def claim_red_pr(host: Host, name: str, prs: list[dict] | None = None) -> dict |
             return None
         if pr_events.PREFIX + pr_events.EXHAUSTED in {label.lower() for label in pr_events.label_names(pr)}:
             pr_events.consume(THIS, pr, [pr_events.EXHAUSTED])
-        post_claim(pr["number"], pr["headRefOid"], "fix")
+        if post_claim(pr["number"], pr["headRefOid"], "fix") is False:
+            return None
     return pr
 
 
@@ -9712,10 +9765,6 @@ def worker_with_slot(host: Host, name: str, spec: dict, slot: Locked, *, mainten
             linear_optional(sweep_lane_prs, host, name, linear)
         if local and not (red or adopt or labeled):
             publish_exhausted_repairs(host, name, candidates)
-            try:
-                sweep_execution_statuses(host)
-            except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
-                pass  # Retried on the next idle pass; it never blocks new work.
         budget = None if red or adopt or labeled or maintenance_only else read_new_issue_budget(name, host.base_slots(name, spec.get("slots", 1)))
         blocked = budget is not None and not budget["allowed"]
         in_flight = None if red or adopt or blocked or labeled or maintenance_only else in_flight_issues()
@@ -10059,7 +10108,13 @@ def run_doctor(host: Host) -> int:
     try:
         if not lock.held:
             return 0
-        doctor.run(host, sys.modules[__name__], codex_lane_module())
+        try:
+            doctor.run(host, sys.modules[__name__], codex_lane_module())
+        finally:
+            try:
+                sweep_execution_statuses(host)
+            except Exception as error:
+                print(f"execution status sweep failed: {type(error).__name__}", file=sys.stderr)
         return 0
     finally:
         lock.release()

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The tab set cannot be empty: const visibleTabs = getPermittedPublicProfileNavigation(); returns the fixed public profile destinations."
+  }
+}

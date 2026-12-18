@@ -43,7 +43,6 @@ export const STATIC_TOP_LEVEL_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'content-preview',
   'deep-link-demo.html',
   'demo',
-  'demovideo',
   'desktop-auth',
   'dev',
   'developers',

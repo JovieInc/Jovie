@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "It draws one provider's icon and owns no collection that could be empty. The detector matched the items-center class.",
+    "partial": "Its one required provider is its only data and every DSP_PROVIDER_IDS entry has a registry name and colour (DspProviderIcon.test.tsx checks this); a provider without a dedicated logo falls back to SocialIcon, the NonStreamingProvider story.",
+    "long-content": "Its only text is the provider's fixed registry name, never caller text; AllProviders shows every name, the longest included."
+  }
+}

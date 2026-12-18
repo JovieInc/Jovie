@@ -6,6 +6,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { shipIntent } from './lib/auto-ready-provenance.mjs';
+import { parsePrOpenArgv as parse } from './lib/pr-open-parse.mjs';
+import {
+  confirmStackParent,
+  guardOpenPublication,
+  maybeFinalizeStackChild,
+  stackPublicationBody,
+} from './lib/pr-open-stack.mjs';
 import { scrubPrText } from './lib/pr-prose.mjs';
 import {
   armShipping,
@@ -16,13 +23,11 @@ import {
   recordPublication,
 } from './lib/pr-publication.mjs';
 import { wipGateWithClaim, withSessionMarker } from './lib/pr-wip-gate.mjs';
-import { isRepairPr } from './lib/preflight-changed.mjs';
+import { CUSTOMER_MARKER, isRepairPr } from './lib/preflight-changed.mjs';
 import { requiresWin, winEvidenceLines } from './lib/wins-ledger.mjs';
 import { gate, PR_URL_PLACEHOLDER } from './pr-body-lint.mjs';
 import { isLockedArea, section } from './pr-fleet-rules.mjs';
 
-export const CUSTOMER_MARKER =
-  '<!-- customer-changelog/v1 {"releaseWorthy":false} -->';
 const REPOSITORY = 'JovieInc/Jovie';
 
 export function commonDirectories(paths) {
@@ -257,8 +262,8 @@ export function missingEvidence(input) {
   return needs;
 }
 
-/** The PR body gate lives in scripts/pr-body-lint.mjs (also `pnpm pr:body-lint`), so the local command and pr-open can never disagree. Re-exported for existing importers/tests. */
-export { gate };
+/** Re-exported body gate + changelog marker for existing importers/tests. */
+export { CUSTOMER_MARKER, gate };
 
 /** @typedef {{status: number | null, stdout: string, stderr: string, error?: Error}} CommandResult */
 /** @typedef {(command: string, args: string[], options?: object) => CommandResult} Command */
@@ -345,46 +350,6 @@ export function diffGates(
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-}
-
-function parse(argv) {
-  const a = { cmd: argv[0], labels: [], base: 'main', repo: process.cwd() };
-  for (let i = 1; i < argv.length; i += 1) {
-    const f = argv[i];
-    const v = () => argv[++i];
-    if (f === '--title') a.title = v();
-    else if (f === '--base') a.base = v();
-    else if (f === '--repo') a.repo = path.resolve(v());
-    else if (f === '--summary') a.summary = v();
-    else if (f === '--blast-radius-proof') a.blastRadiusProof = v();
-    else if (f === '--label') a.labels.push(v());
-    else if (f === '--metric') a.metric = v();
-    else if (f === '--metric-after') a.metricAfter = v();
-    else if (f === '--verify-link') a.verifyLink = v();
-    else if (f === '--claim') a.claim = v();
-    else if (f === '--area') a.area = v();
-    else if (f === '--theme') a.theme = v();
-    else if (f === '--per-merge') a.perMerge = true;
-    else if (f === '--failing-command') a.failingCommand = v();
-    else if (f === '--failing-run') a.failingRun = v();
-    else if (f === '--failing-log') a.failingLogPath = v();
-    else if (f === '--customer-visible') a.customerVisible = v();
-    else if (f === '--body-file') a.bodyFile = v();
-    else if (f === '--ready') a.ready = true;
-    else if (f === '--auto-merge') a.autoMerge = true;
-    else if (f === '--draft') a.draft = true;
-    else if (f === '--park') a.park = true;
-    else if (f === '--on-green') a.onGreen = true;
-    else if (f === '--wip-override') a.wipOverride = v();
-    else if (f === '--dry-run') a.dryRun = true;
-    else if (f === '--no-push') a.noPush = true;
-    else if (f === '--expected-head') a.expectedHead = v() ?? '';
-    else if (f === '--no-repair-reserve') a.noRepairReserve = true;
-    else if (f.startsWith('--no-repair-reserve='))
-      a.priorityError = '--no-repair-reserve takes no value';
-    else if (!f.startsWith('--')) a.number = f;
-  }
-  return a;
 }
 
 const PR_FIELDS =
@@ -598,7 +563,7 @@ export async function main(
   };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
-      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --failing-log PATH reads Vitest red evidence'
+      'usage: pr-open <draft|check|open|update N> [flags] (open arms squash auto-merge unless --park); --stack-on N for draft child stacks; --linear-key JOV-N names the claimed issue when the branch and title do not; --failing-log PATH reads Vitest red evidence'
     );
     return 2;
   }
@@ -616,13 +581,12 @@ export async function main(
     return 2;
   }
   try {
-    if (
-      a.expectedHead &&
-      git(['rev-parse', 'HEAD']).stdout.trim() !== a.expectedHead
-    )
-      throw new Error(
-        'publication-head: checkout does not match --expected-head'
-      );
+    guardOpenPublication(
+      github,
+      a.repo,
+      a,
+      a.expectedHead && git(['rev-parse', 'HEAD']).stdout.trim()
+    );
     let pr;
     if (a.number || (!a.bodyFile && a.cmd !== 'open')) {
       const target =
@@ -746,7 +710,9 @@ export async function main(
     const raw = a.bodyFile
       ? readFileSync(a.bodyFile, 'utf8')
       : draftBody(input);
-    const body = scrubPrText(shipIntent(raw, a, pr?.body));
+    const body = scrubPrText(
+      shipIntent(stackPublicationBody(raw, a, pr), a, pr?.body)
+    );
     const identity = a.number ? targetErrors(body, a.number, true) : [];
     const needs = a.bodyFile ? [] : missingEvidence(input);
     if (needs.length)
@@ -798,7 +764,9 @@ export async function main(
           'target: PR changed during preparation; run update again'
         );
       await refreshBodyChecks(a.repo, pr, body, title, { github, pause, log });
-      return armShipping(github, a, String(a.number), log);
+      return pr.baseRefName && pr.baseRefName !== 'main'
+        ? 0
+        : armShipping(github, a, String(a.number), log);
     }
     const { automaticPriority, priority: capacityPriority } =
       publicationPriority({
@@ -816,7 +784,7 @@ export async function main(
       noRepairReserve: a.noRepairReserve === true,
     });
     const wip = wipGateWithClaim(
-      { ...a, capacityPriority },
+      { ...a, capacityPriority, prTitle: title },
       git(['branch', '--show-current']).stdout.trim(),
       files.map(f => f.filename),
       body,
@@ -830,8 +798,11 @@ export async function main(
       writeFileSync(bodyFile, withSessionMarker(wip.publishBody));
       const published = publishHead(git, a);
       if ('status' in published) return published.status;
+      confirmStackParent(github, a.repo, a);
       const { branch } = published;
-      const keepDraft = keepPublicationDraft({ body, branch, title, labels });
+      const keepDraft =
+        a.base !== 'main' ||
+        keepPublicationDraft({ body, branch, title, labels });
       const made = github(
         a.repo,
         [
@@ -854,8 +825,24 @@ export async function main(
       );
       log((made.stdout || made.stderr).trim());
       const url = made.stdout.trim().split('\n').pop();
-      if (made.status === 0 && body.includes(PR_URL_PLACEHOLDER)) {
-        writeFileSync(bodyFile, body.replaceAll(PR_URL_PLACEHOLDER, url));
+      const stackStatus = maybeFinalizeStackChild(
+        github,
+        a.repo,
+        a,
+        made,
+        wip.publishBody,
+        bodyFile
+      );
+      if (stackStatus) return stackStatus;
+      if (
+        made.status === 0 &&
+        !a.stackOn &&
+        body.includes(PR_URL_PLACEHOLDER)
+      ) {
+        writeFileSync(
+          bodyFile,
+          withSessionMarker(wip.publishBody).replaceAll(PR_URL_PLACEHOLDER, url)
+        );
         const edited = github(a.repo, [
           'pr',
           'edit',

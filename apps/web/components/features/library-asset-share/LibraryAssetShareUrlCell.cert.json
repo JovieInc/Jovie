@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "A failed clipboard write shows no error UI: `} catch {\\n        setCopied(false);` leaves the idle copy button, which LibraryAssetShareUrlCell.test.tsx covers."
+  }
+}

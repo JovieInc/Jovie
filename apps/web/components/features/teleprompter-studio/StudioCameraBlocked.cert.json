@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Renders one fixed message for one camera error and no collection; the detector matched the items-start layout class.",
+    "long-content": "Title and body come only from cameraErrorCopy for the error code, never from caller text, so no copy can grow past what the PermissionDenied, ErrorNoCamera, ErrorInUse, ErrorUnsupported and ErrorUnknown stories show."
+  }
+}

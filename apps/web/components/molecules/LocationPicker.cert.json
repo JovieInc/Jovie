@@ -1,0 +1,18 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The picker never fetches; POPULAR_CITIES is a static constant and open only filters it. There is no loading chrome.",
+    "error": "City search is a local string filter over a fixed list; there is no network or parse failure face.",
+    "partial": "A selected city is a complete string (catalog or free-text). There is no half-loaded data face.",
+    "offline": "No fetch or mutation; opening the list works offline. The detector matched Search/filter UI only.",
+    "permission-denied": "A public city picker with no gated action or permission input; the detector matched role/button options."
+  }
+}

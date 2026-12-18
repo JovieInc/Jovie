@@ -32,6 +32,7 @@ import {
 import {
   getReleaseEmailAccess,
   paidFanSendGate,
+  planIncludesReleaseEmails,
   RELEASE_EMAIL_CAP_REACHED,
   RELEASE_EMAIL_UPGRADE_REASON,
   releaseEmailSendOutcome,
@@ -177,6 +178,13 @@ describe('release email access', () => {
         monthlyCap: 5_000,
       });
     }
+  });
+
+  it('includes release emails for legacy founding and growth subscribers (JOV-17481)', () => {
+    expect(planIncludesReleaseEmails('founding')).toBe(true);
+    expect(planIncludesReleaseEmails('growth')).toBe(true);
+    expect(planIncludesReleaseEmails('free')).toBe(false);
+    expect(planIncludesReleaseEmails('trial')).toBe(false);
   });
 
   it('keeps the trial on its lifetime allowance', () => {

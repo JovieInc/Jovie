@@ -52,8 +52,7 @@ import {
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 import {
   assertSourceGenerationPreserve,
-  isSourceGenerationFallbackStep,
-  normalizeSourceGenerationFallback,
+  normalizeSourceGenerationStep,
   PRESERVE_SOURCE_GENERATION,
   RESTORE_SOURCE_GENERATION,
 } from './source-validation-source-generation.test-support.mjs';
@@ -62,6 +61,8 @@ import {
   isPlaywrightWarmMovedToContracts,
   normalizeDiskReadStep,
   normalizeReuseStep,
+  normalizeWebPartition,
+  withVitestBudget,
 } from './source-validation-unit-step-normalize.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
@@ -135,20 +136,6 @@ function normalizeUnit4x4ReuseGate(step, opts = {}) {
   }
   return step;
 }
-/** @param {Step} step */
-function normalizeWebPartition(step) {
-  if (![UNIT_WEB, UNIT_FLAKY_UPLOAD, UNIT_QUARANTINE].includes(step.name))
-    return step;
-  const ifExpr = String(step.if ?? '').replace(WEB_RUNNER_GATE, '');
-  if (step.name !== UNIT_WEB) return { ...step, if: ifExpr };
-  const env = { ...step.env };
-  delete env.UNIT_RUNNER;
-  const run = String(step.run).replace(
-    '--shard="${UNIT_RUNNER%/*}/3"',
-    '--shard=${{ matrix.shard }}'
-  );
-  return { ...step, if: ifExpr, env, run };
-}
 
 /** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
 function normalizeUnitJob(job, opts = {}) {
@@ -171,10 +158,7 @@ function normalizeUnitJob(job, opts = {}) {
         if (next.name === SETUP_NODE || next.name === SETUP_PLAYWRIGHT) {
           return normalizeSetupNodeStep(next, opts);
         }
-        if (isSourceGenerationFallbackStep(next.name)) {
-          return normalizeSourceGenerationFallback(next);
-        }
-        return next;
+        return normalizeSourceGenerationStep(next);
       }),
   };
 }
@@ -281,7 +265,9 @@ export function assertOriginalJobsRetained(current, baseline) {
           })
         : normalizeSourceJob(actual, { requireCi28: true });
     const right =
-      id === 'unit' ? normalizeUnitJob(job) : normalizeSourceJob(job);
+      id === 'unit'
+        ? normalizeUnitJob(withVitestBudget(job))
+        : normalizeSourceJob(job);
     assert.deepEqual(strip(left), strip(right), id);
     for (const name of owned) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
@@ -360,8 +346,11 @@ export function assertOriginalJobsRetained(current, baseline) {
         continue;
       }
       assert.deepEqual(
-        added.map(normalizeWebPartition),
-        kept.map(normalizeFirstAttemptEventBase).map(normalizeWebPartition),
+        added.map(normalizeSourceGenerationStep).map(normalizeWebPartition),
+        kept
+          .map(normalizeFirstAttemptEventBase)
+          .map(normalizeSourceGenerationStep)
+          .map(normalizeWebPartition),
         `${id}: ${name}`
       );
     }

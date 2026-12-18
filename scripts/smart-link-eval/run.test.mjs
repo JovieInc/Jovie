@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { needsRebuild } from './build-corpus.mjs';
 import { buildContractResponses, idFromUrl } from './contract.mjs';
 import { minimizeResponse, providerForHost, replayKey } from './replay.mjs';
 import { ENGINE_SOURCES } from './run.mjs';
@@ -27,10 +28,11 @@ const corpus = JSON.parse(
 );
 
 describe('corpus', () => {
-  it('holds 100 cases, 20 per input provider, five deliberate negatives', () => {
-    assert.equal(corpus.cases.length, 100);
+  it('accounts for 100 recalled cases, 20 per input provider, five deliberate negatives', () => {
+    const excluded = corpus.excluded ?? [];
+    assert.equal(corpus.cases.length + excluded.length, 100);
     const buckets = {};
-    for (const testCase of corpus.cases) {
+    for (const testCase of [...corpus.cases, ...excluded]) {
       buckets[testCase.bucket] = (buckets[testCase.bucket] ?? 0) + 1;
     }
     assert.deepEqual(buckets, {
@@ -40,6 +42,9 @@ describe('corpus', () => {
       tidal: 20,
       deezer: 20,
     });
+    for (const entry of excluded) {
+      assert.ok(entry.reason, `${entry.id} names why it is not scored`);
+    }
     assert.deepEqual(
       corpus.cases
         .filter(testCase => testCase.negative)
@@ -53,10 +58,15 @@ describe('corpus', () => {
         'removed_track',
       ]
     );
-    const isrcInputs = corpus.cases.filter(
-      testCase => !testCase.input.startsWith('https:')
-    );
-    assert.ok(isrcInputs.length >= 18 && isrcInputs.length <= 22);
+    // Enough real cases to tune on and to hold out a hidden fifth.
+    assert.ok(corpus.cases.length >= 60, `${corpus.cases.length} cases`);
+  });
+
+  it('scores only real catalog records, never placeholders', () => {
+    for (const testCase of corpus.cases) {
+      if (testCase.negative) continue;
+      assert.equal(needsRebuild(testCase), false, testCase.id);
+    }
   });
 
   it('names a source for every expectation', () => {
@@ -233,6 +243,6 @@ describe('offline run', () => {
     assert.equal(child.status, 0, `${child.stdout}\n${child.stderr}`);
     const result = JSON.parse(child.stdout.trim().split('\n').at(-1));
     assert.deepEqual(result.regressions, []);
-    assert.equal(result.metrics.cases, 100);
+    assert.equal(result.metrics.cases, corpus.cases.length);
   });
 });

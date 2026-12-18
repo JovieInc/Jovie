@@ -17,6 +17,10 @@ import { routeChatAudioUpload } from '@/lib/chat/route-audio-upload';
 import { chatToolSchema } from '@/lib/chat/strict-schema';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
 
 export const runtime = 'nodejs';
 
@@ -31,6 +35,8 @@ const chatAudioSchema = chatToolSchema({
 export async function POST(request: NextRequest) {
   const { userId: clerkUserId, error } = await requireAuth();
   if (error) return error;
+  const limited = await limitUserOr429(userUploadsLimiter, clerkUserId);
+  if (limited) return limited;
 
   try {
     const parsed = chatAudioSchema.safeParse(await request.json());

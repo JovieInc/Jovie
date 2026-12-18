@@ -135,10 +135,6 @@ export const CRON_KEEP_REASONS = Object.freeze({
     'external: third-party profile pages change with no event Jovie can subscribe to',
   '.github/workflows/remediation-sweep.yml':
     'external and calendar: domain expiry (RDAP), Vercel production ERROR, and age deadlines on drafts and holds',
-  '.github/workflows/runner-health-monitor.yml':
-    'external: offline self-hosted runners emit no event; hosted observer of the heartbeat',
-  '.github/workflows/runner-heartbeat.yml':
-    'external: an offline self-hosted runner emits no event; the queued heartbeat is the only liveness signal',
   '.github/workflows/security.yml':
     'external: dependency and SAST advisories publish on their own clock (JOV-7565); pushes already scan new code',
   '.github/workflows/sentry-autofix-recurrence.yml':
@@ -215,12 +211,16 @@ function stripYamlComments(source) {
     .join('\n');
 }
 
+// A sparse-checkout list names files a job may read, not scripts it runs.
+const SPARSE_LIST_RE =
+  /^( *)sparse-checkout: *(?:\|.*\n(?:\1 +\S.*\n|[ \t]*\n)*|\S.*$)/gm;
+
 /**
  * @param {string} [source]
  * @param {(path: string) => string | null} [readScript]
  */
 export function admissionSignals(source = '', readScript = () => null) {
-  const text = stripYamlComments(source);
+  const text = stripYamlComments(source).replace(SPARSE_LIST_RE, '');
   const texts = [text];
   for (const match of text.matchAll(LOCAL_SCRIPT_RE)) {
     if (MEASUREMENT_INTAKE.has(match[1])) continue;

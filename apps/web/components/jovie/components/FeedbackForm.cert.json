@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The pending state exists only between Submit and the server response, driven by the mutation, and cannot be held on screen by a story.",
+    "offline": "The form never fetches on render; an offline submit fails into the same error message shown by ErrorSubmitFails."
+  }
+}

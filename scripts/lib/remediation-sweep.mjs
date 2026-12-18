@@ -515,6 +515,7 @@ export function readVercelReadonlyToken(env = process.env) {
  * @param {boolean} [options.vercelTokenPresent]
  * @param {(args: any) => Promise<any>} [options.upsert]
  * @param {string} [options.apiKey]
+ * @param {(ms: number) => Promise<void>} [options.sleep]
  */
 export async function runRemediationSweep({
   mode = 'all',
@@ -533,6 +534,7 @@ export async function runRemediationSweep({
   vercelTokenPresent = false,
   upsert,
   apiKey,
+  sleep,
 }) {
   if (!MODES.has(mode))
     throw new Error(`unknown remediation sweep mode: ${mode}`);
@@ -616,7 +618,16 @@ export async function runRemediationSweep({
     }
   }
   await collect('proof', loadProof, 'Proof-stat loop');
-  const issues = await fileRemediationPlans(plans, { dryRun, upsert, apiKey });
+  const { filed: issues, pending } = await fileRemediationPlans(plans, {
+    dryRun,
+    upsert,
+    apiKey,
+    ...(sleep ? { sleep } : {}),
+  });
+  for (const item of pending)
+    warnings.push(
+      `Linear filing pending for ${item.fingerprint} after ${item.attempts} attempts (${item.reason}); the next run retries`
+    );
   let botFindings;
   if (includesMode(mode, 'bot-findings')) {
     const recovered = await collectFindingRecovery(recoverFindings);
@@ -629,6 +640,7 @@ export async function runRemediationSweep({
     dryRun,
     warnings,
     issues,
+    pending,
     ...(botFindings ? { botFindings } : {}),
   };
 }
