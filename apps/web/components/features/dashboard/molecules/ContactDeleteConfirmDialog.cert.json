@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "Anyone who can open the contacts editor can delete a contact; the dialog gates nothing. The detector matched the contact's role field, which only names the contact in the description."
+  }
+}

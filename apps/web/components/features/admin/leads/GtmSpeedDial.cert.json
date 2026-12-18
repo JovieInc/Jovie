@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The dial maps the fixed SPEED_OPTIONS constant (SPEED_OPTIONS.map(speed => ...)), which is never empty; it owns no data collection."
+  }
+}

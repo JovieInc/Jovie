@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The gallery receives an already-resolved list and has no loading branch. The detector matched loading=lazy on the thumbnail img.",
+    "offline": "The gallery makes no request; images are plain links to already-resolved URLs. The detector matched the loading=lazy attribute."
+  }
+}

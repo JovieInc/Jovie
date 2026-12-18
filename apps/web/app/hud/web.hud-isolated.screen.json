@@ -1,0 +1,7 @@
+{
+  "id": "web.hud-isolated",
+  "platform": "web",
+  "owner": "ovie-ops-isolated",
+  "sources": ["apps/web/app/hud/page.tsx", "apps/web/app/hud/layout.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

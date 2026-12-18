@@ -788,7 +788,7 @@ class RelayTest(unittest.TestCase):
         required = [{"__typename": "CheckRun", "name": name, "conclusion": "SUCCESS",
                      "completedAt": "2033-05-18T03:00:00Z"}
                     for name in ("PR Ready", "Migration Guard", "Fork PR Gate", "PR Size Guard",
-                                 "Company guards")]
+                                 "check-vercel-function-size", "Company guards")]
 
         def graphql_route(args):
             query = args[args.index("-f") + 1] if "-f" in args else ""

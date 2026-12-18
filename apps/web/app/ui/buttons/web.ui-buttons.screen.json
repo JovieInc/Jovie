@@ -1,0 +1,7 @@
+{
+  "id": "web.ui-buttons",
+  "platform": "web",
+  "owner": "design-system-buttons",
+  "sources": ["apps/web/app/ui/buttons/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}
