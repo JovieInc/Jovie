@@ -21,6 +21,29 @@ const sql = 'SELECT count(*) AS total_count FROM sample';
 const sample = { captain: 'links', sql, row: { total_count: 2 } };
 const timestamp = '2026-12-17T00:00:00.000Z';
 
+// @queue-drift-baseline {"baseline":"docs/metrics/captain-baselines-latest.json","semantic":"combine-safe"}
+test('the published snapshot matches the last ledger entry regardless of count changes', () => {
+  const metrics = join(import.meta.dirname, '../../docs/metrics');
+  const latest = JSON.parse(
+    readFileSync(join(metrics, 'captain-baselines-latest.json'), 'utf8')
+  );
+  const ledger = readFileSync(
+    join(metrics, 'captain-baselines-ledger.ndjson'),
+    'utf8'
+  );
+  assert.deepEqual(latest, JSON.parse(ledger.trimEnd().split('\n').at(-1)));
+  const { timestamp: recorded, ...values } = latest;
+  assert.equal(new Date(recorded).toISOString(), recorded);
+  assert.ok(Object.keys(values).length);
+  for (const [key, value] of Object.entries(values)) {
+    assert.match(
+      key,
+      /^(links|profiles|library|presence)\.[a-z][a-z0-9_]{0,47}$/
+    );
+    assert.ok(value === null || Number.isFinite(value));
+  }
+});
+
 test('only the timestamp and namespaced numeric aggregates survive', () => {
   assert.deepEqual(
     snapshot(
