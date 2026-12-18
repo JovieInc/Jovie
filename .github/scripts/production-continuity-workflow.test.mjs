@@ -150,6 +150,38 @@ it('loads the real remediation entrypoint with the selected repository runtime',
   assert.equal(child.stdout.trim(), 'success');
 });
 
+it('accepts production deployment and page events without checking out deployment code', () => {
+  const { on, jobs, concurrency } = load(workflow);
+  assert.ok('deployment_status' in on);
+  assert.deepEqual(on.repository_dispatch.types, [
+    'clock_production_continuity',
+    'production_liveness_page',
+  ]);
+  const { environment } = JSON.parse(
+    readFileSync(
+      new URL('../production-environment-secrets.json', import.meta.url),
+      'utf8'
+    )
+  );
+  assert.ok(
+    jobs['prod-pause'].if.includes(`deployment.environment == '${environment}'`)
+  );
+  assert.ok(
+    concurrency.group.includes(`deployment.environment != '${environment}'`)
+  );
+  for (const id of [
+    'observe',
+    'founder-alert',
+    'agent-ingress',
+    'remediation',
+  ]) {
+    const checkout = jobs[id].steps.find(step =>
+      step.uses?.startsWith('actions/checkout@')
+    );
+    assert.equal(checkout.with.ref, 'main');
+  }
+});
+
 it('keeps the external guard bounded, ordered, deduplicated, and credential-free', () => {
   for (const required of [
     /cron: '\*\/5 \* \* \* \*'/,

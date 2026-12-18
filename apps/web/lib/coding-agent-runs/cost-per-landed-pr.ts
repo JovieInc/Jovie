@@ -1,9 +1,23 @@
 /**
- * Jev query surface (JOV-6508): cost-per-landed-PR per agent per model.
+ * Jev query surface (JOV-6508, JOV-8705, JOV-16952).
  *
- * Denominator and numerator are landed rows with a non-null actual cost.
- * Estimated or unknown costs are not treated as zero.
+ * `summarizeActualLandedCost` / `costPerLandedPr` remain the narrow landed-only
+ * SQL view for backward compatibility. Canonical all-in cost per verified
+ * outcome (execution + retries + failures + review + compute) lives in
+ * `cost-receipts.ts` via `summarizeCostPerVerifiedOutcome`.
  */
+import type { CostReceiptEntry } from './cost-receipts';
+
+export type {
+  CostPerVerifiedOutcomeSummary,
+  CostReceiptEntry,
+} from './cost-receipts';
+export {
+  COST_RECEIPTS_SCHEMA,
+  classifySpendAmount,
+  summarizeCostPerVerifiedOutcome,
+} from './cost-receipts';
+
 export const ACTUAL_LANDED_COST_FILTER =
   "outcome_label = 'landed' AND cost_source = 'actual' AND cost_usd IS NOT NULL";
 
@@ -11,6 +25,29 @@ export interface ActualLandedCostInput {
   readonly outcomeLabel: string;
   readonly costSource: string;
   readonly costUsd: number | null;
+}
+
+/** Map a `coding_agent_runs` row shape into the shared cost receipt contract. */
+export function codingAgentRunToReceiptEntry(row: {
+  readonly id?: string | null;
+  readonly outcomeLabel: string;
+  readonly costSource: string;
+  readonly costUsd: number | null;
+  readonly prUrl?: string | null;
+  readonly prNumber?: number | null;
+  readonly usageObserved?: boolean;
+}): CostReceiptEntry {
+  return {
+    id: row.id ?? null,
+    outcomeLabel: row.outcomeLabel,
+    costSource: row.costSource,
+    costUsd: row.costUsd,
+    usageObserved: row.usageObserved,
+    prUrl: row.prUrl ?? null,
+    prNumber: row.prNumber ?? null,
+    verifiedOutcomeId:
+      row.prUrl ?? (row.prNumber != null ? `pr#${row.prNumber}` : null),
+  };
 }
 
 export function summarizeActualLandedCost(

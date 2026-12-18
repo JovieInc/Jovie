@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The stat and its skeleton are presentational: the parent fetches the value, so neither requests anything and connectivity cannot reach them. The detector matched the skeleton export."
+  }
+}

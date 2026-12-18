@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The only text is formatLongDate(lastSeenAt), which is formatShortDate (\"Dec 29, 2024\") or '—'; the menu trigger is icon-only, so no input can produce long text."
+  }
+}

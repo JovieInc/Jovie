@@ -3,6 +3,8 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
+import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient } from '@/tests/utils/test-utils';
 import { mockTextareaMirrorLines } from '@/tests/utils/textarea-mirror-lines';
@@ -47,6 +49,22 @@ function ControlledComposer({
 }
 
 describe('ChatInput', () => {
+  it('keeps the hosted mark in the toolbar even without attachments', () => {
+    const view = renderWithQueryClient(
+      <OPresenceProvider>
+        <PageComposerHost>
+          <ControlledComposer />
+        </PageComposerHost>
+      </OPresenceProvider>
+    );
+    const field = screen.getByTestId('chat-input-inline-field');
+    const anchor = view.container.querySelector<HTMLSpanElement>(
+      '[data-o-anchor="composer"]'
+    );
+    expect(anchor).not.toBeNull();
+    expect(field.nextElementSibling).toContainElement(anchor);
+  });
+
   it('submits the draft on Enter and keeps the composer focused', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

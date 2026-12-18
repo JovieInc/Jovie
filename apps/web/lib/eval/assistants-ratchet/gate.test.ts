@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/lib/eval/assistants-ratchet/baseline-medians.json","semantic":"combine-safe"}
 /** Assistants CI ratchet — hermetic baselines. */
 import { describe, expect, it } from 'vitest';
 import {

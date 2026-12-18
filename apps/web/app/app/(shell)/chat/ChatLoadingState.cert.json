@@ -1,0 +1,7 @@
+{
+  "waivers": {
+    "empty": "The skeleton draws one greeting bar and two composer stubs; it holds no data that could be empty. The detector matched the items-start and items-center layout classes. An empty conversation is JovieChat's own state.",
+    "long-content": "It renders no visible text: the greeting is a LoadingSkeleton bar and the composer stubs carry their labels only as data-label attributes, which the detector matched. Message and title length belong to JovieChat.",
+    "offline": "The skeleton paints as the chat route's loading fallback before any request runs and never fetches or submits, so connectivity cannot reach it."
+  }
+}

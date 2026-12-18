@@ -20,6 +20,7 @@ gh api repos/JovieInc/Jovie/rulesets/10512119 \
 2. **Migration Guard** - Database migration validation (path-gated to DB/schema changes)
 3. **Fork PR Gate** - Blocks unreviewed external fork PRs; auto-passes for agents + team
 4. **PR Size Guard** - Caps PR size (800 lines / 40 files) to force small, reviewable PRs; `big-pr` remains mechanical-only. A labeled `integration-train` with a machine-readable body block linking at least two component PRs has a fail-closed 2500-line / 60-file cap.
+5. **check-vercel-function-size** - Measures the prebuilt Vercel output so no serverless function reaches the 250 MB limit before merge (JOV-7973). **CI admission change** — requires review from a human CI owner (not Grok-only).
 5. **Company Guards** - Shared company guard suite (size baselines and canon guards from `JovieInc/ci`); runs on `pull_request`, `merge_group` and `push`.
 
 ### Configuration Details

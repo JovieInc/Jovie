@@ -37,7 +37,7 @@ Ovie UI PRs cannot be marked complete without visible proof:
 
 ## Ovie-Specific Taste Rules
 
-- Prefer native macOS affordances: menu bar expectations, compact controls, clear keyboard paths, stable panels, and familiar status language.
+- Use the one shared web shell (`canon/PRODUCT.md`, `docs/design-system/shell-ia.md`): compact controls, clear keyboard paths, stable panels, and familiar status language.
 - Preserve the ops-cockpit purpose. The interface should make queue state, agent health, blocked work, and next actions easier to scan.
 - Avoid random web patterns: oversized heroes, decorative gradients, promotional sections, feature cards, and landing-page explanation stacks.
 - Avoid generic AI-admin styling: too many rounded bordered panels, icon-on-color squares, all-caps labels, excessive badges, and helper text that repeats visible state.

@@ -35,3 +35,8 @@ jobs:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           MODE: ${{ inputs.mode }}
         run: node scripts/ovie-factory/dispatch.mts "$MODE"
+      - if: failure()
+        env:
+          FAILED_RUN: ${{ github.run_id }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: node scripts/ovie-factory/watch.mts

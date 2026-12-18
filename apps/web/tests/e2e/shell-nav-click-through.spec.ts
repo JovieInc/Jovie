@@ -13,6 +13,9 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { setTestAuthBypassSession } from '../helpers/auth';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ storageState: { cookies: [], origins: [] } });
 

@@ -280,13 +280,23 @@ const nextConfig = {
       { key: 'Expires', value: '0' },
     ];
 
+    // Desktop reads the deployed commit off responses it already makes, not a
+    // build-info poll (JOV-17313). Same order as resolveCommitSha.
+    const { NEXT_PUBLIC_BUILD_SHA: b, VERCEL_GIT_COMMIT_SHA: v } = process.env;
+    const buildSha = [b, v, process.env.GITHUB_SHA]
+      .map(sha => sha?.trim())
+      .find(sha => /^[0-9a-f]{40}$/.test(sha ?? ''));
+    const buildHeaders = buildSha
+      ? [{ key: 'X-Jovie-Build', value: buildSha }]
+      : [];
+
     return [
       // Order matters: for one path and one header key the LAST matching rule
       // wins. The public catch-all goes first so every private rule below
       // overrides it; never add a rule above it expecting it to stick.
       {
         source: '/(.*)',
-        headers: [...securityHeaders, cacheHeaders.revalidate],
+        headers: [...securityHeaders, ...buildHeaders, cacheHeaders.revalidate],
       },
       // API default is fail-closed. A handler that is public and cacheable on
       // purpose sets its own Cache-Control, which wins over this default; one
@@ -563,17 +573,11 @@ const nextConfig = {
       // before the Node proxy. The catch-all resolver remains for collisions
       // via `?alias-content=1` or the `jovie_alias_content` hold cookie.
       ...legacyProfileAliasRedirects(),
-      // Old /tips landing page redirect
-      {
-        source: '/tips',
-        destination: '/pay',
-        permanent: true,
-      },
-      {
-        source: '/directory',
-        destination: '/artists',
-        permanent: true,
-      },
+      { source: '/tips', destination: '/pay', permanent: true },
+      { source: '/directory', destination: '/artists', permanent: true },
+      // JOV-16765: the demo video never shipped, so these always went to /product.
+      { source: '/demo/video', destination: '/product', permanent: false },
+      { source: '/demovideo', destination: '/product', permanent: false },
       // Consolidate the singular marketing alias onto the canonical lander.
       // Use an explicit 301 for search engines and existing inbound links.
       {

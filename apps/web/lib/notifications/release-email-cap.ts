@@ -8,9 +8,9 @@
  * this module decides access and applies the cap (quota.ts) at send time.
  */
 import {
-  ENTITLEMENT_REGISTRY,
+  getEntitlements,
   type PlanEntitlements,
-  type PlanId,
+  resolveCanonicalPlanId,
 } from '@/lib/entitlements/registry';
 import {
   PRO_RELEASE_EMAILS_PER_MONTH,
@@ -63,10 +63,9 @@ export function getReleaseEmailAccess(
  * here, unlike legacy fan sends (lib/entitlements/creator-plan.ts).
  */
 export function planIncludesReleaseEmails(plan: string): boolean {
-  if (plan === 'trial' || !Object.hasOwn(ENTITLEMENT_REGISTRY, plan)) {
-    return false;
-  }
-  return ENTITLEMENT_REGISTRY[plan as PlanId].booleans.canSendNotifications;
+  const canonical = resolveCanonicalPlanId(plan);
+  if (!canonical || canonical === 'trial') return false;
+  return getEntitlements(canonical).booleans.canSendNotifications;
 }
 
 /** Can this creator's release reach its fans by email (trial included)? */

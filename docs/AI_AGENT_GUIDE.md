@@ -411,7 +411,7 @@ Core primitives that must be reused across all surfaces:
 
 | Component | File | Purpose |
 |-----------|------|---------|
-| `Button` | `button.tsx` | All buttons (variants: default, secondary, ghost, outline, destructive) |
+| `Button` | `button.tsx` | All buttons (variants in `button-contract.ts`: primary, secondary, tertiary, ghost, link, frosted; destructive is a modifier) |
 | `Input` | `input.tsx` | Text inputs |
 | `Badge` | `badge.tsx` | Status/category badges |
 | `Card` | `card.tsx` | Content cards |

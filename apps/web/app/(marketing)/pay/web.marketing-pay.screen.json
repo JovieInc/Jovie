@@ -1,0 +1,7 @@
+{
+  "id": "web.marketing-pay",
+  "platform": "web",
+  "owner": "marketing-pay",
+  "sources": ["apps/web/app/(marketing)/pay/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

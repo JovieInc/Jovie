@@ -75,14 +75,13 @@ describe('component certificate companion files', () => {
     assert.equal(after.tests, 'pass');
   });
 
-  it('gates an app-route component named by an exact gate key', () => {
+  it('gates an app-route component named by its sibling declaration', () => {
     const app = 'apps/web/app/[slug]/_components';
     mkdirSync(join(root, app), { recursive: true });
-    mkdirSync(join(root, 'docs/design-system'), { recursive: true });
-    const gate = file =>
+    const declare = (file, doc) =>
       writeFileSync(
-        join(root, 'docs/design-system/component-certification.json'),
-        JSON.stringify({ gates: { [file]: ['tests', 'a11y'] } })
+        join(root, file.replace(/\.tsx$/, '.cert.json')),
+        JSON.stringify(doc)
       );
     const run = () =>
       spawnSync(process.execPath, [cli, '--repo-root', root, '--gate'], {
@@ -93,7 +92,7 @@ describe('component certificate companion files', () => {
       join(root, source),
       "export function Banner() {\n  return <p className='text-sm'>Hi</p>;\n}\n"
     );
-    gate(source);
+    declare(source, { gates: ['tests', 'a11y'] });
     const red = run();
     assert.equal(red.status, 1, red.stdout);
     assert.match(red.stdout, /Banner\.tsx \[tests\] fail/);
@@ -106,111 +105,79 @@ describe('component certificate companion files', () => {
     assert.equal(green.status, 0, green.stdout);
     assert.match(green.stdout, /1 gated component\(s\) pass/);
 
-    gate(`${app}/Missing.tsx`);
+    // A gate for a component that does not exist fails.
+    declare(`${app}/Missing.tsx`, { gates: ['tests'] });
     const missing = run();
     assert.equal(missing.status, 1);
-    assert.match(missing.stdout, /matches no component/);
+    assert.match(missing.stdout, /Missing\.tsx: matches no component/);
+    rmSync(join(root, `${app}/Missing.cert.json`));
 
-    // Waivers out of path order fail the gate until --sort puts them in place.
-    const registry = join(
-      root,
-      'docs/design-system/component-certification.json'
-    );
-    writeFileSync(
-      registry,
-      JSON.stringify({
-        gates: { [source]: ['tests', 'a11y'] },
-        waivers: {
-          'packages/ui/b.tsx': { rtl: 'No text', empty: 'No list' },
-          'packages/ui/a.tsx': { offline: 'No network' },
-        },
-      })
-    );
-    const unsorted = run();
-    assert.equal(unsorted.status, 1, unsorted.stdout);
-    assert.match(unsorted.stdout, /waivers is not sorted by component path/);
+    // So does a waiver for one, and a malformed or unknown declaration.
+    declare(`${app}/Gone.tsx`, { waivers: { offline: 'No network' } });
+    const orphan = run();
+    assert.equal(orphan.status, 1, orphan.stdout);
     assert.match(
-      unsorted.stdout,
-      /run node scripts\/component-certificate\.mjs --sort/
+      orphan.stdout,
+      /Gone\.cert\.json: waives .*Gone\.tsx, which does not exist/
     );
-    const sort = spawnSync(
-      process.execPath,
-      [cli, '--repo-root', root, '--sort'],
-      {
-        encoding: 'utf8',
-      }
+    rmSync(join(root, `${app}/Gone.cert.json`));
+    declare(source, { gates: ['tests', 'a11y'], owner: 'x' });
+    assert.match(run().stdout, /Banner\.cert\.json: unknown key owner/);
+    declare(source, {});
+    assert.match(run().stdout, /declares neither gates nor waivers/);
+    declare(source, { gates: ['tests'], waivers: { rtl: '' } });
+    assert.match(run().stdout, /waiver rtl needs a written reason/);
+    // A branch still writing the retired central registry fails loudly.
+    declare(source, { gates: ['tests', 'a11y'] });
+    const shards = join(root, 'docs/design-system/component-certification.d');
+    mkdirSync(shards, { recursive: true });
+    writeFileSync(join(shards, 'late.json'), JSON.stringify({ gates: {} }));
+    const legacy = run();
+    assert.equal(legacy.status, 1, legacy.stdout);
+    assert.match(
+      legacy.stdout,
+      /component-certification\.d\/late\.json: the central registry is retired/
     );
-    assert.equal(sort.status, 0, sort.stderr);
-    const { waivers } = JSON.parse(readFileSync(registry, 'utf8'));
-    assert.deepEqual(Object.keys(waivers), [
-      'packages/ui/a.tsx',
-      'packages/ui/b.tsx',
-    ]);
-    // State order inside an entry stays as written.
-    assert.deepEqual(Object.keys(waivers['packages/ui/b.tsx']), [
-      'rtl',
-      'empty',
-    ]);
+    rmSync(join(root, 'docs'), { recursive: true });
+    declare(source, { gates: ['tests', 'a11y'] });
     assert.equal(run().status, 0);
   });
-  it('merges gates and waivers from component-certification.d shards', () => {
-    const docs = join(root, 'docs/design-system');
-    mkdirSync(join(docs, 'component-certification.d'), { recursive: true });
-    const shard = join(docs, 'component-certification.d/batch.json');
+
+  it('gates and waives a component through its own declaration', () => {
     const run = () =>
       spawnSync(process.execPath, [cli, '--repo-root', root, '--gate'], {
         encoding: 'utf8',
       });
-    writeFileSync(
-      join(docs, 'component-certification.json'),
-      JSON.stringify({ policy: {}, gates: {}, waivers: {} })
-    );
-    // A gate written only in a shard is enforced.
-    writeFileSync(
-      shard,
-      JSON.stringify({ gates: { [component]: ['states'] } })
-    );
+    const declaration = join(root, atoms, 'note.cert.json');
+    writeFileSync(declaration, JSON.stringify({ gates: ['states'] }));
     const red = run();
     assert.equal(red.status, 1, red.stdout);
     assert.match(red.stdout, /note\.tsx \[states\] fail/);
-    write(
-      'note.states.stories.tsx',
-      'export const LongContent = {};\nexport const Rtl = {};\n'
-    );
-    const green = run();
-    assert.equal(green.status, 0, green.stdout);
-
-    // The same component in two files fails until one entry is left.
+    // A written waiver in the same file clears the unreachable states.
     writeFileSync(
-      join(docs, 'component-certification.d/other.json'),
-      JSON.stringify({ gates: { [component]: ['states'] } })
-    );
-    const twice = run();
-    assert.equal(twice.status, 1, twice.stdout);
-    assert.match(
-      twice.stdout,
-      /other\.json: gates names packages\/ui\/atoms\/note\.tsx, already in .*batch\.json/
-    );
-    rmSync(join(docs, 'component-certification.d/other.json'));
-
-    // A shard out of path order fails, and --sort fixes it in place.
-    writeFileSync(
-      shard,
+      declaration,
       JSON.stringify({
-        gates: { [component]: ['states'] },
+        gates: ['states'],
         waivers: {
-          'packages/ui/b.tsx': { rtl: 'No text' },
-          'packages/ui/a.tsx': { offline: 'No network' },
+          'long-content': 'One fixed line',
+          'rtl-overflow': 'No text',
         },
       })
     );
-    const unsorted = run();
-    assert.equal(unsorted.status, 1, unsorted.stdout);
-    assert.match(unsorted.stdout, /batch\.json: waivers is not sorted/);
-    spawnSync(process.execPath, [cli, '--repo-root', root, '--sort']);
-    assert.deepEqual(
-      Object.keys(JSON.parse(readFileSync(shard, 'utf8')).waivers),
-      ['packages/ui/a.tsx', 'packages/ui/b.tsx']
+    const waived = run();
+    assert.equal(waived.status, 0, waived.stdout);
+    // A directory declaration gates every component under it.
+    rmSync(declaration);
+    writeFileSync(
+      join(root, atoms, 'directory.cert.json'),
+      JSON.stringify({ gates: ['states'] })
+    );
+    const dir = run();
+    assert.equal(dir.status, 1, dir.stdout);
+    assert.match(dir.stdout, /note\.tsx \[states\] fail/);
+    write(
+      'note.states.stories.tsx',
+      'export const LongContent = {};\nexport const Rtl = {};\n'
     );
     assert.equal(run().status, 0);
   });

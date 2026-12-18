@@ -48,6 +48,58 @@ type Capture = {
 const STORY_URL = (id: string) =>
   `/iframe.html?id=jovie-components-chatinput--${id}&viewMode=story`;
 
+test('release art follows the chip inset and the mark shares the attach row', async ({
+  page,
+}) => {
+  await page.goto(STORY_URL('release-chip'));
+  const art = page.getByTestId('entity-chip-thumbnail');
+  await expect(art).toBeVisible();
+  await art.evaluate(image => (image as HTMLImageElement).decode());
+  const chip = page.getByTestId('entity-chip');
+  const geometry = await chip.evaluate(element => {
+    const image = element.querySelector('img');
+    if (!image) throw new Error('Missing release artwork');
+    const outer = element.getBoundingClientRect();
+    const inner = image.getBoundingClientRect();
+    return {
+      top: inner.top - outer.top,
+      bottom: outer.bottom - inner.bottom,
+      left: inner.left - outer.left,
+      right: outer.right - inner.right,
+      outerRadius: Number.parseFloat(
+        getComputedStyle(element).borderTopLeftRadius
+      ),
+      innerRadius: Number.parseFloat(
+        getComputedStyle(image).borderTopLeftRadius
+      ),
+      height: inner.height,
+    };
+  });
+  expect(geometry.top).toBeGreaterThan(0);
+  expect(geometry.bottom).toBe(geometry.top);
+  expect(geometry.left).toBe(geometry.top);
+  expect(geometry.right).toBeGreaterThanOrEqual(geometry.top);
+  expect(geometry.innerRadius).toBe(geometry.outerRadius - geometry.top);
+  expect(geometry.innerRadius).toBeLessThan(geometry.height / 2);
+
+  const mark = page.locator('[data-o-anchor="composer"] svg');
+  await expect(mark).toBeVisible();
+  const logo = await mark.boundingBox();
+  const slot = await page
+    .locator('[data-o-anchor="composer"]')
+    .locator('..')
+    .boundingBox();
+  const attach = await page
+    .getByRole('button', { name: 'Attachment options' })
+    .boundingBox();
+  if (!logo || !slot || !attach) throw new Error('Missing composer controls');
+  expect(slot).toMatchObject({ width: 32, height: 32 });
+  expect(logo).toMatchObject({ width: 28, height: 28 });
+  expect(logo.y - slot.y).toBe(2);
+  expect(logo.x - slot.x).toBe(2);
+  expect(logo.y + logo.height / 2).toBe(attach.y + attach.height / 2);
+});
+
 async function openStory(page: Page, id: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(STORY_URL(id), { waitUntil: 'domcontentloaded' });

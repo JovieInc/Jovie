@@ -30,6 +30,7 @@ function greenChecks() {
     { name: 'Migration Guard', bucket: 'pass', state: 'SUCCESS' },
     { name: 'Fork PR Gate', bucket: 'pass', state: 'SUCCESS' },
     { name: 'PR Size Guard', bucket: 'pass', state: 'SUCCESS' },
+    { name: 'check-vercel-function-size', bucket: 'pass', state: 'SUCCESS' },
     { name: 'Company guards', bucket: 'pass', state: 'SUCCESS' },
   ];
 }

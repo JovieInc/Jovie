@@ -1,4 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const limits = vi.hoisted(() => ({ burst: vi.fn(), daily: vi.fn() }));
+
+vi.mock('@/lib/rate-limit', async () => ({
+  limitChatToolUse: (
+    await vi.importActual<typeof import('@/lib/rate-limit/user-cost-limiters')>(
+      '@/lib/rate-limit/user-cost-limiters'
+    )
+  ).limitChatToolUse,
+  aiChatVoicePromoBurstLimiter: { limit: limits.burst },
+  aiChatVoicePromoLimiter: { limit: limits.daily },
+}));
+
 import { createVoicePromoTool, type VoicePromoResult } from './voice-promo';
 
 /**
@@ -13,6 +26,7 @@ type Execute = (input: Record<string, unknown>) => Promise<VoicePromoResult>;
 const voicePromo = createVoicePromoTool({
   profileId: 'profile-1',
   artistName: 'Night Bus',
+  clerkUserId: 'user-1',
 }).execute as unknown as Execute;
 
 const VOICE_ID = 'cloned-voice-1234';
@@ -24,6 +38,24 @@ describe('voicePromo chat tool', () => {
   beforeEach(() => {
     vi.stubEnv('ELEVENLABS_API_KEY', 'test-elevenlabs-key');
     vi.stubGlobal('fetch', fetchMock);
+    limits.burst.mockResolvedValue({ success: true });
+    limits.daily.mockResolvedValue({ success: true });
+  });
+
+  it('reports a per-account voice promo limit hit to the model before calling ElevenLabs', async () => {
+    limits.daily.mockResolvedValue({ success: false });
+
+    const result = await voicePromo({ voiceId: VOICE_ID, text: 'Radio drop' });
+
+    expect(limits.burst).toHaveBeenCalledWith('user-1');
+    expect(limits.daily).toHaveBeenCalledWith('user-1');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      success: false,
+      retryable: true,
+      errorCode: 'RATE_LIMITED',
+      error: 'Voice promo limit reached. Please try again later.',
+    });
   });
 
   afterEach(() => {

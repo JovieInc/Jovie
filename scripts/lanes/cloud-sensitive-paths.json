@@ -8,6 +8,7 @@
       ".claude/",
       ".husky/",
       ".cursor/",
+      ".capy/",
       "migrations/",
       "drizzle/",
       "infra/",

@@ -1,11 +1,85 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { load } from 'js-yaml';
+import { ApiError } from '../../packages/api-client/client.ts';
 import type { LinearClient } from '../../packages/api-client/linear.ts';
 import { dispatch, type Issue } from './dispatch.mts';
-import { alert, stale } from './watch.mts';
+import { alert, missedFailure, stale } from './watch.mts';
 
 const delegate = { id: 'd8cbf2f3-6b61-4956-be72-744ba96d8e76' };
+
+test('heartbeat finds a missed failure even after recovery and does not repeat the incident write', async () => {
+  const run = {
+    id: 123,
+    display_title: 'Ovie dispatch live',
+    updated_at: '2026-12-13T20:00:00Z',
+    conclusion: 'failure',
+  };
+  const now = Date.parse(run.updated_at) + 60000;
+  assert.equal(
+    missedFailure([{ ...run, id: 124, conclusion: 'success' }, run], now)?.id,
+    123
+  );
+  assert.equal(missedFailure([run], now + 3600000), undefined);
+  const url = 'https://github.com/JovieInc/Jovie/actions/runs/123';
+  await alert(
+    fake(query => {
+      assert.match(query, /query Incident/);
+      return { issues: { nodes: [{ description: `[${url}](<${url}>)` }] } };
+    }),
+    `Dispatch run failed or was cancelled: ${url}`
+  );
+});
+
+test('a bot-triggered run alerts locally without a workflow_run delivery', () => {
+  const workflow = load(
+    readFileSync('.github/workflows/ovie-dispatch.yml', 'utf8')
+  ) as {
+    jobs: {
+      dispatch: {
+        steps: { if?: string; run?: string; env?: Record<string, string> }[];
+      };
+    };
+  };
+  const last = workflow.jobs.dispatch.steps.at(-1);
+  assert.equal(last?.if, 'failure()');
+  assert.equal(last.run, 'node scripts/ovie-factory/watch.mts');
+  assert.equal(last.env?.FAILED_RUN, '${{ github.run_id }}');
+});
+
+test('scan errors report safe diagnostics without fabricating zero workload', async () => {
+  let receipt = '';
+  await assert.rejects(
+    dispatch(
+      fake(() => {
+        throw new ApiError('shed', 'linear', 'sensitive detail', {
+          status: 429,
+        });
+      }),
+      true,
+      s => {
+        receipt = s;
+      }
+    )
+  );
+  assert.match(receipt, /scan failed.*shed.*429/);
+  assert.doesNotMatch(receipt, /sensitive detail|jovie-web/);
+});
+
+test('the watchdog identifies completed failures by workflow path despite a dynamic run name', () => {
+  const workflow = load(
+    readFileSync('.github/workflows/ovie-watch.yml', 'utf8')
+  ) as { jobs: { watch: { if: string } } };
+  const condition = workflow.jobs.watch.if;
+  assert.ok(
+    condition.includes(
+      "github.event.workflow_run.path == '.github/workflows/ovie-dispatch.yml' && github.event.action == 'completed' && github.event.workflow_run.conclusion != 'success'"
+    )
+  );
+  assert.doesNotMatch(condition, /workflow_run\.name/);
+});
 function issue(
   n: number,
   tag = 'agent-ready',
