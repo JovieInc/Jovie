@@ -16,7 +16,7 @@
  * sla: one GraphQL read of every open security-fast-track PR. A quota denial
  * defers (exit 0 with a warning) instead of inventing a verdict.
  *
- * api-budget: github-actions-token classify 1-8 REST calls/PR event; sla 1 GraphQL call/run.
+ * api-budget: github-actions-token 30/hr - classify spends at most 3 REST calls per opened security PR (alerts read uses the Jovie Bot App, up to 5 pages); sla spends one GraphQL read per stall-guard tick (12/hr)
  * All calls go through packages/api-client (shared ledger, retries, breaker).
  */
 import { appendFileSync, readFileSync } from 'node:fs';

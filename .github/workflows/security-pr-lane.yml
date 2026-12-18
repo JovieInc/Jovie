@@ -13,12 +13,12 @@ name: Security PR Lane
 # gates the merge. Merge Queue Stall Guard's security-fast-track SLA job fails
 # when a high/critical PR stays green and unmerged for more than an hour.
 
-# opened/reopened/ready_for_review only: severity comes from alerts and the
-# PR's source, which a push or body edit does not change, and every trigger
-# starts a run for every PR (about 1.1 runs per merged PR).
+# opened/reopened only: severity comes from alerts and the PR's source, which a
+# push or body edit does not change, and every trigger starts a run for every
+# PR (about 1.05 runs per merged PR). ready_for_review stays Green Enroll's.
 on:
   pull_request_target:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened]
     branches: [main]
 
 permissions: {}
