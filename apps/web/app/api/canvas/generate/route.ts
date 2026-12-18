@@ -14,6 +14,10 @@ import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { presentDenial } from '@/lib/entitlements/surfaces';
 import { decideEntitlement } from '@/lib/entitlements/verdict';
 import { createAuthenticatedCorsHeaders } from '@/lib/http/headers';
+import {
+  limitUserOr429,
+  userAiGenerationLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
 import { isArtworkClearedForCanvas } from '@/lib/services/canvas/artwork-face-clearance';
 import {
   artworkFaceReviewKey,
@@ -108,6 +112,10 @@ export async function POST(req: Request) {
   }
 
   const { releaseId, motionType, removeText, upscale } = parseResult.data;
+  const limited = await limitUserOr429(userAiGenerationLimiter, userId, {
+    headers: corsHeaders,
+  });
+  if (limited) return limited;
 
   try {
     // Verify the release belongs to the user

@@ -61,6 +61,10 @@ const PAIRS = [
 const ALLOWED_RUNNERS = new Set([
   JSON.stringify('ubuntu-24.04'),
   JSON.stringify('ubuntu-latest'),
+  JSON.stringify('jovie-runner'),
+  JSON.stringify(
+    "${{ needs.ci-unit-runner-route.outputs.runner_class == 'fixed' && 'jovie-runner' || 'ubuntu-24.04' }}"
+  ),
   JSON.stringify([
     'self-hosted',
     'Linux',

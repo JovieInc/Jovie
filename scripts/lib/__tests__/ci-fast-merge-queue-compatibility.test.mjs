@@ -40,7 +40,7 @@ const BASELINE_RUNNER_GROUPS = [
       'ci-lighthouse-onboarding-pr',
       'ci-lighthouse-admin-pr',
       'ci-lighthouse-chat-pr',
-      'ci-unit-tests',
+      'ci-unit-runner-route',
       'ci-a11y',
       'ci-a11y-authed',
       'ci-e2e-smoke',
@@ -61,11 +61,15 @@ const BASELINE_RUNNER_GROUPS = [
     jobs: ['runner-image-canary'],
   },
   {
+    labels:
+      "${{ needs.ci-unit-runner-route.outputs.runner_class == 'fixed' && 'jovie-runner' || 'ubuntu-24.04' }}",
+    jobs: ['ci-unit-tests'],
+  },
+  {
     labels: 'ubuntu-latest',
     jobs: [
       'ci-merge-group-workspace',
       'main-queue-provenance',
-      'ci-unit-runner-route',
       'ci-lockfile-preflight',
       'ci-risk-classifier',
       'ci-env-example-guard',

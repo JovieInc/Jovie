@@ -4,9 +4,11 @@ import { SettingsAnalyticsSection } from '@/features/dashboard/organisms/Setting
 import { SettingsSection } from '@/features/dashboard/organisms/SettingsSection';
 import { useSettingsContext } from '@/features/dashboard/organisms/useSettingsContext';
 import { PageErrorState } from '@/features/feedback/PageErrorState';
+import { usePlanGate } from '@/lib/queries';
 
 export default function SettingsAnalyticsPage() {
-  const { artist, setArtist, isPro } = useSettingsContext();
+  const { artist, setArtist } = useSettingsContext();
+  const { canFilterSelfFromAnalytics } = usePlanGate();
 
   if (!artist) {
     return (
@@ -19,7 +21,7 @@ export default function SettingsAnalyticsPage() {
       <SettingsAnalyticsSection
         artist={artist}
         onArtistUpdate={setArtist}
-        isPro={isPro}
+        canFilterSelf={canFilterSelfFromAnalytics}
       />
     </SettingsSection>
   );

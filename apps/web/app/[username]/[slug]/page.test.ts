@@ -90,6 +90,45 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
     vi.unstubAllEnvs();
   });
 
+  it('keeps the promo download lookup for real published releases in the fixture runtime', async () => {
+    vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
+    hoisted.getCreatorByUsername.mockResolvedValue({
+      id: 'creator-1',
+      usernameNormalized: 'artist',
+      settings: null,
+    });
+    hoisted.getContentBySlug.mockResolvedValue({
+      id: 'real-release',
+      type: 'release',
+      title: 'Published release',
+      slug: 'published-release',
+      releaseDate: new Date('2025-01-01'),
+      providerLinks: [],
+    });
+    const downloadUrl = '/artist/published-release/download';
+    hoisted.checkPromoDownloads.mockResolvedValueOnce(downloadUrl);
+
+    const { default: Page } = await import('./page');
+    const element = await Page({
+      params: Promise.resolve({
+        username: 'artist',
+        slug: 'published-release',
+      }),
+    });
+
+    expect(hoisted.checkPromoDownloads).toHaveBeenCalledExactlyOnceWith(
+      'real-release',
+      'artist',
+      'published-release'
+    );
+    const children = (
+      element as unknown as {
+        props: { children: Array<{ props?: { downloadUrl?: string } }> };
+      }
+    ).props.children;
+    expect(children.at(-1)?.props?.downloadUrl).toBe(downloadUrl);
+  });
+
   it('uses normal creator lookup for the reserved handle when both fixture gates are disabled', async () => {
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', '0');
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '0');
@@ -130,15 +169,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
 
       expect(hoisted.getCreatorByUsername).not.toHaveBeenCalled();
       expect(hoisted.getContentBySlug).not.toHaveBeenCalled();
-      // Downstream fail-soft lookups (promo downloads, track list, entity
-      // sameAs) are untouched by the fixture branch and still run against the
-      // seeded fixture ids — they already degrade gracefully on a real DB
-      // error, so there is nothing fixture-specific to bypass here.
-      expect(hoisted.checkPromoDownloads).toHaveBeenCalledWith(
-        'screen-cert-fixture-release',
-        'jovie-screen-fixture',
-        'screen-cert-release'
-      );
+      expect(hoisted.checkPromoDownloads).not.toHaveBeenCalled();
 
       const children = (
         element as unknown as { props: { children: unknown[] } }
@@ -158,6 +189,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
         slug: 'screen-cert-release',
         type: 'release',
       });
+      expect(contentBody.props.downloadUrl).toBeNull();
       expect(contentBody.props).toMatchObject({
         isUnreleased: false,
         releasePhase: 'released',

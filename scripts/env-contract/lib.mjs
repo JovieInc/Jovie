@@ -1,4 +1,3 @@
-// @queue-drift-baseline {"baseline":"scripts/env-contract/pending-review.baseline.gen.json","semantic":"combine-safe"}
 // api-budget: vercel-api 90/hr - one env-name listing per PR push and merge-group run (about 30/hr at peak), up to three attempts each
 // Env contract: one declaration of which environments need each env key that
 // the Vercel-deployed web app reads, plus the checks that hold code and the

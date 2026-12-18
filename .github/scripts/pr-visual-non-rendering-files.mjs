@@ -18,6 +18,7 @@ import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-pho
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
+import { PER_ACCOUNT_RATE_LIMIT_FILES } from './pr-visual-non-rendering-rate-limit.mjs';
 import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
@@ -34,6 +35,7 @@ export const NON_RENDERING_FILES = new Set([
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
+  ...PER_ACCOUNT_RATE_LIMIT_FILES,
   ...ROUTE_ERROR_RECOVERY_FILES,
   ...FLAG_RETIREMENT_FILES,
   ...CREATOR_DOCUMENT_FILES,
@@ -162,6 +164,7 @@ export const NON_RENDERING_FILES = new Set([
   // Outbound fetch wrappers (timeout, Retry-After retries); bounded-fetch tests prove behavior.
   'apps/web/lib/http/bounded-fetch.ts',
   'apps/web/lib/http/server-fetch.ts',
+  'apps/web/lib/http/parse-json.ts',
   'apps/web/lib/actions/owner/model.ts',
   'apps/web/lib/actions/owner/retention.ts',
   'apps/web/lib/actions/owner/tasks.ts',
@@ -217,15 +220,6 @@ export const NON_RENDERING_FILES = new Set([
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
-  // Receipt validation, carry and status projection return data, not markup.
-  // Ledger/readback suites prove them; Ovie renderers still require capture.
-  'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
-  'apps/web/lib/ovie/certifications/golden-path-status.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
-  // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
-  'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
   // Ovie Home story-first adapters and the revenue-blocker JSON route return
   // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator

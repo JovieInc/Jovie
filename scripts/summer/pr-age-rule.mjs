@@ -5,14 +5,15 @@
  * An agent PR gets one last repair try at `lastTryDays` old: the
  * `last-repair-try` and `lane-fix-stale` labels, a merge of main so CI runs
  * again, and a comment with its close date. At `closeDays` old it is closed and
- * its Linear issue goes back to Backlog. The branch is kept.
+ * its Linear issue goes back to Backlog; a PR with no linked issue gets a new
+ * Backlog issue so the work stays findable. The branch is kept.
  *
  * Producers come from scripts/lanes/pr-wip-policy.json, the same list the
  * per-agent caps use: Tim's own branches, dependabot and queue refs are exempt.
  * Human holds and PRs already merging are skipped. Pure planning is default;
  * `--apply` acts. Any failed action exits 1, so the run reports a repair.
  *
- * api-budget: linear-requests 30/hr - one lookup and one state update per closed PR, at most maxClosesPerRun per run
+ * api-budget: linear-requests 30/hr - one lookup and one state update (or one create when unlinked) per closed PR, at most maxClosesPerRun per run
  * api-budget: github-app-core 60/hr - open-PR list (2 pages) per main push, plus 3 calls per last try and 1 per close, capped per run
  */
 
@@ -21,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { linearRequest } from '../lib/linear-cooldown.mjs';
+import { JOVIE_TEAM_ID } from '../lib/linear-issue-intake.mjs';
 import { extractLinearIdentifier } from '../lib/needs-human-autoclose.mjs';
 
 export const SCHEMA = 'jovie-summer-pr-age-rule/v1';
@@ -118,7 +120,7 @@ export function listOpenPrs(repo, run = /** @type {RunCommand} */ (spawnSync)) {
       '--paginate',
       `repos/${repo}/pulls?state=open&per_page=100`,
       '--jq',
-      '.[] | {number, createdAt: .created_at, headRefName: .head.ref, labels: [.labels[].name], autoMerge: (.auto_merge != null), body: (.body // "")}',
+      '.[] | {number, title, createdAt: .created_at, headRefName: .head.ref, labels: [.labels[].name], autoMerge: (.auto_merge != null), body: (.body // "")}',
     ],
     run
   );
@@ -168,6 +170,61 @@ export async function moveIssueToBacklog({
   return moved?.ok && moved?.data?.data?.issueUpdate?.success
     ? { ok: true, action: 'moved-to-backlog' }
     : { ok: false, action: 'backlog-update-failed' };
+}
+
+export function backlogIssueDescription(pr, repo) {
+  return [
+    `The old-PR rule closed https://github.com/${repo}/pull/${pr.number} at ${Math.floor(pr.ageDays)} days old. It had no linked Linear issue, so this one keeps the work findable.`,
+    `The branch \`${pr.headRefName}\` is kept. Reopen the PR or open a fresh one from main when someone picks it up.`,
+  ].join('\n\n');
+}
+
+/**
+ * Create a Backlog issue for a closed PR that had none linked.
+ * @param {{pr: any, repo: string, apiKey?: string, fetchImpl?: typeof fetch}} input
+ */
+export async function createBacklogIssue({
+  pr,
+  repo,
+  apiKey,
+  fetchImpl = fetch,
+}) {
+  if (!apiKey) return { ok: false, action: 'missing-linear-key' };
+  const team = await linearRequest({
+    key: apiKey,
+    query:
+      'query AgeRuleTeam($id: String!) { team(id: $id) { states { nodes { id name type } } } }',
+    variables: { id: JOVIE_TEAM_ID },
+    fetchImpl,
+  });
+  const states = team?.data?.data?.team?.states?.nodes ?? [];
+  if (!team?.ok) return { ok: false, action: 'team-lookup-failed' };
+  const backlog =
+    states.find(s => s?.name === 'Backlog') ??
+    states.find(s => s?.type === 'backlog');
+  if (!backlog) return { ok: false, action: 'no-backlog-state' };
+  const created = await linearRequest({
+    key: apiKey,
+    query:
+      'mutation AgeRuleCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { identifier } } }',
+    variables: {
+      input: {
+        teamId: JOVIE_TEAM_ID,
+        stateId: backlog.id,
+        title: `Finish closed PR #${pr.number}: ${pr.title || pr.headRefName}`,
+        description: backlogIssueDescription(pr, repo),
+      },
+    },
+    fetchImpl,
+  });
+  const issue = created?.data?.data?.issueCreate;
+  return created?.ok && issue?.success && issue.issue?.identifier
+    ? {
+        ok: true,
+        action: 'created-backlog',
+        identifier: issue.issue.identifier,
+      }
+    : { ok: false, action: 'backlog-create-failed' };
 }
 
 /**
@@ -247,9 +304,13 @@ export async function applyAgeRule(
       headRefName: pr.headRefName,
       body: pr.body ?? '',
     });
-    const linear = await moveIssueToBacklog({ identifier, apiKey, fetchImpl });
+    const linear = identifier
+      ? await moveIssueToBacklog({ identifier, apiKey, fetchImpl })
+      : await createBacklogIssue({ pr, repo, apiKey, fetchImpl });
     const linearNote = !identifier
-      ? 'No Linear issue was linked on the branch or PR body.'
+      ? linear.action === 'created-backlog'
+        ? `No Linear issue was linked, so ${linear.identifier} was created in Backlog for this work.`
+        : `No Linear issue was linked, and creating a Backlog issue failed (${linear.action}).`
       : linear.action === 'moved-to-backlog'
         ? `Its Linear issue ${identifier} is back in Backlog.`
         : `Its Linear issue ${identifier} was left as it was (${linear.action}).`;
@@ -269,7 +330,7 @@ export async function applyAgeRule(
     else
       out.closed.push({
         pr: pr.number,
-        linear: identifier || null,
+        linear: identifier || linear.identifier || null,
         linearAction: linear.action,
       });
     if (!linear.ok)
