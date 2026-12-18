@@ -1072,6 +1072,7 @@ apps/web/lib/security/probe-detection.ts
 apps/web/lib/security/production-blocked-routes.ts
 apps/web/lib/security/vercel-toolbar.ts
 apps/web/lib/security/webhook-secret-encoding.ts
+apps/web/lib/sentry/build-config.mjs
 apps/web/lib/sentry/client-full.ts
 apps/web/lib/sentry/client-lite.ts
 apps/web/lib/sentry/config.ts
