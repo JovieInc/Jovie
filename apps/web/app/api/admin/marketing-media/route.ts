@@ -13,6 +13,7 @@ import {
 } from '@/lib/media/marketing-asset';
 import { MARKETING_ASSET_MAX_BYTES } from '@/lib/media/marketing-asset/policy';
 import { gatewayVisionJudge } from '@/lib/media/marketing-asset/vision-judge';
+import { adminCostRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -95,6 +96,7 @@ export const POST = defineRoute(
   {
     route: '/api/admin/marketing-media',
     access: operatorAccess({ session: 'fresh' }),
+    rateLimit: adminCostRateLimit,
   },
   postHandler
 );

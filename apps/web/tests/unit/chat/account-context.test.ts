@@ -54,7 +54,7 @@ function makeEntitlements(
     canAccessPreSave: true,
     canAccessTipping: true,
     canAccessUrlEncryption: true,
-    canAccessStripeConnect: false,
+    canAccessStripeConnect: true,
     canAccessFanSubscriptions: false,
     canAccessEmailCampaigns: false,
     canAccessApiKeys: false,

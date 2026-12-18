@@ -9,6 +9,7 @@ import { db } from '@/lib/db';
 import { leads } from '@/lib/db/schema/leads';
 import { captureError, getSafeErrorMessage } from '@/lib/error-tracking';
 import { refreshLeadProfileEvidence } from '@/lib/leads/ingest-lead';
+import { adminCostRateLimit } from '@/lib/rate-limit';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
@@ -93,6 +94,7 @@ export const POST = defineRoute(
   {
     route: '/api/admin/leads/[id]/refresh-evidence',
     access: operatorAccess({ session: 'fresh' }),
+    rateLimit: adminCostRateLimit,
     legacy: { cache: 'pipeline-responses-only', unhandledErrors: 'rethrow' },
   },
   postHandler
