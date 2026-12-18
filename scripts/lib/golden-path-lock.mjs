@@ -1129,7 +1129,7 @@ export async function executeAutofix({
     linearIssueId: linear.id ?? null,
     fetchImpl,
   });
-  if (!dedupeRead.ok) {
+  if ('stage' in dedupeRead) {
     return {
       ok: false,
       action: 'fail_closed',

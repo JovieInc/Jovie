@@ -1350,6 +1350,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/merge-group-failure-hold.test.mjs scripts/lib/__tests__/instruction-contract-errors.test.mjs scripts/lib/__tests__/rendering-reachability.test.mjs',
   'scripts/lib/__tests__/merge-queue-ejection-reenrollment.test.mjs scripts/lib/__tests__/doctrine-loop-emit.test.mjs',
   'scripts/lib/__tests__/mesh-host-ack.test.mjs',
+  'scripts/lib/__tests__/rules-first-decisions.test.mjs', // JOV-17530 rules-first CI triage + approval routing.
   'scripts/lib/__tests__/changed-test-coverage-diagnostics.test.mjs scripts/lib/__tests__/product-lane-classifier-x402.test.mjs',
   'scripts/lib/__tests__/automation-liveness-lost-state-recovery.test.mjs scripts/lib/__tests__/summer-pr-age-rule.test.mjs',
   'scripts/lib/__tests__/canonical-profile-json-handoff.test.mjs scripts/lib/__tests__/canonical-host-shadow.test.mjs scripts/lib/__tests__/detect-ci-path-changes-pipefail.test.mjs',

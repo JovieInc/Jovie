@@ -1358,7 +1358,7 @@ describe('golden-path autofix executor contract (JOV-6827)', () => {
 
     it('blocks the launch when the GitHub PR search fails', async () => {
       const { state, calls, fetchImpl } = failingBackend(({ url }) =>
-        url.includes('api.github.com/search/issues')
+        url.includes('/search/issues?')
           ? new Response('rate limited', { status: 403 })
           : null
       );
