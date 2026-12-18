@@ -1028,6 +1028,8 @@ apps/web/lib/rate-limit/public-submission-limiters.ts
 apps/web/lib/rate-limit/rate-limiter.ts
 apps/web/lib/rate-limit/redis-limiter.ts
 apps/web/lib/rate-limit/types.ts
+apps/web/lib/rate-limit/user-cost-config.ts
+apps/web/lib/rate-limit/user-cost-limiters.ts
 apps/web/lib/rate-limit/utils.ts
 apps/web/lib/redis-local-client.ts
 apps/web/lib/redis-operability.ts
