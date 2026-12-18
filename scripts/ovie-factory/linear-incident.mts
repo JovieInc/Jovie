@@ -1,3 +1,4 @@
+// api-budget: linear-requests 12/hr - one lookup plus one write per breaker or watchdog incident, at most four incidents an hour
 import type { LinearClient } from '../../packages/api-client/linear.ts';
 
 export type Incident = { identifier: string; created: boolean };
