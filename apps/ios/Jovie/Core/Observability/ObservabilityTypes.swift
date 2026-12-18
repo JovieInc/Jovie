@@ -57,6 +57,11 @@ enum ObservabilityEvent: String, CaseIterable, Equatable {
   case chatFirstSendCancelled = "chat_first_send_cancelled"
   /// First post-Identity chat send failed. Distinct from cancel.
   case chatFirstSendFailed = "chat_first_send_failed"
+  /// A photo deck finished building; context carries each stage's count.
+  case photoDeckBuilt = "photo_deck_built"
+  /// A photo deck came back empty with photos visible and today's deck
+  /// not yet swiped. Always a bug or a library state worth seeing.
+  case photoDeckEmpty = "photo_deck_empty"
 }
 
 struct ObservabilityConfiguration: Equatable {
