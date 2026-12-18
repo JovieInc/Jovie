@@ -1749,6 +1749,61 @@ describe('merge_group workflow contract', () => {
     expect(beforeAssignIdx).toBeGreaterThan(pushIdx);
   });
 
+  it('prepares the bounded queue inputs before running the same checks', () => {
+    const cases = [
+      ['ci', 'ci-path-changes', '0'],
+      ['company-guards', 'company-guards', '64'],
+      ['pr-size-guard', 'merge-group-workflow-load', undefined],
+      ['check-vercel-function-size', 'merge-group-size', '1'],
+    ];
+    const pins = new Set();
+    for (const [workflow, job, depth] of cases) {
+      const config =
+        /** @type {{ jobs: Record<string, { steps: Array<{ name?: string, uses?: string, 'continue-on-error'?: boolean, with: Record<string, string> }> }> }} */ (
+          load(
+            readFileSync(
+              resolve(REPO_ROOT, `.github/workflows/${workflow}.yml`),
+              'utf8'
+            )
+          )
+        );
+      const { steps } = config.jobs[job];
+      const checkout = steps[0];
+      expect(checkout.uses).toMatch(
+        /^JovieInc\/ci\/actions\/merge-group-checkout@[a-f0-9]{40}$/
+      );
+      pins.add(checkout.uses);
+      expect(checkout['continue-on-error']).toBeUndefined();
+      expect(checkout.with.depth).toBe(depth);
+      expect(checkout.with.hydrate.split('\n')).not.toContain('');
+      const head = '${{ github.event.merge_group.head_sha }}';
+      if (job === 'merge-group-workflow-load') {
+        expect(checkout.with).toMatchObject({
+          ref: 'main',
+          head,
+          location: 'temp',
+        });
+        expect(checkout.with.hydrate.split('\n')).toContain('.gitattributes');
+        const guard = steps.findIndex(
+          step => step.name === 'Require combined-head workflows to load'
+        );
+        const swap = steps.findIndex(step =>
+          step.name?.startsWith('Switch to the synthetic')
+        );
+        expect(guard).toBeGreaterThan(0);
+        expect(swap).toBeGreaterThan(guard);
+      } else {
+        expect(checkout.with.ref).toBe(head);
+      }
+      if (job !== 'company-guards') {
+        expect(checkout.with.base).toBe(
+          '${{ github.event.merge_group.base_sha }}'
+        );
+      }
+    }
+    expect(pins.size).toBe(1);
+  });
+
   it('keeps the path-detect run script free of expressions (JOV-8706)', () => {
     // An interpolated run script is evaluated as one format() expression with
     // a ~21,000-char cap; crossing it fails ci.yml with zero jobs. Event
@@ -1770,6 +1825,9 @@ describe('merge_group workflow contract', () => {
         "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}",
       EVENT_MERGE_GROUP_BASE_SHA: '${{ github.event.merge_group.base_sha }}',
       EVENT_MERGE_GROUP_HEAD_SHA: '${{ github.event.merge_group.head_sha }}',
+      PREPARED_MERGE_GROUP_HEAD: '${{ steps.queue-checkout.outputs.sha }}',
+      GIT_NO_LAZY_FETCH:
+        "${{ github.event_name == 'merge_group' && '1' || '0' }}",
       EVENT_PULL_REQUEST_HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
       EVENT_PUSH_BEFORE_SHA: '${{ github.event.before }}',
     });
