@@ -4,6 +4,7 @@
     "include": [
       "elyx",
       "elyx/.generated/app.css",
+      "elyx/.generated/marketing.css",
       "public/fonts",
       "components/features/pricing"
     ],
