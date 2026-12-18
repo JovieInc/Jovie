@@ -318,7 +318,7 @@ jobs:
               scope_args=(--scope "$VERCEL_ORG_ID")
             fi
             for i in {1..3}; do
-              if env -u TURBO_REMOTE_ONLY ./node_modules/.bin/vercel build "${scope_args[@]}"; then
+              if env -u TURBO_REMOTE_ONLY NEXT_PUBLIC_SENTRY_ENVIRONMENT=preview ./node_modules/.bin/vercel build "${scope_args[@]}"; then
                 break
               fi
               echo "Vercel build attempt $i failed, retrying in 10s..."
@@ -1218,7 +1218,11 @@ jobs:
           node .github/scripts/production-input-provenance.mjs inputs \
             "$provenance_dir/inputs.json" "$provenance_dir/sbom.cdx.json"
 
+          # Source map upload runs during compilation. A Turbo cache hit would
+          # restore the build output without uploading its maps to Sentry.
           if ! env -u TURBO_REMOTE_ONLY \
+            TURBO_FORCE=true \
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=production \
             VERCEL_GIT_COMMIT_SHA="$EXPECTED_SHA" \
             NEXT_PUBLIC_BUILD_SHA="$expected" \
             ./node_modules/.bin/vercel build --prod \
@@ -1482,7 +1486,7 @@ jobs:
             mkdir -p tests/.auth
             echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
             if ! doppler run --project jovie-web --config prd \
-              --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL \
+              --only-secrets=E2E_PROD_USER_EMAIL,DATABASE_URL,BETTER_AUTH_SECRET \
               --no-fallback -- env -u DOPPLER_TOKEN \
                 CI=true \
                 BASE_URL="$deployment_url" \
@@ -1540,7 +1544,7 @@ jobs:
           # and is tracked on one Linear perf ticket. An unreadable ledger
           # certifies nothing.
           local routes ledger split certification blocking warning
-          routes='public-profile-listen public-profile-music public-profile-subscribe public-profile-tip public-profile-tour public-profile-releases'
+          routes='public-profile-listen public-profile-music public-profile-releases public-profile-tip public-profile-tour public-profile-subscribe'
           ledger=''
           ledger_detail='DOPPLER_TOKEN unset'
           ledger_source=''
@@ -1582,7 +1586,11 @@ jobs:
               --sha "${EXPECTED_COMMIT_SHA:-}" ||
               echo "Certification-ledger P1 not filed; see the intake output above."
           fi
+          source "$GITHUB_WORKSPACE/scripts/lib/alias-budget-groups.sh"
           staged_alias_guard() {
+            run_alias_budget_groups staged_alias_group "$@"
+          }
+          staged_alias_group() {
             local args=()
             for route in "$@"; do args+=(--route-id "$route"); done
             export RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH="$RUNNER_TEMP/alias-browser-traffic.ndjson"
@@ -1998,7 +2006,16 @@ jobs:
         with:
           ref: ${{ inputs.expected_sha }}
           persist-credentials: false
-      - uses: ./.github/actions/setup-node-pnpm
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc .github/actions/prime-node-toolcache
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Check out trusted staging admission policy
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -2255,6 +2272,23 @@ jobs:
             sleep 4
           done
 
+      - name: Check anonymous staging social previews (advisory)
+        id: staging-social-previews
+        env:
+          EXPECTED_COMMIT_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_DEPLOYMENT_ID: ${{ needs.deploy-staging.outputs.deploy_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if timeout 90s node .github/scripts/staging-public-unfurls.mjs; then
+            status=passed
+          else
+            status=failed
+            echo "::warning::Anonymous staging social previews failed; this does not roll back staging."
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "Anonymous staging social previews: $status (advisory; see step log)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Write typed staging deployment receipt
         id: receipt
         env:
@@ -2375,6 +2409,10 @@ jobs:
         run: |
           echo "::warning::Staging freshness exceeded 10 minutes (SLO alarm, not a gate). Next: inspect this controller's staging build/canary timings. Proof: staging-deployment-${{ inputs.expected_sha }}."
 
+  # JOV-17209: The experimental GitHub ledger publisher is deferred. Its
+  # deployments: write request prevented both controllers from starting.
+  # Production Verified and exact alias/build receipts remain authoritative;
+  # do not restore ledger publication inside this reusable workflow.
   sentry-error-gate:
     name: Sentry Error Gate (production)
     needs: [promote-production]

@@ -20,6 +20,10 @@ import {
   verifyFileBlob,
 } from '@/lib/media/file-blob-verifier';
 import { FILE_UPLOAD_POLICIES } from '@/lib/media/file-policy';
+import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -33,6 +37,8 @@ const chatFileConfirmSchema = chatToolSchema({
 export async function POST(request: NextRequest) {
   const { userId: clerkUserId, error } = await requireAuth();
   if (error) return error;
+  const limited = await limitUserOr429(userUploadsLimiter, clerkUserId);
+  if (limited) return limited;
 
   try {
     const parsed = chatFileConfirmSchema.safeParse(await request.json());

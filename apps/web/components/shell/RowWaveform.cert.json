@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The waveform is always scrubable; no locked or permission branch; detector matched \"role\"."
+  }
+}

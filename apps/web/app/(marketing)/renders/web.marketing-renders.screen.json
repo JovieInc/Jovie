@@ -1,0 +1,12 @@
+{
+  "id": "web.marketing-renders",
+  "platform": "web",
+  "owner": "marketing-renders",
+  "sources": [
+    "apps/web/app/(marketing)/renders/",
+    "apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx",
+    "apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx",
+    "apps/web/app/(dynamic)/renders/surfaces/homepage-round-2/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

@@ -6,15 +6,24 @@ import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { CREATOR_DOCUMENT_FILES } from './pr-visual-non-rendering-creator-documents.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
+import { FLAG_RETIREMENT_FILES } from './pr-visual-non-rendering-flag-retirement.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
-import { INGESTION_BACKEND_FILES } from './pr-visual-non-rendering-ingestion.mjs';
+import {
+  INGESTION_BACKEND_FILES,
+  INGESTION_FLOW_FILES,
+} from './pr-visual-non-rendering-ingestion.mjs';
 import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
+import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
+import { PER_ACCOUNT_RATE_LIMIT_FILES } from './pr-visual-non-rendering-rate-limit.mjs';
+import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
+import { SENTRY_BACKEND_FILES } from './pr-visual-non-rendering-sentry.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
@@ -24,23 +33,23 @@ export const NON_RENDERING_FILES = new Set([
   ...ACCOUNT_EMAIL_DATA_FILES,
   ...AI_BACKEND_FILES,
   ...AUDIENCE_DATA_FILES,
+  ...SENTRY_BACKEND_FILES,
   ...AUTH_DATA_FILES,
+  ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
   ...INGESTION_BACKEND_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
+  ...PER_ACCOUNT_RATE_LIMIT_FILES,
   ...ROUTE_ERROR_RECOVERY_FILES,
-  // Document APIs emit no markup. Library surfaces have rendered stories.
-  'apps/web/app/api/library/documents/releases/route.ts',
-  'apps/web/app/api/library/documents/route.ts',
-  'apps/web/lib/creator-documents/domain.ts',
-  'apps/web/lib/creator-documents/types.ts',
+  ...FLAG_RETIREMENT_FILES,
+  ...CREATOR_DOCUMENT_FILES,
   // JOV-16900: image URL versioning returns a string and renders nothing; unit suites cover it.
   'apps/web/lib/images/versioning.ts',
-  'apps/web/lib/db/creator-documents/document-queries.ts',
-  'apps/web/lib/db/creator-documents/store.ts',
-  'apps/web/lib/db/schema/creator-documents.ts',
+  // TIM-277: Cache-Control policy returns header objects for next.config and
+  // renders nothing; next-config-cache-headers.test.ts covers every value.
+  'apps/web/lib/routing/cache-header-policy.js',
   ...MARKETING_ASSEMBLER_FILES,
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
@@ -60,12 +69,13 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
+  // Event-name and level enums for that telemetry; nothing here draws.
+  'apps/ios/Jovie/Core/Observability/ObservabilityTypes.swift',
   // GitHub App installation permission helpers return token payloads, not UI.
   'apps/web/lib/github/hud-token.server.ts',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
-  'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
   'apps/web/lib/admin/funnel-metrics.ts',
   'apps/web/lib/admin/overview.ts',
@@ -91,6 +101,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
+  'apps/web/lib/agent-os/design-taste-jury/rubric.ts',
+  'apps/web/lib/agent-os/design-taste-jury/types.ts',
   // JOV-16672: the dashboard approval endpoint returns JSON; profile-approval-queue.test.ts proves decision behavior.
   'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
@@ -157,6 +169,7 @@ export const NON_RENDERING_FILES = new Set([
   // Outbound fetch wrappers (timeout, Retry-After retries); bounded-fetch tests prove behavior.
   'apps/web/lib/http/bounded-fetch.ts',
   'apps/web/lib/http/server-fetch.ts',
+  'apps/web/lib/http/parse-json.ts',
   'apps/web/lib/actions/owner/model.ts',
   'apps/web/lib/actions/owner/retention.ts',
   'apps/web/lib/actions/owner/tasks.ts',
@@ -212,15 +225,6 @@ export const NON_RENDERING_FILES = new Set([
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
-  // Receipt validation, carry and status projection return data, not markup.
-  // Ledger/readback suites prove them; Ovie renderers still require capture.
-  'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
-  'apps/web/lib/ovie/certifications/golden-path-status.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
-  // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
-  'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
   // Ovie Home story-first adapters and the revenue-blocker JSON route return
   // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
@@ -296,17 +300,15 @@ export const NON_RENDERING_FILES = new Set([
   // Email-signature icon key list and URL builder; the PNGs it names are
   // checked by tests/unit/lib/email-signature/social-icons.test.ts.
   'apps/web/lib/email-signature/social-icons.ts',
-  // Canonical-surface, design-taste and screenshot registries: data read by
-  // the catalog check and scripts; no route renders them (signed-in audit
-  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  // Canonical-surface, design-taste and screenshot registries (TRU-01 audit):
+  // no route renders them; check-screenshot-catalog.ts and suites prove them.
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
   'apps/web/lib/agent-os/visual-defects/checklist.ts',
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
-  // Muse listing readiness + trust-surface-visual receipt emitter: JSON
-  // adapters over route-DOM artifacts; no route renders them. Unit suites
-  // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
+  // Muse listing readiness + trust-surface-visual receipt emitter: JSON data
+  // over route-DOM artifacts; no route renders them; suites + CLI prove (MAR-9).
   'apps/web/lib/agent-distribution/readiness.ts',
   'apps/web/lib/agent-distribution/trust-surface-visual.ts',
   'apps/web/lib/domain/write-registry.json',
@@ -314,9 +316,7 @@ export const NON_RENDERING_FILES = new Set([
   // Server-side flag decisions: they return values and render nothing.
   'apps/web/lib/flags/registry.ts',
   'apps/web/lib/flags/server.ts',
-  'apps/web/lib/ingestion/flows/profile-creation.ts',
-  'apps/web/lib/ingestion/flows/social-platform-flow.ts',
-  'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
+  ...INGESTION_FLOW_FILES,
   // Repository guidance; no rendered route or application import consumes it.
   'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',
@@ -338,7 +338,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
   'apps/web/lib/stripe/customer-sync/queries.ts',
-  'apps/web/lib/stripe/customer-sync/types.ts',
   'apps/web/lib/stripe/customer-sync/update-status.ts',
   'apps/web/lib/stripe/webhooks/base-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
@@ -491,5 +490,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/youtube-library/isrc.ts',
   ...SMART_LINK_FILES,
   ...PIPELINE_BACKEND_FILES,
+  ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,
+  // JOV-17313: canary HTTP evaluation and Vercel edge classification return receipts, not UI.
+  'apps/web/lib/canaries/m2-revenue-path.ts',
+  'apps/web/lib/canaries/vercel-edge.ts',
 ]);

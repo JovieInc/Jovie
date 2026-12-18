@@ -1,51 +1,57 @@
 #!/bin/bash
-# Warn before dangerous bash commands
-# Based on AGENTS.md guardrails
+# PreToolUse(Bash): block destructive or protected-branch shell commands.
+# Input is Claude Code's JSON event on stdin; exit 2 blocks (lib/hook-input.sh).
 
-# Get the command from the tool input (TOOL_INPUT is a JSON string passed via env)
-# Support both jq and fallback parsing for environments without jq
-if command -v jq &> /dev/null; then
-  command=$(echo "$TOOL_INPUT" | jq -r '.command // empty' 2>/dev/null)
-else
-  # Fallback: try to extract command with grep/sed (less reliable but works without jq)
-  command=$(echo "$TOOL_INPUT" | grep -oP '"command"\s*:\s*"\K[^"]+' 2>/dev/null || true)
-fi
+. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-input.sh" || {
+  echo "hook library missing: .claude/hooks/lib/hook-input.sh" >&2
+  exit 1
+}
+
+[ "$(hook_tool_name)" = "Bash" ] || exit 0
+hook_require_string command
+command="$(hook_field command)"
 
 if [ -z "$command" ]; then
   exit 0
 fi
 
-# List of dangerous patterns from AGENTS.md
+# Start of a shell command segment: line start or after ; & | ( or a newline.
+seg='(^|[;&|(]|\$\()[[:space:]]*(sudo[[:space:]]+)?'
+# A main/master ref as its own token: "main", "+main", "HEAD:main", "refs/heads/main".
+protected_ref='([[:space:]]|^)(\+?|[^[:space:]]*:)(refs/heads/)?(main|master)([[:space:]]|$)'
+
+block_pattern() {
+  hook_block \
+    "BLOCKED: potentially destructive command ($1)" \
+    "Command: $command" \
+    "If this is intended, ask the user to run it manually."
+}
+
+# Protected branch force pushes and direct pushes (AGENTS.md).
+while IFS= read -r segment; do
+  if printf '%s' "$segment" | grep -qE '(^|[[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$)' \
+    && printf '%s' "$segment" | grep -qE "$protected_ref"; then
+    if printf '%s' "$segment" | grep -qE '(^|[[:space:]])(--force|-f|--force-with-lease(=[^[:space:]]*)?)([[:space:]]|$)|[[:space:]]\+(refs/heads/)?(main|master)([[:space:]]|$)'; then
+      block_pattern "force push to main/master"
+    fi
+    block_pattern "direct push to main/master; open a PR instead"
+  fi
+done <<EOF
+$(printf '%s\n' "$command" | tr ';&|' '\n\n\n')
+EOF
+
 dangerous_patterns=(
-  # System destruction
-  "rm -rf /"
-  "rm -rf ~"
-  "rm -rf \."
-
-  # Protected branch force pushes (AGENTS.md line 50)
-  "git push --force.*main"
-  "git push --force.*master"
-  "git push -f.*main"
-  "git push -f.*master"
-  "git push.*main.*--force"
-  "git push.*master.*--force"
-
-  # Direct pushes to main (AGENTS.md line 8)
-  "^git push origin main"
-  "^git push origin master"
-
-  # Publishing
-  "npm publish"
-  "pnpm publish"
-
-  # System-level dangerous
-  "> /dev/"
-  "dd if="
-  "mkfs"
-  "shutdown"
-  "reboot"
-  "chmod -R 777"
-  "chown -R"
+  # Whole-filesystem, home or current-directory removal; deeper paths are allowed.
+  "${seg}rm[[:space:]]+-[a-zA-Z]*r[a-zA-Z]*f?[a-zA-Z]*[[:space:]]+[\"']?(/|/\\*|~|~/|\\\$HOME|\\\${HOME}|\\\$HOME/|\\.|\\./|\\.\\.|\\.\\./)[\"']?([[:space:];&|)]|$)"
+  # Package publishing.
+  "${seg}(npm|pnpm|yarn)[[:space:]]+publish([[:space:]]|$)"
+  # Raw block-device writes and filesystem creation.
+  ">[[:space:]]*/dev/(sd|hd|nvme|disk|rdisk|mmcblk|xvd|vd)[a-z0-9]*"
+  "${seg}dd[[:space:]]+([^;&|]*[[:space:]])?if="
+  "${seg}mkfs(\\.[a-z0-9]+)?([[:space:]]|$)"
+  "${seg}(shutdown|reboot|halt|poweroff)([[:space:]]|$)"
+  "${seg}chmod[[:space:]]+-R[[:space:]]+777"
+  "${seg}chown[[:space:]]+-R([[:space:]]|$)"
 )
 
 # Block checkout/switch in the primary Jovie shipper checkout (#12841).
@@ -61,52 +67,33 @@ if [ -z "$primary_repo" ]; then
   done
 fi
 if [ -n "$primary_repo" ]; then
-  if echo "$command" | grep -qE '(^|[[:space:]])(git checkout|git switch|gh pr checkout)'; then
-    if echo "$command" | grep -qF "$primary_repo"; then
-      echo "🚨 BLOCKED: git checkout/switch in primary Jovie repo ($primary_repo)"
-      echo "Use an isolated worktree for branch work. Hijacking the shipper checkout runs stale dispatcher code."
-      echo "Command: $command"
-      exit 1
+  if echo "$command" | grep -qE '(^|[;&|[:space:]])(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(checkout|switch)|gh pr checkout)([[:space:]]|$)'; then
+    if echo "$command" | grep -qF "$primary_repo" \
+      || echo "$command" | grep -qE '(^|[[:space:]])~/Jovie([[:space:]/]|$)' \
+      || echo "$command" | grep -qE "git -C[[:space:]]+['\"]?${primary_repo}"; then
+      hook_block \
+        "BLOCKED: git checkout/switch in primary Jovie repo ($primary_repo)" \
+        "Use an isolated worktree for branch work. Hijacking the shipper checkout runs stale dispatcher code." \
+        "Command: $command"
     fi
     if echo "$command" | grep -qE '(^|[[:space:]])(git checkout|git switch)([[:space:]]|$)'; then
-      if [ "$(pwd -P 2>/dev/null)" = "$(cd "$primary_repo" && pwd -P 2>/dev/null)" ]; then
-        echo "🚨 BLOCKED: git checkout/switch while cwd is primary Jovie repo ($primary_repo)"
-        echo "Use an isolated worktree for branch work."
-        echo "Command: $command"
-        exit 1
+      session_cwd="$(hook_event_string cwd)"
+      session_cwd="${session_cwd:-$(pwd -P 2>/dev/null)}"
+      if [ "$(cd "$session_cwd" 2>/dev/null && pwd -P)" = "$(cd "$primary_repo" 2>/dev/null && pwd -P)" ]; then
+        hook_block \
+          "BLOCKED: git checkout/switch while cwd is primary Jovie repo ($primary_repo)" \
+          "Use an isolated worktree for branch work." \
+          "Command: $command"
       fi
     fi
   fi
 fi
 
-# Check for dangerous patterns
 for pattern in "${dangerous_patterns[@]}"; do
-  if echo "$command" | grep -qE "$pattern"; then
-    echo "🚨 BLOCKED: Potentially destructive command detected"
-    echo "Pattern: $pattern"
-    echo "Command: $command"
-    echo ""
-    echo "If you're sure you want to run this command, please run it manually."
-    exit 1
+  if printf '%s\n' "$command" | grep -qE -- "$pattern"; then
+    block_pattern "$pattern"
   fi
 done
-
-# Block checkout/switch in the primary Jovie dispatcher repo (#12841).
-# Agents must use isolated worktrees; hijacking ~/Jovie leaves the shipper on
-# stale dispatcher code with zero alarm.
-primary_repo="${HERMES_JOVIE_REPO:-${HOME}/Jovie}"
-if echo "$command" | grep -qE '(^|[;&|[:space:]])(git checkout|git switch|gh pr checkout)([[:space:]]|$)'; then
-  if echo "$command" | grep -qF "$primary_repo" \
-    || echo "$command" | grep -qE '(^|[[:space:]])~/Jovie([[:space:]/]|$)' \
-    || echo "$command" | grep -qE "git -C[[:space:]]+['\"]?${primary_repo}"; then
-    echo "🚨 BLOCKED: git checkout/switch in primary Jovie repo"
-    echo "Primary repo: $primary_repo"
-    echo "Command: $command"
-    echo ""
-    echo "Use an isolated worktree for branch work. Never hijack the shipper checkout."
-    exit 1
-  fi
-fi
 
 # Warn about potentially risky commands (but don't block)
 risky_patterns=(
@@ -120,11 +107,9 @@ risky_patterns=(
 
 for pattern in "${risky_patterns[@]}"; do
   if echo "$command" | grep -qE "$pattern"; then
-    echo "⚠️  WARNING: Potentially risky command detected"
+    echo "WARNING: Potentially risky command detected"
     echo "Pattern: $pattern"
     echo "Command: $command"
-    echo ""
-    # Don't exit, just warn
   fi
 done
 

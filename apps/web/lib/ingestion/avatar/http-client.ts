@@ -122,12 +122,26 @@ export async function readResponseBytesWithLimit(
  */
 export async function fetchWithRedirects(
   initialUrl: string,
-  options: { signal: AbortSignal }
+  options: {
+    /** Abort signal covering the whole chain; defaults to `timeoutMs`. */
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    maxBytes?: number;
+    /**
+     * Caller-owned host policy applied to every hop. A redirect that fails it
+     * is refused before the next request, so a chain cannot leave the set the
+     * caller allowlisted (DSP CDNs, provider image hosts).
+     */
+    isAllowedUrl?: (url: string) => boolean;
+  }
 ): Promise<{ response: Response; finalUrl: string }> {
+  const signal =
+    options.signal ??
+    AbortSignal.timeout(options.timeoutMs ?? DOWNLOAD_TIMEOUT_MS);
   let current = initialUrl;
   for (let redirect = 0; redirect <= MAX_REDIRECTS; redirect += 1) {
     const res = await fetchPinnedHttps(current, {
-      signal: options.signal,
+      signal,
       headers: {
         Accept: 'image/*,*/*;q=0.8',
         'User-Agent': 'jovie-link-ingestion/1.0 (+https://jov.ie)',
@@ -145,6 +159,9 @@ export async function fetchWithRedirects(
       const parsed = new URL(next);
       if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
         throw new TypeError('Invalid redirect URL');
+      }
+      if (options.isAllowedUrl && !options.isAllowedUrl(parsed.toString())) {
+        throw new TypeError('Redirect host not allowed');
       }
       current = parsed.toString();
       continue;

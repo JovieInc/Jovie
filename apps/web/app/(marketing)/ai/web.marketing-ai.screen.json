@@ -1,0 +1,7 @@
+{
+  "id": "web.marketing-ai",
+  "platform": "web",
+  "owner": "marketing-ai",
+  "sources": ["apps/web/app/(marketing)/ai/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

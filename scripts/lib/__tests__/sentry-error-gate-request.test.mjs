@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
 import {
   existsSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -17,124 +16,15 @@ import {
   buildAffectedTestPlan,
   buildControlTestCommands,
 } from '../../run-affected-tests.mjs';
+import {
+  buildFixtureTimeoutShim,
+  resolveGnuTimeoutBinary,
+  stageFixtureTimeoutBin,
+} from './helpers/sentry-fixture-timeout.mjs';
 
 const exec = promisify(execFile);
 const root = resolve(import.meta.dirname, '../../..');
 
-/**
- * Resolve a GNU coreutils-style `timeout` binary for the fixture's child
- * shells. Prefers the Linux name, then the macOS coreutils name
- * (`gtimeout`, Homebrew does not link `timeout` by default). Returns null on
- * hosts that ship neither (stock macOS), where the fixture stages its own
- * bounded shim instead of failing. Results are cached per process.
- *
- * @param {{env?: Record<string, string|undefined>}} [options]
- * @returns {Promise<string|null>}
- */
-let cachedGnuTimeoutBinary;
-async function resolveGnuTimeoutBinary(options = {}) {
-  const probeNames = async () => {
-    for (const name of ['timeout', 'gtimeout']) {
-      try {
-        const found = (
-          await exec('bash', ['-c', `command -v ${name}`], {
-            ...(options.env ? { env: options.env } : {}),
-          })
-        ).stdout.trim();
-        if (found) return found;
-      } catch {
-        // Not present under this PATH (stock macOS has no BSD or GNU timeout);
-        // keep looking for the coreutils name.
-      }
-    }
-    return null;
-  };
-  // Explicit-env probes (tests pinning per-environment behavior) bypass the
-  // process cache so one host resolution cannot leak across environments.
-  if (options.env) return probeNames();
-  if (cachedGnuTimeoutBinary === undefined) {
-    cachedGnuTimeoutBinary = await probeNames();
-  }
-  return cachedGnuTimeoutBinary;
-}
-
-/**
- * Build the fixture `timeout` script staged on the probe PATH. With a backing
- * GNU timeout binary this is a pass-through (optionally accelerated so unit CI
- * does not wait 55s); without one it is a pure-bash shim implementing exactly
- * the subset `.github/scripts/sentry-read-json.sh` and the action steps use:
- * `timeout --signal=TERM --kill-after=Ns DURATION command...`, with GNU exit
- * semantics (124 when the deadline fires). Durations pass through unchanged —
- * no deadline is relaxed.
- *
- * @param {{backing: string|null, accelerate?: boolean}} options
- * @returns {string}
- */
-function buildFixtureTimeoutShim({ backing, accelerate = false }) {
-  if (backing) {
-    if (!accelerate) {
-      return `#!/bin/bash\nexec '${backing}' "$@"\n`;
-    }
-    return [
-      '#!/bin/bash',
-      'args=("$@")',
-      '[ "$3" = 55s ] || exit 90',
-      'args[2]=0.2s',
-      `exec '${backing}' "\${args[@]}"`,
-      '',
-    ].join('\n');
-  }
-  return `#!/bin/bash
-# Fixture-only portable stand-in for GNU coreutils timeout, used when the host
-# ships neither timeout nor gtimeout (stock macOS). Covers the exact subset the
-# Sentry helper uses. Orphaned watcher sleeps die on their own; the watcher is
-# always killed before this shim exits, so it never signals a recycled pid.
-signal=TERM
-kill_after=1
-duration=
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --signal=*) signal="\${1#--signal=}"; shift ;;
-    --kill-after=*) kill_after="\${1#--kill-after=}"; kill_after="\${kill_after%s}"; shift ;;
-    --*) shift ;;
-    *) duration="$1"; shift; break ;;
-  esac
-done
-${
-  accelerate
-    ? '[ "$duration" = 55s ] || exit 90\nduration=0.2'
-    : ': # pass the real duration through unchanged'
-}
-duration="\${duration%s}"
-[ -n "$duration" ] || exit 125
-"$@" &
-child=$!
-fired="$(mktemp)"
-# The watcher's stdio is detached so a killed watcher's orphaned sleep cannot
-# hold the caller's output pipes open after this shim exits.
-(
-  sleep "$duration"
-  echo fired > "$fired"
-  kill "-$signal" "$child" 2>/dev/null
-  sleep "$kill_after"
-  kill -KILL "$child" 2>/dev/null
-) </dev/null >/dev/null 2>&1 &
-watcher=$!
-wait "$child"
-status=$?
-# The fired marker is written at the deadline, before the signal lands, so
-# reading it after the child exits decides the path without racing the
-# watcher's grace sleep.
-if [ -s "$fired" ]; then
-  rm -f "$fired"
-  exit 124
-fi
-rm -f "$fired"
-kill -KILL "$watcher" 2>/dev/null
-wait "$watcher" 2>/dev/null
-exit "$status"
-`;
-}
 const helper = resolve(root, '.github/scripts/sentry-read-json.sh');
 /** @typedef {{runs: {steps: Array<{id: string, run: string}>}}} SentryAction */
 const action = /** @type {SentryAction} */ (
@@ -192,11 +82,23 @@ describe('single-document Sentry evidence', () => {
     expect(result.stdout).toBe('{"id":"123"}');
   });
 
-  it.each(['{"data":[]}', '{"data":[[3600,[{"count":0}]]]}'])(
+  const zeroSeries =
+    '{"timeSeries":[{"yAxis":"count()","groupBy":[],"values":[{"timestamp":3600000,"value":0}]}]}';
+
+  it('counts one valid zero-series document', async () => {
+    const result = await bodyProbe(
+      zeroSeries,
+      'source "$1"; sentry_error_count "$(cat "$2")" 3600 3660'
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toBe('0\n');
+  });
+
+  it.each(['{"timeSeries":[]}', zeroSeries])(
     'refuses a first document %s followed by valid zero-series evidence',
     async first => {
       const result = await bodyProbe(
-        `${first}\n{"data":[[3600,[{"count":0}]]]}`,
+        `${first}\n${zeroSeries}`,
         'source "$1"; sentry_error_count "$(cat "$2")" 3600 3660'
       );
       expect(result.status).not.toBe(0);
@@ -204,33 +106,6 @@ describe('single-document Sentry evidence', () => {
     }
   );
 });
-
-/**
- * Stage the fixture `timeout` bin directory used by both probe styles so the
- * sourced helper and action steps resolve a working GNU-timeout on any host
- * (Linux: pass-through; macOS coreutils: gtimeout; stock macOS: bounded
- * pure-bash shim). Returns the backing binary that was found, if any.
- *
- * @param {string} binDir
- * @param {{accelerate?: boolean, gnuTimeoutBinary?: string|null}} [options]
- * @returns {Promise<string|null>}
- */
-async function stageFixtureTimeoutBin(
-  binDir,
-  { accelerate = false, gnuTimeoutBinary } = {}
-) {
-  mkdirSync(binDir, { recursive: true });
-  const backing =
-    gnuTimeoutBinary === undefined
-      ? await resolveGnuTimeoutBinary()
-      : gnuTimeoutBinary;
-  writeFileSync(
-    join(binDir, 'timeout'),
-    buildFixtureTimeoutShim({ backing, accelerate }),
-    { mode: 0o755 }
-  );
-  return backing;
-}
 
 /**
  * @param {Array<{status: number, body?: string, headers?: Record<string, string>}>} responses
@@ -419,18 +294,29 @@ describe('production Sentry project read', () => {
 describe.each(['baseline', 'post-deploy', 'candidate-release'])(
   'Sentry %s time-series evidence',
   stepId => {
+    const start = stepId === 'baseline' ? 1800 : 3600;
+    const minutes = stepId === 'baseline' ? 30 : 5;
+    const end = start + minutes * 60;
+    /**
+     * events-timeseries body: millisecond timestamps, one integer value per
+     * minute bucket, zero-filled.
+     * @param {number} [count]
+     */
     function series(count = 0) {
-      const start = stepId === 'baseline' ? 1800 : 3600;
-      const minutes = stepId === 'baseline' ? 30 : 5;
       return {
-        data: Array.from(
-          { length: minutes },
-          (_, i) =>
-            /** @type {[number, Array<{count?: number}>]} */ ([
-              start + i * 60,
-              [{ count }],
-            ])
-        ),
+        timeSeries: [
+          {
+            yAxis: 'count()',
+            groupBy: [],
+            meta: { valueType: 'integer', valueUnit: null, interval: 60 },
+            values: Array.from({ length: minutes }, (_, i) => ({
+              timestamp: (start + i * 60) * 1000,
+              value: count,
+              incomplete: false,
+            })),
+          },
+        ],
+        meta: { dataset: 'errors', start: start * 1000, end: end * 1000 },
       };
     }
     async function probe(body) {
@@ -438,12 +324,18 @@ describe.each(['baseline', 'post-deploy', 'candidate-release'])(
         stepId,
       });
     }
-    it('accepts real zero-filled minute buckets without replacing missing data with zero', async () => {
+    it('queries the errors timeseries and accepts real zero-filled minute buckets', async () => {
       const result = await probe(series());
       expect(result.status, result.stderr).toBe(0);
       expect(result.output).toBe('error_count=0\n');
       const url = new URL(result.requests[0].path, 'http://fixture');
+      expect(url.pathname).toBe(
+        '/api/0/organizations/jovie/events-timeseries/'
+      );
+      expect(url.searchParams.get('dataset')).toBe('errors');
+      expect(url.searchParams.get('yAxis')).toBe('count()');
       expect(url.searchParams.get('interval')).toBe('1m');
+      expect(url.searchParams.get('project')).toBe('123');
       expect(url.searchParams.get('query')).toContain(
         'event.type:error environment:vercel-production'
       );
@@ -454,56 +346,84 @@ describe.each(['baseline', 'post-deploy', 'candidate-release'])(
     it('counts validated errors without changing comparison thresholds', async () => {
       const result = await probe(series(2));
       expect(result.status, result.stderr).toBe(0);
-      expect(result.output).toBe(
-        `error_count=${stepId === 'baseline' ? 60 : 10}\n`
-      );
+      expect(result.output).toBe(`error_count=${minutes * 2}\n`);
     });
-    it('accepts Sentry serializer empty zero-fill buckets only with exact response bounds', async () => {
-      const start = stepId === 'baseline' ? 1800 : 3600;
-      const end = stepId === 'baseline' ? 3600 : 3900;
-      const body = { ...series(), start, end };
-      body.data.forEach(row => {
-        row[1] = [];
+    it('never counts the boundary bucket that belongs to the next window', async () => {
+      const body = series(1);
+      body.timeSeries[0].values.push({
+        timestamp: end * 1000,
+        value: 999,
+        incomplete: true,
       });
       const result = await probe(body);
       expect(result.status, result.stderr).toBe(0);
-      expect(result.output).toBe('error_count=0\n');
+      expect(result.output).toBe(`error_count=${minutes}\n`);
     });
-    it.each(['start', 'end'])(
-      'refuses contradictory response %s even with otherwise complete numeric buckets',
-      async bound => {
-        const start = stepId === 'baseline' ? 1800 : 3600;
-        const end = stepId === 'baseline' ? 3600 : 3900;
-        const body = { ...series(), start, end };
-        if (bound === 'start') body.start -= 60;
-        else body.end += 60;
-        const result = await probe(body);
-        expect(result.status).not.toBe(0);
-        expect(result.output).toBe('');
-      }
-    );
+    it('counts an ingestion-pending bucket as the partial evidence it is', async () => {
+      const body = series(1);
+      /** @type {Record<string, unknown>} */
+      const last = body.timeSeries[0].values.at(-1);
+      last.incomplete = true;
+      last.incompleteReason = 'INGESTION_PENDING';
+      const result = await probe(body);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.output).toBe(`error_count=${minutes}\n`);
+    });
     it.each([
       'empty',
+      'no-series',
+      'two-series',
+      'grouped',
+      'wrong-axis',
       'short',
       'stale',
       'duplicate',
-      'missing-count',
+      'gap',
+      'second-precision',
+      'missing-value',
+      'null-value',
       'negative',
       'fractional',
-      'empty-bucket',
+      'two-boundary',
+      'legacy-events-stats',
     ])('refuses %s evidence', async kind => {
-      const body = series();
-      if (kind === 'empty') body.data = [];
-      if (kind === 'short') body.data.pop();
+      /** @type {any} */
+      let body = series();
+      const values = body.timeSeries[0].values;
+      if (kind === 'empty') body.timeSeries[0].values = [];
+      if (kind === 'no-series') body.timeSeries = [];
+      if (kind === 'two-series') body.timeSeries.push(series().timeSeries[0]);
+      if (kind === 'grouped')
+        body.timeSeries[0].groupBy = [{ key: 'release', value: 'x' }];
+      if (kind === 'wrong-axis')
+        body.timeSeries[0].yAxis = 'count_unique(user)';
+      if (kind === 'short') values.pop();
       if (kind === 'stale')
-        body.data.forEach(row => {
-          row[0] -= 60;
+        values.forEach(row => {
+          row.timestamp -= 60000;
         });
-      if (kind === 'duplicate') body.data[1][0] = body.data[0][0];
-      if (kind === 'missing-count') body.data[0][1] = [{}];
-      if (kind === 'negative') body.data[0][1][0].count = -1;
-      if (kind === 'fractional') body.data[0][1][0].count = 0.5;
-      if (kind === 'empty-bucket') body.data[0][1] = [];
+      if (kind === 'duplicate') values[1].timestamp = values[0].timestamp;
+      if (kind === 'gap') values.splice(1, 1);
+      if (kind === 'second-precision')
+        values.forEach(row => {
+          row.timestamp /= 1000;
+        });
+      if (kind === 'missing-value') delete values[0].value;
+      if (kind === 'null-value') values[0].value = null;
+      if (kind === 'negative') values[0].value = -1;
+      if (kind === 'fractional') values[0].value = 0.5;
+      if (kind === 'two-boundary')
+        values.push(
+          { timestamp: end * 1000, value: 0 },
+          { timestamp: end * 1000, value: 0 }
+        );
+      if (kind === 'legacy-events-stats')
+        body = {
+          data: Array.from({ length: minutes }, (_, i) => [
+            start + i * 60,
+            [{ count: 0 }],
+          ]),
+        };
       const result = await probe(body);
       expect(result.status).not.toBe(0);
       expect(result.output).toBe('');

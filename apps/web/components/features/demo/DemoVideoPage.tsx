@@ -7,14 +7,13 @@ import {
   getDemoVideoPosterUrl,
   getDemoVideoUrl,
 } from '@/lib/demo-video';
-import { FEATURE_FLAGS } from '@/lib/flags/marketing-static';
 import { DemoVideoPlayer } from './DemoVideoPlayer';
 
+/**
+ * The demo video page body. No public route mounts it until the video is
+ * approved (JOV-7208); a route that ships it renders it unconditionally.
+ */
 export function DemoVideoPage() {
-  if (!FEATURE_FLAGS.SHOW_PRODUCT_DEMO_VIDEO) {
-    return null;
-  }
-
   const videoUrl = getDemoVideoUrl();
   const posterUrl = getDemoVideoPosterUrl();
   const downloadHref = getDemoVideoDownloadHref(videoUrl);

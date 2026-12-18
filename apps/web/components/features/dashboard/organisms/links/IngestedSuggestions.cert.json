@@ -1,0 +1,6 @@
+{
+  "waivers": {
+    "loading": "Receives already-fetched suggestions as props; the parent owns the loading state",
+    "offline": "Pure presentational list with no network access; accept and dismiss are parent callbacks"
+  }
+}

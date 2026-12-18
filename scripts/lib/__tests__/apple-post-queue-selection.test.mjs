@@ -1,4 +1,12 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -14,6 +22,60 @@ afterEach(() => {
   while (tempDirs.length > 0) {
     rmSync(tempDirs.pop(), { recursive: true, force: true });
   }
+});
+
+it('classifies the exact push range when the base predates a shallow checkout', () => {
+  const root = join(import.meta.dirname, '../../..');
+  const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
+  const job = workflow
+    .split('\n  ci-apple-post-queue:')[1]
+    .split('\n  # iOS')[0];
+  expect(job).toContain('fetch-depth: 2');
+  expect(job).toContain('persist-credentials: false');
+  const dir = mkdtempSync(join(tmpdir(), 'apple-selection-'));
+  tempDirs.push(dir);
+  const source = join(dir, 'source');
+  const clone = join(dir, 'clone');
+  mkdirSync(join(source, 'scripts/lib'), { recursive: true });
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: source, encoding: 'utf8' }).trim();
+  git('init', '-q');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.invalid');
+  for (const file of [
+    'product-lane-classifier.mjs',
+    'apple-post-queue-selection.mjs',
+  ]) {
+    cpSync(join(root, 'scripts/lib', file), join(source, 'scripts/lib', file));
+  }
+  git('add', '.');
+  git('commit', '-qm', 'base');
+  const before = git('rev-parse', 'HEAD');
+  mkdirSync(join(source, 'apps/ios'), { recursive: true });
+  writeFileSync(join(source, 'apps/ios/change.swift'), 'change');
+  git('add', '.');
+  git('commit', '-qm', 'select iOS');
+  git('commit', '--allow-empty', '-qm', 'head');
+  git('clone', '-q', '--depth=2', `file://${source}`, clone);
+  const output = join(dir, 'output');
+  execFileSync(
+    'bash',
+    [join(root, '.github/scripts/ci/classify-apple-release-lanes.sh')],
+    {
+      cwd: clone,
+      env: {
+        PATH: process.env.PATH,
+        RUNNER_TEMP: dir,
+        EVENT_PUSH_BEFORE_SHA: before,
+        GITHUB_OUTPUT: output,
+        GITHUB_STEP_SUMMARY: join(dir, 'summary'),
+      },
+    }
+  );
+  expect(readFileSync(output, 'utf8')).toContain('run_ios=true');
+  expect(
+    readFileSync(join(dir, 'apple-post-queue/changed-paths.txt'), 'utf8')
+  ).toBe('apps/ios/change.swift\n');
 });
 
 describe('selectAppleLanesFromReceipt', () => {

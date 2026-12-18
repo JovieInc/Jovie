@@ -66,7 +66,7 @@ jobs:
     name: ${{ inputs.full-regression && 'Full Simulator Regression' || 'Fast Unit + Coverage' }}
     needs: [mac]
     if: ${{ !cancelled() && (inputs.mac-child || needs.mac.result == 'skipped' || needs.mac.outputs.run_hosted == 'true') }}
-    runs-on: ${{ inputs.mac-child && fromJSON('["self-hosted","macOS","ARM64","jovie-mac"]') || 'macos-26' }}
+    runs-on: ${{ inputs.mac-child && fromJSON('["self-hosted","macOS","ARM64","jovie-mac"]') || 'xcode-27' }}
     timeout-minutes: ${{ inputs.full-regression && 55 || 18 }}
 
     steps:
@@ -98,7 +98,14 @@ jobs:
           apps/ios/scripts/validate-testflight-artifact.test.mjs \
           apps/ios/scripts/validate-distribution-capabilities.test.mjs \
           apps/ios/scripts/settings-style-guard.test.mjs \
+          apps/ios/scripts/apple-submission-gate.test.mjs \
           .github/scripts/testflight-release-lease.test.mjs
+
+      # Blocks anything Apple's delivery checks or App Review would flag
+      # (SDK minimum, privacy manifest reasons, usage text) before a build
+      # exists. The TestFlight lane repeats the check on the built archive.
+      - name: Apple submission gate (source)
+        run: node apps/ios/scripts/apple-submission-gate.mjs source
 
       - name: Ensure iOS local configuration exists
         run: bash apps/ios/scripts/ensure-configuration.sh
@@ -203,7 +210,7 @@ jobs:
             apps/ios/Jovie/DesignSystem/JovieTheme.swift
 
       # Fast gate: Debug only (~55–88s measured for Debug+Release on hosted
-      # macos-26). Release fixture-unavailable invariants stay on the full
+      # macos-26, before the Xcode 27 move). Release fixture-unavailable invariants stay on the full
       # simulator/TestFlight regression where both configs still run.
       - name: Test native Mac development boundary
         timeout-minutes: 5

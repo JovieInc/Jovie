@@ -19,9 +19,13 @@ import {
   METADATA_HOSTNAMES,
 } from '@/lib/constants/url-safety';
 import { captureWarning } from '@/lib/error-tracking';
+import { validateMagicBytes } from '@/lib/images/validate-magic-bytes';
 import { downloadImage } from '@/lib/ingestion/avatar/http-client';
 import { maybeCopyIngestionAvatarFromLinks } from '@/lib/ingestion/magic-profile-avatar';
+import { withTimeout } from '@/lib/resilience/primitives';
 import { logger } from '@/lib/utils/logger';
+
+const AVATAR_DOWNLOAD_TIMEOUT_MS = 10_000;
 
 /**
  * Validate that a URL is safe for external fetching (SSRF protection).
@@ -83,7 +87,24 @@ export async function copyAvatarToBlob(
   }
 
   try {
-    const { buffer } = await downloadImage(sourceUrl);
+    // Invariant: every external avatar fetch goes through
+    // `@/lib/ingestion/avatar/http-client`. It enforces the HTTPS-only check,
+    // DNS resolution against private ranges, manual redirects with per-hop
+    // protocol and DNS re-validation, a streaming byte cap, and the
+    // content-type allowlist. Never fetch an avatar URL with a bare `fetch`
+    // here: hostname-string checks alone let a public host redirect to
+    // `http://` or to an internal/metadata address.
+    const { buffer, contentType } = await withTimeout(
+      downloadImage(sourceUrl),
+      {
+        timeoutMs: AVATAR_DOWNLOAD_TIMEOUT_MS,
+        context: 'Ingestion avatar download',
+      }
+    );
+
+    if (!validateMagicBytes(buffer, contentType)) {
+      throw new SyntaxError('Magic bytes validation failed');
+    }
 
     const sharp = (await import('sharp')).default;
     const baseImage = sharp(buffer, { failOn: 'none' })

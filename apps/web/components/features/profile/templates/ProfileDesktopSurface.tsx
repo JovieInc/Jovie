@@ -224,14 +224,19 @@ function EventRow({
           : 'grid-cols-[52px_minmax(0,1fr)_auto] gap-3 rounded-2xl px-3 py-2'
       )}
     >
-      <div className='rounded-xl border border-subtle bg-on-media/8 px-2 py-2 text-center'>
+      <div
+        className={cn(
+          'rounded-xl border border-subtle bg-on-media/8 px-2 text-center',
+          large ? 'py-2' : 'py-1'
+        )}
+      >
         <div className='text-3xs font-semibold tracking-wide text-on-media/60'>
           {formatMonth(tourDate.startDate, tourDate.timezone)}
         </div>
         <div
           className={cn(
-            'mt-1 font-semibold leading-none tracking-[-0.05em] text-on-media',
-            large ? 'text-2xl' : 'text-xl'
+            'font-semibold leading-none tracking-[-0.05em] text-on-media',
+            large ? 'mt-1 text-2xl' : 'mt-0.5 text-xl'
           )}
         >
           {formatDay(tourDate.startDate, tourDate.timezone)}
@@ -581,7 +586,7 @@ export function ProfileDesktopSurface({
           data-testid='profile-desktop-secondary-grid'
         >
           <section
-            className='@container min-w-0 space-y-4 rounded-3xl bg-surface-1 p-5'
+            className='min-w-0 space-y-3 rounded-3xl bg-surface-1 p-4'
             data-testid='profile-desktop-caption'
           >
             <div className='space-y-2'>
@@ -589,7 +594,7 @@ export function ProfileDesktopSurface({
                 <Link
                   href={profileHref}
                   data-testid='profile-header'
-                  className='inline-flex min-w-0 max-w-full rounded-md text-3xl font-semibold leading-tight tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent @xs:text-4xl'
+                  className='inline-flex min-w-0 max-w-full rounded-md text-3xl font-semibold leading-tight tracking-tight text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
                 >
                   <span className='min-w-0 line-clamp-2 wrap-anywhere'>
                     {artist.name}
@@ -610,44 +615,34 @@ export function ProfileDesktopSurface({
                 <span className='h-1.5 w-1.5 rounded-full bg-secondary-token' />
                 <span>{statusPill.label}</span>
               </span>
+              {visibleSocialLinks.map(link => {
+                if (!link.platform) return null;
+                const href = sanitizePublicHref(link.url);
+                if (!href) return null;
+                const platformLabel = publicPlatformDisplayName(link.platform);
+                return (
+                  <a
+                    key={link.id}
+                    href={href}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='inline-flex h-11 w-11 items-center justify-center rounded-md text-secondary-token transition-colors duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+                    aria-label={publicLinkAriaLabel(
+                      artist.name,
+                      link.platform,
+                      platformLabel
+                    )}
+                    title={publicLinkAriaLabel(
+                      artist.name,
+                      link.platform,
+                      platformLabel
+                    )}
+                  >
+                    <SocialIcon platform={link.platform} className='h-5 w-5' />
+                  </a>
+                );
+              })}
             </div>
-
-            {visibleSocialLinks.length > 0 ? (
-              <div className='flex flex-wrap items-center gap-3'>
-                {visibleSocialLinks.map(link => {
-                  if (!link.platform) return null;
-                  const href = sanitizePublicHref(link.url);
-                  if (!href) return null;
-                  const platformLabel = publicPlatformDisplayName(
-                    link.platform
-                  );
-                  return (
-                    <a
-                      key={link.id}
-                      href={href}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      className='inline-flex h-11 w-11 items-center justify-center rounded-md text-secondary-token transition-colors duration-subtle hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
-                      aria-label={publicLinkAriaLabel(
-                        artist.name,
-                        link.platform,
-                        platformLabel
-                      )}
-                      title={publicLinkAriaLabel(
-                        artist.name,
-                        link.platform,
-                        platformLabel
-                      )}
-                    >
-                      <SocialIcon
-                        platform={link.platform}
-                        className='h-5 w-5'
-                      />
-                    </a>
-                  );
-                })}
-              </div>
-            ) : null}
           </section>
 
           <DesktopSurfaceCard
@@ -711,7 +706,7 @@ export function ProfileDesktopSurface({
               onAction={() => onModeSelect('tour')}
             >
               <div className='space-y-2'>
-                {upcomingTourDates.slice(0, 2).map(tourDate => (
+                {upcomingTourDates.slice(0, 1).map(tourDate => (
                   <EventRow key={tourDate.id} tourDate={tourDate} />
                 ))}
               </div>

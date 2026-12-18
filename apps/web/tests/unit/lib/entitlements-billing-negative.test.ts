@@ -70,7 +70,6 @@ function setupAuthenticatedUser(billingData: Record<string, unknown>) {
 const FREE_FEATURES: (keyof UserEntitlements)[] = [
   'canExportContacts',
   'canAccessAdvancedAnalytics',
-  'canFilterSelfFromAnalytics',
   'hasAdvancedFeatures',
 ];
 

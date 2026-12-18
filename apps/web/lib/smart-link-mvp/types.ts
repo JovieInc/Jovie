@@ -19,6 +19,14 @@ export interface CanonicalRelease {
   readonly title: string | null;
   readonly artist: string | null;
   readonly artworkUrl: string | null;
+  readonly providers: readonly LinkProvider[];
+}
+
+/** Identifiers that name one recording or release, for reuse lookups. */
+export interface LinkIdentity {
+  readonly isrc?: string | null;
+  readonly upc?: string | null;
+  readonly providerKeys?: readonly string[];
 }
 
 export interface NewStoredLink extends StoredLink {
@@ -29,11 +37,14 @@ export interface NewStoredLink extends StoredLink {
 
 export interface SmartLinkStore {
   findByIsrc(isrc: string): Promise<StoredLink | null>;
-  findByProviderKey(providerKey: string): Promise<StoredLink | null>;
-  findCanonical(input: {
-    readonly isrc?: string | null;
-    readonly providerKey?: string | null;
-  }): Promise<CanonicalRelease | null>;
+  findByUpc(upc: string): Promise<StoredLink | null>;
+  /**
+   * The link whose own key, or any catalog URL it lists, matches one of these
+   * keys. The earliest such link wins, so a later duplicate never splits it.
+   */
+  findByProviderKeys(keys: readonly string[]): Promise<StoredLink | null>;
+  /** A claimed public release or recording page for any of these ids. */
+  findCanonical(input: LinkIdentity): Promise<CanonicalRelease | null>;
   /** Diagnostic after a conflict; this read never grants permission to insert. */
   countAnonymousInMonth(subjectHash: string, month: Date): Promise<number>;
   /**
@@ -71,6 +82,8 @@ export type ResolveResult<T> =
 export interface SmartLinkResolver {
   resolveTrackUrl(url: string): Promise<ResolveResult<ResolvedRelease>>;
   resolveIsrc(isrc: string): Promise<ResolveResult<ResolvedRelease>>;
+  resolveAlbumUrl(url: string): Promise<ResolveResult<ResolvedRelease>>;
+  resolveAlbumUpc(upc: string): Promise<ResolveResult<ResolvedRelease>>;
   searchTracks(query: string): Promise<ResolveResult<readonly LinkCandidate[]>>;
   resolveArtist(query: string): Promise<
     ResolveResult<

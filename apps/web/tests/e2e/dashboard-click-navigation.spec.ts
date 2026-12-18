@@ -15,6 +15,9 @@ import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { setTestAuthBypassSession } from '../helpers/auth';
 import { assertSidebarClickNavigation } from './utils/dashboard-click-navigation';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ storageState: { cookies: [], origins: [] } });
 // This spec is a merge gate, so it fails rather than skips when the

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/card-intent-ratchet.baseline.json","semantic":"combine-safe"}
 /**
  * Card intent ratchet ("no extra carding", design-system rule, Tim 2026-11).
  *

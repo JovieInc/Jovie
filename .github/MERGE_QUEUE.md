@@ -50,6 +50,22 @@ heads run it again against the actual queue tree.
 
 ### GITHUB_TOKEN budget per group
 
+Green Enroll uses its existing repository `/rate_limit` sample before spending
+a retry, removing a breaker marker or enqueueing. Reserve one normal proof
+for each of eight parallel groups: two ref reads, two check pages and two
+GraphQL membership reads per group. The repository bucket also serves the
+external checks; the CI app that writes statuses is not a substitute for it.
+An insufficient or stale sample leaves `jovie-queue-budget/v1` pending on
+the source SHA. The next event or existing supply backstop rechecks eligibility
+and clears that status on recovery. This is not a required check or a lease.
+
+Inside the queue, admission samples the actual read token and switches to
+the repository token on app exhaustion. Both attempts share the same ten-minute
+proof deadline. The active queue timeout was 15 minutes on Dec 15, 2026;
+extending the Actions timeout cannot preserve a queue position through an
+hourly reset. Compare quota ejections and merge-group p50 over 48 hours
+after rollout; an unavailable ejection ledger is not a zero.
+
 Default-branch workflows share one GITHUB_TOKEN REST bucket (5,000 calls/h, measured 2026-10-21 by the `api-quota` notices; demand was ~4,500/h),
 and each rebuild runs a group's CI again. In a green merge group, ci.yml jobs
 other than Merge Group Admission spend no REST calls. Their token-bearing steps
@@ -293,7 +309,14 @@ Green Enroll appends entries through native admission. Ordinary product PRs stay
 FIFO. Verified `compounding` PRs sort ahead on roster sweeps and may use bounded
 `jump: true` through the single enroll mutation site (`scripts/lib/compounding-queue-jump.mjs`:
 `MAX_JUMPED` 2 per `JUMP_BATCH_S` 3600s, anti-starvation for a young non-compounding
-head, main-red revert exempt from the cap). Green Enroll warns and saves a
+head, main-red revert exempt from the cap). Company-guards pin bumps
+(`compounding/ci-pin-*`, `chore(ci): bump company guards pin`) sort ahead of
+other compounding PRs, may jump even when the hourly compounding cap is full, and
+the lanes backstop dispatches Green Enroll with `compounding_jump` after five
+minutes if they stay CLEAN and unqueued. While a green in-flight bump exists,
+pull_request pin drift may defer on non-bump heads
+(`scripts/company-guards/pin-drift-inflight-grace.mjs`); merge_group still
+requires the landed pin. Green Enroll warns and saves a
 receipt when a newer entry from another actor is ahead of an older entry.
 Shipping SLO deduplicates those receipts by native entry ID and reports
 `manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.
@@ -451,6 +474,20 @@ runtime behavior, or Summer commissioning.
 
 ## Monitoring and troubleshooting
 
+- **Main stall guard (JOV-INV-051):** When the native merge queue is non-empty,
+  `main` must advance (a merge lands) at least once every **60 minutes**. The
+  `Merge Queue Stall Guard` workflow fails red on breach; `automation-liveness`
+  fails the heartbeat job on the same `github:jovie:merge-queue-progress`
+  budget; `scripts/lanes/throughput_sentinel.py` alarms
+  `throughput-queue-no-merge` on the same condition. Registry:
+  `canon/automation-registry.jsonl` (`maxSilenceMinutes: 60`).
+- **Fleet runner yield (JOV-17135):** While any `merge_group` run is queued or
+  in progress, non-required fleet workflows listed in
+  `.github/fleet-merge-queue-yield.json` defer their jobs via
+  `.github/actions/merge-queue-runner-yield`. Set repository variable
+  `FLEET_YIELD_TO_MERGE_QUEUE=false` to disable yield fleet-wide. Merge Queue
+  Green Enroll and every required PR check stay subscribed; nothing skips
+  `merge_group` CI.
 - Queue state: GitHub's repository merge queue UI or
   `node scripts/merge-queue-backend.mjs list-state` with authenticated `gh`.
 - PR not entering: inspect the exact-head Merge when ready request, current

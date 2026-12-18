@@ -30,13 +30,22 @@ const MOCK_ONLY_ALLOWLIST = new Set([
   'onboarding-david-guetta-demo.spec.ts',
 ]);
 
+// The statement an id literal sits in decides what it means. A playlist path,
+// binding or helper never writes creator_profiles. Scoping the exemption to the
+// statement, not the line, keeps an artist id visible beside a playlist id.
+function inPlaylistStatement(line: string, index: number): boolean {
+  const start =
+    Math.max(line.lastIndexOf(';', index), line.lastIndexOf('{', index)) + 1;
+  const lead = line.slice(start, index);
+  return /playlist/i.test(lead) && !/artist/i.test(lead);
+}
+
 function hardcodedSpotifyIds(source: string): string[] {
   const ids: string[] = [];
   for (const line of source.split('\n')) {
     if (!SPOTIFY_CONTEXT.test(line)) continue;
-    // Playlist path ids never write creator_profiles. Artist claims do.
-    if (/playlist/i.test(line) && !/artist/i.test(line)) continue;
     for (const m of line.matchAll(SPOTIFY_ID_LITERAL)) {
+      if (inPlaylistStatement(line, m.index)) continue;
       // Real ids mix digits and letters; skips plain words.
       if (/\d/.test(m[1]) && /[a-z]/.test(m[1]) && /[A-Z]/.test(m[1])) {
         ids.push(m[1]);
@@ -73,7 +82,14 @@ describe('e2e shared identity fixture guard', () => {
     const playlist = [
       "const SPOTIFY_PLAYLIST_ID = '37i9dQZF1DXcBWIGoYBM5M';",
       'const SPOTIFY_URL = `https://open.spotify.com/playlist/${SPOTIFY_PLAYLIST_ID}`;',
+      "const EMBED = 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M';",
     ].join('\n');
     expect(hardcodedSpotifyIds(playlist)).toEqual([]);
+  });
+
+  it('still catches an artist id that shares a line with a playlist id', () => {
+    const mixed =
+      "const p = spotifyPlaylistUrl('37i9dQZF1DXcBWIGoYBM5M'); const a = bind('1ZlSI1juLMMN1HU8X7RViN');";
+    expect(hardcodedSpotifyIds(mixed)).toEqual(['1ZlSI1juLMMN1HU8X7RViN']);
   });
 });

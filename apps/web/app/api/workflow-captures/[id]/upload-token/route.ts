@@ -7,6 +7,10 @@ import { requireAuth } from '@/lib/auth/require-auth';
 import { issueBlobPutUploadToken } from '@/lib/blob-presigned';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
+import {
   WORKFLOW_CAPTURE_ALLOWED_CONTENT_TYPES,
   WORKFLOW_CAPTURE_MAX_BYTES,
   workflowCaptureBlobPrefix,
@@ -26,6 +30,8 @@ interface RouteParams {
 export async function POST(request: NextRequest, { params }: RouteParams) {
   const { userId, error } = await requireAuth();
   if (error) return error;
+  const limited = await limitUserOr429(userUploadsLimiter, userId);
+  if (limited) return limited;
   const { id } = await params;
   try {
     const body = (await request.json()) as HandleUploadPresignedBody;

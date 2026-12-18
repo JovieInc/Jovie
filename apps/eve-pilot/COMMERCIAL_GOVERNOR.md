@@ -1,6 +1,6 @@
 # Commercial recommendations (JOV-5949, composed with JOV-6065)
 
-The active objective is **LYB shipped + $5,000 MRR by 2026-10-05**. Every
+The active objective is to ship LYB and meet the revenue target in the operating plan. Every
 candidate must declare direct, unblocker, risk-invariant, or compounding work,
 with a causal path (and a bounded invariant for risk work), expected objective
 impact, and agent/CI/founder/cash cost. The snapshot also carries the current
@@ -42,7 +42,7 @@ remain visible; hypothetical demand never becomes verified capacity or ROI.
 
 Personal salary goals are separate from company revenue. Salary sustainability
 and cost headroom remain UNKNOWN pending JOV-5926/JOV-5927 reconciliation. The
-$1,200 estimate does not lift the $1,000 monthly ceiling. Reinvestment is optional.
+estimate leaves the existing monthly spending ceiling in force. Reinvestment is optional.
 No output grants dispatch, spending, outreach, payroll or other mutation authority.
 
 This policy layer alone is not runtime activation. The dependent integration must

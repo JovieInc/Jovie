@@ -1,0 +1,11 @@
+{
+  "id": "web.marketing-pricing",
+  "platform": "web",
+  "owner": "marketing-pricing",
+  "sources": [
+    "apps/web/app/(marketing)/pricing/page.tsx",
+    "apps/web/app/(marketing)/pricing/layout.tsx",
+    "apps/web/app/(marketing)/pricing/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

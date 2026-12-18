@@ -114,6 +114,9 @@ Every app launches into the main canvas. The sidebar holds destinations and
 the right rail holds context for the current work. On touch surfaces, swipe
 toward the sidebar or right rail to reveal it, then swipe back toward the
 center to dismiss it. The shell owns these gestures across root surfaces.
+The right rail floats over the main canvas on its own elevation, pinned or
+previewed; it never narrows or pushes the route (Tim, 2026-12-05, confirmed
+2026-12-14). Keep the route's last column reachable under it.
 Desktop surfaces expose pane controls and use the shell's keyboard bindings
 where available.
 
@@ -178,7 +181,7 @@ tab, two stacked tab rows for one decision, oversized text tabs.
 
 ## Section, card, list and table
 
-- **Section.** One heading per section, Title Case, `text-balance`. No eyebrow
+- **Section.** One heading per section, sentence case, `text-balance`. No eyebrow
   or all-caps labels.
 - **Card.** Only when the content needs a boundary the canvas cannot give.
   `bg-surface-1 border-subtle`, radius steps down as the element gets smaller.

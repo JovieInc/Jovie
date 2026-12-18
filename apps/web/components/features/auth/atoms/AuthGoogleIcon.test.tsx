@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { AuthGoogleIcon } from './AuthGoogleIcon';
 
 describe('AuthGoogleIcon', () => {
@@ -14,5 +15,15 @@ describe('AuthGoogleIcon', () => {
       'aria-hidden',
       'true'
     );
+  });
+
+  it('has no a11y violations inside a labelled sign-in button', async () => {
+    const { container } = render(
+      <button type='button'>
+        <AuthGoogleIcon />
+        Continue with Google
+      </button>
+    );
+    await expectNoA11yViolations(container);
   });
 });

@@ -2,6 +2,10 @@ import 'server-only';
 
 import { matchArtistCredits, sameCatalogName, sameUpc } from './catalog-names';
 import {
+  artistUrlIdentity,
+  UnsupportedCatalogSourceError,
+} from './catalog-url';
+import {
   type ArtistCandidate,
   type CatalogAlbum,
   type CatalogTrack,
@@ -238,19 +242,28 @@ async function resolveTrack(
   );
 }
 
+/** Every provider album that reports this exact UPC. */
+async function albumsForUpc(
+  sources: InHouseSources,
+  upc: string,
+  territory: string
+): Promise<CatalogAlbum[]> {
+  const found = sources.albumsByUpc
+    ? await sources.albumsByUpc(upc, territory)
+    : [await sources.albumByUpc(upc, territory)];
+  // A source that reports a different UPC for the record never counts.
+  return found.filter(
+    (album): album is CatalogAlbum =>
+      album !== null && (!album.upc || sameUpc(album.upc, upc))
+  );
+}
+
 async function resolveAlbum(
   query: Extract<InHouseQuery, { kind: 'album' }>,
   sources: InHouseSources
 ): Promise<InHouseResolution> {
   if ('upc' in query) {
-    const found = sources.albumsByUpc
-      ? await sources.albumsByUpc(query.upc, territoryOf(query))
-      : [await sources.albumByUpc(query.upc, territoryOf(query))];
-    // A source that reports a different UPC for the record never counts.
-    const albums = found.filter(
-      (album): album is CatalogAlbum =>
-        album !== null && (!album.upc || sameUpc(album.upc, query.upc))
-    );
+    const albums = await albumsForUpc(sources, query.upc, territoryOf(query));
     const first = albums[0];
     if (!first) return empty('album', 'no_match');
     return finish(
@@ -269,6 +282,13 @@ async function resolveAlbum(
   if ('url' in query) {
     const album = await sources.albumByUrl(query.url, query.territory);
     if (!album) return empty('album', 'no_match');
+    // The pasted album stays the link for its own provider; the UPC finds the
+    // same release on the others, as an ISRC does for a track URL.
+    const siblings = album.upc
+      ? (await albumsForUpc(sources, album.upc, territoryOf(query))).filter(
+          sibling => sibling.provider !== album.provider
+        )
+      : [];
     return finish(
       'album',
       'resolved',
@@ -286,6 +306,7 @@ async function resolveAlbum(
           provenance: album.provenance,
           confidence: album.confidence,
         },
+        ...siblings.map(linkFromCatalog),
       ]
     );
   }
@@ -505,31 +526,6 @@ function artistChoices(
   );
 }
 
-/** Only provider artist identifiers prove equivalence; a matching name cannot. */
-function artistUrlIdentity(value: string): string {
-  try {
-    const url = new URL(value);
-    if (['itunes.apple.com', 'music.apple.com'].includes(url.hostname)) {
-      const id = /^\/[a-z]{2}\/artist\/(?:[^/]+\/)?(?:id)?(\d+)\/?$/.exec(
-        url.pathname
-      )?.[1];
-      if (id) return `apple_music:${id}`;
-    }
-    if (url.hostname === 'open.spotify.com') {
-      const artistPath = url.pathname.replace(/^\/intl-([a-z]{2})\//, '/');
-      const id = /^\/artist\/([A-Za-z0-9]{22})\/?$/.exec(artistPath)?.[1];
-      if (id) return `spotify:${id}`;
-    }
-    if (url.hostname === 'www.deezer.com' || url.hostname === 'deezer.com') {
-      const id = /^\/(?:[a-z]{2}\/)?artist\/(\d+)\/?$/.exec(url.pathname)?.[1];
-      if (id) return `deezer:${id}`;
-    }
-    return `${url.origin}${url.pathname.replace(/\/$/, '')}`;
-  } catch {
-    return value;
-  }
-}
-
 async function loadDefaultSources(): Promise<InHouseSources> {
   const { createDefaultInHouseSources } = await import('./in-house-sources');
   return createDefaultInHouseSources();
@@ -551,7 +547,13 @@ export async function resolveInHouse(
     return resolution.status === 'no_match' && active.health?.degraded()
       ? { ...resolution, status: 'upstream_error' }
       : resolution;
-  } catch {
-    return empty(kind, 'upstream_error');
+  } catch (error) {
+    // An unimplemented DSP verifier is unsupported input, not an outage.
+    return empty(
+      kind,
+      error instanceof UnsupportedCatalogSourceError
+        ? 'unsupported'
+        : 'upstream_error'
+    );
   }
 }

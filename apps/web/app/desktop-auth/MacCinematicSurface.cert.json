@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "empty": "MacCinematicSurface is a visual shell around one handoff child and takes no collection; the detector matched the place-items-center class on its main landmark."
+  }
+}

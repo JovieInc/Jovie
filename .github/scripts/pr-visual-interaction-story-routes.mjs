@@ -12,6 +12,20 @@ const trackDetailRoute =
 
 export const interactionStoryRoutes = [
   ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/features/release/MusicServiceDial${extension}`,
+    '/iframe.html?id=release-musicservicedial--three-services&viewMode=story',
+  ]),
+  ...[
+    'components/features/release/ActionDial.tsx',
+    'components/features/release/ActionDial.stories.tsx',
+    'lib/dial/action-dial-chrome.tsx',
+    'lib/dial/dial-engine.ts',
+    'lib/dial/dial-layout.ts',
+  ].map(file => [
+    `apps/web/${file}`,
+    '/iframe.html?id=release-actiondial--provider-picker&viewMode=story',
+  ]),
+  ...['.tsx', '.stories.tsx'].map(extension => [
     `apps/web/components/molecules/drawer/DrawerPropertyRow${extension}`,
     '/iframe.html?id=molecules-drawer-drawerpropertyrow--empty-value&viewMode=story',
   ]),

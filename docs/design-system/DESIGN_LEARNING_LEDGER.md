@@ -50,6 +50,12 @@ It is for steering future work, not approving today's release.
 
 ### New notes
 
+- Dec 9, 2026 · Smart links and profile listening: use the shared provider
+  selector and one primary action, not stacked provider buttons. Release and
+  track pages center the action in the approved Pen reel. The action follows
+  the chosen service. With one service, show just the action; with no provider
+  choice, leave the existing consent or destination alone.
+
 <!-- Append public-safe product notes here. The encoding PR removes each bullet
      after linking its original commit and line to the ledger or existing ASR. -->
 
@@ -242,6 +248,20 @@ Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).
   optional survey after creator work in visual and keyboard order. Its first
   setup action uses the same outstanding profile step as the sidebar; a
   public social link does not count as a music platform. This is a local Home
-  invariant, not a new global taste rule. Evidence: [JOVI-172 matched renders](drive://captain-product/reports/JOVI-172.md);
-  regression: `OpportunityInboxPageClient.setup.test.tsx` (admitted,
-  activated, complete and recently dismissed states).
+  invariant, not a new global taste rule. Source: #28783 (`9bd7be0f9b`), where
+  `useHomeSetup.ts` reads `profileCompletion.steps` (the earlier
+  `connectedDSPs.length > 0` test counted any generic link, because
+  `getCanonicalProfileDSPs` keeps every non-DSP link) and
+  `OpportunityInboxPageClient.tsx` renders the survey after the creator
+  sections. Matched renders live in the captain-product JOVI-172 report,
+  outside this repository; regression: `OpportunityInboxPageClient.setup.test.tsx`
+  (admitted, activated, complete and recently dismissed states).
+
+## Blank public start (2026-12-10)
+
+- **Blank public `/start` only — [JOVI-169 item 6](drive://captain-product/reports/JOVI-169.md):**
+  Keep progress in the toolbar and put the single task heading, input, and
+  secondary starter examples in one named group, in that reading order.
+  Recheck the group through keyboard focus and text scaling, not just its
+  appearance at rest. This does not set a layout rule for restored drafts,
+  conversations, profile reveals, or shared chat.
