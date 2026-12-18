@@ -56,7 +56,6 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({
   db: { select: mocks.select, update: mocks.update },
 }));
@@ -91,8 +90,10 @@ vi.mock('@/lib/ingestion/session', () => ({
       }),
     }),
 }));
+vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
+  fileSummerCard: mocks.submitCard,
+}));
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
-  submitSummerCard: mocks.submitCard,
   decideSummerCard: mocks.decideCard,
 }));
 vi.mock('@/lib/profile/spotify-profile-identity', () => {

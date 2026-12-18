@@ -27,7 +27,9 @@ vi.mock('@/lib/ovie/mcp/postgres-backend', () => ({
 }));
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
   getSummerCardApprovalEvidence: vi.fn(async () => state.approval),
-  submitSummerCard: state.submit,
+}));
+vi.mock('@/lib/ovie/summer-card-filing.server', () => ({
+  fileSummerCard: state.submit,
 }));
 vi.mock('./capture.server', () => ({
   recordCustomerVoiceStage: vi.fn(async (_id: string, stage: string) => {
