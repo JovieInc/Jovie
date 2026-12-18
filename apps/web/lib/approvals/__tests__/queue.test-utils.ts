@@ -99,7 +99,7 @@ export function createMemoryApprovalQueueStore() {
       );
       if (!taken) items.set(item.id, item);
       append([
-        ...superseded.map(closedEvent),
+        ...superseded.map(item => closedEvent(item)),
         ...(taken ? [] : [openedEvent(item)]),
       ]);
       return { inserted: !taken, superseded };
@@ -107,14 +107,15 @@ export function createMemoryApprovalQueueStore() {
     async close(id, close, extra) {
       const current = items.get(id);
       if (!current || current.state !== 'open') return null;
+      const { audit, ...fields } = close;
       const closed: QueuedApproval = {
         ...current,
-        ...close,
+        ...fields,
         claimedBy: null,
         leaseExpiresAt: null,
       };
       items.set(id, closed);
-      append([closedEvent(closed), ...extra]);
+      append([closedEvent(closed, audit ?? null), ...extra]);
       return closed;
     },
     async claim(id, holder, now, until) {

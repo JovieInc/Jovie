@@ -70,6 +70,14 @@ const approval: QueuedApproval = {
   screenshotUrl: null,
   deepLink: '/app/inbox',
   decisionDefault: null,
+  itemType: 'customer.profile-approval',
+  actor: null,
+  origin: null,
+  requestedSchema: null,
+  evidence: [],
+  spend: null,
+  expiresAt: null,
+  traceparent: null,
   state: 'open',
   createdAt: '2026-12-06T00:00:00.000Z',
   decidedAt: null,
@@ -86,6 +94,7 @@ const queuedTaste: QueuedApproval = {
   id: '38b825bb-9371-4ca8-b9aa-5da61c54f2e3',
   workspace: 'ov',
   recipientUserId: 'ov:founder',
+  itemType: 'ov.summer.card',
   source: 'summer',
   sourceRef: 'sc_fixture',
   revision: 'a'.repeat(32),
@@ -174,6 +183,12 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
       decision: 'approve',
       holder: mocks.claim.mock.calls[0]?.[1],
       via: 'app',
+      audit: {
+        decidedBy: 'operator-1',
+        content: null,
+        note: null,
+        traceparent: null,
+      },
     });
     expect(mocks.release).not.toHaveBeenCalled();
     expect(mocks.listOpen).not.toHaveBeenCalled();
@@ -276,6 +291,12 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
       actorUserId: 'operator-1',
       decision: 'approve',
       revision: item.revision,
+      audit: {
+        decidedBy: 'operator-1',
+        content: null,
+        note: null,
+        traceparent: null,
+      },
     });
     expect(mocks.recordAction).not.toHaveBeenCalled();
     expect(mocks.sourceDecision).not.toHaveBeenCalled();
@@ -378,5 +399,77 @@ describe('POST /api/mobile/v1/approvals/[id]/decision', () => {
     expect((await decide({}, { id: 'plain-string' })).status).toBe(404);
     expect((await decide({ via: 'push' })).status).toBe(400);
     expect(mocks.find).not.toHaveBeenCalled();
+  });
+
+  it('accepts MCP elicitation actions, echoes the verb and audits the trace', async () => {
+    const trace = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+    const request = new NextRequest(
+      `https://jov.ie/api/mobile/v1/approvals/${queuedTaste.id}/decision?workspace=ov`,
+      {
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer test-session',
+          'content-type': 'application/json',
+          traceparent: trace,
+        },
+        body: JSON.stringify({
+          decision: 'decline',
+          via: 'app',
+          revision: queuedTaste.revision,
+          note: 'Not this week',
+        }),
+      }
+    );
+    const response = await POST(request, {
+      params: Promise.resolve({ id: queuedTaste.id }),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      decision: 'decline',
+      action: 'decline',
+      duplicate: false,
+    });
+    expect(mocks.sourceDecision).toHaveBeenCalledWith(
+      expect.objectContaining({ decision: 'reject' })
+    );
+    expect(mocks.recordAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        decision: 'reject',
+        audit: {
+          decidedBy: 'operator-1',
+          content: null,
+          note: 'Not this week',
+          traceparent: trace,
+        },
+      })
+    );
+  });
+
+  it('refuses cancel while no source can take it, without a write', async () => {
+    const response = await decide({ decision: 'cancel' });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: 'decision_not_supported' });
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['content without a requested schema', { content: { caption: 'x' } }],
+    ['a note on an accept', { decision: 'accept', note: 'why' }],
+  ])('refuses %s before any write', async (_label, body) => {
+    const response = await decide(body);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'invalid_content' });
+    expect(mocks.claim).not.toHaveBeenCalled();
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
+  });
+
+  it('refuses an item whose stored type is not registered for its product', async () => {
+    mocks.find.mockResolvedValue({
+      ...queuedTaste,
+      itemType: 'customer.profile-approval',
+    });
+    expect((await decide()).status).toBe(403);
+    expect(mocks.sourceDecision).not.toHaveBeenCalled();
   });
 });

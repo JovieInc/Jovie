@@ -3,15 +3,23 @@
  * (`jovie.approval/v1`, JOV-16598). The queue itself is in `queue.ts`.
  */
 
-import type {
-  ApprovalDecidedVia,
-  ApprovalDecision,
-  ApprovalDecisionDefault,
-  ApprovalItem,
-  ApprovalRisk,
-  ApprovalSource,
-  ApprovalState,
-  ApprovalWorkspace,
+import {
+  type ApprovalAction,
+  type ApprovalActor,
+  type ApprovalContent,
+  type ApprovalDecidedVia,
+  type ApprovalDecision,
+  type ApprovalDecisionDefault,
+  type ApprovalEvidencePart,
+  type ApprovalItem,
+  type ApprovalOrigin,
+  type ApprovalRequestedSchema,
+  type ApprovalRisk,
+  type ApprovalSource,
+  type ApprovalSpend,
+  type ApprovalState,
+  type ApprovalWorkspace,
+  approvalActionOf,
 } from './contract';
 
 export interface ApprovalQueueIdentity {
@@ -44,6 +52,15 @@ export interface ProducedApproval {
   readonly createdAt: string;
   /** The source record the card face is projected from. */
   readonly payload: unknown;
+  /** Registered type; the source's default type in the workspace when omitted. */
+  readonly itemType?: string;
+  readonly actor?: ApprovalActor | null;
+  readonly origin?: ApprovalOrigin | null;
+  readonly requestedSchema?: ApprovalRequestedSchema | null;
+  readonly evidence?: readonly ApprovalEvidencePart[];
+  readonly spend?: ApprovalSpend | null;
+  readonly expiresAt?: string | null;
+  readonly traceparent?: string | null;
 }
 
 export interface ApprovalProducerContext {
@@ -87,11 +104,22 @@ export interface ApprovalQueueEvent {
   readonly payload: Readonly<Record<string, unknown>>;
 }
 
+/** Who answered and how, appended to the closed event (the audit trail). */
+export interface ApprovalDecisionAudit {
+  /** The authenticated user, or `system:<job>` for a time-based close. */
+  readonly decidedBy: string;
+  readonly content: ApprovalContent | null;
+  /** Optional reason on a decline, relayed to the asker. */
+  readonly note: string | null;
+  readonly traceparent: string | null;
+}
+
 export interface ApprovalClose {
   readonly state: Exclude<ApprovalState, 'open'>;
   readonly decision: ApprovalDecision | null;
   readonly decidedVia: ApprovalDecidedVia | null;
   readonly decidedAt: string;
+  readonly audit?: ApprovalDecisionAudit;
 }
 
 export function openedEvent(item: QueuedApproval): ApprovalQueueEvent {
@@ -102,16 +130,27 @@ export function openedEvent(item: QueuedApproval): ApprovalQueueEvent {
     itemId: item.id,
     payload: {
       dedupeKey: item.dedupeKey,
+      itemType: item.itemType,
       source: item.source,
       sourceRef: item.sourceRef,
       revision: item.revision,
       risk: item.risk,
+      actor: item.actor,
+      origin: item.origin,
+      traceparent: item.traceparent,
     },
   };
 }
 
-/** Closed = decided, superseded or expired; one per item. */
-export function closedEvent(item: QueuedApproval): ApprovalQueueEvent {
+/**
+ * Closed = decided, superseded or expired; one per item. Carries the wire
+ * answer (`action`) and, for a person's decision, who made it.
+ */
+export function closedEvent(
+  item: QueuedApproval,
+  audit: ApprovalDecisionAudit | null = null
+): ApprovalQueueEvent {
+  const action: ApprovalAction | null = approvalActionOf(item);
   return {
     id: `approval.item.closed:${item.id}`,
     type: 'approval.item.closed',
@@ -121,7 +160,12 @@ export function closedEvent(item: QueuedApproval): ApprovalQueueEvent {
       dedupeKey: item.dedupeKey,
       state: item.state,
       decision: item.decision,
+      action,
       decidedVia: item.decidedVia,
+      decidedBy: audit?.decidedBy ?? null,
+      content: audit?.content ?? null,
+      note: audit?.note ?? null,
+      traceparent: audit?.traceparent ?? item.traceparent,
     },
   };
 }
