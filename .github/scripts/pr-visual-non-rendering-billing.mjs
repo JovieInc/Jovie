@@ -49,6 +49,7 @@ export const CONNECTOR_BILLING_FILES = [
   // Entitlement verdict, per-surface denial payloads and the feature catalog
   // return data only; verdict.test.ts proves them. Painted paywalls keep their
   // own capture inputs (canon/ENTITLEMENTS.md).
+  'apps/web/lib/entitlements/action-result.ts',
   'apps/web/lib/entitlements/features.ts',
   'apps/web/lib/entitlements/surfaces.ts',
   'apps/web/lib/entitlements/verdict.ts',
