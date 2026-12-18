@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { load } from 'js-yaml';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -297,6 +298,128 @@ const BLOBLESS_BASE_FETCH_JOBS = new Set([
 const BACKGROUND_BASE_FETCH_JOBS = new Set(['ci-fast-remaining-shards']);
 
 describe('merge_group workflow contract', () => {
+  it.each(['quota', 'malformed', 'future'])(
+    'shares one pinned Node admission clock across both tokens (%s)',
+    mode => {
+      const { jobs } = /** @type {{ jobs: Record<string, { steps: Array<{
+       * id?: string, uses?: string, run?: string, with?: {
+       * ref?: string, 'sparse-checkout'?: string, 'node-version-file'?: string,
+       * 'package-manager-cache'?: boolean
+       * }
+       * }> }> }} */ (load(RAW_CI_WORKFLOW));
+      const { steps } = jobs['ci-merge-group-admission'];
+      const runIndex = steps.findIndex(step => step.id === 'admission');
+      const setupIndex = steps.findIndex(step =>
+        /^actions\/setup-node@[a-f0-9]{40}$/.test(step.uses ?? '')
+      );
+      const checkout = steps[0].with;
+      const scratch = mkdtempSync(join(tmpdir(), 'admission-clock-'));
+      const event = join(scratch, 'event.json');
+      const output = join(scratch, 'output');
+      const trace = join(scratch, 'trace');
+      const preload = join(scratch, 'preload.mjs');
+      const startMs = 1_800_000_000_000;
+      const currentMs = startMs + 2_000;
+      const reset = (startMs + MERGE_GROUP_ADMISSION_WAIT_MS - 10_000) / 1000;
+      const sourceTime =
+        mode === 'malformed'
+          ? 'invalid'
+          : mode === 'future'
+            ? currentMs + 1
+            : startMs;
+      const head = '2'.repeat(40);
+      try {
+        writeFileSync(
+          event,
+          JSON.stringify({
+            action: 'checks_requested',
+            repository: { full_name: 'JovieInc/Jovie' },
+            merge_group: {
+              base_ref: 'refs/heads/main',
+              base_sha: '1'.repeat(40),
+              head_commit: { id: head },
+              head_ref: 'refs/heads/gh-readonly-queue/main/pr-123-deadbeef',
+              head_sha: head,
+            },
+          })
+        );
+        writeFileSync(output, '');
+        writeFileSync(trace, '');
+        writeFileSync(
+          preload,
+          `
+          import { appendFileSync } from 'node:fs';
+          const { ADMISSION_STARTED_MS, GH_TOKEN, ADMISSION_TEST_TRACE } = process.env;
+          const record = entry => appendFileSync(ADMISSION_TEST_TRACE, JSON.stringify(entry) + '\\n');
+          Date.now = () => ADMISSION_STARTED_MS === undefined ? ${JSON.stringify(sourceTime)} : ${currentMs};
+          if (ADMISSION_STARTED_MS !== undefined) record(['attempt', GH_TOKEN, ADMISSION_STARTED_MS]);
+          globalThis.fetch = async url => {
+            const { pathname } = new URL(url);
+            record(['fetch', GH_TOKEN, pathname]);
+            if (pathname !== '/rate_limit') throw new Error('unexpected admission request');
+            const resource = { remaining: 0, reset: ${reset} };
+            return Response.json({ resources: { core: resource, graphql: resource } });
+          };
+        `
+        );
+        const result = spawnSync(
+          'bash',
+          [
+            '-c',
+            `date() { printf '%s\\n' '${startMs / 1000}%3N'; }\n${steps[runIndex].run}`,
+          ],
+          {
+            cwd: REPO_ROOT,
+            encoding: 'utf8',
+            timeout: 10_000,
+            env: {
+              PATH: `${dirname(process.execPath)}${delimiter}${process.env.PATH}`,
+              HOME: scratch,
+              RUNNER_TEMP: scratch,
+              GH_TOKEN: 'repo',
+              ADMISSION_APP_TOKEN: 'app',
+              ADMISSION_TEST_TRACE: trace,
+              GITHUB_API_URL: 'https://api.github.test',
+              GITHUB_EVENT_PATH: event,
+              GITHUB_OUTPUT: output,
+              GITHUB_REPOSITORY: 'JovieInc/Jovie',
+              GITHUB_SHA: head,
+              NODE_OPTIONS: `--import=${pathToFileURL(preload).href}`,
+            },
+          }
+        );
+        expect(result.error).toBeUndefined();
+        expect(result.status, result.stderr).toBe(1);
+        const attempts = ['app', 'repo'].flatMap(token => [
+          ['attempt', token, String(sourceTime)],
+          ...(mode === 'quota' ? [['fetch', token, '/rate_limit']] : []),
+        ]);
+        expect(
+          readFileSync(trace, 'utf8')
+            .trim()
+            .split('\n')
+            .map(line => JSON.parse(line))
+        ).toEqual(attempts);
+        const diagnostic =
+          mode === 'quota'
+            ? 'GitHub rate-limit recovery does not fit within the admission budget'
+            : `${mode} admission start`;
+        expect(result.stderr.match(new RegExp(diagnostic, 'g'))).toHaveLength(
+          mode === 'quota' ? 1 : 2
+        );
+        expect(readFileSync(output, 'utf8')).toBe('');
+        expect(checkout?.ref).toBe('main');
+        expect(checkout?.['sparse-checkout']?.split(/\s+/)).toContain('.nvmrc');
+        expect(setupIndex).toBeGreaterThan(0);
+        expect(setupIndex).toBeLessThan(runIndex);
+        expect(steps[setupIndex].with?.['node-version-file']).toBe('.nvmrc');
+        expect(steps[setupIndex].with?.['package-manager-cache']).toBe(false);
+      } finally {
+        rmSync(scratch, { recursive: true, force: true });
+      }
+    }
+  );
+
   it('keeps ci.yml under the size GitHub will start', () => {
     // A 515,363-byte ci.yml produced startup_failure runs with zero jobs
     // (runs 45001660220 and 45001666190); 507,101 bytes started normally.
@@ -724,10 +847,6 @@ describe('merge_group workflow contract', () => {
     ).toBeGreaterThanOrEqual(90_000);
     expect(admissionTimeoutMinutes).toBeLessThan(15);
     expect(admission).toContain('scripts/lib/merge-group-budget.mjs');
-    expect(admission).toMatch(
-      /ADMISSION_STARTED_MS="\$\(date \+%s%3N\)"\s+export ADMISSION_STARTED_MS\n/
-    );
-
     for (const jobId of ['ci-fast-typecheck', 'ci-fast-remaining-shards']) {
       const job = getJobBlock(CI_WORKFLOW, jobId);
       expect(job, jobId).toContain('ci-merge-group-admission');
@@ -3618,6 +3737,10 @@ ${selectedGateScript}`,
             .split(/\s+/),
           job
         ).toEqual([
+          '.nvmrc',
+          'package.json',
+          '.github/actions/prime-node-toolcache/action.yml',
+          '.github/actions/prime-node-toolcache/prime.sh',
           'scripts/lib/merge-group-admission.mjs',
           'scripts/lib/merge-group-budget.mjs',
           'scripts/lib/github-rate-limit.mjs',
