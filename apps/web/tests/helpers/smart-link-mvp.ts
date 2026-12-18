@@ -51,13 +51,9 @@ export function memory() {
     },
     async findByProviderKeys(keys) {
       return (
-        rows.find(
-          row => row.providerKey !== null && keys.includes(row.providerKey)
-        ) ??
         rows.find(row =>
           providerKeysForLink(row).some(key => keys.includes(key))
-        ) ??
-        null
+        ) ?? null
       );
     },
     async findCanonical() {

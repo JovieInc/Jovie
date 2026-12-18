@@ -96,13 +96,9 @@ async function findByProviderKeys(
     )
     .orderBy(asc(smartLinks.createdAt))
     .limit(PROVIDER_MATCH_LIMIT);
-  const own = rows.find(
-    row => row.providerKey !== null && keys.includes(row.providerKey)
-  );
-  const listed = rows.find(row =>
+  const match = rows.find(row =>
     providerKeysForLink(row).some(key => keys.includes(key))
   );
-  const match = own ?? listed;
   return match ? stored(match) : null;
 }
 
