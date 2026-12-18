@@ -166,6 +166,18 @@ export async function updateUserBillingStatus(
       };
     }
 
+    // A downgrade keyed to one subscription must not revoke access another
+    // live subscription of the same customer still pays for (found by the
+    // TLA-ts model in scripts/formal/models). Grant from that subscription
+    // instead.
+    if (!isPro && expectedSubscriptionId) {
+      const retained = await retainFromOtherLiveSubscription(
+        options,
+        stripeCustomerId ?? currentUser.stripeCustomerId
+      );
+      if (retained) return retained;
+    }
+
     // Prepare previous state for audit log
     const previousState = {
       isPro: currentUser.isPro,
@@ -232,6 +244,62 @@ export async function updateUserBillingStatus(
     });
     return { success: false, error: 'Failed to update billing status' };
   }
+}
+
+/**
+ * Before a subscription-keyed downgrade, read the customer's subscriptions
+ * from Stripe. When another live subscription still grants a paid plan, write
+ * that grant instead of the downgrade and report the downgrade as retained.
+ *
+ * The grant is not keyed by the downgrade's Stripe event id: a redelivery of
+ * the same event repeats this read and grant (idempotent) instead of being
+ * treated as an applied downgrade whose churn side effects may run.
+ *
+ * A failed Stripe read throws, so the caller reports a failed update and the
+ * webhook is retried; access is never revoked on an incomplete read.
+ *
+ * @internal
+ */
+async function retainFromOtherLiveSubscription(
+  options: UpdateBillingStatusOptions,
+  customerId: string | null | undefined
+): Promise<UpdateBillingStatusResult | null> {
+  if (!customerId || !options.expectedSubscriptionId) return null;
+  const { findLiveGrantingSubscription } = await import(
+    '@/lib/stripe/live-subscription'
+  );
+  const grant = await findLiveGrantingSubscription(customerId, {
+    excludeSubscriptionId: options.expectedSubscriptionId,
+  });
+  if (!grant) return null;
+
+  const result = await updateUserBillingStatus({
+    clerkUserId: options.clerkUserId,
+    isPro: true,
+    plan: grant.plan,
+    stripeCustomerId: customerId,
+    stripeSubscriptionId: grant.subscription.id,
+    stripePriceId: grant.priceId,
+    stripeEventTimestamp: options.stripeEventTimestamp,
+    eventType: 'subscription_updated',
+    source: options.source,
+    metadata: {
+      ...options.metadata,
+      reason: 'retained_by_live_subscription',
+      endedSubscriptionId: options.expectedSubscriptionId,
+      suppressedDowngradeEventType: options.eventType ?? null,
+      suppressedDowngradeEventId: options.stripeEventId ?? null,
+      retainedSubscriptionStatus: grant.subscription.status,
+    },
+  });
+  if (!result.success) return result;
+  return {
+    success: true,
+    appUserId: result.appUserId,
+    skipped: true,
+    skipReason: 'retained_by_live_subscription',
+    reason: `Subscription ${grant.subscription.id} still grants ${grant.plan}`,
+  };
 }
 
 /**
