@@ -168,7 +168,8 @@ export async function updateUserBillingStatus(
 
     // A downgrade keyed to one subscription must not revoke access another
     // live subscription of the same customer still pays for (found by the
-    // TLA-ts model in apps/web/formal). Grant from that subscription instead.
+    // TLA-ts model in scripts/formal/models). Grant from that subscription
+    // instead.
     if (!isPro && expectedSubscriptionId) {
       const retained = await retainFromOtherLiveSubscription(
         options,

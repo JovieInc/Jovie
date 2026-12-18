@@ -5,8 +5,8 @@
  * plan must belong to a user who has that access. The per-user pass only
  * revisits users who still store a subscription id, so a customer whose
  * downgrade cleared the id while another subscription kept paying was never
- * looked at again (found by the TLA-ts model in apps/web/formal). This pass
- * closes that whole class: whatever the cause, a paying customer left on Free
+ * looked at again (found by the TLA-ts model in scripts/formal/models).
+ * This pass closes that whole class: whatever the cause, a paying customer left on Free
  * is granted access on the next daily run.
  */
 

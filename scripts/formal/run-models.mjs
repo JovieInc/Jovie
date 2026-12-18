@@ -2,7 +2,7 @@
 /**
  * Formal-model ratchet (JOV-17550, JOV-17551).
  *
- * Runs every case in apps/web/formal/baseline.json through the TLA-ts model
+ * Runs every case in scripts/formal/models/baseline.json through the TLA-ts model
  * checker and compares the result with the recorded expectation:
  * - pass case that now violates: a new violation, the check fails.
  * - debt case that now passes: the debt was paid down, flip it to pass.
@@ -20,7 +20,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-export const FORMAL_DIR = join(REPO_ROOT, 'apps/web/formal');
+export const FORMAL_DIR = join(REPO_ROOT, 'scripts/formal/models');
 const CASE_TIMEOUT_MS = 5 * 60 * 1000;
 
 /** Replace `const NAME = value;` lines; every named constant must exist. */
@@ -66,8 +66,13 @@ export function compare(testCase, result) {
 }
 
 function checkerCommand(tool) {
-  if (process.env.TLA_CLI) return [process.execPath, [process.env.TLA_CLI]];
-  return ['npm', ['exec', '--yes', `--package=${tool}`, '--', 'tla']];
+  if (process.env.TLA_CLI) {
+    return { command: process.execPath, args: [process.env.TLA_CLI] };
+  }
+  return {
+    command: 'npm',
+    args: ['exec', '--yes', `--package=${tool}`, '--', 'tla'],
+  };
 }
 
 function runCase(testCase, tool, workDir) {
@@ -77,7 +82,7 @@ function runCase(testCase, tool, workDir) {
     join(workDir, file),
     applyConstants(source, testCase.constants ?? {})
   );
-  const [command, args] = checkerCommand(tool);
+  const { command, args } = checkerCommand(tool);
   const started = Date.now();
   const run = spawnSync(command, [...args, file], {
     cwd: workDir,
