@@ -4,24 +4,31 @@ import AdminPeoplePage from './page';
 
 const {
   mockAdminAssetsPageWrapper,
+  mockAdminContactsTable,
   mockAdminPage,
   mockGetAdminAssets,
+  mockGetTaggedPeople,
   mockParse,
 } = vi.hoisted(() => ({
   mockAdminAssetsPageWrapper: vi.fn(() => null),
+  mockAdminContactsTable: vi.fn(() => null),
+  mockGetTaggedPeople: vi.fn(),
   mockAdminPage: vi.fn(({ children }: { children: ReactNode }) => children),
   mockGetAdminAssets: vi.fn(),
-  mockParse: vi.fn(() => ({
-    page: 2,
-    pageSize: 50,
-    view: 'assets',
-    sort: 'title_asc',
-    q: 'first',
-    stage: null,
-    type: 'release',
-    issues: 'issues',
-    verified: 'verified',
-  })),
+  mockParse: vi.fn(
+    (): Record<string, unknown> => ({
+      page: 2,
+      pageSize: 50,
+      view: 'assets',
+      sort: 'title_asc',
+      q: 'first',
+      stage: null,
+      tag: null,
+      type: 'release',
+      issues: 'issues',
+      verified: 'verified',
+    })
+  ),
 }));
 
 vi.mock('next/dynamic', () => ({
@@ -47,7 +54,7 @@ vi.mock(
 );
 vi.mock(
   '@/components/features/admin/contacts-table/AdminContactsTable',
-  () => ({ AdminContactsTable: () => null })
+  () => ({ AdminContactsTable: mockAdminContactsTable })
 );
 vi.mock(
   '@/components/features/admin/feedback-table/AdminFeedbackTable',
@@ -84,6 +91,12 @@ vi.mock('@/lib/admin/assets', () => ({
   getAdminAssets: mockGetAdminAssets,
 }));
 vi.mock('@/lib/admin/contacts', () => ({ getCanonicalContacts: vi.fn() }));
+vi.mock('@/lib/admin/tagged-people', () => ({
+  getContactTagCounts: vi
+    .fn()
+    .mockResolvedValue([{ tag: 'fundraising', count: 1 }]),
+  getTaggedPeople: mockGetTaggedPeople,
+}));
 vi.mock('@/lib/admin/creator-profiles', () => ({
   getAdminCreatorProfiles: vi.fn(),
 }));
@@ -149,5 +162,64 @@ describe('AdminPeoplePage assets view', () => {
         value: 'assets',
       })
     );
+  });
+});
+
+describe('AdminPeoplePage contacts tag view (JOV-17532)', () => {
+  it('lists tagged people from contacts, including network people', async () => {
+    mockParse.mockReturnValueOnce({
+      page: 1,
+      pageSize: 50,
+      view: 'contacts',
+      sort: 'created_desc',
+      q: '',
+      stage: null,
+      tag: 'fundraising',
+    });
+    mockGetTaggedPeople.mockResolvedValue({
+      people: [
+        {
+          dedupeKey: 'handle:synthetic-angel',
+          stage: 'suggested',
+          displayName: 'Synthetic Angel',
+          email: null,
+          handle: 'synthetic-angel',
+          avatarUrl: null,
+          purposeTags: ['fundraising'],
+          sourceTags: ['bookface'],
+          segment: 'network',
+          certifiedAt: null,
+          stageAt: null,
+          activityAt: null,
+          firstSeenAt: null,
+          userId: null,
+          creatorProfileId: null,
+          leadId: null,
+          waitlistEntryId: null,
+        },
+      ],
+      total: 1,
+      metrics: { total: 1, suggested: 1 },
+    });
+
+    const tree = await AdminPeoplePage({ searchParams: Promise.resolve({}) });
+    const table = tree.props.children.props.children;
+
+    expect(mockGetTaggedPeople).toHaveBeenCalledWith({
+      tag: 'fundraising',
+      page: 1,
+      pageSize: 50,
+      search: '',
+      stage: null,
+    });
+    expect(table.type).toBe(mockAdminContactsTable);
+    expect(table.props.tag).toBe('fundraising');
+    expect(table.props.tagOptions).toEqual([{ tag: 'fundraising', count: 1 }]);
+    expect(table.props.rows[0]).toMatchObject({
+      dedupeKey: 'handle:synthetic-angel',
+      tags: ['fundraising', 'bookface'],
+      sources: ['bookface'],
+      network: true,
+    });
   });
 });
