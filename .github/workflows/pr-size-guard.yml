@@ -231,7 +231,8 @@ jobs:
     # for the group whose own diff introduced it (a group stacked on an already
     # broken base passes), and the failure hold then holds that exact head and
     # reports the required PR Ready context failed so the queue ejects the
-    # group. Tool errors, unreadable trees and timeouts fail open. It stays out
+    # group. The guard's own tool errors and timeouts fail open after Git inputs
+    # have been prepared. It stays out
     # of the reviewed merge-group-size job (merge-group-size-bootstrap-contract).
     name: ${{ github.event_name == 'merge_group' && 'Workflow Load Guard' || 'Workflow Load Guard (merge-group inactive)' }}
     if: github.event_name == 'merge_group'
@@ -243,11 +244,15 @@ jobs:
       contents: read
     steps:
       - name: Check out trusted workflow load guard
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: queue-checkout
+        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
         with:
           ref: main
-          persist-credentials: false
-          sparse-checkout: |
+          head: ${{ github.event.merge_group.head_sha }}
+          base: ${{ github.event.merge_group.base_sha }}
+          location: temp
+          budget-seconds: '75'
+          sparse: |
             /.agents/skills/
             /.claude/skills/
             /.github/actions/prime-node-toolcache
@@ -260,13 +265,28 @@ jobs:
             /scripts/skill-lint.mjs
             /scripts/skill-packs/packs.json
             /scripts/workflow-expression-budget.mjs
-          sparse-checkout-cone-mode: false
+          hydrate: |-
+            .agents/skills
+            .claude/skills
+            .gitattributes
+            .github/actions/prime-node-toolcache
+            .github/workflows
+            .nvmrc
+            package.json
+            scripts/lib/child-process.mjs
+            scripts/skill-catalog.mjs
+            scripts/skill-evals
+            scripts/skill-lint.baseline.json
+            scripts/skill-lint.mjs
+            scripts/skill-packs/packs.json
+            scripts/workflow-expression-budget.mjs
 
       - name: Require combined-head workflows to load
+        working-directory: ${{ steps.queue-checkout.outputs.path }}
         env:
-          GH_TOKEN: ${{ github.token }}
           GROUP_BASE: ${{ github.event.merge_group.base_sha }}
           GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
+          GIT_NO_LAZY_FETCH: '1'
         run: |
           set -euo pipefail
           if [[ ! -f scripts/workflow-expression-budget.mjs ]]; then
@@ -274,19 +294,6 @@ jobs:
             exit 0
           fi
           [[ "$GROUP_HEAD" =~ ^[0-9a-f]{40}$ && "$GROUP_BASE" =~ ^[0-9a-f]{40}$ ]]
-          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
-          # The group commit and its parent, which is the group base.
-          GIT_CONFIG_COUNT=2 \
-          GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
-          GIT_CONFIG_VALUE_0="$AUTH_HEADER" \
-          GIT_CONFIG_KEY_1=core.hooksPath \
-          GIT_CONFIG_VALUE_1=/dev/null \
-          GIT_TERMINAL_PROMPT=0 \
-          GIT_LFS_SKIP_SMUDGE=1 \
-            timeout --kill-after=5s 60s \
-              git fetch --filter=blob:limit=1g --no-tags --depth=2 origin "$GROUP_HEAD" \
-            || echo '::warning::Could not fetch the combined head; the guard fails open.'
-          unset AUTH_HEADER
           status=0
           timeout --kill-after=5s 45s \
             node scripts/workflow-expression-budget.mjs --ref "$GROUP_HEAD" --introduced-since "$GROUP_BASE" \
@@ -298,28 +305,33 @@ jobs:
           exit "$status"
 
       - name: Switch to the synthetic merge-group head for skill checks
+        working-directory: ${{ steps.queue-checkout.outputs.path }}
         env:
           GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
+          GIT_NO_LAZY_FETCH: '1'
+          GIT_LFS_SKIP_SMUDGE: '1'
         run: |
           set -euo pipefail
           [[ "$GROUP_HEAD" =~ ^[0-9a-f]{40}$ ]]
-          # Reuse the fetch from the trusted guard when it succeeded.
-          git cat-file -e "$GROUP_HEAD^{commit}" || git fetch --no-tags --depth=2 origin "$GROUP_HEAD"
-          git switch --detach "$GROUP_HEAD"
+          git -c core.hooksPath=/dev/null switch --detach "$GROUP_HEAD"
+          [[ "$(git rev-parse HEAD)" == "$GROUP_HEAD" ]]
       - name: Prime Node toolcache (no GitHub API manifest call)
-        uses: ./.github/actions/prime-node-toolcache
+        working-directory: ${{ steps.queue-checkout.outputs.path }}
+        run: bash .github/actions/prime-node-toolcache/prime.sh
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: ${{ steps.queue-checkout.outputs.path }}/.nvmrc
       - name: Lint Agent Skills against the merge-group base
+        working-directory: ${{ steps.queue-checkout.outputs.path }}
         env:
           GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          GIT_NO_LAZY_FETCH: '1'
         run: |
           set -euo pipefail
           [[ "$GROUP_BASE" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          git cat-file -e "$GROUP_BASE^{commit}" || git fetch --no-tags --depth=1 origin "$GROUP_BASE"
           node scripts/skill-lint.mjs --base "$GROUP_BASE"
       - name: Run Agent Skill routing tripwire
+        working-directory: ${{ steps.queue-checkout.outputs.path }}
         run: node scripts/skill-evals/route.mjs
 
   size:

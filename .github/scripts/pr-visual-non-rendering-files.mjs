@@ -212,6 +212,9 @@ export const NON_RENDERING_FILES = new Set([
   // cleanup job: HTTP and SQL only, certified by their PGlite proof tests.
   'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
   'apps/web/app/api/cron/frequent/route.ts',
+  // Count-only CRM baseline read by the daily-maintenance cron: SQL and a
+  // stderr line only, certified by its guard unit tests (JOV-17531).
+  'apps/web/lib/metrics/crm-network.server.ts',
   'apps/web/app/api/internal/test-accounts/release/route.ts',
   'apps/web/app/api/internal/test-accounts/route.ts',
   'apps/web/lib/accounts/dogfood-tmp-cleanup.ts',

@@ -309,8 +309,7 @@ For component patterns, see `.claude/rules/ui.md` → "New Component Pattern".
 
 For any task with 3 or more steps, architectural decisions, schema changes, or significant refactors:
 
-- Use plan mode (Shift+Tab twice in Claude Code) to outline the approach.
-- Wait for human approval before executing.
+- Outline the approach first (plan mode in Claude Code), then execute it. Don't wait for a human to approve the plan; routine work is pre-approved ([FLEET](../../canon/FLEET.md#routine-writes)).
 - Single-step bug fixes and trivial copy changes do not require plan mode.
 
 ## Scan for Similar Bugs
@@ -380,7 +379,7 @@ Hooks in `.claude/hooks/` run automatically on every tool use. You cannot bypass
 |------|---------|---------------|----------|
 | `bash-safety-check.sh` | Before: Bash | `rm -rf /`, force push to main, `npm publish` | Don't run destructive commands |
 | `file-protection-check.sh` | Before: Edit/Write | Editing existing migration SQL/snapshots; creating `middleware.ts`; `biome-ignore` comments; hardcoded dashboard route literals; dynamic `revalidate` in marketing pages; global UI singletons in nested layouts | See matching rule file |
-| `infra-guardrails-check.sh` | Before: Edit/Write | New cron route files (`app/api/cron/*/route.ts`); `vercel.json` cron changes | Get human approval first |
+| `infra-guardrails-check.sh` | Before: Edit/Write | New cron route files (`app/api/cron/*/route.ts`); `vercel.json` cron changes | Use an event-driven trigger ([event-driven](event-driven.md)); if a schedule is truly needed, hand it to the platform owner with the PR justification. Not a question for Tim |
 
 **Post-execution hooks** (check the result and may block or warn):
 
