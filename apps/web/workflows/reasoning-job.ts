@@ -1,11 +1,4 @@
 import {
-  createHook,
-  getStepMetadata,
-  getWorkflowMetadata,
-  type Serializable,
-  sleep,
-} from 'workflow';
-import {
   buildResultRecord,
   type GatherOutcome,
   type HostActivityKind,
@@ -21,7 +14,14 @@ import {
   reconcile,
   renderResultComment,
   type Verdict,
-} from '@/lib/reasoning-jobs/contract';
+} from '@jovie/agent-transport-contracts/reasoning-job';
+import {
+  createHook,
+  getStepMetadata,
+  getWorkflowMetadata,
+  type Serializable,
+  sleep,
+} from 'workflow';
 
 export interface ReasoningJobWorkflowInput {
   readonly issueId: string;

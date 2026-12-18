@@ -1,13 +1,13 @@
 import 'server-only';
-import { start } from 'workflow/api';
-import { HookConflictError } from 'workflow/errors';
-import { env } from '@/lib/env-server';
-import { reasoningJobWorkflow } from '@/workflows/reasoning-job';
 import {
   isLinearIssueId,
   isReasoningJobWebhook,
   reasoningJobToken,
-} from './contract';
+} from '@jovie/agent-transport-contracts/reasoning-job';
+import { start } from 'workflow/api';
+import { HookConflictError } from 'workflow/errors';
+import { env } from '@/lib/env-server';
+import { reasoningJobWorkflow } from '@/workflows/reasoning-job';
 
 export type StartReasoningJobResult =
   | { readonly started: true; readonly runId: string }

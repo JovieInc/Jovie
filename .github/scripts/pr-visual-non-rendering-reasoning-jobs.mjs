@@ -3,7 +3,6 @@
 // certifies behavior.
 export const REASONING_JOB_FILES = new Set([
   'apps/web/app/api/internal/reasoning-jobs/activity/route.ts',
-  'apps/web/lib/reasoning-jobs/contract.ts',
   'apps/web/lib/reasoning-jobs/host-activity.server.ts',
   'apps/web/lib/reasoning-jobs/linear.server.ts',
   'apps/web/lib/reasoning-jobs/start.server.ts',

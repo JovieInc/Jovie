@@ -13,7 +13,7 @@ const { mockStartReasoningJobRun, mockEnabled } = vi.hoisted(() => ({
 
 vi.mock('@/lib/reasoning-jobs/start.server', async () => {
   const { isReasoningJobWebhook } = await import(
-    '@/lib/reasoning-jobs/contract'
+    '@jovie/agent-transport-contracts/reasoning-job'
   );
   return {
     startReasoningJobFromWebhook: async (payload: unknown) => {

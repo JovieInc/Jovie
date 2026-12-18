@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import {
   buildResultRecord,
   hostActivityToken,
@@ -10,7 +9,8 @@ import {
   reconcile,
   renderResultComment,
   topIds,
-} from '@/lib/reasoning-jobs/contract';
+} from '@jovie/agent-transport-contracts/reasoning-job';
+import { describe, expect, it } from 'vitest';
 
 const ISSUE_ID = '4f0c6c1e-9b0a-4d8e-a1a1-1b2c3d4e5f60';
 

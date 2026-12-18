@@ -15,6 +15,7 @@
  * result and is disposed, so a replayed POST resumes nothing.
  */
 
+import { isHostActivityToken } from '@jovie/agent-transport-contracts/reasoning-job';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getHookByToken, resumeHook } from 'workflow/api';
@@ -22,7 +23,6 @@ import { HookNotFoundError } from 'workflow/errors';
 import { z } from 'zod';
 import { type AccessPolicy, defineRoute } from '@/lib/api/route-pipeline';
 import { env } from '@/lib/env-server';
-import { isHostActivityToken } from '@/lib/reasoning-jobs/contract';
 import {
   HOST_ACTIVITY_SIGNATURE_HEADER,
   HOST_ACTIVITY_TIMESTAMP_HEADER,

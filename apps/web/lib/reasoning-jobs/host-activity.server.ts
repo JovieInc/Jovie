@@ -3,9 +3,9 @@ import 'server-only';
 // api-budget: github-user-core 10/hr - one repository_dispatch per reasoning host activity, at most ten per job at six jobs per day
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { HostActivityKind } from '@jovie/agent-transport-contracts/reasoning-job';
 import { createWebGitHubClient } from '@/lib/api-client/server';
 import { env } from '@/lib/env-server';
-import type { HostActivityKind } from './contract';
 
 export const HOST_ACTIVITY_EVENT_TYPE = 'reasoning_host_activity';
 export const HOST_ACTIVITY_SIGNATURE_HEADER = 'x-jovie-signature-256';
