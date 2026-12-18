@@ -105,6 +105,7 @@ jobs:
             packages/api-client/providers.json
             packages/api-client/store.ts
             packages/api-client/types.ts
+            scripts/lib/admission-hold-labels.json
             scripts/lib/linear-cooldown.mjs
             scripts/lib/linear-issue-evidence.mjs
             scripts/lib/linear-issue-intake.mjs

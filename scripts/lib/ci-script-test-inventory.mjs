@@ -23,7 +23,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { plannerContractGroupIsWired } from './trusted-test-planner-snapshot.mjs';
 
 // Lane modules that ci-fast-lanes imports its guard commands from.
@@ -186,6 +186,16 @@ export async function collectCiCommands(repoRoot, options = {}) {
   const laneSource = 'scripts/ci-fast-lanes.mjs';
   const laneText = readFileSync(join(repoRoot, laneSource), 'utf8');
   const sources = [{ source: laneSource, text: laneText }];
+  if (resolve(repoRoot) === resolve(import.meta.dirname, '../..')) {
+    const lanes = await import('../ci-fast-lanes.mjs');
+    sources.push({
+      source: laneSource,
+      text: [
+        lanes.SCRIPT_CONTRACT_NODE_COMMAND,
+        lanes.SCRIPT_CONTRACT_VITEST_COMMAND,
+      ].join('\n'),
+    });
+  }
   for (const source of LANE_MODULES) {
     const specifier = `./${source.slice('scripts/'.length)}`;
     if (!laneText.includes(`from '${specifier}'`)) continue;

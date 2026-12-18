@@ -39,7 +39,7 @@ if [[ "$file_path" =~ app/api/cron/ ]] && [[ "$file_path" =~ route\.ts$ ]]; then
     echo "  4. Can this be added to an EXISTING cron job?"
     echo "  5. Only if all above fail: create a new cron job with PR justification."
     echo ""
-    echo "If you still need a new cron job, ask the user for explicit approval first."
+    echo "If you still need a new cron job, hand it to the platform (Stream 4) owner with that justification. Do not ask Tim."
     exit 2
   fi
 fi
