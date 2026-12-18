@@ -15,6 +15,7 @@ import {
   type ReconciliationStats,
   updateStatsFromResult,
 } from '@/lib/billing/reconciliation/batch-processor';
+import { sweepLiveSubscriptionsWithoutAccess } from '@/lib/billing/reconciliation/live-subscription-sweep';
 import {
   replayUnprocessedStripeWebhooks,
   type WebhookReplaySummary,
@@ -96,6 +97,7 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
 
     await reconcileUsersWithSubscriptions(stats, errors, observedSubscriptions);
     await reconcileProUsersWithoutSubscription(stats, errors);
+    await reconcileLiveSubscriptionsWithoutAccess(stats, errors);
     await checkStaleCustomers(stats);
     await reconcilePriceLocksSafely(errors, observedSubscriptions);
 
@@ -391,6 +393,29 @@ async function reconcileProUsersWithoutSubscription(
           : String(result.reason);
       errors.push(`Error processing Pro user repair: ${message}`);
     }
+  }
+}
+
+/**
+ * Stripe-side pass: a live, plan-granting subscription whose user is on Free
+ * is granted access. Catches lockouts the per-user pass cannot see because
+ * the user no longer stores a subscription id.
+ */
+async function reconcileLiveSubscriptionsWithoutAccess(
+  stats: ReconciliationStats,
+  errors: string[]
+): Promise<void> {
+  const sweep = await sweepLiveSubscriptionsWithoutAccess(db, stripe);
+  stats.mismatches += sweep.fixed + sweep.errors.length;
+  stats.fixed += sweep.fixed;
+  stats.errors += sweep.errors.length;
+  errors.push(...sweep.errors);
+  if (sweep.truncated) {
+    await captureWarning(
+      'Billing reconciliation live subscription sweep hit page limit',
+      undefined,
+      { subscriptionsChecked: sweep.subscriptionsChecked }
+    );
   }
 }
 
