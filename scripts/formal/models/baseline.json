@@ -1,0 +1,65 @@
+{
+  "$schema-comment": "Expected TLA-ts results per case. scripts/formal/run-models.mjs fails on any change: a new violation, a fixed debt that still says violation, or a probe that stopped finding its bug.",
+  "tool": "tla@0.0.22",
+  "cases": [
+    {
+      "id": "billing-two-subs",
+      "model": "billing-webhook-ordering.tla.ts",
+      "constants": { "ALLOW_CONCURRENT": true, "STRICT_TS": true },
+      "expect": "pass"
+    },
+    {
+      "id": "billing-one-sub-shared-seconds",
+      "model": "billing-webhook-ordering.tla.ts",
+      "constants": { "ALLOW_CONCURRENT": false, "STRICT_TS": false },
+      "expect": "pass"
+    },
+    {
+      "id": "billing-probe-without-retain",
+      "model": "billing-webhook-ordering.tla.ts",
+      "constants": {
+        "ALLOW_CONCURRENT": true,
+        "STRICT_TS": true,
+        "RETAIN_FROM_LIVE": false
+      },
+      "expect": "violation",
+      "invariant": "noPaidLockout",
+      "kind": "probe",
+      "note": "The pre-JOV-17550 behaviour. Keeps the model able to find the lockout."
+    },
+    {
+      "id": "signup-verified-unlinked-row",
+      "model": "signup-provisioning.tla.ts",
+      "constants": { "CLERK_ERA_ROW": true, "VERIFIED": true },
+      "expect": "pass"
+    },
+    {
+      "id": "signup-no-existing-row",
+      "model": "signup-provisioning.tla.ts",
+      "constants": { "CLERK_ERA_ROW": false, "VERIFIED": false },
+      "expect": "pass"
+    },
+    {
+      "id": "signup-unverified-unlinked-row",
+      "model": "signup-provisioning.tla.ts",
+      "constants": { "CLERK_ERA_ROW": true, "VERIFIED": false },
+      "expect": "violation",
+      "invariant": "noAccountTakeover",
+      "kind": "debt",
+      "issue": "JOV-17551"
+    },
+    {
+      "id": "signup-stale-row-of-other-user",
+      "model": "signup-provisioning.tla.ts",
+      "constants": {
+        "CLERK_ERA_ROW": false,
+        "VERIFIED": true,
+        "STALE_ROW_OF_Y": true
+      },
+      "expect": "violation",
+      "invariant": "noAccountTakeover",
+      "kind": "debt",
+      "issue": "JOV-17551"
+    }
+  ]
+}

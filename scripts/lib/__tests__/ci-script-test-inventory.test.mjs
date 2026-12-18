@@ -88,6 +88,14 @@ describe('scripts test inventory guard', () => {
     }
   });
 
+  it('resolves test paths under scripts/ for a command that changes into scripts/', () => {
+    const test = 'scripts/formal/run-models.test.mjs';
+    const map = text =>
+      mapTestReferences([{ source: 'guard', text }], [test]).get(test).size;
+    expect(map('cd scripts && node --test formal/run-models.test.mjs')).toBe(1);
+    expect(map('node --test formal/run-models.test.mjs')).toBe(0);
+  });
+
   it('runs the inventory in source validation control commands before queue admission', () => {
     const commands = buildControlTestCommands().map(([command, args]) =>
       [command, ...args].join(' ')

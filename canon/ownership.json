@@ -110,6 +110,7 @@
     {"id": "workflow:observability-issue", "kind": "workflow", "owner": "summer", "status": "active", "ref": ".github/workflows/observability-issue.yml"},
     {"id": "workflow:ovie-dispatch", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/ovie-dispatch.yml"},
     {"id": "workflow:ovie-watch", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/ovie-watch.yml"},
+    {"id": "workflow:captain-watchdog", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/captain-watchdog.yml", "note": "Woken by Runner Heartbeat clock runs; acts at most hourly; inert until the CAPY_API_KEY secret exists (JOV-17542)."},
     {"id": "workflow:postdeploy-probes", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/postdeploy-probes.yml"},
     {"id": "workflow:stripe-staging-webhook", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/stripe-staging-webhook.yml", "note": "Manual: creates the staging test-mode Stripe webhook endpoint and pipes its signing secret into Vercel Preview STRIPE_WEBHOOK_SECRET; inspect mode is names-only."},
     {"id": "workflow:sync-staging-canary-signer", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/sync-staging-canary-signer.yml", "note": "JOV-16080 manual one-shot: copies the postdeploy canary signer into Vercel Preview STRIPE_CANARY_WEBHOOK_SECRET."},
