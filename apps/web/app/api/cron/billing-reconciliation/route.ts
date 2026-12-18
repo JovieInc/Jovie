@@ -16,6 +16,7 @@ import {
   updateStatsFromResult,
 } from '@/lib/billing/reconciliation/batch-processor';
 import { sweepLiveSubscriptionsWithoutAccess } from '@/lib/billing/reconciliation/live-subscription-sweep';
+import { checkStaleCustomers } from '@/lib/billing/reconciliation/stale-customers';
 import {
   replayUnprocessedStripeWebhooks,
   type WebhookReplaySummary,
@@ -485,41 +486,4 @@ async function repairProUserWithoutSubscription(user: {
   }
 
   return { mismatches: 1, fixed: 1 };
-}
-
-/**
- * Check for stale Stripe customers (customers where user might be deleted)
- * This is a lighter check - just logs issues for manual review
- */
-async function checkStaleCustomers(stats: ReconciliationStats): Promise<void> {
-  // Find users with customer IDs but marked as deleted
-  const deletedUsersWithCustomers = await db
-    .select({
-      id: users.id,
-      clerkId: users.clerkId,
-      stripeCustomerId: users.stripeCustomerId,
-      deletedAt: users.deletedAt,
-    })
-    .from(users)
-    .where(
-      drizzleSql`${users.deletedAt} IS NOT NULL AND ${users.stripeCustomerId} IS NOT NULL`
-    )
-    .limit(20);
-
-  for (const user of deletedUsersWithCustomers) {
-    stats.staleCustomers++;
-
-    // Just log for now - don't automatically delete Stripe customers
-    // This requires manual review to avoid accidental deletion
-    await captureWarning(
-      'Stale Stripe customer found for deleted user',
-      undefined,
-      {
-        userId: user.id,
-        clerkId: user.clerkId,
-        stripeCustomerId: user.stripeCustomerId,
-        deletedAt: user.deletedAt,
-      }
-    );
-  }
 }
