@@ -23,6 +23,7 @@ import {
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
 import { PER_ACCOUNT_RATE_LIMIT_FILES } from './pr-visual-non-rendering-rate-limit.mjs';
+import { REASONING_JOB_FILES } from './pr-visual-non-rendering-reasoning-jobs.mjs';
 import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
 import { SENTRY_BACKEND_FILES } from './pr-visual-non-rendering-sentry.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
@@ -474,6 +475,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/parse-input.ts',
   'apps/web/lib/youtube-library/isrc.ts',
   ...SMART_LINK_FILES,
+  ...REASONING_JOB_FILES,
   ...PIPELINE_BACKEND_FILES,
   ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,
