@@ -1261,6 +1261,13 @@
       "when": 1796865916252,
       "tag": "0200_owner_publication_choice",
       "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1797615224202,
+      "tag": "0201_contacts_purpose_source_tags",
+      "breakpoints": true
     }
   ]
 }

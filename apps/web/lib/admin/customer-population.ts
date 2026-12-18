@@ -18,6 +18,7 @@ import { getDeterministicTestBetterAuthUserId } from '@/lib/auth/dev-test-auth-i
 import type { CanonicalContactSourceRow } from '@/lib/contacts/lifecycle';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
+import { contacts } from '@/lib/db/schema/contacts';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
 import { waitlistEntries } from '@/lib/db/schema/waitlist';
 import {
@@ -30,6 +31,8 @@ export interface CustomerPopulationExclusions {
   userIds: ReadonlySet<string>;
   profileIds: ReadonlySet<string>;
   waitlistEntryIds: ReadonlySet<string>;
+  /** Dedupe keys of network people (investors, founders): never customers. */
+  networkContactKeys: ReadonlySet<string>;
 }
 
 export function isNonCustomerUser(user: {
@@ -47,7 +50,7 @@ export function isNonCustomerUser(user: {
 
 /** Read-only provenance graph, independent of CRM source scan limits. */
 export async function getCustomerPopulationExclusions(): Promise<CustomerPopulationExclusions> {
-  const [userCandidates, waitlistCandidates] = await Promise.all([
+  const [userCandidates, waitlistCandidates, network] = await Promise.all([
     db
       .select({
         id: users.id,
@@ -70,7 +73,14 @@ export async function getCustomerPopulationExclusions(): Promise<CustomerPopulat
       })
       .from(waitlistEntries)
       .where(internalEmailSql(waitlistEntries.emailNormalized)),
+    db
+      .select({ dedupeKey: contacts.dedupeKey, segment: contacts.segment })
+      .from(contacts)
+      .where(eq(contacts.segment, 'network')),
   ]);
+  const networkContactKeys = new Set(
+    network.filter(row => row.segment === 'network').map(row => row.dedupeKey)
+  );
   const userIds = new Set(
     userCandidates.filter(isNonCustomerUser).map(row => row.id)
   );
@@ -158,7 +168,7 @@ export async function getCustomerPopulationExclusions(): Promise<CustomerPopulat
       })
       .map(profile => profile.id)
   );
-  return { userIds, profileIds, waitlistEntryIds };
+  return { userIds, profileIds, waitlistEntryIds, networkContactKeys };
 }
 
 /** Filter before merging, stage promotion, metrics, search and pagination. */
@@ -170,6 +180,7 @@ export function isCustomerContactSource(
   excluded: CustomerPopulationExclusions
 ): boolean {
   return !(
+    excluded.networkContactKeys.has(row.dedupeKey) ||
     isInternalOrTestAccountEmail(row.email) ||
     (row.dedupeKey.startsWith('email:') &&
       isInternalOrTestAccountEmail(row.dedupeKey.slice(6))) ||

@@ -1,3 +1,4 @@
+import { sql as drizzleSql } from 'drizzle-orm';
 import {
   index,
   jsonb,
@@ -58,6 +59,19 @@ export const contacts = pgTable(
       () => waitlistEntries.id,
       { onDelete: 'set null' }
     ),
+
+    /** Why we might activate this person (`lib/contacts/tags.ts`). */
+    purposeTags: text('purpose_tags')
+      .array()
+      .default(drizzleSql`'{}'::text[]`)
+      .notNull(),
+    /** Where the person was sourced from (`lib/contacts/tags.ts`). */
+    sourceTags: text('source_tags')
+      .array()
+      .default(drizzleSql`'{}'::text[]`)
+      .notNull(),
+    /** `customer` or `network`; network people never count as customers. */
+    segment: text('segment').default('customer').notNull(),
 
     /** Source/provenance map, e.g. `{ sources: ['waitlist','lead'] }`. */
     provenance: jsonb('provenance').$type<Record<string, unknown>>(),
