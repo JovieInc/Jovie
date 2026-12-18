@@ -20,13 +20,14 @@ import { checkBoolean } from '@/lib/entitlements/registry';
 import { calculateRequiredProfileCompletion } from '@/lib/profile/completion';
 import { ORDINARY_RUN_PUBLICATION_ALLOWED_SQL } from '@/lib/profile/ordinary-run-publication';
 import { mergeProfileTheme } from '@/lib/profile/profile-theme';
-import {
-  isPublicProfilePublished,
-  isYoungAudienceProfile,
-} from '@/lib/profile/public-profile-access';
+import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
 import { shouldHideTestProfileFromDirectUrl } from '@/lib/profile/test-profile-policy';
 import { getProfileWithLinks as getCreatorProfileWithLinks } from '@/lib/services/profile';
 import { isDspPlatform } from '@/lib/services/social-links/types';
+import {
+  isPrivateLaunchFixtureHandle,
+  isReadablePublicProfile,
+} from '@/lib/synthetic/private-launch-fixture.ts';
 import { toISOStringSafe } from '@/lib/utils/date';
 import { logger } from '@/lib/utils/logger';
 import { isReservedUsername } from '@/lib/validation/username-core';
@@ -169,7 +170,7 @@ const fetchProfileAndLinks = async (
       throwOnError: true,
     });
 
-    if (!result || !isPublicProfilePublished(result.isPublic)) {
+    if (!result || !isReadablePublicProfile(username, result)) {
       // Expected 404 — profile not found or not public. No Sentry capture needed;
       // these are normal from typos, crawlers, and enumeration traffic (JOV-1321).
       return {
@@ -255,7 +256,7 @@ const fetchProfileAndLinks = async (
       ? null
       : await getCreatorMetaPixelId(
           result.id,
-          normalizeCreatorPixelPlan(result.userPlan, result.userTrialEndsAt)
+          normalizeCreatorPixelPlan(result)
         );
 
     return {
@@ -397,21 +398,17 @@ async function readCachedProfileBody(
  * the cached body, so a just-upgraded artist sees Pro behavior immediately.
  */
 function normalizeCreatorPixelPlan(
-  plan: string | null | undefined,
-  trialEndsAt?: Date | string | null
+  owner: Pick<PublicationAuthority, 'userPlan' | 'userIsPro'> & {
+    readonly userTrialEndsAt?: Date | string | null;
+  }
 ): string | null {
-  if (!plan) return null;
-  const parsedTrialEndsAt =
-    trialEndsAt instanceof Date
-      ? trialEndsAt
-      : typeof trialEndsAt === 'string'
-        ? new Date(trialEndsAt)
-        : null;
+  if (!owner.userPlan) return null;
+  const trialEndsAt =
+    owner.userTrialEndsAt == null ? null : new Date(owner.userTrialEndsAt);
   return resolveEffectivePlan(
-    plan,
-    parsedTrialEndsAt && !Number.isNaN(parsedTrialEndsAt.getTime())
-      ? parsedTrialEndsAt
-      : null
+    owner.userPlan,
+    trialEndsAt && !Number.isNaN(trialEndsAt.getTime()) ? trialEndsAt : null,
+    owner.userIsPro
   );
 }
 
@@ -432,10 +429,7 @@ async function withFreshEntitlements(
       ? null
       : await getCreatorMetaPixelId(
           authority.id,
-          normalizeCreatorPixelPlan(
-            authority.userPlan,
-            authority.userTrialEndsAt
-          )
+          normalizeCreatorPixelPlan(authority)
         ),
   };
 }
@@ -457,7 +451,8 @@ function shouldBypassProfileBodyCache(): boolean {
 async function loadPublicProfile(
   username: string
 ): Promise<PublicProfileLoaderResult> {
-  if (isReservedUsername(username)) return RESERVED_PROFILE_NOT_FOUND;
+  if (isReservedUsername(username) || isPrivateLaunchFixtureHandle(username))
+    return RESERVED_PROFILE_NOT_FOUND;
   const bypassBodyCache = shouldBypassProfileBodyCache();
   if (bypassBodyCache && !shouldBypassPublicProfileQaCache()) {
     return fetchProfileAndLinks(username);
@@ -479,9 +474,8 @@ async function loadPublicProfile(
     );
     return ERROR_RESULT;
   }
-  if (!authority.value || !isPublicProfilePublished(authority.value.isPublic)) {
+  if (!authority.value || !isReadablePublicProfile(username, authority.value))
     return NOT_FOUND_RESULT;
-  }
   if (cachedBody?.profile?.id === authority.value.id) {
     return withFreshEntitlements(cachedBody, authority.value);
   }

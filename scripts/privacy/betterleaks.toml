@@ -1,6 +1,7 @@
-# Privacy lint rules for this public repo (Tim White, 2026-12-06: "keep pen files
-# out of public git and other private designs", "also private thoughts or cchat
-# convos"). Betterleaks (gitleaks-compatible config) runs these on the lines a
+# Privacy lint rules for this public repo (Tim White, 2026-12-06: "also private
+# thoughts or cchat convos"). Design files are fine in public (Tim, 2026-12-17:
+# "for a fucking design file, who gives a fuck?"), so no rule flags them.
+# Betterleaks (gitleaks-compatible config) runs these on the lines a
 # change adds, in the Security Evidence job (scripts/privacy/privacy-lint.mjs).
 #
 # Only our own rules. No default inclusive-language or profanity packs (Tim,
@@ -10,7 +11,7 @@
 # list of slurs or private names sits in public git.
 #
 # Secrets stay with gitleaks + trufflehog (.gitleaks.toml); these rules model
-# chat, memory and design material, which no secret scanner does.
+# chat and memory material, which no secret scanner does.
 
 title = "jovie-privacy-lint"
 
@@ -21,9 +22,10 @@ paths = [
 ]
 
 [[rules]]
-id = "design-source-file"
-description = "Design source file (Pen, Figma, Sketch, Photoshop, Blender, XD, Affinity, Penpot). Keep it in JovieInc/Ops jovie-private/design/."
-path = '''(?i)\.(?:pen|fig|sketch|psd|xd|blend1?|afdesign|penpot)$|(?:^|/)\.pencil/'''
+id = "compensation-figure"
+description = "Someone's pay, salary or raise with an amount (Tim, 2026-12-17: \"you can't publicly advertise a raise\"). Keep it in JovieInc/Ops jovie-private/."
+regex = '''(?i)\b(?:salary|salaries|base pay|pay rise|a raise (?:to|of)|comp(?:ensation)? review|offer letter)\b[^\n]{0,60}\$\s?\d'''
+keywords = ["salar", "base pay", "pay rise", "raise", "review", "offer letter"]
 
 [[rules]]
 id = "chat-session-id"

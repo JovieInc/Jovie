@@ -27,16 +27,17 @@ export async function resolveOviePrincipal(
         subject: claims.sub,
         email: claims.email,
         scopes: claims.scopes,
+        via: 'oauth',
       };
     }
-    return { authenticated: false, isAdmin: false, scopes: [] };
+    return { authenticated: false, isAdmin: false, scopes: [], via: 'oauth' };
   }
 
   let entitlements;
   try {
     entitlements = await getOvieOperatorEntitlements({ purpose: 'read' });
   } catch {
-    return { authenticated: false, isAdmin: false, scopes: [] };
+    return { authenticated: false, isAdmin: false, scopes: [], via: 'session' };
   }
   const adminRole =
     entitlements.isAuthenticated && entitlements.userId
@@ -48,5 +49,6 @@ export async function resolveOviePrincipal(
     subject: entitlements.userId ?? undefined,
     email: entitlements.email ?? undefined,
     scopes: adminRole ? [...OVIE_OAUTH_SCOPES] : [],
+    via: 'session',
   };
 }

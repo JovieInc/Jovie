@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The bar maps the fixed QUICK_ACTIONS constant of five actions and takes no list from its caller, so it can never be empty. The detector matched QUICK_ACTIONS.map(.",
+    "partial": "Every action is drawn from the fixed QUICK_ACTIONS constant, so no action can be partly present; the detector counted the icon type's className?: and bookingDisabled?:, and booking-disabled is the BookingDisabled story.",
+    "long-content": "The bar shows icons only; each fixed label (Profile, Events, Book, Pay, About) is an aria-label, so there is no visible text that could run long."
+  }
+}

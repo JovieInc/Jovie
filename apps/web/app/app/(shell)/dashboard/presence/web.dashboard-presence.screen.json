@@ -1,0 +1,10 @@
+{
+  "id": "web.dashboard-presence",
+  "platform": "web",
+  "owner": "dashboard-presence",
+  "sources": [
+    "apps/web/app/app/(shell)/dashboard/presence/page.tsx",
+    "apps/web/app/app/(shell)/dashboard/presence/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

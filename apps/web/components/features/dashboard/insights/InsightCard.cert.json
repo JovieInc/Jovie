@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "InsightCard renders exactly one insight record and owns no collection; the detector matched the items-start and items-center classes. The empty insight list is InsightsPanel's Empty and EmptyCategory stories."
+  }
+}

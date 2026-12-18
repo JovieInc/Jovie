@@ -22,6 +22,7 @@ import { getProfileAndLinks } from '@/app/[username]/_lib/public-profile-loader'
 import { getProfileVisitorState } from '@/lib/claim/visitor-state';
 import { resolveEffectivePlan } from '@/lib/entitlements/creator-plan';
 import { isCreatorRowPubliclyVisible } from '@/lib/profile/public-creator-visibility.server';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
 
 describe('public creator visibility, Better Auth ownership, and trial pixel expiry', () => {
   beforeEach(() => {
@@ -77,6 +78,16 @@ describe('public creator visibility, Better Auth ownership, and trial pixel expi
     ).toBe(true);
   });
 
+  it('keeps launch-fixture links and images private even when the row looks public', () => {
+    expect(
+      isCreatorRowPubliclyVisible({
+        handle: PRIVATE_LAUNCH_FIXTURE.handle,
+        isPublic: true,
+        settings: {},
+      })
+    ).toBe(false);
+  });
+
   it('resolves Better Auth owner and claimed_public visitor states when userClerkId is null', () => {
     expect(
       getProfileVisitorState({
@@ -109,13 +120,25 @@ describe('public creator visibility, Better Auth ownership, and trial pixel expi
     ).toBe('claimed_public');
   });
 
+  it('treats a stored paid plan without an active subscription as Free (JOV-17481)', () => {
+    expect(resolveEffectivePlan('pro', null, false)).toBe('free');
+    expect(resolveEffectivePlan('max', null, null)).toBe('free');
+    expect(resolveEffectivePlan('pro', null, true)).toBe('pro');
+  });
+
+  it('maps legacy founding and growth subscribers to their canonical plans', () => {
+    expect(resolveEffectivePlan('founding', null, true)).toBe('pro');
+    expect(resolveEffectivePlan('growth', null, true)).toBe('max');
+    expect(resolveEffectivePlan('mystery', null, true)).toBe('free');
+  });
+
   it('blocks ad pixels when plan is trial with an expired or missing trialEndsAt', async () => {
     const expired = new Date(Date.now() - 60_000);
     const active = new Date(Date.now() + 86_400_000);
 
-    expect(resolveEffectivePlan('trial', null)).toBe('free');
-    expect(resolveEffectivePlan('trial', expired)).toBe('free');
-    expect(resolveEffectivePlan('trial', active)).toBe('trial');
+    expect(resolveEffectivePlan('trial', null, false)).toBe('free');
+    expect(resolveEffectivePlan('trial', expired, false)).toBe('free');
+    expect(resolveEffectivePlan('trial', active, false)).toBe('trial');
 
     mocks.profile.mockResolvedValue({
       id: 'profile-1',

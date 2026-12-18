@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Its only loading state is next/dynamic's skeleton while the bundled recharts chunk downloads, which takes no prop and lasts only until the chunk resolves, so no static story can hold it. MetricsChart.test.tsx and MetricsChart.certificate.test.tsx render it through a mocked next/dynamic and check its height and axe.",
+    "offline": "It never fetches: the points arrive as props from the server page, and the only network step is the bundled recharts chunk. Connectivity changes nothing it draws once the page has loaded."
+  }
+}

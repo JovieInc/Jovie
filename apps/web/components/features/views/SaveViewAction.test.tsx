@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const track = vi.hoisted(() => vi.fn());
 const push = vi.hoisted(() => vi.fn());
@@ -45,5 +46,21 @@ describe('SaveViewAction', () => {
     expect(
       screen.getByRole('link', { name: 'In your dashboards' })
     ).toHaveAttribute('href', '/app/dashboards');
+  });
+});
+
+describe('SaveViewAction certificate', () => {
+  it('has no axe violations for the save action', async () => {
+    const { container } = render(
+      <SaveViewAction token={TOKEN} viewerOwnsView={false} />
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('has no axe violations for the owned link', async () => {
+    const { container } = render(
+      <SaveViewAction token={TOKEN} viewerOwnsView />
+    );
+    await expectNoA11yViolations(container);
   });
 });

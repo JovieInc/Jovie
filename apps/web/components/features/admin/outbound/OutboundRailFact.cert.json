@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The fact row takes no role or entitlement; the parent rail decides who reaches it. The detector matched the word role in the group role attribute.",
+    "offline": "The row makes no request itself: it hands decisions to onDecision and shows the parent pending flag (LoadingDecisionPending). The detector matched the pending prop."
+  }
+}

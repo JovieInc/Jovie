@@ -21,6 +21,21 @@ const compounding = labels => ({
 const now = Date.parse('2026-12-08T21:00:00.000Z');
 
 describe('intake ordering', () => {
+  test('ci-pin sorts ahead of other compounding', () => {
+    const pin = {
+      number: 1,
+      updated_at: '2026-12-08T00:00:00Z',
+      head: { ref: 'compounding/ci-pin-819b74e3' },
+      labels: [{ name: 'compounding' }],
+    };
+    const other = {
+      number: 2,
+      updated_at: '2026-12-08T00:00:00Z',
+      labels: [{ name: 'compounding' }],
+    };
+    assert.ok(compareIntakeCandidates(pin, other) < 0);
+  });
+
   test('compounding sorts ahead of marketing then FIFO', () => {
     const a = {
       number: 1,
@@ -48,6 +63,31 @@ describe('jump eligibility', () => {
         nowMs: now,
       }).reason,
       'not-compounding'
+    );
+  });
+
+  test('ci-pin may jump when hourly compounding cap is full', () => {
+    const pr = {
+      number: 10,
+      labels: { nodes: [{ name: COMPOUNDING_LABEL }] },
+      headRefName: 'compounding/ci-pin-819b74e3',
+    };
+    assert.deepEqual(
+      compoundingJumpEligible({
+        pr,
+        queueEntries: [
+          {
+            number: 11,
+            position: 1,
+            compounding: false,
+            state: 'MERGEABLE',
+            enqueuedAt: '2026-12-08T20:00:00.000Z',
+          },
+        ],
+        jumpBudget: { count: MAX_JUMPED },
+        nowMs: now,
+      }),
+      { eligible: true, reason: 'ci-pin-priority' }
     );
   });
 

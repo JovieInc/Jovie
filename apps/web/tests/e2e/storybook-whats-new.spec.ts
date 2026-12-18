@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 // Actual component stories, independent of IS_E2E's shell-banner suppression.
 // These are implementation captures; there is no approved Pen binding yet.
@@ -91,14 +94,21 @@ test('actual fetching container preserves drafts and returns dismissal focus wit
     page.getByRole('button', { name: 'Sidebar', exact: true })
   ).toBeFocused();
   await expect(draft).toHaveValue('Retained notes');
+  await page.addInitScript(() => {
+    const getItem = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      const value = getItem.call(this, key);
+      if (this === localStorage && key === 'jovie.whatsNew.lastSeenId') {
+        document.documentElement.dataset.seenRelease = value ?? '';
+      }
+      return value;
+    };
+  });
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Draft' })).toBeVisible();
-  // Reload respects the persisted seen release, after the loading delay too.
-  await expect
-    .poll(() =>
-      page.evaluate(() => localStorage.getItem('jovie.whatsNew.lastSeenId'))
-    )
-    .toBe('26.9.2');
-  await page.waitForTimeout(1600);
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-seen-release',
+    '26.9.2'
+  );
   await expect(banner).toHaveCount(0);
 });

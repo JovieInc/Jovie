@@ -1,13 +1,24 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { interactionStoryRoutes } from './pr-visual-interaction-story-routes.mjs';
-import { pageStories, stories } from './pr-visual-story-capture-data.mjs';
+import {
+  certConsumerStories,
+  pageStories,
+  stories,
+} from './pr-visual-story-capture-data.mjs';
 import { registerDesignReviewInboxStoryRoutes } from './pr-visual-story-capture-design-review-inbox.mjs';
 import { registerGrowthStoryRoutes } from './pr-visual-story-capture-growth.mjs';
+import { registerHudShipperStoryRoutes } from './pr-visual-story-capture-hud-shipper.mjs';
+
+const featurePath = ([file, id]) => [
+  `apps/web/components/features/${file}`,
+  id,
+];
 
 const storyRoutes = new Map(
   stories
-    .map(([file, id]) => [`apps/web/components/features/${file}`, id])
+    .map(featurePath)
+    .concat(certConsumerStories.map(featurePath))
     .concat(pageStories)
     .map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
 );
@@ -37,6 +48,7 @@ storyRoutes.set(
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
 registerDesignReviewInboxStoryRoutes(storyRoutes);
+registerHudShipperStoryRoutes(storyRoutes);
 
 for (const file of [
   'app/app/(shell)/admin/inbox/page.tsx',

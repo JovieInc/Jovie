@@ -1839,8 +1839,8 @@ def claim_event_pr(host, lane, name: str, prs: list[dict], now: float | None = N
         if PREFIX + EXHAUSTED in {label.lower() for label in label_names(pr)}:
             # The linked receipt above is durable before the old exhaustion marker is consumed.
             consume(lane, pr, [EXHAUSTED])
-        lane.post_claim(pr["number"], pr["headRefOid"], "fix")
-        return pr
+        if lane.post_claim(pr["number"], pr["headRefOid"], "fix") is not False:  # False: budget spent (JOV-INV-052)
+            return pr
     return None
 
 

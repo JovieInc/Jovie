@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Kbd renders the single key name its caller passes and never a collection; the detector matched the items-center utility class, and a keycap with no key is not a state any caller renders."
+  }
+}

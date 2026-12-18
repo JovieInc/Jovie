@@ -15,7 +15,9 @@ same-repository PR:
    lane text resolvers (quoted lists, packed test paths). The press-state ratchet
    instead merges its whole ID set, keeping deletions made by either parent.
    Every hunk must resolve and the file must still parse (json, compile(),
-   node --check), or the PR is left alone.
+   node --check), or the PR is left alone. package.json and retired generated
+   files resolve whole (conflict_sweep_files); pnpm-lock.yaml regenerates last,
+   from main's copy against the merged manifests (conflict_sweep_lockfiles).
 2. The lane worktree ladder (&& chains, identifier lists, node:test blocks,
    contained-by-main edits) for what is left, inside a time budget. The hosted run
    passes --tree-only: the ladder needs a full checkout, and the lane host runs it
@@ -41,7 +43,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -55,6 +56,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fix_red_classes  # noqa: E402
 import checkout_capacity, checkout_recovery  # noqa: E402
 from atomic_state import atomic_write_text  # noqa: E402
+from conflict_sweep_files import NOT_WHOLE, resolve_whole_file, write_tree  # noqa: E402
 from conflict_sweep_lockfiles import regenerate_lockfiles  # noqa: E402
 import fix_red_source_edits  # noqa: E402
 from fix_red_conflict_resolvers import merge_additive_quoted_entries  # noqa: E402
@@ -271,15 +273,17 @@ def tree_merge(repo: Path, head: str, main: str = "origin/main") -> tuple[str, l
     return (tree, [path for path in paths.split("\0") if path]) if tree else None
 
 
-def resolve_tree(repo: Path, head: str, main_sha: str, message: str,
-                 merged: tuple[str, list[str]] | None = None) -> tuple[str, list[str]] | None:
-    """A merge commit (parents head, main) that resolves every conflict hunk, or None."""
-    merged = merged or tree_merge(repo, head, main_sha)
-    if merged is None or not merged[1]:
-        return None
-    tree, files = merged
+def resolve_paths(repo: Path, tree: str, files: list[str], head: str, main_sha: str):
+    """({path: (mode, bytes) or None to delete}, classes) resolving every file, or None."""
     resolved, used = {}, set()
     for path in files:
+        whole = resolve_whole_file(repo, path, head, main_sha, git_only=git_only)
+        if whole is None:
+            return None
+        if whole is not NOT_WHOLE:
+            resolved[path], cls = whole
+            used.add(cls)
+            continue
         listed = git_only(["git", "ls-tree", tree, "--", path], cwd=repo).stdout.split()
         if len(listed) < 4 or listed[1] != "blob" or listed[0] not in ("100644", "100755"):
             return None  # deleted, renamed or binary on one side: not a text hunk
@@ -306,22 +310,20 @@ def resolve_tree(repo: Path, head: str, main_sha: str, message: str,
             return None
         resolved[path] = (listed[0], out[0].encode())
         used |= out[1]
-    return _commit_resolution(repo, head, main_sha, message, tree, resolved, used)
+    return resolved, used
+
+
+def resolve_tree(repo: Path, head: str, main_sha: str, message: str,
+                 merged: tuple[str, list[str]] | None = None) -> tuple[str, list[str]] | None:
+    """A merge commit (parents head, main) that resolves every conflict hunk, or None."""
+    merged = merged or tree_merge(repo, head, main_sha)
+    out = merged and merged[1] and resolve_paths(repo, merged[0], merged[1], head, main_sha)
+    return _commit_resolution(repo, head, main_sha, message, merged[0], *out) if out else None
 
 
 def _commit_resolution(repo, head, main_sha, message, tree, resolved, used):
-    with tempfile.TemporaryDirectory() as tmp:
-        env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
-        if git_only(["git", "read-tree", tree], cwd=repo, env=env).returncode:
-            return None
-        for path, (mode, text) in resolved.items():
-            blob = subprocess.run(["git", "hash-object", "-w", "--stdin", "--no-filters"], cwd=repo,
-                                  input=text, capture_output=True, check=False)
-            sha = blob.stdout.decode().strip()
-            if blob.returncode or git_only(["git", "update-index", "--cacheinfo", f"{mode},{sha},{path}"],
-                                           cwd=repo, env=env).returncode:
-                return None
-        new_tree = git_only(["git", "write-tree"], cwd=repo, env=env).stdout.strip()
+    if (new_tree := write_tree(repo, tree, resolved, git_only=git_only)) is None:
+        return None
     commit = git_only(["git", "commit-tree", new_tree, "-p", head, "-p", main_sha, "-m",
                        f"{message}\n\nConflict sweep (no model): {', '.join(sorted(used))} in {', '.join(resolved)}"],
                       cwd=repo)
@@ -401,17 +403,19 @@ def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, 
     unresolved = {"pr": number, "result": "unresolved", "files": files}
     if GENERATED_WITHOUT_SWEEP_INPUTS.intersection(files):
         return {**unresolved, "reason": "generated-inputs-unavailable"}
-    if any(Path(path).name == "pnpm-lock.yaml" for path in files):
-        if any(Path(path).name != "pnpm-lock.yaml" for path in files):
+    lockfiles = [path for path in files if Path(path).name == "pnpm-lock.yaml"]
+    if lockfiles:  # resolve the rest first, then regenerate each lockfile from main's copy
+        out = resolve_paths(repo, merged_tree, [path for path in files if path not in lockfiles], sha, main_sha)
+        if out is None:
             return {**unresolved, "reason": "mixed-lockfile-conflict"}
-        resolver = "lockfile-regen"
-        resolved = regenerate_lockfiles(repo, merged_tree, sha, main_sha, files, git_only=git_only)
-        if resolved:
-            commit = _commit_resolution(repo, sha, main_sha, message, merged_tree,
-                                        resolved, {resolver})
-            if commit:
-                return _deliver(repo, pr, commit[0], resolver, files, push=push, claimed=claimed)
-        return {**unresolved, "class": resolver, "reason": "lockfile-regen-failed"}
+        manifests = write_tree(repo, merged_tree, out[0], git_only=git_only) if out[0] else merged_tree
+        regenerated = manifests and regenerate_lockfiles(repo, manifests, sha, main_sha, lockfiles, git_only=git_only)
+        used = {"lockfile-regen", *out[1]}
+        commit = regenerated and _commit_resolution(repo, sha, main_sha, message, merged_tree,
+                                                    {**out[0], **regenerated}, used)
+        if commit:
+            return _deliver(repo, pr, commit[0], "+".join(sorted(used)), files, push=push, claimed=claimed)
+        return {**unresolved, "class": "lockfile-regen", "reason": "lockfile-regen-failed"}
     tree = resolve_tree(repo, sha, main_sha, message, merged)
     if tree is not None:
         return _deliver(repo, pr, tree[0], "tree:" + "+".join(tree[1]), files, push=push, claimed=claimed)

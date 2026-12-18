@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isReservedPublicProfileIdentity } from './public-profile-identity-policy';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
+import {
+  isReservedPublicProfileIdentity,
+  isTokenBackedClaimEligibleIdentity,
+} from './public-profile-identity-policy';
 import {
   filterPublicDiscoveryIdentities,
   getPublicProfileDiscoveryExclusionReason,
@@ -58,6 +62,14 @@ describe('public profile indexing policy', () => {
   it('keeps the dedicated claim fixture claimable but non-indexable', () => {
     expect(isPublicProfileIndexable('e2eclaimartist')).toBe(false);
     expect(isReservedPublicProfileIdentity('e2eclaimartist')).toBe(true);
+  });
+
+  it('reserves only the launch fixture handle and disallows normal token entry and discovery', () => {
+    const handle = PRIVATE_LAUNCH_FIXTURE.handle;
+    expect(isReservedPublicProfileIdentity(handle)).toBe(true);
+    expect(isReservedPublicProfileIdentity(`${handle}-band`)).toBe(false);
+    expect(isTokenBackedClaimEligibleIdentity(handle)).toBe(false);
+    expect(isPublicProfileIndexable(handle)).toBe(false);
   });
 
   it('provides indexable metadata for legitimate profiles', () => {

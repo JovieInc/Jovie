@@ -960,7 +960,7 @@ jobs:
     name: Upload Internal TestFlight
     needs: [authorize-release, full-regression]
     if: ${{ needs.authorize-release.result == 'success' && needs.full-regression.result == 'success' && needs.authorize-release.outputs.should_release == 'true' }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 75
     env:
       CI: "true"

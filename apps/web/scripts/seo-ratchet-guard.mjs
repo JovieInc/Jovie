@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/seo-ratchet.baseline.json","semantic":"unreviewed"}
 /**
  * SEO/AEO ratchet guard — static source-file lint.
  *

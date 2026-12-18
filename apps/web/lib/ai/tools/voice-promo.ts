@@ -1,5 +1,10 @@
 import { tool } from 'ai';
 import { z } from 'zod';
+import {
+  aiChatVoicePromoBurstLimiter,
+  aiChatVoicePromoLimiter,
+  limitChatToolUse,
+} from '@/lib/rate-limit';
 
 /**
  * Voice Promo Tool (promotion.voice-promo per ai-skills-system.md design)
@@ -24,6 +29,8 @@ import { z } from 'zod';
 export interface VoicePromoContext {
   readonly profileId: string;
   readonly artistName?: string | null;
+  /** Account id the ElevenLabs budget is keyed on (JOV-17313). */
+  readonly clerkUserId: string;
   // Future: pass clonedVoiceId from profile if stored; for now tool accepts voiceId param.
 }
 
@@ -77,6 +84,8 @@ export interface VoicePromoResult {
   textUsed: string;
   modelUsed: string;
   error?: string;
+  retryable?: boolean;
+  errorCode?: 'RATE_LIMITED';
   costTier: 'premium';
   note?: string;
 }
@@ -104,6 +113,22 @@ export function createVoicePromoTool(context: VoicePromoContext) {
           costTier: 'premium',
           error:
             'ELEVENLABS_API_KEY not configured (ops: add to Doppler jovie-web/dev and restart).',
+        };
+      }
+
+      // Per-account ElevenLabs budget (JOV-17313): burst, then daily, like album art.
+      const limited = await limitChatToolUse(
+        [aiChatVoicePromoBurstLimiter, aiChatVoicePromoLimiter],
+        context.clerkUserId,
+        'Voice promo limit reached. Please try again later.'
+      );
+      if (limited) {
+        return {
+          ...limited,
+          voiceIdUsed: args.voiceId,
+          textUsed: args.text,
+          modelUsed: args.modelId,
+          costTier: 'premium',
         };
       }
 

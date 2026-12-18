@@ -83,7 +83,7 @@ nonzero if the batch is incomplete or fewer than three images pass review.
 
 - gstack `design` binary = agent mockup CLI (OpenAI image tool). Not a
   product or marketing generator; do not wire app features through it.
-- Figma MCP shaders/plugins = scratch/export only (Pen remains SoT).
+- Figma MCP shaders/plugins = scratch/export only (code owns tokens per `DESIGN.md`; Pen is optional reps).
 - Hero-light WebGL is a documented runtime exception, not a gen pipeline.
 
 ## People and wardrobe
