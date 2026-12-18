@@ -183,6 +183,60 @@ function getStepRunScript(jobBlock, stepName) {
     .join('\n');
 }
 
+describe('staging canary stabilization', () => {
+  const workflow = CANARY_HEALTH_GATE_WORKFLOW;
+  const start = 'Start deployment stabilization before setup';
+  const check = getStepRunScript(workflow, 'Canary health check');
+
+  it('starts before checkout and waits before resolving the deployment', () => {
+    expect(workflow.indexOf(start)).toBeLessThan(
+      workflow.indexOf('actions/checkout')
+    );
+    expect(workflow).toContain(
+      'STABILIZATION_START: ${{ steps.stabilization.outputs.start }}'
+    );
+    expect(check.indexOf('sleep "$remaining"')).toBeLessThan(
+      check.indexOf('resolve-deployment')
+    );
+  });
+
+  it.each([
+    ['101.00', 30, 30],
+    ['120.00', 30, 11],
+    ['131.00', 30, 0],
+    ['155.00', 30, 0],
+    ['155.00', 300, 246],
+    ['155.00', 0, 0],
+    ['90.00', 30, 30],
+  ])(
+    'credits only complete setup seconds from 100.99 to %s for a %is wait',
+    (end, wait, expected) => {
+      const begin = getStepRunScript(workflow, start)
+        .replace('< /proc/uptime', '<<< "100.99"')
+        .replace('>> "$GITHUB_OUTPUT"', '');
+      const beforeLookup = check
+        .split('if ! resolved_deployment=')[0]
+        .replace('< /proc/uptime', '<<< "$1"');
+      const script = `
+      set -eu
+      output=$(${begin})
+      STABILIZATION_START=\${output#start=}
+      sleep() { echo "wait=$1"; }
+      ${beforeLookup}
+    `;
+      const result = spawnSync('bash', ['-c', script, '_', String(end)], {
+        encoding: 'utf8',
+        env: {
+          WAIT_SECONDS: String(wait),
+          DEPLOYMENT_URL: 'https://example.invalid',
+        },
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout.trim().split('\n').at(-1)).toBe(`wait=${expected}`);
+    }
+  );
+});
+
 function _materializeWorkflowDispatchScript(script) {
   return script
     .replaceAll('${{ github.event_name }}', 'workflow_dispatch')
