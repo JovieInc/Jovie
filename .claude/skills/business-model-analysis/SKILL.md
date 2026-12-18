@@ -1,6 +1,6 @@
 ---
 name: business-model-analysis
-description: Judge a business model, market, ICP, offer or capability bet for Jovie (e.g. "should we enter micro drama?", "is this offer worth testing?", "can this category make money?"). Separates fixed structural economics from incumbents' operator choices, models Jovie's own version, and ends in a verdict, a plausible Jovie-run margin, must-be-trues and a cheapest test with an exit plan.
+description: Use when judging a business model, market, ICP, offer or capability bet for Jovie (e.g. "should we enter micro drama?", "is this offer worth testing?", "can this category make money?"). Separates fixed structural economics from incumbents' operator choices, models Jovie's own version, and ends in a verdict, a plausible Jovie-run margin, must-be-trues and a cheapest test with an exit plan.
 ---
 
 # Business model analysis
