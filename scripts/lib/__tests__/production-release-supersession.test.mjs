@@ -491,6 +491,9 @@ describe('public-profile alias graduation policy', () => {
           expect(args).toContain('--runs\n5');
           const group = [...args.matchAll(/--route-id\n([^\n]+)/g)];
           expect(group).toHaveLength(3);
+          if (args.includes('public-profile-releases')) {
+            expect(args).not.toMatch(/public-profile-(tip|tour)/);
+          }
           return group.map(match => match[1]);
         });
         expect(routes.sort()).toEqual([...ALIAS_ROUTES].sort());
