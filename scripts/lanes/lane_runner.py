@@ -85,7 +85,7 @@ import ownership  # noqa: E402  (started-state live-owner invariant)
 from process_ownership import process_group_alive, process_snapshot, process_stop_signal_grace  # noqa: E402
 import fleet_ledger  # noqa: E402  (external agent claims, stranded-claim view)
 import cloud_lane_dispatch, cloud_lane  # noqa: E402  (JOV-10357 dormant adapter; every effect gated by LANES_CLOUD_ENABLED)
-import empty_review, pr_events  # noqa: E402
+import empty_review, pr_events, repair_budget  # noqa: E402
 import repair_order  # noqa: E402  (one fair claim order for event and polling repair)
 import remediation  # noqa: E402  (classifier, router, escalation ladder)
 import model_pools  # noqa: E402  (Anthropic models: subscription or Hyperagent only; refusal before spawn)
@@ -4518,7 +4518,9 @@ def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None
     return active
 
 
-def post_claim(number: int, sha: str, kind: str) -> None:
+def post_claim(number: int, sha: str, kind: str) -> bool | None:
+    if kind == "fix" and repair_budget.refuse_claim(number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh)):
+        return False  # JOV-INV-052: the head holds its claim budget; it escalated instead
     claim_at = now_iso()
     body = f"🤖 lane claim kind={kind} sha={sha} host={HOST} at={claim_at}"
     # JOV-8931: a claim for a relayed red check carries the dispatch stamps so
@@ -6228,9 +6230,9 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
             if charged:
                 raise  # Durable charge plus failed summary: stop this scan; never refund/reset.
             continue
-        post_claim(live["number"], live["headRefOid"], "fix")
-        return {**live, "dossier": pending["dossier"],
-                "liftHold": pending.get("subtype") == "human-hold"}
+        if post_claim(live["number"], live["headRefOid"], "fix") is not False:
+            return {**live, "dossier": pending["dossier"],
+                    "liftHold": pending.get("subtype") == "human-hold"}
     return None
 
 
@@ -9164,7 +9166,8 @@ def claim_red_pr(host: Host, name: str, prs: list[dict] | None = None) -> dict |
             return None
         if pr_events.PREFIX + pr_events.EXHAUSTED in {label.lower() for label in pr_events.label_names(pr)}:
             pr_events.consume(THIS, pr, [pr_events.EXHAUSTED])
-        post_claim(pr["number"], pr["headRefOid"], "fix")
+        if post_claim(pr["number"], pr["headRefOid"], "fix") is False:
+            return None
     return pr
 
 

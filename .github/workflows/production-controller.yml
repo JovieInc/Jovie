@@ -1017,7 +1017,11 @@ jobs:
               --sha "${GITHUB_SHA:-}" ||
               echo "Certification-ledger P1 not filed; see the intake output above."
           fi
+          source "$GITHUB_WORKSPACE/scripts/lib/alias-budget-groups.sh"
           guard() {
+            run_alias_budget_groups canonical_alias_group "$@"
+          }
+          canonical_alias_group() {
             local args=()
             for route in "$@"; do args+=(--route-id "$route"); done
             export RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH="$RUNNER_TEMP/alias-browser-traffic.ndjson"

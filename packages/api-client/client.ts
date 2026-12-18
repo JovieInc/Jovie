@@ -130,17 +130,11 @@ function respond(
 }
 
 function fromCached(
-  hit: CachedResponse,
+  { status, headers, body }: CachedResponse,
   kind: 'ttl' | 'etag',
   attempts: number
 ): ApiResponse {
-  return respond(
-    hit.status,
-    new Headers(hit.headers),
-    hit.body,
-    kind,
-    attempts
-  );
+  return respond(status, new Headers(headers), body, kind, attempts);
 }
 
 function maybeJson(text: string, headers: Headers | undefined): unknown {
@@ -455,8 +449,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         failure.kind === 'primary' ||
         failure.kind === 'secondary' ||
         (failure.kind === 'transient' && idempotent);
-      const delay = backoffMs(attempt, failure, now(), random);
-      if (!retryable || attempt >= maxAttempts || now() + delay > deadline) {
+      const retryNow = now();
+      const remaining = deadline - retryNow;
+      const delay = backoffMs(attempt, failure, retryNow, random);
+      const outOfTime = remaining <= 0 || delay > remaining;
+      if (!retryable || attempt >= maxAttempts || outOfTime) {
         throw new ApiError(
           'exhausted',
           provider,
