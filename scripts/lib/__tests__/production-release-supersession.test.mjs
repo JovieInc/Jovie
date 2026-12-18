@@ -479,21 +479,21 @@ describe('public-profile alias graduation policy', () => {
         const guardCalls = calls.filter(call =>
           call.includes('performance-budgets-guard')
         );
-        expect(guardCalls.length).toBeGreaterThan(0);
-        const args =
-          guardCalls.find(call =>
-            call.includes('--route-id\n' + ALIAS_ROUTES[0])
-          ) ?? guardCalls.at(-1);
-        expect(args).toContain(
-          `--base-url\n${staging ? DEPLOYMENT_URL : 'https://jov.ie'}`
-        );
-        expect(args).toContain(EXPECTED_SHA);
-        expect(args).toContain(
-          join(fixture.root, 'alias-browser-traffic.ndjson')
-        );
-        expect(args).toContain('--runs\n5');
-        for (const route of ALIAS_ROUTES)
-          expect(args).toContain(`--route-id\n${route}`);
+        expect(guardCalls).toHaveLength(2);
+        const routes = guardCalls.flatMap(args => {
+          expect(args).toContain(
+            `--base-url\n${staging ? DEPLOYMENT_URL : 'https://jov.ie'}`
+          );
+          expect(args).toContain(EXPECTED_SHA);
+          expect(args).toContain(
+            join(fixture.root, 'alias-browser-traffic.ndjson')
+          );
+          expect(args).toContain('--runs\n5');
+          const group = [...args.matchAll(/--route-id\n([^\n]+)/g)];
+          expect(group).toHaveLength(3);
+          return group.map(match => match[1]);
+        });
+        expect(routes.sort()).toEqual([...ALIAS_ROUTES].sort());
       }
     }
   );
