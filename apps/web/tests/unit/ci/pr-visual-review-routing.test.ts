@@ -81,6 +81,18 @@ function fixture(
       );
     }
   }
+  // Routing now shares the repo's one import closure, so the fixture carries
+  // the two library modules it resolves rather than a private copy.
+  for (const file of [
+    'component-import-closure.mjs',
+    'rendering-reachability.mjs',
+  ]) {
+    mkdirSync(join(source, 'scripts/lib'), { recursive: true });
+    copyFileSync(
+      join(repoRoot, 'scripts/lib', file),
+      join(source, 'scripts/lib', file)
+    );
+  }
   write(source, uiPath, 'export const Hero = "original";\n');
   git(source, 'add', '.');
   git(source, 'commit', '-m', 'base fixture');
