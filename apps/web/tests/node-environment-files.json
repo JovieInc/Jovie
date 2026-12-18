@@ -956,6 +956,7 @@
   "tests/lib/rls-policies.test.ts",
   "tests/lib/services/link-encryption.test.ts",
   "tests/lib/stripe/billing-hardening.test.ts",
+  "tests/lib/stripe/billing-retained-by-live-subscription.test.ts",
   "tests/lib/utils/avatar-url.test.ts",
   "tests/lib/utils/bot-detection.test.ts",
   "tests/lib/utils/date.test.ts",
