@@ -44,7 +44,7 @@ export function readPolicy(path = POLICY_PATH) {
 }
 
 /**
- * @param {{number: number, createdAt: string, headRefName: string, labels: string[], autoMerge: boolean}[]} prs
+ * @param {{number: number, createdAt: string, headRefName: string, labels: string[], autoMerge: boolean, inMergeQueue?: boolean}[]} prs
  * @param {{nowMs: number, policy: any}} options
  */
 export function planAgeRule(prs, { nowMs, policy }) {
