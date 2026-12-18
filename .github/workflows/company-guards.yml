@@ -3,8 +3,8 @@
 # Shared company guard suite from JovieInc/ci (canon/COMPANY.md).
 # Pin is bumped by a bot PR; a pin more than 72h behind the newest canon/guard
 # commit fails this check. The bot rewrites these two lines only:
-# company-guards.yml@ca42e4bb091856eaa9076d66308a9e26e08cdccd
-# ci-ref: ca42e4bb091856eaa9076d66308a9e26e08cdccd
+# company-guards.yml@fe5ec346567db088b49b0279eb3b7314bb344892
+# ci-ref: fe5ec346567db088b49b0279eb3b7314bb344892
 # Latest canon/guard revision: daf34326 changes only the certification kit and
 # is absent from drift's path-filtered history. Certification keeps that tip.
 # Source Validation classifies with the trusted base, which has no
