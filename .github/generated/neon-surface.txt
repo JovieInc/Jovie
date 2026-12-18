@@ -199,6 +199,7 @@ apps/web/data/marketing/featureAvailability.ts
 apps/web/data/marketing/sections.ts
 apps/web/data/marketing/withheldRoutes.ts
 apps/web/data/marketingCtaIntents.ts
+apps/web/data/product-truth/distribution-declaration.schema.ts
 apps/web/data/product-truth/internal-flags.ts
 apps/web/data/product-truth/public-access-flags.ts
 apps/web/data/product-truth/registry.constants.ts
