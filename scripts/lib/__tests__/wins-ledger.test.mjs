@@ -208,6 +208,37 @@ test('compounding label and ci/perf titles require a win; others do not', () => 
   assert.equal(requiresWin({ title: 'fix(billing): copy', labels: [] }), false);
 });
 
+test('dependency bump titles do not owe a win unless labeled compounding', () => {
+  assert.equal(
+    requiresWin({
+      title:
+        'ci(deps): bump the codeql-action group across 1 directory with 3 updates',
+      labels: ['dependencies'],
+    }),
+    false
+  );
+  assert.equal(
+    requiresWin({
+      title: 'deps-dev(deps-dev): bump vite from 8.3.7 to 8.3.8',
+      labels: [],
+    }),
+    false
+  );
+  assert.equal(
+    requiresWin({ title: 'ci(deps): bump x', labels: ['compounding'] }),
+    true
+  );
+  assert.equal(
+    requiredWinErrors({ title: 'ci(deps): bump x', labels: [], body: '' })
+      .length,
+    0
+  );
+  assert.equal(
+    requiresWin({ title: 'ci(deps,queue): bump x', labels: [] }),
+    true
+  );
+});
+
 test('a required win prints the paste-ready template; n/a does not satisfy it', () => {
   const errs = requiredWinErrors({
     title: 'ci: x',
