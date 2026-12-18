@@ -142,8 +142,8 @@ describe('SettingsAnalyticsSection', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the plan gate instead of the toggle on a free plan', async () => {
-    const { container } = renderSection({ isPro: false });
+  it('shows the plan gate instead of the toggle when the plan lacks the filter', async () => {
+    const { container } = renderSection({ canFilterSelf: false });
 
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(

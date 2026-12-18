@@ -253,7 +253,7 @@ describe('Entitlement Registry Consistency', () => {
     expect(checkBoolean('free', 'canAccessPreSave')).toBe(false);
     expect(checkBoolean('pro', 'canAccessPreSave')).toBe(true);
     expect(checkBoolean('growth', 'canAccessStripeConnect')).toBe(true);
-    expect(checkBoolean('unknown', 'canAccessStripeConnect')).toBe(false);
+    expect(checkBoolean('unknown', 'canAccessAdPixels')).toBe(false);
 
     expect(getLimit('free', 'contactsLimit')).toBe(100);
     expect(getLimit('trial', 'contactsLimit')).toBe(250);

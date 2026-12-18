@@ -70,8 +70,10 @@ describe('ProfileDesktopSurface layout contract', () => {
 
     expect(source).toContain('visibleReleases.slice(0, 3)');
     expect(source).not.toContain('visibleReleases.slice(0, 4)');
-    expect(source).toContain('upcomingTourDates.slice(0, 2)');
-    expect(source).not.toContain('upcomingTourDates.slice(0, 5)');
+    // JOV-17262: the identity caption now shares the center column, so the
+    // Home Events preview shows the next date and View Events opens the rest.
+    expect(source).toContain('upcomingTourDates.slice(0, 1)');
+    expect(source).not.toContain('upcomingTourDates.slice(0, 2)');
     expect(source).toContain('flex min-h-14 items-center rounded-2xl');
     expect(source).not.toContain('flex min-h-30 items-center rounded-2xl');
 

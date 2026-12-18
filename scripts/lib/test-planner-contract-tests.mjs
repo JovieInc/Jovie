@@ -2,6 +2,7 @@
 export const TEST_PLANNER_CONTRACT_TESTS = Object.freeze([
   'scripts/preflight-route-metadata.test.mjs',
   'scripts/lib/__tests__/preflight-date-checks.test.mjs',
+  'scripts/lib/__tests__/preflight-brand-scrub.test.mjs',
   'scripts/lib/__tests__/script-contract-affected.test.mjs',
   'scripts/lib/ci-source-guard-shard.test.mjs',
   'scripts/lib/ci-fast-lane-shard.test.mjs',

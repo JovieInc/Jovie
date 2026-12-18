@@ -75,7 +75,9 @@ export const nativeVisualSurfaces = {
   'ios-library-photos': {
     files: [
       'Photos/PhotoDeckRenderer.swift',
+      'Photos/PhotoDeckSummary.swift',
       'Photos/PhotoSwipeLedger.swift',
+      'Photos/PhotoSwipeModel.swift',
       'Photos/PhotoSwipeView.swift',
     ],
     test: 'PRVisualUITests/testLibraryPhotos',

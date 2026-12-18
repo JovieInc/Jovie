@@ -9,12 +9,15 @@ import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { discogReleases } from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
-import {
-  getEntitlements,
-  getPlanDisplayName,
-} from '@/lib/entitlements/registry';
+import { logDeniedVerdict } from '@/lib/entitlements/demand-signal';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
+import { presentDenial } from '@/lib/entitlements/surfaces';
+import { decideEntitlement } from '@/lib/entitlements/verdict';
 import { createAuthenticatedCorsHeaders } from '@/lib/http/headers';
+import {
+  limitUserOr429,
+  userAiGenerationLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
 import { isArtworkClearedForCanvas } from '@/lib/services/canvas/artwork-face-clearance';
 import {
   artworkFaceReviewKey,
@@ -63,16 +66,22 @@ export async function POST(req: Request) {
     );
   }
 
-  // Canvas generation requires AI tools (pro/growth plan)
+  // Canvas is generated artwork: the album-art entitlement (Pro and up).
   try {
     const entitlements = await getCurrentUserEntitlements();
-    if (!getEntitlements(entitlements.plan).booleans.aiCanUseTools) {
-      return NextResponse.json(
-        {
-          error: `Canvas generation requires the ${getPlanDisplayName('pro')} plan. Upgrade to unlock this feature.`,
-        },
-        { status: 403, headers: corsHeaders }
-      );
+    const verdict = decideEntitlement(entitlements, 'canGenerateAlbumArt');
+    if (!verdict.allowed) {
+      await logDeniedVerdict(verdict, {
+        surface: 'api',
+        source: 'api-route',
+        userId,
+        plan: entitlements.plan,
+      });
+      const denial = presentDenial(verdict, 'api');
+      return NextResponse.json(denial.body, {
+        status: denial.status,
+        headers: corsHeaders,
+      });
     }
   } catch {
     return NextResponse.json(
@@ -103,6 +112,10 @@ export async function POST(req: Request) {
   }
 
   const { releaseId, motionType, removeText, upscale } = parseResult.data;
+  const limited = await limitUserOr429(userAiGenerationLimiter, userId, {
+    headers: corsHeaders,
+  });
+  if (limited) return limited;
 
   try {
     // Verify the release belongs to the user
