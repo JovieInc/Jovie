@@ -3,8 +3,9 @@
 //
 // Shrink-only guards pass when debt is removed, so the PR that removes debt
 // never has to edit a shared baseline file (that edit is what made two green
-// PRs fail together in a merge group). This is the other half: it runs each
-// guard's `tighten` command from scripts/lib/queue-drift-guards.json. Those
+// PRs fail together in a merge group). This is the other half: it runs the
+// `tighten` command of every shrink-only baseline declared with
+// `@queue-drift-baseline` (scripts/lib/queue-drift-guards.mjs). Those
 // commands only lower or delete entries (scripts/lib/shrink-only-baseline.mjs),
 // so this is safe to run on any tree at any time and can never turn a
 // failing check green: every tighten command also runs its guard's growth
@@ -13,20 +14,8 @@
 //   node scripts/baselines-tighten.mjs          tighten every guard
 //   node scripts/baselines-tighten.mjs --list   print the commands only
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-
-export const REGISTRY_PATH = fileURLToPath(
-  new URL('./lib/queue-drift-guards.json', import.meta.url)
-);
-
-export function tightenCommands(
-  registry = JSON.parse(readFileSync(REGISTRY_PATH, 'utf8'))
-) {
-  return registry.guards
-    .filter(guard => guard.tighten)
-    .map(({ id, baseline, tighten }) => ({ id, baseline, tighten }));
-}
+import { tightenCommands } from './lib/queue-drift-guards.mjs';
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('..', import.meta.url));

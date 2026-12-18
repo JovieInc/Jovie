@@ -1,0 +1,14 @@
+{
+  "id": "web.tasks",
+  "platform": "web",
+  "owner": "tasks",
+  "sources": [
+    "apps/web/app/app/(shell)/tasks/page.tsx",
+    "apps/web/app/app/(shell)/tasks/TasksRoute.tsx",
+    "apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts",
+    "apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts",
+    "apps/web/lib/screen-cert/app-shell-fixture-gate.ts"
+  ],
+  "viewports": ["desktop", "mobile"],
+  "yieldsTo": "web.contacts"
+}

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The hydrator returns null and lays out no text; link titles and the display name it hands to PreviewPanelContext are drawn by the profile rail, which certifies its own long-content states. The detector matched title and displayName fields.",
+    "rtl-overflow": "It renders nothing (PreviewDataHydrator.certificate.test.tsx asserts an empty container), so there is no layout to mirror; the profile rail it registers owns direction."
+  }
+}

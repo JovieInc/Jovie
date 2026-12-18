@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The card makes no request: confirm and reject are callbacks owned by the parent list, which reports in-flight work through isConfirming and isRejecting (LoadingRejecting). The detector matched the isLoading local."
+  }
+}

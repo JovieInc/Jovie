@@ -15,6 +15,7 @@ reads when needed.
 | Auth/Better Auth | [auth](../../.claude/rules/auth.md) |
 | Security, billing, entitlements | [security](../../.claude/rules/security.md) |
 | External APIs | [external-apis](../../.claude/rules/external-apis.md) |
+| Monitors, watchers, polling, crons, heartbeats | [watchers](../../.claude/rules/watchers.md) |
 | UI/design | [INV→code](../../docs/design-system/INVARIANTS_TO_CODE.md), [DESIGN](../../DESIGN.md), [ui](../../.claude/rules/ui.md) |
 | Shell sidebar flat rail (Jovie + Ovie) | [shell-ia](../../docs/design-system/shell-ia.md#flat-sidebar-rail-jovie--ovie) — state slot + target x/y before edits |
 | Marketing pages (fully static) | [marketing guide](../../docs/marketing/AGENT_GUIDE.md) |
@@ -30,4 +31,4 @@ Other: ci-branching, event-driven, infra, linear, motion,
 pr-stacking, swarm, anti-slop, rate-limits, investor-deck, hermetic-ci.
 Domain canon: [index](../../canon/README.md). API/cron/webhook:
 [AI_AGENT_GUIDE](../../docs/AI_AGENT_GUIDE.md). Codex: [CODEX](../../CODEX.md).
-<!-- doc-freshness:scoped-rules-count:27 -->
+<!-- doc-freshness:scoped-rules-count:30 -->

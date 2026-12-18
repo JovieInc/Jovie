@@ -8,22 +8,24 @@ Run: `node scripts/component-certificate.mjs --all --out report.json --summary`
 or `--component <path> --spec` for the agent-ready work order.
 
 Gate: `node scripts/component-certificate.mjs --gate` (run by `pnpm
-component-ship-gate`) fails when any component under a `gates` prefix in
-`component-certification.json` has a gated criterion that is `fail` or
-`unknown`. The gate only ratchets up: add a prefix once a layer is clean, and
+component-ship-gate`) fails when any gated component has a gated criterion
+that is `fail` or `unknown`. Each component declares its own `gates` and
+`waivers` in a sibling `<Component>.cert.json` (`Button.tsx` ->
+`Button.cert.json`); a `directory.cert.json` gates every component under its
+directory. There is no central list: the gate derives the registry from those
+files (`scripts/lib/component-certification-registry.mjs`) and fails on a
+malformed declaration or a waiver for a component that does not exist. The gate only ratchets up: add a prefix once a layer is clean, and
 add a criterion once its evidence producer exists. @jovie/ui is gated on
 ds-owner, tokens, states, tests, a11y and frontend-rules as each component is
 certified; mutation, visual and benchmark join once their producers record
 source-bound evidence.
 
-Order: `gates` and `waivers` in `component-certification.json` and screen
-`debt` in `cert-screens.json` stay sorted by component path (plain code-unit
+Order: screen `debt` in `cert-screens.json` stays sorted by component path (plain code-unit
 order), so a new entry lands at its own place instead of at the end, where
 every PR appends; two PRs then conflict only when their components are path
 neighbours. The gate fails on a map out of order, and
-`node scripts/component-certificate.mjs --sort` sorts all three (the state
-order inside a waiver stays as written). `--refresh` and `--enroll` write debt
-sorted.
+`node scripts/component-certificate.mjs --sort` sorts it. `--refresh` and
+`--enroll` write debt sorted.
 
 Fail-closed: a criterion with no evidence is `unknown` and counts as missing.
 Invalid JSON in an input file blocks report generation with a nonzero exit.
@@ -32,7 +34,7 @@ Invalid JSON in an input file blocks report generation with a nonzero exit.
 | --- | --- | --- |
 | ds-owner | no raw button/input/select/textarea/dialog outside `packages/ui/atoms` | source (static) |
 | tokens | no palette classes, raw white/black, hex or colour functions | source (static) |
-| states | each reachable state (loading, empty, error, partial, long-content, offline, permission-denied, rtl-overflow) has a story export, or a written waiver in `component-certification.json` | story file |
+| states | each reachable state (loading, empty, error, partial, long-content, offline, permission-denied, rtl-overflow) has a story export, or a written waiver in its `<Component>.cert.json` | story file |
 | tests | colocated test with assertions and, for interactive components, user-event interaction | test file |
 | a11y | current source/render-bound CI evidence, or unit axe when no CI observation exists | test file / CI |
 | frontend-rules | no inline components, autoFocus, unstable keys, dimensionless images, null-while-loading, reset-on-open effects; text inputs have an input-retention test | source + test |

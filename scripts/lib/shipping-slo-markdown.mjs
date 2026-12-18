@@ -5,13 +5,40 @@ function fmtSeconds(s) {
   return m ? `${m}m${r ? ` ${r}s` : ''}` : `${r}s`;
 }
 
+/**
+ * One line on how current the snapshot is: when it was collected, when a
+ * reader should call it stale, how old the snapshot it replaced was (a missed
+ * scheduled run publishes nothing, so the gap is the only trace of it), and
+ * which sources this run could not collect.
+ */
+export function snapshotFreshnessLine(freshness) {
+  if (!freshness) return null;
+  const hours = seconds => `${(seconds / 3600).toFixed(1)}h`;
+  const skipped = freshness.missedCollections
+    ? ` (${freshness.missedCollections} whole daily collection${freshness.missedCollections === 1 ? '' : 's'} skipped)`
+    : '';
+  const gap =
+    freshness.gapSeconds === null
+      ? 'first published snapshot (no previous `at` to compare)'
+      : `previous snapshot ${hours(freshness.gapSeconds)} old` +
+        (freshness.gapExceededStaleAfter
+          ? ` — past the publisher contract, a scheduled run published nothing${skipped} ⚠️`
+          : skipped);
+  const unavailable = freshness.collection?.unavailableSources ?? [];
+  const partial = unavailable.length
+    ? ` · **partial collection, missing ${unavailable.join(', ')}** ⚠️`
+    : '';
+  return (
+    `**Snapshot freshness:** collected ${freshness.collectedAt} · stale after ` +
+    `${hours(freshness.staleAfterSeconds)} (${freshness.expiresAt}) · ${gap}${partial}`
+  );
+}
+
 export function markdownSummary(report) {
-  const lines = [
-    '## Shipping SLO — rolling 7d',
-    '',
-    '| Metric | p50 | p95 | Samples |',
-    '| --- | --- | --- | --- |',
-  ];
+  const lines = ['## Shipping SLO — rolling 7d', ''];
+  const freshnessLine = snapshotFreshnessLine(report.gistSlo?.freshness);
+  if (freshnessLine) lines.push(freshnessLine, '');
+  lines.push('| Metric | p50 | p95 | Samples |', '| --- | --- | --- | --- |');
   const rows = [
     ['Source PR Ready (bounded sample)', report.metrics.ci?.pull_request],
     ['Combined-tree PR Ready (bounded sample)', report.metrics.ci?.merge_group],
@@ -70,6 +97,32 @@ export function markdownSummary(report) {
   lines.push(
     `**Observed manual queue jumps:** ${jumps?.manual_queue_jumps_per_hour ?? 'n/a'} in the last hour · ${jumps?.peakHourlyCount24h ?? 'n/a'} peak hourly count in the last 24h (target 0)`
   );
+  const pickup =
+    report.metrics.summerPickupShare ?? report.gistSlo?.summerPickupShare;
+  if (pickup) {
+    const share =
+      pickup.share === null || pickup.share === undefined
+        ? 'n/a'
+        : `${(pickup.share * 100).toFixed(1)}%`;
+    const denom =
+      pickup.provenShippedCount === null ||
+      pickup.provenShippedCount === undefined
+        ? 'n/a'
+        : pickup.provenShippedCount;
+    const numer =
+      pickup.humanFreeCount === null || pickup.humanFreeCount === undefined
+        ? 'n/a'
+        : pickup.humanFreeCount;
+    lines.push(
+      `**Summer human-free pickup share:** ${share} (human-free ${numer}/${denom} proven shipped) · scoreboard ${pickup.scoreboard?.status ?? pickup.status ?? 'n/a'}${pickup.scoreboard?.reprioritizeTeam || pickup.reprioritizeTeam ? ' · reprioritize' : ''}${pickup.scoreboard?.action === 'fix_measurement' || pickup.action === 'fix_measurement' ? ' · fix measurement first' : ''}`
+    );
+  }
+  const scoreboard = report.gistSlo?.scoreboard;
+  if (scoreboard?.overallStatus && scoreboard.overallStatus !== 'green') {
+    lines.push(
+      `**Shipping SLO scoreboard:** ${scoreboard.overallStatus}${scoreboard.reprioritizeTeam ? ' · reprioritize team' : ''}${scoreboard.fixMeasurementFirst ? ' · fix measurement before reprioritizing' : ''}`
+    );
+  }
   const cr = report.metrics.ciRounds;
   if (cr?.prs)
     lines.push(
@@ -169,3 +222,5 @@ export function stageMarkdown(timings) {
     );
   return lines;
 }
+
+export { wireSummerPickupIntoShippingSlo } from './summer-pickup-share.mjs';

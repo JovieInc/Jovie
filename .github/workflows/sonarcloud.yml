@@ -66,6 +66,7 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
+          # head-checkout-exception: Sonar analyzes and tests this exact main commit (workflow_run is limited to branches: [main]), so its actions and scripts are that commit's own.
 
       - uses: ./.github/actions/setup-node-pnpm
         if: ${{ env.SONAR_SCAN_ENABLED == 'true' }}

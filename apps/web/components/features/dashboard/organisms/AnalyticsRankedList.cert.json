@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The list makes no request and has no failure state: rows arrive from AnalyticsSidebar, which owns the failed-fetch state (ErrorSevenDayFetch, DidNotLoad). The detector matched the catch in formatRankedLabel, which keeps an undecodable label as written (asserted in AnalyticsRankedList.certificate.test.tsx).",
+    "offline": "The list never fetches; its loading flag comes from AnalyticsSidebar, whose OfflinePausedFirstLoad story shows a paused offline load as this list's skeleton."
+  }
+}

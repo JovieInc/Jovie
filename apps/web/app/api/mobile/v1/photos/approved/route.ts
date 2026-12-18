@@ -13,12 +13,18 @@ import {
   PhotoUploadError,
   parseApprovedPhotoUpload,
 } from '@/lib/mobile/photos/upload';
+import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
 
 export const runtime = 'nodejs';
 
 export const POST = defineRoute(
   { route: '/api/mobile/v1/photos/approved', access: mobilePhotoAccess },
   async ({ request, auth }) => {
+    const limited = await limitUserOr429(userUploadsLimiter, auth.userId);
+    if (limited) return limited;
     try {
       const { meta, photos } = await parseApprovedPhotoUpload(request);
       const result = await approveMobilePhoto(auth, meta, photos);

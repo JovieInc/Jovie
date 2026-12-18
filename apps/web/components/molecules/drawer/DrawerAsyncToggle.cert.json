@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "label, ariaLabel, checked and onToggle are required; the optional props only add a success toast, density, className and testId, so there is no partial record to draw. A toggle without successMessage is the Default story."
+  }
+}

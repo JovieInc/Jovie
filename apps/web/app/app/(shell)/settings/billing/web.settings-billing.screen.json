@@ -1,0 +1,7 @@
+{
+  "id": "web.settings-billing",
+  "platform": "web",
+  "owner": "screen.settings.billing",
+  "sources": ["apps/web/app/app/(shell)/settings/billing/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

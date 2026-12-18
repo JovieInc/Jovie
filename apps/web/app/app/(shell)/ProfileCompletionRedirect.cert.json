@@ -1,0 +1,8 @@
+{
+  "waivers": {
+    "loading": "The guard returns null in every state and has no pending phase: it reads DashboardDataContext, which the shell has already resolved before it mounts. The detector matched the words data loading error in a comment.",
+    "error": "With dashboardLoadError set the guard deliberately does nothing and draws nothing, so the error is the dashboard's own state. ProfileCompletionRedirect.test.tsx asserts no redirect on a failed read and an axe-clean render.",
+    "offline": "It never fetches: it reads context and calls router.replace, a client navigation whose network failure belongs to the router. The detector matched the loading wording that also triggers the loading state.",
+    "permission-denied": "isAdmin only skips the redirect; the guard renders nothing for any role, so there is no gated face to draw. ProfileCompletionRedirect.test.tsx asserts an admin is never redirected."
+  }
+}

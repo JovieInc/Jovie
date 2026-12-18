@@ -77,38 +77,34 @@ function ComposerOAnchor() {
       }}
       className='chat-input-o-glyph'
     >
-      <BrandLogo
-        size='chrome'
-        tone='muted'
-        variant='jovie'
-        rounded
-        aria-hidden
-      />
+      <BrandLogo size={28} tone='muted' variant='jovie' rounded aria-hidden />
     </span>
   ) : null;
   return (
-    <SimpleTooltip content='Jovie'>
-      {/* Decorative for assistive tech, so it must never be a focus stop:
+    <span className='flex size-8 shrink-0 items-center justify-center'>
+      <SimpleTooltip content='Jovie'>
+        {/* Decorative for assistive tech, so it must never be a focus stop:
           SimpleTooltip would otherwise make this aria-hidden span tabbable. */}
-      <span
-        aria-hidden='true'
-        tabIndex={-1}
-        data-o-anchor='composer'
-        data-o-host={hostId}
-        data-o-vacant={owned ? undefined : 'true'}
-        className={cn(
-          'flex size-7 shrink-0 items-center justify-center',
-          !owned && 'invisible'
-        )}
-      >
-        {glyph}
-      </span>
-    </SimpleTooltip>
+        <span
+          aria-hidden='true'
+          tabIndex={-1}
+          data-o-anchor='composer'
+          data-o-host={hostId}
+          data-o-vacant={owned ? undefined : 'true'}
+          className={cn(
+            'flex size-7 shrink-0 items-center justify-center',
+            !owned && 'invisible'
+          )}
+        >
+          {glyph}
+        </span>
+      </SimpleTooltip>
+    </span>
   );
 }
 
 interface ChatInputLeadingSlotProps {
-  /** `pill`: the hero pill, with its attach button. `field`: leads the field row. */
+  /** `pill`: the hero pill with attach. `field`: leads the field's toolbar. */
   readonly placement: 'pill' | 'field';
   readonly attach?: ReactNode;
 }

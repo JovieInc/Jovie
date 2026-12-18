@@ -61,6 +61,12 @@ const localOnly = {
 export const RATE_LIMIT_OUTAGE_POLICY = {
   albumArtGeneration: mandatoryDeny,
   albumArtGenerationBurst: mandatoryDeny,
+  // Per-account spend budgets (JOV-17313): fail closed like album art.
+  userPaidEnrichment: mandatoryDeny,
+  aiChatVoicePromo: mandatoryDeny,
+  aiChatVoicePromoBurst: mandatoryDeny,
+  aiChatRetouch: mandatoryDeny,
+  aiChatRetouchBurst: mandatoryDeny,
   youtubeThumbnailPreviewBurst: mandatoryDenyFixed,
   youtubeThumbnailPreviewCooldown: mandatoryDenyFixed,
   youtubeThumbnailPreviewVisitor: mandatoryDenyFixed,
@@ -112,6 +118,9 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   aiChat: advisoryAllow,
   avatarUpload: advisoryDeny,
   artworkUpload: advisoryDeny,
+  userUploads: advisoryDeny,
+  userAiGeneration: advisoryDeny,
+  adminCostRoutes: advisoryDeny,
   api: mandatoryDenyFixed,
   // Enumeration surface: durable Redis + deny on outage (SEC-04).
   handleCheck: mandatoryDenyFixed,
