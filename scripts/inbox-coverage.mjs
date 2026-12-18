@@ -9,12 +9,18 @@
 // CLI's token, and the Summer cards and inbox items come from one read
 // statement through scripts/db/prod-read.mjs's read-only psql guard
 // (DATABASE_URL), or from --db-export: the JSON that same statement returned
-// through another read-only channel. A source it cannot read is written as
-// unmeasured with the reason, never as zero. compute only reads the snapshot.
-import { execFileSync, spawnSync } from 'node:child_process';
+// through another read-only channel. The run stops if the inbox can't be read;
+// any other source it cannot read is written as unmeasured with the reason,
+// never as zero. compute only reads the snapshot.
+//
+// api-budget: github-user-core 20/hr - manual or one captain run an hour: per CI repo one environments read and one runs read, plus one deployments read per reviewer-protected environment
+// api-budget: linear-requests 5/hr - manual or one captain run an hour: one issues page per 50 needs-Tim issues updated in the window
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runGh } from '../packages/api-client/gh.ts';
+import { createLinearClient } from '../packages/api-client/linear.ts';
 import { buildPsqlArgs, READ_ONLY_PGOPTIONS } from './db/prod-read.mjs';
 import {
   APPEARANCE_BUDGET_SECONDS,
@@ -27,7 +33,6 @@ import {
   linearNeedsTimRequest,
   WINDOW_DAYS,
 } from './lib/inbox-coverage.mjs';
-import { withLinearRetry } from './lib/linear-retry.mjs';
 
 export const CI_REPOS = [
   'jovieinc/Jovie',
@@ -71,38 +76,25 @@ const LINEAR_QUERY = `query InboxCoverageNeedsTim($after: String, $since: DateTi
   }
 }`;
 
-async function linearPage(apiKey, variables) {
-  return withLinearRetry(
-    async () => {
-      try {
-        const response = await fetch('https://api.linear.app/graphql', {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            authorization: apiKey,
-          },
-          body: JSON.stringify({ query: LINEAR_QUERY, variables }),
-          signal: AbortSignal.timeout(30_000),
-        });
-        if (!response.ok)
-          return { ok: false, reason: `linear_${response.status}` };
-        const body = await response.json();
-        if (body.errors?.length)
-          return { ok: false, reason: 'linear_graphql_error' };
-        return { ok: true, data: body.data.issues };
-      } catch {
-        return { ok: false, reason: 'linear_transport' };
-      }
-    },
-    { op: 'inbox-coverage read', fingerprint: 'needs-tim labels' }
-  );
-}
-
+/**
+ * @param {{
+ *   start: string,
+ *   apiKey?: string,
+ *   linear?: { graphql: (...args: any[]) => Promise<any> } | null,
+ * }} options
+ */
 export async function collectLinear({
   start,
   apiKey = process.env.LINEAR_API_KEY,
+  linear = apiKey
+    ? createLinearClient({
+        identity: apiKey,
+        authorization: () => apiKey,
+        legacyStateRoot: null,
+      })
+    : null,
 }) {
-  if (!apiKey)
+  if (!linear)
     return {
       status: 'unmeasured',
       reason: 'LINEAR_API_KEY is not set',
@@ -111,22 +103,25 @@ export async function collectLinear({
   const requests = [];
   let after = null;
   for (let page = 0; page < 40; page += 1) {
-    const result = await linearPage(apiKey, {
-      after,
-      since: start,
-      labels: LINEAR_NEEDS_TIM_LABELS,
-    });
-    if (!result.ok)
+    let issues;
+    try {
+      ({ issues } = await linear.graphql(
+        LINEAR_QUERY,
+        { after, since: start, labels: LINEAR_NEEDS_TIM_LABELS },
+        { priority: 'report' }
+      ));
+    } catch (error) {
       return {
         status: 'unmeasured',
-        reason: `Linear read failed (${result.reason})`,
+        reason: `Linear read failed: ${error.message}`,
         missing: null,
       };
-    for (const issue of result.data.nodes) {
+    }
+    for (const issue of issues.nodes) {
       const request = linearNeedsTimRequest(issue);
       if (request) requests.push(request);
     }
-    if (!result.data.pageInfo.hasNextPage) {
+    if (!issues.pageInfo.hasNextPage) {
       return {
         status: 'measured',
         labels: LINEAR_NEEDS_TIM_LABELS,
@@ -138,7 +133,7 @@ export async function collectLinear({
         ),
       };
     }
-    after = result.data.pageInfo.endCursor;
+    after = issues.pageInfo.endCursor;
   }
   return {
     status: 'unmeasured',
@@ -147,28 +142,27 @@ export async function collectLinear({
   };
 }
 
-function ghJson(path) {
-  return JSON.parse(
-    execFileSync('gh', ['api', path], {
-      encoding: 'utf8',
-      maxBuffer: 32 * 1024 * 1024,
-    })
-  );
+async function ghJson(path) {
+  const result = await runGh(['api', path], { priority: 'report' });
+  if (result.code !== 0)
+    throw new Error(`GitHub read ${path} failed: ${result.stderr.trim()}`);
+  return JSON.parse(result.stdout);
 }
 
-export function collectCi({ start, end, repos = CI_REPOS, gh = ghJson }) {
+export async function collectCi({ start, end, repos = CI_REPOS, gh = ghJson }) {
   const requests = [];
   try {
     for (const repo of repos) {
       const environments =
-        gh(`repos/${repo}/environments?per_page=100`).environments ?? [];
+        (await gh(`repos/${repo}/environments?per_page=100`)).environments ??
+        [];
       const gated = environments.filter(env =>
         (env.protection_rules ?? []).some(
           rule => rule.type === 'required_reviewers'
         )
       );
       for (const env of gated) {
-        const deployments = gh(
+        const deployments = await gh(
           `repos/${repo}/deployments?environment=${encodeURIComponent(env.name)}&per_page=100`
         );
         for (const deployment of deployments)
@@ -179,7 +173,7 @@ export function collectCi({ start, end, repos = CI_REPOS, gh = ghJson }) {
               resolvedAt: null,
             });
       }
-      const runs = gh(
+      const runs = await gh(
         `repos/${repo}/actions/runs?status=action_required&created=${encodeURIComponent(`${start}..${end}`)}&per_page=100`
       );
       for (const run of runs.workflow_runs ?? [])
@@ -233,24 +227,12 @@ export async function collect({
     Date.parse(window.end) + APPEARANCE_BUDGET_SECONDS * 1000
   )
     throw new Error('collect after the window end plus the appearance budget');
-  let db;
-  try {
-    const exported =
-      dbExport ??
-      readDatabase(inboxCoverageExportSql({ ...window, observedAt: observed }));
-    db = fromDatabaseExport(exported);
-  } catch (error) {
-    const reason = `database read failed: ${error.message}`;
-    db = {
-      summer: {
-        status: 'unmeasured',
-        reason,
-        missing: 'read-only DATABASE_URL for jovie-web production',
-      },
-      inboxItems: [],
-      inboxUnreadable: reason,
-    };
-  }
+  // Without the inbox no source's coverage is known, so a failed read stops
+  // the run instead of scoring every request as missing.
+  const db = fromDatabaseExport(
+    dbExport ??
+      readDatabase(inboxCoverageExportSql({ ...window, observedAt: observed }))
+  );
   return {
     schema: INBOX_COVERAGE_INPUT_SCHEMA,
     window,
@@ -258,11 +240,10 @@ export async function collect({
     sources: {
       summer: db.summer,
       linear: await collectLinear({ start: window.start }),
-      ci: collectCi(window),
+      ci: await collectCi(window),
       capy: CAPY_UNMEASURED,
     },
     inboxItems: db.inboxItems,
-    ...(db.inboxUnreadable ? { inboxUnreadable: db.inboxUnreadable } : {}),
   };
 }
 

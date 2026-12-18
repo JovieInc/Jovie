@@ -3,7 +3,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildPsqlArgs } from '../../db/prod-read.mjs';
-import { CAPY_UNMEASURED, collectCi } from '../../inbox-coverage.mjs';
+import {
+  CAPY_UNMEASURED,
+  collectCi,
+  collectLinear,
+} from '../../inbox-coverage.mjs';
 import {
   computeInboxCoverage,
   coverageWindow,
@@ -168,8 +172,8 @@ describe('collectors', () => {
     ).toBeNull();
   });
 
-  it('reads CI gates from reviewer-protected deployments and runs awaiting approval', () => {
-    const gh = path => {
+  it('reads CI gates from reviewer-protected deployments and runs awaiting approval', async () => {
+    const gh = async path => {
       if (path.endsWith('/environments?per_page=100'))
         return {
           environments: [
@@ -187,7 +191,7 @@ describe('collectors', () => {
         ];
       return { workflow_runs: [{ id: 9, created_at: '2026-12-03T00:00:00Z' }] };
     };
-    const ci = collectCi({
+    const ci = await collectCi({
       ...coverageWindow('2026-12-08T00:00:00Z'),
       repos: ['o/r'],
       gh,
@@ -197,15 +201,76 @@ describe('collectors', () => {
       'o/r#run:9',
     ]);
     expect(
-      collectCi({
+      await collectCi({
         start: 'a',
         end: 'b',
         repos: ['o/r'],
-        gh: () => {
+        gh: async () => {
           throw new Error('HTTP 403');
         },
       })
     ).toMatchObject({ status: 'unmeasured' });
+  });
+
+  it('pages Linear through the shared client and keeps only window requests out of compute', async () => {
+    const pages = [
+      {
+        issues: {
+          pageInfo: { hasNextPage: true, endCursor: 'c1' },
+          nodes: [
+            {
+              id: 'u2',
+              identifier: 'JOV-2',
+              createdAt: '2026-12-05T00:00:00.000Z',
+              completedAt: null,
+              canceledAt: null,
+              labels: { nodes: [{ name: 'needs-human-decision' }] },
+              history: { nodes: [] },
+            },
+          ],
+        },
+      },
+      {
+        issues: {
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [
+            {
+              id: 'u1',
+              identifier: 'JOV-1',
+              createdAt: '2026-12-04T00:00:00.000Z',
+              completedAt: null,
+              canceledAt: null,
+              labels: { nodes: [{ name: 'bug' }] },
+              history: { nodes: [] },
+            },
+          ],
+        },
+      },
+    ];
+    const calls = [];
+    const linear = {
+      graphql: async (_query, variables, options) => {
+        calls.push({ after: variables.after, priority: options.priority });
+        return pages.shift();
+      },
+    };
+    const result = await collectLinear({
+      start: '2026-12-01T00:00:00.000Z',
+      linear,
+    });
+    expect(calls).toEqual([
+      { after: null, priority: 'report' },
+      { after: 'c1', priority: 'report' },
+    ]);
+    expect(result).toMatchObject({ status: 'measured' });
+    expect(result.requests.map(request => request.aliases[0])).toEqual([
+      'JOV-2',
+    ]);
+    expect(
+      await collectLinear({ start: 'x', apiKey: '', linear: null })
+    ).toMatchObject({
+      status: 'unmeasured',
+    });
   });
 
   it('keeps Capy asks unmeasured with the missing credential named', () => {
