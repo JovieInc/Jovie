@@ -8,7 +8,6 @@
     ".github/workflows/ci-duration-ratchet.yml": 2,
     ".github/workflows/ci.yml": 4,
     ".github/workflows/cli-chaos-nightly.yml": 1,
-    ".github/workflows/conflict-sweep.yml": 2,
     ".github/workflows/controller-quota-replay.yml": 1,
     ".github/workflows/cost-anomaly-gate.yml": 1,
     ".github/workflows/deepsec-native.yml": 1,

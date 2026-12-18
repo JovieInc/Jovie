@@ -128,12 +128,17 @@ test('the tree has no growth beyond the committed baseline', () => {
 });
 
 test('--tighten lowers stale entries but still fails growth and never adopts it', () => {
-  const real = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
-  const [[stale, staleCounts], [grown]] = Object.entries(real);
-  const [id] = Object.keys(staleCounts);
   const path = join(mkdtempSync(join(tmpdir(), 'offer-claims-')), 'b.json');
   const write = baseline => writeFileSync(path, JSON.stringify(baseline));
   const read = () => JSON.parse(readFileSync(path, 'utf8'));
+  // Start from the measured tree, not the committed file: a merged PR that
+  // removes a claim leaves stale headroom on main until the tighten job runs,
+  // and that headroom must not fail every merge group (it did, 2026-12-18).
+  write(JSON.parse(readFileSync(BASELINE_PATH, 'utf8')));
+  main(['--tighten'], cwd, path);
+  const real = read();
+  const [[stale, staleCounts], [grown]] = Object.entries(real);
+  const [id] = Object.keys(staleCounts);
 
   // Headroom only: tighten restores the measured count and passes.
   write({ ...real, [stale]: { ...staleCounts, [id]: staleCounts[id] + 2 } });
