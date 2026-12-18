@@ -5890,7 +5890,20 @@ jobs:
           git reset --hard HEAD 2>/dev/null || true
           git clean -ffdx 2>/dev/null || true
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout hosted merge-group inputs
+        if: github.event_name == 'merge_group' && runner.environment == 'github-hosted'
+        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+        with:
+          ref: ${{ github.sha }}
+          head: ${{ github.event.merge_group.head_sha }}
+          base: ${{ github.event.merge_group.base_sha }}
+          fetch-main: 'true'
+          depth: '0'
+          budget-seconds: '85'
+
+      - name: Checkout with actions/checkout
+        if: github.event_name != 'merge_group' || runner.environment != 'github-hosted'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # merge_group runs turbo --affected from merge_group.base_sha (not
           # vitest --changed); depth-1 avoids fetching every branch/tag. push
@@ -5903,7 +5916,8 @@ jobs:
         if: github.event_name == 'merge_group'
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          SCM_BASE_LOCAL_ONLY: ${{ runner.environment == 'github-hosted' }}
+          GH_TOKEN: ${{ runner.environment != 'github-hosted' && github.token || '' }}
           BASE_BRANCH: ${{ github.base_ref || 'main' }}
           EXPECTED_HEAD: ${{ github.event.merge_group.head_sha }}
           MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
