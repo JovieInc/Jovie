@@ -5,7 +5,13 @@ export type Incident = { identifier: string; created: boolean };
 
 export async function fileOrComment(
   client: LinearClient,
-  input: { title: string; body: string; priority?: number; relatedTo?: string }
+  input: {
+    title: string;
+    body: string;
+    priority?: number;
+    relatedTo?: string;
+    assigneeId?: string;
+  }
 ): Promise<Incident> {
   const { issues, teams } = await client.graphql<{
     issues: { nodes: { id: string; identifier: string }[] };
@@ -42,6 +48,7 @@ export async function fileOrComment(
         title: input.title,
         description: input.body,
         priority: input.priority ?? 2,
+        ...(input.assigneeId ? { assigneeId: input.assigneeId } : {}),
       },
     },
     { maxAttempts: 1 }
