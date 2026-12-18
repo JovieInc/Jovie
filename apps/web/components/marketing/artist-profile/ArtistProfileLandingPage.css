@@ -1726,6 +1726,9 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 
 :where(.system-b-pricing-page .marketing-pricing-plan-card__cta) {
   width: 100%;
+  /* Standalone CTA: 32px visible (JOV-6220, supersedes the 28px rule); the
+     shared Button keeps its 44px hit container. */
+  min-height: var(--space-8);
   margin-top: var(--space-5);
 }
 
