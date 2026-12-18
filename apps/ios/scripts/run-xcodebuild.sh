@@ -424,7 +424,7 @@ pick_destination() {
   '
 }
 
-PREFERRED_IOS_PREFIX="${JOVIE_IOS_PREFER_OS_PREFIX:-26.}"
+PREFERRED_IOS_PREFIX="${JOVIE_IOS_PREFER_OS_PREFIX:-27.}"
 
 echo "Resolving iOS Simulator destination..." >&2
 

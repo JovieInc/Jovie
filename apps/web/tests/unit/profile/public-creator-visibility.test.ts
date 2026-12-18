@@ -120,13 +120,25 @@ describe('public creator visibility, Better Auth ownership, and trial pixel expi
     ).toBe('claimed_public');
   });
 
+  it('treats a stored paid plan without an active subscription as Free (JOV-17481)', () => {
+    expect(resolveEffectivePlan('pro', null, false)).toBe('free');
+    expect(resolveEffectivePlan('max', null, null)).toBe('free');
+    expect(resolveEffectivePlan('pro', null, true)).toBe('pro');
+  });
+
+  it('maps legacy founding and growth subscribers to their canonical plans', () => {
+    expect(resolveEffectivePlan('founding', null, true)).toBe('pro');
+    expect(resolveEffectivePlan('growth', null, true)).toBe('max');
+    expect(resolveEffectivePlan('mystery', null, true)).toBe('free');
+  });
+
   it('blocks ad pixels when plan is trial with an expired or missing trialEndsAt', async () => {
     const expired = new Date(Date.now() - 60_000);
     const active = new Date(Date.now() + 86_400_000);
 
-    expect(resolveEffectivePlan('trial', null)).toBe('free');
-    expect(resolveEffectivePlan('trial', expired)).toBe('free');
-    expect(resolveEffectivePlan('trial', active)).toBe('trial');
+    expect(resolveEffectivePlan('trial', null, false)).toBe('free');
+    expect(resolveEffectivePlan('trial', expired, false)).toBe('free');
+    expect(resolveEffectivePlan('trial', active, false)).toBe('trial');
 
     mocks.profile.mockResolvedValue({
       id: 'profile-1',

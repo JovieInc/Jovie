@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  acceptable,
   judge,
   LOOP_PATH,
   metrics,
@@ -209,6 +210,28 @@ describe('metrics, judge and ratchet', () => {
     expect(fail.failures).toHaveLength(2);
   });
 
+  it('makes the ship call binary: only a pass is acceptable', () => {
+    expect(acceptable({ verdict: 'pass', failures: [] })).toBe(true);
+    expect(acceptable({ verdict: 'fail', failures: ['x'] })).toBe(false);
+    expect(acceptable({ verdict: 'inconclusive', failures: ['x'] })).toBe(
+      false
+    );
+  });
+
+  it('eval: the bare minimum ships even when far from the quality bar', () => {
+    // 8 of 9 correct, half the cross-provider checks found: rough, but enough
+    // to put in front of users and learn from. Shippable at the release bar,
+    // not yet at the certify bar.
+    const bareMinimum = gate({
+      accuracy_min: 0.85,
+      cross_provider_min: 0.4,
+      wrong_recording_rate_max: 0.1,
+    });
+    const qualityBar = gate({ accuracy_min: 0.99, cross_provider_min: 0.9 });
+    expect(acceptable(judge(bareMinimum, m))).toBe(true);
+    expect(acceptable(judge(qualityBar, m))).toBe(false);
+  });
+
   it('is inconclusive when too few calls answered', () => {
     expect(judge({ ...gate({}), min_conclusive_cases: 10 }, m).verdict).toBe(
       'inconclusive'
@@ -246,6 +269,28 @@ describe('canon/release-loop.json', () => {
       expect(gate.corpus).toBeTruthy();
       for (const key of Object.keys(gate.thresholds))
         expect(key).toMatch(/_(min|max)$/);
+    }
+  });
+
+  it('gives every capability one binary acceptable-to-ship gate that ratchets', () => {
+    const policy = loop.acceptable_gate;
+    expect(policy.verdict).toEqual(['acceptable', 'not_acceptable']);
+    expect(policy.ship_on_pass).toBe(true);
+    const capabilities = Object.entries<string>(policy.capabilities);
+    expect(capabilities.length).toBeGreaterThan(0);
+    for (const [capability, gateId] of capabilities) {
+      const gate = loop.gates[gateId];
+      expect(gate, `${capability} names a missing gate`).toBeTruthy();
+      expect(gate.stage).toBe(policy.gate_stage);
+      expect(gate.slice).toBe(capability);
+      expect(Object.keys(gate.thresholds).length).toBeGreaterThan(0);
+      expect(gate.ratchet.next).toBeTruthy();
+      expect(Object.keys(gate.ratchet.margin).length).toBeGreaterThan(0);
+    }
+    const registered = new Set(capabilities.map(([, id]) => id));
+    for (const [id, gate] of Object.entries<any>(loop.gates)) {
+      if (gate.stage === policy.gate_stage)
+        expect(registered.has(id), `${id} is not registered`).toBe(true);
     }
   });
 

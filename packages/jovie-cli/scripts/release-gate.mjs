@@ -236,6 +236,14 @@ export function judge(gate, m) {
 }
 
 /**
+ * The ship call is binary: acceptable or not. Only a pass is acceptable; a fail
+ * or an inconclusive run is not, and there is no partial credit. Pure.
+ */
+export function acceptable(decision) {
+  return decision.verdict === 'pass';
+}
+
+/**
  * Ratchet: move every threshold toward the measured value less its margin,
  * only when that is stricter. Never loosens. Pure.
  */
@@ -339,7 +347,7 @@ export function main(argv = process.argv.slice(2)) {
     ...decision,
     results,
   };
-  if (args.ratchet && decision.verdict === 'pass') {
+  if (args.ratchet && acceptable(decision)) {
     gate.thresholds = ratchet(gate, m);
     gate.history.push({
       at: receipt.at,

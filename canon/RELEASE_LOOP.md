@@ -98,6 +98,32 @@ One view in Ovie shows the release pipeline:
 - Data comes from the gate receipts and `release-loop.json` history only, never a
   hand-kept number.
 
+## Ship when acceptable, then ratchet (Tim, 2026-12-17)
+
+> "every single part of the company, every single capability ... has to be measured on
+> some kind of binary metric of is this acceptable? Is it not acceptable? And acceptable
+> just means the bare minimum for yeah, we can put this out in the world and start
+> learning ... It doesn't mean perfect ... Stop trying to achieve PMF before you fucking
+> ship something ... Ship the smallest thing that we can get out in the world and learn
+> from." (Tim, founder call, 2026-12-17, 12:30 PM PT, speech transcript)
+
+1. **One binary gate per capability.** Every capability, in the product and in how the
+   company runs, has one acceptable-to-ship gate. The answer is acceptable or not
+   acceptable, with no partial credit: a fail or an inconclusive run is not acceptable.
+   In code this is `acceptable()` in `release-gate.mjs`, which is true only for a pass.
+2. **Acceptable means the bare minimum to learn from.** Not perfect, and not
+   product-market fit. The release stage holds this bar; certify and benchmark are the
+   higher bars that come later and never hold the first launch.
+3. **Ship on pass.** The capability launches the moment its gate passes. Nobody waits
+   for a better version first.
+4. **Quality rises after launch, from real use.** RSI turns real user picks, feedback
+   and failures into corpus cases, and the floors ratchet. No quality work beyond the
+   acceptable gate on a capability no user has asked for yet.
+5. **No gate, no ship.** A capability is registered in `release-loop.json`
+   (`acceptable_gate.capabilities`) with its release gate before work on it starts. The
+   contract tests fail if a release gate is unregistered or a registered gate has no
+   thresholds or ratchet.
+
 ## The loop
 
 1. **Roadmap.** One roadmap with two parts. *Locked* is the ordered list of slices we

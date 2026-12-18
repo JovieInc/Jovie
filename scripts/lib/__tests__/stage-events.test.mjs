@@ -46,6 +46,19 @@ describe('stage manifest', () => {
 
   // Law 2 / RSI win #7: live lanes-stage-feed emitters must stay pushed so
   // shipping gate/worker/outcome/repair p95 cannot silently revert to unmeasured.
+  it('registers summer-pickup stages for human-free pickup share (JOV-16952)', () => {
+    const entity = MANIFEST.entities['summer-pickup'];
+    expect(entity?.endToEnd).toEqual([['admitted', 'served']]);
+    for (const id of ['admitted', 'worker-accepted', 'served']) {
+      const stage = entity.stages.find(row => row.id === id);
+      expect(stage, `summer-pickup:${id}`).toMatchObject({
+        source: 'summer-stage-feed',
+        producer: 'summer-config',
+        owner: 'summer-config',
+      });
+    }
+  });
+
   it('keeps shipping-critical lanes stages pushed (live lanes-stage-feed)', () => {
     const required = [
       ['shipping', 'worker-start'],

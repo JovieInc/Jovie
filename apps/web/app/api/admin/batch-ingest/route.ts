@@ -13,6 +13,7 @@ import {
 } from '@/lib/ingestion/flows/reingest-flow';
 import { ingestSocialPlatformUrl } from '@/lib/ingestion/flows/social-platform-ingest';
 import { getOvieOperatorEntitlements } from '@/lib/ovie/privacy-lock/access';
+import { adminCostRateLimit } from '@/lib/rate-limit';
 import { normalizeUrl } from '@/lib/utils/platform-detection';
 import { batchCreatorIngestSchema } from '@/lib/validation/schemas';
 
@@ -140,7 +141,9 @@ async function ingestUrlEntry(entry: string): Promise<BatchIngestResult> {
 
 async function resolveAdminEntitlements(
   _route: string
-): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
+): Promise<
+  { ok: true; userId: string | null } | { ok: false; response: NextResponse }
+> {
   const entitlements = await getOvieOperatorEntitlements({ session: 'fresh' });
 
   if (!entitlements.isAuthenticated) {
@@ -163,7 +166,7 @@ async function resolveAdminEntitlements(
     };
   }
 
-  return { ok: true };
+  return { ok: true, userId: entitlements.userId };
 }
 
 export async function POST(request: Request) {
@@ -172,6 +175,11 @@ export async function POST(request: Request) {
       '/api/admin/batch-ingest'
     );
     if (!authResult.ok) return authResult.response;
+    const limited = await adminCostRateLimit({
+      auth: { userId: authResult.userId },
+      responseHeaders: NO_STORE_HEADERS,
+    });
+    if (limited) return limited;
 
     const parsedBody = await parseJsonBody<unknown>(request, {
       route: 'POST /api/admin/batch-ingest',
