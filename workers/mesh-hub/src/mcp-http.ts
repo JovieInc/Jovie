@@ -3,6 +3,7 @@ import { HubError } from './core.ts';
 import { type Backend, handleRpc, rpcError } from './mcp.ts';
 import { OAUTH, type Scope } from './mcp-oauth.ts';
 import { type OAuthService, parseScope } from './mcp-oauth-service.ts';
+import { readRequestText } from './request-body.ts';
 
 /** Methods the Durable Object exposes; errors come back as values. */
 export type Api = <M extends keyof OAuthService>(
@@ -40,12 +41,6 @@ const oauthError = (status: number, error: string) => json(status, { error });
 
 const MAX_FORM = 8_192;
 const MAX_MCP = 65_536;
-
-async function readText(request: Request, max: number): Promise<string> {
-  const text = await request.text();
-  if (text.length > max) throw new HubError(413, 'body_too_large');
-  return text;
-}
 
 const esc = (value: string) =>
   value.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
@@ -204,7 +199,7 @@ async function dispatch(
   if (method === 'POST' && path === '/oauth/register') {
     let body: unknown;
     try {
-      body = JSON.parse(await readText(request, 4_096));
+      body = JSON.parse(await readRequestText(request, 4_096));
     } catch (error) {
       if (error instanceof HubError) throw error;
       return oauthError(400, 'invalid_client_metadata');
@@ -222,12 +217,12 @@ async function dispatch(
   if (path === '/oauth/authorize' && method === 'POST')
     return authorizePost(request, origin, h);
   if (method === 'POST' && path === '/oauth/token') {
-    const form = new URLSearchParams(await readText(request, MAX_FORM));
+    const form = new URLSearchParams(await readRequestText(request, MAX_FORM));
     const out = await h.api('token', form.toString());
     return json(200, out);
   }
   if (method === 'POST' && path === '/oauth/revoke') {
-    const form = new URLSearchParams(await readText(request, MAX_FORM));
+    const form = new URLSearchParams(await readRequestText(request, MAX_FORM));
     const token = form.get('token');
     if (token && token.length <= 512)
       await h.api('revoke', token, form.get('client_id'));
@@ -288,7 +283,7 @@ async function authorizePost(
     request.headers.get('Sec-Fetch-Site') !== 'same-origin'
   )
     return errorPage(403, 'Cross-site request refused.');
-  const form = new URLSearchParams(await readText(request, MAX_FORM));
+  const form = new URLSearchParams(await readRequestText(request, MAX_FORM));
   const requestId = form.get('request') ?? '';
   const pending = await h.api('pending', requestId);
   if (!pending)
@@ -359,7 +354,7 @@ async function mcp(
     return json(405, { error: 'method_not_allowed' }, { Allow: 'POST' });
   let body: unknown;
   try {
-    body = JSON.parse(await readText(request, MAX_MCP));
+    body = JSON.parse(await readRequestText(request, MAX_MCP));
   } catch (error) {
     if (error instanceof HubError) throw error;
     return json(400, rpcError(null, -32700, 'Parse error'));

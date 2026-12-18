@@ -30,6 +30,7 @@ const ROUTE_JS_INPUT =
   /^apps\/web\/scripts\/(?:route-js-(?:budget(?:-policy)?|ratchet)\.mjs|route-js-budgets\.json|route-render-modes(?:-policy)?\.mjs|route-render-modes\.json)$/;
 
 const BUILD_ENV = [
+  'CI=true',
   'NEXT_PUBLIC_APP_URL=http://localhost:3230',
   'NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3230',
   'NEXT_PUBLIC_AUTH_MOCK=1',

@@ -40,7 +40,6 @@ import {
 import { listProductTruthClaims } from '@/data/product-truth/claims';
 import type { Claim } from '@/data/product-truth/registry';
 import { buildFaqSchema, buildSoftwareSchema } from '@/lib/constants/schemas';
-import { ARTIST_PROFILE_FLAGS } from '@/lib/featureFlags';
 import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import '@/components/marketing/artist-profile/ArtistProfileLandingPage.css';
 
@@ -605,12 +604,11 @@ const ARTIST_SOLUTIONS_SECTION_RENDERERS = {
   },
   'artist-faq': {
     sectionId: 'faq',
-    render: () =>
-      ARTIST_PROFILE_FLAGS.FAQ ? (
-        <div data-testid={testIds.faq}>
-          <ArtistProfileFaq faq={copy.faq} />
-        </div>
-      ) : null,
+    render: () => (
+      <div data-testid={testIds.faq}>
+        <ArtistProfileFaq faq={copy.faq} />
+      </div>
+    ),
   },
   'artist-final-cta': {
     sectionId: 'cta',

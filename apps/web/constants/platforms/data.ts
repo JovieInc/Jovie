@@ -184,6 +184,13 @@ export const ALL_PLATFORMS = [
     color: '00AFF0',
   },
   {
+    id: 'subs',
+    name: 'Subs',
+    category: 'creator',
+    icon: 'globe',
+    color: '000000',
+  },
+  {
     id: 'substack',
     name: 'Substack',
     category: 'creator',

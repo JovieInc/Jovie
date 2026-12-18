@@ -12,10 +12,9 @@ qualification audit of exhaustive coverage, reviewed text, local paths and exact
 guard anchors. Fixed fixtures in `harness-contract.test.mjs` test the verifier.
 A passing linkage receipt proves those references exist; it does not prove all linked tests ran or certify
 runtime behavior. Scoped rules are policy guards, not automated regression tests.
-No lesson is declared unable to recur in this inventory. H-EX-06 stays partial
-until shadow-qualification and promotion receipts meet `canon/ENGINEERING.md`;
-remaining policy-only fingerprints are listed in the linkage receipt and do not
-prove executable prevention.
+No lesson is declared unable to recur in this inventory. Remaining policy-only
+fingerprints are listed in the linkage receipt and do not prove executable
+prevention without named tests.
 
 ## Linkage audit — 2026-11-21 (RSI win #5)
 
@@ -69,6 +68,19 @@ Ship now: executable guards for the promoted batch. Re-evaluate when a lesson
 or linked guard changes; then review that linkage and regenerate the receipt.
 
 ---
+
+## Task routing
+
+### Company execution blockers keep the same Linear owner
+
+**Mistake:** A company publishing blocker led to a duplicate execution
+handoff in a separate task system despite an existing Linear owner.
+
+**Rule:** A blocked tool or runtime does not reclassify the work or transfer
+ownership. Preserve the existing Linear issue, artifacts, blocker, and next
+action. Follow the
+[task routing contract](.claude/rules/linear.md#task-routing-and-blocked-handoffs)
+before creating or dispatching another task.
 
 ## Sentry / Error Tracking
 

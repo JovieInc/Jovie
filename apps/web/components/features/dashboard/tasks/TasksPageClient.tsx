@@ -690,7 +690,7 @@ function TaskDocumentPanel({
                 icon={<FileText className='h-4 w-4' strokeWidth={2} />}
                 heading='No Task Selected'
                 description='Choose a task from the list to view its details.'
-                className='max-w-sm py-8'
+                className='max-w-sm py-8 [&_h3]:text-(length:--table-primary-text-size) [&_p]:text-(length:--table-primary-text-size)'
                 testId='task-document-empty-state'
               />
             </div>
@@ -983,7 +983,7 @@ function TaskEmptyState({
   return (
     <TableEmptyState
       heading={
-        hasFilters ? 'No Tasks Match Your Filters' : 'Your Task List Is Empty'
+        hasFilters ? 'No tasks match your filters' : 'Your task list is empty'
       }
       description={
         hasFilters
@@ -1483,9 +1483,7 @@ export function TasksPageClient() {
       }),
     };
   }, [assigneeFilter, boardData]);
-  const taskSubviewBaseTasks = useMemo(() => {
-    return data?.tasks ?? boardTasks;
-  }, [boardTasks, data?.tasks]);
+  const taskSubviewBaseTasks = data?.tasks ?? boardTasks;
   const taskSubviewOptions = useMemo<readonly TaskSubviewOption[]>(
     () => [
       { id: 'all', label: 'All', count: taskSubviewBaseTasks.length },
@@ -2327,6 +2325,7 @@ export function TasksPageClient() {
         className='absolute inset-0 overflow-hidden'
         surfaceClassName='p-0'
         data-testid='tasks-workspace'
+        data-interactive-ready={isTaskLayoutReady}
         toolbar={
           <TaskWorkspaceHeaderBar
             mode={headerMode}
@@ -2401,11 +2400,13 @@ export function TasksPageClient() {
                     className='flex h-full min-h-0 flex-col overflow-hidden'
                     data-testid='mobile-task-list'
                   >
-                    <div className='flex items-center justify-between gap-3 px-4 pb-1 pt-3'>
-                      <p className='text-xs text-secondary-token'>
-                        {mobileScopeCounts.all} total tasks
-                      </p>
-                    </div>
+                    <p className='px-4 pb-1 pt-3 text-xs text-secondary-token'>
+                      {
+                        taskSubviewOptions.find(
+                          option => option.id === activeTaskSubview
+                        )?.label
+                      }
+                    </p>
                     <MobileTaskScopeTabs
                       scope={mobileScope}
                       counts={mobileScopeCounts}

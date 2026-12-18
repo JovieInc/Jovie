@@ -42,7 +42,7 @@ const meta = {
     nextjs: {
       appDirectory: true,
       navigation: {
-        pathname: APP_ROUTES.DASHBOARD_RELEASES,
+        pathname: APP_ROUTES.LIBRARY,
         query: { connect: 'spotify' },
       },
     },

@@ -44,9 +44,7 @@ export {
   CACHE_TTL,
   type CacheTag,
   type CacheTTL,
-  createAvatarTag,
   createProfileTag,
   createPublicReleasesTag,
   createReleasesTag,
-  createSocialLinksTag,
 } from './tags';

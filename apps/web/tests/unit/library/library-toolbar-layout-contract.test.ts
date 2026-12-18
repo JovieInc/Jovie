@@ -35,9 +35,9 @@ describe('Library toolbar layout contract', () => {
     );
 
     expect(toolbar).toContain('overflow-x-auto overflow-y-hidden');
-    expect(filterChips).toContain(
-      "className='flex shrink-0 flex-nowrap items-center gap-1'"
-    );
+    expect(filterChips).toContain('<AppSegmentControl');
+    expect(filterChips).toContain("layout='hug'");
+    expect(filterChips).toContain('max-sm:overflow-x-auto');
     expect(filterChips).not.toContain(
       "className='flex min-w-0 flex-wrap items-center gap-1'"
     );

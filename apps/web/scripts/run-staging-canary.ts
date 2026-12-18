@@ -9,6 +9,8 @@ import {
   parseDatabaseHost,
 } from '../lib/startup/db-host-guard';
 
+class StagingCanaryBindingError extends Error {}
+
 function requireStagingTarget(env: GuardEnv): void {
   const exactPreview =
     /^https:\/\/jovie-[a-z0-9-]+-jovie\.vercel\.app$/.test(
@@ -23,7 +25,9 @@ function requireStagingTarget(env: GuardEnv): void {
     env.EXPECTED_VERCEL_ENVIRONMENT !== 'preview' ||
     !/^[0-9a-f]{40}$/.test(env.EXPECTED_COMMIT_SHA ?? '')
   ) {
-    throw new Error('Paid canary requires an exact staging preview target.');
+    throw new StagingCanaryBindingError(
+      'Paid canary requires an exact staging preview target.'
+    );
   }
 }
 
@@ -49,6 +53,8 @@ export function prepareStagingCanaryEnvironment(
     PROD_DATABASE_HOST: productionHost,
   };
   for (const name of [
+    'BETTER_AUTH_SECRET',
+    'BETTER_AUTH_SECRETS',
     'DATABASE_URL',
     'DATABASE_URL_MAIN',
     'PROD_DATABASE_URL',
@@ -72,7 +78,9 @@ export function verifyStagingCanaryEnvironment(
   };
   const verdict = evaluateStagingDbHostGuard({ env: child });
   if (!verdict.active || !verdict.checked || !verdict.ok) {
-    throw new Error('Paid canary staging database isolation is unverified.');
+    throw new StagingCanaryBindingError(
+      'Paid canary staging database isolation is unverified.'
+    );
   }
   for (const name of [
     'DOPPLER_TOKEN',
@@ -115,7 +123,7 @@ export function runStagingCanary(
         'jovie-web',
         '--config',
         'stg',
-        '--only-secrets=DATABASE_URL',
+        '--only-secrets=DATABASE_URL,BETTER_AUTH_SECRET',
         '--no-fallback',
         '--',
         'env',
@@ -147,6 +155,6 @@ if (
     console.error(
       error instanceof Error ? error.message : 'Paid canary failed.'
     );
-    process.exit(1);
+    process.exit(error instanceof StagingCanaryBindingError ? 78 : 1);
   }
 }

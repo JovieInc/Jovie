@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   ent: vi.fn(),
   mfa: vi.fn(),
   privacy: vi.fn(),
+  issuer: undefined as unknown as OvieOAuthIssuer,
 }));
 vi.mock('@/lib/db', () => ({ db: {} }));
 vi.mock('@/lib/auth/cached', () => ({ getFreshAuth: m.auth }));
@@ -18,6 +19,9 @@ vi.mock('@/lib/ovie/privacy-lock/server', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/ovie/privacy-lock/server')>()),
   assertOviePrivacyUnlocked: m.privacy,
 }));
+vi.mock('@/lib/ovie/mcp/oauth-server', () => ({
+  getDurableOvieOAuthIssuer: () => m.issuer,
+}));
 
 import {
   ovieOAuthHandoffCookie,
@@ -28,6 +32,7 @@ import {
   OvieOAuthIssuer,
   pkceS256,
 } from '@/lib/ovie/mcp/oauth';
+import { MemoryOvieOAuthGrantStore } from '@/lib/ovie/mcp/oauth-grant-store';
 import { OviePrivacyLockError } from '@/lib/ovie/privacy-lock/server';
 import { GET } from './route';
 
@@ -96,6 +101,10 @@ beforeEach(() => {
   m.auth.mockResolvedValue({ userId: 'founder', sessionId: 'session-1' });
   m.mfa.mockResolvedValue(false);
   m.privacy.mockResolvedValue(undefined);
+  m.issuer = getOvieOAuthIssuer(undefined, {
+    grantStore: new MemoryOvieOAuthGrantStore(),
+    isCurrentFounder: async () => true,
+  });
 });
 
 describe('Ovie OAuth authorization recovery', () => {
@@ -187,7 +196,7 @@ describe('Ovie OAuth authorization recovery', () => {
       userId: 'founder',
       sessionId: 'passkey-session',
     });
-    const token = getOvieOAuthIssuer().exchangeToken({
+    const token = await m.issuer.exchangeToken({
       clientId: params.get('client_id')!,
       redirectUri: callback,
       code: target.searchParams.get('code')!,

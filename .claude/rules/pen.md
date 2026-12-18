@@ -31,15 +31,20 @@ write-path tools (`pen-live-canvas-persist`, `pen-save-receipt`,
 `pen-promotion-gate`) refuse them. Exactly one profile may be active
 (`pen-workspace-profiles.test.mjs`).
 
-## Before UI work: load the locked references
+## Optional locked references (not a ship prerequisite)
 
-Pen is the master design canvas (`DESIGN.md`). Before changing any UI, run
-`pnpm design:pen-refs` (resolves from your diff; or `--route` / `--surface`)
-and open every still it lists. Exit 2 means the route has no locked frame:
-propose a `PROPOSAL / …` frame and ask Tim to lock it; never invent the design
-in code. Exit 1 means a reference is broken. A result that does not match the
-locked stills fails (`pnpm design:pen-diff`; Pen Diff in CI). The production
-drift loop is [`PEN_MATCH_LOOP.md`](../../docs/design-system/PEN_MATCH_LOOP.md).
+Agent UI work ships **invariants → code**
+([`INVARIANTS_TO_CODE.md`](../../docs/design-system/INVARIANTS_TO_CODE.md));
+read `DESIGN.md` and `.claude/rules/ui.md` first. Pen is optional reps and
+parity reference.
+
+When a route has an approved binding, run `pnpm design:pen-refs` (from your
+diff, or `--route` / `--surface`) to open committed stills. Exit **1** means a
+reference is broken. Exit **2** only with `--require-lock` (no locked frame —
+parity workers stop; everyone else continues invariants-first). Matching locked
+stills is enforced by `pnpm design:pen-diff` (CI) and prod
+[`PEN_MATCH_LOOP.md`](../../docs/design-system/PEN_MATCH_LOOP.md) where bindings
+exist.
 
 ## Live-canvas attach
 

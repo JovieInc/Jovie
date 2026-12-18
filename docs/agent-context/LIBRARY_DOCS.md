@@ -1,6 +1,6 @@
 # Library docs first
 
-Owner: Jovie engineering. Reviewed: 2026-11-28. Read before writing code that a
+Owner: Jovie engineering. Reviewed: 2026-12-07. Read before writing code that a
 library, its official template or the platform may already do.
 
 ## The rule
@@ -16,26 +16,48 @@ formatting.
 
 ## Where the docs are
 
-Docs bundled in `node_modules` match the installed version exactly and work in
-cloud sessions, where the network proxy blocks most docs sites. Read those
-first. Run `pnpm install` if `node_modules` is missing.
+Resolve the dependency from the application you are editing, then read that
+installation's bundled docs. The owning `package.json`, its lockfile and the
+installed package determine the version; this page does not copy version pins.
+For `apps/web`, use its importer in the root `pnpm-lock.yaml` and follow the
+dependency links under `apps/web/node_modules`. The Eve pilot is excluded from
+the root workspace: use `apps/eve-pilot/package.json`, its own `pnpm-lock.yaml`
+and `apps/eve-pilot/node_modules`. Summer has a separate installation in
+`JovieInc/summer-config/apps/summer`; the pilot's version does not describe it.
 
-| Library (version in apps/web) | Read first | Then |
+Bundled docs work without external access. If dependencies are missing, use the
+existing [offline-first setup](../../.claude/rules/environment.md) in the owning
+workspace. Resolve hoisted packages from that application's directory, rather
+than assuming the repository root selects the same version.
+
+| Library | Read first (relative to the owning application) | Then |
 |---|---|---|
-| Next.js 16.4.5 | `node_modules/next/dist/docs/`, `node_modules/next/AGENTS.md` | nextjs.org/docs |
-| AI SDK `ai` 7.0.173 | `node_modules/ai/docs/` | ai-sdk.dev/docs |
-| Eve (apps/eve-pilot pins 1.0.0) | `node_modules/eve/docs/` | the vercel:eve skill |
-| TanStack Query 5.107, Pacer 0.24, Table 9, Virtual 3 | not bundled | tanstack.com/query, /pacer, /table, /virtual |
-| Drizzle ORM 0.45.4 | not bundled | orm.drizzle.team/docs |
-| Better Auth 1.7.25 | not bundled | better-auth.com/docs |
-| Stripe SDK 23 | not bundled | docs.stripe.com/api |
-| Zod 4 | not bundled | zod.dev |
+| Next.js | `node_modules/next/dist/docs/`, `node_modules/next/AGENTS.md` | nextjs.org/docs |
+| AI SDK `ai` | `node_modules/ai/docs/` | ai-sdk.dev/docs |
+| Eve | `node_modules/eve/docs/README.md` | [Eve skill](../../.claude/skills/eve/SKILL.md), eve.dev/docs |
+| TanStack Query, Pacer, Table, Virtual | not bundled | tanstack.com/query, /pacer, /table, /virtual |
+| Drizzle ORM | not bundled | orm.drizzle.team/docs |
+| Better Auth | not bundled | better-auth.com/docs |
+| Stripe SDK | not bundled | docs.stripe.com/api |
+| Zod | not bundled | zod.dev |
 | date-fns, lodash-es | not bundled | date-fns.org, lodash.com/docs |
-| Vercel platform | vercel:* skills | vercel.com/llms.txt (verified to load from cloud sessions) |
+| Vercel platform and workflows | [Vercel ecosystem router](../../.claude/skills/vercel-ecosystem/SKILL.md) | vercel.com/llms.txt |
 
 Sites marked "not bundled" usually return 403 to `curl` from cloud sessions.
 Use the host's web fetch tool, the matching skill, or a local session. Never
 guess an API from memory when the docs are one read away.
+
+## Next.js workflows
+
+The maintained workflow source is
+[vercel/next.js/skills](https://github.com/vercel/next.js/tree/canary/skills).
+Use the ecosystem router's reviewed entries for `next-dev-loop`,
+`next-performance`, `next-bundle-optimizer`, `next-cache-components-adoption`,
+`next-cache-components-optimizer`, `next-partial-prefetching-adoption` and
+`next-partial-prefetching-optimizer`. Check the installed Next.js docs before
+using APIs from these workflows: the upstream default branch is `canary`.
+The retired `vercel-labs/next-skills` repository is not an installation source.
+Keep Jovie's agent entry points and use the installed docs for API knowledge.
 
 ## Templates
 

@@ -39,12 +39,14 @@ vi.mock('@/lib/merch/service', () => merchServiceMocks);
 
 import { buildLibraryAssetSharePublicViewByToken } from './asset-share-public.server';
 
+const RELEASE_ID = '22222222-2222-4222-8222-222222222222';
+
 function releaseSettingsRow(overrides: Record<string, unknown> = {}) {
   return {
     settings: {
       id: 'row-1',
       creatorProfileId: 'creator-1',
-      assetId: 'release-1',
+      assetId: RELEASE_ID,
       itemKind: 'release',
       visibility: 'private',
       shareSlug: 'midnight-city',
@@ -82,7 +84,7 @@ describe('buildLibraryAssetSharePublicViewByToken (private share access — deny
     );
     queuedRows.push([
       {
-        id: 'release-1',
+        id: RELEASE_ID,
         title: 'Midnight City',
         artworkUrl: 'https://cdn.example.com/art.jpg',
         slug: 'midnight-city',
@@ -94,7 +96,7 @@ describe('buildLibraryAssetSharePublicViewByToken (private share access — deny
     const result = await buildLibraryAssetSharePublicViewByToken('valid-token');
 
     expect(result).toEqual({
-      assetId: 'release-1',
+      assetId: RELEASE_ID,
       itemKind: 'release',
       title: 'Midnight City',
       artistName: 'Tim White',

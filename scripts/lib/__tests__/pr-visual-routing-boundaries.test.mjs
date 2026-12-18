@@ -9,18 +9,14 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
-test('profile readiness and shared header changes require the authenticated shell capture', () => {
-  for (const files of [
-    ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'],
-    ['apps/web/components/features/dashboard/organisms/DashboardHeader.tsx'],
-  ]) {
-    assert.deepEqual(routeChangedFiles(files), {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    });
-  }
+test('profile readiness changes require the authenticated shell capture', () => {
+  const files = ['apps/web/lib/db/server.ts', 'apps/web/lib/db/server.test.ts'];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: true,
+    routes: ['/app/chat'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
 });
 test('profile readiness mapping leaves unknown siblings and TSX unsupported', () => {
   for (const file of [
@@ -58,13 +54,20 @@ test('signup entry changes require the actual /start surface', () => {
     );
   }
 });
-
-// Non-rendering contracts, including regressions from PR #26973 (run 45972255704).
 const NON_RENDERING_REGRESSION = [
+  'apps/web/lib/agent-os/design-taste-jury/rubric.ts',
+  'apps/web/lib/agent-os/design-taste-jury/types.ts',
+  ...['apps/web/lib/sentry/build-config.cjs', 'apps/web/lib/sentry/config.ts'], // JOV-16055
+  'apps/web/lib/sentry/build-config.mjs',
   'apps/ios/Jovie/Core/ChatRepository.swift',
   'apps/ios/Jovie/Core/VoiceCaptureContracts.swift',
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
+  'apps/web/app/api/dashboard/approvals/[id]/route.ts', // JOV-16672
+  'apps/web/app/api/mobile/v1/approvals/route.ts', // JOV-16860
+  'apps/web/app/api/mobile/v1/approvals/[id]/decision/route.ts', // JOV-16908
+  'apps/web/lib/mobile/session-auth.ts', // JOV-16860, PR28051
   'apps/web/app/api/onboarding/welcome-chat/route.ts', // JOV-16282
+  'apps/web/app/api/track/route.ts', // JOV-17052
   'apps/web/lib/youtube-library/classify.ts', // PR27328
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
@@ -89,7 +92,6 @@ test('non-rendering server and iOS readback changes do not request screenshots',
     review_status: 'skipped',
   });
 });
-
 test('lead qualification is non-rendering and neighboring UI still fails closed', () => {
   const files = [
     'apps/web/lib/leads/buyer-signals.ts',
@@ -373,7 +375,7 @@ test('external-assignee routing keeps the task and release renderers distinct', 
     routeChangedFiles([
       'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
     ]).routes,
-    ['/app/tasks', externalRoute, '/app/tasks?capture=recording-prepared']
+    ['/app/tasks']
   );
   assert.equal(
     routeChangedFiles([

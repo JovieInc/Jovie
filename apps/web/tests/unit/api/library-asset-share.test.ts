@@ -11,6 +11,7 @@ const serviceMocks = vi.hoisted(() => ({
   updateLibraryAssetShareVisibility: vi.fn(),
   getLibraryAssetShareForAsset: vi.fn(),
   loadArtistHandleForProfile: vi.fn(),
+  ownsLibraryShareRelease: vi.fn(),
   revokeLibraryAssetShareToken: vi.fn(),
 }));
 
@@ -30,6 +31,7 @@ vi.mock('@/lib/library/asset-share.server', () => ({
     serviceMocks.updateLibraryAssetShareVisibility,
   getLibraryAssetShareForAsset: serviceMocks.getLibraryAssetShareForAsset,
   loadArtistHandleForProfile: serviceMocks.loadArtistHandleForProfile,
+  ownsLibraryShareRelease: serviceMocks.ownsLibraryShareRelease,
   revokeLibraryAssetShareToken: serviceMocks.revokeLibraryAssetShareToken,
 }));
 
@@ -39,9 +41,11 @@ vi.mock('@/lib/error-tracking', () => ({
 
 const OWNED_PROFILE_ID = '11111111-1111-4111-8111-111111111111';
 
+const OWNED_RELEASE_ID = '22222222-2222-4222-8222-222222222222';
+
 const mutationBody = {
   profileId: OWNED_PROFILE_ID,
-  assetId: 'release_123',
+  assetId: OWNED_RELEASE_ID,
   itemKind: 'release' as const,
   title: 'Midnight City',
   smartLinkPath: '/tim/midnight-city',
@@ -58,6 +62,7 @@ describe('/api/library/asset-share', () => {
       profile: { id: OWNED_PROFILE_ID },
     });
     serviceMocks.loadArtistHandleForProfile.mockResolvedValue('tim');
+    serviceMocks.ownsLibraryShareRelease.mockResolvedValue(true);
   });
 
   describe('POST (ensure share link)', () => {
@@ -85,7 +90,7 @@ describe('/api/library/asset-share', () => {
 
     it('wires the request into ensureLibraryAssetShareSettings and returns { ok: true, share } (happy path)', async () => {
       const share = {
-        assetId: 'release_123',
+        assetId: OWNED_RELEASE_ID,
         visibility: 'private',
         shareSlug: 'midnight-city',
         accessToken: 'token-abc',
@@ -103,10 +108,14 @@ describe('/api/library/asset-share', () => {
 
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toEqual({ ok: true, share });
+      expect(serviceMocks.ownsLibraryShareRelease).toHaveBeenCalledWith(
+        OWNED_PROFILE_ID,
+        OWNED_RELEASE_ID
+      );
       expect(serviceMocks.ensureLibraryAssetShareSettings).toHaveBeenCalledWith(
         {
           creatorProfileId: OWNED_PROFILE_ID,
-          assetId: 'release_123',
+          assetId: OWNED_RELEASE_ID,
           itemKind: 'release',
           title: 'Midnight City',
           artistHandle: 'tim',
@@ -140,7 +149,7 @@ describe('/api/library/asset-share', () => {
 
     it('wires the request into updateLibraryAssetShareVisibility and returns { ok: true, share } (happy path)', async () => {
       const share = {
-        assetId: 'release_123',
+        assetId: OWNED_RELEASE_ID,
         visibility: 'public',
         shareSlug: 'midnight-city',
         accessToken: 'token-abc',
@@ -162,7 +171,7 @@ describe('/api/library/asset-share', () => {
         serviceMocks.updateLibraryAssetShareVisibility
       ).toHaveBeenCalledWith({
         creatorProfileId: OWNED_PROFILE_ID,
-        assetId: 'release_123',
+        assetId: OWNED_RELEASE_ID,
         itemKind: 'release',
         title: 'Midnight City',
         smartLinkPath: '/tim/midnight-city',
@@ -193,7 +202,7 @@ describe('/api/library/asset-share', () => {
       const { GET } = await import('@/app/api/library/asset-share/route');
       const response = await GET(
         new NextRequest(
-          `http://localhost/api/library/asset-share?profileId=${OWNED_PROFILE_ID}&assetId=release_123`
+          `http://localhost/api/library/asset-share?profileId=${OWNED_PROFILE_ID}&assetId=${OWNED_RELEASE_ID}`
         )
       );
 
@@ -210,7 +219,7 @@ describe('/api/library/asset-share', () => {
       const { GET } = await import('@/app/api/library/asset-share/route');
       const response = await GET(
         new NextRequest(
-          `http://localhost/api/library/asset-share?profileId=${OWNED_PROFILE_ID}&assetId=release_123`
+          `http://localhost/api/library/asset-share?profileId=${OWNED_PROFILE_ID}&assetId=${OWNED_RELEASE_ID}`
         )
       );
 
@@ -223,7 +232,7 @@ describe('/api/library/asset-share', () => {
 
     it('returns the share for an owned asset with an exact response shape (happy path)', async () => {
       const share = {
-        assetId: 'release_123',
+        assetId: OWNED_RELEASE_ID,
         visibility: 'private',
         shareSlug: 'midnight-city',
         accessToken: 'token-abc',
@@ -234,7 +243,7 @@ describe('/api/library/asset-share', () => {
       const { GET } = await import('@/app/api/library/asset-share/route');
       const response = await GET(
         new NextRequest(
-          `http://localhost/api/library/asset-share?profileId=${OWNED_PROFILE_ID}&assetId=release_123`
+          `http://localhost/api/library/asset-share?profileId=${OWNED_PROFILE_ID}&assetId=${OWNED_RELEASE_ID}`
         )
       );
 
@@ -242,21 +251,21 @@ describe('/api/library/asset-share', () => {
       await expect(response.json()).resolves.toEqual({ ok: true, share });
       expect(serviceMocks.getLibraryAssetShareForAsset).toHaveBeenCalledWith({
         creatorProfileId: OWNED_PROFILE_ID,
-        assetId: 'release_123',
+        assetId: OWNED_RELEASE_ID,
         artistHandle: 'tim',
       });
     });
 
     it('returns 500 without leaking data when the stored visibility is invalid', async () => {
       serviceMocks.getLibraryAssetShareForAsset.mockResolvedValue({
-        assetId: 'release_123',
+        assetId: OWNED_RELEASE_ID,
         visibility: 'not-a-real-visibility',
       });
 
       const { GET } = await import('@/app/api/library/asset-share/route');
       const response = await GET(
         new NextRequest(
-          `http://localhost/api/library/asset-share?profileId=${OWNED_PROFILE_ID}&assetId=release_123`
+          `http://localhost/api/library/asset-share?profileId=${OWNED_PROFILE_ID}&assetId=${OWNED_RELEASE_ID}`
         )
       );
 
@@ -279,6 +288,7 @@ describe('/api/library/asset-share/revoke', () => {
       profile: { id: OWNED_PROFILE_ID },
     });
     serviceMocks.loadArtistHandleForProfile.mockResolvedValue('tim');
+    serviceMocks.ownsLibraryShareRelease.mockResolvedValue(true);
   });
 
   it('returns 403 and never revokes a token for a profile the caller does not own', async () => {

@@ -95,8 +95,12 @@ struct NativeSessionRevoker: NativeSessionRevoking, Sendable {
 /// Fixed credential namespace per target, selected before canonical store access.
 enum NativeAuthPlatform {
 #if os(macOS)
-  static let storagePrefix = "ie.jov.JovieMac.Development.production"
+  static let storagePrefix = (MacNativeEnvironment.bundled ?? .production).storagePrefix
   static let service = storagePrefix + ".session"
+  static let client = "macos"
+  static let callbackScheme = "ie.jov.jovie.mac"
+  static let completionPath = "/auth/macos/complete"
+  static let pendingVerifierKey = storagePrefix + ".auth.pendingCodeVerifier"
   private static let productionDefaults: UserDefaults = {
     guard let value = UserDefaults(suiteName: storagePrefix) else {
       preconditionFailure("The Mac session defaults domain is unavailable")
@@ -106,6 +110,10 @@ enum NativeAuthPlatform {
 #else
   static let storagePrefix = "ie.jov.Jovie"
   static let service = "ie.jov.Jovie"
+  static let client = "ios"
+  static let callbackScheme = "ie.jov.jovie"
+  static let completionPath = "/auth/ios/complete"
+  static let pendingVerifierKey = storagePrefix + ".auth.pendingCodeVerifier"
   private static let productionDefaults = UserDefaults.standard
 #endif
   // Separate configuration lock: diagnostics can run inside the session lock.

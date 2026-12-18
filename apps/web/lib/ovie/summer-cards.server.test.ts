@@ -43,6 +43,7 @@ const { summerCardId, summerCardPayloadDigest } = await import(
 );
 const {
   decideSummerCard,
+  getSummerCardApprovalEvidence,
   listSummerCards,
   submitSummerCard,
   supersedeSummerCard,
@@ -244,6 +245,35 @@ describe('summer card store', () => {
         value: expect.objectContaining({ decidedBy: 'founder@jov.ie' }),
       })
     );
+  });
+
+  it('returns server-only approval evidence with the deciding principal', async () => {
+    hoisted.selectLimit.mockResolvedValue([
+      {
+        value: stored({
+          kind: 'outbound',
+          product: 'jov',
+          recipient: 'listener@example.com',
+          status: 'approved',
+          decidedAt: '2026-09-26T11:00:00.000Z',
+          decidedBy: 'founder@jov.ie',
+          decideBy: '2026-09-27T10:00:00.000Z',
+          resolution: 'founder',
+        }),
+      },
+    ]);
+    await expect(
+      getSummerCardApprovalEvidence(stored().id)
+    ).resolves.toMatchObject({
+      kind: 'outbound',
+      product: 'jov',
+      recipient: 'listener@example.com',
+      status: 'approved',
+      decidedAt: '2026-09-26T11:00:00.000Z',
+      decidedBy: 'founder@jov.ie',
+      decideBy: '2026-09-27T10:00:00.000Z',
+      resolution: 'founder',
+    });
   });
 
   it('supersedes a decision card whose premise is gone, recording the system and the reason', async () => {

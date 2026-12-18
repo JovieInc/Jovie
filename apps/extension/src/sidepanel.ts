@@ -5,20 +5,37 @@ import type {
   ExtensionPrimaryActionKind,
   ExtensionSummaryResponse,
 } from '@jovie/extension-contracts';
+import { createArtistCaptureCard } from './artist-capture-card.js';
+import type { AdapterResponse } from './content-adapters.js';
+import {
+  type FieldMutationResult,
+  normalizePageUrl,
+  type PageDocument,
+} from './page-binding.js';
+import {
+  activateExtensionSessionCache,
+  readCachedSummary,
+  writeCachedSummary,
+} from './session-cache.js';
+import {
+  DEFAULT_API_BASE_URL,
+  fetchFlags,
+  fetchSessionStatus,
+  fetchSummary,
+  getAuthenticatedSubject,
+  getTabArtist,
+  hasDomainPermission,
+  openSignIn,
+  requestDomainPermission,
+  resolveActiveTab,
+  resolveApiBaseUrl,
+  reviewedSpotifyArtistHandoffUrl,
+} from './sidepanel-access.js';
 
 declare const chrome: ChromeGlobal | undefined;
 
 const JOVIE_ICON_PATH =
   'm176.84,0l3.08.05c8.92,1.73,16.9,6.45,23.05,13.18,7.95,8.7,12.87,20.77,12.87,34.14s-4.92,25.44-12.87,34.14c-6.7,7.34-15.59,12.28-25.49,13.57h-.64s0,.01,0,.01h0c-22.2,0-42.3,8.84-56.83,23.13-14.5,14.27-23.49,33.99-23.49,55.77h0v.02c0,21.78,8.98,41.5,23.49,55.77,14.54,14.3,34.64,23.15,56.83,23.15v-.02h.01c22.2,0,42.3-8.84,56.83-23.13,14.51-14.27,23.49-33.99,23.49-55.77h0c0-17.55-5.81-33.75-15.63-46.82-10.08-13.43-24.42-23.61-41.05-28.62l-2.11-.64c4.36-2.65,8.34-5.96,11.84-9.78,9.57-10.47,15.5-24.89,15.5-40.77s-5.93-30.3-15.5-40.77c-1.44-1.57-2.95-3.06-4.55-4.44l7.67,1.58c40.44,8.35,75.81,30.3,100.91,60.75,24.66,29.91,39.44,68.02,39.44,109.5h0c0,48.05-19.81,91.55-51.83,123.05-31.99,31.46-76.19,50.92-125,50.92v.02h-.01c-48.79,0-93-19.47-125-50.94C19.81,265.54,0,222.04,0,173.99h0c0-48.05,19.81-91.56,51.83-123.05C83.84,19.47,128.04,0,176.84,0Z';
-
-const FLAGS_CACHE_KEY = 'extensionFlagsCache';
-const DEFAULT_API_BASE_URL = 'https://jov.ie';
-
-interface CachedSummary {
-  readonly tabKey: string;
-  readonly payload: ExtensionSummaryResponse;
-  readonly cachedAt: number;
-}
 
 interface PendingInsert {
   readonly entityId: string;
@@ -27,16 +44,17 @@ interface PendingInsert {
   readonly adapterId: string;
 }
 
-interface UndoField {
-  readonly selector: string;
-  readonly previousValue: string | null;
-  readonly nextValue: string;
-  readonly applied: boolean;
+interface ActionBinding {
+  readonly origin: string;
+  readonly subject: string;
+  readonly tabId: number;
+  readonly document: PageDocument;
 }
 
 interface AppState {
   readonly flags: ExtensionFlagsResponse | null;
   readonly summary: ExtensionSummaryResponse | null;
+  readonly origin: string;
   readonly currentTabId: number | null;
   readonly currentTabUrl: string | null;
   readonly currentTabTitle: string | null;
@@ -45,7 +63,10 @@ interface AppState {
   readonly pendingInsert: PendingInsert | null;
   readonly statusMessage: string | null;
   readonly loading: boolean;
-  readonly undoSnapshot: readonly UndoField[] | null;
+  readonly busy: boolean;
+  readonly needsSetup: boolean;
+  readonly binding: ActionBinding | null;
+  readonly undoSnapshot: { binding: ActionBinding; token: string } | null;
 }
 
 const rootElement = document.querySelector<HTMLDivElement>('#app');
@@ -59,6 +80,7 @@ const root = rootElement;
 let state: AppState = {
   flags: null,
   summary: null,
+  origin: DEFAULT_API_BASE_URL,
   currentTabId: null,
   currentTabUrl: null,
   currentTabTitle: null,
@@ -67,8 +89,14 @@ let state: AppState = {
   pendingInsert: null,
   statusMessage: null,
   loading: true,
+  busy: false,
+  needsSetup: false,
+  binding: null,
   undoSnapshot: null,
 };
+
+let loadGeneration = 0;
+let panelWindowId: number | undefined;
 
 function setState(partial: Partial<AppState>) {
   state = {
@@ -115,187 +143,129 @@ function createButton(
   button.type = 'button';
   button.className = `button button-${variant}`;
   button.textContent = label;
+  button.disabled = state.loading || state.busy;
   button.addEventListener('click', onClick);
   return button;
 }
 
-async function resolveActiveTab() {
-  const tabs =
-    (await chrome?.tabs?.query({
-      active: true,
-      currentWindow: true,
-    })) ?? [];
-
-  return tabs[0] ?? null;
+function setupLink() {
+  const link = document.createElement('a');
+  link.className = 'button button-primary';
+  link.href = new URL('/start', state.origin).href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = 'Continue setup on Jovie';
+  return link;
 }
 
-async function resolveApiBaseUrl(activeTabUrl: string | null) {
-  const storage = await chrome?.storage?.local.get('apiBaseUrl');
-  const storedValue =
-    storage?.apiBaseUrl && typeof storage.apiBaseUrl === 'string'
-      ? storage.apiBaseUrl
-      : null;
-
-  if (storedValue) return storedValue;
-
-  if (activeTabUrl) {
-    try {
-      const url = new URL(activeTabUrl);
-      if (
-        url.hostname === 'localhost' ||
-        url.hostname === '127.0.0.1' ||
-        url.hostname.endsWith('.jov.ie')
-      ) {
-        return url.origin;
-      }
-    } catch {
-      // Fall through to production default.
-    }
-  }
-
-  return DEFAULT_API_BASE_URL;
-}
-
-async function openSignIn(apiBaseUrl: string) {
-  const signInUrl = new URL('/sign-in', apiBaseUrl);
-  window.open(signInUrl.toString(), '_blank');
-}
-
-async function fetchFlags(apiBaseUrl: string) {
-  const response = await fetch(`${apiBaseUrl}/api/extension/flags`, {
-    credentials: 'include',
-  });
-
-  if (!response.ok) {
-    throw new Error('Unable to load extension flags.');
-  }
-
-  return (await response.json()) as ExtensionFlagsResponse;
-}
-
-async function fetchSummary(
-  apiBaseUrl: string,
-  currentTab: { url: string | null; title: string | null }
+function resetAccountState(
+  flags: ExtensionFlagsResponse | null,
+  statusMessage: string | null
 ) {
-  if (!currentTab.url) return null;
-
-  const url = new URL(`${apiBaseUrl}/api/extension/summary`);
-  url.searchParams.set('url', currentTab.url);
-
-  if (currentTab.title) {
-    url.searchParams.set('title', currentTab.title);
-  }
-
-  const response = await fetch(url.toString(), {
-    credentials: 'include',
+  setState({
+    flags,
+    summary: null,
+    selectedEntityId: null,
+    pendingInsert: null,
+    statusMessage,
+    loading: false,
+    binding: null,
+    undoSnapshot: null,
   });
-
-  if (response.status === 401) {
-    return 'signed_out' as const;
-  }
-
-  if (!response.ok) {
-    throw new Error('Unable to load extension context.');
-  }
-
-  return (await response.json()) as ExtensionSummaryResponse;
 }
 
-const OPTIONAL_ORIGIN_DOMAINS = [
-  {
-    hosts: ['distrokid.com'],
-    origins: ['https://distrokid.com/*', 'https://*.distrokid.com/*'],
-  },
-  {
-    hosts: ['workstation.awal.com', 'awal.com'],
-    origins: ['https://workstation.awal.com/*', 'https://*.awal.com/*'],
-  },
-  {
-    hosts: ['app.kosignmusic.com', 'kosignmusic.com'],
-    origins: ['https://app.kosignmusic.com/*', 'https://*.kosignmusic.com/*'],
-  },
-] as const;
+class ContextChanged extends Error {}
 
-function getOptionalOriginsForUrl(tabUrl: string | null) {
-  if (!tabUrl) return [];
+function assertCurrent(condition: unknown): asserts condition {
+  if (!condition) throw new ContextChanged();
+}
 
+function sendToPage<Response>(tabId: number, message: Record<string, unknown>) {
+  return chrome?.tabs?.sendMessage<Response>(tabId, message, { frameId: 0 });
+}
+
+async function getPageDocument(tabId: number, pageUrl: string) {
+  const response = await sendToPage<Partial<PageDocument> & { ok: boolean }>(
+    tabId,
+    { type: 'jovie:get-document' }
+  )?.catch(() => undefined);
+  return response?.ok && response.pageUrl === pageUrl && response.documentToken
+    ? { pageUrl, documentToken: response.documentToken }
+    : null;
+}
+
+async function verifyAction(
+  binding: ActionBinding,
+  generation: number,
+  write: boolean,
+  entityId?: string
+) {
+  const { origin, subject, tabId, document: page } = binding;
+  const flags = await fetchFlags(origin);
+  assertCurrent(
+    generation === loadGeneration && getAuthenticatedSubject(flags) === subject
+  );
+  const mode = getMatchingDomainMode(flags, new URL(page.pageUrl).hostname);
+  assertCurrent(write ? mode === 'write' : mode !== 'off');
+
+  let entity: ExtensionEntitySummary | undefined | null;
+  if (entityId) {
+    const summary = await fetchSummary(origin, {
+      url: page.pageUrl,
+      title: state.currentTabTitle,
+    });
+    assertCurrent(
+      summary && summary !== 'signed_out' && summary.subject === subject
+    );
+    entity =
+      summary.entities.find(candidate => candidate.id === entityId) ??
+      (summary.suggestion?.id === entityId ? summary.suggestion : null);
+    assertCurrent(entity);
+  }
+
+  const [activeOrigin, activeDocument] = await Promise.all([
+    resolveApiBaseUrl(page.pageUrl),
+    getPageDocument(tabId, page.pageUrl),
+  ]);
+  const tab = await resolveActiveTab();
+  assertCurrent(
+    generation === loadGeneration &&
+      tab?.id === tabId &&
+      !tab.pendingUrl &&
+      normalizePageUrl(tab.url) === page.pageUrl &&
+      activeOrigin === origin &&
+      activeDocument?.documentToken === page.documentToken
+  );
+  return entity;
+}
+
+async function runAction(
+  action: (binding: ActionBinding, generation: number) => Promise<void>
+) {
+  if (state.loading || state.busy) return;
+  const binding = state.binding;
+  if (!binding) {
+    setState({ statusMessage: 'Refresh the page, then try again.' });
+    return;
+  }
+  const generation = loadGeneration;
+  setState({ busy: true, statusMessage: null });
   try {
-    const url = new URL(tabUrl);
-    const host = url.hostname.toLowerCase();
-
-    for (const domain of OPTIONAL_ORIGIN_DOMAINS) {
-      if (domain.hosts.some(h => host === h || host.endsWith(`.${h}`))) {
-        return [...domain.origins];
-      }
+    await action(binding, generation);
+  } catch (error) {
+    if (generation !== loadGeneration) return;
+    const statusMessage =
+      error instanceof Error
+        ? error.message
+        : 'Unable to complete this action.';
+    if (error instanceof ContextChanged) {
+      resetAccountState(null, 'The panel is out of date. Try again.');
+    } else {
+      setState({ statusMessage });
     }
-  } catch {
-    return [];
+  } finally {
+    if (generation === loadGeneration) setState({ busy: false });
   }
-
-  return [];
-}
-
-async function hasDomainPermission(tabUrl: string | null) {
-  const origins = getOptionalOriginsForUrl(tabUrl);
-  if (origins.length === 0) return true;
-
-  return (await chrome?.permissions?.contains({ origins })) ?? false;
-}
-
-async function requestDomainPermission(tabUrl: string | null) {
-  const origins = getOptionalOriginsForUrl(tabUrl);
-  if (origins.length === 0) return true;
-
-  return (await chrome?.permissions?.request({ origins })) ?? false;
-}
-
-function getSummaryCacheKey(tabUrl: string | null) {
-  return tabUrl ? `extensionSummaryCache:${tabUrl}` : null;
-}
-
-async function readCachedFlags() {
-  const storage = await chrome?.storage?.local.get(FLAGS_CACHE_KEY);
-  const cached = storage?.[FLAGS_CACHE_KEY];
-  if (!cached || typeof cached !== 'object') return null;
-  return cached as ExtensionFlagsResponse;
-}
-
-async function writeCachedFlags(flags: ExtensionFlagsResponse) {
-  await chrome?.storage?.local.set({
-    [FLAGS_CACHE_KEY]: flags,
-  });
-}
-
-async function readCachedSummary(tabUrl: string | null) {
-  const cacheKey = getSummaryCacheKey(tabUrl);
-  if (!cacheKey) return null;
-
-  const storage = await chrome?.storage?.local.get(cacheKey);
-  const cached = storage?.[cacheKey];
-  if (!cached || typeof cached !== 'object') return null;
-
-  const parsed = cached as CachedSummary;
-  if (parsed.tabKey !== cacheKey) return null;
-
-  return parsed.payload;
-}
-
-async function writeCachedSummary(
-  tabUrl: string | null,
-  payload: ExtensionSummaryResponse
-) {
-  const cacheKey = getSummaryCacheKey(tabUrl);
-  if (!cacheKey) return;
-
-  const value: CachedSummary = {
-    tabKey: cacheKey,
-    payload,
-    cachedAt: Date.now(),
-  };
-
-  await chrome?.storage?.local.set({
-    [cacheKey]: value,
-  });
 }
 
 async function logAction(
@@ -306,7 +276,7 @@ async function logAction(
     fieldId?: string;
     pageUrl: string | null;
     pageTitle: string | null;
-    result: 'pending' | 'succeeded' | 'failed';
+    result: 'succeeded' | 'failed';
   }
 ) {
   if (!payload.pageUrl) {
@@ -316,6 +286,7 @@ async function logAction(
   const response = await fetch(`${apiBaseUrl}/api/extension/action-log`, {
     method: 'POST',
     credentials: 'include',
+    redirect: 'error',
     headers: {
       'Content-Type': 'application/json',
     },
@@ -335,50 +306,14 @@ async function logAction(
   }
 }
 
-async function copyValue(label: string, value: string) {
-  await navigator.clipboard.writeText(value);
-  setState({ statusMessage: `${label} copied.` });
-}
-
-async function insertValue(currentTabId: number, field: ExtensionEntityField) {
-  const response = await chrome?.tabs?.sendMessage(currentTabId, {
-    type: 'jovie:insert-text',
-    value: field.value,
+function copyValue(label: string, value: string) {
+  return runAction(async (binding, generation) => {
+    await verifyAction(binding, generation, false);
+    await navigator.clipboard.writeText(value);
+    if (generation === loadGeneration) {
+      setState({ statusMessage: `${label} copied.` });
+    }
   });
-
-  if (!response?.ok) {
-    throw new Error(response?.error ?? 'Unable to insert into the page.');
-  }
-}
-
-async function getInsertPreview(currentTabId: number) {
-  const response = await chrome?.tabs?.sendMessage(currentTabId, {
-    type: 'jovie:get-insert-preview',
-  });
-
-  if (
-    !response ||
-    typeof response !== 'object' ||
-    !('ok' in response) ||
-    !response.ok
-  ) {
-    throw new Error(
-      response && typeof response === 'object' && 'error' in response
-        ? String(response.error)
-        : 'Unable to build an insert preview for this page.'
-    );
-  }
-
-  return {
-    adapterId:
-      'adapterId' in response && typeof response.adapterId === 'string'
-        ? response.adapterId
-        : 'unknown',
-    targetLabel:
-      'targetLabel' in response && typeof response.targetLabel === 'string'
-        ? response.targetLabel
-        : 'Supported Field',
-  };
 }
 
 function createCardImage(imageUrl: string | null, title: string) {
@@ -503,16 +438,18 @@ function renderSignedOut() {
   const footer = document.createElement('div');
   footer.className = 'signed-out-actions';
   footer.append(
-    createButton('Sign In', 'primary', async () => {
-      const apiBaseUrl = await resolveApiBaseUrl(state.currentTabUrl);
-      await openSignIn(apiBaseUrl);
-    })
+    createButton('Sign In', 'primary', () => void openSignIn(state.origin)),
+    createButton('Refresh', 'secondary', () => void load())
   );
 
   renderShell([section, footer], { showPromptDock: false, showTopRail: false });
 }
 
-function renderEmptyState(titleText: string, bodyText: string) {
+function renderEmptyState(
+  titleText: string,
+  bodyText: string,
+  action?: HTMLElement
+) {
   const section = document.createElement('section');
   section.className = 'section';
 
@@ -529,6 +466,7 @@ function renderEmptyState(titleText: string, bodyText: string) {
   body.textContent = bodyText;
 
   hero.append(title, body);
+  if (action) hero.appendChild(action);
   section.appendChild(hero);
   renderShell([section]);
 }
@@ -557,12 +495,12 @@ function renderCandidateCard(entity: ExtensionEntitySummary) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `entity-card${entity.id === state.selectedEntityId ? ' entity-card-active' : ''}`;
+  button.disabled = state.loading || state.busy;
   button.addEventListener('click', () => {
     setState({
       selectedEntityId: entity.id,
       pendingInsert: null,
       statusMessage: null,
-      undoSnapshot: null,
     });
   });
 
@@ -667,24 +605,25 @@ function renderEntityDetail(entity: ExtensionEntitySummary) {
 
     if (canInsert) {
       actions.appendChild(
-        createButton('Insert', 'ghost', async () => {
-          if (state.currentTabId === null) {
-            setState({ statusMessage: 'No active tab available.' });
-            return;
-          }
-
-          try {
-            const preview = await getInsertPreview(state.currentTabId);
-            startInsertPreview(entity, field, preview);
-          } catch (error) {
-            setState({
-              statusMessage:
-                error instanceof Error
-                  ? error.message
-                  : 'Unable to build an insert preview.',
-            });
-          }
-        })
+        createButton(
+          'Insert',
+          'ghost',
+          () =>
+            void runAction(async (binding, generation) => {
+              await verifyAction(binding, generation, true);
+              const preview = await sendToPage<AdapterResponse>(binding.tabId, {
+                type: 'jovie:get-insert-preview',
+                document: binding.document,
+              });
+              if (generation !== loadGeneration) return;
+              if (!preview?.ok) {
+                throw new Error(
+                  preview?.error ?? 'Unable to preview this insert.'
+                );
+              }
+              startInsertPreview(entity, field, preview);
+            })
+        )
       );
     }
 
@@ -696,38 +635,70 @@ function renderEntityDetail(entity: ExtensionEntitySummary) {
   return section;
 }
 
-function renderDiscovery(summary: ExtensionSummaryResponse) {
-  if (summary.discoverySuggestions.length === 0) return null;
-
-  const section = document.createElement('section');
-  section.className = 'stack-sm';
-
-  const title = document.createElement('p');
-  title.className = 'eyebrow';
-  title.textContent = 'Suggestions';
-  section.appendChild(title);
-
-  for (const suggestion of summary.discoverySuggestions) {
-    const card = document.createElement('div');
-    card.className = 'card stack-sm discovery-card';
-
-    const heading = document.createElement('h3');
-    heading.className = 'section-title';
-    heading.textContent = suggestion.title;
-
-    const body = document.createElement('p');
-    body.className = 'section-body';
-    body.textContent = suggestion.body;
-
-    const action = document.createElement('p');
-    action.className = 'discovery-action';
-    action.textContent = suggestion.actionLabel;
-
-    card.append(heading, body, action);
-    section.appendChild(card);
+async function openArtistHandoff(
+  handoffUrl: string,
+  summary: ExtensionSummaryResponse,
+  generation: number
+) {
+  const { origin, currentTabId, currentTabUrl } = state;
+  if (
+    state.loading ||
+    state.busy ||
+    state.summary !== summary ||
+    generation !== loadGeneration ||
+    currentTabId === null ||
+    !chrome?.tabs
+  ) {
+    return;
   }
 
-  return section;
+  setState({ busy: true, statusMessage: null });
+  try {
+    const [flags, activeOrigin] = await Promise.all([
+      fetchFlags(origin),
+      resolveApiBaseUrl(currentTabUrl),
+    ]);
+    const tab = await resolveActiveTab();
+    if (generation !== loadGeneration) return;
+    if (
+      getAuthenticatedSubject(flags) !== summary.subject ||
+      activeOrigin !== origin ||
+      tab?.id !== currentTabId ||
+      tab.pendingUrl ||
+      normalizePageUrl(tab.url) !== currentTabUrl
+    ) {
+      void load();
+      return;
+    }
+    await chrome.tabs.create({ url: handoffUrl });
+  } catch {
+    if (generation === loadGeneration) {
+      setState({ statusMessage: 'Unable to open Jovie. Try again.' });
+    }
+  } finally {
+    if (generation === loadGeneration) setState({ busy: false });
+  }
+}
+
+function renderDiscovery(summary: ExtensionSummaryResponse) {
+  const artist = summary.discoverySuggestions[0];
+  if (!artist) return null;
+  const handoffUrl = reviewedSpotifyArtistHandoffUrl(
+    artist,
+    state.currentTabUrl,
+    state.origin
+  );
+  if (!handoffUrl) return null;
+  const generation = loadGeneration;
+
+  return createArtistCaptureCard(
+    artist,
+    createButton(
+      artist.hasProfile ? 'Open in Jovie' : 'Start onboarding on Jovie',
+      'primary',
+      () => void openArtistHandoff(handoffUrl, summary, generation)
+    )
+  );
 }
 
 function renderPreviewCard(
@@ -786,13 +757,16 @@ function renderPermissionCard(host: string) {
   actions.className = 'permission-actions';
   actions.appendChild(
     createButton('Enable Domain', 'primary', async () => {
-      const granted = await requestDomainPermission(state.currentTabUrl);
-      setState({
-        domainPermissionGranted: granted,
-        statusMessage: granted
-          ? `${host} enabled.`
-          : 'Permission request was declined.',
-      });
+      const generation = loadGeneration;
+      const granted = await requestDomainPermission(state.currentTabUrl).catch(
+        () => false
+      );
+      if (generation !== loadGeneration) return;
+      if (granted) {
+        void load();
+      } else {
+        setState({ statusMessage: 'Domain access was not granted.' });
+      }
     })
   );
 
@@ -841,132 +815,99 @@ function renderPromptDock({
   return dock;
 }
 
-async function confirmInsert(
-  apiBaseUrl: string,
-  currentTabId: number,
-  currentTab: { url: string | null; title: string | null },
-  entity: ExtensionEntitySummary,
-  field: ExtensionEntityField
+function mutationStatus(
+  result: FieldMutationResult,
+  verb: 'filled' | 'reverted'
 ) {
-  try {
-    await insertValue(currentTabId, field);
-    await logAction(apiBaseUrl, {
-      action: 'insert',
-      entity,
-      fieldId: field.id,
-      pageUrl: currentTab.url,
-      pageTitle: currentTab.title,
-      result: 'succeeded',
-    });
-    setState({
-      pendingInsert: null,
-      statusMessage: `${field.label} inserted.`,
-    });
-  } catch (error) {
-    try {
-      await logAction(apiBaseUrl, {
-        action: 'insert',
-        entity,
-        fieldId: field.id,
-        pageUrl: currentTab.url,
-        pageTitle: currentTab.title,
-        result: 'failed',
-      });
-    } catch {
-      // Preserve the original failure message below.
-    }
-
-    setState({
-      pendingInsert: null,
-      statusMessage: error instanceof Error ? error.message : 'Insert failed.',
-    });
+  const { appliedCount, skippedCount } = result;
+  const status = `${appliedCount} ${appliedCount === 1 ? 'field' : 'fields'} ${verb}.`;
+  if (appliedCount === 0 && result.error) {
+    return `${status} ${result.error}`;
   }
+  return skippedCount ? `${status} ${skippedCount} not ${verb}.` : status;
 }
 
-async function autofillEntity(
-  apiBaseUrl: string,
-  currentTabId: number,
-  currentTab: { url: string | null; title: string | null },
-  entity: ExtensionEntitySummary
-) {
-  setState({ statusMessage: 'Filling fields...', undoSnapshot: null });
-
-  try {
-    const response = (await chrome?.tabs?.sendMessage(currentTabId, {
-      type: 'jovie:autofill',
-      fields: entity.fields.map(field => ({
-        label: field.label,
-        value: field.value,
-      })),
-    })) as
-      | {
-          ok: true;
-          appliedCount: number;
-          undoSnapshot: readonly UndoField[];
-        }
-      | { ok: false; error: string }
-      | undefined;
-
-    if (!response?.ok) {
+function fillEntity(entityId: string, pending?: PendingInsert) {
+  const pageTitle = state.currentTabTitle;
+  return runAction(async (binding, generation) => {
+    const entity = await verifyAction(binding, generation, true, entityId);
+    if (!entity) throw new Error('That Jovie item is no longer available.');
+    const field = entity.fields.find(
+      candidate => candidate.id === pending?.fieldId
+    );
+    assertCurrent(
+      !pending || (field && field.value === getPendingField()?.value)
+    );
+    const message =
+      pending && field
+        ? {
+            type: 'jovie:insert-text',
+            value: field.value,
+            adapterId: pending.adapterId,
+            targetLabel: pending.targetLabel,
+          }
+        : {
+            type: 'jovie:autofill',
+            fields: entity.fields.map(({ label, value }) => ({ label, value })),
+          };
+    const response = await sendToPage<FieldMutationResult | AdapterResponse>(
+      binding.tabId,
+      { ...message, document: binding.document }
+    )?.catch(() => undefined);
+    if (generation !== loadGeneration) return;
+    if (response && !pending && 'appliedCount' in response) {
+      const { appliedCount, undoToken } = response;
+      setState({
+        statusMessage: mutationStatus(response, 'filled'),
+        undoSnapshot:
+          appliedCount > 0
+            ? undoToken
+              ? { binding, token: undoToken }
+              : null
+            : state.undoSnapshot,
+      });
+    } else if (field && response?.ok) {
+      setState({
+        pendingInsert: null,
+        statusMessage: `${field.label} inserted.`,
+      });
+    } else {
       setState({
         statusMessage:
-          (response && 'error' in response ? response.error : null) ??
-          'Autofill failed.',
+          (response && !response.ok && response.error) ||
+          'Unable to fill this page.',
       });
-      return;
     }
-
-    const { appliedCount, undoSnapshot } = response;
-
-    await logAction(apiBaseUrl, {
+    void logAction(binding.origin, {
       action: 'insert',
       entity,
-      pageUrl: currentTab.url,
-      pageTitle: currentTab.title,
-      result: 'succeeded',
-    });
-
-    setState({
-      statusMessage: `${appliedCount} field${appliedCount === 1 ? '' : 's'} filled.`,
-      undoSnapshot: undoSnapshot ?? null,
-    });
-  } catch (error) {
-    setState({
-      statusMessage:
-        error instanceof Error ? error.message : 'Autofill failed.',
-    });
-  }
+      ...(field ? { fieldId: field.id } : {}),
+      pageUrl: binding.document.pageUrl,
+      pageTitle,
+      result: response?.ok ? 'succeeded' : 'failed',
+    }).catch(() => {});
+  });
 }
 
-async function undoAutofill(currentTabId: number) {
-  if (!state.undoSnapshot) return;
+function undoAutofill() {
+  const snapshot = state.undoSnapshot;
+  if (!snapshot) return;
 
-  const fieldsToUndo = state.undoSnapshot
-    .filter(f => f.applied && f.previousValue !== null)
-    .map(f => ({
-      selector: f.selector,
-      value: f.previousValue as string,
-    }));
-
-  if (fieldsToUndo.length === 0) {
-    setState({ undoSnapshot: null, statusMessage: 'Nothing to undo.' });
-    return;
-  }
-
-  const response = (await chrome?.tabs?.sendMessage(currentTabId, {
-    type: 'jovie:bulk-insert',
-    fields: fieldsToUndo,
-  })) as { ok: true; appliedCount: number } | { ok: false } | undefined;
-
-  if (response?.ok) {
-    const count = response.appliedCount;
+  return runAction(async (binding, generation) => {
+    assertCurrent(snapshot.binding === binding);
+    await verifyAction(binding, generation, true);
+    const response = await sendToPage<FieldMutationResult>(binding.tabId, {
+      type: 'jovie:undo',
+      document: binding.document,
+      undoToken: snapshot.token,
+    });
+    if (generation !== loadGeneration) return;
+    if (!response) throw new Error('Unable to undo autofill.');
     setState({
       undoSnapshot: null,
-      statusMessage: `${count} field${count === 1 ? '' : 's'} reverted.`,
+      statusMessage: mutationStatus(response, 'reverted'),
     });
-  } else {
-    setState({ statusMessage: 'Undo failed.' });
-  }
+  });
 }
 
 function getMatchingDomainMode(
@@ -980,109 +921,160 @@ function getMatchingDomainMode(
   );
 }
 
+function beginLoad() {
+  loadGeneration += 1;
+  setState({
+    flags: null,
+    summary: null,
+    selectedEntityId: null,
+    pendingInsert: null,
+    statusMessage: null,
+    loading: true,
+    busy: false,
+    needsSetup: false,
+    binding: null,
+    undoSnapshot: null,
+  });
+  return loadGeneration;
+}
+
 async function load() {
-  setState({ loading: true, statusMessage: null });
+  const generation = beginLoad();
+  const storage = chrome?.storage?.local;
 
   try {
     const tab = await resolveActiveTab();
+    if (generation !== loadGeneration) return;
+    panelWindowId = tab?.windowId;
+    if (tab?.pendingUrl) return;
+    const tabId = tab?.id ?? null;
     const currentTab = {
-      url: tab?.url ?? null,
+      url: normalizePageUrl(tab?.url),
       title: tab?.title ?? null,
     };
-    const apiBaseUrl = await resolveApiBaseUrl(currentTab.url);
-    const domainPermissionGranted = await hasDomainPermission(currentTab.url);
-
-    const [cachedFlags, cachedSummary] = await Promise.all([
-      readCachedFlags(),
-      readCachedSummary(currentTab.url),
+    const [origin, domainPermissionGranted] = await Promise.all([
+      resolveApiBaseUrl(currentTab.url),
+      hasDomainPermission(currentTab.url),
     ]);
-
-    if (cachedFlags) {
-      setState({
-        flags: cachedFlags,
-        summary: cachedSummary,
-        currentTabId: tab?.id ?? null,
-        currentTabUrl: currentTab.url,
-        currentTabTitle: currentTab.title,
-        domainPermissionGranted,
-        selectedEntityId:
-          cachedSummary?.suggestion?.id ??
-          cachedSummary?.entities[0]?.id ??
-          null,
-        loading: false,
-      });
-    }
-
-    const flags = await fetchFlags(apiBaseUrl);
-    await writeCachedFlags(flags);
-
-    if (!flags.signedIn) {
-      setState({
-        flags,
-        summary: null,
-        currentTabId: tab?.id ?? null,
-        currentTabUrl: currentTab.url,
-        currentTabTitle: currentTab.title,
-        domainPermissionGranted,
-        selectedEntityId: null,
-        pendingInsert: null,
-        loading: false,
-      });
-      return;
-    }
-
-    const summaryResult = await fetchSummary(apiBaseUrl, currentTab);
-
-    if (summaryResult === 'signed_out') {
-      setState({
-        flags,
-        summary: null,
-        currentTabId: tab?.id ?? null,
-        currentTabUrl: currentTab.url,
-        currentTabTitle: currentTab.title,
-        domainPermissionGranted,
-        selectedEntityId: null,
-        pendingInsert: null,
-        loading: false,
-      });
-      return;
-    }
-
-    if (summaryResult) {
-      await writeCachedSummary(currentTab.url, summaryResult);
-    }
-
+    if (generation !== loadGeneration) return;
     setState({
-      flags,
-      summary: summaryResult,
-      currentTabId: tab?.id ?? null,
+      origin,
+      currentTabId: tabId,
       currentTabUrl: currentTab.url,
       currentTabTitle: currentTab.title,
       domainPermissionGranted,
+    });
+    const flags = await fetchFlags(origin);
+    if (generation !== loadGeneration) return;
+    const subject = getAuthenticatedSubject(flags);
+    const showSignedOut = () => {
+      void activateExtensionSessionCache(storage, origin, null).catch(() => {});
+      resetAccountState({ ...flags, signedIn: false, subject: null }, null);
+    };
+
+    if (!flags.signedIn) {
+      showSignedOut();
+      return;
+    }
+
+    if (!subject) {
+      throw new Error('Unable to validate the current Jovie session.');
+    }
+
+    const artist = getTabArtist(currentTab.url);
+    const scope =
+      currentTab.url && !artist
+        ? { origin, subject, tabUrl: currentTab.url }
+        : null;
+    await activateExtensionSessionCache(storage, origin, subject).catch(
+      () => {}
+    );
+    const cachedSummary = scope
+      ? await readCachedSummary(storage, scope).catch(() => null)
+      : null;
+    if (generation !== loadGeneration) return;
+    if (cachedSummary?.status === 'ready') {
+      setState({
+        flags,
+        summary: cachedSummary,
+        selectedEntityId:
+          cachedSummary.suggestion?.id ?? cachedSummary.entities[0]?.id ?? null,
+      });
+    }
+
+    const summaryResult = await fetchSummary(
+      origin,
+      artist ? { ...currentTab, url: artist.artistUrl } : currentTab
+    );
+    if (generation !== loadGeneration) return;
+
+    if (
+      summaryResult === 'signed_out' ||
+      summaryResult?.status === 'signed_out'
+    ) {
+      showSignedOut();
+      return;
+    }
+
+    if (summaryResult && summaryResult.subject !== subject) {
+      throw new Error('Unable to validate the current Jovie session.');
+    }
+
+    let needsSetup = false;
+    if (!summaryResult || summaryResult.status === 'unsupported') {
+      const status = await fetchSessionStatus(origin);
+      if (generation !== loadGeneration) return;
+      if (!status.signedIn) {
+        showSignedOut();
+        return;
+      }
+      needsSetup = status.profile === null;
+    }
+
+    const page =
+      summaryResult?.status === 'ready' &&
+      domainPermissionGranted &&
+      tabId !== null &&
+      scope
+        ? await getPageDocument(tabId, scope.tabUrl)
+        : null;
+    if (generation !== loadGeneration) return;
+    if (scope && summaryResult?.status === 'ready') {
+      void writeCachedSummary(storage, scope, summaryResult).catch(() => {});
+    }
+    setState({
+      flags,
+      summary: summaryResult,
+      needsSetup,
+      binding:
+        tabId !== null && page
+          ? { origin, subject, tabId, document: page }
+          : null,
       selectedEntityId:
         summaryResult?.suggestion?.id ?? summaryResult?.entities[0]?.id ?? null,
-      pendingInsert: null,
       loading: false,
     });
   } catch (error) {
-    setState({
-      loading: false,
-      statusMessage:
-        error instanceof Error
-          ? error.message
-          : 'Unable to load the extension.',
-    });
+    if (generation !== loadGeneration) return;
+    resetAccountState(
+      null,
+      error instanceof Error ? error.message : 'Unable to load the extension.'
+    );
   }
 }
 
-function renderReady(
-  apiBaseUrl: string,
-  currentTabId: number | null,
-  currentTab: { url: string | null; title: string | null }
-) {
-  const summary = state.summary;
-  if (!summary) {
-    renderSignedOut();
+function renderReady(summary: ExtensionSummaryResponse) {
+  if (summary.status === 'ready' && summary.context.pageKind === 'discovery') {
+    const discovery = renderDiscovery(summary);
+    if (discovery) {
+      renderShell([discovery]);
+    } else {
+      renderEmptyState(
+        'Unable to review this artist',
+        'Refresh the panel to load this Spotify artist again.',
+        createButton('Refresh', 'primary', () => void load())
+      );
+    }
     return;
   }
 
@@ -1127,11 +1119,6 @@ function renderReady(
 
   children.push(candidateList);
 
-  const discovery = renderDiscovery(summary);
-  if (discovery) {
-    children.push(discovery);
-  }
-
   const selectedEntity = getSelectedEntity();
   const pendingField = getPendingField();
 
@@ -1147,16 +1134,11 @@ function renderReady(
 
     const primaryField = selectedEntity.fields[0] ?? null;
 
-    if (pendingField && currentTabId !== null && domainMode === 'write') {
+    if (pendingField && state.currentTabId !== null && domainMode === 'write') {
       actionTray.appendChild(
-        createButton('Confirm Insert', 'primary', async () => {
-          await confirmInsert(
-            apiBaseUrl,
-            currentTabId,
-            currentTab,
-            selectedEntity,
-            pendingField
-          );
+        createButton('Confirm Insert', 'primary', () => {
+          if (state.pendingInsert)
+            void fillEntity(selectedEntity.id, state.pendingInsert);
         })
       );
 
@@ -1165,25 +1147,18 @@ function renderReady(
           setState({ pendingInsert: null, statusMessage: null });
         })
       );
-    } else if (domainMode === 'write' && currentTabId !== null) {
+    } else if (domainMode === 'write' && state.currentTabId !== null) {
       actionTray.appendChild(
-        createButton('Autofill', 'primary', async () => {
-          await autofillEntity(
-            apiBaseUrl,
-            currentTabId,
-            currentTab,
-            selectedEntity
-          );
-        })
+        createButton(
+          'Autofill',
+          'primary',
+          () => void fillEntity(selectedEntity.id)
+        )
       );
 
       if (state.undoSnapshot) {
         actionTray.appendChild(
-          createButton('Undo', 'secondary', async () => {
-            if (currentTabId !== null) {
-              await undoAutofill(currentTabId);
-            }
-          })
+          createButton('Undo', 'secondary', () => void undoAutofill())
         );
       }
     }
@@ -1206,13 +1181,31 @@ function renderReady(
 }
 
 function render() {
-  if (state.loading && !state.summary && !state.flags) {
+  if (state.loading && !state.summary) {
     renderLoading();
     return;
   }
 
   if (!state.flags?.signedIn) {
+    if (!state.flags && state.statusMessage) {
+      renderEmptyState(
+        'Unable To Load Jovie',
+        state.statusMessage,
+        createButton('Retry', 'primary', () => void load())
+      );
+      return;
+    }
+
     renderSignedOut();
+    return;
+  }
+
+  if (state.needsSetup) {
+    renderEmptyState(
+      'Finish setting up your profile',
+      'Set up your profile on Jovie, then return here to autofill.',
+      setupLink()
+    );
     return;
   }
 
@@ -1225,24 +1218,28 @@ function render() {
     return;
   }
 
-  void resolveActiveTab().then(async tab => {
-    const currentTab = {
-      url: tab?.url ?? null,
-      title: tab?.title ?? null,
-    };
-    const apiBaseUrl = await resolveApiBaseUrl(currentTab.url);
-    const domainPermissionGranted = await hasDomainPermission(currentTab.url);
-    if (domainPermissionGranted !== state.domainPermissionGranted) {
-      state = {
-        ...state,
-        currentTabId: tab?.id ?? null,
-        currentTabUrl: currentTab.url,
-        currentTabTitle: currentTab.title,
-        domainPermissionGranted,
-      };
-    }
-    renderReady(apiBaseUrl, tab?.id ?? null, currentTab);
-  });
+  renderReady(selectedSummary);
 }
+
+chrome?.tabs?.onActivated.addListener(({ windowId }) => {
+  if (panelWindowId === undefined || windowId === panelWindowId) void load();
+});
+
+chrome?.tabs?.onUpdated.addListener((_tabId, change, tab) => {
+  if (
+    !tab.active ||
+    (panelWindowId !== undefined && tab.windowId !== panelWindowId)
+  )
+    return;
+  if (change.url !== undefined || change.status === 'complete') {
+    void load();
+  } else if (change.status === 'loading') {
+    beginLoad();
+  }
+});
+
+chrome?.storage?.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'local' && 'apiBaseUrl' in changes) void load();
+});
 
 void load();

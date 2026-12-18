@@ -52,7 +52,7 @@ export function ReleaseStateBanners({
   // Reserve the progress slot only once an import is in play. An import is
   // known at first paint (server status) or starts from a click, so an idle
   // catalog never shows an empty band above its rows. Once reserved, the slot
-  // stays for this mount so the rows do not jump when the import finishes.
+  // stays mounted so finishing an import does not remount the progress UI.
   const importInPlay = isImporting || showImportProgress;
   const [reserveImportSlot, setReserveImportSlot] = useState(importInPlay);
   if (importInPlay && !reserveImportSlot) setReserveImportSlot(true);
@@ -62,6 +62,7 @@ export function ReleaseStateBanners({
       {reserveImportSlot && (
         <div
           className='mx-3 lg:mx-4 mt-3 min-h-15'
+          hidden={!showImportProgress}
           data-testid='release-import-progress-slot'
         >
           <ImportProgressBanner

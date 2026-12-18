@@ -1,7 +1,11 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/brand-casing.baseline.json","semantic":"combine-safe"}
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/cinematic-aspect.baseline.json","semantic":"combine-safe"}
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/per-item-accent.baseline.json","semantic":"combine-safe"}
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
+import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
 import {
   LOCKED_HOMEPAGE_H1,
   repoRootFromModule,
@@ -190,6 +194,21 @@ describe('homepage-h1-canonical', () => {
   });
 });
 
+describe('ASR-059 marketing visual language declarations', () => {
+  it('declares a valid visual language on every registered route', () => {
+    const languages = new Set(['precision', 'cinematic', 'mixed']);
+    const invalidRoutes = MARKETING_ROUTE_MANIFEST.filter(
+      entry => !languages.has(entry.visualLanguage)
+    ).map(entry => entry.glob);
+    expect(invalidRoutes).toEqual([]);
+  });
+
+  it('declares precision for the homepage', () => {
+    const homepage = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === '/');
+    expect(homepage?.visualLanguage).toBe('precision');
+  });
+});
+
 describe('cinematic-aspect-ratios (ratcheted)', () => {
   const aspectBaselinePath = path.join(
     __dirname,
@@ -336,6 +355,7 @@ describe('no-repeated-headlines', () => {
   const KNOWN_REPEATS = [
     'capture every listener <- artistNotificationsCopy.ts:ARTIST_NOTIFICATIONS_COPY.capture.headline, artistProfileCopy.ts:ARTIST_PROFILE_COPY.capture.headline',
     'make your work easy to find <- homepageEditorialCopy.ts:HOMEPAGE_EDITORIAL_COPY.hero.headline, homepageLaunchCopy.ts:HOMEPAGE_LAUNCH_COPY.hero.headline',
+    'one name found everywhere <- homepageEditorialCopy.ts:HOMEPAGE_EDITORIAL_COPY.profile.headline, homepageRound2Copy.ts:HOMEPAGE_ROUND2_COPY.yourProfile.headline',
   ];
 
   it('no new headline repeats across or within marketing copy records', () => {

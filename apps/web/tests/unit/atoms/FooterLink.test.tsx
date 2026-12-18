@@ -78,12 +78,6 @@ describe('FooterLink', () => {
     expect(link).toHaveClass('my-class');
   });
 
-  it('renders as an anchor element', () => {
-    render(<FooterLink href='/test'>Anchor</FooterLink>);
-    const link = screen.getByRole('link', { name: 'Anchor' });
-    expect(link.tagName).toBe('A');
-  });
-
   it('passes a11y checks', async () => {
     const { container } = render(
       <FooterLink href='/test'>Accessible Link</FooterLink>

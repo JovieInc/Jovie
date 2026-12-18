@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -66,6 +67,26 @@ describe('ActionDial semantics', () => {
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' });
     await waitFor(() => expect(status()).toBe('Apple Music selected'));
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
+  });
+  it('centers the release action without changing the shared default dial', () => {
+    const props = {
+      options: OPTIONS,
+      selectedId: 'spotify',
+      actionLabel: 'Stream Now',
+      groupLabel: 'Choose a streaming service',
+      onSelect: vi.fn(),
+    };
+    const { rerender } = render(<ActionDial {...props} releaseReel />);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(link().parentElement).toHaveClass('top-1/2', '-translate-y-1/2');
+    expect(link()).toHaveClass('min-h-11');
+    expect(screen.getByRole('option', { name: 'Apple Music' })).toHaveStyle({
+      transform: 'translate3d(0, 56px, 0) scale(1)',
+    });
+
+    rerender(<ActionDial {...props} />);
+    expect(link().parentElement).toHaveClass('top-20');
+    expect(link().parentElement).not.toHaveClass('-translate-y-1/2');
   });
   it('keeps the Stream Now link on the centered service', async () => {
     mockMotion(true);
@@ -426,19 +447,15 @@ describe('ActionDial preferred state', () => {
 });
 
 describe('ActionDial label centring', () => {
-  it('centres the service label in its row with the icon pinned aside', async () => {
-    const { readFileSync } = await import('node:fs');
-    const { resolve } = await import('node:path');
-    const { DIAL_ICON_PINNED_CLASS, DIAL_LABEL_CLASS } = await import(
-      '@/lib/dial/dial-layout'
+  it('keeps the docked layout label centred with its icon pinned aside', () => {
+    render(<Fixture />);
+    const row = within(screen.getByRole('option', { name: 'Apple Music' }));
+    expect(row.getByText('Apple Music')).toHaveClass('text-center');
+    expect(row.getByText('Apple icon').parentElement).toHaveClass(
+      'absolute',
+      'inset-y-0',
+      'left-4',
+      'my-auto'
     );
-    const source = readFileSync(resolve(__dirname, './ActionDial.tsx'), 'utf8');
-    expect(source).toContain('className={DIAL_LABEL_CLASS}');
-    expect(source).toContain('DIAL_ICON_PINNED_CLASS');
-    expect(DIAL_LABEL_CLASS).toContain('text-center');
-    expect(DIAL_ICON_PINNED_CLASS).toContain(
-      'absolute inset-y-0 left-4 my-auto'
-    );
-    expect(source).not.toContain('justify-center gap-2.5');
   });
 });

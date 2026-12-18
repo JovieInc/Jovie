@@ -637,13 +637,13 @@ test('actual terminal staging publisher handles non-Web, both supersession bound
         STAGING_ELIGIBLE: eligible,
         STAGING_DEPLOYED: deployed,
         STAGING_STATE: state,
+        GOLDEN_PATH_DECISION: 'pass',
       },
     });
     assert.equal(result.status, expected ? 0 : 1, result.stderr);
     if (expected) {
-      const receipt = JSON.parse(
-        readFileSync(join(root, 'staging-completion.json'), 'utf8')
-      );
+      const receiptPath = join(root, 'staging-completion.json');
+      const receipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
       assert.equal(receipt.outcome, expected);
       assert.equal(receipt.sourceCiRunAttempt, '2');
       assert.equal(receipt.sha, sha);

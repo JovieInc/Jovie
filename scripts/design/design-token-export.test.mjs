@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import {
   approvedPalette,
@@ -12,6 +21,7 @@ import {
   flatExport,
   paletteProblems,
   SNAPSHOT_PATH,
+  SYNC_BASELINE_PATH,
   ziawiMismatches,
 } from './design-token-export.mjs';
 import { marketingMismatches } from './design-token-marketing.mjs';
@@ -102,6 +112,12 @@ test('DTCG files nest color and dimension tokens', () => {
   assert.equal(dark.accent.ion.$value, '#11afff');
   assert.equal(dark.radius.lg.$value, '12px');
   assert.equal(dark.size.row.dense.$value, '32px');
+  for (const doc of [light, dark]) {
+    for (const name of Object.keys(flatExport())) {
+      const token = name.split('/').reduce((node, key) => node?.[key], doc);
+      assert.ok(Object.hasOwn(token ?? {}, '$value'), name);
+    }
+  }
 });
 
 test('deliberate red: an off-palette color fails the palette cap', () => {
@@ -118,23 +134,22 @@ test('deliberate red: an off-palette color fails the palette cap', () => {
   assert.deepEqual(paletteProblems(names.slice(0, -1), approved), []);
 });
 
-test('Figma snapshot: empty passes as "no snapshot yet"', () => {
+test('Figma snapshot: empty fails the sync check', () => {
   const empty = {
     figmaFileKeyEnv: 'JOVIE_FIGMA_FILE_KEY',
     variables: {},
   };
-  assert.equal(compareSnapshot(empty, flatExport()).status, 'no-snapshot');
+  assert.equal(compareSnapshot(empty, flatExport()).status, 'drift');
 });
 
 test('committed Figma snapshot matches the code export in the modes it holds', () => {
   const snapshot = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8'));
   assert.equal(snapshot.figmaFileKeyEnv, 'JOVIE_FIGMA_FILE_KEY');
   assert.equal(JSON.stringify(snapshot).includes('figma.com/design/'), false);
-  assert.equal(Object.keys(snapshot.variables).length, 40);
-  const result = compareSnapshot(snapshot, flatExport());
+  const baseline = JSON.parse(readFileSync(SYNC_BASELINE_PATH, 'utf8'));
+  const result = compareSnapshot(snapshot, flatExport(), baseline);
   assert.deepEqual(result.findings, []);
   assert.equal(result.status, 'in-sync');
-  assert.ok(result.warnings.some(w => /mode not in Figma yet: light/.test(w)));
 });
 
 test('Figma snapshot: matching passes, drift fails (deliberate red)', () => {
@@ -153,7 +168,7 @@ test('Figma snapshot: matching passes, drift fails (deliberate red)', () => {
   };
   const { status, findings, warnings } = compareSnapshot(snapshot, flat);
   assert.equal(status, 'drift');
-  assert.equal(findings.length, 2);
+  assert.equal(findings.length, 3);
   assert.ok(warnings.some(w => w.includes('text/primary')));
   const dark = {
     figmaFileKeyEnv: 'JOVIE_FIGMA_FILE_KEY',
@@ -161,7 +176,70 @@ test('Figma snapshot: matching passes, drift fails (deliberate red)', () => {
     variables: structuredClone(flat),
   };
   dark.variables['text/disabled'].values.dark = '#000000';
-  assert.equal(compareSnapshot(dark, flat).findings.length, 1);
+  assert.equal(
+    compareSnapshot(dark, flat, { modes: ['light'], variables: [] }).findings
+      .length,
+    1
+  );
+});
+
+test('Figma sync baseline must shrink when a gap closes', () => {
+  const flat = flatExport();
+  const snapshot = {
+    figmaFileKeyEnv: 'JOVIE_FIGMA_FILE_KEY',
+    modes: ['light', 'dark'],
+    variables: flat,
+  };
+  const baseline = { modes: ['light'], variables: ['space/4'] };
+  assert.deepEqual(compareSnapshot(snapshot, flat, baseline).findings, [
+    'remove resolved mode from figma-sync-baseline.json: light',
+    'remove resolved variable from figma-sync-baseline.json: space/4',
+  ]);
+  assert.deepEqual(compareSnapshot(snapshot, flat).warnings, []);
+});
+
+test('--check fails for a new variable missing from Figma and passes after its removal', t => {
+  const fixture = mkdtempSync(join(tmpdir(), 'figma-sync-'));
+  t.after(() => rmSync(fixture, { recursive: true, force: true }));
+  const script = 'scripts/design/design-token-export.mjs';
+  const codeTokens = 'design.tokens.json';
+  for (const path of [
+    script,
+    'scripts/design/design-token-marketing.mjs',
+    'scripts/design/figma-snapshot-check.mjs',
+    'apps/web/styles/design-system.css',
+    'apps/web/design/ziawi-color-sot.json',
+    'docs/design/figma/figma-sync-baseline.json',
+    'docs/design/figma/figma-variables.snapshot.json',
+    codeTokens,
+  ]) {
+    mkdirSync(dirname(join(fixture, path)), { recursive: true });
+    copyFileSync(join(root, path), join(fixture, path));
+  }
+  mkdirSync(join(fixture, 'docs/design/figma/generated'));
+  const run = (...args) =>
+    spawnSync(process.execPath, [script, ...args], {
+      cwd: fixture,
+      encoding: 'utf8',
+    });
+  const path = join(fixture, codeTokens);
+  const tokens = JSON.parse(readFileSync(path, 'utf8'));
+  tokens.space['fixture-gap'] = { $type: 'dimension', $value: '99px' };
+  writeFileSync(path, JSON.stringify(tokens));
+
+  const generated = run();
+  assert.equal(generated.status, 0, generated.stderr);
+  const red = run('--check');
+  assert.equal(red.status, 1, red.stderr);
+  assert.match(red.stderr, /new missing Figma variable: space\/fixture-gap/);
+  assert.doesNotMatch(red.stderr, /stale or missing/);
+
+  delete tokens.space['fixture-gap'];
+  writeFileSync(path, JSON.stringify(tokens));
+  const regenerated = run();
+  assert.equal(regenerated.status, 0, regenerated.stderr);
+  const green = run('--check');
+  assert.equal(green.status, 0, green.stderr);
 });
 
 test('grid and table row tokens preserve their explicit density ladders', () => {

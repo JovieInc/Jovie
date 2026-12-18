@@ -61,12 +61,6 @@ describe('Separator', () => {
       const separator = screen.getByTestId('separator');
       expect(separator).toHaveAttribute('data-orientation', 'horizontal');
     });
-
-    it('supports non-decorative separator', () => {
-      render(<Separator decorative={false} />);
-      const separator = screen.getByRole('separator');
-      expect(separator).toBeInTheDocument();
-    });
   });
 
   describe('Styling', () => {

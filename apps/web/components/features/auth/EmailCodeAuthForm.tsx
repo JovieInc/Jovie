@@ -398,7 +398,9 @@ export function EmailCodeAuthForm({
           error={Boolean(errorMessage)}
           errorId='auth-email-code-error'
         />
-        <FormError id='auth-email-code-error' message={errorMessage} />
+        <div className='min-h-8'>
+          <FormError id='auth-email-code-error' message={errorMessage} />
+        </div>
         <Button
           type='submit'
           className={AUTH_CLASSES.authEntryCta}
@@ -467,7 +469,9 @@ export function EmailCodeAuthForm({
             if (errorMessage) setErrorMessage(null);
           }}
         />
-        <FormError id='auth-email-error' message={errorMessage} />
+        <div className='min-h-8'>
+          <FormError id='auth-email-error' message={errorMessage} />
+        </div>
       </div>
       <Button
         type='submit'

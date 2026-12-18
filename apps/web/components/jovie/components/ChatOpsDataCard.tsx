@@ -13,6 +13,7 @@ import {
   type SummerOpsCardTone,
 } from '@/lib/ovie/ops-card';
 import { cn } from '@/lib/utils';
+import { formatReadableTimestampUTC } from '@/lib/utils/date-formatting';
 import { ChatToolSurface } from './ChatToolSurface';
 
 const TONE_DOT: Record<SummerOpsCardTone, string> = {
@@ -180,18 +181,6 @@ const STATE_LABELS: Record<SummerOpsCard['state'], string> = {
   unknown: 'Unknown',
 };
 
-function formatObservedAt(observedAt: string | null): string | null {
-  if (!observedAt) return null;
-  const ms = Date.parse(observedAt);
-  if (!Number.isFinite(ms)) return null;
-  return new Date(ms).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
-
 function formatKindLabel(kind: string): string {
   const label = kind.replaceAll('-', ' ');
   return label.charAt(0).toUpperCase() + label.slice(1);
@@ -216,7 +205,7 @@ export interface ChatOpsDataCardProps {
  * measured never draws a chart, and stale or degraded data says so.
  */
 export function ChatOpsDataCard({ card, summary }: ChatOpsDataCardProps) {
-  const observed = formatObservedAt(card.observedAt);
+  const observed = formatReadableTimestampUTC(card.observedAt);
   const max = seriesMax(card);
   const facts = opsCardSupportingFacts(card);
   const notice = STATE_NOTICE[card.state];

@@ -33,50 +33,15 @@ export type ValidationRule = (env: {
   vercelEnv: string;
 }) => ValidationIssue | null;
 
-// Cold start detection threshold (seconds)
-const COLD_START_UPTIME_THRESHOLD = 5;
-
-/**
- * Detect if we're in a Vercel cold start scenario.
- *
- * Indicators:
- * - Running in production/preview (VERCEL_ENV set)
- * - Early in process lifetime (uptime < 5s)
- *
- * Heuristic-based detection.
- */
-function isLikelyVercelColdStart(): boolean {
-  const vercelEnv = process.env.VERCEL_ENV;
-  if (!vercelEnv || vercelEnv === 'development') {
-    return false; // Not on Vercel production/preview
-  }
-
-  // Check process uptime (Node.js only)
-  if (typeof process !== 'undefined' && 'uptime' in process) {
-    const uptimeSeconds = (process as { uptime: () => number }).uptime();
-    return uptimeSeconds < COLD_START_UPTIME_THRESHOLD;
-  }
-
-  return false;
-}
-
 /**
  * Validation rule: Better Auth secret must exist in production/preview.
- * Local/dev falls back to a non-production secret (see better-auth.ts).
+ * Missing deployed signing material must remain critical during cold starts.
  */
-const checkBetterAuthSecret: ValidationRule = ({ server, vercelEnv }) => {
-  const issue = checkBetterAuthSecretPolicy({
+const checkBetterAuthSecret: ValidationRule = ({ server, vercelEnv }) =>
+  checkBetterAuthSecretPolicy({
     secret: server.BETTER_AUTH_SECRET,
     vercelEnv,
   });
-  if (issue && !server.BETTER_AUTH_SECRET && isLikelyVercelColdStart()) {
-    return {
-      type: 'warning',
-      message: 'BETTER_AUTH_SECRET is missing (may be cold start timing issue)',
-    };
-  }
-  return issue;
-};
 
 /**
  * Expected non-secret host allowlists for Better Auth base URLs.

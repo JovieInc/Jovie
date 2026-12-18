@@ -28,7 +28,7 @@ function repo() {
   git('commit', '-qm', 'base');
   fs.writeFileSync(path.join(dir, 'a.md'), 'one\nTWO\nthree\nfour\n');
   fs.rmSync(path.join(dir, 'gone.md'));
-  fs.writeFileSync(path.join(dir, 'home.pen'), '');
+  fs.writeFileSync(path.join(dir, 'blank.dat'), '');
   git('add', '-A');
   git('commit', '-qm', 'head');
   return {
@@ -49,7 +49,7 @@ test('only added lines count, at their own line numbers; deletions never do', ()
   ]);
   assert.equal(added.has('gone.md'), false);
   assert.deepEqual(
-    added.get('home.pen'),
+    added.get('blank.dat'),
     [],
     'a new empty or binary file still reaches the path rules'
   );
@@ -60,7 +60,7 @@ test('only added lines count, at their own line numbers; deletions never do', ()
     fs.readFileSync(path.join(out, 'a.md'), 'utf8'),
     '\nTWO\n\nfour'
   );
-  assert.equal(fs.readFileSync(path.join(out, 'home.pen'), 'utf8'), '\n');
+  assert.equal(fs.readFileSync(path.join(out, 'blank.dat'), 'utf8'), '\n');
 });
 
 test('materialize never writes outside its directory', () => {
@@ -74,7 +74,7 @@ test('private rules are appended only when the Ops folder provides them', () => 
   assert.equal(privateRulesPath(''), '');
   const pub = buildConfig(out, '');
   assert.equal(pub.private, false);
-  assert.match(fs.readFileSync(pub.file, 'utf8'), /id = "design-source-file"/);
+  assert.match(fs.readFileSync(pub.file, 'utf8'), /id = "chat-session-id"/);
 
   const priv = tmp('privacy-lint-private-');
   fs.mkdirSync(path.join(priv, 'privacy'));
@@ -85,7 +85,7 @@ test('private rules are appended only when the Ops folder provides them', () => 
   const both = buildConfig(out, priv);
   assert.equal(both.private, true);
   const text = fs.readFileSync(both.file, 'utf8');
-  assert.ok(text.indexOf('design-source-file') < text.indexOf('private-term'));
+  assert.ok(text.indexOf('chat-session-id') < text.indexOf('private-term'));
 });
 
 test('public rules ship no word list and no inclusive-language pack', () => {
@@ -96,4 +96,35 @@ test('public rules ship no word list and no inclusive-language pack', () => {
     .join('\n');
   assert.doesNotMatch(rules, /useDefault|whitelist|blacklist|master|slave/i);
   assert.doesNotMatch(rules, /id = "offensive/);
+});
+
+test('cleaned public files stay free of chat provenance', () => {
+  const rules = fs.readFileSync(
+    new URL('./betterleaks.toml', import.meta.url),
+    'utf8'
+  );
+  const files = [
+    'apps/web/data/homepageEditorialCopy.ts',
+    'apps/web/data/marketing/copy.ts',
+    'apps/web/lib/dsp-coverage/distributor-stores.json',
+    'docs/evaluations/marketing-copy-peer-shadow.jsonl',
+    'scripts/invariants/ui-escape-holdout.test.mjs',
+  ];
+  const contents = files.map(file => ({
+    file,
+    text: fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'),
+  }));
+  const findings = [];
+  for (const id of ['chat-session-id', 'chat-upload-id', 'chat-capture-key']) {
+    const rule = rules
+      .split('[[rules]]')
+      .find(block => block.includes(`id = "${id}"\n`));
+    const pattern = rule?.match(/^regex = '''(.+)'''$/m)?.[1];
+    assert.ok(pattern, `Missing pattern for ${id}`);
+    const matcher = new RegExp(pattern);
+    for (const { file, text } of contents) {
+      if (matcher.test(text)) findings.push({ file, rule: id });
+    }
+  }
+  assert.deepEqual(findings, []);
 });

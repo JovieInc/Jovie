@@ -157,15 +157,26 @@ export async function getLinearIssueSnapshot(
   }
 }
 
-/** Webhook hook: refresh after the response on a JOV `Issue` event. */
-export function scheduleLinearIssueSnapshotRefresh(payload: {
+interface LinearIssueSnapshotWebhookPayload {
   readonly type?: string;
   readonly data?: unknown;
-}) {
-  if (payload.type !== 'Issue') return;
+}
+
+/** Pure admission check used before the webhook route claims durable work. */
+export function isLinearIssueSnapshotRefreshCandidate(
+  payload: LinearIssueSnapshotWebhookPayload
+): boolean {
+  if (payload.type !== 'Issue') return false;
   const teamKey = (payload.data as { team?: { key?: string } } | undefined)
     ?.team?.key;
-  if (teamKey && teamKey !== 'JOV') return;
+  return !teamKey || teamKey === 'JOV';
+}
+
+/** Webhook hook: refresh after the response on a JOV `Issue` event. */
+export function scheduleLinearIssueSnapshotRefresh(
+  payload: LinearIssueSnapshotWebhookPayload
+) {
+  if (!isLinearIssueSnapshotRefreshCandidate(payload)) return;
   const task = async () => {
     try {
       await refreshLinearIssueSnapshot();

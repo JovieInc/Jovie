@@ -1,20 +1,17 @@
 {
   "schema": "jovie-product-surfaces/v1",
-  "policy": "One implementation per product surface. A new surface for an existing product extends that product's shared shell (Jovie and Ovie share one shell, canon/PRODUCT.md 'Jovie and Ovie mirror one shell'); it never creates a parallel app, repo, native rewrite or second shell. Every apps/* directory is registered here; a new one needs an explicit kind, and 'independent' needs a justification. Checked by scripts/invariants/one-surface-per-product.mjs (pnpm run surfaces:check).",
+  "policy": "One implementation per product surface. A new surface for an existing product extends that product's shared shell (Jovie and Ovie share one shell, canon/PRODUCT.md 'Jovie and Ovie mirror one shell'); it never creates a parallel app, repo or second shell. Every apps/* directory is registered here; a new one needs an explicit kind, and 'independent' needs a justification. One Ovie deploy with many Ovie clients (canon/PRODUCT.md 'One Ovie: one deploy, many clients'): every app that renders or routes Ovie declares an ovie role, and an undeclared one fails. Checked by scripts/invariants/one-surface-per-product.mjs (pnpm run surfaces:check).",
   "products": {
     "ovie": {
       "surface": "web",
-      "shell": "apps/web /app/ov on the shared Jovie/Ovie shell",
-      "decision": "Tim White 2026-10-28: the native Ovie Mac app shouldn't exist; one Ovie, web, shared shell",
-      "forbiddenRepos": ["JovieInc/ovie"],
-      "forbiddenTrackedPaths": [
-        "^tools/shipping-menu-bar/",
-        "^apps/(ovie-mac|ovie-native|ovie-ios)/",
-        "(^|/)Ovie[A-Za-z]*\\.(xcodeproj|xcworkspace)(/|$)",
-        "(^|/)Sources/Ovie/",
-        "(^|/)OvieApp\\.swift$",
-        "^apps/web/components/features/admin/hud/OvieMacHud"
-      ]
+      "deploy": "apps/web /app/ov on the shared Jovie/Ovie shell",
+      "decision": "One Ovie deploy with many clients (Tim, 2026-12-10); a client loads the deploy and uses its server authorization. JOV-16905 permits private Mac/iOS launch entries for the hosted deploy.",
+      "roles": {
+        "deploy": "owns the /app/ov routes and operator APIs; exactly one app may hold it",
+        "door": "only navigates to /app/ov; owns no Ovie surface of its own",
+        "client": "renders or routes Ovie natively, loads the deploy and uses its server authorization"
+      },
+      "forbiddenRepos": ["JovieInc/ovie"]
     }
   },
   "registryFiles": [
@@ -26,22 +23,38 @@
     "apps/web": {
       "product": "jovie",
       "kind": "shell",
-      "note": "jov.ie; owns the shared Jovie/Ovie shell, including Ovie at /app/ov"
+      "ovie": {
+        "role": "deploy",
+        "note": "jov.ie; owns the shared Jovie/Ovie shell, including the one Ovie deploy at /app/ov"
+      }
     },
     "apps/ovie": {
       "product": "ovie",
       "kind": "deploy-boundary",
-      "note": "Next.js deploy of web Ovie; re-exports Jovie shell routes, owns no screens of its own (docs/OVIE.md)"
+      "ovie": {
+        "role": "deploy",
+        "boundaryOf": "apps/web",
+        "note": "Next.js deploy of web Ovie; re-exports Jovie shell routes, owns no screens of its own (docs/OVIE.md)"
+      }
     },
     "apps/desktop": {
       "product": "jovie",
       "kind": "wrapper",
-      "note": "Electron wrapper loading hosted web; its Ovie door opens /app/ov"
+      "ovie": {
+        "role": "door",
+        "note": "Electron wrapper loading hosted web; its Ovie door opens /app/ov and nothing else"
+      }
     },
     "apps/ios": {
       "product": "jovie",
       "kind": "independent",
-      "justification": "Jovie creator iOS and JovieMac product surfaces; no Ovie screens"
+      "justification": "Jovie creator iOS and the JovieMac approvals app, both with an admin-gated native Ovie workspace (MobileWorkspaceMode.ovie) served by the one /app/ov deploy",
+      "ovie": {
+        "role": "client",
+        "loads": "apps/web /app/ov",
+        "authorization": "server: MobileAppShellContract.canAccessOvie (workspace .ov, role secondary, access admin) in apps/ios/Jovie/Core/MobileMeResponse.swift",
+        "note": "Native Ovie workspace in apps/ios/Jovie and an Operator workspace in apps/ios/JovieMac; admin-gated per session (JOV-5358), never persisted"
+      }
     },
     "apps/macos": {
       "product": "jovie",

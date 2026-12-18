@@ -4,6 +4,7 @@ import {
   buildDesktopAuthLoopbackUrl,
   buildElectronAuthCompleteUrl,
   buildIosAuthCompleteUrl,
+  buildMacosAuthCompleteUrl,
   type ElectronAuthCompleteProtocol,
   getElectronAuthCompleteProtocolForOrigin,
   isValidNativeAttempt,
@@ -11,9 +12,11 @@ import {
   type NativeAuthClient,
   parseDesktopLoopbackPortParam,
 } from '@jovie/auth-routing';
+import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { AuthHandoffSurface } from '@/components/features/auth/AuthHandoffSurface';
 
 // Bounce page for native auth return (iOS + Electron).
 //
@@ -39,6 +42,10 @@ function resolveNativeReturnClient(
   pathname: string | null,
   queryClient: string | null
 ): NativeAuthClient | null {
+  if (pathname === NATIVE_HANDBACK_BOUNCE_PATHS.macos) {
+    return queryClient === null || queryClient === 'macos' ? 'macos' : null;
+  }
+  if (queryClient === 'macos') return null;
   if (queryClient === 'ios' || pathname === NATIVE_HANDBACK_BOUNCE_PATHS.ios) {
     return 'ios';
   }
@@ -104,6 +111,9 @@ function NativeReturnContent() {
     if (client === 'ios') {
       return buildIosAuthCompleteUrl(nativeReturnParams);
     }
+    if (client === 'macos') {
+      return buildMacosAuthCompleteUrl(nativeReturnParams);
+    }
     if (!protocol) return null;
 
     return buildElectronAuthCompleteUrl({
@@ -142,7 +152,14 @@ function NativeReturnContent() {
   }, [loopbackUrl]);
 
   return (
-    <main className='grid min-h-dvh place-items-center bg-base px-6 text-primary-token'>
+    <AuthHandoffSurface
+      heading='Return to Jovie'
+      description={
+        deepLink || nativeReturnParams
+          ? 'Authentication is complete. Return to Jovie.'
+          : 'This sign-in link is missing required information. Start sign-in again from Jovie.'
+      }
+    >
       {deepLink ? (
         <iframe
           aria-hidden='true'
@@ -152,37 +169,25 @@ function NativeReturnContent() {
           title='Jovie app launcher'
         />
       ) : null}
-      <section className='w-full max-w-sm rounded-2xl border border-subtle bg-surface-1 px-6 py-7 text-center shadow-card'>
-        {/* eslint-disable-next-line @jovie/canonical-ui-label-casing -- Approved conversational return phrase. */}
-        <h1 className='text-xl font-semibold leading-7'>Return to Jovie</h1>
-        <p className='mt-3 text-sm leading-5 text-secondary-token'>
-          {deepLink || nativeReturnParams
-            ? 'Authentication is complete. Return to Jovie.'
-            : 'This sign-in link is missing required information. Start sign-in again from Jovie.'}
-        </p>
-        {deepLink ? (
-          <Link
-            href={deepLink}
-            className='focus-ring-transparent-offset mt-6 inline-flex h-10 w-full items-center justify-center rounded-full bg-btn-primary px-4 text-sm font-medium text-btn-primary-foreground transition-opacity duration-subtle hover:opacity-95'
-          >
-            Return to Jovie
-          </Link>
-        ) : null}
-        {deepLink && returnCode ? (
-          <div
-            className='mt-6 border-t border-subtle pt-5'
-            data-testid='desktop-return-code'
-          >
-            <p className='text-xs leading-5 text-secondary-token'>
-              Jovie did not open? Enter this code in the app.
-            </p>
-            <p className='mt-2 select-all font-mono text-lg font-semibold tracking-widest text-primary-token'>
-              {returnCode}
-            </p>
-          </div>
-        ) : null}
-      </section>
-    </main>
+      {deepLink ? (
+        <Button asChild variant='primary' size='lg' className='mt-6 w-full'>
+          <Link href={deepLink}>Return to Jovie</Link>
+        </Button>
+      ) : null}
+      {deepLink && returnCode ? (
+        <div
+          className='mt-6 border-t border-subtle pt-5'
+          data-testid='desktop-return-code'
+        >
+          <p className='text-pretty text-xs leading-5 text-secondary-token'>
+            Jovie did not open? Enter this code in the app.
+          </p>
+          <p className='mt-2 select-all font-mono text-lg font-semibold tracking-widest text-primary-token'>
+            {returnCode}
+          </p>
+        </div>
+      ) : null}
+    </AuthHandoffSurface>
   );
 }
 

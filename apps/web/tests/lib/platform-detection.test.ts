@@ -39,6 +39,56 @@ describe('Platform Detection', () => {
       expect(detectPlatform(url).isValid).toBe(false);
     });
   });
+  describe('Subs public creator profiles', () => {
+    it('produces a public destination and one identity across URL variants', () => {
+      const link = detectPlatform('subs.com/An.Artist/');
+      const variant = detectPlatform(
+        'https://www.subs.com/an.artist?utm_source=share#profile'
+      );
+      expect(link).toMatchObject({
+        normalizedUrl: 'https://subs.com/an.artist',
+        platform: { id: 'subs', name: 'Subs', category: 'social' },
+        suggestedTitle: 'Subs',
+        isValid: true,
+      });
+      expect(detectPlatformByHost(link.normalizedUrl)?.id).toBe('subs');
+      expect(variant.normalizedUrl).toBe(link.normalizedUrl);
+      expect(canonicalIdentity(variant)).toBe('subs:an.artist');
+      expect(canonicalIdentity(variant)).toBe(canonicalIdentity(link));
+      expect(canonicalIdentity(detectPlatform('subs.com/someone-else'))).toBe(
+        'subs:someone-else'
+      );
+    });
+
+    it.each([
+      'https://subs.com',
+      'https://subs.com/Account',
+      'https://subs.com/settings',
+      'https://subs.com/help',
+      'https://subs.com/sso',
+      'https://subs.com/artist?token=private',
+      'https://subs.com/artist/posts',
+      'https://subs.com/artist/../another',
+      'https://subs.com//artist',
+      'https://subs.com/%61rtist',
+      'https://pro.subs.com/artist',
+      'https://support.subs.com/artist',
+      'https://subs.com.evil.test/artist',
+      'https://evil.test/subs.com/artist',
+      'https://subs.com@evil.test/artist',
+      'https://user@subs.com/artist',
+      'https://subs.com:443/artist',
+      'http://subs.com/artist',
+      'subs,com/artist',
+    ])('does not recognize %s as a public creator profile', url => {
+      expect(detectPlatform(url)).toMatchObject({
+        isValid: false,
+        platform: { id: 'website' },
+      });
+      expect(detectPlatformByHost(url)).toBeNull();
+    });
+  });
+
   describe('Unsafe inputs', () => {
     it('rejects dangerous schemes', () => {
       const inputs = [

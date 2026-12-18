@@ -13,6 +13,7 @@ import {
   fetchPrSnapshot,
   HOLD_LABELS,
   RECEIPT_SCHEMA,
+  requiredChecksSettledGreen,
   validateApplyEvidence,
 } from '../pr-preparation-safety.mjs';
 
@@ -36,6 +37,7 @@ const checks = () =>
     'Migration Guard',
     'Fork PR Gate',
     'PR Size Guard',
+    'check-vercel-function-size',
     'Company guards',
   ].map(name => ({
     __typename: 'CheckRun',
@@ -109,6 +111,22 @@ function page({ nodes, totalCount, hasNextPage, endCursor, metadata = false }) {
     },
   };
 }
+
+describe('requiredChecksSettledGreen', () => {
+  it('ignores a cancelled optional check when every required check succeeded', () => {
+    expect(
+      requiredChecksSettledGreen([
+        ...checks(),
+        {
+          __typename: 'CheckRun',
+          name: 'Fleet Rules Evidence',
+          status: 'COMPLETED',
+          conclusion: 'CANCELLED',
+        },
+      ])
+    ).toBe(true);
+  });
+});
 
 describe('reusable exact eligibility gate', () => {
   it('binds apply to the trusted controller, plan, and exact dry-run receipt', () => {

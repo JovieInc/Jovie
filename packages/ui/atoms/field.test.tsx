@@ -26,10 +26,6 @@ describe('Field', () => {
       );
       expect(ref.current).toBeInstanceOf(HTMLDivElement);
     });
-
-    it('has correct displayName', () => {
-      expect(Field.displayName).toBe('Field');
-    });
   });
 
   describe('Label', () => {

@@ -15,9 +15,13 @@ const sidepanelPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
   'sidepanel.ts'
 );
-const staticCopyPath = resolve(
+const sidepanelAccessPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  '../scripts/copy-static.mjs'
+  'sidepanel-access.ts'
+);
+const buildScriptPath = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../scripts/build.mjs'
 );
 const sidepanelHtmlPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -30,10 +34,13 @@ const manifestPath = resolve(
 const styles = readFileSync(stylesPath, 'utf8');
 const tokens = readFileSync(tokensPath, 'utf8');
 const sidepanel = readFileSync(sidepanelPath, 'utf8');
-const staticCopy = readFileSync(staticCopyPath, 'utf8');
+const sidepanelAccess = readFileSync(sidepanelAccessPath, 'utf8');
+const buildScript = readFileSync(buildScriptPath, 'utf8');
 const sidepanelHtml = readFileSync(sidepanelHtmlPath, 'utf8');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
   host_permissions?: string[];
+  permissions?: string[];
+  minimum_chrome_version?: string;
 };
 const stylesWithoutComments = styles.replace(/\/\*[\s\S]*?\*\//g, '');
 const tokensWithoutComments = tokens.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -63,17 +70,6 @@ function getRules(source: string, selector: string) {
 }
 
 describe('extension sidepanel System B styles', () => {
-  it('logs only the final result for confirmed inserts', () => {
-    const confirmInsert = sidepanel.match(
-      /async function confirmInsert\([\s\S]*?(?=\nasync function )/
-    )?.[0];
-
-    expect(confirmInsert).toBeDefined();
-    expect(confirmInsert).not.toContain("result: 'pending'");
-    expect(confirmInsert).toContain("result: 'succeeded'");
-    expect(confirmInsert).toContain("result: 'failed'");
-  });
-
   it('declares a dedicated local System B bridge token source', () => {
     expect(tokenRootBlockMatch?.[0]).toContain('color-scheme: dark');
     expect(tokenRootBlockMatch?.[0]).toContain('--extension-system-b-bg-base');
@@ -109,8 +105,8 @@ describe('extension sidepanel System B styles', () => {
     expect(sidepanelHtml.indexOf('./system-b-tokens.css')).toBeLessThan(
       sidepanelHtml.indexOf('./styles.css')
     );
-    expect(staticCopy).toContain(
-      "['src/system-b-tokens.css', 'system-b-tokens.css']"
+    expect(buildScript).toContain(
+      "{ in: 'src/system-b-tokens.css', out: 'system-b-tokens' }"
     );
   });
 
@@ -206,11 +202,13 @@ describe('extension sidepanel System B styles', () => {
     );
   });
 
-  it('keeps the signed-out sidepanel to one System B sign-in action', () => {
+  it('keeps a single System B sign-in action alongside Refresh', () => {
     expect(sidepanel).toContain("title.textContent = 'Sign In To Continue'");
-    expect(sidepanel).toContain("createButton('Sign In', 'primary'");
-    expect(sidepanel).toContain("new URL('/sign-in', apiBaseUrl)");
-    expect(sidepanel).toContain('resolveApiBaseUrl(state.currentTabUrl)');
+    expect(sidepanel.match(/createButton\('Sign In', 'primary'/g)).toHaveLength(
+      1
+    );
+    expect(sidepanelAccess).toContain("new URL('/sign-in', apiBaseUrl)");
+    expect(sidepanel).toContain("createButton('Refresh', 'secondary'");
     expect(sidepanel).toContain('showTopRail: false');
     expect(sidepanel).toContain('showPromptDock: false');
     expect(sidepanel).not.toContain('https://app.jov.ie');
@@ -220,6 +218,8 @@ describe('extension sidepanel System B styles', () => {
   });
 
   it('permits the live Jovie auth origins used by extension sign-in', () => {
+    expect(manifest.permissions).toEqual(['sidePanel', 'storage', 'tabs']);
+    expect(manifest.minimum_chrome_version).toBe('116');
     expect(manifest.host_permissions).toEqual(
       expect.arrayContaining([
         'http://localhost/*',
@@ -229,7 +229,7 @@ describe('extension sidepanel System B styles', () => {
       ])
     );
     expect(manifest.host_permissions).not.toContain('https://app.jov.ie/*');
-    expect(sidepanel).toContain(
+    expect(sidepanelAccess).toContain(
       "const DEFAULT_API_BASE_URL = 'https://jov.ie'"
     );
   });

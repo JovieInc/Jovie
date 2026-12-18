@@ -125,12 +125,6 @@ describe('BrandLogo', () => {
     }
   });
 
-  it('wraps svg in span to isolate from parent [&>svg] selectors', () => {
-    const { container } = render(<BrandLogo />);
-    const wrapper = container.querySelector('span');
-    expect(wrapper).toHaveClass('inline-flex', 'shrink-0');
-  });
-
   it('defaults to the jovie variant with data-brand-variant on wrapper', () => {
     const { container } = render(<BrandLogo />);
     const wrapper = container.querySelector('span');

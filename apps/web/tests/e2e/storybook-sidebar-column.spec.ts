@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ viewport: { width: 1126, height: 798 } });
 
-// One optical column: the account mark, Chat and every nav icon share the
-// x32 sidebar column (Pen shell, docs/design-system/shell-ia.md).
 for (const story of ['dashboard', 'admin-dashboard', 'composed-history']) {
   test(`${story} keeps the account mark, Chat and nav icons on one column`, async ({
     page,
@@ -27,17 +28,80 @@ for (const story of ['dashboard', 'admin-dashboard', 'composed-history']) {
         document
           .querySelector('[data-shell-rail-motion="left"]')
           ?.getBoundingClientRect().left ?? Number.NaN;
-      const mark = document.querySelector('.sidebar-footer-mark');
+      const account = document.querySelector<HTMLElement>(
+        '[data-sidebar-footer-trigger]'
+      )!;
+      const mark = account.querySelector('.sidebar-footer-mark');
       const rows = document.querySelectorAll(
         'nav[aria-label="Dashboard Navigation"] a[data-navigation-item-id]'
       );
       return {
-        mark: center(mark) - left,
+        mark: center(mark) - left - account.clientLeft,
         icons: Array.from(rows, row => center(row.querySelector('svg')) - left),
       };
     });
     expect(column.icons.length).toBeGreaterThan(1);
-    for (const icon of column.icons) expect(icon).toBe(32);
-    expect(column.mark).toBe(32);
+    for (const icon of column.icons) expect(icon).toBe(20);
+    expect(column.mark).toBe(column.icons[0]);
+  });
+}
+
+for (const [story, selectedWorkspace] of [
+  ['admin-dashboard', 'Jovie'],
+  ['admin-operator', 'OV'],
+] as const) {
+  test(`${selectedWorkspace} footer account states at 1440px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(
+      `/iframe.html?id=organisms-unifiedsidebar--${story}&viewMode=story`
+    );
+    const account = page.locator('[data-sidebar-footer-trigger]');
+    const avatar = account.locator('.sidebar-footer-mark');
+    const snapshot = async (state: string) => {
+      await testInfo.attach(`${story}-account-${state}.png`, {
+        body: await page.screenshot({ animations: 'disabled' }),
+        contentType: 'image/png',
+      });
+    };
+
+    await expect(account).toHaveAccessibleName(/Open user menu/);
+    await expect(account.locator('[class*="chevron"]')).toHaveCount(0);
+    await expect(avatar).toHaveCSS('width', '16px');
+    await expect(avatar).toHaveCSS('opacity', '0.38');
+    const rest = await account.boundingBox();
+    await snapshot('rest');
+
+    await account.hover();
+    await expect(avatar).toHaveCSS('opacity', '1');
+    expect(await account.boundingBox()).toEqual(rest);
+    await snapshot('hover');
+
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('Tab');
+    await account.focus();
+    await expect(account).toBeFocused();
+    await expect(avatar).toHaveCSS('opacity', '1');
+    await snapshot('focus-visible');
+
+    await account.press('Enter');
+    await expect(account).toHaveAttribute('aria-expanded', 'true');
+    await expect(avatar).toHaveCSS('opacity', '1');
+    await expect(
+      page.getByRole('menuitem', { name: /^Open profile for / })
+    ).toBeVisible();
+    await snapshot('open');
+
+    await page
+      .getByRole('menuitem', { name: 'Switch Workspace', exact: true })
+      .press('ArrowRight');
+    const selected = page.getByRole('menuitem', {
+      name: selectedWorkspace,
+      exact: true,
+    });
+    await expect(selected).toBeVisible();
+    await expect(selected).toHaveAttribute('data-selected', 'true');
+    await expect(selected).toBeDisabled();
   });
 }

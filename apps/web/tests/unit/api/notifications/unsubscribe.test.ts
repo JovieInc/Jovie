@@ -57,19 +57,27 @@ describe('POST /api/notifications/unsubscribe', () => {
     expect(data.error).toBeDefined();
   });
 
-  it('unsubscribes successfully with valid token', async () => {
+  it('forwards the mailbox-verification cookie to the domain', async () => {
     mockUnsubscribeDomain.mockResolvedValue({
       body: { success: true },
       status: 200,
     });
 
     const { POST } = await import('@/app/api/notifications/unsubscribe/route');
+    const body = {
+      artist_id: '123e4567-e89b-12d3-a456-426614174000',
+      channel: 'email',
+      email: 'fan@example.com',
+    };
     const request = new NextRequest(
       'http://localhost/api/notifications/unsubscribe',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: 'unsubscribe_token' }),
+        headers: {
+          'Content-Type': 'application/json',
+          cookie: 'jv_sub_mgmt=unsubscribe_token',
+        },
+        body: JSON.stringify(body),
       }
     );
 
@@ -78,5 +86,8 @@ describe('POST /api/notifications/unsubscribe', () => {
 
     expect(response.status).toBe(200);
     expect(data.success).toBe(true);
+    expect(mockUnsubscribeDomain).toHaveBeenCalledWith(body, {
+      managementToken: 'unsubscribe_token',
+    });
   });
 });

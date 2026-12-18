@@ -72,7 +72,7 @@ describe('analytics settings anatomy', () => {
       <TooltipProvider>
         <SettingsAnalyticsSection
           artist={artist}
-          isPro={false}
+          canFilterSelf={false}
           onArtistUpdate={onArtistUpdate}
         />
       </TooltipProvider>
@@ -97,7 +97,7 @@ describe('analytics settings anatomy', () => {
       <TooltipProvider>
         <SettingsAnalyticsSection
           artist={artist}
-          isPro
+          canFilterSelf
           onArtistUpdate={onArtistUpdate}
         />
       </TooltipProvider>

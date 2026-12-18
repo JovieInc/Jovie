@@ -197,7 +197,7 @@ function parseStoredAuthState(value: unknown): AuthStateRecord | null {
 }
 
 function isNativeClient(client: AuthClient): client is NativeAuthClient {
-  return client === 'ios' || client === 'electron';
+  return client !== 'web';
 }
 
 function parseStoredNativeExchange(

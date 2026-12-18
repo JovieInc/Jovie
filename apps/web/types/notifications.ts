@@ -185,7 +185,8 @@ export interface NotificationVerifyEmailOtpResponse {
 
 export interface NotificationUnsubscribeResponse {
   success: true;
-  removed: number;
+  /** Constant acknowledgement retained for compatibility, not a row count. */
+  removed: 1;
   message: string;
 }
 

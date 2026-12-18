@@ -13,6 +13,7 @@ import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { discogReleases } from '@/lib/db/schema/content';
 import { tasks } from '@/lib/db/schema/tasks';
 import { requireTasksWorkspaceAccess } from '@/lib/entitlements/tasks-gate';
+import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
 import {
   bulkUpdateTasksInTransaction,
@@ -50,6 +51,12 @@ import {
   getScreenCertTasksFixture,
 } from './_lib/screen-cert-fixture';
 
+const ACTIVE_TASK_STATUSES: TaskView['status'][] = [
+  'backlog',
+  'todo',
+  'in_progress',
+];
+
 function formatTaskStats(
   rows: Array<{ status: string; count: number }>
 ): TaskStats {
@@ -63,19 +70,19 @@ function formatTaskStats(
     const value = Number(row.count);
     switch (row.status) {
       case 'backlog':
-        backlog = value;
+        backlog += value;
         break;
       case 'todo':
-        todo = value;
+        todo += value;
         break;
       case 'in_progress':
-        inProgress = value;
+        inProgress += value;
         break;
       case 'done':
-        done = value;
+        done += value;
         break;
       case 'cancelled':
-        cancelled = value;
+        cancelled += value;
         break;
       default:
         break;
@@ -272,6 +279,30 @@ export async function bulkUpdateTasks(
 export async function getTaskStats(
   options: { readonly newerThan?: string | null } = {}
 ): Promise<TaskStats> {
+  const cutoff = options.newerThan ? new Date(options.newerThan) : null;
+  const newerThan = cutoff && !Number.isNaN(cutoff.getTime()) ? cutoff : null;
+
+  // Only the reserved screen fixture can serve its own sidebar count.
+  if (
+    isRenderFixtureEnabled() &&
+    isScreenCertAppShellFixtureProfile(await requireProfileId())
+  ) {
+    const fixtureTasks = getScreenCertTasksFixture().tasks;
+    const stats = formatTaskStats(
+      fixtureTasks.map(({ status }) => ({ status, count: 1 }))
+    );
+    return {
+      ...stats,
+      newActiveTodoCount: newerThan
+        ? fixtureTasks.filter(
+            task =>
+              ACTIVE_TASK_STATUSES.includes(task.status) &&
+              task.updatedAt > newerThan
+          ).length
+        : 0,
+    };
+  }
+
   await requireTasksWorkspaceAccess();
   const profileId = await requireProfileId();
 
@@ -291,8 +322,7 @@ export async function getTaskStats(
     .groupBy(tasks.status);
 
   const stats = formatTaskStats(rows);
-  const newerThan = options.newerThan ? new Date(options.newerThan) : null;
-  if (!newerThan || Number.isNaN(newerThan.getTime())) {
+  if (!newerThan) {
     return stats;
   }
 
@@ -304,7 +334,7 @@ export async function getTaskStats(
         eq(tasks.creatorProfileId, profileId),
         isNull(tasks.deletedAt),
         isNull(tasks.archivedAt),
-        inArray(tasks.status, ['backlog', 'todo', 'in_progress']),
+        inArray(tasks.status, ACTIVE_TASK_STATUSES),
         gt(tasks.updatedAt, newerThan)
       )
     );

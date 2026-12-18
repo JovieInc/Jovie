@@ -55,6 +55,7 @@ describe('resolveOviePrincipal', () => {
       subject: 'admin_123',
       email: 'admin@example.com',
       scopes: ['ovie:read', 'ovie:write'],
+      via: 'session',
     });
     expect(mocks.isAdmin).toHaveBeenCalledWith('admin_123');
   });

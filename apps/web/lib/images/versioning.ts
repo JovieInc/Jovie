@@ -10,11 +10,19 @@ const hashCache = new Map<string, string>();
 const MAX_HASH_CACHE_SIZE = 500;
 
 /**
- * Generate a stable hash for cache busting from image URL
- * Uses a simple hash algorithm compatible with edge runtime
+ * Generate a stable hash for cache busting from image URL.
+ * Uses a simple hash algorithm compatible with edge runtime.
+ *
+ * The hash depends only on `url` (plus an explicit `timestamp` when a caller
+ * has a real content version). It must never read the clock: this value is the
+ * `?v=` source key that `next/image` forwards to the optimizer, so a
+ * clock-derived hash makes every render a new source image. Vercel bills image
+ * optimization per source image and cannot cache either, which is why a
+ * force-dynamic page renderer turned one avatar into a fresh transform per
+ * page view (JOV-16900 cost audit).
  */
 export function generateImageHash(url: string, timestamp?: number): string {
-  const cacheKey = `${url}_${timestamp || ''}`;
+  const cacheKey = `${url}_${timestamp ?? ''}`;
 
   if (hashCache.has(cacheKey)) {
     const cached = hashCache.get(cacheKey)!;
@@ -25,7 +33,7 @@ export function generateImageHash(url: string, timestamp?: number): string {
   }
 
   // Simple hash function that works in edge runtime
-  const input = url + (timestamp || Date.now().toString());
+  const input = url + (timestamp ?? '');
   let hash = 0;
   for (const ch of input) {
     const char = ch.codePointAt(0) ?? 0;

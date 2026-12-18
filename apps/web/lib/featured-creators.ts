@@ -1,5 +1,4 @@
 import { and, eq } from 'drizzle-orm';
-import { revalidateTag } from 'next/cache';
 import { db, doesTableExist, TABLE_NAMES } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { captureError, captureWarning } from '@/lib/error-tracking';
@@ -427,17 +426,3 @@ async function queryFeaturedCreatorsForSearch(): Promise<VipArtistLookup> {
 }
 
 export const getFeaturedCreatorsForSearch = queryFeaturedCreatorsForSearch;
-
-/**
- * Invalidates the featured creators cache.
- * Useful for forcing a refresh after database errors or updates.
- * Safe to call - fails silently if revalidation fails.
- */
-export function invalidateFeaturedCreatorsCache(): void {
-  try {
-    revalidateTag('featured-creators', 'max');
-  } catch (error) {
-    captureError('[FeaturedCreators] Failed to invalidate cache', error);
-    // Fail silently - cache will eventually expire on its own
-  }
-}

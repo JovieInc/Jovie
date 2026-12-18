@@ -8,6 +8,8 @@ const appRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const sourcePaths = [
   'app/auth-return/page.tsx',
   'app/mobile-auth-return/page.tsx',
+  'app/(auth)/auth/native-return/page.tsx',
+  'app/(auth)/auth/native-complete/page.tsx',
 ] as const;
 
 const hashMark = String.fromCharCode(35);
@@ -25,7 +27,19 @@ const positionalMotionPattern = /\b(?:active:|hover:)?(?:scale-|translate-)/;
 
 describe('Auth return System B source tokens', () => {
   it('keeps auth return fallbacks free of raw visual token drift', async () => {
+    const owner = 'components/features/auth/AuthHandoffSurface.tsx';
+    const ownerSource = await readFile(join(appRoot, owner), 'utf8');
+    expect(ownerSource).toContain('bg-base');
+    expect(ownerSource).toContain('text-primary-token');
+    expect(ownerSource).toContain('text-secondary-token');
+
     for (const sourcePath of sourcePaths) {
+      const source = await readFile(join(appRoot, sourcePath), 'utf8');
+      expect(source, sourcePath).toContain('<AuthHandoffSurface');
+      expect(source, sourcePath).not.toContain('min-h-dvh');
+    }
+
+    for (const sourcePath of [...sourcePaths, owner]) {
       const source = await readFile(join(appRoot, sourcePath), 'utf8');
 
       expect(source, sourcePath).not.toMatch(hardcodedHashColorPattern);
@@ -35,10 +49,6 @@ describe('Auth return System B source tokens', () => {
       expect(source, sourcePath).not.toMatch(rawVisualUtilityPattern);
       expect(source, sourcePath).not.toMatch(directWhiteBlackUtilityPattern);
       expect(source, sourcePath).not.toMatch(positionalMotionPattern);
-      expect(source, sourcePath).toContain('bg-base');
-      expect(source, sourcePath).toContain('bg-btn-primary');
-      expect(source, sourcePath).toContain('text-btn-primary-foreground');
-      expect(source, sourcePath).toContain('focus-ring-transparent-offset');
     }
   });
 });

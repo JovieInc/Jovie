@@ -10,8 +10,12 @@ import {
   useFounderDoor,
 } from '@/contexts/FounderDoorContext';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
+import { env } from '@/lib/env-client';
 import { fastRender } from '@/tests/utils/fast-render';
-import { baseDashboardData } from './chat-page.test-fixtures';
+import {
+  baseDashboardData,
+  dashboardDataWithoutProfile,
+} from './chat-page.test-fixtures';
 
 // Controllable mocks
 const mockReplace = vi.fn();
@@ -181,9 +185,10 @@ vi.mock('@/hooks/useRegisterRightPanel', () => ({
     mockUseRegisterRightPanel(...args),
 }));
 
-vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => ({
-  useDashboardSocialLinksQuery: () => ({ data: [], isLoading: false }),
-}));
+vi.mock('@/lib/queries/useDashboardSocialLinksQuery', () => {
+  const socialLinks = { data: [], isLoading: false };
+  return { useDashboardSocialLinksQuery: () => socialLinks };
+});
 
 vi.mock('@/lib/queries/useChatMutations', () => ({
   useDeleteConversationMutation: () => ({ mutateAsync: vi.fn() }),
@@ -487,22 +492,28 @@ describe('ChatPageClient', () => {
     expect(headerActions).toBeNull();
   });
 
-  it('hydrates preview data on chat and registers the live profile panel when preview is open', () => {
+  it('registers the preview and hydrates only when its profile changes', () => {
+    const mode = vi.spyOn(env, 'IS_E2E', 'get').mockReturnValue(true);
+    mockSearchParams = new URLSearchParams('panel=profile');
     mockPreviewPanelState.isOpen = true;
-
-    renderChatPage();
-
-    expect(mockUseRegisterRightPanel).toHaveBeenCalled();
-    expect(hasRegisteredRightPanel()).toBe(true);
-    expect(mockSetPreviewData).toHaveBeenCalled();
-    const hydrate = mockSetPreviewData.mock.calls.at(-1)?.[0];
-    expect(typeof hydrate).toBe('function');
-    // Functional updater merges against current preview; null is first hydrate.
-    expect(hydrate?.(null)).toEqual(
-      expect.objectContaining({
-        username: 'testartist',
-      })
+    const chat = (data: DashboardData) => (
+      <DashboardDataProvider value={data}>
+        <ChatPageClient />
+      </DashboardDataProvider>
     );
+    const hydrated = () => mockSetPreviewData.mock.calls.at(-1)?.[0]?.(null);
+    try {
+      const { rerender } = fastRender(chat(dashboardDataWithoutProfile));
+      expect(hydrated()).toMatchObject({ username: 'e2e-chat-smoke' });
+      mockSetPreviewData.mockClear();
+      rerender(chat(dashboardDataWithoutProfile));
+      expect(mockSetPreviewData).not.toHaveBeenCalled();
+      rerender(chat(baseDashboardData));
+      expect(hydrated()).toMatchObject({ username: 'testartist' });
+      expect(hasRegisteredRightPanel()).toBe(true);
+    } finally {
+      mode.mockRestore();
+    }
   });
 
   it('keeps the inactive profile drawer registered while its preview is closed', () => {
@@ -574,14 +585,8 @@ describe('ChatPageClient', () => {
   });
 
   it('shows retry state when no profile data is available', () => {
-    const dataWithoutProfile: DashboardData = {
-      ...baseDashboardData,
-      creatorProfiles: [],
-      selectedProfile: null,
-    };
-
     const { container } = fastRender(
-      <DashboardDataProvider value={dataWithoutProfile}>
+      <DashboardDataProvider value={dashboardDataWithoutProfile}>
         <ChatPageClient />
       </DashboardDataProvider>
     );

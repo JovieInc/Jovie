@@ -187,6 +187,7 @@ export function renderDashboardNav({
   navChildren = null,
   headerOwnsInbox = false,
   penRail = false,
+  workspace = 'customer',
   children = null,
 }: Readonly<{
   renderFn?: RenderDashboardNavFn;
@@ -196,6 +197,7 @@ export function renderDashboardNav({
   navChildren?: ReactNode;
   headerOwnsInbox?: boolean;
   penRail?: boolean;
+  workspace?: 'customer' | 'ov';
   children?: ReactNode;
 }>) {
   const value: DashboardData = { ...baseDashboardData, ...overrides };
@@ -210,7 +212,11 @@ export function renderDashboardNav({
         <DashboardDataProvider value={value}>
           <SidebarProvider {...sidebarProps}>
             <HeaderActionsProvider>
-              <DashboardNav headerOwnsInbox={headerOwnsInbox} penRail={penRail}>
+              <DashboardNav
+                headerOwnsInbox={headerOwnsInbox}
+                penRail={penRail}
+                workspace={workspace}
+              >
                 {navChildren}
               </DashboardNav>
             </HeaderActionsProvider>

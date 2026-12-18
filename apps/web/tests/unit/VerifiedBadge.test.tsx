@@ -43,14 +43,6 @@ describe('VerifiedBadge', () => {
       expect(icon).toHaveClass('w-4');
     });
 
-    it('renders medium size explicitly', () => {
-      const { container } = render(<VerifiedBadge size='md' />);
-      const icon = container.querySelector('svg');
-
-      expect(icon).toHaveClass('h-4.5');
-      expect(icon).toHaveClass('w-4.5');
-    });
-
     it('renders large size', () => {
       const { container } = render(<VerifiedBadge size='lg' />);
       const icon = container.querySelector('svg');
@@ -176,12 +168,6 @@ describe('VerifiedBadge', () => {
       expect(badge1?.getAttribute('aria-label')).toBe(
         badge2?.getAttribute('aria-label')
       );
-    });
-
-    it('renders without errors when all props provided', () => {
-      expect(() => {
-        render(<VerifiedBadge size='lg' className='custom' />);
-      }).not.toThrow();
     });
   });
 

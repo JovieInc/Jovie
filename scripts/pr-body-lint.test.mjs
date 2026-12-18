@@ -16,6 +16,29 @@ const file = (filename, status = 'modified') => ({ filename, status });
 const ok = data => ({ status: 0, stdout: JSON.stringify(data), stderr: '' });
 const okText = stdout => ({ status: 0, stdout, stderr: '' });
 
+test('a repair body keeps only failure evidence inside its Markdown fence', () => {
+  const fence = '```';
+  const body = draftBody({
+    title: 'fix(pr-open): preserve failure evidence',
+    files: [file('scripts/pr-open.mjs')],
+    failingCommand: 'node --test scripts/pr-body-lint.test.mjs',
+    failingLog: [
+      'PASS unrelated test',
+      '\u001b[31m❯ 1 failed\u001b[0m',
+      'Error: expected ' + fence,
+    ].join('\n'),
+  });
+  assert.ok(
+    body.includes(
+      [fence + 'text', 'FAIL ❯ 1 failed', 'Error: expected ~~~', fence].join(
+        '\n'
+      )
+    )
+  );
+  assert.ok(!body.includes('PASS unrelated test'));
+  assert.ok(!body.includes('\u001b'));
+});
+
 const VALID_BODY = [
   'Chore summary.',
   '',
@@ -291,7 +314,8 @@ test('update --auto-merge arms squash after the body edit lands', async () => {
       if (args[0] === 'pr' && args[1] === 'view') return ok(pr);
       if (args.some(a => a.includes('/files?')))
         return ok([[file('apps/web/lib/target/own.test.ts', 'added')]]);
-      if (args[0] === 'run') return ok([]);
+      if (args[0] === 'api' && args[1].includes('status=failure'))
+        return ok({ workflow_runs: [] });
       if (args.includes('PATCH')) return okText('');
       if (args[0] === 'pr' && args[1] === 'merge') return okText('');
       if (args[0] === 'api')

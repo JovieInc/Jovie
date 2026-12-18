@@ -20,7 +20,9 @@
  *
  * Exit 0 pass, 1 over cap. Infrastructure problems (no origin/main, git error)
  * warn and exit 0: CI is the authoritative, fail-closed gate.
- * Bypass one push: git push --no-verify. Kill switch: JOVIE_PR_SIZE_LOCAL=0.
+ * `git push --no-verify` skips this hook; CI's required PR Size Guard still fails.
+ * The JOVIE_PR_SIZE_LOCAL=0 kill switch was removed on Dec 7: it let an oversized
+ * push through locally only to fail the same check in CI.
  */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -55,6 +57,34 @@ export function readOpenPr(cwd, run = spawnSync) {
       labels: (pr.labels ?? []).map(l => l.name),
       body: pr.body ?? '',
       author: pr.author?.login ?? '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * PR metadata from the Actions event payload. A `pull_request` checkout is a
+ * detached merge ref, so the GitHub CLI cannot map it to a PR and the hook
+ * would count against main with no labels — exactly the case where an opt-out
+ * label decides the verdict. The payload carries the labels and base for that
+ * event.
+ */
+export function readEventPr(env = process.env) {
+  const path = env.GITHUB_EVENT_PATH;
+  if (!path) return null;
+  try {
+    const event = JSON.parse(readFileSync(path, 'utf8'));
+    const pr = event?.pull_request;
+    if (!pr || typeof pr !== 'object') return null;
+    return {
+      number: pr.number ?? 0,
+      base: pr.base?.ref ?? null,
+      labels: Array.isArray(pr.labels)
+        ? pr.labels.map(label => label?.name).filter(Boolean)
+        : [],
+      body: typeof pr.body === 'string' ? pr.body : '',
+      author: pr.user?.login ?? '',
     };
   } catch {
     return null;
@@ -146,7 +176,7 @@ export function decide({
     out.push(
       'Split into stacked PRs (each child targets its parent) or independent siblings.',
       'Approved mechanical codemod? Add the "big-pr" or "codemod" label to the PR (or declare JOVIE_PR_SIZE_LABEL before the PR exists).',
-      'One-off bypass: git push --no-verify (the required PR Size Guard check will still fail).'
+      'Push with hooks enabled. `git push --no-verify` only moves this failure into CI, where the required PR Size Guard still fails.'
     );
   }
   return { code: result.passed ? 0 : 1, lines: out };
@@ -154,13 +184,14 @@ export function decide({
 
 export function main({ cwd = process.cwd(), env = process.env } = {}) {
   if (env.JOVIE_PR_SIZE_LOCAL === '0') {
-    say('skipped (JOVIE_PR_SIZE_LOCAL=0); CI PR Size Guard still enforces');
-    return 0;
+    say(
+      'JOVIE_PR_SIZE_LOCAL=0 no longer skips the PR Size Guard cap; checking anyway'
+    );
   }
   const root = git(['rev-parse', '--show-toplevel'], cwd);
   if (!root) return 0;
   const branch = git(['branch', '--show-current'], root) ?? '';
-  const pr = readOpenPr(root);
+  const pr = readOpenPr(root) ?? readEventPr(env);
   const baseName = pr?.base ?? env.JOVIE_PR_BASE ?? 'main';
   const baseRef =
     git(

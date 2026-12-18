@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "It forwards three optional flags unchanged and its bootstrap comes from the server-only getClientAuthBootstrap; a partial bootstrap is ClientProviders' PartialBootstrapWithoutUsername story."
+  }
+}

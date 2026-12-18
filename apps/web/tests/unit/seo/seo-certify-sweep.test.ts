@@ -41,6 +41,7 @@ function entry(
     bindingEvidence: { status: 'verified', source: 'test' },
     status: 'active',
     specVersion: '1',
+    visualLanguage: 'precision',
     url,
     ...extra,
   };
@@ -85,10 +86,8 @@ function sweep(pages: SeoSweepPage[], llmsTxt: string | null = null) {
 }
 
 describe('sweepTargets', () => {
-  it('certifies product instead of disabled demo redirect documents, and rejects a broken target', () => {
+  it('certifies product, and rejects a broken target', () => {
     const paths = sweepTargets().map(target => target.pathname);
-    expect(paths).not.toContain('/demo/video');
-    expect(paths).not.toContain('/demovideo');
     expect(paths).toContain('/product');
     for (const status of [307, 404, 500]) {
       const result = sweep([
@@ -373,7 +372,6 @@ describe('certifySweep', () => {
       now: NOW,
       llmsTxt: null,
     });
-    // Both pages render the same title/description from the html() fixture.
     const recordPage = results.find(
       result => result.target.pathname === '/solutions/artists'
     );

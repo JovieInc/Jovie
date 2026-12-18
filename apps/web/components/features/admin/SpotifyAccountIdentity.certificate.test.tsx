@@ -2,7 +2,7 @@ import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SpotifyAccountIdentity } from './SpotifyAccountIdentity';
 
@@ -11,17 +11,6 @@ function wrap(node: ReactNode) {
 }
 
 describe('SpotifyAccountIdentity certificate', () => {
-  const open = vi.fn();
-
-  beforeEach(() => {
-    vi.stubGlobal('open', open);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    open.mockReset();
-  });
-
   it('opens the Spotify profile in a new tab without an opener', async () => {
     const user = userEvent.setup();
     const { container } = wrap(
@@ -31,21 +20,24 @@ describe('SpotifyAccountIdentity certificate', () => {
       />
     );
 
-    const pill = screen.getByRole('button');
-    expect(pill).toHaveAccessibleName(/Spotify/);
-    await user.click(pill);
-    expect(open).toHaveBeenCalledWith(
-      'https://open.spotify.com/artist/1',
-      '_blank',
-      'noopener,noreferrer'
-    );
+    const link = screen.getByRole('link', { name: 'Spotify: Jovie Artist' });
+    expect(link).toHaveAttribute('href', 'https://open.spotify.com/artist/1');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+    const activate = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener('click', activate, { once: true });
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(activate).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
   });
 
   it('renders a static pill when there is no link', async () => {
     const { container } = wrap(<SpotifyAccountIdentity handle='@jovie' />);
 
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
     expect(screen.getByTestId('spotify-account-identity')).toHaveTextContent(
       '@jovie'
     );

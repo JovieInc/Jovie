@@ -9,9 +9,11 @@ import {
   hasAdminCredentials,
 } from '../helpers/auth';
 import {
+  assertNoForeignImportResidue,
   selectGoldenPathArtist,
   teardownGoldenPathRun,
 } from './helpers/claim-dogfood-fixtures';
+import { captureBranch, finishStoryboard } from './helpers/flow-storyboard';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
 import { completeCertifiedCheckoutControls } from './helpers/golden-path-checkout-controls';
 import {
@@ -27,7 +29,9 @@ import {
 } from './helpers/golden-path-geometry';
 import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
 import {
-  measureHomeGreetingCenter,
+  expectDisplacedGreetingIsRed,
+  installHomeInsight,
+  measureHomeGreetingPlacement,
   openHomeWelcome,
 } from './helpers/golden-path-home-welcome';
 import {
@@ -96,21 +100,6 @@ const IS_REQUIRED_GOLDEN_PATH = process.env.GOLDEN_PATH_REQUIRED === '1';
  * greeting and composer alone.
  */
 async function verifyHomeWelcome(page: Page) {
-  const insight = {
-    id: 'home-tip-fixture',
-    insightType: 'tip_hotspot',
-    category: 'revenue',
-    priority: 'high',
-    title: '27 tip link clicks, zero tips completed',
-    description: '',
-    actionSuggestion: 'Close the conversion gap.',
-    confidence: '0.90',
-    status: 'active',
-    periodStart: new Date(Date.now() - 86_400_000).toISOString(),
-    periodEnd: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-  };
   let chatPosts = 0;
   const watchPosts = (request: import('@playwright/test').Request) => {
     if (
@@ -120,17 +109,7 @@ async function verifyHomeWelcome(page: Page) {
       chatPosts++;
   };
   page.on('request', watchPosts);
-  await page.route('**/api/insights/summary', route =>
-    route
-      .fulfill({
-        json: {
-          insights: [insight],
-          totalActive: 1,
-          lastGeneratedAt: new Date().toISOString(),
-        },
-      })
-      .catch(() => {})
-  );
+  const insight = await installHomeInsight(page);
   const heading = page.getByTestId('chat-empty-state-greeting-text');
   const input = page.getByRole('textbox', {
     name: 'Chat message input',
@@ -183,10 +162,18 @@ async function verifyHomeWelcome(page: Page) {
         '[aria-label="Chat message input" i]',
       ])
     ).toEqual({ supported: true, findings: [] });
-    const centering = await measureHomeGreetingCenter(page);
-    expect(centering).not.toBeNull();
-    if (centering)
-      expect(centering.delta).toBeLessThanOrEqual(centering.tolerance);
+    const placement = await measureHomeGreetingPlacement(page);
+    expect(placement).not.toBeNull();
+    if (placement) {
+      expect(
+        placement.gapToComposer,
+        'the Home greeting sits above the docked composer, never over it'
+      ).toBeGreaterThanOrEqual(0);
+      expect(
+        placement.gapToComposer,
+        'the Home greeting is pinned just above the docked composer (MDF-020), not floated into the canvas'
+      ).toBeLessThanOrEqual(placement.tolerance);
+    }
     await expect(heading).toHaveCount(1);
     await expect(heading).toContainText(TEST_SPOTIFY_ARTIST.name.split(' ')[0]);
     await expect(page.getByTestId('chat-empty-state-sample')).toHaveCount(0);
@@ -232,21 +219,8 @@ async function verifyHomeWelcome(page: Page) {
       }
       await assertGeometry('initial');
       if (viewport.width === 1440) {
-        // Independent deliberate red: truthful content, wrong bottom placement.
-        const group = page.locator('[data-empty-chat-suggestions]');
-        const previousStyle = await group.getAttribute('style');
-        await group.evaluate(el => {
-          (el as HTMLElement).style.marginTop = 'auto';
-          (el as HTMLElement).style.marginBottom = '0';
-        });
-        const misplaced = await measureHomeGreetingCenter(page);
-        expect(misplaced).not.toBeNull();
-        if (misplaced)
-          expect(misplaced.delta).toBeGreaterThan(misplaced.tolerance);
-        await group.evaluate((el, style) => {
-          if (style === null) el.removeAttribute('style');
-          else el.setAttribute('style', style);
-        }, previousStyle);
+        // Independent deliberate red: a truthful greeting floated off the dock.
+        await expectDisplacedGreetingIsRed(page);
         await assertGeometry('after-style-restore');
       }
       await page.waitForTimeout(1000); // Idle effects are part of the contract.
@@ -323,6 +297,7 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
   await expect(page.locator('[data-auth-shell-hydrated="true"]')).toBeVisible({
     timeout: 30_000,
   });
+  await captureBranch(page, 'signup');
   const signupOrigin = new URL(page.url()).origin;
   let errorReturn: string | null = null;
 
@@ -413,6 +388,7 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
     .toContainText('Something went wrong with sign-up. Please try again.', {
       timeout: 30_000,
     });
+  await captureBranch(page, 'provider-error');
   const savedIntent = await page.evaluate(() =>
     sessionStorage.getItem('jovie_plan_intent')
   );
@@ -433,6 +409,7 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
   await expect(page.locator('[data-auth-shell-hydrated="true"]')).toBeVisible({
     timeout: 30_000,
   });
+  await captureBranch(page, 'free-signup');
   const fallbackIntent = await page.evaluate(() =>
     sessionStorage.getItem('jovie_plan_intent')
   );
@@ -490,8 +467,8 @@ async function recordOperatorApproval(
   await sql`UPDATE users SET waitlist_entry_id = ${entryId} WHERE id = ${user.id}`;
 }
 
-/** Visible email-OTP sign-in; seeds invitation only when closed-signup kill switch is on. */
-async function createFreshUserOnce(page: import('@playwright/test').Page) {
+/** Complete the inline email sign-up with a stale homepage handle in the URL. */
+async function createFreshUserOnce(page: Page, lockedHandle: string) {
   const email = freshGoldenPathEmail();
   GOLDEN_PATH_RUN_EMAILS.add(email);
   const sql = neon(process.env.DATABASE_URL!);
@@ -512,7 +489,7 @@ async function createFreshUserOnce(page: import('@playwright/test').Page) {
   }
   const preparedAuth = await prepareGoldenPathEmailOtp(page, {
     email,
-    entryPath: `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`,
+    entryPath: `/start?handle=entry-${lockedHandle}`,
     recovery: {
       initialEmail: email.replace('gp-', 'gp-abandoned-'),
       resendCode: true,
@@ -533,11 +510,14 @@ async function createFreshUserOnce(page: import('@playwright/test').Page) {
   // preserves the real session cookie and lets the first /start mount perform
   // the one authoritative claim without racing the start-route auth gate.
   try {
-    const automaticStartNavigationPromise = page.waitForURL(
-      url => url.pathname === '/start',
-      { waitUntil: 'domcontentloaded', timeout: 30_000 }
-    );
-    void automaticStartNavigationPromise.catch(() => undefined);
+    // The server-restored card shows the locked handle even with a stale entry URL.
+    await expect(
+      page.getByRole('heading', {
+        name: new RegExp(`^(Claim|Reserve) @${lockedHandle}$`),
+      })
+    ).toBeVisible();
+
+    // The claim hands off to checkout; a handle-free /start is not observable.
     const claimResponsePromise = page.waitForResponse(
       response =>
         response.request().method() === 'POST' &&
@@ -546,9 +526,12 @@ async function createFreshUserOnce(page: import('@playwright/test').Page) {
     );
     void claimResponsePromise.catch(() => undefined);
     const { betterAuthUserId } = await preparedAuth.submit();
-    await automaticStartNavigationPromise;
     const claimResponse = await claimResponsePromise;
     expect(claimResponse.status()).toBe(200);
+    await expect(page).toHaveURL(
+      url => url.pathname === APP_ROUTES.ONBOARDING_CHECKOUT,
+      { timeout: 30_000 }
+    );
     const claimPayload = (await claimResponse.json()) as {
       claimed?: number;
       conversationId?: string;
@@ -613,6 +596,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   const input = page.locator('[aria-label="Chat message input" i]');
   await expect(input).toBeVisible({ timeout: 30_000 });
   await expect(input).toBeEditable({ timeout: 60_000 });
+  await captureBranch(page, 'new-empty');
   const sendButton = page.getByRole('button', { name: 'Send message' });
   const sendChatMessage = async (text: string) => {
     await fillControlledInputUntilEnabled(input, sendButton, text);
@@ -664,6 +648,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   ).toBe(0);
   expect(new URL(page.url()).pathname).not.toBe('/onboarding/checkout');
   await captureKeyframe(page, 'catalog-preview');
+  await captureBranch(page, 'catalog');
 
   const handleResponse = await sendChatMessage('Set my profile handle');
   expect(handleResponse.headers()['x-onboarding-fallback']).toMatch(/^handle:/);
@@ -677,6 +662,7 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   });
   const confirmHandle = handleCard.getByTestId('onboarding-confirm-handle');
   await expect(confirmHandle).toBeEnabled({ timeout: 30_000 });
+  await captureBranch(page, 'claim-handle');
   const [confirmedHandleResponse] = await Promise.all([
     page.waitForResponse(
       candidate =>
@@ -780,12 +766,12 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   return conversationId;
 }
 
-async function createFreshUser(page: import('@playwright/test').Page) {
+async function createFreshUser(page: Page, lockedHandle: string) {
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= 6; attempt++) {
     try {
-      return await createFreshUserOnce(page);
+      return await createFreshUserOnce(page, lockedHandle);
     } catch (error) {
       lastError = error;
       const message = error instanceof Error ? error.message : String(error);
@@ -819,6 +805,8 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
 
   // Fresh browser — no inherited auth state
   test.use({ storageState: { cookies: [], origins: [] } });
+  test.use({ colorScheme: 'dark' });
+  test.afterEach(() => finishStoryboard());
 
   // Teardown: release only the bindings of identities this run created. The
   // CI Neon branch is shared with smoke lanes that skip this journey.
@@ -917,6 +905,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       timeout: 20_000,
     });
     await captureKeyframe(page, 'home');
+    await captureBranch(page, 'landing');
 
     // STEP 2: Start the canonical anonymous chat journey
     const randomSuffix = Math.random().toString(36).slice(2, 8);
@@ -989,8 +978,10 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     ).toHaveLength(0);
 
     await exerciseGoogleProviderRecovery(page);
-    const { email, betterAuthUserId, claimPayload } =
-      await createFreshUser(page);
+    const { email, betterAuthUserId, claimPayload } = await createFreshUser(
+      page,
+      uniqueHandle
+    );
 
     // Keep → auth already persisted a terminal proposeNextStep before signup.
     // With operator approval recorded before the claim response, the mount
@@ -999,6 +990,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       claimed: 1,
       conversationId,
       readyForCheckout: true,
+      profile: { handle: uniqueHandle },
     });
     expect(claimPayload.profile?.profileId).toBeTruthy();
 
@@ -1084,6 +1076,9 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // JOV-9758 / JOV-9771: the real onboarding import must land without a
     // manual Spotify sync. In Preview, leave the browser on the automatic
     // offer so the journey can prove its first impression before navigating.
+    if (previewCertification) {
+      await assertNoForeignImportResidue(sql, TEST_SPOTIFY_ARTIST.id);
+    }
     await expect
       .poll(
         async () => {
@@ -1239,6 +1234,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       WHERE username_normalized = ${uniqueHandle.toLowerCase()}
     `;
     const fanContext = await browser.newContext({
+      colorScheme: 'dark',
       storageState: { cookies: [], origins: [] },
     });
     const fanPage = await fanContext.newPage();
@@ -1306,6 +1302,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         timeout: 180_000,
         intervals: [5_000, 10_000, 20_000],
       });
+      await captureBranch(
+        fanPage,
+        'fan-release',
+        `/${uniqueHandle}/${String(importedRelease?.slug)}`
+      );
       if (process.env.GOLDEN_PATH_KEYFRAME_DIR) {
         await captureKeyframe(fanPage, 'release-page');
         await fanPage.goto(`/${uniqueHandle}`, {

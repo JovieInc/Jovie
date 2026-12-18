@@ -13,10 +13,12 @@ import {
   classifyBlogContentDiff,
   isBlogContentCandidatePath,
 } from './lib/blog-content-ci.mjs';
+import { LANE_PYTHON_COVERAGE_INPUTS } from './lib/ci-structural-shards.mjs';
 import {
   buildControlCoverageCommands as buildControlCoverageCommandList,
   CI_CONTROL_AUTOMATION_VERIFY_TEST,
   CI_CONTROL_HEAVY_SCRIPT_TESTS,
+  CI_CONTROL_PROD_DEPLOY_PAUSED_TESTS,
   controlCoverageReportsDirectory,
 } from './lib/control-coverage-commands.mjs';
 import { prioritizeControlProofs } from './lib/control-stage-order.mjs';
@@ -555,8 +557,6 @@ const MERGE_GROUP_ADMISSION_LANE = new Set([
 const MERGE_GROUP_ADMISSION_WEB_TESTS = [
   'apps/web/tests/unit/ci/deploy-workflow.test.ts',
 ];
-// Run 32547855063 spent 3180.55s on V8 before this static contract failed.
-// Keep ownership drift in the cheap structural selector.
 // Control-plane tuples: [test file, coverage include (null disables coverage), thresholds].
 const CI_CONTROL_NODE_COVERAGE_TESTS = [
   ...['', '-arrival'].map(suffix => [
@@ -591,6 +591,7 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
     ],
   ],
   ['.github/scripts/production-continuity-workflow.test.mjs', null, []],
+  ...CI_CONTROL_PROD_DEPLOY_PAUSED_TESTS,
   ['.github/scripts/production-drift.test.mjs', null, []],
   [
     [
@@ -1191,14 +1192,12 @@ const LINEAR_SYNC_ON_MERGE_PRIMARY = new Set([
 ]);
 const LINEAR_SYNC_ON_MERGE_LANE = new Set([
   ...LINEAR_SYNC_ON_MERGE_PRIMARY,
-  '.github/workflow-topology.gen.yml',
   '.claude/rules/linear.md',
   '.github/MERGE_QUEUE.md',
   '.github/workflows/README.md',
   'docs/AUTOMATION_AUDIT.md',
   'docs/PR_WORKFLOW_GUIDE.md',
   'docs/REPOSITORY_SOURCES.md',
-  'scripts/agent-context/rule-scopes.json',
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/run-affected-tests.mjs',
 ]);
@@ -1213,42 +1212,6 @@ export function classifyBlogContentForAffectedTests(base, head, options) {
     return undefined;
   }
 }
-
-const LANE_PYTHON_COVERAGE_INPUTS = new Set([
-  'scripts/hyperagent/hyperagent.py',
-  'scripts/hyperagent/install.py',
-  'scripts/hyperagent/models.json',
-  'scripts/lanes/reason.json',
-  'scripts/tests/test_hyperagent_cli.py',
-  ...[
-    'backlog_admission',
-    'backlog_writer_guard',
-    'lane_runner',
-    'qualification_guard',
-    'pr_events',
-    'remediation',
-    'reason_lane',
-    'reason_dispatch',
-    'reason_publication',
-    'doctor',
-    'hud',
-    'disk_guard',
-    'worktree_sweep',
-    'service_census',
-    'hyperagent_lane',
-    'codex_lane',
-    'devin_free_policy',
-    'execution_attempt',
-    'gh_app_token',
-  ].flatMap(name => [
-    `scripts/lanes/${name}.py`,
-    `scripts/tests/test_${name}.py`,
-  ]),
-  // The merge reader is exercised by the doctor transport/window regressions.
-  'scripts/lanes/merge_evidence.py',
-  // Immutable dependency classification is covered by the real lane gate tests.
-  'scripts/lanes/dependency_diff.py',
-]);
 
 // Service ownership and maintenance qualification changes are Python controls.
 // Permit only the complete reviewed control/coverage-plumbing signature; extra
@@ -1421,6 +1384,8 @@ function planAffectedTests(
   } = {}
 ) {
   const files = unique(changedFiles.filter(Boolean)).sort();
+  const isExactManifest = manifest =>
+    files.length === manifest.size && files.every(file => manifest.has(file));
   const globalTestInput = files.find(file => GLOBAL_TEST_INPUTS.has(file));
   if (globalTestInput) {
     return fullSuitePlan(`global test input changed: ${globalTestInput}`);
@@ -1480,6 +1445,7 @@ function planAffectedTests(
     '.github/actions/sentry-error-gate/action.yml',
     '.github/scripts/sentry-read-json.sh',
     'scripts/lib/__tests__/sentry-error-gate-request.test.mjs',
+    'scripts/lib/__tests__/helpers/sentry-fixture-timeout.mjs',
   ]);
   const sentryDeploymentContract =
     'apps/web/tests/unit/ci/deploy-workflow.test.ts';
@@ -1554,10 +1520,7 @@ function planAffectedTests(
           : [],
     };
   }
-  if (
-    files.length === CODEX_CAPACITY_QUALIFICATION_MANIFEST.size &&
-    files.every(file => CODEX_CAPACITY_QUALIFICATION_MANIFEST.has(file))
-  ) {
+  if (isExactManifest(CODEX_CAPACITY_QUALIFICATION_MANIFEST)) {
     if (![...CODEX_CAPACITY_QUALIFICATION_MANIFEST].every(isFileAvailable)) {
       return fullSuitePlan(
         'Codex subscription capacity qualification proof is unavailable'
@@ -1577,10 +1540,7 @@ function planAffectedTests(
       nodeTests: [],
     };
   }
-  if (
-    files.length === DEPENDENCY_GATE_QUALIFICATION_MANIFEST.size &&
-    files.every(file => DEPENDENCY_GATE_QUALIFICATION_MANIFEST.has(file))
-  ) {
+  if (isExactManifest(DEPENDENCY_GATE_QUALIFICATION_MANIFEST)) {
     if (![...DEPENDENCY_GATE_QUALIFICATION_MANIFEST].every(isFileAvailable)) {
       return fullSuitePlan(
         'dependency gate qualification proof is unavailable'
@@ -1600,9 +1560,9 @@ function planAffectedTests(
       nodeTests: [],
     };
   }
-  const isExactServiceCensusQualification =
-    files.length === SERVICE_CENSUS_QUALIFICATION_MANIFEST.size &&
-    files.every(file => SERVICE_CENSUS_QUALIFICATION_MANIFEST.has(file));
+  const isExactServiceCensusQualification = isExactManifest(
+    SERVICE_CENSUS_QUALIFICATION_MANIFEST
+  );
   if (isExactServiceCensusQualification) {
     if (
       ![
@@ -1710,10 +1670,7 @@ function planAffectedTests(
   const isExactDeployDiagnostics = [
     VERCEL_DEPLOY_DIAGNOSTICS_PAIR,
     VERCEL_DEPLOY_DIAGNOSTICS_WITH_SELECTOR,
-  ].some(
-    manifest =>
-      files.length === manifest.size && files.every(file => manifest.has(file))
-  );
+  ].some(isExactManifest);
   if (isExactDeployDiagnostics) {
     if (
       ![
@@ -2135,18 +2092,18 @@ function planAffectedTests(
   const isExactNeonAttemptArtifactRepair =
     neonAttemptArtifactInputCount === NEON_ATTEMPT_ARTIFACT_MANIFEST.size &&
     files.length === NEON_ATTEMPT_ARTIFACT_MANIFEST.size;
-  const isExactPerformanceProfilerRepairPrimary =
-    files.length === PERFORMANCE_PROFILER_REPAIR_PRIMARY_MANIFEST.size &&
-    files.every(file => PERFORMANCE_PROFILER_REPAIR_PRIMARY_MANIFEST.has(file));
-  const isExactPerformanceProfilerRepairWithSelectorLegacy =
-    files.length === PERFORMANCE_PROFILER_REPAIR_MANIFEST.size &&
-    files.every(file => PERFORMANCE_PROFILER_REPAIR_MANIFEST.has(file));
-  const isExactScannerLoadRepairPrimary =
-    files.length === SCANNER_LOAD_REPAIR_PRIMARY_MANIFEST.size &&
-    files.every(file => SCANNER_LOAD_REPAIR_PRIMARY_MANIFEST.has(file));
-  const isExactScannerLoadRepairWithSelector =
-    files.length === SCANNER_LOAD_REPAIR_MANIFEST.size &&
-    files.every(file => SCANNER_LOAD_REPAIR_MANIFEST.has(file));
+  const isExactPerformanceProfilerRepairPrimary = isExactManifest(
+    PERFORMANCE_PROFILER_REPAIR_PRIMARY_MANIFEST
+  );
+  const isExactPerformanceProfilerRepairWithSelectorLegacy = isExactManifest(
+    PERFORMANCE_PROFILER_REPAIR_MANIFEST
+  );
+  const isExactScannerLoadRepairPrimary = isExactManifest(
+    SCANNER_LOAD_REPAIR_PRIMARY_MANIFEST
+  );
+  const isExactScannerLoadRepairWithSelector = isExactManifest(
+    SCANNER_LOAD_REPAIR_MANIFEST
+  );
   const isExactPerformanceProfilerRepairWithSelector =
     isExactPerformanceProfilerRepairWithSelectorLegacy ||
     isExactScannerLoadRepairWithSelector;
@@ -2191,8 +2148,7 @@ function planAffectedTests(
   const isExactRunnerIoPressure =
     (runnerIoPressureInputCount === RUNNER_IO_PRESSURE_MANIFEST.size &&
       files.length === RUNNER_IO_PRESSURE_MANIFEST.size) ||
-    (files.length === RUNNER_IO_PRESSURE_V2_MANIFEST.size &&
-      files.every(file => RUNNER_IO_PRESSURE_V2_MANIFEST.has(file)));
+    isExactManifest(RUNNER_IO_PRESSURE_V2_MANIFEST);
   const runnerPrerequisiteContractInputCount = files.filter(file =>
     RUNNER_PREREQUISITE_CONTRACT_MANIFEST.has(file)
   ).length;
@@ -2200,11 +2156,9 @@ function planAffectedTests(
     runnerPrerequisiteContractInputCount ===
       RUNNER_PREREQUISITE_CONTRACT_MANIFEST.size &&
     files.length === RUNNER_PREREQUISITE_CONTRACT_MANIFEST.size;
-  const isExactRunnerPrerequisiteVisualQaRepair =
-    files.length === RUNNER_PREREQUISITE_VISUAL_QA_REPAIR_MANIFEST.size &&
-    files.every(file =>
-      RUNNER_PREREQUISITE_VISUAL_QA_REPAIR_MANIFEST.has(file)
-    );
+  const isExactRunnerPrerequisiteVisualQaRepair = isExactManifest(
+    RUNNER_PREREQUISITE_VISUAL_QA_REPAIR_MANIFEST
+  );
   const isExactRunnerPrerequisiteRepair =
     isExactRunnerPrerequisiteContract ||
     isExactRunnerPrerequisiteVisualQaRepair;

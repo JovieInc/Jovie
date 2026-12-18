@@ -1,85 +1,24 @@
-import { createHmac } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const mockCaptureCriticalError = vi.hoisted(() => vi.fn());
-const mockServerFetch = vi.hoisted(() => vi.fn());
-const mockAcquireRecentDispatch = vi.hoisted(() => vi.fn());
-const mockClearRecentDispatch = vi.hoisted(() => vi.fn());
-const mockLoggerError = vi.hoisted(() => vi.fn());
-const mockLoggerWarn = vi.hoisted(() => vi.fn());
-const mockLoggerInfo = vi.hoisted(() => vi.fn());
-
-const mockEnv = vi.hoisted(() => ({
-  LINEAR_WEBHOOK_SECRET: 'linear-secret',
-  GH_DISPATCH_TOKEN: 'gh-token',
-  LINEAR_API_KEY: 'linear-read-key' as string | undefined,
-}));
-
-vi.mock('@/lib/env-server', () => ({ env: mockEnv }));
-vi.mock('@/lib/ovie/linear-issue-snapshot.server', () => ({
-  scheduleLinearIssueSnapshotRefresh: vi.fn(),
-}));
-vi.mock('@/lib/error-tracking', () => ({
-  captureCriticalError: mockCaptureCriticalError,
-}));
-vi.mock('@/lib/http/server-fetch', async () => {
-  const actual = await vi.importActual<
-    typeof import('@/lib/http/server-fetch')
-  >('@/lib/http/server-fetch');
-  return {
-    ...actual,
-    serverFetch: mockServerFetch,
-  };
-});
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    error: mockLoggerError,
-    warn: mockLoggerWarn,
-    info: mockLoggerInfo,
-  },
-}));
-
-vi.mock('@/lib/webhooks/recent-dispatch', () => ({
-  acquireRecentDispatch: mockAcquireRecentDispatch,
-  clearRecentDispatch: mockClearRecentDispatch,
-}));
-
-function sign(body: string): string {
-  return createHmac('sha256', 'linear-secret').update(body).digest('hex');
-}
-
-function eventId(
-  body: string,
-  kind: 'plan' | 'triage-assess' | 'validation-receipt' | 'quality-gap-input'
-): string {
-  return `${sign(body)}:${kind}`;
-}
-
-function planReadyPayload(webhookId?: string) {
-  return {
-    type: 'Comment',
-    action: 'create',
-    createdAt: '2026-03-10T00:00:00.000Z',
-    webhookId,
-    data: {
-      id: 'comment_123',
-      body: 'coderabbit-plan-ready verify_required=true',
-      user: { name: 'CodeRabbit' },
-      issue: {
-        id: 'issue_123',
-        identifier: 'JOV-123',
-        updatedAt: '2026-03-10T00:00:01.000Z',
-        state: { name: 'Todo' },
-        team: { key: 'JOV' },
-      },
-    },
-  };
-}
+import {
+  eventId,
+  mockAcquireRecentDispatch,
+  mockCaptureCriticalError,
+  mockClearRecentDispatch,
+  mockEnv,
+  mockScheduleLinearIssueSnapshotRefresh,
+  mockServerFetch,
+  planReadyPayload,
+  sign,
+} from './linear-fixtures';
 
 describe('POST /api/webhooks/linear', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
+    mockAcquireRecentDispatch.mockReset().mockResolvedValue({
+      acquired: true,
+      reason: 'acquired',
+    });
   });
 
   it('returns deduplicated response when a recent dispatch exists', async () => {
@@ -250,7 +189,10 @@ describe('POST /api/webhooks/linear', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ received: true, ignored: true });
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+    expect(mockScheduleLinearIssueSnapshotRefresh).toHaveBeenCalledWith(
+      payload
+    );
     expect(mockServerFetch).not.toHaveBeenCalled();
   });
 
@@ -531,7 +473,8 @@ describe('POST /api/webhooks/linear', () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ received: true, ignored: true });
     }
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledTimes(2);
+    expect(mockScheduleLinearIssueSnapshotRefresh).toHaveBeenCalledTimes(2);
     expect(mockServerFetch).not.toHaveBeenCalled();
   });
 
@@ -969,9 +912,9 @@ describe('native Linear validation Comment delivery', () => {
         },
       });
       expect(JSON.stringify(dispatch)).not.toContain('JOV-999999');
-      expect(mockServerFetch.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(
         mockAcquireRecentDispatch.mock.invocationCallOrder[0]
-      );
+      ).toBeLessThan(mockServerFetch.mock.invocationCallOrder[0]);
     }
   );
 
@@ -1038,7 +981,8 @@ describe('native Linear validation Comment delivery', () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ received: true, ignored: true });
       expect(mockServerFetch).not.toHaveBeenCalled();
-      expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+      expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+      expect(mockClearRecentDispatch).not.toHaveBeenCalled();
     }
   );
 
@@ -1074,7 +1018,8 @@ describe('native Linear validation Comment delivery', () => {
       const response = await POST(request(body) as never);
       expect(response.status).toBe(503);
       expect(mockServerFetch).not.toHaveBeenCalled();
-      expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+      expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+      expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
     }
   );
 
@@ -1093,7 +1038,8 @@ describe('native Linear validation Comment delivery', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ received: true, ignored: true });
     expect(mockServerFetch).not.toHaveBeenCalled();
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+    expect(mockClearRecentDispatch).not.toHaveBeenCalled();
   });
 
   it('ignores positive non-issue parents without assuming provider exclusivity', async () => {
@@ -1112,10 +1058,11 @@ describe('native Linear validation Comment delivery', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ received: true, ignored: true });
     expect(mockServerFetch).not.toHaveBeenCalled();
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+    expect(mockClearRecentDispatch).not.toHaveBeenCalled();
   });
 
-  it('keeps a missing Linear reader key retryable without taking the dedupe lock', async () => {
+  it('releases the admission claim when the Linear reader key is missing', async () => {
     mockEnv.LINEAR_API_KEY = undefined;
     const { POST } = await import('@/app/api/webhooks/linear/route');
     const response = await POST(
@@ -1126,7 +1073,8 @@ describe('native Linear validation Comment delivery', () => {
       error: 'Receipt issue lookup unavailable',
     });
     expect(mockServerFetch).not.toHaveBeenCalled();
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+    expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
   });
 
   it.each([undefined, 'JOV-8405', 'not-an-id'])(
@@ -1141,7 +1089,8 @@ describe('native Linear validation Comment delivery', () => {
       const response = await POST(request(body) as never);
       expect(response.status).toBe(503);
       expect(mockServerFetch).not.toHaveBeenCalled();
-      expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+      expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+      expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
     }
   );
 
@@ -1158,8 +1107,8 @@ describe('native Linear validation Comment delivery', () => {
         error: 'Receipt issue lookup unavailable',
       });
       expect(mockServerFetch).toHaveBeenCalledTimes(1);
-      expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
-      expect(mockClearRecentDispatch).not.toHaveBeenCalled();
+      expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+      expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
     }
   );
 
@@ -1187,7 +1136,7 @@ describe('native Linear validation Comment delivery', () => {
       { data: { issue: { id: issueId, identifier: 'JOV-8405' } } },
     ],
   ])(
-    'rejects %s before acquiring a dispatch lock',
+    'releases the admission claim after rejecting %s',
     async (_kind, providerResult) => {
       mockServerFetch.mockResolvedValue(Response.json(providerResult));
       const { POST } = await import('@/app/api/webhooks/linear/route');
@@ -1196,7 +1145,8 @@ describe('native Linear validation Comment delivery', () => {
       );
       expect(response.status).toBe(503);
       expect(mockServerFetch).toHaveBeenCalledTimes(1);
-      expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+      expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+      expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
     }
   );
 
@@ -1210,10 +1160,11 @@ describe('native Linear validation Comment delivery', () => {
     const response = await POST(request(body) as never);
     expect(response.status).toBe(503);
     expect(mockServerFetch).not.toHaveBeenCalled();
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+    expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
   });
 
-  it('keeps malformed provider JSON retryable before dedupe', async () => {
+  it('releases the admission claim for malformed provider JSON', async () => {
     mockServerFetch.mockResolvedValue(
       new Response('not-json', { status: 200 })
     );
@@ -1222,7 +1173,8 @@ describe('native Linear validation Comment delivery', () => {
       request(JSON.stringify(nativePayload())) as never
     );
     expect(response.status).toBe(503);
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+    expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
   });
 
   it('bounds stalled response decoding as a retryable read failure', async () => {
@@ -1240,7 +1192,8 @@ describe('native Linear validation Comment delivery', () => {
       expect(await response.json()).toEqual({
         error: 'Receipt issue lookup unavailable',
       });
-      expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+      expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+      expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();
     }
@@ -1262,7 +1215,8 @@ describe('native Linear validation Comment delivery', () => {
     const response = await POST(request(body) as never);
     expect(response.status).toBe(503);
     expect(mockServerFetch).not.toHaveBeenCalled();
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+    expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
   });
 
   it('ignores an authoritative issue outside the JOV team', async () => {
@@ -1280,7 +1234,8 @@ describe('native Linear validation Comment delivery', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ received: true, ignored: true });
     expect(mockServerFetch).toHaveBeenCalledTimes(1);
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+    expect(mockClearRecentDispatch).not.toHaveBeenCalled();
   });
 
   it('retries a timed-out Linear read without classifying it as an ambiguous GitHub write', async () => {
@@ -1300,14 +1255,15 @@ describe('native Linear validation Comment delivery', () => {
     const failed = await POST(request(body) as never);
     expect(failed.status).toBe(503);
     expect(await failed.json()).not.toHaveProperty('dispatchState');
-    expect(mockAcquireRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
+    expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
     const retried = await POST(
       request(body, sign(body), 'new-header') as never
     );
     expect(retried.status).toBe(200);
     expect(await retried.json()).toMatchObject({ dispatched: true });
-    expect(mockAcquireRecentDispatch).toHaveBeenCalledOnce();
-    expect(mockClearRecentDispatch).not.toHaveBeenCalled();
+    expect(mockAcquireRecentDispatch).toHaveBeenCalledTimes(2);
+    expect(mockClearRecentDispatch).toHaveBeenCalledOnce();
   });
 
   it('keeps the signed native body as the dedupe identity across delivery-header replay', async () => {
@@ -1316,8 +1272,7 @@ describe('native Linear validation Comment delivery', () => {
       .mockResolvedValueOnce({ acquired: false, reason: 'duplicate' });
     mockServerFetch
       .mockResolvedValueOnce(issueResponse())
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(issueResponse());
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
     const { POST } = await import('@/app/api/webhooks/linear/route');
     const body = JSON.stringify(nativePayload());
     const first = await POST(request(body) as never);
@@ -1333,6 +1288,7 @@ describe('native Linear validation Comment delivery', () => {
       eventId(body, 'validation-receipt'),
       eventId(body, 'validation-receipt'),
     ]);
+    expect(mockServerFetch).toHaveBeenCalledTimes(2);
     expect(
       mockServerFetch.mock.calls.filter(call =>
         String(call[0]).includes('api.github.com')

@@ -4,9 +4,11 @@
 //    certified... if a person can't pay for it, then it should fail."
 //
 // Production promotion of a SHA needs a staging receipt, and the staging
-// receipt is only written when this gate decides `pass` or `bypass`:
+// receipt is written after allowed admission: pass, uncommissioned or bypass:
 //
 //   pass        the Golden Path walk passed on staging serving exactly the SHA
+//   uncommissioned  the never-accepted whole-flow qualification failed; keep
+//                   its failure/repair open, admit under the pre-MVP policy
 //   superseded  staging moved to another SHA mid-walk; no verdict for this SHA
 //               (neutral: not a pass, not a Golden Path failure)
 //   bypass      the walk failed, but the candidate commit carries a
@@ -16,7 +18,13 @@
 //               is the control.
 //   blocked     the walk failed and no valid bypass applies
 //
-// There is no other bypass. Bots and agents may use the trailer.
+// Commissioning is a product policy state, not a repair bypass. Bots and
+// agents may use the existing repair trailer once the guarantee is commissioned.
+
+import {
+  commissioningProblem,
+  qualificationIsUncommissioned,
+} from './golden-path-commissioning.mjs';
 
 export const WALK_SCHEMA = 'jovie.golden-path-walk/v1';
 export const AUDIT_SCHEMA = 'jovie.golden-path-bypass-audit/v1';
@@ -92,29 +100,41 @@ export function repairIssueProblem(issue, expectedIdentifier) {
  * Decide the gate. Pure: the caller fetches the commit message and the issue.
  * @param {{
  *   sha: string,
- *   walk: {schema?: string, state?: string, failingStep?: string, expectedSha?: string, observedSha?: string} | null,
+ *   deploymentId?: string,
+ *   walk: {schema?: string, state?: string, failingStep?: string, expectedSha?: string, observedSha?: string, observedDeploymentId?: string, steps?: string[], unavailableReason?: string} | null,
  *   commitMessage?: string,
  *   repairIssue?: object | null,
  *   issueLookupFailed?: boolean,
+ *   commissioning?: object,
  * }} input
  * @returns {{decision: string, reason: string, failingStep: string,
  *   repairIssue: string | null}}
  */
 export function decideGate({
   sha,
+  deploymentId = undefined,
   walk,
   commitMessage = '',
   repairIssue = null,
   issueLookupFailed = false,
+  commissioning,
 }) {
   const failingStep = String(walk?.failingStep ?? '') || 'walk-did-not-report';
   if (!SHA.test(String(sha ?? '')))
     return blocked('invalid_sha', failingStep, null);
+  const policyProblem =
+    commissioning === undefined ? null : commissioningProblem(commissioning);
+  if (policyProblem)
+    return blocked('invalid_commissioning_policy', failingStep, null);
   if (walk?.schema !== undefined && walk.schema !== WALK_SCHEMA)
     return blocked('unknown_walk_schema', failingStep, null);
   if (walk?.state === 'passed') {
     // A pass is only a pass for the exact candidate.
-    if (walk.expectedSha !== sha || walk.observedSha !== sha)
+    if (
+      walk.expectedSha !== sha ||
+      walk.observedSha !== sha ||
+      (deploymentId !== undefined && walk.observedDeploymentId !== deploymentId)
+    )
       return blocked('pass_not_bound_to_candidate', failingStep, null);
     return {
       decision: 'pass',
@@ -131,6 +151,27 @@ export function decideGate({
       repairIssue: null,
     };
   }
+  // Only the unfinished journey is report-only. Surface health, deployment
+  // identity, missing infrastructure results and malformed receipts still block.
+  if (
+    qualificationIsUncommissioned(commissioning) &&
+    ['failed', 'unavailable'].includes(walk?.state) &&
+    (walk.state !== 'unavailable' ||
+      /^[a-z][a-z0-9-]+$/u.test(walk.unavailableReason ?? '')) &&
+    Array.isArray(walk?.steps) &&
+    walk.steps.includes('surface') &&
+    walk.expectedSha === sha &&
+    walk.observedSha === sha &&
+    /^dpl_[A-Za-z0-9]+$/u.test(deploymentId ?? '') &&
+    walk.observedDeploymentId === deploymentId &&
+    ['signup-shell', 'claim-checkout'].includes(failingStep)
+  )
+    return {
+      decision: 'uncommissioned',
+      reason: 'no_accepted_production_baseline',
+      failingStep,
+      repairIssue: null,
+    };
   // failed, missing or malformed: the walk did not prove the path.
   const trailer = parseRepairTrailer(commitMessage);
   if (!trailer.issue) return blocked(trailer.reason, failingStep, null);
@@ -187,16 +228,24 @@ export function auditComment(audit) {
 }
 
 /** Titles name the failing step and SHA at open time; the body is refreshed. */
-export function repairTitle({ failingStep, sha }) {
-  return `Golden Path blocked at ${failingStep} on ${String(sha).slice(0, 10)} (${REPAIR_FINGERPRINT})`;
+export function repairTitle({ failingStep, sha, admission = 'blocked' }) {
+  return `Golden Path ${admission === 'uncommissioned' ? 'uncommissioned' : 'blocked'} at ${failingStep} on ${String(sha).slice(0, 10)} (${REPAIR_FINGERPRINT})`;
 }
 
-export function repairDescription({ failingStep, sha, runUrl, reason }) {
+export function repairDescription({
+  failingStep,
+  sha,
+  runUrl,
+  reason,
+  admission = 'blocked',
+  walkState = 'failed',
+  unavailableReason = '',
+}) {
   return [
     'Source-workflow: production-release.yml (staging-golden-path-gate)',
     '',
     '## What broke',
-    `The pre-promotion Golden Path walk (homepage, signup shell, paid Stripe TEST checkout, activation) failed at step \`${failingStep}\` on staging serving \`${sha}\`. Production promotion is held while the walk is red.`,
+    `The pre-promotion Golden Path walk (homepage, signup shell, paid Stripe TEST checkout, activation) ${walkState === 'unavailable' ? `was unavailable (${unavailableReason})` : 'failed'} at step \`${failingStep}\` on staging serving \`${sha}\`. ${admission === 'uncommissioned' ? 'This pre-MVP qualification has no accepted production baseline, so the unqualified walk remains visible and repairable without holding production. Independent correctness and runtime gates still apply.' : 'Production promotion is held while this commissioned qualification is red.'}`,
     '',
     `Gate reason: ${reason}`,
     '',
@@ -208,7 +257,7 @@ export function repairDescription({ failingStep, sha, runUrl, reason }) {
     '',
     '## Definition of done',
     '- The next Golden Path walk on staging passes with no retry. That closes this issue.',
-    '- Verify: the `staging-golden-path-walk` job is green on the latest staging run.',
+    '- Verify the exact-SHA walk receipt has `state: passed` and all three completed steps. A green reporter job or uncommissioned admission is not a passing qualification.',
   ].join('\n');
 }
 

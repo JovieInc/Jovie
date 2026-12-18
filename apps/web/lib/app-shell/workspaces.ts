@@ -49,7 +49,7 @@ export const OVIE_APP_SHELL_WORKSPACE = {
   chatMode: 'ov',
   selectedAgent: 'summer',
   dataScope: 'operator',
-  navigationDivergenceReason: 'operator-capabilities',
+  navigationDivergenceReason: null,
 } as const satisfies CanonicalAppShellWorkspace<'ov'>;
 
 export const APP_SHELL_WORKSPACES = [

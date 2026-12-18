@@ -12,12 +12,14 @@ import {
 } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
 import { type UrgentReason, urgentReasons } from './classify';
+import { customerVoiceSignatureHeaders } from './signature';
 
 /**
  * Customer voice to Tim (2026-10-31). Every inbound customer message is stored
  * once in `feedback_items` (the unified feedback store) and handed to Summer,
- * who drafts a reply and texts Tim. Tim approves each draft by iMessage; the
- * approved reply comes back through `/api/internal/ovie/customer-voice/[id]/reply`.
+ * who drafts a reply and files its exact outbound card. A founder-authenticated
+ * Ovie decision approves it; Summer then calls the reply endpoint with that
+ * content-bound, expiring approval.
  *
  * Stage timestamps live in `context.customerVoice.stages` so inbound-to-ping
  * and approval-to-send latency are queryable per item.
@@ -269,9 +271,15 @@ async function notifySummer(
     });
     return;
   }
+  const requestBody = JSON.stringify({
+    schema: 'jovie.customer-voice/v1',
+    id,
+    ...event,
+  });
   const response = await fetchSummerShadow('/ovie/v1/customer-voice/events', {
     method: 'POST',
-    body: JSON.stringify({ schema: 'jovie.customer-voice/v1', id, ...event }),
+    body: requestBody,
+    headers: customerVoiceSignatureHeaders(requestBody),
   });
   const body = (await response.json().catch(() => null)) as {
     result?: {

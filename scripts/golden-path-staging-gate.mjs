@@ -15,6 +15,10 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runGh } from '../packages/api-client/gh.ts';
 import {
+  qualificationIsUncommissioned,
+  readCommissioningPolicy,
+} from './lib/golden-path-commissioning.mjs';
+import {
   auditComment,
   buildBypassAudit,
   decideGate,
@@ -36,6 +40,7 @@ import {
 } from './lib/linear-issue-intake.mjs';
 import { withLinearRetry } from './lib/linear-retry.mjs';
 
+const commissioning = readCommissioningPolicy();
 const env = process.env;
 const sha = env.EXPECTED_SHA ?? '';
 const runUrl = env.WALK_RUN_URL ?? '(run url unavailable)';
@@ -70,28 +75,34 @@ async function commitFacts() {
   };
 }
 
-const walk =
-  env.WALK_STATE === 'passed' || env.WALK_STATE === 'superseded'
-    ? {
-        schema: WALK_SCHEMA,
-        state: env.WALK_STATE,
-        failingStep: '',
-        expectedSha: sha,
-        observedSha: env.WALK_OBSERVED_SHA ?? '',
-      }
-    : {
-        schema: WALK_SCHEMA,
-        state: 'failed',
-        // No recorded outcome means the walk job itself broke before it could
-        // report: that is a failed walk, never a pass.
-        failingStep: env.WALK_FAILING_STEP || 'walk-job-infrastructure',
-        expectedSha: sha,
-        observedSha: env.WALK_OBSERVED_SHA ?? '',
-      };
+let completedSteps = [];
+try {
+  completedSteps = JSON.parse(env.WALK_COMPLETED_STEPS || '[]');
+} catch {
+  /* malformed receipt remains infrastructure failure */
+}
+const reportedState = env.WALK_STATE || 'missing';
+const walk = {
+  schema: WALK_SCHEMA,
+  state: reportedState,
+  failingStep:
+    env.WALK_FAILING_STEP ||
+    (['passed', 'superseded'].includes(reportedState)
+      ? ''
+      : 'walk-job-infrastructure'),
+  expectedSha: env.WALK_EXPECTED_SHA ?? '',
+  observedSha: env.WALK_OBSERVED_SHA ?? '',
+  observedDeploymentId: env.WALK_OBSERVED_DEPLOYMENT_ID ?? '',
+  steps: completedSteps,
+  unavailableReason: env.WALK_UNAVAILABLE_REASON ?? '',
+};
 
 let commit = { message: '', author: 'unknown' };
 let commitLookupFailed = false;
-if (walk.state === 'failed') {
+if (
+  ['failed', 'unavailable'].includes(walk.state) &&
+  !qualificationIsUncommissioned(commissioning)
+) {
   try {
     commit = await commitFacts();
   } catch (error) {
@@ -104,7 +115,11 @@ if (walk.state === 'failed') {
 let repairIssue = null;
 let issueLookupFailed = false;
 const trailer = parseRepairTrailer(commit.message);
-if (walk.state === 'failed' && trailer.issue && !commitLookupFailed) {
+if (
+  ['failed', 'unavailable'].includes(walk.state) &&
+  trailer.issue &&
+  !commitLookupFailed
+) {
   const looked = await withLinearRetry(
     () =>
       fetchLinearIssue({
@@ -126,10 +141,12 @@ if (walk.state === 'failed' && trailer.issue && !commitLookupFailed) {
 
 let decision = decideGate({
   sha,
+  deploymentId: env.EXPECTED_DEPLOYMENT_ID ?? '',
   walk,
   commitMessage: commitLookupFailed ? '' : commit.message,
   repairIssue,
   issueLookupFailed,
+  commissioning,
 });
 
 const record = {
@@ -140,6 +157,8 @@ const record = {
   actor: env.GITHUB_ACTOR ?? 'unknown',
   commitAuthor: commit.author,
   decidedAt: new Date().toISOString(),
+  qualification: commissioning.qualification ?? null,
+  qualificationState: commissioning.state ?? 'invalid',
 };
 
 try {
@@ -165,7 +184,8 @@ try {
     record.repairIssueResolution = closed.ok ? closed.action : closed.reason;
   } else if (
     decision.decision === 'blocked' ||
-    decision.decision === 'bypass'
+    decision.decision === 'bypass' ||
+    decision.decision === 'uncommissioned'
   ) {
     // Open or refresh the single deduped repair issue.
     const label = await ensureLinearLabel({
@@ -180,12 +200,19 @@ try {
             upsertLinearIssueByTitleFingerprint({
               fingerprint: REPAIR_FINGERPRINT,
               labelKey: REPAIR_FINGERPRINT,
-              title: repairTitle({ failingStep: decision.failingStep, sha }),
+              title: repairTitle({
+                failingStep: decision.failingStep,
+                sha,
+                admission: decision.decision,
+              }),
               description: repairDescription({
                 failingStep: decision.failingStep,
                 sha,
                 runUrl,
                 reason: decision.reason,
+                admission: decision.decision,
+                walkState: walk.state,
+                unavailableReason: walk.unavailableReason,
               }),
               priority: 1,
               createStateName: 'Todo',
@@ -203,7 +230,7 @@ try {
     } else {
       annotate(
         'error',
-        `Could not open or refresh the ${REPAIR_FINGERPRINT} repair issue: ${filed.reason}. This run stays red so the failure is not silent.`
+        `Could not open or refresh the ${REPAIR_FINGERPRINT} repair issue: ${filed.reason}. The failed walk remains in this run's artifact and summary.`
       );
     }
   }
@@ -256,6 +283,14 @@ writeFileSync(recordFile, `${JSON.stringify(record, null, 2)}\n`);
 output({
   decision: decision.decision,
   reason: decision.reason,
+  qualification_state: commissioning.state ?? 'invalid',
+  walk_state: walk.state,
+  observed_deployment_id: walk.observedDeploymentId,
+  walk_reason: walk.unavailableReason,
+  surface:
+    Array.isArray(walk.steps) && walk.steps.includes('surface')
+      ? 'passed'
+      : 'unknown',
   failing_step: decision.failingStep,
   repair_issue: decision.repairIssue ?? record.repairIssue ?? '',
   record_file: recordFile,
@@ -267,6 +302,11 @@ const summary = `Golden Path gate for ${sha}: ${decision.decision} (${decision.r
 console.error(summary);
 if (env.GITHUB_STEP_SUMMARY)
   appendFileSync(env.GITHUB_STEP_SUMMARY, `### ${summary}\n`);
+if (decision.decision === 'uncommissioned')
+  annotate(
+    'warning',
+    `Golden Path qualification is uncommissioned: ${decision.failingStep} is ${walk.state} on ${sha}${walk.unavailableReason ? ` (${walk.unavailableReason})` : ''}. Admission is allowed by the pre-MVP policy; this is not a passing walk or a closed repair.`
+  );
 if (decision.decision === 'blocked') {
   annotate(
     'error',

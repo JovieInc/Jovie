@@ -63,6 +63,12 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   albumArtGenerationBurst: mandatoryDeny,
   teleprompterUploadUser: mandatoryDenyFixed,
   teleprompterUploadIp: mandatoryDenyFixed,
+  // Per-account spend budgets (JOV-17313): fail closed like album art.
+  userPaidEnrichment: mandatoryDeny,
+  aiChatVoicePromo: mandatoryDeny,
+  aiChatVoicePromoBurst: mandatoryDeny,
+  aiChatRetouch: mandatoryDeny,
+  aiChatRetouchBurst: mandatoryDeny,
   youtubeThumbnailPreviewBurst: mandatoryDenyFixed,
   youtubeThumbnailPreviewCooldown: mandatoryDenyFixed,
   youtubeThumbnailPreviewVisitor: mandatoryDenyFixed,
@@ -75,6 +81,8 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   aiChatWeeklyPro: mandatoryDeny,
   aiChatWeeklyMax: mandatoryDeny,
   onboarding: mandatoryDenyFixed,
+  acquisitionCaptureIp: mandatoryDenyFixed,
+  acquisitionCaptureGlobal: mandatoryDenyFixed,
   anonymousOnboardingChatIp: mandatoryDenyFixed,
   anonymousOnboardingChatAsn: mandatoryDenyFixed,
   // Fail-open /start unverified budgets: an outage denies (retryable check).
@@ -112,6 +120,9 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   aiChat: advisoryAllow,
   avatarUpload: advisoryDeny,
   artworkUpload: advisoryDeny,
+  userUploads: advisoryDeny,
+  userAiGeneration: advisoryDeny,
+  adminCostRoutes: advisoryDeny,
   api: mandatoryDenyFixed,
   // Enumeration surface: durable Redis + deny on outage (SEC-04).
   handleCheck: mandatoryDenyFixed,
@@ -169,6 +180,10 @@ export interface RedisDataConsumerPolicy {
 }
 
 export const REDIS_DATA_CONSUMERS = {
+  'ovie/oauth-grants': {
+    class: 'mandatory',
+    recovery: 'Deny code issuance, exchange, refresh, and revocation',
+  },
   'auth/rate-limit': {
     class: 'mandatory',
     recovery:

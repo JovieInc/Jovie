@@ -10,6 +10,7 @@ import { env } from '@/lib/env-server';
 import { PUBLIC_ANONYMOUS_RATE_LIMITERS } from './public-anonymous-config';
 import { PUBLIC_SUBMISSION_RATE_LIMITERS } from './public-submission-config';
 import type { RateLimitConfig } from './types';
+import { USER_COST_RATE_LIMITERS } from './user-cost-config';
 
 // ============================================================================
 // Environment-configurable limits
@@ -686,6 +687,7 @@ export const RATE_LIMITERS = {
 
   ...PUBLIC_ANONYMOUS_RATE_LIMITERS,
   ...PUBLIC_SUBMISSION_RATE_LIMITERS,
+  ...USER_COST_RATE_LIMITERS,
 
   // ---------------------------------------------------------------------------
   // Spotify Ingest Operations

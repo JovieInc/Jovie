@@ -1,5 +1,8 @@
 // Explicit server-side AI paths. UI consumers retain their own capture routes.
 export const AI_BACKEND_FILES = [
+  // Cached model context and tool selection are server-only.
+  'apps/web/lib/chat/cached-system-messages.ts',
+  'apps/web/lib/chat/chat-tool-inventory.ts',
   // Model routing data and the Workers AI provider map: server-side model
   // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
   'apps/web/lib/ai/routing.json',
@@ -14,11 +17,15 @@ export const AI_BACKEND_FILES = [
   // Which attachment parts a model receives (server-only model input);
   // attachment-policy.test.ts and run.attachments.test.ts prove it.
   'apps/web/lib/chat/attachment-policy.ts',
+  // Attachment confirmation returns metadata and prepares server-side playback.
+  'apps/web/app/api/chat/files/confirm/route.ts',
+  'apps/web/lib/chat/video-playback.ts',
   'apps/web/lib/constants/ai-models.ts',
   'apps/web/lib/chat/system-prompt.ts',
   'apps/web/lib/chat/tool-schemas.ts',
   'apps/web/lib/chat/tools/tasks.ts',
   'apps/web/lib/chat/types.ts',
+  'apps/web/lib/eval/turn-outcome.ts',
   // JOV-16524: Gateway attribution, probes and structured generation.
   'apps/web/lib/ai/sdk.ts',
   'apps/web/lib/ai/telemetry.ts',
@@ -28,4 +35,10 @@ export const AI_BACKEND_FILES = [
   'apps/web/lib/release-tasks/classify-task-cluster.ts',
   // JOV-16549: the provider test covers Gateway eligibility.
   'apps/web/lib/services/retouching/provider-gemini.ts',
+  // JOV-16108: merch feedback miner turns picks into eval cases; server-only,
+  // feedback-cases.test.ts proves it.
+  'apps/web/lib/merch/feedback-cases.ts',
+  // JOV-16952: landed-PR SQL and cost receipt classification; no markup.
+  'apps/web/lib/coding-agent-runs/cost-per-landed-pr.ts',
+  'apps/web/lib/coding-agent-runs/cost-receipts.ts',
 ];

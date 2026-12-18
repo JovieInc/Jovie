@@ -15,10 +15,14 @@ const NON_DSP_PLATFORM_NAMES: ReadonlyMap<string, string> = new Map([
   ...ALL_PLATFORMS.map(platform => [platform.id, platform.name] as const),
 ]);
 
+export function knownPlatformDisplayName(platform: string): string | undefined {
+  const id = platform.trim().toLowerCase();
+  return getDspDisplayName(id) ?? NON_DSP_PLATFORM_NAMES.get(id);
+}
+
 export function platformDisplayName(platform: string): string {
   return (
-    getDspDisplayName(platform) ??
-    NON_DSP_PLATFORM_NAMES.get(platform.trim().toLowerCase()) ??
+    knownPlatformDisplayName(platform) ??
     platform
       .replaceAll('_', ' ')
       .replaceAll(/\b\w/g, letter => letter.toUpperCase())

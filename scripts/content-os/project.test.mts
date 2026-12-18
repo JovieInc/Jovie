@@ -11,6 +11,7 @@ import {
   digest,
   generateProject,
   type Project,
+  prepareContentImport,
   preserveLocks,
   type Research,
   readHistory,
@@ -22,6 +23,7 @@ import {
   validateResearch,
   validateReview,
 } from './project.mts';
+import { planStoryboard } from './storyboard.mts';
 
 const dirs: string[] = [];
 function directory(): string {
@@ -351,6 +353,57 @@ test('history versions lock state, rejects stale writers and detects modified by
   assert.equal(readHistory(dir)[1].parentDigest, digest(first));
 });
 
+test('exports the verified history and prepares a lossless import keyed by the head digest', async () => {
+  const dir = directory();
+  const first = await project();
+  const locked = setLock(first, 'B2', true);
+  saveRevision(dir, first);
+  saveRevision(dir, locked);
+  const artifact = readFileSync(join(dir, 'project.jsonl'), 'utf8');
+  const output: string[] = [];
+  const argv = ['script', 'export', dir];
+  const io = {
+    stdout: (value: string) => output.push(value),
+    stderr: (value: string) => assert.fail(value),
+  };
+
+  assert.equal(await runContentCli(argv, io), 0);
+  assert.deepEqual(output, [artifact]);
+  const imported = prepareContentImport(output[0]);
+  assert.equal(imported.history, artifact);
+  assert.equal(imported.revisionDigest, digest(locked));
+  assert.equal(
+    imported.revisionDigest,
+    prepareContentImport(artifact).revisionDigest
+  );
+  assert.deepEqual(imported.project, locked);
+  assert.deepEqual(
+    Buffer.from(JSON.stringify(imported.project.locks)),
+    Buffer.from(JSON.stringify(locked.locks))
+  );
+
+  const [initialRow, headRow] = artifact.trimEnd().split('\n');
+  const unrelatedHead = { ...locked, parentDigest: '0'.repeat(64) };
+  const detached = JSON.stringify({
+    digest: digest(unrelatedHead),
+    project: unrelatedHead,
+  });
+  assert.throws(() => prepareContentImport(headRow), /integrity/);
+  assert.throws(
+    () =>
+      prepareContentImport(initialRow.replace('Café', 'Cafe') + '\n' + headRow),
+    /integrity/
+  );
+  assert.throws(
+    () => prepareContentImport(initialRow + '\n' + detached),
+    /integrity/
+  );
+  writeFileSync(join(dir, 'project.jsonl'), initialRow + '\n' + detached);
+  output.length = 0;
+  assert.equal(await runContentCli(argv, { ...io, stderr: () => {} }), 1);
+  assert.deepEqual(output, []);
+});
+
 test('one CLI command consumes a transcript, shows IDs, locks and regenerates without losing the anchor', async () => {
   const dir = directory();
   const input = join(dir, 'voice-note.txt');
@@ -437,4 +490,101 @@ test('CLI failures never append a partial revision or overwrite an existing epis
     1
   );
   assert.equal(readFileSync(join(dir, 'project.jsonl'), 'utf8'), before);
+});
+
+test('storyboards pin the explicitly approved revision and preserve spoken blocks', async () => {
+  const dir = directory();
+  const generated = await project();
+  const canon: unknown = JSON.parse(
+    readFileSync(
+      new URL('../../canon/content-os.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const approved = { ...generated, canon, canonDigest: digest(canon) };
+  saveRevision(dir, approved);
+  saveRevision(dir, setLock(approved, 'B2', true));
+  const setup = {
+    setRef: 'set:test-studio',
+    outfitRef: 'character:tim-white/wardrobe/test-outfit',
+  };
+  const args = [
+    'script',
+    'storyboard',
+    dir,
+    '--set',
+    setup.setRef,
+    '--outfit',
+    setup.outfitRef,
+  ];
+  const outputs: string[] = [];
+  const errors: string[] = [];
+  const cli = {
+    stdout: (value: string) => {
+      outputs.push(value);
+    },
+    stderr: (value: string) => {
+      errors.push(value);
+    },
+  };
+  assert.equal(await runContentCli(args, cli), 1);
+  assert.match(errors.at(-1) ?? '', /--approved-revision/);
+  assert.equal(
+    await runContentCli([...args, '--approved-revision', '3'], cli),
+    1
+  );
+  assert.match(errors.at(-1) ?? '', /does not exist/);
+
+  const command = [...args, '--approved-revision', '1'];
+  assert.equal(await runContentCli(command, cli), 0);
+  assert.equal(await runContentCli(command, cli), 0);
+  assert.equal(outputs[0], outputs[1]);
+
+  const board = planStoryboard(approved, setup);
+  assert.deepEqual(JSON.parse(readFileSync(outputs[0], 'utf8')), board);
+  assert.deepEqual(board.script, { revision: 1, digest: digest(approved) });
+  assert.deepEqual(
+    board.shots.map(({ blockId, line }) => [blockId, line]),
+    draft.spoken.map(({ id, text }) => [id, text])
+  );
+  assert.ok(
+    board.shots.every(
+      shot =>
+        shot.characterRef === 'character:tim-white' &&
+        shot.setRef === setup.setRef &&
+        shot.outfitRef === setup.outfitRef &&
+        shot.scale === 'medium' &&
+        shot.frameRequest.aspectRatio === '2.40:1'
+    )
+  );
+  const jobKeys = board.shots.map(shot => shot.frameRequest.idempotencyKey);
+  assert.equal(new Set(jobKeys).size, draft.spoken.length);
+
+  const alternate = planStoryboard(approved, {
+    ...setup,
+    setRef: 'set:other-studio',
+  });
+  assert.ok(
+    alternate.shots.every(
+      shot => !jobKeys.includes(shot.frameRequest.idempotencyKey)
+    )
+  );
+  assert.throws(() => planStoryboard(generated, setup), /Tim White canon/);
+  assert.throws(
+    () => planStoryboard(approved, { ...setup, setRef: '../studio.blend' }),
+    /set reference/
+  );
+  assert.throws(
+    () =>
+      planStoryboard(approved, {
+        ...setup,
+        outfitRef: 'character:someone-else/wardrobe/test-outfit',
+      }),
+    /outfit reference/
+  );
+
+  writeFileSync(outputs[0], '{}');
+  assert.equal(await runContentCli(command, cli), 1);
+  assert.match(errors.at(-1) ?? '', /does not match/);
+  assert.equal(readFileSync(outputs[0], 'utf8'), '{}');
 });

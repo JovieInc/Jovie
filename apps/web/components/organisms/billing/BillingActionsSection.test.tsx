@@ -119,7 +119,7 @@ describe('BillingActionsSection', () => {
     expect(document.body.textContent ?? '').not.toMatch(/branding/i);
   });
 
-  it('states retention and contact limits from the entitlement registry', () => {
+  it('explains when paid access ends, what stays, and the Free limits', () => {
     render(
       <BillingActionsSection
         cancelDialogOpen
@@ -128,10 +128,22 @@ describe('BillingActionsSection', () => {
         cancelMutationPending={false}
       />
     );
-    const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
-    // Pro 180 -> Free 30 days, saved contacts capped at 100 (registry).
-    expect(text).toContain('Retention drops from 180 days to 30 days');
-    expect(text).toContain('Saved contact limit drops to 100');
-    expect(text).not.toMatch(/90 days to 7 days/);
+    const dialog = screen.getByRole('alertdialog', {
+      name: 'Cancel your subscription?',
+    });
+
+    expect(dialog).toHaveTextContent(
+      'You keep paid access until the end of your current billing period.'
+    );
+    expect(dialog).toHaveTextContent('your account moves to Free');
+    expect(dialog).toHaveTextContent(
+      'Your public artist profile and existing Smart Links stay live.'
+    );
+    expect(dialog).toHaveTextContent('You keep your saved contacts');
+    expect(dialog).toHaveTextContent(
+      'Analytics shows the last 30 days on Free'
+    );
+    expect(dialog).toHaveTextContent('Contact export requires a paid plan');
+    expect(dialog).toHaveTextContent('fewer than 100 saved contacts');
   });
 });

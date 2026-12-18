@@ -1,6 +1,5 @@
 import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Virtualizer } from '@tanstack/react-virtual';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ComponentProps, Fragment, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -221,7 +220,6 @@ function renderComposerSurface({
     showThreadView: false,
     suppressUsageAlert,
     isRateLimited: false,
-    showManifest: false,
     manifestCollapsed: false,
     showChips: false,
     pendingFiles: [],
@@ -347,6 +345,7 @@ describe('draft-connected composer sections', () => {
 describe('ChatComposerSurface one-chrome-layer wiring', () => {
   it('renders the single usage banner slot by default', () => {
     renderComposerSurface();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
     expect(screen.getByTestId('usage-alert-probe')).toBeInTheDocument();
     expect(
@@ -408,9 +407,16 @@ describe('ChatThreadMessages virtualized window', () => {
     let window = [0, 1];
     const virtualizer = {
       getVirtualItems: () =>
-        window.map(index => ({ index, start: index * 80, key: index })),
+        window.map(index => ({
+          index,
+          start: index * 80,
+          end: (index + 1) * 80,
+          size: 80,
+          lane: 0,
+          key: index,
+        })),
       measureElement: () => undefined,
-    } as unknown as Virtualizer<HTMLDivElement, Element>;
+    };
     const props = {
       messages,
       shouldVirtualizeMessages: true,
@@ -449,7 +455,7 @@ describe('ChatThreadMessages virtualized window', () => {
     const virtualizer = {
       getVirtualItems: () => [],
       measureElement: () => undefined,
-    } as unknown as Virtualizer<HTMLDivElement, Element>;
+    };
     render(
       <ChatThreadMessages
         messages={messages}
@@ -480,7 +486,7 @@ describe('ChatThreadMessages virtualized window', () => {
     const virtualizer = {
       getVirtualItems: () => [],
       measureElement: () => undefined,
-    } as unknown as Virtualizer<HTMLDivElement, Element>;
+    };
     render(
       <ChatThreadMessages
         messages={messages}

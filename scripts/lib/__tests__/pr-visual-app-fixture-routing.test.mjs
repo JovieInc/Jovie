@@ -22,6 +22,44 @@ const FOUNDER_FUNNEL_FILES = [
 // render fixture of the actual component, never fail open or closed as an
 // unsupported surface.
 describe('app render fixture routing', () => {
+  it.each([
+    [
+      'SpotifyAccountIdentity.tsx',
+      'features-admin-spotifyaccountidentity--display-name',
+    ],
+    [
+      'waitlist-table/AdminWaitlistTableUnified.stories.tsx',
+      'admin-tables-waitlist--identity-links',
+    ],
+    [
+      'waitlist-table/utils/column-renderers.tsx',
+      'admin-tables-waitlist--identity-links',
+    ],
+  ])('routes admin %s to a populated story', (file, story) => {
+    const plan = routeChangedFiles([
+      `apps/web/components/features/admin/${file}`,
+    ]);
+    expect(plan.routes).toEqual([`/iframe.html?id=${story}&viewMode=story`]);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
+  it('routes chat markup and merch replay, but not outcome scoring, to the fixture', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/chat/markdoc.ts',
+        'apps/web/lib/chat/tool-output-cap.ts',
+        'apps/web/lib/eval/turn-outcome.ts',
+        'apps/web/lib/markdown/streamdown-config.ts',
+        'apps/web/lib/merch/design-preview.ts',
+      ])
+    ).toEqual({
+      shouldReview: true,
+      routes: ['/renders/surfaces/chat-tool-result'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
     const otherOperatorFile = 'apps/web/app/app/(shell)/admin/example/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {
@@ -39,6 +77,32 @@ describe('app render fixture routing', () => {
     });
   });
 
+  it.each([
+    [
+      'apps/web/components/features/presence/presence-workspace.module.css',
+      ['/renders/surfaces/presence-connections'],
+    ],
+    [
+      'apps/web/components/organisms/table/atoms/AudienceMobileCard.tsx',
+      ['/demo/audience?capture=crm'],
+    ],
+    [
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx',
+      ['/demo/showcase/releases'],
+    ],
+    [
+      'apps/web/lib/utils/date-formatting.ts',
+      [
+        '/renders/surfaces/chat-tool-result',
+        '/renders/surfaces/settings-connectors',
+      ],
+    ],
+  ])('captures the populated state that paints %s', (file, routes) => {
+    const plan = routeChangedFiles([file]);
+    expect(plan.routes).toEqual(routes);
+    expect(plan.missingCoverage).toBeUndefined();
+  });
+
   it('routes the Growth Board to its populated story', () => {
     expect(
       routeChangedFiles(['apps/web/app/app/(shell)/admin/growth/page.tsx'])
@@ -52,9 +116,12 @@ describe('app render fixture routing', () => {
     const costsFiles = [
       'apps/web/components/features/admin/CompanyBurnLedger.stories.tsx',
       'apps/web/app/app/(shell)/admin/costs/CompanyBurnLedger.tsx',
+      'apps/web/app/app/(shell)/admin/costs/CostToDeliver.tsx',
       'apps/web/app/app/(shell)/admin/costs/page.tsx',
       'apps/web/lib/ovie/cost-ledger/company-burn.server.ts',
       'apps/web/lib/ovie/cost-ledger/company-burn.ts',
+      'apps/web/lib/ovie/cost-ledger/provider-delivery.fixture.ts',
+      'apps/web/lib/ovie/cost-ledger/provider-delivery.ts',
     ];
     for (const file of costsFiles) {
       const result = routeChangedFiles([file]);
@@ -178,8 +245,6 @@ describe('app render fixture routing', () => {
       'apps/web/lib/library/share-targets.ts',
       '/renders/surfaces/library-catalog',
     ],
-    ['apps/web/lib/utm/placement-tree.ts', '/renders/surfaces/library-work'],
-    ['apps/web/lib/utm/share-menu-items.ts', '/renders/surfaces/library-work'],
     [
       'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
       '/renders/surfaces/metadata-agent',
@@ -272,6 +337,7 @@ describe('app render fixture routing', () => {
   // PR #27157 failed the gate: Work page source had no producer. The Work
   // fixture renders the real LibrarySurface with the inspector's Files tab.
   it.each([
+    'apps/web/app/api/library/approval-status/route.ts',
     'apps/web/app/app/(shell)/library/LibrarySurface.tsx',
     'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',
     'apps/web/app/app/(shell)/library/library-text-search.ts',

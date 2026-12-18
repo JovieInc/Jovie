@@ -1,0 +1,84 @@
+{
+  "schema": "jovie-apple-submission-policy/v1",
+  "why": "Every App Store Connect upload must pass the checks Apple runs on delivery and review. Each entry here comes from Apple's published requirements or a finding Apple sent us.",
+  "sdkRequirementTable": "apps/ios/config/app-store-min-sdk.json",
+  "sdkRule": "Build with the highest SDK Apple has announced in that table, effective date or not: Apple sends an ITMS-90725 warning on every upload as soon as a requirement is announced. Xcode major matches the SDK major.",
+  "hostedRunnerLabel": "xcode-27",
+  "selfHostedRunnerLabel": "jovie-mac",
+  "iosWorkflows": [
+    ".github/workflows/ios-ci.yml",
+    ".github/workflows/ios-testflight.yml",
+    ".github/workflows/ios-app-store-graphics.yml",
+    ".github/workflows/ios-signing-bootstrap.yml",
+    ".github/workflows/pr-visual-review.yml"
+  ],
+  "sourceRoots": ["apps/ios/Jovie", "apps/ios/Packages/JovieKit/Sources"],
+  "infoPlist": "apps/ios/Jovie/Info.plist",
+  "privacyManifest": "apps/ios/Jovie/PrivacyInfo.xcprivacy",
+  "requiredReasonApis": {
+    "NSPrivacyAccessedAPICategoryFileTimestamp": [
+      "\\.creationDateKey\\b",
+      "\\.contentModificationDateKey\\b",
+      "\\.creationDate\\]",
+      "\\.modificationDate\\]",
+      "\\bgetattrlist\\(",
+      "\\bstat\\(",
+      "\\bfstat\\("
+    ],
+    "NSPrivacyAccessedAPICategorySystemBootTime": [
+      "\\bsystemUptime\\b",
+      "\\bmach_absolute_time\\("
+    ],
+    "NSPrivacyAccessedAPICategoryDiskSpace": [
+      "\\bvolumeAvailableCapacity",
+      "\\bvolumeTotalCapacityKey\\b",
+      "\\.systemFreeSize\\b",
+      "\\.systemSize\\b",
+      "\\bstatfs\\(",
+      "\\bstatvfs\\("
+    ],
+    "NSPrivacyAccessedAPICategoryActiveKeyboards": ["\\bactiveInputModes\\b"],
+    "NSPrivacyAccessedAPICategoryUserDefaults": ["\\bUserDefaults\\b"]
+  },
+  "usageDescriptions": [
+    {
+      "api": "\\bPHPhotoLibrary\\b|\\bPHAsset\\b",
+      "keys": ["NSPhotoLibraryUsageDescription"]
+    },
+    { "api": "\\bAVCaptureDevice\\b", "keys": ["NSCameraUsageDescription"] },
+    {
+      "api": "requestRecordPermission|\\bAVAudioRecorder\\b|\\bAVAudioEngine\\b",
+      "keys": ["NSMicrophoneUsageDescription"]
+    },
+    {
+      "api": "\\bSFSpeechRecognizer\\b",
+      "keys": ["NSSpeechRecognitionUsageDescription"]
+    },
+    { "api": "\\bCNContactStore\\b", "keys": ["NSContactsUsageDescription"] },
+    {
+      "api": "\\bCLLocationManager\\b",
+      "keys": [
+        "NSLocationWhenInUseUsageDescription",
+        "NSLocationAlwaysAndWhenInUseUsageDescription"
+      ]
+    },
+    {
+      "api": "\\bEKEventStore\\b",
+      "keys": [
+        "NSCalendarsFullAccessUsageDescription",
+        "NSCalendarsWriteOnlyAccessUsageDescription",
+        "NSRemindersFullAccessUsageDescription"
+      ]
+    },
+    { "api": "\\bLAContext\\b", "keys": ["NSFaceIDUsageDescription"] }
+  ],
+  "appleFindings": [
+    {
+      "code": "ITMS-90725",
+      "summary": "Built with the iOS 26.5 SDK; Apple requires the iOS 27 SDK (Xcode 27) from April 2027.",
+      "firstSeenBuild": "7179",
+      "lastSeenBuild": "8763",
+      "coveredBy": "sdk"
+    }
+  ]
+}

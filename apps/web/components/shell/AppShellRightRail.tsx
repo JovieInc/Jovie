@@ -33,7 +33,7 @@ export function AppShellRightRail({
       data-rail-below-header={belowHeader ? 'true' : undefined}
       aria-label='Context Panel'
       className={cn(
-        'pointer-events-none z-30 shell-inspector-rail',
+        'pointer-events-none z-30 min-w-0 overflow-x-clip shell-inspector-rail',
         SHELL_RAIL_ALLOCATION,
         className
       )}

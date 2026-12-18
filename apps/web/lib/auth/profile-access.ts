@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { eq } from 'drizzle-orm';
+import { sql as drizzleSql, eq } from 'drizzle-orm';
 import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
@@ -10,6 +10,15 @@ const UUID_RE =
 
 export function isCanonicalUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID_RE.test(value);
+}
+
+export function currentProfileOwnerPredicate(appUserId: string) {
+  return drizzleSql`(
+    EXISTS (SELECT 1 FROM ${userProfileClaims} c
+      WHERE c.creator_profile_id = ${creatorProfiles.id} AND c.role = 'owner' AND c.user_id = ${appUserId})
+    OR (${creatorProfiles.userId} = ${appUserId} AND NOT EXISTS (
+      SELECT 1 FROM ${userProfileClaims} c WHERE c.creator_profile_id = ${creatorProfiles.id}))
+  )`;
 }
 
 export type ProfileAccessDecision =

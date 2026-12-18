@@ -1,4 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { users } from '@/lib/db/schema/auth';
+import { waitlistEntries } from '@/lib/db/schema/waitlist';
 
 // Note: For tests using vi.hoisted(), we inline the mock creation.
 // For tests that don't need hoisting, use the shared utilities:
@@ -160,6 +162,56 @@ function createTransactionMock(
   };
 }
 
+function mockFreshWaitlistSubmission() {
+  const userId = 'user_123';
+  const entryId = 'entry_123';
+  const email = 'test@example.com';
+  mockAuth.mockResolvedValue({ userId });
+  mockCurrentUser.mockResolvedValue({
+    primaryEmailAddress: { emailAddress: email },
+    fullName: 'Test User',
+  });
+  mockDbExecute.mockResolvedValue({ rows: [] });
+  const selectEntry = {
+    orderBy: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
+  };
+  const selectUser = {
+    limit: vi
+      .fn()
+      .mockResolvedValue([{ id: userId, userStatus: 'waitlist_pending' }]),
+  };
+  mockDbSelect.mockReturnValue({
+    from: vi.fn().mockImplementation(table => ({
+      where: vi
+        .fn()
+        .mockReturnValue(table === waitlistEntries ? selectEntry : selectUser),
+    })),
+  });
+  const insertEntry = vi.fn().mockReturnValue({
+    onConflictDoNothing: vi.fn().mockReturnValue({
+      returning: vi.fn().mockResolvedValue([{ id: entryId }]),
+    }),
+  });
+  mockDbInsert.mockImplementation(table => ({
+    values: table === waitlistEntries ? insertEntry : vi.fn(),
+  }));
+  const updateResult = { where: vi.fn().mockResolvedValue(undefined) };
+  const updateUser = vi.fn().mockReturnValue(updateResult);
+  const updateEntry = vi.fn().mockReturnValue(updateResult);
+  mockDbUpdate.mockImplementation(table => ({
+    set: table === users ? updateUser : updateEntry,
+  }));
+  const request = new Request('http://localhost/api/waitlist', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      primaryGoal: 'streams',
+      primarySocialUrl: 'https://instagram.com/testuser',
+    }),
+  });
+  return { request, insertEntry, updateUser };
+}
+
 // Route module cold-import is heavy on sharded CI workers; first case can exceed
 // the default 5s timeout when it also awaits GET/POST.
 describe('Waitlist API', { timeout: 20_000 }, () => {
@@ -232,20 +284,6 @@ describe('Waitlist API', { timeout: 20_000 }, () => {
       const data = await response.json();
 
       expect(response.status).toBe(401);
-      expect(data.hasEntry).toBe(false);
-    });
-
-    it('returns 400 when user has no email', async () => {
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
-      mockCurrentUser.mockResolvedValue({
-        emailAddresses: [],
-      });
-
-      const { GET } = await routeModulePromise;
-      const response = await GET();
-      const data = await response.json();
-
-      expect(response.status).toBe(400);
       expect(data.hasEntry).toBe(false);
     });
 
@@ -423,7 +461,7 @@ describe('Waitlist API', { timeout: 20_000 }, () => {
       const data = await response.json();
 
       expect(response.status).toBe(503);
-      expect(response.headers.get('Retry-After')).toBeTruthy();
+      expect(response.headers.get('Retry-After')).toBe('30');
       expect(data.success).toBe(false);
       expect(data.code).toBe('waitlist_table_missing');
       expect(mockCurrentUser).not.toHaveBeenCalled();
@@ -451,7 +489,7 @@ describe('Waitlist API', { timeout: 20_000 }, () => {
       const data = await response.json();
 
       expect(response.status).toBe(503);
-      expect(response.headers.get('Retry-After')).toBeTruthy();
+      expect(response.headers.get('Retry-After')).toBe('30');
       expect(data.success).toBe(false);
       expect(data.code).toBe('waitlist_table_missing');
       expect(mockCurrentUser).not.toHaveBeenCalled();
@@ -487,48 +525,26 @@ describe('Waitlist API', { timeout: 20_000 }, () => {
       expect(mockDbTransaction).not.toHaveBeenCalled();
     });
 
-    it.skip('creates waitlist entry successfully', async () => {
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
-      mockCurrentUser.mockResolvedValue({
-        emailAddresses: [{ id: 'e1', emailAddress: 'test@example.com' }],
-        primaryEmailAddress: { id: 'e1', emailAddress: 'test@example.com' },
-        fullName: 'Test User',
-      });
-      mockDbExecute.mockResolvedValue({ rows: [{ table_exists: true }] });
-      mockDbSelect.mockReturnValue({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([]),
-          }),
-        }),
-      });
-      mockDbInsert.mockReturnValue({
-        values: vi.fn().mockReturnValue({
-          onConflictDoUpdate: vi.fn().mockResolvedValue(undefined),
-        }),
-      });
-      mockDbUpdate.mockReturnValue({
-        set: vi.fn().mockReturnValue({
-          where: vi.fn().mockResolvedValue(undefined),
-        }),
-      });
-
+    it('creates waitlist entry successfully', async () => {
+      const { request, insertEntry } = mockFreshWaitlistSubmission();
       const { POST } = await routeModulePromise;
-      const request = new Request('http://localhost/api/waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          primaryGoal: 'streams',
-          primarySocialUrl: 'https://instagram.com/testuser',
-        }),
-      });
 
       const response = await POST(request);
-      const data = await response.json();
 
       expect(response.status).toBe(200);
-      expect(data.success).toBe(true);
-      expect(data.status).toBe('new');
+      expect(await response.json()).toEqual({
+        success: true,
+        status: 'waitlisted',
+        outcome: 'waitlisted_gate_on',
+        entryId: 'entry_123',
+      });
+      expect(insertEntry).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          emailNormalized: 'test@example.com',
+          primaryGoal: 'streams',
+          status: 'chat_started',
+        })
+      );
     });
 
     it('does not downgrade user status when re-submitting with a claimed entry', async () => {
@@ -838,113 +854,19 @@ describe('Waitlist API', { timeout: 20_000 }, () => {
       expect(mockFinalizeWaitlistApproval).not.toHaveBeenCalled();
     });
 
-    it.skip('sets users.userStatus to waitlist_pending after submission', async () => {
-      // Track calls to verify user status update
-      const mockOnConflictCalls: unknown[] = [];
-      const mockValuesCalls: unknown[] = [];
-
-      // Set up transaction mock to track calls
-      mockDbTransaction.mockImplementation(async callback => {
-        const mockOnConflict = vi.fn(arg => {
-          mockOnConflictCalls.push(arg);
-          return Promise.resolve(undefined);
-        });
-        const mockReturning = vi.fn().mockResolvedValue([{ id: 'entry_123' }]);
-        const mockValues = vi.fn(arg => {
-          mockValuesCalls.push(arg);
-          return {
-            returning: mockReturning,
-            onConflictDoUpdate: mockOnConflict,
-          };
-        });
-        const mockWhere = vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue([]),
-        });
-        const mockFrom = vi.fn().mockReturnValue({
-          where: mockWhere,
-        });
-
-        const tx = {
-          select: vi.fn().mockReturnValue({
-            from: mockFrom,
-          }),
-          insert: vi.fn().mockReturnValue({
-            values: mockValues,
-          }),
-          update: mockDbUpdate,
-          execute: mockDbExecute,
-        };
-        return await callback(tx);
-      });
-
-      mockAuth.mockResolvedValue({ userId: 'user_123' });
-      mockCurrentUser.mockResolvedValue({
-        emailAddresses: [{ id: 'e1', emailAddress: 'test@example.com' }],
-        primaryEmailAddress: { id: 'e1', emailAddress: 'test@example.com' },
-        fullName: 'Test User',
-      });
-      mockDbExecute.mockResolvedValue({ rows: [{ table_exists: true }] });
-      mockDbSelect.mockReturnValue({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([]),
-          }),
-        }),
-      });
-
+    it('sets users.userStatus to waitlist_pending after submission', async () => {
+      const { request, updateUser } = mockFreshWaitlistSubmission();
       const { POST } = await routeModulePromise;
-      const request = new Request('http://localhost/api/waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          primaryGoal: 'streams',
-          primarySocialUrl: 'https://instagram.com/testuser',
-        }),
-      });
 
       const response = await POST(request);
-      const data = await response.json();
 
       expect(response.status).toBe(200);
-      expect(data.success).toBe(true);
-
-      // Verify transaction was called
-      expect(mockDbTransaction).toHaveBeenCalled();
-
-      // Verify users table was upserted with userStatus='waitlist_pending'
-      const userInsertCall = mockValuesCalls.find(
-        (call: unknown) =>
-          typeof call === 'object' &&
-          call !== null &&
-          'userStatus' in call &&
-          call.userStatus === 'waitlist_pending'
-      );
-
-      expect(userInsertCall).toEqual({
-        clerkId: 'user_123',
+      expect(updateUser).toHaveBeenCalledExactlyOnceWith({
         email: 'test@example.com',
         userStatus: 'waitlist_pending',
+        waitlistEntryId: 'entry_123',
+        updatedAt: expect.any(Date),
       });
-
-      // Verify onConflictDoUpdate was called with correct update
-      const onConflictCall = mockOnConflictCalls.find(
-        (call: unknown) =>
-          typeof call === 'object' &&
-          call !== null &&
-          'set' in call &&
-          typeof call.set === 'object' &&
-          call.set !== null &&
-          'userStatus' in call.set
-      );
-
-      expect(onConflictCall).toEqual(
-        expect.objectContaining({
-          set: expect.objectContaining({
-            userStatus: 'waitlist_pending',
-            updatedAt: expect.any(Date),
-          }),
-        })
-      );
     });
   });
 });

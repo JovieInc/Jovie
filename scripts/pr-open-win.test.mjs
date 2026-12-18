@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { draftBody, evidenceFromBody, gate, main } from './pr-open.mjs';
+import {
+  draftBody,
+  evidenceFromBody,
+  gate,
+  main,
+  redOutput,
+} from './pr-open.mjs';
 
 const file = (filename, status = 'modified') => ({
   filename,
@@ -122,4 +128,27 @@ test('CLI metric overrides require their own after-value and verification URL', 
     }
     assert.deepEqual(gate({ title, body, files: [] }).errors, []);
   }
+});
+
+test('failing-log evidence retains failures without letting log text close the Markdown fence', () => {
+  const log = [
+    'Test run started',
+    '\x1b[31m ❯ signup.test.mjs (2 tests | 1 failed)\x1b[0m',
+    'AssertionError: expected ``` to appear',
+    'Finished test run',
+  ].join('\n');
+
+  assert.equal(
+    redOutput(log),
+    [
+      '```text',
+      'FAIL ❯ signup.test.mjs (2 tests | 1 failed)',
+      'AssertionError: expected ~~~ to appear',
+      '```',
+    ].join('\n')
+  );
+});
+
+test('failing-log evidence rejects a log without failures', () => {
+  assert.throws(() => redOutput('Tests  2 passed'), /no failure evidence/);
 });

@@ -1,9 +1,7 @@
 """Regression tests for scripts/lanes/worktree_pool.py (pre-installed worktree pool, JOV-7705).
 
 Real git repositories in a temp dir; pnpm install and the typecheck warm-up are stubbed.
-
-Run with:
-    python3 -m pytest scripts/tests/test_worktree_pool.py -q
+Run with: python3 -m pytest scripts/tests/test_worktree_pool.py -q
 """
 from __future__ import annotations
 
@@ -18,6 +16,7 @@ import time
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,8 +32,7 @@ def git(cwd: Path, *args: str) -> str:
 
 class PoolTest(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        base = Path(self.tmp.name).resolve()
+        base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.repo, self.root, self.out = base / "repo", base / "cache", base / "out"
         self.repo.mkdir()
         self.out.mkdir()
@@ -56,20 +54,12 @@ class PoolTest(unittest.TestCase):
         git(self.repo, "add", ".")
         git(self.repo, "commit", "-q", "-m", "one")
 
-        self.env = patch.dict(os.environ, {"LANES_EXECUTION_BACKEND": "", "JOVIE_WORKTREE_POOL": "1"})
-        self.env.start()
-        self.install = patch.object(pool_mod, "INSTALL", ["true"])
-        self.install.start()
-        self.disk = patch.object(pool_mod, "free_gb", return_value=100)
-        self.disk.start()
+        self.enterContext(patch.dict(os.environ, {"LANES_EXECUTION_BACKEND": "", "JOVIE_WORKTREE_POOL": "1"}))
+        self.enterContext(patch.object(pool_mod, "INSTALL", ["true"]))
+        usage = SimpleNamespace(total=200 * 2**30, free=100 * 2**30)
+        self.disk = self.enterContext(patch.object(pool_mod.shutil, "disk_usage", return_value=usage))
         import worktree_pool_bootstrap
         self.enterContext(patch.object(worktree_pool_bootstrap, "strict_dependency_env", side_effect=lambda slot, env, run: env(slot)))
-
-    def tearDown(self):
-        self.disk.stop()
-        self.install.stop()
-        self.env.stop()
-        self.tmp.cleanup()
 
     def fill(self, **kw):
         kw.setdefault("warm", False)
@@ -141,10 +131,12 @@ class PoolTest(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             pool_mod.take(self.out, self.out / "w", "feat/n", "main", root=self.root)
 
-    def test_fill_respects_the_disk_floor(self):
-        actions = self.fill(min_free_gb=10**9)
-        self.assertTrue(actions[-1].startswith("stopped:"), actions)
-        self.assertEqual(pool_mod.ready_slots(self.pool()), [])
+    def test_fill_respects_the_configured_floor_and_gem_slot_reserve(self):
+        for total, free, minimum in ((200 * 2**30, 100 * 2**30, 10**9), (983350071296, 52305563648, 30)):
+            self.disk.return_value = SimpleNamespace(total=total, free=free)
+            actions = self.fill(min_free_gb=minimum)
+            self.assertTrue(actions[-1].startswith("stopped:"), actions)
+            self.assertEqual(pool_mod.ready_slots(self.pool()), [])
 
     def test_fill_rebuilds_stale_and_half_built_slots_but_spares_a_claim_in_flight(self):
         self.fill()
@@ -211,6 +203,7 @@ class PoolTest(unittest.TestCase):
         child_code = """
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 sys.path.insert(0, sys.argv[1])
 import worktree_pool
 print(worktree_pool.fill(Path(sys.argv[2]), size=0, base="main", warm=False, root=Path(sys.argv[3])))
@@ -236,7 +229,7 @@ print(worktree_pool.fill(Path(sys.argv[2]), size=0, base="main", warm=False, roo
         original_flock = fcntl.flock
 
         def deny_slot(handle, operation):
-            if isinstance(handle, int):
+            if isinstance(handle, int) and os.fstat(handle).st_ino == slot.stat().st_ino:
                 raise OSError("slot ownership unavailable")
             return original_flock(handle, operation)
 
@@ -322,12 +315,18 @@ print(worktree_pool.fill(Path(sys.argv[2]), size=0, base="main", warm=False, roo
         with open(pool / ".fill.lock", "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             self.assertEqual(self.fill(), ["busy: another filler holds the lock"])
+        git(self.out, "init", "-q")
+        with pool_mod.slot_lease(pool.parent):
+            self.assertEqual(pool_mod.fill(self.out, root=self.root), ["busy: another filler owns the cache root"])
 
-    def test_failed_install_leaves_no_slot(self):
+    def test_failed_install_or_headroom_loss_leaves_no_slot(self):
         with patch.object(pool_mod, "INSTALL", ["false"]):
             actions = self.fill()
         self.assertTrue(actions[-1].startswith("failed"), actions)
         self.assertEqual([p for p in self.pool().iterdir() if p.is_dir()], [])
+        self.disk.side_effect = [self.disk.return_value, SimpleNamespace(total=983350071296, free=49500000000)]
+        self.assertIn("disk headroom after building the slot", self.fill()[-1])
+        self.assertEqual(list(self.pool().glob("slot-*")), [])
 
     def test_warm_failure_is_not_fatal(self):
         with patch.object(pool_mod, "WARM", ["false"]):
@@ -335,8 +334,11 @@ print(worktree_pool.fill(Path(sys.argv[2]), size=0, base="main", warm=False, roo
 
     def test_shed_drains_only_below_the_floor(self):
         self.fill()
-        self.assertEqual(pool_mod.shed(self.repo, self.root, min_free_gb=0), [])
-        self.assertEqual(len(pool_mod.shed(self.repo, self.root, min_free_gb=10**9)), 1)
+        self.disk.side_effect = [OSError("unmounted"), SimpleNamespace(total=983350071296, free=52000000000),
+                                 SimpleNamespace(total=983350071296, free=50000000000)]
+        self.assertEqual(pool_mod.shed(self.repo, self.root, min_free_gb=10**9), [])
+        self.assertEqual(pool_mod.shed(self.repo, self.root, min_free_gb=30), [])
+        self.assertEqual(len(pool_mod.shed(self.repo, self.root, min_free_gb=30)), 1)
         self.assertEqual(pool_mod.ready_slots(self.pool()), [])
         self.assertEqual(pool_mod.shed(self.out, self.root, min_free_gb=10**9), [])
 
@@ -380,6 +382,8 @@ print(worktree_pool.fill(Path(sys.argv[2]), size=0, base="main", warm=False, roo
         log = io.StringIO()
         self.assertIsNone(pool_mod.recycle(self.repo, path, "no-such-base", log=log, root=self.root))
         self.assertIn("not recycled", log.getvalue())
+        self.disk.side_effect = [self.disk.return_value, SimpleNamespace(total=983350071296, free=49000000000)]
+        self.assertIsNone(pool_mod.recycle(self.repo, path, "main", root=self.root))
         self.assertTrue(path.exists())
 
     def test_cli_never_removes_an_ignored_preserved_repair(self):

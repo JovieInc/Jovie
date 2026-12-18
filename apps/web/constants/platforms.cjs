@@ -44,6 +44,7 @@ const SOCIAL_PLATFORMS = [
   'discord',
   'patreon',
   'onlyfans',
+  'subs',
   'substack',
   'medium',
   'github',

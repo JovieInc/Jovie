@@ -1,4 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import type { OvieOAuthIssuer } from '@/lib/ovie/mcp/oauth';
+
+const mocks = vi.hoisted(() => ({
+  issuer: undefined as unknown as OvieOAuthIssuer,
+}));
 
 vi.mock('@/lib/admin/roles', () => ({ isAdmin: vi.fn() }));
 vi.mock('@/lib/ovie/privacy-lock/access', () => ({
@@ -6,6 +11,9 @@ vi.mock('@/lib/ovie/privacy-lock/access', () => ({
 }));
 vi.mock('@/lib/ovie/mcp/runtime-store', () => ({
   getOvieOperatingStore: () => ({}),
+}));
+vi.mock('@/lib/ovie/mcp/oauth-server', () => ({
+  getDurableOvieOAuthIssuer: () => mocks.issuer,
 }));
 
 afterEach(() => {
@@ -23,13 +31,20 @@ it('renews a read-only MCP grant after access expiry and issuer restart', async 
   const verifier = 'synthetic-pkce-verifier-for-ovie-continuity';
   const subject = 'synthetic-ovie-reader';
   const { getOvieOAuthIssuer, pkceS256 } = await import('@/lib/ovie/mcp/oauth');
+  const { MemoryOvieOAuthGrantStore } = await import(
+    '@/lib/ovie/mcp/oauth-grant-store'
+  );
   const { POST: exchange } = await import('../oauth/token/route');
   const { POST: read } = await import('./route');
-  const issuer = getOvieOAuthIssuer();
+  const issuer = getOvieOAuthIssuer(undefined, {
+    grantStore: new MemoryOvieOAuthGrantStore(),
+    isCurrentFounder: async () => true,
+  });
+  mocks.issuer = issuer;
   const { client_id: clientId } = issuer.registerClient({
     redirect_uris: [redirectUri],
   });
-  const code = issuer.issueCode({
+  const code = await issuer.issueCode({
     clientId,
     redirectUri,
     codeChallenge: pkceS256(verifier),

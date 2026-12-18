@@ -16,7 +16,7 @@
         "owner": "ci-risk-classifier / release engineering",
         "surface": "ephemeral Neon branch ci-neon-run-<run_id>-<attempt> (isolated database only)",
         "ttlHours": 2,
-        "cleanupTrigger": "Neon branch TTL (expires_in_hours=2); PR-close cleanup and on-limit cleanup in neon-create-branch-with-retry",
+        "cleanupTrigger": "Neon branch TTL (expires_in_hours=2); on-limit cleanup in neon-create-branch-with-retry",
         "cleanupProof": "Branch absent from the Neon project branch inventory",
         "costBudget": "One Neon branch with at most 2h of endpoint compute per selected run"
       }
@@ -34,7 +34,7 @@
         "owner": "ci-risk-classifier / release engineering",
         "surface": "ephemeral Neon branch dashboard-lighthouse-<run_id>-<attempt> (isolated database only)",
         "ttlHours": 2,
-        "cleanupTrigger": "Neon branch TTL; PR-close cleanup and on-limit cleanup in neon-create-branch-with-retry",
+        "cleanupTrigger": "Neon branch TTL; on-limit cleanup in neon-create-branch-with-retry",
         "cleanupProof": "Branch absent from the Neon project branch inventory",
         "costBudget": "One Neon branch with at most 2h of endpoint compute per dispatch"
       }
@@ -52,7 +52,7 @@
         "owner": "ci-risk-classifier / release engineering",
         "surface": "ephemeral Neon branch golden-path-<run_id>-<attempt> (isolated database only)",
         "ttlHours": 2,
-        "cleanupTrigger": "Neon branch TTL; PR-close cleanup and on-limit cleanup in neon-create-branch-with-retry",
+        "cleanupTrigger": "Neon branch TTL; on-limit cleanup in neon-create-branch-with-retry",
         "cleanupProof": "Branch absent from the Neon project branch inventory",
         "costBudget": "One Neon branch with at most 2h of endpoint compute per dispatch"
       }
@@ -70,7 +70,7 @@
         "owner": "ci-risk-classifier / release engineering",
         "surface": "ephemeral Neon branch admin-smoke-<run_id>-<attempt> (isolated database only)",
         "ttlHours": 2,
-        "cleanupTrigger": "Neon branch TTL; PR-close cleanup and on-limit cleanup in neon-create-branch-with-retry",
+        "cleanupTrigger": "Neon branch TTL; on-limit cleanup in neon-create-branch-with-retry",
         "cleanupProof": "Branch absent from the Neon project branch inventory",
         "costBudget": "One Neon branch with at most 2h of endpoint compute per dispatch"
       }
@@ -105,7 +105,7 @@
         "owner": "ci scheduled evidence lanes / release engineering",
         "surface": "ephemeral Neon branch e2e-full-<run_id>-* (isolated database only)",
         "ttlHours": 2,
-        "cleanupTrigger": "Neon branch TTL; PR-close cleanup and on-limit cleanup in neon-create-branch-with-retry",
+        "cleanupTrigger": "Neon branch TTL; on-limit cleanup in neon-create-branch-with-retry",
         "cleanupProof": "Branch absent from the Neon project branch inventory",
         "costBudget": "One Neon branch with at most 2h of endpoint compute per weekly run"
       }
@@ -122,7 +122,7 @@
         "owner": "ci scheduled evidence lanes / release engineering",
         "surface": "ephemeral Neon branch nightly-e2e-<run_id> (isolated database only)",
         "ttlHours": 2,
-        "cleanupTrigger": "Neon branch TTL; PR-close cleanup and on-limit cleanup in neon-create-branch-with-retry",
+        "cleanupTrigger": "Neon branch TTL; on-limit cleanup in neon-create-branch-with-retry",
         "cleanupProof": "Branch absent from the Neon project branch inventory",
         "costBudget": "One Neon branch with at most 2h of endpoint compute per nightly run"
       }
@@ -139,7 +139,7 @@
         "owner": "ci scheduled evidence lanes / release engineering",
         "surface": "ephemeral Neon branch visual-regression-<run_id> (isolated database only)",
         "ttlHours": 2,
-        "cleanupTrigger": "Neon branch TTL; PR-close cleanup and on-limit cleanup in neon-create-branch-with-retry",
+        "cleanupTrigger": "Neon branch TTL; on-limit cleanup in neon-create-branch-with-retry",
         "cleanupProof": "Branch absent from the Neon project branch inventory",
         "costBudget": "One Neon branch with at most 2h of endpoint compute per daily run"
       }
@@ -158,15 +158,15 @@
       "kind": "neon-branch",
       "ephemeral": true,
       "admission": {
-        "policy": "event-driven (Staging Controller completion) or manual-dispatch",
-        "reason": "Isolated Postgres for the $12 claim browser dogfood, including golden-path PR merge revisions. Runs serialize access to shared Stripe test personas; Stripe test checkout, signed webhook and operator decisions write billing and claim state that must never touch staging or production data.",
-        "evidencePurpose": "Live claim/checkout journey proof for the exact staged SHA, which normal CI does not run.",
+        "policy": "event-driven (Staging Controller or Golden Path Nightly completion on main)",
+        "reason": "Isolated Postgres for the $12 claim browser dogfood after staging and nightly main-branch workflows. Runs serialize access to shared Stripe test personas; Stripe test checkout, signed webhook and operator decisions write billing and claim state that must never touch staging or production data.",
+        "evidencePurpose": "Live claim/checkout journey proof for trusted main-branch code, which normal CI does not run.",
         "owner": "revenue path / checkout-dogfood",
         "surface": "ephemeral Neon branch claim-dogfood-<run_id>-<attempt> (isolated database only)",
         "ttlHours": 2,
         "cleanupTrigger": "Neon branch TTL (expires_in_hours=2); explicit delete step at job end; on-limit cleanup in neon-create-branch-with-retry",
         "cleanupProof": "Branch absent from the Neon project branch inventory",
-        "costBudget": "One Neon branch with at most 2h of endpoint compute per staging deploy or daily dispatch (concurrency cancels superseded runs)"
+        "costBudget": "One Neon branch with at most 2h of endpoint compute per staging deploy or nightly run (concurrency serializes runs)"
       }
     },
     {

@@ -244,13 +244,15 @@ export const LibraryCatalogWaveformCell = memo(
             {peaks.map((height, index) => {
               const x = index * barStride + barStride / 2;
               const half = Math.max(0.5, height * maxAmp);
+              const center = CATALOG_WAVEFORM_HEIGHT / 2;
+              // Keep subpixel rounding stable between server and browser math.
               return (
                 <line
                   key={x}
                   x1={x}
                   x2={x}
-                  y1={CATALOG_WAVEFORM_HEIGHT / 2 - half}
-                  y2={CATALOG_WAVEFORM_HEIGHT / 2 + half}
+                  y1={(center - half).toFixed(3)}
+                  y2={(center + half).toFixed(3)}
                   stroke='currentColor'
                   strokeWidth={Math.max(1, barStride * 0.4)}
                   strokeLinecap='round'
@@ -336,7 +338,7 @@ export const LIBRARY_CATALOG_TABLE_COLUMNS = [
     minSize: 180,
     size: 9999,
     enableSorting: false,
-    meta: { className: 'px-2', primary: true, minWidth: 180 },
+    meta: { className: 'px-2 max-sm:min-w-32', primary: true, minWidth: 180 },
   }),
   libraryCatalogColumnHelper.accessor('artist', {
     id: 'artist',

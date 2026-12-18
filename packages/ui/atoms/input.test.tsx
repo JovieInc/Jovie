@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '../test-utils/a11y';
 
 import { Input } from './input';
@@ -42,11 +42,6 @@ describe('Input', () => {
       const input = screen.getByPlaceholderText('Enter text');
       expect(input).toBeInTheDocument();
       expect(input.tagName).toBe('INPUT');
-    });
-
-    it('renders with type text by default', () => {
-      render(<Input data-testid='input' />);
-      const input = screen.getByTestId('input');
       expect(input).toHaveAttribute('type', 'text');
     });
 
@@ -65,10 +60,6 @@ describe('Input', () => {
       const ref = React.createRef<HTMLInputElement>();
       render(<Input ref={ref} />);
       expect(ref.current).toBeInstanceOf(HTMLInputElement);
-    });
-
-    it('has correct displayName', () => {
-      expect(Input.displayName).toBe('Input');
     });
   });
 
@@ -175,6 +166,9 @@ describe('Input', () => {
       const input = screen.getByTestId('input');
       expect(input).toHaveAttribute('readonly');
       expect(input).toHaveAttribute('aria-busy', 'true');
+      expect(
+        input.parentElement?.querySelector('.animate-spin')
+      ).toHaveAttribute('aria-hidden', 'true');
     });
 
     it('keeps focus and value while loading instead of disabling', () => {
@@ -190,7 +184,7 @@ describe('Input', () => {
     });
   });
 
-  describe('Label and Help Text', () => {
+  describe('Label', () => {
     it('renders with label', () => {
       render(<Input label='Email' />);
       expect(screen.getByText('Email')).toBeInTheDocument();
@@ -201,30 +195,12 @@ describe('Input', () => {
     it('renders required indicator with label', () => {
       render(<Input label='Email' required />);
       expect(screen.getByText('*')).toBeInTheDocument();
-      expect(screen.getByText('(required)')).toBeInTheDocument();
-    });
-
-    it('renders help text', () => {
-      render(<Input helpText='Enter your email address' />);
-      expect(screen.getByText('Enter your email address')).toBeInTheDocument();
-    });
-
-    it('associates help text with input via aria-describedby', () => {
-      render(<Input helpText='Help text' data-testid='input' />);
-      const input = screen.getByTestId('input');
-      const describedBy = input.getAttribute('aria-describedby');
-      expect(describedBy).toBeTruthy();
+      expect(screen.getByText('(required)')).toHaveClass('sr-only');
+      expect(screen.getByRole('textbox')).toBeRequired();
     });
   });
 
   describe('Error Handling', () => {
-    it('renders error message', () => {
-      render(<Input error='Invalid email' />);
-      const errorMessage = screen.getByText('Invalid email');
-      expect(errorMessage).toBeInTheDocument();
-      expect(errorMessage).toHaveAttribute('role', 'alert');
-    });
-
     it('applies error variant when error prop is provided', () => {
       render(<Input error='Invalid email' data-testid='input' />);
       const input = screen.getByTestId('input');
@@ -257,13 +233,6 @@ describe('Input', () => {
         expect(input.className).toContain('border-error');
       }
     );
-
-    it('associates error message with input via aria-describedby', () => {
-      render(<Input error='Invalid email' data-testid='input' />);
-      const input = screen.getByTestId('input');
-      const describedBy = input.getAttribute('aria-describedby');
-      expect(describedBy).toBeTruthy();
-    });
   });
 
   describe('Validation State', () => {
@@ -363,18 +332,22 @@ describe('Input', () => {
   });
 
   describe('Interaction', () => {
-    it('handles value change', () => {
-      render(<Input data-testid='input' />);
-      const input = screen.getByTestId('input');
-      fireEvent.change(input, { target: { value: 'test value' } });
-      expect(input).toHaveValue('test value');
-    });
+    it('accepts keyboard input and forwards focus and blur events', async () => {
+      const user = userEvent.setup();
+      const onFocus = vi.fn();
+      const onBlur = vi.fn();
+      render(<Input label='Email' onFocus={onFocus} onBlur={onBlur} />);
 
-    it('handles focus', () => {
-      render(<Input data-testid='input' />);
-      const input = screen.getByTestId('input');
-      input.focus();
+      const input = screen.getByRole('textbox', { name: 'Email' });
+      await user.tab();
+      await user.type(input, 'hello');
       expect(input).toHaveFocus();
+      expect(input).toHaveValue('hello');
+      expect(onFocus).toHaveBeenCalledTimes(1);
+
+      await user.tab();
+      expect(input).not.toHaveFocus();
+      expect(onBlur).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -390,10 +363,38 @@ describe('Input', () => {
       expect(input).toHaveAttribute('id', 'custom-id');
     });
 
+    it('retains external help alongside its own help and error descriptions', () => {
+      render(
+        <>
+          <p id='external-help'>External help</p>
+          <Input
+            label='Email'
+            aria-describedby='external-help'
+            helpText='Enter your email address'
+            error='Invalid email'
+          />
+        </>
+      );
+
+      expect(
+        screen.getByRole('textbox', { name: 'Email' })
+      ).toHaveAccessibleDescription(
+        'External help Enter your email address Invalid email'
+      );
+    });
+
     it('generates unique id when not provided', () => {
-      render(<Input label='Email' />);
-      const input = screen.getByLabelText('Email');
-      expect(input).toHaveAttribute('id');
+      render(
+        <>
+          <Input label='Email' />
+          <Input label='Name' />
+        </>
+      );
+      const emailInput = screen.getByRole('textbox', { name: 'Email' });
+      const nameInput = screen.getByRole('textbox', { name: 'Name' });
+      expect(emailInput.id).toBeTruthy();
+      expect(nameInput.id).toBeTruthy();
+      expect(emailInput.id).not.toBe(nameInput.id);
     });
   });
 });

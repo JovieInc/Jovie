@@ -5,6 +5,11 @@ import {
   scoreCopywritingCases,
 } from './copywriting-eval.ts';
 
+import {
+  compareCopywritingRules,
+  snapshotCopywritingRules,
+} from './copywriting-promotion.ts';
+
 const { copyChecks }: { copyChecks: CopywritingCase[] } = JSON.parse(
   readFileSync(
     new URL(
@@ -37,3 +42,40 @@ it.each(copyChecks.filter(row => row.detect))(
     expect(result.after.ruleFindings).not.toContain(row.detect);
   }
 );
+
+it('requires an improvement on the same corpus before promoting copy rules', () => {
+  const suite = snapshotCopywritingRules(copyChecks);
+  expect(compareCopywritingRules(suite, suite).promote).toBe(false);
+  expect(() =>
+    compareCopywritingRules(
+      suite,
+      snapshotCopywritingRules(copyChecks.slice(1))
+    )
+  ).toThrow('same nonempty corpus');
+
+  const missedRule = structuredClone(suite);
+  const [first] = missedRule.cases;
+  expect.assert(first !== undefined);
+  first.detectsExpected = false;
+  expect(compareCopywritingRules(missedRule, suite)).toEqual({
+    promote: true,
+    improvements: [first.id],
+    regressions: [],
+  });
+
+  const sideEffect = structuredClone(suite);
+  const [, affected] = sideEffect.cases;
+  expect.assert(affected !== undefined);
+  affected.afterFindings.push('false-positive');
+  expect(compareCopywritingRules(missedRule, sideEffect)).toEqual({
+    promote: false,
+    improvements: [first.id],
+    regressions: [affected.id],
+  });
+
+  expect(compareCopywritingRules(suite, missedRule)).toEqual({
+    promote: false,
+    improvements: [],
+    regressions: [first.id],
+  });
+});

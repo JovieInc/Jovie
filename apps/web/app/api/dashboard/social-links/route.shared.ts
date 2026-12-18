@@ -15,7 +15,11 @@ import {
   dashboardLinksLimiter,
 } from '@/lib/rate-limit';
 import { authorizeRiskyProfileAction } from '@/lib/team/approvals';
-import { detectPlatform } from '@/lib/utils/platform-detection';
+import { detectPlatform, normalizeUrl } from '@/lib/utils/platform-detection';
+import {
+  isSubsUrl,
+  normalizeSubsProfile,
+} from '@/lib/utils/platform-detection/subs';
 import { validateSocialLinkUrl } from '@/lib/utils/url-validation';
 import {
   updateSocialLinksSchema as baseUpdateSocialLinksSchema,
@@ -184,9 +188,17 @@ export async function storeIdempotencyKey(
 }
 
 export function processLinkValidation(
-  links: Array<{ url: string }>
+  links: Array<{ url: string; platform?: string }>
 ): { ok: true } | { ok: false; error: string } {
   for (const link of links) {
+    if (
+      (link.platform === 'subs' ||
+        isSubsUrl(link.url) ||
+        isSubsUrl(normalizeUrl(link.url))) &&
+      !normalizeSubsProfile(link.url)
+    ) {
+      return { ok: false, error: 'Enter a public Subs profile URL.' };
+    }
     const validation = validateSocialLinkUrl(link.url);
     if (!validation.valid) {
       return { ok: false, error: validation.error ?? 'Invalid URL' };
@@ -288,7 +300,8 @@ export const buildSocialLinksInsertPayload = (
       usernameNormalized
     );
 
-    const isWebsite = link.platform === 'website';
+    const isSubs = detected.platform.id === 'subs';
+    const isWebsite = !isSubs && link.platform === 'website';
     const verificationFields = supportsVerification
       ? {
           verificationToken: isWebsite
@@ -302,8 +315,10 @@ export const buildSocialLinksInsertPayload = (
 
     return {
       creatorProfileId: profileId,
-      platform: link.platform,
-      platformType: detected.platform.icon,
+      platform: isSubs ? detected.platform.id : link.platform,
+      platformType: isSubs
+        ? detected.platform.category
+        : detected.platform.icon,
       url: normalizedUrl,
       sortOrder: link.sortOrder ?? index,
       state: scored.state,

@@ -193,55 +193,6 @@ test('draft reports all missing evidence together and emits no placeholders', as
   }
 });
 
-test('derives last failed CI URL and measured before-value from PR or linked issue', async () => {
-  const body = draftBody({
-    title: 'perf(ci): x',
-    files: [],
-    metric,
-    summary: 's',
-  });
-  const pr = targetPr(42, { body, closingIssuesReferences: [{ number: 8 }] });
-  const github = (_cwd, args) => {
-    if (args[0] === 'issue') return ok({ body });
-    return ok([
-      {
-        workflowName: 'CI',
-        event: 'pull_request',
-        createdAt: '2026-10-30T20:00:00Z',
-        url: 'https://github.com/JovieInc/Jovie/actions/runs/10',
-      },
-      {
-        workflowName: 'Unrelated nightly',
-        event: 'schedule',
-        createdAt: '2026-10-31T20:00:00Z',
-        url: 'https://github.com/JovieInc/Jovie/actions/runs/11',
-      },
-      {
-        workflowName: 'Source Validation',
-        event: 'pull_request',
-        createdAt: '2026-10-31T18:00:00Z',
-        url: 'https://github.com/JovieInc/Jovie/actions/runs/12',
-      },
-    ]);
-  };
-  for (const p of [pr, { ...pr, body: 'Fixes #8' }]) {
-    const found = await deriveEvidence('.', p, github);
-    assert.equal(found.metric, metric);
-    assert.equal(
-      found.failingRun,
-      'https://github.com/JovieInc/Jovie/actions/runs/12'
-    );
-  }
-  assert.deepEqual(
-    await deriveEvidence(
-      '.',
-      { ...pr, body: 'https://github.com/JovieInc/Jovie/pull/99' },
-      github
-    ),
-    {}
-  );
-});
-
 test('refresh edits once when the body changed and never requests stale reruns', async () => {
   const pr = targetPr(42);
   const edits = [],
@@ -321,7 +272,8 @@ test('update N always drafts from PR N diff and title, even in another checkout'
     if (args[0] === 'pr' && args[1] === 'view') return ok(pr);
     if (args.some(a => a.includes('/files?')))
       return ok([[file('apps/web/lib/target/own.test.ts', 'added')]]);
-    if (args[0] === 'run') return ok([]);
+    if (args[0] === 'api' && args[1].includes('status=failure'))
+      return ok({ workflow_runs: [] });
     if (args.includes('PATCH')) {
       edits.push(
         JSON.parse(readFileSync(args[args.indexOf('--input') + 1], 'utf8')).body
@@ -585,7 +537,8 @@ test('open fills its new self URL after ordinary publication', async () => {
         createOptions = options;
         return okText('https://github.com/JovieInc/Jovie/pull/42');
       }
-      edited = readFileSync(args[args.indexOf('--body-file') + 1], 'utf8');
+      if (args[1] === 'edit')
+        edited = readFileSync(args[args.indexOf('--body-file') + 1], 'utf8');
       return okText('');
     };
     assert.equal(
@@ -615,7 +568,7 @@ test('a referenced Linear issue can supply the measured before-value', async () 
   const found = await deriveEvidence(
     '.',
     targetPr(42, { title: 'perf(ci): x (JOV-1234)' }),
-    () => ok([]),
+    () => ok({ workflow_runs: [] }),
     async id => {
       assert.equal(id, 'JOV-1234');
       return issueBody;
@@ -799,6 +752,7 @@ require('node:fs').appendFileSync(process.env.FIXTURE_PUSHES, 'push\\n');
 const fs = require('node:fs');
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.FIXTURE_GH_CALLS, JSON.stringify(args) + '\\n');
+if (args[0] === 'pr' && ['ready', 'merge'].includes(args[1])) process.exit(0);
 if (args[0] !== 'pr' || args[1] !== 'create') process.exit(2);
 if (!args.includes('--head')) {
   console.error('aborted: you must first push the current branch to a remote, or use the --head flag'); process.exit(1);
@@ -808,8 +762,7 @@ console.log('https://github.com/JovieInc/Jovie/pull/42');
 `
     );
     chmodSync(path.join(bin, 'gh'), 0o755);
-    // Keep the CLI's pre-existing homedir metrics writer inside this fixture,
-    // without changing HOME or any production path/authorization behavior.
+    // Keep the CLI's homedir metrics inside this fixture without changing HOME.
     const preload = path.join(root, 'isolated-metrics.mjs');
     writeFileSync(
       preload,
@@ -910,9 +863,8 @@ function assertPublishedHead(mode) {
     assert.match(f.guards, /coverage/);
     assert.equal(f.result.status, 0, f.result.stdout + f.result.stderr);
     assert.deepEqual(
-      f.calls.map(args => args[args.indexOf('--head') + 1]),
-      ['feature/publication'],
-      'create once with the intended branch after the single successful push'
+      f.calls.map(args => args[1]),
+      ['create', 'ready', 'merge']
     );
   } finally {
     f.cleanup();

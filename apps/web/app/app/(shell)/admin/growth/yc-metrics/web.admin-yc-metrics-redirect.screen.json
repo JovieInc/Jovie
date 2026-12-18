@@ -1,0 +1,7 @@
+{
+  "id": "web.admin-yc-metrics-redirect",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": ["apps/web/app/app/(shell)/admin/growth/yc-metrics/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

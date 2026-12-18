@@ -1,14 +1,4 @@
-/**
- * Unit tests for public profile page logic.
- *
- * Tests the server-side functions in app/[username]/page.tsx:
- * - generateProfileStructuredData (JSON-LD for SEO)
- * - fetchProfileAndLinks (data fetching with error handling)
- * - generateMetadata (SEO metadata generation)
- * - fresh publication authority across profile representations
- *
- * Includes the small server-rendered recovery surface used by the page.
- */
+/** Public profile metadata, publication, and recovery contracts. */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -28,6 +18,7 @@ import {
   profileModes,
 } from '@/features/profile/registry';
 import { buildProfileAeoFaqStructuredData } from '@/lib/profile/aeo-content';
+import { buildPublicProfileMetadata } from '@/lib/profile/metadata';
 import { generateProfileStructuredData } from '@/lib/seo/structured-data';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import type { CreatorProfile } from '@/types/db';
@@ -905,12 +896,16 @@ describe('Public Profile Page Logic', () => {
       expect(profileUrl).toBe('https://jov.ie/testartist');
     });
 
-    it('uses file convention for og:image (no explicit images in metadata)', () => {
-      // After OG consolidation, metadata no longer includes explicit openGraph.images
-      // The file-based opengraph-image.tsx handles OG image generation via Next.js convention
-      // Verify the file convention URL pattern is correct
-      const expectedUrl = `${BASE_URL}/${mockProfile.username}/opengraph-image`;
-      expect(expectedUrl).toBe('https://jov.ie/testartist/opengraph-image');
+    it('uses the public profile origin for explicit OG and Twitter images', () => {
+      const metadata = buildPublicProfileMetadata({
+        profile: { ...mockProfile, location: null },
+        genres: [],
+      });
+      const images = [
+        { url: `${BASE_URL}/${mockProfile.username}/opengraph-image` },
+      ];
+      expect(metadata.openGraph?.images).toMatchObject(images);
+      expect(metadata.twitter?.images).toMatchObject(images);
     });
 
     it('sets robots to index and follow for public profiles', () => {
@@ -1023,11 +1018,11 @@ describe('Public Profile Page Logic', () => {
     sourceTest.each([
       'app/[username]/alerts/page.tsx',
       'app/[username]/shop/page.tsx',
-      'app/[username]/opengraph-image.tsx',
+      'app/[username]/opengraph-image/route.tsx',
     ])('requires a fresh render for %s', route => {
       const source = readFileSync(path.join(WEB_ROOT, route), 'utf8');
       expect(source).toMatch(/export const revalidate\s*=\s*0\s*;/);
-      if (!route.endsWith('opengraph-image.tsx')) {
+      if (!route.endsWith('route.tsx')) {
         expect(source).toMatch(
           /export const dynamic\s*=\s*['"]force-dynamic['"]\s*;/
         );

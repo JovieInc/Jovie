@@ -374,11 +374,25 @@ struct AppShellChatFirstTests {
       return
     }
     let toolbar = String(source[toolbarRange.lowerBound...])
-    #expect(toolbar.contains("Menu {"))
+    let menuStart = try #require(toolbar.range(of: "Menu {"))
+    let menuEnd = try #require(
+      toolbar.range(of: "\n      } label: {", range: menuStart.upperBound..<toolbar.endIndex)
+    )
+    let actions = toolbar[menuStart.upperBound..<menuEnd.lowerBound]
     #expect(toolbar.contains(#".accessibilityIdentifier("shell-actions-menu")"#))
-    #expect(toolbar.contains(#".accessibilityIdentifier("shell-vlog-open")"#))
-    #expect(toolbar.contains(#".accessibilityIdentifier("shell-talk-fab")"#))
-    #expect(toolbar.contains(#".accessibilityLabel("Open Settings")"#))
+    #expect(actions.contains("VlogShellActions(record: openQuickVlogMode)"))
+    #expect(actions.contains(#".accessibilityIdentifier("shell-talk-fab")"#))
+    #expect(actions.contains(#".accessibilityLabel("Open Settings")"#))
+
+    let vlogActionsURL = sourceURL.deletingLastPathComponent()
+      .appendingPathComponent("VlogCollaborationSheet.swift")
+    let vlogSource = try String(contentsOf: vlogActionsURL, encoding: .utf8)
+    let vlogActionsStart = try #require(vlogSource.range(of: "struct VlogShellActions: View {"))
+    let vlogActionsEnd = try #require(
+      vlogSource.range(of: "\n}", range: vlogActionsStart.upperBound..<vlogSource.endIndex)
+    )
+    let vlogActions = vlogSource[vlogActionsStart.upperBound..<vlogActionsEnd.lowerBound]
+    #expect(vlogActions.contains(#".accessibilityIdentifier("shell-vlog-open")"#))
     #expect(
       !toolbar.contains(".buttonStyle(JovieIconButtonStyle())"),
       "Trailing icon buttons must live inside the Actions menu, not as siblings."

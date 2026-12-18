@@ -70,7 +70,7 @@ final class MobileAuthPendingStore {
     let nativeAttempt: String
     let verifier: String
     let origin: String
-    var client = "ios"
+    var client = NativeAuthPlatform.client
     let createdAt: TimeInterval
     var claimID: UUID?
   }
@@ -81,7 +81,7 @@ final class MobileAuthPendingStore {
   }
 
   private let defaults: UserDefaults
-  private let codeVerifierKey = "ie.jov.Jovie.auth.pendingCodeVerifier"
+  private let codeVerifierKey = NativeAuthPlatform.pendingVerifierKey
   private var generation = UUID()
 
   init(defaults: UserDefaults = .standard) {
@@ -132,7 +132,7 @@ final class MobileAuthPendingStore {
     guard isCurrent(snapshot), let record = snapshot.record, record.claimID == nil,
           record.origin == Self.origin(baseURL),
           MobileAuthReturnParser.nativeAttempt(url) == record.nativeAttempt else { return false }
-    return url.scheme?.lowercased() == "ie.jov.jovie" || Self.origin(url) == record.origin
+    return url.scheme?.lowercased() == NativeAuthPlatform.callbackScheme || Self.origin(url) == record.origin
   }
 
   func claim(_ url: URL, matching snapshot: Snapshot, baseURL: URL) -> Claim? {
@@ -158,7 +158,7 @@ final class MobileAuthPendingStore {
   func snapshot() -> Snapshot {
     if let data = defaults.data(forKey: codeVerifierKey),
        let record = try? JSONDecoder().decode(Record.self, from: data),
-       record.version == 1, record.client == "ios", record.createdAt.isFinite,
+       record.version == 1, record.client == NativeAuthPlatform.client, record.createdAt.isFinite,
        !record.verifier.isEmpty, MobileAuthReturnParser.isValidNativeAttempt(record.nativeAttempt),
        let url = URL(string: record.origin), Self.origin(url) == record.origin {
       return Snapshot(generation: generation, verifier: record.verifier, record: record)
@@ -385,7 +385,12 @@ enum MobileAuthReturnParser {
   }
 
   private static func isSupportedCallback(_ url: URL) -> Bool {
-    if url.scheme?.lowercased() == "ie.jov.jovie" {
+    #if os(macOS)
+    if url.scheme?.lowercased() == NativeAuthPlatform.callbackScheme {
+      return url.host == "auth" && url.path == "/complete"
+    }
+    #else
+    if url.scheme?.lowercased() == NativeAuthPlatform.callbackScheme {
       if url.host == "auth", url.path == "/complete" {
         return true
       }
@@ -396,6 +401,8 @@ enum MobileAuthReturnParser {
 
       return url.path == "/auth-return"
     }
+
+    #endif
 
     return isAllowlistedHttpsHandback(url)
   }
@@ -409,9 +416,13 @@ enum MobileAuthReturnParser {
     }
 
     let path = url.path
-    guard path == "/auth/ios/complete" || path == "/auth/native-return" else {
+    #if os(macOS)
+    guard path == NativeAuthPlatform.completionPath else { return false }
+    #else
+    guard path == NativeAuthPlatform.completionPath || path == "/auth/native-return" else {
       return false
     }
+    #endif
 
     let isLoopback = host == "localhost"
       || host == "127.0.0.1"

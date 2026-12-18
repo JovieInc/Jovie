@@ -27,9 +27,6 @@ const hoisted = vi.hoisted(() => ({
 vi.mock('@/app/[username]/[slug]/PreferredDspRedirect', () => ({
   PreferredDspRedirect: () => null,
 }));
-vi.mock('@/app/[username]/[slug]/PreserveSearchRedirect', () => ({
-  PreserveSearchRedirect: () => null,
-}));
 vi.mock('@/app/r/[slug]/ReleaseLandingPage', () => ({
   ReleaseLandingPage: hoisted.ReleaseLandingPage,
 }));
@@ -66,6 +63,9 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('notFound');
   },
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
+  },
   permanentRedirect: (path: string) => {
     throw new Error(`permanentRedirect:${path}`);
   },
@@ -88,6 +88,45 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('keeps the promo download lookup for real published releases in the fixture runtime', async () => {
+    vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
+    hoisted.getCreatorByUsername.mockResolvedValue({
+      id: 'creator-1',
+      usernameNormalized: 'artist',
+      settings: null,
+    });
+    hoisted.getContentBySlug.mockResolvedValue({
+      id: 'real-release',
+      type: 'release',
+      title: 'Published release',
+      slug: 'published-release',
+      releaseDate: new Date('2025-01-01'),
+      providerLinks: [],
+    });
+    const downloadUrl = '/artist/published-release/download';
+    hoisted.checkPromoDownloads.mockResolvedValueOnce(downloadUrl);
+
+    const { default: Page } = await import('./page');
+    const element = await Page({
+      params: Promise.resolve({
+        username: 'artist',
+        slug: 'published-release',
+      }),
+    });
+
+    expect(hoisted.checkPromoDownloads).toHaveBeenCalledExactlyOnceWith(
+      'real-release',
+      'artist',
+      'published-release'
+    );
+    const children = (
+      element as unknown as {
+        props: { children: Array<{ props?: { downloadUrl?: string } }> };
+      }
+    ).props.children;
+    expect(children.at(-1)?.props?.downloadUrl).toBe(downloadUrl);
   });
 
   it('uses normal creator lookup for the reserved handle when both fixture gates are disabled', async () => {
@@ -130,15 +169,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
 
       expect(hoisted.getCreatorByUsername).not.toHaveBeenCalled();
       expect(hoisted.getContentBySlug).not.toHaveBeenCalled();
-      // Downstream fail-soft lookups (promo downloads, track list, entity
-      // sameAs) are untouched by the fixture branch and still run against the
-      // seeded fixture ids — they already degrade gracefully on a real DB
-      // error, so there is nothing fixture-specific to bypass here.
-      expect(hoisted.checkPromoDownloads).toHaveBeenCalledWith(
-        'screen-cert-fixture-release',
-        'jovie-screen-fixture',
-        'screen-cert-release'
-      );
+      expect(hoisted.checkPromoDownloads).not.toHaveBeenCalled();
 
       const children = (
         element as unknown as { props: { children: unknown[] } }
@@ -158,6 +189,7 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
         slug: 'screen-cert-release',
         type: 'release',
       });
+      expect(contentBody.props.downloadUrl).toBeNull();
       expect(contentBody.props).toMatchObject({
         isUnreleased: false,
         releasePhase: 'released',
@@ -297,6 +329,30 @@ describe('superseded base slug route resolution', () => {
     return Page({ params: Promise.resolve({ username: 'tim', slug }) });
   }
 
+  it.each([
+    [{}, '/tim/album/song'],
+    [
+      { dsp: 'spotify', tag: ['a b', 'x&y'], empty: '' },
+      '/tim/album/song?dsp=spotify&tag=a+b&tag=x%26y&empty=',
+    ],
+  ])(
+    'redirects a short track URL on the server with query %j',
+    async (query, location) => {
+      hoisted.getContentBySlug.mockResolvedValue({
+        type: 'track',
+        releaseSlug: 'album',
+        slug: 'song',
+      });
+      const { default: Page } = await import('./page');
+      await expect(
+        Page({
+          params: Promise.resolve({ username: 'tim', slug: 'song' }),
+          searchParams: Promise.resolve(query),
+        })
+      ).rejects.toThrow(`redirect:${location}`);
+    }
+  );
+
   it('308s /tim/take-me-over to /tim/take-me-over-2 when the resolver finds the single published sibling', async () => {
     hoisted.findRedirectByOldSlug.mockResolvedValue({
       type: 'release',
@@ -319,9 +375,9 @@ describe('superseded base slug route resolution', () => {
       currentSlug: 'take-me-over-with-tim-white',
     });
 
-    await expect(loadPage('take-me-over')).resolves.toMatchObject({
-      props: { href: '/tim/take-me-over-with-tim-white' },
-    });
+    await expect(loadPage('take-me-over')).rejects.toThrow(
+      'redirect:/tim/take-me-over-with-tim-white'
+    );
   });
 
   it('advertises the release canonical for the redirect page', async () => {
@@ -351,9 +407,9 @@ describe('superseded base slug route resolution', () => {
     hoisted.getContentBySlug.mockResolvedValue(trackFallback);
     hoisted.findRedirectByOldSlug.mockResolvedValue(alias);
 
-    await expect(loadPage('take-me-over')).resolves.toMatchObject({
-      props: { href: '/tim/all-this-noise-ep/take-me-over' },
-    });
+    await expect(loadPage('take-me-over')).rejects.toThrow(
+      'redirect:/tim/all-this-noise-ep/take-me-over'
+    );
   });
 
   it('falls through to the placeholder lookup / 404 when the resolver declines (seaside-heights, multi-candidate)', async () => {
@@ -396,18 +452,24 @@ describe('release share metadata (JOV-9626)', () => {
     });
   });
 
-  it('delegates og/twitter images to the collocated branded share-card route', async () => {
+  it('advertises the branded share card on the configured public origin', async () => {
     const { generateMetadata } = await import('./page');
     const metadata = await generateMetadata({
       params: Promise.resolve({ username: 'tim', slug: 'midnight-signal' }),
     });
-    // No explicit images: file-based metadata serves the branded
-    // 1200x630 /{username}/{slug}/opengraph-image card for both og:image
-    // and twitter:image.
-    expect(metadata.openGraph?.images).toBeUndefined();
-    expect(metadata.twitter?.images).toBeUndefined();
+    const images = [
+      {
+        url: 'https://jov.ie/tim/midnight-signal/opengraph-image',
+        alt: 'Release share card on Jovie with artwork, title and artist',
+        type: 'image/png',
+        width: 1200,
+        height: 630,
+      },
+    ];
+    expect(metadata.openGraph?.images).toEqual(images);
     expect(metadata.twitter).toMatchObject({
       card: 'summary_large_image',
+      images,
     });
     expect(metadata.openGraph?.title).toContain('Midnight Signal');
     expect(metadata.openGraph?.title).toContain('Tim White');

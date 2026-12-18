@@ -1,3 +1,9 @@
+export {
+  buildSpotifyArtistStartPath,
+  parseSpotifyArtistUrl,
+  spotifyArtistNameFromTitle,
+} from './spotify-artist';
+
 export type ExtensionPageKind =
   | 'unsupported'
   | 'artist'
@@ -87,10 +93,10 @@ export interface ExtensionEntitySummary {
 }
 
 export interface ExtensionDiscoverySuggestion {
-  readonly id: string;
-  readonly title: string;
-  readonly body: string;
-  readonly actionLabel: string;
+  readonly artistId: string;
+  readonly artistName: string;
+  readonly artistUrl: string;
+  readonly hasProfile: boolean;
 }
 
 export interface ExtensionShellCopy {
@@ -99,6 +105,7 @@ export interface ExtensionShellCopy {
 }
 
 export interface ExtensionSummaryResponse {
+  readonly subject: string;
   readonly status: 'ready' | 'signed_out' | 'no_match' | 'unsupported';
   readonly context: ExtensionContextSummary;
   readonly shellCopy: ExtensionShellCopy;
@@ -116,6 +123,7 @@ export interface ExtensionDomainFlag {
 
 export interface ExtensionFlagsResponse {
   readonly signedIn: boolean;
+  readonly subject: string | null;
   readonly chatPromptEnabled: boolean;
   readonly domains: readonly ExtensionDomainFlag[];
 }

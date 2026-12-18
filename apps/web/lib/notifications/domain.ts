@@ -70,6 +70,7 @@ import {
 } from '@/lib/notifications/sms-consent';
 import { isPhoneSmsSuppressed } from '@/lib/notifications/sms-suppression';
 import { isEmailSuppressed } from '@/lib/notifications/suppression';
+import { authorizeUnsubscribeRequest } from '@/lib/notifications/unsubscribe-authorization';
 import {
   normalizeSubscriptionEmail,
   normalizeSubscriptionPhone,
@@ -1029,66 +1030,9 @@ export const verifyEmailOtpDomain = async (
   };
 };
 
-async function validateUnsubscribeIdentifiers(
-  email: string | undefined,
-  phone: string | undefined,
-  token: string | undefined,
-  artist_id: string,
-  method: string | undefined,
-  channel: NotificationChannel | undefined
-): Promise<
-  | {
-      normalizedEmail: string | null;
-      normalizedPhone: string | null;
-      targetChannel: NotificationChannel;
-    }
-  | NotificationDomainResponse<NotificationUnsubscribeResponse>
-> {
-  if (!email && !phone && !token) {
-    const targetChannel = channel || (phone ? 'sms' : 'email');
-    await trackUnsubscribeError({
-      artist_id,
-      error_type: 'missing_identifier',
-      method,
-      channel: targetChannel,
-    });
-    return buildMissingIdentifierResponse(
-      'Either email, phone, or token must be provided'
-    );
-  }
-
-  const normalizedEmail = normalizeSubscriptionEmail(email) ?? null;
-  const normalizedPhone = normalizeSubscriptionPhone(phone) ?? null;
-
-  if (phone && !normalizedPhone) {
-    const targetChannel = channel || 'sms';
-    await trackUnsubscribeError({
-      artist_id,
-      error_type: 'validation_error',
-      validation_errors: ['Invalid phone number'],
-      channel: targetChannel,
-    });
-    return buildValidationErrorResponse('Please provide a valid phone number');
-  }
-
-  const targetChannel: NotificationChannel =
-    channel || (normalizedPhone ? 'sms' : 'email');
-
-  if (!normalizedEmail && !normalizedPhone) {
-    await trackUnsubscribeError({
-      artist_id,
-      error_type: 'missing_identifier',
-      method,
-      channel: targetChannel,
-    });
-    return buildMissingIdentifierResponse('Contact required to unsubscribe');
-  }
-
-  return { normalizedEmail, normalizedPhone, targetChannel };
-}
-
 export const unsubscribeFromNotificationsDomain = async (
-  payload: unknown
+  payload: unknown,
+  context: { managementToken?: string | null } = {}
 ): Promise<NotificationDomainResponse<NotificationUnsubscribeResponse>> => {
   const bodyObject = isRecord(payload) ? payload : {};
 
@@ -1109,10 +1053,10 @@ export const unsubscribeFromNotificationsDomain = async (
 
     const { artist_id, email, phone, token, method, channel } = result.data;
 
-    const validation = await validateUnsubscribeIdentifiers(
+    const validation = await authorizeUnsubscribeRequest(
       email,
       phone,
-      token,
+      token ?? context.managementToken ?? undefined,
       artist_id,
       method,
       channel
@@ -1126,24 +1070,11 @@ export const unsubscribeFromNotificationsDomain = async (
 
     const whereClauses = [
       eq(notificationSubscriptions.creatorProfileId, artist_id),
+      eq(notificationSubscriptions.email, normalizedEmail),
+      eq(notificationSubscriptions.channel, targetChannel),
     ];
 
-    if (targetChannel === 'email' && normalizedEmail) {
-      whereClauses.push(
-        eq(notificationSubscriptions.email, normalizedEmail),
-        eq(notificationSubscriptions.channel, 'email')
-      );
-    } else if (targetChannel === 'sms' && normalizedPhone) {
-      whereClauses.push(
-        eq(notificationSubscriptions.phone, normalizedPhone),
-        eq(notificationSubscriptions.channel, 'sms')
-      );
-    }
-
-    const deleted = await db
-      .delete(notificationSubscriptions)
-      .where(and(...whereClauses))
-      .returning({ id: notificationSubscriptions.id });
+    await db.delete(notificationSubscriptions).where(and(...whereClauses));
 
     // JOV-1842: propagate the unsubscribe to audience_members.
     await syncAudienceAlertState(artist_id, {
@@ -1157,7 +1088,7 @@ export const unsubscribeFromNotificationsDomain = async (
       channel: targetChannel,
     });
 
-    return buildUnsubscribeSuccessResponse(deleted.length);
+    return buildUnsubscribeSuccessResponse();
   } catch (error) {
     await trackServerError('unsubscribe', error);
     captureError('Notifications Unsubscribe Domain Error', error);

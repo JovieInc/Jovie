@@ -1,6 +1,10 @@
 'use client';
 
-import { useCallback, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import {
+  TRACK_TAG_SAVED_EVENT,
+  type TrackTagSaved,
+} from '@/components/organisms/release-sidebar/useTrackTagEditor';
 import { APP_ROUTES } from '@/constants/routes';
 import type { ReleaseViewModel, TrackViewModel } from '@/lib/discography/types';
 import { captureError } from '@/lib/error-tracking';
@@ -47,6 +51,42 @@ export function useExpandedTracks(
     new Set()
   );
   const [, startTransition] = useTransition();
+
+  useEffect(() => {
+    function syncSavedTag(event: Event) {
+      const { recordingId, field, tag } = (event as CustomEvent<TrackTagSaved>)
+        .detail;
+      setTracksByReleaseId(previous => {
+        const next = new Map(previous);
+        for (const [releaseId, tracks] of previous) {
+          if (!tracks.some(track => track.recordingId === recordingId))
+            continue;
+          next.set(
+            releaseId,
+            tracks.map(track => {
+              if (track.recordingId !== recordingId) return track;
+              return {
+                ...track,
+                tags: { ...track.tags, [field]: tag },
+                title:
+                  field === 'title' && typeof tag.value === 'string'
+                    ? tag.value
+                    : track.title,
+                isExplicit:
+                  field === 'explicit' && typeof tag.value === 'boolean'
+                    ? tag.value
+                    : track.isExplicit,
+              };
+            })
+          );
+        }
+        return next;
+      });
+    }
+    globalThis.addEventListener(TRACK_TAG_SAVED_EVENT, syncSavedTag);
+    return () =>
+      globalThis.removeEventListener(TRACK_TAG_SAVED_EVENT, syncSavedTag);
+  }, []);
 
   const fetchReleaseTracks = useCallback(
     (releaseId: string, signal?: AbortSignal) =>

@@ -47,7 +47,7 @@ Sources
 | type-punctuation       | new     | `lint:ui-feel` / `straightPunctuation`               | Use typographic apostrophes, quotes and ellipses in UI copy. Store text in natural case.                                                           |
 | type-underline         | covered | [Design review]                                      | Keep underline thickness and offsets legible and preserve skip-ink.                                                                                |
 | type-input             | new     | `lint:ui-feel` / `smallMobileInput`                  | Keep editable text at 16px or larger on mobile.                                                                                                    |
-| type-floors            | covered | [Design]                                             | Start body copy at 16px and use rem-based tokens for scalable UI type.                                                                             |
+| type-floors            | covered | [Design]                                             | Marketing reading copy starts at 16px; product UI uses the app scale in DETAILS.md. Use rem-based tokens.                                                                             |
 | type-bidi              | covered | [Review gaps]                                        | Set language and direction and isolate mixed-direction values.                                                                                     |
 | type-trim              | covered | [Design review]                                      | Use progressive text-box trimming where font metrics misalign compact controls.                                                                    |
 | type-decoration        | covered | [Design review]                                      | Keep decorated text rendered as text so users can select and search it.                                                                            |
@@ -87,12 +87,15 @@ Sources
 | jovie-gradient         | new     | `lint:ui-feel` / `nonAccentGradient`                 | Use one blue, purple or pink accent at the center, fading to surface, black or transparent. Exclude extra stops, hue blends, meshes and noise.     |
 | jovie-easing           | new     | `lint:ui-feel` / `rawStylesheetEasing`               | Use canonical easing tokens in CSS motion declarations.                                                                                            |
 | jovie-motion           | covered | [Motion]                                             | Motion earns its place through state change, focus, arrival or data updates. Blur-and-rise headline entrances belong to marketing.                 |
+| jovie-count-filter-authority | covered | count-filter-authority policy test               | Toolbar counts must use the same selector as the list they describe; filtered totals need a filter chip or an explicit hidden-set note (JOV-9022).   |
+| jovie-tooltip-shortcut | covered | `lint:tooltip-shortcut`                              | Tooltips are label-only; no keyboard shortcuts or `Kbd` keycaps inside tooltip content.                                                          |
+| jovie-layout-skeleton  | covered | `lint:layout-skeleton`                               | Reserve space for async content above painted siblings; match skeleton geometry to the final shell; Storybook FAQ CLS must stay at zero.           |
 
 ## Static enforcement
 
 The checks use the [interface-rules baseline](../../apps/web/ui-feel-interface-rules.baseline.json) in the existing UI-feel ratchet.
 
-The JSX checks inspect literal classes, inline styles and visible literal text. Typography checks look at explicit sizes and weights, and the paragraph check looks at literal prose. Responsive style overrides, inherited typography, gesture lifetime and computed layout still need design review. Motion duration and easing already have dedicated owners in [Motion]. Use `--gradient-accent-blue`, `--gradient-accent-purple` or `--gradient-accent-pink` for a centered accent fading out against the surface.
+The JSX checks inspect literal classes, inline styles and visible literal text. Typography checks look at explicit sizes and weights, and the paragraph check looks at literal prose. Responsive style overrides, inherited typography, gesture lifetime and computed layout still need design review. Motion duration and easing already have dedicated owners in [Motion]. Use `--gradient-accent-blue`, `--gradient-accent-purple` or `--gradient-accent-pink` for one accent glow set off-centre as a lit wedge, fading out against the surface (Tim, 2026-12-14).
 
 [Design]: ../../DESIGN.md
 [Design review]: ../DESIGN_REVIEW_CHECKLIST.md

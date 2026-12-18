@@ -6,6 +6,37 @@ import type { RateLimitConfig } from './types';
  * fall back to per-instance memory.
  */
 export const PUBLIC_ANONYMOUS_RATE_LIMITERS = {
+  /**
+   * Acquisition capture: 120 requests per hour per IP. This accommodates
+   * first-load, consent-change, and funnel-navigation writes on shared networks.
+   */
+  acquisitionCaptureIp: {
+    name: 'Acquisition Capture (IP)',
+    limit: 120,
+    window: '1 h',
+    prefix: 'public:acquisition-capture:ip',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
+
+  /**
+   * Global acquisition write ceiling: 10,000 requests per day. Keyed by a
+   * route constant so distributed fresh-UUID floods cannot create unbounded
+   * journeys or funnel stages.
+   */
+  acquisitionCaptureGlobal: {
+    name: 'Acquisition Capture (Global)',
+    limit: 10_000,
+    window: '1 d',
+    prefix: 'public:acquisition-capture:global',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
+
   /** Handle check: 30 checks per minute per IP — fail-closed (enumeration). */
   handleCheck: {
     name: 'Handle Check',

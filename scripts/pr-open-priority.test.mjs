@@ -133,6 +133,17 @@ async function publish(extra, refusal) {
   }
 }
 
+test('non-main publication creates only a draft and never arms shipping', async () => {
+  const result = await publish(['--base', 'fixture/parent']);
+  assert.equal(result.code, 0, result.messages.join('\n'));
+  assert.deepEqual(
+    result.creates.map(call => call.args[1]),
+    ['create', 'edit']
+  );
+  assert.ok(result.creates[0].args.includes('--draft'));
+  assert.ok(result.creates[0].args.includes('fixture/parent'));
+});
+
 test('qualified repairs retain automatic reserve selection unless explicitly declined', async () => {
   for (const [extra, priority] of [
     [[], 'repair'],
@@ -157,6 +168,30 @@ test('qualified repairs retain automatic reserve selection unless explicitly dec
       priority
     );
   }
+});
+
+test('opening a ready PR arms squash auto-merge by default', async () => {
+  const result = await publish([]);
+  assert.equal(result.code, 0, result.messages.join('\n'));
+  const commands = result.creates.map(call => call.args);
+  assert.deepEqual(
+    commands.map(args => args[1]),
+    ['create', 'edit', 'merge']
+  );
+  const [create, , merge] = commands;
+  assert.ok(!create.includes('--draft'));
+  assert.deepEqual(merge.slice(3, 5), ['--auto', '--squash']);
+  assert.equal(merge[1], 'merge');
+});
+
+test('parking overrides explicit ready and auto-merge flags', async () => {
+  const result = await publish(['--park', '--ready', '--auto-merge']);
+  assert.equal(result.code, 0, result.messages.join('\n'));
+  assert.deepEqual(
+    result.creates.map(call => call.args[1]),
+    ['create', 'edit']
+  );
+  assert.ok(result.creates[0].args.includes('--draft'));
 });
 
 test('declining reserve preserves quota and CI refusal without source push or creation', async () => {

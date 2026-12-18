@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/seo/seo-baseline.json","semantic":"unreviewed"}
 /**
  * SEO/AEO ratchet guardrail (#11044)
  *
@@ -413,6 +414,10 @@ describe('seo-ratchet sitemap.xml shape', () => {
     vi.resetModules();
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-09-16T20:30:02.784Z'));
+    vi.doMock('next/server', async importOriginal => ({
+      ...(await importOriginal<typeof import('next/server')>()),
+      connection: async () => {},
+    }));
     vi.doMock('next/cache', () => ({
       unstable_cache: (callback: () => Promise<unknown>) => callback,
     }));

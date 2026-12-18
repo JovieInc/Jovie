@@ -1,16 +1,31 @@
 // Done means seen working on production (Tim 2026-11-22): pins each of the
 // four conditions, and that an unreadable source is never read as done.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import path from 'node:path';
+import path, { join } from 'node:path';
 import test from 'node:test';
+import { buildDeliveryReceipt } from './backlog-orchestrator/delivery-state-machine.mjs';
 import { doneCheck, screenshotFile } from './done-check.mjs';
 import {
   admissionArtifactName,
   PROBE_JOBS,
   reserveProbeAttempt,
 } from './lib/postdeploy-probe-admission.mjs';
+
+import {
+  githubLifecycleReceipt,
+  persistThreadLifecycleEvent,
+  replayThreadLifecycleReceipts,
+  threadLifecycleEvent,
+} from './lib/thread-lifecycle-events.mjs';
 
 const MERGE = 'a'.repeat(40);
 const SERVED = 'b'.repeat(40);
@@ -133,6 +148,37 @@ test('merged, deployed, probes green and screenshots kept is done', async () => 
     verdict.screenshotUrl,
     'https://github.com/JovieInc/Jovie/actions/runs/7/artifacts/9'
   );
+});
+
+test('only a passing done-check writes a production ledger row', async () => {
+  const lifecycleDir = mkdtempSync(
+    path.join(tmpdir(), 'done-check-lifecycle-')
+  );
+  try {
+    const pull = {
+      merged_at: '2026-11-22T10:00:00Z',
+      merge_commit_sha: MERGE,
+      head: { ref: 'codex/jov-16526-thread-lifecycle' },
+    };
+    await doneCheck(
+      { pr: 1 },
+      { ...world({ pull, served: OLD }), lifecycleDir }
+    );
+    assert.deepEqual(readdirSync(lifecycleDir), []);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await doneCheck({ pr: 1 }, { ...world({ pull }), lifecycleDir });
+    }
+    const files = readdirSync(lifecycleDir);
+    assert.equal(files.length, 1);
+    const row = JSON.parse(
+      readFileSync(path.join(lifecycleDir, files[0]), 'utf8')
+    );
+    assert.equal(row.event, 'verified_prod');
+    assert.equal(row.threadId, 'JOV-16526');
+    assert.equal(row.prNumber, 1);
+  } finally {
+    rmSync(lifecycleDir, { recursive: true, force: true });
+  }
 });
 
 test('an unmerged PR is not done', async () => {
@@ -291,4 +337,113 @@ test('jobs from a different attempt cannot prove a pass for the reserved target'
   );
   assert.equal(verdict.status, 'unknown');
   assert.equal(verdict.outcome, false);
+});
+
+const at = '2026-12-01T01:00:00.000Z';
+const branch = 'codex/jov-16526-thread-lifecycle';
+const pr = {
+  number: 42,
+  state: 'open',
+  created_at: at,
+  head: { ref: branch, repo: { id: 1 } },
+  base: { ref: 'main', repo: { id: 1 } },
+};
+const native = (action, pull = pr) =>
+  githubLifecycleReceipt({ action, pull_request: pull }, '100', at);
+
+const done = {
+  schema: 'jovie-thread-lifecycle-pr-receipt/v1',
+  receiptKey: 'done-check:42:merge',
+  observedAt: at,
+  event: { event: 'done', branch, pr: 42 },
+};
+const red = buildDeliveryReceipt(
+  {
+    pr: 42,
+    head_sha: 'a'.repeat(40),
+    failure: 'ci-failed',
+    issue: 'jov-16526',
+  },
+  { now: at }
+);
+
+test('each lifecycle proof maps to exactly one row for the same thread', () => {
+  const merged = {
+    ...pr,
+    merged: true,
+    merged_at: at,
+    merge_commit_sha: 'sha',
+  };
+  const cases = [
+    [native('opened'), 'pr_open'],
+    [native('enqueued'), 'green'],
+    [native('closed', merged), 'merged'],
+    [done, 'verified_prod'],
+    [red, 'red_ci'],
+    [native('dequeued'), 'merge_blocked'],
+  ];
+  for (const [receipt, event] of cases) {
+    const replay = replayThreadLifecycleReceipts([receipt]);
+    assert.deepEqual(replay.events, [
+      { threadId: 'JOV-16526', event, at, prNumber: 42 },
+    ]);
+    assert.equal(replay.counts.mapped, 1);
+  }
+});
+
+test('replay sorts events and counts unknown, unmapped, and duplicate receipts', () => {
+  const early = { ...done, observedAt: '2026-11-30T00:00:00Z' };
+  const replay = replayThreadLifecycleReceipts([
+    red,
+    early,
+    early,
+    { ...red, event: { ...red.event, issue: null } },
+    { ...red, event: { ...red.event, failure: 'queue-noop' } },
+    { schema: 'other' },
+  ]);
+  assert.deepEqual(
+    replay.events.map(row => row.event),
+    ['verified_prod', 'red_ci']
+  );
+  assert.deepEqual(replay.counts, {
+    mapped: 2,
+    unknown: 2,
+    unmapped: 1,
+    duplicate: 1,
+  });
+  assert.equal(
+    threadLifecycleEvent({
+      ...done,
+      event: { ...done.event, branch: 'fix/standalone' },
+    }).event?.threadId,
+    'fix/standalone'
+  );
+});
+
+test('an unmerged close or a foreign fork does not produce a lifecycle receipt', () => {
+  assert.equal(native('closed'), null);
+  assert.equal(native('dequeued', { ...pr, state: 'closed' }), null);
+  assert.equal(
+    native('opened', { ...pr, head: { ...pr.head, repo: { id: 2 } } }),
+    null
+  );
+});
+
+test('concurrent receipt retries create one complete immutable ledger line', async () => {
+  const spool = await mkdtemp(join(tmpdir(), 'thread-lifecycle-'));
+  try {
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => persistThreadLifecycleEvent(done, spool))
+    );
+    assert.equal(
+      results.filter(result => result.status === 'created').length,
+      1
+    );
+    const files = await readdir(spool);
+    assert.equal(files.length, 1);
+    const line = await readFile(join(spool, files[0]), 'utf8');
+    assert.equal(line, `${JSON.stringify(threadLifecycleEvent(done).event)}\n`);
+  } finally {
+    await rm(spool, { recursive: true, force: true });
+  }
 });

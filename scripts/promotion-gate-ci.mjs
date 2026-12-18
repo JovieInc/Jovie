@@ -26,7 +26,8 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { runGh, splitIncluded } from '../packages/api-client/gh.ts';
-import { journeysRequired } from './lib/promotion-journey-evidence.mjs';
+import { readCommissioningPolicy } from './lib/golden-path-commissioning.mjs';
+import { blockingJourneyEvidenceRequired } from './lib/promotion-journey-evidence.mjs';
 import { gradeReleaseRange } from './lib/release-range-risk.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -329,15 +330,15 @@ export async function main(argv) {
       return 0;
     }
     const range = o.range ? jsonObject(readText(o.range)) : null;
-    const waitMs =
-      o.range && !journeysRequired(range)
-        ? 0
-        : waitSeconds(o['wait-seconds']) * 1000;
+    const blocking =
+      !o.range ||
+      blockingJourneyEvidenceRequired(range, readCommissioningPolicy());
+    const waitMs = blocking ? waitSeconds(o['wait-seconds']) * 1000 : 0;
     const runsPath = goldenPathRunsPath(o.repo, o.candidate);
     const { runIds, reason } = await awaitEvidenceRunIds({
       candidate: o.candidate,
       waitMs,
-      deferInFlight: o['defer-in-flight'] === 'true',
+      deferInFlight: blocking && o['defer-in-flight'] === 'true',
       listArtifacts: async () => jsonObject((await gh(['api', path])) ?? ''),
       listRuns: async () => jsonObject((await gh(['api', runsPath])) ?? ''),
     });

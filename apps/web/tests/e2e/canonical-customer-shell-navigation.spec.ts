@@ -10,6 +10,9 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { setTestAuthBypassSession } from '../helpers/auth';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.skip(
@@ -26,6 +29,13 @@ const CANONICAL_HREFS = [
   APP_ROUTES.LIBRARY,
   APP_ROUTES.CONTACTS_AUDIENCE,
 ] as const;
+
+const DESKTOP_LINKS = [
+  { label: 'Home', href: APP_ROUTES.DASHBOARD },
+  { label: 'Work', href: APP_ROUTES.LIBRARY },
+  { label: 'Audience', href: APP_ROUTES.CONTACTS_AUDIENCE },
+  { label: 'Profile', href: APP_ROUTES.PRESENCE },
+];
 
 const FORBIDDEN_LABELS = [
   'Calendar',
@@ -46,7 +56,8 @@ async function installStableShell(page: Page) {
       for (const entry of list.getEntries()) {
         const shift = entry as LayoutShift;
         if (!shift.hadRecentInput) {
-          window.__JOVIE_CANONICAL_NAV_CLS__ += shift.value;
+          window.__JOVIE_CANONICAL_NAV_CLS__ =
+            (window.__JOVIE_CANONICAL_NAV_CLS__ ?? 0) + shift.value;
         }
       }
     }).observe({ type: 'layout-shift', buffered: true });
@@ -145,6 +156,7 @@ test('mobile navigation and canonical sidebar are stable at 375, 768, and 1440',
     // Utility rows: Public Profile (any creator with a handle, since #16320)
     // then Settings.
     await expect(expandedLinks).toHaveCount(6);
+    await expect(expandedLinks.first()).toBeFocused();
     const expandedContract = await linkContract(expandedLinks);
     expect(expandedContract.slice(0, 4)).toEqual(
       CANONICAL_LABELS.map((label, index) => ({
@@ -163,7 +175,10 @@ test('mobile navigation and canonical sidebar are stable at 375, 768, and 1440',
     }
 
     await page.keyboard.press('Escape');
+    await expect(expanded).toHaveCount(0);
     await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(more).toBeFocused();
+    await expect(tabs).toBeVisible();
     const tabsAfterCollapse = await tabs.boundingBox();
     // Receipt for the exact-box stability contract: both snapshots travel
     // with the run so a mismatch names the axis and the delta directly.
@@ -189,12 +204,10 @@ test('mobile navigation and canonical sidebar are stable at 375, 768, and 1440',
     page.getByRole('navigation', { name: 'Dashboard Tabs' })
   ).toBeHidden();
 
-  const primarySection = desktopNav.locator('[data-nav-section]').first();
+  const primarySection = desktopNav.locator('[data-nav-section="primary"]');
+  await expect(primarySection).toHaveCount(1);
   expect(await linkContract(primarySection.getByRole('link'))).toEqual(
-    CANONICAL_LABELS.map((label, index) => ({
-      label,
-      href: CANONICAL_HREFS[index],
-    }))
+    DESKTOP_LINKS
   );
   for (const label of FORBIDDEN_LABELS) {
     await expect(primarySection.getByRole('link', { name: label })).toHaveCount(
@@ -202,9 +215,32 @@ test('mobile navigation and canonical sidebar are stable at 375, 768, and 1440',
     );
   }
 
+  // The viewport change can still be settling the desktop rail. Measure
+  // focus only after that transition completes.
+  const leftRail = page.locator('#shell-left-rail');
+  await expect(leftRail).toHaveAttribute('data-rail-phase', 'open');
+  await desktopNav.evaluate(async nav => {
+    const transitions = nav.getAnimations({ subtree: true });
+    for (
+      let parent = nav.parentElement;
+      parent;
+      parent = parent.parentElement
+    ) {
+      transitions.push(...parent.getAnimations());
+    }
+    await Promise.allSettled(
+      transitions
+        .filter(animation =>
+          Number.isFinite(animation.effect?.getComputedTiming().endTime)
+        )
+        .map(animation => animation.finished)
+    );
+  });
   const navBeforeFilter = await desktopNav.boundingBox();
-  await desktopNav.getByRole('link', { name: 'New Chat' }).focus();
+  await desktopNav.getByRole('link', { name: 'Chat', exact: true }).focus();
   const navAfterFilter = await desktopNav.boundingBox();
+  if (!navBeforeFilter || !navAfterFilter)
+    throw new Error('Desktop navigation disappeared during focus');
   // Receipt for the focus-stability contract: both snapshots travel with the
   // run so a shift names its axis and magnitude (the focus-induced sub-pixel
   // movement was previously only visible as an opaque toEqual mismatch).

@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
 import type { LibraryItemKind } from '@/app/app/(shell)/library/library-data';
 import { db } from '@/lib/db';
 import { discogReleases } from '@/lib/db/schema/content';
@@ -24,6 +25,7 @@ async function loadReleasePublicView(input: {
   readonly artistHandle: string;
   readonly visibility: 'public' | 'private';
 }): Promise<LibraryAssetSharePublicView | null> {
+  if (!z.uuid().safeParse(input.assetId).success) return null;
   const [release] = await db
     .select({
       id: discogReleases.id,
@@ -38,7 +40,12 @@ async function loadReleasePublicView(input: {
       creatorProfiles,
       eq(discogReleases.creatorProfileId, creatorProfiles.id)
     )
-    .where(eq(discogReleases.id, input.assetId))
+    .where(
+      and(
+        eq(discogReleases.creatorProfileId, input.creatorProfileId),
+        eq(discogReleases.id, input.assetId)
+      )
+    )
     .limit(1);
 
   if (!release) return null;

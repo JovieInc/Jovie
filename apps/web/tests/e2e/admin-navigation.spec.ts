@@ -1,8 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import {
-  ADMIN_NAV_REGISTRY,
-  buildAdminPeopleHref,
-} from '@/constants/admin-navigation';
+import { buildAdminPeopleHref } from '@/constants/admin-navigation';
 import { APP_ROUTES } from '@/constants/routes';
 import { ADMIN_PRIMARY_NAV_SURFACES } from './utils/admin-surface-manifest';
 import {
@@ -12,16 +9,23 @@ import {
   signInAsAdmin,
 } from './utils/admin-test-utils';
 import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
+import { OV_SHELL_SIDEBAR_LINKS } from './utils/shell-sidebar-ia';
+import {
   SMOKE_TIMEOUTS,
-  smokeNavigateWithRetry,
+  smokeNavigate,
   waitForHydration,
 } from './utils/smoke-test-utils';
+
+configureShellNavigation();
 
 /**
  * Operator (Ovie) navigation tests.
  *
  * The operator rail is the `OV Navigation` landmark rendered by
- * UnifiedSidebar from ADMIN_NAV_REGISTRY. It belongs to the Ovie workspace
+ * UnifiedSidebar from the shared shell sidebar IA (`sidebar-ia.ts`). It belongs to the Ovie workspace
  * only: since JOV-6771 the customer shell renders the same chrome for admins
  * and creators, so the rail must be absent on customer routes.
  *
@@ -30,10 +34,6 @@ import {
  */
 
 const FAST_ITERATION = process.env.E2E_FAST_ITERATION === '1';
-
-const WORKSPACE_ITEMS = ADMIN_NAV_REGISTRY.filter(
-  item => item.section === 'workspaces'
-);
 
 const ADMIN_PAGES = FAST_ITERATION
   ? ADMIN_PRIMARY_NAV_SURFACES.slice(0, 1)
@@ -49,18 +49,15 @@ const CUSTOMER_PAGES = FAST_ITERATION
 
 const NAVIGATION_OPTIONS = {
   timeout: FAST_ITERATION ? 90_000 : SMOKE_TIMEOUTS.NAVIGATION,
-  retries: FAST_ITERATION ? 3 : 2,
 };
 
 async function settleAdminNavigation(page: Page) {
-  await waitForHydration(page, { timeout: 15_000 }).catch(() => {});
-  await page
-    .waitForLoadState('domcontentloaded', { timeout: 5_000 })
-    .catch(() => {});
+  await waitForHydration(page, { timeout: 15_000 });
+  await waitForShellLayout(page);
 }
 
 async function gotoAdminRoute(page: Page, path: string) {
-  await smokeNavigateWithRetry(page, path, NAVIGATION_OPTIONS);
+  await smokeNavigate(page, path, NAVIGATION_OPTIONS);
   await settleAdminNavigation(page);
 }
 
@@ -132,10 +129,10 @@ test.describe('Admin Navigation Persistence @smoke', () => {
     const nav = operatorNavigation(page);
     await expect(nav).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
 
-    for (const item of WORKSPACE_ITEMS) {
+    for (const item of OV_SHELL_SIDEBAR_LINKS) {
       await expect(
-        nav.getByRole('link', { name: item.label, exact: true }),
-        `Workspace "${item.label}" should be in the operator nav`
+        nav.getByRole('link', { name: item.name, exact: true }),
+        `Shell row "${item.name}" should be in the operator nav`
       ).toHaveAttribute('href', item.href);
     }
 
@@ -216,24 +213,24 @@ test.describe('Admin Navigation Persistence @smoke', () => {
     const nav = operatorNavigation(page);
     await expect(nav).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
 
-    for (const item of WORKSPACE_ITEMS.filter(
+    for (const item of OV_SHELL_SIDEBAR_LINKS.filter(
       entry => entry.href !== APP_ROUTES.ADMIN_NOW
     )) {
-      // A previous workspace can still be normalizing its URL (Growth
-      // replaces itself with ?view=leads), which can swallow an early click.
-      // Retry the click until the destination sticks.
       const destination = new RegExp(`${item.href}(\\?.*)?$`);
-      await expect(async () => {
-        await nav.getByRole('link', { name: item.label, exact: true }).click();
-        await expect(page).toHaveURL(destination, { timeout: 10_000 });
-      }).toPass({ timeout: SMOKE_TIMEOUTS.NAVIGATION });
+      await nav.getByRole('link', { name: item.name, exact: true }).click();
+      await expect(page).toHaveURL(destination, {
+        timeout: SMOKE_TIMEOUTS.NAVIGATION,
+      });
+      if (item.href === APP_ROUTES.ADMIN_GROWTH) {
+        await expect(page.getByTestId('admin-growth-page')).toBeVisible();
+      }
       await settleAdminNavigation(page);
 
       const { hasError } = await checkForClientError(page);
-      expect(hasError, `Client error after clicking ${item.label}`).toBe(false);
+      expect(hasError, `Client error after clicking ${item.name}`).toBe(false);
       await expect(
         nav,
-        `Operator nav should be visible after clicking ${item.label}`
+        `Operator nav should be visible after clicking ${item.name}`
       ).toBeVisible({ timeout: SMOKE_TIMEOUTS.VISIBILITY });
     }
   });

@@ -42,7 +42,14 @@ import {
 
 type AppFlagsSnapshot = Awaited<ReturnType<typeof getAppFlagsSnapshot>>;
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
+type ShellCookieReader = Pick<CookieStore, 'get'>;
 type WorkspacePayload = readonly [ServerDashboardData, AppFlagsSnapshot];
+
+function shellStreamingFallbackCookies(): ShellCookieReader {
+  return {
+    get: () => undefined,
+  };
+}
 
 /**
  * Placeholder shell data so essential routes can paint the route main (e.g.
@@ -77,6 +84,37 @@ function essentialShellPlaceholder(userId: string): ServerDashboardData {
   };
 }
 
+function shellStreamingFallback({
+  userId,
+  pathname,
+  mode,
+  sidebarDefaultOpen,
+  children,
+}: {
+  readonly userId: string;
+  readonly pathname: string | null;
+  readonly mode: AppShellMode;
+  readonly sidebarDefaultOpen: boolean;
+  readonly children: React.ReactNode;
+}) {
+  const useEssentialShell = shouldUseEssentialShellData(pathname);
+  return renderShellFrame({
+    userId,
+    pathname,
+    mode,
+    dashboardData: essentialShellPlaceholder(userId),
+    initialFlags: {},
+    cookieStore: shellStreamingFallbackCookies(),
+    sidebarDefaultOpenOverride: sidebarDefaultOpen,
+    initiallyLocked: false,
+    privacyEnabled: false,
+    lockedUntil: null,
+    useEssentialShell,
+    framePlaceholder: true,
+    children,
+  });
+}
+
 function renderShellFrame({
   userId,
   pathname,
@@ -84,6 +122,7 @@ function renderShellFrame({
   dashboardData,
   initialFlags,
   cookieStore,
+  sidebarDefaultOpenOverride,
   initiallyLocked,
   privacyEnabled,
   lockedUntil,
@@ -96,18 +135,12 @@ function renderShellFrame({
   readonly mode: AppShellMode;
   readonly dashboardData: ServerDashboardData | null;
   readonly initialFlags: AppFlagsSnapshot;
-  readonly cookieStore: CookieStore;
+  readonly cookieStore: ShellCookieReader;
+  readonly sidebarDefaultOpenOverride?: boolean;
   readonly initiallyLocked: boolean;
   readonly privacyEnabled: boolean;
   readonly lockedUntil: string | null;
   readonly useEssentialShell: boolean;
-  /**
-   * Stream the fallback shell without the live frame landmark. The fallback
-   * and the resolved shell can both be in the DOM while the streamed chunk
-   * swaps in, so a landmark-carrying fallback collides with the resolved
-   * shell (JOV-14936) — the same still-mounted-fallback rule AppShellFrame's
-   * `placeholder` prop documents.
-   */
   readonly framePlaceholder: boolean;
   readonly children: React.ReactNode;
 }) {
@@ -118,9 +151,11 @@ function renderShellFrame({
     cookieStore.get(MONEY_HIDDEN_COOKIE)?.value
   );
   const sidebarCookie = cookieStore.get('sidebar:state');
-  const sidebarDefaultOpen = sidebarCookie
-    ? sidebarCookie.value !== 'false'
-    : !dashboardData?.sidebarCollapsed;
+  const sidebarDefaultOpen =
+    sidebarDefaultOpenOverride ??
+    (sidebarCookie
+      ? sidebarCookie.value !== 'false'
+      : !dashboardData?.sidebarCollapsed);
   const privacyBoundaryKey = JSON.stringify([
     mode,
     userId,
@@ -151,11 +186,9 @@ function renderShellFrame({
         unlockedShellChrome={
           initiallyLocked ? null : (
             <>
-              {/* ENG-004: Show environment issues to admins in Ovie, non-production */}
               <OperatorBannerWrapper isAdmin={showOperatorChrome} />
               <ImpersonationBannerWrapper />
               <DashboardLoadTracker pathname={pathname} userId={userId} />
-              {/* A placeholder's null profile is still loading, not missing. */}
               {!framePlaceholder && <ProfileCompletionRedirect />}
             </>
           )
@@ -252,46 +285,62 @@ export async function EssentialShellReady({
  * Async server component that fetches dashboard data,
  * then wraps children in the required providers.
  *
- * Designed to be rendered inside a Suspense boundary in the shell layout
- * so the browser receives a streaming skeleton immediately while this
- * component resolves data from the database.
- *
- * Essential-shell routes (chat, library, …) return after the ban check and
- * stream the route main behind a placeholder while workspace DAL finishes
- * (JOV-14776 / Mac cold-launch charter). Full-data routes still await.
- *
- * The ban check is started first and overlaps the dashboard data fetch, so an
- * ordinary load does not wait on it serially. Its verdict is still read before
- * anything from the dashboard read is used: a banned account gets only the
- * unavailable page.
- *
- * Runtime app flags are snapshotted server-side for dynamic shell routes so
- * client consumers see the same values on first paint.
+ * Exported sync wrapper keeps layout AppShellSkeleton first-boot only (MDF-004).
  */
-export async function DashboardShellContent({
+export function DashboardShellContent({
   userId,
   pathname,
   mode,
+  sidebarDefaultOpen = true,
   children,
 }: {
   readonly userId: string;
   readonly pathname: string | null;
   readonly mode: AppShellMode;
+  readonly sidebarDefaultOpen?: boolean;
   readonly children: React.ReactNode;
 }) {
-  // Keep the shell fast on route-owned workspaces. Routes that fetch their own
-  // page data should not force the shared shell through the full dashboard path.
+  return (
+    <Suspense
+      fallback={shellStreamingFallback({
+        userId,
+        pathname,
+        mode,
+        sidebarDefaultOpen,
+        children,
+      })}
+    >
+      <DashboardShellContentAsync
+        userId={userId}
+        pathname={pathname}
+        mode={mode}
+        sidebarDefaultOpen={sidebarDefaultOpen}
+      >
+        {children}
+      </DashboardShellContentAsync>
+    </Suspense>
+  );
+}
+
+export async function DashboardShellContentAsync({
+  userId,
+  pathname,
+  mode,
+  sidebarDefaultOpen,
+  children,
+}: {
+  readonly userId: string;
+  readonly pathname: string | null;
+  readonly mode: AppShellMode;
+  readonly sidebarDefaultOpen: boolean;
+  readonly children: React.ReactNode;
+}) {
   const useEssentialShell = shouldUseEssentialShellData(pathname);
   const cookieStorePromise = cookies();
 
-  // Start the ban check now; it is awaited below, after the workspace read has
-  // been started. The no-op handler only keeps a rejection from being reported
-  // as unhandled while the Ovie privacy read is in flight; the await rethrows.
   const banStatusPromise = getUserBanStatus(userId);
   banStatusPromise.catch(() => {});
 
-  // Ovie role access has already been checked by the shell layout. Read its
-  // opt-in privacy state before any dashboard DAL call; Jovie never queries it.
   let initiallyLocked = false;
   let privacyEnabled = false;
   let lockedUntil: string | null = null;
@@ -314,8 +363,7 @@ export async function DashboardShellContent({
       initiallyLocked = true;
     }
   }
-  // The parent shell must settle too: a page's error is hidden while this
-  // outer Suspense boundary is still waiting on its own dashboard read.
+
   const workspacePromise = initiallyLocked
     ? null
     : withTimeout(
@@ -330,12 +378,8 @@ export async function DashboardShellContent({
         ]),
         { timeoutMs: 10_000, context: 'App shell workspace data' }
       );
-  // A banned account returns before this is awaited; its outcome (including a
-  // redirect) must then be dropped, not surface as an unhandled rejection.
   workspacePromise?.catch(() => {});
 
-  // Ban verdict first: nothing from the workspace read is used, and none of
-  // its errors or redirects are acted on, until the account is known good.
   const [banStatus, cookieStore] = await Promise.all([
     banStatusPromise,
     cookieStorePromise,
@@ -345,8 +389,6 @@ export async function DashboardShellContent({
     return <UnavailablePage />;
   }
 
-  // Essential routes: paint the route main immediately with placeholder shell
-  // data; reconcile real workspace data in an inner Suspense (SWI-36).
   if (useEssentialShell && workspacePromise) {
     return (
       <Suspense
@@ -361,9 +403,6 @@ export async function DashboardShellContent({
           privacyEnabled,
           lockedUntil,
           useEssentialShell: true,
-          // The fallback streams a full frame while the resolved shell is
-          // still pending; it must not carry the live frame landmark or the
-          // two shells collide during the streaming swap (JOV-14936).
           framePlaceholder: true,
           children,
         })}

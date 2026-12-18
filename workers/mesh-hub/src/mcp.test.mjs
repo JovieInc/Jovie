@@ -145,6 +145,30 @@ test('DCR validates redirect URIs and caps registrations', async () => {
   assert.equal(last, 429);
 });
 
+test('public OAuth routes cancel streamed bodies above their byte limit', async () => {
+  const r = rig();
+  let canceled = false;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(4_097));
+    },
+    cancel() {
+      canceled = true;
+    },
+  });
+  const response = await r.req('/oauth/register', {
+    method: 'POST',
+    body,
+    duplex: 'half',
+    headers: { 'content-length': '1' },
+  });
+
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: 'invalid_request' });
+  assert.equal(canceled, true);
+  assert.equal(body.locked, false);
+});
+
 test('code is single use, PKCE-bound, and reuse revokes what it produced', async () => {
   const r = rig();
   const { clientId, code, token, body } = await connect(r);

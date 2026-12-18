@@ -3,6 +3,7 @@ interface ChromeStorageArea {
     keys?: string | string[] | Record<string, unknown> | null
   ): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
+  remove(keys: string | string[]): Promise<void>;
 }
 
 interface ChromePermissionsApi {
@@ -12,8 +13,11 @@ interface ChromePermissionsApi {
 
 interface ChromeTabsTab {
   readonly id?: number;
+  readonly windowId?: number;
+  readonly active?: boolean;
   readonly title?: string;
   readonly url?: string;
+  readonly pendingUrl?: string;
 }
 
 interface ChromeRuntimeMessageSender {
@@ -21,6 +25,7 @@ interface ChromeRuntimeMessageSender {
 }
 
 interface ChromeSidePanelApi {
+  open(options: { windowId: number }): Promise<void>;
   setPanelBehavior(options: { openPanelOnActionClick: boolean }): Promise<void>;
 }
 
@@ -30,15 +35,25 @@ interface ChromeActionApi {
   };
 }
 
+interface ChromeEvent<Args extends unknown[]> {
+  addListener(callback: (...args: Args) => void): void;
+}
+
 interface ChromeTabsApi {
+  onActivated: ChromeEvent<[{ windowId: number; tabId: number }]>;
+  onUpdated: ChromeEvent<
+    [number, { url?: string; status?: 'loading' | 'complete' }, ChromeTabsTab]
+  >;
   query(queryInfo: {
     active: boolean;
     currentWindow: boolean;
   }): Promise<ChromeTabsTab[]>;
-  sendMessage(
+  create(options: { url: string }): Promise<ChromeTabsTab>;
+  sendMessage<Response = { ok: boolean; error?: string }>(
     tabId: number,
-    message: unknown
-  ): Promise<{ ok: boolean; error?: string }>;
+    message: unknown,
+    options?: { frameId: number }
+  ): Promise<Response>;
 }
 
 interface ChromeRuntimeApi {
@@ -66,6 +81,7 @@ interface ChromeGlobal {
   readonly permissions?: ChromePermissionsApi;
   readonly storage?: {
     readonly local: ChromeStorageArea;
+    readonly onChanged: ChromeEvent<[Record<string, unknown>, string]>;
   };
   readonly tabs?: ChromeTabsApi;
 }

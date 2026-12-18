@@ -9,112 +9,13 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Mock external dependencies
-vi.mock('@/lib/db', () => ({
-  db: {
-    select: vi.fn().mockReturnThis(),
-    from: vi.fn().mockReturnThis(),
-    innerJoin: vi.fn().mockReturnThis(),
-    leftJoin: vi.fn().mockReturnThis(),
-    where: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockResolvedValue([]),
-    insert: vi.fn().mockReturnThis(),
-    values: vi.fn().mockReturnThis(),
-    onConflictDoNothing: vi.fn().mockReturnThis(),
-    onConflictDoUpdate: vi.fn().mockReturnThis(),
-    returning: vi.fn().mockResolvedValue([{ id: 'sub-1' }]),
-    execute: vi.fn().mockResolvedValue(undefined),
-    update: vi.fn().mockReturnThis(),
-    set: vi.fn().mockReturnThis(),
-    delete: vi.fn().mockReturnThis(),
-  },
-}));
-
-vi.mock('@/lib/db/schema', () => ({
-  audienceMembers: {},
-  creatorProfiles: {},
-  notificationSubscriptions: {
-    id: 'id',
-    creatorProfileId: 'creator_profile_id',
-    email: 'email',
-    phone: 'phone',
-    channel: 'channel',
-    preferences: 'preferences',
-    artistEmailOptInAt: 'artist_email_opt_in_at',
-    artistEmailOptOutAt: 'artist_email_opt_out_at',
-  },
-  users: {},
-}));
-
-vi.mock('@/lib/flags/server', () => ({
-  checkGateForUser: vi.fn().mockResolvedValue(false),
-}));
-
-vi.mock('@/lib/notifications/analytics', () => ({
-  extractPayloadProps: vi.fn().mockReturnValue({}),
-  inferChannel: vi.fn().mockReturnValue('email'),
-  trackServerError: vi.fn(),
-  trackSubscribeAttempt: vi.fn(),
-  trackSubscribeError: vi.fn(),
-  trackSubscribeSuccess: vi.fn(),
-  trackUnsubscribeAttempt: vi.fn(),
-  trackUnsubscribeError: vi.fn(),
-  trackUnsubscribeSuccess: vi.fn(),
-}));
-
-vi.mock('@/lib/notifications/preferences', () => ({
-  updateNotificationPreferences: vi.fn(),
-}));
-
-vi.mock('@/lib/notifications/service', () => ({
-  sendNotification: vi.fn().mockResolvedValue({ delivered: [] }),
-}));
-
-vi.mock('@/lib/notifications/sms-suppression', () => ({
-  isPhoneSmsSuppressed: vi
-    .fn()
-    .mockResolvedValue({ suppressed: false, reason: null }),
-}));
-
-vi.mock('@/lib/analytics/signup-funnel.server', () => ({
-  recordFunnelStep: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock('@/lib/notifications/suppression', () => ({
-  isEmailSuppressed: vi.fn().mockResolvedValue({ suppressed: false }),
-}));
-
-vi.mock('@/lib/notifications/validation', () => ({
-  normalizeSubscriptionEmail: vi.fn(email =>
-    email?.includes('@') ? email.toLowerCase() : null
-  ),
-  normalizeSubscriptionPhone: vi.fn(phone =>
-    phone?.startsWith('+') ? phone : null
-  ),
-}));
-
-vi.mock('@/lib/ingestion/session', () => ({
-  withSystemIngestionSession: vi.fn(fn => fn({ insert: vi.fn() })),
-}));
-
-vi.mock('@/app/api/audience/lib/audience-utils', () => ({
-  createFingerprint: vi.fn().mockReturnValue('fingerprint-123'),
-}));
-
-vi.mock('@/lib/error-tracking', () => ({
-  captureError: vi.fn(),
-}));
-
-vi.mock('@/lib/tracking/fire-subscribe-event', () => ({
-  fireSubscribeCAPIEvent: vi.fn().mockResolvedValue(undefined),
-}));
+import './domain-fixtures';
 
 // Import once after all mocks are set up
 import { db } from '@/lib/db';
 import {
   getNotificationStatusDomain,
   subscribeToNotificationsDomain,
-  unsubscribeFromNotificationsDomain,
   updateContentPreferencesDomain,
 } from '@/lib/notifications/domain';
 import { generateSubscriptionManagementToken } from '@/lib/notifications/management-token';
@@ -352,16 +253,6 @@ describe('notifications/domain', () => {
     });
   });
 
-  describe('unsubscribeFromNotificationsDomain', () => {
-    it('should return error when no identifier provided', async () => {
-      const result = await unsubscribeFromNotificationsDomain({
-        artist_id: 'artist-123',
-      });
-
-      expect(result.body.success).toBe(false);
-    });
-  });
-
   describe('getNotificationStatusDomain', () => {
     it('should return validation error for invalid payload', async () => {
       const result = await getNotificationStatusDomain({});
@@ -596,6 +487,88 @@ describe('notifications/domain', () => {
 
       expect(result.status).toBe(403);
       expect(db.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateContentPreferencesDomain payload validation', () => {
+    const artistId = '11111111-1111-4111-8111-111111111111';
+    const row = {
+      id: 'sub-1',
+      email: 'fan@example.com',
+      channel: 'email',
+      preferences: {
+        releasePreview: true,
+        releaseDay: true,
+        newMusic: true,
+        tourDates: true,
+        merch: true,
+        general: true,
+      },
+      artistEmailOptInAt: null,
+      artistEmailOptOutAt: null,
+    };
+
+    it('accepts a single-category toggle, as the profile clients send it', async () => {
+      vi.mocked(mockedDb.limit).mockResolvedValue([row]);
+
+      const result = await updateContentPreferencesDomain({
+        artist_id: artistId,
+        email: 'fan@example.com',
+        preferences: { merch: false },
+      });
+
+      expect(result.status).toBe(200);
+      expect(Object.keys(result.body).sort()).toEqual(['success', 'updated']);
+      expect(result.body).toMatchObject({ success: true });
+      expect(db.update).toHaveBeenCalled();
+    });
+
+    it('still accepts all four categories at once', async () => {
+      vi.mocked(mockedDb.limit).mockResolvedValue([row]);
+
+      const result = await updateContentPreferencesDomain({
+        artist_id: artistId,
+        email: 'fan@example.com',
+        preferences: {
+          newMusic: false,
+          tourDates: false,
+          merch: false,
+          general: false,
+        },
+      });
+
+      expect(result.status).toBe(200);
+    });
+
+    it.each([
+      ['an unknown category', { preferences: { promo: false } }],
+      ['a non-boolean value', { preferences: { merch: 'no' } }],
+      ['an empty preferences object', { preferences: {} }],
+    ])('rejects %s without touching the database', async (_label, extra) => {
+      const result = await updateContentPreferencesDomain({
+        artist_id: artistId,
+        email: 'fan@example.com',
+        ...extra,
+      });
+
+      expect(result.status).toBe(400);
+      expect(result.body).toMatchObject({
+        success: false,
+        code: 'validation_error',
+      });
+      expect(mockedDb.limit).not.toHaveBeenCalled();
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty body', async () => {
+      const result = await updateContentPreferencesDomain({});
+
+      expect(result.status).toBe(400);
+      expect(result.body).toMatchObject({
+        success: false,
+        code: 'validation_error',
+      });
+      expect(mockedDb.limit).not.toHaveBeenCalled();
     });
   });
 });

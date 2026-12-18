@@ -2,6 +2,12 @@ import {
   CONTACTS_CAPTURE_ROUTE,
   measurePrimaryPeopleRows,
 } from './pr-visual-contacts-capture.mjs';
+import {
+  CONTACTS_INSIGHTS_CAPTURE_FILES,
+  CONTACTS_INSIGHTS_CAPTURE_ROUTE,
+  hasContactsInsightsCaptureState,
+  prepareContactsInsightsCapture,
+} from './pr-visual-contacts-insights-capture.mjs';
 
 export const PEOPLE_CAPTURE_ROUTES = Object.freeze({
   audience: '/demo/audience?capture=crm',
@@ -13,6 +19,10 @@ const { audience, audienceLoading, contactsLoading, contactsSkeleton } =
   PEOPLE_CAPTURE_ROUTES;
 const ROOT = 'apps/web/components/features/dashboard/organisms/';
 const SOURCE_ROUTES = new Map([
+  [
+    'apps/web/components/organisms/table/atoms/AudienceMobileCard.tsx',
+    [audience],
+  ],
   [`${ROOT}dashboard-audience-table/AudienceTableSubheader.tsx`, [audience]],
   [`${ROOT}dashboard-audience-table/types.ts`, [audience]],
   [`${ROOT}dashboard-audience-table/utils/column-renderers.tsx`, [audience]],
@@ -73,6 +83,9 @@ const SOURCE_ROUTES = new Map([
     Object.values(PEOPLE_CAPTURE_ROUTES),
   ],
 ]);
+for (const file of CONTACTS_INSIGHTS_CAPTURE_FILES) {
+  SOURCE_ROUTES.set(file, [CONTACTS_INSIGHTS_CAPTURE_ROUTE]);
+}
 const STATES = new Map([
   [CONTACTS_CAPTURE_ROUTE, 'contacts-selected-detail'],
   [audience, 'audience-primary-loaded'],
@@ -87,6 +100,9 @@ export function peopleCaptureRoutes(file) {
 }
 
 export function hasPeopleCaptureState(route, observed, viewport) {
+  if (route === CONTACTS_INSIGHTS_CAPTURE_ROUTE) {
+    return hasContactsInsightsCaptureState(observed);
+  }
   const state = STATES.get(route);
   if (!state) return true;
   if (observed?.state !== state) return false;
@@ -163,6 +179,11 @@ export async function preparePeopleCapture(
   route,
   { viewport = 'desktop', timeout = 30_000 } = {}
 ) {
+  if (route === CONTACTS_INSIGHTS_CAPTURE_ROUTE)
+    return {
+      ...(await prepareContactsInsightsCapture(page, { timeout })),
+      viewport,
+    };
   if (!Object.values(PEOPLE_CAPTURE_ROUTES).includes(route)) return null;
   const target =
     route === audience
@@ -194,4 +215,22 @@ export async function preparePeopleCapture(
   const table = root.getByRole('table').filter({ visible: true }).first();
   const geometry = await measurePrimaryPeopleRows(table, timeout);
   return { state: STATES.get(route), ...geometry };
+}
+
+export function applyPeopleCaptureOutcome(
+  peopleState,
+  observed,
+  actions,
+  result
+) {
+  const insights = peopleState.state === 'contacts-insights-analytics';
+  actions.push(
+    insights
+      ? 'await-contacts-insights-analytics'
+      : 'assert-primary-people-presentation'
+  );
+  Object.assign(observed, peopleState, { requiredState: peopleState.state });
+  result.assertion.expectedOutcome = insights
+    ? 'Contacts Insights shows the measured analytics and rankings from its isolated, synthetic seven-day fixture.'
+    : 'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
 }

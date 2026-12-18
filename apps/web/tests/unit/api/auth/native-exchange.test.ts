@@ -1,19 +1,6 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// ============================================================================
-// Native exchange route tests (Clerk → Better Auth migration, commit ⑩)
-// ============================================================================
-// Rewritten to mock the Better Auth API surface (auth.api.verifyOneTimeToken,
-// auth.$context.internalAdapter.createSession) instead of Clerk's
-// sessions/signInTokens. Tests the native exchange matrix per plan Phase 9:
-// - iOS success: fresh session token returned
-// - Electron success: OTT (ticket) returned
-// - Missing OTT → 401 ott_missing
-// - Invalid client/code/state → 401
-// - Rate limited → 429
-// ============================================================================
-
 const {
   mockCaptureError,
   mockConsumeStoredNativeExchangeCode,
@@ -90,7 +77,7 @@ vi.mock('@/lib/env', () => ({
 }));
 
 function createExchangeRequest(
-  client: 'ios' | 'electron' = 'ios',
+  client: 'ios' | 'macos' | 'electron' = 'ios',
   nativeAttempt?: unknown
 ) {
   return new NextRequest('https://jov.ie/api/auth/native/exchange', {
@@ -167,6 +154,32 @@ describe('native auth exchange route (Better Auth)', () => {
     expect(mockInternalAdapterCreateSession).toHaveBeenCalledWith(
       'user_ba_123'
     );
+  });
+
+  it('uses the shared native bearer exchange for a correlated Mac attempt', async () => {
+    setupSuccessfulExchange();
+    setupIosSessionCreation();
+    const attempt = 'a'.repeat(43);
+    const { POST } = await import('@/app/api/auth/native/exchange/route');
+
+    const response = await POST(createExchangeRequest('macos', attempt));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      sessionToken: 'session_token_abc',
+      userId: 'user_ba_123',
+    });
+    expect(mockConsumeStoredNativeExchangeCode).toHaveBeenCalledWith(
+      expect.objectContaining({ client: 'macos', nativeAttempt: attempt })
+    );
+    expect(mockVerifyOneTimeToken).toHaveBeenCalledOnce();
+  });
+
+  it('refuses uncorrelated Mac attempts before consuming the exchange', async () => {
+    const { POST } = await import('@/app/api/auth/native/exchange/route');
+    const response = await POST(createExchangeRequest('macos'));
+    expect(response.status).toBe(400);
+    expect(mockConsumeStoredNativeExchangeCode).not.toHaveBeenCalled();
   });
 
   it('returns the OTT as ticket for Electron clients', async () => {

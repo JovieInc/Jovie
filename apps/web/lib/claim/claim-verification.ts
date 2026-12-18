@@ -30,6 +30,9 @@ export const CLAIM_VERIFICATION_REACH_SIGNAL = 'spotify_followers' as const;
 /** Key under `creator_profiles.settings`. */
 export const CLAIM_VERIFICATION_SETTINGS_KEY = 'claimVerification' as const;
 
+// Summer card key namespace for privileged claim decisions.
+export const CLAIM_VERIFICATION_CARD_PREFIX = 'claim-verification_';
+
 export const CLAIM_VERIFICATION_SCHEMA = 'jovie-claim-verification/v1' as const;
 
 export const CLAIM_VERIFICATION_STATUSES = [

@@ -18,6 +18,10 @@ import {
   teleprompterUploadUserLimiter,
 } from '@/lib/rate-limit';
 import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
+import {
   isOwnedTakeVideoPath,
   isTeleprompterTakeId,
   TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES,
@@ -98,6 +102,8 @@ export const GET = defineRoute(
 export const POST = defineRoute(
   { route: ROUTE, access: signedInAccess() },
   async ({ auth, request }: SignedInRouteInput) => {
+    const limited = await limitUserOr429(userUploadsLimiter, auth.userId);
+    if (limited) return limited;
     try {
       const uploadIntentId = new URL(request.url).searchParams.get(
         'uploadIntentId'

@@ -21,6 +21,8 @@ import {
 import type { FileUIPart } from '../types';
 import {
   type AudioUploadResult,
+  type FileConfirmationRetry,
+  resumeFileConfirmation,
   type UploadFileUpdater,
   uploadAudioAttachment,
   uploadGenericAttachment,
@@ -47,6 +49,7 @@ export type FileUploadStatus =
 
 export interface PendingFile {
   readonly id: string;
+  readonly confirmationRetry?: FileConfirmationRetry;
   readonly name: string;
   readonly size: number;
   readonly mediaType: string;
@@ -85,6 +88,7 @@ export interface UseChatFileAttachmentsReturn {
   readonly isUploading: boolean;
   readonly hasReadyFiles: boolean;
   readonly addFiles: (files: FileList | File[]) => void;
+  readonly retryFile: (id: string) => void;
   readonly removeFile: (id: string) => void;
   readonly clearFiles: () => void;
   readonly toFileUIParts: () => FileUIPart[];
@@ -576,6 +580,47 @@ export function useChatFileAttachments({
     addFilesRef.current = addFiles;
   }, [addFiles]);
 
+  const retryFile = useCallback(
+    (id: string) => {
+      if (disabled || uploadControllersRef.current.has(id)) return;
+      const file = pendingFilesRef.current.find(pending => pending.id === id);
+      if (file?.status !== 'failed' || !file.confirmationRetry) return;
+      const retry = file.confirmationRetry;
+      const generation = generationRef.current;
+      const controller = new AbortController();
+      uploadControllersRef.current.set(id, controller);
+      // A user-started retry is a new attempt at verification, not a transition
+      // out of a terminal state within the previous attempt.
+      pendingFilesRef.current = pendingFilesRef.current.map(pending =>
+        pending.id === id
+          ? {
+              ...pending,
+              status: 'processing',
+              error: undefined,
+              confirmationRetry: undefined,
+            }
+          : pending
+      );
+      setPendingFiles(pendingFilesRef.current);
+      void resumeFileConfirmation(
+        id,
+        retry,
+        (fileId, patch) => {
+          if (
+            generation === generationRef.current &&
+            !controller.signal.aborted
+          )
+            updateFile(fileId, patch);
+        },
+        controller.signal
+      ).finally(() => {
+        if (uploadControllersRef.current.get(id) === controller)
+          uploadControllersRef.current.delete(id);
+      });
+    },
+    [disabled, updateFile]
+  );
+
   const removeFile = useCallback((id: string) => {
     uploadControllersRef.current.get(id)?.abort();
     uploadControllersRef.current.delete(id);
@@ -732,6 +777,7 @@ export function useChatFileAttachments({
     hasReadyFiles: pendingFiles.some(f => f.status === 'ready'),
     addFiles,
     removeFile,
+    retryFile,
     clearFiles,
     toFileUIParts,
     dropZoneRef,

@@ -514,18 +514,11 @@ vi.mock('@/components/organisms/PageShell', async importOriginal => {
     await importOriginal<typeof import('@/components/organisms/PageShell')>();
   return {
     ...actual,
-    PageShell: ({
-      children,
-      toolbar,
-    }: {
-      children: React.ReactNode;
-      toolbar?: React.ReactNode;
-    }) => (
-      <div data-testid='page-shell'>
+    PageShell: (props: React.ComponentProps<typeof actual.PageShell>) => (
+      <>
         <div data-testid='dashboard-header' />
-        {toolbar}
-        {children}
-      </div>
+        <actual.PageShell {...props} />
+      </>
     ),
   };
 });
@@ -908,7 +901,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -941,7 +934,7 @@ describe('TasksPageClient', () => {
       })
     ).toBeInTheDocument();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -1000,7 +993,7 @@ describe('TasksPageClient', () => {
       'task-1',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -1062,7 +1055,7 @@ describe('TasksPageClient', () => {
     });
     expect(screen.getByLabelText('Task Title')).toHaveValue(mockTaskTwo.title);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -1085,7 +1078,7 @@ describe('TasksPageClient', () => {
       'task-1',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Me', '2'),
       })
@@ -1095,7 +1088,7 @@ describe('TasksPageClient', () => {
       'task-1',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })
@@ -1104,7 +1097,7 @@ describe('TasksPageClient', () => {
       'task-jovie',
     ]);
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
     );
     expect(getLatestTableProps()?.data?.map(task => task.id)).toEqual([
@@ -1237,7 +1230,9 @@ describe('TasksPageClient', () => {
   it('retains cached list content through saved view mode hydration', () => {
     mockViewModeHydrated = false;
 
-    renderPage();
+    const view = renderPage();
+    const workspace = screen.getByTestId('tasks-workspace');
+    expect(workspace).toHaveAttribute('data-interactive-ready', 'false');
 
     expect(screen.getByTestId('tasks-table')).toHaveAttribute(
       'data-loading',
@@ -1246,6 +1241,9 @@ describe('TasksPageClient', () => {
     expect(
       screen.queryByTestId('task-workspace-loading-rows')
     ).not.toBeInTheDocument();
+    mockViewModeHydrated = true;
+    rerenderPage(view);
+    expect(workspace).toHaveAttribute('data-interactive-ready', 'true');
   });
 
   it('retains populated list content during a warm refetch', () => {
@@ -1274,7 +1272,7 @@ describe('TasksPageClient', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Loading tasks')).toBeInTheDocument();
     expect(
-      screen.queryByText('Your Task List Is Empty')
+      screen.queryByText('Your task list is empty')
     ).not.toBeInTheDocument();
 
     const loadingRows = screen.getAllByTestId('task-loading-row');
@@ -2294,7 +2292,9 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    expect(screen.getByText('2 total tasks')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('mobile-task-list')).getByText('Assigned To Me')
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('combobox', { name: 'Filter Tasks' })
     ).not.toBeInTheDocument();
@@ -2313,7 +2313,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', { name: segmentedAccessibleName('All', '3') })
     );
 
@@ -2343,7 +2343,7 @@ describe('TasksPageClient', () => {
 
     renderPage();
 
-    fireEvent.click(
+    fireEvent.mouseDown(
       screen.getByRole('tab', {
         name: segmentedAccessibleName('Assigned To Jovie', '1'),
       })

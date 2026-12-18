@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { configureShellNavigation } from './utils/shell-navigation';
 import { controls } from './utils/shell-rail-controls';
+
+configureShellNavigation();
 
 // The Storybook session is a local synthetic identity; no customer account is used.
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
@@ -49,8 +52,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       )
       .toBe(reducedMotion === 'reduce');
     await expect(page.locator('[data-sidebar="footer"]')).toHaveCount(1);
-    await expect(page.locator('[data-sidebar-dock]')).toHaveCount(0);
-    const account = page.getByRole('button', { name: 'Tim White account' });
+    const dock = page.locator('[data-sidebar="footer"] [data-sidebar-dock]');
+    await expect(dock).toHaveCount(1);
+    await expect(dock.locator('[data-dock-card], button, a')).toHaveCount(0);
+    const account = page.getByRole('button', { name: /Open user menu/ });
     await expect(account).toHaveCount(1);
     const toggle = controls(page, 'left');
     await expect(toggle).toHaveCount(1);
@@ -89,18 +94,23 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         }) => Response | Promise<Response> | undefined;
       };
       const previous = fixture.__jovieApiMock;
-      fixture.__jovieApiMock = request =>
-        request.url.pathname.endsWith('/sign-out')
-          ? Response.json({ success: true })
-          : previous?.(request);
+      fixture.__jovieApiMock = request => {
+        if (!request.url.pathname.endsWith('/sign-out'))
+          return previous?.(request);
+        sessionStorage.setItem('settings-sign-out', request.url.pathname);
+        return Response.json({ success: true });
+      };
     });
     await account.click();
     const logout = page.getByRole('menuitem', { name: /^Sign Out/i });
     await expect(logout).toBeVisible();
     await logout.focus();
     await Promise.all([
-      page.waitForURL(url => url.pathname === '/signin'),
+      page.waitForURL(url => url.pathname === '/', { waitUntil: 'commit' }),
       page.keyboard.press('Enter'),
     ]);
+    expect(
+      await page.evaluate(() => sessionStorage.getItem('settings-sign-out'))
+    ).toMatch(/\/sign-out$/);
   });
 }

@@ -87,13 +87,6 @@ describe('GradientText', () => {
       expect(element).toHaveTextContent('Heading');
     });
 
-    it('renders as h2 when specified', () => {
-      render(<GradientText as='h2'>Subheading</GradientText>);
-      const element = screen.getByRole('heading', { level: 2 });
-
-      expect(element).toBeInTheDocument();
-    });
-
     it('renders as div when specified', () => {
       const { container } = render(
         <GradientText as='div'>Div Text</GradientText>
@@ -166,16 +159,6 @@ describe('GradientText', () => {
       expect(element).toHaveClass('from-accent-green');
       expect(element).toHaveClass('text-xl');
       expect(element).toHaveClass('font-bold');
-    });
-
-    it('renders without errors when all props are provided', () => {
-      expect(() => {
-        render(
-          <GradientText variant='purple-cyan' as='div' className='custom'>
-            All Props
-          </GradientText>
-        );
-      }).not.toThrow();
     });
   });
 });

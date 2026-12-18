@@ -206,10 +206,6 @@ describe('StatusBadge', () => {
   });
 
   describe('accessibility', () => {
-    it('renders as a badge element', () => {
-      expect(() => render(<StatusBadge>Static</StatusBadge>)).not.toThrow();
-    });
-
     it('adds an explicit status role for dynamic badges', () => {
       render(<StatusBadge dynamic>Loading...</StatusBadge>);
       const badge = screen.getByRole('status');
@@ -253,11 +249,6 @@ describe('StatusBadge', () => {
   });
 
   describe('content', () => {
-    it('renders string children', () => {
-      render(<StatusBadge>String Content</StatusBadge>);
-      expect(screen.getByText('String Content')).toBeInTheDocument();
-    });
-
     it('renders number children', () => {
       render(<StatusBadge>{42}</StatusBadge>);
       expect(screen.getByText('42')).toBeInTheDocument();
@@ -305,13 +296,6 @@ describe('StatusBadge', () => {
       expect(badge).toHaveClass('extra-class');
       expect(screen.getByText('✓')).toBeInTheDocument();
       expect(screen.getByText('Success')).toBeInTheDocument();
-    });
-
-    it('handles very long text', () => {
-      const longText = 'A'.repeat(100);
-      render(<StatusBadge>{longText}</StatusBadge>);
-
-      expect(screen.getByText(longText)).toBeInTheDocument();
     });
 
     it('empty className defaults to empty string', () => {

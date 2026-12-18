@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { meetsQualityTimingLimit } from './quality-document-contract.mjs';
 
 import {
   evaluateQualityOperationEvidence,
@@ -436,5 +437,50 @@ describe('operation evidence qualification stays scoped and in shadow', () => {
       /missing required quality dimension correctness/
     );
     assert.match(errors.join('\n'), /looser than the company default 50ms/);
+  });
+});
+
+describe('Library document timing registration', () => {
+  it('evaluates strict and inclusive boundaries without rounding', () => {
+    assert.equal(meetsQualityTimingLimit(999.99, 1000, 'exclusive'), true);
+    assert.equal(meetsQualityTimingLimit(1000, 1000, 'exclusive'), false);
+    assert.equal(meetsQualityTimingLimit(200, 200, 'inclusive'), true);
+    assert.equal(meetsQualityTimingLimit(200.01, 200, 'inclusive'), false);
+    assert.equal(meetsQualityTimingLimit(null, 200, 'inclusive'), null);
+  });
+
+  it('rejects relaxed thresholds, erased coverage, and fabricated qualification', () => {
+    const candidate = cloneContracts();
+    const cold = candidate.contracts.find(
+      contract => contract.id === 'library-document.cold-open'
+    );
+    cold.dimensions.responsiveness.targetBoundary = 'inclusive';
+    cold.dimensions.correctness.maximumFailures = 1;
+    cold.certification.status = 'qualified';
+    candidate.contracts = candidate.contracts.filter(
+      contract => contract.id !== 'library-document.input'
+    );
+
+    const errors = validateQualityContracts(candidate, canonical, { now: NOW });
+    assert.deepEqual(errors, [
+      'library-document.cold-open: invalid or relaxed timing limit: targetMs',
+      'library-document.cold-open: correctness requires a zero-failure invariant',
+      'library-document.cold-open: source registration requires unqualified evidence',
+      'library-document.input: required document metric is missing',
+    ]);
+  });
+
+  it('accepts a tighter cold-open limit even with an inclusive boundary', () => {
+    const candidate = cloneContracts();
+    const cold = candidate.contracts.find(
+      contract => contract.id === 'library-document.cold-open'
+    );
+    cold.dimensions.responsiveness.targetMs = 950;
+    cold.dimensions.responsiveness.targetBoundary = 'inclusive';
+
+    assert.deepEqual(
+      validateQualityContracts(candidate, canonical, { now: NOW }),
+      []
+    );
   });
 });

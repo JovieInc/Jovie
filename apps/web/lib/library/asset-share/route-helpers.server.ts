@@ -6,7 +6,10 @@ import { getSessionContext } from '@/lib/auth/session';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import type { LibraryAssetShareViewModel } from '@/lib/library/asset-share';
-import { loadArtistHandleForProfile } from '@/lib/library/asset-share.server';
+import {
+  loadArtistHandleForProfile,
+  ownsLibraryShareRelease,
+} from '@/lib/library/asset-share.server';
 
 export async function parseLibraryAssetShareRequest<T>(
   request: Request,
@@ -67,7 +70,7 @@ export async function resolveLibraryAssetShareActor(
 }
 
 export async function runLibraryAssetShareMutation<
-  T extends { profileId: string },
+  T extends { profileId: string; assetId: string; itemKind: string },
 >(input: {
   readonly request: Request;
   readonly clerkUserId: string;
@@ -92,6 +95,17 @@ export async function runLibraryAssetShareMutation<
       parsed.data.profileId
     );
     if (!actor.ok) return actor.response;
+
+    const { profileId, assetId, itemKind } = parsed.data;
+    if (
+      itemKind === 'release' &&
+      !(await ownsLibraryShareRelease(profileId, assetId))
+    ) {
+      return NextResponse.json(
+        { error: 'Asset not found' },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
 
     const share = await input.mutate(parsed.data, actor.artistHandle);
 

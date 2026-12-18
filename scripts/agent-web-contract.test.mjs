@@ -14,16 +14,18 @@ function read(rel) {
 
 test('agent web is Playwright only; browse daemon is gone', () => {
   const claude = read('CLAUDE.md');
+  const workflow = read('docs/agents/workflow.md');
+  const agentWebPolicy = `${claude}\n${workflow}`;
   const gstack = read('.claude/rules/gstack.md');
-  for (const text of [claude, gstack]) {
+  for (const text of [agentWebPolicy, gstack]) {
     assert.match(text, /Playwright/);
     assert.doesNotMatch(text, /`\/browse` is optional/);
     assert.doesNotMatch(text, /Always use the `\/browse` skill/);
     assert.doesNotMatch(text, /Web browsing: `\/browse` only/);
   }
-  assert.match(claude, /Playwright only/);
+  assert.match(agentWebPolicy, /Playwright only/);
   assert.match(gstack, /Playwright only/);
-  assert.match(claude, /CLAUDE\.md stays a router/);
+  assert.match(agentWebPolicy, /CLAUDE\.md stays a router/);
   assert.equal(
     existsSync(join(ROOT, '.agents/skills/gstack/browse/SKILL.md')),
     false

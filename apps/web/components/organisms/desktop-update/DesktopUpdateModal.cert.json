@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The view takes only the update phase and notes as props; a failed release-notes fetch resolves to the same changelog-link fallback shown in the base AvailableFallbackLink story, and the error phase is already a story.",
+    "rtl-overflow": "The dialog is a portal-rendered Radix dialog whose layout uses flex gap and min-w-0 with no directional offsets; the surrounding Dialog owns direction handling."
+  }
+}

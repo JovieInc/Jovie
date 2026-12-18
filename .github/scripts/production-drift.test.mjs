@@ -2,10 +2,38 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  blockerReceipt,
   classifyFailure,
   observeDrift,
   planDrift,
 } from './production-drift.mjs';
+
+test('blocker receipt fingerprints stage, opaque config generation, and gate', () => {
+  const run = {
+    id: 123,
+    run_attempt: 2,
+    workflow: 'staging-controller.yml',
+    generation: 'a'.repeat(40),
+  };
+  const failure = {
+    cause: 'staging-gate',
+    test: 'tests/a.spec.ts:4',
+    detail: 'exact annotation',
+  };
+  const first = blockerReceipt({ run, failure, owner: 'release-owner' });
+  const repeated = blockerReceipt({ run, failure, owner: 'release-owner' });
+  assert.equal(first.fingerprint, repeated.fingerprint);
+  assert.equal(first.stage, run.workflow);
+  assert.equal(first.configGeneration, 'unknown');
+  assert.equal(first.gate, 'tests/a.spec.ts');
+  assert.equal(first.owner, 'release-owner');
+  assert.equal(first.evidence.detail, 'exact annotation');
+  assert.equal(
+    first.fingerprint,
+    blockerReceipt({ run, failure: { ...failure, cause: 'build-failure' } })
+      .fingerprint
+  );
+});
 
 const scenarios = [
   [
@@ -199,4 +227,58 @@ test('replays an exact failed staging attempt and its dependent skipped producti
   assert.equal(receipt.run.id, 10);
   assert.equal(receipt.failure.jobId, 90);
   assert.equal(receipt.failure.detail, detail);
+});
+
+test('records verified lag when a release event arrives before the main CI receipt', async () => {
+  const deployed = 'a'.repeat(40);
+  const main = 'b'.repeat(40);
+  const receipt = await observeDrift({
+    repository: 'JovieInc/Jovie',
+    build: async () => deployed,
+    api: async route => {
+      if (route === 'commits/main') return { sha: main };
+      if (route === `compare/${deployed}...${main}`) {
+        return {
+          status: 'ahead',
+          ahead_by: 1,
+          merge_base_commit: { sha: deployed },
+          commits: [{ sha: main }],
+        };
+      }
+      assert.match(
+        route,
+        /^actions\/workflows\/(staging|production)-controller\.yml\/runs\?/
+      );
+      return { workflow_runs: [] };
+    },
+    arrival: async () => ({
+      ok: false,
+      reason: 'unshipped-arrival-unreadable',
+    }),
+  });
+
+  assert.deepEqual(receipt.metrics, [
+    {
+      against: 'main',
+      production_lag_commits: 1,
+      production_lag_minutes: null,
+    },
+    {
+      against: 'staging',
+      production_lag_commits: 0,
+      production_lag_minutes: 0,
+    },
+  ]);
+  assert.deepEqual(receipt.plan, { state: 'unknown', action: 'observe' });
+  assert.equal(receipt.unknownReason, 'unshipped-arrival-unreadable');
+});
+
+test('unknown configuration generation stays explicit in blocker identity', () => {
+  const receipt = blockerReceipt({
+    run: { workflow: 'production-controller.yml', generation: 'b'.repeat(40) },
+    failure: { cause: 'controller-failure', detail: 'controller failed' },
+  });
+  assert.equal(receipt.configGeneration, 'unknown');
+  assert.equal(receipt.owner, 'Gem (release operations)');
+  assert.equal(receipt.evidence.runId, null);
 });

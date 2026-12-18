@@ -16,12 +16,12 @@ import { NO_STORE_HEADERS } from '@/lib/http/headers';
  *
  * Returns `null` when the bearer token is missing, invalid, or expired.
  */
-export async function getMobileSessionUserId(
+export async function getMobileSessionIdentity(
   request: Request
-): Promise<string | null> {
+): Promise<{ readonly userId: string; readonly sessionId: string } | null> {
   try {
     const session = await auth.api.getSession({ headers: request.headers });
-    if (!session?.user?.id) {
+    if (!session?.user?.id || !session.session.id) {
       return null;
     }
 
@@ -32,7 +32,9 @@ export async function getMobileSessionUserId(
     // pass it to `getSessionContext({ clerkUserId: userId })` — that field
     // name is preserved for shape compat and now carries the app uuid.
     const appUser = await getAppUserByBetterAuthId(session.user.id);
-    return appUser?.id ?? null;
+    return appUser
+      ? { userId: appUser.id, sessionId: session.session.id }
+      : null;
   } catch (error) {
     // Bearer plugin throws on invalid/expired tokens — treat as signed-out.
     // Real failures (DB down) are captured so they're visible, but the API
@@ -49,6 +51,12 @@ export async function getMobileSessionUserId(
     }
     return null;
   }
+}
+
+export async function getMobileSessionUserId(
+  request: Request
+): Promise<string | null> {
+  return (await getMobileSessionIdentity(request))?.userId ?? null;
 }
 
 export async function requireMobileProfileSession(request: Request): Promise<

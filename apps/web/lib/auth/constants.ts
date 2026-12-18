@@ -61,9 +61,8 @@ export const AUTH_SURFACE = {
  * Shared CSS classes for auth components
  */
 export const AUTH_CLASSES = {
-  /** Error message styling with fade-in animation */
-  fieldError:
-    'text-xs font-[450] text-error-text text-left animate-in fade-in-0 slide-in-from-top-1 duration-subtle',
+  /** Status text in the form’s reserved error slot. */
+  fieldError: 'text-left text-xs font-[450] text-error-text',
   /** Step transition animation for multi-step forms */
   stepTransition:
     'animate-in fade-in-0 slide-in-from-bottom-2 duration-cinematic ease-out',
@@ -78,11 +77,10 @@ export const AUTH_CLASSES = {
   authCta:
     'w-full px-4 text-sm font-[510] select-none touch-manipulation [-webkit-tap-highlight-color:transparent] active:opacity-90 disabled:opacity-70',
   /**
-   * Auth entrypoint CTA geometry: 28px visible pill inside Button's 44px
-   * invisible tap layer.
+   * The auth pill starts at 28px with a 44px hit target and grows for wrapped text.
    */
   authEntryCta:
-    'w-full h-7 min-h-7 px-4 text-sm font-[510] select-none touch-manipulation [-webkit-tap-highlight-color:transparent] active:opacity-90 disabled:opacity-70',
+    'h-auto min-h-7 w-full px-4 py-1 text-sm font-[510] select-none touch-manipulation [-webkit-tap-highlight-color:transparent] active:opacity-90 disabled:opacity-70',
 } as const;
 
 /**

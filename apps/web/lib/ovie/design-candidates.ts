@@ -58,12 +58,14 @@ export const designCandidateStatusQuerySchema = z.object({
   candidate: z.string().regex(/^[a-z0-9][a-z0-9-]{0,19}$/u),
 });
 
+export const DESIGN_CANDIDATE_CARD_PREFIX = 'design-loop_';
+
 /** One card per candidate: the key is the card's identity. */
 export function designCandidateIdempotencyKey(
   requestId: string,
   candidate: string
 ): string {
-  return `design-loop_${requestId}_${candidate}`;
+  return `${DESIGN_CANDIDATE_CARD_PREFIX}${requestId}_${candidate}`;
 }
 
 /** Content-addressed, so a stored image never changes under its card. */

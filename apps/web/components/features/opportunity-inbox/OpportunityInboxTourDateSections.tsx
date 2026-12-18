@@ -62,7 +62,7 @@ export function OpportunityInboxConfirmedTourDates({
 
 export interface OpportunityInboxRejectedTourDatesProps {
   readonly items: readonly OpportunityInboxTourDateItem[];
-  readonly onUndoReject: (id: string) => void;
+  readonly onUndoReject: (id: string, keyboard?: boolean) => void;
   readonly pendingUndoId?: string | null;
 }
 
@@ -96,8 +96,8 @@ export function OpportunityInboxRejectedTourDates({
               <PlainButton
                 type='button'
                 className='system-b-opportunity-inbox-dismiss shrink-0'
-                disabled={pendingUndoId === item.id}
-                onClick={() => onUndoReject(item.id)}
+                disabled={pendingUndoId !== null}
+                onClick={event => onUndoReject(item.id, event.detail === 0)}
               >
                 {pendingUndoId === item.id ? 'Restoring…' : 'Undo'}
               </PlainButton>
