@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/invariants/art-direction/press-state.baseline.json","semantic":"exact-match","reason":"Not migrated: id-set ratchet (art-direction/ratchet.mjs); resolved ids must be deleted in the same tree. Can fail a combined head."}
 /**
  * Every clickable presses through one shared utility (JOV-14459).
  *

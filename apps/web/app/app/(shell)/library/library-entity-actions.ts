@@ -340,12 +340,13 @@ export function buildLibraryEntityActions({
       onApprovalStatusChange,
     }),
   ];
+  const isPrivateDocument = asset.itemKind === 'document';
   const profileVisibilityAction = buildProfileVisibilityAction({
     asset,
     profileId,
     profileVisibility,
   });
-  if (profileVisibilityAction) {
+  if (!isPrivateDocument && profileVisibilityAction) {
     actions.push(profileVisibilityAction);
   }
 
@@ -389,7 +390,7 @@ export function buildLibraryEntityActions({
 
   actions.push(openPrimary, buildCopyAction({ asset, copyText }));
   const shareAction = buildShareAction({ asset, copyText });
-  if (shareAction) actions.push(shareAction);
+  if (!isPrivateDocument && shareAction) actions.push(shareAction);
 
   actions.push({
     id: 'ask-jovie',
@@ -409,6 +410,7 @@ export function buildLibraryEntityActions({
     },
   });
 
+  if (isPrivateDocument) return actions;
   const promotionAction = buildPrivatePromotionAction(
     asset,
     profileId,

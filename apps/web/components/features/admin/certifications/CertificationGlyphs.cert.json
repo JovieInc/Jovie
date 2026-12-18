@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The glyphs are fixed-size SVG icons whose only text is a fixed state or tier label in aria-label and <title>; no caller-supplied copy can grow them.",
+    "offline": "The glyphs are pure SVG with no fetch or mutation; the offline flag came from the pending: 'Pending' evidence-status key.",
+    "permission-denied": "The glyphs gate nothing; the detector matched role='img' on each SVG. Evidence and approval states are covered by the State, StateMatrix and EvidenceMatrix stories."
+  }
+}

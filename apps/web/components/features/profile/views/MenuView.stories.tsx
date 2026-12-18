@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { MenuView } from './MenuView';
 
 const meta = {
@@ -24,7 +24,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const actions = within(
+      canvas.getByRole('group', { name: 'Profile Actions' })
+    );
+    await expect(canvas.queryByRole('menu')).not.toBeInTheDocument();
+    const share = actions.getByRole('button', { name: 'Share Profile' });
+    share.focus();
+    await userEvent.tab();
+    await expect(actions.getByRole('button', { name: 'Pay' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onNavigate).toHaveBeenCalledWith('pay');
+  },
+};
 
 export const WithReleaseCredits: Story = {
   args: { onOpenReleaseCredits: fn() },

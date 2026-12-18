@@ -1,9 +1,11 @@
 import 'server-only';
 
 import { readCachedBillingStatus } from '@/lib/billing/status-cache';
-import { logEntitlementDenial } from './demand-signal';
+import { logDeniedVerdict } from './demand-signal';
 import { getPlanDisplayName } from './registry';
 import { getCurrentUserEntitlements } from './server';
+import { denialMessage } from './surfaces';
+import { decideEntitlement, type EntitlementVerdict } from './verdict';
 
 export type TasksUpgradeRequiredCode =
   | 'TASKS_WORKSPACE_LOCKED'
@@ -66,44 +68,56 @@ export async function canGenerateReleasePlans(): Promise<boolean> {
   return entitlements.canGenerateReleasePlans;
 }
 
-async function throwTasksUpgradeRequired(
+function upgradeMessage(
+  label: string,
+  verb: 'requires' | 'require',
+  verdict: Extract<EntitlementVerdict, { allowed: false }>
+): string {
+  if (!verdict.upgrade?.planId) return denialMessage(verdict);
+  const plan = getPlanDisplayName(verdict.upgrade.planId);
+  const article = /^[aeiou]/iu.test(plan) ? 'an' : 'a';
+  return `${label} ${verb} ${article} ${plan} plan.`;
+}
+
+async function requireTasksGate(
+  gate: 'canAccessTasksWorkspace' | 'canGenerateReleasePlans',
   code: TasksUpgradeRequiredCode,
-  message: string,
-  gate: 'canAccessTasksWorkspace' | 'canGenerateReleasePlans'
-): Promise<never> {
+  label: string,
+  verb: 'requires' | 'require'
+): Promise<void> {
+  const entitlements = await getCurrentUserEntitlements();
+  const verdict = decideEntitlement(entitlements, gate);
+  if (verdict.allowed) return;
+
   // Demand signal for server-action callers (chat panel, mutations).
   // Chat tools already log via locked stubs / fail-soft boundary.
-  await logEntitlementDenial({
-    gate,
+  await logDeniedVerdict(verdict, {
+    surface: 'web',
     source: 'server-action',
-    code,
-    planRequired: getPlanDisplayName('pro'),
-    message,
+    userId: entitlements.userId,
+    plan: entitlements.plan,
   });
 
-  throw new TasksUpgradeRequiredError(code, message);
+  throw new TasksUpgradeRequiredError(
+    code,
+    upgradeMessage(label, verb, verdict)
+  );
 }
 
 export async function requireTasksWorkspaceAccess(): Promise<void> {
-  if (await canAccessTasksWorkspace()) {
-    return;
-  }
-
-  await throwTasksUpgradeRequired(
+  await requireTasksGate(
+    'canAccessTasksWorkspace',
     'TASKS_WORKSPACE_LOCKED',
-    `Tasks requires an ${getPlanDisplayName('pro')} plan.`,
-    'canAccessTasksWorkspace'
+    'Tasks',
+    'requires'
   );
 }
 
 export async function requireReleasePlanGenerationAccess(): Promise<void> {
-  if (await canGenerateReleasePlans()) {
-    return;
-  }
-
-  await throwTasksUpgradeRequired(
+  await requireTasksGate(
+    'canGenerateReleasePlans',
     'RELEASE_PLAN_LOCKED',
-    `Release plans require an ${getPlanDisplayName('pro')} plan.`,
-    'canGenerateReleasePlans'
+    'Release plans',
+    'require'
   );
 }

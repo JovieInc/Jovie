@@ -11,6 +11,7 @@ import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { IngestionStatusManager } from '@/lib/ingestion/status-manager';
 import { isValidHandle } from '@/lib/ingestion/strategies/linktree';
 import { isReservedPublicProfileIdentity } from '@/lib/profile/public-profile-identity-policy';
+import { isPrivateLaunchFixtureHandle } from '@/lib/synthetic/private-launch-fixture.ts';
 
 /**
  * Result of checking for an existing profile.
@@ -90,6 +91,9 @@ export async function findAvailableHandle(
 export async function checkExistingProfile(
   usernameNormalized: string
 ): Promise<ExistingProfileCheck> {
+  if (isPrivateLaunchFixtureHandle(usernameNormalized))
+    return { existing: null, isReingest: false, finalHandle: null };
+
   return withSystemIngestionSession(async tx => {
     // Protected identities are never reingestion targets, even if a legacy or
     // fixture row already exists. Skip the exact-handle lookup entirely so the

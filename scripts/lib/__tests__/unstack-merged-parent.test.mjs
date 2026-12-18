@@ -258,7 +258,9 @@ describe('unstack-merged-parent.sh', () => {
     const fx = fixture();
     const result = run(fx, { DRY_RUN: '1', ADMIT_AFTER_UNSTACK: '1' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    expect(result.stdout).toContain('would dispatch green enroll for #11');
+    expect(result.stdout).toContain(
+      'would wait for PR Ready then dispatch green enroll for #11'
+    );
     const source = readFileSync(script, 'utf8');
     expect(source).not.toMatch(/enqueuePullRequest|enablePullRequestAutoMerge/);
     expect(source).not.toMatch(/pr merge[^\n]*--auto/);

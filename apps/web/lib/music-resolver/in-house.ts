@@ -2,6 +2,10 @@ import 'server-only';
 
 import { matchArtistCredits, sameCatalogName, sameUpc } from './catalog-names';
 import {
+  artistUrlIdentity,
+  UnsupportedCatalogSourceError,
+} from './catalog-url';
+import {
   type ArtistCandidate,
   type CatalogAlbum,
   type CatalogTrack,
@@ -505,31 +509,6 @@ function artistChoices(
   );
 }
 
-/** Only provider artist identifiers prove equivalence; a matching name cannot. */
-function artistUrlIdentity(value: string): string {
-  try {
-    const url = new URL(value);
-    if (['itunes.apple.com', 'music.apple.com'].includes(url.hostname)) {
-      const id = /^\/[a-z]{2}\/artist\/(?:[^/]+\/)?(?:id)?(\d+)\/?$/.exec(
-        url.pathname
-      )?.[1];
-      if (id) return `apple_music:${id}`;
-    }
-    if (url.hostname === 'open.spotify.com') {
-      const artistPath = url.pathname.replace(/^\/intl-([a-z]{2})\//, '/');
-      const id = /^\/artist\/([A-Za-z0-9]{22})\/?$/.exec(artistPath)?.[1];
-      if (id) return `spotify:${id}`;
-    }
-    if (url.hostname === 'www.deezer.com' || url.hostname === 'deezer.com') {
-      const id = /^\/(?:[a-z]{2}\/)?artist\/(\d+)\/?$/.exec(url.pathname)?.[1];
-      if (id) return `deezer:${id}`;
-    }
-    return `${url.origin}${url.pathname.replace(/\/$/, '')}`;
-  } catch {
-    return value;
-  }
-}
-
 async function loadDefaultSources(): Promise<InHouseSources> {
   const { createDefaultInHouseSources } = await import('./in-house-sources');
   return createDefaultInHouseSources();
@@ -542,10 +521,22 @@ export async function resolveInHouse(
   const kind = query.kind;
   try {
     const active = sources ?? (await loadDefaultSources());
-    if (query.kind === 'track') return await resolveTrack(query, active);
-    if (query.kind === 'album') return await resolveAlbum(query, active);
-    return await resolveArtist(query, active);
-  } catch {
-    return empty(kind, 'upstream_error');
+    const resolution =
+      query.kind === 'track'
+        ? await resolveTrack(query, active)
+        : query.kind === 'album'
+          ? await resolveAlbum(query, active)
+          : await resolveArtist(query, active);
+    return resolution.status === 'no_match' && active.health?.degraded()
+      ? { ...resolution, status: 'upstream_error' }
+      : resolution;
+  } catch (error) {
+    // An unimplemented DSP verifier is unsupported input, not an outage.
+    return empty(
+      kind,
+      error instanceof UnsupportedCatalogSourceError
+        ? 'unsupported'
+        : 'upstream_error'
+    );
   }
 }

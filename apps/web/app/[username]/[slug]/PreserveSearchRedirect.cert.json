@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "offline": "It never fetches: it paints the shared SmartLink loading shell (Loading) and hands the hop to location.replace, a full navigation whose offline failure the browser shows on its own error page, outside this component."
+  }
+}

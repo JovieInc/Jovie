@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Shared-tooling health probe (launchd, every 5 min on the Mac).
+ * Shared-tooling health probe (Mac ops tick).
  * Writes ~/.jovie/tooling-health/{latest.json,history.jsonl}; files/clears a
  * remediation P0 (Summer's red queue) after 2 consecutive reds when LINEAR_API_KEY
  * is available. Never prints secrets. Kill switch: touch ~/.jovie/tooling-health/disabled
@@ -191,16 +191,25 @@ for (const [tool, r] of Object.entries(results)) {
   const apiKey = process.env.LINEAR_API_KEY;
   const ctx = {
     fingerprint: `tooling-health:${tool}`,
-    source: 'scripts/tooling-health.mjs (mac launchd co.jovie.tooling-health)',
+    source: 'scripts/tooling-health.mjs (mac launchd co.jovie.ops-tick)',
     runUrl: `file://${DIR}/latest.json`,
     detail: `${tool}: ${r.detail}. ${red} consecutive red probes. Owner and probe: canon/automation-registry.jsonl mac:tooling-health.`,
     apiKey,
     fetchImpl: globalThis.fetch,
   };
   if (action === 'red') {
-    if (apiKey)
-      tools[tool].alert = (await fileRemediationSignal(ctx)).action ?? 'filed';
-    else {
+    if (apiKey) {
+      let remaining = 10;
+      const signal = await fileRemediationSignal({
+        ...ctx,
+        fetchImpl: async (input, init) => {
+          if (remaining-- <= 0)
+            throw new Error('Tooling alert request budget exhausted');
+          return globalThis.fetch(input, init);
+        },
+      });
+      tools[tool].alert = signal.action ?? 'filed';
+    } else {
       tools[tool].alert = 'no-linear-key';
       spawnSync('osascript', [
         '-e',

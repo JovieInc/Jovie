@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "By the card intent contract (.claude/rules/ui.md, Card intent) a loading state never renders a card: skeletons sit flat on their surface. The partial state (PartialData story) covers cached content that is refreshing.",
+    "error": "By the card intent contract an error state never renders a card: error copy and its retry sit flat on the surface. Card holds no error branch; the offline content state is the only failure face it carries."
+  }
+}

@@ -23,6 +23,7 @@ import {
   substitute,
   WORKFLOW_PATH,
 } from '../../preflight.mjs';
+import { internallyShardedGuards } from './source-guard-coverage.test-support.mjs';
 import { proofRun, runProofReuse } from './source-proof-reuse.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
@@ -338,11 +339,7 @@ test('required source-guard workers cover the complete contract on current and l
       shards.sort(),
       Array.from({ length: 8 }, (_, i) => `${i + 1}/8`)
     );
-    const internallySharded = [
-      'merge-group-unit-guards',
-      'merged-with-base-invariants',
-      'script-contracts',
-    ];
+    const internallySharded = internallyShardedGuards(expected);
     const atomic = expected.filter(id => !internallySharded.includes(id));
     for (const supportsSharding of [true, false]) {
       writeFileSync(
