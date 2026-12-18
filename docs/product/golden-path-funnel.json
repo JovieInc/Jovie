@@ -60,7 +60,7 @@
         "proofs": [
           {
             "file": "apps/web/tests/e2e/homepage.spec.ts",
-            "test": "sends every claim action to /start and shows no prices",
+            "test": "sends every claim action to /start, says free and no card, shows no prices",
             "runsOn": "ci"
           },
           {

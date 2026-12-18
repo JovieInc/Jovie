@@ -50,6 +50,22 @@ heads run it again against the actual queue tree.
 
 ### GITHUB_TOKEN budget per group
 
+Green Enroll uses its existing repository `/rate_limit` sample before spending
+a retry, removing a breaker marker or enqueueing. Reserve one normal proof
+for each of eight parallel groups: two ref reads, two check pages and two
+GraphQL membership reads per group. The repository bucket also serves the
+external checks; the CI app that writes statuses is not a substitute for it.
+An insufficient or stale sample leaves `jovie-queue-budget/v1` pending on
+the source SHA. The next event or existing supply backstop rechecks eligibility
+and clears that status on recovery. This is not a required check or a lease.
+
+Inside the queue, admission samples the actual read token and switches to
+the repository token on app exhaustion. Both attempts share the same ten-minute
+proof deadline. The active queue timeout was 15 minutes on Dec 15, 2026;
+extending the Actions timeout cannot preserve a queue position through an
+hourly reset. Compare quota ejections and merge-group p50 over 48 hours
+after rollout; an unavailable ejection ledger is not a zero.
+
 Default-branch workflows share one GITHUB_TOKEN REST bucket (5,000 calls/h, measured 2026-10-21 by the `api-quota` notices; demand was ~4,500/h),
 and each rebuild runs a group's CI again. In a green merge group, ci.yml jobs
 other than Merge Group Admission spend no REST calls. Their token-bearing steps

@@ -1,4 +1,5 @@
 import { FREE_LINKS_PER_MONTH } from '@/lib/smart-link-mvp/contract';
+import { providerKeysForLink } from '@/lib/smart-link-mvp/parse-input';
 import type {
   CanonicalRelease,
   LinkActor,
@@ -45,8 +46,19 @@ export function memory() {
     async findByIsrc(isrc) {
       return rows.find(row => row.isrc === isrc) ?? null;
     },
-    async findByProviderKey(providerKey) {
-      return rows.find(row => row.providerKey === providerKey) ?? null;
+    async findByUpc(upc) {
+      return rows.find(row => row.upc === upc) ?? null;
+    },
+    async findByProviderKeys(keys) {
+      return (
+        rows.find(
+          row => row.providerKey !== null && keys.includes(row.providerKey)
+        ) ??
+        rows.find(row =>
+          providerKeysForLink(row).some(key => keys.includes(key))
+        ) ??
+        null
+      );
     },
     async findCanonical() {
       return canonical;

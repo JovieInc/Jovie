@@ -184,6 +184,14 @@ export function createFakeProvider(options: FakeProviderOptions) {
     const w = window(resource);
     if (w.remaining <= 0 || fault?.kind === 'graphql-rate-limited') {
       if (style === 'github') {
+        if (fault?.kind === 'graphql-rate-limited') {
+          record(200);
+          return json(
+            200,
+            { errors: [{ type: 'RATE_LIMITED' }] },
+            budgetHeaders(resource)
+          );
+        }
         record(403);
         return json(
           403,
