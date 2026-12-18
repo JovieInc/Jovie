@@ -6,6 +6,7 @@ import { db } from '@/lib/db';
 import { discoveryKeywords, leadPipelineSettings } from '@/lib/db/schema/leads';
 import { captureError, getSafeErrorMessage } from '@/lib/error-tracking';
 import { resetBudgetIfNeeded, runDiscovery } from '@/lib/leads/discovery';
+import { adminCostRateLimit } from '@/lib/rate-limit';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
 
@@ -72,6 +73,7 @@ export const POST = defineRoute(
   {
     route: '/api/admin/leads/discover',
     access: operatorAccess({ session: 'fresh' }),
+    rateLimit: adminCostRateLimit,
     legacy: { cache: 'pipeline-responses-only', unhandledErrors: 'rethrow' },
   },
   postHandler

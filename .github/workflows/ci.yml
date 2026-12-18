@@ -316,19 +316,29 @@ jobs:
           detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; the queue proof still holds, so staging and production both shipped. Advisory lane only — repair the red lane, no release is held."
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-  # Manual diagnostics retain the secretless routing observer, but no automated
-  # CI event consumes its output while fixed unit capacity is quarantined.
+  # Select unit capacity per CI run. Repository-variable failover cannot rescue
+  # a job already queued on an offline label, so this hosted, secretless observer
+  # defaults every stale, malformed, API-uncertain heartbeat, or closed warm-canary
+  # gate to hosted capacity and uses the fixed pool only with fresh evidence.
   ci-unit-runner-route:
     name: Unit Runner Route
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'merge_group' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read
     outputs:
       # Actions suppresses job outputs that resemble configured masked values.
       # Keep runner labels local to the trusted workflow and export only this enum.
       runner_class: ${{ steps.route.outputs.runner_class }}
+      unit_max_parallel: ${{ steps.route.outputs.unit_max_parallel }}
     steps:
       - name: Checkout trusted runner routing policy
+        id: policy_checkout
         continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -337,8 +347,20 @@ jobs:
           sparse-checkout: |
             .github/scripts/await-runner-heartbeat.sh
             .github/scripts/query-runner-heartbeat.sh
+            .nvmrc
+            scripts/lib/unit-runner-route-policy.json
+            scripts/lib/unit-runner-warm-canary-gate.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ steps.policy_checkout.outcome == 'success' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Prime Node for warm-canary gate
+        if: ${{ steps.policy_checkout.outcome == 'success' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
 
       - name: Query exact runner heartbeat
         id: heartbeat
@@ -350,8 +372,8 @@ jobs:
           HEARTBEAT_API_TIMEOUT_SECONDS: '5'
           HEARTBEAT_JOB_POLL_ATTEMPTS: '3'
           HEARTBEAT_JOB_POLL_INTERVAL_SECONDS: '2'
-          HEARTBEAT_EXPECTED_EVENT: ''
-          HEARTBEAT_EXPECTED_SHA: ''
+          HEARTBEAT_EXPECTED_EVENT: ${{ (github.event_name == 'push' || github.event_name == 'merge_group') && github.event_name || '' }}
+          HEARTBEAT_EXPECTED_SHA: ${{ (github.event_name == 'push' || github.event_name == 'merge_group') && github.sha || '' }}
           HEARTBEAT_POLL_ATTEMPTS: '10'
           HEARTBEAT_POLL_INTERVAL_SECONDS: '5'
         run: |
@@ -375,31 +397,73 @@ jobs:
           fi
           exit 0
 
+      - name: Verify immutable warm-canary receipts
+        id: warm_canary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          {
+            echo "warm_gate=closed"
+            echo "evidence=warm-canary gate unavailable; using hosted capacity"
+          } >> "$GITHUB_OUTPUT"
+          gate='scripts/lib/unit-runner-warm-canary-gate.mjs'
+          if [ ! -f "$gate" ]; then
+            echo "::notice::Warm-canary gate helper is absent before landing; using hosted capacity."
+            exit 0
+          fi
+          gate_output="$RUNNER_TEMP/unit-runner-warm-canary-output"
+          : > "$gate_output"
+          if GITHUB_OUTPUT="$gate_output" node "$gate"; then
+            cat "$gate_output" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Warm-canary gate evaluation failed; using hosted capacity."
+          fi
+          exit 0
+
       - name: Select conservative unit runner route
         id: route
         env:
           HEARTBEAT_HEALTH: ${{ steps.heartbeat.outputs.health }}
           HEARTBEAT_EVIDENCE: ${{ steps.heartbeat.outputs.evidence }}
+          WARM_GATE: ${{ steps.warm_canary.outputs.warm_gate || 'closed' }}
+          WARM_EVIDENCE: ${{ steps.warm_canary.outputs.evidence || 'warm-canary gate unavailable; using hosted capacity' }}
         shell: bash
         run: |
           set -euo pipefail
+          policy='scripts/lib/unit-runner-route-policy.json'
+          hosted_label='ubuntu-24.04'
+          fixed_label='jovie-runner'
+          hosted_parallel='120'
+          fixed_parallel='10'
+          if [ -f "$policy" ]; then
+            hosted_label="$(jq -r '.hostedRunnerLabel // "ubuntu-24.04"' "$policy")"
+            fixed_label="$(jq -r '.fixedRunnerLabel // "jovie-runner"' "$policy")"
+            hosted_parallel="$(jq -r '.hostedMaxParallel // 120' "$policy")"
+            fixed_parallel="$(jq -r '.fixedMaxParallel // 10' "$policy")"
+          fi
           runner_class='hosted'
-          runner_label='ubuntu-latest'
-          if [ "$HEARTBEAT_HEALTH" = 'up' ]; then
+          runner_label="$hosted_label"
+          unit_max_parallel="$hosted_parallel"
+          if [ "$HEARTBEAT_HEALTH" = 'up' ] && [ "$WARM_GATE" = 'open' ]; then
             runner_class='fixed'
-            runner_label='jovie-runner'
+            runner_label="$fixed_label"
+            unit_max_parallel="$fixed_parallel"
           fi
 
           case "$runner_class" in
             fixed|hosted) ;;
             *)
-              echo "::warning::Invalid runner class '$runner_class'; using ubuntu-latest."
+              echo "::warning::Invalid runner class '$runner_class'; using $hosted_label."
               runner_class='hosted'
-              runner_label='ubuntu-latest'
+              runner_label="$hosted_label"
+              unit_max_parallel="$hosted_parallel"
               ;;
           esac
           echo "runner_class=$runner_class" >> "$GITHUB_OUTPUT"
-          echo "::notice::Unit runner route: $runner_label — $HEARTBEAT_EVIDENCE"
+          echo "unit_max_parallel=$unit_max_parallel" >> "$GITHUB_OUTPUT"
+          echo "::notice::Unit runner route: $runner_label (max-parallel=$unit_max_parallel) — $HEARTBEAT_EVIDENCE; warm-canary: $WARM_EVIDENCE"
 
   ci-lockfile-preflight:
     name: Lockfile Specifier Preflight
@@ -2350,7 +2414,10 @@ jobs:
     name: ci-fast (profile browser)
     # Secret-free browser proof for public-profile visual, accessibility, and
     # runtime behavior. The aggregate makes this required on PR and merge-group
-    # heads whenever the bounded profile surface selector matches.
+    # heads whenever the bounded profile surface selector matches. Main pushes
+    # run it too, even when the queue already proved the commit and Path
+    # Changes is skipped (JOV-17262), so a profile break shows red on the main
+    # commit it landed on.
     needs: [ci-lockfile-preflight, ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
     runs-on: ubuntu-24.04
     permissions:
@@ -2360,7 +2427,10 @@ jobs:
     if: >-
       !cancelled() &&
       needs.ci-lockfile-preflight.result == 'success' &&
-      needs.ci-path-changes.result == 'success' &&
+      (
+        needs.ci-path-changes.result == 'success' ||
+        (github.event_name == 'push' && needs.ci-path-changes.result == 'skipped')
+      ) &&
       (
         github.event_name != 'merge_group' ||
         (
@@ -2399,7 +2469,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "${{ github.event_name }}" == "merge_group" ]]; then
-            BASE="${{ github.event.merge_group.base_sha }}"
+            # Under HEADGREEN a green successor lands every entry beneath it,
+            # and merge_group.base_sha is only the predecessor entry. Diff the
+            # whole combined tree against protected main (JOV-17262).
+            BASE="$(git merge-base origin/main HEAD)"
           elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
             git fetch origin "${{ github.base_ref }}" --no-tags
             BASE="origin/${{ github.base_ref }}"
@@ -2517,7 +2590,6 @@ jobs:
         env:
           GIT_NO_LAZY_FETCH: '1'
           EVENT: ${{ github.event_name }}
-          MG_BASE: ${{ github.event.merge_group.base_sha }}
           BASE_REF: ${{ github.base_ref }}
           BEFORE: ${{ github.event.before }}
         run: bash .github/scripts/viewport-sweep-admission.sh
@@ -3014,6 +3086,10 @@ jobs:
       - name: Confirm isolated DB evidence lane
         id: check-backend
         run: echo "needs_db=true" >> "$GITHUB_OUTPUT"
+
+      - name: Require a current integration import surface
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true') }}
+        run: node scripts/ci-neon-surface.mjs --check
 
       - name: Cleanup old Neon branches (prevent limit errors)
         if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
@@ -5700,11 +5776,22 @@ jobs:
 
   ci-unit-tests:
     name: Unit Tests (${{ matrix.shard }})
-    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace, ci-risk-classifier]
+    needs:
+      [
+        ci-path-changes,
+        ci-unit-runner-route,
+        ci-merge-group-admission,
+        ci-merge-group-workspace,
+        ci-risk-classifier,
+      ]
     if: >-
       always() &&
       !cancelled() &&
       needs.ci-path-changes.result == 'success' &&
+      (
+        needs.ci-unit-runner-route.result == 'success' ||
+        needs.ci-unit-runner-route.result == 'skipped'
+      ) &&
       (
         github.event_name != 'merge_group' ||
         (
@@ -5727,10 +5814,10 @@ jobs:
         ) ||
         github.event_name == 'workflow_dispatch'
       )
-    # Phase 0: quarantine generic fixed-runner routing until all five named
-    # services have immutable warm-canary receipts. Combined heads use explicit
-    # hosted capacity, so this change's own merge group gets the safe fast path.
-    runs-on: ubuntu-24.04
+    # Phase 1: heartbeat plus five named warm-canary service receipts gate
+    # fixed routing; stale or uncertain evidence and closed gates use explicit
+    # hosted capacity (scripts/lib/unit-runner-route-policy.json).
+    runs-on: ${{ needs.ci-unit-runner-route.outputs.runner_class == 'fixed' && 'jovie-runner' || 'ubuntu-24.04' }}
     permissions:
       actions: read
       contents: read
@@ -5748,7 +5835,7 @@ jobs:
       # 'packages/ui' is its own entry (same setup, same gate result) that runs
       # only the @jovie/ui suite: chained after 4/14's Vitest it made that shard
       # the critical path (192s vs <=180s elsewhere); alone it ends in ~80s.
-      max-parallel: 120
+      max-parallel: ${{ fromJSON(needs.ci-unit-runner-route.outputs.unit_max_parallel || '120') }}
       matrix:
         shard: ['1/14', '2/14', '3/14', '4/14', '5/14', '6/14', '7/14', '8/14', '9/14', '10/14', '11/14', '12/14', '13/14', '14/14', 'packages/ui']
     outputs:

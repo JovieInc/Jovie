@@ -5,7 +5,6 @@ import path from 'node:path';
 import { test } from 'node:test';
 import {
   config,
-  DESIGN_SOURCE,
   grade,
   loadCases,
   parseVerdict,
@@ -13,7 +12,7 @@ import {
   score,
 } from './privacy-audit.mjs';
 
-test('design source files score as private whatever their content', () => {
+test('design files are public and never score (Tim, 2026-12-17)', () => {
   for (const p of [
     'a/home.pen',
     'b/brand.fig',
@@ -21,10 +20,8 @@ test('design source files score as private whatever their content', () => {
     'd/set.blend',
     '.pencil/backup/x',
   ]) {
-    assert.ok(DESIGN_SOURCE.test(p), p);
-    assert.ok(score(p, '').score >= 10, p);
+    assert.equal(score(p, '').score, 0, p);
   }
-  assert.equal(DESIGN_SOURCE.test('apps/web/lib/open.ts'), false);
 });
 
 test('transcripts, relays, session ids and memory tags score high', () => {

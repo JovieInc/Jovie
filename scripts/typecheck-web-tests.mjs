@@ -8,11 +8,13 @@ import {
   AUTHORITATIVE_WEB_UNIT_COMMAND,
   ensureMinHeapMb,
   WEB_TEST_TYPECHECK_HEAP_MB,
+  webTestTypecheckShardCount,
 } from './lib/web-test-selectors.mjs';
 import {
   WEB_TEST_BUILDINFO,
   withWebTestTypecheckDiagnostics,
 } from './lib/web-test-typecheck-diagnostics.mjs';
+import { shardedTscRunner } from './lib/web-test-typecheck-shards.mjs';
 import {
   evaluateTypecheckBaseline,
   isJavaScriptHeapExhaustion,
@@ -44,15 +46,20 @@ function tsconfigPath() {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const tsconfig = tsconfigPath();
   // Observation only: preserve the compiler result and shrink-only verdict.
+  const runShards = shardedTscRunner({
+    shardCount: webTestTypecheckShardCount(),
+    runTsc: runTscProject,
+    isFatal: isJavaScriptHeapExhaustion,
+  });
   const runTsc =
     process.env.WEB_TEST_TYPECHECK_DIAGNOSTICS === '1'
       ? withWebTestTypecheckDiagnostics(
-          runTscProject,
+          runShards,
           tsconfig === DEFAULT_TSCONFIG_PATH
             ? resolve(ROOT, WEB_TEST_BUILDINFO)
             : null
         )
-      : runTscProject;
+      : runShards;
   evaluateTypecheckBaseline({
     prefix: 'web-test-typecheck',
     baselineFile: baselinePath(),

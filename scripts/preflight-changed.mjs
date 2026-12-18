@@ -76,6 +76,7 @@ import {
 
 export { baseRefCandidates, changedFiles, resolveBaseRef };
 
+import { brandScrubCheck } from './lib/preflight-brand-scrub.mjs';
 import { dateChecks } from './lib/preflight-date-checks.mjs';
 import { checkPrerequisites } from './lib/preflight-prerequisites.mjs';
 import {
@@ -673,6 +674,8 @@ export async function main({
     cmd(g.id, g.name, g.command, g.phase ?? 1, g.timeoutMs);
   }
   for (const c of dateChecks(paths, baseRef)) cmd(c.id, c.name, c.command);
+  const brandScrub = brandScrubCheck(cwd, files);
+  if (brandScrub) cmd(brandScrub.id, brandScrub.name, brandScrub.command);
 
   const bio = biomeTargets(files);
   if (bio.length)

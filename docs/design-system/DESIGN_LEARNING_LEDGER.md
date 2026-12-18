@@ -50,6 +50,12 @@ It is for steering future work, not approving today's release.
 
 ### New notes
 
+- Dec 9, 2026 · Smart links and profile listening: use the shared provider
+  selector and one primary action, not stacked provider buttons. Release and
+  track pages center the action in the approved Pen reel. The action follows
+  the chosen service. With one service, show just the action; with no provider
+  choice, leave the existing consent or destination alone.
+
 <!-- Append public-safe product notes here. The encoding PR removes each bullet
      after linking its original commit and line to the ledger or existing ASR. -->
 
