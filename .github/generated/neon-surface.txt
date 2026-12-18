@@ -210,6 +210,7 @@ apps/web/instrumentation.ts
 apps/web/lib/accounts/account-class.ts
 apps/web/lib/accounts/dogfood-account.ts
 apps/web/lib/accounts/internal-account.ts
+apps/web/lib/accounts/internal-stripe-customers.server.ts
 apps/web/lib/accounts/request-account-class.server.ts
 apps/web/lib/acquisition/activation-receipt.ts
 apps/web/lib/acquisition/agent-intent.ts
@@ -222,14 +223,20 @@ apps/web/lib/acquisition/first-touch-receipt.ts
 apps/web/lib/acquisition/kernel.ts
 apps/web/lib/acquisition/proof-claim-funnel.ts
 apps/web/lib/acquisition/synthetic-traffic.ts
+apps/web/lib/admin/costs.ts
 apps/web/lib/admin/effective-admin.ts
+apps/web/lib/admin/format.ts
+apps/web/lib/admin/hud-metric-derivations.ts
 apps/web/lib/admin/impersonation.ts
+apps/web/lib/admin/mercury-metrics.ts
 apps/web/lib/admin/mfa-seed.ts
 apps/web/lib/admin/mfa.ts
 apps/web/lib/admin/middleware.ts
 apps/web/lib/admin/organic-waitlist.ts
 apps/web/lib/admin/role-cache.ts
 apps/web/lib/admin/roles.ts
+apps/web/lib/admin/sentry-metrics.ts
+apps/web/lib/admin/stripe-metrics.ts
 apps/web/lib/admin/waitlist.ts
 apps/web/lib/agent-acquisition/artist-input.ts
 apps/web/lib/agent-acquisition/artist-resolution.ts
@@ -253,6 +260,7 @@ apps/web/lib/agent/site-llms-guidance.ts
 apps/web/lib/ai/credit-failover.ts
 apps/web/lib/ai/gateway-availability.ts
 apps/web/lib/ai/gateway-errors.ts
+apps/web/lib/ai/gateway-spend.ts
 apps/web/lib/ai/receipt.ts
 apps/web/lib/ai/routing.json
 apps/web/lib/ai/routing.ts
@@ -751,6 +759,7 @@ apps/web/lib/http/bounded-fetch.ts
 apps/web/lib/http/headers.ts
 apps/web/lib/http/parse-json.ts
 apps/web/lib/http/server-fetch.ts
+apps/web/lib/hud/source-trust.ts
 apps/web/lib/identity/publish.ts
 apps/web/lib/identity/store.ts
 apps/web/lib/ids/branded.ts
