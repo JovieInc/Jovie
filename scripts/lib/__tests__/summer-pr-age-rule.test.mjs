@@ -7,6 +7,8 @@ import {
   closeComment,
   createBacklogIssue,
   LAST_TRY_LABEL,
+  listMergeQueue,
+  listOpenPrs,
   moveIssueToBacklog,
   planAgeRule,
   producerOf,
@@ -69,6 +71,7 @@ describe('old-PR rule plan', () => {
         pr(4, 20, { autoMerge: true }),
         pr(5, 20, { headRefName: 'no-slash-branch' }),
         pr(6, 20, { headRefName: 'glm/sidebar' }),
+        pr(7, 20, { inMergeQueue: true }),
       ],
       { nowMs: NOW, policy }
     );
@@ -76,6 +79,30 @@ describe('old-PR rule plan', () => {
       plan.closes.map(p => p.number),
       [6]
     );
+  });
+
+  it('marks open PRs that sit in the merge queue', () => {
+    const run = (_bin, args) =>
+      args[1] === 'graphql'
+        ? { status: 0, stdout: '12\n', stderr: '' }
+        : {
+            status: 0,
+            stdout: `${JSON.stringify(pr(12, 11))}\n${JSON.stringify(pr(13, 11))}\n`,
+            stderr: '',
+          };
+    const listed = listOpenPrs('o/r', run);
+    assert.deepEqual(
+      listed.map(p => [p.number, p.inMergeQueue]),
+      [
+        [12, true],
+        [13, false],
+      ]
+    );
+  });
+
+  it('refuses to plan when the merge queue cannot be read', () => {
+    const run = () => ({ status: 1, stdout: '', stderr: 'boom' });
+    assert.throws(() => listMergeQueue('o/r', run), /merge queue read failed/);
   });
 
   it('does nothing while the rule is off', () => {

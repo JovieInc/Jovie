@@ -6,7 +6,10 @@ if [[ ! "$PUSH_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] ||
   echo "::error::push.before is not a usable exact main base SHA"
   exit 1
 fi
-git cat-file -e "${PUSH_BASE_SHA}^{commit}"
+if ! git cat-file -e "${PUSH_BASE_SHA}^{commit}" 2>/dev/null; then
+  git fetch --no-tags --depth=1 origin "$PUSH_BASE_SHA"
+  git cat-file -e "${PUSH_BASE_SHA}^{commit}"
+fi
 root="$RUNNER_TEMP/apple-post-queue"
 mkdir -p "$root"
 git diff --no-renames --name-only "$PUSH_BASE_SHA" HEAD > "$root/changed-paths.txt"

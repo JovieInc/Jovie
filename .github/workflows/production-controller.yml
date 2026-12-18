@@ -986,7 +986,7 @@ jobs:
           CI: 'true'
         run: |
           set -euo pipefail
-          routes='public-profile-listen public-profile-music public-profile-subscribe public-profile-tip public-profile-tour public-profile-releases'
+          routes='public-profile-listen public-profile-music public-profile-releases public-profile-tip public-profile-tour public-profile-subscribe'
           # Certified pages come from the Ovie certification ledger, never a
           # hand-kept list. An unreadable ledger certifies nothing, loudly.
           ledger=''
