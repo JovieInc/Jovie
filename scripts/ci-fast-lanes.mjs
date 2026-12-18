@@ -2233,7 +2233,7 @@ function runTypecheck() {
   }
   return shellAsync(
     process.env.GITHUB_ACTIONS === 'true'
-      ? `${timedCompiler} pnpm turbo typecheck --affected --force --log-prefix=none --output-logs=full -- --extendedDiagnostics`
+      ? `${timedCompiler} pnpm turbo typecheck --affected --force --log-prefix=task --output-logs=full -- --extendedDiagnostics`
       : 'pnpm turbo typecheck --affected --force',
     typecheckEnvironment()
   );
