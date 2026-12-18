@@ -9,8 +9,9 @@ import { UNMAPPED_SURFACE } from './fixtures/unrouted-paths.mjs';
 // and non-rendering inputs are also covered in pr-visual-routing-boundaries.test.mjs.
 
 test('captures public pricing when either feature copy source changes', () => {
+  // offer-truth.ts also renders the homepage offer line: see
+  // pr-visual-capture-surfaces-release-email.test.mjs ('/' and '/pricing').
   for (const file of [
-    'apps/web/lib/billing/offer-truth.ts',
     'apps/web/lib/billing/public-pricing-features.ts',
     'apps/web/lib/entitlements/registry.ts',
   ]) {
