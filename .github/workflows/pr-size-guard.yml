@@ -245,13 +245,13 @@ jobs:
     steps:
       - name: Check out trusted workflow load guard
         id: queue-checkout
-        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+        uses: JovieInc/ci/actions/merge-group-checkout@3fc0da55c75a099dd8c423d53633579718d61d95
         with:
           ref: main
           head: ${{ github.event.merge_group.head_sha }}
           base: ${{ github.event.merge_group.base_sha }}
           location: temp
-          budget-seconds: '75'
+          budget-seconds: '120'
           sparse: |
             /.agents/skills/
             /.claude/skills/
