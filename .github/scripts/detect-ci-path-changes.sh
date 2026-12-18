@@ -39,7 +39,13 @@ if [[ "${EVENT_NAME}" == "merge_group" ]]; then
   TRUSTED_PATH_DIFF_RESOLVER="$PATH_DIFF_DIR/resolve-merge-group-path-diff.mjs"
   git show "${MERGE_GROUP_BASE_SHA}:scripts/lib/resolve-merge-group-path-diff.mjs" \
     > "$TRUSTED_PATH_DIFF_RESOLVER"
+  RESOLVER_ARGS=()
+  if [[ -n "${PREPARED_MERGE_GROUP_HEAD:-}" ]]; then
+    [[ "$PREPARED_MERGE_GROUP_HEAD" == "$MERGE_GROUP_HEAD_SHA" ]]
+    RESOLVER_ARGS+=(--skip-fetch)
+  fi
   node "$TRUSTED_PATH_DIFF_RESOLVER" \
+    "${RESOLVER_ARGS[@]}" \
     --base "$MERGE_GROUP_BASE_SHA" \
     --head "$MERGE_GROUP_HEAD_SHA" \
     --files-out "$PATH_DIFF_DIR/files.txt" \

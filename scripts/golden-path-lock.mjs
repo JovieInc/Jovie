@@ -565,7 +565,9 @@ async function runAutofix(args) {
         'Golden-path prod break cannot autofix: CURSOR_API_KEY is missing. Detect without a ship lock is a hole.'
       );
     }
-    fail(`Golden-path autofix failed closed: ${result.reason}`);
+    fail(
+      `Golden-path autofix failed closed${result.stage ? ` at ${result.stage}` : ''}: ${result.reason}. No Cursor agent was launched.`
+    );
   }
 
   if (result.action === 'launch') {

@@ -1159,6 +1159,7 @@ apps/web/lib/stripe/customer-sync/types.ts
 apps/web/lib/stripe/customer-sync/update-status.ts
 apps/web/lib/stripe/dunning.ts
 apps/web/lib/stripe/legacy-prices.ts
+apps/web/lib/stripe/live-subscription.ts
 apps/web/lib/stripe/price-contract.ts
 apps/web/lib/stripe/price-id-mapping.ts
 apps/web/lib/stripe/price-ids.ts

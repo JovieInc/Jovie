@@ -31,6 +31,14 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/lib/connectors/types.ts',
   // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
   'apps/web/app/api/cron/billing-reconciliation/route.ts',
+  // JOV-17550: live-subscription lookup, sweep and reconciliation helpers write
+  // billing state and return data; their unit suites cover them.
+  'apps/web/lib/billing/reconciliation/live-subscription-sweep.ts',
+  'apps/web/lib/billing/reconciliation/orphaned-subscription-handler.ts',
+  'apps/web/lib/billing/reconciliation/stale-customers.ts',
+  'apps/web/lib/billing/reconciliation/status-mismatch-fixer.ts',
+  'apps/web/lib/stripe/live-subscription.ts',
+  'apps/web/lib/stripe/webhooks/handlers/charge-handler.ts',
   // Daily billing receipts and payment follow-through affect the ledger.
   'apps/web/app/api/cron/daily-maintenance/route.ts',
   'apps/web/lib/billing/subscription-conversion.server.ts',
