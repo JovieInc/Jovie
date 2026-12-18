@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The provider owns no collection that could be empty. The detector matched the word entries in the PacerProvider batcher comment.",
+    "error": "CoreProviders draws no error UI: failed monitoring imports are caught and logged, and chunk errors go to useChunkErrorHandler. The detector matched those catch blocks."
+  }
+}

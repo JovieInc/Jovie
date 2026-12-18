@@ -1,0 +1,20 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Playback state comes from useTrackAudioPlayer, which a story cannot drive without a real audio element; the loading branch only swaps the play label and disables the seek bar. PersistentAudioBar.test.tsx and the shell tests cover the dock.",
+    "empty": "With no active track the component renders an empty dock by design (zero reserved space); the empty case is asserted in PersistentAudioBar.test.tsx and the dock itself owns the 0-height state.",
+    "error": "A preview failure raises a toast through onError from useTrackAudioPlayer; the bar draws no inline error UI, and the toast is owned by the feedback layer.",
+    "long-content": "Titles use TruncatedText with one-line clamps inside min-w-0 columns; truncation is owned by TruncatedText.",
+    "offline": "The bar never fetches; playback state and errors come from the audio hook, and an unavailable preview shows the same toast as the error case.",
+    "permission-denied": "The bar has no role or gated branch; any signed-in user with an active track sees it. The detector matched the role semantics on the Audio Player landmark.",
+    "rtl-overflow": "The dock is a flex row of fixed-width controls and truncating text with no physical offsets except the visibility toggle's centered hit area."
+  }
+}

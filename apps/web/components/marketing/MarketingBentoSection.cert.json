@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The section takes four required named card slots and maps that fixed tuple; it cannot be rendered with no cards. The detector matched cards.map and the grid-rows class."
+  }
+}

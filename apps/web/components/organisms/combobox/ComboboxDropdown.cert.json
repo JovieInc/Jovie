@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The dropdown makes no request; it renders isLoading, query and filteredOptions handed down by Combobox, whose caller owns the artist search and its network failure.",
+    "permission-denied": "Anyone typing an artist name sees the same suggestions; the detector matched role='status' on the live region that announces search progress."
+  }
+}

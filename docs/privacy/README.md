@@ -1,20 +1,25 @@
 # Privacy: what stays out of this public repo
 
-Tim White, 2026-12-06: "keep pen files out of public git and other private
-designs", "also private thoughts or cchat convos", and a lint "for pivate hsit"
-and hate words, but "i dont wanna adopt a bunch of dumb rules like killing
-whitelist as a term".
+Tim White, 2026-12-06: "also private thoughts or cchat convos", and a lint "for
+pivate hsit" and hate words, but "i dont wanna adopt a bunch of dumb rules like
+killing whitelist as a term". 2026-12-17: design files are fine in public ("for
+a fucking design file, who gives a fuck?"); what matters is "private, personal,
+non-company data about me", "financial data, or info about a raise, that's a
+legal issue".
 
 This repo is public. Private material lives in JovieInc/Ops under
 `jovie-private/` (CI and scripts read it through `JOVIE_PRIVATE_DIR`).
 
 | Never commit here | Put it in |
 |---|---|
-| Design sources: `.pen`, `.fig`, `.sketch`, `.psd`, `.xd`, `.blend`, `.afdesign`, `.penpot`, `.pencil/` | `jovie-private/design/` |
-| Renders and briefs of unreleased designs, taste verdicts, rejected mock-ups | `jovie-private/design/` |
+| Private, personal, non-company data about Tim or anyone else | `jovie-private/` (or nowhere) |
+| Anyone's pay, salary, raise or offer | `jovie-private/` (or nowhere) |
+| Company financial data, investor and fundraising material | `jovie-private/` (private data guard) |
 | Chat transcripts, thread or session ids, memory notes, relay markup, verbatim prompts | `jovie-private/` (or nowhere) |
-| Investor, fundraising and strategy material | `jovie-private/` (private data guard) |
 | Personal email, private names, slurs | nowhere; the lists live in `jovie-private/privacy/` |
+
+Design files are fine here: Pen, Figma, Sketch and the rest, renders, mock-ups
+and design briefs. Nothing blocks or flags them.
 
 ## How it is enforced
 
@@ -33,7 +38,6 @@ This repo is public. Private material lives in JovieInc/Ops under
   (`scripts/privacy/config.json`, task `privacy-audit` in
   `ops/models/task-registry.json`). A finding or an eval below the floor opens
   one repair issue.
-- **`.gitignore`** ignores the design source extensions.
 
 Run locally: `node scripts/privacy/privacy-lint.mjs --base origin/main`
 (fetches the pinned binary). Set `JOVIE_PRIVATE_DIR` to your Ops checkout's
@@ -50,7 +54,16 @@ PR, issue or log; the tools print rule, file and line only.
 Rules are ours only: no default inclusive-language or profanity packs. Ordinary
 technical terms (whitelist, master, kill) are never flagged.
 
+## This repo stays public
+
+Never make Jovie private, move it to a private repo, or offer either as a way
+to hide something. Public repos get free CI minutes; going private loses that
+subsidy and would cost roughly $30K a month (Tim's estimate). Tim, 2026-12-17:
+"the repo cannot go private unless we can account for the CI spend." The fix
+for anything private is to keep it out of the tree, as above. See
+[REPO-POLICY](../REPO-POLICY.md).
+
 ## History
 
 Files removed from the tree stay in git history, branches, tags and PR refs.
-Whether to rewrite history is Tim's call; nothing here rewrites or force-pushes.
+Tim, 2026-12-17: leave history alone. Nothing here rewrites or force-pushes.

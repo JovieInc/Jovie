@@ -16,21 +16,20 @@ import {
 import {
   expectDesktopSurfaceBuildMatches,
   expectedPublicProfileLayout,
-  PROFILE_DESKTOP_SURFACE_SHIPPED,
 } from './utils/profile-desktop-surface';
 import { certifyProfileModeHistory } from './utils/profile-mode-history';
 import { registerProfileNameAdmissionTests } from './utils/profile-name-admission';
 import { registerProfileOverviewColumnTests } from './utils/profile-overview-columns-admission';
+import { registerProfileUtilityAdmissionTests } from './utils/profile-utility-admission';
 import { auditPublicProfileLayout } from './utils/public-profile-layout-invariant';
 import {
   installPublicRouteMocks,
   runDspInteraction,
 } from './utils/public-surface-helpers';
 
-const DESKTOP_SURFACE_ONLY =
-  'Exercises the canonical desktop surface (default build); opt-out builds (NEXT_PUBLIC_FEATURE_PROFILE_DESKTOP_SURFACE=0/false/empty) skip it';
-
 const diagnostics = new WeakMap<object, () => Promise<void>>();
+
+registerProfileUtilityAdmissionTests();
 
 for (const viewport of [
   { width: 390, height: 844 },
@@ -189,11 +188,12 @@ test.describe('public profile browser admission', () => {
     };
     await assertClaimIntent('profile');
 
+    // Desktop destinations are shareable links; compact keeps buttons.
     const surface = page.getByTestId('profile-desktop-surface');
     const nav = surface.getByRole('navigation', { name: 'Profile Navigation' });
-    await nav.getByRole('button', { name: 'Events', exact: true }).click();
+    await nav.getByRole('link', { name: 'Events', exact: true }).click();
     await assertClaimIntent('tour');
-    await nav.getByRole('button', { name: 'Home', exact: true }).click();
+    await nav.getByRole('link', { name: 'Home', exact: true }).click();
     await assertClaimIntent('profile');
     await captureStill(
       page,
@@ -294,7 +294,6 @@ test.describe('public profile browser admission', () => {
   test('1512px public route blocks the founder-reported compact desktop hybrid', async ({
     page,
   }, testInfo) => {
-    test.skip(!PROFILE_DESKTOP_SURFACE_SHIPPED, DESKTOP_SURFACE_ONLY);
     await page.setViewportSize({ width: 1512, height: 932 });
     const response = await page.goto(
       '/renders/profile-admission?layout=public&state=unclaimed',
@@ -363,7 +362,7 @@ test.describe('public profile browser admission', () => {
     const nav = chrome.getByRole('navigation', { name: 'Profile Navigation' });
     for (const label of ['Home', 'Music', 'Events', 'About']) {
       await expect(
-        nav.getByRole('button', { name: label, exact: true })
+        nav.getByRole('link', { name: label, exact: true })
       ).toBeVisible();
     }
     await expect(
@@ -517,7 +516,9 @@ test.describe('public profile browser admission', () => {
       }
       await captureStill(page, testInfo, `${fixture.id}.png`);
       if (fixture.width === 1512) {
-        const music = page.getByRole('button', { name: 'Music', exact: true });
+        const music = page
+          .getByRole('navigation', { name: 'Profile Navigation' })
+          .getByRole('link', { name: 'Music', exact: true });
         await music.click();
         await expect(music).toHaveAttribute('aria-current', 'page');
         const menu = page.getByRole('button', { name: 'Menu', exact: true });
@@ -586,7 +587,8 @@ test.describe('public profile browser admission', () => {
       const navigation = surface.getByRole('navigation', {
         name: 'Profile Navigation',
       });
-      const eventsButton = navigation.getByRole('button', {
+      const destinationRole = layout === 'desktop' ? 'link' : 'button';
+      const eventsButton = navigation.getByRole(destinationRole, {
         name: 'Events',
         exact: true,
       });
@@ -607,7 +609,7 @@ test.describe('public profile browser admission', () => {
 
       await expect(eventsButton).toBeVisible();
       await expect(
-        navigation.getByRole('button', { name: 'Shows', exact: true })
+        navigation.getByRole(destinationRole, { name: 'Shows', exact: true })
       ).toHaveCount(0);
       if (layout === 'compact') {
         await expect(eventsButton).toHaveAttribute('aria-label', 'Events');
@@ -775,7 +777,6 @@ test.describe('public profile browser admission', () => {
   test('deliberate red detects reserved space without a rendered banner', async ({
     page,
   }) => {
-    test.skip(!PROFILE_DESKTOP_SURFACE_SHIPPED, DESKTOP_SURFACE_ONLY);
     await installPublicRouteMocks(page);
     await page.setViewportSize({ width: 1512, height: 932 });
     await page.goto('/renders/profile-admission?layout=public&state=claimed');
@@ -791,7 +792,6 @@ test.describe('public profile browser admission', () => {
   });
 
   test('live resize transfers ownership exactly at 1180', async ({ page }) => {
-    test.skip(!PROFILE_DESKTOP_SURFACE_SHIPPED, DESKTOP_SURFACE_ONLY);
     await installPublicRouteMocks(page);
     await page.setViewportSize({ width: 1179, height: 932 });
     await page.goto('/renders/profile-admission?layout=public', {
@@ -920,7 +920,6 @@ test.describe('public profile browser admission', () => {
   test('deliberate red detects a desktop artist name escaping its cover', async ({
     page,
   }) => {
-    test.skip(!PROFILE_DESKTOP_SURFACE_SHIPPED, DESKTOP_SURFACE_ONLY);
     await installPublicRouteMocks(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/renders/profile-admission?layout=public&name=long', {
@@ -930,8 +929,11 @@ test.describe('public profile browser admission', () => {
     expect((await auditPublicProfileLayout(page)).violations).toEqual([]);
 
     await page.getByTestId('profile-header').evaluate(header => {
+      // The caption row is flex, so a wide header must also refuse to shrink
+      // or the row absorbs it and nothing escapes.
       header.style.width = '200%';
       header.style.maxWidth = 'none';
+      header.style.flexShrink = '0';
     });
     expect(
       (await auditPublicProfileLayout(page)).violations.map(

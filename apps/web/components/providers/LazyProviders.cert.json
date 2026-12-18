@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The lazy Analytics chunk's loading placeholder is null by design and children render at once, so there is no loading UI to show. The detector matched loading: () => null.",
+    "offline": "Nothing here fetches for display: the deferred analytics beacon only reports, and children render the same offline. The detector matched the loading option."
+  }
+}

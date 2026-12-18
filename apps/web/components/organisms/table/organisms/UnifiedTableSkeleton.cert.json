@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "It always passes data={[]} with isLoading, and UnifiedTable draws at least max(skeletonRows, the empty-state min-height in rows) placeholder rows, so it never shows an empty result; the loaded table owns that state.",
+    "offline": "A Suspense loading frame that never fetches or mutates; the loaded table that streams in after it owns any network failure. The detector matched isLoading and skeleton props."
+  }
+}

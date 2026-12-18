@@ -105,6 +105,54 @@ describe('authorizeHud', () => {
     });
   });
 
+  it('refuses an anonymous poll without any session, admin or privacy read', async () => {
+    mockEnv.HUD_KIOSK_TOKEN = 'kiosk-secret';
+
+    const { authorizeHud } = await import('@/lib/auth/hud');
+
+    await expect(
+      authorizeHud(null, { hasSessionCookie: false })
+    ).resolves.toEqual({ ok: false, reason: 'unauthorized' });
+    expect(mockGetCurrentUserEntitlements).not.toHaveBeenCalled();
+    expect(mockIsAdmin).not.toHaveBeenCalled();
+    expect(mockFreshAuth).not.toHaveBeenCalled();
+  });
+
+  it('keeps not_configured for an anonymous poll when no kiosk token exists', async () => {
+    const { authorizeHud } = await import('@/lib/auth/hud');
+
+    await expect(
+      authorizeHud(null, { hasSessionCookie: false })
+    ).resolves.toEqual({ ok: false, reason: 'not_configured' });
+    expect(mockGetCurrentUserEntitlements).not.toHaveBeenCalled();
+  });
+
+  it('still authenticates an admin poll that carries a session cookie', async () => {
+    mockGetCurrentUserEntitlements.mockResolvedValue({
+      isAuthenticated: true,
+      isAdmin: true,
+      userId: 'admin_123',
+    });
+    mockIsAdmin.mockResolvedValue(true);
+
+    const { authorizeHud } = await import('@/lib/auth/hud');
+
+    await expect(
+      authorizeHud(null, { hasSessionCookie: true })
+    ).resolves.toEqual({ ok: true, mode: 'admin' });
+  });
+
+  it('admits a valid kiosk token even when the browser has no session cookie', async () => {
+    mockEnv.HUD_KIOSK_TOKEN = 'kiosk-secret';
+
+    const { authorizeHud } = await import('@/lib/auth/hud');
+
+    await expect(
+      authorizeHud('kiosk-secret', { hasSessionCookie: false })
+    ).resolves.toEqual({ ok: true, mode: 'kiosk' });
+    expect(mockGetCurrentUserEntitlements).not.toHaveBeenCalled();
+  });
+
   it('allows fresh read identity even when admin MFA expired', async () => {
     mockGetCurrentUserEntitlements.mockResolvedValue({
       isAuthenticated: true,

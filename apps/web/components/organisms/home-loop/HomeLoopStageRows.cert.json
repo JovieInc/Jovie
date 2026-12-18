@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The rows take no error input; a failed read is drawn by the enclosing HomeLoopSection. The detector matched the bg-error and text-error classes that mark a blocked row.",
+    "offline": "The rows make no request; they render rows passed in by the Home loop, whose failed or offline read is shown by HomeLoopSection's error state."
+  }
+}

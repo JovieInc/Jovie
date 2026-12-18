@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The wrapper only code-splits DashboardAudienceClient behind a loading shell and owns no network request; a failed chunk load is handled by the Next route error boundary, not by this component."
+  }
+}

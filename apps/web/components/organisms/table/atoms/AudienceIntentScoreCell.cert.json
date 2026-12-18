@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The cell takes one of three intent levels and always renders an icon; there is no collection. The detector matched the word items in the items-center class.",
+    "long-content": "The cell renders only an icon in a fixed w-8 slot; the label lives in the tooltip and comes from a three-entry map, so no caller text can overflow."
+  }
+}

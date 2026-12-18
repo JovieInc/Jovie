@@ -1,0 +1,116 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import {
+  JOVIE_TEAM_ID,
+  upsertLinearIssueByTitleFingerprint,
+} from '../../../scripts/lib/linear-issue-intake.mjs';
+import { approvedFlow } from './flow-storyboard.mts';
+import { publish } from './publish-flow-storyboard.mjs';
+
+vi.mock('../../../scripts/lib/linear-issue-intake.mjs', () => ({
+  JOVIE_TEAM_ID: 'fixture-team',
+  remediationTriggersEnabled: () => true,
+  upsertLinearIssueByTitleFingerprint: vi.fn(async () => ({ ok: true })),
+}));
+
+const sha = 'a'.repeat(40);
+let root: string;
+let shared: boolean;
+let publicImage: boolean;
+let content: string;
+
+async function transport(_url: string, init: RequestInit) {
+  if (init.method === 'PUT') return new Response();
+  if (init.method === 'GET')
+    return new Response(null, { status: publicImage ? 200 : 403 });
+  const { query, variables } = JSON.parse(String(init.body));
+  if (query.includes('StoryboardDestination')) {
+    return Response.json({
+      data: {
+        document: {
+          isWorkspaceLevel: false,
+          issue: {
+            identifier: 'JOV-17335',
+            team: { id: JOVIE_TEAM_ID },
+            sharedAccess: { isShared: shared },
+          },
+        },
+      },
+    });
+  }
+  if (query.includes('fileUpload')) {
+    return Response.json({
+      data: {
+        fileUpload: {
+          success: true,
+          uploadFile: {
+            uploadUrl: 'https://fixture.invalid/put',
+            assetUrl: 'https://fixture.invalid/image',
+          },
+        },
+      },
+    });
+  }
+  content = variables.content;
+  return Response.json({ data: { documentUpdate: { success: true } } });
+}
+
+function run(expected = sha) {
+  return publish(
+    {
+      RUNNER_TEMP: root,
+      EXPECTED_COMMIT_SHA: expected,
+      LINEAR_API_KEY: 'fixture',
+    },
+    transport
+  );
+}
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'storyboard-'));
+  const dir = join(root, 'signup-storyboard');
+  mkdirSync(dir);
+  const frames = [{ ...approvedFlow.at(-1), screen: 'upgrade' }];
+  writeFileSync(join(dir, 'report.json'), JSON.stringify({ sha, frames }));
+  writeFileSync(
+    join(dir, '0.png'),
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC',
+      'base64'
+    )
+  );
+  shared = false;
+  publicImage = false;
+  content = '';
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true });
+  vi.clearAllMocks();
+});
+
+it('publishes the privately verified frame and files only the stale branch', async () => {
+  await run();
+  expect(content).toContain('returning-paid-mobile: stale');
+  expect(content).toContain(
+    '![returning-paid-mobile](https://fixture.invalid/image)'
+  );
+  expect(upsertLinearIssueByTitleFingerprint).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ fingerprint: 'storyboard-returning-paid-mobile' })
+  );
+});
+
+it('refuses the wrong deployment, shared issue or anonymously readable upload', async () => {
+  await expect(run('b'.repeat(40))).rejects.toThrow(
+    'Invalid storyboard receipt'
+  );
+  shared = true;
+  await expect(run()).rejects.toThrow('Unverified storyboard destination');
+  shared = false;
+  publicImage = true;
+  await expect(run()).rejects.toThrow('Private storyboard upload failed');
+  expect(content).toBe('');
+  expect(upsertLinearIssueByTitleFingerprint).not.toHaveBeenCalled();
+});

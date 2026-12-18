@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "permission-denied": "Anyone can subscribe to the changelog: the form has no account, role or gated action. The detector matched role='status' and role='alert'; a failed security check is shown as the error state (ErrorRejectedAddress, and the unavailable form in ChangelogEmailSignup.test.tsx)."
+  }
+}

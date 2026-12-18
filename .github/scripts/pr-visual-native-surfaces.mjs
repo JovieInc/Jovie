@@ -75,7 +75,9 @@ export const nativeVisualSurfaces = {
   'ios-library-photos': {
     files: [
       'Photos/PhotoDeckRenderer.swift',
+      'Photos/PhotoDeckSummary.swift',
       'Photos/PhotoSwipeLedger.swift',
+      'Photos/PhotoSwipeModel.swift',
       'Photos/PhotoSwipeView.swift',
     ],
     test: 'PRVisualUITests/testLibraryPhotos',
@@ -90,6 +92,11 @@ export const nativeVisualSurfaces = {
     files: ['AppShell/AppShellTabBar.swift', 'AppShell/AppShellView.swift'],
     test: 'PRVisualUITests/testShell',
     attachment: 'pr-visual-shell',
+  },
+  'ios-settings': {
+    files: ['Settings/SettingsView.swift'],
+    test: 'PRVisualUITests/testSettings',
+    attachment: 'pr-visual-settings',
   },
 };
 

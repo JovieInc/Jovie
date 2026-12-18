@@ -1,4 +1,7 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
+import { configureShellNavigation } from './utils/shell-navigation';
+
+configureShellNavigation();
 
 /**
  * Account surface evidence: the account menu, the What's new banner and the
@@ -268,7 +271,8 @@ for (const [viewportName, viewport] of VIEWPORTS) {
               supportArrow!.width
           )
         ).toBeLessThanOrEqual(2);
-        const name = profile.locator('[title]');
+        const name = profile.locator('span[title]');
+        await expect(name).toBeVisible();
         const fits = await name.evaluate(
           node => node.scrollWidth <= node.clientWidth
         );

@@ -1,0 +1,7 @@
+{
+  "id": "web.admin-features",
+  "platform": "web",
+  "owner": "admin-features",
+  "sources": ["apps/web/app/app/(shell)/admin/features/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

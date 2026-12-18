@@ -36,6 +36,7 @@ function greenChecks() {
     'Migration Guard',
     'Fork PR Gate',
     'PR Size Guard',
+    'check-vercel-function-size',
     'Company guards',
   ].map(name => ({ name, state: 'SUCCESS', bucket: 'pass' }));
 }

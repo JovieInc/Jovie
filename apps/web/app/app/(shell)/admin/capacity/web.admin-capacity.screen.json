@@ -1,0 +1,7 @@
+{
+  "id": "web.admin-capacity",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": ["apps/web/app/app/(shell)/admin/capacity/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

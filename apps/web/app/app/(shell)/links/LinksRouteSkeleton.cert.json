@@ -1,0 +1,7 @@
+{
+  "waivers": {
+    "empty": "The skeleton draws a fixed header row and eight placeholder rows from constant keys; it holds no data that could be empty. An empty Links table is LinksPageClient's own state once links load.",
+    "long-content": "Its only visible text is the fixed LINKS_TABLE_HEADERS labels, kept on one line with whitespace-nowrap; no caller text reaches it. LoadingNarrow shows the header row at phone width.",
+    "offline": "The skeleton paints as the shell layout's Suspense fallback before any request runs and never fetches or submits, so connectivity cannot reach it."
+  }
+}

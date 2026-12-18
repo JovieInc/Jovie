@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The steps grid maps over the fixed VOICE_PAGE_STEPS constant (four steps) and the proof points are a fixed list; the component takes no props, so there is no empty-data state.",
+    "long-content": "VoicePageContent takes no props: hero, steps, consent card and closing band are fixed copy in the component, so no caller text can grow. The detector matched the title and desc fields of VOICE_PAGE_STEPS."
+  }
+}

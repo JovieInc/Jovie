@@ -245,8 +245,6 @@ describe('app render fixture routing', () => {
       'apps/web/lib/library/share-targets.ts',
       '/renders/surfaces/library-catalog',
     ],
-    ['apps/web/lib/utm/placement-tree.ts', '/renders/surfaces/library-work'],
-    ['apps/web/lib/utm/share-menu-items.ts', '/renders/surfaces/library-work'],
     [
       'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
       '/renders/surfaces/metadata-agent',
@@ -339,6 +337,7 @@ describe('app render fixture routing', () => {
   // PR #27157 failed the gate: Work page source had no producer. The Work
   // fixture renders the real LibrarySurface with the inspector's Files tab.
   it.each([
+    'apps/web/app/api/library/approval-status/route.ts',
     'apps/web/app/app/(shell)/library/LibrarySurface.tsx',
     'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',
     'apps/web/app/app/(shell)/library/library-text-search.ts',

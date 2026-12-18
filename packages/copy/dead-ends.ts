@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+// @queue-drift-baseline {"baseline":"packages/copy/dead-ends.baseline.json","semantic":"combine-safe"}
 /**
  * JOV-INV-046 dead-end scanner. Every rendered control must have a working
  * path in the current runtime. Three static checks over UI source, ratcheted
