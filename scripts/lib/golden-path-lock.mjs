@@ -32,6 +32,7 @@ export const GOLDEN_PATH_HERO_CLAIM_DOMAIN = 'jov.ie/';
 export const GOLDEN_PATH_HERO_CLAIM_ACTION = 'Claim';
 export const FAKE_RATE_LIMIT_COPY = 'Too many messages';
 export const CURSOR_AGENTS_URL = 'https://api.cursor.com/v0/agents';
+export const GOLDEN_PATH_CURSOR_LIST_MAX_PAGES = 10;
 export const JOVIE_GITHUB_REPO = 'https://github.com/JovieInc/Jovie';
 export const JOVIE_GITHUB_REPO_SLUG = 'JovieInc/Jovie';
 export const GITHUB_API_URL = 'https://api.github.com';
@@ -958,11 +959,125 @@ export async function commentOnPr({
 }
 
 /**
+ * JOV-17530: read every autofix dedupe source, failing closed on the first
+ * one that is missing credentials or returns an error.
+ * @param {{ fingerprint: string, cursorApiKey: string, githubToken: string, linearApiKey: string, linearIssueId: string | null, fetchImpl: typeof fetch }} input
+ * @returns {Promise<{ ok: true, ownedAgents: Record<string, unknown>[], openPrs: unknown[], launchMarkers: { body: string, createdAt: unknown }[] } | { ok: false, stage: 'cursor_list' | 'github_pr_search' | 'linear_launch_markers', reason: string }>}
+ */
+export async function readAutofixDedupeState({
+  fingerprint,
+  cursorApiKey,
+  githubToken,
+  linearApiKey,
+  linearIssueId,
+  fetchImpl,
+}) {
+  if (typeof cursorApiKey !== 'string' || cursorApiKey.trim() === '') {
+    return {
+      ok: false,
+      stage: 'cursor_list',
+      reason: 'missing_cursor_api_key',
+    };
+  }
+  const agents = [];
+  let cursor = null;
+  let complete = false;
+  for (let page = 0; page < GOLDEN_PATH_CURSOR_LIST_MAX_PAGES; page++) {
+    const url = new URL(CURSOR_AGENTS_URL);
+    url.searchParams.set('limit', '100');
+    if (cursor) url.searchParams.set('cursor', cursor);
+    const listed = await jsonRequest(fetchImpl, url.toString(), {
+      headers: {
+        Authorization: cursorAuthHeader(cursorApiKey),
+        Accept: 'application/json',
+      },
+    });
+    if (!listed.ok) {
+      return {
+        ok: false,
+        stage: 'cursor_list',
+        reason: `cursor_list_${listed.status}`,
+      };
+    }
+    const pageAgents = Array.isArray(listed.body?.agents)
+      ? listed.body.agents
+      : Array.isArray(listed.body)
+        ? listed.body
+        : null;
+    if (pageAgents === null) {
+      return {
+        ok: false,
+        stage: 'cursor_list',
+        reason: 'cursor_list_malformed',
+      };
+    }
+    agents.push(...pageAgents);
+    const next =
+      typeof listed.body?.nextCursor === 'string' && listed.body.nextCursor
+        ? listed.body.nextCursor
+        : null;
+    if (!next) {
+      complete = true;
+      break;
+    }
+    if (next === cursor) break;
+    cursor = next;
+  }
+  if (!complete) {
+    return {
+      ok: false,
+      stage: 'cursor_list',
+      reason: 'cursor_list_incomplete',
+    };
+  }
+  const ownedAgents = findOwnedAgentRecords(agents, fingerprint);
+
+  const prs = await searchOpenFingerprintPrs({
+    token: githubToken,
+    fingerprint,
+    fetchImpl,
+  });
+  if (!prs.ok) {
+    return { ok: false, stage: 'github_pr_search', reason: prs.reason };
+  }
+
+  if (!linearIssueId) {
+    return {
+      ok: false,
+      stage: 'linear_launch_markers',
+      reason: 'missing_issue_id',
+    };
+  }
+  const comments = await listLinearIssueComments({
+    issueId: linearIssueId,
+    apiKey: linearApiKey,
+    fetchImpl,
+  });
+  if (!comments.ok) {
+    return {
+      ok: false,
+      stage: 'linear_launch_markers',
+      reason: comments.reason ?? 'linear_comment_list_failed',
+    };
+  }
+  const marker = `${AUTOFIX_LAUNCH_MARKER}:${fingerprint}`;
+  return {
+    ok: true,
+    ownedAgents,
+    openPrs: prs.items,
+    launchMarkers: comments.comments.filter(comment =>
+      comment.body.includes(marker)
+    ),
+  };
+}
+
+/**
  * JOV-6827: deduped, capped Cursor-direct autofix executor.
  *
  * Order of operations keeps every probe failure fingerprint-addressable:
  * upsert the canonical Linear issue, inspect Cursor agents + open PRs +
- * durable launch markers, then plan:
+ * durable launch markers (any read that fails or cannot run fails closed,
+ * JOV-17530), then plan:
  *  - open PR for the fingerprint     -> dedup, comment on that PR
  *  - running Cursor agent            -> dedup
  *  - a launch in the last 24h        -> dedup (cap: 1 per fingerprint per 24h)
@@ -1003,49 +1118,28 @@ export async function executeAutofix({
     };
   }
 
-  const ownedAgents = cursorApiKey
-    ? await (async () => {
-        const listed = await jsonRequest(fetchImpl, CURSOR_AGENTS_URL, {
-          headers: {
-            Authorization: cursorAuthHeader(cursorApiKey),
-            Accept: 'application/json',
-          },
-        });
-        if (!listed.ok) return [];
-        const agents = Array.isArray(listed.body?.agents)
-          ? listed.body.agents
-          : Array.isArray(listed.body)
-            ? listed.body
-            : [];
-        return findOwnedAgentRecords(agents, fingerprint);
-      })()
-    : [];
-  const ownedAgentIds = findOwnedAgents(ownedAgents, fingerprint);
-
-  const openPrs = githubToken
-    ? (
-        await searchOpenFingerprintPrs({
-          token: githubToken,
-          fingerprint,
-          fetchImpl,
-        })
-      ).items
-    : [];
-
-  let launchMarkers = [];
-  if (linear.id) {
-    const comments = await listLinearIssueComments({
-      issueId: linear.id,
-      apiKey: linearApiKey,
-      fetchImpl,
-    });
-    if (comments.ok) {
-      const marker = `${AUTOFIX_LAUNCH_MARKER}:${fingerprint}`;
-      launchMarkers = comments.comments.filter(comment =>
-        comment.body.includes(marker)
-      );
-    }
+  // JOV-17530: dedupe state is rebuilt from three reads (Cursor agents, open
+  // PRs, Linear launch markers). Any read that fails or cannot run blocks the
+  // launch; treating an unreadable source as empty launches duplicates.
+  const dedupeRead = await readAutofixDedupeState({
+    fingerprint,
+    cursorApiKey,
+    githubToken,
+    linearApiKey,
+    linearIssueId: linear.id ?? null,
+    fetchImpl,
+  });
+  if ('stage' in dedupeRead) {
+    return {
+      ok: false,
+      action: 'fail_closed',
+      stage: dedupeRead.stage,
+      reason: dedupeRead.reason,
+      linearUrl: linear.url ?? null,
+    };
   }
+  const { ownedAgents, openPrs, launchMarkers } = dedupeRead;
+  const ownedAgentIds = findOwnedAgents(ownedAgents, fingerprint);
   const withinWindow = createdAt => {
     const ms = Date.parse(String(createdAt ?? ''));
     return (

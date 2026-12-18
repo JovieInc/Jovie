@@ -106,7 +106,7 @@ describe('GET /api/cron/billing-reconciliation', () => {
     vi.unstubAllEnvs();
   });
 
-  it('reuses only successfully observed first-pass subscriptions without scanning the Stripe corpus', async () => {
+  it('reuses only successfully observed first-pass subscriptions and lists only live subscriptions', async () => {
     const subscription = {
       id: 'sub_observed',
       status: 'active',
@@ -148,7 +148,12 @@ describe('GET /api/cron/billing-reconciliation', () => {
       expect(mockStripeRetrieve).toHaveBeenCalledExactlyOnceWith(
         subscription.id
       );
-      expect(mockStripeList).not.toHaveBeenCalled();
+      // The only listing is the live-subscription sweep: active and trialing
+      // subscriptions, never the full corpus of every status.
+      expect(mockStripeList.mock.calls.map(([params]) => params)).toEqual([
+        { status: 'active', limit: 100 },
+        { status: 'trialing', limit: 100 },
+      ]);
     } finally {
       reconcile.mockRestore();
     }
