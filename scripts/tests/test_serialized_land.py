@@ -49,6 +49,19 @@ class RosterTest(unittest.TestCase):
         self.assertTrue(land.worker_head(pr))
         self.assertEqual(land.label_names(pr), {"land-next"})
 
+    def test_roster_read_fits_github_limits_and_emits_compact_lines(self):
+        # 2026-12-18 first live run: 100 PRs with rollups timed out GraphQL (HTML 502), and the
+        # shared client pretty-prints jq objects, so each node must be one tojson line.
+        calls = []
+        land.read_roster(lambda args, timeout=180: calls.append(args) or _done(""), "JovieInc/Jovie")
+        self.assertIn("first: 40,", land.ROSTER_QUERY)
+        self.assertTrue(calls[0][-1].endswith("| tojson"))
+
+    def test_workflow_checks_out_the_python_client(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/serialized-land.yml").read_text()
+        self.assertEqual(workflow.count("            scripts/apiclient\n"), 2)
+        self.assertNotIn("permission-issues", workflow)
+
     def test_failed_read_raises(self):
         with self.assertRaises(RuntimeError):
             land.read_roster(lambda *_a, **_k: _done("", 1))

@@ -63,7 +63,7 @@ PENDING = frozenset({None, "PENDING", "EXPECTED"})
 ROSTER_QUERY = """
 query($owner: String!, $name: String!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
-    pullRequests(states: OPEN, baseRefName: "main", first: 100, after: $endCursor) {
+    pullRequests(states: OPEN, baseRefName: "main", first: 40, after: $endCursor) {
       pageInfo { hasNextPage endCursor }
       nodes {
         number headRefName headRefOid isDraft isCrossRepository baseRefName
@@ -110,7 +110,7 @@ def normalize(node: dict) -> dict:
 def read_roster(sh=run, slug: str = REPO_SLUG) -> list[dict]:
     owner, name = slug.split("/", 1)
     out = sh(["api", "graphql", "--paginate", "-f", f"query={ROSTER_QUERY}", "-F", f"owner={owner}",
-              "-F", f"name={name}", "--jq", ".data.repository.pullRequests.nodes[]"])
+              "-F", f"name={name}", "--jq", ".data.repository.pullRequests.nodes[] | tojson"])
     if out.returncode != 0:
         raise RuntimeError(f"roster read failed: {out.stderr.strip()[:300]}")
     return [normalize(json.loads(line)) for line in out.stdout.splitlines() if line.strip()]
@@ -224,7 +224,7 @@ def ci_runs_per_merge(bot: str, sh=run, now: datetime | None = None, slug: str =
     window = f"event=pull_request&created=%3E%3D{since}"
     actor = bot.replace("[", "%5B").replace("]", "%5D")
     listed = sh(["api", "--paginate", f"{runs_path}?{window}&actor={actor}&per_page=100", "--jq",
-                 '.workflow_runs[] | {message: (.head_commit.message // ""), prs: [.pull_requests[]?.number]}'])
+                 '.workflow_runs[] | {message: (.head_commit.message // ""), prs: [.pull_requests[]?.number]} | tojson'])
     if listed.returncode != 0:
         raise RuntimeError(f"worker run read failed: {listed.stderr.strip()[:300]}")
     runs = [json.loads(line) for line in listed.stdout.splitlines() if line.strip()]
