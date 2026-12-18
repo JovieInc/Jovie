@@ -478,6 +478,7 @@
       "rules": ["markdown"],
       "reason": "These sources deliberately serialize Markdown documents; all leak patterns still apply."
     },
+    { "path": "^apps/web/lib/reasoning-jobs/contract\\.ts$", "rules": ["markdown"], "reason": "Serializes the Markdown reasoning-result comment Summer parses on Linear; all leak patterns still apply." },
     { "path": "\\.(?:md|mdx)$", "rules": ["markdown"], "reason": "Authored Markdown is rendered as Markdown; leak patterns still apply to each line." }
   ],
   "syntaxExclusions": [
