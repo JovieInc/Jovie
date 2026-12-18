@@ -1505,7 +1505,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/promotion-gate-ci.test.mjs',
   'scripts/lib/__tests__/promotion-gate-fail-fast.test.mjs',
   'scripts/lib/__tests__/promotion-gate-wiring.test.mjs',
-  'scripts/lib/__tests__/promotion-journey-evidence.test.mjs scripts/lib/__tests__/golden-path-staging-gate.test.mjs',
+  'scripts/lib/__tests__/promotion-journey-evidence.test.mjs scripts/lib/__tests__/golden-path-staging-gate.test.mjs scripts/lib/__tests__/staging-gate-runtime.test.mjs',
   'scripts/lib/__tests__/qa-swarm.test.mjs',
   'scripts/lib/__tests__/queue-deferred-release.test.mjs',
   'scripts/lib/__tests__/ratchet-core.test.mjs',

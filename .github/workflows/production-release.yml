@@ -2003,9 +2003,10 @@ jobs:
           ref: ${{ inputs.expected_sha }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc .github/actions/prime-node-toolcache
           sparse-checkout: |
-            .nvmrc
             .github/actions/prime-node-toolcache
+            .nvmrc
       - uses: ./.github/actions/prime-node-toolcache
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
