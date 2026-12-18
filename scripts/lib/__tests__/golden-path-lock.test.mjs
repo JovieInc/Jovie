@@ -34,6 +34,7 @@ import {
   findOwnedAgentRecords,
   findOwnedAgents,
   GOLDEN_PATH_AUTOFIX_MAX_ATTEMPTS,
+  GOLDEN_PATH_CURSOR_LIST_MAX_PAGES,
   GOLDEN_PATH_LOCK_SCHEMA,
   GOLDEN_PATH_LOCK_SELF_TEST_FILES,
   MERGE_GATE_TEST_FILES,
@@ -1242,6 +1243,158 @@ describe('golden-path autofix executor contract (JOV-6827)', () => {
       `${AUTOFIX_ESCALATION_MARKER}:${fingerprint}`
     );
     expect(state.linearComments.join('\n')).toContain('Summer signal');
+  });
+
+  describe('fails closed when any dedupe read fails (JOV-17530)', () => {
+    function failingBackend(fail) {
+      const state = {
+        now: Date.now(),
+        cursorAgents: [],
+        openPrs: [],
+        linearComments: [],
+      };
+      const { fetchImpl, calls } = mockAutofixBackend(state);
+      const wrapped = async (input, init = {}) => {
+        const url = String(input);
+        const method = init.method ?? 'GET';
+        const query =
+          typeof init.body === 'string'
+            ? String(JSON.parse(init.body).query ?? '')
+            : '';
+        const override = fail({ url, method, query });
+        return override ?? fetchImpl(input, init);
+      };
+      return { state, calls, fetchImpl: wrapped };
+    }
+
+    function run(fetchImpl, state, overrides = {}) {
+      return executeAutofix({
+        receipt: failedReceipt,
+        cursorApiKey: 'key',
+        linearApiKey: 'linear-key',
+        githubToken: 'gh-token',
+        fetchImpl,
+        now: state.now,
+        ...overrides,
+      });
+    }
+
+    it.each([401, 429, 500])(
+      'blocks the launch when the Cursor agent list returns %i',
+      async status => {
+        const { state, calls, fetchImpl } = failingBackend(({ url, method }) =>
+          url.includes('api.cursor.com') && method === 'GET'
+            ? new Response('down', { status })
+            : null
+        );
+        const result = await run(fetchImpl, state);
+        expect(result).toMatchObject({
+          ok: false,
+          action: 'fail_closed',
+          stage: 'cursor_list',
+          reason: `cursor_list_${status}`,
+        });
+        expect(calls.cursorLaunches).toBe(0);
+      }
+    );
+
+    it('blocks the launch when the Cursor agent list body is not a list', async () => {
+      const { state, calls, fetchImpl } = failingBackend(({ url, method }) =>
+        url.includes('api.cursor.com') && method === 'GET'
+          ? new Response(JSON.stringify({ error: 'shape changed' }))
+          : null
+      );
+      const result = await run(fetchImpl, state);
+      expect(result).toMatchObject({
+        action: 'fail_closed',
+        stage: 'cursor_list',
+        reason: 'cursor_list_malformed',
+      });
+      expect(calls.cursorLaunches).toBe(0);
+    });
+
+    it('pages the Cursor agent list and dedups on an agent past the first page', async () => {
+      const { state, calls, fetchImpl } = failingBackend(({ url, method }) => {
+        if (!url.includes('api.cursor.com') || method !== 'GET') return null;
+        const cursor = new URL(url).searchParams.get('cursor');
+        return cursor === 'page-2'
+          ? new Response(
+              JSON.stringify({
+                agents: [
+                  { id: 'bc-old', status: 'RUNNING', prompt: fingerprint },
+                ],
+              })
+            )
+          : new Response(
+              JSON.stringify({
+                agents: [{ id: 'bc-other', prompt: 'unrelated' }],
+                nextCursor: 'page-2',
+              })
+            );
+      });
+      const result = await run(fetchImpl, state);
+      expect(result.action).toBe('dedup');
+      expect(calls.cursorLaunches).toBe(0);
+    });
+
+    it('blocks the launch when the Cursor agent list never finishes paging', async () => {
+      let page = 0;
+      const { state, calls, fetchImpl } = failingBackend(({ url, method }) => {
+        if (!url.includes('api.cursor.com') || method !== 'GET') return null;
+        page += 1;
+        return new Response(
+          JSON.stringify({ agents: [], nextCursor: `page-${page + 1}` })
+        );
+      });
+      const result = await run(fetchImpl, state);
+      expect(result).toMatchObject({
+        action: 'fail_closed',
+        stage: 'cursor_list',
+        reason: 'cursor_list_incomplete',
+      });
+      expect(page).toBe(GOLDEN_PATH_CURSOR_LIST_MAX_PAGES);
+      expect(calls.cursorLaunches).toBe(0);
+    });
+
+    it('blocks the launch when the GitHub PR search fails', async () => {
+      const { state, calls, fetchImpl } = failingBackend(({ url }) =>
+        url.includes('/search/issues?')
+          ? new Response('rate limited', { status: 403 })
+          : null
+      );
+      const result = await run(fetchImpl, state);
+      expect(result).toMatchObject({
+        action: 'fail_closed',
+        stage: 'github_pr_search',
+        reason: 'github_pr_search_403',
+      });
+      expect(calls.cursorLaunches).toBe(0);
+    });
+
+    it('blocks the launch when no GitHub token can run the PR search', async () => {
+      const { state, calls, fetchImpl } = failingBackend(() => null);
+      const result = await run(fetchImpl, state, { githubToken: '' });
+      expect(result).toMatchObject({
+        action: 'fail_closed',
+        stage: 'github_pr_search',
+        reason: 'missing_github_token',
+      });
+      expect(calls.cursorLaunches).toBe(0);
+    });
+
+    it('blocks the launch when the Linear launch markers cannot be read', async () => {
+      const { state, calls, fetchImpl } = failingBackend(({ query }) =>
+        query.includes('ListLinearIssueComments')
+          ? new Response('down', { status: 500 })
+          : null
+      );
+      const result = await run(fetchImpl, state);
+      expect(result).toMatchObject({
+        action: 'fail_closed',
+        stage: 'linear_launch_markers',
+      });
+      expect(calls.cursorLaunches).toBe(0);
+    });
   });
 });
 
