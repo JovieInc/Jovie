@@ -421,8 +421,11 @@ test('background catalog reads require the loaded authenticated chat capture', (
   }
 });
 
-test('audio matching and ISRC parsing are non-rendering and neighboring UI still fails closed', () => {
+test('audio matching, catalog enrichment and ISRC parsing are non-rendering and neighboring UI still fails closed', () => {
   const files = [
+    'apps/web/lib/audio/enrich-audio-catalog.ts',
+    'apps/web/lib/audio/enrich-audio-catalog.test.ts',
+    'apps/web/lib/dsp-enrichment/types.ts',
     'apps/web/lib/audio/match-audio-upload.ts',
     'apps/web/lib/smart-link-mvp/parse-input.ts',
     'apps/web/lib/youtube-library/isrc.ts',
@@ -433,20 +436,6 @@ test('audio matching and ISRC parsing are non-rendering and neighboring UI still
     reason: 'no-ui-change',
     review_status: 'skipped',
   });
-
-  const neighbor = 'apps/web/lib/audio/AudioPreview.tsx';
-  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
-    { file: neighbor, reason: 'unsupported-surface' },
-  ]);
-});
-
-test('audio catalog enrichment is non-rendering and still requires evidence for neighboring UI', () => {
-  const files = [
-    'apps/web/lib/audio/enrich-audio-catalog.ts',
-    'apps/web/lib/audio/enrich-audio-catalog.test.ts',
-    'apps/web/lib/dsp-enrichment/types.ts',
-  ];
-  assert.equal(routeChangedFiles(files).shouldReview, false);
 
   const neighbor = 'apps/web/lib/audio/AudioPreview.tsx';
   assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
