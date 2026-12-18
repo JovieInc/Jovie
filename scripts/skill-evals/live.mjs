@@ -3,14 +3,12 @@
 // file in paired attempts with and without the skill, and grade each answer.
 // A difference inside the noise band is inconclusive.
 //
-// Calls go through the sanctioned eval route, routing.json caller `dev.evals`
-// (the Workers AI relay on Cloudflare credits, WORKERS_AI_TOKEN), never a
-// consumer subscription CLI (JOV-10091, scripts/subscription-cli-guard.mjs).
+// The dev.evals route is metered. Keep scheduled and manual inference
+// blocked until a covered transport verifies capacity for the whole batch.
 // The model sees the task, plus the skill's SKILL.md in the "with" run, and
 // nothing else: no tools, files or memory. Whether an agent picks the right
 // skill is the routing eval's job (route.mjs), so skillInvoked rules are left
-// to it here. It spends relay credits, so it never runs on a PR: on demand, or
-// weekly from skill-evals-live.yml.
+// to it here. Missing evidence is not a successful eval.
 //
 //   node scripts/skill-evals/live.mjs --skill copywriting [--out receipt.json]
 //   node scripts/skill-evals/live.mjs --all --max-runs 24 [--out receipt.json]
@@ -29,7 +27,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { callRelay, routeFor, usdFor } from '../output-quality/judge-core.mjs';
+import { routeFor, usdFor } from '../output-quality/judge-core.mjs';
 import { collectCatalogVisibleSkills } from '../skill-catalog.mjs';
 import { loadCases } from './route.mjs';
 
@@ -103,6 +101,14 @@ export function proxyLabel(model) {
   return `${family} proxy, not a Claude result`;
 }
 
+/** The GitHub run URL when CI provides one, else null. */
+export function runUrl(env = process.env) {
+  const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = env;
+  return GITHUB_SERVER_URL && GITHUB_REPOSITORY && GITHUB_RUN_ID
+    ? `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`
+    : null;
+}
+
 /** The prompt for one run: the task, with the skill's instructions when given. */
 export function buildPrompt({ task, skillText }) {
   const ask = `Answer the task. Reply as JSON {"answer": "..."}.\n\nTask:\n${task}`;
@@ -139,7 +145,9 @@ export function grade(run, expect) {
  * One answer through the Workers AI relay. Throws on any relay failure.
  * @param {{ prompt: string, model: string, call?: (options: any) => Promise<{ text: string, usage?: any }> }} options
  */
-export async function runRelay({ prompt, model, call = callRelay }) {
+export async function runRelay({ prompt, model, call }) {
+  if (!call)
+    throw new Error('Workers AI is metered; covered inference required');
   const { text, usage } = await call({
     model,
     content: prompt,
@@ -318,6 +326,23 @@ async function main(argv) {
     } else {
       console.log(`::error title=skill eval ${skill}::${line}`);
       process.exitCode = 1;
+    }
+  }
+  const red = receipts.filter(
+    ({ verdict }) => verdict !== 'earns-its-place' && verdict !== 'inconclusive'
+  );
+  if (red.length && out) {
+    const ref = runUrl() ?? '<the failing run>';
+    for (const { skill, verdict, errors } of red) {
+      if (verdict === 'no-lift') {
+        console.log(
+          `[skill-evals] papercut ${skill}: node scripts/skill-evals/record.mjs --from-receipt ${out} --ref ${ref}, then fix the skill body`
+        );
+      } else {
+        console.log(
+          `[skill-evals] ${skill} verdict ${verdict}${errors.length ? ` (${errors.join('; ')})` : ''}: re-run the eval; record with --from-receipt ${out} --ref ${ref} only once the cause is a skill defect`
+        );
+      }
     }
   }
 }

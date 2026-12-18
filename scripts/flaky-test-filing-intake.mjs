@@ -1,9 +1,25 @@
 #!/usr/bin/env node
 
-import { planFlakyTestFiling } from './lib/flaky-test-filing.mjs';
+import { readFileSync } from 'node:fs';
+import {
+  planFlakyTestFiling,
+  planWorkflowRerunFiling,
+} from './lib/flaky-test-filing.mjs';
 import { upsertLinearIssueByTitleFingerprint } from './lib/linear-issue-intake.mjs';
 
 async function main() {
+  if (process.argv[2] === '--workflow-rerun-evidence') {
+    const rows = JSON.parse(
+      readFileSync('workflow-rerun-evidence.json', 'utf8')
+    );
+    for (const plan of planWorkflowRerunFiling(
+      rows,
+      process.env.GITHUB_REPOSITORY
+    )) {
+      await file(plan);
+    }
+    return;
+  }
   const ratchetFailed =
     process.env.RATCHET_FAILED === 'true' ||
     process.env.RATCHET_STATUS === 'failure';
@@ -16,14 +32,11 @@ async function main() {
     console.log('Skipping remediation:flaky-test-filing (ratchet is green).');
     return;
   }
-  const result = await upsertLinearIssueByTitleFingerprint({
-    fingerprint: plan.fingerprint,
-    title: plan.title,
-    description: plan.description,
-    priority: plan.priority,
-    createStateName: plan.createStateName,
-    reopenTerminal: plan.reopenTerminal,
-  });
+  await file(plan);
+}
+
+async function file(plan) {
+  const result = await upsertLinearIssueByTitleFingerprint(plan);
   if (!result.ok) {
     throw new Error(`Linear intake failed: ${result.reason}`);
   }

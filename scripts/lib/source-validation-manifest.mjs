@@ -33,6 +33,14 @@ const WORKFLOWS = /^\.github\/(?:workflows|actions)\//;
 /** @type {readonly Guard[]} */
 export const SOURCE_VALIDATION_GUARDS = Object.freeze([
   {
+    id: 'ci-test-hermeticity',
+    name: 'hermetic script-test inputs (+ guard fixtures)',
+    command:
+      'node scripts/ci-test-hermeticity.mjs --base "origin/{base}" && node --test scripts/ci-test-hermeticity.test.mjs',
+    when: /^(?:scripts\/|\.github\/(?:scripts\/|workflows\/source-validation\.yml$))/,
+    covers: ['ci-test-hermeticity.mjs', 'scripts/ci-test-hermeticity.test.mjs'],
+  },
+  {
     id: 'web-eslint',
     name: 'changed web ESLint (including hook dependencies)',
     command:
@@ -105,8 +113,8 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/ci-workflow-topology.test.mjs'],
   },
   {
-    // Also enforces runner pins (workflow-runner-pin-check) and a fresh
-    // .github/workflow-topology.gen.yml.
+    // Also enforces runner pins (workflow-runner-pin-check). The DAG itself is
+    // derived, never committed (`pnpm ci:topology:print`).
     id: 'wf:topology',
     name: 'workflow topology + runner pins',
     command: 'node scripts/ci-workflow-topology.mjs',
@@ -144,13 +152,6 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/lockfile-specifier-preflight.mjs'],
   },
   {
-    id: 'agent-context',
-    name: 'agent-context size and contracts',
-    command: 'node --run agent-context:check',
-    when: /^(?:CLAUDE\.md|AGENTS\.md|\.claude\/|docs\/agent-context|canon\/)/,
-    covers: ['agent-context:check'],
-  },
-  {
     id: 'release-incident',
     name: 'CI release incident contract',
     command: 'node scripts/ci-release-incident-contract.mjs',
@@ -182,7 +183,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'screen-registration',
     name: 'screen registration gate',
     command: 'pnpm screen-registration-gate',
-    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)/,
+    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)|^apps\/.*\.screen\.json$/,
     covers: ['pnpm screen-registration-gate'],
   },
   {
@@ -240,11 +241,20 @@ export const NOT_LOCAL = Object.freeze([
     match: 'source-guard-action-snapshot',
     reason: 'CI merged-source transaction',
   },
+  {
+    match: 'source-generation-preserve',
+    reason:
+      'same-shard $RUNNER_TEMP generation cache with a reinstall fallback; its regression suite covers capture/restore and every fallback path locally',
+  },
   { match: 'node --input-type=module', reason: 'CI merged-source transaction' },
   {
     match: 'agent-context/merge-budget',
     reason:
       'needs the merged tree; agent-context guard covers the size locally',
+  },
+  {
+    match: 'node --run agent-context:check',
+    reason: 'covered by the shared, path-scoped agent-context source guard',
   },
   { match: 'agent-context:test', reason: 'coverage-gated unit run, CI only' },
   {
@@ -264,7 +274,7 @@ export const NOT_LOCAL = Object.freeze([
   {
     match: '$scan_dir/brand-scrub.py',
     reason:
-      'The workflow scans the committed PR diff with the base scrubber. Git fixtures exercise the real step locally.',
+      'CI scans the committed PR diff with the base scrubber; preflight:changed scans changed docs with the working-tree scrubber (scripts/lib/preflight-brand-scrub.mjs).',
   },
   { match: 'run-actionlint', reason: 'actionlint binary is CI-installed' },
   {

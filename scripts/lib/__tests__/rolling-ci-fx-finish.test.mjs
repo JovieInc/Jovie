@@ -22,6 +22,7 @@ import {
   validateFxNativeState,
   validateFxRepairLineage,
 } from '../rolling-ci-fx-finish.mjs';
+import { liveRequiredContexts } from './fixtures/required-merge-check-contexts.mjs';
 
 const NOW = Date.parse('2026-09-24T04:00:00Z');
 const parent = 'a'.repeat(40);
@@ -197,9 +198,9 @@ const ruleset = {
       type: 'required_status_checks',
       parameters: {
         strict_required_status_checks_policy: false,
-        required_status_checks: ['PR Ready', 'Migration Guard']
-          .concat(['Fork PR Gate', 'PR Size Guard', 'Company guards'])
-          .map(context => ({ context })),
+        required_status_checks: liveRequiredContexts.map(context => ({
+          context,
+        })),
       },
     },
     { type: 'merge_queue', parameters: {} },
@@ -233,9 +234,9 @@ const native = () => ({
   successRunId: 901,
   successRunAttempt: 2,
   checks: {
-    total_count: 4,
-    check_runs: ['PR Ready', 'Migration Guard', 'PR Size Guard']
-      .concat(['Company guards'])
+    total_count: 5,
+    check_runs: liveRequiredContexts
+      .filter(name => name !== 'Fork PR Gate')
       .map((name, index) => ({
         id: index + 1,
         name,

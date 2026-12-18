@@ -1,0 +1,7 @@
+{
+  "schema": "jovie-claim-ratchet/v1",
+  "about": "JOV-17473 ratchet: open PRs beyond the first on one Linear key, and open PRs whose current head carries more than 3 fix claims. Counts only go down (claim_ratchet.py paydown); the lanes doctor raises claim-ratchet when live passes either. Target 0/0 for 7 days. The 2026-12-17 baseline is the live tail: #28392 duplicates #28165 on JOV-16952, and #28576, #28458, #28464 and #26933 are over budget. All carry last-repair-try or a hold, and the old-PR rule closes them.",
+  "measuredAt": "2026-12-17T20:40:00Z",
+  "duplicateLinearKeys": 1,
+  "headsOverRepairBudget": 4
+}

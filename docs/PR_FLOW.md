@@ -156,6 +156,10 @@ Rules:
   contexts as the source PR. Main reuses an exact successful merge-group SHA;
   direct/admin main commits fail closed on the current run's fallback contract
   before production promotion.
+- **Workflow topology and receipt inventories run before enqueue.** The
+  existing source `control-contracts` lane runs the ci-fast structural runner
+  and release-trigger contracts on every new head. Use that shared suite for
+  changes to queue-job dependencies; keep combined-tree qualification separate.
 
 ### Does my change need the heavy lane, a preview, or taste approval?
 
@@ -347,6 +351,11 @@ each plane as separate evidence, never as a reason to repeat the mutation.
 
 ## 4. Taste: advisory, not a gate
 
+- `Product Screenshots / Generate Screenshots` reports failures in fleet
+  receipts and the screenshot workflow's own outcome monitoring. Its combined
+  verdict must not block `production-web` or raise a release-blocker alert.
+  Route screenshot certification repairs to `ratchet: JOV-14485`; keep the
+  required profile browser and viewport checks and release authority separate.
 - Taste-touching changes (design / UX / copy) get classified as `taste-required`
   by the taste classifier, which applies the `llm-review` label and posts a
   comment. The PR **ships autonomously** — taste does not block merge.
@@ -376,9 +385,13 @@ architecture labels, machine labels). Never add GitHub-hosted labels such as
 `ubuntu-latest`, `macos-latest`, or `windows-latest` to self-hosted runners: that
 routes ordinary hosted-runner jobs onto local machines with different toolchains.
 The merge-group unit route runs on hosted capacity and selects `jovie-runner`
-only from fresh successful Runner Heartbeat evidence. Stale, malformed,
-timed-out, or API-uncertain evidence succeeds with `ubuntu-latest`; the hosted
-`runner-health-monitor` is observer-only and never mutates routing variables.
+only when Runner Heartbeat is fresh **and** all five named warm-canary service
+receipts are present (`scripts/lib/unit-runner-route-policy.json`,
+`scripts/lib/unit-runner-warm-canary-gate.mjs`). Stale, malformed, timed-out,
+API-uncertain heartbeat evidence, or a closed warm-canary gate routes unit shards
+to `ubuntu-24.04` with full hosted parallelism; fixed routing caps parallel unit
+shards at ten. The hosted `runner-health-monitor` is observer-only and never
+mutates routing variables.
 
 ## What broke on 2026-06-22
 
@@ -490,6 +503,17 @@ node scripts/lib/source-admission-policy.mjs --body-file /tmp/pr-body.md --title
 The existing native-admission path checks current PR text again before landing.
 That later check cannot undo status changes caused by an earlier publication;
 inspect Linear's actual Related/Resolves relationship when repairing old links.
+
+**Repair titles need red-before-green.** A title starting with `fix:` (or a checked bug-fix box) fails Fleet Rules Evidence, which fails the first Source Validation run, unless the body contains:
+
+```markdown
+## Red-before-green
+
+- Failing command: `<cmd>`
+- Failing run (before fix): <https://github.com/JovieInc/Jovie/actions/runs/ID>
+```
+
+Not a repair? Use `chore`/`ci`/`docs`/`refactor`. `pnpm preflight:changed --body-file` catches this before push; the git hook cannot, because the body is not in the commit.
 
 1. **Small + focused**, targeting `main`. Dependent? Use the native GitHub
    retarget/rebase sequence in [`pr-stacking.md`](../.claude/rules/pr-stacking.md).

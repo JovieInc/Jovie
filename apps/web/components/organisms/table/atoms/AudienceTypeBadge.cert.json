@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The badge takes one value from a closed five-member union and always renders its label; there is no collection to be empty. The detector matched the word items in the items-center class."
+  }
+}

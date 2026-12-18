@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The rail is shown only inside the admin certification workspace and has no role, plan or ownership gate of its own. The detector matched role='status' on the decision status slot (<p role='status' aria-live='polite'>)."
+  }
+}

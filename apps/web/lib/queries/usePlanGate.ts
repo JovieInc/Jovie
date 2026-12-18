@@ -58,7 +58,7 @@ export interface PlanGateEntitlements {
   plan: string | null;
   /** Pro: can access ad pixel integrations */
   canAccessAdPixels: boolean;
-  /** Pro: can filter own traffic from analytics */
+  /** Every plan: can filter own traffic from analytics */
   canFilterSelfFromAnalytics: boolean;
   /** Pro: can access advanced analytics */
   canAccessAdvancedAnalytics: boolean;
@@ -84,13 +84,13 @@ export interface PlanGateEntitlements {
   canSendNotifications: boolean;
   /** Pro: can edit smartlink content (artwork, links, slugs) */
   canEditSmartLinks: boolean;
-  /** Max: can access pre-save campaigns */
+  /** Pro: can access pre-save campaigns */
   canAccessPreSave: boolean;
-  /** Max: can access fan tipping */
+  /** Every plan: can access fan tipping */
   canAccessTipping: boolean;
   /** Max: can access URL encryption */
   canAccessUrlEncryption: boolean;
-  /** Max: can access Stripe Connect payouts */
+  /** Every plan: can access Stripe Connect payouts */
   canAccessStripeConnect: boolean;
   /** Max: can access fan subscriptions */
   canAccessFanSubscriptions: boolean;

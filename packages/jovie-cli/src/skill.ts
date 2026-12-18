@@ -17,9 +17,8 @@ npx -y @jovie/cli link https://open.spotify.com/track/<id>
 npx -y @jovie/cli link USRC17607839 --json
 \`\`\`
 
-Pass an ISRC, a UPC, or a Spotify, Apple Music, YouTube, YouTube Music,
-Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. No account or API
-key is needed. Line one of the output is the short link alone, so
+Pass an ISRC, a UPC, or a Spotify, Apple Music, or Deezer track, album, or
+artist URL. No account or API key is needed. Line one of the output is the short link alone, so
 \`$(jovie link <url> | head -1)\` captures it. Line two is the claim link:
 give it to the artist only. The link stays unclaimed until they open it.
 \`--json\` prints the result object (\`shortUrl\`, \`claimUrl\`, \`title\`,

@@ -54,6 +54,24 @@ describe('Printful client', () => {
     ).toBe(false);
   });
 
+  it.each([
+    ['a value that is not hex at all', 'pf_secret'],
+    ['a truncated hex key below the 16-byte floor', SECRET_HEX.slice(0, 16)],
+    ['an odd-length hex key', SECRET_HEX.slice(1)],
+  ])('refuses a webhook secret that is %s', async (_name, secret: string) => {
+    const { client } = await loadPrintfulClient({ secret });
+    const rawBody = JSON.stringify({ type: 'order_updated', data: { id: 42 } });
+    // Exactly the key the pre-fix verifier would have derived from it.
+    const signature = crypto
+      .createHmac('sha256', Buffer.from(secret, 'hex'))
+      .update(rawBody)
+      .digest('hex');
+
+    expect(client.verifyPrintfulWebhookSignature({ rawBody, signature })).toBe(
+      false
+    );
+  });
+
   it('creates orders with catalog variant IDs only', async () => {
     const serverFetch = vi.fn(
       async () =>

@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import userEvent from '@testing-library/user-event';
-import { FileAudio2, Paperclip } from 'lucide-react';
 import {
   type ComponentProps,
   type ReactNode,
@@ -13,11 +12,11 @@ import {
   CHAT_COMPOSER_UPLOAD_AUDIO_HINT,
   CHAT_COMPOSER_UPLOAD_AUDIO_LABEL,
 } from '@/components/jovie/chat-composer-copy';
-import type { PickerActionItem } from '@/components/jovie/components/picker-rows';
 import { APP_ROUTES } from '@/constants/routes';
 import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
 import { AppFlagProvider } from '@/lib/flags/client';
 import { APP_FLAG_DEFAULTS } from '@/lib/flags/contracts';
+import { composerAttachmentActions } from '@/tests/unit/organisms/cmdk-attachment-actions.fixture';
 import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
 import { CmdKPalette } from './CmdKPalette';
 
@@ -74,34 +73,6 @@ vi.mock('@/lib/queries/useChatCapabilitiesQuery', () => ({
     isError: false,
   }),
 }));
-
-function composerAttachmentActions(
-  onSelectAttach = vi.fn(),
-  onSelectAudio = vi.fn()
-): readonly PickerActionItem[] {
-  return [
-    {
-      kind: 'action',
-      action: {
-        id: 'attach-files',
-        label: 'Attach Files',
-        description: 'Drop or browse',
-        icon: Paperclip,
-        onSelect: onSelectAttach,
-      },
-    },
-    {
-      kind: 'action',
-      action: {
-        id: 'upload-audio',
-        label: CHAT_COMPOSER_UPLOAD_AUDIO_LABEL,
-        description: CHAT_COMPOSER_UPLOAD_AUDIO_HINT,
-        icon: FileAudio2,
-        onSelect: onSelectAudio,
-      },
-    },
-  ];
-}
 
 function MainPlaneHarness({
   onOpenChange = vi.fn(),
@@ -214,7 +185,19 @@ describe('CmdKPalette', () => {
       name: 'Command Palette Results',
     });
     expect(plane).toContainElement(results);
-    expect(results).toHaveClass('overflow-y-scroll');
+    expect(results).toHaveClass('overflow-y-auto');
+  });
+
+  // Layout contract (idle band, shared scroll-edge wiring) lives in
+  // CmdKPalette.layout.test.tsx.
+
+  it('opens dialog mode with scrim and bounded width (MDF-011)', () => {
+    render(<CmdKPalette profileId='profile-1' open onOpenChange={vi.fn()} />);
+    const dialog = screen.getByTestId('cmdk-dialog');
+    expect(dialog.className).toContain('max-w-2xl');
+    expect(dialog.className).toContain('w-overlay-viewport');
+    expect(dialog.className).not.toContain('h-dvh');
+    expect(screen.getByTestId('dialog-overlay')).toBeInTheDocument();
   });
 
   it('opens Audience exactly once when its result is clicked', async () => {
