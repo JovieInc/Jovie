@@ -1,0 +1,7 @@
+{
+  "id": "web.proof-methodology",
+  "platform": "web",
+  "owner": "proof-methodology",
+  "sources": ["apps/web/app/(marketing)/proof/methodology/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

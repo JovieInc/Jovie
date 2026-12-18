@@ -50,6 +50,12 @@ It is for steering future work, not approving today's release.
 
 ### New notes
 
+- Dec 9, 2026 · Smart links and profile listening: use the shared provider
+  selector and one primary action, not stacked provider buttons. Release and
+  track pages center the action in the approved Pen reel. The action follows
+  the chosen service. With one service, show just the action; with no provider
+  choice, leave the existing consent or destination alone.
+
 <!-- Append public-safe product notes here. The encoding PR removes each bullet
      after linking its original commit and line to the ledger or existing ASR. -->
 
@@ -250,3 +256,12 @@ Source: [JOV-16667](https://linear.app/jovie/issue/JOV-16667).
   sections. Matched renders live in the captain-product JOVI-172 report,
   outside this repository; regression: `OpportunityInboxPageClient.setup.test.tsx`
   (admitted, activated, complete and recently dismissed states).
+
+## Blank public start (2026-12-10)
+
+- **Blank public `/start` only — [JOVI-169 item 6](drive://captain-product/reports/JOVI-169.md):**
+  Keep progress in the toolbar and put the single task heading, input, and
+  secondary starter examples in one named group, in that reading order.
+  Recheck the group through keyboard focus and text scaling, not just its
+  appearance at rest. This does not set a layout rule for restored drafts,
+  conversations, profile reveals, or shared chat.

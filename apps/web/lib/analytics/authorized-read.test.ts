@@ -105,7 +105,7 @@ describe('readAuthorizedDashboardAnalytics', () => {
     );
   });
 
-  it('falls back to 7 days when the entitlement lookup fails', async () => {
+  it("falls back to Free's 30-day retention, never below it, when the entitlement lookup fails (JOV-17481)", async () => {
     hoisted.getCurrentUserEntitlementsMock.mockRejectedValue(
       new Error('billing down')
     );
@@ -115,7 +115,7 @@ describe('readAuthorizedDashboardAnalytics', () => {
       range: '90d',
     });
 
-    expect(read.range).toBe('7d');
+    expect(read.range).toBe('30d');
     expect(read.view).toBe('full');
   });
 

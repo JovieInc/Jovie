@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "LoadingTableBody is itself the loading placeholder and takes no data; its .map( only iterates fixed loading-row keys built from rows, so there is no collection that can be empty.",
+    "long-content": "It renders skeleton rows only, with no text from any caller, so nothing can run long. The detector matched the text variant name and prop comments.",
+    "offline": "LoadingTableBody never fetches or mutates; the table that shows it owns any network failure. The detector matched SkeletonRow."
+  }
+}

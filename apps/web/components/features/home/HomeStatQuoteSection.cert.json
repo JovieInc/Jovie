@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The section owns no collection: the detector matched `{ARC_OFFSETS.map((y, i) => (`, six fixed decorative arcs."
+  }
+}

@@ -288,10 +288,10 @@ class SupersessionStarvationAlarmTest(unittest.TestCase):
                  "limitCommits": limit_commits, "limitAgeS": limit_age}
         return dh.judge({"observedAt": self.NOW, "repos": {JOVIE: state}}, self.NOW)
 
-    def test_caps_page_at_sixty_minutes_or_fifteen_commits_even_when_measured_p95_drifted_higher(self):
-        self.assertEqual(self.judge_jovie(5, 59 * 60), {})
-        self.assertIn("16 commits behind main (limit 15)", self.judge_jovie(16, 600)["production-deploy:jovie"])
-        self.assertIn("(limit 60)", self.judge_jovie(3, 61 * 60)["production-deploy:jovie"])
+    def test_caps_page_at_two_hours_or_ten_commits_even_when_measured_p95_drifted_higher(self):
+        self.assertEqual(self.judge_jovie(5, 119 * 60), {})
+        self.assertIn("11 commits behind main (limit 10)", self.judge_jovie(11, 600)["production-deploy:jovie"])
+        self.assertIn("(limit 120)", self.judge_jovie(3, 121 * 60)["production-deploy:jovie"])
 
     def runner(self, calls):
         def run(args, **_):

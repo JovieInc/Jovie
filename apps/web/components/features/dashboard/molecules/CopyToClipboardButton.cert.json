@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "relativePath is the only data; the labels, icon and callbacks are presentation options with defaults, so the button is drawn whole or not at all. Default renders with every optional label at its default.",
+    "offline": "Copying writes to the local clipboard with no network request, so it behaves the same offline; the detector matched the loading-style isCopying flag. A refused clipboard is ErrorClipboardRefused."
+  }
+}

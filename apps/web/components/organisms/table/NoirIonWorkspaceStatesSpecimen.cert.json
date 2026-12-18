@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Fixed specimen with no props or data; its rows are always the four state rows.",
+    "long-content": "Fixed specimen copy with no props; there is no variable content to overflow.",
+    "offline": "Static specimen that makes no request."
+  }
+}

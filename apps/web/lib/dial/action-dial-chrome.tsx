@@ -19,6 +19,31 @@ interface DialRowOption extends DialChromeOption {
   readonly label: string;
 }
 
+/** Shared action chrome; the public release uses the Pen-centered reel. */
+export function actionDialPrimaryChrome(
+  count: number,
+  picker: boolean,
+  releaseReel: boolean
+) {
+  return {
+    position: cn(
+      !picker && 'absolute inset-x-3 z-10',
+      !picker &&
+        (releaseReel
+          ? 'top-1/2 -translate-y-1/2'
+          : count === 1
+            ? 'top-3'
+            : 'top-20')
+    ),
+    button: cn(
+      'w-full gap-3 tracking-tight [&_svg]:h-7 [&_svg]:w-7',
+      releaseReel && 'min-h-11 gap-2 [&>span]:font-normal [&_svg]:size-6',
+      picker &&
+        'focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-btn-primary-foreground'
+    ),
+  };
+}
+
 export function ActionDialPickerHighlight() {
   return (
     <>
@@ -41,6 +66,7 @@ export function ActionDialRows({
   uid,
   preferredId,
   picker,
+  releaseReel = false,
   rowRefs,
   onPick,
 }: Readonly<{
@@ -50,12 +76,13 @@ export function ActionDialRows({
   uid: string;
   preferredId: string | null;
   picker: boolean;
+  releaseReel?: boolean;
   rowRefs: RefObject<Map<number, HTMLElement>>;
   onPick: (index: number, keyboardTime?: number) => void;
 }>) {
   return windowed.map(([index, option]) => {
     const offset = index - activeIndex;
-    const layout = rowLayout(offset, !picker);
+    const layout = rowLayout(offset, !picker, releaseReel);
     return (
       <div
         key={option.id}
@@ -75,7 +102,8 @@ export function ActionDialRows({
           'absolute flex h-12 min-h-12 items-center justify-center rounded-full text-sm tracking-tight text-foreground will-change-transform',
           picker
             ? 'inset-x-0 top-1/2 -translate-y-1/2 gap-2 px-10 font-medium'
-            : 'inset-x-3 font-normal'
+            : 'inset-x-3 font-normal',
+          releaseReel && 'gap-2.5'
         )}
         style={{
           top: picker ? undefined : ROW_ORIGIN_TOP_PX,
@@ -94,7 +122,7 @@ export function ActionDialRows({
         {option.icon ? (
           <span
             className={cn(
-              picker
+              picker || releaseReel
                 ? 'flex size-5 shrink-0 items-center [&_svg]:size-5'
                 : DIAL_ICON_PINNED_CLASS,
               DIAL_ICON_OPTICAL_CLASS
@@ -104,7 +132,11 @@ export function ActionDialRows({
             {option.icon}
           </span>
         ) : null}
-        <span className={picker ? 'min-w-0 truncate' : DIAL_LABEL_CLASS}>
+        <span
+          className={
+            picker || releaseReel ? 'min-w-0 truncate' : DIAL_LABEL_CLASS
+          }
+        >
           {option.label}
         </span>
       </div>
@@ -162,6 +194,7 @@ export function ActionDialSelectionCue({
   multi,
   hintId,
   hint,
+  showCaption = true,
 }: Readonly<{
   label: string;
   isPreferred: boolean;
@@ -170,6 +203,7 @@ export function ActionDialSelectionCue({
   multi: boolean;
   hintId: string;
   hint: string | null;
+  showCaption?: boolean;
 }>) {
   const caption = (
     <p
@@ -191,13 +225,13 @@ export function ActionDialSelectionCue({
       <p id={hintId} className='mt-1 text-center text-xs text-primary-token'>
         {hint}
       </p>
-    ) : (
+    ) : showCaption ? (
       caption
-    );
+    ) : null;
   }
   return (
     <div className='mt-1.5 flex min-h-5 flex-col items-center justify-center gap-0.5'>
-      {caption}
+      {showCaption ? caption : null}
       <div
         className='flex h-4 items-center justify-center'
         aria-hidden='true'

@@ -84,6 +84,10 @@ export const stories = [
     'dashboard-releases-releasefilterdropdown--keyboard-focus',
   ],
   [
+    'dashboard/organisms/SettingsAnalyticsSection.tsx',
+    'dashboard-settings-settingsanalyticssection--default',
+  ],
+  [
     'dashboard/organisms/SettingsTouringSection.tsx',
     'dashboard-organisms-settingstouringsection-states--partial',
   ],
@@ -103,6 +107,8 @@ export const stories = [
     'dashboard/tasks/TaskDescriptionHelper.tsx',
     'features-dashboard-tasks-taskdescriptionhelper-states--long-content-bullets',
   ],
+  // JOV-16765: the page body renders without its retired flag.
+  ['demo/DemoVideoPage.tsx', 'features-demo-demovideopage--default'],
   [
     'demo/DemoVideoPlayer.stories.tsx',
     'features-demo-demovideoplayer--empty-no-video-url',
@@ -126,6 +132,10 @@ export const stories = [
   [
     'home/HeroSpotifySearch.states.stories.tsx',
     'marketing-sections-herospotifysearch-states--long-content-name',
+  ],
+  [
+    'home/claim-handle/ClaimHandleForm.tsx',
+    'marketing-forms-claimhandleform--hero',
   ],
   ['landing/VoiceDemoVisual.tsx', 'marketing-landing-voicedemovisual--playing'],
   [
@@ -152,6 +162,15 @@ export const stories = [
 
 // Stories outside components/features, keyed by repository path.
 export const pageStories = [
+  // The analytics settings page reads its self-visit filter from usePlanGate.
+  [
+    'apps/web/app/app/(shell)/settings/analytics/page.tsx',
+    'dashboard-settings-settingsanalyticssection--default',
+  ],
+  [
+    'apps/web/lib/queries/usePlanGate.ts',
+    'dashboard-settings-settingsanalyticssection--default',
+  ],
   [
     'apps/web/components/molecules/filters/TableFilterDropdown.tsx',
     'molecules-filters-tablefilterdropdown--keyboard-focus',
@@ -286,12 +305,6 @@ export const unlandedStories = {
   'release-releasecreditsdialog-states--long-content-credits': '#28609',
   'features-smartlinks-smartlinkclaimview-states--long-content-names': '#28609',
   'tracking-consentbanner-states--long-content-page': '#28609',
-  'features-views-dashboardstable-states--long-content-rows': '#28610',
-  'features-views-saveviewaction-states--long-content-toolbar': '#28610',
-  'features-views-sharedviewpage-states--long-content-title': '#28610',
-  'features-views-viewsignupcard-states--long-content-context': '#28610',
-  'features-views-viewrenderer-states--long-content-blocks': '#28610',
-  'features-views-viewtable-states--long-content-cells': '#28610',
   'dashboard-organisms-dashboardaudienceclient--keyboard-segments': '#28692',
   'features-dashboard-tasks-taskspageclient--keyboard-status-filter': '#28692',
 };

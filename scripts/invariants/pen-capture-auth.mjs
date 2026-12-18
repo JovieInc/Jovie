@@ -8,9 +8,12 @@
  * weakened and concurrent product-crawl E2E_PROD_USER_EMAIL OTPs never collide.
  */
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  extractProductionAuthOtp,
+  waitForProductionAuthOtp,
+} from '../lib/synthetic-otp.mjs';
 
 /**
  * Default to the chat-health canary so `/app/chat` stays reachable for Pen
@@ -25,81 +28,12 @@ export const ALLOWED_PEN_CAPTURE_EMAILS = Object.freeze([
   'browse-ready+canary-admitted@jov.ie',
 ]);
 
-const OTP_PATTERN = /^\d{6}$/u;
-const MAX_CLOCK_SKEW_MS = 30_000;
-const MAX_ALLOWED_ATTEMPTS = 5;
-
 export function isAllowedPenCaptureEmail(email) {
   if (typeof email !== 'string') return false;
   return ALLOWED_PEN_CAPTURE_EMAILS.includes(email.trim().toLowerCase());
 }
 
-export function extractFreshOtp(record, startedAtMs, nowMs = Date.now()) {
-  if (!record || typeof record.value !== 'string') return null;
-  const createdAtMs = new Date(record.created_at).getTime();
-  const expiresAtMs = new Date(record.expires_at).getTime();
-  if (
-    !Number.isFinite(createdAtMs) ||
-    !Number.isFinite(expiresAtMs) ||
-    createdAtMs < startedAtMs - MAX_CLOCK_SKEW_MS ||
-    expiresAtMs <= nowMs
-  ) {
-    return null;
-  }
-  const sep = record.value.lastIndexOf(':');
-  if (sep <= 0) return null;
-  const otp = record.value.slice(0, sep);
-  const attempts = record.value.slice(sep + 1);
-  if (
-    !OTP_PATTERN.test(otp) ||
-    !/^\d+$/u.test(attempts) ||
-    Number(attempts) >= MAX_ALLOWED_ATTEMPTS
-  ) {
-    return null;
-  }
-  return otp;
-}
-
-function defaultLoadLatestVerification(databaseUrl) {
-  const requireFromWeb = createRequire(
-    new URL('../../apps/web/package.json', import.meta.url)
-  );
-  const { neon } = requireFromWeb('@neondatabase/serverless');
-  const sql = neon(databaseUrl);
-  return async (email, startedAtMs) => {
-    const identifier = `sign-in-otp-${email.trim().toLowerCase()}`;
-    const freshAfter = new Date(startedAtMs - MAX_CLOCK_SKEW_MS);
-    const rows = await sql`
-      SELECT value, created_at, expires_at
-      FROM ba_verifications
-      WHERE identifier = ${identifier}
-        AND created_at >= ${freshAfter}
-        AND expires_at > now()
-      ORDER BY created_at DESC
-      LIMIT 1
-    `;
-    return rows[0] ?? null;
-  };
-}
-
-export async function waitForVerificationOtp({
-  email,
-  startedAtMs,
-  loadRecord,
-  timeoutMs = 20_000,
-  pollMs = 750,
-}) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const otp = extractFreshOtp(
-      await loadRecord(email, startedAtMs),
-      startedAtMs
-    );
-    if (otp) return otp;
-    await new Promise(done => setTimeout(done, pollMs));
-  }
-  throw new Error(`Timed out waiting for Better Auth OTP for ${email}.`);
-}
+export { extractProductionAuthOtp as extractFreshOtp };
 
 /**
  * @param {{
@@ -148,11 +82,12 @@ export async function mintPenCaptureStorageState({
     if (!send.ok()) {
       throw new Error(`Pen capture OTP send failed: HTTP ${send.status()}`);
     }
-    const otp = await waitForVerificationOtp({
+    const otp = await waitForProductionAuthOtp({
       email: normalizedEmail,
       startedAtMs,
-      loadRecord:
-        loadRecord ?? defaultLoadLatestVerification(databaseUrl.trim()),
+      loadRecord,
+      environment: { ...process.env, DATABASE_URL: databaseUrl },
+      timeoutMs: 20_000,
     });
     const signIn = await api.post('/api/auth/sign-in/email-otp', {
       data: { email: normalizedEmail, otp },

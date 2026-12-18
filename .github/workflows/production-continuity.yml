@@ -12,11 +12,9 @@ on:
     workflows: [Staging Controller, Production Controller]
     types: [completed]
     branches: [main]
-  # The Gem lanes tick fires this on the designed cadence
-  # (scripts/lanes/continuity_clock.py): GitHub delivered the cron below only
-  # about every 6 h, so the schedule is now the backstop.
+  deployment_status:
   repository_dispatch:
-    types: [clock_production_continuity]
+    types: [clock_production_continuity, production_liveness_page]
   # Vercel's native notifications are the event-driven spend-risk signal.
   # This external five-minute probe catches a missed notification and projects
   # that remained individually paused after another project was resumed.
@@ -29,12 +27,22 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ (github.event_name == 'push' || github.event_name == 'workflow_run') && format('production-drift-{0}', github.run_id) || 'production-continuity-guard' }}
+  group: >-
+    ${{ (github.event_name == 'push' || github.event_name == 'workflow_run') &&
+    format('production-drift-{0}', github.run_id) ||
+    (github.event_name == 'deployment_status' &&
+    (github.event.deployment.environment != 'Production – jovie' ||
+    !contains(fromJSON('["success","failure","error"]'), github.event.deployment_status.state))) &&
+    'production-continuity-ignored' || 'production-continuity-guard' }}
   cancel-in-progress: false
 
 jobs:
   prod-pause:
-    if: ${{ github.event_name != 'push' && github.event_name != 'workflow_run' }}
+    if: >-
+      github.event_name != 'push' && github.event_name != 'workflow_run' &&
+      (github.event_name != 'deployment_status' ||
+        (github.event.deployment.environment == 'Production – jovie' &&
+         contains(fromJSON('["success","failure","error"]'), github.event.deployment_status.state)))
     uses: ./.github/workflows/prod-deploy-paused-skip.yml
     secrets:
       VERCEL_READONLY_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
@@ -59,6 +67,7 @@ jobs:
       - name: Checkout policy source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
 
       - name: Prime Node toolcache (no GitHub API manifest call)
@@ -157,6 +166,7 @@ jobs:
       - name: Checkout policy source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
 
       - name: Deduplicate acknowledged alert transport
@@ -258,13 +268,14 @@ jobs:
 
   remediation:
     name: File production continuity remediation
-    needs: observe
-    if: ${{ always() && github.event_name != 'push' && github.event_name != 'workflow_run' }}
+    needs: [prod-pause, observe]
+    if: ${{ always() && needs.prod-pause.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache

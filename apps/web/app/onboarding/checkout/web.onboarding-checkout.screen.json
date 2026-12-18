@@ -1,0 +1,10 @@
+{
+  "id": "web.onboarding-checkout",
+  "platform": "web",
+  "owner": "onboarding-checkout",
+  "sources": [
+    "apps/web/app/onboarding/checkout/page.tsx",
+    "apps/web/app/onboarding/checkout/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

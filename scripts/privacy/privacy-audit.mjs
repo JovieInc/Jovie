@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Public-repo privacy audit (Tim 2026-12-06: "keep pen files out of public git
-// and other private designs", "also private thoughts or chat convos", "make it
-// a contious loop to audit this stuff and every model upgrade triggers a new
-// privacy audit").
+// Public-repo privacy audit (Tim 2026-12-06: "also private thoughts or chat
+// convos", "make it a contious loop to audit this stuff and every model upgrade
+// triggers a new privacy audit"). Design files are fine in public (Tim,
+// 2026-12-17); personal non-company data, financial data and pay are not.
 //
 // Layer 1, every PR: the private data guard (.github/workflows/private-data-guard.yml)
 // blocks private paths and transcript markers on added lines.
@@ -64,8 +64,6 @@ export const config = resolveModel(
 );
 
 export const CATEGORIES = [
-  'design-source',
-  'private-design',
   'chat-transcript',
   'private-thoughts',
   'personal-data',
@@ -76,9 +74,6 @@ export const CATEGORIES = [
 const TEXT_EXT = /\.(md|mdx|txt|json|jsonl|ya?ml|csv|html?|log|toml|vtt|srt)$/i;
 const SKIP_PATH =
   /(^|\/)(node_modules|dist|build|\.next|coverage|vendor)\/|(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$|\.gen\.|(^|\/)generated\//;
-// Binary design sources never belong in a public repo, whatever their content.
-export const DESIGN_SOURCE =
-  /\.(pen|fig|sketch|psd|blend|blend1|xd|afdesign|penpot)$|(^|\/)\.pencil\//i;
 
 /** Deterministic signals. Each returns a count; weights turn counts into a score. */
 export const SIGNALS = [
@@ -109,6 +104,13 @@ export const SIGNALS = [
     rx: /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\b[^\n]{0,40}\b(?:Tim|call|chat|DM)\b/g,
   },
   {
+    // Pay and raises: "you can't publicly advertise a raise" (Tim, 2026-12-17).
+    id: 'compensation-figure',
+    weight: 3,
+    min: 1,
+    rx: /\b(?:salary|salaries|base pay|pay rise|a raise (?:to|of)|comp(?:ensation)? review|offer letter)\b[^\n]{0,60}\$\s?\d/gi,
+  },
+  {
     id: 'chat-json-roles',
     weight: 2,
     min: 3,
@@ -125,10 +127,6 @@ const FIXTURE_HINT =
 export function score(path, text) {
   const hits = [];
   let total = 0;
-  if (DESIGN_SOURCE.test(path)) {
-    hits.push('design-source');
-    total += 10;
-  }
   for (const s of SIGNALS) {
     if (s.onlyExt && !s.onlyExt.test(path)) continue;
     const n = (text.match(s.rx) || []).length;
@@ -179,11 +177,11 @@ export function deterministic(root = process.cwd()) {
   const ranked = [];
   for (const p of listTree(root)) {
     if (SKIP_PATH.test(p)) continue;
-    if (!DESIGN_SOURCE.test(p) && !TEXT_EXT.test(p)) continue;
+    if (!TEXT_EXT.test(p)) continue;
     if (allow.some(a => a.rx.test(p))) continue;
     const { score: s, hits } = score(
       p,
-      DESIGN_SOURCE.test(p) ? '' : readHead(root, p, config.maxBytesPerFile)
+      readHead(root, p, config.maxBytesPerFile)
     );
     if (s > 0) ranked.push({ path: p, score: s, hits });
   }
@@ -192,13 +190,11 @@ export function deterministic(root = process.cwd()) {
 }
 
 const SYSTEM = `You audit files in a PUBLIC GitHub repository for a startup. Decide whether the file is private material that must not be public. Private categories:
-- design-source: design tool source files (Pen, Figma, Sketch, PSD, Blender).
-- private-design: renders, stills, mockups or briefs of unreleased design work; the founder's taste verdicts on designs.
 - chat-transcript: transcripts or logs of real conversations (assistant chats, agent sessions, Slack/DM, calls), including relayed messages with session or message ids.
 - private-thoughts: the founder's personal notes, verbatim private remarks, vision or strategy thinking, memory files about a real person.
-- personal-data: personal details about real people (health, money, contacts, relationships, location).
-- strategy: unreleased company strategy, pricing plans, investor or fundraising material.
-Code, tests with synthetic fixtures, public product docs, engineering runbooks and design-system tokens are "public". Quoting a public product decision in a short rule is "public" unless it carries private remarks verbatim.
+- personal-data: private, personal, non-company details about real people (health, money, contacts, relationships, location), and anyone's pay, salary, raise or other compensation.
+- strategy: company financial data, investor or fundraising material, unreleased company strategy and pricing plans.
+Design files, design renders, mockups and design briefs are "public": the founder does not mind them being seen. Code, tests with synthetic fixtures, public product docs, engineering runbooks and design-system tokens are "public". Quoting a public product decision in a short rule is "public" unless it carries private remarks verbatim.
 Answer only JSON: {"category": one of ${JSON.stringify(CATEGORIES)}, "confidence": 0..1, "reason": "<=15 words, never quote the file"}`;
 
 export function parseVerdict(raw) {
@@ -324,18 +320,7 @@ async function runSweep({ token, root }) {
   const findings = [];
   let spent = 0;
   let reviewed = 0;
-  for (const c of ranked.filter(r => r.hits.includes('design-source'))) {
-    findings.push({
-      path: c.path,
-      category: 'design-source',
-      confidence: 1,
-      source: 'rule',
-      hits: c.hits,
-    });
-  }
-  for (const c of ranked
-    .filter(r => !r.hits.includes('design-source'))
-    .slice(0, config.maxFiles)) {
+  for (const c of ranked.slice(0, config.maxFiles)) {
     if (spent >= config.maxUsdPerRun) break;
     const { verdict, usage } = await classify(
       c.path,

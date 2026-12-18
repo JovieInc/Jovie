@@ -25,80 +25,69 @@ def pr(*names, merge="BLOCKED"):
             + [{"name": "PR Ready", "conclusion": "FAILURE"}, {"name": "ok", "conclusion": "SUCCESS"}]}
 
 
-class AdditiveCertificateWaiversTest(unittest.TestCase):
-    REL = "docs/design-system/component-certification.json"
+class CertDeclarationMergeTest(unittest.TestCase):
+    REL = "apps/web/components/Card.cert.json"
 
     def setUp(self):
-        self.base = {"policy": {"mutationMin": 80}, "gates": {},
-                     "waivers": {"existing.tsx": {"offline": "No network"}}}
+        self.base = {"gates": ["tests", "a11y"], "waivers": {"offline": "No network"}}
         self.ours = json.loads(json.dumps(self.base))
         self.theirs = json.loads(json.dumps(self.base))
-        self.ours["waivers"]["head.tsx"] = {"empty": "No collection"}
-        self.theirs["waivers"]["main.tsx"] = {"offline": "No network"}
 
     def resolve(self, rel=None, blobs=None):
         values = blobs or [json.dumps(value) for value in (self.base, self.ours, self.theirs)]
         def sh(args, **kwargs):
             return SimpleNamespace(returncode=0, stdout=values[int(args[-1][1]) - 1])
-        return edits.resolve_additive_certificate_waivers(Path("."), rel or self.REL, sh)
+        return edits.resolve_cert_declaration(Path("."), rel or self.REL, sh)
 
-    def test_writes_the_union_sorted_by_component_path(self):
+    def test_unions_added_gates_in_criteria_order_and_waivers_per_state(self):
+        self.ours["gates"].append("states")
+        self.theirs["gates"].insert(0, "ds-owner")
+        self.ours["waivers"]["empty"] = "No collection"
+        self.theirs["waivers"]["error"] = "Never fails"
         result = json.loads(self.resolve())
-        self.assertEqual(list(result["waivers"]), ["existing.tsx", "head.tsx", "main.tsx"])
-        self.assertEqual(result["waivers"]["head.tsx"], self.ours["waivers"]["head.tsx"])
-        self.assertEqual(result["policy"], self.base["policy"])
+        self.assertEqual(result["gates"], ["ds-owner", "states", "tests", "a11y"])
+        self.assertEqual(result["waivers"], {"offline": "No network", "error": "Never fails",
+                                             "empty": "No collection"})
 
-    def test_unions_gate_and_waiver_additions_without_losing_criteria(self):
-        self.base["gates"]["existing.tsx"] = ["tests", "a11y"]
-        for document in (self.ours, self.theirs):
-            document["gates"].update(self.base["gates"])
-        self.ours["gates"]["head.tsx"] = ["states", "tests", "a11y"]
-        self.theirs["gates"]["main.tsx"] = ["tests", "a11y"]
+    def test_keeps_a_dropped_gate_or_waiver_dropped(self):
+        self.ours["gates"] = ["tests"]
+        self.theirs["gates"].append("states")
+        del self.theirs["waivers"]["offline"]
+        self.theirs["waivers"]["empty"] = "No collection"
         result = json.loads(self.resolve())
-        self.assertEqual(list(result["gates"]), ["existing.tsx", "head.tsx", "main.tsx"])
-        for document in (self.ours, self.theirs):
-            for path, criteria in document["gates"].items():
-                self.assertEqual(result["gates"][path], criteria)
-        self.assertEqual(set(result["waivers"]), {"existing.tsx", "head.tsx", "main.tsx"})
+        self.assertEqual(result["gates"], ["states", "tests"])
+        self.assertEqual(result["waivers"], {"empty": "No collection"})
 
-    def test_refuses_gate_deletions_edits_conflicts_and_malformed_rows(self):
-        for mutation in ("delete", "edit", "conflict", "unknown", "empty", "scalar", "duplicate"):
-            with self.subTest(mutation=mutation):
-                self.setUp()
-                for document in (self.base, self.ours, self.theirs):
-                    document["gates"]["existing.tsx"] = ["tests", "a11y"]
-                self.ours["gates"]["head.tsx"] = ["tests"]
-                if mutation == "delete":
-                    del self.ours["gates"]["existing.tsx"]
-                elif mutation == "edit":
-                    self.theirs["gates"]["existing.tsx"] = ["tests"]
-                elif mutation == "conflict":
-                    self.theirs["gates"]["head.tsx"] = ["a11y"]
-                else:
-                    self.ours["gates"]["head.tsx"] = {
-                        "unknown": ["future-criterion"], "empty": [], "scalar": "tests",
-                        "duplicate": ["tests", "tests"],
-                    }[mutation]
-                self.assertIsNone(self.resolve())
+    def test_adds_a_field_one_side_introduced(self):
+        del self.base["gates"], self.ours["gates"]
+        self.theirs["gates"] = ["tests"]
+        self.ours["waivers"]["empty"] = "No collection"
+        result = json.loads(self.resolve())
+        self.assertEqual(result, {"waivers": {"offline": "No network", "empty": "No collection"},
+                                  "gates": ["tests"]})
 
-    def test_refuses_edits_deletions_conflicting_additions_and_other_paths(self):
+    def test_refuses_conflicting_reasons_unknown_fields_bad_rows_and_other_paths(self):
         for mutate in (
-            lambda: self.ours["policy"].update(mutationMin=0),
-            lambda: self.ours["waivers"].pop("existing.tsx"),
-            lambda: self.theirs["waivers"]["existing.tsx"].update(offline="Changed"),
-            lambda: self.theirs["waivers"].update({"head.tsx": {"empty": "Different"}}),
-            lambda: self.ours["waivers"].update({"head.tsx": []}),
+            lambda: (self.ours["waivers"].update(offline="Mine"), self.theirs["waivers"].update(offline="Yours")),
+            lambda: self.ours.update(owner="someone"),
+            lambda: self.ours["gates"].append("future-criterion"),
+            lambda: self.ours["gates"].append("tests"),
+            lambda: self.ours["waivers"].update(empty=" "),
+            lambda: (self.ours.update(gates=[], waivers={}), self.theirs.update(gates=[], waivers={})),
         ):
             self.setUp()
             mutate()
             self.assertIsNone(self.resolve())
-        self.assertIsNone(self.resolve("generated.json"))
+        self.assertIsNone(self.resolve("docs/design-system/component-certification.json"))
+        self.assertIsNone(self.resolve("apps/web/components/Card.screen.json"))
         self.assertIsNone(self.resolve(blobs=['{"waivers":{},"waivers":{}}'] * 3))
         self.assertIsNone(self.resolve(blobs=["not JSON"] * 3))
 
     def test_real_git_append_conflict_is_repaired_through_existing_machine(self):
-        self.ours["gates"]["head.tsx"] = ["states", "tests", "a11y"]
-        self.theirs["gates"]["main.tsx"] = ["tests", "a11y"]
+        self.ours["gates"].append("states")
+        self.theirs["gates"].insert(0, "ds-owner")
+        self.ours["waivers"]["empty"] = "No collection"
+        self.theirs["waivers"]["error"] = "Never fails"
         debt_rel = "docs/design-system/cert-screens.json"
         debt_base = {"schema": "jovie.cert-screens/v1", "debt": {
             "kept.tsx": "a11y,states",
@@ -126,6 +115,7 @@ class AdditiveCertificateWaiversTest(unittest.TestCase):
             target = work / self.REL
             debt_target = work / debt_rel
             target.parent.mkdir(parents=True)
+            debt_target.parent.mkdir(parents=True)
             def save(waiver, debt):
                 target.write_text(json.dumps(waiver, indent=2) + "\n")
                 debt_target.write_text(json.dumps(debt, indent=2) + "\n")

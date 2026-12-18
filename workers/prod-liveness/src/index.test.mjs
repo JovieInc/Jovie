@@ -3,6 +3,45 @@ import { test } from 'node:test';
 import worker, { nextState, probe, run } from './index.ts';
 
 const res = (status, headers = {}) => new Response('', { status, headers });
+test('dry outage pages within three minutes and wakes continuity only on transitions', async () => {
+  const store = new Map();
+  const env = {
+    STATE: {
+      get: async k => store.get(k),
+      put: async (k, v) => store.set(k, v),
+    },
+    TARGETS: 'https://target.example',
+    PAGE_URLS: 'https://page.example',
+    CONTINUITY_DISPATCH_TOKEN: 'fixture',
+  };
+  const pages = [];
+  const events = [];
+  for (const minute of [1, 2, 3, 32, 33, 34]) {
+    const result = await run(env, minute * 60_000, async (url, init) => {
+      if (url === env.TARGETS) return res(minute < 33 ? 503 : 200);
+      if (url === env.PAGE_URLS) {
+        pages.push([minute, JSON.parse(init.body).page]);
+        return res(200);
+      }
+      events.push([minute, String(url), JSON.parse(init.body).event_type]);
+      return new Response(null, { status: 204 });
+    });
+    assert.equal(result.delivered, result.page ? 1 : 0);
+  }
+  assert.deepEqual(pages, [
+    [2, 'down'],
+    [32, 'still-down'],
+    [33, 'recovered'],
+  ]);
+  assert.deepEqual(
+    events,
+    [2, 33].map(minute => [
+      minute,
+      'https://api.github.com/repos/JovieInc/Jovie/dispatches',
+      'production_liveness_page',
+    ])
+  );
+});
 test('probe classifies a paused deployment, quota, http failure and network error', async () => {
   assert.equal(
     (

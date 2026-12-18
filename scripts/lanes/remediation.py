@@ -18,7 +18,7 @@ import time
 from datetime import datetime, timezone
 
 import machine_gap
-from fix_red_source_edits import GENERATED_RESOLVERS
+from fix_red_source_edits import GENERATED_RESOLVERS, RETIRED_GENERATED
 import model_pools
 import revert_first
 
@@ -65,7 +65,7 @@ LOCKFILES = frozenset({"pnpm-lock.yaml"})
 # Append-only registries: both sides' added lines are the merge (git merge-file --union), so a
 # conflict is never a model's call.
 UNION_MERGE_FILES = frozenset({"canon/automation-registry.jsonl"})
-RESOLVABLE_CONFLICT_FILES = frozenset(GENERATED_RESOLVERS) | UNION_MERGE_FILES
+RESOLVABLE_CONFLICT_FILES = frozenset(GENERATED_RESOLVERS) | RETIRED_GENERATED | UNION_MERGE_FILES
 # Only a secret-like file is a human call; an oversize diff is split by a repair lane and a
 # lockfile without its manifest is fixed by one (Tim 2026-10-12: no dead-end holds).
 DIFF_POLICY = frozenset({"secret-file"})
@@ -503,7 +503,7 @@ def _classify_blocker(pr: dict, held: dict | None = None, attempts: dict | None 
     if merge in {"DIRTY", "BEHIND"} or str(pr.get("mergeable") or "").upper() == "CONFLICTING":
         files = [str(path) for path in (pr.get("conflictFiles") or [])]
         subtype = ("lockfile-only" if set(files) <= LOCKFILES else
-                   "generated-only" if set(files) <= GENERATED_RESOLVERS.keys() else
+                   "generated-only" if set(files) <= GENERATED_RESOLVERS.keys() | RETIRED_GENERATED else
                    "semantic") if files else "semantic"
         if bot_threads:
             evidence.append("unresolved bot review: " + "; ".join(

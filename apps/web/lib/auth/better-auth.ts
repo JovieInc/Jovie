@@ -40,6 +40,11 @@ import { getAccountMetricCohort } from '@/lib/utils/email';
 import { logger } from '@/lib/utils/logger';
 import { adminPasskeyStepUp } from './admin-passkey-step-up';
 import { generateAppleClientSecret } from './apple-client-secret';
+import {
+  emailOtpAtRest,
+  encryptAccountIdTokenBeforeWrite,
+  withIdTokenReadDecryption,
+} from './ba-token-encryption';
 import { sendEmailOtp } from './email-otp-sender';
 import { mcpDynamicClientRegistrationOptions } from './mcp-dynamic-registration';
 import { mcpOAuthRedirectGuard } from './mcp-redirect-guard';
@@ -296,6 +301,9 @@ function buildPlugins() {
     emailOTP({
       expiresIn: 600,
       allowedAttempts: 5,
+      // Envelope encrypt, with plaintext passthrough for in-flight codes.
+      // sendVerificationOTP still receives the plaintext from generateOTP.
+      storeOTP: emailOtpAtRest,
       // Returning '' falls through to better-auth's default generator
       // (`generateOTP(...) || defaultOTPGenerator(...)` at 1.6.23).
       generateOTP: ({ email }) => {
@@ -366,27 +374,33 @@ export const auth = betterAuth({
   baseURL: resolveBaseUrl(),
   secret: resolveSecret(),
   disabledPaths: ['/token'],
-  database: drizzleAdapter(db, {
-    provider: 'pg',
-    // Explicit: the repo bans db.transaction(); do not rely on the adapter
-    // default staying false (plan eng row 32).
-    transaction: false,
-    schema: {
-      user: baUsers,
-      session: baSessions,
-      account: baAccounts,
-      verification: baVerifications,
-      jwks: baJwks,
-      oauthClient: baOauthClients,
-      oauthRefreshToken: baOauthRefreshTokens,
-      oauthAccessToken: baOauthAccessTokens,
-      oauthConsent: baOauthConsents,
-      oauthResource: baOauthResources,
-      oauthClientResource: baOauthClientResources,
-      oauthClientAssertion: baOauthClientAssertions,
-      passkey: baPasskeys,
-    },
-  }),
+  // 1.7.25 setTokenUtil encrypts access/refresh only. id_token is
+  // encrypted on write below and decrypted on read here.
+  account: { encryptOAuthTokens: true },
+  database: (options: BetterAuthOptions) =>
+    withIdTokenReadDecryption(
+      drizzleAdapter(db, {
+        provider: 'pg',
+        // Explicit: the repo bans db.transaction(); do not rely on the adapter
+        // default staying false (plan eng row 32).
+        transaction: false,
+        schema: {
+          user: baUsers,
+          session: baSessions,
+          account: baAccounts,
+          verification: baVerifications,
+          jwks: baJwks,
+          oauthClient: baOauthClients,
+          oauthRefreshToken: baOauthRefreshTokens,
+          oauthAccessToken: baOauthAccessTokens,
+          oauthConsent: baOauthConsents,
+          oauthResource: baOauthResources,
+          oauthClientResource: baOauthClientResources,
+          oauthClientAssertion: baOauthClientAssertions,
+          passkey: baPasskeys,
+        },
+      })(options)
+    ),
   socialProviders: buildSocialProviders(),
   session: {
     expiresIn: 604800, // 7 days
@@ -408,6 +422,10 @@ export const auth = betterAuth({
   },
   trustedOrigins: () => resolveTrustedOrigins(),
   databaseHooks: {
+    account: {
+      create: { before: encryptAccountIdTokenBeforeWrite },
+      update: { before: encryptAccountIdTokenBeforeWrite },
+    },
     user: {
       create: {
         before: assertNewAccountAdmission,

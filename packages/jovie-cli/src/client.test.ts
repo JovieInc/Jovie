@@ -224,7 +224,7 @@ describe('Jovie public resource client', () => {
 
     await expect(fetchOpenApi({ fetchImpl })).rejects.toMatchObject({
       code: 'REQUEST_FAILED',
-      message: 'GET https://jov.ie/api/v1/openapi.json returned invalid JSON',
+      message: 'jov.ie returned invalid JSON. Check `--base-url`.',
     });
   });
 
@@ -243,7 +243,7 @@ describe('Jovie public resource client', () => {
         fetchSiteLlms(false, { fetchImpl })
       ).rejects.toMatchObject({
         code: 'REQUEST_FAILED',
-        message: `GET https://jov.ie/llms.txt failed: ${message}`,
+        message: `GET request to jov.ie failed: ${message}. Rerun with \`--debug\` to see details.`,
       });
       await vi.runAllTimersAsync();
       expect(fetchImpl).toHaveBeenCalledTimes(3);
@@ -348,8 +348,7 @@ describe('Jovie public resource client', () => {
     await expect(
       createProfile('https://open.spotify.com/artist/abc', { fetchImpl })
     ).rejects.toMatchObject({
-      message:
-        'Rate limited by jov.ie. Retry in 120s. (POST https://jov.ie/api/agents/profiles returned HTTP 429)',
+      message: 'Rate limited by jov.ie. Retry in 120s.',
       apiCode: 'RATE_LIMITED',
       status: 429,
       retryAfterSeconds: 120,
@@ -457,7 +456,7 @@ describe('bounded body consumption', () => {
       );
     await expect(fetchSiteLlms(false, { fetchImpl })).rejects.toMatchObject({
       code: 'REQUEST_FAILED',
-      message: 'Response body exceeds 1 MiB.',
+      message: 'Response body exceeds 1 MiB. Check the deployment.',
     });
     expect(canceled).toBe(true);
   });

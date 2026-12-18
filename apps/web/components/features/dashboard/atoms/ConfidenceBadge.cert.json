@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "Its one required score is its only data; size, showLabel and className are presentation switches shown in the Small and WithLabel stories, so nothing can be partially present.",
+    "long-content": "Its text is a whole percentage of a 0 to 1 score and one of three fixed level labels, so the longest it can read is '100% Medium', and DotBadge keeps it on one line (AllLevels shows every label)."
+  }
+}

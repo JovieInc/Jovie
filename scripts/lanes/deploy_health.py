@@ -33,9 +33,9 @@ REPOS = {
     # Jovie measures from the SHA production actually serves: a Production Controller run concludes `success`
     # when its generation was superseded and nothing deployed (2026-10-29: production sat on 836f596a while
     # superseded runs read as green deploys). Caps bound the measured limits: page Summer once production is
-    # more than 60 min or 15 commits behind main, whatever the trailing p95 has drifted to.
+    # more than 120 min or 10 commits behind main, whatever the trailing p95 has drifted to.
     "JovieInc/Jovie": {"label": "jovie", "workflow": "production-controller.yml", "behindCommits": 6, "behindMaxAgeS": 246 * 60,
-                       "buildInfoUrl": "https://jov.ie/api/health/build-info", "capCommits": 15, "capAgeS": 3600},
+                       "buildInfoUrl": "https://jov.ie/api/health/build-info", "capCommits": 10, "capAgeS": 7200},
     "JovieInc/LogYourBody": {"label": "lyb", "workflow": "deploy.yml", "behindCommits": 5, "behindMaxAgeS": 183 * 60},
 }
 REFRESH_S = 300

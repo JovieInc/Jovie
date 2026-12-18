@@ -15,6 +15,7 @@ import {
 } from './lib/domain-expiry.mjs';
 import { upsertLinearIssueByTitleFingerprint } from './lib/linear-issue-intake.mjs';
 import { runProofLoop } from './lib/proof-loop.mjs';
+import { reportSweepOutcome } from './lib/remediation-plan-intake.mjs';
 import {
   EXHAUSTED_LABEL,
   readVercelReadonlyToken,
@@ -448,12 +449,6 @@ export async function loadProofPlans({
   return { plans: report.plans, warnings: report.warnings };
 }
 
-function warn(message) {
-  console.error(message);
-  if (process.env.GITHUB_ACTIONS === 'true')
-    console.log(`::warning::${message}`);
-}
-
 async function main() {
   const modeArg = process.argv.indexOf('--mode');
   const mode = (modeArg >= 0 && process.argv[modeArg + 1]) || 'all';
@@ -488,7 +483,7 @@ async function main() {
     upsert: upsertLinearIssueByTitleFingerprint,
     apiKey: process.env.LINEAR_API_KEY,
   });
-  for (const message of report.warnings) warn(message);
+  reportSweepOutcome(report);
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 }
 

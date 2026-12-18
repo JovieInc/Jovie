@@ -1,6 +1,8 @@
 import 'server-only';
 
 import * as Sentry from '@sentry/nextjs';
+import { logDeniedVerdict } from '@/lib/entitlements/demand-signal';
+import { decideEntitlement } from '@/lib/entitlements/verdict';
 import {
   gateRetouchIdentity,
   RETOUCH_IDENTITY_ERROR_CODE,
@@ -67,8 +69,8 @@ export async function executeRetouch(params: {
   readonly sourceImageUrl: string;
   readonly instructions: string | null;
   readonly conversationId: string | null;
-  /** Plan-derived daily budget (entitlements.aiRetouchDailyLimit). Null = unlimited. */
-  readonly dailyLimit: number | null;
+  /** Plan-derived daily budget (entitlements.aiRetouchDailyLimit). Always finite. */
+  readonly dailyLimit: number;
 }): Promise<RetouchExecutionResult> {
   const userId = await resolveRetouchUserId(params.clerkUserId);
   if (!userId) {
@@ -80,19 +82,28 @@ export async function executeRetouch(params: {
     };
   }
 
-  if (params.dailyLimit !== null) {
-    const usedToday = await countRetouchJobsSince({
+  const usedToday = await countRetouchJobsSince({
+    userId,
+    since: startOfUtcDay(new Date()),
+  });
+  const budget = decideEntitlement(
+    { aiRetouchDailyLimit: params.dailyLimit },
+    'aiRetouchDailyLimit',
+    { used: usedToday }
+  );
+  if (!budget.allowed) {
+    await logDeniedVerdict(budget, {
+      surface: 'chat',
+      source: 'service',
       userId,
-      since: startOfUtcDay(new Date()),
+      toolName: 'retouchImage',
     });
-    if (usedToday >= params.dailyLimit) {
-      return {
-        success: false,
-        errorCode: 'DAILY_LIMIT_REACHED',
-        error: `You've used all ${params.dailyLimit} retouches for today. Your limit resets at midnight UTC.`,
-        retryable: false,
-      };
-    }
+    return {
+      success: false,
+      errorCode: 'DAILY_LIMIT_REACHED',
+      error: `You've used all ${params.dailyLimit} retouches for today. Your limit resets at midnight UTC.`,
+      retryable: false,
+    };
   }
 
   const jobId = await createRetouchJob({

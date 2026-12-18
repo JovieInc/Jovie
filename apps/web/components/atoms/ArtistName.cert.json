@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "ArtistName renders one required name and an optional badge; it owns no collection that could be empty. The detector matched the items-center class on its wrapper."
+  }
+}
