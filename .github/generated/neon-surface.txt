@@ -451,6 +451,9 @@ apps/web/lib/connectors/youtube/scopes.ts
 apps/web/lib/constants/ai-models.ts
 apps/web/lib/constants/layout.ts
 apps/web/lib/constants/url-safety.ts
+apps/web/lib/contacts/lifecycle.ts
+apps/web/lib/contacts/person-display-name.ts
+apps/web/lib/contacts/placeholder.ts
 apps/web/lib/content-records/access.server.ts
 apps/web/lib/content-records/experiment.ts
 apps/web/lib/content-records/kind.ts
