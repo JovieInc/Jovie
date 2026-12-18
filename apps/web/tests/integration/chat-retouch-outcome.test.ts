@@ -94,14 +94,16 @@ type RetouchResult = {
 
 function retouchTool(
   userId: string,
-  options: { dailyLimit?: number | null; sourceImageUrl?: string | null } = {}
+  options: { dailyLimit?: number; sourceImageUrl?: string | null } = {}
 ) {
   return createRetouchImageTool({
     profileId: randomUUID(),
     // The tool reads only these two entitlement fields.
     entitlements: {
       canAccessAiRetouching: true,
-      aiRetouchDailyLimit: options.dailyLimit ?? null,
+      // A null limit means no retouch access (JOV-17481), so default to a
+      // finite plan budget.
+      aiRetouchDailyLimit: options.dailyLimit ?? 10,
     } as never,
     clerkUserId: userId,
     sourceImageUrl:
