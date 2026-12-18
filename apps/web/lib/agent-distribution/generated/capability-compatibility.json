@@ -3,8 +3,8 @@
   "capabilities": [
     {
       "capabilityId": "public-music-identity",
-      "capabilityRevisionDigest": "1932812b989330e1dba7fa7821fa38c30a9f62cd03714f04637ae8ab5c391f9d",
-      "executionContractDigest": "5fe7e30f12cdf656f46d3868adc39baa1de38dfbcc476b28f728d4b810ab9616",
+      "capabilityRevisionDigest": "c365f24d687c0d6e283514c59342a153663e12a1b18ef19e9c90455925fb361e",
+      "executionContractDigest": "1dd8f1713205051cccd16bbaeca51cb490fae2c5400426eaa792b826446c9117",
       "channels": [
         {
           "channelId": "chatgpt",
