@@ -25,6 +25,26 @@ function findMdxFiles(directory) {
   return files.sort();
 }
 
+function articleRegistryPaths(repositoryRoot) {
+  return {
+    articleDirectory: join(repositoryRoot, 'apps/docs/app'),
+    featureRegistryPath: join(repositoryRoot, 'docs/FEATURE_REGISTRY.md'),
+    routeRegistryPath: join(repositoryRoot, 'apps/web/constants/routes.ts'),
+  };
+}
+
+export function articleRegistrySourceFiles(
+  repositoryRoot = DEFAULT_REPOSITORY_ROOT
+) {
+  const { articleDirectory, featureRegistryPath, routeRegistryPath } =
+    articleRegistryPaths(repositoryRoot);
+  return [
+    featureRegistryPath,
+    routeRegistryPath,
+    ...findMdxFiles(articleDirectory),
+  ];
+}
+
 export function routeFromArticlePath(path, docsAppDirectory) {
   const localPath = relative(docsAppDirectory, path).split(sep).join('/');
   const route = localPath.replace(/(?:^|\/)page\.mdx$/, '');
@@ -33,12 +53,12 @@ export function routeFromArticlePath(path, docsAppDirectory) {
 
 export function loadArticleRegistry({
   repositoryRoot = DEFAULT_REPOSITORY_ROOT,
-  articleDirectory = join(repositoryRoot, 'apps/docs/app'),
-  featureRegistryPath = join(repositoryRoot, 'docs/FEATURE_REGISTRY.md'),
-  routeRegistryPath = join(repositoryRoot, 'apps/web/constants/routes.ts'),
+  articleDirectory = articleRegistryPaths(repositoryRoot).articleDirectory,
+  featureRegistryPath = articleRegistryPaths(
+    repositoryRoot
+  ).featureRegistryPath,
+  routeRegistryPath = articleRegistryPaths(repositoryRoot).routeRegistryPath,
 } = {}) {
-  // Registry reads happen only while statically generating the docs. Do not
-  // trace the entire monorepo into the deployed server bundle.
   const features = parseFeatureRegistry(
     readFileSync(/* turbopackIgnore: true */ featureRegistryPath, 'utf8')
   );

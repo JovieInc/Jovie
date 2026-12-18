@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The chip renders one caller-supplied label and owns no collection that could be empty. The detector matched the items-center class in 'inline-flex h-5 shrink-0 items-center gap-1.5 ...' and the word rows in its doc comment."
+  }
+}

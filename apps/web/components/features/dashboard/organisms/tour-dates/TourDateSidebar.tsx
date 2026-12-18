@@ -22,18 +22,12 @@ import {
 import { Icon } from '@/components/atoms/Icon';
 import { toast } from '@/components/feedback';
 import { DatePicker } from '@/components/molecules/DatePicker';
-import {
-  DrawerAnalyticsSummaryCard,
-  DrawerSection,
-  EntityHeaderThumbnail,
-  EntitySidebarShell,
-  ShareableLinkRow,
-} from '@/components/molecules/drawer';
-import { EntityHeader } from '@/components/molecules/drawer/EntityHeader';
-import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
+import { DrawerSection, ShareableLinkRow } from '@/components/molecules/drawer';
+import { EntityHeaderThumbnail } from '@/components/molecules/drawer/EntityHeader';
+import { EntityRail } from '@/components/molecules/drawer/EntityRail';
+import { getEntityRailConfig } from '@/components/molecules/drawer/entityRailConfig';
 import { LoadingSkeleton } from '@/components/molecules/LoadingSkeleton';
 import { convertToCommonDropdownItems } from '@/components/organisms/table';
-import { CANONICAL_METRICS } from '@/lib/analytics/metrics';
 import {
   useDeleteTourDateMutation,
   useTourDateAnalyticsQuery,
@@ -45,6 +39,8 @@ import { formatISODate } from '@/lib/utils/date-formatting';
 import { buildTourDateActions } from './tour-date-actions';
 
 const numberFormatter = new Intl.NumberFormat();
+const [ticketClicks, views, rankedCities] =
+  getEntityRailConfig('tour-date').stats;
 
 interface MiniRankedItem {
   readonly key: string;
@@ -243,341 +239,318 @@ export function TourDateSidebar({
       </Button>
     </div>
   ) : undefined;
+  const title = tourDate?.title?.trim() || tourDate?.venueName;
   return (
     <>
-      <EntitySidebarShell
+      <EntityRail
+        entityType='tour-date'
         isOpen={Boolean(tourDate)}
-        ariaLabel='Edit tour date'
-        scrollStrategy='shell'
-        onClose={onClose}
-        headerMode='minimal'
-        hideMinimalHeaderBar
-        workspaceSurface='flat'
-        entityHeaderSurface='flat'
         isEmpty={!tourDate}
-        emptyMessage='Select a tour date to edit'
+        title={title}
+        onClose={onClose}
         contextMenuItems={contextMenuItems}
-        entityHeader={
+        thumbnail={
           tourDate ? (
-            <>
-              <EntityHeader
-                layout='grid'
-                className='px-3 pt-3'
-                title={tourDate.title?.trim() || tourDate.venueName}
-                stableLayout
-                titleLineClamp={1}
-                subtitleLineClamp={1}
-                reserveSubtitleSlot
-                reserveMetaSlot
-                metaOverflow='scroll'
-                thumbnail={
-                  <EntityHeaderThumbnail
-                    variant='event'
-                    name={tourDate.title?.trim() || tourDate.venueName}
-                    eventDate={tourDate.startDate}
-                  />
-                }
-                subtitle={
-                  <>
-                    {formatISODate(tourDate.startDate)} · {tourDate.city}
-                    {tourDate.region ? `, ${tourDate.region}` : ''} ·{' '}
-                    {tourDate.country}
-                  </>
-                }
-                meta={
-                  tourDate.provider === 'bandsintown' ? (
-                    <span className='inline-flex items-center gap-1.5 text-2xs text-secondary-token'>
-                      <Icon name='Link' className='h-3 w-3' />
-                      Synced from Bandsintown
-                    </span>
-                  ) : null
-                }
-                actions={
-                  <DrawerHeaderActions
-                    primaryActions={[]}
-                    menuItems={contextMenuItems}
-                    onClose={onClose}
-                  />
-                }
-                data-testid='tour-date-entity-header'
-              />
-              <DrawerAnalyticsSummaryCard
-                variant='flat'
-                testId='tour-date-summary'
-                stableLayout
-                reserveFooterSlot
-                metricSlotCount={2}
-                state={
-                  analyticsLoading
-                    ? 'loading'
-                    : analyticsError
-                      ? 'error'
-                      : 'ready'
-                }
-                metrics={[
-                  {
-                    id: 'ticket-clicks',
-                    label: CANONICAL_METRICS.ticket_clicks.label,
-                    value: numberFormatter.format(
-                      analyticsData?.ticketClicks ?? 0
-                    ),
-                  },
-                  {
-                    id: 'top-cities',
-                    label: 'Top Cities',
-                    value: String(analyticsData?.topCities?.length ?? 0),
-                  },
-                ]}
-                footer={
-                  formData.ticketUrl ? (
-                    <ShareableLinkRow
-                      url={formData.ticketUrl}
-                      displayValue='Ticket Link'
-                      density='rail'
-                      surface='flat'
-                      testId='tour-date-ticket-link'
-                    />
-                  ) : null
-                }
-              />
-            </>
-          ) : undefined
+            <EntityHeaderThumbnail
+              variant='event'
+              name={title ?? tourDate.venueName}
+              eventDate={tourDate.startDate}
+            />
+          ) : null
         }
+        stats={[
+          {
+            label: ticketClicks.label,
+            state: analyticsLoading ? 'loading' : undefined,
+            value:
+              !analyticsError && analyticsData
+                ? numberFormatter.format(analyticsData.ticketClicks)
+                : undefined,
+            notMeasuredSource: ticketClicks.measuredBy,
+          },
+          { label: views.label, notMeasuredSource: views.measuredBy },
+          {
+            label: rankedCities.label,
+            state: analyticsLoading ? 'loading' : undefined,
+            value:
+              !analyticsError && analyticsData
+                ? numberFormatter.format(analyticsData.topCities.length)
+                : undefined,
+            notMeasuredSource: rankedCities.measuredBy,
+          },
+        ]}
+        overviewProperties={
+          tourDate
+            ? [
+                ...(formData.ticketUrl
+                  ? [
+                      {
+                        label: 'Ticket Link',
+                        value: (
+                          <ShareableLinkRow
+                            url={formData.ticketUrl}
+                            displayValue=''
+                            density='rail'
+                            surface='flat'
+                            copyButtonTitle='Copy ticket link'
+                            openButtonTitle='Open ticket link'
+                            testId='tour-date-ticket-link'
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(tourDate.provider === 'bandsintown'
+                  ? [{ label: 'Source', value: 'Synced from Bandsintown' }]
+                  : []),
+              ]
+            : undefined
+        }
+        data-testid='tour-date-rail'
         footer={actionRow}
-        footerSurface='flat'
-      >
-        {tourDate && (
-          <div className='space-y-4 px-3 pb-3'>
-            <div className='space-y-3'>
-              {/* Title */}
-              <div className='space-y-1.5'>
-                <Label htmlFor='title'>Event Title (Optional)</Label>
-                <Input
-                  id='title'
-                  type='text'
-                  placeholder='e.g., Summer Tour 2025' // ui-casing-allow: literal example placeholder
-                  value={formData.title}
-                  onChange={e =>
-                    setFormData(prev => ({ ...prev, title: e.target.value }))
-                  }
-                  disabled={isPending}
-                />
-              </div>
-
-              {/* Date, Time, and Timezone */}
-              <div className='grid grid-cols-2 gap-2'>
+        overviewContent={
+          tourDate && (
+            <div className='space-y-4 px-3 pb-3'>
+              <div className='space-y-3'>
+                {/* Title */}
                 <div className='space-y-1.5'>
-                  <Label htmlFor='startDate'>Date</Label>
-                  <DatePicker
-                    id='startDate'
-                    value={formData.startDate}
-                    onChange={next =>
-                      setFormData(prev => ({ ...prev, startDate: next }))
+                  <Label htmlFor='title'>Event Title (Optional)</Label>
+                  <Input
+                    id='title'
+                    type='text'
+                    placeholder='e.g., Summer Tour 2025' // ui-casing-allow: literal example placeholder
+                    value={formData.title}
+                    onChange={e =>
+                      setFormData(prev => ({ ...prev, title: e.target.value }))
                     }
                     disabled={isPending}
                   />
                 </div>
+
+                {/* Date, Time, and Timezone */}
+                <div className='grid grid-cols-2 gap-2'>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='startDate'>Date</Label>
+                    <DatePicker
+                      id='startDate'
+                      value={formData.startDate}
+                      onChange={next =>
+                        setFormData(prev => ({ ...prev, startDate: next }))
+                      }
+                      disabled={isPending}
+                    />
+                  </div>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='startTime'>Time</Label>
+                    <Input
+                      id='startTime'
+                      type='text'
+                      placeholder='8:00 PM'
+                      value={formData.startTime}
+                      onChange={e =>
+                        setFormData(prev => ({
+                          ...prev,
+                          startTime: e.target.value,
+                        }))
+                      }
+                      disabled={isPending}
+                    />
+                  </div>
+                </div>
+
+                {/* Timezone */}
                 <div className='space-y-1.5'>
-                  <Label htmlFor='startTime'>Time</Label>
+                  <Label htmlFor='timezone'>Timezone (Optional)</Label>
                   <Input
-                    id='startTime'
+                    id='timezone'
                     type='text'
-                    placeholder='8:00 PM'
-                    value={formData.startTime}
+                    placeholder='e.g., America/New_York' // ui-casing-allow: literal example placeholder
+                    value={formData.timezone}
                     onChange={e =>
                       setFormData(prev => ({
                         ...prev,
-                        startTime: e.target.value,
+                        timezone: e.target.value,
                       }))
                     }
                     disabled={isPending}
                   />
                 </div>
-              </div>
 
-              {/* Timezone */}
-              <div className='space-y-1.5'>
-                <Label htmlFor='timezone'>Timezone (Optional)</Label>
-                <Input
-                  id='timezone'
-                  type='text'
-                  placeholder='e.g., America/New_York' // ui-casing-allow: literal example placeholder
-                  value={formData.timezone}
-                  onChange={e =>
-                    setFormData(prev => ({ ...prev, timezone: e.target.value }))
-                  }
-                  disabled={isPending}
-                />
-              </div>
-
-              {/* Venue */}
-              <div className='space-y-1.5'>
-                <Label htmlFor='venueName'>Venue</Label>
-                <Input
-                  id='venueName'
-                  type='text'
-                  placeholder='Venue name'
-                  value={formData.venueName}
-                  onChange={e =>
-                    setFormData(prev => ({
-                      ...prev,
-                      venueName: e.target.value,
-                    }))
-                  }
-                  disabled={isPending}
-                  required
-                />
-              </div>
-
-              {/* Location */}
-              <div className='grid grid-cols-2 gap-2'>
+                {/* Venue */}
                 <div className='space-y-1.5'>
-                  <Label htmlFor='city'>City</Label>
+                  <Label htmlFor='venueName'>Venue</Label>
                   <Input
-                    id='city'
+                    id='venueName'
                     type='text'
-                    placeholder='City'
-                    value={formData.city}
+                    placeholder='Venue name'
+                    value={formData.venueName}
                     onChange={e =>
-                      setFormData(prev => ({ ...prev, city: e.target.value }))
+                      setFormData(prev => ({
+                        ...prev,
+                        venueName: e.target.value,
+                      }))
                     }
                     disabled={isPending}
                     required
                   />
                 </div>
+
+                {/* Location */}
+                <div className='grid grid-cols-2 gap-2'>
+                  <div className='space-y-1.5'>
+                    <Label htmlFor='city'>City</Label>
+                    <Input
+                      id='city'
+                      type='text'
+                      placeholder='City'
+                      value={formData.city}
+                      onChange={e =>
+                        setFormData(prev => ({ ...prev, city: e.target.value }))
+                      }
+                      disabled={isPending}
+                      required
+                    />
+                  </div>
+                  <div className='space-y-1.5'>
+                    {/* ui-casing-allow: slash-compound label */}
+                    <Label htmlFor='region'>State/region</Label>
+                    <Input
+                      id='region'
+                      type='text'
+                      placeholder='CA'
+                      value={formData.region}
+                      onChange={e =>
+                        setFormData(prev => ({
+                          ...prev,
+                          region: e.target.value,
+                        }))
+                      }
+                      disabled={isPending}
+                    />
+                  </div>
+                </div>
+
                 <div className='space-y-1.5'>
-                  {/* ui-casing-allow: slash-compound label */}
-                  <Label htmlFor='region'>State/region</Label>
+                  <Label htmlFor='country'>Country</Label>
                   <Input
-                    id='region'
+                    id='country'
                     type='text'
-                    placeholder='CA'
-                    value={formData.region}
+                    placeholder='USA'
+                    value={formData.country}
                     onChange={e =>
-                      setFormData(prev => ({ ...prev, region: e.target.value }))
+                      setFormData(prev => ({
+                        ...prev,
+                        country: e.target.value,
+                      }))
+                    }
+                    disabled={isPending}
+                    required
+                  />
+                </div>
+
+                {/* Ticket URL */}
+                <div className='space-y-1.5'>
+                  <Label htmlFor='ticketUrl'>Ticket URL</Label>
+                  <Input
+                    id='ticketUrl'
+                    type='url'
+                    placeholder='https://...'
+                    value={formData.ticketUrl}
+                    onChange={e =>
+                      setFormData(prev => ({
+                        ...prev,
+                        ticketUrl: e.target.value,
+                      }))
                     }
                     disabled={isPending}
                   />
                 </div>
-              </div>
 
-              <div className='space-y-1.5'>
-                <Label htmlFor='country'>Country</Label>
-                <Input
-                  id='country'
-                  type='text'
-                  placeholder='USA'
-                  value={formData.country}
-                  onChange={e =>
-                    setFormData(prev => ({ ...prev, country: e.target.value }))
-                  }
-                  disabled={isPending}
-                  required
-                />
-              </div>
-
-              {/* Ticket URL */}
-              <div className='space-y-1.5'>
-                <Label htmlFor='ticketUrl'>Ticket URL</Label>
-                <Input
-                  id='ticketUrl'
-                  type='url'
-                  placeholder='https://...'
-                  value={formData.ticketUrl}
-                  onChange={e =>
-                    setFormData(prev => ({
-                      ...prev,
-                      ticketUrl: e.target.value,
-                    }))
-                  }
-                  disabled={isPending}
-                />
-              </div>
-
-              {/* Status */}
-              <div className='space-y-1.5'>
-                <Label>Status</Label>
-                <div className='flex gap-2'>
-                  {(['available', 'sold_out', 'cancelled'] as const).map(
-                    status => (
-                      <PlainButton
-                        key={status}
-                        onClick={() =>
-                          setFormData(prev => ({
-                            ...prev,
-                            ticketStatus: status,
-                          }))
-                        }
-                        disabled={isPending}
-                        className={cn(
-                          'flex-1 rounded-full border px-3 py-2 text-xs font-caption transition-[background-color,border-color,color] duration-subtle',
-                          formData.ticketStatus === status
-                            ? 'border-accent/35 bg-accent/10 text-accent'
-                            : 'border-subtle bg-surface-0 text-secondary-token hover:bg-surface-1 hover:text-primary-token'
-                        )}
-                      >
-                        {status === 'available' && 'On Sale'}
-                        {status === 'sold_out' && 'Sold Out'}
-                        {status === 'cancelled' && 'Cancelled'}
-                      </PlainButton>
-                    )
-                  )}
+                {/* Status */}
+                <div className='space-y-1.5'>
+                  <Label>Status</Label>
+                  <div className='flex gap-2'>
+                    {(['available', 'sold_out', 'cancelled'] as const).map(
+                      status => (
+                        <PlainButton
+                          key={status}
+                          onClick={() =>
+                            setFormData(prev => ({
+                              ...prev,
+                              ticketStatus: status,
+                            }))
+                          }
+                          disabled={isPending}
+                          className={cn(
+                            'flex-1 rounded-full border px-3 py-2 text-xs font-caption transition-[background-color,border-color,color] duration-subtle',
+                            formData.ticketStatus === status
+                              ? 'border-accent/35 bg-accent/10 text-accent'
+                              : 'border-subtle bg-surface-0 text-secondary-token hover:bg-surface-1 hover:text-primary-token'
+                          )}
+                        >
+                          {status === 'available' && 'On Sale'}
+                          {status === 'sold_out' && 'Sold Out'}
+                          {status === 'cancelled' && 'Cancelled'}
+                        </PlainButton>
+                      )
+                    )}
+                  </div>
                 </div>
               </div>
+
+              {/* Analytics */}
+              <DrawerSection title='Analytics' collapsible={false}>
+                {analyticsLoading && (
+                  <div className='space-y-2'>
+                    <LoadingSkeleton height='h-5' width='w-20' rounded='sm' />
+                    <LoadingSkeleton height='h-3' width='w-32' rounded='sm' />
+                    <LoadingSkeleton height='h-3' width='w-24' rounded='sm' />
+                  </div>
+                )}
+                {!analyticsLoading && analyticsError && (
+                  <p className='text-xs text-tertiary-token'>
+                    Unable to load analytics data.
+                  </p>
+                )}
+                {!analyticsLoading && !analyticsError && (
+                  <div className='space-y-2'>
+                    {(analyticsData?.topCities?.length ?? 0) > 0 && (
+                      <MiniRankedList
+                        icon={MapPin}
+                        items={(analyticsData?.topCities ?? []).map(c => ({
+                          key: c.city,
+                          label: c.city,
+                          value: numberFormatter.format(c.count),
+                        }))}
+                        emptyMessage='No city data yet'
+                      />
+                    )}
+
+                    {(analyticsData?.topReferrers?.length ?? 0) > 0 && (
+                      <MiniRankedList
+                        icon={Globe}
+                        items={(analyticsData?.topReferrers ?? []).map(r => ({
+                          key: r.referrer || 'direct',
+                          label: r.referrer || 'Direct',
+                          value: numberFormatter.format(r.count),
+                        }))}
+                        emptyMessage='No referrer data yet'
+                      />
+                    )}
+
+                    {analyticsData?.ticketClicks === 0 && (
+                      <p className='text-pretty text-xs text-tertiary-token'>
+                        No ticket click data yet. Analytics will appear when
+                        your audience clicks ticket links for this show.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </DrawerSection>
             </div>
-
-            {/* Analytics */}
-            <DrawerSection title='Analytics' collapsible={false}>
-              {analyticsLoading && (
-                <div className='space-y-2'>
-                  <LoadingSkeleton height='h-5' width='w-20' rounded='sm' />
-                  <LoadingSkeleton height='h-3' width='w-32' rounded='sm' />
-                  <LoadingSkeleton height='h-3' width='w-24' rounded='sm' />
-                </div>
-              )}
-              {!analyticsLoading && analyticsError && (
-                <p className='text-xs text-tertiary-token'>
-                  Unable to load analytics data.
-                </p>
-              )}
-              {!analyticsLoading && !analyticsError && (
-                <div className='space-y-2'>
-                  {(analyticsData?.topCities?.length ?? 0) > 0 && (
-                    <MiniRankedList
-                      icon={MapPin}
-                      items={(analyticsData?.topCities ?? []).map(c => ({
-                        key: c.city,
-                        label: c.city,
-                        value: numberFormatter.format(c.count),
-                      }))}
-                      emptyMessage='No city data yet'
-                    />
-                  )}
-
-                  {(analyticsData?.topReferrers?.length ?? 0) > 0 && (
-                    <MiniRankedList
-                      icon={Globe}
-                      items={(analyticsData?.topReferrers ?? []).map(r => ({
-                        key: r.referrer || 'direct',
-                        label: r.referrer || 'Direct',
-                        value: numberFormatter.format(r.count),
-                      }))}
-                      emptyMessage='No referrer data yet'
-                    />
-                  )}
-
-                  {(analyticsData?.ticketClicks ?? 0) === 0 && (
-                    <p className='text-xs text-tertiary-token'>
-                      No ticket click data yet. Analytics will appear when your
-                      audience clicks ticket links for this show.
-                    </p>
-                  )}
-                </div>
-              )}
-            </DrawerSection>
-          </div>
-        )}
-      </EntitySidebarShell>
+          )
+        }
+      />
 
       <ConfirmDialog
         open={deleteDialogOpen}

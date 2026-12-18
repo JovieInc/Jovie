@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The skeleton renders fixed-width placeholder bars and no text, so there is no content that could run long. The detector matched text- colour classes.",
+    "offline": "The skeleton is a static aria-hidden placeholder that fetches nothing; offline handling belongs to the conversation that replaces it. The detector matched the word loading in its class names."
+  }
+}

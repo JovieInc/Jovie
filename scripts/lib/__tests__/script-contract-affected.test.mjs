@@ -64,7 +64,7 @@ test('local caps preserve contract operands and coverage while defaults and CI s
   }
 });
 
-test('package source changes select sparse checkout closure in CI and local scope', () => {
+test('package and script source changes select sparse checkout closure in CI and local scope', () => {
   const closure =
     'scripts/lib/__tests__/sparse-checkout-import-closure.test.mjs';
   const options = { root: ROOT, node: [], vitest: [closure] };
@@ -72,12 +72,15 @@ test('package source changes select sparse checkout closure in CI and local scop
     'packages/api-client/client.ts',
     'packages/api-client/types.ts',
     'packages/another-client/removed.ts',
+    'scripts/ci-fast-lanes.mjs',
+    'scripts/lib/ci-context.mjs',
+    '.github/workflows/rolling-ci-dispatch.yml',
   ]) {
     for (const derivedOnly of [false, true]) {
       assert.deepEqual(
         selectScriptContracts([path], { ...options, derivedOnly }),
         {
-          full: false,
+          full: !derivedOnly && path.startsWith('.github/'),
           node: [],
           vitest: [closure],
         }
@@ -233,17 +236,13 @@ test('other diffs run only contracts whose derived reads they touch', () => {
   }
 });
 
-test('root DESIGN.md and ./design-sections.json select the instruction contract', () => {
+test('root DESIGN.md and the design details doc select the instruction contract', () => {
   const contract = 'scripts/agent-context/check.test.mjs';
   assert.deepEqual(testsAffectedBy([contract], ['DESIGN.md'], ROOT), [
     contract,
   ]);
   assert.deepEqual(
-    testsAffectedBy(
-      [contract],
-      ['scripts/agent-context/design-sections.json'],
-      ROOT
-    ),
+    testsAffectedBy([contract], ['docs/design-system/DETAILS.md'], ROOT),
     [contract]
   );
   const selected = selectScriptContracts(['DESIGN.md'], { root: ROOT });

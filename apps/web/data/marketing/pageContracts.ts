@@ -1,5 +1,8 @@
 import { APP_ROUTES } from '@/constants/routes';
-import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
+import {
+  getClaimProfileIntent,
+  getSmartLinkCreateIntent,
+} from '@/data/marketingCtaIntents';
 import { PRODUCT_CLAIM_HREF, PRODUCT_COPY } from '@/data/productCopy';
 import type { PageCopyScope, PageRecordFamily } from './factory/pageRecord';
 import { HOME_MARKETING_HEADER_CTA } from './headerCta';
@@ -45,8 +48,8 @@ const START_CTA = {
 const HOME_CLAIM_CTA = HOME_MARKETING_HEADER_CTA;
 
 const CLAIM_PROFILE_CTA = {
-  href: APP_ROUTES.SIGNUP,
-  label: 'Claim your profile',
+  href: getClaimProfileIntent().href,
+  label: getClaimProfileIntent().label,
 } as const;
 
 export const MARKETING_PAGE_CONTRACTS = {
@@ -285,9 +288,10 @@ export const MARKETING_PAGE_CONTRACTS = {
     routeGlob: '(marketing)/values/page.tsx',
     copyScope: 'shared',
     url: APP_ROUTES.VALUES,
-    job: 'state how Jovie makes product and marketing decisions',
-    proof: 'seven value principles with explanatory lines',
-    successEvent: 'visitor continues into About or product path',
+    job: 'show creators the audience outcomes a public profile is built to drive',
+    proof:
+      'outcome ledger tied to profile capabilities and live product captures',
+    successEvent: 'visitor opens the profile gallery or starts a claim',
     primaryCta: START_CTA,
   },
   '(marketing)/support/page.tsx': {

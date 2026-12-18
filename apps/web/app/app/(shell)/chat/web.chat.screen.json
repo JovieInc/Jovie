@@ -1,0 +1,10 @@
+{
+  "id": "web.chat",
+  "platform": "web",
+  "owner": "screen.chat",
+  "sources": [
+    "apps/web/app/app/(shell)/chat/page.tsx",
+    "apps/web/app/app/(shell)/chat/error.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

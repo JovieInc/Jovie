@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "It renders the events it is handed and has no failure path of its own; the detector matched the 'error' activity status, whose rows LongContentFiftyEvents shows. A failed activity read is handled by the admin activity page that loads the items.",
+    "offline": "It never fetches: the items stream in from the server page, and its isLoading flag only drives the static ActivityTableSkeleton (the Loading story)."
+  }
+}

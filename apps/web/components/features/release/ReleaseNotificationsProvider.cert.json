@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The provider renders no markup of its own; subscription errors go to useNotifications().error, a toast owned by the feedback system. The detector matched that onError wiring."
+  }
+}

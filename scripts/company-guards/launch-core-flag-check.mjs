@@ -18,6 +18,10 @@
 //     (PUBLIC_SIGNUP_CLOSED).
 //   - CI/tooling envs that are not launch/core (PR_BODY_LINT_MODE,
 //     LANES_RELAY_LINEAR).
+//   - Flags canon/release-flags.json sanctions (JOV-17470, Tim 2026-12-17): an
+//     unexpired release flag for a surface's first launch, or a kill switch.
+//     Only isCodeFlagEnabled('<NAME>') and FEATURE_<NAME> reads are rescued; an
+//     expired release flag is a finding again until the sweep removes it.
 //
 // The full JOV-13132 inventory reports existing findings. The JOV-16753
 // ratchet blocks added lines only so existing gates can be removed separately.
@@ -25,6 +29,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveBaseRef } from '../lib/git-base-ref.mjs';
+import { LEDGER_PATH, sanctionedFlagNames } from '../lib/release-flags.mjs';
 
 /** §1.16 launch/core surfaces (repo-rooted prefixes). */
 export const LAUNCH_CORE_PREFIXES = Object.freeze([
@@ -66,6 +71,8 @@ export const EXEMPT_NAMES = Object.freeze([
 ]);
 
 const EXEMPT = new Set(EXEMPT_NAMES);
+const NONE = new Set();
+const CODE_FLAG_CALL = /isCodeFlagEnabled\(\s*(?:'|")([A-Z0-9_]+)(?:'|")\s*\)/g;
 
 /** Shipped code only: no docs, styles, or test/story fixtures. */
 const SCANNABLE = /\.(?:[cm]?[jt]sx?)$/;
@@ -121,9 +128,12 @@ function gateNamesOnLine(text) {
 }
 
 /** One line of shipped launch/core code, or null when it hides nothing. */
-export function scanLine(line) {
-  const text = line.trim();
-  if (!text || /^(?:\/\/|\/\*|\*)/.test(text)) return null;
+export function scanLine(line, sanctioned = NONE) {
+  const raw = line.trim();
+  if (!raw || /^(?:\/\/|\/\*|\*)/.test(raw)) return null;
+  const text = raw.replace(CODE_FLAG_CALL, (call, name) =>
+    sanctioned.has(name) ? 'true' : call
+  );
   const hits = [];
   if (FLAG_LIB.test(text)) hits.push('flag-store-api');
   if (ROLLOUT.test(text)) hits.push('rollout-percentage');
@@ -137,7 +147,10 @@ export function scanLine(line) {
   // allowlists) are never exempt.
   if (hits.every(h => h === 'env-toggle' || h === 'flag-identifier')) {
     const names = [...envNamesOnLine(text), ...gateNamesOnLine(text)];
-    if (names.length && names.every(n => EXEMPT.has(n))) return null;
+    const exempt = n =>
+      EXEMPT.has(n) ||
+      sanctioned.has(n.replace(/^(?:NEXT_PUBLIC_)?FEATURE_/, ''));
+    if (names.length && names.every(exempt)) return null;
   }
   return { patterns: hits, matched: PATTERN_LABELS[hits[0]] };
 }
@@ -158,7 +171,7 @@ export function isScannableFile(file) {
  * per launch/core file touched, the set of added line numbers so a caller
  * with tree access can report lines kept dark (class "kept").
  */
-export function scanDiff(diffText) {
+export function scanDiff(diffText, sanctioned = NONE) {
   const findings = [];
   /** @type {Map<string, Set<number>>} */
   const addedLines = new Map();
@@ -183,7 +196,7 @@ export function scanDiff(diffText) {
     }
     if (raw.startsWith('+')) {
       const line = raw.slice(1);
-      const hit = isScannableFile(file) ? scanLine(line) : null;
+      const hit = isScannableFile(file) ? scanLine(line, sanctioned) : null;
       if (hit)
         findings.push({
           file,
@@ -210,12 +223,12 @@ export function scanDiff(diffText) {
  * touches. Findings on lines this diff did not add are pre-existing hides
  * the PR keeps (JOV-13132 inventory leftovers).
  */
-export function scanKept(file, content, addedLines) {
+export function scanKept(file, content, addedLines, sanctioned = NONE) {
   if (!isScannableFile(file)) return [];
   const kept = [];
   const lines = content.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const hit = scanLine(lines[i]);
+    const hit = scanLine(lines[i], sanctioned);
     if (!hit) continue;
     if (addedLines?.has(i + 1)) continue;
     kept.push({
@@ -302,7 +315,11 @@ export function main(argv = process.argv.slice(2)) {
       { maxBuffer: 256 * 1024 * 1024 }
     ).toString();
   }
-  const { findings: added, addedLines } = scanDiff(diffText);
+  const ledger = loadHeadFile(root, LEDGER_PATH);
+  const sanctioned = ledger
+    ? sanctionedFlagNames(JSON.parse(ledger), Date.now())
+    : NONE;
+  const { findings: added, addedLines } = scanDiff(diffText, sanctioned);
   const findings = added.map(f => ({ ...f }));
   // "Keeps" half: full head-tree scan of touched launch/core files. In
   // diff-file mode there is no tree to read, so only added lines report.
@@ -310,7 +327,7 @@ export function main(argv = process.argv.slice(2)) {
     for (const [file, lines] of addedLines) {
       const content = loadHeadFile(root, file);
       if (content === null) continue;
-      findings.push(...scanKept(file, content, lines));
+      findings.push(...scanKept(file, content, lines, sanctioned));
     }
   }
   if (json) console.log(JSON.stringify({ findings }, null, 2));

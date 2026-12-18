@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockGetCurrentUserEntitlements, mockReadCachedBillingStatus } =
-  vi.hoisted(() => ({
-    mockGetCurrentUserEntitlements: vi.fn(),
-    mockReadCachedBillingStatus: vi.fn(),
-  }));
+const {
+  mockGetCurrentUserEntitlements,
+  mockReadCachedBillingStatus,
+  mockLogEntitlementDenial,
+} = vi.hoisted(() => ({
+  mockGetCurrentUserEntitlements: vi.fn(),
+  mockReadCachedBillingStatus: vi.fn(),
+  mockLogEntitlementDenial: vi.fn(),
+}));
 
 vi.mock('server-only', () => ({}));
 
@@ -17,7 +21,7 @@ vi.mock('@/lib/billing/status-cache', () => ({
 }));
 
 vi.mock('@/lib/entitlements/demand-signal', () => ({
-  logEntitlementDenial: vi.fn(),
+  logDeniedVerdict: mockLogEntitlementDenial,
 }));
 
 describe('tasks entitlement gate', () => {
@@ -156,11 +160,61 @@ describe('tasks entitlement gate', () => {
     await expect(requireReleasePlanGenerationAccess()).rejects.toMatchObject({
       name: 'TasksUpgradeRequiredError',
       code: 'RELEASE_PLAN_LOCKED',
-      message: 'Release plans require an Artist Presence plan.',
+      message: 'Release plans require a Max plan.',
     });
 
     await expect(requireTasksWorkspaceAccess()).rejects.toBeInstanceOf(
       TasksUpgradeRequiredError
     );
+  });
+
+  it('names Max, the only plan that grants release plans, in the denial and demand signal (JOV-17481)', async () => {
+    mockGetCurrentUserEntitlements.mockResolvedValue({
+      userId: 'user_pro',
+      plan: 'pro',
+      billingVerification: 'verified',
+      canAccessTasksWorkspace: true,
+      canGenerateReleasePlans: false,
+    });
+
+    const { requireReleasePlanGenerationAccess } = await import(
+      '@/lib/entitlements/tasks-gate'
+    );
+
+    await expect(requireReleasePlanGenerationAccess()).rejects.toMatchObject({
+      code: 'RELEASE_PLAN_LOCKED',
+      message: 'Release plans require a Max plan.',
+    });
+    expect(mockLogEntitlementDenial).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: 'canGenerateReleasePlans',
+        code: 'ENTITLEMENT_REQUIRED',
+        upgrade: expect.objectContaining({ planId: 'max' }),
+      }),
+      expect.objectContaining({
+        surface: 'web',
+        source: 'server-action',
+        userId: 'user_pro',
+        plan: 'pro',
+      })
+    );
+  });
+
+  it('asks for a retry instead of an upgrade when billing is unavailable', async () => {
+    mockGetCurrentUserEntitlements.mockResolvedValue({
+      userId: 'user_unknown',
+      plan: 'free',
+      billingVerification: 'unavailable',
+      canAccessTasksWorkspace: false,
+    });
+
+    const { requireTasksWorkspaceAccess } = await import(
+      '@/lib/entitlements/tasks-gate'
+    );
+
+    await expect(requireTasksWorkspaceAccess()).rejects.toMatchObject({
+      code: 'TASKS_WORKSPACE_LOCKED',
+      message: "We couldn't confirm your plan just now. Try again in a moment.",
+    });
   });
 });

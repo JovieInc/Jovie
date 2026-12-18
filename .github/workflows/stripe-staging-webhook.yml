@@ -1,0 +1,144 @@
+name: Provision staging Stripe webhook (test mode)
+
+# Staging (staging.jov.ie, the Vercel Preview environment) verifies real
+# Stripe deliveries with the Vercel Preview STRIPE_WEBHOOK_SECRET. Nobody could
+# read that Sensitive value back or prove it matched a live test-mode endpoint,
+# so a missing or mismatched secret silently broke paid checkout on staging.
+#
+# This job makes the pairing deterministic, in Stripe TEST mode only:
+#   inspect (default): names-only report of the test-mode endpoints that point
+#     at staging and whether Vercel Preview declares STRIPE_WEBHOOK_SECRET.
+#   apply: creates one test-mode endpoint for staging with the events the app
+#     handles, pipes its signing secret straight into Vercel Preview
+#     STRIPE_WEBHOOK_SECRET (Sensitive), then disables older staging endpoints.
+#     If the Vercel write fails, the new endpoint is deleted again.
+# The signing secret moves Stripe -> runner file (0600) -> Vercel stdin. It is
+# never printed, never logged and never stored in the repo.
+# Production and live-mode keys are refused. Staging picks the secret up on
+# its next deploy.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: inspect (names only) or apply (create endpoint + set Vercel Preview secret)
+        type: choice
+        options: [inspect, apply]
+        default: inspect
+
+permissions: {}
+
+concurrency:
+  group: stripe-staging-webhook
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    name: Staging Stripe webhook (${{ inputs.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    # Same custody as the staging checkout canary in postdeploy-probes.yml.
+    environment: Preview – jovie
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout toolcache action
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # sparse-closure: .nvmrc
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .github/scripts/stripe-staging-webhook.mjs
+            .nvmrc
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Provision staging webhook
+        env:
+          MODE: ${{ inputs.mode }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in STRIPE_SECRET_KEY VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::${name} is not available to this job"
+              exit 1
+            fi
+          done
+          # Test mode only: refuse to run next to a live Stripe key.
+          case "$STRIPE_SECRET_KEY" in
+            sk_test_*|rk_test_*) ;;
+            *) echo "::error::Preview – jovie Stripe key is not test mode; refusing"; exit 1 ;;
+          esac
+
+          vercel_has_secret() {
+            # Names only: `vercel env ls` never prints Sensitive values; keep
+            # just a yes/no for the one key.
+            if npx --yes vercel@56.3.2 env ls preview \
+                --project "$VERCEL_PROJECT_ID" --scope "$VERCEL_ORG_ID" \
+                2> /dev/null | awk '{print $1}' | grep -qx 'STRIPE_WEBHOOK_SECRET'; then
+              echo yes
+            else
+              echo no
+            fi
+          }
+
+          before="$(vercel_has_secret)"
+          secret_file="$RUNNER_TEMP/stripe-staging-webhook.secret"
+          trap 'rm -f "$secret_file"' EXIT
+
+          SECRET_FILE="$secret_file" node .github/scripts/stripe-staging-webhook.mjs \
+            "$MODE" > "$RUNNER_TEMP/plan.json"
+
+          created_id="$(jq -r '.createdEndpointId // empty' "$RUNNER_TEMP/plan.json")"
+          vercel_result="unchanged"
+          if [ "$MODE" = apply ]; then
+            if [ -z "$created_id" ] || [ ! -s "$secret_file" ]; then
+              echo "::error::apply did not produce a new endpoint"
+              exit 1
+            fi
+            # Vercel CLI reads the value from stdin so it never appears in argv.
+            if npx --yes vercel@56.3.2 env add STRIPE_WEBHOOK_SECRET preview \
+                --sensitive --force --yes --non-interactive \
+                --project "$VERCEL_PROJECT_ID" --scope "$VERCEL_ORG_ID" \
+                < "$secret_file" > /dev/null 2> "$RUNNER_TEMP/vercel-env.err"; then
+              vercel_result="set"
+              rm -f "$secret_file"
+              node .github/scripts/stripe-staging-webhook.mjs \
+                disable-others "$created_id" > "$RUNNER_TEMP/disabled.json"
+            else
+              tail -n 5 "$RUNNER_TEMP/vercel-env.err" || true
+              rm -f "$secret_file"
+              node .github/scripts/stripe-staging-webhook.mjs \
+                rollback "$created_id" > /dev/null || true
+              echo "::error::Vercel env add failed for STRIPE_WEBHOOK_SECRET (preview); new endpoint rolled back"
+              exit 1
+            fi
+          fi
+          after="$(vercel_has_secret)"
+
+          {
+            echo "### Staging Stripe webhook (${MODE})"
+            echo "- Vercel Preview STRIPE_WEBHOOK_SECRET declared before: ${before}, after: ${after}"
+            echo "- Vercel write: ${vercel_result}"
+            echo "- Test-mode endpoints for staging:"
+            jq -r '.stagingEndpoints[] | "  - \(.id) \(.status) events=\(.eventCount)"' "$RUNNER_TEMP/plan.json"
+            if [ -n "$created_id" ]; then echo "- Created: ${created_id}"; fi
+            if [ -f "$RUNNER_TEMP/disabled.json" ]; then
+              jq -r '.disabled[] | "- Disabled older endpoint: \(.)"' "$RUNNER_TEMP/disabled.json"
+            fi
+            echo "- Takes effect on the next staging deploy"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"

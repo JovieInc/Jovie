@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Privacy lint: Betterleaks on the lines a change adds (ratchet), on the whole
-// tree (sweep) or on the eval cases (eval). Tim White, 2026-12-06: keep Pen
-// files, private designs, private thoughts and chat conversations out of public
-// git, plus a word lint "for pivate hsit" and hate words.
+// tree (sweep) or on the eval cases (eval). Tim White, 2026-12-06: keep private
+// thoughts and chat conversations out of public git, plus a word lint "for
+// pivate hsit" and hate words. 2026-12-17: design files are fine in public;
+// personal non-company data, financial data and pay or raises are not.
 //
 // Rules: scripts/privacy/betterleaks.toml (public, structural) plus, when
 // present, $JOVIE_PRIVATE_DIR/privacy/betterleaks.private.toml (JovieInc/Ops:

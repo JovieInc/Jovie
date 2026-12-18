@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "Any signed-in artist can link a store; the card has no role, plan or gated action. The detector matched role='status' on the loading skeleton."
+  }
+}

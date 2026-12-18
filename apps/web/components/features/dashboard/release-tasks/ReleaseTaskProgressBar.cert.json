@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The bar draws counts its parent already has and makes no request, so it has no failure of its own. The detector matched the text-error class on the overdue count, which the WithOverdue story shows.",
+    "permission-denied": "The bar has no gated action or role check; anyone who can see the release's tasks sees the same counts. The detector matched role='progressbar'."
+  }
+}

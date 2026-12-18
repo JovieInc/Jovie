@@ -298,6 +298,37 @@ describe('launch-core-flag-check (JOV-13132)', () => {
       ).toBeNull();
     });
 
+    it('exempts ledger-sanctioned release flags and kill switches only by exact call', () => {
+      const sanctioned = new Set(['NEW_SURFACE_LAUNCH']);
+      expect(
+        scanLine(
+          "if (isCodeFlagEnabled('NEW_SURFACE_LAUNCH')) return <New />;",
+          sanctioned
+        )
+      ).toBeNull();
+      expect(
+        scanLine(
+          "const on = process.env.FEATURE_NEW_SURFACE_LAUNCH === 'true';",
+          sanctioned
+        )
+      ).toBeNull();
+      expect(
+        scanLine("if (isCodeFlagEnabled('NEW_SURFACE_LAUNCH')) return <New />;")
+      ).toEqual({ patterns: ['flag-store-api'], matched: 'flag-store API' });
+      expect(
+        scanLine(
+          "if (isCodeFlagEnabled('NEW_SURFACE_LAUNCH') && isCodeFlagEnabled('OTHER')) go();",
+          sanctioned
+        )
+      ).toEqual({ patterns: ['flag-store-api'], matched: 'flag-store API' });
+      expect(
+        scanLine(
+          `if (isCodeFlagEnabled('NEW_SURFACE_LAUNCH') && ${JS_RANDOM_DRAW} < 0.1) go();`,
+          sanctioned
+        )
+      ).toMatchObject({ patterns: ['rollout-percentage'] });
+    });
+
     it('only exempts when every name on the line is exempt', () => {
       expect(
         scanLine(

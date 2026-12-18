@@ -13,6 +13,7 @@ function renderBtn(props: Partial<Parameters<typeof IconBtn>[0]> = {}) {
   );
 }
 
+// JOV-17016: IconBtn tooltips are label-only (no shortcut keycap).
 describe('IconBtn', () => {
   it('renders a button with the label as accessible name', () => {
     renderBtn();
