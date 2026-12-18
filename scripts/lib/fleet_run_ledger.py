@@ -20,7 +20,7 @@ from typing import Any, Callable, Iterator, Optional
 FLEET_LEDGER_SCHEMA = "jovie.fleet-run/v1"
 FLEET_LEDGER_GITHUB_AUDIENCE = "jovie-fleet-ledger"
 DEFAULT_FLEET_LEDGER_URL = "https://jov.ie"
-PATH = "/api/internal/fleet/runs"
+PATH = "/api/internal/ovie/fleet/runs"
 ATTEMPTS = 3
 TIMEOUT_S = 10
 

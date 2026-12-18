@@ -11,7 +11,7 @@ One ledger for every agent run (JOV-17527). Before it, run state was spread acro
 
 ## Writing
 
-`POST /api/internal/fleet/runs` takes one event per request. The schema is `jovie.fleet-run/v1`, defined in `apps/web/lib/fleet-ledger/contract.ts`. Use a client rather than calling the route by hand:
+`POST /api/internal/ovie/fleet/runs` takes one event per request. The schema is `jovie.fleet-run/v1`, defined in `apps/web/lib/fleet-ledger/contract.ts`. Use a client rather than calling the route by hand:
 
 - Node: `scripts/lib/fleet-ledger-client.mjs` (`startFleetRun` or `withFleetRun`)
 - Python: `scripts/lib/fleet_run_ledger.py` (`start_run` or the `fleet_run` context manager)

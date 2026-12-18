@@ -16,7 +16,7 @@
 export const FLEET_LEDGER_SCHEMA = 'jovie.fleet-run/v1';
 export const FLEET_LEDGER_GITHUB_AUDIENCE = 'jovie-fleet-ledger';
 export const DEFAULT_FLEET_LEDGER_URL = 'https://jov.ie';
-const PATH = '/api/internal/fleet/runs';
+const PATH = '/api/internal/ovie/fleet/runs';
 const ATTEMPTS = 3;
 const TIMEOUT_MS = 10_000;
 

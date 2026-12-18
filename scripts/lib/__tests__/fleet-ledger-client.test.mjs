@@ -121,6 +121,9 @@ describe('fleet ledger client', () => {
     expect(fetchImpl.mock.calls[0][1].body).toBe(
       fetchImpl.mock.calls[1][1].body
     );
+    expect(String(fetchImpl.mock.calls[0][0])).toBe(
+      'https://jov.test/api/internal/ovie/fleet/runs'
+    );
     const reject = vi
       .fn()
       .mockResolvedValue(jsonResponse(409, { code: 'stale_attempt' }));
