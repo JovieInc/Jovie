@@ -1276,7 +1276,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/observability-issue-github.test.mjs',
   'scripts/observability-issue-sync.test.mjs',
   'scripts/ops/firecrawl-crawl.test.mjs',
-  'scripts/ovie-factory/captain-watchdog.test.mts scripts/ovie-factory/dispatch.test.mts',
+  'scripts/ovie-factory/captain-watchdog.test.mts scripts/ovie-factory/dispatch.test.mts scripts/ovie-factory/circuit-breaker.test.mts',
   'scripts/performance-artifact-retention.test.mjs',
   'scripts/postmortem-linkage-check.test.mjs',
   'scripts/postmortem-review.test.mjs',
