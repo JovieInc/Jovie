@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/formal/models/baseline.json","semantic":"exact-match","reason":"Not migrated: paid-down debt and dead probes fail on purpose so a fixed bug gets recorded; the guard is PR-only, so merge groups never run it."}
 /**
  * Formal-model ratchet (JOV-17550, JOV-17551).
  *
