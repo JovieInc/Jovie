@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The page takes no props and holds no data; it always draws the same heading, hint and Return Home link. The detector matched the items-center layout classes.",
+    "long-content": "Every visible string (title, subtitle, hint and link label) is fixed copy in the component with no props, so no caller text can grow."
+  }
+}

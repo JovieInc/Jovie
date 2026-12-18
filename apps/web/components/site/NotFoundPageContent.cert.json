@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Title and description come from getNotFoundCopy(variant), a fixed two-variant table, so no story can lengthen them; the title already clamps with line-clamp-2. The detector matched 'title' and 'description'."
+  }
+}

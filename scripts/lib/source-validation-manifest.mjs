@@ -113,8 +113,8 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     covers: ['scripts/ci-workflow-topology.test.mjs'],
   },
   {
-    // Also enforces runner pins (workflow-runner-pin-check) and a fresh
-    // .github/workflow-topology.gen.yml.
+    // Also enforces runner pins (workflow-runner-pin-check). The DAG itself is
+    // derived, never committed (`pnpm ci:topology:print`).
     id: 'wf:topology',
     name: 'workflow topology + runner pins',
     command: 'node scripts/ci-workflow-topology.mjs',
@@ -183,7 +183,7 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
     id: 'screen-registration',
     name: 'screen registration gate',
     command: 'pnpm screen-registration-gate',
-    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)/,
+    when: /^(?:apps\/web\/(?:app|components)\/|scripts\/invariants\/screen-)|^apps\/.*\.screen\.json$/,
     covers: ['pnpm screen-registration-gate'],
   },
   {
@@ -274,7 +274,7 @@ export const NOT_LOCAL = Object.freeze([
   {
     match: '$scan_dir/brand-scrub.py',
     reason:
-      'The workflow scans the committed PR diff with the base scrubber. Git fixtures exercise the real step locally.',
+      'CI scans the committed PR diff with the base scrubber; preflight:changed scans changed docs with the working-tree scrubber (scripts/lib/preflight-brand-scrub.mjs).',
   },
   { match: 'run-actionlint', reason: 'actionlint binary is CI-installed' },
   {

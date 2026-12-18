@@ -47,6 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hyperagent_lane  # noqa: E402
 from atomic_state import append_json_object, atomic_write_text  # noqa: E402
 import pr_events  # noqa: E402
+import repair_budget  # noqa: E402  (JOV-17473: claims per head)
 
 REPO = "JovieInc/Jovie"
 DEFAULT_CAP = 24
@@ -261,10 +262,9 @@ class Lease:
         if pr_events.in_flight(attempts.get(str(number), {}), pr, deps.clock()):
             self.lock.release()
             return "attempt-in-flight"
-        if pr_events.claim_active(number, sha, lambda args, **kw: deps.gh(args[1:] if args[:1] == ["gh"] else args), deps.clock(),
-                                  kind="fix", exclude_host=deps.host):
+        if refused := repair_budget.lease_refusal(number, sha, deps, attempts):  # JOV-INV-052
             self.lock.release()
-            return "claimed-elsewhere"
+            return refused
         taken = False
 
         def take(data):

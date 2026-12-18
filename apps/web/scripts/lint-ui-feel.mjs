@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/ui-feel-interface-rules.baseline.json","semantic":"combine-safe"}
+// @queue-drift-baseline {"baseline":"apps/web/ui-feel-ratchet.baseline.json","semantic":"combine-safe"}
 /**
  * UI-feel ratchet guard (JOV-8197, epic JOV-3371).
  *
@@ -21,8 +23,7 @@
  *   node scripts/lint-ui-feel.mjs --list     # print file:line locations
  *   node scripts/lint-ui-feel.mjs --update   # lower the baseline
  *
- * Exit 0 = no count exceeds the baseline (shrink prints a notice). Exit 1 =
- * regression beyond the baseline.
+ * Exit 0 = no count exceeds the baseline (shrink prints a notice). Exit 1 = regression beyond the baseline.
  */
 
 import { spawnSync } from 'node:child_process';

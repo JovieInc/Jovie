@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The section fetches nothing: it renders threads and a caller-owned state of idle, loading or error, so there is no offline branch. The detector matched the loading value in \"export type SidebarThreadListState = 'idle' | 'loading' | 'error';\"."
+  }
+}

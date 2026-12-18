@@ -1,0 +1,7 @@
+{
+  "id": "web.demo-book-landing",
+  "platform": "web",
+  "owner": "demo-book-landing",
+  "sources": ["apps/web/app/demo/book-landing/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The panel renders its children inside one card and owns no collection; the detector matched the items-start and items-center classes. A headerless panel is PartialBodyOnly."
+  }
+}

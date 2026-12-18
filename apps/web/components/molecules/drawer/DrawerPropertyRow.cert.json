@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The row renders one label and one value and owns no collection; a missing value is the caller's copy (PartialMissingValue). The detector matched the items-center class in `align === 'start' ? 'items-start' : 'items-center'`."
+  }
+}

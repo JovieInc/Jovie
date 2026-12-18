@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "It does no fetch of its own: an offline image load fails like any broken source and paints the same cover tile as the Error story (ErrorEmptySource), which ArtworkThumb.certificate.test.tsx asserts for a failed load.",
+    "long-content": "title is never rendered as text; it only seeds the deterministic fallback tile colour (ArtworkFallbackTile seed), so long copy cannot reach the layout.",
+    "rtl-overflow": "It renders a fixed-size square tile with no text (title only seeds the fallback colours), so document direction cannot change or overflow it."
+  }
+}

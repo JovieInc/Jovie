@@ -1,5 +1,6 @@
 'use client';
 
+import { FileText } from 'lucide-react';
 import Image from 'next/image';
 import { ArtworkFallbackTile } from '@/components/atoms/ArtworkFallbackTile';
 import {
@@ -49,6 +50,28 @@ function LibraryArtworkImage({
         loading={size === 'row' ? 'lazy' : 'eager'}
         unoptimized
       />
+    );
+  }
+
+  if (asset.itemKind === 'document') {
+    const excerpt = asset.description?.trim().slice(0, 240);
+    return (
+      <span
+        aria-hidden='true'
+        className={cn(
+          'flex h-full w-full flex-col bg-surface-1 text-secondary-token',
+          size === 'card' && excerpt
+            ? 'items-start gap-3 p-4'
+            : 'items-center justify-center'
+        )}
+      >
+        <FileText className={size === 'row' ? 'size-4' : 'size-5 shrink-0'} />
+        {size === 'card' && excerpt ? (
+          <span className='line-clamp-4 w-full whitespace-pre-line break-words text-left text-xs font-normal leading-5'>
+            {excerpt}
+          </span>
+        ) : null}
+      </span>
     );
   }
 

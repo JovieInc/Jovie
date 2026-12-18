@@ -337,6 +337,7 @@ describe('app render fixture routing', () => {
   // PR #27157 failed the gate: Work page source had no producer. The Work
   // fixture renders the real LibrarySurface with the inspector's Files tab.
   it.each([
+    'apps/web/app/api/library/approval-status/route.ts',
     'apps/web/app/app/(shell)/library/LibrarySurface.tsx',
     'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',
     'apps/web/app/app/(shell)/library/library-text-search.ts',

@@ -118,6 +118,9 @@ const OPERATOR_SURFACE_FILE =
   /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
   /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/(?:layout|loading)\.[cm]?[jt]sx?)$/i;
+// Co-located certification declarations are data for the DS gates; the
+// component beside them carries the pixels.
+const CERTIFICATION_DATA_FILE = /^apps\/web\/.*\.(?:cert|screen)\.json$/;
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/web\/(?:app|components|features|lib)\/.*\.test-helpers\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
@@ -291,6 +294,7 @@ const EXACT_CAPTURE_ROUTES = [
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
     new Set([
+      'apps/web/app/[username]/[slug]/page.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
@@ -335,6 +339,7 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
   const changed = files.filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
+      !CERTIFICATION_DATA_FILE.test(file) &&
       !NON_RENDERING_FILES.has(file) &&
       (UI_FILE.test(file) ||
         EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
