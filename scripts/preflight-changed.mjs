@@ -9,6 +9,10 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  evaluateRetiredMcpGuard,
+  formatRetiredMcpErrors,
+} from './agent-context/retired-mcp-guard.mjs';
 /**
  * `pnpm preflight:changed` (JOV-9727): run, locally and in one pass, every
  * repo rule CI would enforce on the paths this branch changes, so a PR needs
@@ -72,14 +76,22 @@ import {
 
 export { baseRefCandidates, changedFiles, resolveBaseRef };
 
+import { brandScrubCheck } from './lib/preflight-brand-scrub.mjs';
 import { dateChecks } from './lib/preflight-date-checks.mjs';
 import { checkPrerequisites } from './lib/preflight-prerequisites.mjs';
+import {
+  hostSlotted,
+  typecheckCommand,
+  typecheckTargets,
+} from './lib/preflight-typecheck.mjs';
+import { resolvePreflightPhaseConcurrency } from './lib/preflight-typecheck-budget.mjs';
+
+export { hostSlotted, typecheckTargets };
+
 import { remoteHint } from './lib/remote-hint.mjs';
 
 const SELF = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HEAP_MB = process.env.JOVIE_PREFLIGHT_HEAP_MB || '4096';
-// The web program needs more than the default (4096 OOMs); CI uses 8192.
-const WEB_HEAP_MB = process.env.JOVIE_PREFLIGHT_WEB_HEAP_MB || '8192';
 const CONCURRENCY = Number(process.env.JOVIE_PREFLIGHT_JOBS || 3);
 
 /** Guards too slow for a local pass; CI still runs them (use --thorough). */
@@ -97,18 +109,16 @@ export const NARROWED = {
   },
 };
 
-/** Generators whose output must be committed. `write` rewrites, `check` verifies. */
+/**
+ * Generators run before guards. `write` rewrites committed output, `check` verifies.
+ * Derived contracts with no committed output (the workflow DAG, the artist launch
+ * inventory) only validate: a shared committed copy made concurrent PRs conflict.
+ */
 export const GENERATORS = [
-  {
-    id: 'artist-launch-inventory',
-    when: /^apps\/web\/app\/|^scripts\/artist-launch-|^docs\/product\/generated\/artist-launch-inventory\.json$/,
-    write: 'node scripts/artist-launch-contract.mjs --write',
-    check: 'node scripts/artist-launch-contract.mjs --check',
-  },
   {
     id: 'workflow-topology',
     when: /^\.github\/workflows\/[^/]+\.ya?ml$|^scripts\/ci-workflow-topology\.mjs$/,
-    write: 'node scripts/ci-workflow-topology.mjs --write',
+    write: 'node scripts/ci-workflow-topology.mjs',
     check: 'node scripts/ci-workflow-topology.mjs',
   },
   {
@@ -116,12 +126,6 @@ export const GENERATORS = [
     when: /^\.github\/workflows\/|^scripts\/ci-harness\.mjs$|^docs\/ci-harness/,
     write: 'node scripts/ci-harness.mjs generate-docs --write',
     check: 'node scripts/ci-harness.mjs generate-docs --check',
-  },
-  {
-    id: 'scoped-rule-integrity',
-    when: /^\.claude\/rules\/|^scripts\/agent-context\/rule-scopes/,
-    write: 'node scripts/agent-context/rule-scopes.mjs --write',
-    check: 'node scripts/agent-context/rule-scopes.mjs',
   },
   {
     id: 'design-tokens-export',
@@ -515,66 +519,6 @@ export function formatChangedFiles(cwd, base, env) {
   );
 }
 
-/** Workspace packages whose typecheck the diff touches. */
-export function typecheckTargets(files, cwd) {
-  const out = new Set();
-  for (const f of files) {
-    // scripts/ is checkJs (typecheck:scripts), so .mjs/.js count there.
-    const ext = /^scripts\//.test(f.filename)
-      ? /\.(?:tsx?|mts|cts|mjs|js)$/
-      : /\.(?:tsx?|mts|cts)$/;
-    if (f.status === 'removed' || !ext.test(f.filename)) continue;
-    const isTest = /\.(?:test|spec)\.[^/]+$|\/tests?\//.test(f.filename);
-    const web = f.filename.startsWith('apps/web/');
-    if (web) {
-      out.add(isTest ? 'web-tests' : 'web');
-      if (!isTest) {
-        // App, test and story projects have separate includes. Prop changes
-        // can break stories even when both the app and test projects compile.
-        out.add('web-tests');
-        out.add('web-stories');
-        out.add('pkg:@jovie/ovie');
-      }
-    } else if (/^scripts\//.test(f.filename)) out.add('scripts');
-    else {
-      let dir = path.dirname(f.filename);
-      while (dir && dir !== '.') {
-        const pj = path.join(cwd, dir, 'package.json');
-        if (existsSync(pj)) {
-          const pkg = JSON.parse(readFileSync(pj, 'utf8'));
-          if (pkg.scripts?.typecheck && pkg.name) out.add(`pkg:${pkg.name}`);
-          break;
-        }
-        dir = path.dirname(dir);
-      }
-    }
-  }
-  return [...out];
-}
-
-/**
- * Gem's host semaphore (scripts/typecheck-slot.mjs, GEM_TYPECHECK_SLOTS from environment.d) for
- * preflight's heavy checks. Unset off Gem, so CI and laptops run the command untouched.
- * 2026-11-02: every agent's pre-push preflight ran tsc and vitest outside the slot (only
- * apps/web's own `typecheck` script used it), load reached 25-40 on 16 cores and autoscale
- * halved the Codex lanes.
- */
-export function hostSlotted(command) {
-  return `node scripts/typecheck-slot.mjs -- bash -c '${command.replace(/'/g, `'\\''`)}'`;
-}
-
-function typecheckCommand(target, cwd) {
-  const cap = `NODE_OPTIONS=--max-old-space-size=${target.startsWith('web') ? WEB_HEAP_MB : HEAP_MB}`;
-  if (target === 'web')
-    return `cd apps/web && ${cap} pnpm exec node ../../scripts/typecheck-singleflight.mjs -- tsc -p tsconfig.typecheck.json --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo`;
-  if (target === 'web-tests')
-    return `cd apps/web && ${cap} node ../../scripts/typecheck-singleflight.mjs -- node ../../scripts/typecheck-web-tests.mjs`;
-  if (target === 'web-stories')
-    return `cd apps/web && ${cap} node ../../scripts/typecheck-singleflight.mjs -- node ../../scripts/typecheck-web-stories.mjs`;
-  if (target === 'scripts') return `${cap} pnpm typecheck:scripts`;
-  return `${cap} pnpm --filter ${target.slice(4)} run typecheck`;
-}
-
 export async function main({
   argv = process.argv.slice(2),
   env = process.env,
@@ -674,6 +618,15 @@ export async function main({
     );
   }
 
+  // Check the whole instruction tree, just as the CI Risk Classifier does.
+  add('retired-mcp', 'retired MCP instructions and configs', async () => {
+    const result = evaluateRetiredMcpGuard(cwd);
+    return {
+      code: result.ok ? 0 : 1,
+      out: formatRetiredMcpErrors(result.hits).join('\n'),
+    };
+  });
+
   // Phase 1: source guards selected by changed path, from the repo's own list.
   const lanes = await import(
     pathToFileURL(path.join(cwd, 'scripts/ci-fast-lanes.mjs')).href
@@ -690,7 +643,9 @@ export async function main({
     cmd(
       `guard:${guard.id}`,
       `source guard ${guard.id}${narrow ? ` [${narrow.note}]` : ''}`,
-      narrow ? narrow.command : guard.command,
+      guard.id === 'web-source-read-tests'
+        ? `${guard.command} --worktree`
+        : (narrow?.command ?? guard.command),
       1,
       narrow?.timeoutMs
     );
@@ -719,6 +674,8 @@ export async function main({
     cmd(g.id, g.name, g.command, g.phase ?? 1, g.timeoutMs);
   }
   for (const c of dateChecks(paths, baseRef)) cmd(c.id, c.name, c.command);
+  const brandScrub = brandScrubCheck(cwd, files);
+  if (brandScrub) cmd(brandScrub.id, brandScrub.name, brandScrub.command);
 
   const bio = biomeTargets(files);
   if (bio.length)
@@ -836,12 +793,12 @@ export async function main({
 
   // Typecheck affected packages only, heap capped.
   if (args.typecheck)
-    for (const t of typecheckTargets(files, cwd))
+    for (const t of typecheckTargets(files, cwd, { thorough: args.thorough }))
       add(
         `tsc:${t}`,
         `typecheck ${t}`,
         async () => {
-          const r = await sh(hostSlotted(typecheckCommand(t, cwd)), {
+          const r = await sh(hostSlotted(typecheckCommand(t)), {
             cwd,
             env: childEnv,
             timeoutMs: 900_000,
@@ -897,13 +854,14 @@ export async function main({
         results.push({ ...c, ...r, status });
       }
     };
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+    const workers = resolvePreflightPhaseConcurrency(phase, queue, CONCURRENCY);
+    await Promise.all(Array.from({ length: workers }, worker));
     if (phase === 0 && args.write) {
       // Recompute after generators so newly written outputs are included too.
       await formatChangedFiles(cwd, baseRef, childEnv);
       const changedByGen = git(cwd, ['status', '--porcelain'])
         .split('\n')
-        .filter(l => /workflow-topology|ci-harness|design-tokens|llms/.test(l));
+        .filter(l => /ci-harness|design-tokens|llms/.test(l));
       if (changedByGen.length)
         log(
           `  note  generators wrote output; stage and commit:\n        ${changedByGen.join('\n        ')}`
@@ -947,6 +905,12 @@ export async function main({
   for (const d of deferred)
     log(
       `  deferred to CI  ${d} (heavy or full-suite; --thorough runs it locally)`
+    );
+
+  // TIM-248 unit 5: discoverable without costing anyone time or gating anyone.
+  if (env.PREFLIGHT_RUNNER_PARITY !== '1')
+    log(
+      '  runner parity  off (opt-in) — `pnpm preflight:runner-parity` runs the changed suites without a host git identity'
     );
 
   const total = red.length + body.errors.length + companion.length;

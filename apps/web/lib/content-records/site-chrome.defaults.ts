@@ -19,11 +19,6 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
         id: 'product',
         title: 'Product',
         links: [
-          {
-            id: 'artist-profiles',
-            label: 'Artist profiles',
-            href: '/artist-profiles',
-          },
           { id: 'smart-links', label: 'Smart links', href: '/smart-links' },
           { id: 'pre-save', label: 'Pre-save', href: '/product/pre-save' },
           {
@@ -37,7 +32,6 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
             href: '/artist-notifications',
           },
           { id: 'pay', label: 'Pay', href: '/pay' },
-          { id: 'pricing', label: 'Pricing', href: '/pricing' },
         ],
       },
       {

@@ -50,6 +50,12 @@
   </dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>Jovie uses the microphone while you talk so it can send your message when you tap Send and record teleprompter videos with on-device voice following.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Jovie uses the local network to find nearby collaborators when you invite or join a vlog.</string>
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_jovie-vlog._tcp</string>
+  </array>
   <key>NSCameraUsageDescription</key>
   <string>Jovie uses the camera so you can record teleprompter videos. Recordings stay on your device until you choose to share them.</string>
   <key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>

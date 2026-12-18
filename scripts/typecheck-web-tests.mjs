@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/typecheck-tests-baseline.json","semantic":"unreviewed"}
 /** Shrink-only typecheck for the CI-matching web unit graph (JOV-5418). */
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,13 +8,16 @@ import {
   AUTHORITATIVE_WEB_UNIT_COMMAND,
   ensureMinHeapMb,
   WEB_TEST_TYPECHECK_HEAP_MB,
+  webTestTypecheckShardCount,
 } from './lib/web-test-selectors.mjs';
 import {
   WEB_TEST_BUILDINFO,
   withWebTestTypecheckDiagnostics,
 } from './lib/web-test-typecheck-diagnostics.mjs';
+import { shardedTscRunner } from './lib/web-test-typecheck-shards.mjs';
 import {
   evaluateTypecheckBaseline,
+  isJavaScriptHeapExhaustion,
   runTscProject,
 } from './typecheck-scripts.mjs';
 
@@ -42,15 +46,20 @@ function tsconfigPath() {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const tsconfig = tsconfigPath();
   // Observation only: preserve the compiler result and shrink-only verdict.
+  const runShards = shardedTscRunner({
+    shardCount: webTestTypecheckShardCount(),
+    runTsc: runTscProject,
+    isFatal: isJavaScriptHeapExhaustion,
+  });
   const runTsc =
     process.env.WEB_TEST_TYPECHECK_DIAGNOSTICS === '1'
       ? withWebTestTypecheckDiagnostics(
-          runTscProject,
+          runShards,
           tsconfig === DEFAULT_TSCONFIG_PATH
             ? resolve(ROOT, WEB_TEST_BUILDINFO)
             : null
         )
-      : runTscProject;
+      : runShards;
   evaluateTypecheckBaseline({
     prefix: 'web-test-typecheck',
     baselineFile: baselinePath(),
@@ -63,10 +72,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     env: ensureMinHeapMb(process.env, WEB_TEST_TYPECHECK_HEAP_MB),
     runTsc(options) {
       const result = runTsc(options);
-      if (
-        result.signal === 'SIGABRT' &&
-        /^FATAL ERROR: .*JavaScript heap out of memory/m.test(result.output)
-      ) {
+      if (isJavaScriptHeapExhaustion(result.output)) {
         console.error(WEB_TEST_TYPECHECK_OOM);
         console.error(result.output);
         process.exit(75);

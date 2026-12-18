@@ -170,8 +170,8 @@ describe('Source Validation manifest parity', () => {
     'apps/web/components/organisms/DesktopTitlebarSlot.stories.tsx',
     'apps/web/app/app/layout.tsx',
     'packages/ui/atoms/button.tsx',
-    'docs/design-system/component-certification.json',
-    'docs/design-system/component-certification.d/e1-admin.json',
+    'apps/web/components/atoms/AmountSelector.cert.json',
+    'packages/ui/atoms/button.cert.json',
     'docs/design-system/cert-screens.json',
     'scripts/lib/component-certificate.mjs',
     'scripts/lib/component-cert-screens.mjs',
@@ -184,6 +184,18 @@ describe('Source Validation manifest parity', () => {
     );
     expect(gate?.heavy).not.toBe(true);
   });
+});
+
+it.each([
+  'apps/web/app/(home)/web.homepage.screen.json',
+  'apps/ios/Jovie/Features/Chat/ios.chat.screen.json',
+  'apps/desktop/src/macos-electron.hud.screen.json',
+])('runs the screen registration gate for the declaration %s', file => {
+  expect(
+    selectManifestGuards([file]).some(
+      guard => guard.id === 'screen-registration'
+    )
+  ).toBe(true);
 });
 
 it('hydrates the staged merge without checking out a deleted HEAD asset', () => {

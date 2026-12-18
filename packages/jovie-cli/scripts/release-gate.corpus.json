@@ -1,0 +1,102 @@
+{
+  "note": "Release gate corpus for `jovie link` (canon/release-loop.json, gate cli-smart-link@1). Every positive case is a recording that already has a Jovie link, so a gate run returns `existing` and writes nothing new. Negative cases must never write. Add one case for every production failure (RSI); never delete a case to make the gate pass.",
+  "cases": [
+    {
+      "id": "spotify-track",
+      "input": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up",
+        "titleIncludes": "Never Gonna Give You Up",
+        "artistIncludes": "Rick Astley",
+        "crossProvider": "apple"
+      }
+    },
+    {
+      "id": "spotify-track-share-params",
+      "input": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=abc123",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up",
+        "crossProvider": "apple"
+      }
+    },
+    {
+      "id": "spotify-track-intl-path",
+      "input": "https://open.spotify.com/intl-fr/track/4cOdK2wGLETKBW3PvgPWqT",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up",
+        "crossProvider": "apple"
+      }
+    },
+    {
+      "id": "apple-music-song",
+      "input": "https://music.apple.com/gb/song/1624945512",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up",
+        "crossProvider": "spotify"
+      }
+    },
+    {
+      "id": "isrc",
+      "input": "GBARL9300135",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up"
+      }
+    },
+    {
+      "id": "deezer-provider-listed-on-the-link",
+      "input": "https://www.deezer.com/track/3750996072",
+      "why": "This Deezer track is listed as a provider on the Spotify case's link, so it must resolve to that same link. On 2026-12-17 it created a second link titled 'Never Gonna Give You Up (Remastered 2022)'.",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up"
+      }
+    },
+    {
+      "id": "name-query-needs-choice",
+      "input": "never gonna give you up rick astley",
+      "expect": {
+        "kind": "choice"
+      },
+      "why": "A free-text name with no 'Artist - Title' dash is the first thing most people type. It must offer candidates, not say not found (first live run, 2026-12-17: exit 12)."
+    },
+    {
+      "id": "artist-dash-title",
+      "input": "Rick Astley - Never Gonna Give You Up",
+      "expect": {
+        "kind": "link",
+        "group": "never-gonna-give-you-up",
+        "titleIncludes": "Never Gonna Give You Up",
+        "artistIncludes": "Rick Astley"
+      }
+    },
+    {
+      "id": "unsupported-url",
+      "input": "https://example.com/song",
+      "expect": {
+        "kind": "reject",
+        "exitCodes": [11]
+      }
+    },
+    {
+      "id": "missing-spotify-track",
+      "input": "https://open.spotify.com/track/0000000000000000000000",
+      "expect": {
+        "kind": "reject",
+        "exitCodes": [11, 12]
+      }
+    },
+    {
+      "id": "malformed-isrc",
+      "input": "ZZ0000000000",
+      "expect": {
+        "kind": "reject",
+        "exitCodes": [3, 11, 12]
+      }
+    }
+  ]
+}

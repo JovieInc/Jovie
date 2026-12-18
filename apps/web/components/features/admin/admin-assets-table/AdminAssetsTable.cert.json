@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The rows arrive as server-rendered initial data and the table shows rows or the empty state; the only pending state is the infinite-scroll fetch, which AdminDataTable owns and its own stories cover.",
+    "error": "A failed page fetch is handled by the query layer and AdminDataTable; this component renders only the rows it is given.",
+    "offline": "Rows come from server-rendered initial data and a background query; offline just leaves the loaded rows in place, with no distinct UI."
+  }
+}

@@ -131,6 +131,16 @@ describe('WorkInspectorActions', () => {
     expect(onAskJovie.mock.calls[0][0]).not.toContain('{');
   });
 
+  it('links catalog music videos to the face approval roster', () => {
+    renderActions({ asset: buildAsset({ releaseType: 'music_video' }) });
+    expect(
+      screen.getByRole('link', { name: 'Face Approvals' })
+    ).toHaveAttribute(
+      'href',
+      '/app/releases/release-1/tasks#release-face-approvals-title'
+    );
+  });
+
   it('offers Share page for a live public work', () => {
     renderActions();
     expect(screen.getByTestId('work-action-share-page')).toBeInTheDocument();

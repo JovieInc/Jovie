@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The segments come from the fixed ADMIN_VIEW_GROUPS constant (options={views.map(view => ...)}), which is never empty for a known group; an unknown group renders nothing, which AdminRouteViews.test.tsx covers."
+  }
+}

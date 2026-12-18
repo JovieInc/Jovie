@@ -1,6 +1,7 @@
 'use client';
 
-import { PlatformPill } from '@/features/dashboard/atoms/PlatformPill';
+import { DspBadge } from '@/components/atoms/DspBadge';
+import { cn } from '@/lib/utils';
 
 interface SpotifyAccountIdentityProps {
   readonly displayName?: string | null;
@@ -35,18 +36,34 @@ export function SpotifyAccountIdentity({
 }: SpotifyAccountIdentityProps) {
   const label = getSpotifyAccountLabel({ displayName, handle, accountId });
 
-  return (
-    <PlatformPill
-      platformIcon='spotify'
-      platformName='Spotify'
-      primaryText={label}
-      onClick={
-        href
-          ? () => globalThis.open(href, '_blank', 'noopener,noreferrer')
-          : undefined
-      }
-      className={className}
-      testId='spotify-account-identity'
-    />
+  const identityProps = {
+    className: cn(
+      'inline-flex max-w-full min-w-0 items-center gap-1.5 text-xs',
+      href &&
+        'rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      className
+    ),
+    'data-testid': 'spotify-account-identity',
+    title: label,
+  };
+  const content = (
+    <>
+      <DspBadge provider='spotify' className='shrink-0' />
+      {label !== 'Spotify' && <span className='min-w-0 truncate'>{label}</span>}
+    </>
+  );
+
+  return href ? (
+    <a
+      {...identityProps}
+      href={href}
+      target='_blank'
+      rel='noopener noreferrer'
+      aria-label={label === 'Spotify' ? label : `Spotify: ${label}`}
+    >
+      {content}
+    </a>
+  ) : (
+    <div {...identityProps}>{content}</div>
   );
 }

@@ -9,6 +9,39 @@ const shellQuote = value => `'${String(value).replaceAll("'", "'\\''")}'`;
  */
 export const PRODUCT_SOURCE_GUARDS = Object.freeze([
   Object.freeze({
+    id: 'golden-path-local-auth',
+    command:
+      'pnpm --filter @jovie/web exec vitest run --retry=0 tests/unit/e2e/golden-path-local-auth.test.ts',
+    inputs:
+      /^apps\/web\/(?:lib\/(?:auth|synthetic|signup|onboarding)\/|app\/(?:\(auth\)\/|(?:[^/]+\/)*(?:auth|signup|sign-up|signin|sign-in|onboarding|start|\(onboarding\))\/)|tests\/unit\/e2e\/golden-path-local-auth\.test\.ts$)/u,
+    prOnly: true,
+  }),
+  Object.freeze({
+    id: 'agent-context',
+    command: `node ${shellQuote(fileURLToPath(new URL('../agent-context/check.mjs', import.meta.url)))}`,
+    inputs:
+      /^(?:(?:AGENTS|CLAUDE|GEMINI|DESIGN)\.md$|\.mcp\.json$|\.cursor\/(?:mcp\.json$|rules\/[^/]+\.mdc?$)|\.claude\/|canon\/|docs\/(?:agents\/|agent-context\/|design-system\/DETAILS\.md$)|scripts\/agent-context\/|package\.json$)/u,
+    prOnly: true,
+  }),
+  Object.freeze({
+    id: 'launch-core-flag-ratchet',
+    command: 'node scripts/company-guards/launch-core-flag-check.mjs --ratchet',
+    inputs:
+      /^(?:apps\/web\/|scripts\/(?:company-guards\/launch-core-flag-check|lib\/product-source-guards)\.mjs$)/u,
+    prOnly: true,
+  }),
+  Object.freeze({
+    // Release-flag lifecycle (JOV-17470, canon/RELEASE_LOOP.md Flags): every flag in
+    // code has a ledger entry; a release flag without owner, expiry or hold class
+    // fails; legacy only shrinks; live release flags run their tests on and off.
+    // Unit tests run in script-contracts (SCRIPT_CONTRACT_VITEST_TESTS).
+    id: 'release-flags',
+    command: `node ${shellQuote(fileURLToPath(new URL('../release-flags-check.mjs', import.meta.url)))} && node ${shellQuote(fileURLToPath(new URL('../release-flags-check.mjs', import.meta.url)))} --both-paths`,
+    inputs:
+      /^(?:apps\/web\/|canon\/release-flags\.json$|scripts\/(?:release-flags-check|lib\/release-flags|lib\/__tests__\/release-flags\.test|lib\/product-source-guards)\.mjs$)/u,
+    prOnly: true,
+  }),
+  Object.freeze({
     id: 'shared-shell-client-imports',
     command:
       'node apps/web/scripts/shared-shell-client-imports.mjs && pnpm --filter @jovie/web exec vitest run --config=vitest.config.fast.mts scripts/shared-shell-client-imports.test.mjs',

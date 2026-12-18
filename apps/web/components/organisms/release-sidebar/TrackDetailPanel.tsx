@@ -10,14 +10,19 @@ import {
   ShareableLinkRow,
 } from '@/components/molecules/drawer';
 import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
+import type { TrackTags } from '@/lib/discography/track-tags';
 import type { ProviderKey } from '@/lib/discography/types';
 import { cn } from '@/lib/utils';
 import { getBaseUrl } from '@/lib/utils/platform-detection';
 import { TrackMetaSummary } from './TrackMetaSummary';
 import { TrackPlatformLinksSection } from './TrackPlatformLinksSection';
+import { useTrackTagEditor } from './useTrackTagEditor';
 
 /** Track shape accepted by the detail panel (subset of TrackViewModel). */
 export interface TrackForDetail {
+  profileId?: string;
+  recordingId?: string;
+  tags?: TrackTags;
   title: string;
   smartLinkPath: string;
   trackNumber: number;
@@ -39,6 +44,7 @@ export function TrackDetailPanel({
   releaseTitle,
   onBack,
 }: TrackDetailPanelProps) {
+  const editor = useTrackTagEditor(track);
   const smartLinkUrl = `${getBaseUrl()}${track.smartLinkPath}`;
   const streamingProviders = track.providers.filter(p => p.url);
 
@@ -71,6 +77,7 @@ export function TrackDetailPanel({
             durationMs={track.durationMs}
             isrc={track.isrc}
             isExplicit={track.isExplicit}
+            editor={editor}
             variant='drawer'
             showIsrc={false}
           />

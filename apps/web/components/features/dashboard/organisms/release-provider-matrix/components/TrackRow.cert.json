@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "A track row is static catalog data; a missing preview is the Partial story and audio playback errors are swallowed by the shared player"
+  }
+}

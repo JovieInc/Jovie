@@ -12,7 +12,7 @@ import {
   buildDefectSystemPrompt,
   type DefectFinding,
   parseDefectFindings,
-} from './checklist';
+} from './checklist.ts';
 
 /** Structurally the same as VisionTransport in scripts/design-ci-judge-dispatch.ts. */
 export type DefectVisionTransport = (request: {
@@ -31,6 +31,7 @@ export interface ReviewImageOptions {
   readonly transport: DefectVisionTransport;
   /** One line about the surface, for example "Customers page, 375px wide". */
   readonly context?: string;
+  readonly strict?: boolean;
 }
 
 export class ReviewUnavailableError extends Error {}
@@ -47,7 +48,7 @@ export async function reviewImage(
     prompt: buildDefectPrompt(options.context),
     images: [path],
   });
-  const findings = parseDefectFindings(reply);
+  const findings = parseDefectFindings(reply, options.strict);
   if (!findings) throw new ReviewUnavailableError('unparseable review reply');
   return findings;
 }

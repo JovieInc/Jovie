@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "All copy is fixed in the component (headings, the three step labels and descriptions); the only prop is setup, three booleans, so no caller copy can run long.",
+    "permission-denied": "The empty state has no gated action or role check. The detector matched the copy 'Plan Your Next Release' and 'music, and plans together'."
+  }
+}

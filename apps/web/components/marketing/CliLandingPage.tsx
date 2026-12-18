@@ -7,121 +7,43 @@ import {
 } from '@/components/marketing';
 import { MarketingFooterCta } from '@/components/site/MarketingFooterCta';
 import { APP_ROUTES } from '@/constants/routes';
+import {
+  CLI_HEADLINE,
+  CLI_LINK_COMMAND,
+  CLI_LINK_COMMAND_LABEL,
+  CLI_PRIMARY_CTA_LABEL,
+  CLI_SUBTITLE,
+} from '@/data/cliLandingCopy';
+import {
+  CLI_DOCUMENTED_COMMANDS,
+  CLI_FAQ_ITEMS,
+  CLI_INSTALL_LEAD,
+  CLI_INSTALL_QUICKSTART,
+  CLI_INSTALL_TAGS,
+  CLI_JAVASCRIPT_CLIENT,
+  CLI_JOBS,
+  CLI_MAINTAINER_NOTE,
+  CLI_MCP_CLIENTS_HEADING,
+  CLI_MCP_REMOTE_BODY,
+  CLI_MCP_STDIO_BODY,
+  CLI_MCP_STDIO_VERIFY,
+  CLI_REFERENCE_INTRO,
+  CLI_WORKFLOWS_INTRO,
+} from '@/data/marketing/cliLandingCopy';
+import { CliCopyCommandButton, CliLinkDemoPlayer } from './CliLinkDemoPlayer';
 
-export const CLI_HEADLINE = 'Jovie, for your agents.';
-export const CLI_SUBTITLE =
-  'Give any creator a Jovie profile from their Spotify link, then read public profile data. One package: CLI, MCP server, and agent skill. No account or API key.';
-export const CLI_PRIMARY_CTA_LABEL = 'Install the CLI';
+export {
+  CLI_HEADLINE,
+  CLI_LINK_COMMAND,
+  CLI_LINK_DEMO_INPUT,
+  CLI_PRIMARY_CTA_LABEL,
+  CLI_SUBTITLE,
+} from '@/data/cliLandingCopy';
 
-export const CLI_DOCUMENTED_COMMANDS = [
-  {
-    command: 'jovie profile create <spotify-artist-url>',
-    request: 'POST /api/agents/profiles',
-  },
-  {
-    command: 'jovie artist get <username>',
-    request: 'GET /api/v1/{username}',
-  },
-  {
-    command: 'jovie artist llms <username>',
-    request: 'GET /{username}/llms.txt',
-  },
-  {
-    command: 'jovie api openapi',
-    request: 'GET /api/v1/openapi.json',
-  },
-  {
-    command: 'jovie docs llms',
-    request: 'GET /llms.txt',
-  },
-  {
-    command: 'jovie docs llms --full',
-    request: 'GET /llms-full.txt',
-  },
-  {
-    command: 'jovie mcp',
-    request: 'The commands above as MCP tools over stdio',
-  },
-  {
-    command: 'jovie init',
-    request:
-      'Installs the Jovie skill into Claude, Codex, OpenClaw, and Hermes',
-  },
-  {
-    command: 'jovie skill',
-    request: 'Prints the Jovie SKILL.md for agents',
-  },
-] as const;
-
-export const CLI_FAQ_ITEMS = [
-  {
-    question: 'Does the CLI require an account or API key?',
-    answer:
-      'No. Every command is anonymous. The only writes are profile create, which makes an unclaimed profile the creator claims by verifying their Spotify artist, and the report commands, which file bugs and feedback. The CLI does not log in, cache responses, or send telemetry.',
-  },
-  {
-    question: 'Which Node.js version does it need?',
-    answer:
-      'Node.js 24.22.3 or later, including Node 26. That matches the published package engines field.',
-  },
-  {
-    question: 'Can I point it at another Jovie deployment?',
-    answer:
-      'Yes. Pass --base-url with an http or https origin and no path, credentials, or query parameters.',
-  },
-  {
-    question: 'What happens when a command fails?',
-    answer:
-      'Successful commands exit 0. Request or response failures exit 1. Invalid command-line usage exits 2.',
-  },
-] as const;
-
-const INSTALL_COMMANDS = `npm install --global @jovie/cli
-jovie --help
-jovie --version`;
-
-const CLI_JAVASCRIPT_CLIENT = {
-  title: 'JavaScript client',
-  install: 'npm install @jovie/cli',
-  description:
-    'Install the client, then pass a public Jovie handle to fetchArtist.',
-  example: `import { fetchArtist } from '@jovie/cli';
-
-const profile = await fetchArtist('tim');`,
-} as const;
-
-const CLI_JOBS = [
-  {
-    title: 'Give a creator a profile',
-    command: 'jovie profile create <spotify-artist-url>',
-    body: 'Create a Jovie profile from a Spotify artist link. You get the profile URL and a claim link the creator opens to take ownership.',
-  },
-  {
-    title: 'Plug Jovie into an agent',
-    command: 'npx -y @jovie/cli mcp',
-    body: 'Run the same commands as MCP tools, or run jovie init to install the Jovie skill into every agent on this machine.',
-  },
-  {
-    title: 'Get a profile',
-    command: 'jovie artist get <username>',
-    body: 'Fetch the structured public profile for a real Jovie username. Add --json when you want to pipe the response into another tool.',
-  },
-  {
-    title: 'Give a profile to an agent',
-    command: 'jovie artist llms <username>',
-    body: 'Fetch the profile’s public llms.txt context so an agent can understand the creator without scraping a profile page.',
-  },
-  {
-    title: 'Build against Jovie',
-    command: 'jovie api openapi',
-    body: 'Read the canonical public OpenAPI contract directly from the terminal.',
-  },
-  {
-    title: 'Give Jovie to an agent',
-    command: 'jovie docs llms',
-    body: 'Fetch Jovie’s machine-readable documentation. Use --full when the complete documentation context is useful.',
-  },
-] as const;
+export {
+  CLI_DOCUMENTED_COMMANDS,
+  CLI_FAQ_ITEMS,
+} from '@/data/marketing/cliLandingCopy';
 
 export function CliLandingPage() {
   return (
@@ -141,11 +63,26 @@ export function CliLandingPage() {
           testId: 'cli-hero-developers',
         }}
         logos={false}
-        align='center'
+        align='left'
+        media={<CliLinkDemoPlayer />}
         testId='marketing-section-hero'
-        sectionVariant='centered-none'
+        sectionVariant='split-screenshot-right'
         sectionOwner='apps/web/components/marketing/CliLandingPage.tsx'
       />
+      <MarketingContainer width='page' className='pb-4'>
+        <div className='flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center'>
+          <section
+            className='min-w-0 flex-1 rounded-xl border border-subtle bg-surface-0 p-4 text-sm leading-relaxed text-primary-token'
+            aria-label={CLI_LINK_COMMAND_LABEL}
+            data-testid='cli-hero-command'
+          >
+            <pre className='whitespace-pre-wrap break-all'>
+              <code>{CLI_LINK_COMMAND}</code>
+            </pre>
+          </section>
+          <CliCopyCommandButton command={CLI_LINK_COMMAND} />
+        </div>
+      </MarketingContainer>
 
       <section
         data-testid='marketing-section-content-prose'
@@ -166,17 +103,19 @@ export function CliLandingPage() {
                 Install
               </h2>
               <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-                Install globally, or run it with npx from any agent. The CLI is
-                anonymous.
+                {CLI_INSTALL_LEAD}
               </p>
-              <pre className='mt-6 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
-                <code>{INSTALL_COMMANDS}</code>
+              <pre
+                className='mt-6 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard entry point for horizontally scrollable code (axe scrollable-region-focusable)
+                tabIndex={0}
+              >
+                <code>{CLI_INSTALL_QUICKSTART}</code>
               </pre>
               <div className='mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-secondary-token'>
-                <span>No account</span>
-                <span>No API key</span>
-                <span>MCP server</span>
-                <span>JSON output</span>
+                {CLI_INSTALL_TAGS.map(tag => (
+                  <span key={tag}>{tag}</span>
+                ))}
               </div>
             </section>
 
@@ -187,28 +126,21 @@ export function CliLandingPage() {
               >
                 What You Can Do
               </h2>
-              <div className='mt-6 space-y-8'>
+              <p className='text-pretty mt-4 text-base leading-relaxed text-secondary-token'>
+                {CLI_WORKFLOWS_INTRO}
+              </p>
+              <ul className='mt-6 space-y-6'>
                 {CLI_JOBS.map(item => (
-                  <article key={item.title}>
+                  <li key={item.title}>
                     <h3 className='text-pretty text-base font-semibold text-primary-token'>
                       {item.title}
                     </h3>
-                    <section
-                      aria-label={`${item.title} command`}
-                      className='mt-3 overflow-x-auto rounded-xl border border-subtle bg-surface-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
-                      // biome-ignore lint/a11y/noNoninteractiveTabindex: long commands scroll sideways on narrow screens and need a keyboard entry point (axe scrollable-region-focusable)
-                      tabIndex={0}
-                    >
-                      <pre className='p-4 text-sm leading-relaxed text-primary-token'>
-                        <code>{item.command}</code>
-                      </pre>
-                    </section>
-                    <p className='mt-3 text-sm leading-relaxed text-secondary-token'>
+                    <p className='text-pretty mt-2 text-sm leading-relaxed text-secondary-token'>
                       {item.body}
                     </p>
-                  </article>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </section>
 
             <section id='reference' aria-labelledby='reference-heading'>
@@ -218,11 +150,8 @@ export function CliLandingPage() {
               >
                 CLI Reference
               </h2>
-              <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-                Every command accepts <code>--base-url</code> and{' '}
-                <code>--json</code>. <code>--json</code> emits JSON for API
-                responses and wraps text resources as{' '}
-                <code>{'{"content":"..."}'}</code>.
+              <p className='text-pretty mt-4 text-base leading-relaxed text-secondary-token'>
+                {CLI_REFERENCE_INTRO}
               </p>
               <dl className='mt-6 space-y-5'>
                 {CLI_DOCUMENTED_COMMANDS.map(item => (
@@ -239,24 +168,45 @@ export function CliLandingPage() {
                 ))}
               </dl>
               <h3
+                id='mcp-clients'
+                className='text-balance mt-10 text-base font-semibold text-primary-token'
+              >
+                {CLI_MCP_CLIENTS_HEADING}
+              </h3>
+              <p className='text-pretty mt-3 text-base leading-relaxed text-secondary-token'>
+                {CLI_MCP_REMOTE_BODY}
+              </p>
+              <p className='text-pretty mt-3 text-base leading-relaxed text-secondary-token'>
+                {CLI_MCP_STDIO_BODY}
+              </p>
+              <pre
+                className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard entry point for horizontally scrollable code (axe scrollable-region-focusable)
+                tabIndex={0}
+              >
+                <code>{CLI_MCP_STDIO_VERIFY}</code>
+              </pre>
+              <h3
                 id='javascript-client'
                 className='text-balance mt-8 text-base font-semibold text-primary-token'
               >
                 {CLI_JAVASCRIPT_CLIENT.title}
               </h3>
-              <p className='mt-3 text-base leading-relaxed text-secondary-token'>
+              <p className='text-pretty mt-3 text-base leading-relaxed text-secondary-token'>
                 {CLI_JAVASCRIPT_CLIENT.description}
               </p>
-              <pre className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+              <pre
+                className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard entry point for horizontally scrollable code (axe scrollable-region-focusable)
+                tabIndex={0}
+              >
                 <code>{CLI_JAVASCRIPT_CLIENT.install}</code>
               </pre>
               <pre className='mt-4 whitespace-pre-wrap wrap-anywhere rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
                 <code>{CLI_JAVASCRIPT_CLIENT.example}</code>
               </pre>
               <p className='mt-6 text-sm leading-relaxed text-secondary-token'>
-                Maintainer note: package publication is main-only and
-                provenance-required. A local checkout can run the same command
-                surface with <code>pnpm --filter @jovie/cli dev</code>.
+                {CLI_MAINTAINER_NOTE}
               </p>
             </section>
           </div>

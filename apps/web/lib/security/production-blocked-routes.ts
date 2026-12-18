@@ -66,13 +66,7 @@ export const PRODUCT_SCREENSHOT_CAPTURE_PAGE_PATHS = [
  * Routes that intentionally stay reachable outside development.
  * Keep this list tiny and justify every entry in code review.
  */
-export const DEVELOPMENT_ROUTE_PROXY_ALLOWLIST = [
-  '/sidebar-demo',
-  // Intentional sales surface (JOV-7606): the demo video page stays reachable
-  // in production while the rest of /demo is blocked. Its /demovideo alias is
-  // outside the /demo prefix and needs no entry here.
-  '/demo/video',
-] as const;
+export const DEVELOPMENT_ROUTE_PROXY_ALLOWLIST = ['/sidebar-demo'] as const;
 
 /**
  * API routes that carry their own env/auth gates and must not be short-circuited

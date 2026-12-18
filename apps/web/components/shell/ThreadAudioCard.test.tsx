@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ThreadAudioCard } from './ThreadAudioCard';
 
 describe('ThreadAudioCard', () => {
@@ -51,5 +52,19 @@ describe('ThreadAudioCard play glyph', () => {
     expect(source).toContain('<PlayIcon');
     expect(source).toContain("from '@/components/atoms/PlayIcon'");
     expect(source).not.toContain('translate-x-px');
+  });
+});
+
+describe('ThreadAudioCard accessibility', () => {
+  it('has no axe violations', async () => {
+    const { container } = render(
+      <ThreadAudioCard
+        title='Lost in the Light'
+        artist='Bahamas'
+        duration='3:33'
+        onPlay={vi.fn()}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });

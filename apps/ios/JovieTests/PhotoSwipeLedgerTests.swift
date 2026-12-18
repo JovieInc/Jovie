@@ -88,10 +88,56 @@ struct PhotoSwipeLedgerTests {
     #expect(restored.remainingToday(now: tomorrow) == 15)
   }
 
-  @Test func rankerV1WeightsAestheticsAndFaceQuality() {
-    #expect(PhotoDeckRenderer.rankerVersion == "v1")
+  @Test func rankerV2WeightsAestheticsAndFaceQuality() {
+    #expect(PhotoDeckRenderer.rankerVersion == "v2")
     #expect(PhotoDeckRenderer.rank(aesthetics: 0.5, faceQuality: 0.9)
       > PhotoDeckRenderer.rank(aesthetics: 0.6, faceQuality: 0.1))
+    #expect(PhotoScore(aesthetics: 0.5, faceQuality: nil).total == PhotoDeckRenderer.rank(aesthetics: 0.5, faceQuality: 0))
+  }
+
+  @Test func weakShotsNeverPassTheQualityFloor() {
+    #expect(PhotoDeckRenderer.passesQualityFloor(PhotoScore(aesthetics: 0.1, faceQuality: nil)))
+    #expect(PhotoDeckRenderer.passesQualityFloor(PhotoScore(aesthetics: PhotoDeckRenderer.minAesthetics, faceQuality: nil)))
+    // A sharp face does not rescue a weak frame.
+    #expect(!PhotoDeckRenderer.passesQualityFloor(PhotoScore(aesthetics: -0.6, faceQuality: 0.95)))
+  }
+
+  @Test func cardReasonShowsRankScoresAndEdits() {
+    let score = PhotoScore(aesthetics: 0.62, faceQuality: 0.74)
+    #expect(score.qualityPoints == 81)
+    #expect(score.facePoints == 74)
+    #expect(PhotoReason.scoreLine(score, rank: 3, of: 87) == "Ranked 3 of 87 · Quality 81 · Face 74")
+    #expect(PhotoReason.scoreLine(PhotoScore(aesthetics: -1, faceQuality: nil), rank: 1, of: 1)
+      == "Ranked 1 of 1 · Quality 0 · No face")
+    #expect(PhotoReason.editLine(["CIVibrance", "CIToneCurve"]) == "Auto-enhance: vibrance, contrast")
+    #expect(PhotoReason.editLine([]) == "No edits needed")
+    #expect(PhotoReason.filterName("CISharpenLuminance") == "sharpenluminance")
+  }
+
+  @Test func deckSummarySaysWhereThePhotosCameFromAndWhatWasSkipped() throws {
+    let calendar = Calendar(identifier: .gregorian)
+    let until = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 17, hour: 12)))
+    let since = try #require(calendar.date(byAdding: .day, value: -30, to: until))
+    var summary = PhotoDeckSummary(since: since, until: until)
+    summary.found = 40
+    summary.screenshots = 5
+    summary.alreadySwiped = 3
+    summary.checked = 32
+    summary.documents = 1
+    summary.duplicates = 2
+    summary.weak = 4
+    summary.picked = 15
+    #expect(summary.sourceLine.hasPrefix("From Apple Photos on this iPhone, "))
+    #expect(summary.countLine == "Scored 32 photos, picked 15")
+    #expect(summary.skippedLine
+      == "Skipped 5 screenshots, 3 already swiped, 1 document or receipt, 2 near-duplicates and 4 weak shots.")
+
+    summary.found = 300
+    summary.checked = PhotoDeckRenderer.maxScored
+    #expect(summary.countLine == "Scored the newest 120 of 292 photos, picked 15")
+
+    let clean = PhotoDeckSummary(since: since, until: until)
+    #expect(clean.skippedLine == nil)
   }
 
   @Test func duplicateDetectionUsesBurstOrFeatureDistance() {
@@ -116,13 +162,26 @@ struct PhotoSwipeLedgerTests {
         kCGImagePropertyGPSLongitude: 96, kCGImagePropertyGPSLongitudeRef: "W",
       ],
     ] as CFDictionary)
-    #expect(CGImageDestinationFinalize(destination))
+    try #require(CGImageDestinationFinalize(destination))
+
+    let fixtureSource = try #require(CGImageSourceCreateWithData(fixture as Data as CFData, nil))
+    let fixtureProperties = try #require(CGImageSourceCopyPropertiesAtIndex(fixtureSource, 0, nil) as? [String: Any])
+    let fixtureExif = try #require(fixtureProperties[kCGImagePropertyExifDictionary as String] as? [String: Any])
+    try #require(fixtureExif[kCGImagePropertyExifDateTimeOriginal as String] as? String == "2026:12:05 09:00:00")
+    try #require(fixtureProperties[kCGImagePropertyGPSDictionary as String] != nil)
 
     let original = try #require(UIImage(data: fixture as Data))
     let bytes = try #require(PhotoDeckRenderer.exportJPEG(original))
     let source = try #require(CGImageSourceCreateWithData(bytes as CFData, nil))
     let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
-    #expect(properties[kCGImagePropertyExifDictionary as String] == nil)
+    let exif = properties[kCGImagePropertyExifDictionary as String] as? [String: Any] ?? [:]
+    // ImageIO can write these fields from the encoded pixels.
+    let pixelExifKeys: Set<String> = [
+      kCGImagePropertyExifColorSpace as String,
+      kCGImagePropertyExifPixelXDimension as String,
+      kCGImagePropertyExifPixelYDimension as String,
+    ]
+    #expect(Set(exif.keys).isSubset(of: pixelExifKeys))
     #expect(properties[kCGImagePropertyGPSDictionary as String] == nil)
   }
 

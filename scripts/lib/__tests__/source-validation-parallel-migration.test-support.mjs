@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
+import { normalizeActionlintSetup } from './source-validation-actionlint.test-support.mjs';
 import { normalizeAffTipPackSetup } from './source-validation-aff-tip-pack.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
 import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { normalizeContractParallelism } from './source-validation-contract-parallelism.test-support.mjs';
 import {
-  consumeControlSourceDispatchPreamble,
   normalizeControlLeanSetup,
+  normalizeReceiptOnlySetup,
+  normalizeSourceCommands,
 } from './source-validation-control-lean.test-support.mjs';
 import { normalizeCoverageMatrix } from './source-validation-coverage-migration.test-support.mjs';
 import {
@@ -24,6 +27,7 @@ import {
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
   SOURCE_CONTRACT,
+  SOURCE_CONTRACT_ROLE,
   SOURCE_LANES,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
@@ -33,6 +37,10 @@ import {
   UNIT_WEB,
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizePinnedBase } from './source-validation-pinned-base.test-support.mjs';
+import {
+  expandUnitGuardCartesianMatrix,
+  normalizeUnitReuseGuardProof,
+} from './source-validation-unit-guard-matrix.test-support.mjs';
 
 const SOURCE_PARTITIONS = new Map(
   /** @type {Array<[string, [string, string | undefined]]>} */ ([
@@ -86,35 +94,6 @@ const SOURCE_PARTITIONS = new Map(
   ])
 );
 
-/** @param {Workflow} workflow @param {boolean} required */
-function normalizeContractParallelism(workflow, required) {
-  const matches = workflow.jobs.unit.steps.filter(
-    step => step.name === 'Run CI contract tests read from disk'
-  );
-  if (
-    !required &&
-    !matches.some(step => step.run?.includes('--fileParallelism'))
-  )
-    return;
-  assert.equal(matches.length, 1);
-  const serial = String.raw`set -euo pipefail
-# Same command and quarantine as the merge group's structural web lane.
-command="$(node -e "import('./scripts/ci-fast-lanes.mjs').then(m => process.stdout.write(m.webCiContractTestsCommand()))")"
-bash -c "$command"
-`;
-  const parallel = serial
-    .replace(
-      "# Same command and quarantine as the merge group's structural web lane.",
-      "# Same selection and quarantine as the merge group's structural web lane.\n# This dedicated runner overlaps two isolated contract files."
-    )
-    .replace(
-      'bash -c "$command"',
-      'bash -c "$command --fileParallelism --maxWorkers=2"'
-    );
-  assert.equal(matches[0].run, parallel);
-  matches[0].run = serial;
-}
-
 /** Normalize only the reviewed parallel topology. Unchanged objects are still
  * compared in full below, including every permission, condition and command.
  * @param {Workflow} workflow
@@ -122,6 +101,8 @@ bash -c "$command"
  */
 export function normalizeParallelMigration(workflow, options = {}) {
   const result = structuredClone(workflow);
+  /** @type {boolean} */
+  let unitUsesSplitSourceLanes = false;
   normalizeContractParallelism(
     result,
     options.requireContractParallelism === true
@@ -129,6 +110,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
   normalizePinnedBase(result);
   result.jobs.coverage = normalizeCoverageMatrix(result.jobs.coverage);
   const source = result.jobs.deterministic;
+  normalizeActionlintSetup(source.steps);
   const parallel = source.strategy?.matrix?.lane !== undefined;
   const split = source.strategy?.matrix?.lane?.includes('control-contracts');
   if (options.requireSplitSourceLanes) assert.equal(split, true);
@@ -141,6 +123,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
     });
     const partitions = new Map(SOURCE_PARTITIONS);
     if (split) {
+      normalizeReceiptOnlySetup(source);
       partitions.set('Evaluate repository instruction contracts', [
         "matrix.lane == 'control-contracts'",
         undefined,
@@ -214,17 +197,42 @@ export function normalizeParallelMigration(workflow, options = {}) {
   );
 
   const unit = result.jobs.unit;
-  if (unit.strategy?.matrix?.role === undefined) return result;
+  expandUnitGuardCartesianMatrix(unit);
+  if (
+    !unit.strategy?.matrix?.include?.some(
+      row => row.role === 'guard-unit' || row.role === 'source-contracts'
+    ) &&
+    unit.strategy?.matrix?.role === undefined
+  ) {
+    return result;
+  }
   // CI-104: collapse Aff tip-pack / restore-first forms before Setup if rewrite.
   normalizeAffTipPackSetup(unit, {
     requireAffTipPack: Boolean(options.requireAffTipPack),
   });
+  const splitSourceLanes =
+    unit.strategy?.matrix?.include?.some(
+      row => row.role === 'source-contracts'
+    ) ||
+    (Array.isArray(unit.strategy?.matrix?.role) &&
+      unit.strategy.matrix.role.includes('source-contracts'));
+  if (options.requireSplitSourceLanes) assert.equal(splitSourceLanes, true);
+  unitUsesSplitSourceLanes = splitSourceLanes;
+  const guardRows = Array.from({ length: 8 }, (_, index) => ({
+    shard: `${index + 1}/8`,
+    role: /** @type {const} */ ('guard-unit'),
+  }));
   assert.deepEqual(unit.strategy, {
     'fail-fast': true,
     matrix: {
-      shard: Array.from({ length: 8 }, (_, index) => `${index + 1}/8`),
-      role: ['guard-unit'],
       include: [
+        ...guardRows,
+        ...(splitSourceLanes
+          ? Array.from({ length: 8 }, (_, index) => ({
+              shard: `${index + 1}/8`,
+              role: 'source-contracts',
+            }))
+          : []),
         ...['typecheck', 'remaining'].flatMap(group =>
           ['1/3', '2/3', '3/3'].map(shard => ({
             shard: `${group}-${shard}`,
@@ -237,6 +245,9 @@ export function normalizeParallelMigration(workflow, options = {}) {
       ],
     },
   });
+  if (unitUsesSplitSourceLanes) {
+    unit.name = 'Affected Unit Tests (${{ matrix.shard }})';
+  }
   result.jobs.unit = {
     ...unit,
     strategy: {
@@ -246,8 +257,6 @@ export function normalizeParallelMigration(workflow, options = {}) {
   };
   const oldGuard = "matrix.shard == '4/4'";
   const guardSteps = new Set([
-    SETUP_NODE,
-    SETUP_PLAYWRIGHT,
     PREPARE_MERGED,
     PRESERVE_MERGED,
     SETUP_MERGED_DEPS,
@@ -269,7 +278,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
     if (step.name === SETUP_NODE) {
       // CI-104/CI-108: tip-lean early setup collapsed by normalizeAffTipPackSetup
       // into legacyCombined before this rewrite; accept live early/late too.
-      const earlyTipLean = `${NOT_REUSED} && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')`;
+      const earlyTipLean = `${NOT_REUSED} && (matrix.role == 'guard-unit' || matrix.role == 'source-contracts' || matrix.parity_group == 'typecheck')`;
       const earlyGuard = `${NOT_REUSED} && ${GUARD_ROLE}`;
       const lateRemainingContracts = `${NOT_REUSED} && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
       const lateParity = `${NOT_REUSED} && ((matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
@@ -316,13 +325,23 @@ export function normalizeParallelMigration(workflow, options = {}) {
           step.env.CI_FAST_LANE_BASE,
           '${{ needs.source-base.outputs.sha }}'
         );
+        const { DESIGN_RATCHET_MERGE_BASE: designBase } = step.env;
+        if (designBase !== undefined) {
+          assert.equal(step.name, REMAINING_TWIN);
+          assert.equal(designBase, step.env.CI_FAST_LANE_BASE);
+          delete step.env.DESIGN_RATCHET_MERGE_BASE;
+        }
         delete step.env.CI_FAST_LANE_SHARD;
         delete step.env.CI_FAST_LANE_BASE;
       }
     }
     if (guardSteps.has(step.name)) {
-      assert.ok(step.if?.includes(GUARD_ROLE), step.name);
-      step.if = step.if.replace(GUARD_ROLE, oldGuard);
+      if (step.if?.includes(SOURCE_CONTRACT_ROLE)) {
+        step.if = step.if.replace(SOURCE_CONTRACT_ROLE, oldGuard);
+      } else {
+        assert.ok(step.if?.includes(GUARD_ROLE), step.name);
+        step.if = step.if.replace(GUARD_ROLE, oldGuard);
+      }
     } else if (
       [UNIT_WEB, UNIT_FLAKY_UPLOAD, UNIT_QUARANTINE].includes(step.name)
     ) {
@@ -404,81 +423,6 @@ export function normalizeParallelMigration(workflow, options = {}) {
       assert.match(step.run, /process\.exitCode = code;/);
     }
   }
-  const reused = new Set();
-  for (const job of Object.values(result.jobs)) {
-    for (const step of job.steps ?? []) {
-      if (step.id !== 'reuse' || reused.has(step)) continue;
-      reused.add(step);
-      assert.equal(
-        step.env.REQUIRE_LIVE_BASE,
-        "${{ github.job == 'unit' && matrix.role == 'guard-unit' }}"
-      );
-      step.env.REQUIRE_LIVE_BASE =
-        "${{ github.job == 'unit' && contains(toJSON(matrix), '\"4/4\"') }}";
-      const proof = String.raw`[.jobs[] | select(.name | test("^Affected Unit Tests \\([1-8]/8\\)$"))] as $guards
-      | ($guards | length == 8)
-      and ([$guards[].name] | unique | length == 8)
-      and all($guards[]; .conclusion == "success"
-        and ([.steps[]? | select(.name == $marker and .conclusion == "success")] | length == 1))`;
-      assert.ok(
-        step.run.includes(proof),
-        'every distinct guard shard must prove the same base'
-      );
-      step.run = step.run.replace(
-        proof,
-        String.raw`([.jobs[] | select(.name == "Affected Unit Tests (4/4)" and .conclusion == "success"
-        and ([.steps[]? | select(.name == $marker and .conclusion == "success")] | length == 1))]
-        | length == 1)`
-      );
-    }
-  }
+  normalizeUnitReuseGuardProof(result, unitUsesSplitSourceLanes);
   return result;
-}
-
-/** Preserve the full source command multiset while removing only the old
- * background-join wrapper and the new explicit dispatch wrapper.
- * @param {string} run @param {string[] | undefined} lanes
- */
-function normalizeSourceCommands(run, lanes) {
-  let lines = run
-    .split('\n')
-    .map(line => line.trim())
-    .filter(line => line && !line.startsWith('#'));
-  if (lanes) {
-    const commands = consumeControlSourceDispatchPreamble(lines, lanes);
-    // Workflow tooling and CLI publication live in separate unchanged steps.
-    // Every other lane owns one nonempty part of the original command union.
-    for (const lane of lanes.filter(
-      lane => !['workflows', 'cli'].includes(lane)
-    )) {
-      assert.equal(lines.shift(), `if selected ${lane}; then`);
-      const end = lines.indexOf('fi');
-      assert.ok(end > 0, `${lane}: nonempty source contract`);
-      commands.push(...lines.splice(0, end));
-      assert.equal(lines.shift(), 'fi');
-    }
-    assert.deepEqual(lines, []);
-    lines = commands;
-  } else {
-    const background = new Set([
-      'web_types_log="$(mktemp)"',
-      '(',
-      'TYPECHECK_SINGLEFLIGHT_DIR="$(mktemp -d)"',
-      'export TYPECHECK_SINGLEFLIGHT_DIR',
-      ') > "$web_types_log" 2>&1 &',
-      'web_types_pid=$!',
-      'web_types_status=0',
-      'wait "$web_types_pid" || web_types_status=$?',
-      'cat "$web_types_log"',
-      'test "$web_types_status" -eq 0 || exit "$web_types_status"',
-    ]);
-    lines = lines.filter(line => !background.has(line));
-  }
-  // Owned compiler observation: normalize only this complete command. The
-  // original-job comparison still pins every other command and step field.
-  const webTests = 'pnpm --filter @jovie/web run typecheck:tests';
-  lines = lines.map(line =>
-    line === 'WEB_TEST_TYPECHECK_DIAGNOSTICS=1 ' + webTests ? webTests : line
-  );
-  return lines.sort().join('\n');
 }

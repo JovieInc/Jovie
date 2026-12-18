@@ -25,7 +25,10 @@ import {
   resolveTrustedArtifactId,
   resolveTrustedScreenProof,
 } from './screen-proof-resolver.mjs';
-import { SCREEN_REGISTRY as registeredScreens } from './screen-registry.mjs';
+import {
+  SCREEN_REGISTRY as registeredScreens,
+  SCREEN_REGISTRY_ISSUES,
+} from './screen-registry.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(__dirname, '../..');
@@ -117,8 +120,6 @@ export const SCREEN_MARKETING_ROUTES = Object.freeze({
   'web.voice': '/voice',
   'web.instant-merch': '/instant-merch',
   'web.youtube-thumbnails': '/youtube-thumbnails',
-  'web.demo-video': '/demo/video',
-  'web.demovideo': '/demovideo',
   'web.waitlist-invite': '/waitlist/invite',
   // JOV-8170: web.marketing-renders and web.profile-admission are active
   // MARKETING_ROUTE_MANIFEST entries, but /renders* are render-fixture routes
@@ -703,9 +704,12 @@ export function validateScreenRegistry(
   registry = SCREEN_REGISTRY,
   { repoRoot = REPO_ROOT, verifySources = true } = {}
 ) {
-  const issues = [];
+  // Co-located *.screen.json declarations that failed to parse, sit in the
+  // wrong place or overlap without a yieldsTo never reach the registry.
+  const issues =
+    registry === SCREEN_REGISTRY ? [...SCREEN_REGISTRY_ISSUES] : [];
   if (!Array.isArray(registry) || registry.length === 0)
-    return ['screen registry is empty'];
+    return [...issues, 'screen registry is empty'];
   const ids = new Set();
   const platforms = new Set();
   for (const entry of registry) {

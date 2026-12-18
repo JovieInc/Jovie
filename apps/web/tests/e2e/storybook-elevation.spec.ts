@@ -5,6 +5,7 @@ import {
   fireDesktopUpdate,
   installDesktopUpdateFixture,
 } from './utils/desktop-update-fixture';
+import { configureShellNavigation } from './utils/shell-navigation';
 
 /**
  * Surface-elevation matrix visual regression (JOV-2156).
@@ -251,6 +252,7 @@ test.describe('chat welcome sample matches the canonical user bubble', () => {
 // The existing elevation lane exercises the actual theme CSS and portaled
 // overlays; jsdom cannot prove contrast or sidebar geometry.
 test.describe('sidebar account and tooltip regressions', () => {
+  configureShellNavigation();
   for (const theme of THEMES) {
     test(`tooltip contrast [${theme}]`, async ({ page }, testInfo) => {
       await openStory(page, 'ui-atoms-tooltip--sidebar-long-title', theme);
@@ -397,7 +399,7 @@ test.describe('two opportunity formats near the composer', () => {
 });
 
 test.describe('unified composer palette and dictation feedback', () => {
-  test.use({ reducedMotion: 'reduce' });
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
   for (const theme of THEMES) {
     for (const width of [1200, 390]) {
       test(`shared entries and microphone recovery [${theme}, ${width}]`, async ({
@@ -473,6 +475,7 @@ test.describe('unified composer palette and dictation feedback', () => {
 });
 
 test.describe('desktop header shares the traffic-light row', () => {
+  configureShellNavigation();
   for (const width of [1200, 390]) {
     test(`aligned controls and title at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 760 });
@@ -613,16 +616,25 @@ test.describe('central runtime notifications', () => {
 });
 
 test.describe('sidebar attention and Settings header', () => {
+  configureShellNavigation();
   test('legacy admin keeps its default-flags fallback Home bell', async ({
     page,
   }) => {
     await openStory(page, 'organisms-unifiedsidebar--legacy-admin', 'light');
-    // Search-slot bell uses a qualified Home name (never bare exact "Home").
+    // #29002 keeps legacy admin off the flat pen rail, so its fallback Home
+    // bell is the search-slot command, not the header action row (the colocated
+    // UnifiedSidebar.test.tsx owner table asserts the same split). It keeps the
+    // qualified Home name (never bare exact "Home").
     await expect(
       page.locator('[data-sidebar-search-slot]').getByRole('link', {
         name: /Home —/,
       })
     ).toHaveAttribute('href', '/app');
+    await expect(
+      page.locator('[data-sidebar-header-actions]').getByRole('link', {
+        name: /Home —/,
+      })
+    ).toHaveCount(0);
     await expect(page.locator('[data-sidebar-search-divider]')).toHaveCount(0);
   });
 

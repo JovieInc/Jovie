@@ -7,6 +7,7 @@ import {
   getProfileModeQueryRewrite,
   type ProfilePublicationGateRequest,
 } from '@/lib/routing/profile-publication-edge';
+import { PRIVATE_LAUNCH_FIXTURE } from '@/lib/synthetic/private-launch-fixture.ts';
 
 const readPublished = vi.fn<(handle: string) => Promise<boolean>>();
 
@@ -118,6 +119,18 @@ describe('branded miss destination', () => {
 });
 
 describe('fixture handles', () => {
+  it('blocks the dedicated launch document before ISR without depending on the recorder or storage', async () => {
+    vi.stubEnv('DATABASE_URL', undefined);
+    const path = `/${PRIVATE_LAUNCH_FIXTURE.handle}`;
+    const res = await gateProfilePublicationAtEdge(
+      gateRequest(`${path}?mode=listen`)
+    );
+    expect(res?.headers.get('x-middleware-rewrite')).toContain(
+      `${GATE_ORIGIN}${path}/profile-miss`
+    );
+    expect(res?.headers.get('cache-control')).toContain('no-store');
+  });
+
   it('skips the gate for fixture handles on a managed fixture runtime', async () => {
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', '1');
     vi.stubEnv('VERCEL_ENV', '');

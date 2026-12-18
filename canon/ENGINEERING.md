@@ -138,6 +138,11 @@ does not create a parallel app, repository, native rewrite or second shell
   communications or closure-health registries.
 - Plans that add a repo or app must name the shell they extend in the IA
   preflight below; "new repo" is not an answer to "where does this live".
+- Customer code in `apps/web` must not grow imports into the operator trees
+  (`lib/ovie`, `components/features/admin`, admin/ovie/hud routes).
+  `scripts/invariants/operator-boundary-ratchet.mjs` (in `invariants:check`)
+  holds a shrink-only edge count so the `apps/ovie` deploy boundary can be
+  commissioned later without untangling new coupling first.
 
 ### Native / web / Electron boundary
 
@@ -166,8 +171,9 @@ new Mac product surfaces default to SwiftUI, not new Electron chrome.
 **Shared layer stays server-authoritative.** Entitlements, billing state, action
 policy, auth verification, and health/safety dispositions are owned by shared
 server contracts. Clients present and collect; they do not invent a second
-business-rule implementation. One Ovie remains web on the shared shell
-(`canon/PRODUCT.md`); do not grow a native Ovie.
+business-rule implementation. Ovie remains one web deploy on the shared shell,
+with authorized clients governed by `canon/PRODUCT.md`; do not add a second
+deploy, repository or worker queue, or a client-side execution bridge.
 
 **Evidence before migration.** Inspect the current experience and code first.
 A rewrite needs a measured user problem, a named owner/runtime, rollback, and

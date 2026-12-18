@@ -30,7 +30,7 @@ const keyPrefix = 'validation-releases-${{ runner.os }}-${{ runner.arch }}-';
 export function withValidationReleaseCaches(baseline) {
   const expected = structuredClone(baseline);
   const { jobs } =
-    /** @type {{jobs: Record<string, {steps: Array<{name?: string, id?: string, if?: string, env?: Record<string, string>, uses?: string, with?: Record<string, string>}>}>}} */ (
+    /** @type {{jobs: Record<string, {steps: Array<{name?: string, id?: string, if?: string, env?: Record<string, string>, uses?: string, run?: string, with?: Record<string, string>}>}>}} */ (
       /** @type {unknown} */ (expected)
     );
   const scanner = jobs.security.steps.find(
@@ -79,5 +79,114 @@ export function withValidationReleaseCaches(baseline) {
       },
     });
   }
+  // The coverage build reads the same Next compiler archive through the shared
+  // composite action instead of a bare actions/cache/restore. Normalize the
+  // older shape so path, key and restore-keys stay pinned by this contract.
+  const coverageRestore = jobs.coverage.steps.find(
+    step => step.name === 'Restore Next build cache (read-only)'
+  );
+  assert.ok(coverageRestore);
+  if (coverageRestore.uses !== './.github/actions/ci-workspace-setup') {
+    coverageRestore.uses = './.github/actions/ci-workspace-setup';
+    coverageRestore.with = {
+      cache_mode: 'restore',
+      cache_path: 'apps/web/.next/cache/turbopack',
+      cache_key:
+        "${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}",
+      cache_restore_keys:
+        "${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-\n${{ runner.os }}-next-build-web-v1-\n",
+    };
+  }
+  const migration = jobs.migration.steps;
+  if (!migration.some(step => step.id === 'migration-scope')) {
+    const reuseGate = "steps.reuse.outputs.reuse != 'true'";
+    const scopeGate = `${reuseGate} && steps.migration-scope.outputs.applicable == 'true'`;
+    const setup = migration.findIndex(
+      step => step.uses === './.github/actions/setup-node-pnpm'
+    );
+    assert.ok(setup >= 0);
+    migration.splice(setup, 0, {
+      name: 'Select migration-affecting diff',
+      id: 'migration-scope',
+      if: reuseGate,
+      env: { BASE_REF: '${{ github.base_ref }}' },
+      run: [
+        'set -euo pipefail',
+        'base_sha="$(git merge-base "refs/remotes/origin/$BASE_REF" HEAD)"',
+        'changed="$(git diff --name-only "$base_sha" HEAD -- apps/web/drizzle apps/web/scripts/check-migrations.sh apps/web/scripts/validate-migrations.sh apps/web/scripts/online-index-migrate.ts)"',
+        'echo "base=$base_sha" >> "$GITHUB_OUTPUT"',
+        'if [[ -n "$changed" ]]; then',
+        '  echo \'applicable=true\' >> "$GITHUB_OUTPUT"',
+        'else',
+        "  echo 'No migration surface changed; non-applicable receipt recorded.'",
+        'fi',
+        '',
+      ].join('\n'),
+    });
+    migration[setup + 1] = {
+      ...migration[setup + 1],
+      name: 'Setup Node.js and pnpm for migration checks',
+    };
+    const validate = migration.find(
+      step => step.name === 'Validate changed migration surfaces'
+    );
+    const cache = migration.find(step => step.name === restoreName);
+    const lint = migration.find(
+      step => step.name === 'Lint added or changed migration SQL'
+    );
+    assert.ok(validate?.run && cache && lint);
+    for (const step of [migration[setup + 1], validate, cache, lint]) {
+      step.if = scopeGate;
+    }
+    const validateFrom = validate.run.indexOf('cd apps/web');
+    assert.ok(validateFrom > 0);
+    validate.run = `set -euo pipefail\n${validate.run.slice(validateFrom)}`;
+    lint.env = {
+      ...lint.env,
+      BASE_SHA: '${{ steps.migration-scope.outputs.base }}',
+    };
+    lint.run =
+      'set -euo pipefail\nnode scripts/db/lint-changed-migrations.mjs --base "$BASE_SHA"\n';
+  }
+
+  const unitWebIf =
+    "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'";
+  const unitSteps = jobs.unit.steps;
+  const unitWeb = unitSteps.find(
+    step => step.name === 'Run web unit tests related to the exact PR diff'
+  );
+  if (unitWeb && !unitSteps.some(step => step.id === 'node-compile-cache')) {
+    const quarantineIndex = unitSteps.findIndex(
+      step => step.name === 'Load quarantined unit tests'
+    );
+    assert.ok(quarantineIndex >= 0);
+    unitSteps.splice(quarantineIndex + 1, 0, {
+      name: 'Restore V8 node compile cache',
+      if: unitWebIf,
+      id: 'node-compile-cache',
+      uses: 'actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
+      with: {
+        path: '${{ runner.temp }}/node-compile-cache',
+        key: "jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-run-${{ github.run_id }}-job-${{ strategy.job-index }}",
+        'restore-keys':
+          "jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-\njovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-\n",
+      },
+    });
+    unitWeb.env = {
+      ...unitWeb.env,
+      NODE_COMPILE_CACHE: '${{ runner.temp }}/node-compile-cache',
+    };
+    const webIndex = unitSteps.indexOf(unitWeb);
+    unitSteps.splice(webIndex + 1, 0, {
+      name: 'Save V8 node compile cache',
+      if: `${unitWebIf} && !cancelled() && steps.node-compile-cache.outcome == 'success' && steps.node-compile-cache.outputs.cache-hit != 'true'`,
+      uses: 'actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
+      with: {
+        path: '${{ runner.temp }}/node-compile-cache',
+        key: '${{ steps.node-compile-cache.outputs.cache-primary-key }}',
+      },
+    });
+  }
+
   return expected;
 }

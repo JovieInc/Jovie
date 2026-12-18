@@ -383,9 +383,7 @@ describe('OnboardingChat empty intro', () => {
       <OnboardingChat turnstileToken='token' turnstileStatus='verified' />
     );
     expect(screen.getByTestId('onboarding-empty-intro')).toBeTruthy();
-    expect(
-      screen.getByTestId('chat-empty-state-composer-region')
-    ).not.toHaveAttribute('data-align-above');
+    expect(screen.queryByTestId('chat-empty-state-composer-region')).toBeNull();
     expect(screen.getByTestId('onboarding-start-ambient-mark')).toBeTruthy();
     expect(screen.getByText(ONBOARDING_ENTRY_TITLE)).toBeTruthy();
     expect(screen.queryByTestId('onboarding-sign-in-skip')).toBeNull();

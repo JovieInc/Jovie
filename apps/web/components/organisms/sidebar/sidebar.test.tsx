@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Link from 'next/link';
@@ -146,4 +148,22 @@ it('roams a right-to-left rail with the arrow keys without axe violations', asyn
   await user.keyboard('{ArrowDown}');
   expect(screen.getByRole('link', { name: 'المكتبة' })).toHaveFocus();
   await expectNoA11yViolations(container);
+});
+
+it('clips horizontal overflow on the desktop sidebar peer', () => {
+  const source = readFileSync(
+    resolve(process.cwd(), 'components/organisms/sidebar/sidebar.tsx'),
+    'utf8'
+  );
+  expect(source).toMatch(/min-w-0/);
+  expect(source).toMatch(/overflow-x-clip/);
+});
+
+it('clips horizontal overflow on the desktop sidebar peer', () => {
+  const source = readFileSync(
+    resolve(process.cwd(), 'components/organisms/sidebar/sidebar.tsx'),
+    'utf8'
+  );
+  expect(source).toMatch(/min-w-0/);
+  expect(source).toMatch(/overflow-x-clip/);
 });

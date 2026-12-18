@@ -1,9 +1,12 @@
 import type { ExtensionFillPreviewRequest } from '@jovie/extension-contracts';
-import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withSessionContext } from '@/lib/auth/session';
 import { buildExtensionFillPreview } from '@/lib/extensions/fill-preview';
-import { createExtensionCorsHeaders } from '@/lib/extensions/http';
+import {
+  extensionPreflight,
+  withExtensionResponse,
+} from '@/lib/extensions/http';
+import { sanitizeExtensionPageUrl } from '@/lib/extensions/page-url';
 import { parseJsonBody } from '@/lib/http/parse-json';
 
 const requestSchema = z.object({
@@ -14,7 +17,7 @@ const requestSchema = z.object({
   ]),
   entityId: z.string().min(1),
   entityKind: z.literal('release'),
-  pageUrl: z.string().url(),
+  pageUrl: z.string(),
   pageTitle: z.string().nullable().optional(),
   pageVariant: z.string().nullable(),
   availableTargets: z.array(
@@ -29,60 +32,42 @@ const requestSchema = z.object({
 });
 
 export async function OPTIONS(request: Request) {
-  return new NextResponse(null, {
-    status: 204,
-    headers: createExtensionCorsHeaders(request, 'POST, OPTIONS'),
-  });
+  return extensionPreflight(request, 'POST');
 }
 
 export async function POST(request: Request) {
-  const parsedBody = await parseJsonBody<ExtensionFillPreviewRequest>(request, {
-    route: 'POST /api/extension/actions/fill-preview',
-    headers: createExtensionCorsHeaders(request, 'POST, OPTIONS'),
-  });
-  if (!parsedBody.ok) return parsedBody.response;
-
-  const validation = requestSchema.safeParse(parsedBody.data);
-  if (!validation.success) {
-    return NextResponse.json(
-      { error: 'Invalid fill preview payload' },
-      {
-        status: 400,
-        headers: createExtensionCorsHeaders(request, 'POST, OPTIONS'),
-      }
-    );
-  }
-
-  return withSessionContext(
-    async context => {
-      if (!context.profile) {
-        return NextResponse.json(
-          { error: 'Profile not found' },
-          {
-            status: 404,
-            headers: createExtensionCorsHeaders(request, 'POST, OPTIONS'),
-          }
-        );
-      }
-
-      const preview = await buildExtensionFillPreview(
-        validation.data as ExtensionFillPreviewRequest,
-        context.profile.id
-      );
-      if (!preview) {
-        return NextResponse.json(
-          { error: 'Release not found' },
-          {
-            status: 404,
-            headers: createExtensionCorsHeaders(request, 'POST, OPTIONS'),
-          }
-        );
-      }
-
-      return NextResponse.json(preview, {
-        headers: createExtensionCorsHeaders(request, 'POST, OPTIONS'),
+  return withExtensionResponse(
+    request,
+    'POST',
+    'Unable to load extension fill preview.',
+    async ({ headers, json, error }) => {
+      const parsedBody = await parseJsonBody(request, {
+        route: 'POST /api/extension/actions/fill-preview',
+        headers,
+        redactParseErrors: true,
       });
-    },
-    { requireProfile: true }
+      if (!parsedBody.ok) return parsedBody.response;
+
+      const validation = requestSchema.safeParse(parsedBody.data);
+      if (!validation.success)
+        return error(400, 'Invalid fill preview payload');
+
+      const pageUrl = sanitizeExtensionPageUrl(validation.data.pageUrl);
+      if (!pageUrl) return error(400, 'Invalid page URL');
+      const body = {
+        ...validation.data,
+        pageUrl: pageUrl.href,
+      } as ExtensionFillPreviewRequest;
+
+      return withSessionContext(
+        async ({ profile }) => {
+          if (!profile) return error(404, 'Profile not found');
+
+          const preview = await buildExtensionFillPreview(body, profile.id);
+          return preview ? json(preview) : error(404, 'Release not found');
+        },
+        { requireProfile: false }
+      );
+    }
   );
 }

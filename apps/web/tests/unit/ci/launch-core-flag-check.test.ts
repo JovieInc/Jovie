@@ -298,6 +298,37 @@ describe('launch-core-flag-check (JOV-13132)', () => {
       ).toBeNull();
     });
 
+    it('exempts ledger-sanctioned release flags and kill switches only by exact call', () => {
+      const sanctioned = new Set(['NEW_SURFACE_LAUNCH']);
+      expect(
+        scanLine(
+          "if (isCodeFlagEnabled('NEW_SURFACE_LAUNCH')) return <New />;",
+          sanctioned
+        )
+      ).toBeNull();
+      expect(
+        scanLine(
+          "const on = process.env.FEATURE_NEW_SURFACE_LAUNCH === 'true';",
+          sanctioned
+        )
+      ).toBeNull();
+      expect(
+        scanLine("if (isCodeFlagEnabled('NEW_SURFACE_LAUNCH')) return <New />;")
+      ).toEqual({ patterns: ['flag-store-api'], matched: 'flag-store API' });
+      expect(
+        scanLine(
+          "if (isCodeFlagEnabled('NEW_SURFACE_LAUNCH') && isCodeFlagEnabled('OTHER')) go();",
+          sanctioned
+        )
+      ).toEqual({ patterns: ['flag-store-api'], matched: 'flag-store API' });
+      expect(
+        scanLine(
+          `if (isCodeFlagEnabled('NEW_SURFACE_LAUNCH') && ${JS_RANDOM_DRAW} < 0.1) go();`,
+          sanctioned
+        )
+      ).toMatchObject({ patterns: ['rollout-percentage'] });
+    });
+
     it('only exempts when every name on the line is exempt', () => {
       expect(
         scanLine(
@@ -364,7 +395,7 @@ describe('launch-core-flag-check (JOV-13132)', () => {
       expect(
         isScannableFile('apps/web/components/homepage/Hero.stories.tsx')
       ).toBe(false);
-      expect(isScannableFile('apps/web/lib/billing/stripe.ts')).toBe(false);
+      expect(isScannableFile('apps/web/lib/admin/stripe.ts')).toBe(false);
     });
   });
 
@@ -407,5 +438,23 @@ describe('launch-core-flag-check (JOV-13132)', () => {
         )
       ).toHaveLength(0);
     });
+  });
+});
+
+describe('prelaunch ratchet', () => {
+  it.each([
+    "const enabled = await getAppFlagValue('BILLING_UPGRADE_DIRECT');",
+    "const enabled = useAppFlag('BILLING_UPGRADE_DIRECT');",
+    "const enabled = isCodeFlagEnabled('AUTH_OFFER_SUMMARY');",
+    'const enabled = process.env.NEXT_PUBLIC_FEATURE_NEW_CHECKOUT;',
+  ])('blocks new checkout flag usage: %s', line => {
+    const { findings } = scanDiff(
+      [
+        '+++ b/apps/web/app/app/(shell)/settings/billing/page.tsx',
+        '@@ -4,0 +5 @@',
+        `+${line}`,
+      ].join('\n')
+    );
+    expect(findings).toMatchObject([{ class: 'added', line: 5 }]);
   });
 });

@@ -55,6 +55,70 @@ test('a founder line cannot change without newer founder words', () => {
   assert.deepEqual(compareToBase(truth, head), []);
 });
 
+test('the launch flag gate can be restored to the already cited founder quote', () => {
+  const base = clone(truth);
+  const entry = base.entries.find(e => e.id === 'wont.flags-prelaunch');
+  entry.statement =
+    'No feature flags on launch or core work before launch: changes ship live or stay a draft.';
+  assert.deepEqual(compareToBase(base, truth), []);
+
+  const head = clone(truth);
+  const changed = head.entries.find(e => e.id === entry.id);
+  changed.status = 'retired';
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+
+  changed.status = entry.status;
+  changed.statement = 'Launch flags are allowed after internal testing.';
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+});
+
+test('the north-star line can restore the already cited walk-away test', () => {
+  const base = clone(truth);
+  const entry = base.entries.find(e => e.id === 'identity.north-star');
+  entry.statement =
+    "Jovie solves the creator's bandwidth problem: the creator keeps doing the real thing while Jovie builds a content universe around them and keeps every channel full.";
+  assert.deepEqual(compareToBase(base, truth), []);
+
+  const head = clone(truth);
+  head.entries.find(e => e.id === entry.id).status = 'retired';
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+});
+
+test('the success test uses the existing verbatim founder quote', () => {
+  const base = clone(truth);
+  const entry = base.entries.find(e => e.id === 'horizon.value-test');
+  const quote = entry.words[0];
+
+  assert.equal(entry.statement, `Success test: “${quote.text}”`);
+  entry.statement =
+    'Success test: a creator stays more valuable even after they stop using Jovie, like $5K a month becoming $10K a month and staying there.';
+  assert.deepEqual(compareToBase(base, truth), []);
+
+  const head = clone(truth);
+  const changed = head.entries.find(e => e.id === entry.id);
+  changed.statement = 'Success test: a creator can command more every month.';
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+
+  changed.statement = `Success test: “${quote.text}”`;
+  changed.words[0].where = 'unverified source';
+  assert.match(
+    compareToBase(base, head).join('\n'),
+    /without newer founder words/
+  );
+});
+
 test('a founder line cannot be removed or turned into signal', () => {
   const removed = clone(truth);
   removed.entries.shift();

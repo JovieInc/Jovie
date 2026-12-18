@@ -10,6 +10,6 @@ permissions:
   contents: read
 jobs:
   certify:
-    uses: JovieInc/ci/.github/workflows/public-app-certification.yml@1894f7d20926b88b1b441aa6060517d231244d69
+    uses: JovieInc/ci/.github/workflows/public-app-certification.yml@ca42e4bb091856eaa9076d66308a9e26e08cdccd
     with:
-      ci-ref: 1894f7d20926b88b1b441aa6060517d231244d69
+      ci-ref: ca42e4bb091856eaa9076d66308a9e26e08cdccd

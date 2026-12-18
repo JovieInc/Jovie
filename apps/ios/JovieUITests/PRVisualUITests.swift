@@ -8,6 +8,25 @@ final class PRVisualUITests: XCTestCase {
     continueAfterFailure = false
   }
 
+  func testLibraryRecordingDay() {
+    let app = launch("-ui-testing-library")
+    let collections = app.buttons["library-home-collections"]
+    XCTAssertTrue(collections.waitForExistence(timeout: 8))
+    collections.tap()
+
+    let grouping = app.buttons["library-collection-grouping"]
+    XCTAssertTrue(grouping.waitForExistence(timeout: 5))
+    grouping.tap()
+
+    let recordingDay = app.buttons["Recording day"]
+    XCTAssertTrue(recordingDay.waitForExistence(timeout: 5))
+    recordingDay.tap()
+
+    let emptyState = app.staticTexts["Saved vlog takes appear here by recording day."]
+    XCTAssertTrue(emptyState.waitForExistence(timeout: 5))
+    capture("pr-visual-library-recording-day", app: app)
+  }
+
   func testLibraryPhotos() {
     let app = launch("-ui-testing-library", extraArguments: ["-ui-testing-photo-fixture"])
     let switcher = app.buttons["library-home-photos"]
@@ -43,6 +62,18 @@ final class PRVisualUITests: XCTestCase {
     XCTAssertTrue(home.waitForExistence(timeout: 5))
     XCTAssertTrue(home.isHittable)
     capture("pr-visual-shell", app: app)
+  }
+
+  func testSettings() {
+    let app = launch("-ui-testing-settings")
+    let deleteAccount = app.descendants(matching: .any).matching(
+      NSPredicate(format: "label == %@", "Delete Account")
+    ).firstMatch
+    XCTAssertTrue(
+      deleteAccount.waitForExistence(timeout: 8),
+      "Settings did not render the Delete Account row.\n\(app.debugDescription)"
+    )
+    capture("pr-visual-settings", app: app)
   }
 
   private func launch(_ argument: String, extraArguments: [String] = []) -> XCUIApplication {

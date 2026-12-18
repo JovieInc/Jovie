@@ -314,7 +314,8 @@ test('update --auto-merge arms squash after the body edit lands', async () => {
       if (args[0] === 'pr' && args[1] === 'view') return ok(pr);
       if (args.some(a => a.includes('/files?')))
         return ok([[file('apps/web/lib/target/own.test.ts', 'added')]]);
-      if (args[0] === 'run') return ok([]);
+      if (args[0] === 'api' && args[1].includes('status=failure'))
+        return ok({ workflow_runs: [] });
       if (args.includes('PATCH')) return okText('');
       if (args[0] === 'pr' && args[1] === 'merge') return okText('');
       if (args[0] === 'api')

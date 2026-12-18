@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   getMarketingRouteHealthTarget,
   getRouteManifestEntry,
@@ -173,46 +173,6 @@ describe('marketing route health contract', () => {
     expect(getRouteRecipeParity(pricing).matches).toBe(false);
   });
 
-  it.each([false, true])(
-    'keeps demo route disposition aligned with video availability %s',
-    async enabled => {
-      vi.resetModules();
-      vi.doMock('@/lib/flags/marketing-static', async importOriginal => {
-        const original =
-          await importOriginal<typeof import('@/lib/flags/marketing-static')>();
-        return {
-          ...original,
-          FEATURE_FLAGS: {
-            ...original.FEATURE_FLAGS,
-            SHOW_PRODUCT_DEMO_VIDEO: enabled,
-          },
-        };
-      });
-      try {
-        const manifest = await import('@/data/marketing/routeManifest');
-        const { sweepTargets } = await import('@/lib/seo/seo-certify-sweep');
-        const swept = sweepTargets(manifest.MARKETING_ROUTE_MANIFEST).map(
-          target => target.pathname
-        );
-        expect(swept).toContain('/product');
-        for (const path of ['/demo/video', '/demovideo']) {
-          const entry = manifest.MARKETING_ROUTE_MANIFEST.find(
-            entry => entry.url === path
-          )!;
-          expect(swept.includes(path)).toBe(enabled);
-          expect(manifest.getMarketingRouteHealthTarget(entry)).toMatchObject({
-            path,
-            expected: enabled ? 'page' : 'redirect',
-            allowedFinalPaths: enabled ? [] : ['/product'],
-          });
-        }
-      } finally {
-        vi.doUnmock('@/lib/flags/marketing-static');
-        vi.resetModules();
-      }
-    }
-  );
-
   it('tracks intentional redirects and keeps public pages renderable', () => {
     const redirects = MARKETING_ROUTE_HEALTH_TARGETS.filter(
       target => target.expected === 'redirect'
@@ -242,19 +202,11 @@ describe('marketing route health contract', () => {
         allowsAuthShell: false,
         requiresSharedChrome: true,
       },
-      {
-        glob: 'waitlist/page.tsx',
-        path: '/waitlist',
+      ...['waitlist', 'waitlist/invite'].map(route => ({
+        glob: `${route}/page.tsx`,
+        path: `/${route}`,
         expected: 'redirect',
-        allowedFinalPaths: ['/start'],
-        allowsAuthShell: true,
-        requiresSharedChrome: false,
-      },
-      ...['/demo/video', '/demovideo'].map(path => ({
-        glob: `(marketing)${path}/page.tsx`,
-        path,
-        expected: 'redirect',
-        allowedFinalPaths: ['/product'],
+        allowedFinalPaths: ['/claim'],
         allowsAuthShell: false,
         requiresSharedChrome: false,
       })),
@@ -263,8 +215,8 @@ describe('marketing route health contract', () => {
     for (const [url, selector, finalPath] of [
       ['/pay', '[data-testid="pay-hero"]', '/pay'],
       ['/support', '[data-testid="marketing-section-hero"]', '/support'],
-      // One front door: /waitlist capture follows the redirect to /start.
-      ['/waitlist', '[data-testid="onboarding-chat"]', '/start'],
+      ['/waitlist', '[data-testid="claim-page"]', '/claim'],
+      ['/waitlist/invite', '[data-testid="claim-page"]', '/claim'],
     ] as const) {
       expect(
         MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.find(target => target.url === url)
@@ -388,7 +340,7 @@ describe('marketing route health contract', () => {
       entry =>
         entry.status === 'active' &&
         ((entry.healthCheck?.expected ?? 'page') === 'page' ||
-          // Declared app-route recoveries (/waitlist -> /start) are captured.
+          // Declared app-route recoveries (/waitlist -> /claim) are captured.
           entry.healthCheck?.destinationIsAppRoute === true) &&
         !entry.url.includes('*') &&
         entry.url !== '/renders' &&
@@ -400,16 +352,10 @@ describe('marketing route health contract', () => {
     ).toEqual(
       [
         ...expectedGlobs,
-        '(marketing)/demo/video/page.tsx',
-        '(marketing)/demovideo/page.tsx',
         '(marketing)/voice/page.tsx', // home until voice cloning ships
       ].sort()
     );
-    for (const [path, expectedPath] of [
-      ['/demo/video', '/product'],
-      ['/demovideo', '/product'],
-      ['/voice', '/'],
-    ]) {
+    for (const [path, expectedPath] of [['/voice', '/']]) {
       expect(
         MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.find(target => target.url === path)
       ).toMatchObject({
@@ -422,7 +368,7 @@ describe('marketing route health contract', () => {
 
   it('excludes ambiguous, malformed and unavailable redirect capture targets', () => {
     const alias = MARKETING_ROUTE_MANIFEST.find(
-      entry => entry.url === '/demo/video'
+      entry => entry.url === '/voice'
     )!;
     const product = MARKETING_ROUTE_MANIFEST.find(
       entry => entry.url === '/product'

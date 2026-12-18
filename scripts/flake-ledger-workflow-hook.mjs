@@ -10,7 +10,7 @@
  *   node scripts/flake-ledger-workflow-hook.mjs maybe-retry
  *   node scripts/flake-ledger-workflow-hook.mjs record-and-report
  */
-// api-budget: github-app-core 200/hr - every same-repo Source Validation pull_request completion: one jobs page, plus attempt-1 run and jobs when run_attempt>1, plus annotation pages only on a failed first attempt
+// api-budget: github-app-core 200/hr - one jobs page on a non-successful completion, plus attempt-1 run and jobs when run_attempt>1, plus annotation pages only on a failed first attempt
 // api-budget: github-actions-token 40/hr - one rerun-failed-jobs POST only when the HA classifier allows a first infra retry
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -228,10 +228,12 @@ export async function buildRunFile(options = {}, dependencies = {}) {
   };
 
   if (token && REPOSITORY.test(repo) && POSITIVE_INT.test(String(run.id))) {
-    const jobsPath = `/repos/${repo}/actions/runs/${run.id}/attempts/${record.runAttempt}/jobs?filter=all&per_page=100`;
-    const jobsResult = await request(jobsPath, { token });
-    if (jobsResult.ok)
-      record.failedSubjects = subjectList(jobsResult.data?.jobs ?? []);
+    if (record.conclusion !== 'success') {
+      const jobsPath = `/repos/${repo}/actions/runs/${run.id}/attempts/${record.runAttempt}/jobs?filter=all&per_page=100`;
+      const jobsResult = await request(jobsPath, { token });
+      if (jobsResult.ok)
+        record.failedSubjects = subjectList(jobsResult.data?.jobs ?? []);
+    }
 
     if (record.runAttempt > 1) {
       const attemptPath = `/repos/${repo}/actions/runs/${run.id}/attempts/1`;

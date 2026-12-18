@@ -130,6 +130,20 @@ function manifestFor(route, observed) {
   };
 }
 
+test('release checklist changes route to the face approval row and its guidance', () => {
+  const route =
+    '/iframe.html?id=features-dashboard-release-tasks-releasetaskrow--face-approval-review&viewMode=story';
+  for (const file of [
+    'apps/web/lib/release-tasks/default-template.ts',
+    'apps/web/components/features/dashboard/release-tasks/ReleaseTaskRow.stories.tsx',
+  ]) {
+    const result = routeChangedFiles([file]);
+    assert.equal(result.shouldReview, true);
+    assert.deepEqual(result.routes, [route]);
+    assert.equal(result.missingCoverage, undefined);
+  }
+});
+
 test('cache changes use the populated task producer without recording UI', () => {
   for (const file of [
     'apps/web/lib/queries/task-mutation-cache.ts',
@@ -195,7 +209,7 @@ test('generic capture selects an existing row and verifies the actual detail val
     presentationOnly: true,
   });
   assert.equal(fixture.actions.length, 1);
-  assert.match(fixture.actions[0], /matching-row/);
+  assert.match(fixture.actions[0], /#main-content .*matching-row/);
   assert.equal(fixture.dispatched.length, 0);
   assert.equal(fixture.guards.length, 0);
   assert.equal(fixture.realCameraCalls(), 0);
@@ -205,6 +219,7 @@ test('generic capture selects an existing row and verifies the actual detail val
     { missing: 'matching-row' },
     { missing: 'tasks-workspace' },
     { missing: 'data-interactive-ready' },
+    { missing: '#main-content' },
   ]) {
     await assert.rejects(
       prepareLaunchCapture(pageFixture(options).page, TASKS_CAPTURE_ROUTE),
@@ -332,6 +347,7 @@ test('empty PNGs and another task or recording state cannot satisfy required evi
 test('combined recording and Agent UI stays within the existing twelve-capture limit', () => {
   const routed = routeChangedFiles([
     'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
+    'apps/web/components/features/dashboard/tasks/task-presentation.ts',
     'apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
     'apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx',
     'apps/web/components/features/teleprompter-studio/StudioTakesSheet.tsx',
