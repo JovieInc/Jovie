@@ -16,7 +16,7 @@ import {
 } from '@/lib/accounts/internal-account';
 import { getDeterministicTestBetterAuthUserId } from '@/lib/auth/dev-test-auth-identity';
 import type { CanonicalContactSourceRow } from '@/lib/contacts/lifecycle';
-import { db } from '@/lib/db';
+import { db, doesTableExist } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { contacts } from '@/lib/db/schema/contacts';
 import { creatorProfiles, userProfileClaims } from '@/lib/db/schema/profiles';
@@ -48,6 +48,14 @@ export function isNonCustomerUser(user: {
   );
 }
 
+async function getNetworkContacts() {
+  if (!(await doesTableExist('contacts'))) return [];
+  return db
+    .select({ dedupeKey: contacts.dedupeKey, segment: contacts.segment })
+    .from(contacts)
+    .where(eq(contacts.segment, 'network'));
+}
+
 /** Read-only provenance graph, independent of CRM source scan limits. */
 export async function getCustomerPopulationExclusions(): Promise<CustomerPopulationExclusions> {
   const [userCandidates, waitlistCandidates, network] = await Promise.all([
@@ -73,10 +81,7 @@ export async function getCustomerPopulationExclusions(): Promise<CustomerPopulat
       })
       .from(waitlistEntries)
       .where(internalEmailSql(waitlistEntries.emailNormalized)),
-    db
-      .select({ dedupeKey: contacts.dedupeKey, segment: contacts.segment })
-      .from(contacts)
-      .where(eq(contacts.segment, 'network')),
+    getNetworkContacts(),
   ]);
   const networkContactKeys = new Set(
     network.filter(row => row.segment === 'network').map(row => row.dedupeKey)
