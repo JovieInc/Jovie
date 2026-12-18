@@ -1,1 +1,8 @@
-["deprecation-", "docs-", "ios-ci-", "observability-", "postmortem-"]
+[
+  "deprecation-intake",
+  "docs-",
+  "ios-certification-",
+  "ios-ci-",
+  "observability-",
+  "postmortem-"
+]
