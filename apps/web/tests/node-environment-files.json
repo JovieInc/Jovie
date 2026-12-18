@@ -733,6 +733,7 @@
   "lib/screenshots/product-shots.test.ts",
   "lib/sections/registry.compose.test.ts",
   "lib/security/probe-detection.test.ts",
+  "lib/sentry/build-config.test.ts",
   "lib/sentry/merch-recovery-receipt.test.ts",
   "lib/seo/",
   "lib/server-analytics-delivery-timeout.test.ts",
