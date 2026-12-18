@@ -393,6 +393,13 @@ export const ServerEnvSchema = z.object({
   AGENT_OS_WORKFLOWS_ENABLED: z.enum(['true', 'false']).optional(),
 
   /**
+   * Fleet run ledger write token for hosts without OIDC (lanes, paired Macs),
+   * JOV-17527. Unset keeps the shared-token path closed; GitHub Actions and
+   * Summer authenticate by OIDC instead.
+   */
+  FLEET_LEDGER_TOKEN: z.string().min(32).optional(),
+
+  /**
    * Creator Financial Health hard kill switch (JOV-4621). 'true'/'1' forces
    * every finance surface off immediately, independent of the
    * CREATOR_FINANCE flag-resolution latency.
@@ -721,6 +728,7 @@ export const ENV_KEYS = [
   'LANGFUSE_BASE_URL',
   'JOVIE_ENABLE_LANGFUSE',
   'AGENT_OS_WORKFLOWS_ENABLED',
+  'FLEET_LEDGER_TOKEN',
   'FINANCE_DISABLE',
   'EVE_CORE_CHAT_MODE',
   'EVE_CORE_CHAT_URL',
