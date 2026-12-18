@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Adaptive per-lane slots on the minute dispatch tick. Default mode is apply. Kill switch: SYMPHONY_AUTOSCALE=0. decide() is pure and does no I/O at import."""
 from __future__ import annotations
-import json; import math; import os; import sys; import stat; import re; import time; from datetime import datetime, timezone; from pathlib import Path; SCHEMA = "symphony-lanes-autoscale/v1"; sys.path.insert(0, str(Path(__file__).resolve().parent)); import pr_wip; import stage_timings  # noqa: E402
+import json; import math; import os; import sys; import stat; import re; import time; from datetime import datetime, timezone; from pathlib import Path; SCHEMA = "symphony-lanes-autoscale/v1"; sys.path.insert(0, str(Path(__file__).resolve().parent)); import pr_wip; import stage_timings; import shipping_scale_gate  # noqa: E402
 # Tim 2026-10-12: no arbitrary timers. Seats follow proven demand every tick; only measured limits
 # (host load/memory/PSI/disk, provider credits and leases, GitHub quota, current failure rate on
 # this release) hold or shrink them. HOST_SETTLE_S is the measurement lag of the signal itself:
@@ -296,6 +296,7 @@ def collect(state_dir: Path, tick: dict, now: float, wip_max: int = WIP_MAX_DEFA
     ci_fresh = flow_at is not None and 0 <= now - flow_at <= CI_SIGNAL_STALE_S
     quota = observed.get("quotaDeferredHeads"); quota = quota.get("value") if isinstance(quota, dict) else quota
     return {"doctorFresh": stamp is not None and 0 <= now - stamp <= STALE_S,
+            "shippingIntakeCap": shipping_scale_gate.intake_cap(root, now),
             "admissionCapacity": pr_wip.capacity_snapshot(state_dir=root, now=now),
             "yieldByProvider": yields, "swarmClaims": swarm, "openPRCount": _count(observed.get("openPRCount")),
             "quotaDeferredHeads": _count(quota), "wipMax": wip_max,
@@ -588,7 +589,9 @@ def decide(previous: dict | None, obs: dict, host_sample: dict, bases: dict, con
             intake_blockers.append("cooling")
         intake_blockers += _intake_gates(obs, brake, name)
         row.update(intakeEffective=0 if intake_blockers else row["effective"], intakeBlockers=intake_blockers)
-        before = _int(_obj(prev_lanes.get(name)).get("effective")); before = base if before is None else before
+    shipping_scale_gate.cap_intake(rows, obs.get("shippingIntakeCap"))  # JOV-17524: intake only, never repair seats
+    for name, row in rows.items():
+        before = _int(_obj(prev_lanes.get(name)).get("effective")); before = row["base"] if before is None else before
         if row["effective"] != before:
             row["lastChangeAt"], host_last = now, now
             history.append({"at": now, "lane": name, "from": before, "to": row["effective"], "reason": row["lastReason"]})
@@ -598,7 +601,7 @@ def decide(previous: dict | None, obs: dict, host_sample: dict, bases: dict, con
             "throughputBrake": brake,
             "metrics": {**_obj(obs.get("flowMetrics")), "stages": _obj(obs.get("stageTimings")),
                         "busyTotal": {name: {"busy": row.get("running"), "total": row["effective"]} for name, row in rows.items() if row["base"] > 0}},
-            "swarm": {"claims": _count(obs.get("swarmClaims")) or 0},
+            "swarm": {"claims": _count(obs.get("swarmClaims")) or 0}, "shippingIntakeCap": obs.get("shippingIntakeCap"),
             "apiBudget": {"githubRemaining": _int(obs.get("githubRemaining")), "linearRemaining": _int(obs.get("linearRemaining")),
                           "linearLimit": _int(obs.get("linearLimit")), "linearRateLimitedAt": _num(obs.get("linearRateLimitedAt")),
                           "linearBudgetFresh": obs.get("linearBudgetFresh") is True,
@@ -659,8 +662,8 @@ def apply_tick(state_dir, tick: dict, bases: dict, now: float | None = None, hos
     now, config = time.time() if now is None else now, config or load_config(); previous = _read_json(Path(state_dir) / "autoscale.json")
     state = decide(previous if _valid_state(previous) else None, collect(state_dir, tick, now, _int(config.get("wipMax")) or 0),
                    sample_host() if host_sample is None else host_sample, bases, config, now)
-    write_state(state_dir, state)
-    return {"mode": config["mode"], "lanes": {name: {"base": row["base"], "effective": row["effective"], "intakeEffective": row["intakeEffective"], "reason": row["lastReason"]}
+    write_state(state_dir, state); state["shippingScaleGate"] = shipping_scale_gate.tick(state_dir)
+    return {"mode": config["mode"], "shippingScaleGate": state["shippingScaleGate"], "lanes": {name: {"base": row["base"], "effective": row["effective"], "intakeEffective": row["intakeEffective"], "reason": row["lastReason"]}
                                                for name, row in state["lanes"].items()}}
 def public_block(state_dir) -> dict:
     state = _read_json(Path(state_dir) / "autoscale.json")
@@ -673,4 +676,4 @@ def public_block(state_dir) -> dict:
     history = state.get("history") if isinstance(state.get("history"), list) else []
     return {"mode": state.get("mode") or mode(), "lanes": lanes, "history": history[-10:],
             "throughputBrake": _obj(state.get("throughputBrake")),
-            "metrics": _obj(state.get("metrics")), "swarm": _obj(state.get("swarm"))}
+            "metrics": _obj(state.get("metrics")), "swarm": _obj(state.get("swarm")), "shippingScaleGate": shipping_scale_gate.public_block(state_dir)}
