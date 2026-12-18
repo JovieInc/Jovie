@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { plainApprovalFields } from './__tests__/queue.test-utils';
 import {
   APPROVAL_CONTRACT,
   APPROVAL_NOTIFICATION,
@@ -34,14 +35,7 @@ const item: ApprovalItem = {
   screenshotUrl: 'https://example.test/shot.png',
   deepLink: '/app/ov/inbox/apv_item_1',
   decisionDefault: null,
-  itemType: 'ov.summer.card',
-  actor: null,
-  origin: null,
-  requestedSchema: null,
-  evidence: [],
-  spend: null,
-  expiresAt: null,
-  traceparent: null,
+  ...plainApprovalFields('ov.summer.card'),
   state: 'open',
   createdAt: '2026-12-05T21:00:00Z',
   decidedAt: null,

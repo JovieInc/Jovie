@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/mobile/v1/approvals/[id]/decision/route';
+import { profileApprovalFixture } from '@/lib/approvals/__tests__/queue.test-utils';
 import {
   APPROVAL_CONTRACT,
   APPROVAL_RISKS,
@@ -54,40 +55,7 @@ vi.mock('@/lib/ovie/privacy-lock/server', async importOriginal => {
   return { ...actual, assertOviePrivacyUnlocked: mocks.assertPrivacyUnlocked };
 });
 
-const approval: QueuedApproval = {
-  contract: APPROVAL_CONTRACT,
-  id: 'approval-1',
-  recipientUserId: 'creator-1',
-  workspace: 'customer',
-  source: 'profile-approval',
-  sourceRef: 'profile-approval-1',
-  revision: 'revision-1',
-  dedupeKey: 'dedupe-1',
-  title: 'Review the profile artwork?',
-  recommendation: 'Keep the current crop.',
-  facts: ['The crop matches the approved version.'],
-  risk: 'low',
-  screenshotUrl: null,
-  deepLink: '/app/inbox',
-  decisionDefault: null,
-  itemType: 'customer.profile-approval',
-  actor: null,
-  origin: null,
-  requestedSchema: null,
-  evidence: [],
-  spend: null,
-  expiresAt: null,
-  traceparent: null,
-  state: 'open',
-  createdAt: '2026-12-06T00:00:00.000Z',
-  decidedAt: null,
-  decision: null,
-  decidedVia: null,
-  rank: 2,
-  payload: { internal: 'not for the client' },
-  claimedBy: 'internal-lease-owner',
-  leaseExpiresAt: null,
-};
+const approval: QueuedApproval = profileApprovalFixture;
 
 const queuedTaste: QueuedApproval = {
   ...approval,
