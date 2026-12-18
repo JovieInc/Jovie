@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The label never fetches; it only reads the link pending status from next/link."
+  }
+}

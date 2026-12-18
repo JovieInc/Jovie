@@ -1,0 +1,6 @@
+{
+  "waivers": {
+    "empty": "The hook always builds the same two menu items (Copy Session ID, Archive) for any thread and renders no menu while closed (Closed story), so there is no empty item list. The detector matched the items field of the menu state.",
+    "long-content": "The menu shows only the two fixed labels Copy Session ID and Archive; the thread title is never rendered by the hook (the sidebar row owns it), so no caller text can grow."
+  }
+}

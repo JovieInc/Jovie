@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Rows come from server-rendered data and the infinite query; the only pending state is the next-page fetch, which AdminDataTable owns.",
+    "error": "A failed query is caught by the QueryErrorBoundary and TableErrorFallback, which have their own stories; the table renders only the rows it is given.",
+    "offline": "Rows are server-rendered initial data; offline leaves the loaded rows in place with no distinct UI.",
+    "permission-denied": "The admin route guard blocks non-admins before this table renders, so no permission-denied UI exists here."
+  }
+}

@@ -4,10 +4,6 @@
  *
  *   node scripts/shipping-slo-report.mjs validate
  *       Validate docs/metrics/shipping-slo-baseline.json. Exit 1 on error.
- *   node scripts/shipping-slo-report.mjs refresh-latest
- *       Regenerate conflicting latest snapshots from origin/main and live
- *       evidence without changing the baseline or its daily history.
- *
  *   node scripts/shipping-slo-report.mjs report [--input raw.json]
  *          [--workflows ci.yml,...] [--days 21] [--write-latest]
  *          [--ratchet] [--json out.json] [--lanes lanes-view.json]
@@ -20,7 +16,7 @@
  *         --json <path>   write the full machine-readable report
  *       Exit 0 always on success; the verdict object carries regressions so
  *       the workflow can decide whether to file slo-regression issues.
- *
+ * @queue-drift-baseline {"baseline":"docs/metrics/shipping-slo-baseline.json","semantic":"unreviewed"}
  * Raw input shape (produced by `collect` / consumed by `report`):
  *   { collectedAt, runs: {pull_request:[], merge_group:[], main:[]},
  *     mergedPrs: [{number,title,headRefName,createdAt,mergedAt,mergeCommitSha}],
@@ -69,7 +65,11 @@ import {
   throughputTrend,
   validateBaseline,
 } from './lib/shipping-slo.mjs';
-import { markdownSummary } from './lib/shipping-slo-markdown.mjs';
+import { buildSnapshotFreshness } from './lib/shipping-slo-freshness.mjs';
+import {
+  markdownSummary,
+  wireSummerPickupIntoShippingSlo,
+} from './lib/shipping-slo-markdown.mjs';
 
 export {
   markdownSummary,
@@ -347,9 +347,20 @@ export function buildReport(
     lanesView = null,
     previousCiGateTiming = null,
     queueEjection = null,
+    previousSnapshotAt = null,
+    event = null,
+    unavailableSources = [],
   } = {}
 ) {
   const nowMs = typeof now === 'number' ? now : Date.parse(now);
+  const collectionUnavailableSources = [...unavailableSources];
+  if (
+    !Number.isFinite(queueEjection?.queue_ejection_recurring_class_count) ||
+    queueEjection?.deferred
+  ) {
+    if (!collectionUnavailableSources.includes('queue-ejection-ledger'))
+      collectionUnavailableSources.push('queue-ejection-ledger');
+  }
   const weekMs = 7 * 86_400_000;
   const sinceMs = nowMs - weekMs;
 
@@ -440,12 +451,12 @@ export function buildReport(
   flat.throughput_wow_growth = metrics.throughput.wowGrowth;
   flat.throughput_growth_trend = metrics.throughput.growthTrend;
   // Queue-ejection ledger (TIM-239): the recurring-class count rides the
-  // same snapshot; an unread ledger stays null (unknown), never zero.
-  flat['queue_ejection.recurring_class_count'] = Number.isFinite(
-    queueEjection?.queue_ejection_recurring_class_count
-  )
-    ? queueEjection.queue_ejection_recurring_class_count
-    : null;
+  // same snapshot; unread or deferred data stays null, never zero.
+  flat['queue_ejection.recurring_class_count'] =
+    Number.isFinite(queueEjection?.queue_ejection_recurring_class_count) &&
+    !queueEjection?.deferred
+      ? queueEjection.queue_ejection_recurring_class_count
+      : null;
 
   // PRs/hour from the last 24h and the last 7d windows — a finer-grain
   // throughput signal for the daily history row.
@@ -493,6 +504,24 @@ export function buildReport(
     });
   }
   const gistSlo = buildGistSloBlock(flat, evaluation, { now: nowMs });
+  wireSummerPickupIntoShippingSlo({
+    raw,
+    mergedPrs: merged,
+    metrics,
+    gistSlo,
+    evaluation,
+    gateTiming,
+    nowMs,
+  });
+  // Freshness rides with the snapshot it describes, next to `at`: a reader that
+  // only sees the committed JSON can still tell a live run from a cancelled one.
+  gistSlo.freshness = buildSnapshotFreshness({
+    collectedAt: new Date(nowMs).toISOString(),
+    previousCollectedAt: previousSnapshotAt,
+    collectionId,
+    event,
+    unavailableSources: collectionUnavailableSources,
+  });
   gistSlo.manualQueueJumps = manualJumps;
   // Recurring queue-ejection signature classes (queue-ejection-ledger.mjs),
   // same trimmed-block pattern as testQuality: full classes live in
@@ -503,12 +532,8 @@ export function buildReport(
   gistSlo.leadTimeByProvider = metrics.leadTimeByProvider;
   gistSlo.productionClocks = clocks;
   if (stageTimings) gistSlo.stages = buildStageSummary(stageTimings);
-  // DORA four keys and per-lane flow in the one central snapshot. The lanes
-  // block is filled from the lanes doctor's view (work_lane.py `view()`).
   gistSlo.dora = doraGistBlock(metrics.dora, flat);
   gistSlo.lanes = lanesFlowBlock(lanesView, { nowMs });
-  // Escape tracking (scripts/review-escapes.mjs) writes its snapshot before
-  // this report runs; Summer reads it through the same lanes status feed.
   if (existsSync(ESCAPES_PATH)) {
     try {
       const {
@@ -715,19 +740,21 @@ export async function main(args = process.argv.slice(2)) {
       days: Number(argValue(args, '--stage-days', '29')),
     });
 
-  const readOptionalSnapshot = file => {
+  const readOptionalJson = filePath => {
     try {
-      return JSON.parse(
-        readFileSync(resolve(REPO_ROOT, 'docs/metrics', file), 'utf8')
-      );
+      return JSON.parse(readFileSync(filePath, 'utf8'));
     } catch {
       return null;
     }
   };
+  const readOptionalSnapshot = file =>
+    readOptionalJson(resolve(REPO_ROOT, 'docs/metrics', file));
   const ciCapacity = readOptionalSnapshot('ci-capacity-latest.json');
   const mergeQueueSpeed = readOptionalSnapshot('merge-queue-speed-latest.json');
   // Written by the queue-ejection step earlier in this same measure job.
-  const queueEjection = readOptionalSnapshot('queue-ejection-latest.json');
+  const queueEjection = process.env.QUEUE_EJECTION_SNAPSHOT_PATH
+    ? readOptionalJson(process.env.QUEUE_EJECTION_SNAPSHOT_PATH)
+    : readOptionalSnapshot('queue-ejection-latest.json');
   // Lanes doctor view ({team: {at, lanes}}), written where the doctor runs.
   let lanesView = null;
   const lanesPath = argValue(args, '--lanes', null);
@@ -739,10 +766,19 @@ export async function main(args = process.argv.slice(2)) {
         `[shipping-slo] warn: lanes view unreadable: ${error.message}`
       );
     }
-  const previousCiGateTiming = inputPath
+  const previousSnapshot = inputPath
     ? null
-    : (readOptionalSnapshot('shipping-slo-latest.json')?.ciGateTiming ?? null);
-  const { runId, runAttempt } = readCiContext(process.env);
+    : readOptionalSnapshot('shipping-slo-latest.json');
+  const previousCiGateTiming = previousSnapshot?.ciGateTiming ?? null;
+  const { runId, runAttempt, eventName } = readCiContext(process.env);
+  // A source that failed or was skipped leaves its section out of the snapshot;
+  // naming those here is what makes a partial collection visible instead of
+  // reading as a quiet zero.
+  const unavailableSources = [];
+  if (!raw.stages) unavailableSources.push('stage-timings');
+  if (!existsSync(ESCAPES_PATH)) unavailableSources.push('review-escapes');
+  if (!ciCapacity) unavailableSources.push('ci-capacity');
+  if (!mergeQueueSpeed) unavailableSources.push('merge-queue-speed');
   const report = buildReport(raw, baseline, {
     stageManifest,
     ciCapacity,
@@ -751,6 +787,9 @@ export async function main(args = process.argv.slice(2)) {
     lanesView,
     previousCiGateTiming,
     queueEjection,
+    previousSnapshotAt: previousSnapshot?.at ?? null,
+    event: eventName || null,
+    unavailableSources,
   });
 
   let baselineDoc = baseline;
@@ -793,6 +832,18 @@ export async function main(args = process.argv.slice(2)) {
 
   const jsonOut = argValue(args, '--json', null);
   if (jsonOut) writeFileSync(jsonOut, `${JSON.stringify(report, null, 2)}\n`);
+
+  // Annotations only: a stale or partial collection never changes the exit
+  // code, it just stops being silent in the run log.
+  const { freshness } = report.gistSlo;
+  if (freshness.gapExceededStaleAfter)
+    console.error(
+      `::warning::The previous shipping-slo snapshot was ${(freshness.gapSeconds / 3600).toFixed(1)}h old when this run replaced it, past the ${freshness.staleAfterSeconds / 3600}h publisher contract: a scheduled run published nothing (a cancelled run writes no snapshot).`
+    );
+  if (freshness.collection.status === 'partial')
+    console.error(
+      `::warning::Partial shipping-slo collection: ${freshness.collection.unavailableSources.join(', ')} unavailable; those sections are absent from the snapshot, not zero.`
+    );
 
   console.log(markdownSummary(report));
 }

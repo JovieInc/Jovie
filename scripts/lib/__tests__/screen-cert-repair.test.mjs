@@ -13,7 +13,6 @@ import { describe, it } from 'vitest';
 import { certifyComponent } from '../component-certificate.mjs';
 import {
   applyRepair,
-  insertWaiverBlock,
   renameEmptyExports,
   submitEventOnly,
 } from '../screen-cert-repair.mjs';
@@ -31,7 +30,6 @@ function repairFixture() {
     COMPONENT,
     COMPONENT.replace('.tsx', '.stories.tsx'),
     COMPONENT.replace('.tsx', '.test.tsx'),
-    'docs/design-system/component-certification.json',
     'apps/web/tests/unit/design-system/plain-button-scope.json',
   ]) {
     const dest = join(root, rel);
@@ -107,54 +105,24 @@ describe('screen certificate repair', () => {
     );
   });
 
-  it('inserts waivers in path order and does not replace a different reason', () => {
-    const tiny =
-      '{\n  "waivers": {\n    "apps/web/components/jovie/source-evidence-context.tsx": {\n      "empty": "kept"\n    }\n  }\n}\n';
-    const once = insertWaiverBlock(tiny, COMPONENT, {
-      error: 'detector matched submit',
-      offline: 'never fetches',
+  it("writes waivers to the component's own declaration and keeps a written reason", () => {
+    const root = repairFixture();
+    const declaration = join(root, COMPONENT.replace('.tsx', '.cert.json'));
+    writeFileSync(
+      declaration,
+      `${JSON.stringify({ gates: ['states'], waivers: { error: 'already written' } }, null, 2)}\n`
+    );
+    const result = applyRepair(root, [COMPONENT], { write: true });
+    assert.equal(result.ok, true, JSON.stringify(result));
+    const doc = JSON.parse(readFileSync(declaration, 'utf8'));
+    assert.deepEqual(doc.gates, ['states']);
+    assert.equal(doc.waivers.error, 'already written');
+    assert.match(doc.waivers.offline, /never fetches/);
+    assert.ok(result.changed.includes(COMPONENT.replace('.tsx', '.cert.json')));
+    assert.deepEqual(applyRepair(root, [COMPONENT], { write: true }), {
+      ok: true,
+      changed: [],
     });
-    const parsed = JSON.parse(once);
-    const keys = Object.keys(parsed.waivers);
-    assert.ok(
-      keys.indexOf(COMPONENT) <
-        keys.indexOf('apps/web/components/jovie/source-evidence-context.tsx')
-    );
-    assert.equal(
-      insertWaiverBlock(once, COMPONENT, { error: 'other', offline: 'other' }),
-      once
-    );
-
-    const custom = insertWaiverBlock(tiny, COMPONENT, {
-      error: 'already written',
-    });
-    const kept = insertWaiverBlock(custom, COMPONENT, {
-      error: 'detector matched submit',
-      offline: 'never fetches',
-    });
-    assert.equal(JSON.parse(kept).waivers[COMPONENT].error, 'already written');
-    assert.equal(JSON.parse(kept).waivers[COMPONENT].offline, 'never fetches');
-  });
-
-  it('places the merch waiver before source-evidence in the real map', () => {
-    const real = readRepo('docs/design-system/component-certification.json');
-    const next = insertWaiverBlock(real, COMPONENT, {
-      error: 'detector matched submit',
-      offline: 'never fetches',
-    });
-    const parsed = JSON.parse(next);
-    const keys = Object.keys(parsed.waivers);
-    const at = keys.indexOf(COMPONENT);
-    assert.ok(
-      at > keys.indexOf('apps/web/components/jovie/components/ErrorDisplay.tsx')
-    );
-    assert.ok(
-      at < keys.indexOf('apps/web/components/jovie/source-evidence-context.tsx')
-    );
-    assert.equal(
-      insertWaiverBlock(next, COMPONENT, { error: 'x', offline: 'y' }),
-      next
-    );
   });
 
   it('generates the provable states and an axe test for the merch card', () => {
@@ -169,15 +137,7 @@ describe('screen certificate repair', () => {
       mkdirSync(dirname(dest), { recursive: true });
       writeFileSync(dest, readRepo(rel));
     }
-    const waiverPath = join(
-      root,
-      'docs/design-system/component-certification.json'
-    );
-    mkdirSync(dirname(waiverPath), { recursive: true });
-    writeFileSync(
-      waiverPath,
-      '{\n  "waivers": {\n    "apps/web/components/jovie/source-evidence-context.tsx": {\n      "empty": "kept"\n    }\n  }\n}\n'
-    );
+    const waiverPath = join(root, COMPONENT.replace('.tsx', '.cert.json'));
     const first = applyRepair(root, [COMPONENT], { write: true });
     assert.equal(first.ok, true, JSON.stringify(first));
     assert.ok(
@@ -220,7 +180,7 @@ describe('screen certificate repair', () => {
       source: readRepo(COMPONENT),
       storySource: `${stories}\n${states}`,
       testSource: `${readRepo('apps/web/components/jovie/merch-tool-artifacts.test.tsx')}\n${test}`,
-      waivers: JSON.parse(readFileSync(waiverPath, 'utf8')).waivers[COMPONENT],
+      waivers: JSON.parse(readFileSync(waiverPath, 'utf8')).waivers,
     });
     const status = id =>
       certificate.criteria.find(item => item.id === id)?.status;

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The card renders one required member, not a collection; the detector matched 'items-center' in its layout classes.",
+    "permission-denied": "The card has no permission gate; 'role=\\'button\\'' appears in its explanatory comment. Contact availability is shown in the anonymous state."
+  }
+}

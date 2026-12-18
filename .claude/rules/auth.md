@@ -1,5 +1,5 @@
 ---
-paths: ["apps/web/**/auth/**", "apps/web/proxy.ts", "apps/web/tests/**"]
+paths: ["apps/web/**/auth/**", "apps/web/proxy.ts", "apps/web/tests/**", "apps/web/scripts/backfill-ba-account-tokens.ts"]
 ---
 
 # Auth (Better Auth + E2E Bypass)
@@ -202,3 +202,14 @@ to drop the column in this change.
 There is no Clerk CLI. Inspect Better Auth users in Neon (`ba_users`,
 `ba_sessions`, `users.better_auth_user_id`). Sync Google/Apple console
 redirect URIs with `/auth-console-sync`.
+
+## Token columns at rest
+
+New `ba_*` columns whose names match `token`, `secret`, `otp`, `password`,
+`code`, or `key` must be encrypted or hashed before storage and registered
+in `apps/web/lib/auth/ba-secret-columns.ts`. The guard test fails otherwise.
+`ba_accounts` access and refresh tokens use `account.encryptOAuthTokens`.
+`id_token` is not covered by Better Auth 1.7.25 `setTokenUtil`; the account
+write hook encrypts it with the same cipher. `ba_oauth_*` tokens and client
+secrets stay hashed (`storeTokens` / `storeClientSecret`). Do not hash
+`ba_sessions.token`; Better Auth looks sessions up by the cookie value.

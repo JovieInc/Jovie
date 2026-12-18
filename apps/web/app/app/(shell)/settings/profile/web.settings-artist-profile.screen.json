@@ -1,0 +1,11 @@
+{
+  "id": "web.settings-artist-profile",
+  "platform": "web",
+  "owner": "settings-artist-profile",
+  "sources": [
+    "apps/web/app/app/(shell)/settings/profile/page.tsx",
+    "apps/web/app/app/(shell)/settings/artist-profile/page.tsx",
+    "apps/web/app/app/(shell)/tipping/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

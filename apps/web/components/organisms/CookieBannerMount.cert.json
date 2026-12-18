@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The only in-flight state is a null Suspense fallback while PrivacyChoices loads. A static story cannot hold that chunk, and CookieBannerMount.test.tsx covers the banner after the lazy import.",
+    "offline": "CookieBannerMount never fetches or mutates. The detector treats Suspense as offline. A chunk that has not resolved leaves the null fallback, which CookieBannerMount.test.tsx covers by waiting for the runtime."
+  }
+}

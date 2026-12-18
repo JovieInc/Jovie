@@ -208,7 +208,7 @@ assert.throws(() => canary.createPlanBundle({rawPlan,plan,trustedDefaultBranchSh
   livePolicy:{defaultBranch:'main',sha:'b'.repeat(40)},nowMs:now}),/live default-branch head/);
 assert.throws(() => canary.createPlanBundle({rawPlan,plan,trustedDefaultBranchSha:sha,
   livePolicy:{defaultBranch:'main',sha},mode:'apply',confirmation:'wrong',nowMs:now}),/exact SHA-256/);
-const checks = ['PR Ready','Migration Guard','Fork PR Gate','PR Size Guard','Company guards'].map(name =>
+const checks = ['PR Ready','Migration Guard','Fork PR Gate','PR Size Guard','check-vercel-function-size','Company guards'].map(name =>
   ({__typename:'CheckRun',name,status:'COMPLETED',conclusion:'SUCCESS'}));
 const pr = {number:16001,state:'OPEN',isDraft:false,baseRefName:'main',baseRefOid:sha,
   headRefName:entry.headRefName,headRefOid:entry.headOid,isCrossRepository:false,
@@ -713,15 +713,14 @@ def test_conflict_paths_preserve_native_queue_and_use_only_non_force_delivery() 
 def test_standalone_health_monitors_have_independent_bounded_schedules() -> None:
     """Critical monitors must not depend on the disabled Agent Tick monolith."""
     schedules = {
-        "runner-health-monitor.yml": "'2,12,22,32,42,52 * * * *'",
+        "runner-health-monitor.yml": "clock_runner_health_monitor",
+        "runner-heartbeat.yml": "clock_runner_heartbeat",
     }
-    for workflow, cron in schedules.items():
+    for workflow, event in schedules.items():
         content = (WORKFLOWS / workflow).read_text(encoding="utf-8")
-        assert "schedule:" in content, workflow
-        assert cron in content, workflow
+        assert "schedule:" not in content, workflow
+        assert f"repository_dispatch:\n    types: [{event}]" in content, workflow
 
-    # The disabled Main CI health monitor was deleted on 2026-10-12; red main
-    # is owned by the lanes fix loop.
     assert not (WORKFLOWS / "main-ci-health-monitor.yml").exists()
 
     for workflow, job_name in (("runner-health-monitor.yml", "monitor"),):
@@ -1461,7 +1460,7 @@ def test_heartbeat_is_the_only_scheduled_generic_fixed_runner_consumer() -> None
         ):
             scheduled_fixed.append(workflow_path.name)
 
-    assert scheduled_fixed == ["runner-heartbeat.yml"]
+    assert scheduled_fixed == []
 
 
 ADMISSION_MUTATION_PATTERNS = (

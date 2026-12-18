@@ -64,6 +64,6 @@ class SubtractiveScreenDebtTest(unittest.TestCase):
             self.setUp()
             mutate()
             self.assertIsNone(self.resolve())
-        self.assertIsNone(self.resolve("docs/design-system/component-certification.json"))
+        self.assertIsNone(self.resolve("apps/web/components/Card.cert.json"))
         self.assertIsNone(self.resolve(blobs=['{"debt":{},"debt":{}}'] * 3))
         self.assertIsNone(self.resolve(blobs=["not JSON"] * 3))

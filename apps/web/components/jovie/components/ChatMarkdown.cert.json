@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "ChatMarkdown never fetches; its only async step is importing the bundled SourceEvidence component maps, and until (or unless) that chunk loads it renders the same content through plain Streamdown, so connectivity changes nothing it draws."
+  }
+}

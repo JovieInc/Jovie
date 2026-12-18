@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The form never gates on permission: signed-out visitors are sent to signup on submit and signed-in users go straight to onboarding, so there is no denied UI."
+  }
+}

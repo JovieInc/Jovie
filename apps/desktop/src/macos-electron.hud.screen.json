@@ -1,0 +1,7 @@
+{
+  "id": "macos-electron.hud",
+  "platform": "macos-electron",
+  "owner": "desktop-hud",
+  "sources": ["apps/desktop/src/main.ts", "apps/desktop/src/navigation.ts"],
+  "viewports": ["desktop"]
+}

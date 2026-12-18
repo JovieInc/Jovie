@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The component always appends the static feedback pill unless featuredOnly is set, and featured skills are a fixed list, so no reachable input renders an empty list.",
+    "offline": "No offline UI exists: the pills render static copy and the only async work is the analytics track() call, which fails silently."
+  }
+}

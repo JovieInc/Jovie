@@ -1,7 +1,6 @@
 {
   "schema": "jovie.art-direction-press-state/v1",
   "ids": [
-    "raw-clickable:apps/web/components/auth/AuthModalShell.tsx#1",
     "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx#1",
     "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx#2",
     "raw-clickable:apps/web/components/features/admin/review-inbox/ReviewCanvas.tsx#3",

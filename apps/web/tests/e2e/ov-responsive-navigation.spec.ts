@@ -6,7 +6,14 @@ import {
   normalizeNavigationContract,
   type RawNavigationContract,
 } from './utils/ov-navigation-contract';
+import {
+  configureShellNavigation,
+  shellContext,
+  waitForShellLayout,
+} from './utils/shell-navigation';
 import { OV_SHELL_SIDEBAR_LINKS } from './utils/shell-sidebar-ia';
+
+configureShellNavigation();
 
 const VIEWPORTS = [
   { label: 'mobile-375', width: 375, height: 812 },
@@ -29,6 +36,7 @@ async function enterPersona(
     { waitUntil: 'domcontentloaded' }
   );
   await expect(page.locator('#main-content')).toBeVisible({ timeout: 60_000 });
+  await waitForShellLayout(page);
 }
 
 async function visibleHrefSet(navigation: Locator) {
@@ -342,12 +350,14 @@ test.describe('OV responsive navigation exclusivity', () => {
         const renderedHrefs = await visibleHrefSet(expanded);
         expect(new Set(renderedHrefs)).toEqual(operatorHrefs);
 
+        await waitForShellLayout(page);
         const mainAfterOpen = await page.locator('#main-content').boundingBox();
         expect(mainAfterOpen).toEqual(mainBefore);
 
         await page.keyboard.press('Escape');
         await expect(expanded).toHaveCount(0);
         await expect(more).toBeFocused();
+        await waitForShellLayout(page);
         expect(await page.locator('#main-content').boundingBox()).toEqual(
           mainBefore
         );
@@ -405,6 +415,7 @@ test.describe('OV responsive navigation exclusivity', () => {
       ).toHaveCount(0);
 
       const creatorContext = await browser.newContext({
+        ...shellContext,
         baseURL: process.env.BASE_URL ?? 'http://localhost:3100',
         viewport,
       });

@@ -16,8 +16,9 @@
 //   - the baseline is tightened afterwards by `tightenBaseline`, which only
 //     ever lowers or deletes entries. It can never raise a count or add a key,
 //     so running it cannot hide a regression the way a blanket "--update"
-//     rewrite can. `scripts/baselines-tighten.mjs` runs it for every guard in
-//     `scripts/lib/queue-drift-guards.json`.
+//     rewrite can. `scripts/baselines-tighten.mjs` runs it for every baseline
+//     whose `@queue-drift-baseline` line (scripts/lib/queue-drift-guards.mjs)
+//     declares it shrink-only with a tighten command.
 //
 // A baseline is a tree of objects whose leaves are non-negative integers, for
 // example `{ "file.tsx": { "rule": 2 } }` or `{ "rule::file.tsx": 2 }`.

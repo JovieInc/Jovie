@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The component renders only icons and fixed menu labels (Edit, Hide or Show, Delete); no caller text can overflow.",
+    "permission-denied": "The component has no access check; callers decide whether to render it."
+  }
+}

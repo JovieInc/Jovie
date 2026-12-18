@@ -43,6 +43,12 @@ export const OVIE_DATA_FILES = [
   // Ovie inbox and composer dock capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
+  // JOV-230: the shipping-state route and its poller return a projection and
+  // choose an interval; neither paints. OvieShippingStateCard (which has
+  // stories) owns the painted pixels, and its suite drives the interval
+  // through fake timers.
+  'apps/web/app/api/hud/shipping-state/route.ts',
+  'apps/web/components/features/admin/hud/useHudShippingStateQuery.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
   'apps/web/lib/approvals/queue-store.server.ts',
   'apps/web/lib/approvals/queue-types.ts',

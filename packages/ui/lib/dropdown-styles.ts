@@ -50,6 +50,19 @@ export const OVERLAY_SIDE_OFFSET = 4;
 /** Viewport breathing room shared by all collision-aware floating surfaces. */
 export const OVERLAY_COLLISION_PADDING = 8;
 
+/**
+ * Root context menu placement at the pointer. Radix defaults to opening right
+ * of the pointer, which makes the horizontal axis the one it flips on and
+ * never shifts: a long-press mid-screen on a phone left the menu hanging off
+ * the left edge. Opening below the pointer flips vertically and shifts
+ * horizontally, so the menu always stays inside the viewport.
+ */
+export const CONTEXT_MENU_PLACEMENT = {
+  side: 'bottom',
+  align: 'start',
+  sideOffset: 2,
+} as const;
+
 // ============================================================================
 // CONTENT (CONTAINER) STYLES
 // ============================================================================

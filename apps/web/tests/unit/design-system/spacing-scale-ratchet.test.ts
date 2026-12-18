@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/design-system/spacing-scale.baseline.json","semantic":"combine-safe"}
 import {
   mkdirSync,
   mkdtempSync,
