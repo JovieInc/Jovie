@@ -38,29 +38,9 @@ vi.mock('@/components/features/admin/AdminPeopleRightPanelProvider', () => ({
   AdminPeopleRightPanelProvider: ({ children }: { children: ReactNode }) =>
     children,
 }));
-vi.mock('@/components/features/admin/admin-assets-table', () => ({
-  AdminAssetsPageWrapper: mockAdminAssetsPageWrapper,
-}));
-vi.mock(
-  '@/components/features/admin/admin-creator-profiles/AdminCreatorsPageWrapper',
-  () => ({ AdminCreatorsPageWrapper: () => null })
-);
-vi.mock('@/components/features/admin/admin-releases-table', () => ({
-  AdminReleasesPageWrapper: () => null,
-}));
-vi.mock(
-  '@/components/features/admin/admin-users-table/AdminUsersTableUnified',
-  () => ({ AdminUsersTableUnified: () => null })
-);
 vi.mock(
   '@/components/features/admin/contacts-table/AdminContactsTable',
   () => ({ AdminContactsTable: mockAdminContactsTable })
-);
-vi.mock(
-  '@/components/features/admin/feedback-table/AdminFeedbackTable',
-  () => ({
-    AdminFeedbackTable: () => null,
-  })
 );
 vi.mock('@/components/features/admin/layout/AdminPage', () => ({
   AdminPage: mockAdminPage,
@@ -68,13 +48,6 @@ vi.mock('@/components/features/admin/layout/AdminPage', () => ({
 vi.mock('@/components/features/admin/WaitlistMetrics', () => ({
   WaitlistMetrics: () => null,
 }));
-vi.mock('@/components/features/admin/WaitlistSettingsPanel', () => ({
-  WaitlistSettingsPanel: () => null,
-}));
-vi.mock(
-  '@/components/features/admin/waitlist-table/AdminWaitlistTableWithViews',
-  () => ({ AdminWaitlistTableWithViews: () => null })
-);
 vi.mock('@/constants/admin-navigation', () => ({
   adminPeopleViews: ['assets'],
   buildAdminPeopleHref: (view: string) => `/admin/people?view=${view}`,
