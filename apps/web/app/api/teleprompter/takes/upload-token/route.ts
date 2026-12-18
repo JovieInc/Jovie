@@ -11,32 +11,42 @@ import {
 import { issueBlobPutUploadToken } from '@/lib/blob-presigned';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
+  createRateLimitHeaders,
+  getClientIP,
+  rateLimitDenialStatus,
+  teleprompterUploadIpLimiter,
+  teleprompterUploadUserLimiter,
+} from '@/lib/rate-limit';
+import {
   isOwnedTakeVideoPath,
   isTeleprompterTakeId,
   TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES,
   TELEPROMPTER_TAKE_MAX_BYTES,
   type TeleprompterTakeContentType,
-  teleprompterTakeVideoPath,
 } from '@/lib/teleprompter/takes/contract';
 import { teleprompterTakeErrorResponse } from '@/lib/teleprompter/takes/route-error';
 import { TeleprompterTakeError } from '@/lib/teleprompter/takes/server';
+import {
+  bindTeleprompterUploadTokenExpiry,
+  createTeleprompterUploadIntent,
+  issueTeleprompterUploadIntent,
+  teleprompterUploadIdentityKey,
+} from '@/lib/teleprompter/takes/upload-intents';
 
 export const runtime = 'nodejs';
 
 const ROUTE = '/api/teleprompter/takes/upload-token';
 
 /**
- * The upload path for a new take. The server names it from the signed-in
- * app user, so the browser never has to know which id owns storage.
+ * Creates the durable, quota-reserving intent that names a new take. Every
+ * returned path can mint at most one direct-upload token.
  */
 export const GET = defineRoute(
   { route: ROUTE, access: signedInAccess() },
   async ({ auth, request }: SignedInRouteInput) => {
     const params = new URL(request.url).searchParams;
-    const takeId = params.get('takeId') ?? '';
     const contentType = params.get('contentType') ?? '';
     if (
-      !isTeleprompterTakeId(takeId) ||
       !(TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES as readonly string[]).includes(
         contentType
       )
@@ -47,12 +57,38 @@ export const GET = defineRoute(
       );
     }
     try {
-      const pathname = teleprompterTakeVideoPath(
-        auth.userId,
-        takeId,
-        contentType as TeleprompterTakeContentType
-      );
-      return NextResponse.json({ pathname }, { headers: NO_STORE_HEADERS });
+      const [userLimit, ipLimit] = await Promise.all([
+        teleprompterUploadUserLimiter.limit(`user:${auth.userId}`),
+        teleprompterUploadIpLimiter.limit(
+          `ip:${teleprompterUploadIdentityKey(getClientIP(request))}`
+        ),
+      ]);
+      const denied = !userLimit.success
+        ? userLimit
+        : !ipLimit.success
+          ? ipLimit
+          : null;
+      if (denied) {
+        return NextResponse.json(
+          {
+            error: denied.unavailable
+              ? 'take-upload-admission-unavailable'
+              : 'take-upload-rate-limited',
+          },
+          {
+            status: rateLimitDenialStatus(denied),
+            headers: {
+              ...NO_STORE_HEADERS,
+              ...createRateLimitHeaders(denied),
+            },
+          }
+        );
+      }
+      const intent = await createTeleprompterUploadIntent({
+        ownerId: auth.userId,
+        contentType: contentType as TeleprompterTakeContentType,
+      });
+      return NextResponse.json(intent, { headers: NO_STORE_HEADERS });
     } catch (error) {
       return teleprompterTakeErrorResponse(error, ROUTE);
     }
@@ -63,6 +99,12 @@ export const POST = defineRoute(
   { route: ROUTE, access: signedInAccess() },
   async ({ auth, request }: SignedInRouteInput) => {
     try {
+      const uploadIntentId = new URL(request.url).searchParams.get(
+        'uploadIntentId'
+      );
+      if (!uploadIntentId || !isTeleprompterTakeId(uploadIntentId)) {
+        throw new TeleprompterTakeError('invalid-upload-intent', 422);
+      }
       const body = (await request.json()) as HandleUploadPresignedBody;
       const response = await handleUploadPresigned({
         body,
@@ -71,11 +113,22 @@ export const POST = defineRoute(
           if (!isOwnedTakeVideoPath(auth.userId, pathname)) {
             throw new TeleprompterTakeError('invalid-take-path', 422);
           }
-          return issueBlobPutUploadToken({
+          const contentType = await issueTeleprompterUploadIntent({
+            ownerId: auth.userId,
+            uploadIntentId,
             pathname,
-            allowedContentTypes: TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES,
+          });
+          const uploadToken = await issueBlobPutUploadToken({
+            pathname,
+            allowedContentTypes: [contentType],
             maximumSizeInBytes: TELEPROMPTER_TAKE_MAX_BYTES,
           });
+          await bindTeleprompterUploadTokenExpiry({
+            ownerId: auth.userId,
+            uploadIntentId,
+            tokenValidUntil: uploadToken.token.validUntil,
+          });
+          return uploadToken;
         },
       });
       return NextResponse.json(response, { headers: NO_STORE_HEADERS });

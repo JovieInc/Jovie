@@ -61,6 +61,8 @@ const localOnly = {
 export const RATE_LIMIT_OUTAGE_POLICY = {
   albumArtGeneration: mandatoryDeny,
   albumArtGenerationBurst: mandatoryDeny,
+  teleprompterUploadUser: mandatoryDenyFixed,
+  teleprompterUploadIp: mandatoryDenyFixed,
   youtubeThumbnailPreviewBurst: mandatoryDenyFixed,
   youtubeThumbnailPreviewCooldown: mandatoryDenyFixed,
   youtubeThumbnailPreviewVisitor: mandatoryDenyFixed,
@@ -179,6 +181,11 @@ export const REDIS_DATA_CONSUMERS = {
   'profile-search/budget': {
     class: 'mandatory',
     recovery: 'Deny in production when Redis is missing',
+  },
+  'teleprompter/upload-intents': {
+    class: 'mandatory',
+    recovery:
+      'Deny intent creation and token issuance until durable aggregate accounting is available',
   },
   'webhooks/recent-dispatch': {
     class: 'mandatory',

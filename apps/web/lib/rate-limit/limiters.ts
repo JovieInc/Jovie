@@ -45,6 +45,18 @@ export const artworkUploadLimiter = createRateLimiter(
   RATE_LIMITERS.artworkUpload
 );
 
+/** One durable intent per admitted teleprompter upload. */
+export const teleprompterUploadUserLimiter = createRateLimiter(
+  RATE_LIMITERS.teleprompterUploadUser,
+  { requireRedis: true }
+);
+
+/** Cross-account issuance ceiling for one client network identity. */
+export const teleprompterUploadIpLimiter = createRateLimiter(
+  RATE_LIMITERS.teleprompterUploadIp,
+  { requireRedis: true }
+);
+
 /**
  * Rate limiter for album art generation.
  * A single generation produces three images, so this is separate from chat quota.
@@ -1314,6 +1326,8 @@ export function getAllLimiters(): Record<string, RateLimiter> {
   return {
     avatarUpload: avatarUploadLimiter,
     artworkUpload: artworkUploadLimiter,
+    teleprompterUploadUser: teleprompterUploadUserLimiter,
+    teleprompterUploadIp: teleprompterUploadIpLimiter,
     albumArtGeneration: albumArtGenerationLimiter,
     albumArtGenerationBurst: albumArtGenerationBurstLimiter,
     api: apiLimiter,

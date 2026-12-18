@@ -161,6 +161,20 @@
       ]
     },
     {
+      "id": "teleprompter-take-limits",
+      "title": "Teleprompter take storage and lifecycle limits",
+      "owner": {
+        "kind": "file",
+        "ref": "apps/web/lib/teleprompter/takes/contract.ts",
+        "note": "Per-object, aggregate-byte, object-count, pending-intent, expiry, cleanup-batch and listing bounds for private teleprompter takes."
+      },
+      "derived": [
+        "apps/web/lib/teleprompter/takes/upload-intents.ts",
+        "apps/web/lib/teleprompter/takes/server.ts",
+        "apps/web/app/api/teleprompter/takes/upload-token/route.ts"
+      ]
+    },
+    {
       "id": "ai-routing",
       "title": "Which provider serves which model call (Gateway vs Workers AI)",
       "owner": {
