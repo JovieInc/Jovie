@@ -1,4 +1,3 @@
-import { sql as drizzleSql } from 'drizzle-orm';
 import {
   index,
   jsonb,
@@ -61,15 +60,9 @@ export const contacts = pgTable(
     ),
 
     /** Why we might activate this person (`lib/contacts/tags.ts`). */
-    purposeTags: text('purpose_tags')
-      .array()
-      .default(drizzleSql`'{}'::text[]`)
-      .notNull(),
+    purposeTags: text('purpose_tags').array().default([]).notNull(),
     /** Where the person was sourced from (`lib/contacts/tags.ts`). */
-    sourceTags: text('source_tags')
-      .array()
-      .default(drizzleSql`'{}'::text[]`)
-      .notNull(),
+    sourceTags: text('source_tags').array().default([]).notNull(),
     /** `customer` or `network`; network people never count as customers. */
     segment: text('segment').default('customer').notNull(),
 

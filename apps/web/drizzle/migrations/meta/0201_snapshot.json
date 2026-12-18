@@ -9915,14 +9915,14 @@
           "type": "text[]",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::text[]"
+          "default": "'{}'"
         },
         "source_tags": {
           "name": "source_tags",
           "type": "text[]",
           "primaryKey": false,
           "notNull": true,
-          "default": "'{}'::text[]"
+          "default": "'{}'"
         },
         "segment": {
           "name": "segment",
