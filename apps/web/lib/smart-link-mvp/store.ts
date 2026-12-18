@@ -1,17 +1,30 @@
 import 'server-only';
 
-import { and, sql as drizzleSql, eq, gte, lt } from 'drizzle-orm';
-import { BASE_URL } from '@/constants/app';
+import {
+  and,
+  asc,
+  sql as drizzleSql,
+  eq,
+  gte,
+  inArray,
+  lt,
+  or,
+} from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
-import { discogRecordings } from '@/lib/db/schema/content';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
   type SmartLinkArtistCreditRow,
   type SmartLinkProviderRow,
   smartLinks,
 } from '@/lib/db/schema/smart-links';
+import {
+  findCanonical,
+  PROVIDER_MATCH_LIMIT,
+  partsOf,
+  upcDigits,
+} from './canonical';
 import { FREE_LINKS_PER_MONTH } from './contract';
+import { providerKeysForLink } from './parse-input';
 import type { NewStoredLink, SmartLinkStore, StoredLink } from './types';
 
 function isUniqueViolation(error: unknown): boolean {
@@ -64,6 +77,35 @@ function stored(row: {
   };
 }
 
+async function findByProviderKeys(
+  keys: readonly string[]
+): Promise<StoredLink | null> {
+  const parts = partsOf(keys);
+  if (keys.length === 0) return null;
+  const rows = await db
+    .select()
+    .from(smartLinks)
+    .where(
+      or(
+        inArray(smartLinks.providerKey, [...keys]),
+        ...parts.map(
+          part =>
+            drizzleSql`${smartLinks.providers}::text like ${`%${part.id}%`}`
+        )
+      )
+    )
+    .orderBy(asc(smartLinks.createdAt))
+    .limit(PROVIDER_MATCH_LIMIT);
+  const own = rows.find(
+    row => row.providerKey !== null && keys.includes(row.providerKey)
+  );
+  const listed = rows.find(row =>
+    providerKeysForLink(row).some(key => keys.includes(key))
+  );
+  const match = own ?? listed;
+  return match ? stored(match) : null;
+}
+
 function nextUtcMonth(month: Date): Date {
   return new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1));
 }
@@ -84,44 +126,24 @@ export function createSmartLinkStore(): SmartLinkStore {
         .limit(1);
       return row ? stored(row) : null;
     },
-    async findByProviderKey(providerKey) {
+    async findByUpc(upc) {
+      const digits = upcDigits(upc);
+      if (!digits) return null;
       const [row] = await db
         .select()
         .from(smartLinks)
-        .where(eq(smartLinks.providerKey, providerKey))
+        .where(
+          and(
+            drizzleSql`ltrim(${smartLinks.upc}, '0') = ${digits}`,
+            drizzleSql`${smartLinks.providerKey} like 'album:%'`
+          )
+        )
+        .orderBy(asc(smartLinks.createdAt))
         .limit(1);
       return row ? stored(row) : null;
     },
-    async findCanonical(input) {
-      if (!input.isrc) return null;
-      const [row] = await db
-        .select({
-          slug: discogRecordings.slug,
-          title: discogRecordings.title,
-          username: creatorProfiles.usernameNormalized,
-          artist: creatorProfiles.displayName,
-          isPublic: creatorProfiles.isPublic,
-        })
-        .from(discogRecordings)
-        .innerJoin(
-          creatorProfiles,
-          eq(creatorProfiles.id, discogRecordings.creatorProfileId)
-        )
-        .where(
-          and(
-            eq(discogRecordings.isrc, input.isrc),
-            eq(creatorProfiles.isPublic, true)
-          )
-        )
-        .limit(1);
-      if (!row?.username) return null;
-      return {
-        pageUrl: `${BASE_URL}/${row.username}/${row.slug}`,
-        title: row.title,
-        artist: row.artist,
-        artworkUrl: null,
-      };
-    },
+    findByProviderKeys,
+    findCanonical,
     async countAnonymousInMonth(subjectHash, month) {
       const [row] = await db
         .select({
