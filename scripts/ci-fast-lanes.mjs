@@ -558,6 +558,17 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: false,
   }),
   Object.freeze({
+    // TLA-ts models of billing webhook ordering and signup provisioning,
+    // checked against apps/web/formal/baseline.json: only a new violation (or
+    // a stale debt or dead probe entry) fails. ~1 min. The models read only
+    // their own files, so a merge group cannot change the result: PRs only.
+    id: 'formal-models',
+    command:
+      'node scripts/formal/run-models.mjs && node --test --test-isolation=none scripts/formal/run-models.test.mjs',
+    inputs: /^(?:apps\/web\/formal\/|scripts\/formal\/)/u,
+    prOnly: true,
+  }),
+  Object.freeze({
     // Registry, prose drift, spelling; policy: docs/design-system/anti-slop-rules.json.
     id: 'anti-slop',
     command: `node scripts/anti-slop/run.mjs validate && node scripts/anti-slop/brand-name.mjs && node scripts/anti-slop/dead-doc-paths.mjs && node scripts/anti-slop/design-rule-homes.mjs && node --test --test-concurrency=1 --test-isolation=none scripts/anti-slop/anti-slop.test.mjs scripts/anti-slop/rsi-prevention/contract.test.mjs scripts/anti-slop/docs-first.test.mjs scripts/anti-slop/dead-doc-paths.test.mjs scripts/anti-slop/design-rule-homes.test.mjs scripts/anti-slop/surface-literals.test.mjs scripts/anti-slop/founder-feedback.test.mjs`,

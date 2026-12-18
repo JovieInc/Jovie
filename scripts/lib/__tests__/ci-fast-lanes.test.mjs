@@ -2539,6 +2539,17 @@ describe('source-read guard selection', () => {
         ).toContain("from 'node:test'");
         continue;
       }
+      if (guard.id === 'formal-models') {
+        expect(guard.prOnly).toBe(true);
+        expect(guard.command).toContain('node scripts/formal/run-models.mjs');
+        expect(
+          readFileSync(
+            join(REPO_ROOT, 'scripts/formal/run-models.test.mjs'),
+            'utf8'
+          )
+        ).toContain("from 'node:test'");
+        continue;
+      }
       if (guard.id === 'copy-leak') {
         expect(guard.prOnly).toBe(false);
         expect(guard.command).toContain('copy-leak/check.mjs');
