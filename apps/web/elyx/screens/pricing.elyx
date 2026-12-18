@@ -1,0 +1,55 @@
+// /pricing plans: the real React code, framed with Jovie tokens.
+// Code instances render components/features/pricing through ElyxRoot
+// (compiled app CSS, dark scope, fonts); nothing on this board is a redraw.
+import "elyx/tokens/jovie.elyx" as jovie
+import "elyx/harness/PricingSection.tsx" as section
+import "components/features/pricing/MarketingPricingPlans.tsx" as plans
+
+desktopLabel = text {
+  contents: "/pricing · plans · 1440 (container 1248)",
+  left: 0px,
+  top: 0px,
+  font-size: 13,
+  fill: jovie.color.text-tertiary
+}
+
+// The section exactly as /pricing mounts it (PricingRecipeBody wrappers).
+pricingDesktop = frame : section.PricingSection {
+  props: {mode: "expanded", variant: "tier-cards-neutral"},
+  left: 0px,
+  top: 32px,
+  width: 1248px,
+  height: 900px
+}
+
+mobileLabel = text {
+  contents: "/pricing · plans · 375",
+  left: 1328px,
+  top: 0px,
+  font-size: 13,
+  fill: jovie.color.text-tertiary
+}
+
+pricingMobile = frame : section.PricingSection {
+  props: {mode: "expanded", variant: "tier-cards-neutral"},
+  left: 1328px,
+  top: 32px,
+  width: 343px,
+  height: 1100px
+}
+
+recommendedLabel = text {
+  contents: "Bare component · tier-cards-recommended (home + compact surfaces)",
+  left: 0px,
+  top: 1000px,
+  font-size: 13,
+  fill: jovie.color.text-tertiary
+}
+
+pricingRecommended = frame : plans.MarketingPricingPlans {
+  props: {mode: "compact", variant: "tier-cards-recommended"},
+  left: 0px,
+  top: 1032px,
+  width: 1248px,
+  height: 420px
+}
