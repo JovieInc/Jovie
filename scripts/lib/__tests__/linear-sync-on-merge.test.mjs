@@ -3,6 +3,7 @@ import {
   chmodSync,
   copyFileSync,
   existsSync,
+  globSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -2346,7 +2347,13 @@ it('keeps installation 403s fatal when an in-flight sparse checkout omits the qu
   const repository = resolve(import.meta.dirname, '../../..');
   const root = mkdtempSync(join(tmpdir(), 'linear-sync-old-sparse-'));
   try {
-    for (const path of IN_FLIGHT_MERGE_SPARSE) {
+    for (const path of [
+      ...IN_FLIGHT_MERGE_SPARSE,
+      // Current remediation-signal statically imports incident groups; historical
+      // sparse lists omitted it before JOV-17156, but the quota-classifier case
+      // still exercises only the missing installation-quota module.
+      'scripts/lib/remediation-incident-groups.mjs',
+    ]) {
       const target = join(root, path);
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(join(repository, path), target);
@@ -2390,7 +2397,9 @@ it('loads every transitive dependency from the workflow sparse checkout', () => 
   const paths = sparse[1]
     .trim()
     .split('\n')
-    .map(path => path.trim());
+    .flatMap(path =>
+      globSync(path.trim().replace(/^\//, ''), { cwd: repository })
+    );
   const root = mkdtempSync(join(tmpdir(), 'linear-sync-checkout-'));
   try {
     for (const path of paths) {

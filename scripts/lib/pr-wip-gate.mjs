@@ -1,22 +1,38 @@
 // Canonical prospective capacity gate for `pr-open open`.
+import {
+  linearClaimKey,
+  publicationClaimContext,
+  stampLinearKey,
+} from './lane-claim-key.mjs';
 /**
  * Uses the same observed capacity as the lanes' new-issue budget. Actual calls reserve
  * quota through the shared client. Missing evidence is provisional, never a claim of
  * unlimited capacity. The final request remains bounded and provider-enforced.
  */
-export function wipAdmission(branch, execute, cwd, priority = 'default') {
-  const result = execute(
-    'python3',
-    [
-      'scripts/lanes/pr_wip.py',
-      'admit',
-      '--branch',
-      branch,
-      '--priority',
-      priority,
-    ],
-    { cwd }
-  );
+/**
+ * @param {{ claimKey?: string | null, marketingSurface?: boolean, linearKey?: string, base?: string }} [claim]
+ */
+export function wipAdmission(
+  branch,
+  execute,
+  cwd,
+  priority = 'default',
+  claim = {}
+) {
+  const { claimKey, marketingSurface, linearKey, base } = claim;
+  const args = [
+    'scripts/lanes/pr_wip.py',
+    'admit',
+    '--branch',
+    branch,
+    '--priority',
+    priority,
+  ];
+  if (claimKey) args.push('--claim-key', claimKey);
+  if (marketingSurface) args.push('--marketing-surface');
+  if (linearKey !== undefined) args.push('--linear-key', linearKey);
+  if (base) args.push('--base', base);
+  const result = execute('python3', args, { cwd });
   let decision = null;
   try {
     decision = JSON.parse((result.stdout || '').trim().split('\n').pop());
@@ -33,7 +49,13 @@ export function wipAdmission(branch, execute, cwd, priority = 'default') {
       message:
         decision.reason === 'wip-cap'
           ? `wip-cap: ${decision.wipScope === 'session' ? 'this session' : `\`${decision.producer}/\``} already owns ${decision.wipUsed ?? decision.used} open PRs (cap ${decision.wipCap ?? decision.cap}). Finish before starting: land, repair or hand off ${(decision.landFirst ?? []).map(n => `#${n}`).join(' ') || 'them'} first.`
-          : `${decision.reason?.startsWith('github-') ? 'github-quota-deferred: ' : ''}${decision.reason}: current capacity defers this admission${decision.retryAt ? ` until ${new Date(decision.retryAt * 1000).toISOString()}` : ''}.`,
+          : decision.reason === 'linear-key-required'
+            ? 'linear-key-required: every new PR claims one Linear issue. Name it in the branch or title (e.g. JOV-123) or pass --linear-key JOV-123.'
+            : decision.reason === 'linear-key-conflict'
+              ? `linear-key-conflict: open PR ${(decision.landFirst ?? []).map(n => `#${n}`).join(' ')} already holds \`${decision.linearKey}\`. Land, repair or hand off that PR instead of opening a duplicate.`
+              : decision.reason === 'claim-key-conflict'
+                ? `claim-key-conflict: another open PR already owns claim key \`${decision.claimKey}\`. Land or hand off ${(decision.landFirst ?? []).map(n => `#${n}`).join(' ') || 'it'} first.`
+                : `${decision.reason?.startsWith('github-') ? 'github-quota-deferred: ' : ''}${decision.reason}: current capacity defers this admission${decision.retryAt ? ` until ${new Date(decision.retryAt * 1000).toISOString()}` : ''}.`,
     };
   return {
     allowed: true,
@@ -46,6 +68,9 @@ export function wipAdmission(branch, execute, cwd, priority = 'default') {
         : `capacity observation unavailable (${(result.stderr || 'no decision').toString().trim().slice(0, 160)}); deferring capacity proof to the bounded API request gate`,
   };
 }
+
+// JOV-INV-052: a Linear-key claim refusal is final for this publication, never a capacity deferral.
+const LINEAR_REFUSALS = new Set(['linear-key-required', 'linear-key-conflict']);
 
 /** The session id agents run under; pr_wip.py reads the same variables. */
 export function agentSession(env = process.env) {
@@ -69,7 +94,12 @@ export function withSessionMarker(body, env = process.env) {
  * and labels the PR `wip-override` so the census can count it. Lane runs never pass it.
  */
 export function wipGate(a, branch, { execute, log, record }) {
-  const wip = wipAdmission(branch, execute, a.repo, a.capacityPriority);
+  const wip = wipAdmission(branch, execute, a.repo, a.capacityPriority, {
+    claimKey: a.claimKey,
+    marketingSurface: a.marketingSurface,
+    linearKey: a.linearKey,
+    base: a.base,
+  });
   const override =
     !wip.allowed &&
     wip.reason === 'wip-cap' &&
@@ -80,20 +110,56 @@ export function wipGate(a, branch, { execute, log, record }) {
     allowed: wip.allowed,
     reason: wip.reason,
     priority: a.capacityPriority ?? 'default',
+    ...(a.claimKey ? { claimKey: a.claimKey } : {}),
+    ...(a.claimKeyPath ? { claimKeyPath: a.claimKeyPath } : {}),
+    ...(a.linearKey !== undefined ? { linearKey: a.linearKey } : {}),
     ...(override ? { override: a.wipOverride } : {}),
   });
   if (wip.message)
     log(`${wip.allowed || override ? 'warn' : 'FAIL'}  ${wip.message}`);
   const refused = !wip.allowed && !override;
+  const claimRefusal = LINEAR_REFUSALS.has(wip.reason);
   if (refused)
     log(
       wip.reason === 'wip-cap'
         ? 'Refusing to open: this agent is at its WIP cap. Land its open PRs first, or pass --wip-override "<reason>" for an urgent fix.'
-        : 'Refusing to open: current capacity is unavailable. A WIP override cannot bypass quota or CI.'
+        : claimRefusal
+          ? 'Refusing to open: one open PR per Linear key (JOV-17473). A WIP override cannot bypass the claim.'
+          : 'Refusing to open: current capacity is unavailable. A WIP override cannot bypass quota or CI.'
     );
   return {
     refused,
     override,
-    ...(refused && wip.reason !== 'wip-cap' ? { deferred: true } : {}),
+    ...(refused && wip.reason !== 'wip-cap' && !claimRefusal
+      ? { deferred: true }
+      : {}),
   };
+}
+
+/** WIP gate plus marketing and Linear claim-key body stamps for `pr-open open`. */
+export function wipGateWithClaim(
+  a,
+  branch,
+  paths,
+  body,
+  { execute, log, record }
+) {
+  const claim = publicationClaimContext(paths, body);
+  const linearKey = linearClaimKey({
+    explicit: a.linearKey,
+    branch,
+    title: a.prTitle,
+  });
+  const gate = wipGate(
+    {
+      ...a,
+      claimKey: claim.claimKey,
+      claimKeyPath: claim.claimKeyPath,
+      marketingSurface: claim.marketingSurface,
+      linearKey,
+    },
+    branch,
+    { execute, log, record }
+  );
+  return { ...gate, publishBody: stampLinearKey(claim.body, linearKey) };
 }

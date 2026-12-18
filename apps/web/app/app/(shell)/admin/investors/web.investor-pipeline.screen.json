@@ -1,0 +1,7 @@
+{
+  "id": "web.investor-pipeline",
+  "platform": "web",
+  "owner": "investor-pipeline",
+  "sources": ["apps/web/app/app/(shell)/admin/investors/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The artist search is an optional step open to every visitor and has no gated action or permission input; the detector matched role='combobox' on the search field."
+  }
+}

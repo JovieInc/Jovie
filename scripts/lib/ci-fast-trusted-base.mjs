@@ -20,6 +20,28 @@ export function gitShowText(repoRoot, ref, relativePath) {
   return result.stdout;
 }
 
+/**
+ * Judge a head against the base it actually inherited. On a `pull_request`,
+ * `origin/<base>` is the moving tip of main, so registry growth that landed on
+ * the base after the fork reads as growth on the head: any branch cut before a
+ * base-side transition failed a contract it never touched, and the sanctioned
+ * remedy was merging main into the branch, which restarts CI and review for
+ * nothing (JOVI-40/82/42, 2026-12-10: three lanes red on main's own
+ * source-identity-allowlist entry). A registry the head really grows is still
+ * absent at its merge base, so shrink-only is unchanged. A checkout with no
+ * shared ancestry (shallow fetch) keeps the named ref, the pre-merge-base
+ * behaviour, so a genuinely broken base still fails loudly.
+ */
+export function resolveMergeBaseCommit(repoRoot, ref) {
+  const result = spawnSync('git', ['merge-base', 'HEAD', ref], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  if (result.status !== 0) return ref;
+  return result.stdout.trim() || ref;
+}
+
 /** Candidate refs in ci-fast source-context order. Never includes HEAD. */
 export function ciFastTrustedBaseCandidates(env = process.env) {
   const event = env.GITHUB_EVENT_NAME || '';
@@ -64,14 +86,17 @@ export function ciFastTrustedBaseCandidates(env = process.env) {
  *   repoRoot?: string,
  *   env?: NodeJS.ProcessEnv,
  *   refExists?: (ref: string) => boolean,
+ *   mergeBase?: (ref: string) => string,
  * }} [options]
- * @returns {{ ok: true, ref: string } | { ok: false, ref: null, detail: string }}
+ * @returns {{ ok: true, ref: string, baseRef: string } | { ok: false, ref: null, detail: string }}
  */
 export function resolveCiFastTrustedBase(options = {}) {
   const env = options.env ?? process.env;
   const repoRoot = options.repoRoot ?? process.cwd();
   const candidates = ciFastTrustedBaseCandidates(env);
   const refExists = options.refExists ?? (ref => gitRefExists(repoRoot, ref));
+  const mergeBase =
+    options.mergeBase ?? (ref => resolveMergeBaseCommit(repoRoot, ref));
 
   if (candidates.length === 0) {
     return {
@@ -83,7 +108,9 @@ export function resolveCiFastTrustedBase(options = {}) {
   }
 
   for (const ref of candidates) {
-    if (refExists(ref)) return { ok: true, ref };
+    if (refExists(ref)) {
+      return { ok: true, ref: mergeBase(ref), baseRef: ref };
+    }
   }
 
   return {

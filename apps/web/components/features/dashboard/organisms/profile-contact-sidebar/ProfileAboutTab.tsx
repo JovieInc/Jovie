@@ -3,6 +3,7 @@
 import {
   Badge,
   Button,
+  CompositeField,
   HostDrawnInput,
   HostDrawnTextarea,
   PlainButton,
@@ -128,18 +129,21 @@ function EditableBio({
 
   return (
     <div className='profile-about-bio-field'>
-      <HostDrawnTextarea
-        ref={textareaRef}
-        aria-label='Bio'
-        value={draft}
-        onChange={e => setDraft(e.target.value)}
-        onBlur={handleSave}
-        onKeyDown={handleKeyDown}
-        maxLength={512}
-        rows={4}
-        className='w-full resize-none'
-        placeholder='Write your bio...'
-      />
+      {/* CompositeField draws the frame and its radius-following focus ring. */}
+      <CompositeField shape='md' surface='shell'>
+        <HostDrawnTextarea
+          ref={textareaRef}
+          aria-label='Bio'
+          value={draft}
+          onChange={e => setDraft(e.target.value)}
+          onBlur={handleSave}
+          onKeyDown={handleKeyDown}
+          maxLength={512}
+          rows={4}
+          className='w-full resize-none'
+          placeholder='Write your bio…'
+        />
+      </CompositeField>
     </div>
   );
 }

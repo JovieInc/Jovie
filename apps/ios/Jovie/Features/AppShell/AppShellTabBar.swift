@@ -149,12 +149,14 @@ enum AppShellGesturePolicy {
     false
   }
 
+  /// Chat merch rails and Work's photo swipe deck own their horizontal
+  /// swipes; elsewhere the shell's edge drag always wins.
   static func appliesSubviewExclusion(
     selectedTab: AppShellTab,
     isShowingDrawer: Bool,
     isShowingRightRail: Bool
   ) -> Bool {
-    selectedTab == .chat && !isShowingDrawer && !isShowingRightRail
+    (selectedTab == .chat || selectedTab == .library) && !isShowingDrawer && !isShowingRightRail
   }
 
   /// Rail drags must not fight text selection, Talk, or a teleprompter. Reduce

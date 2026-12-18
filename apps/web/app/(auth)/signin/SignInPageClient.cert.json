@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "empty": "The sign-in page renders one AuthShell and at most one error banner; it owns no collection that could be empty. The detector matched the words links and list in its doc comments, and the provider list belongs to AuthShell (whose zero-provider branch AuthShell.test.tsx covers)."
+  }
+}

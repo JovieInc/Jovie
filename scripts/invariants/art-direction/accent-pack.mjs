@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/invariants/art-direction/accent-pack.baseline.json","semantic":"combine-safe"}
 /**
  * Accent pack gate. Enforces the contract in .claude/rules/ui.md ("Accent
  * pack") across apps/web, packages/ui and apps/ovie:
@@ -100,7 +101,7 @@ export function checkAccentPack(repoRoot = REPO_ROOT, recordedIds) {
   const ancestor = ancestorJson(repoRoot, ACCENT_PACK_BASELINE);
   if (!ancestor.ok)
     return { failures: [ancestor.error], ids: current, stale: [] };
-  // Combine-safe (scripts/lib/queue-drift-guards.json): growth fails, a
+  // Combine-safe (declared in its @queue-drift-baseline line): growth fails, a
   // shrink passes. A resolved id is stale headroom reported as a notice and
   // removed later by --tighten, so two green PRs never have to rewrite this
   // file to stay green together.

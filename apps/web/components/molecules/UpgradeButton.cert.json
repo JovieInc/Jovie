@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "UpgradeButton renders one button and an optional error line and takes no collection; the detector matched the items-center class.",
+    "partial": "Its optional props are presentation (className, variant, size), a defaulted label, and priceId, which only chooses direct checkout over the pricing page; no data payload can be partially present, and both flows are tested.",
+    "permission-denied": "UpgradeButton is the upgrade affordance itself and has no gated or permission-dependent state: it is always pressable unless checkout is in flight. The detector matched upgrade and plan in its copy."
+  }
+}

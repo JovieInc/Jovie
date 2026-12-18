@@ -15,6 +15,7 @@ export const DESIGN_TASTE_JURY_CRITERIA = [
   'optical-alignment',
   'shadow-depth',
   'stagger-animation',
+  'deletion',
 ] as const;
 
 export type DesignTasteJuryCriterion =

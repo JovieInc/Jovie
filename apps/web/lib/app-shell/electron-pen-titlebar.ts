@@ -3,16 +3,8 @@ export function usesElectronPenTitlebarHeader(options: {
   readonly isDesktop: boolean;
   readonly penRail: boolean;
   readonly isRouteSidebar: boolean;
-  readonly isOperatorSection: boolean;
   readonly isDemoRoute: boolean;
 }): boolean {
-  const { isDesktop, penRail, isRouteSidebar, isOperatorSection, isDemoRoute } =
-    options;
-  return (
-    isDesktop &&
-    penRail &&
-    !isRouteSidebar &&
-    !isOperatorSection &&
-    !isDemoRoute
-  );
+  const { isDesktop, penRail, isRouteSidebar, isDemoRoute } = options;
+  return isDesktop && penRail && !isRouteSidebar && !isDemoRoute;
 }

@@ -38,7 +38,7 @@
       "gh-subprocess": 2
     },
     ".claude/hooks/bash-safety-check.sh": {
-      "gh-shell": 2
+      "gh-shell": 1
     },
     ".github/actions/sentry-error-gate/action.yml": {
       "provider-host": 4
@@ -276,12 +276,6 @@
     "apps/web/lib/hud/ai-ops.ts": {
       "provider-host": 1
     },
-    "apps/web/lib/hud/github-rate-limits.ts": {
-      "provider-host": 2
-    },
-    "apps/web/lib/hud/linear-actions.ts": {
-      "provider-host": 1
-    },
     "apps/web/lib/hud/ovie-mac-hud.server.ts": {
       "provider-host": 1
     },
@@ -439,7 +433,7 @@
       "provider-host": 1
     },
     "scripts/lanes/doctor.py": {
-      "gh-subprocess": 3
+      "gh-subprocess": 2
     },
     "scripts/lanes/execution_attempt.py": {
       "gh-subprocess": 1

@@ -5,7 +5,12 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ShopifyStoreCard, ShopifyStoreCardSkeleton } from './ShopifyStoreCard';
 
 const dashboard = vi.hoisted(() => ({
+  pathname: '/app/dashboard/earnings',
   selectedProfile: { username: 'sashawaves' } as { username?: string } | null,
+}));
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => dashboard.pathname,
 }));
 
 vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
@@ -25,6 +30,7 @@ function respondWith(saved: string | null, put?: () => Promise<Response>) {
 
 describe('ShopifyStoreCard', () => {
   beforeEach(() => {
+    dashboard.pathname = '/app/dashboard/earnings';
     dashboard.selectedProfile = { username: 'sashawaves' };
     vi.stubGlobal('fetch', fetchMock);
   });
@@ -40,6 +46,17 @@ describe('ShopifyStoreCard', () => {
       screen.getByRole('status', { name: 'Loading Shop Settings' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('keeps demo visitors away from the signed-in store', async () => {
+    dashboard.pathname = '/demo/showcase/earnings';
+    respondWith('https://private.myshopify.com');
+    render(<ShopifyStoreCard />);
+    const input = await screen.findByLabelText('Store URL');
+    expect(input).toHaveValue('');
+    expect(input).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('shows the saved store with disconnect and preview actions', async () => {

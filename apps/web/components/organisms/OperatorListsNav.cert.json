@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The list query's failure resolves to no data, which renders the same New List-only block as the Empty story; the create failure is a toast owned by the feedback layer and asserted in OperatorListsNav.test.tsx.",
+    "offline": "The nav makes no request of its own; the query hook owns connectivity and an offline read renders the same block as LoadingNoData.",
+    "rtl-overflow": "Rows use the shared sidebar row classes with min-w-0 truncation; direction handling belongs to the shell sidebar."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "buildDropdownItems always emits the same fixed menu sections (profile header, settings, usage, help, billing, sign out); workspace rows are optional inserts, not an emptyable collection. CreatorShell and PartialWithoutAvatar stories show sparse header lines.",
+    "error": "This module draws no request failures: billing loading uses BillingLoadingRow inside UsageMenuItem, and iOS or desktop install rows are omitted when access is false. UserButton and UsageMenuItem own error toasts and modals.",
+    "offline": "The builder never fetches; offline billing or usage reads are owned by UsageMenuItem and useUserButton, which keep the same menu skeleton while data is stale."
+  }
+}
