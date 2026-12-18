@@ -497,6 +497,7 @@
   "lib/merch/service-publish.test.ts",
   "lib/merch/service.test.ts",
   "lib/merch/source-candidates.test.ts",
+  "lib/metrics/crm-network.server.test.ts",
   "lib/metrics/revenue-lift-dashboard.test.ts",
   "lib/metrics/revenue-lift-weights.test.ts",
   "lib/mobile/",
