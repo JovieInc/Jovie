@@ -8,6 +8,7 @@ import {
 import { cacheQuery, invalidateCache } from '@/lib/db/cache';
 import { getDashboardAnalyticsForProfile } from '@/lib/db/queries/analytics';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
+import { UNVERIFIED_ENTITLEMENTS } from '@/lib/entitlements/verdict';
 import type {
   AnalyticsRange,
   DashboardAnalyticsResponse,
@@ -18,12 +19,12 @@ import type {
  * One authorized analytics read for the dashboard API, the mobile API, and
  * the artist agent. Callers authenticate the user first. This function
  * applies plan retention, then loads the canonical dashboard query. A
- * billing lookup failure uses the 7-day fallback so a caller cannot widen
- * the window by skipping entitlements.
+ * billing lookup failure uses Free's retention (UNVERIFIED_ENTITLEMENTS): a
+ * caller cannot widen the window by skipping entitlements, and nobody sees
+ * less than the Free plan includes.
  */
 const RETENTION_CACHE_TTL_SECONDS = 5 * 60;
 const ANALYTICS_CACHE_TTL_SECONDS = 60;
-const BILLING_UNAVAILABLE_RETENTION_DAYS = 7;
 const DEFAULT_RANGE: AnalyticsRange = '30d';
 const DEFAULT_VIEW: DashboardAnalyticsView = 'full';
 
@@ -57,7 +58,7 @@ async function resolveRetentionDays(userId: string): Promise<number | null> {
         const entitlements = await getCurrentUserEntitlements();
         return entitlements.analyticsRetentionDays;
       } catch {
-        return BILLING_UNAVAILABLE_RETENTION_DAYS;
+        return UNVERIFIED_ENTITLEMENTS.analyticsRetentionDays ?? null;
       }
     },
     { ttlSeconds: RETENTION_CACHE_TTL_SECONDS }

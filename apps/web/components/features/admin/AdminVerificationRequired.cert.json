@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "It holds no collection: a fixed or caller message, the unlock action and an optional step-up error. The detector matched the items-center class.",
+    "error": "The step-up error comes only from useAdminStepUp after a real passkey ceremony fails, which a story cannot trigger without a WebAuthn prompt; AdminStepUp's Error story shows the retry button and AdminVerificationRequired.certificate.test.tsx asserts the alert text and axe-clean markup."
+  }
+}

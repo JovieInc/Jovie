@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Loading, error and offline come from the connection query and server actions and are covered in SettingsTouringSection.test.tsx with a mocked query; a seeded-cache story cannot hold a fetch open or fail it.",
+    "error": "Loading, error and offline come from the connection query and server actions and are covered in SettingsTouringSection.test.tsx with a mocked query; a seeded-cache story cannot hold a fetch open or fail it.",
+    "offline": "Loading, error and offline come from the connection query and server actions and are covered in SettingsTouringSection.test.tsx with a mocked query; a seeded-cache story cannot hold a fetch open or fail it."
+  }
+}

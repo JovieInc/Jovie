@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The field starts empty by design (the Empty state is the initial render) and its text is user-typed; long and right-to-left input is exercised in SidebarLinkInput.test.tsx, since the field is a single unwrapped input that cannot overflow its container.",
+    "long-content": "The field starts empty by design (the Empty state is the initial render) and its text is user-typed; long and right-to-left input is exercised in SidebarLinkInput.test.tsx, since the field is a single unwrapped input that cannot overflow its container.",
+    "rtl-overflow": "The field starts empty by design (the Empty state is the initial render) and its text is user-typed; long and right-to-left input is exercised in SidebarLinkInput.test.tsx, since the field is a single unwrapped input that cannot overflow its container."
+  }
+}

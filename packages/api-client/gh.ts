@@ -462,8 +462,10 @@ export async function runGh(
       return { ...result, stdout: body, deferred: false };
     if (settled.kind === 'transient' && !shape.idempotent)
       return { ...result, stdout: body, deferred: false };
-    const delay = backoffMs(attempt, settled, now(), random);
-    if (attempt >= maxAttempts || now() + delay > deadline) {
+    const retryNow = now();
+    const remaining = deadline - retryNow;
+    const delay = backoffMs(attempt, settled, retryNow, random);
+    if (attempt >= maxAttempts || remaining <= 0 || delay > remaining) {
       return defer(
         `${settled.kind} after ${attempt} attempt(s)`,
         settled.retryAtMs

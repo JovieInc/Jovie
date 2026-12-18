@@ -26,7 +26,10 @@ import {
   installElectronRuntime,
   waitForSettledShell,
 } from './utils/electron-titlebar-runtime';
+import { configureShellNavigation } from './utils/shell-navigation';
 import { expectCaptureReady } from './utils/visual-capture-ready';
+
+configureShellNavigation();
 
 const VIEWPORT = { width: 1512, height: 944 } as const;
 const TITLEBAR_HEIGHT = 44;

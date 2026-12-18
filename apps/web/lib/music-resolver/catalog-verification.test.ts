@@ -20,6 +20,7 @@ vi.mock('@/lib/discography/provider-links', () => {
 });
 vi.mock('@/lib/dsp-enrichment/providers/musicbrainz', () => ({
   lookupMusicBrainzRecordingUrlRels: vi.fn(async () => []),
+  lookupMusicBrainzReleaseByBarcode: vi.fn(async () => null),
 }));
 
 import { UnsupportedCatalogSourceError } from './catalog-url';

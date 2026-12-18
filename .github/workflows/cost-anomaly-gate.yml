@@ -37,6 +37,7 @@
 #   history. Linear is the sole canonical tracker.
 
 name: Cost Anomaly Gate
+# github-token-budget: 2 calls/run - resolve workflow and dispatch the quarter-hour Ovie tick
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Ops
 # necessary-trust-boundary: A hosted read of Sentry event volume runs outside production so a runaway in production cannot suppress its own alarm; it alerts and never mutates production.
@@ -79,6 +80,32 @@ permissions:
   contents: read
 
 jobs:
+  ovie-tick:
+    if: >-
+      github.repository_owner == 'JovieInc' &&
+      (github.event.schedule == '*/15 * * * *' ||
+      (github.event_name == 'repository_dispatch' && github.event.action == 'clock_cost_anomaly_gate'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            packages/api-client
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: node packages/api-client/cli.ts gh --priority default --once -- workflow run ovie-dispatch.yml --ref main -f mode=live
+
   evaluate:
     name: Evaluate Production Event Volume
     # Job-level groups: a 15-minute clock tick can replace a pending evaluate,
@@ -400,12 +427,17 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
+          # sparse-closure: .node-version apps/web/lib/ai/routing.json packages/api-client
           sparse-checkout: |
+            .github/actions/prime-node-toolcache
             .node-version
-            .github/actions/prime-node-toolcache/
             apps/web/lib/ai/routing.json
-            scripts/
-            packages/api-client/
+            apps/web/lib/constants/ai-models.ts
+            packages/api-client
+            scripts/ai-gateway-report.mjs
+            scripts/ai-routing-check.mjs
+            scripts/lib/ai-routing-drift.mjs
+            scripts/lib/credentials-live-reads.mjs
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
         with:

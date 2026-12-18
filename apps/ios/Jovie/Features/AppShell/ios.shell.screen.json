@@ -1,0 +1,9 @@
+{
+  "id": "ios.shell",
+  "platform": "ios",
+  "owner": "ios-shell",
+  "sources": ["apps/ios/Jovie/Features/AppShell/"],
+  "viewports": ["compact"],
+  "excluded": true,
+  "reason": "iOS shell lane is out of scope"
+}

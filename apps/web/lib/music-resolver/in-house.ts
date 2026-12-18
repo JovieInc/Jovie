@@ -242,19 +242,28 @@ async function resolveTrack(
   );
 }
 
+/** Every provider album that reports this exact UPC. */
+async function albumsForUpc(
+  sources: InHouseSources,
+  upc: string,
+  territory: string
+): Promise<CatalogAlbum[]> {
+  const found = sources.albumsByUpc
+    ? await sources.albumsByUpc(upc, territory)
+    : [await sources.albumByUpc(upc, territory)];
+  // A source that reports a different UPC for the record never counts.
+  return found.filter(
+    (album): album is CatalogAlbum =>
+      album !== null && (!album.upc || sameUpc(album.upc, upc))
+  );
+}
+
 async function resolveAlbum(
   query: Extract<InHouseQuery, { kind: 'album' }>,
   sources: InHouseSources
 ): Promise<InHouseResolution> {
   if ('upc' in query) {
-    const found = sources.albumsByUpc
-      ? await sources.albumsByUpc(query.upc, territoryOf(query))
-      : [await sources.albumByUpc(query.upc, territoryOf(query))];
-    // A source that reports a different UPC for the record never counts.
-    const albums = found.filter(
-      (album): album is CatalogAlbum =>
-        album !== null && (!album.upc || sameUpc(album.upc, query.upc))
-    );
+    const albums = await albumsForUpc(sources, query.upc, territoryOf(query));
     const first = albums[0];
     if (!first) return empty('album', 'no_match');
     return finish(
@@ -273,6 +282,13 @@ async function resolveAlbum(
   if ('url' in query) {
     const album = await sources.albumByUrl(query.url, query.territory);
     if (!album) return empty('album', 'no_match');
+    // The pasted album stays the link for its own provider; the UPC finds the
+    // same release on the others, as an ISRC does for a track URL.
+    const siblings = album.upc
+      ? (await albumsForUpc(sources, album.upc, territoryOf(query))).filter(
+          sibling => sibling.provider !== album.provider
+        )
+      : [];
     return finish(
       'album',
       'resolved',
@@ -290,6 +306,7 @@ async function resolveAlbum(
           provenance: album.provenance,
           confidence: album.confidence,
         },
+        ...siblings.map(linkFromCatalog),
       ]
     );
   }

@@ -61,6 +61,7 @@ import {
   isUnclaimedStructuredCreditProfile,
   markStructuredCreditProfileClaimed,
 } from '@/lib/profile/unclaimed-artist-profile';
+import { userPaidEnrichmentLimiter } from '@/lib/rate-limit/user-cost-limiters';
 import { trackServerEvent, trackServerEventTx } from '@/lib/server-analytics';
 import { ACQUISITION_COOKIE_NAME } from '@/lib/tracking/consent';
 import { finalizePostOnboarding } from './post-onboarding';
@@ -554,7 +555,12 @@ export async function connectOnboardingSpotifyArtist(
       });
     }
 
-    if (!params.skipMusicFetchEnrichment && musicfetchNetworkAllowed()) {
+    if (
+      !params.skipMusicFetchEnrichment &&
+      musicfetchNetworkAllowed() &&
+      // Per-account paid MusicFetch budget (JOV-17313): over budget skips it.
+      (await userPaidEnrichmentLimiter.limit(userId)).success
+    ) {
       try {
         await processMusicFetchEnrichmentJob(db, {
           creatorProfileId: profile.id,

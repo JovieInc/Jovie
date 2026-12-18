@@ -24,6 +24,7 @@ export const JOVIE_REQUIRED_CHECK_CONTEXTS = Object.freeze([
   'Migration Guard',
   'Fork PR Gate',
   'PR Size Guard',
+  'check-vercel-function-size',
   'Company guards',
 ]);
 

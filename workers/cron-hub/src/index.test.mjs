@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { tick } from './index.ts';
+import { dispatch, tick } from './index.ts';
 import { afterRun, dueTasks, EMPTY_STATE, overdue } from './schedule.ts';
+import { TASKS } from './tasks.ts';
 
 const task = (o = {}) => ({
   id: 't',
@@ -20,6 +21,72 @@ const kv = () => {
   };
 };
 const MIN = 60_000;
+
+test('Ovie sends live dispatch and watchdog to main once per interval', async () => {
+  const env = { STATE: kv(), OVIE_ACTIONS_TOKEN: 'fixture' };
+  const calls = [];
+  const capture = async (url, init) => {
+    calls.push([
+      String(url),
+      init.method,
+      new Headers(init.headers).get('authorization'),
+      JSON.parse(init.body),
+    ]);
+    return new Response(null, { status: 204 });
+  };
+  for (const minute of [0, 1, 14, 15]) {
+    const result = await tick(env, minute * MIN, capture);
+    assert.deepEqual(result, {
+      dispatched: minute % 15 === 0 ? 2 : 0,
+      failed: [],
+    });
+  }
+  const expected = [
+    [
+      'https://api.github.com/repos/JovieInc/Jovie/actions/workflows/ovie-dispatch.yml/dispatches',
+      'POST',
+      'Bearer fixture',
+      { ref: 'main', inputs: { mode: 'live' } },
+    ],
+    [
+      'https://api.github.com/repos/JovieInc/Jovie/actions/workflows/ovie-watch.yml/dispatches',
+      'POST',
+      'Bearer fixture',
+      { ref: 'main' },
+    ],
+  ];
+  assert.equal(calls.length, 4);
+  for (const pair of [calls.slice(0, 2), calls.slice(2)]) {
+    assert.deepEqual(
+      pair.sort(([a], [b]) => a.localeCompare(b)),
+      expected
+    );
+  }
+});
+
+test('missing credentials and a changed target fail closed; a failed dispatch still runs the watchdog', async () => {
+  const target = TASKS.find(t => t.id === 'ovie-dispatch');
+  let calls = 0;
+  const send = async url => {
+    calls++;
+    return new Response(null, {
+      status: String(url).includes('ovie-dispatch') ? 422 : 204,
+    });
+  };
+  const env = { STATE: kv(), OVIE_ACTIONS_TOKEN: 'fixture-two' };
+  assert.equal(await dispatch(target, {}, send), false);
+  assert.equal(
+    await dispatch({ ...target, url: 'https://other.invalid/' }, env, send),
+    false
+  );
+  assert.equal(calls, 0);
+  assert.deepEqual(await tick(env, 0, send), {
+    dispatched: 2,
+    failed: ['ovie-dispatch'],
+  });
+  assert.equal(calls, 2);
+  assert.equal(JSON.parse(env.STATE.m.get('task:ovie-watch')).lastOkAt, 0);
+});
 
 test('due: first run, interval with jitter slack, disabled never', () => {
   assert.equal(dueTasks([task()], {}, 0).length, 1);

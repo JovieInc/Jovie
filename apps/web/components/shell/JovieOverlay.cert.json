@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Fixed copy and an always-painted 32-bar waveform, no collection; detector matched \"items\".",
+    "long-content": "Every string is a literal; no caller content reaches it; detector matched \"text\"."
+  }
+}

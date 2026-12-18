@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/marketing/marketing-eyebrow-caps.baseline.json","semantic":"unreviewed"}
 import {
   mkdirSync,
   mkdtempSync,
@@ -34,6 +35,18 @@ describe('marketing eyebrow caps ratchet', () => {
     readFileSync(BASELINE_PATH, 'utf8')
   ) as EyebrowCapsBaseline;
   const measured = measureMarketingEyebrowCaps();
+
+  it('keeps the shared homepage eyebrow token free of pills and all-caps', () => {
+    const globals = readFileSync(
+      join(__dirname, '../../../app/globals.css'),
+      'utf8'
+    );
+    const eyebrowRule =
+      /\.homepage-section-eyebrow\s*\{([^}]*)\}/.exec(globals)?.[1] ?? '';
+    expect(eyebrowRule).not.toContain('border-radius: 9999px');
+    expect(eyebrowRule).not.toContain('text-transform: uppercase');
+    expect(globals).not.toMatch(/\.marketing-kicker::before\s*\{/);
+  });
 
   it('matches the recorded count for marketing eyebrows', () => {
     expect([

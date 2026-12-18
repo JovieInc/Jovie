@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "PersonCell renders one person with a required name, not a collection, so there is nothing that can be empty. The detector matched the items-center class.",
+    "offline": "PersonCell never fetches or mutates; its photo falls back to initials when it cannot load, which the Partial and Anonymous stories show. The detector matched LoadingSkeleton in PersonCellSkeleton.",
+    "permission-denied": "PersonCell has no gated action or permission input; its only interactive part is an optional name link that the caller decides to pass. The detector matched role in a prop comment."
+  }
+}

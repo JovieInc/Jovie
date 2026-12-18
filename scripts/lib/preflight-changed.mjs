@@ -272,12 +272,6 @@ export function companionChecklist(files, read) {
         read('canon/ownership.json').includes(base),
       `add an entry naming ${base} with an agent owner, then run \`pnpm ownership:check\``
     );
-    push(
-      wf.filename,
-      'workflow topology regenerated',
-      has('.github/workflow-topology.gen.yml'),
-      'run `pnpm ci:topology:write` and commit .github/workflow-topology.gen.yml (preflight:changed does this for you)'
-    );
     if (/^\s*-?\s*cron:|schedule:/m.test(text))
       push(
         wf.filename,

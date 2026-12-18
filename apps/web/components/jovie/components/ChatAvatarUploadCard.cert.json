@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "ChatAvatarUploadCard is a single dropzone for one profile photo and owns no collection that could be empty. The detector matched the items-center layout classes on the dropzone and error rows.",
+    "offline": "A network error from the avatar mutation uses the same retry UI as other upload errors. The colocated interaction test exercises the network-error and retry path.",
+    "permission-denied": "The role attributes announce upload status and errors. This card does not render a separate permission-denied state. With no selected profile, the picker is disabled, as checked by the colocated test."
+  }
+}
