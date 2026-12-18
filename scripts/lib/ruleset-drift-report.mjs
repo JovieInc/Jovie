@@ -1,8 +1,12 @@
 import { appendFileSync } from 'node:fs';
-import {
-  escapeAnnotationMessage,
-  escapeAnnotationProperty,
-} from './ci-fast-annotations.mjs';
+
+const escapeAnnotationMessage = text =>
+  String(text ?? '')
+    .replaceAll('%', '%25')
+    .replaceAll('\r', '%0D')
+    .replaceAll('\n', '%0A');
+const escapeAnnotationProperty = text =>
+  escapeAnnotationMessage(text).replaceAll(':', '%3A').replaceAll(',', '%2C');
 
 export const RULESET_DRIFT_TITLE = 'Merge queue ruleset drift';
 
