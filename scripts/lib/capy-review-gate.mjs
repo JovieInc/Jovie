@@ -47,7 +47,7 @@ function workspaceRoot(file) {
 export function decideCapyReview({
   files,
   changedLines = 0,
-  credits,
+  credits = undefined,
   author = '',
   manifest = loadCiHarnessManifest(),
 }) {
