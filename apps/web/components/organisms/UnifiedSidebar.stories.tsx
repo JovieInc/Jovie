@@ -367,3 +367,101 @@ export const ComposedChats: Story = {
     />
   ),
 };
+
+// State coverage. The meta decorators above supply the shell, session and
+// query plumbing; these stories vary one input each.
+
+const longTitlesClient = new QueryClient({
+  defaultOptions: { queries: { retry: false } },
+});
+
+longTitlesClient.setQueryData(queryKeys.chat.conversations(), [
+  {
+    id: 'long-title',
+    title:
+      'Plan the autumn release campaign with audience insights, touring updates, distribution timelines, press coverage, artwork approvals and every important milestone for the full team',
+    updatedAt: '2026-12-01T12:00:00.000Z',
+    latestTurnStatus: 'completed',
+  },
+  {
+    id: 'long-title-2',
+    title:
+      'Draft the year-end wrap post for every platform with the full credit list',
+    updatedAt: '2026-11-30T12:00:00.000Z',
+    latestTurnStatus: 'completed',
+  },
+]);
+
+/** LongContent: thread titles far longer than the sidebar row. */
+export const LongContentTitles: Story = {
+  parameters: { nextjs: { navigation: { pathname: APP_ROUTES.CHATS } } },
+  decorators: [
+    Story => (
+      <QueryClientProvider client={longTitlesClient}>
+        <Story />
+      </QueryClientProvider>
+    ),
+  ],
+};
+
+/** Partial: half the profile setup steps are done, so the completion card shows. */
+export const PartialProfileSetup: Story = {
+  decorators: [
+    Story => (
+      <DashboardDataProvider
+        value={{
+          ...dashboardData,
+          profileCompletion: {
+            percentage: 50,
+            completedCount: 2,
+            totalCount: 4,
+            profileIsLive: false,
+            steps: [
+              {
+                id: 'avatar',
+                label: 'Add A Profile Photo',
+                description:
+                  'A recognizable photo makes your page feel personal.',
+                href: APP_ROUTES.SETTINGS_PROFILE,
+              },
+              {
+                id: 'music-links',
+                label: 'Add Your Music Platforms',
+                description:
+                  'Help listeners stream your music on major platforms',
+                href: APP_ROUTES.CHAT_PROFILE_PANEL,
+              },
+            ],
+          },
+        }}
+      >
+        <Story />
+      </DashboardDataProvider>
+    ),
+  ],
+};
+
+/**
+ * PermissionDenied: a signed-in creator without the admin workspace role. The
+ * workspace switch and admin-only navigation are absent rather than disabled.
+ */
+export const PermissionDeniedNonAdmin: Story = {
+  decorators: [
+    Story => (
+      <DashboardDataProvider value={{ ...dashboardData, isAdmin: false }}>
+        <Story />
+      </DashboardDataProvider>
+    ),
+  ],
+};
+
+/** RtlOverflow: the whole sidebar inside a right-to-left shell. */
+export const RtlArabicFrame: Story = {
+  decorators: [
+    Story => (
+      <div dir='rtl' lang='ar' className='h-screen'>
+        <Story />
+      </div>
+    ),
+  ],
+};

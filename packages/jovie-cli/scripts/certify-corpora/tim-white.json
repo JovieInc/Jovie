@@ -1,0 +1,258 @@
+{
+  "note": "Founder catalog certify corpus (stage certify-founder). Built 2026-12-17 from the public releases on https://jov.ie/tim (21 releases; track-level cases for EPs and remix packages are next). Every claimed release must resolve to its canonical page, list the other big services, and never create a second link.",
+  "source": "https://jov.ie/api/v1/tim",
+  "cases": [
+    {
+      "id": "tim-white-never-say-a-word",
+      "input": "https://open.spotify.com/album/5YkdYrO76wLf0fl62y5rSQ",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-never-say-a-word",
+        "titleIncludes": "Never Say A Word",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/never-say-a-word"
+      }
+    },
+    {
+      "id": "tim-white-take-me-over-austin-leeds-remix",
+      "input": "https://open.spotify.com/album/3hJTo4kVjGpEeBaBt9hl1y",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-take-me-over-austin-leeds-remix",
+        "titleIncludes": "Take Me Over",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/take-me-over-austin-leeds-remix"
+      }
+    },
+    {
+      "id": "tim-white-doge-to-mars",
+      "input": "https://open.spotify.com/album/1K5JV5cEPHmKaxojvxYWhF",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-doge-to-mars",
+        "titleIncludes": "Doge",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/doge-to-mars"
+      }
+    },
+    {
+      "id": "tim-white-tomorrow-sounds",
+      "input": "https://open.spotify.com/album/7And5KJefSxwTjTyK29BH8",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-tomorrow-sounds",
+        "titleIncludes": "Tomorrow Sounds",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/tomorrow-sounds"
+      }
+    },
+    {
+      "id": "tim-white-supernova-girl",
+      "input": "https://open.spotify.com/album/2OjVOz0SFAPizzrhGQQWi7",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-supernova-girl",
+        "titleIncludes": "Supernova Girl",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/supernova-girl"
+      }
+    },
+    {
+      "id": "tim-white-this-is-love",
+      "input": "https://open.spotify.com/album/5bCyZwBPhj0N0HCMGw0mqJ",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-this-is-love",
+        "titleIncludes": "This Is Love",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/this-is-love"
+      }
+    },
+    {
+      "id": "tim-white-seaside-heights-with-vigel-and-tim-white",
+      "input": "https://open.spotify.com/album/03fqeQwFfG9VQj1WqIdXru",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-seaside-heights-with-vigel-and-tim-white",
+        "titleIncludes": "Seaside Heights",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/seaside-heights-with-vigel-and-tim-white"
+      }
+    },
+    {
+      "id": "tim-white-wheels-up",
+      "input": "https://open.spotify.com/album/7cNRX8vEZcKnKdmJ5Bzl48",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-wheels-up",
+        "titleIncludes": "Wheels Up",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/wheels-up"
+      }
+    },
+    {
+      "id": "tim-white-the-sound",
+      "input": "https://open.spotify.com/album/5dhLJjRNkAG6yZE4tBQv3L",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-the-sound",
+        "titleIncludes": "The Sound",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/the-sound"
+      }
+    },
+    {
+      "id": "tim-white-love-dont-let-me-down",
+      "input": "https://open.spotify.com/album/2Cp88frsRgKzJkNXKHHFCU",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-love-dont-let-me-down",
+        "titleIncludes": "Love Don't Let Me Down",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/love-dont-let-me-down"
+      }
+    },
+    {
+      "id": "tim-white-dont-let-go",
+      "input": "https://music.apple.com/us/album/dont-let-go-single/1288342460",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-dont-let-go",
+        "titleIncludes": "Don't Let Go",
+        "artistIncludes": "Tim White",
+        "crossProvider": "spotify",
+        "pageUrlIncludes": "jov.ie/tim/dont-let-go"
+      }
+    },
+    {
+      "id": "tim-white-wheels-up-dark-intensity-remix",
+      "input": "https://open.spotify.com/album/7EnjKpjbgrbAqnMQrSTLUJ",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-wheels-up-dark-intensity-remix",
+        "titleIncludes": "Wheels Up",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/wheels-up-dark-intensity-remix"
+      }
+    },
+    {
+      "id": "tim-white-songs-about-you",
+      "input": "https://open.spotify.com/album/6Ts9RVmmcJEazvi2kJl7Wl",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-songs-about-you",
+        "titleIncludes": "Songs About You",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/songs-about-you"
+      }
+    },
+    {
+      "id": "tim-white-the-deep-end",
+      "input": "https://open.spotify.com/album/0dkfVdNvTT3FOSXsmUxCDD",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-the-deep-end",
+        "titleIncludes": "The Deep End",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/the-deep-end"
+      }
+    },
+    {
+      "id": "tim-white-sober",
+      "input": "https://open.spotify.com/album/37M0FGTdUEaUuJCV9Fak2n",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-sober",
+        "titleIncludes": "Sober",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/sober"
+      }
+    },
+    {
+      "id": "tim-white-revival",
+      "input": "https://open.spotify.com/album/4hexnATYOvX6mHHqiAoZcJ",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-revival",
+        "titleIncludes": "Revival",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/revival"
+      }
+    },
+    {
+      "id": "tim-white-all-this-noise-remixed",
+      "input": "https://open.spotify.com/album/2QMY6gmaA8oGiHQFMXG4yF",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-all-this-noise-remixed",
+        "titleIncludes": "All This Noise",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/all-this-noise-remixed"
+      }
+    },
+    {
+      "id": "tim-white-all-this-noise-ep",
+      "input": "https://open.spotify.com/album/6iQl2Qtyr60MFdavmmTHTt",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-all-this-noise-ep",
+        "titleIncludes": "All This Noise EP",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/all-this-noise-ep"
+      }
+    },
+    {
+      "id": "tim-white-take-me-over-south-blast-bounce-over-remix-with-tim-white-and-south-blast",
+      "input": "https://open.spotify.com/album/277NYnPuITqsnKtjPNHHZN",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-take-me-over-south-blast-bounce-over-remix-with-tim-white-and-south-blast",
+        "titleIncludes": "Take Me Over",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/take-me-over-south-blast-bounce-over-remix-with-tim-white-and-south-blast"
+      }
+    },
+    {
+      "id": "tim-white-take-me-over-snapd-remixes",
+      "input": "https://open.spotify.com/album/14w3WBnfd6IgyibBkSl8zO",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-take-me-over-snapd-remixes",
+        "titleIncludes": "Take Me Over",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/take-me-over-snapd-remixes"
+      }
+    },
+    {
+      "id": "tim-white-take-me-over-with-tim-white",
+      "input": "https://open.spotify.com/album/3VGxUmc5tU8hYkzg4yKgbI",
+      "expect": {
+        "kind": "link",
+        "group": "tim-white-take-me-over-with-tim-white",
+        "titleIncludes": "Take Me Over",
+        "artistIncludes": "Tim White",
+        "crossProvider": "apple",
+        "pageUrlIncludes": "jov.ie/tim/take-me-over-with-tim-white"
+      }
+    }
+  ]
+}

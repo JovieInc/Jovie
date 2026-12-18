@@ -55,7 +55,7 @@ describe('Sidebar row alignment', () => {
     render(<SidebarGroupLabel>General</SidebarGroupLabel>);
 
     const label = screen.getByText('General');
-    expect(label.className).toContain('ps-(--app-shell-sidebar-label-inset)');
+    expect(label.className).toContain('ps-5');
     expect(label.className).toContain('pe-(--app-shell-sidebar-inset)');
     // Group labels use the opaque muted token. /90 measured under 4.5:1.
     expect(label.className).toContain('text-sidebar-muted');

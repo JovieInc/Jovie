@@ -15,6 +15,14 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/ovie/mcp/oauth-claims.ts',
   'apps/web/lib/ovie/mcp/oauth-grant-store.ts',
   'apps/web/lib/ovie/mcp/oauth-server.ts',
+  // Ovie MCP dispatch: scope authorization, passkey step-up, JSON-RPC
+  // envelopes and principal resolution. Server-only; no route renders them,
+  // and the mcp unit suites plus the write-step-up guard prove the paths.
+  'apps/web/lib/ovie/mcp/authorize.ts',
+  'apps/web/lib/ovie/mcp/handler.ts',
+  'apps/web/lib/ovie/mcp/principal.ts',
+  'apps/web/lib/ovie/mcp/protocol.ts',
+  'apps/web/lib/ovie/mcp/step-up.ts',
   // JOV-16860: authenticated approval queue JSON, proven by the route suite.
   'apps/web/app/api/mobile/v1/approvals/route.ts',
   // JOV-16675: native API transport, push registration, and device persistence.
@@ -35,6 +43,12 @@ export const OVIE_DATA_FILES = [
   // Ovie inbox and composer dock capture separately.
   'apps/web/app/api/ovie/summer-cards/[id]/decision/route.ts',
   'apps/web/components/features/admin/hud/useNowMinute.ts',
+  // JOV-230: the shipping-state route and its poller return a projection and
+  // choose an interval; neither paints. OvieShippingStateCard (which has
+  // stories) owns the painted pixels, and its suite drives the interval
+  // through fake timers.
+  'apps/web/app/api/hud/shipping-state/route.ts',
+  'apps/web/components/features/admin/hud/useHudShippingStateQuery.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
   'apps/web/lib/approvals/queue-store.server.ts',
   'apps/web/lib/approvals/queue-types.ts',
@@ -77,4 +91,13 @@ export const OVIE_DATA_FILES = [
   // Customer Voice persists messages and signs the JSON handoff to Summer.
   'apps/web/lib/customer-voice/capture.server.ts',
   'apps/web/lib/customer-voice/signature.ts',
+  // Receipt validation, carry and status projection return data, not markup.
+  // Ledger/readback suites prove them; Ovie renderers still require capture.
+  'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
+  'apps/web/lib/ovie/certifications/golden-path-status.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
+  // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
+  'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
 ];

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The manager makes no request itself: saves, deletes and their offline failures belong to useContactsManager and the table. The detector matched the isLoading prop that gates navigation readiness (LoadingContacts)."
+  }
+}

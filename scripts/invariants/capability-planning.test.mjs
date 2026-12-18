@@ -290,6 +290,14 @@ test('renames preserve old mechanism and new UI signals without classifying docs
   assert.equal(planningRisks(diff('tests/auth.test.ts')).commodity, false);
 });
 
+test('scoped rule edits stay trusted policy without a shared scope record', () => {
+  assert.equal(
+    planningRisks(diff('.claude/rules/security.md')).protectedPolicy,
+    true
+  );
+  assert.equal(planningRisks(diff('docs/rules.md')).protectedPolicy, false);
+});
+
 test('incident repair can publish despite missing research and retain a bounded task', () => {
   const result = evaluatePlanning({
     diff: diff('lib/auth/recovery.ts'),

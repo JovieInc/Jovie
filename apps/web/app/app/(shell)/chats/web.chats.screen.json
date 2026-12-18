@@ -1,0 +1,7 @@
+{
+  "id": "web.chats",
+  "platform": "web",
+  "owner": "chats",
+  "sources": ["apps/web/app/app/(shell)/chats/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

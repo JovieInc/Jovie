@@ -1,0 +1,9 @@
+{
+  "id": "macos.menu-monitor",
+  "platform": "macos-electron",
+  "owner": "macos-menu-monitor",
+  "sources": ["apps/macos/MenuMonitor/"],
+  "viewports": ["desktop"],
+  "excluded": true,
+  "reason": "MenuMonitor is out of scope"
+}

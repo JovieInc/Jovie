@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The strip renders whatever tabs its caller passes; permission is decided by the caller omitting a tab (shown by the PermissionDeniedHiddenTab story). The component has no gate of its own."
+  }
+}

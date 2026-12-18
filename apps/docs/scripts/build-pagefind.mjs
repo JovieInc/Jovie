@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeSync,
 } from 'node:fs';
@@ -121,6 +123,20 @@ function sampleHtml(directory, limit) {
   return found;
 }
 
+function verifyRenderedTitles() {
+  for (const [path, title] of [
+    ['docs.html', 'Jovie Help Center'],
+    ['docs/jovie-essentials/start-here.html', 'Start here | Jovie Help Center'],
+  ]) {
+    const html = readFileSync(join(stageDir, path), 'utf8');
+    const titles = Array.from(
+      html.matchAll(/<title>([^<]*)<\/title>/g),
+      match => match[1]
+    );
+    assert.deepEqual(titles, [title], `Unexpected rendered title in ${path}`);
+  }
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
@@ -140,6 +156,7 @@ if (
     }
     process.exit(1);
   }
+  verifyRenderedTitles();
   const result = spawnSync(
     'pagefind',
     ['--site', stageDir, '--output-path', outputDir],

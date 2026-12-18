@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The carousel lays out cards from props and has no role or gated branch. The detector matched the role semantics on its list items.",
+    "rtl-overflow": "Scrolling uses the browser's snap track, which mirrors under dir=rtl natively; the carousel sets no physical offsets of its own beyond scrollTo by index."
+  }
+}

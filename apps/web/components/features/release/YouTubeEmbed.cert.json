@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The embed draws no error UI by design: when the frame has not loaded after eight seconds it calls onError and its parent leaves the page (VideoReleasePage redirects to the profile). Until then it shows the LoadingSkeleton story's frame; YouTubeEmbed.test.tsx asserts the eight-second onError.",
+    "offline": "Offline, the cross-origin frame simply never fires load, which is the same held skeleton and timed-out onError as the error state (LoadingSkeleton story, YouTubeEmbed.test.tsx); the embed itself never fetches.",
+    "partial": "Nothing can be partially present: videoId and title are required, className is styling and onError is a callback, so the frame either has its video or is still loading (LoadingSkeleton).",
+    "long-content": "The title is only the iframe's accessible name and is never drawn, so no text can overflow the 16:9 frame; the detector matched the title prop. YouTubeEmbed.test.tsx asserts the title lands on the frame as its accessible name."
+  }
+}

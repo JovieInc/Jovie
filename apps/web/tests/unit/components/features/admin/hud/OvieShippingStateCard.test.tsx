@@ -8,7 +8,10 @@ import {
   resetHudShippingStateForTests,
 } from '@/components/features/admin/hud/useHudShippingStateQuery';
 import { unknownProjection } from '@/lib/ovie/shipping-state';
-import { SHIPPING_STATE_SCHEMA } from '@/lib/ovie/shipping-state-client';
+import {
+  SHIPPING_STATE_POLL_INTERVAL_MS,
+  SHIPPING_STATE_SCHEMA,
+} from '@/lib/ovie/shipping-state-client';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -438,6 +441,35 @@ describe('OvieShippingStateCard', () => {
     expect(screen.queryByText('0')).toBeNull();
     expect(screen.queryByText('Merged Today')).toBeNull();
     expect(screen.getByTestId('hud-delivery-metrics-syncing')).toBeTruthy();
+  });
+
+  it('stops polling after an unauthorized read instead of re-asking every interval', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    fetchMock.mockResolvedValue(
+      jsonResponse(401, { error: 'Unauthorized', state: 'unauthorized' })
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <OvieShippingStateCard />
+      </QueryClientProvider>
+    );
+    const panel = () => screen.getByTestId('hud-shipper-status-panel');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(panel()).toHaveAttribute('data-connection', 'unauthorized');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SHIPPING_STATE_POLL_INTERVAL_MS * 20);
+    });
+
+    // Every tick of this poller is a billed function invocation. An
+    // unauthenticated tab used to re-ask every 6s for as long as it stayed
+    // open; the terminal connection must end the loop.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('ages a connected projection to stale at its deadline without another read', async () => {

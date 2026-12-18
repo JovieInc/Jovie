@@ -51,6 +51,14 @@ const LEDGER = {
     kind: 'off',
     greenGroupCalls: 0,
   },
+  'ci-unit-runner-route/Verify immutable warm-canary receipts': {
+    kind: 'off',
+    greenGroupCalls: 0,
+  },
+  'ci-unit-tests/Fetch merge-group turbo SCM base': {
+    kind: 'git-auth',
+    greenGroupCalls: 0,
+  },
   'ci-merge-group-admission/Require live queue membership and external admission checks':
     // scripts/lib/merge-group-admission.mjs (machinery) owns this budget.
     { kind: 'owned', greenGroupCalls: 0 },
@@ -77,6 +85,8 @@ const LEDGER = {
     kind: 'same-tree-proof',
     greenGroupCalls: 0,
   },
+  'ci-product-lane-receipt/Compare exact-source lockfile proof with combined execution':
+    { kind: 'off', greenGroupCalls: 0 },
   'ci-fast-remaining-shards/Start base-branch history fetch': {
     kind: 'git-auth',
     greenGroupCalls: 0,
@@ -196,6 +206,8 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
     const offGates = {
       'ci-merge-group-workspace/Compare verified constituent dependency digests':
         "vars.DEPENDENCY_PARITY_ENFORCED == 'true'",
+      'ci-product-lane-receipt/Compare exact-source lockfile proof with combined execution':
+        "vars.MERGE_GROUP_LOCKFILE_PROOF_COMPARE == 'true'",
       'main-queue-provenance/Resolve exact queue provenance once':
         "github.event_name == 'push'",
       'main-release-ready/Resolve sealed product-lane release routing':
@@ -208,8 +220,8 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
       "github.event_name == 'pull_request'"
     );
     expect(CI.jobs['ci-slop-guard'].if).not.toContain("'merge_group'");
-    expect(CI.jobs['ci-unit-runner-route'].if).toBe(
-      "github.event_name == 'workflow_dispatch'"
+    expect(String(CI.jobs['ci-unit-runner-route'].if)).toContain(
+      "github.event_name == 'merge_group'"
     );
     // Golden Path runs in its own workflow (push to main and dispatch), so
     // a merge group never starts it (JOV-16161).

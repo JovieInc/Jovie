@@ -70,6 +70,14 @@ export const OneService: Story = {
   args: { options: services.slice(0, 1) },
 };
 
+export const ProviderPicker: Story = {
+  args: { layout: 'picker' },
+};
+
+export const ProviderPickerOneService: Story = {
+  args: { layout: 'picker', options: services.slice(0, 1) },
+};
+
 export const DisabledAction: Story = {
   args: { disabled: true },
 };

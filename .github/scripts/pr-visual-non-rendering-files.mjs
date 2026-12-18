@@ -1,40 +1,49 @@
 // Non-rendering source paths for the PR visual capture router
+import { ACCOUNT_EMAIL_DATA_FILES } from './pr-visual-non-rendering-account-email.mjs';
 import { AI_BACKEND_FILES } from './pr-visual-non-rendering-ai.mjs';
+import { AUDIENCE_DATA_FILES } from './pr-visual-non-rendering-audience.mjs';
 import { AUTH_DATA_FILES } from './pr-visual-non-rendering-auth.mjs';
 import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
+import { CREATOR_DOCUMENT_FILES } from './pr-visual-non-rendering-creator-documents.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
+import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
+import { FLAG_RETIREMENT_FILES } from './pr-visual-non-rendering-flag-retirement.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+import { INGESTION_FLOW_FILES } from './pr-visual-non-rendering-ingestion.mjs';
 import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
+import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
+import { PER_ACCOUNT_RATE_LIMIT_FILES } from './pr-visual-non-rendering-rate-limit.mjs';
+import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
+import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
+// Reviewed non-rendering paths from the JOV-15384/JOV-8731 failures. Keep this explicit: a
+// library neighbor can contain presentation logic; each path still needs its functional check.
 export const NON_RENDERING_FILES = new Set([
+  ...ACCOUNT_EMAIL_DATA_FILES,
   ...AI_BACKEND_FILES,
+  ...AUDIENCE_DATA_FILES,
   ...AUTH_DATA_FILES,
+  ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
-  // Document APIs emit no markup. Library surfaces have rendered stories.
-  'apps/web/app/api/library/documents/releases/route.ts',
-  'apps/web/app/api/library/documents/route.ts',
-  'apps/web/lib/creator-documents/domain.ts',
-  'apps/web/lib/creator-documents/types.ts',
-  // JOV-16900: image URL versioning returns a string and renders nothing; the
-  // OptimizedImage and versioning unit suites cover its behavior.
+  ...PER_ACCOUNT_RATE_LIMIT_FILES,
+  ...ROUTE_ERROR_RECOVERY_FILES,
+  ...FLAG_RETIREMENT_FILES,
+  ...CREATOR_DOCUMENT_FILES,
+  // JOV-16900: image URL versioning returns a string and renders nothing; unit suites cover it.
   'apps/web/lib/images/versioning.ts',
-  'apps/web/lib/db/creator-documents/document-queries.ts',
-  'apps/web/lib/db/creator-documents/store.ts',
-  'apps/web/lib/db/schema/creator-documents.ts',
+  // TIM-277: Cache-Control policy returns header objects for next.config and
+  // renders nothing; next-config-cache-headers.test.ts covers every value.
+  'apps/web/lib/routing/cache-header-policy.js',
   ...MARKETING_ASSEMBLER_FILES,
   // JOV-16822: revision operations only manipulate typed board data.
   'apps/web/lib/artboards/homepage-hero.ts',
@@ -42,8 +51,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/render-rights/publish-policy.ts',
   'apps/web/lib/release-planning/plan-events.ts',
   'apps/web/lib/release-rights/plan.ts',
-  // JOV-16684: intent resolution, tool results and router dispatch emit no
-  // markup. The voice-gateway unit suite verifies their behavior.
+  // JOV-16684: intent resolution, tool results and router dispatch emit no markup.
   'apps/web/lib/voice-gateway/navigation-request.ts',
   'apps/web/lib/voice-gateway/navigation-tool.ts',
   'apps/web/lib/voice-gateway/use-voice-navigation.ts',
@@ -81,8 +89,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
   'apps/web/lib/proof-stats/queries.server.ts',
-  // JOV-16117: agent skill discovery serves JSON and Markdown. The discovery
-  // route contract checks the response bytes and digest.
+  // JOV-16117: agent skill discovery serves JSON/Markdown; the route contract checks response bytes and digest.
   'apps/web/app/.well-known/agent-skills/[name]/SKILL.md/route.ts',
   'apps/web/app/.well-known/agent-skills/index.json/route.ts',
   'apps/web/lib/agent-ready/discovery.ts',
@@ -90,8 +97,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
-  // JOV-16672: the dashboard approval endpoint returns JSON. Transactional
-  // decision behavior is covered by profile-approval-queue.test.ts.
+  'apps/web/lib/agent-os/design-taste-jury/rubric.ts',
+  'apps/web/lib/agent-os/design-taste-jury/types.ts',
+  // JOV-16672: the dashboard approval endpoint returns JSON; profile-approval-queue.test.ts proves decision behavior.
   'apps/web/app/api/dashboard/approvals/[id]/route.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
@@ -207,18 +215,13 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/accounts/test-account-lease-client.ts',
   'apps/web/lib/accounts/test-account-lease.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
+  // Shipped-fix deploy stamp fired from the frequent cron: one idempotent
+  // bearer POST, no markup and no rendering consumer. The boot and cron
+  // suites prove both halves of the move.
+  'apps/web/lib/recovery/shipped-fix-stamp-cron.server.ts',
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
-  // Receipt validation, carry and status projection return data, not markup.
-  // Ledger/readback suites prove them; Ovie renderers still require capture.
-  'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
-  'apps/web/lib/ovie/certifications/golden-path-status.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
-  // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
-  'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
   // Ovie Home story-first adapters and the revenue-blocker JSON route return
   // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
@@ -294,17 +297,15 @@ export const NON_RENDERING_FILES = new Set([
   // Email-signature icon key list and URL builder; the PNGs it names are
   // checked by tests/unit/lib/email-signature/social-icons.test.ts.
   'apps/web/lib/email-signature/social-icons.ts',
-  // Canonical-surface, design-taste and screenshot registries: data read by
-  // the catalog check and scripts; no route renders them (signed-in audit
-  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  // Canonical-surface, design-taste and screenshot registries (TRU-01 audit):
+  // no route renders them; check-screenshot-catalog.ts and suites prove them.
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
   'apps/web/lib/agent-os/visual-defects/checklist.ts',
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
-  // Muse listing readiness + trust-surface-visual receipt emitter: JSON
-  // adapters over route-DOM artifacts; no route renders them. Unit suites
-  // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
+  // Muse listing readiness + trust-surface-visual receipt emitter: JSON data
+  // over route-DOM artifacts; no route renders them; suites + CLI prove (MAR-9).
   'apps/web/lib/agent-distribution/readiness.ts',
   'apps/web/lib/agent-distribution/trust-surface-visual.ts',
   'apps/web/lib/domain/write-registry.json',
@@ -312,9 +313,7 @@ export const NON_RENDERING_FILES = new Set([
   // Server-side flag decisions: they return values and render nothing.
   'apps/web/lib/flags/registry.ts',
   'apps/web/lib/flags/server.ts',
-  'apps/web/lib/ingestion/flows/profile-creation.ts',
-  'apps/web/lib/ingestion/flows/social-platform-flow.ts',
-  'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
+  ...INGESTION_FLOW_FILES,
   // Repository guidance; no rendered route or application import consumes it.
   'apps/web/app/exp/README.md',
   'apps/web/lib/queries/README.md',
@@ -348,6 +347,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
   'apps/web/lib/synthetic/crawl-content-fixture.ts',
   'apps/web/lib/synthetic/staging-release-fixture.ts',
+  // Provisioning is invoked only by the private launch operator CLI.
+  'apps/web/lib/synthetic/provision-private-launch-fixture.server.ts',
   // Used by the standalone /you seed CLI and its tests.
   'apps/web/lib/synthetic/you-proof-db-store.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
@@ -426,6 +427,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/music-resolver/match-confidence.ts',
   'apps/web/lib/music-resolver/track-name-match.ts',
   'apps/web/lib/music-resolver/version-classifier.ts',
+  'apps/web/lib/music-resolver/waterfall/adapters.ts',
+  'apps/web/lib/music-resolver/waterfall/identity.ts',
+  'apps/web/lib/music-resolver/waterfall/metadata.ts',
+  'apps/web/lib/music-resolver/waterfall/public-http.ts',
+  'apps/web/lib/music-resolver/waterfall/runner.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
   // Billing funnel → company-state: durable 7d counts only. No markup. The
@@ -480,17 +486,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/audio/match-audio-upload.ts',
   'apps/web/lib/smart-link-mvp/parse-input.ts',
   'apps/web/lib/youtube-library/isrc.ts',
-  // Public Jovie Link create/read/reuse (JOV-7663, JOV-16517): JSON create
-  // route, Drizzle table, and store/principal/resolve helpers. The /l/[code]
-  // and claim pages own paint; their route suites + create-read-reuse proof
-  // certify behavior.
-  'apps/web/app/api/links/route.ts',
-  'apps/web/lib/db/schema/smart-links.ts',
-  'apps/web/lib/smart-link-mvp/contract.ts',
-  'apps/web/lib/smart-link-mvp/page-metadata.ts',
-  'apps/web/lib/smart-link-mvp/principal.ts',
-  'apps/web/lib/smart-link-mvp/resolve.ts',
-  'apps/web/lib/smart-link-mvp/store.ts',
+  ...SMART_LINK_FILES,
   ...PIPELINE_BACKEND_FILES,
+  ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,
+  // JOV-17313: canary HTTP evaluation and Vercel edge classification return receipts, not UI.
+  'apps/web/lib/canaries/m2-revenue-path.ts',
+  'apps/web/lib/canaries/vercel-edge.ts',
 ]);

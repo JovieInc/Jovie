@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "It renders a finished presence-build tool event and never fetches; a lookup that failed for lack of connectivity arrives as state 'error' with that message, which ErrorStepFailed shows, and Copy Draft only writes to the local clipboard."
+  }
+}

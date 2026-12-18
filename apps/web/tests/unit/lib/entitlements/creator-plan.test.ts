@@ -57,18 +57,15 @@ vi.mock('@/lib/utils/logger', () => ({
   },
 }));
 
+const ACTIVE = { claimedIsPro: true, legacyIsPro: true, isPro: true };
+const active = (row: unknown) => ({ ...ACTIVE, ...(row as object) });
+
 function installQueryResult(rows: unknown[]) {
-  limitMock.mockResolvedValue(rows);
+  limitMock.mockResolvedValue(rows.map(active));
   orderByMock.mockReturnValue({ limit: limitMock });
   whereMock.mockReturnValue({ orderBy: orderByMock, limit: limitMock });
-  leftJoinMock.mockReturnValue({
-    leftJoin: leftJoinMock,
-    where: whereMock,
-  });
-  fromMock.mockReturnValue({
-    leftJoin: leftJoinMock,
-    where: whereMock,
-  });
+  leftJoinMock.mockReturnValue({ leftJoin: leftJoinMock, where: whereMock });
+  fromMock.mockReturnValue({ leftJoin: leftJoinMock, where: whereMock });
   selectMock.mockReturnValue({ from: fromMock });
 }
 
@@ -89,10 +86,8 @@ function installBatchQueryResults(
     leftJoin: ownershipLeftJoinMock,
   });
 
-  const planWhereMock = vi.fn().mockResolvedValue(planRows);
-  const planFromMock = vi.fn().mockReturnValue({
-    where: planWhereMock,
-  });
+  const planWhereMock = vi.fn().mockResolvedValue(planRows.map(active));
+  const planFromMock = vi.fn().mockReturnValue({ where: planWhereMock });
 
   selectMock
     .mockReturnValueOnce({ from: ownershipFromMock })

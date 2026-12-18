@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "Every string the showcase shows comes from the fixed homepage-profile-preview-fixture states picked by stateId; no prop carries caller copy, so there is no longer content to render."
+  }
+}

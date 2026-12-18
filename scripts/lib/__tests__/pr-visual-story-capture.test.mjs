@@ -6,6 +6,17 @@ import {
 } from '../../../.github/scripts/pr-visual-review.mjs';
 
 describe('rendered visual evidence', () => {
+  it('captures the homepage claim handle field through its hero story', () => {
+    const result = routeChangedFiles([
+      'apps/web/components/features/home/claim-handle/ClaimHandleForm.tsx',
+    ]);
+
+    expect(result.missingCoverage).toBeUndefined();
+    expect(result.routes).toEqual([
+      '/iframe.html?id=marketing-forms-claimhandleform--hero&viewMode=story',
+    ]);
+  });
+
   it('captures artwork rights changes through the release checklist face review', () => {
     const tasks = 'apps/web/app/app/(shell)/releases/[releaseId]/tasks';
     const result = routeChangedFiles([

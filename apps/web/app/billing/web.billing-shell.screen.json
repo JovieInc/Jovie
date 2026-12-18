@@ -1,0 +1,7 @@
+{
+  "id": "web.billing-shell",
+  "platform": "web",
+  "owner": "billing-shell",
+  "sources": ["apps/web/app/billing/layout.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

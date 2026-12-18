@@ -1,0 +1,7 @@
+{
+  "id": "web.ov-company-presence",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": ["apps/web/app/app/(shell)/admin/presence/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

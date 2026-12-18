@@ -1,0 +1,10 @@
+{
+  "id": "web.billing-cancel",
+  "platform": "web",
+  "owner": "billing-cancel",
+  "sources": [
+    "apps/web/app/billing/cancel/page.tsx",
+    "apps/web/app/billing/cancel/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

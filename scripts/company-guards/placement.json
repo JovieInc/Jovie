@@ -1,0 +1,197 @@
+{
+  "note": "JovieInc/ci canon/PLACEMENT.md. One record per top-level unit; the company-guards workflow copies this to .company-guards/placement.json.",
+  "units": {
+    "apps/console": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-ci-repair",
+      "why": "Internal operator console (taste inbox) with its own Next.js deploy; shares the monorepo toolchain, so it is a deploy unit, not a repo.",
+      "trigger": "event:http"
+    },
+    "apps/desktop": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-ci-repair",
+      "why": "Electron desktop shell with its own signed release (desktop-release.yml); maintenance-only while Mac work moves to SwiftUI in apps/macos.",
+      "trigger": "event:user"
+    },
+    "apps/docs": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-ci-repair",
+      "why": "docs.jov.ie is a separate Vercel deploy with its own build and ignore rules; it reuses the monorepo toolchain and shared packages.",
+      "trigger": "event:http"
+    },
+    "apps/eve-pilot": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "summer",
+      "why": "Jovie public Eve agent pilot with its own runtime and lockfile; kept as a compatibility root until the retirement gate (JOV-6025).",
+      "trigger": "event:http"
+    },
+    "apps/extension": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-ci-repair",
+      "why": "Browser extension with its own build and store release; shares contracts with apps/web through packages/extension-contracts.",
+      "trigger": "event:user"
+    },
+    "apps/ios": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-ci-repair",
+      "why": "Native iOS and JovieMac apps with their own Xcode build and TestFlight release, run by this repo's macOS CI (ios-testflight.yml, macos-ci.yml).",
+      "trigger": "event:user"
+    },
+    "apps/macos": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-ci-repair",
+      "why": "Native Mac surfaces (SwiftUI MenuMonitor) and the media-ingest CLI; its own Swift build and release, sharing this repo's CI.",
+      "trigger": "event:user"
+    },
+    "apps/ovie": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "summer",
+      "why": "Web Ovie is its own Next.js deploy boundary on Vercel over the shared Jovie shell at /app/ov; the only Ovie, no native app.",
+      "trigger": "event:http"
+    },
+    "apps/should-i-make": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-ci-repair",
+      "why": "Standalone calculator microsite with its own Vercel project; small enough to share the monorepo toolchain rather than a repo.",
+      "trigger": "event:http"
+    },
+    "apps/web": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "symphony-release",
+      "why": "The Jovie product shell: jov.ie and staging.jov.ie on Vercel. Code repair by gem lanes; runtime, release and rollback by the production controller.",
+      "trigger": "event:http"
+    },
+    "packages/action-contracts": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "Action descriptors and generated clients shared by apps/web and the fleet CLI; imported, never deployed on its own.",
+      "trigger": "event:import"
+    },
+    "packages/agent-transport-contracts": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "Agent room, receipt and incident contract types shared by apps/web and agent transports; a library, no runtime.",
+      "trigger": "event:import"
+    },
+    "packages/api-client": {
+      "branch": "monorepo-package",
+      "owner": "gem-ci-repair",
+      "why": "The one third-party API client (budgets, retries, breaker, cache) imported by apps, workers, scripts and workflows.",
+      "trigger": "event:import"
+    },
+    "packages/audio-contracts": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "Audio format, analysis, beat-grid and playback contracts shared by web and native players; a library, no runtime.",
+      "trigger": "event:import"
+    },
+    "packages/auth-routing": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "Native auth hand-back URL builders shared by apps/web, iOS and macOS sign-in; a library, no runtime.",
+      "trigger": "event:import"
+    },
+    "packages/brand": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "Brand marks, fonts and SVG sources consumed by apps and the design pipeline; static assets with no runtime.",
+      "trigger": "event:import"
+    },
+    "packages/copy": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "The executable copywriting system (canon/VOICE.md) every writing surface gates through; imported by apps/web and scripts.",
+      "trigger": "event:import"
+    },
+    "packages/extension-contracts": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "Contract types shared between apps/web and apps/extension (Spotify artist payloads); a library, no runtime.",
+      "trigger": "event:import"
+    },
+    "packages/growth": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "Growth funnel, channel policy and pricing math shared by growth tooling; a pure library with no process of its own.",
+      "trigger": "event:import"
+    },
+    "packages/jovie-cli": {
+      "branch": "monorepo-package",
+      "owner": "gem-ci-repair",
+      "why": "@jovie/cli published to npm (npm-publish.yml) and the mesh client; builds and releases on this repo's CI.",
+      "trigger": "event:import"
+    },
+    "packages/preflight": {
+      "branch": "monorepo-package",
+      "owner": "gem-ci-repair",
+      "why": "Preflight lint, cue and fix library used by agent tooling in this repo; a library with a CLI, no deployed runtime.",
+      "trigger": "event:import"
+    },
+    "packages/release-channel-contracts": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "The canonical release-channel contract (stable, beta, nightly) shared by web, macOS and iOS; a library, no runtime.",
+      "trigger": "event:import"
+    },
+    "packages/research": {
+      "branch": "monorepo-package",
+      "owner": "gem-ci-repair",
+      "why": "Tiered, cached, capped research router and decision log for Jovie agents; a library and CLI with no deployed runtime.",
+      "trigger": "event:import"
+    },
+    "packages/ui": {
+      "branch": "monorepo-package",
+      "owner": "symphony-release",
+      "why": "The shared Jovie UI component library imported by apps/web and design tooling; a library, no runtime.",
+      "trigger": "event:import"
+    },
+    "tools/codemods": {
+      "branch": "monorepo-package",
+      "owner": "gem-ci-repair",
+      "why": "One-off source codemods run by agents inside this repo; a dev-time tool with no runtime or deploy.",
+      "trigger": "event:import"
+    },
+    "workers/canary-otp": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-hostops",
+      "why": "Cloudflare Email Worker for the waitlist canary mailbox; needs its own KV, secret and failure domain apart from the app.",
+      "trigger": "event:email"
+    },
+    "workers/cron-hub": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-hostops",
+      "why": "The one shared Cloudflare cron dispatcher for jobs with no event; its own Worker so scheduled tasks survive app outages.",
+      "trigger": "schedule:worker:cron-hub:cron"
+    },
+    "workers/mesh-hub": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "summer",
+      "why": "Company agent mesh hub on Durable Objects (mailboxes, presence, outbox); its own runtime and failure domain apart from Summer.",
+      "trigger": "event:http"
+    },
+    "workers/observability-ingest": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-hostops",
+      "why": "Signed observability and knowledge ingest plus the fleet audit trail in D1; its own Worker so reports land when the app is down.",
+      "trigger": "event:http"
+    },
+    "workers/prod-liveness": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-hostops",
+      "why": "P0 production liveness probe that must run outside Vercel so a paused or down deployment still pages; own Worker and KV.",
+      "trigger": "schedule:worker:prod-liveness:cron"
+    },
+    "workers/summer-store": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "summer",
+      "why": "D1-backed object store for Summer, recovered into git; its own Worker, database and credentials apart from the Summer agent.",
+      "trigger": "event:http"
+    },
+    "workers/x402-artist-resource-proxy": {
+      "branch": "monorepo-deploy-unit",
+      "owner": "gem-hostops",
+      "why": "Reference config for the x402 paid artist-resource pilot; a proxy needs its own Worker, payment keys and failure domain.",
+      "trigger": "event:http"
+    }
+  }
+}

@@ -8,7 +8,7 @@ import { auditPublicProfileLayout } from './public-profile-layout-invariant';
 import { installPublicRouteMocks } from './public-surface-helpers';
 
 export function registerProfileNameAdmissionTests() {
-  test('UNMARKED stays readable inside the desktop cover at short and tall heights', async ({
+  test('UNMARKED stays readable inside the desktop caption at short and tall heights', async ({
     page,
   }, testInfo) => {
     await installPublicRouteMocks(page);
@@ -26,7 +26,7 @@ export function registerProfileNameAdmissionTests() {
       );
       await waitForSettledProfileLayout(page, 'desktop');
       const header = page
-        .getByTestId('profile-desktop-cover')
+        .getByTestId('profile-desktop-caption')
         .getByTestId('profile-header');
       await expect(header).toHaveText('UNMARKED');
       const nameLineCount = await header.evaluate(element => {

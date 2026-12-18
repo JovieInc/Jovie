@@ -3,6 +3,7 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublicContact } from '@/types/contacts';
 import { ProfileUnifiedDrawer } from './ProfileUnifiedDrawer';
+import { ProfilePhoneTransferContext } from './profile-phone-transfer-context';
 import { PROFILE_STORY_ARTIST } from './profile-story-fixture';
 
 vi.mock('@/features/profile/ProfileDrawerShell', () => ({
@@ -151,7 +152,43 @@ const baseProps = {
 };
 
 describe('ProfileUnifiedDrawer', () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('places the opt-in phone transfer beside the root menu, not in Share', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    );
+    const { rerender } = render(
+      <ProfileUnifiedDrawer {...baseProps} view='menu' />
+    );
+    const phone = () => screen.queryByRole('button', { name: 'Open On Phone' });
+    expect(phone()).toBeNull();
+
+    rerender(
+      <ProfilePhoneTransferContext value={artist.handle}>
+        <ProfileUnifiedDrawer {...baseProps} view='menu' />
+      </ProfilePhoneTransferContext>
+    );
+    const menu = screen.getByTestId('menu-view');
+    expect(menu.nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Open On Phone' })
+    );
+
+    rerender(
+      <ProfilePhoneTransferContext value={artist.handle}>
+        <ProfileUnifiedDrawer {...baseProps} view='share' />
+      </ProfilePhoneTransferContext>
+    );
+    expect(phone()).toBeNull();
+  });
 
   it('routes selected credits and contacts into the About destination (JOV-6199)', () => {
     render(

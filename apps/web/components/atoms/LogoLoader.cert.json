@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The loader renders one fixed mark and a live-region label; it owns no collection that could be empty. The detector matched the items-center class.",
+    "offline": "The loader never fetches or submits; it is the placeholder its parent shows while that parent's own request runs, so connectivity cannot reach it. The detector matched the loading state name on the mark."
+  }
+}

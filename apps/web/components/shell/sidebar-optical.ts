@@ -14,5 +14,6 @@ export const SIDEBAR_ENTRY_ROW_CLASS =
 export const SIDEBAR_ENTRY_ICON_SLOT_CLASS =
   'grid size-(--app-shell-sidebar-icon-size) shrink-0 place-items-center justify-self-center';
 
+/** Label text starts on the shell seam (icon column center, JOV-17154). */
 export const SIDEBAR_ENTRY_LABEL_INSET_CLASS =
-  'ps-(--app-shell-sidebar-label-inset) pe-(--app-shell-sidebar-inset)';
+  'ps-5 pe-(--app-shell-sidebar-inset)';

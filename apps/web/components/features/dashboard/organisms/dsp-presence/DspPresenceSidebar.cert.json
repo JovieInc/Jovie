@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "Unreachable as a rendered state: a failed confirm or reject leaves the panel unchanged, and a failed removal surfaces only as the transient toast.error('Failed to remove ...') from onError.",
+    "offline": "Unreachable as a rendered state: an offline request fails into the same silent mutation error or onError toast; the panel reads no network status and renders no offline UI.",
+    "permission-denied": "Detector false positive: the only match is the ARIA attribute role='img' on the missing-image badge; the sidebar has no permission or plan gate."
+  }
+}

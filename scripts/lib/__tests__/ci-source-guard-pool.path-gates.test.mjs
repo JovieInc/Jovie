@@ -57,6 +57,7 @@ describe('merged-with-base path-gates', () => {
       'scripts/invariants/registry.mjs',
       'scripts/invariants/screen-certification.mjs',
       'scripts/invariants/screen-registry.mjs',
+      'apps/web/app/(home)/web.homepage.screen.json',
       'scripts/invariants/screen-proof-emit.mjs',
       'scripts/invariants/browser-owned-input.mjs',
       'scripts/invariants/product-reference-coherence.mjs',
