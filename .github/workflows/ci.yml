@@ -3015,6 +3015,10 @@ jobs:
         id: check-backend
         run: echo "needs_db=true" >> "$GITHUB_OUTPUT"
 
+      - name: Require a current integration import surface
+        if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'merge_group' && needs.ci-path-changes.outputs.run_neon == 'true') }}
+        run: node scripts/ci-neon-surface.mjs --check
+
       - name: Cleanup old Neon branches (prevent limit errors)
         if: ${{ github.event_name != 'pull_request' || needs.ci-path-changes.outputs.run_neon == 'true' || needs.ci-path-changes.outputs.run_public_lighthouse == 'true' || steps.check-backend.outputs.needs_db == 'true' }}
         uses: ./.github/actions/neon-branch-cleanup
