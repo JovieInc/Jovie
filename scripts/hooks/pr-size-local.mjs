@@ -56,11 +56,20 @@ export function readOpenPr(cwd, run = spawnSync) {
       base: pr.baseRefName,
       labels: (pr.labels ?? []).map(l => l.name),
       body: pr.body ?? '',
-      author: pr.author?.login ?? '',
+      author: restLogin(pr.author),
     };
   } catch {
     return null;
   }
+}
+
+/** The CLI names app authors `app/<slug>`; CI's REST payload, and so
+ * skipAuthors, uses `<slug>[bot]`. */
+function restLogin(author) {
+  const login = author?.login ?? '';
+  return author?.is_bot && login.startsWith('app/')
+    ? `${login.slice(4)}[bot]`
+    : login;
 }
 
 /**

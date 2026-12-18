@@ -94,6 +94,25 @@ const SOURCE_PARTITIONS = new Map(
   ])
 );
 
+const PINNED_ACTION = /^([\w.-]+\/[\w./-]+)@[0-9a-f]{40}$/;
+
+/** Dependabot moves third-party action SHAs, so a head and its merge base
+ * carry different pins until the bump lands. Full-SHA pins compare by action;
+ * a tag, branch or short ref stays verbatim and still fails the comparison.
+ * @template {{ steps?: Array<{ uses?: unknown }> }} T
+ * @param {T} job
+ * @returns {T}
+ */
+export function withPinnedJobActionRefs(job) {
+  const result = structuredClone(job);
+  for (const step of result?.steps ?? []) {
+    const match =
+      typeof step.uses === 'string' && PINNED_ACTION.exec(step.uses);
+    if (match) step.uses = `${match[1]}@<pinned>`;
+  }
+  return result;
+}
+
 /** Normalize only the reviewed parallel topology. Unchanged objects are still
  * compared in full below, including every permission, condition and command.
  * @param {Workflow} workflow
@@ -156,13 +175,13 @@ export function normalizeParallelMigration(workflow, options = {}) {
         {
           name: 'Setup workflow download runtime',
           if: "matrix.lane == 'workflows'",
-          uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
+          uses: 'actions/setup-node@<pinned>',
           with: { 'node-version-file': '.nvmrc' },
         },
       ]) {
-        const matches = source.steps.filter(
-          step => step.name === expected.name
-        );
+        const matches = withPinnedJobActionRefs({
+          steps: source.steps.filter(step => step.name === expected.name),
+        }).steps;
         assert.deepEqual(matches, [expected]);
         source.steps = source.steps.filter(step => step.name !== expected.name);
       }

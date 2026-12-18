@@ -34,7 +34,10 @@ import {
   UNIT_WEB,
   WEB_RUNNER_GATE,
 } from './source-validation-migration-constants.test-support.mjs';
-import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
+import {
+  normalizeParallelMigration,
+  withPinnedJobActionRefs,
+} from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
 import {
   assertReferencePackStep,
@@ -268,7 +271,11 @@ export function assertOriginalJobsRetained(current, baseline) {
       id === 'unit'
         ? normalizeUnitJob(withVitestBudget(job))
         : normalizeSourceJob(job);
-    assert.deepEqual(strip(left), strip(right), id);
+    assert.deepEqual(
+      strip(withPinnedJobActionRefs(left)),
+      strip(withPinnedJobActionRefs(right)),
+      id
+    );
     for (const name of owned) {
       const added = (actual.steps ?? []).filter(step => step.name === name);
       const kept = (job.steps ?? []).filter(step => step.name === name);

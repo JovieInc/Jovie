@@ -408,7 +408,7 @@ describe('Writer-owned PR promotion proof', () => {
 describe('Auto-Ready App-token workflow', () => {
   it('mints a short-lived Jovie App token and never mutates with GITHUB_TOKEN', () => {
     const tokenAction =
-      'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510';
+      'actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc';
     expect(workflow).toContain(tokenAction);
     expect(workflow).toContain('id: app-token');
     expect(workflow).toContain('app-id: ${{ vars.CI_APP_ID }}');
