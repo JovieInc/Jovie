@@ -44,6 +44,9 @@ describe('DESIGN.md enforcement source parity (JOV-8039)', () => {
     const config = await eslint.calculateConfigForFile(
       join(WEB_ROOT, 'components/DesignEnforcementProbe.tsx')
     );
+    if (!config?.rules) {
+      throw new Error('ESLint resolved no rules for the probe file');
+    }
     for (const rule of [
       '@jovie/no-hardcoded-theme-colors',
       '@jovie/ui-feel',
