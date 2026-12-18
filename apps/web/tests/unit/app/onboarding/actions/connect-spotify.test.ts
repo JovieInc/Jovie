@@ -238,6 +238,7 @@ vi.mock('@/lib/error-tracking', () => ({
 }));
 
 vi.mock('@/lib/env-server', () => ({
+  env: {},
   isSecureEnv: vi.fn().mockReturnValue(false),
 }));
 

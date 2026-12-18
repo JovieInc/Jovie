@@ -15,24 +15,31 @@ import {
   getEntitlements,
   type PlanEntitlements,
   type PlanId,
+  resolveCanonicalPlanId,
 } from './registry';
 
 const claimedUsers = aliasedTable(users, 'claimed_users');
 const legacyUsers = aliasedTable(users, 'legacy_users');
 
 /**
- * users.plan stays 'trial' after the trial window closes (nothing flips it
- * back to 'free'), so trial expiry must be enforced at read time — mirrors
- * normalizeBillingPlan in @/lib/entitlements/server.ts.
+ * The plan a creator is entitled to right now, for surfaces without a session
+ * (public pages, crons). Mirrors normalizeBillingPlan in ./server.ts:
+ * - users.plan stays 'trial' after the window closes, so trial expiry is
+ *   enforced at read time;
+ * - a stored paid plan without an active subscription (`isPro` false, e.g.
+ *   cancelled) is Free, so cancelled creators lose paid public features;
+ * - legacy names map to canonical plans (founding -> pro, growth -> max).
  */
 export function resolveEffectivePlan(
   rawPlan: string | null | undefined,
-  trialEndsAt: Date | null | undefined
+  trialEndsAt: Date | null | undefined,
+  isPro: boolean | null | undefined
 ): PlanId {
-  const plan = (rawPlan as PlanId | null | undefined) ?? 'free';
-  if (plan === 'trial' && !(trialEndsAt && trialEndsAt > new Date())) {
-    return 'free';
+  const plan = resolveCanonicalPlanId(rawPlan) ?? 'free';
+  if (plan === 'trial') {
+    return trialEndsAt && trialEndsAt > new Date() ? 'trial' : 'free';
   }
+  if (plan !== 'free' && isPro !== true) return 'free';
   return plan;
 }
 
@@ -147,7 +154,8 @@ export async function getCreatorEntitlementsWithOwner(
       result?.claimedUserId ? result.claimedPlan : result?.legacyPlan,
       result?.claimedUserId
         ? result.claimedTrialEndsAt
-        : result?.legacyTrialEndsAt
+        : result?.legacyTrialEndsAt,
+      result?.claimedUserId ? result.claimedIsPro : result?.legacyIsPro
     );
 
     const stripePriceId = result?.claimedUserId
@@ -259,7 +267,7 @@ export async function getBatchCreatorEntitlements(
   const planByUserId = new Map(
     userPlans.map(row => [
       row.id,
-      resolveEffectivePlan(row.plan, row.trialEndsAt),
+      resolveEffectivePlan(row.plan, row.trialEndsAt, row.isPro),
     ])
   );
   const billingByUserId = new Map(userPlans.map(row => [row.id, row]));

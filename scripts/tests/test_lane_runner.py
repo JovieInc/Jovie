@@ -17719,7 +17719,7 @@ class FixNowTest(unittest.TestCase):
                 patch.object(lane, "sh", fake_sh), \
                 patch.object(lane, "now_iso", return_value="2026-10-23T18:30:00Z"):
             lane.post_claim(22868, "a" * 40, "fix")
-        body = calls[0][-1]
+        body = next(call for call in calls if call[1:3] == ["pr", "comment"])[-1]  # after the JOV-INV-052 budget read
         self.assertIn("red_at=2026-10-23T18:27:30Z", body)
         self.assertIn("dispatched_at=2026-10-23T18:28:00Z", body)
         self.assertIn("claim_at=2026-10-23T18:30:00Z", body)

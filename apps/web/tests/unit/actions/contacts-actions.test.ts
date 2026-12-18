@@ -292,6 +292,19 @@ describe('contacts actions', () => {
     await expect(saveContact(validInput())).resolves.toEqual(savedContact);
   });
 
+  it("fails closed at Free's limit when entitlement lookup is unavailable (JOV-17481)", async () => {
+    const tx = transactionForCreate(100);
+    mocked.getEntitlements.mockRejectedValue(new Error('billing unavailable'));
+    const { saveContact } = await import(
+      '@/app/(shell)/dashboard/contacts/actions'
+    );
+
+    await expect(saveContact(validInput())).rejects.toThrow(
+      "We couldn't confirm your plan just now"
+    );
+    expect(tx.insert).not.toHaveBeenCalled();
+  });
+
   it('does not retire unseen assignments from an older single-role client', async () => {
     const tx = transactionForCreate();
     const { saveContact } = await import(

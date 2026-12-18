@@ -26,37 +26,60 @@ sentry_read_json() (
   cat "$response_file"
 )
 
-# A complete zero-filled minute series is evidence of zero errors; absent,
-# stale, partial, duplicate or malformed buckets are uncertainty, not zero.
+# Sentry retired organizations/{org}/events-stats/ (HTTP 410 since
+# 2026-12-16). Counts now come from events-timeseries with dataset=errors,
+# whose body is {"timeSeries":[{"yAxis":"count()","values":[{"timestamp":ms,
+# "value":n,"incomplete":bool}]}]}. A complete zero-filled minute series over
+# [start, end) is evidence; absent, stale, duplicate, grouped, non-integer or
+# malformed buckets are uncertainty, not zero. One bucket exactly at end is
+# the next window's first minute and is never counted.
 sentry_error_count() (
   set -euo pipefail
   response="$1"
   start_epoch="$2"
   end_epoch="$3"
-  jq -ser --argjson start "$start_epoch" --argjson end "$end_epoch" '
+  if ! jq -ser --argjson start "$start_epoch" --argjson end "$end_epoch" '
     (if length == 1 then .[0]
      else error("Sentry response must contain exactly one JSON document") end) |
-    (has("start") and has("end") and .start == $start and .end == $end) as $bounds_match |
+    ($start * 1000) as $start_ms | ($end * 1000) as $end_ms |
     if (
       $start >= 0 and $end > $start and
       ($start % 60) == 0 and ($end % 60) == 0 and
-      type == "object" and (.data | type == "array") and
-      (((has("start") or has("end")) | not) or $bounds_match) and
-      (.data | length) == (($end - $start) / 60) and
-      all(.data | to_entries[];
-        (.value | type == "array") and (.value | length) == 2 and
-        .value[0] == ($start + .key * 60) and
-        (.value[1] | type == "array") and
-        ((.value[1] | length) > 0 or $bounds_match) and
-        all(.value[1][];
-          (.count | type == "number") and .count >= 0 and
-          .count == (.count | floor)
-        )
+      type == "object" and (.timeSeries | type == "array") and
+      (.timeSeries | length) == 1 and
+      (.timeSeries[0] | type == "object") and
+      .timeSeries[0].yAxis == "count()" and
+      ((.timeSeries[0].groupBy // []) | type == "array" and length == 0) and
+      (.timeSeries[0].values | type == "array") and
+      all(.timeSeries[0].values[];
+        type == "object" and
+        (.timestamp | type == "number") and
+        .timestamp >= $start_ms and .timestamp <= $end_ms and
+        (.timestamp % 60000) == 0 and
+        (.value | type == "number") and .value >= 0 and
+        .value == (.value | floor) and
+        ((.incomplete // false) | type == "boolean")
       )
-    ) then .data | map(
-      if (.[1] | length) == 0 then 0 else ([.[1][].count] | add) end
-    ) | add
+    ) then
+      [.timeSeries[0].values[] | select(.timestamp < $end_ms)] as $window |
+      [.timeSeries[0].values[] | select(.timestamp == $end_ms)] as $boundary |
+      if (
+        ($boundary | length) <= 1 and
+        ($window | length) == (($end - $start) / 60) and
+        all($window | to_entries[]; .value.timestamp == ($start_ms + .key * 60000))
+      ) then $window | map(.value) | add
+      else error("Sentry minute series is incomplete or invalid; observation remains unknown")
+      end
     else error("Sentry minute series is incomplete or invalid; observation remains unknown")
     end
-  ' <<<"$response"
+  ' <<<"$response"; then
+    # Shape only, never values or tokens, so the next repair starts from facts.
+    jq -sc '.[0] | {keys: (if type == "object" then keys else type end),
+      series: (.timeSeries? | if type == "array" then length else null end),
+      buckets: (.timeSeries?[0]?.values? | if type == "array" then length else null end),
+      first: (.timeSeries?[0]?.values?[0]?.timestamp? // null),
+      last: (.timeSeries?[0]?.values?[-1]?.timestamp? // null)}' \
+      <<<"$response" >&2 2>/dev/null || true
+    exit 1
+  fi
 )

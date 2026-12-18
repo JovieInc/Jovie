@@ -4,7 +4,7 @@
 
 `JovieInc/Jovie` and `JovieInc/logyourbody` are made **public only to use GitHub Actions CI minutes on the free tier**. Neither is an intentional open-source release. Both are proprietary codebases owned by Jovie Technology Inc.
 
-If a GitHub Team plan (unlimited private CI minutes) becomes cost-effective, both repos should move private. The license in each repo already reflects proprietary terms.
+**Hard rule: these repos stay public.** Never make one private, move its code to a private repo, or offer either as a fix, unless the CI spend is accounted for first. Public repos get free CI minutes; private would lose that subsidy and cost roughly $30K a month (Tim's estimate). Tim, 2026-12-17: "the repo cannot go private unless we can account for the CI spend." Keep private material out of the tree instead ([docs/privacy/README.md](privacy/README.md)). The license in each repo already reflects proprietary terms.
 
 ## Repo visibility map
 

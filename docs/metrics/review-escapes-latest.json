@@ -1,9 +1,9 @@
 {
   "schema": "jovie-review-escapes/v1",
   "windowDays": 30,
-  "mergedPrs": 851,
+  "mergedPrs": 838,
   "escapedPrs": 12,
-  "escapeRate": 0.0141,
+  "escapeRate": 0.0143,
   "byLayer": {
     "preflight": 0,
     "unit_test": 2,
@@ -127,5 +127,5 @@
       "guardAdded": true
     }
   ],
-  "generatedAt": "2026-12-16T18:03:40.004Z"
+  "generatedAt": "2026-12-17T14:22:18.358Z"
 }
