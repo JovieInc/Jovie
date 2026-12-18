@@ -101,3 +101,31 @@ export const OVIE_DATA_FILES = [
   // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
   'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
 ];
+
+export const OVIE_HOME_DATA_FILES = [
+  // Acquisition predicate and generated preview-env list: data, no paint.
+  'apps/web/lib/acquisition/eligibility.ts',
+  'apps/web/lib/ovie/generated/preview-env-exceptions.json',
+  'apps/web/lib/ovie/home/company-tiles.ts',
+  // Ovie Home story-first adapters and the revenue-blocker JSON route return
+  // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
+  // admin/hud has no deterministic capture route (unsupported-surface), so the
+  // canvas wiring that only threads server-evaluated flags stays non-rendering;
+  // StoryFirstCanvas / stories still own painted pixels.
+  'apps/web/app/api/ovie/home/blocker/route.ts',
+  // HUD page: no deterministic capture route (see above). Removing the dev
+  // toolbar dropped its Developer Controls disclosure; the page only threads
+  // the dashboard into AdminPage, whose stories own the painted pixels.
+  'apps/web/app/hud/page.tsx',
+  // Ovie Home ready timing records an analytics sample; it emits no markup.
+  'apps/web/lib/ovie/home/home-ready-timing.ts',
+];
+
+export const OVIE_HOME_WIRING_FILES = [
+  'apps/web/components/features/admin/hud/OvieHomeCanvas.tsx',
+  'apps/web/lib/ovie/home/blocker-work.ts',
+  'apps/web/lib/ovie/home/company-blocker.ts',
+  'apps/web/lib/ovie/home/home-constraint.ts',
+  'apps/web/lib/ovie/home/join-prod-cert.ts',
+  'apps/web/lib/ovie/home/story-first.ts',
+];
