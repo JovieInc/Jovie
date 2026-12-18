@@ -49,7 +49,7 @@ test('Auto-Ready Agent Drafts keeps Source Validation as its only completion wak
     "cancel-in-progress: ${{ github.event_name != 'repository_dispatch' }}",
     "MISSED_COHORT: ${{ github.event_name == 'repository_dispatch' && 'all' || '0' }}",
     "github.event.workflow_run.event == 'pull_request'",
-    'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510',
+    'actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc',
     'GH_TOKEN: ${{ steps.app-token.outputs.token }}',
     'TARGET_PR',
     'TARGET_HEAD',
