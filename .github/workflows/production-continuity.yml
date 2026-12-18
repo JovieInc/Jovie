@@ -31,7 +31,7 @@ concurrency:
     ${{ (github.event_name == 'push' || github.event_name == 'workflow_run') &&
     format('production-drift-{0}', github.run_id) ||
     (github.event_name == 'deployment_status' &&
-    (github.event.deployment.environment != 'Production' ||
+    (github.event.deployment.environment != 'Production – jovie' ||
     !contains(fromJSON('["success","failure","error"]'), github.event.deployment_status.state))) &&
     'production-continuity-ignored' || 'production-continuity-guard' }}
   cancel-in-progress: false
@@ -41,7 +41,7 @@ jobs:
     if: >-
       github.event_name != 'push' && github.event_name != 'workflow_run' &&
       (github.event_name != 'deployment_status' ||
-        (github.event.deployment.environment == 'Production' &&
+        (github.event.deployment.environment == 'Production – jovie' &&
          contains(fromJSON('["success","failure","error"]'), github.event.deployment_status.state)))
     uses: ./.github/workflows/prod-deploy-paused-skip.yml
     secrets:

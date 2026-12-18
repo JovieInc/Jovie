@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The toggle renders one label and one switch from scalar props; it owns no collection that could be empty. The detector matched the items-center class.",
+    "partial": "label, checked, ariaLabel and onCheckedChange are required; the optional props only choose density, disabled styling, className and testId (CompactDensity and Disabled stories), so there is no partial record to draw."
+  }
+}

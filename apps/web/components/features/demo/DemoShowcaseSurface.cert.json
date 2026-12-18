@@ -1,0 +1,19 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The router renders fixed demo fixtures and takes only a surface id; no user-supplied text reaches it.",
+    "offline": "The router makes no network requests; every surface renders from static fixtures.",
+    "loading": "A switch over authored demo surfaces: every branch renders fixed fixtures (the demo persona, releases and insights), so loading, empty, error and right-to-left runtime states are not inputs; the releases surface already exposes its populated, disconnected, empty, importing, failed and partial variants via the state query.",
+    "empty": "A switch over authored demo surfaces: every branch renders fixed fixtures (the demo persona, releases and insights), so loading, empty, error and right-to-left runtime states are not inputs; the releases surface already exposes its populated, disconnected, empty, importing, failed and partial variants via the state query.",
+    "error": "A switch over authored demo surfaces: every branch renders fixed fixtures (the demo persona, releases and insights), so loading, empty, error and right-to-left runtime states are not inputs; the releases surface already exposes its populated, disconnected, empty, importing, failed and partial variants via the state query.",
+    "rtl-overflow": "A switch over authored demo surfaces: every branch renders fixed fixtures (the demo persona, releases and insights), so loading, empty, error and right-to-left runtime states are not inputs; the releases surface already exposes its populated, disconnected, empty, importing, failed and partial variants via the state query."
+  }
+}

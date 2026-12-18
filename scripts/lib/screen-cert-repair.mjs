@@ -8,15 +8,17 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { unsortedPathErrors } from './component-cert-screens.mjs';
 import {
   applicableStates,
   certifyComponent,
   statesCovered,
 } from './component-certificate.mjs';
+import {
+  declarationPathFor,
+  mergeCertificationDeclaration,
+} from './component-certification-registry.mjs';
 
 const MARKER = '// screen-cert-repair: generated';
-const WAIVERS = 'docs/design-system/component-certification.json';
 const LENGTH_SUFFIX = ' and the rest of the confirmed catalog phrase';
 const ARABIC_MESSAGE = 'اختر عبارة مؤكدة من الكتالوج قبل أن تنشئ أي عمل فني.';
 const ARABIC_SHORT = 'أفق النيون';
@@ -104,89 +106,6 @@ function waiverReasons(source, applicable) {
   if (applicable.offline && !applicable.loading && !source.includes('fetch('))
     reasons.offline = OFFLINE_REASON;
   return reasons;
-}
-
-function componentBlocks(body) {
-  const blocks = [];
-  const re = /^    "([^"]+)": \{$/gm;
-  for (const match of body.matchAll(re)) {
-    const open = match.index + match[0].length - 1;
-    const close = matchDelim(body, open, '{', '}');
-    blocks.push({ key: match[1], start: match.index, open, close });
-  }
-  return blocks;
-}
-
-function renderStates(entries) {
-  return entries
-    .map(([key, value], index) => {
-      const comma = index === entries.length - 1 ? '' : ',';
-      return `      ${JSON.stringify(key)}: ${JSON.stringify(value)}${comma}`;
-    })
-    .join('\n');
-}
-
-function renderBlock(path, entries, trailingComma) {
-  return `    ${JSON.stringify(path)}: {\n${renderStates(entries)}\n    }${trailingComma ? ',' : ''}`;
-}
-
-/** Insert waiver reasons in path order. An existing different reason stays. */
-export function insertWaiverBlock(text, componentPath, reasons) {
-  const wanted = Object.entries(reasons);
-  if (!wanted.length) return text;
-  const start = text.indexOf('\n  "waivers": {');
-  if (start < 0) throw new Error('waivers object missing');
-  const open = text.indexOf('{', start);
-  const close = matchDelim(text, open, '{', '}');
-  const body = text.slice(open + 1, close);
-  const blocks = componentBlocks(body);
-  const existing = blocks.find(block => block.key === componentPath);
-  let nextBody = body;
-  if (existing) {
-    const inner = body.slice(existing.open + 1, existing.close);
-    const current = [...inner.matchAll(/^      "([^"]+)": (".*")/gm)].map(
-      match => [match[1], JSON.parse(match[2])]
-    );
-    let changed = false;
-    for (const [state, reason] of wanted) {
-      if (current.some(([key]) => key === state)) continue;
-      current.push([state, reason]);
-      changed = true;
-    }
-    if (!changed) return text;
-    current.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    const block = renderBlock(
-      componentPath,
-      current,
-      body[existing.close + 1] === ','
-    );
-    nextBody =
-      body.slice(0, existing.start) +
-      block +
-      body.slice(
-        existing.close + 1 + (body[existing.close + 1] === ',' ? 1 : 0)
-      );
-  } else {
-    const after = blocks.find(block => block.key > componentPath);
-    const entries = [...wanted].sort(([a], [b]) =>
-      a < b ? -1 : a > b ? 1 : 0
-    );
-    if (after) {
-      const block = `${renderBlock(componentPath, entries, true)}\n`;
-      nextBody = body.slice(0, after.start) + block + body.slice(after.start);
-    } else {
-      const last = blocks.at(-1);
-      let prefix = body;
-      if (last && body[last.close + 1] !== ',')
-        prefix = `${body.slice(0, last.close + 1)},${body.slice(last.close + 1)}`;
-      nextBody = `${prefix}${prefix.endsWith('\n') ? '' : '\n'}${renderBlock(componentPath, entries, false)}\n`;
-    }
-  }
-  const next = text.slice(0, open + 1) + nextBody + text.slice(close);
-  const parsed = JSON.parse(next);
-  const order = unsortedPathErrors('waivers', parsed.waivers);
-  if (order.length) throw new Error(order.join('\n'));
-  return next;
 }
 
 function extractArgs(storySource) {
@@ -318,7 +237,15 @@ function referenced(dir, name, owner) {
   });
 }
 
-function repairOne(root, rel, waiverText) {
+/** The waivers a component's own sibling .cert.json already declares. */
+function declaredWaivers(root, rel) {
+  const file = join(root, declarationPathFor(rel));
+  return existsSync(file)
+    ? (JSON.parse(readFileSync(file, 'utf8')).waivers ?? {})
+    : {};
+}
+
+function repairOne(root, rel) {
   const abs = join(root, rel);
   const source = readFileSync(abs, 'utf8');
   const dir = dirname(abs);
@@ -341,14 +268,19 @@ function repairOne(root, rel, waiverText) {
     : '';
   let testText = existsSync(testPath) ? readFileSync(testPath, 'utf8') : '';
   const applicable = applicableStates(source, rel);
-  const waivers = JSON.parse(waiverText).waivers?.[rel] ?? {};
+  const waivers = declaredWaivers(root, rel);
   const reasons = waiverReasons(source, applicable);
   const toWaive = Object.fromEntries(
     Object.entries(reasons).filter(([state]) => !waivers[state])
   );
-  let nextWaivers = waiverText;
-  if (Object.keys(toWaive).length)
-    nextWaivers = insertWaiverBlock(waiverText, rel, toWaive);
+  const declaration = Object.keys(toWaive).length
+    ? mergeCertificationDeclaration(
+        root,
+        rel,
+        { waivers: toWaive },
+        { write: false }
+      )
+    : null;
   const meta = storyMeta(renamed);
   const args = meta ? extractArgs(renamed) : null;
   const partial = findPartialTarget(source);
@@ -396,7 +328,9 @@ function repairOne(root, rel, waiverText) {
   ]
     .filter(Boolean)
     .join('\n');
-  const appliedWaivers = JSON.parse(nextWaivers).waivers?.[rel] ?? {};
+  const appliedWaivers = declaration
+    ? (JSON.parse(declaration.text).waivers ?? {})
+    : waivers;
   const certificate = certifyComponent({
     path: rel,
     source,
@@ -445,23 +379,18 @@ function repairOne(root, rel, waiverText) {
     testText !== (existsSync(testPath) ? readFileSync(testPath, 'utf8') : '')
   )
     files.push([testPath, testText]);
-  return { ok: true, files, waiverText: nextWaivers };
+  if (declaration?.changed)
+    files.push([join(root, declaration.path), declaration.text]);
+  return { ok: true, files };
 }
 
 export function applyRepair(root, componentPaths, { write = false } = {}) {
-  const waiverPath = join(root, WAIVERS);
-  let waiverText = readFileSync(waiverPath, 'utf8');
   const changed = [];
   const writes = [];
   for (const rel of componentPaths) {
-    const result = repairOne(root, rel, waiverText);
+    const result = repairOne(root, rel);
     if (!result.ok)
       return { ok: false, component: rel, missing: result.missing, changed };
-    if (result.waiverText !== waiverText) {
-      waiverText = result.waiverText;
-      writes.push([waiverPath, waiverText]);
-      changed.push(WAIVERS);
-    }
     for (const [path, text] of result.files) {
       writes.push([path, text]);
       changed.push(relative(root, path));

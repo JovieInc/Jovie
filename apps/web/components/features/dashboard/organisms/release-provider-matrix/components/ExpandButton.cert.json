@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "It renders only a chevron or spinner icon with a fixed aria-label. The detector matched name='Loader2' on the icon.",
+    "offline": "It never fetches; isLoading is passed in by the owning row, and the Loading story covers the spinner."
+  }
+}

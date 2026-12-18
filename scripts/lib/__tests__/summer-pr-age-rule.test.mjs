@@ -5,7 +5,10 @@ import { describe, it } from 'vitest';
 import {
   applyAgeRule,
   closeComment,
+  createBacklogIssue,
   LAST_TRY_LABEL,
+  listMergeQueue,
+  listOpenPrs,
   moveIssueToBacklog,
   planAgeRule,
   producerOf,
@@ -68,6 +71,7 @@ describe('old-PR rule plan', () => {
         pr(4, 20, { autoMerge: true }),
         pr(5, 20, { headRefName: 'no-slash-branch' }),
         pr(6, 20, { headRefName: 'glm/sidebar' }),
+        pr(7, 20, { inMergeQueue: true }),
       ],
       { nowMs: NOW, policy }
     );
@@ -75,6 +79,30 @@ describe('old-PR rule plan', () => {
       plan.closes.map(p => p.number),
       [6]
     );
+  });
+
+  it('marks open PRs that sit in the merge queue', () => {
+    const run = (_bin, args) =>
+      args[1] === 'graphql'
+        ? { status: 0, stdout: '12\n', stderr: '' }
+        : {
+            status: 0,
+            stdout: `${JSON.stringify(pr(12, 11))}\n${JSON.stringify(pr(13, 11))}\n`,
+            stderr: '',
+          };
+    const listed = listOpenPrs('o/r', run);
+    assert.deepEqual(
+      listed.map(p => [p.number, p.inMergeQueue]),
+      [
+        [12, true],
+        [13, false],
+      ]
+    );
+  });
+
+  it('refuses to plan when the merge queue cannot be read', () => {
+    const run = () => ({ status: 1, stdout: '', stderr: 'boom' });
+    assert.throws(() => listMergeQueue('o/r', run), /merge queue read failed/);
   });
 
   it('does nothing while the rule is off', () => {
@@ -125,19 +153,34 @@ function fakeLinear(state = 'started', { updateOk = true } = {}) {
   const fetchImpl = async (_url, init) => {
     const body = JSON.parse(init.body);
     calls.push(body);
-    const data = body.query.includes('AgeRuleIssue')
+    const data = body.query.includes('AgeRuleTeam')
       ? {
-          issue: {
-            id: 'iss-1',
-            state: { type: state },
-            team: {
-              states: {
-                nodes: [{ id: 'st-b', name: 'Backlog', type: 'backlog' }],
-              },
+          team: {
+            states: {
+              nodes: [{ id: 'st-b', name: 'Backlog', type: 'backlog' }],
             },
           },
         }
-      : { issueUpdate: { success: updateOk } };
+      : body.query.includes('AgeRuleCreate')
+        ? {
+            issueCreate: {
+              success: updateOk,
+              issue: { identifier: 'JOV-900' },
+            },
+          }
+        : body.query.includes('AgeRuleIssue')
+          ? {
+              issue: {
+                id: 'iss-1',
+                state: { type: state },
+                team: {
+                  states: {
+                    nodes: [{ id: 'st-b', name: 'Backlog', type: 'backlog' }],
+                  },
+                },
+              },
+            }
+          : { issueUpdate: { success: updateOk } };
     return new Response(JSON.stringify({ data }), { status: 200 });
   };
   return { calls, fetchImpl };
@@ -164,6 +207,36 @@ describe('Linear back to Backlog', () => {
     });
     assert.deepEqual(out, { ok: true, action: 'left-completed' });
     assert.equal(calls.length, 1);
+  });
+
+  it('creates a Backlog issue for a PR with none linked', async () => {
+    const { calls, fetchImpl } = fakeLinear();
+    const out = await createBacklogIssue({
+      pr: { ...pr(7, 12, { title: 'fix: thing' }), ageDays: 12 },
+      repo: 'o/r',
+      apiKey: 'k',
+      fetchImpl,
+    });
+    assert.deepEqual(out, {
+      ok: true,
+      action: 'created-backlog',
+      identifier: 'JOV-900',
+    });
+    const input = calls[1].variables.input;
+    assert.equal(input.stateId, 'st-b');
+    assert.equal(input.title, 'Finish closed PR #7: fix: thing');
+    assert.match(input.description, /https:\/\/github\.com\/o\/r\/pull\/7/);
+  });
+
+  it('reports a failed Backlog create', async () => {
+    const { fetchImpl } = fakeLinear('started', { updateOk: false });
+    const out = await createBacklogIssue({
+      pr: { ...pr(7, 12), ageDays: 12 },
+      repo: 'o/r',
+      apiKey: 'k',
+      fetchImpl,
+    });
+    assert.deepEqual(out, { ok: false, action: 'backlog-create-failed' });
   });
 
   it('needs no Linear call when no issue is linked', async () => {
@@ -237,8 +310,27 @@ describe('old-PR rule apply', () => {
     ]);
   });
 
+  it('closes an unlinked PR with a new Backlog issue', async () => {
+    const { calls, run } = fakeGh();
+    const { fetchImpl } = fakeLinear();
+    const out = await applyAgeRule(
+      {
+        tries: [],
+        closes: [{ ...pr(3, 12), headRefName: 'glm/x', ageDays: 12 }],
+      },
+      { repo: 'o/r', rule: policy.ageRule, apiKey: 'k', run, fetchImpl }
+    );
+    assert.deepEqual(out.failed, []);
+    assert.deepEqual(out.closed, [
+      { pr: 3, linear: 'JOV-900', linearAction: 'created-backlog' },
+    ]);
+    const close = calls.find(a => a[1] === 'close');
+    assert.match(close.at(-1), /JOV-900 was created in Backlog/);
+  });
+
   it('reports a failed close so the run asks for a repair', async () => {
     const { run } = fakeGh(args => args[1] === 'close');
+    const { fetchImpl } = fakeLinear();
     const plan = {
       tries: [],
       closes: [{ ...pr(3, 12), headRefName: 'glm/x', ageDays: 12 }],
@@ -246,7 +338,9 @@ describe('old-PR rule apply', () => {
     const out = await applyAgeRule(plan, {
       repo: 'o/r',
       rule: policy.ageRule,
+      apiKey: 'k',
       run,
+      fetchImpl,
     });
     assert.deepEqual(out.failed, [{ pr: 3, step: 'close' }]);
   });

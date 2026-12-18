@@ -21,6 +21,12 @@ import {
   installElectronRuntime,
   waitForSettledShell,
 } from './utils/electron-titlebar-runtime';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
+
+configureShellNavigation();
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -88,6 +94,11 @@ test('collapsed sidebar toggle stays clickable on headed routes (Home) and Setti
               .getAttribute('data-electron-collapsed-rail')
           )
           .toBe(expanded === 'false' ? 'icon' : null);
+        await expect(page.locator('#shell-left-rail')).toHaveAttribute(
+          'data-rail-phase',
+          expanded === 'true' ? 'open' : 'closed'
+        );
+        await waitForShellLayout(page);
         // A native click lands only where Electron resolves no-drag.
         expect(
           await resolveAppRegionAtCenter(page, 'electron-sidebar-toggle'),
@@ -117,7 +128,11 @@ test('no duplicate sidebar dock button and titlebar toggle on the same page', as
   await expect(
     page.locator('[data-testid="electron-sidebar-toggle"]')
   ).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'New Chat' })).toHaveCount(1);
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Dashboard Navigation' })
+      .getByRole('link', { name: 'Chat', exact: true })
+  ).toHaveCount(1);
 
   // The titlebar sidebar toggle must be present (it is the canonical one in Electron).
   const titlebarToggle = page.locator(

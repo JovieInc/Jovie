@@ -12,6 +12,13 @@ Done means the outcome works live: `pnpm done:check --pr N`.
 4. Work the given task, not receipts, freshness markers or self-checks.
 5. Report before/after, exact checks and gaps. Don't infer source, CI, queue,
    deploy or runtime from each other.
+6. CI memory/timeouts: web tests typecheck heap exhaustion must exit **75** with
+   `WEB_TEST_TYPECHECK_OOM` (`scripts/invariants/web-test-typecheck-oom.mjs`);
+   `WEB_TEST_TYPECHECK_HEAP_MB` stays **8192** with serialized typecheck lanes
+   unless overlap fits the budget (`scripts/invariants/ci-test-topology.mjs` +
+   `scripts/ci-test-topology-guard.mjs`); Vitest uses
+   `scripts/ci-vitest-max-workers.mjs` not raw `nproc`; SIGTERM/exit 143 is
+   infrastructure (JOV-17043).
 
 ## Web unit fork budget (pre-generation, JOV-INV-049)
 
@@ -31,6 +38,11 @@ When editing `.github/workflows/e2e-full-matrix.yml` or Playwright CI retry beha
 - **Shard budget:** constants live in `scripts/lib/e2e-matrix-topology.mjs` (shard count, per-step timeouts, matrix retry cap). Do not raise job `timeout-minutes`, Playwright `--global-timeout`, or heap limits to mask overload — add shards or cut retries instead.
 - **Neon:** one provision job per browser reuses migrate+seed; matrix shards download the connection artifact. Guardrail: `scripts/invariants/e2e-matrix-topology.mjs` (also exercised from `scripts/ci-workflow-topology.test.mjs`).
 - **Retries:** `E2E_FULL_MATRIX=1` uses `E2E_FULL_MATRIX_CI_RETRIES` (1), not the quarantine ledger’s default 2.
+
+## Merge queue throughput guards
+
+- **Stall budget (JOV-INV-051):** Non-empty native merge queue on `main` must see a merge within **60 minutes**. `Merge Queue Stall Guard`, `automation-liveness` (`github:jovie:merge-queue-progress`), and lanes `throughput-queue-no-merge` share the same budget (`canon/automation-registry.jsonl`).
+- **Fleet runner yield (JOV-17135):** While `merge_group` runs are queued or in progress, non-required workflows in `.github/fleet-merge-queue-yield.json` defer via `.github/actions/merge-queue-runner-yield`. Kill switch: repository variable `FLEET_YIELD_TO_MERGE_QUEUE=false`. Required checks and Merge Queue Green Enroll are never deferred.
 
 ## Agent PR first-attempt invariants
 

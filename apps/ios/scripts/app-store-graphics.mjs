@@ -20,6 +20,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
+import { pickSimulator } from './app-store-simulator.mjs';
 import {
   BOOT_STATUS_TIMEOUT_MS,
   budgetRecap,
@@ -364,16 +365,11 @@ async function simulatorUdid(name) {
   const { devices } = JSON.parse(
     await run('xcrun', ['simctl', 'list', 'devices', 'available', '-j'])
   );
-  for (const [runtime, list] of Object.entries(devices)) {
-    if (!runtime.includes('SimRuntime.iOS')) continue;
-    const match = list.find(
-      device => device.name === name && device.isAvailable
-    );
-    if (match) return match.udid;
+  const picked = pickSimulator(devices, name);
+  if (picked.name !== name) {
+    console.log(`"${name}" is not in this Xcode; shooting on ${picked.name}`);
   }
-  throw new Error(
-    `No available "${name}" simulator; App Store sizes need that exact device`
-  );
+  return picked.udid;
 }
 
 /**

@@ -244,7 +244,7 @@ struct AppShellTabBarTests {
     )
   }
 
-  @Test func subviewExclusionOnlyAppliesToClosedChatHome() {
+  @Test func subviewExclusionOnlyAppliesToClosedChatAndWork() {
     #expect(
       AppShellGesturePolicy.appliesSubviewExclusion(
         selectedTab: .chat,
@@ -252,10 +252,25 @@ struct AppShellTabBarTests {
         isShowingRightRail: false
       )
     )
+    // Work hosts the photo swipe deck, which owns its horizontal swipes.
     #expect(
       AppShellGesturePolicy.appliesSubviewExclusion(
         selectedTab: .library,
         isShowingDrawer: false,
+        isShowingRightRail: false
+      )
+    )
+    #expect(
+      AppShellGesturePolicy.appliesSubviewExclusion(
+        selectedTab: .calendar,
+        isShowingDrawer: false,
+        isShowingRightRail: false
+      ) == false
+    )
+    #expect(
+      AppShellGesturePolicy.appliesSubviewExclusion(
+        selectedTab: .library,
+        isShowingDrawer: true,
         isShowingRightRail: false
       ) == false
     )

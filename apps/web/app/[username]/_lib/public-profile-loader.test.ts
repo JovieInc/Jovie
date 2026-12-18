@@ -224,7 +224,11 @@ describe('public profile loading boundaries', () => {
   });
 
   it('reads trimmed Meta pixels only for entitled creators and fails closed on lookup failure', async () => {
-    mocks.profile.mockResolvedValue({ ...profile(), userPlan: 'pro' });
+    mocks.profile.mockResolvedValue({
+      ...profile(),
+      userPlan: 'pro',
+      userIsPro: true,
+    });
     mocks.pixel
       .mockResolvedValueOnce([{ facebookPixelId: ' 12345 ' }])
       .mockRejectedValueOnce(new Error('pixel storage unavailable'));

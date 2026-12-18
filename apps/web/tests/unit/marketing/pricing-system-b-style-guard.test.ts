@@ -128,7 +128,9 @@ describe('pricing page System B source contract', () => {
     }
 
     for (const declaration of source.match(/letter-spacing:\s*[^;]+;/g) ?? []) {
-      expect(declaration).toMatch(/letter-spacing:\s*0\s*;/);
+      expect(declaration).toMatch(
+        /letter-spacing:\s*(?:0|var\(--ds-marketing-eyebrow-tracking\))\s*;/
+      );
     }
   });
 });

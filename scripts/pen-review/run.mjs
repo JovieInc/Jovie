@@ -29,7 +29,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -47,35 +46,30 @@ import {
   readExperiment,
   scorePreview,
 } from './directions.mjs';
-import { fixerModel, fixPrompt } from './fixer.mjs';
-import { runPanel } from './judges.mjs';
+import { applyPin, fixerModel, fixPrompt } from './fixer.mjs';
+import {
+  recordPinEvidence,
+  runPanel,
+  verifyPin,
+  withPinDecisions,
+} from './judges.mjs';
+import { leaseCommand } from './lease-cli.mjs';
 import { runChecks } from './lib.mjs';
 import {
-  acquireLease,
   DEFAULT_MAX_ROUNDS,
   decideRound,
-  foreignUnsaved,
   frameDigest,
+  isProposalFrame,
   markReady,
   RECEIPT_SCHEMA,
-  readLease,
-  releaseLease,
   stripReady,
   withWriterLease,
 } from './loop-state.mjs';
 import { recordTiming } from './metrics.mjs';
-import {
-  CANONICAL_PEN,
-  frameTrees,
-  readFacts,
-  renameFrame,
-  saveLive,
-  signatures,
-} from './pen-bridge.mjs';
-
+import { frameTrees, readFacts, renameFrame } from './pen-bridge.mjs';
+import { openPins } from './pins.mjs';
 import { renderTrusted } from './render-trusted.mjs';
-import { recordSweepAttempt, STATE_DIR, sweepTargets } from './sweep-state.mjs';
-import { ownsLease } from './writer-identity.mjs';
+import { reviewBatch, STATE_DIR, sweepTargets } from './sweep-state.mjs';
 
 export { fixerModel, fixPrompt } from './fixer.mjs';
 export { renderTrusted } from './render-trusted.mjs';
@@ -115,13 +109,12 @@ export function runFixerAgent(
     'claude',
     [
       '-p',
-      prompt,
       '--model',
       model,
       '--allowedTools',
       'mcp__pencil__execute,mcp__pencil__get_app_state,mcp__pencil__read_skill',
     ],
-    { cwd, encoding: 'utf8', timeout: timeoutMs }
+    { cwd, input: prompt, encoding: 'utf8', timeout: timeoutMs }
   );
   return {
     status: res.status,
@@ -133,6 +126,7 @@ export function runFixerAgent(
       .slice(-300),
   };
 }
+
 export async function reviewFrame(
   id,
   {
@@ -140,6 +134,7 @@ export async function reviewFrame(
     fixer = 'agent',
     maxRounds = DEFAULT_MAX_ROUNDS,
     holder,
+    proposals = null,
     assertLease = () => {},
     experiment = null,
   },
@@ -153,6 +148,7 @@ export async function reviewFrame(
     record = ledger,
     score = scorePreview,
     directionTools = {},
+    verify = verifyPin,
   } = {}
 ) {
   const dir = join(receiptsDir, id);
@@ -166,7 +162,16 @@ export async function reviewFrame(
     rename(id, stripReady(tree.name));
   }
   const brief = loadBrief(tree.name);
+  const store = !experiment && isProposalFrame(tree) ? proposals : null;
+  const pins = store?.list(id) ?? [];
+  const pending = pins
+    .filter(p => !p.resolved)
+    .slice(0, Math.max(1, maxRounds - 2));
+  const panelBrief = withPinDecisions(brief, pins, id);
+  let processed = 0;
+  let finalFacts;
   const receipt = {
+    pinSeq: pending.at(-1)?.seq ?? pins.at(-1)?.seq ?? 0,
     schema: RECEIPT_SCHEMA,
     frame: { id, name: stripReady(tree.name) },
     brief,
@@ -215,6 +220,7 @@ export async function reviewFrame(
     if (receipt.rounds.at(-1)?.digest !== digest) quietRounds = 0;
     const r = { round, startedAt: now(), digest };
     const facts = getFacts(id);
+    finalFacts = facts;
     const render = await renderFrame(id, join(dir, `r${round}`), facts);
     assertLease();
     r.render = {
@@ -231,6 +237,31 @@ export async function reviewFrame(
       finishRound(r);
       receipt.verdict = 'render-untrusted';
       break;
+    }
+    const pin = pending[processed];
+    if (pin) {
+      const result = applyPin({
+        pin,
+        frame: receipt.frame,
+        brief,
+        facts,
+        fixer,
+        canRender: round + 1 < maxRounds,
+        fix,
+      });
+      if (result.nextFix) {
+        r.decision = { action: 'needs-fix', pin: pin.id };
+        receipt.nextFix = result.nextFix;
+        receipt.verdict = 'needs-fix';
+        finishRound(r);
+        break;
+      }
+      r.decision = { action: 'fix', pin: pin.id };
+      r.fix = result;
+      finishRound(r);
+      if (result.status !== 0) break;
+      processed++;
+      continue;
     }
     const findings = [
       ...runChecks(facts, {
@@ -251,7 +282,7 @@ export async function reviewFrame(
     const panel = await panelFor({
       png: render.buf,
       facts,
-      brief,
+      brief: panelBrief,
       personas: brief.personas,
     });
     /** @type {any} */
@@ -306,6 +337,9 @@ export async function reviewFrame(
   const last = receipt.rounds.at(-1);
   if (last?.render?.path && existsSync(last.render.path))
     copyFileSync(last.render.path, join(dir, 'after.png'));
+  if (receipt.verdict === 'pass' && pending.length) {
+    await recordPinEvidence(receipt, dir, pending, store, verify);
+  }
   const [after] = getTrees([id]);
   receipt.digestAfter = frameDigest(after);
   if (receipt.verdict === 'pass' && receipt.digestAfter !== last?.digest) {
@@ -325,6 +359,15 @@ export async function reviewFrame(
     join(dir, 'receipt.json'),
     `${JSON.stringify(receipt, null, 2)}\n`
   );
+  if (store && receipt.verdict === 'pass') {
+    receipt.proposal = store.publish(
+      id,
+      receipt.frame.name,
+      finalFacts,
+      readFileSync(last.render.path),
+      pending.map(p => p.id)
+    );
+  }
   record({
     stage: 'pen-review-frame',
     frame: id,
@@ -342,7 +385,7 @@ function arg(argv, name, fallback) {
 }
 
 async function main(argv) {
-  const [cmd, sub] = argv;
+  const [cmd] = argv;
   let holder = arg(
     argv,
     'holder',
@@ -352,58 +395,8 @@ async function main(argv) {
     console.log('pen-review disabled (kill switch)');
     return cmd === 'save' ? 3 : 0;
   }
-  if (cmd === 'lease') {
-    if (sub === 'acquire')
-      return report(
-        acquireLease(LEASE_PATH, {
-          holder,
-          scope: arg(argv, 'scope', 'proposal-frames'),
-          token: arg(argv, 'token', randomUUID()),
-        }),
-        r => (r.ok ? 0 : 3)
-      );
-    if (sub === 'release')
-      return report(
-        { released: releaseLease(LEASE_PATH, holder, arg(argv, 'token')) },
-        r => (r.released ? 0 : 3)
-      );
-    return report(readLease(LEASE_PATH), () => 0);
-  }
-  if (cmd === 'save') {
-    const lease = readLease(LEASE_PATH);
-    if (
-      !ownsLease(lease, holder, arg(argv, 'token')) ||
-      !(Date.parse(lease.expiresAt) > Date.now())
-    )
-      return report(
-        {
-          saved: false,
-          reason: 'caller does not hold the writer lease',
-          lease,
-        },
-        () => 3
-      );
-    const scratch = mkdtempSync(join(tmpdir(), 'pen-disk-'));
-    const disk = join(scratch, 'disk.lib.pen');
-    copyFileSync(CANONICAL_PEN, disk);
-    const foreign = foreignUnsaved(
-      signatures(),
-      signatures({ inFile: disk, outFile: join(scratch, 'out.pen') }),
-      new Set((arg(argv, 'touched', '') || '').split(',').filter(Boolean))
-    );
-    if (foreign.length)
-      return report(
-        {
-          saved: false,
-          reason: 'unsaved changes owned by another writer',
-          foreign,
-        },
-        () => 3
-      );
-    return report(saveLive({ statFile: () => statSync(CANONICAL_PEN) }), r =>
-      r.persisted ? 0 : 1
-    );
-  }
+  if (cmd === 'lease' || cmd === 'save')
+    return leaseCommand(argv, holder, LEASE_PATH, arg, report);
   const receiptsDir = resolve(
     arg(argv, 'receipts', join(STATE_DIR, 'receipts'))
   );
@@ -419,54 +412,27 @@ async function main(argv) {
       ttlMs: 60 * 60_000,
     },
     async assertLease => {
-      const opts = {
-        receiptsDir: join(receiptsDir, randomUUID()),
-        assertLease,
-        fixer: arg(argv, 'fixer', 'agent'),
-        maxRounds: Number(arg(argv, 'max-rounds', DEFAULT_MAX_ROUNDS)),
-        holder,
-      };
-      let ids = (arg(argv, 'frames', '') || '').split(',').filter(Boolean);
-      opts.experiment = readExperiment(argv, cmd, ids, arg);
-      let sweep;
-      if (cmd === 'sweep') {
-        sweep = sweepTargets();
-        ids = sweep.targets;
-      }
-      const results = [];
-      for (const id of ids) {
-        const startedAt = now();
-        let rec;
-        try {
-          rec = await reviewFrame(id, opts);
-        } catch (error) {
-          // One frame's infrastructure failure never stops the batch.
-          ledger({
-            stage: 'pen-review-frame',
-            startedAt,
-            frame: id,
-            verdict: 'error',
-            error: String(error.message).slice(0, 200),
-            finishedAt: now(),
-          });
-          results.push({
-            id,
-            verdict: 'error',
-            error: String(error.message).slice(0, 200),
-          });
-          recordSweepAttempt(sweep, id, { verdict: 'error' });
-          continue;
+      const proposals = openPins(STATE_DIR);
+      try {
+        const opts = {
+          proposals,
+          receiptsDir: join(receiptsDir, randomUUID()),
+          assertLease,
+          fixer: arg(argv, 'fixer', 'agent'),
+          maxRounds: Number(arg(argv, 'max-rounds', DEFAULT_MAX_ROUNDS)),
+          holder,
+        };
+        let ids = (arg(argv, 'frames', '') || '').split(',').filter(Boolean);
+        opts.experiment = readExperiment(argv, cmd, ids, arg);
+        let sweep;
+        if (cmd === 'sweep') {
+          sweep = sweepTargets({ proposals });
+          ids = sweep.targets;
         }
-        results.push({
-          id,
-          name: rec.frame.name,
-          verdict: rec.verdict,
-          rounds: rec.rounds.length,
-          nextFix: rec.nextFix?.message,
-        });
-        recordSweepAttempt(sweep, id, rec);
+        return await reviewBatch(ids, sweep, opts, reviewFrame, ledger);
+      } finally {
+        proposals.close();
       }
-      return { results };
     }
   );
   if (result.skipped) return report(result, () => 3);

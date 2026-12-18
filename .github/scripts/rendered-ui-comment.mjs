@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Builds the PR comment that shows a UI PR's rendered phone and desktop
-// captures inline, from the evidence that PR Visual Review already uploads.
+// captures inline, from the evidence that PR Visual Review already uploads:
+// web route captures and native iPhone and Mac screens.
 //
 // Trust: the evidence came from PR-controlled code. `take` copies only flat
 // manifest.json and capture PNG files out of the downloaded evidence, under
@@ -9,6 +10,7 @@
 // strict pattern, so the evidence cannot inject markdown, links or mentions.
 //
 //   node .github/scripts/rendered-ui-comment.mjs take --from <download> --dir <kept>
+//   node .github/scripts/rendered-ui-comment.mjs take-native --from <download> --dir <kept>
 //   node .github/scripts/rendered-ui-comment.mjs build --dir <kept> \
 //     --repo owner/name --pr <n> --sha <40-hex> --branch <image branch> \
 //     --run-url <https://github.com/...> --out-body comment.md \
@@ -35,6 +37,10 @@ export const MAX_ROUTES = 8;
 export const MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
 export const CAPTURE_FILE =
   /^([a-z0-9]+(?:-[a-z0-9]+)*)-(desktop|mobile)\.png$/;
+// Native screens are named for their surface id (ios-library-photos.png).
+export const NATIVE_FILE = /^((?:ios|mac)-[a-z0-9]+(?:-[a-z0-9]+)*)\.png$/;
+export const NATIVE_MANIFEST = 'native-manifest.json';
+export const MAX_NATIVE = 8;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_KEPT_FILES = 40;
 const PNG_SIGNATURE = Buffer.from([
@@ -52,25 +58,46 @@ function startsWithPng(path) {
   }
 }
 
-// Copies only top-level manifest.json and capture PNGs from `from` to `dir`.
-// Links, folders, oversized files and PNGs without a PNG signature are skipped.
-export function takeCaptures({ from, dir }) {
+function takeFlat({ from, dir, image, manifestAs }) {
   mkdirSync(dir, { recursive: true });
   const kept = [];
   for (const name of readdirSync(from).sort()) {
     if (kept.length >= MAX_KEPT_FILES) break;
     const isManifest = name === 'manifest.json';
-    if (!isManifest && !CAPTURE_FILE.test(name)) continue;
+    if (!isManifest && !image.test(name)) continue;
     const path = join(from, name);
     const info = lstatSync(path);
     if (!info.isFile()) continue;
     if (info.size > (isManifest ? MAX_MANIFEST_BYTES : MAX_IMAGE_BYTES))
       continue;
     if (!isManifest && !startsWithPng(path)) continue;
-    copyFileSync(path, join(dir, name));
-    kept.push(name);
+    const target = isManifest ? manifestAs : name;
+    copyFileSync(path, join(dir, target));
+    kept.push(target);
   }
   return kept;
+}
+
+// Copies only top-level manifest.json and capture PNGs from `from` to `dir`.
+// Links, folders, oversized files and PNGs without a PNG signature are skipped.
+export function takeCaptures({ from, dir }) {
+  return takeFlat({
+    from,
+    dir,
+    image: CAPTURE_FILE,
+    manifestAs: 'manifest.json',
+  });
+}
+
+// Same checks for the native capture evidence (pr-visual-ios-<sha>). Its
+// manifest is kept as native-manifest.json so it never replaces the web one.
+export function takeNativeCaptures({ from, dir }) {
+  return takeFlat({
+    from,
+    dir,
+    image: NATIVE_FILE,
+    manifestAs: NATIVE_MANIFEST,
+  });
 }
 const SHA = /^[0-9a-f]{40}$/;
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -78,6 +105,7 @@ const BRANCH = /^pr-visual-[1-9][0-9]*$/;
 const RUN_URL =
   /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/[1-9][0-9]*$/;
 const ROUTE = /^\/[A-Za-z0-9/_.-]{0,79}$/;
+const DEVICE = /^(?:Mac|iPhone(?: [A-Za-z0-9()]{1,12}){0,4})$/;
 
 /**
  * Picks the captures to show from an untrusted manifest. Only files that
@@ -111,8 +139,44 @@ export function selectCaptures(manifest, fileExists) {
 }
 
 /**
+ * Picks native screens from an untrusted native manifest. A screen shows only
+ * when its file is `<screen>.png`, matches the native naming scheme and exists
+ * on disk. The device name is kept only when it reads as an iPhone or Mac.
+ * @param {unknown} manifest
+ * @param {(file: string) => boolean} fileExists
+ */
+export function selectNativeCaptures(manifest, fileExists) {
+  const captures = Array.isArray(manifest?.nativeCaptures)
+    ? manifest.nativeCaptures
+    : [];
+  /** @type {Map<string, {screen: string, device: string, file: string}>} */
+  const byScreen = new Map();
+  for (const capture of captures) {
+    const file =
+      typeof capture?.screenshot === 'string' ? capture.screenshot : '';
+    const match = NATIVE_FILE.exec(file);
+    if (!match || capture.screen !== match[1] || !fileExists(file)) continue;
+    if (byScreen.has(match[1])) continue;
+    const isMac = match[1].startsWith('mac-');
+    const device =
+      typeof capture.device === 'string' && DEVICE.test(capture.device)
+        ? capture.device
+        : isMac
+          ? 'Mac'
+          : 'iPhone';
+    byScreen.set(match[1], { screen: match[1], device, file });
+  }
+  const all = [...byScreen.values()];
+  return {
+    native: all.slice(0, MAX_NATIVE),
+    nativeHidden: Math.max(0, all.length - MAX_NATIVE),
+  };
+}
+
+/**
  * @param {{repo: string, pr: number, sha: string, branch: string, runUrl: string,
- *   shown: Array<{route: string, mobile?: string, desktop?: string}>, hidden: number}} input
+ *   shown: Array<{route: string, mobile?: string, desktop?: string}>, hidden: number,
+ *   native?: Array<{screen: string, device: string, file: string}>, nativeHidden?: number}} input
  */
 export function buildCommentBody({
   repo,
@@ -122,6 +186,8 @@ export function buildCommentBody({
   runUrl,
   shown,
   hidden,
+  native = [],
+  nativeHidden = 0,
 }) {
   if (!REPO.test(repo)) throw new Error('repo must be owner/name');
   if (!Number.isInteger(pr) || pr < 1)
@@ -144,9 +210,15 @@ export function buildCommentBody({
     if (desktop) row.push(image(desktop, 600, `${route} on desktop`));
     lines.push(row.join(' '), '');
   }
-  if (hidden > 0) {
+  for (const { screen, device, file } of native) {
+    const width = screen.startsWith('mac-') ? 600 : 240;
+    lines.push(`\`${screen}\` on ${device}`, '');
+    lines.push(image(file, width, `${screen} on ${device}`), '');
+  }
+  const more = hidden + nativeHidden;
+  if (more > 0) {
     lines.push(
-      `${hidden} more route${hidden === 1 ? '' : 's'} in the [capture run](${runUrl}).`,
+      `${more} more screen${more === 1 ? '' : 's'} in the [capture run](${runUrl}).`,
       ''
     );
   } else {
@@ -170,18 +242,29 @@ function parseArgs(argv) {
   return out;
 }
 
+function readManifest(dir, name) {
+  const path = join(dir, name);
+  if (!existsSync(path)) return null;
+  if (statSync(path).size > MAX_MANIFEST_BYTES) {
+    throw new Error(`${name} is larger than the 2 MiB cap`);
+  }
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
 export function runBuild(args) {
   const dir = args.dir;
-  const manifestPath = join(dir, 'manifest.json');
-  if (!existsSync(manifestPath)) return { shown: [], hidden: 0 };
-  if (statSync(manifestPath).size > MAX_MANIFEST_BYTES) {
-    throw new Error('manifest.json is larger than the 2 MiB cap');
-  }
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  const { shown, hidden } = selectCaptures(manifest, file =>
-    existsSync(join(dir, file))
+  const exists = file => existsSync(join(dir, file));
+  const { shown, hidden } = selectCaptures(
+    readManifest(dir, 'manifest.json'),
+    exists
   );
-  if (shown.length === 0) return { shown, hidden };
+  const { native, nativeHidden } = selectNativeCaptures(
+    readManifest(dir, NATIVE_MANIFEST),
+    exists
+  );
+  if (shown.length === 0 && native.length === 0) {
+    return { shown, hidden, native, nativeHidden };
+  }
   const body = buildCommentBody({
     repo: args.repo,
     pr: Number(args.pr),
@@ -190,13 +273,18 @@ export function runBuild(args) {
     runUrl: args['run-url'],
     shown,
     hidden,
+    native,
+    nativeHidden,
   });
   writeFileSync(args['out-body'], body);
-  const files = shown.flatMap(({ mobile, desktop }) =>
-    [mobile, desktop].filter(Boolean)
-  );
+  const files = [
+    ...shown.flatMap(({ mobile, desktop }) =>
+      [mobile, desktop].filter(Boolean)
+    ),
+    ...native.map(({ file }) => file),
+  ];
   writeFileSync(args['out-files'], `${files.join('\n')}\n`);
-  return { shown, hidden };
+  return { shown, hidden, native, nativeHidden };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
@@ -204,11 +292,18 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (command === 'take') {
     const kept = takeCaptures(parseArgs(rest));
     console.log(`kept ${kept.length} files`);
+  } else if (command === 'take-native') {
+    const kept = takeNativeCaptures(parseArgs(rest));
+    console.log(`kept ${kept.length} native files`);
   } else if (command === 'build') {
-    const { shown, hidden } = runBuild(parseArgs(rest));
-    console.log(`routes shown=${shown.length} hidden=${hidden}`);
+    const { shown, hidden, native, nativeHidden } = runBuild(parseArgs(rest));
+    console.log(
+      `routes shown=${shown.length} hidden=${hidden} native shown=${native.length} hidden=${nativeHidden}`
+    );
   } else {
-    console.error('usage: rendered-ui-comment.mjs take|build ... (see header)');
+    console.error(
+      'usage: rendered-ui-comment.mjs take|take-native|build ... (see header)'
+    );
     process.exit(2);
   }
 }

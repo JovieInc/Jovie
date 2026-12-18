@@ -1,0 +1,7 @@
+{
+  "id": "ios.settings",
+  "platform": "ios",
+  "owner": "ios-settings",
+  "sources": ["apps/ios/Jovie/Features/Settings/SettingsView.swift"],
+  "viewports": ["compact"]
+}

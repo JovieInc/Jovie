@@ -390,7 +390,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.6",
     "@electric-sql/pglite": "^0.6.3",
     "@lhci/cli": "^0.17.0",
     "@next/bundle-analyzer": "^16.5.1",

@@ -5,8 +5,8 @@ import { DemoAudienceWorkspace } from './DemoAudienceWorkspace';
 /**
  * State coverage for the /demo audience workspace. It reads fixed demo data;
  * loading variants reuse the production people-table components. Empty and error states belong
- * to DashboardAudienceWorkspace (see the waivers in
- * docs/design-system/component-certification.json).
+ * to DashboardAudienceWorkspace (see the waivers in its
+ * DashboardAudienceWorkspace.cert.json).
  */
 const meta = {
   title: 'Features/Demo/DemoAudienceWorkspace States',

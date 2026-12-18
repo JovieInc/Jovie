@@ -18,7 +18,9 @@ import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-pho
 import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
+import { PER_ACCOUNT_RATE_LIMIT_FILES } from './pr-visual-non-rendering-rate-limit.mjs';
 import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
+import { SENTRY_BACKEND_FILES } from './pr-visual-non-rendering-sentry.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
@@ -28,12 +30,14 @@ export const NON_RENDERING_FILES = new Set([
   ...ACCOUNT_EMAIL_DATA_FILES,
   ...AI_BACKEND_FILES,
   ...AUDIENCE_DATA_FILES,
+  ...SENTRY_BACKEND_FILES,
   ...AUTH_DATA_FILES,
   ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
   ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
+  ...PER_ACCOUNT_RATE_LIMIT_FILES,
   ...ROUTE_ERROR_RECOVERY_FILES,
   ...FLAG_RETIREMENT_FILES,
   ...CREATOR_DOCUMENT_FILES,
@@ -61,12 +65,13 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
+  // Event-name and level enums for that telemetry; nothing here draws.
+  'apps/ios/Jovie/Core/Observability/ObservabilityTypes.swift',
   // GitHub App installation permission helpers return token payloads, not UI.
   'apps/web/lib/github/hud-token.server.ts',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
-  'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
   'apps/web/lib/admin/funnel-metrics.ts',
   'apps/web/lib/admin/overview.ts',
@@ -162,6 +167,7 @@ export const NON_RENDERING_FILES = new Set([
   // Outbound fetch wrappers (timeout, Retry-After retries); bounded-fetch tests prove behavior.
   'apps/web/lib/http/bounded-fetch.ts',
   'apps/web/lib/http/server-fetch.ts',
+  'apps/web/lib/http/parse-json.ts',
   'apps/web/lib/actions/owner/model.ts',
   'apps/web/lib/actions/owner/retention.ts',
   'apps/web/lib/actions/owner/tasks.ts',
@@ -217,15 +223,6 @@ export const NON_RENDERING_FILES = new Set([
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
-  // Receipt validation, carry and status projection return data, not markup.
-  // Ledger/readback suites prove them; Ovie renderers still require capture.
-  'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
-  'apps/web/lib/ovie/certifications/golden-path-status.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
-  'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
-  // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
-  'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
   // Ovie Home story-first adapters and the revenue-blocker JSON route return
   // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
@@ -339,7 +336,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
   'apps/web/lib/stripe/customer-sync/queries.ts',
-  'apps/web/lib/stripe/customer-sync/types.ts',
   'apps/web/lib/stripe/customer-sync/update-status.ts',
   'apps/web/lib/stripe/webhooks/base-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',

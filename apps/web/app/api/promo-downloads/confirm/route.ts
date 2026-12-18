@@ -29,6 +29,10 @@ import { getPlanDisplayName } from '@/lib/entitlements/registry';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
 
 export const runtime = 'nodejs';
 
@@ -141,6 +145,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const { userId: clerkUserId, error } = await requireAuth();
   if (error) return error;
+  const limited = await limitUserOr429(userUploadsLimiter, clerkUserId);
+  if (limited) return limited;
 
   try {
     const body = await request.json();

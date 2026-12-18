@@ -59,6 +59,7 @@
     "chaos:gate": "node scripts/chaos-blackbox.mjs --bin dist/cli.js --profile pr --boundary-checks && node scripts/chaos-mutation-proof.mjs --dist dist",
     "dev": "tsx src/cli.ts",
     "lint": "biome check .",
+    "release:gate": "node scripts/release-gate.mjs --bin dist/cli.js",
     "pack:dry": "tsx scripts/pack-dry.ts",
     "test": "vitest run",
     "test:ci": "vitest run --passWithNoTests",

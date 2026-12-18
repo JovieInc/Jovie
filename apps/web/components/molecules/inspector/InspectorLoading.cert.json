@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "It is a static skeleton and never fetches; the detector matched the Skeleton import and the word loading in its test id. Offline data is the caller's state."
+  }
+}

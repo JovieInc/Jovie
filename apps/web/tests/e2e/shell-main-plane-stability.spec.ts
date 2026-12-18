@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
+
+configureShellNavigation('no-preference');
 
 test.use({
   storageState: { cookies: [], origins: [] },
@@ -7,7 +13,7 @@ test.use({
 });
 
 test.describe('shell elevation', () => {
-  test.use({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
   test('search takes focus without moving the pushed canvas', async ({
     page,
@@ -140,7 +146,7 @@ test('hovering and closing either preview keeps every main-plane frame fixed', a
     'closed'
   );
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(520);
+  await waitForShellLayout(page);
 
   // Model the inspector's 6px exiting travel deterministically. Hidden
   // overflow still accepts programmatic scrolling (including scrollIntoView),
@@ -191,10 +197,17 @@ test('hovering and closing either preview keeps every main-plane frame fixed', a
           width: box.width,
           scroll: plane.scrollLeft,
         });
-        probe.raf = requestAnimationFrame(sample);
       };
-      probe.raf = requestAnimationFrame(sample);
-      return probe;
+      const tick = () => {
+        sample();
+        probe.raf = requestAnimationFrame(tick);
+      };
+      tick();
+      return {
+        frames: probe.frames,
+        sample,
+        stop: () => cancelAnimationFrame(probe.raf),
+      };
     });
     // Since #22207 the left navigation opens only on explicit activation
     // (no hover preview); the right inspector still previews on hover.
@@ -207,13 +220,15 @@ test('hovering and closing either preview keeps every main-plane frame fixed', a
         hoverExpanded
       );
       await expect(anchor).toBeFocused();
-      await page.waitForTimeout(120);
+      await waitForShellLayout(page);
+      await sampler.evaluate(probe => probe.sample());
       await page.mouse.move(700, 450);
       await expect(control(side)).toHaveAttribute('aria-expanded', 'false');
-      await page.waitForTimeout(520);
+      await waitForShellLayout(page);
+      await sampler.evaluate(probe => probe.sample());
     }
     const frames = await sampler.evaluate(probe => {
-      cancelAnimationFrame(probe.raf);
+      probe.stop();
       return probe.frames;
     });
     await sampler.dispose();

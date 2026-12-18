@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The cell always renders its two fixed actions; there is no collection. The detector matched the word items in the items-center class.",
+    "error": "The cell only forwards two callbacks and has no async work or failure path; failures belong to the caller that owns onExport and onBlock. The detector matched the hover:text-error and bg-error/10 token classes.",
+    "long-content": "Both actions are icon-only with fixed aria-labels, so no caller text can overflow.",
+    "permission-denied": "The cell has no permission branch; whether to render it is the table's decision. The detector matched role='toolbar'."
+  }
+}

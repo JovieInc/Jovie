@@ -15,6 +15,10 @@ import {
   resolveFounderReviewUserId,
 } from '@/lib/founder-review/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
 
 export const runtime = 'nodejs';
 
@@ -39,6 +43,8 @@ export async function POST(request: NextRequest) {
     if (body.type === 'blob.generate-client-token') {
       const { userId, error } = await requireAuth();
       if (error) return error;
+      const limited = await limitUserOr429(userUploadsLimiter, userId);
+      if (limited) return limited;
       const query = UploadQuerySchema.safeParse({
         sessionId: request.nextUrl.searchParams.get('sessionId'),
         segmentId: request.nextUrl.searchParams.get('segmentId'),
