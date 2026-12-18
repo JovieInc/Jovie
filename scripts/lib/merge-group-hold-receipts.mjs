@@ -171,7 +171,7 @@ export function parseTrustedDeferralStatus(status, repository) {
  * trusted status among the head's statuses (read by ref, so head-scoped).
  */
 export function deferredFailure({
-  receipt,
+  receipt = undefined,
   statuses,
   repository,
   prNumber,

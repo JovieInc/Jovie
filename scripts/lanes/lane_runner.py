@@ -214,7 +214,7 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/promotion-loss-metrics.mjs", "scripts/merge-group-failure-hold.mjs",
                   "scripts/lib/merge-queue-ejection-reenrollment.mjs",
                   "scripts/lib/merge-group-ahead-attribution.mjs", "scripts/lib/merge-group-evidence-read.mjs",
-                  "scripts/lib/merge-group-admission.mjs",
+                  "scripts/lib/merge-group-admission.mjs", "scripts/lib/merge-group-hold-receipts.mjs",
                   "scripts/lib/source-admission-policy.mjs", "scripts/pr-fleet-rules.mjs", "scripts/lib/wins-ledger.mjs",
                   "scripts/lib/usage-ledger.mjs", "scripts/lib/usage-ledger-cursor.mjs",
                   "scripts/lib/usage-ledger-store.mjs", "scripts/lib/usage-ledger-admission.mjs",

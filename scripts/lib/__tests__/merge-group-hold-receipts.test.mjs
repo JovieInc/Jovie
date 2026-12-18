@@ -281,9 +281,13 @@ test('replays #28706 @44b48289: ejection re-enroll refuses a deferred head after
   );
 });
 
-test('the enroll job keeps a deferred, ejected head out on a later wake', async () => {
+test('the enroll job keeps a deferred, ejected head out on a later wake', async context => {
+  context.mock.timers.enable({
+    apis: ['Date'],
+    now: Date.parse('2026-12-14T22:50:41Z'),
+  });
   const removal = {
-    createdAt: new Date(Date.now() - 600_000).toISOString(),
+    createdAt: '2026-12-14T22:40:41Z',
     reason: 'failed_checks',
     actor: { __typename: 'Bot', login: 'github-merge-queue[bot]' },
   };
