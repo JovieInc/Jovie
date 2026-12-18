@@ -7,6 +7,7 @@ import { CONNECTOR_BILLING_FILES } from './pr-visual-non-rendering-billing.mjs';
 import { COMMAND_PALETTE_DATA_FILES } from './pr-visual-non-rendering-commands.mjs';
 import { CONTACT_ACCESS_FILES } from './pr-visual-non-rendering-contact-access.mjs';
 import { CREATOR_DOCUMENT_FILES } from './pr-visual-non-rendering-creator-documents.mjs';
+import { CRM_PEOPLE_DATA_FILES } from './pr-visual-non-rendering-crm-people.mjs';
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
 import { FLAG_RETIREMENT_FILES } from './pr-visual-non-rendering-flag-retirement.mjs';
@@ -35,6 +36,7 @@ export const NON_RENDERING_FILES = new Set([
   ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
   ...CONTACT_ACCESS_FILES,
+  ...CRM_PEOPLE_DATA_FILES,
   ...DISCOGRAPHY_DATA_FILES,
   ...MOBILE_PHOTO_BACKEND_FILES,
   ...PER_ACCOUNT_RATE_LIMIT_FILES,
