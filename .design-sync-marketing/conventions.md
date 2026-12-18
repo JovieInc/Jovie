@@ -1,7 +1,7 @@
 # Jovie Marketing Surface — design-agent guidance
 
-The marketing surface is built on the same dark **carbon** design system as
-`@jovie/ui`. The same taste rules apply — quiet, premium, Linear-adjacent. Not
+The marketing surface is built on the same System B design system as
+`@jovie/ui` (Noir Ion dark tokens; the old carbon palette is retired). The same taste rules apply — quiet, premium, Linear-adjacent. Not
 generic AI template style.
 
 ## Dark carbon default
@@ -51,7 +51,7 @@ sections. Sections lead with the main headline directly.
 ## No emoji
 
 Use `lucide-react` icons. Never use emoji in component markup or copy strings.
-Labels and headings are Title Case; body copy is sentence case.
+Marketing headlines and CTA labels are sentence case, like body copy (`.claude/rules/ui.md` casing table).
 
 ## Image stubs
 

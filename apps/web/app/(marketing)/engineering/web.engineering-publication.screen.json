@@ -1,0 +1,10 @@
+{
+  "id": "web.engineering-publication",
+  "platform": "web",
+  "owner": "engineering-publication",
+  "sources": [
+    "apps/web/app/(marketing)/engineering/page.tsx",
+    "apps/web/app/(marketing)/engineering/[slug]/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

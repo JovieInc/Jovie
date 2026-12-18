@@ -7,6 +7,11 @@ import {
   workflowConcurrency,
 } from './lib/__tests__/helpers/green-enroll-concurrency.mjs';
 import {
+  dequeueFixture,
+  heldPR,
+  labelEvent,
+} from './lib/__tests__/helpers/green-enroll-dequeue.mjs';
+import {
   blockedGreen,
   candidate,
   current,
@@ -32,7 +37,6 @@ import {
 } from './merge-group-failure-hold.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
-const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 /**
  * Deterministic stand-ins for wall-clock time (JOV-10086). Tests must never
  * assert on how long a run took: a loaded runner turns that into a flake.
@@ -264,7 +268,20 @@ test('preserves live holds, rejected heads, conflicts, drafts, queue membership 
     10: { state: 'CLOSED' },
     11: { timelineItems: { nodes: [{ createdAt: '2026-10-02T13:00:00Z' }] } },
   };
-  assert.deepEqual((await fixture({ roster, overrides })).mutations, []);
+  // Membership is proved against the live queue, so entry 5 is really there.
+  const queueEntries = [
+    {
+      id: 'MQE_5',
+      state: 'QUEUED',
+      position: 1,
+      enqueuedAt: new Date(Date.now() - 60000).toISOString(),
+      pullRequest: { number: 5, labels: { nodes: [] } },
+    },
+  ];
+  assert.deepEqual(
+    (await fixture({ roster, overrides, queueEntries })).mutations,
+    []
+  );
 });
 
 test('admits every required-green merge state and refuses blocked or conflicting ones', async () => {
@@ -1972,100 +1989,6 @@ for (const boundary of ['statuses', 'reservation']) {
   });
 }
 
-const dequeueScript = workflow.jobs['dequeue-held'].steps.find(
-  step => step.with?.script
-).with.script;
-const runDequeue = new AsyncFunction(
-  'github',
-  'context',
-  'core',
-  dequeueScript
-);
-const labelEvent = (label = 'hold') => ({
-  pull_request: { number: 7, head: { sha } },
-  label: { name: label },
-});
-/** @param {Record<string, unknown>} overrides */
-const heldPR = (overrides = {}) => ({
-  id: 'PR_7',
-  state: 'OPEN',
-  headRefOid: sha,
-  isInMergeQueue: true,
-  labels: { pageInfo: { hasNextPage: false }, nodes: [{ name: 'hold' }] },
-  ...overrides,
-});
-
-/**
- * @param {{ payload?: object, currentPR?: unknown, readError?: Error,
- * mutationError?: Error, beforeReadResponse?: () => Promise<void> }} options
- */
-async function dequeueFixture({
-  payload = labelEvent(),
-  currentPR = heldPR(),
-  readError,
-  mutationError,
-  beforeReadResponse,
-} = {}) {
-  /** @type {Record<string, unknown>[]} */
-  const reads = [];
-  /** @type {Record<string, unknown>[]} */
-  const mutations = [];
-  /** @type {string[]} */
-  const warnings = [];
-  /** @type {string[]} */
-  const notices = [];
-  /** @type {{ issue_number: number, body: string }[]} */
-  const comments = [];
-  await runDequeue(
-    {
-      rest: {
-        issues: {
-          createComment: async (
-            /** @type {{ issue_number: number, body: string }} */ args
-          ) => {
-            comments.push(args);
-            return {};
-          },
-        },
-      },
-      graphql: async (
-        /** @type {string} */ query,
-        /** @type {Record<string, unknown>} */ variables
-      ) => {
-        if (query.includes('mutation(')) {
-          assert.match(query, /dequeuePullRequest/);
-          assert.doesNotMatch(
-            query,
-            /enqueuePullRequest|disablePullRequestAutoMerge/
-          );
-          mutations.push(variables);
-          if (mutationError) throw mutationError;
-          return { dequeuePullRequest: { clientMutationId: null } };
-        }
-        reads.push(variables);
-        assert.deepEqual(variables, {
-          owner: 'JovieInc',
-          repo: 'Jovie',
-          number: 7,
-        });
-        if (readError) throw readError;
-        await beforeReadResponse?.();
-        return { repository: { pullRequest: currentPR } };
-      },
-    },
-    {
-      repo: { owner: 'JovieInc', repo: 'Jovie' },
-      payload: { sender: { login: 'some-agent' }, ...payload },
-    },
-    {
-      info() {},
-      notice: (/** @type {string} */ message) => notices.push(message),
-      warning: (/** @type {string} */ message) => warnings.push(message),
-    }
-  );
-  return { reads, mutations, warnings, notices, comments };
-}
-
 for (const label of [
   'hold',
   'gated',
@@ -2692,5 +2615,40 @@ test('marketing retains intake order while existing entries keep their positions
   assert.deepEqual(
     sweep.mutations.map(m => m.id),
     ['PR_2', 'PR_1']
+  );
+});
+
+test('a stale isInMergeQueue receipt is corrected against the live queue', async () => {
+  // #28739, 2026-12-10: the PR was ejected, `isInMergeQueue` stayed true, and
+  // every sweep skipped it as `already-enqueued:position-preserved` for six
+  // hours while the queue held no entry. The flag is a receipt; the live queue
+  // is the proof.
+  const result = await fixture({
+    overrides: { 1: { isInMergeQueue: true } },
+    queueEntries: [],
+  });
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+  assert.ok(
+    result.warnings.some(w => w.includes('absent from the live merge queue')),
+    'the disagreement is logged'
+  );
+});
+
+test('a live queue entry past the first page still preserves its position', async () => {
+  // The queue ran 65 deep on 2026-12-10 while the read asked for 50, so a real
+  // entry past the page boundary looked absent and its head was re-admitted.
+  const page = (from, count) =>
+    Array.from({ length: count }, (_, i) =>
+      stableQueueEntry(from + i, from + i - 100)
+    );
+  const result = await fixture({
+    overrides: { 1: { isInMergeQueue: true } },
+    queuePages: [page(101, 100), [stableQueueEntry(1, 201)]],
+  });
+  assert.deepEqual(result.mutations, []);
+  assert.equal(
+    result.queueReads.length,
+    2,
+    'the read follows the end cursor past the first page'
   );
 });

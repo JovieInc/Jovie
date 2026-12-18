@@ -52,6 +52,7 @@ function fixture(t) {
     'scripts/lib/optional-destructured-dependency-repair.mjs',
     'scripts/lib/web-test-selectors.mjs',
     'scripts/lib/web-test-typecheck-diagnostics.mjs',
+    'scripts/lib/web-test-typecheck-shards.mjs',
     'apps/web/tsconfig.test.json',
   ]) {
     const target = resolve(root, file);
@@ -66,6 +67,14 @@ function fixture(t) {
 const fs = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
+fs.appendFileSync('compiler-calls.jsonl', JSON.stringify(args) + '\\n');
+if (args.includes('--showConfig')) {
+  process.stdout.write(JSON.stringify({
+    compilerOptions: { tsBuildInfoFile: './.cache/tsbuildinfo-tests', types: ['./tests/types/vitest', 'node'] },
+    files: ['./tests/b.test.ts', './tests/types/vitest.d.ts', './tests/a.test.ts', './lib/c.test.ts'],
+  }));
+  process.exit(0);
+}
 fs.writeFileSync('compiler-args.json', JSON.stringify({ args, nodeOptions: process.env.NODE_OPTIONS }));
 const status = Number(process.env.FIXTURE_TSC_STATUS);
 const file = path.resolve(${JSON.stringify(WEB_TEST_BUILDINFO)});
@@ -89,7 +98,7 @@ process.exit(status);
   return {
     root,
     cache,
-    /** @param {{ output?: string, status?: number, count?: number, enabled?: string, cacheBefore?: string | null, override?: boolean, abort?: boolean }} [options] */
+    /** @param {{ output?: string, status?: number, count?: number, enabled?: string, cacheBefore?: string | null, override?: boolean, abort?: boolean, shards?: number }} [options] */
     run(options = {}) {
       const baselineText = JSON.stringify({
         schemaVersion: 1,
@@ -105,6 +114,7 @@ process.exit(status);
       });
       writeFileSync(baseline, baselineText);
       rmSync(cache, { force: true });
+      rmSync(resolve(root, 'compiler-calls.jsonl'), { force: true });
       if (options.cacheBefore !== null) {
         mkdirSync(dirname(cache), { recursive: true });
         writeFileSync(cache, options.cacheBefore ?? 'restored-state');
@@ -121,6 +131,7 @@ process.exit(status);
         if (key.startsWith('GIT_') || key.startsWith('WEB_TEST_TYPECHECK_'))
           delete env[key];
       }
+      env.WEB_TEST_TYPECHECK_SHARDS = String(options.shards ?? 1);
       if (options.enabled !== undefined)
         env.WEB_TEST_TYPECHECK_DIAGNOSTICS = options.enabled;
       if (options.override) {
@@ -145,6 +156,10 @@ process.exit(status);
         compiler: JSON.parse(
           readFileSync(resolve(root, 'compiler-args.json'), 'utf8')
         ),
+        calls: readFileSync(resolve(root, 'compiler-calls.jsonl'), 'utf8')
+          .trim()
+          .split('\n')
+          .map(line => JSON.parse(line)),
         receipts: result.stdout
           .split('\n')
           .filter(line => line.startsWith(WEB_TEST_DIAGNOSTICS_PREFIX))
@@ -214,7 +229,7 @@ for (const scenario of [
       '--extendedDiagnostics',
     ]);
     assert.equal(on.compiler.nodeOptions, off.compiler.nodeOptions);
-    assert.match(on.compiler.nodeOptions, /--max-old-space-size=12288/);
+    assert.match(on.compiler.nodeOptions, /--max-old-space-size=8192/);
     assert.deepEqual(off.receipts, []);
     assert.equal(on.receipts.length, 2);
     assert.deepEqual(on.receipts[0], {
@@ -347,5 +362,74 @@ test('compiler heap exhaustion is an infrastructure failure even after diagnosti
   const result = fixture(t).run({ abort: true, enabled: '1' });
   assert.equal(result.status, 75);
   assert.match(result.stderr, /FATAL ERROR: .*JavaScript heap out of memory/);
+  assert.ok(result.stderr.split('\n').includes(WEB_TEST_TYPECHECK_OOM));
+});
+
+test('compiler heap exhaustion on exit 1 without SIGABRT is infrastructure', t => {
+  const oom =
+    'FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory\n';
+  const result = fixture(t).run({ status: 1, output: oom });
+  assert.equal(result.status, 75);
+  assert.ok(result.stderr.split('\n').includes(WEB_TEST_TYPECHECK_OOM));
+});
+
+test('default graph runs as serialized shards that share declarations and dedupe repeated diagnostics', t => {
+  const repo = fixture(t);
+  const result = repo.run({ shards: 2, enabled: '1' });
+  assert.equal(result.status, 0, result.stderr);
+  const web = resolve(repo.root, 'apps/web');
+  const shardPaths = [1, 2].map(n =>
+    resolve(web, `.cache/tsconfig.test.shard-${n}.json`)
+  );
+  assert.deepEqual(result.calls, [
+    [
+      '-p',
+      resolve(web, 'tsconfig.test.json'),
+      '--pretty',
+      'false',
+      '--showConfig',
+    ],
+    ...shardPaths.map(path => [
+      '-p',
+      path,
+      '--pretty',
+      'false',
+      '--noEmit',
+      '--incremental',
+      '--extendedDiagnostics',
+    ]),
+  ]);
+  const shards = shardPaths.map(path => JSON.parse(readFileSync(path, 'utf8')));
+  assert.deepEqual(
+    shards.map(shard => shard.files.map(file => file.slice(web.length + 1))),
+    [
+      ['tests/types/vitest.d.ts', 'lib/c.test.ts', 'tests/a.test.ts'],
+      ['tests/types/vitest.d.ts', 'tests/b.test.ts'],
+    ]
+  );
+  assert.deepEqual(
+    shards.map(shard => shard.compilerOptions.tsBuildInfoFile),
+    [
+      resolve(web, '.cache/tsbuildinfo-tests'),
+      resolve(web, '.cache/tsbuildinfo-tests-2'),
+    ]
+  );
+  assert.ok(shards.every(shard => shard.extends === '../tsconfig.test.json'));
+  for (const shard of shards) {
+    assert.deepEqual(shard.compilerOptions.types, [
+      resolve(web, 'tests/types/vitest'),
+      'node',
+    ]);
+  }
+  assert.match(result.stdout, /PASS — 1 pre-existing errors/);
+  const after = result.receipts.find(receipt => receipt.phase === 'after');
+  assert.equal(after.metrics.checkMs, 7000);
+  assert.equal(after.metrics.memoryK, 321);
+});
+
+test('heap exhaustion in any shard is an infrastructure failure', t => {
+  const result = fixture(t).run({ shards: 2, abort: true });
+  assert.equal(result.status, 75);
+  assert.equal(result.calls.length, 2);
   assert.ok(result.stderr.split('\n').includes(WEB_TEST_TYPECHECK_OOM));
 });

@@ -4,6 +4,8 @@ paths: [".github/**", "scripts/ci-*", "scripts/lib/ci-*"]
 
 # CI Branching (24/7 Agent Development)
 
+Before editing unit fan-out, read the JOV-INV-049 budget in `docs/agents/ci-and-checks.md`. Keep merge-group and guard-unit on `scripts/lib/ci-vitest-heap.mjs`; never multiply a fixed heap by unbounded CPU count. Profile growing suites before changing limits.
+
 Release and monitor checks target the isolated build or a preview. Production
 gets the smoke budget of 25 HTTP requests per release plus the one purchase
 walk. Every production request carries a caller tag. In review, verify that each

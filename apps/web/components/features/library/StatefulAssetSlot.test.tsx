@@ -121,6 +121,32 @@ describe('LibraryFilesPanel', () => {
     expect(screen.queryByText('Stems')).toBeNull();
   });
 
+  it('links the focused script itself to its editor, not the collection', () => {
+    const href = '/app/library?document=script-1';
+    render(
+      <LibraryFilesPanel
+        asset={asset({
+          id: 'document-script-1',
+          itemKind: 'document',
+          artworkUrl: null,
+          hasArtwork: false,
+          title: 'Opening scene',
+          primaryActionHref: href,
+          documentStage: 'private_draft',
+        })}
+        downloads={[]}
+      />
+    );
+    fireEvent.click(
+      screen.getByTestId('library-file-document:document-script-1')
+    );
+    expect(screen.getByRole('link', { name: /Opening scene/ })).toHaveAttribute(
+      'href',
+      href
+    );
+    expect(screen.queryByText(/Open documents/i)).not.toBeInTheDocument();
+  });
+
   it('offers ONE Attach File control instead of a button per media type', () => {
     render(<LibraryFilesPanel asset={asset()} downloads={[]} />);
 

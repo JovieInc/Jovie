@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "StatusGlyph renders only the states in STATUS_GLYPH_STATES and has no connectivity input; an owner maps an offline or interrupted operation onto one of them (resolveOperationStatus yields unknown), shown in the Empty and OperationStates stories.",
+    "permission-denied": "StatusGlyph has no permission input; a denied operation resolves to the cancelled glyph shown in OperationStates, and the detector matched role='img'."
+  }
+}

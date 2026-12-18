@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/tooltip-shortcut-ratchet.baseline.json","semantic":"combine-safe"}
 /**
  * Shrink-only ratchet: no keyboard shortcuts inside tooltips (JOV-17016).
  *

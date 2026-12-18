@@ -218,7 +218,11 @@ export const LANES_RETRY_FUNCTION =
 
 /** @param {{ id: string, files: readonly string[], keyword?: string }} shard */
 const lanesCoverageShard = ({ id, files, keyword }) =>
-  `{ lanes_log="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.log"; PYTEST_ADDOPTS=-rf COVERAGE_FILE="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.coverage" python3 -m coverage run --branch -m pytest ${files.join(' ')} -q -p no:cacheprovider --basetemp="\${RUNNER_TEMP:-/tmp}/jovie-lanes-pytest-${id}"${keyword ? ` -k "${keyword}"` : ''} --durations=20 > "$lanes_log" 2>&1; lanes_rc=$?; cat "$lanes_log"; lanes_retry ${id} "$lanes_rc" "$lanes_log"; }`;
+  `{ lanes_log="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.log"; lanes_phase_file="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}-tim212.json"; rm -f "$lanes_phase_file"; JOVIE_TIM212_PHASE_FILE="$lanes_phase_file" PYTEST_ADDOPTS=-rf COVERAGE_FILE="\${RUNNER_TEMP:-/tmp}/jovie-lanes-${id}.coverage" python3 -m coverage run --branch -m pytest ${files.join(' ')} -q -p no:cacheprovider --basetemp="\${RUNNER_TEMP:-/tmp}/jovie-lanes-pytest-${id}"${keyword ? ` -k "${keyword}"` : ''} --durations=20 > "$lanes_log" 2>&1; lanes_rc=$?; cat "$lanes_log"; if [ -s "$lanes_phase_file" ]; then python3 -c 'import json, math, sys
+try:
+ d=json.load(open(sys.argv[1], encoding="utf-8")); p=d.get("phases", {}); keys=("fixture_preparation_s", "real_installer_s", "staged_proof_overhead_s", "lane_tests_proof_s", "policy_only_phase_s"); values=[f"{key}={float(p[key]):.3f}" for key in keys if isinstance(p.get(key), (int, float)) and math.isfinite(p[key]) and p[key] >= 0]; print("TIM212_STAGED_PHASE_SECONDS " + " ".join(values)) if values else None
+except Exception:
+ pass' "$lanes_phase_file" || :; fi; lanes_retry ${id} "$lanes_rc" "$lanes_log"; }`;
 
 /**
  * Run one set of lanes coverage shards concurrently, then combine the set's
@@ -249,10 +253,47 @@ export const lanesCoverageRun = (shards, combinedName) => {
 
 /** Files of the lanes coverage suite (one coverage map, sharded below). */
 export const LANES_PYTEST_FILES = Object.freeze(
-  'scripts/tests/test_factory_signals.py scripts/tests/test_factory_intake.py scripts/tests/test_backlog_admission.py scripts/tests/test_backlog_writer_guard.py scripts/tests/test_board_intake.py scripts/tests/test_capacity_limit.py scripts/tests/test_checkout_capacity.py scripts/tests/test_claude_lane.py scripts/tests/test_cloud_lane.py scripts/tests/test_codex_lane.py scripts/tests/test_conftest_host_isolation.py scripts/tests/test_continuity_clock.py scripts/tests/test_design_gate.py scripts/tests/test_devin_free_policy.py scripts/tests/test_disk_guard.py scripts/tests/test_doctor.py scripts/tests/test_doctor_keys.py scripts/tests/test_doctor_p0.py scripts/tests/test_public_feed.py scripts/tests/test_health_checks.py scripts/tests/test_main_health.py scripts/tests/test_epics.py scripts/tests/test_fix_red_statement_merge.py scripts/tests/test_execution_attempt.py scripts/tests/test_execution_attempt_matrix.py scripts/tests/test_gh_app_token.py scripts/tests/test_hud.py scripts/tests/test_hyperagent_cli.py scripts/tests/test_hyperagent_lane.py scripts/tests/test_issue_routing.py scripts/tests/test_lane_runner.py scripts/tests/test_process_stop_grace.py scripts/tests/test_model_families.py scripts/tests/test_model_pools.py scripts/tests/test_model_pool_guard.py scripts/tests/test_model_pool_calls.py scripts/tests/test_model_radar.py scripts/tests/test_pr_events.py scripts/tests/test_pr_events_repair_evidence.py scripts/tests/test_pr_events_blast_radius.py scripts/tests/test_pr_events_red_repair.py scripts/tests/test_pr_body_markup.py scripts/tests/test_priority_admission.py scripts/tests/test_qualification_guard.py scripts/tests/test_reason_lane.py scripts/tests/test_reason_publication.py scripts/tests/test_reason_dispatch.py scripts/tests/test_reason_events.py scripts/tests/test_incident_stage_events.py scripts/tests/test_remediation.py scripts/tests/test_repair_order.py scripts/tests/test_repair_win.py scripts/tests/test_service_census.py scripts/tests/test_shipping_attribution.py scripts/tests/test_shipping_origin.py scripts/tests/test_telegram_archive.py scripts/tests/test_worktree_pool.py scripts/tests/test_worktree_sweep.py scripts/tests/test_fix_red_coverage_include.py scripts/tests/test_hyperagent_board_bridge.py scripts/tests/test_revert_first.py scripts/tests/test_intake_linear_relay.py scripts/tests/test_conflict_sweep.py'.split(
+  'scripts/tests/test_factory_signals.py scripts/tests/test_factory_intake.py scripts/tests/test_backlog_admission.py scripts/tests/test_backlog_writer_guard.py scripts/tests/test_board_intake.py scripts/tests/test_capacity_limit.py scripts/tests/test_checkout_capacity.py scripts/tests/test_claude_lane.py scripts/tests/test_cloud_lane.py scripts/tests/test_codex_lane.py scripts/tests/test_conftest_host_isolation.py scripts/tests/test_continuity_clock.py scripts/tests/test_design_gate.py scripts/tests/test_devin_free_policy.py scripts/tests/test_disk_guard.py scripts/tests/test_doctor.py scripts/tests/test_doctor_keys.py scripts/tests/test_doctor_p0.py scripts/tests/test_public_feed.py scripts/tests/test_health_checks.py scripts/tests/test_main_health.py scripts/tests/test_epics.py scripts/tests/test_fix_red_statement_merge.py scripts/tests/test_execution_attempt.py scripts/tests/test_execution_attempt_matrix.py scripts/tests/test_gh_app_token.py scripts/tests/test_hud.py scripts/tests/test_hyperagent_cli.py scripts/tests/test_hyperagent_lane.py scripts/tests/test_issue_routing.py scripts/tests/test_lane_runner.py scripts/tests/test_process_stop_grace.py scripts/tests/test_model_families.py scripts/tests/test_model_pools.py scripts/tests/test_model_pool_guard.py scripts/tests/test_model_pool_calls.py scripts/tests/test_model_radar.py scripts/tests/test_pr_events.py scripts/tests/test_pr_events_repair_evidence.py scripts/tests/test_pr_events_blast_radius.py scripts/tests/test_pr_events_red_repair.py scripts/tests/test_pr_body_markup.py scripts/tests/test_priority_admission.py scripts/tests/test_qualification_guard.py scripts/tests/test_reason_lane.py scripts/tests/test_reason_publication.py scripts/tests/test_reason_dispatch.py scripts/tests/test_reason_events.py scripts/tests/test_incident_stage_events.py scripts/tests/test_remediation.py scripts/tests/test_repair_order.py scripts/tests/test_repair_win.py scripts/tests/test_service_census.py scripts/tests/test_shipping_attribution.py scripts/tests/test_shipping_origin.py scripts/tests/test_slo_freshness.py scripts/tests/test_telegram_archive.py scripts/tests/test_worktree_pool.py scripts/tests/test_worktree_sweep.py scripts/tests/test_fix_red_coverage_include.py scripts/tests/test_hyperagent_board_bridge.py scripts/tests/test_revert_first.py scripts/tests/test_intake_linear_relay.py scripts/tests/test_conflict_sweep.py scripts/tests/test_conflict_sweep_files.py'.split(
     ' '
   )
 );
+
+export const LANE_PYTHON_COVERAGE_INPUTS = new Set([
+  'scripts/hyperagent/hyperagent.py',
+  'scripts/hyperagent/install.py',
+  'scripts/hyperagent/models.json',
+  'scripts/lanes/reason.json',
+  'scripts/tests/test_hyperagent_cli.py',
+  ...[
+    'backlog_admission',
+    'backlog_writer_guard',
+    'lane_runner',
+    'qualification_guard',
+    'pr_events',
+    'remediation',
+    'reason_lane',
+    'reason_dispatch',
+    'reason_publication',
+    'doctor',
+    'hud',
+    'disk_guard',
+    'worktree_sweep',
+    'service_census',
+    'hyperagent_lane',
+    'codex_lane',
+    'devin_free_policy',
+    'execution_attempt',
+    'gh_app_token',
+  ].flatMap(name => [
+    `scripts/lanes/${name}.py`,
+    `scripts/tests/test_${name}.py`,
+  ]),
+  // The merge reader is exercised by the doctor transport/window regressions.
+  'scripts/lanes/merge_evidence.py',
+  // Immutable dependency classification is covered by the real lane gate tests.
+  'scripts/lanes/dependency_diff.py',
+  'scripts/tests/tim212_phase_timing.py',
+]);
 
 const LANES_RUNNER_FILE = 'scripts/tests/test_lane_runner.py';
 /**

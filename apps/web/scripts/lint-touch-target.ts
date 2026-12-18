@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+// @queue-drift-baseline {"baseline":"apps/web/touch-target-ratchet.baseline.json","semantic":"combine-safe"}
 /**
  * Touch-target ratchet CLI (JOV #12012, WCAG 2.5.5 / Apple HIG 44pt).
  *

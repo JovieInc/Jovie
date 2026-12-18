@@ -257,6 +257,9 @@ export {
   type IconButtonSize,
   type IconButtonVariant,
 } from './atoms/icon-button-contract';
+// Image annotation
+export type { ImageAnnotationSurfaceProps } from './atoms/image-annotation-surface';
+export { ImageAnnotationSurface } from './atoms/image-annotation-surface';
 // Inline offline notice
 export type { InlineOfflineNoticeProps } from './atoms/inline-offline';
 export { InlineOfflineNotice } from './atoms/inline-offline';

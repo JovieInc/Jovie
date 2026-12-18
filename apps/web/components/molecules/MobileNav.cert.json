@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "MobileNav only opens and closes the public navigation sheet. It has no permission input or gated action: the authenticated account slot is shown to any signed-in viewer by the parent, and the sheet never refuses a link. The state does not apply; the sheet's signed-out and signed-in faces are covered by the EmptyNavLinks, Partial and MarketingMenu stories."
+  }
+}

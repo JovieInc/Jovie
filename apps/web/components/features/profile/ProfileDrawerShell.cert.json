@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The shell owns no collection; it frames title, optional subtitle and children. The detector matched the items-center header grid. Closed presentations return null.",
+    "partial": "Optional subtitle, onBack, floating and anchorRef only change chrome; SecondaryWithSubtitle and DirectClose show the header variants. There is no half-loaded data face.",
+    "permission-denied": "A public drawer chrome with no gated action or permission input; navigationLevel only switches header controls. The detector matched role=dialog on the modal/embedded surfaces."
+  }
+}

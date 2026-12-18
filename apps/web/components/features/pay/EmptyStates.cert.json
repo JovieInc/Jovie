@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "The optional props are className, animate and rows; the heading, description and illustration are fixed per type, so no content can be partly present.",
+    "long-content": "The heading and description are fixed copy from EMPTY_STATE_CONFIG; there is no caller-supplied text to lengthen.",
+    "offline": "The card and skeleton are presentational and fetch nothing: the detector matched the words in `LoadingSkeleton` and `TippingMetricsSkeleton`."
+  }
+}

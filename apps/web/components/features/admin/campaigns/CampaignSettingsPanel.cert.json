@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The loading branch shows for one query tick and Storybook has no pending-query hook; CampaignSettingsPanel.test.tsx holds the fetch open and asserts it with an axe run.",
+    "empty": "The panel always shows numeric defaults (DEFAULT_THROTTLING and fixed starting values); there is no collection that can be empty.",
+    "long-content": "Every field is a number input or a fixed label, so no caller text can grow.",
+    "offline": "An offline request fails like any other and shows the load error (the ErrorLoadFailed story); saved values already in the form stay in place."
+  }
+}

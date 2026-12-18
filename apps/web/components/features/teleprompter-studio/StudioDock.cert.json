@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The dock has no failure surface; 'error' matched only the bg-error token on the record dot. Camera failures render in StudioCameraBlocked and save failures in StudioTakesSheet, which have Error stories."
+  }
+}

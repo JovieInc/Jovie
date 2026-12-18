@@ -1,0 +1,13 @@
+{
+  "id": "web.playlists-index",
+  "platform": "web",
+  "owner": "public-playlists",
+  "sources": [
+    "apps/web/app/(dynamic)/playlists/page.tsx",
+    "apps/web/app/(dynamic)/playlists/layout.tsx",
+    "apps/web/app/(dynamic)/playlists/genre/[genre]/page.tsx",
+    "apps/web/app/(dynamic)/playlists/mood/[mood]/page.tsx",
+    "apps/web/app/(dynamic)/playlists/[slug]/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}
