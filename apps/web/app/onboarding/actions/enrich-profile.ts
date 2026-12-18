@@ -34,6 +34,7 @@ import { captureError } from '@/lib/error-tracking';
 import { normalizeAndMergeExtraction } from '@/lib/ingestion/merge';
 import { refreshFeaturedPlaylistFallbackCandidate } from '@/lib/profile/featured-playlist-fallback';
 import { buildThemeWithProfileAccent } from '@/lib/profile/profile-theme.server';
+import { userPaidEnrichmentLimiter } from '@/lib/rate-limit/user-cost-limiters';
 import { logger } from '@/lib/utils/logger';
 import { uploadRemoteAvatar } from './avatar';
 
@@ -363,9 +364,13 @@ export async function enrichProfileFromDsp(
     followers: null,
   };
 
+  // Per-account paid MusicFetch budget (JOV-17313): over budget degrades to
+  // Spotify-only enrichment instead of failing onboarding.
+  const musicFetchAllowed = (await userPaidEnrichmentLimiter.limit(userId))
+    .success;
   // Fetch MusicFetch and Spotify data in parallel for speed
   const [musicFetch, artist] = await Promise.all([
-    loadMusicFetchData(spotifyUrl),
+    musicFetchAllowed ? loadMusicFetchData(spotifyUrl) : null,
     loadSpotifyArtistIfNeeded(spotifyArtistId, profile, null),
   ]);
 

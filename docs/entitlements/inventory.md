@@ -63,20 +63,25 @@ creator's plan, and billing outages fall back to Free's limits
    missing entitlements as unlimited. Analytics falls back to 7 days, below
    Free's 30.
 
-## Pricing calls (Tim)
+## Pricing calls (decided Dec 17 2026)
 
-Sold as paid, but free users can use them today. Enforcing takes access away
-from current free users; leaving them open means moving them to Free.
+Sold as paid, but free users could use them. Tim delegated the seven calls to
+an agent on Dec 17 2026; the rules applied were revenue is king, premium not
+consumer, and the ship bar. With no paid customers yet, the blast radius of
+either choice is small.
 
-| Feature | Sold on | Today |
-| --- | --- | --- |
-| Pre-save campaigns | Pro | `api/pre-save/*` accepts Free |
-| Tips & payments | Pro | tips checkout accepts Free |
-| Stripe Connect payouts | Max | 4 routes accept any plan |
-| Traffic quality filtering (self-exclusion) | Pro | applied on every plan |
-| Advanced analytics | Pro | no route checks it |
-| AI pitch generation (1 / 5 / unlimited) | all | never counted |
-| Chat file uploads (5 per batch on Free) | all | client-only |
+| Feature | Sold on | Call | Why |
+| --- | --- | --- | --- |
+| Pre-save campaigns | Pro | Keep Pro, enforce | Release-time upgrade moment that rivals charge for |
+| Tips & payments | Pro | Move to Free | Jovie earns a platform fee on every tip, so a paywall blocks revenue |
+| Stripe Connect payouts | Max | Move to Free | Tips cannot pay out without it; Max-only left Pro tips unusable |
+| Traffic quality filtering (self-exclusion) | Pro | Move to Free | Stats that count the artist's own visits break trust in every number |
+| Advanced analytics | Pro | Keep Pro, enforce | 180-day history already enforced; gate the geographic breakdown |
+| AI pitch generation (1 / 5 / unlimited) | all | Keep limits, count them | Each pitch costs inference |
+| Chat file uploads (5 per batch on Free) | all | Keep, enforce server-side | Cost and abuse cap |
+
+The "enforce" rows are part of the paydown job (JOV-17481). The Free moves
+shipped with the registry change that recorded these calls.
 
 Advertised with nothing behind them: URL encryption (Pro); fan subscriptions,
 email campaigns, API keys, team management, webhooks, white label, A/B testing

@@ -1066,7 +1066,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/design/bind-golden-path-nodes.test.mjs',
   'scripts/design-write-swarm/design-write-swarm.test.mjs',
   'scripts/hostops/pen-files-worker/src/index.test.mjs',
-  'scripts/runner-pool-routing.test.mjs',
+  'scripts/runner-pool-routing.test.mjs scripts/lib/__tests__/unit-runner-warm-canary-gate.test.mjs',
   'scripts/lib/__tests__/shipping-custody-hosted-runner.test.mjs',
   'scripts/sentry-build-config.test.mjs',
   'scripts/next-telemetry.test.mjs',
@@ -1084,7 +1084,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/invariants/duplicate-literals.test.mjs',
   'scripts/invariants/jump-policy-pin.test.mjs',
   'scripts/lib/__tests__/source-drift.test.mjs',
-  'scripts/lib/__tests__/typecheck-slot.test.mjs scripts/typecheck-web-tests.test.mjs',
+  'scripts/lib/__tests__/typecheck-slot.test.mjs scripts/typecheck-web-tests.test.mjs scripts/lib/web-test-typecheck-shards.test.mjs',
   'scripts/typecheck-native-qualification.test.mjs',
   'scripts/lib/native-typecheck-evidence.test.mjs',
   'scripts/lib/native-typecheck-graph.test.mjs',
@@ -1352,11 +1352,11 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/mesh-host-ack.test.mjs',
   'scripts/lib/__tests__/changed-test-coverage-diagnostics.test.mjs scripts/lib/__tests__/product-lane-classifier-x402.test.mjs',
   'scripts/lib/__tests__/automation-liveness-lost-state-recovery.test.mjs scripts/lib/__tests__/summer-pr-age-rule.test.mjs',
-  'scripts/lib/__tests__/canonical-profile-json-handoff.test.mjs scripts/lib/__tests__/canonical-host-shadow.test.mjs',
+  'scripts/lib/__tests__/canonical-profile-json-handoff.test.mjs scripts/lib/__tests__/canonical-host-shadow.test.mjs scripts/lib/__tests__/detect-ci-path-changes-pipefail.test.mjs',
   'scripts/lib/__tests__/merge-group-shard-failure-hold.test.mjs scripts/lib/__tests__/merge-group-dequeue-reconciliation.test.mjs',
   'scripts/lib/__tests__/ci-structural-shards.test.mjs',
   'scripts/lib/__tests__/merge-group-sibling-burn-contract.test.mjs scripts/lib/__tests__/merge-group-unit-setup-contract.test.mjs',
-  'scripts/lib/__tests__/gh-api-hold-retry.test.mjs',
+  'scripts/lib/__tests__/gh-api-hold-retry.test.mjs scripts/lib/__tests__/neon-surface.test.mjs',
   'scripts/lib/__tests__/prod-cert.test.mjs',
   'scripts/lib/__tests__/prod-cert-browser.test.mjs scripts/lib/__tests__/prod-cert-evidence.test.mjs scripts/lib/__tests__/prod-cert-verdict.test.mjs scripts/lib/__tests__/prod-cert-readback.test.mjs',
   'scripts/lib/__tests__/prod-cert-skew.test.mjs scripts/lib/__tests__/prod-cert-carry.test.mjs scripts/lib/__tests__/prod-cert-lenses.test.mjs',
@@ -2233,7 +2233,7 @@ function runTypecheck() {
   }
   return shellAsync(
     process.env.GITHUB_ACTIONS === 'true'
-      ? `${timedCompiler} pnpm turbo typecheck --affected --force --log-prefix=none --output-logs=full -- --extendedDiagnostics`
+      ? `${timedCompiler} pnpm turbo typecheck --affected --force --log-prefix=task --output-logs=full -- --extendedDiagnostics`
       : 'pnpm turbo typecheck --affected --force',
     typecheckEnvironment()
   );

@@ -294,6 +294,7 @@ const EXACT_CAPTURE_ROUTES = [
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
     new Set([
+      'apps/web/app/[username]/[slug]/page.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
       'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',

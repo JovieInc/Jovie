@@ -81,7 +81,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: [],
     meter: null,
     status: 'ungated',
-    debt: 'Advertised (1 / 5 / unlimited) but release-pitch.ts never counts.',
+    debt: 'Dec 17 2026 call: keep 1 / 5 / unlimited (each pitch costs inference). release-pitch.ts must count per release; JOV-17481.',
   },
   {
     key: 'contactsLimit',
@@ -103,7 +103,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: [],
     meter: 'client batch count only',
     status: 'ui-only',
-    debt: 'api/chat/files upload-token and confirm accept any count.',
+    debt: 'Dec 17 2026 call: keep 5 per batch on Free (cost and abuse cap). api/chat/files upload-token and confirm must enforce it; JOV-17481.',
   },
   {
     key: 'profileMonitoringLimit',
@@ -157,7 +157,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: [],
     meter: null,
     status: 'ungated',
-    debt: 'Only fed into chat prompts; no analytics route checks it.',
+    debt: 'Dec 17 2026 call: keep Pro. Longer history is already enforced by analyticsRetentionDays; the geographic breakdown must check this key; JOV-17481.',
   },
   {
     key: 'canFilterSelfFromAnalytics',
@@ -165,10 +165,11 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     audience: 'creator',
     kind: 'feature',
     exposedOn: ['web'],
-    enforcedOn: [],
+    enforcedOn: ['web'],
     meter: null,
-    status: 'ungated',
-    debt: 'Setting accepted and applied on every plan; settings UI gates on isPro.',
+    // Dec 17 2026 call: Free on every plan, so stats never count an artist's
+    // own visits as fans. Settings reads this key instead of isPro.
+    status: 'enforced',
   },
   {
     key: 'canAccessAdPixels',
@@ -317,7 +318,7 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     enforcedOn: [],
     meter: null,
     status: 'ungated',
-    debt: 'Pricing says Pro; api/pre-save/* accepts Free. Enforce or move to Free is a pricing call (Tim).',
+    debt: 'Dec 17 2026 call: keep Pro (release-time upgrade moment). api/pre-save/* accepts Free and must check this key; JOV-17481.',
   },
   {
     key: 'canAccessTipping',
@@ -325,10 +326,11 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     audience: 'creator',
     kind: 'feature',
     exposedOn: ['web', 'public-profile'],
-    enforcedOn: [],
+    enforcedOn: ['web', 'public-profile'],
     meter: null,
-    status: 'ungated',
-    debt: 'Pricing says Pro; tips checkout routes accept Free. Enforce or move to Free is a pricing call (Tim).',
+    // Dec 17 2026 call: Free on every plan. Jovie earns a platform fee on each
+    // tip, so a paywall here blocks revenue. Routes accept every plan, matching.
+    status: 'enforced',
   },
   {
     key: 'canAccessUrlEncryption',
@@ -347,10 +349,11 @@ export const FEATURE_CATALOG: readonly FeatureDecision[] = [
     audience: 'creator',
     kind: 'feature',
     exposedOn: ['web', 'api'],
-    enforcedOn: [],
+    enforcedOn: ['web', 'api'],
     meter: null,
-    status: 'ungated',
-    debt: 'Max-only in pricing; api/stripe-connect/* (4 routes) accept any plan. Pricing call (Tim).',
+    // Dec 17 2026 call: Free on every plan. Tips cannot pay out without
+    // Connect, so it follows tipping. api/stripe-connect/* accept every plan.
+    status: 'enforced',
   },
   {
     key: 'canAccessFanSubscriptions',
