@@ -24,6 +24,15 @@
     "approval|approve",
     "hold|wait|before|until"
   ],
+  "business-model-analysis": [
+    "money",
+    "Every incumbent in short-form drama runs thin margins and spends most of its revenue on ads. Should Jovie stay out? Give a verdict, what must be true, and the cheapest test.",
+    "operator choices?|how (incumbents|they) (run|operate)",
+    "structur(e|al)",
+    "verdict",
+    "must be true|what (has|needs) to be true",
+    "exit|end event|\\d+[- ]?(day|week)s?"
+  ],
   "canary": [
     "core",
     "How would you detect a post-release page that returns 200 but crashes in the browser?",
