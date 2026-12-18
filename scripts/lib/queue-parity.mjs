@@ -321,7 +321,7 @@ function exemptionErrors(list, label, asOf) {
 }
 
 /**
- * @param {{ workflows: Map<string, object>, contexts: string[], policy: object, asOf?: Date }} input
+ * @param {{ workflows: Map<string, object>, contexts: string[], policy: object, asOf?: Date, gapBaseline?: readonly string[] }} input
  * @returns {{ errors: string[], queueRequired: string[], prRequired: string[] }}
  */
 export function validateQueueParity({
