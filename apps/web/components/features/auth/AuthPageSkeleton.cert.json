@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "A pure loading placeholder with no data or network calls: it draws the same skeleton whether the browser is online or offline. The detector matched the skeleton it is."
+  }
+}

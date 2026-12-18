@@ -16,7 +16,13 @@
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { setTestAuthBypassSession } from '../helpers/auth';
+import {
+  configureShellNavigation,
+  waitForShellLayout,
+} from './utils/shell-navigation';
 import { setupPageMonitoring } from './utils/smoke-test-utils';
+
+configureShellNavigation();
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -33,7 +39,6 @@ test.beforeAll(() => {
 const SIDEBAR_LINK = 'a[data-navigation-item-id][href^="/app"]';
 const SHELL_FRAME = '[data-app-shell-frame="true"]';
 const ROUTE_TIMEOUT_MS = 30_000;
-const SETTLE_MS = 750;
 
 type Monitor = ReturnType<typeof setupPageMonitoring>;
 
@@ -153,7 +158,13 @@ test.describe('signed-in shell route health', () => {
         await page
           .waitForLoadState('load', { timeout: ROUTE_TIMEOUT_MS })
           .catch(() => undefined);
-        await page.waitForTimeout(SETTLE_MS);
+        await expect(page.locator('main#main-content')).toBeVisible({
+          timeout: ROUTE_TIMEOUT_MS,
+        });
+        await expect(
+          page.locator('main#main-content [aria-busy="true"][role="status"]')
+        ).toHaveCount(0, { timeout: ROUTE_TIMEOUT_MS });
+        await waitForShellLayout(page);
         problems.push(...(await routeProblems(page, `load ${href}`)));
         for (const error of newErrorsSince(monitor, before)) {
           problems.push(`load ${href}: ${error}`);
@@ -209,7 +220,13 @@ test.describe('signed-in shell route health', () => {
         await expect(page.locator('[data-navigation-pending="true"]'))
           .toHaveCount(0, { timeout: ROUTE_TIMEOUT_MS })
           .catch(() => problems.push(`click ${href}: pending state stuck`));
-        await page.waitForTimeout(SETTLE_MS);
+        await expect(page.locator('main#main-content')).toBeVisible({
+          timeout: ROUTE_TIMEOUT_MS,
+        });
+        await expect(
+          page.locator('main#main-content [aria-busy="true"][role="status"]')
+        ).toHaveCount(0, { timeout: ROUTE_TIMEOUT_MS });
+        await waitForShellLayout(page);
         problems.push(...(await routeProblems(page, `click ${href}`)));
         for (const error of newErrorsSince(monitor, before)) {
           problems.push(`click ${href}: ${error}`);

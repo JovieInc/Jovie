@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   copyFileSync,
+  existsSync,
   lstatSync,
   readdirSync,
   readFileSync,
@@ -10,7 +11,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { relative, resolve, sep } from 'node:path';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // A Git LFS pointer is a small text file that names the real object. CI
@@ -32,11 +33,38 @@ function inside(root, path) {
   }
 }
 
+/** `vercel build` may run from repo root or `apps/web`; public paths differ. */
+export function resolveWebAssetLayout(root) {
+  if (existsSync(resolve(root, 'apps/web'))) {
+    return {
+      publicRoot: resolve(root, 'apps/web/public'),
+      catalogDir: resolve(root, 'apps/web/screenshot-catalog/current'),
+      allowedRoots: [
+        resolve(root, 'apps/web/public'),
+        resolve(root, 'apps/web/screenshot-catalog/current'),
+        resolve(root, 'apps/web/.next/static'),
+        resolve(root, '.vercel/output/static'),
+      ],
+    };
+  }
+  return {
+    publicRoot: resolve(root, 'public'),
+    catalogDir: resolve(root, 'screenshot-catalog/current'),
+    allowedRoots: [
+      resolve(root, 'public'),
+      resolve(root, 'screenshot-catalog/current'),
+      resolve(root, '.next/static'),
+      resolve(root, '.vercel/output/static'),
+    ],
+  };
+}
+
 // Vercel relocates public symlinks without their relative targets. Resolve those
 // links through the canonical public export, then seal bytes in the artifact.
 // Source links remain intact; provenance captures the resulting immutable files.
 export function materializeStatic(root) {
   root = realpathSync(root);
+  const layout = resolveWebAssetLayout(root);
   const output = resolve(root, '.vercel/output');
   for (const path of [
     resolve(root, '.vercel'),
@@ -60,8 +88,7 @@ export function materializeStatic(root) {
         walk(path);
       } else if (stat.isSymbolicLink()) {
         const publicFile = resolve(
-          root,
-          'apps/web/public',
+          layout.publicRoot,
           relative(resolve(output, 'static'), path)
         );
         let publicStat;
@@ -70,32 +97,64 @@ export function materializeStatic(root) {
         } catch (error) {
           if (error.code !== 'ENOENT') throw error;
         }
+        const catalogFile = resolve(layout.catalogDir, basename(path));
+        const resolveExistingFile = candidate => {
+          try {
+            const resolved = realpathSync(candidate);
+            if (!lstatSync(resolved).isFile()) {
+              throw new Error('Static symlink target must be a file');
+            }
+            return resolved;
+          } catch (error) {
+            if (error.code === 'ENOENT') return null;
+            throw error;
+          }
+        };
         let target;
         if (publicStat?.isSymbolicLink()) {
           // The source export is authoritative even if its relocated relative
           // link happens to resolve to different bytes in the output namespace.
-          target = realpathSync(publicFile);
+          target =
+            resolveExistingFile(publicFile) ?? resolveExistingFile(catalogFile);
+          if (!target) {
+            throw new Error(
+              `Static symlink target is missing for ${relative(root, publicFile) || publicFile}`
+            );
+          }
+          const outputTarget = resolveExistingFile(path);
           if (
             readlinkSync(publicFile) !== readlinkSync(path) &&
-            realpathSync(path) !== target
+            outputTarget !== target
           ) {
             throw new Error('Static link does not match public export');
           }
+        } else if (publicStat?.isFile()) {
+          target = resolveExistingFile(publicFile);
+          if (!target) {
+            throw new Error(
+              `Static file export is missing for ${relative(root, publicFile) || publicFile}`
+            );
+          }
         } else {
-          // Arbitrary missing targets are never repaired by filename alone.
-          target = realpathSync(path);
+          // Vercel relocates symlinks; blob:none CI may omit apps/web/public
+          // paths until lfs-pull + checkout. Resolve through the link text,
+          // then the screenshot catalog basename (never arbitrary names).
+          const linkText = readlinkSync(path);
+          const relUnderStatic = relative(resolve(output, 'static'), path);
+          const publicDir = resolve(layout.publicRoot, dirname(relUnderStatic));
+          target =
+            resolveExistingFile(resolve(publicDir, linkText)) ??
+            resolveExistingFile(catalogFile);
+          if (!target) {
+            throw new Error(
+              `Static symlink target is missing for ${relative(root, path) || path}`
+            );
+          }
         }
         inside(root, target);
-        const allowedRoots = publicStat?.isSymbolicLink()
-          ? ['apps/web/public', 'apps/web/screenshot-catalog/current']
-          : [
-              'apps/web/public',
-              'apps/web/.next/static',
-              '.vercel/output/static',
-            ];
         if (
-          !allowedRoots.some(name =>
-            target.startsWith(`${resolve(root, name)}${sep}`)
+          !layout.allowedRoots.some(allowed =>
+            target.startsWith(`${allowed}${sep}`)
           )
         ) {
           throw new Error('Static target is outside an approved asset root');
@@ -303,14 +362,24 @@ export function dereferenceFunctionFileLinks(root) {
   return total;
 }
 
+function parseMaterializeCliRoot(argv) {
+  for (let index = 0; index < argv.length; index += 1) {
+    if (argv[index] === '--root') {
+      return resolve(argv[index + 1] ?? '');
+    }
+  }
+  return process.cwd();
+}
+
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
+  const root = parseMaterializeCliRoot(process.argv.slice(2));
   console.log(
-    `Materialized ${materializeStatic(process.cwd())} Vercel static symlinks.`
+    `Materialized ${materializeStatic(root)} Vercel static symlinks.`
   );
   console.log(
-    `Dereferenced ${dereferenceFunctionFileLinks(process.cwd())} function trace file symlinks.`
+    `Dereferenced ${dereferenceFunctionFileLinks(root)} function trace file symlinks.`
   );
 }

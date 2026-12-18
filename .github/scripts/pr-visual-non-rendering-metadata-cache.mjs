@@ -11,4 +11,5 @@ export const PUBLIC_METADATA_CACHE_FILES = [
   'apps/web/lib/cache/index.ts',
   'apps/web/lib/cache/tags.ts',
   'apps/web/lib/featured-creators.ts',
+  'apps/web/lib/share/og-image-metadata.ts',
 ];

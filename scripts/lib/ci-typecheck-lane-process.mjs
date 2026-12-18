@@ -8,6 +8,7 @@
  * concurrency decision in the log instead.
  */
 
+import { spawn } from 'node:child_process';
 import { typecheckOverlapReason } from './ci-typecheck-overlap.mjs';
 
 /** bash-compatible exit status for a signalled child (128 + signal number). */
@@ -55,4 +56,26 @@ export function laneNote(selectedLanes, typecheckIds, log = console.log) {
   const line = `[ci-fast] typecheck lanes: ${typecheckOverlapReason()}`;
   log(line);
   return line;
+}
+
+/** Async twin of shell() so structural commands can overlap. */
+export function runLaneProcess(command, env, cwd) {
+  return new Promise(resolveResult => {
+    const stdout = [];
+    const stderr = [];
+    const child = spawn(command, {
+      shell: true,
+      cwd,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    child.stdout.on('data', chunk => stdout.push(chunk));
+    child.stderr.on('data', chunk => stderr.push(chunk));
+    child.on('error', error =>
+      resolveResult({ code: 1, output: String(error) })
+    );
+    child.on('close', (code, signal) =>
+      resolveResult(laneResult({ code, signal, stdout, stderr, command }))
+    );
+  });
 }

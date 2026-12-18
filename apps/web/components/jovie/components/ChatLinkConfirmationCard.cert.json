@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The card always confirms exactly one proposed link, which the tool call must supply (platform and URL are required). Its only .map draws the invisible status reservers that hold the row height, so there is no list that can be empty."
+  }
+}

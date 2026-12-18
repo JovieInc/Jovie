@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The icon link has no pending phase: the link data arrives as a prop and a press opens the URL at once; the detector matched the comment `// Optional: could add loading state here`.",
+    "offline": "The click tracking is fire-and-forget (`trackSocialClick.mutate`) and the press opens the platform URL in a new tab, so lost connectivity only reaches it as the browser's own page for that tab; nothing the link draws changes."
+  }
+}

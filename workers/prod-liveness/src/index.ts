@@ -1,4 +1,8 @@
+import { createGitHubClient } from '../../../packages/api-client/github.ts';
+import { MemoryLedgerStore } from '../../../packages/api-client/store.ts';
+
 /**
+ * api-budget: github-app-core 60/hr - at most one dispatch per minute, only on page transitions.
  * P0 production liveness probe, every minute, outside Vercel. jov.ie must answer 200 without
  * `x-vercel-error: DEPLOYMENT_PAUSED` (2026-10-29: the spend pause went unnoticed for ~1h). After
  * FAILURES_TO_PAGE consecutive failing minutes it pages every endpoint in PAGE_URLS at once, then
@@ -9,6 +13,12 @@ type Env = {
   TARGETS?: string;
   FAILURES_TO_PAGE?: string;
   PAGE_URLS?: string;
+  SUMMER_PAGE_URL?: string;
+  SUMMER_LIVENESS_SECRET?: string;
+  EMAIL_TO?: string;
+  EMAIL_FROM?: string;
+  RESEND_API_KEY?: string;
+  CONTINUITY_DISPATCH_TOKEN?: string;
   CRON_HUB_SECRET?: string;
 };
 type KVNamespace = {
@@ -86,7 +96,8 @@ export function nextState(
 
 /** Signed page to Summer's events route (POST /summer/v1/events/liveness). */
 function summerPage(env: Env) {
-  if (!env.SUMMER_PAGE_URL || !env.SUMMER_LIVENESS_SECRET) return null;
+  const url = env.SUMMER_PAGE_URL;
+  if (!url || !env.SUMMER_LIVENESS_SECRET) return null;
   return async (f: typeof fetch, payload: Record<string, string>) => {
     const body = JSON.stringify(payload);
     const key = await crypto.subtle.importKey(
@@ -103,7 +114,7 @@ function summerPage(env: Env) {
     ]
       .map(b => b.toString(16).padStart(2, '0'))
       .join('');
-    return f(env.SUMMER_PAGE_URL!, {
+    return f(url, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -139,6 +150,33 @@ export function sendEmail(
       text,
     }),
   });
+}
+
+const dispatchLedger = new MemoryLedgerStore();
+
+async function notifyContinuity(token: string, f: typeof fetch, now: number) {
+  try {
+    const github = createGitHubClient({
+      token,
+      fetch: f,
+      store: dispatchLedger,
+      now: () => now,
+    });
+    await github.rest(
+      'POST',
+      '/repos/JovieInc/Jovie/dispatches',
+      { event_type: 'production_liveness_page' },
+      {
+        headers: { 'user-agent': 'jovie-prod-liveness/1' },
+        priority: 'repair',
+        maxAttempts: 1,
+        timeoutMs: 8000,
+        maxWaitMs: 0,
+      }
+    );
+  } catch {
+    console.error('production-liveness-dispatch-failed');
+  }
 }
 
 export async function run(
@@ -191,6 +229,10 @@ export async function run(
       page === 'recovered'
         ? 'P0 production liveness recovered: jov.ie is serving again.'
         : `P0 PRODUCTION DOWN (${page}): ${bad}. Check Vercel events for project-paused first.`;
+    const dispatch =
+      env.CONTINUITY_DISPATCH_TOKEN && page !== 'still-down'
+        ? notifyContinuity(env.CONTINUITY_DISPATCH_TOKEN, fetchImpl, now)
+        : undefined;
     const sent = await Promise.allSettled([
       ...urls.map(u =>
         fetchImpl(u, {
@@ -224,6 +266,7 @@ export async function run(
           ]
         : []),
     ]);
+    await dispatch;
     delivered = sent.filter(s => s.status === 'fulfilled' && s.value.ok).length;
     if (delivered > 0) persisted = state;
     if (delivered === 0)

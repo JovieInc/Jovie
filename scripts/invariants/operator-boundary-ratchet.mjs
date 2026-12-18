@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/operator-boundary-ratchet.baseline.json","semantic":"combine-safe"}
 /**
  * Operator boundary ratchet (JOVI-195 / TIM-228: Jovie/Ovie deploy boundary).
  *

@@ -102,6 +102,13 @@
       "description": "Opt-in Pen review timings; local state ledger and stage-timings-latest.json, not live Mac certification.",
       "stages": [
         {
+          "id": "pen-review-directions",
+          "meaning": "private candidate generation and selection duration",
+          "producer": "scripts/pen-review/metrics.mjs",
+          "status": "pushed",
+          "source": "pen-review-ledger"
+        },
+        {
           "id": "pen-review-round",
           "meaning": "render/check/judge/fix round duration",
           "producer": "scripts/pen-review/metrics.mjs",
@@ -737,6 +744,37 @@
         }
       ]
     },
+    "summer-pickup": {
+      "entityId": "owner/repo#pr (canonical PR identity; multiple WorkOrder episodes for one PR collapse to one PR)",
+      "description": "Summer human-free pickup path for one proven shipped PR (JOV-16952). Requires admitted receipt, current-epoch worker ACK (or explicit adoption receipt), exact repo/PR/head/mergeSha->prodSha lineage, retained human-gate facts, and real production-served time (never Blob uploadedAt). Partial or stale feed stays unknown (measurement_gap/stale), never 0 or false red.",
+      "endToEnd": [["admitted", "served"]],
+      "stages": [
+        {
+          "id": "admitted",
+          "meaning": "WorkOrder admitted by Summer without human intervention",
+          "producer": "summer-config",
+          "status": "spec",
+          "source": "summer-stage-feed",
+          "owner": "summer-config"
+        },
+        {
+          "id": "worker-accepted",
+          "meaning": "current-epoch worker acceptance receipt (or explicit adopted-PR receipt)",
+          "producer": "summer-config",
+          "status": "spec",
+          "source": "summer-stage-feed",
+          "owner": "summer-config"
+        },
+        {
+          "id": "served",
+          "meaning": "terminal: exact mergeSha->prodSha production verification with retained human-gate facts (completed = human-free, abandoned = human-gated, failed = unproven/failed)",
+          "producer": "summer-config",
+          "status": "spec",
+          "source": "summer-stage-feed",
+          "owner": "summer-config"
+        }
+      ]
+    },
     "linear-mirror": {
       "entityId": "Linear team key whose local lanes mirror was refreshed",
       "description": "Freshness of the lanes Linear mirror: the oldest change in a sync pass until the mirror held it. Target p95 under 5 minutes; Urgent and recently updated issues sync first.",
@@ -1231,6 +1269,7 @@
       "m2-revenue-path-canary.yml": "synthetic revenue probe; gap tracked in the stage gap audit",
       "ovie-summer-canary.yml": "synthetic Summer fast-chat probe, not a delivery stage",
       "vs-linktree-claims.yml": "weekly claim re-measure of public pages, not a delivery stage",
+      "release-flag-sweep.yml": "daily flag-lifecycle sweep; its removal PRs ride the normal PR delivery stages",
       "production-controller-health.yml": "controller liveness monitor; measures the controller, not a stage",
       "postdeploy-probes.yml": "manual re-run of production probes; production-controller.yml owns the stage",
       "prod-deploy-paused-skip.yml": "reusable workflow_call pause gate; parent monitors own delivery stages",
@@ -1239,6 +1278,7 @@
       "ios-testflight.yml": "Jovie iOS TestFlight; gap tracked in the stage gap audit",
       "ios-app-store-graphics.yml": "store asset generation, not a delivery stage",
       "shipping-origin.yml": "origin receipt writer consumed by shipping attribution",
+      "stripe-staging-webhook.yml": "manual provisioning of the staging test-mode Stripe webhook secret, not a delivery stage",
       "sync-staging-canary-signer.yml": "manual one-shot that copies the checkout canary signer into Vercel Preview, not a delivery stage"
     }
   }

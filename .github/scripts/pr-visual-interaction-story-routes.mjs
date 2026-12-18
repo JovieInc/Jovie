@@ -11,6 +11,10 @@ const trackDetailRoute =
   '/iframe.html?id=organisms-releasesidebar-trackdetailpanel-states--partial-tags&viewMode=story';
 
 export const interactionStoryRoutes = [
+  ...['.tsx', '.stories.tsx'].map(extension => [
+    `apps/web/components/features/release/MusicServiceDial${extension}`,
+    '/iframe.html?id=release-musicservicedial--three-services&viewMode=story',
+  ]),
   ...[
     'components/features/release/ActionDial.tsx',
     'components/features/release/ActionDial.stories.tsx',

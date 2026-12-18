@@ -522,7 +522,6 @@ export const NAV_LABEL_DESTINATIONS = Object.freeze({
   'Audience notifications': ['ARTIST_NOTIFICATIONS'],
   'Audience capture': ['ARTIST_PROFILES'],
   'Audience reactivation': ['ARTIST_PROFILES'],
-  'Product Demo': ['DEMO_VIDEO'],
   'Release System': ['LAUNCH'],
   'Artist Directory': ['ARTISTS'],
   About: ['ABOUT'],

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The list takes asks and answers as props and makes no request; a failed send resolves to the failed answer state shown in ErrorAnswerFailed.",
+    "permission-denied": "Asks arrive already filtered by the server; the component has no role or gated branch. The detector matched the decidable flag, which only enables the action.",
+    "rtl-overflow": "Cards are flex columns with line-clamp and min-w-0 and no physical offsets; direction is owned by the page."
+  }
+}
