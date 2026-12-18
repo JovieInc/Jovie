@@ -2071,7 +2071,7 @@ describe('iOS stage contract', () => {
     // Hosted macOS stays the fallback; an idle self-hosted Mac runs the fast
     // gate in a cancellable child run, never for release regressions.
     expect(iosWorkflow).toContain(
-      `runs-on: \${{ inputs.mac-child && fromJSON('["self-hosted","macOS","ARM64","jovie-mac"]') || 'macos-26' }}`
+      `runs-on: \${{ inputs.mac-child && fromJSON('["self-hosted","macOS","ARM64","jovie-mac"]') || 'xcode-27' }}`
     );
     expect(iosWorkflow).toContain(
       'uses: ./.github/workflows/mac-lane-route.yml'
