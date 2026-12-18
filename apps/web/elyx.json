@@ -6,9 +6,10 @@
       "elyx/.generated/app.css",
       "elyx/.generated/marketing.css",
       "public/fonts",
-      "components/features/pricing"
+      "components/features/pricing",
+      "components/homepage"
     ],
-    "tokenDirectoryPatterns": ["**/tokens"]
+    "tokenDirectoryPatterns": ["elyx/tokens"]
   },
   "fonts": {
     "include": ["public/fonts"]
@@ -17,7 +18,7 @@
     "include": ["elyx/assets"]
   },
   "code": {
-    "include": ["components/features/pricing"]
+    "include": ["components/features/pricing", "components/homepage"]
   },
   "defaults": {
     "text": {

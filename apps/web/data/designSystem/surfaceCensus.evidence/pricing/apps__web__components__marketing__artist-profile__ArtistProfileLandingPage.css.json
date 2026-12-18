@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "25b4fa6bc8fee95ccafa28b0ee110eb63737f1ec30d44a630e12d8b7f30b19e1",
-  "at": "2026-12-10T16:23:09.140Z",
-  "ref": "TIM-207 pricing plan picker rebased onto 1dd70cc333: dark loopback /pricing at 390x844, 1440x900 and 3440x1440, HTTP 200. Canonical DS Select keeps its 32px trigger with a measured 44x44 pointer hit area and DS chevron; Artist Presence 5.69:1 and cadence 5.39:1; content edges at 16/96/1096px; no horizontal overflow."
+  "sha256": "c32d01db8925b9a1b2756217dad53174a5eda3f1dc8066cec5267b8cdadc0784",
+  "at": "2026-12-18T00:48:28.544Z",
+  "ref": "JOV-17490: /pricing plan CTA min-height 28px -> var(--space-8) (32px, JOV-6220). Verified on local next dev in Chromium at 1440 and 375: all 3 CTAs 32px tall, 3-column grid at 1440, single column at 375, no other layout shift."
 }

@@ -16,10 +16,8 @@ import { fileURLToPath } from 'node:url';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const repoRoot = resolve(webRoot, '../..');
-const args = new Set(process.argv.slice(2));
-const all = !args.has('--tokens') && !args.has('--css');
 
-const memberName = key =>
+export const memberName = key =>
   key
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .replace(/[^A-Za-z0-9]+/g, '-')
@@ -27,7 +25,7 @@ const memberName = key =>
     .toLowerCase()
     .replace(/^(\d)/, 'n$1');
 
-function elyxValue(type, raw) {
+export function elyxValue(type, raw) {
   const value = String(raw).trim();
   if (type === 'color') {
     // CSS `oklch(L C H / A)` -> Elyx `oklch(L, C, Hdeg, A)`; hex and rgba() pass through.
@@ -44,10 +42,8 @@ function elyxValue(type, raw) {
   return null; // calc(), var() etc. cannot be expressed as an Elyx token
 }
 
-function buildTokens() {
-  const source = JSON.parse(
-    readFileSync(resolve(repoRoot, 'design.tokens.json'), 'utf8')
-  );
+/** design.tokens.json object -> .elyx token module text, plus skipped token paths. */
+export function renderTokens(source) {
   const groups = [
     'color',
     'space',
@@ -79,6 +75,48 @@ function buildTokens() {
     }
     out += `\nexport ${memberName(group)} = tokens {\n${lines.join(',\n')}\n}\n`;
   }
+  return { out, skipped };
+}
+
+/**
+ * Elyx renders code inside a <div>, never <html class="dark">, and ignores a
+ * class added to document.documentElement. Rewrite the theme scope so the
+ * ElyxRoot `.dark` wrapper behaves like production's dark <html>:
+ *  - `:root.dark X` / `html.dark X` gain a `:root .dark X` twin (same specificity);
+ *  - bare `:root` rules (Tailwind @theme vars such as
+ *    `--color-btn-secondary: var(--color-btn-secondary-bg)`) are re-declared on
+ *    `.dark`, so var() chains resolve against the dark values, not :root's light ones;
+ *  - `html:not(.dark) ...` selectors are dropped (the canvas is dark-only).
+ */
+export function darkScopeSelectors(selectors) {
+  const out = [];
+  for (const sel of selectors) {
+    if (/html:not\(\.dark\)/.test(sel)) continue;
+    out.push(sel);
+    if (sel.includes(':root.dark'))
+      out.push(sel.replaceAll(':root.dark', ':root .dark'));
+    else if (/^html\.dark\b/.test(sel))
+      out.push(sel.replace(/^html\.dark/, ':root .dark'));
+    else if (sel.trim() === ':root') out.push('.dark');
+  }
+  return out;
+}
+
+export const darkScope = {
+  postcssPlugin: 'elyx-dark-scope',
+  Rule(rule) {
+    if (rule.__elyxDark) return;
+    rule.__elyxDark = true;
+    const out = darkScopeSelectors(rule.selectors);
+    if (out.length === 0) rule.remove();
+    else if (out.join() !== rule.selectors.join()) rule.selectors = out;
+  },
+};
+
+function buildTokens() {
+  const { out, skipped } = renderTokens(
+    JSON.parse(readFileSync(resolve(repoRoot, 'design.tokens.json'), 'utf8'))
+  );
   const target = resolve(webRoot, 'elyx/tokens/jovie.elyx');
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, out);
@@ -93,33 +131,6 @@ async function buildCss() {
   const from = resolve(webRoot, 'app/globals.css');
   const to = resolve(webRoot, 'elyx/.generated/app.css');
   const started = Date.now();
-  // Elyx renders code inside a <div>, never <html class="dark">, and ignores a
-  // class added to document.documentElement. Rewrite the theme scope so the
-  // ElyxRoot `.dark` wrapper behaves like production's dark <html>:
-  //  - `:root.dark X` / `html.dark X` gain a `:root .dark X` twin (same specificity);
-  //  - bare `:root` rules (Tailwind @theme vars such as
-  //    `--color-btn-secondary: var(--color-btn-secondary-bg)`) are re-declared on
-  //    `.dark`, so var() chains resolve against the dark values, not :root's light ones;
-  //  - `html:not(.dark) ...` selectors are dropped (the canvas is dark-only).
-  const darkScope = {
-    postcssPlugin: 'elyx-dark-scope',
-    Rule(rule) {
-      if (rule.__elyxDark) return;
-      rule.__elyxDark = true;
-      const out = [];
-      for (const sel of rule.selectors) {
-        if (/html:not\(\.dark\)/.test(sel)) continue;
-        out.push(sel);
-        if (sel.includes(':root.dark'))
-          out.push(sel.replaceAll(':root.dark', ':root .dark'));
-        else if (/^html\.dark\b/.test(sel))
-          out.push(sel.replace(/^html\.dark/, ':root .dark'));
-        else if (sel.trim() === ':root') out.push('.dark');
-      }
-      if (out.length === 0) rule.remove();
-      else if (out.join() !== rule.selectors.join()) rule.selectors = out;
-    },
-  };
   const result = await postcss([
     tailwind({ base: webRoot }),
     darkScope,
@@ -147,5 +158,12 @@ async function buildCss() {
   );
 }
 
-if (all || args.has('--tokens')) buildTokens();
-if (all || args.has('--css')) await buildCss();
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const args = new Set(process.argv.slice(2));
+  const all = !args.has('--tokens') && !args.has('--css');
+  if (all || args.has('--tokens')) buildTokens();
+  if (all || args.has('--css')) await buildCss();
+}
