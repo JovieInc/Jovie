@@ -36,6 +36,20 @@ describe('ChatInputLeadingSlot', () => {
     expect(anchor).toHaveAttribute('tabindex', '-1');
     await expectNoA11yViolations(view.container);
   });
+
+  it('centers the 28px mark in the standard control slot', () => {
+    const view = render(hosted(false));
+    const anchor = view.container.querySelector('[data-o-anchor="composer"]');
+    expect(anchor?.parentElement).toHaveClass(
+      'size-8',
+      'items-center',
+      'justify-center'
+    );
+    expect(anchor?.querySelector('[data-brand-mark-size]')).toHaveAttribute(
+      'data-brand-mark-size',
+      '28'
+    );
+  });
 });
 
 const hosted = (replyPending: boolean) => (

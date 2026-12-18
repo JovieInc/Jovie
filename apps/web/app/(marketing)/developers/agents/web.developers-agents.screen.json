@@ -1,0 +1,7 @@
+{
+  "id": "web.developers-agents",
+  "platform": "web",
+  "owner": "developer-agent-docs",
+  "sources": ["apps/web/app/(marketing)/developers/agents/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

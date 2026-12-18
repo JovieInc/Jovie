@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The popover previews one entity; it owns no collection. The detector matched `className='inline-flex items-center gap-1'`.",
+    "permission-denied": "The popover has no permission or gated state. The detector matched the data field `readonly role?: string;` (a credit role such as producer)."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The card owns no collection: the only .map( is over its four fixed button labels (['Record walk', 'Cancel selection', stopLabel, 'Storing…'].map), rendered invisibly to reserve the button width.",
+    "error": "A failed capture, upload or confirm only raises a toast ('Could not store the walk. Try again.') owned by the toast component and returns the card to its idle view, shown by Default; screen capture cannot be granted in the story runner. FounderMorningWalkCard.test.tsx covers picker denial and retry.",
+    "offline": "An unreachable confirm request takes the same catch branch as any failure: a toast and the idle view shown by Default. Screen capture cannot be granted in the story runner, and FounderMorningWalkCard.test.tsx covers the failure branch."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The panel makes no request: prompt, reply and pending come from the Home canvas owner that streams the turn, so a dropped connection reaches it only as the pending or empty reply already shown in LoadingReply and EmptyReply."
+  }
+}

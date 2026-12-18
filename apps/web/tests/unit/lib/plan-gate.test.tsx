@@ -64,7 +64,7 @@ describe('usePlanGate', () => {
     expect(result.current.isPro).toBe(false);
     expect(result.current.plan).toBe('free');
     expect(result.current.canAccessAdPixels).toBe(false);
-    expect(result.current.canFilterSelfFromAnalytics).toBe(false);
+    expect(result.current.canFilterSelfFromAnalytics).toBe(true);
     expect(result.current.canAccessAdvancedAnalytics).toBe(false);
     expect(result.current.canExportContacts).toBe(false);
     expect(result.current.canAccessTasksWorkspace).toBe(false);

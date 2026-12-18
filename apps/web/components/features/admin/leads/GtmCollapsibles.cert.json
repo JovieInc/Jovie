@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The accordion always renders its three fixed sections and owns no collection; the detector matched the items-center class on the section toggle.",
+    "partial": "The only props are the optional initialOpen view and the fixed section titles; there is no data object that could arrive partly filled. The detector matched initialOpen?: and the helper parameter view?:.",
+    "long-content": "The three section titles are fixed copy (title='Intake & Keywords', 'Advanced Settings', 'Outreach & Campaigns'); all other text belongs to the child panels, which carry their own long-content stories."
+  }
+}

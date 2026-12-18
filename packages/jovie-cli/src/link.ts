@@ -85,14 +85,13 @@ export const LINK_EXIT_CODES: Readonly<Record<LinkErrorCode, number>> = {
 };
 
 /** `--help` exit-code and example lines; ends on the Examples header. */
-export const LINK_HELP = `Exit codes:
-  0 ok, 1 request failed, 2 invalid usage, 3 link needs a choice (re-run with
-  a candidate URL), 10-16 link errors: 10 RATE_LIMITED, 11 UNSUPPORTED_INPUT,
-  12 NOT_FOUND, 13 FEATURE_DISABLED, 14 BUDGET_EXHAUSTED, 15 LIMIT_REACHED,
-  16 UPSTREAM_FAILURE
+export const LINK_HELP = `Link exit codes:
+  3 Choose a candidate URL
+  10 RATE_LIMITED, 11 UNSUPPORTED_INPUT, 12 NOT_FOUND, 13 FEATURE_DISABLED
+  14 BUDGET_EXHAUSTED, 15 LIMIT_REACHED, 16 UPSTREAM_FAILURE
 
 Examples:
-  jovie link https://open.spotify.com/track/<id>   # short link, then claim link
+  jovie link https://open.spotify.com/track/<id>
   jovie link USRC17607839 --json`;
 
 /** `jovie link <query>` is the short form of `jovie link create <query>`. */
@@ -193,9 +192,9 @@ export function linkErrorMessage(
     case 'NOT_FOUND':
       return 'No release matches that input. Check the ISRC, UPC, or URL.';
     case 'FEATURE_DISABLED':
-      return 'Link creation is turned off on this Jovie deployment. Check --base-url or try again later.';
+      return 'Link creation is disabled. Check `--base-url`.';
     case 'BUDGET_EXHAUSTED':
-      return `Jovie has paused new links for now. ${retryWhen(retryAfterSeconds, 'Try again later.')}`;
+      return `Link creation is paused. ${retryWhen(retryAfterSeconds, 'Try again later.')}`;
     case 'LIMIT_REACHED':
       return `This connection has used this month's free links. ${retryWhen(retryAfterSeconds, 'Retry next month (UTC).')}`;
     case 'UPSTREAM_FAILURE':
@@ -280,7 +279,9 @@ export async function createLink(
   }
   const { kind } = flags;
   if (kind !== undefined && !(LINK_KINDS as readonly string[]).includes(kind)) {
-    throw new JovieInputError('kind must be track or artist.');
+    throw new JovieInputError(
+      'Invalid link kind. Use `--kind track` or `--kind artist`.'
+    );
   }
   const url = `${normalizeBaseUrl(options.baseUrl)}/api/links`;
   let body: unknown;
@@ -326,8 +327,8 @@ export function formatLinkResult(result: LinkResult): {
     return {
       stdout: list.join('\n'),
       stderr: candidates.length
-        ? 'Several releases match. Re-run with the chosen URL: jovie link <url>'
-        : 'No exact match. Re-run with a track URL, ISRC, or UPC.',
+        ? 'Several releases match. Run `jovie link <url>` with a candidate URL.'
+        : 'No release matches. Pass a track URL, ISRC, or UPC.',
       exitCode: LINK_NEEDS_CHOICE_EXIT,
     };
   }

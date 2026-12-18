@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The view renders passed-in turns and owns no request or failure path. The detector matched the prop forward `onSubmit={onComposerSubmit}`.",
+    "offline": "The view makes no network request itself. The detector matched the prop forward `onSubmit={onComposerSubmit}`."
+  }
+}

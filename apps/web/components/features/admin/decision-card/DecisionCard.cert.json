@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The card has no role or permission check; the detector matched role='status' and role='alert' on the outcome and error lines. A source with no reject path is shown by PartialNoRejectPath, and a refused write by the Error story."
+  }
+}

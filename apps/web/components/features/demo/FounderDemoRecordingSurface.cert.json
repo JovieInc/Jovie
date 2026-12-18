@@ -1,0 +1,19 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The recording plays a fixed scripted timeline from static fixtures; nothing is fetched.",
+    "empty": "The scripted timeline always has its fixed scenes; there is no data set that can be empty.",
+    "error": "The surface has no failure path; it renders a fixed script and takes no props.",
+    "long-content": "All copy is fixed script text; no user-supplied text reaches the surface.",
+    "offline": "The surface makes no network requests; it plays from static fixtures.",
+    "rtl-overflow": "The recording plays a fixed scripted timeline with authored English copy and a fixed-pixel cursor path; right-to-left input is not a case the capture supports."
+  }
+}

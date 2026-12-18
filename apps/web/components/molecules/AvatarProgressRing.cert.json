@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The ring draws one SVG from a number and a status; it owns no collection. Zero progress is the Idle story, and AvatarProgressRing.test.tsx asserts the empty sweep. The detector matched the items-center class.",
+    "long-content": "The ring renders no text: it is an aria-hidden SVG and a status icon sized from the size prop, so there is no content to grow. The detector matched text-* colour classes."
+  }
+}

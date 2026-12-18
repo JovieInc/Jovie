@@ -16,8 +16,8 @@ pnpm exec lint-staged --no-stash
 # the commit (exit 0, < 1 s budget, skips without node/cached guard).
 bash scripts/hooks/company-size-local.sh --staged || true
 
-# Bind the final staged rule bodies to their reviewed integrity record.
-if git diff --cached --name-only --diff-filter=ACMD | grep -qE '^\.claude/rules/.*\.md$|^scripts/agent-context/rule-scopes\.(json|mjs)$'; then
+# Every staged scoped rule must declare valid paths frontmatter.
+if git diff --cached --name-only --diff-filter=ACMD | grep -qE '^\.claude/rules/.*\.md$|^scripts/agent-context/rule-scopes\.mjs$'; then
   node scripts/agent-context/rule-scopes.mjs --staged
 fi
 

@@ -1,0 +1,7 @@
+{
+  "id": "web.api-versioning-policy",
+  "platform": "web",
+  "owner": "api-versioning-policy",
+  "sources": ["apps/web/app/(marketing)/api-versioning/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

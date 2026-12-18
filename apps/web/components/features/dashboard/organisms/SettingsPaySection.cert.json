@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "A failed pay summary fetch while offline renders the same panel as the ErrorSummaryFailed story; there is no separate offline UI."
+  }
+}

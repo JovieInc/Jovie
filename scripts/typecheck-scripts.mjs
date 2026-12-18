@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/typecheck-baseline.json","semantic":"exact-match","reason":"Not migrated: typecheck-scripts.mjs fails on entries for errors that no longer exist. Can fail a combined head."}
 /**
  * Typecheck coverage for the scripts/ tree with a shrink-only error baseline
  * (JOV-4327).
@@ -255,6 +256,13 @@ export function compilerRunHasParseableDiagnostics(result) {
 
 export function hasUnparseableTscFailure({ status, counts, globalErrors }) {
   return !compilerRunHasParseableDiagnostics({ status, counts, globalErrors });
+}
+
+/** Node/tsc exits vary (1 vs SIGABRT); output text is the stable signal. */
+export function isJavaScriptHeapExhaustion(output) {
+  return /JavaScript heap out of memory|Ineffective mark-compacts near heap limit/i.test(
+    String(output ?? '')
+  );
 }
 
 export function describeUnusableCompilerRun({

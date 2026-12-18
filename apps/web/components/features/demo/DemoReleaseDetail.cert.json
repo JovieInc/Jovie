@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Demo drawer fed by the authored demo release fixtures: the release, activity and comment draft are constants, so empty, overlong or right-to-left runtime content cannot reach it.",
+    "long-content": "Demo drawer fed by the authored demo release fixtures: the release, activity and comment draft are constants, so empty, overlong or right-to-left runtime content cannot reach it.",
+    "rtl-overflow": "Demo drawer fed by the authored demo release fixtures: the release, activity and comment draft are constants, so empty, overlong or right-to-left runtime content cannot reach it."
+  }
+}

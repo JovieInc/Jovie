@@ -15,7 +15,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { generateVoiceDirective } from '../../.agents/skills/gstack/scripts/resolvers/voice.mjs';
 import { execFileSync, spawnSync } from '../lib/child-process.mjs';
-import { emitBudgetErrors, evaluate } from './check.mjs';
+import { designSectionErrors, emitBudgetErrors, evaluate } from './check.mjs';
 import { checkEvalFixture } from './check-eval-fixture.test-support.mjs';
 import { grade } from './grade.mjs';
 import {
@@ -23,7 +23,7 @@ import {
   mergedBudgetExcesses,
 } from './merge-budget.mjs';
 import renderPrompt from './prompt.cjs';
-import { checkRuleScopes, collectRuleScopes } from './rule-scopes.mjs';
+import { collectRuleScopes, readRuleScopes } from './rule-scopes.mjs';
 import {
   assertSourceInstructionWorkflow,
   SOURCE_INSTRUCTION_WORKFLOW_MUTATIONS,
@@ -35,27 +35,18 @@ const cases = JSON.parse(
 );
 const valid = cases.map(c => ({ id: c.id, decision: c.expected }));
 
-test('rule integrity authoring rejects malformed frontmatter and incomplete records', () => {
+test('scoped rules declare their own scope and malformed rules fail loudly', () => {
   const file = '.claude/rules/auth.md';
   const scopes = collectRuleScopes(
     [file],
     () => '---\npaths: ["apps/web/**"]\n---\n\nReviewed policy\n'
   );
-  assert.deepEqual(scopes[0].paths, ['apps/web/**']);
-  assert.equal(
-    scopes[0].bodySha256,
-    createHash('sha256').update('Reviewed policy\n').digest('hex')
+  assert.deepEqual(scopes, [{ file, paths: ['apps/web/**'] }]);
+  assert.throws(() => collectRuleScopes([], () => ''), /no scoped rules/);
+  assert.throws(
+    () => collectRuleScopes([file, file], () => '---\npaths: ["a"]\n---\n\nx'),
+    /duplicate scoped rule/
   );
-  checkRuleScopes(scopes, structuredClone(scopes));
-  for (const recorded of [
-    [],
-    [...scopes, scopes[0]],
-    [{ ...scopes[0], bodySha256: 'stale' }],
-  ])
-    assert.throws(
-      () => checkRuleScopes(scopes, recorded),
-      /integrity record is stale/
-    );
   for (const text of [
     'missing frontmatter',
     '---\npaths: []\n---\n\nPolicy',
@@ -64,31 +55,27 @@ test('rule integrity authoring rejects malformed frontmatter and incomplete reco
     '---\npaths: {}\n---\n\nPolicy',
     '---\npaths: broken\n---\n\nPolicy',
   ])
-    assert.throws(() => collectRuleScopes([file], () => text));
+    assert.throws(
+      () => collectRuleScopes([file], () => text),
+      new RegExp(file)
+    );
 });
 
-test('staged integrity check cannot be masked by an unstaged policy or missing rule', t => {
+test('staged scope check reads the index, not the working tree', t => {
   const dir = mkdtempSync(resolve(tmpdir(), 'rule-index-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(resolve(dir, '.claude/rules'), { recursive: true });
-  mkdirSync(resolve(dir, 'scripts/agent-context'), { recursive: true });
   const file = '.claude/rules/auth.md';
-  const manifest = 'scripts/agent-context/rule-scopes.json';
-  const policy = body => `---\npaths: ["apps/web/**"]\n---\n\n${body}\n`;
-  const old = policy('Original policy');
-  writeFileSync(resolve(dir, file), old);
-  writeFileSync(
-    resolve(dir, manifest),
-    JSON.stringify(collectRuleScopes([file], () => old))
-  );
+  const valid = '---\npaths: ["apps/web/**"]\n---\n\nPolicy\n';
+  const broken = 'Policy without frontmatter\n';
   const git = args => {
     const r = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
   };
   git(['init', '-q']);
-  writeFileSync(resolve(dir, file), policy('Reviewed change'));
+  writeFileSync(resolve(dir, file), broken);
   git(['add', '.']);
-  writeFileSync(resolve(dir, file), old);
+  writeFileSync(resolve(dir, file), valid);
   const script = fileURLToPath(new URL('./rule-scopes.mjs', import.meta.url));
   const run = args =>
     spawnSync(process.execPath, [script, ...args], {
@@ -97,14 +84,12 @@ test('staged integrity check cannot be masked by an unstaged policy or missing r
     });
   assert.equal(run([]).status, 0);
   assert.equal(run(['--staged']).status, 1);
-  writeFileSync(resolve(dir, file), policy('Reviewed change'));
-  assert.equal(run(['--write']).status, 0);
   git(['add', '.']);
   assert.equal(run(['--staged']).status, 0);
-  writeFileSync(resolve(dir, file), policy('Unstaged change'));
+  writeFileSync(resolve(dir, file), broken);
   assert.equal(run([]).status, 1);
   assert.equal(run(['--staged']).status, 0);
-  assert.equal(run(['--staged', '--write']).status, 1);
+  assert.equal(run(['--write']).status, 1);
   assert.equal(run(['--unknown']).status, 1);
   git(['rm', '-f', '-q', file]);
   assert.equal(run(['--staged']).status, 1);
@@ -186,28 +171,22 @@ test('every scenario catches a wrong answer and extra unsupported claims', () =>
     }
   }
 });
-test('design extraction preserves every original section modulo relocated links', () => {
-  const baseline = JSON.parse(
-    readFileSync(new URL('./design-sections.json', import.meta.url), 'utf8')
+test('design docs keep one nonempty copy of each section per file', t => {
+  assert.deepEqual(
+    designSectionErrors(
+      'DESIGN.md',
+      '# Title\n\n## A\n\nBody\n\n## B\n\n## A\n\nAgain\n'
+    ),
+    ['DESIGN.md: empty section ## B', 'DESIGN.md: duplicate section ## A']
   );
-  const active = readFileSync(resolve(root, 'DESIGN.md'), 'utf8');
-  const details = readFileSync(
-    resolve(root, 'docs/design-system/DETAILS.md'),
-    'utf8'
+  const dir = fixture(t);
+  writeFileSync(
+    resolve(dir, 'docs/design-system/DETAILS.md'),
+    '## Shell\n\nx\n\n## Shell\n\ny\n'
   );
-  const normalize = s => s.replace(/\]\([^)]*\)/g, '](link)').trim();
-  const sections = [
-    ...active.split(/(?=^## )/m),
-    ...details.split(/(?=^## )/m),
-  ];
-  for (const { heading, sha256 } of baseline) {
-    assert.ok(
-      sections.some(
-        s => createHash('sha256').update(normalize(s)).digest('hex') === sha256
-      ),
-      heading
-    );
-  }
+  assert.deepEqual(evaluate(dir).errors, [
+    'docs/design-system/DETAILS.md: duplicate section ## Shell',
+  ]);
 });
 
 test('CLI reports machine-readable success and failure with matching exit codes', t => {
@@ -224,28 +203,15 @@ test('CLI reports machine-readable success and failure with matching exit codes'
   assert.equal(JSON.parse(red.stdout).ok, false);
 });
 
-test('all scoped rule bodies survive and native paths route representative tasks', () => {
-  const scopes = JSON.parse(
-    readFileSync(new URL('./rule-scopes.json', import.meta.url), 'utf8')
-  );
+test('every scoped rule declares paths and native paths route representative tasks', () => {
+  const scopes = readRuleScopes(root);
   assert.deepEqual(
-    scopes.map(r => r.file).sort(),
+    scopes.map(r => r.file),
     readdirSync(resolve(root, '.claude/rules'))
       .filter(f => f.endsWith('.md'))
       .map(f => `.claude/rules/${f}`)
       .sort()
   );
-  for (const rule of scopes) {
-    const text = readFileSync(resolve(root, rule.file), 'utf8');
-    const front = text.match(/^---\npaths: (.+)\n---\n\n([\s\S]*)$/);
-    assert.ok(front, rule.file);
-    assert.deepEqual(JSON.parse(front[1]), rule.paths);
-    assert.equal(
-      createHash('sha256').update(front[2]).digest('hex'),
-      rule.bodySha256,
-      rule.file
-    );
-  }
   const selected = path =>
     scopes
       .filter(r => r.paths.some(glob => matchesGlob(path, glob)))
