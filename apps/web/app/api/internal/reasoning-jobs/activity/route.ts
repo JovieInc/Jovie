@@ -31,7 +31,6 @@ import {
 import { isReasoningJobWorkflowEnabled } from '@/lib/reasoning-jobs/start.server';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 
 const ROUTE = '/api/internal/reasoning-jobs/activity';
 const MAX_BODY_BYTES = 256 * 1024;
