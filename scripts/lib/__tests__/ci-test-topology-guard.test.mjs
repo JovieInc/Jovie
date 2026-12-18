@@ -14,6 +14,13 @@ test('web test typecheck heap stays within budget', () => {
   assert.deepEqual(errors, []);
 });
 
+test('web test typecheck cannot fall back to one program that exceeds the heap', () => {
+  const { errors } = collectTopologyViolations({ webTestTypecheckShards: 1 });
+  assert.ok(
+    errors.some(error => error.includes('WEB_TEST_TYPECHECK_SHARDS=1'))
+  );
+});
+
 test('merge-group unit tests use RAM-aware Vitest workers', () => {
   const ci = readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8');
   assert.match(
