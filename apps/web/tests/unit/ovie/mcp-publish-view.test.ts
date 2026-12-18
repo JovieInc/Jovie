@@ -15,8 +15,9 @@ vi.mock('@/lib/views/service.server', async () => {
   return { PublishViewError, publishView: publishMock };
 });
 
+import { listOvieMcpTools } from '@/lib/ovie/mcp/authorize';
 import { MemoryOperatingStore } from '@/lib/ovie/mcp/store';
-import { callOvieMcpTool, listOvieMcpTools } from '@/lib/ovie/mcp/tools';
+import { callOvieMcpTool } from '@/lib/ovie/mcp/tools';
 import { OvieMcpInputError } from '@/lib/ovie/mcp/types';
 
 const USER_ID = '2f1c5d0e-6a3b-4c7d-8e9f-0a1b2c3d4e5f';
@@ -25,6 +26,7 @@ const principal = {
   isAdmin: true,
   scopes: ['ovie:read', 'ovie:write'] as const,
   subject: USER_ID,
+  via: 'oauth' as const,
 };
 const spec = {
   schema: 'jovie.view.v1',

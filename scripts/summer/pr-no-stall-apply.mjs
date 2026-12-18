@@ -4,11 +4,18 @@
 
 import { spawnSync } from 'node:child_process';
 
+import {
+  applyProdBlockingGitOps,
+  dispatchGreenEnrollJump,
+  dispatchProdBlockingHandoffWorkflow,
+  isPermissionDenied,
+} from '../lib/prod-blocking-shipping-handoff.mjs';
 import { isSafeBranchName } from './pr-no-stall-safety.mjs';
 
 export const GREEN_ENROLL_WORKFLOW = 'merge-queue-green-enroll.yml';
 export const AUTO_READY_GREEN_WORKFLOW = 'auto-ready-agent-drafts.yml';
 export const APPLY_CLASSES = new Set([
+  'prod-blocking-restack',
   'admission-deadlock',
   'ready-unenrolled',
   'draft-green-stale',
@@ -141,6 +148,76 @@ export function dispatchAutoReadyGreenDraft(run, prNumber, headSha, deps = {}) {
  * @param {RunSync} run
  */
 export function applyActionableRow(row, run) {
+  if (
+    row.class === 'prod-blocking-restack' &&
+    Number.isFinite(row.number) &&
+    row.number > 0
+  ) {
+    const repo = process.env.GITHUB_REPOSITORY ?? 'JovieInc/Jovie';
+    const ghArgs = args => {
+      const done = run('gh', [...args, '-R', repo], {
+        encoding: 'utf8',
+        env: process.env,
+      });
+      return {
+        ok: done.status === 0,
+        stderr: done.stderr ?? '',
+        stdout: done.stdout ?? '',
+      };
+    };
+    const ops = applyProdBlockingGitOps(ghArgs, {
+      repo,
+      prNumber: row.number,
+      addCompounding: true,
+    });
+    if (!ops.ok && isPermissionDenied(ops)) {
+      const handoff = dispatchProdBlockingHandoffWorkflow(run, row.number, {
+        repo,
+      });
+      return {
+        ok: handoff.ok,
+        kind: 'prod-blocking-handoff',
+        number: row.number,
+        reason: handoff.ok
+          ? 'github-403-handoff-dispatched'
+          : `github-403-handoff-failed:${handoff.reason}`,
+      };
+    }
+    if (!ops.ok) {
+      return {
+        ok: false,
+        kind: 'prod-blocking-restack',
+        number: row.number,
+        reason: String(
+          ops.stderr || ops.step || ops.reason || 'git-ops-failed'
+        ).slice(0, 400),
+      };
+    }
+    const enroll = dispatchGreenEnrollJump(run, row.number, { repo });
+    if (!enroll.ok && isPermissionDenied(enroll)) {
+      const handoff = dispatchProdBlockingHandoffWorkflow(run, row.number, {
+        repo,
+      });
+      return {
+        ok: handoff.ok,
+        kind: 'prod-blocking-handoff',
+        number: row.number,
+        reason: handoff.ok
+          ? 'enroll-403-handoff-dispatched'
+          : `enroll-403-handoff-failed:${handoff.reason}`,
+      };
+    }
+    return {
+      ok: enroll.ok,
+      kind: 'prod-blocking-restack',
+      number: row.number,
+      mainMerged: true,
+      enrollDispatched: enroll.ok,
+      reason: enroll.ok
+        ? 'released-holds-updated-branch-jump-enroll-dispatched'
+        : enroll.reason,
+    };
+  }
   if (
     row.class === 'admission-deadlock' &&
     row.branch &&

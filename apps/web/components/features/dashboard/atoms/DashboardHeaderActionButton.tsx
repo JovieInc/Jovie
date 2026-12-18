@@ -36,7 +36,6 @@ export interface DashboardHeaderActionButtonProps {
   readonly iconOnly?: boolean;
   readonly hideLabelOnMobile?: boolean;
   readonly tooltipLabel?: string;
-  readonly tooltipShortcut?: string;
   readonly className?: string;
   readonly dataTestId?: string;
 }
@@ -51,7 +50,6 @@ export function DashboardHeaderActionButton({
   iconOnly = false,
   hideLabelOnMobile = false,
   tooltipLabel,
-  tooltipShortcut,
   className,
   dataTestId,
 }: DashboardHeaderActionButtonProps) {
@@ -101,11 +99,7 @@ export function DashboardHeaderActionButton({
   if (!tooltipLabel) return button;
 
   return (
-    <TooltipShortcut
-      label={tooltipLabel}
-      shortcut={tooltipShortcut}
-      side='bottom'
-    >
+    <TooltipShortcut label={tooltipLabel} side='bottom'>
       {button}
     </TooltipShortcut>
   );

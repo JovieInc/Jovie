@@ -292,13 +292,12 @@ test.describe('viewport sweep: public profile', () => {
           exact: true,
         });
         await expect(menuButton).toBeVisible();
-        if (state.kind === 'drawer-menuitem') {
+        if (state.kind === 'drawer-action') {
           await menuButton.click();
           await expect(page.getByTestId('profile-menu-drawer')).toBeVisible();
-          const item = page.getByRole('menuitem', {
-            name: state.trigger,
-            exact: true,
-          });
+          const item = page
+            .getByRole('group', { name: 'Profile Actions' })
+            .getByRole('button', { name: state.trigger, exact: true });
           if ((await item.count()) === 0) {
             test.info().annotations.push({
               type: 'state-unavailable',
@@ -323,6 +322,44 @@ test.describe('viewport sweep: public profile', () => {
         );
         await shot(page, width, `overlay-${state.id}`);
         collector.assertClean();
+      });
+    }
+  }
+});
+
+test.describe('profile overflow keyboard', () => {
+  for (const width of [390, 1440, 2560]) {
+    for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+      test(`${width}px with ${reducedMotion} motion`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: 'dark', reducedMotion });
+        await openProfile(page, PROFILE_VARIANTS.rail, width);
+        const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+        await trigger.focus();
+        await page.keyboard.press('Enter');
+
+        const dialog = page.getByRole('dialog', { name: 'Menu', exact: true });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('menu')).toHaveCount(0);
+
+        const actions = dialog.getByRole('group', { name: 'Profile Actions' });
+        const share = actions.getByRole('button', { name: 'Share Profile' });
+        const pay = actions.getByRole('button', { name: 'Pay', exact: true });
+        await expect(share).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(pay).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(share).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+
+        await page.keyboard.press('Space');
+        await expect(share).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(
+          page.getByRole('dialog', { name: 'Share Profile', exact: true })
+        ).toBeVisible();
       });
     }
   }

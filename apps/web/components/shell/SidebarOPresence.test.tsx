@@ -397,6 +397,7 @@ it('keeps the account available alongside playback in the footer', async () => {
   );
   const view = render(<SidebarOPresence account={account} />);
   const footer = screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID);
+  expect(screen.getByRole('link', { name: 'Open Chat' })).toBeVisible();
   expect(
     screen.getByRole('button', { name: 'Tim White account' })
   ).toBeVisible();

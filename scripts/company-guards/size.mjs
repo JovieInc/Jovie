@@ -76,61 +76,90 @@ export function baselineFile(root) {
 }
 
 /**
- * @param {{ cwd?: string, baseRef?: string }} [options]
- * @returns {{ fails: string[], count: number }}
+ * @param {{ cwd?: string, baseRef?: string, combinedOnly?: boolean }} [options]
+ * @returns {{ fails: string[], combinedFails: string[], count: number }}
  */
-export function run({ cwd = process.cwd(), baseRef } = {}) {
+export function run({
+  cwd = process.cwd(),
+  baseRef,
+  combinedOnly = false,
+} = {}) {
   const root = repoRoot(cwd);
-  const files = execFileSync('git', ['ls-files'], {
-    cwd: root,
-    encoding: 'utf8',
-    // Match the adjacent size-ratchet Git reader: this repo's path list
-    // already exceeds Node's default 1 MiB buffer.
-    maxBuffer: 1 << 26,
-  })
-    .split('\n')
-    .filter(Boolean);
-  const current = measure(files, file => {
-    try {
-      return readFileSync(join(root, file), 'utf8');
-    } catch {
-      return null;
-    }
-  });
+  /** @param {string[]} args */
+  const git = args =>
+    execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 1 << 26,
+    });
+  /** @param {string} from @param {string} to */
+  const changedFiles = (from, to) =>
+    git([
+      'diff',
+      '--name-only',
+      '--no-renames',
+      '--diff-filter=AMT',
+      '-z',
+      from,
+      to,
+    ])
+      .split('\0')
+      .filter(Boolean);
   const path = baselineFile(root);
   const baseline = existsSync(path)
     ? JSON.parse(readFileSync(path, 'utf8'))
     : {};
-  const fails = compare(current, baseline);
+  let fails = [];
+  let combinedFails = [];
+  let count = 0;
+  if (!combinedOnly) {
+    const files = baseRef
+      ? changedFiles(git(['merge-base', baseRef, 'HEAD']).trim(), 'HEAD')
+      : git(['ls-files', '-z']).split('\0').filter(Boolean);
+    const current = measure(files, file => {
+      try {
+        return readFileSync(join(root, file), 'utf8');
+      } catch {
+        return null;
+      }
+    });
+    fails = compare(current, baseline);
+    count = Object.keys(current).length;
+  }
   if (baseRef) {
-    const git = args =>
-      execFileSync('git', args, {
-        cwd: root,
-        encoding: 'utf8',
-        maxBuffer: 1 << 26,
-      });
     // Independent additions can exceed the limit only in the merge. Match
     // hosted CI's combined source instead of trusting the branch's count.
-    const tree = git(['merge-tree', '--write-tree', baseRef, 'HEAD']).trim();
-    const changed = git([
-      'diff',
-      '--name-only',
-      '--diff-filter=AM',
-      '-z',
-      baseRef,
-      tree,
-    ])
-      .split('\0')
-      .filter(Boolean);
+    const tree = mergeTreeOid(git, baseRef);
+    const changed = changedFiles(baseRef, tree);
     const merged = measure(changed, file => git(['show', `${tree}:${file}`]));
-    fails.push(
-      ...compare(merged, baseline).map(fail => `merged tree: ${fail}`)
+    combinedFails = compare(merged, baseline).map(
+      fail => `merged tree: ${fail}`
     );
+    if (!combinedOnly) fails.push(...combinedFails);
   }
   return {
     fails,
-    count: Object.keys(current).length,
+    combinedFails,
+    count,
   };
+}
+
+/**
+ * `git merge-tree --write-tree` tree for base + HEAD, including the tree a
+ * conflicted merge writes (it exits 1 and prints the oid first).
+ * @param {(args: string[]) => string} git
+ * @param {string} baseRef
+ */
+function mergeTreeOid(git, baseRef) {
+  try {
+    return git(['merge-tree', '--write-tree', baseRef, 'HEAD']).trim();
+  } catch (error) {
+    const oid = String(error?.stdout ?? '')
+      .split('\n')[0]
+      .trim();
+    if (/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(oid)) return oid;
+    throw error;
+  }
 }
 
 function invokedDirectly() {
@@ -155,12 +184,41 @@ function main() {
     console.error('size-500: --base-ref requires a revision');
     process.exit(2);
   }
-  const result = run({
-    baseRef: baseIndex === -1 ? undefined : process.argv[baseIndex + 1],
-  });
-  for (const fail of result.fails) console.error(`size-500: ${fail}`);
+  // --combined-only reports the merged tree (base + head) alone. CI uses it in
+  // the tree it checks out, where the working-tree verdict is the pinned
+  // guard's job and this mirror's only unique signal is the merge of two
+  // independently-compliant PRs (497 + 4 lines merged to 501 on 2026-12-08).
+  const combinedOnly = process.argv.includes('--combined-only');
+  if (combinedOnly && baseIndex === -1) {
+    console.error('size-500: --combined-only requires --base-ref');
+    process.exit(2);
+  }
+  let result;
+  try {
+    result = run({
+      baseRef: baseIndex === -1 ? undefined : process.argv[baseIndex + 1],
+      combinedOnly,
+    });
+  } catch (error) {
+    // A shallow or too-old checkout may not have the merge base ref; the pinned
+    // guard still runs on the PR diff.
+    if (
+      combinedOnly &&
+      /merge-base|merge-tree|unrelated histories|unknown (?:option|switch)|not a valid object|Not a valid object/i.test(
+        String(error?.stderr ?? error?.message ?? error)
+      )
+    ) {
+      console.log(
+        '::warning title=size-500 combined tree skipped::git merge-tree --write-tree is unavailable in this checkout'
+      );
+      process.exit(0);
+    }
+    throw error;
+  }
+  const reported = combinedOnly ? result.combinedFails : result.fails;
+  for (const fail of reported) console.error(`size-500: ${fail}`);
   console.log(`size-500: ${result.count} oversize file(s) baselined/seen`);
-  if (result.fails.length) process.exit(1);
+  if (reported.length) process.exit(1);
 }
 
 if (invokedDirectly()) main();

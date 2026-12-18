@@ -1,7 +1,10 @@
 import 'server-only';
 
+// api-budget: github-user-core 30/hr - HUD GitHub rate limit panel (core + GraphQL probes)
+import { ApiError } from '@jovie/api-client';
+
+import { createWebGitHubClient } from '@/lib/api-client/server';
 import { env } from '@/lib/env-server';
-import { serverFetch } from '@/lib/http/server-fetch';
 import type {
   HudGithubRateLimitBucket,
   HudGithubRateLimitsPayload,
@@ -47,17 +50,17 @@ export async function getHudGithubRateLimits(): Promise<HudGithubRateLimitsPaylo
     };
   }
 
+  const github = createWebGitHubClient({ token });
+
   try {
-    const coreResponse = await serverFetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+    const coreResponse = await github.rest(
+      'GET',
+      `repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+      undefined,
       {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${token}`,
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-        cache: 'no-store',
-        context: 'HUD GitHub core rate limit',
+        priority: 'poll',
+        cacheTtlMs: 30_000,
+        coalesce: true,
       }
     );
 
@@ -67,36 +70,20 @@ export async function getHudGithubRateLimits(): Promise<HudGithubRateLimitsPaylo
       coreResponse.headers.get('x-ratelimit-reset')
     );
 
-    const graphqlResponse = await serverFetch(
-      'https://api.github.com/graphql',
-      {
-        method: 'POST',
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-        body: JSON.stringify({
-          query: `query HudRateLimit { rateLimit { limit remaining resetAt } }`,
-        }),
-        cache: 'no-store',
-        context: 'HUD GitHub GraphQL rate limit',
-      }
-    );
-
     let graphql: HudGithubRateLimitBucket | null = null;
-    if (graphqlResponse.ok) {
-      const body = (await graphqlResponse.json()) as {
-        data?: {
-          rateLimit?: {
-            limit?: number;
-            remaining?: number;
-            resetAt?: string;
-          };
+    try {
+      const data = await github.graphql<{
+        rateLimit?: {
+          limit?: number;
+          remaining?: number;
+          resetAt?: string;
         };
-      };
-      const rateLimit = body.data?.rateLimit;
+      }>(
+        `query HudRateLimit { rateLimit { limit remaining resetAt } }`,
+        {},
+        { priority: 'poll', cacheTtlMs: 30_000, coalesce: true }
+      );
+      const rateLimit = data.rateLimit;
       if (
         typeof rateLimit?.limit === 'number' &&
         typeof rateLimit.remaining === 'number' &&
@@ -108,6 +95,8 @@ export async function getHudGithubRateLimits(): Promise<HudGithubRateLimitsPaylo
           resetAtIso: rateLimit.resetAt,
         };
       }
+    } catch {
+      graphql = null;
     }
 
     return {
@@ -117,12 +106,17 @@ export async function getHudGithubRateLimits(): Promise<HudGithubRateLimitsPaylo
       generatedAtIso,
     };
   } catch (error) {
+    const message =
+      error instanceof ApiError
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : 'Failed to load rate limits';
     return {
       availability: 'error',
       core: null,
       graphql: null,
-      errorMessage:
-        error instanceof Error ? error.message : 'Failed to load rate limits',
+      errorMessage: message,
       generatedAtIso,
     };
   }

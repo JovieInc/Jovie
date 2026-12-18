@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "error": "The redirect returns null in every state; unreadable session storage or Performance API falls through to a single redirect, so there is no failure to draw. PreferredDspRedirect.test.tsx asserts the one redirect when storage throws and an axe-clean page."
+  }
+}

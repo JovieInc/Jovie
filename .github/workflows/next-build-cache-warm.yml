@@ -108,11 +108,11 @@ jobs:
       - name: Look up this hour's Next build cache
         id: next-build-cache-lookup
         if: matrix.mode == 'warm'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/ci-workspace-setup
         with:
-          path: apps/web/.next/cache/turbopack
-          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
-          lookup-only: true
+          cache_mode: lookup
+          cache_path: apps/web/.next/cache/turbopack
+          cache_key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
       - name: Report existing Next build cache
         if: ${{ matrix.mode == 'warm' && steps.next-build-cache-lookup.outputs.cache-hit == 'true' }}
         run: echo "::notice::Next build cache for this hour already exists; nothing to warm."
@@ -238,10 +238,11 @@ jobs:
           echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
       - name: Save Next build cache (trusted main only)
         if: ${{ success() && matrix.mode == 'warm' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.next-build-cache-size.outputs.eligible == 'true' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/ci-workspace-setup
         with:
-          path: apps/web/.next/cache/turbopack
-          key: ${{ steps.next-build-cache-lookup.outputs.cache-primary-key }}
+          cache_mode: save
+          cache_path: apps/web/.next/cache/turbopack
+          cache_key: ${{ steps.next-build-cache-lookup.outputs.cache-primary-key }}
 
   warm-ovie:
     name: Warm Ovie Next build cache

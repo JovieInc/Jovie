@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The page shows one shared asset and owns no collection: the detector matched the class in `'inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-2xs'`. Missing artwork, preview and link are the partial state (PartialNoArtworkPublic)."
+  }
+}

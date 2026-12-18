@@ -1,0 +1,18 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The skeleton takes no data: each variant maps a fixed constant array of placeholder rows, so there is no collection that can be empty. The detector matched those .map calls.",
+    "partial": "Both props (rowKeyPrefix, variant) have defaults and the skeleton renders no data or copy, so there is no partial record to draw; every variant is in its own story.",
+    "long-content": "The skeleton renders no visible text: only Skeleton blocks of fixed width and a fixed aria-label per variant, so there is no content to grow.",
+    "offline": "The skeleton is a static Suspense fallback that fetches nothing; when the segment cannot load, the route's error boundary replaces it, not the skeleton.",
+    "permission-denied": "The skeleton draws the same placeholders for everyone. The detector matched role='status' and the admin layout variant; access to the admin segment is decided by the route before the loaded surface, not by this fallback."
+  }
+}

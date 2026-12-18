@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The row is a presentational list item driven by state and callbacks; it has no role or gated branch. The detector matched the accepted and rejected row states.",
+    "rtl-overflow": "Title and metadata truncate inside a flex row with min-w-0 and the actions are shrink-0; the row sets no physical offsets, and the swipe handlers read raw clientX by design."
+  }
+}

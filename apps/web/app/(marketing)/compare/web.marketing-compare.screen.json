@@ -1,0 +1,10 @@
+{
+  "id": "web.marketing-compare",
+  "platform": "web",
+  "owner": "marketing-compare",
+  "sources": [
+    "apps/web/app/(marketing)/compare/page.tsx",
+    "apps/web/app/(marketing)/compare/[slug]/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

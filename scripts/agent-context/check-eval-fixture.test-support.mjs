@@ -13,7 +13,7 @@ import { references } from './check.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
-/** @param {import('node:test').TestContext} t */
+/** @param {{ after: (cleanup: () => void) => void }} t */
 export function checkEvalFixture(t) {
   const dir = mkdtempSync(resolve(tmpdir(), 'context-eval-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -21,6 +21,7 @@ export function checkEvalFixture(t) {
     'DESIGN.md',
     'docs/agent-context/README.md',
     '.claude/rules/gstack.md',
+    '.claude/rules/pr-stacking.md',
     ...references,
   ]) {
     mkdirSync(dirname(resolve(dir, file)), { recursive: true });

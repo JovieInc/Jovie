@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The row only displays an activity entry and forwards onClick; it has no async work or failure path. The detector matched the text-error-text and bg-error token classes of the danger tone."
+  }
+}

@@ -419,7 +419,7 @@ test('exact wordmark and machine identifiers preserve same-line and neighboring 
 });
 
 test('the real landing-page CLI command stays literal with adjacent brand checks', () => {
-  const file = 'apps/web/components/marketing/CliLandingPage.tsx';
+  const file = 'apps/web/data/marketing/cliLandingCopy.ts';
   const line = readFileSync(resolve(file), 'utf8')
     .split('\n')
     .find(line => line.includes('or run jovie init'));

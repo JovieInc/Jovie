@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"apps/web/typecheck-stories-baseline.json","semantic":"unreviewed"}
 /** Shrink-only typecheck for Storybook story fixtures (guardrail gap: JOV-6975). */
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

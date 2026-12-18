@@ -1,0 +1,7 @@
+{
+  "id": "web.library",
+  "platform": "web",
+  "owner": "library",
+  "sources": ["apps/web/app/app/(shell)/library/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

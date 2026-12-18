@@ -7,16 +7,18 @@
 # - Prevent dynamic marketing page revalidation patterns
 # - Prevent nested layouts from rendering global singleton UI
 
-# Get file path and content from tool input (TOOL_INPUT is a JSON string)
-# Support both jq and fallback for environments without jq
-if command -v jq &> /dev/null; then
-  file_path=$(echo "$TOOL_INPUT" | jq -r '.file_path // empty' 2>/dev/null)
-  content=$(echo "$TOOL_INPUT" | jq -r '.content // .new_string // empty' 2>/dev/null)
-else
-  # Fallback: basic grep extraction (less reliable but works without jq)
-  file_path=$(echo "$TOOL_INPUT" | grep -oP '"file_path"\s*:\s*"\K[^"]+' 2>/dev/null || true)
-  content=$(echo "$TOOL_INPUT" | grep -oP '"(content|new_string)"\s*:\s*"\K[^"]+' 2>/dev/null || true)
-fi
+# Input is Claude Code's JSON event on stdin; exit 2 blocks (lib/hook-input.sh).
+. "$(dirname "${BASH_SOURCE[0]}")/lib/hook-input.sh" || {
+  echo "hook library missing: .claude/hooks/lib/hook-input.sh" >&2
+  exit 1
+}
+exec 1>&2
+
+repo_root="$(hook_repo_root)"
+hook_is_file_write_tool || exit 0
+hook_require_string file_path
+file_path="$(hook_rel_path "$(hook_field file_path)")"
+content="$(hook_new_content)"
 
 if [ -z "$file_path" ]; then
   exit 0
@@ -28,7 +30,7 @@ fi
 # - new drizzle/migrations/meta/*_snapshot.json
 # - append/update drizzle/migrations/meta/_journal.json
 if [[ "$file_path" =~ (^|/)drizzle/migrations/.*\.sql$ ]] || [[ "$file_path" =~ (^|/)drizzle/migrations/meta/.*_snapshot\.json$ ]]; then
-  if git cat-file -e "HEAD:$file_path" 2>/dev/null; then
+  if git -C "$repo_root" cat-file -e "HEAD:$file_path" 2>/dev/null; then
     echo "🚨 BLOCKED: Existing Drizzle migration history is immutable"
     echo "File: $file_path"
     echo ""
@@ -37,12 +39,12 @@ if [[ "$file_path" =~ (^|/)drizzle/migrations/.*\.sql$ ]] || [[ "$file_path" =~ 
     echo ""
     echo "To add a new migration:"
     echo "  pnpm --filter=@jovie/web run drizzle:generate"
-    exit 1
+    exit 2
   fi
 fi
 
 # HARD GUARDRAIL: No middleware.ts allowed (AGENTS.md line 11)
-if [[ "$file_path" =~ /middleware\.ts$ ]] && [[ ! "$file_path" =~ \.next/ ]]; then
+if [[ "$file_path" =~ (^|/)middleware\.ts$ ]] && [[ ! "$file_path" =~ (^|/)(\.next|node_modules)/ ]]; then
   echo "🚨 BLOCKED: Do not create middleware.ts (AGENTS.md line 11)"
   echo "File: $file_path"
   echo ""
@@ -51,12 +53,22 @@ if [[ "$file_path" =~ /middleware\.ts$ ]] && [[ ! "$file_path" =~ \.next/ ]]; th
   echo ""
   echo "Add your middleware logic to:"
   echo "  apps/web/proxy.ts"
-  exit 1
+  exit 2
 fi
 
 # HARD GUARDRAIL: Never suppress Biome errors (AGENTS.md line 52)
+count_biome_ignore() { grep -o "biome-ignore" | wc -l | tr -d '[:space:]'; }
 if [ -n "$content" ]; then
-  if echo "$content" | grep -q "biome-ignore"; then
+  added_ignores="$(printf '%s' "$content" | count_biome_ignore)"
+  old_content="$(hook_old_content)"
+  if [ -n "$old_content" ]; then
+    previous_ignores="$(printf '%s' "$old_content" | count_biome_ignore)"
+  elif [ -f "$repo_root/$file_path" ]; then
+    previous_ignores="$(count_biome_ignore < "$repo_root/$file_path")"
+  else
+    previous_ignores=0
+  fi
+  if [ "$added_ignores" -gt "$previous_ignores" ]; then
     echo "🚨 BLOCKED: biome-ignore comments are not allowed (AGENTS.md line 52)"
     echo "File: $file_path"
     echo ""
@@ -70,7 +82,7 @@ if [ -n "$content" ]; then
     echo "  - Restructuring code to follow best practices"
     echo ""
     echo "If a rule seems incorrect, discuss with the team before suppressing."
-    exit 1
+    exit 2
   fi
 fi
 
@@ -82,7 +94,7 @@ if [[ "$file_path" =~ ^apps/web/(app|components)/.*\.(ts|tsx)$ ]] \
     echo "File: $file_path"
     echo ""
     echo "Import the route from apps/web/constants/routes.ts instead of embedding /app/dashboard/* strings."
-    exit 1
+    exit 2
   fi
 fi
 
@@ -92,13 +104,13 @@ if [[ "$file_path" =~ ^apps/web/app/\(marketing\)/.*\.(ts|tsx)$ ]]; then
     && ! echo "$content" | grep -qE "export const revalidate\s*=\s*false\b"; then
     echo "🚨 BLOCKED: Marketing pages must use export const revalidate = false"
     echo "File: $file_path"
-    exit 1
+    exit 2
   fi
 
   if echo "$content" | grep -qE "headers\(|cookies\(|cache:\s*['\"]no-store['\"]"; then
     echo "🚨 BLOCKED: Marketing pages must not depend on request-time data or no-store fetches"
     echo "File: $file_path"
-    exit 1
+    exit 2
   fi
 fi
 
@@ -107,7 +119,7 @@ if [[ "$file_path" =~ ^apps/web/app/.+/layout\.tsx$ ]] && [[ "$file_path" != "ap
   if echo "$content" | grep -qE "CookieBannerSection|ToastProvider|ClerkAnalytics|<Analytics|ModalProvider"; then
     echo "🚨 BLOCKED: Global UI singletons must render only from apps/web/app/layout.tsx"
     echo "File: $file_path"
-    exit 1
+    exit 2
   fi
 fi
 

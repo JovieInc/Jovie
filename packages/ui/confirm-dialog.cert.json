@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "ConfirmDialog never fetches; it awaits the caller's onConfirm, so a request that fails offline surfaces as the ErrorState story's retry alert and connectivity is owned by the caller.",
+    "permission-denied": "ConfirmDialog has no role, permission or entitlement logic (the detector matched role='alert' on its error message); callers decide access before opening it, and a blocked confirm is the existing ConfirmationRequired story."
+  }
+}

@@ -11,7 +11,7 @@
  * Filesystem + regex only (no Xcode), so it runs in the cheap Linux ci-fast
  * iOS lane instead of the Mac pool. Portable: the config travels with the
  * baseline, so another repo vendors this file plus its own baseline.
- *
+ * @queue-drift-baseline {"baseline":"scripts/swift-arch/baseline.json","semantic":"unreviewed"}
  *   node scripts/swift-arch/guard.mjs                  check against baseline
  *   node scripts/swift-arch/guard.mjs --list           print every violation
  *   node scripts/swift-arch/guard.mjs --json [--out f] metrics (violation counts)

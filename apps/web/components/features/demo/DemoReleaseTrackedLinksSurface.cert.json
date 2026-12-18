@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Static capture surface: the UTM presets and release row come from authored demo constants, so empty, overlong or right-to-left runtime content cannot reach it.",
+    "long-content": "Static capture surface: the UTM presets and release row come from authored demo constants, so empty, overlong or right-to-left runtime content cannot reach it.",
+    "rtl-overflow": "Static capture surface: the UTM presets and release row come from authored demo constants, so empty, overlong or right-to-left runtime content cannot reach it."
+  }
+}

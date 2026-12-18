@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "None of the five notices draws an error: they forward onSubmit to the lazy ReleasePlanWizard, which owns its failure UI. The detector matched the onSubmit prop.",
+    "offline": "The notices fetch nothing themselves; Suspense here only wraps lazy chunks with a reserved-height or null fallback. The one query belongs to AppleMusicSyncBanner, covered by its own state stories."
+  }
+}
