@@ -8,6 +8,7 @@ import {
   type CapyThread,
   capyClient,
   charterOf,
+  due,
   type Effects,
   gather,
   rollupText,
@@ -340,4 +341,20 @@ test('gather skips message reads for missing threads', async () => {
     ['missing', 'idle']
   );
   assert.deepEqual(reads, ['JOVI-1']);
+});
+
+test('the heartbeat clock wakes it every 10 minutes, but it acts at most once an hour', () => {
+  assert.equal(due(null, '2026-12-18T10:00:00.000Z'), true);
+  assert.equal(
+    due('2026-12-18T09:10:00.000Z', '2026-12-18T10:00:00.000Z'),
+    false
+  );
+  assert.equal(
+    due('2026-12-18T09:05:00.000Z', '2026-12-18T10:00:00.000Z'),
+    true
+  );
+  assert.equal(
+    due('2026-12-18T09:59:00.000Z', '2026-12-18T10:00:00.000Z', true),
+    true
+  );
 });

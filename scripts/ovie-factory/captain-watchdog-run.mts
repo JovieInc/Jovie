@@ -304,6 +304,16 @@ export function rollupText(rows: LogRow[], day: string): string | null {
   return `Captain watchdog daily roll-up for ${day} (America/Los_Angeles), ${new Set(today.map(r => r.at)).size} run(s):\n\n${lines.join('\n')}`;
 }
 
+export const RUN_INTERVAL_MS = 55 * 60_000;
+
+export function due(lastRunAt: string | null, now: string, force = false) {
+  return (
+    force ||
+    !lastRunAt ||
+    Date.parse(now) - Date.parse(lastRunAt) >= RUN_INTERVAL_MS
+  );
+}
+
 function previousDay(iso: string) {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Los_Angeles',
@@ -317,6 +327,18 @@ async function main() {
     process.env.CAPTAIN_WATCHDOG_DIR ??
     join(process.cwd(), '.captain-watchdog');
   mkdirSync(dir, { recursive: true });
+  const lastRunPath = join(dir, 'last-run');
+  const startedAt = new Date().toISOString();
+  if (
+    !due(
+      existsSync(lastRunPath) ? readFileSync(lastRunPath, 'utf8').trim() : null,
+      startedAt,
+      Boolean(process.env.CAPTAIN_WATCHDOG_FORCE)
+    )
+  ) {
+    console.log('Captain watchdog: last run under an hour ago; not due.');
+    return;
+  }
   const statePath = join(dir, 'state.json');
   const logPath = join(dir, 'log.jsonl');
   const roster: RosterEntry[] = JSON.parse(
@@ -327,7 +349,7 @@ async function main() {
   const previous: State = existsSync(statePath)
     ? JSON.parse(readFileSync(statePath, 'utf8'))
     : emptyState();
-  const snapshot = await gather(roster, capy, client, new Date().toISOString());
+  const snapshot = await gather(roster, capy, client, startedAt);
   const result = decide(snapshot, previous);
   writeFileSync(statePath, `${JSON.stringify(result.state, null, 2)}\n`);
   for (const d of result.decisions)
@@ -379,6 +401,7 @@ async function main() {
       },
     }
   );
+  writeFileSync(lastRunPath, `${startedAt}\n`);
   for (const d of result.decisions) console.log(d.line);
   for (const line of done) console.log(line);
 }
