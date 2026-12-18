@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
+import { healthyAdmissionResources } from './lib/__tests__/helpers/green-enroll-fixture.mjs';
 import {
   guardReader,
   guardRunForRemoval,
@@ -239,6 +240,7 @@ function repository({
           DISPATCH_PR_NUMBER: '7',
           GITHUB_WORKSPACE: REPO_ROOT,
           MERGE_STATE_RETRY_MS: '0',
+          ADMISSION_RESOURCES: healthyAdmissionResources(),
         },
       },
       require
