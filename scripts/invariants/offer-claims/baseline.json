@@ -14,9 +14,6 @@
     "cancel_claim": 3,
     "refund_guarantee_claim": 1
   },
-  "apps/eve-pilot/COMMERCIAL_GOVERNOR.md": {
-    "recurring_price": 1
-  },
   "apps/web/app/(home)/page.tsx": {
     "structured_offer_literal": 2
   },
