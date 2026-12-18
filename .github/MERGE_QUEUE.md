@@ -219,12 +219,15 @@ Checked-in source: `.github/rulesets/branch-protection.yml`.
 - Maximum entries per merge: `10`. Each entry still builds its own synthetic
   head layered on the entry ahead (one member per group), so per-member lanes
   and member policy are unchanged; up to ten green entries land in one push.
-- Maximum entries building concurrently: `8` (live 2026-10-29, Tim-approved;
-  the 2026-10-13 quota storm happened at 8 hosted-runner builds, so watch the
-  quota numbers in the tuning log). Lower live values remain supported as a
-  reversible capacity brake. Raise the file and the live ruleset together.
-- Check response timeout: `30` minutes (live readback 2026-10-29; the checked-in
-  value had stayed at 20 after a live change). Required checks remain unchanged.
+- Maximum entries building concurrently: `4` (live 2026-10-31, JOV-10096;
+  re-decided 2026-12-18, JOV-17597). Hosted runner concurrency binds and a
+  group runs about 100 jobs, so more speculative builds starve the head group.
+  Lower live values remain supported as a reversible capacity brake. Raise the
+  file and the live ruleset together.
+- Check response timeout: `30` minutes (re-decided 2026-12-18, JOV-17597). It
+  must stay at or above the merge_group p95 plus margin: on 2026-12-18 the
+  non-cancelled p95 was 16.1 min and the max 19.3 min, so a 15-minute budget
+  ejected healthy groups.
 - Production health governs deployment and promotion through the existing
   production controls. Native source admission uses the required checks above;
   the retired Auto-Enroll fleet gate does not create a second admission gate.
@@ -261,8 +264,8 @@ only the selected Web, Mac, iOS, operations/tooling, and shared-contract lanes,
 so a fast-only change does not inherit an unrelated PR's slow product lane.
 
 **Ship now:** immediate groups (`min=1`, `wait=0`), up to ten green entries
-per merge push, eight building concurrently, HEADGREEN, 30-minute check response
-budget (2026-10-29, Tim-approved: one-off failures in intermediate merge_group
+per merge push, four building concurrently, HEADGREEN, 30-minute check response
+budget (build window lowered to four on 2026-10-31; 2026-10-29, Tim-approved: one-off failures in intermediate merge_group
 builds were ejecting green PRs, and a size-budget overflow plus a self-hosted
 sparse-checkout fault had jammed the queue). Known HEADGREEN risk, accepted by
 Tim: lanes are path-selected per member and member policy validates the newest
@@ -297,6 +300,8 @@ budget in this file and the live ruleset together, watching hosted macOS pickup
 | 2026-10-29 | source synced to live (HEADGREEN, build 8, merge 10, timeout 30; the checked-in 20 had drifted from live 30); failure-hold, queue breaker and native-queue-eval made HEADGREEN-aware | keep the daily verify green; stop attributing intermediate failures to their entry |
 | 2026-10-31 08:48 | live `max_entries_to_build` 8 → 4; merge 10, HEADGREEN and timeout 30 unchanged (Tim-approved 2026-10-31) | hosted runner cap (about 60 concurrent jobs) was binding: 8 HEADGREEN groups of about 49 jobs each, 183 runs queued, head group 22 min wall for 10 min of CI; only the head group gates the merge (JOV-10096) |
 | 2026-10-31 | source synced to live (build 4); live was lowered first because a lock below live fails preflight, while live below lock is a supported brake | keep the daily verify green |
+| 2026-12-09 21:17 – 12-11 23:42 | live edited outside the repo, with no row here: `max_entries_to_build` 4 → 8, `max_entries_to_merge` 10 → 8, `min_entries_to_merge` 1 → 3, wait 0 → 1, `check_response_timeout_minutes` 30 → 15 | unknown; the daily verify went red on 2026-12-11 and stayed red with no owner (JOV-17241, JOV-17242) |
+| 2026-12-18 | decided: restore live to the lock (build 4, merge 10, min 1, wait 0, timeout 30) (JOV-17597). Live apply pending a ruleset admin | timeout: merge_group p95 16.1 min, max 19.3 min, so 15 ejected healthy groups. Build: pass rate 22% (28 of 127 decided runs), far below the 85% that would justify a wider window. Min/wait: a group should form as soon as one entry is green |
 
 ## Reconciliation and loop prevention
 
