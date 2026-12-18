@@ -35,6 +35,7 @@ jobs:
             scripts/summer
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/compounding-queue-jump.mjs
+            scripts/lib/security-fast-track.mjs
             scripts/lib/prod-blocking-shipping-handoff.mjs
           sparse-checkout-cone-mode: false
 

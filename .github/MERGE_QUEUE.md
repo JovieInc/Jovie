@@ -613,6 +613,37 @@ Auto-Ready Drafts fleet controllers stay hosted to preserve their verified `gh` 
 Fork PR Gate stays hosted: it handles untrusted fork events and must not run on persistent runners.
 Flip: `gh variable set RUNNER_CONTROL_PLANE --body '["self-hosted","Linux","X64","jovie-fixed"]'`; revert: `gh variable delete RUNNER_CONTROL_PLANE`.
 
+### Security fast-track lane
+
+JOV-17523 (Tim, 2026-12-18): "these security updates, especially the ones from
+OpenAI, get fast tracked... They should always have their own lane in CI and be
+able to jump to front of the queue", and "if it's a high severity security
+patch, it shouldn't sit in the queue."
+
+- **Membership.** `Security PR Lane` (`.github/workflows/security-pr-lane.yml`)
+  labels Dependabot, Codex Security (`[Codex Security]`, `codex-security/*`),
+  `fix(security)` and GHSA-citing PRs `security-fast-track` plus
+  `security-severity:<critical|high|medium|low>`. Dependabot severity is the
+  highest open alert the PR fixes (cited GHSA, or its package bumped to at least
+  the first patched version); with no open alert it is `low`. Codex Security
+  defaults to `high`, other sources to `medium`. Severity only rises; a person
+  may raise it by hand. The bare `security` label stays a promotion hold.
+- **Queue.** High and critical sort first on roster sweeps and admit with
+  `jump: true` through the single enroll site
+  (`scripts/lib/compounding-queue-jump.mjs`, policy in
+  `scripts/lib/security-fast-track.mjs`). They ignore the hourly compounding
+  cap and the young-head anti-starvation window. An already-queued one moves to
+  the front once, never past another security jump, so two security PRs cannot
+  ping-pong. Medium and low keep tail admission. Hold labels, drafts, a moved
+  head, and every required check on the merge group still apply.
+- **CI.** Source Validation and merge-group CI concurrency are keyed per PR and
+  per head, so a security PR never waits on another PR's concurrency slot. The
+  jump puts its merge group at the head of the queue, so its checks run first.
+- **Ratchet.** The `Security fast-track SLA` job in Merge Queue Stall Guard runs
+  on the stall guard's existing tick (one GraphQL read). It fails when a high or
+  critical PR stays green and unmerged for more than 60 minutes, and opens the
+  `security-fast-track-sla` remediation issue.
+
 ### Marketing priority
 
 Apply `priority:marketing` to a marketing-page PR and its ready Linear issue.

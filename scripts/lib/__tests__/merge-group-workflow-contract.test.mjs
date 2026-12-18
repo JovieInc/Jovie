@@ -183,6 +183,60 @@ function getStepRunScript(jobBlock, stepName) {
     .join('\n');
 }
 
+describe('staging canary stabilization', () => {
+  const workflow = CANARY_HEALTH_GATE_WORKFLOW;
+  const start = 'Start deployment stabilization before setup';
+  const check = getStepRunScript(workflow, 'Canary health check');
+
+  it('starts before checkout and waits before resolving the deployment', () => {
+    expect(workflow.indexOf(start)).toBeLessThan(
+      workflow.indexOf('actions/checkout')
+    );
+    expect(workflow).toContain(
+      'STABILIZATION_START: ${{ steps.stabilization.outputs.start }}'
+    );
+    expect(check.indexOf('sleep "$remaining"')).toBeLessThan(
+      check.indexOf('resolve-deployment')
+    );
+  });
+
+  it.each([
+    ['101.00', 30, 30],
+    ['120.00', 30, 11],
+    ['131.00', 30, 0],
+    ['155.00', 30, 0],
+    ['155.00', 300, 246],
+    ['155.00', 0, 0],
+    ['90.00', 30, 30],
+  ])(
+    'credits only complete setup seconds from 100.99 to %s for a %is wait',
+    (end, wait, expected) => {
+      const begin = getStepRunScript(workflow, start)
+        .replace('< /proc/uptime', '<<< "100.99"')
+        .replace('>> "$GITHUB_OUTPUT"', '');
+      const beforeLookup = check
+        .split('if ! resolved_deployment=')[0]
+        .replace('< /proc/uptime', '<<< "$1"');
+      const script = `
+      set -eu
+      output=$(${begin})
+      STABILIZATION_START=\${output#start=}
+      sleep() { echo "wait=$1"; }
+      ${beforeLookup}
+    `;
+      const result = spawnSync('bash', ['-c', script, '_', String(end)], {
+        encoding: 'utf8',
+        env: {
+          WAIT_SECONDS: String(wait),
+          DEPLOYMENT_URL: 'https://example.invalid',
+        },
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout.trim().split('\n').at(-1)).toBe(`wait=${expected}`);
+    }
+  );
+});
+
 function _materializeWorkflowDispatchScript(script) {
   return script
     .replaceAll('${{ github.event_name }}', 'workflow_dispatch')
@@ -1695,6 +1749,61 @@ describe('merge_group workflow contract', () => {
     expect(beforeAssignIdx).toBeGreaterThan(pushIdx);
   });
 
+  it('prepares the bounded queue inputs before running the same checks', () => {
+    const cases = [
+      ['ci', 'ci-path-changes', '0'],
+      ['company-guards', 'company-guards', '64'],
+      ['pr-size-guard', 'merge-group-workflow-load', undefined],
+      ['check-vercel-function-size', 'merge-group-size', '1'],
+    ];
+    const pins = new Set();
+    for (const [workflow, job, depth] of cases) {
+      const config =
+        /** @type {{ jobs: Record<string, { steps: Array<{ name?: string, uses?: string, 'continue-on-error'?: boolean, with: Record<string, string> }> }> }} */ (
+          load(
+            readFileSync(
+              resolve(REPO_ROOT, `.github/workflows/${workflow}.yml`),
+              'utf8'
+            )
+          )
+        );
+      const { steps } = config.jobs[job];
+      const checkout = steps[0];
+      expect(checkout.uses).toMatch(
+        /^JovieInc\/ci\/actions\/merge-group-checkout@[a-f0-9]{40}$/
+      );
+      pins.add(checkout.uses);
+      expect(checkout['continue-on-error']).toBeUndefined();
+      expect(checkout.with.depth).toBe(depth);
+      expect(checkout.with.hydrate.split('\n')).not.toContain('');
+      const head = '${{ github.event.merge_group.head_sha }}';
+      if (job === 'merge-group-workflow-load') {
+        expect(checkout.with).toMatchObject({
+          ref: 'main',
+          head,
+          location: 'temp',
+        });
+        expect(checkout.with.hydrate.split('\n')).toContain('.gitattributes');
+        const guard = steps.findIndex(
+          step => step.name === 'Require combined-head workflows to load'
+        );
+        const swap = steps.findIndex(step =>
+          step.name?.startsWith('Switch to the synthetic')
+        );
+        expect(guard).toBeGreaterThan(0);
+        expect(swap).toBeGreaterThan(guard);
+      } else {
+        expect(checkout.with.ref).toBe(head);
+      }
+      if (job !== 'company-guards') {
+        expect(checkout.with.base).toBe(
+          '${{ github.event.merge_group.base_sha }}'
+        );
+      }
+    }
+    expect(pins.size).toBe(1);
+  });
+
   it('keeps the path-detect run script free of expressions (JOV-8706)', () => {
     // An interpolated run script is evaluated as one format() expression with
     // a ~21,000-char cap; crossing it fails ci.yml with zero jobs. Event
@@ -1716,6 +1825,9 @@ describe('merge_group workflow contract', () => {
         "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}",
       EVENT_MERGE_GROUP_BASE_SHA: '${{ github.event.merge_group.base_sha }}',
       EVENT_MERGE_GROUP_HEAD_SHA: '${{ github.event.merge_group.head_sha }}',
+      PREPARED_MERGE_GROUP_HEAD: '${{ steps.queue-checkout.outputs.sha }}',
+      GIT_NO_LAZY_FETCH:
+        "${{ github.event_name == 'merge_group' && '1' || '0' }}",
       EVENT_PULL_REQUEST_HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
       EVENT_PUSH_BEFORE_SHA: '${{ github.event.before }}',
     });

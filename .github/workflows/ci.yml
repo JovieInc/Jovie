@@ -584,7 +584,28 @@ jobs:
       run_symphony_control: ${{ steps.detect.outputs.run_symphony_control || 'false' }}
       run_summer_ops: ${{ steps.detect.outputs.run_summer_ops || 'false' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out exact merge-group classification inputs
+        id: queue-checkout
+        if: github.event_name == 'merge_group'
+        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+        with:
+          ref: ${{ github.event.merge_group.head_sha }}
+          base: ${{ github.event.merge_group.base_sha }}
+          fetch-main: 'true'
+          depth: '0'
+          budget-seconds: '85'
+          hydrate-merge-base: 'true'
+          hydrate-diff: 'true'
+          hydrate: |-
+            apps/web/scripts/marketing-factory/blog-adapter.test.ts
+            apps/web/tests/unit/lib/blog/publication.test.ts
+            scripts/brand-scrub.py
+            scripts/lib/blog-content-ci.mjs
+            scripts/lib/ci-repo-lanes.mjs
+            scripts/lib/product-lane-classifier.mjs
+            scripts/lib/resolve-merge-group-path-diff.mjs
+      - if: github.event_name != 'merge_group'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Blobless partial clone: full commit graph for merge-base/diff
           # (names only), no historical file contents. Cuts the clone from
@@ -612,6 +633,8 @@ jobs:
       - name: Run deterministic brand safety scan
         if: ${{ github.event_name != 'workflow_dispatch' }}
         shell: bash
+        env:
+          GIT_NO_LAZY_FETCH: ${{ github.event_name == 'merge_group' && '1' || '0' }}
         run: |
           set -euo pipefail
           case "${{ github.event_name }}" in
@@ -669,6 +692,8 @@ jobs:
           IS_FORK_PULL_REQUEST: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork }}
           EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           EVENT_MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          PREPARED_MERGE_GROUP_HEAD: ${{ steps.queue-checkout.outputs.sha }}
+          GIT_NO_LAZY_FETCH: ${{ github.event_name == 'merge_group' && '1' || '0' }}
           EVENT_PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EVENT_PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: bash .github/scripts/detect-ci-path-changes.sh
@@ -689,6 +714,7 @@ jobs:
         env:
           BASE_SHA: ${{ steps.detect.outputs.path_diff_base_sha }}
           HEAD_SHA: ${{ steps.detect.outputs.path_diff_head_sha }}
+          GIT_NO_LAZY_FETCH: ${{ github.event_name == 'merge_group' && '1' || '0' }}
         run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/classify-blog-qualification.sh"
 
       # The trusted classifier can still select mac or ios. The queue must
