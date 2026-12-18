@@ -36,6 +36,14 @@ vi.mock('@/lib/services/retouching/provider-gemini', async importOriginal => ({
   isRetouchConfigured: () => true,
   runRetouchModel: runRetouchModelMock,
 }));
+vi.mock('@/lib/rate-limit', async importOriginal => {
+  const allow = { limit: async () => ({ success: true }) };
+  return {
+    ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+    aiChatRetouchLimiter: allow,
+    aiChatRetouchBurstLimiter: allow,
+  };
+});
 vi.mock('@/lib/blob-config', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/blob-config')>()),
   isBlobStorageConfigured: () => true,

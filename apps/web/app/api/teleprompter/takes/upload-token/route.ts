@@ -11,6 +11,10 @@ import {
 import { issueBlobPutUploadToken } from '@/lib/blob-presigned';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
+import {
   isOwnedTakeVideoPath,
   isTeleprompterTakeId,
   TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES,
@@ -62,6 +66,8 @@ export const GET = defineRoute(
 export const POST = defineRoute(
   { route: ROUTE, access: signedInAccess() },
   async ({ auth, request }: SignedInRouteInput) => {
+    const limited = await limitUserOr429(userUploadsLimiter, auth.userId);
+    if (limited) return limited;
     try {
       const body = (await request.json()) as HandleUploadPresignedBody;
       const response = await handleUploadPresigned({
