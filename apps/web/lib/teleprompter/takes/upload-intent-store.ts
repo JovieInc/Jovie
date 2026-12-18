@@ -276,8 +276,11 @@ export class MemoryTeleprompterUploadIntentStore
       if (input.ownerKey && intent.ownerKey !== input.ownerKey) continue;
       const staleCleaning =
         intent.status === 'cleaning' && intent.updatedAt <= input.staleBefore;
-      if (!staleCleaning && intent.expiresAt > input.now) continue;
-      if (!cleanupStatuses.has(intent.status)) continue;
+      const expirable =
+        intent.status !== 'cleaning' &&
+        cleanupStatuses.has(intent.status) &&
+        intent.expiresAt <= input.now;
+      if (!staleCleaning && !expirable) continue;
       const cleaning: TeleprompterUploadIntent = {
         ...intent,
         status: 'cleaning',
