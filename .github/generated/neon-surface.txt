@@ -794,6 +794,7 @@ apps/web/lib/ingestion/magic-profile-avatar.ts
 apps/web/lib/ingestion/merge.ts
 apps/web/lib/ingestion/processor.ts
 apps/web/lib/ingestion/profile.ts
+apps/web/lib/ingestion/safe-fetch.ts
 apps/web/lib/ingestion/scheduler.ts
 apps/web/lib/ingestion/services/avatar-processor.ts
 apps/web/lib/ingestion/services/evidence-merger.ts
