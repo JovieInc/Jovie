@@ -1,6 +1,5 @@
 import 'server-only';
 
-import { decideNativeSummerCard } from '@/lib/ovie/summer-cards.server';
 import {
   type ApprovalAction,
   type ApprovalContent,
@@ -49,6 +48,26 @@ export interface DecideApprovalInput {
   readonly traceparent: string | null;
 }
 
+/**
+ * Records a founder decision on the Summer card behind an item. The caller
+ * supplies it (Summer's own authority, JOV-16908), so this shared core keeps
+ * no import edge into the operator tree.
+ */
+export type SummerSourceDecider = (input: {
+  readonly id: string;
+  readonly revision: string;
+  readonly decision: ApprovalDecision;
+  readonly decidedBy: string;
+}) => Promise<
+  | { readonly outcome: 'recorded'; readonly duplicate: boolean }
+  | { readonly outcome: 'conflict' | 'closed' | 'unsupported' }
+>;
+
+export interface DecideApprovalSources {
+  readonly isSupported: (item: QueuedApproval) => boolean;
+  readonly decideSummerCard: SummerSourceDecider;
+}
+
 export type DecideApprovalError =
   | 'not_found'
   | 'revision_changed'
@@ -90,7 +109,7 @@ function fail(error: DecideApprovalError): DecideApprovalResult {
 
 export async function decideApproval(
   input: DecideApprovalInput,
-  isSupported: (item: QueuedApproval) => boolean
+  { isSupported, decideSummerCard }: DecideApprovalSources
 ): Promise<DecideApprovalResult> {
   const action = approvalActionFromVerb(input.verb);
   const item = await dbApprovalQueueStore.get(input.itemId);
@@ -177,7 +196,7 @@ export async function decideApproval(
   }
   let closed = false;
   try {
-    const source = await decideNativeSummerCard({
+    const source = await decideSummerCard({
       id: item.sourceRef,
       revision: input.revision,
       decision,
