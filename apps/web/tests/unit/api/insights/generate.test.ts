@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { userAiGenerationLimiter } from '@/lib/rate-limit/user-cost-limiters';
 
 const hoisted = vi.hoisted(() => ({
   getSessionContextMock: vi.fn(),
@@ -52,6 +53,33 @@ vi.mock('@/lib/http/headers', () => ({
 describe('POST /api/insights/generate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('returns 429 with rate-limit headers when the per-account AI budget is spent (JOV-17313)', async () => {
+    hoisted.getSessionContextMock.mockResolvedValue({
+      profile: { id: 'profile_123' },
+      clerkUserId: 'user_123',
+    });
+    hoisted.getCurrentUserEntitlementsMock.mockResolvedValue({ isPro: true });
+    hoisted.canGenerateInsightsMock.mockResolvedValue({ allowed: true });
+    const limitSpy = vi.spyOn(userAiGenerationLimiter, 'limit');
+    limitSpy.mockResolvedValue({
+      success: false,
+      limit: 30,
+      remaining: 0,
+      reset: new Date(0),
+    });
+
+    const { POST } = await import('@/app/api/insights/generate/route');
+    const response = await POST();
+
+    expect(response.status).toBe(429);
+    expect(limitSpy).toHaveBeenCalledWith('user_123');
+    expect(response.headers.get('X-RateLimit-Limit')).toBe('30');
+    expect(response.headers.get('Retry-After')).toBe('0');
+    expect(hoisted.createGenerationRunMock).not.toHaveBeenCalled();
+    expect(hoisted.generateInsightsMock).not.toHaveBeenCalled();
+    limitSpy.mockRestore();
   });
 
   it('returns 401 when unauthenticated', async () => {

@@ -1,9 +1,10 @@
 # @queue-drift-baseline {"baseline":"scripts/company-guards/model-pin-baseline.json","semantic":"shrink-only","id":"model-pin","check":"company-guards workflow: node .company-ci/guards/plugins/model-pin.mjs (JovieInc/ci canon/MODELS.md; per-file counts can only fall, so two green PRs combine safely)"}
+# @queue-drift-baseline {"baseline":"scripts/company-guards/placement-baseline.json","semantic":"shrink-only","id":"placement","check":"company-guards workflow: node .company-ci/guards/run.mjs runs the placement guard (JovieInc/ci canon/PLACEMENT.md); the unit and starter lists only shrink, so two green PRs combine safely"}
 # Shared company guard suite from JovieInc/ci (canon/COMPANY.md).
 # Pin is bumped by a bot PR; a pin more than 72h behind the newest canon/guard
 # commit fails this check. The bot rewrites these two lines only:
-# company-guards.yml@1f2104daf35bc6b3fd7c2e6fa29c3bbd365cca10
-# ci-ref: 1f2104daf35bc6b3fd7c2e6fa29c3bbd365cca10
+# company-guards.yml@ca42e4bb091856eaa9076d66308a9e26e08cdccd
+# ci-ref: ca42e4bb091856eaa9076d66308a9e26e08cdccd
 # Latest canon/guard revision: daf34326 changes only the certification kit and
 # is absent from drift's path-filtered history. Certification keeps that tip.
 # Source Validation classifies with the trusted base, which has no
@@ -53,12 +54,15 @@ jobs:
         run: node scripts/output-quality/canon-paths.mjs .company-ci/canon/OUTPUT-QUALITY-LOOP.md
       - name: Materialize guard baselines
         # The guards read .company-guards/, which the repo root allowlist keeps out of the tree, so the baselines
-        # live under scripts/company-guards/ (size-500, and model-pin from JovieInc/ci canon/MODELS.md).
+        # live under scripts/company-guards/ (size-500, model-pin from JovieInc/ci canon/MODELS.md, and the
+        # placement records and baseline from canon/PLACEMENT.md).
         run: |
           set -euo pipefail
           mkdir -p .company-guards
           cp scripts/company-guards/size-baseline.json .company-guards/size-baseline.json
           cp scripts/company-guards/model-pin-baseline.json .company-guards/model-pin-baseline.json
+          cp scripts/company-guards/placement.json .company-guards/placement.json
+          cp scripts/company-guards/placement-baseline.json .company-guards/placement-baseline.json
       - name: Fetch diff base for size-500
         if: github.event_name == 'pull_request'
         env:

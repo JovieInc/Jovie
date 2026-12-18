@@ -22,6 +22,10 @@ import { db } from '@/lib/db';
 import { discogRecordings } from '@/lib/db/schema/content';
 import { captureError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import {
+  limitUserOr429,
+  userUploadsLimiter,
+} from '@/lib/rate-limit/user-cost-limiters';
 
 export const runtime = 'nodejs';
 
@@ -37,6 +41,8 @@ const confirmSchema = z.object({
 export async function POST(request: NextRequest) {
   const { userId: clerkUserId, error } = await requireAuth();
   if (error) return error;
+  const limited = await limitUserOr429(userUploadsLimiter, clerkUserId);
+  if (limited) return limited;
 
   try {
     const parsed = confirmSchema.safeParse(await request.json());

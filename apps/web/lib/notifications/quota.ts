@@ -5,10 +5,10 @@
  * fair usage across the platform. Implements the Laylo pattern of
  * tier-based rate limiting.
  *
- * Default limits:
- * - Free: 100 daily / 1,000 monthly
+ * Limits follow the creator's effective plan (quotaTierForPlan):
+ * - Free and trial: 100 daily / 1,000 monthly
  * - Pro: 5,000 daily / 50,000 monthly
- * - Enterprise: 25,000 daily / 250,000 monthly
+ * - Max: 25,000 daily / 250,000 monthly (enterprise tier)
  */
 
 import { and, sql as drizzleSql, eq, gt, gte, lt } from 'drizzle-orm';
@@ -19,8 +19,14 @@ import {
   creatorEmailQuotas,
   releaseEmailMonthlyUsage,
 } from '@/lib/db/schema/sender';
-import { getCreatorOwnerUserId } from '@/lib/entitlements/creator-plan';
-import { TRIAL_NOTIFICATION_RECIPIENT_LIMIT } from '@/lib/entitlements/registry';
+import {
+  getCreatorEntitlements,
+  getCreatorOwnerUserId,
+} from '@/lib/entitlements/creator-plan';
+import {
+  type PlanId,
+  TRIAL_NOTIFICATION_RECIPIENT_LIMIT,
+} from '@/lib/entitlements/registry';
 import { logger } from '@/lib/utils/logger';
 
 /** Quota limits by plan tier */
@@ -31,6 +37,25 @@ export const QUOTA_LIMITS = {
 } as const;
 
 export type QuotaPlanTier = keyof typeof QUOTA_LIMITS;
+
+/** Sending tier for each effective plan; trial keeps its lifetime allowance. */
+const QUOTA_TIER_BY_PLAN: Readonly<Record<PlanId, QuotaPlanTier>> = {
+  free: 'free',
+  trial: 'free',
+  pro: 'pro',
+  max: 'enterprise',
+};
+
+export function quotaTierForPlan(plan: PlanId): QuotaPlanTier {
+  return QUOTA_TIER_BY_PLAN[plan];
+}
+
+async function resolveQuotaTier(
+  creatorProfileId: string
+): Promise<QuotaPlanTier> {
+  const { plan } = await getCreatorEntitlements(creatorProfileId);
+  return quotaTierForPlan(plan);
+}
 
 export interface QuotaCheckResult {
   allowed: boolean;
@@ -79,9 +104,11 @@ function getStartOfNextMonth(date: Date = new Date()): Date {
  */
 export async function getOrCreateQuota(
   creatorProfileId: string,
-  planTier: QuotaPlanTier = 'free'
+  planTier?: QuotaPlanTier
 ): Promise<CreatorEmailQuota> {
   const now = new Date();
+  const tier = planTier ?? (await resolveQuotaTier(creatorProfileId));
+  const limits = QUOTA_LIMITS[tier];
 
   // Try to get existing quota
   const [existing] = await db
@@ -94,11 +121,21 @@ export async function getOrCreateQuota(
     // Reset counters if periods have elapsed
     const needsDailyReset = existing.dailyResetAt < now;
     const needsMonthlyReset = existing.monthlyResetAt < now;
+    // Plan changes move the stored limits; admin overrides stay put.
+    const needsTierSync =
+      !existing.hasCustomLimits &&
+      (existing.dailyLimit !== limits.daily ||
+        existing.monthlyLimit !== limits.monthly);
 
-    if (needsDailyReset || needsMonthlyReset) {
+    if (needsDailyReset || needsMonthlyReset || needsTierSync) {
       const [updated] = await db
         .update(creatorEmailQuotas)
         .set({
+          ...(needsTierSync && {
+            dailyLimit: limits.daily,
+            monthlyLimit: limits.monthly,
+            metadata: { ...existing.metadata, planTier: tier },
+          }),
           dailySent: needsDailyReset ? 0 : existing.dailySent,
           dailyResetAt: needsDailyReset
             ? getStartOfNextDay(now)
@@ -119,7 +156,6 @@ export async function getOrCreateQuota(
   }
 
   // Create new quota record
-  const limits = QUOTA_LIMITS[planTier];
   const [created] = await db
     .insert(creatorEmailQuotas)
     .values({
@@ -130,7 +166,7 @@ export async function getOrCreateQuota(
       monthlySent: 0,
       dailyResetAt: getStartOfNextDay(now),
       monthlyResetAt: getStartOfNextMonth(now),
-      metadata: { planTier },
+      metadata: { planTier: tier },
     })
     .returning();
 
