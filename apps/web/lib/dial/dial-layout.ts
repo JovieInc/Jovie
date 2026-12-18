@@ -32,18 +32,24 @@ export interface RowLayout {
 
 const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 
-export function rowLayout(distance: number): RowLayout {
+export function rowLayout(
+  distance: number,
+  docked = true,
+  releaseReel = false
+): RowLayout {
   const abs = Math.abs(distance);
   const sign = distance < 0 ? -1 : 1;
+  // Pen z5Ykm: adjacent centers ±56 px; outer preview centers ±90 px.
+  const stride = releaseReel ? 56 : ROW_STEP_PX;
+  const outerStride = releaseReel ? 34 : OUTER_STEP_PX;
   const y =
-    abs <= 1
-      ? abs * ROW_STEP_PX
-      : ROW_STEP_PX + (Math.min(abs, 3) - 1) * OUTER_STEP_PX;
+    abs <= 1 ? abs * stride : stride + (Math.min(abs, 3) - 1) * outerStride;
   let opacity = 0;
-  if (abs < 1) opacity = lerp(0, 0.78, abs);
+  if (abs < 1) opacity = lerp(docked ? 0 : 1, 0.78, abs);
   else if (abs < 2) opacity = lerp(0.78, 0.48, abs - 1);
   else if (abs < 3) opacity = lerp(0.48, 0, abs - 2);
-  const scale = abs <= 1 ? 1 : lerp(1, 0.88, Math.min(abs - 1, 1));
+  const scale =
+    abs <= 1 ? 1 : lerp(1, releaseReel ? 0.86 : 0.88, Math.min(abs - 1, 1));
   return { y: sign * y, scale, opacity };
 }
 

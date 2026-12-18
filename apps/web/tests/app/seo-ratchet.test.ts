@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/seo/seo-baseline.json","semantic":"unreviewed"}
 /**
  * SEO/AEO ratchet guardrail (#11044)
  *

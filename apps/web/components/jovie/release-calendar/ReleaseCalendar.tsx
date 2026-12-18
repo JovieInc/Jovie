@@ -82,8 +82,28 @@ export function ReleaseCalendar({
 }: ReleaseCalendarProps) {
   const weeks = useMemo(() => buildWeeks(plan), [plan]);
   const [movedSlug, setMovedSlug] = useState<string | null>(null);
+  const [hasOverflow, setHasOverflow] = useState(false);
+  const calendarRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const weekRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const movedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isEmpty = plan.length === 0;
+  const needsScrollTabStop = isEmpty && hasOverflow;
+
+  useEffect(() => {
+    const calendar = calendarRef.current;
+    const track = trackRef.current;
+    if (!isEmpty || !calendar || !track) return;
+
+    const measure = () =>
+      setHasOverflow(calendar.scrollWidth > calendar.clientWidth);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(calendar);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [isEmpty]);
 
   useEffect(() => {
     const handle = () => {
@@ -122,12 +142,16 @@ export function ReleaseCalendar({
 
   return (
     <ContentSurfaceCard
+      ref={calendarRef}
       surface='table'
       data-testid='release-calendar'
+      role={needsScrollTabStop ? 'region' : undefined}
+      aria-label={needsScrollTabStop ? 'Release calendar' : undefined}
+      tabIndex={needsScrollTabStop ? 0 : undefined}
       className='overflow-x-auto'
     >
       <LayoutGroup>
-        <div className='flex min-w-max gap-3 p-4'>
+        <div ref={trackRef} className='flex min-w-max gap-3 p-4'>
           {weeks.map(week => (
             <div
               key={week.friday}
@@ -139,7 +163,7 @@ export function ReleaseCalendar({
               className='flex w-44 shrink-0 flex-col gap-2'
             >
               <div className='flex items-baseline justify-between border-b border-(--linear-border-subtle) pb-1'>
-                <span className='text-xs font-semibold uppercase tracking-wide text-(--linear-text-secondary)'>
+                <span className='text-xs font-semibold tracking-wide text-(--linear-text-secondary)'>
                   {formatShort(week.friday)}
                 </span>
                 <span className='text-3xs text-(--linear-text-tertiary)'>
@@ -174,7 +198,7 @@ export function ReleaseCalendar({
                         layout: { duration: 0.5, ease: 'easeInOut' },
                       }}
                     >
-                      <span className='text-3xs font-semibold uppercase tracking-wide opacity-80'>
+                      <span className='text-3xs font-semibold tracking-wide opacity-80'>
                         {MOMENT_LABEL[moment.momentType]}
                       </span>
                       <span className='font-medium leading-snug'>
@@ -186,7 +210,7 @@ export function ReleaseCalendar({
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0 }}
                           data-testid={`release-calendar-moved-badge-${moment.slug}`}
-                          className='absolute -right-1 -top-2 rounded-full border border-(--color-border-subtle) bg-surface-2 px-2 py-0.5 text-3xs font-semibold text-secondary-token'
+                          className='absolute -right-1 -top-2 rounded-full bg-surface-2 px-2 py-0.5 text-3xs font-semibold text-secondary-token shadow-sm'
                         >
                           Moved
                         </motion.span>

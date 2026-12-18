@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/invariants/art-direction/empty-affordance.baseline.json","semantic":"exact-match","reason":"Not migrated: id-set ratchet (art-direction/ratchet.mjs); resolved ids must be deleted in the same tree. Can fail a combined head."}
 /**
  * An affordance promises something behind it. A disclosure caret, a flyout
  * trigger or a count badge that renders while its children or count are

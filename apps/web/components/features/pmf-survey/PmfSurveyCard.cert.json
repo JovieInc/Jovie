@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The card owns no collection that can be empty: the detector matched `{CHOICES.map(option => {`, the three fixed survey answers.",
+    "permission-denied": "Every signed-in user can answer or dismiss the survey; there is no gated action. The detector matched `role='region'` on the card."
+  }
+}

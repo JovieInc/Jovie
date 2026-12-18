@@ -1,3 +1,7 @@
+import { readResponseBody } from './response-body.js';
+
+export { readResponseBody };
+
 export const DEFAULT_BASE_URL = 'https://jov.ie';
 export const DEFAULT_TIMEOUT_MS = 30_000;
 export const DEFAULT_USER_AGENT = 'jovie-cli';
@@ -45,18 +49,21 @@ export class JovieRequestError extends Error {
 
 export function safeDiagnostic(value: string): string {
   return value.replace(
-    /(?:Bearer\s+[^\s"']+|jwf\.[A-Za-z0-9._-]+|sk-[A-Za-z0-9_-]{16,})/gi,
+    /(?:Bearer(?:\s|\\[nrt]|\\u00(?:09|0a|0d|20))+[^\s"']+|jwf\.[A-Za-z0-9._-]+|sk-[A-Za-z0-9_-]{16,})/gi,
     '[redacted]'
   );
 }
 function errorMessage(error: unknown): string {
-  return safeDiagnostic(error instanceof Error ? error.message : String(error));
+  return displayValue(
+    error instanceof Error ? error.message : String(error),
+    200
+  );
 }
 
 /** Echo untrusted text on one bounded terminal line (no escape sequences). */
 export function displayValue(value: string, max = 120): string {
   const flat = safeDiagnostic(value).replace(
-    /[\u0000-\u001f\u007f-\u009f]/g,
+    /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/g,
     ' '
   );
   return flat.length > max ? `${flat.slice(0, max)}…` : flat;
@@ -87,14 +94,15 @@ function transportCode(error: unknown): string | undefined {
   return undefined;
 }
 
-type TransportFailure = { readonly message: string; readonly retry: boolean };
+type TransportFailure = { readonly message: string; readonly retry?: boolean };
 
 /** One actionable line per failure class; unknown failures keep the cause. */
 function describeTransportFailure(
   method: string,
   url: string,
   error: unknown,
-  timeoutMs: number
+  timeoutMs: number,
+  readingBody: boolean
 ): TransportFailure {
   const host = new URL(url).host;
   const code = transportCode(error);
@@ -116,11 +124,11 @@ function describeTransportFailure(
     code === 'UND_ERR_BODY_TIMEOUT'
   )
     return {
-      message: `${host} did not respond within ${Math.round(timeoutMs / 1000)}s. Check your connection and try again.`,
-      retry: code !== 'TIMEOUT',
+      message: `${host} did not ${readingBody ? 'finish responding' : 'respond'} within ${timeoutMs / 1000}s. Check your connection and try again.`,
+      retry: true,
     };
   if (code === 'ABORTED')
-    return { message: `${method} ${url} was canceled.`, retry: false };
+    return { message: 'Request canceled. Rerun when ready.', retry: false };
   if (code && TLS_ERROR.test(code))
     return {
       message: `TLS certificate check failed for ${host} (${code}). Behind a TLS-inspecting proxy, set NODE_EXTRA_CA_CERTS to its CA bundle.`,
@@ -147,15 +155,22 @@ function describeTransportFailure(
     code === 'ENETUNREACH' ||
     code === 'EHOSTUNREACH' ||
     code === 'ENETDOWN' ||
-    code === 'UND_ERR_SOCKET'
+    code === 'UND_ERR_SOCKET' ||
+    (readingBody &&
+      error instanceof TypeError &&
+      error.message === 'terminated')
   )
     return {
-      message: `Network error reaching ${host} (${code}). Check your connection and try again.`,
+      message: readingBody
+        ? `${host} dropped the connection mid-response. Try again.`
+        : `Network error reaching ${host} (${code}). Check your connection and try again.`,
       retry: true,
     };
   return {
-    message: `${method} ${url} failed: ${errorMessage(error)}`,
-    retry: true,
+    message: readingBody
+      ? `${displayValue(errorMessage(error)).replace(/\.$/, '')}. Check the deployment.`
+      : `${method} request to ${host} failed: ${displayValue(errorMessage(error))}. Rerun with \`--debug\` to see details.`,
+    retry: readingBody ? undefined : true,
   };
 }
 
@@ -182,7 +197,6 @@ function serverErrorMessage(body: string): string | undefined {
 
 /** Status-first guidance; a structured server message wins when present. */
 function describeHttpFailure(
-  method: string,
   url: string,
   status: number,
   body: string,
@@ -190,21 +204,21 @@ function describeHttpFailure(
 ): string {
   const host = new URL(url).host;
   const server = serverErrorMessage(body);
-  const where = `${method} ${url} returned HTTP ${status}`;
   if (status === 429)
     return `Rate limited by ${host}. ${
       retryAfterSeconds === undefined
         ? 'Wait a minute and try again.'
         : `Retry in ${retryAfterSeconds}s.`
-    } (${where})`;
-  if (server) return `${server} (${where})`;
+    }`;
+  if (server)
+    return `${server.replace(/[.!?]$/, '')}. Inspect the response with \`--json\`.`;
   if (status === 404)
-    return `Not found. Check that ${new URL(url).origin} is a Jovie deployment. (${where})`;
+    return `Resource not found. Check that ${new URL(url).origin} is a Jovie deployment.`;
   if (status === 401 || status === 403)
-    return `${host} refused the request. (${where})`;
+    return `${host} denied the request (HTTP ${status}). Check your credentials or \`--base-url\`.`;
   if (status >= 500)
-    return `${host} is temporarily unavailable. Try again shortly. (${where})`;
-  return where;
+    return `${host} is temporarily unavailable. Check the service before retrying.`;
+  return `Request failed (HTTP ${status}). Check the inputs or \`--base-url\`.`;
 }
 
 const RETRY_STATUSES = new Set([429, 502, 503, 504]);
@@ -212,6 +226,7 @@ const RETRY_STATUSES = new Set([429, 502, 503, 504]);
 export const MAX_READ_ATTEMPTS = 3;
 /** Longer server-requested waits are surfaced instead of slept through. */
 const MAX_RETRY_AFTER_SECONDS = 5;
+const MAX_ERROR_BODY_BYTES = 16_384;
 
 function backoffMs(attempt: number, retryAfterSeconds?: number): number {
   if (retryAfterSeconds !== undefined) return retryAfterSeconds * 1000;
@@ -230,54 +245,6 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
     signal.addEventListener('abort', done, { once: true });
   });
 }
-/** Response consumption shares the request deadline and has a hard byte cap. */
-export async function readResponseBody(
-  response: Response,
-  signal: AbortSignal
-): Promise<string> {
-  if (!response.body) {
-    if (signal.aborted)
-      throw new Error('Response deadline exceeded or canceled.');
-    return '';
-  }
-  const reader = response.body.getReader();
-  if (signal.aborted) {
-    void reader.cancel().catch(() => {});
-    reader.releaseLock();
-    throw new Error('Response deadline exceeded or canceled.');
-  }
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  let rejectAbort: (reason: unknown) => void = () => {};
-  const aborted = new Promise<never>((_resolve, reject) => {
-    rejectAbort = reject;
-  });
-  const onAbort = () => {
-    rejectAbort(new Error('Response deadline exceeded or canceled.'));
-    void reader.cancel().catch(() => {});
-  };
-  signal.addEventListener('abort', onAbort, { once: true });
-  if (signal.aborted) onAbort();
-  try {
-    for (;;) {
-      const part = await Promise.race([reader.read(), aborted]);
-      if (signal.aborted)
-        throw new Error('Response deadline exceeded or canceled.');
-      if (part.done) break;
-      size += part.value.length;
-      if (size > 1_048_576) {
-        void reader.cancel().catch(() => {});
-        throw new Error('Response body exceeds 1 MiB.');
-      }
-      chunks.push(part.value);
-    }
-    return new TextDecoder('utf-8').decode(Buffer.concat(chunks));
-  } finally {
-    signal.removeEventListener('abort', onAbort);
-    reader.releaseLock();
-  }
-}
-
 /** Normalize a deployment root without accepting credentials or query state. */
 export function normalizeBaseUrl(baseUrl = DEFAULT_BASE_URL): string {
   let url: URL;
@@ -285,7 +252,7 @@ export function normalizeBaseUrl(baseUrl = DEFAULT_BASE_URL): string {
     url = new URL(baseUrl);
   } catch {
     throw new JovieInputError(
-      'Invalid base URL. Expected an origin like https://jov.ie.'
+      'Invalid base URL. Pass an origin such as `--base-url https://jov.ie`.'
     );
   }
 
@@ -298,7 +265,7 @@ export function normalizeBaseUrl(baseUrl = DEFAULT_BASE_URL): string {
     (url.pathname !== '/' && url.pathname !== '')
   ) {
     throw new JovieInputError(
-      'Base URL must be an http(s) origin without credentials, a path, or query parameters.'
+      'Base URL must be an HTTP(S) origin. Remove credentials, the path, and query parameters.'
     );
   }
 
@@ -322,18 +289,56 @@ function getFetch(options: ResourceOptions): FetchImplementation {
   return options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
 }
 
+async function fetchWithinDeadline(
+  fetchImpl: FetchImplementation,
+  url: string,
+  init: RequestInit & { signal: AbortSignal }
+): Promise<Response> {
+  const { signal } = init;
+  signal.throwIfAborted();
+  let onAbort = () => {};
+  const aborted = new Promise<never>((_resolve, reject) => {
+    onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+  try {
+    const pending = Promise.resolve()
+      .then(() => {
+        signal.throwIfAborted();
+        return fetchImpl(url, init);
+      })
+      .then(response => {
+        if (signal.aborted) {
+          void response.body?.cancel().catch(() => {});
+          signal.throwIfAborted();
+        }
+        return response;
+      });
+    return await Promise.race([pending, aborted]);
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
+
+const HTTP_DATES = [
+  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/,
+  /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{2}-[A-Z][a-z]{2}-\d{2} \d{2}:\d{2}:\d{2} GMT$/,
+  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) [A-Z][a-z]{2} (?: \d|\d{2}) \d{2}:\d{2}:\d{2} \d{4}$/,
+];
+
 export function parseRetryAfterSeconds(
   value: string | null,
   nowMs = Date.now()
 ): number | undefined {
-  if (!value) return undefined;
+  const header = value?.trim();
+  if (!header) return undefined;
+  if (/^\d+$/.test(header))
+    return Math.min(Number(header), Number.MAX_SAFE_INTEGER);
 
-  if (/^\d+$/.test(value.trim())) {
-    const seconds = Number(value);
-    return Number.isSafeInteger(seconds) ? seconds : undefined;
-  }
-
-  const retryAtMs = Date.parse(value);
+  if (!HTTP_DATES.some(format => format.test(header))) return undefined;
+  const retryAtMs = Date.parse(
+    header.endsWith(' GMT') ? header : `${header} GMT`
+  );
   if (!Number.isFinite(retryAtMs)) return undefined;
   return Math.max(0, Math.ceil((retryAtMs - nowMs) / 1000));
 }
@@ -345,17 +350,25 @@ function parseApiCode(body: string): string | undefined {
       code?: unknown;
     };
     const code = parsed?.error?.code ?? parsed?.code;
-    return typeof code === 'string' ? code : undefined;
+    return typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(code)
+      ? code
+      : undefined;
   } catch {
     return undefined;
   }
 }
 
+type RequestPolicy = {
+  /** A read sent as POST still gets the read retry budget. */
+  readonly idempotentRead?: boolean;
+};
+
 async function request(
   pathname: string,
   accept: string,
   options: ResourceOptions,
-  jsonBody?: unknown
+  jsonBody?: unknown,
+  policy?: RequestPolicy
 ): Promise<{ readonly body: string; readonly url: string }> {
   const baseUrl = normalizeBaseUrl(options.baseUrl);
   const url = resourceUrl(baseUrl, pathname);
@@ -365,14 +378,20 @@ async function request(
   // never waits longer than timeoutMs however the server misbehaves.
   const signal = requestSignal(options);
   // Only reads retry. A timed-out write may have committed; retrying without a
-  // server idempotency key can create duplicate profiles or reports.
-  const maxAttempts = method === 'GET' ? MAX_READ_ATTEMPTS : 1;
+  // server idempotency key can create duplicate profiles or reports. A read
+  // that is transported as POST opts in explicitly.
+  const isRead = method === 'GET' || policy?.idempotentRead === true;
+  const maxAttempts = isRead ? MAX_READ_ATTEMPTS : 1;
+  const canceledByCaller = () =>
+    options.signal?.aborted && signal.reason === options.signal.reason;
 
   for (let attempt = 0; ; attempt++) {
     const last = attempt + 1 >= maxAttempts;
-    let response: Response;
+    let response: Response | undefined;
+    let retryAfterSeconds: number | undefined;
+    let body: string;
     try {
-      response = await getFetch(options)(url, {
+      response = await fetchWithinDeadline(getFetch(options), url, {
         method,
         headers: {
           Accept: accept,
@@ -385,25 +404,41 @@ async function request(
         signal,
         redirect: 'error',
       });
+      if (!response.ok)
+        retryAfterSeconds = parseRetryAfterSeconds(
+          response.headers.get('retry-after')
+        );
+      try {
+        body = await readResponseBody(
+          response,
+          signal,
+          response.ok ? undefined : MAX_ERROR_BODY_BYTES
+        );
+      } catch (error) {
+        if (response.ok || canceledByCaller()) throw error;
+        body = '';
+      }
     } catch (error) {
-      const failure = describeTransportFailure(
-        method,
-        url,
-        signal.aborted && !options.signal?.aborted
-          ? Object.assign(new Error('timeout'), { name: 'TimeoutError' })
-          : error,
-        timeoutMs
-      );
-      if (last || !failure.retry || signal.aborted) {
+      const failure = canceledByCaller()
+        ? { message: 'Request canceled. Rerun when ready.', retry: false }
+        : describeTransportFailure(
+            method,
+            url,
+            signal.aborted ? signal.reason : error,
+            timeoutMs,
+            response !== undefined
+          );
+      const retryable = isRead ? failure.retry : false;
+      if (last || !retryable || signal.aborted) {
         throw Object.assign(
           new JovieRequestError(
             failure.message,
             url,
+            response?.status,
             undefined,
+            retryAfterSeconds,
             undefined,
-            undefined,
-            undefined,
-            failure.retry
+            retryable
           ),
           { cause: error }
         );
@@ -412,52 +447,16 @@ async function request(
       continue;
     }
 
-    let body: string;
-    try {
-      body = await readResponseBody(response, signal);
-    } catch (error) {
-      const host = new URL(url).host;
-      if (signal.aborted && !options.signal?.aborted) {
-        throw new JovieRequestError(
-          `${host} did not finish responding within ${Math.round(timeoutMs / 1000)}s. Try again.`,
-          url,
-          response.status,
-          undefined,
-          undefined,
-          undefined,
-          true
-        );
-      }
-      // undici reports a mid-body disconnect as a bare `terminated`.
-      const dropped = transportCode(error) === 'UND_ERR_SOCKET';
-      if (dropped && !last && !signal.aborted) {
-        await sleep(backoffMs(attempt), signal);
-        continue;
-      }
-      throw new JovieRequestError(
-        dropped
-          ? `${host} dropped the connection mid-response. Try again.`
-          : errorMessage(error),
-        url,
-        response.status,
-        undefined,
-        undefined,
-        undefined,
-        dropped || undefined
-      );
-    }
     if (response.ok) return { body, url };
 
-    const retryAfterSeconds = parseRetryAfterSeconds(
-      response.headers.get('retry-after')
-    );
     const apiCode = parseApiCode(body);
-    const retryable =
-      RETRY_STATUSES.has(response.status) &&
-      // A structured 502 is an application answer (e.g. LOOKUP_FAILED).
-      !(response.status === 502 && apiCode);
+    // A structured 502 is an application answer (e.g. LOOKUP_FAILED).
+    const retryable = RETRY_STATUSES.has(response.status)
+      ? isRead && !(response.status === 502 && apiCode)
+      : undefined;
     if (
       !last &&
+      !signal.aborted &&
       retryable &&
       (retryAfterSeconds === undefined ||
         retryAfterSeconds <= MAX_RETRY_AFTER_SECONDS)
@@ -466,19 +465,15 @@ async function request(
       if (!signal.aborted) continue;
     }
     throw new JovieRequestError(
-      describeHttpFailure(
-        method,
-        url,
-        response.status,
-        body,
-        retryAfterSeconds
-      ),
+      canceledByCaller()
+        ? 'Request canceled. Rerun when ready.'
+        : describeHttpFailure(url, response.status, body, retryAfterSeconds),
       url,
       response.status,
-      safeDiagnostic(body.slice(0, 1_000)),
+      body ? displayValue(body, 1_000) : undefined,
       retryAfterSeconds,
       apiCode,
-      RETRY_STATUSES.has(response.status) ? true : undefined
+      canceledByCaller() ? false : retryable
     );
   }
 }
@@ -487,119 +482,26 @@ export async function requestJson(
   pathname: string,
   options: ResourceOptions,
   jsonBody?: unknown,
-  accept = 'application/json'
+  accept = 'application/json',
+  policy?: RequestPolicy
 ): Promise<unknown> {
-  const { body, url } = await request(pathname, accept, options, jsonBody);
+  const { body, url } = await request(
+    pathname,
+    accept,
+    options,
+    jsonBody,
+    policy
+  );
   try {
     return JSON.parse(body) as unknown;
   } catch {
     throw new JovieRequestError(
-      `${jsonBody === undefined ? 'GET' : 'POST'} ${url} returned invalid JSON`,
+      `${new URL(url).host} returned invalid JSON. Check \`--base-url\`.`,
       url,
       undefined,
-      body.slice(0, 1_000)
+      displayValue(body, 1_000)
     );
   }
-}
-
-/** Read through the existing public music MCP transport, without credentials. */
-export async function resolveMusic(
-  input: string,
-  flags: {
-    readonly kind?: string;
-    readonly artist?: string;
-    readonly territory?: string;
-  } = {},
-  options: ResourceOptions = {}
-): Promise<unknown> {
-  const value = input.trim();
-  const kind = flags.kind ?? 'artist';
-  if (
-    !value ||
-    value.length > 500 ||
-    !['artist', 'track', 'album'].includes(kind)
-  ) {
-    throw new JovieInputError(
-      'Provide an artist, track, or album input of 1–500 characters.'
-    );
-  }
-  if (
-    (flags.artist !== undefined &&
-      (!flags.artist.trim() || flags.artist.length > 200)) ||
-    (flags.territory !== undefined && !/^[A-Za-z]{2}$/.test(flags.territory))
-  ) {
-    throw new JovieInputError(
-      'Artist must be 1–200 characters; territory must be a two-letter country code.'
-    );
-  }
-  const id = 'jovie-music-resolve';
-  const response = (await requestJson(
-    '/api/music/mcp',
-    options,
-    {
-      jsonrpc: '2.0',
-      id,
-      method: 'tools/call',
-      params: {
-        name: 'resolve',
-        arguments: {
-          input: value,
-          kind,
-          ...(flags.artist === undefined
-            ? {}
-            : { artist: flags.artist.trim() }),
-          ...(flags.territory === undefined
-            ? {}
-            : { territory: flags.territory.toUpperCase() }),
-        },
-      },
-    },
-    'application/json, text/event-stream'
-  )) as {
-    jsonrpc?: string;
-    id?: string;
-    error?: unknown;
-    result?: {
-      isError?: boolean;
-      structuredContent?: { error?: { code?: unknown; retryable?: unknown } };
-    };
-  } | null;
-  const result = response?.result;
-  if (
-    response?.jsonrpc !== '2.0' ||
-    response.id !== id ||
-    response.error ||
-    !result?.structuredContent ||
-    typeof result.structuredContent !== 'object' ||
-    Array.isArray(result.structuredContent)
-  ) {
-    throw new JovieRequestError(
-      'Music resolver returned an invalid MCP response.',
-      `${normalizeBaseUrl(options.baseUrl)}/api/music/mcp`,
-      undefined,
-      undefined,
-      undefined,
-      'INVALID_RESPONSE',
-      false
-    );
-  }
-  if (result.isError || result.structuredContent.error) {
-    const error = result.structuredContent.error;
-    const code =
-      typeof error?.code === 'string' && /^[A-Z_]{1,64}$/.test(error.code)
-        ? error.code
-        : 'RESOLUTION_FAILED';
-    throw new JovieRequestError(
-      `Music resolution failed: ${code}`,
-      `${normalizeBaseUrl(options.baseUrl)}/api/music/mcp`,
-      undefined,
-      undefined,
-      undefined,
-      code,
-      error?.retryable === true
-    );
-  }
-  return result.structuredContent;
 }
 
 async function requestText(

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The lists map the checked-in fundraisingRegistry (coreSlides, operatingLoop, risks, appendix), which is never empty at build time; there is no runtime collection to empty.",
+    "permission-denied": "The brief renders only inside the gated portal route, which owns the access check and its not-found response; the body has no gated state of its own. The detector matched the comment `Gated with the portal`."
+  }
+}

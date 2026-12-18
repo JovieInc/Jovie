@@ -22,19 +22,49 @@ import {
   creatorContacts,
   creatorProfiles,
 } from '@/lib/db/schema/profiles';
+import { logDeniedVerdict } from '@/lib/entitlements/demand-signal';
 import { getCurrentUserEntitlements } from '@/lib/entitlements/server';
+import { denialMessage } from '@/lib/entitlements/surfaces';
+import {
+  decideEntitlement,
+  type EntitlementVerdict,
+  type ResolvedEntitlements,
+  UNVERIFIED_ENTITLEMENTS,
+} from '@/lib/entitlements/verdict';
 import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
 import type { DashboardContact, DashboardContactInput } from '@/types/contacts';
 
 class ContactLimitError extends Error {
   constructor(
-    public readonly limit: number,
-    public readonly currentCount: number
+    public readonly verdict: Extract<EntitlementVerdict, { allowed: false }>
   ) {
     super(
-      `Contact limit reached: ${currentCount}/${limit}. Upgrade your plan for unlimited contacts.`
+      verdict.code === 'ENTITLEMENT_UNVERIFIED'
+        ? denialMessage(verdict)
+        : `Contact limit reached: ${verdict.used ?? 0}/${verdict.limit ?? 0}. ${denialMessage(verdict)}`
     );
     this.name = 'ContactLimitError';
+  }
+}
+
+/** Runs the save; a contacts limit denial is logged as demand signal after the transaction. */
+async function saveContactInTransaction<T>(
+  work: (tx: DbOrTransaction, sessionUserId: string) => Promise<T>,
+  userId: string,
+  entitlement: ResolvedEntitlements & { userId?: string | null }
+): Promise<T> {
+  try {
+    return await withDbSessionTx(work, { clerkUserId: userId });
+  } catch (error) {
+    if (error instanceof ContactLimitError) {
+      await logDeniedVerdict(error.verdict, {
+        surface: 'web',
+        source: 'server-action',
+        userId: entitlement.userId ?? userId,
+        plan: entitlement.plan,
+      });
+    }
+    throw error;
   }
 }
 
@@ -135,21 +165,19 @@ export async function saveContact(
     Array.isArray(input.responsibilities) && input.responsibilities.length > 0;
   // Entitlements can consult billing/auth infrastructure; resolve them before
   // opening the database transaction so the write path stays bounded to DB work.
-  let entitlement: Awaited<
-    ReturnType<typeof getCurrentUserEntitlements>
-  > | null = null;
+  let entitlement: ResolvedEntitlements & { userId?: string | null } =
+    UNVERIFIED_ENTITLEMENTS;
   if (!sanitized.id) {
     try {
       entitlement = await getCurrentUserEntitlements();
     } catch {
-      // A billing outage must not prevent an otherwise valid directory save.
-      // The entitlement service normally degrades to free tier itself; this is
-      // the final safety net for an unexpected infrastructure failure.
-      entitlement = null;
+      // A billing outage keeps saves inside Free's limit and asks for a retry
+      // past it; it never lifts the limit.
+      entitlement = UNVERIFIED_ENTITLEMENTS;
     }
   }
 
-  const result = await withDbSessionTx(
+  const result = await saveContactInTransaction(
     async (tx, sessionUserId) => {
       const profile = await assertProfileOwnership(
         tx,
@@ -193,12 +221,11 @@ export async function saveContact(
             eq(creatorContactPeople.creatorProfileId, sanitized.profileId)
           );
 
-        if (
-          entitlement?.contactsLimit !== null &&
-          entitlement?.contactsLimit !== undefined &&
-          currentCount >= entitlement.contactsLimit
-        ) {
-          throw new ContactLimitError(entitlement.contactsLimit, currentCount);
+        const verdict = decideEntitlement(entitlement, 'contactsLimit', {
+          used: currentCount,
+        });
+        if (!verdict.allowed) {
+          throw new ContactLimitError(verdict);
         }
 
         const [person] = await tx
@@ -373,7 +400,8 @@ export async function saveContact(
 
       return { saved, usernameNormalized: profile.usernameNormalized };
     },
-    { clerkUserId: userId }
+    userId,
+    entitlement
   );
 
   updateTag(`contacts:${userId}:${sanitized.profileId}`);

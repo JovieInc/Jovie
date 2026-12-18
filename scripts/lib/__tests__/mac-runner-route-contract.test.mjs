@@ -46,8 +46,12 @@ const workflows = readdirSync(WORKFLOWS_DIR)
     };
   });
 
+// GitHub's hosted macOS images are labelled macos-* or, for Xcode-pinned
+// images, xcode-*.
+const HOSTED_MAC_LABEL = /\b(?:macos|xcode)-/;
+
 const usesMacos = ({ runsOn, matrixMac }) =>
-  matrixMac || runsOn.some(line => /macos-/.test(line));
+  matrixMac || runsOn.some(line => HOSTED_MAC_LABEL.test(line));
 
 describe('macOS jobs use the self-hosted Macs first', () => {
   it.each(workflows.map(workflow => [workflow.file, workflow]))(
@@ -70,7 +74,9 @@ describe('macOS jobs use the self-hosted Macs first', () => {
       expect(workflow.source).toContain(
         'uses: ./.github/workflows/mac-lane-route.yml'
       );
-      for (const line of workflow.runsOn.filter(l => /macos-/.test(l))) {
+      for (const line of workflow.runsOn.filter(l =>
+        HOSTED_MAC_LABEL.test(l)
+      )) {
         expect(line, `${file}: ${line.trim()}`).toContain(
           `inputs.mac-child && ${SELF_HOSTED_MAC} ||`
         );

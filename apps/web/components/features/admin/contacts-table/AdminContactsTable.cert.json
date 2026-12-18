@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "Rows are server-rendered for the current page; the only pending state is the lifecycle detail fetch inside the right panel, which AdminContactsTable.test.tsx holds open and asserts.",
+    "error": "A failed stage change or evidence review shows a toast and restores the actions (covered by the surfaces a failed stage transition test); the table has no standing error screen.",
+    "offline": "Rows are server-rendered and filters are plain GET navigation; offline cannot reach a distinct UI state."
+  }
+}

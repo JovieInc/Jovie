@@ -1,0 +1,7 @@
+{
+  "id": "web.shipping-statistics",
+  "platform": "web",
+  "owner": "shipping-statistics",
+  "sources": ["apps/web/app/app/(shell)/admin/shipping/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

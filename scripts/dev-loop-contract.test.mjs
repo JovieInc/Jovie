@@ -66,14 +66,10 @@ test('every Claude hook command points at a tracked script', () => {
 // so hooks that read it are silent no-ops. Ratchet: fix one → delete its
 // entry; new offenders fail. Tracked in JOV-6613.
 const TOOL_INPUT_ENV_READERS = new Set([
-  '.claude/hooks/bash-safety-check.sh',
   '.claude/hooks/console-check.sh',
   '.claude/hooks/db-patterns-check.sh',
-  '.claude/hooks/file-protection-check.sh',
   '.claude/hooks/file-size-check.sh',
-  '.claude/hooks/infra-guardrails-check.sh',
   '.claude/hooks/lint-check.sh',
-  '.claude/hooks/orchestrator-boundary-check.sh',
   '.claude/hooks/ts-strict-check.sh',
   '.claude/hooks/typecheck.sh',
 ]);

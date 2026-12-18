@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The connectors and memory tabs list static registries and entity types that are never empty. The tools tab empty branch is reachable only by an empty registry, which a story cannot set up; AdminSystemMap.test.tsx covers it with a mocked registry.",
+    "long-content": "Every row shows registry strings authored in source (short labels and one-line descriptions); no user or runtime text reaches it."
+  }
+}

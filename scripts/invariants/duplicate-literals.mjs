@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @queue-drift-baseline {"baseline":"scripts/invariants/duplicate-literals.baseline.json","semantic":"combine-safe"}
 /**
  * Duplicate-literal guard (canon/SOURCES_OF_TRUTH.md). Loads each owner's
  * values straight from the owner file (so a price change in the owner moves

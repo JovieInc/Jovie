@@ -25,6 +25,7 @@ export const AI_BACKEND_FILES = [
   'apps/web/lib/chat/tool-schemas.ts',
   'apps/web/lib/chat/tools/tasks.ts',
   'apps/web/lib/chat/types.ts',
+  'apps/web/lib/eval/turn-outcome.ts',
   // JOV-16524: Gateway attribution, probes and structured generation.
   'apps/web/lib/ai/sdk.ts',
   'apps/web/lib/ai/telemetry.ts',
@@ -34,4 +35,10 @@ export const AI_BACKEND_FILES = [
   'apps/web/lib/release-tasks/classify-task-cluster.ts',
   // JOV-16549: the provider test covers Gateway eligibility.
   'apps/web/lib/services/retouching/provider-gemini.ts',
+  // JOV-16108: merch feedback miner turns picks into eval cases; server-only,
+  // feedback-cases.test.ts proves it.
+  'apps/web/lib/merch/feedback-cases.ts',
+  // JOV-16952: landed-PR SQL and cost receipt classification; no markup.
+  'apps/web/lib/coding-agent-runs/cost-per-landed-pr.ts',
+  'apps/web/lib/coding-agent-runs/cost-receipts.ts',
 ];

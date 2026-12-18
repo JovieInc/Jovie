@@ -15,6 +15,7 @@ from pathlib import Path
 from subprocess import TimeoutExpired
 
 from atomic_state import atomic_write_text
+from press_state_merge import PRESS_STATE_BASELINE, resolve_press_state_baseline
 from split_helper_import import resolve_split_helper_conflict
 
 # Generated conflicts restore main, then run each canonical generator once.
@@ -25,14 +26,25 @@ GENERATED_RESOLVERS = {
         SHIPPING_SNAPSHOT_COMMAND),
     "docs/REPOSITORY_SOURCES.md": ("python3", "scripts/repository_docs.py", "--write"),
     "canon/SOURCES_OF_TRUTH.md": ("node", "scripts/sources-of-truth.mjs", "--write"),
-    ".github/workflow-topology.gen.yml": ("pnpm", "ci:topology:write"),
     "pnpm-lock.yaml": ("pnpm", "install", "--lockfile-only", "--ignore-scripts"),
-    "scripts/agent-context/rule-scopes.json": ("node", "scripts/agent-context/rule-scopes.mjs", "--write"),
 }
+# Generated files main no longer commits (derived where they are read). A branch that
+# still edits one conflicts as modify/delete, and main's deletion is the resolution.
+# Re-evaluate when no open PR carries any of these paths; then delete this set.
+RETIRED_GENERATED = frozenset({
+    ".github/workflow-topology.gen.yml",
+    "docs/product/generated/artist-launch-inventory.json",
+    "scripts/agent-context/design-sections.json",
+    "scripts/agent-context/rule-scopes.json",
+})
 
 
 def regenerate_merged_generated(worktree: Path, paths, log, *, resolvers, sh, guard=lambda: None) -> bool:
     """Restore and regenerate complete output families, including cleanly merged siblings."""
+    retired = sorted(set(paths) & RETIRED_GENERATED)
+    if retired and sh(["git", "rm", "-q", "-f", "--ignore-unmatch", "--", *retired],
+                      cwd=worktree, log=log).returncode:
+        return False
     commands = dict.fromkeys(resolvers[path] for path in sorted(set(paths) & resolvers.keys()))
     if not commands:
         return True
@@ -67,7 +79,7 @@ from fix_red_diff_edits import (  # noqa: F401
     balance_added_headings, balance_heading_line, snap_added_conservative_spacing, strip_added_legacy_cache_exports,
 )
 from fix_red_conflict_resolvers import (  # noqa: F401
-    resolve_additive_certificate_waivers, resolve_additive_node_test_file,
+    resolve_cert_declaration, resolve_additive_node_test_file,
     resolve_additive_node_tests_text, resolve_additive_statement_file,
 )
 from fix_red_pytest_count import resolve_pytest_count_file  # noqa: F401
@@ -223,13 +235,23 @@ def resolve_additive_list_conflict(worktree: Path, branch: str, log, *, sh, merg
         for path in conflicted:
             target = worktree / path
             try:
-                text = stage_choice(worktree, path, sh) if stage_choice else merge_entries(target.read_text())
+                if path == PRESS_STATE_BASELINE:
+                    text = resolve_press_state_baseline(worktree, sh)
+                    if text is None:
+                        sh(["git", "merge", "--abort"], cwd=worktree, log=log)
+                        return False
+                    resolved[path] = text
+                    continue
+                if stage_choice:
+                    text = stage_choice(worktree, path, sh)
+                else:  # A cert declaration is JSON: a line union could revive a dropped gate.
+                    text = resolve_cert_declaration(worktree, path, sh)
+                    if text is None and not path.endswith(".cert.json"):
+                        text = merge_entries(target.read_text())
                 if text is None and not stage_choice:
                     text = resolve_additive_node_test_file(worktree, path, sh)
                 if text is None and not stage_choice:
                     text = resolve_additive_statement_file(worktree, path, sh)
-                if text is None and not stage_choice:
-                    text = resolve_additive_certificate_waivers(worktree, path, sh)
                 if text is None and not stage_choice:
                     text = resolve_subtractive_screen_debt(worktree, path, sh)
                 if text is None and not stage_choice:

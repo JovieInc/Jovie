@@ -136,6 +136,10 @@ export async function expectControlStageOrder(stages) {
   );
 
   uniqueStage(stages, 'lib/__tests__/merge-group-workflow-contract.test.mjs');
+  uniqueStage(
+    stages,
+    'lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs'
+  );
 
   // Demoted but still unique.
   uniqueStage(

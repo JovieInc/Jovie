@@ -1,5 +1,8 @@
 import { APP_ROUTES } from '@/constants/routes';
-import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
+import {
+  getClaimProfileIntent,
+  getSmartLinkCreateIntent,
+} from '@/data/marketingCtaIntents';
 import { PRODUCT_CLAIM_HREF, PRODUCT_COPY } from '@/data/productCopy';
 import type { PageCopyScope, PageRecordFamily } from './factory/pageRecord';
 import { HOME_MARKETING_HEADER_CTA } from './headerCta';
@@ -45,8 +48,8 @@ const START_CTA = {
 const HOME_CLAIM_CTA = HOME_MARKETING_HEADER_CTA;
 
 const CLAIM_PROFILE_CTA = {
-  href: APP_ROUTES.SIGNUP,
-  label: 'Claim your profile',
+  href: getClaimProfileIntent().href,
+  label: getClaimProfileIntent().label,
 } as const;
 
 export const MARKETING_PAGE_CONTRACTS = {

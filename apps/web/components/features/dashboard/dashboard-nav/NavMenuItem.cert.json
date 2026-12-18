@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The row draws one NavItem and owns no collection; the detector matched the word links in the comment \"Optional click side effect for links or buttons\".",
+    "error": "The row draws no failure face: a failed Copy link shows toast.error(\"Failed to copy link\") in the app-wide toaster, outside this component.",
+    "offline": "The row never fetches; pending is a paint-only acknowledgment while the route resolves (LoadingPendingDestination), and an offline navigation fails in the router, outside this row."
+  }
+}

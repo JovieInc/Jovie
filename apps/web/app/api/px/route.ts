@@ -11,6 +11,7 @@ import { isYoungAudienceProfile } from '@/lib/profile/public-profile-access';
 import { createRateLimitHeaders, publicVisitLimiter } from '@/lib/rate-limit';
 import { ensureClaimRetargetingCreatives } from '@/lib/retargeting/claim-creatives';
 import { forwardEvent } from '@/lib/tracking/forwarding';
+import { claimTrafficWrite } from '@/lib/traffic/write-dedupe';
 import { detectBot, recordAnonymousBotMetric } from '@/lib/utils/bot-detection';
 import { extractClientIP } from '@/lib/utils/ip-extraction';
 import { logger } from '@/lib/utils/logger';
@@ -73,6 +74,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Every browser sends a User-Agent on a beacon fetch. An empty one is an
+    // unattributed automated write: it cannot be forwarded to an ad platform
+    // and would only cost a render plus an insert (JOV billing).
+    if (!request.headers.get('user-agent')?.trim()) {
+      return NextResponse.json(
+        { success: true, filtered: true },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
+
     // Public rate limiting check (per-IP) - use 'visit' limiter for pixel events
     const rateLimitResult = await publicVisitLimiter.limit(clientIP);
     if (!rateLimitResult.success) {
@@ -117,6 +128,26 @@ export async function POST(request: NextRequest) {
       referrer,
       pageUrl,
     } = parsed.data;
+
+    // Collapse a re-fired beacon into one row. `sendBeacon` has no delivery
+    // receipt, so callers (and the mutation fallback in JoviePixel) can send the
+    // same event twice within a minute; the second write is dropped before the
+    // profile read and the insert it would otherwise pay for. Tradeoff: a real
+    // second event of the same type on the same page inside the window is lost.
+    const claim = await claimTrafficWrite([
+      'px',
+      profileId,
+      sessionId,
+      eventType,
+      pageUrl ?? '',
+      consent ? 'consented' : 'anonymous',
+    ]);
+    if (claim === 'duplicate') {
+      return NextResponse.json(
+        { success: true },
+        { headers: NO_STORE_HEADERS }
+      );
+    }
 
     // Validate profile exists and is public
     const [profile] = await db

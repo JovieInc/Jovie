@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "loading": "The pending state lasts one tick: useProjectedSourceFact awaits a dynamic import of a local module and no network request, so a story cannot hold it on screen.",
+    "offline": "The popover never fetches; it only reads props and a local dynamic import, so connectivity changes nothing it renders."
+  }
+}

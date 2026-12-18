@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "HomepageEditorialFeatureSection throws for fewer than one or more than two previews (asserted in HomepageCertifiedSections.test.tsx), and HomepageCertifiedSections always passes the record's two steps; there is no empty section to draw.",
+    "loading": "A static server-rendered section: nothing is fetched and no pending state exists. The detector matched the next/image loading='lazy' attribute.",
+    "offline": "A static server-rendered section with no requests of its own; offline has no distinct state. The detector matched the next/image loading='lazy' attribute."
+  }
+}

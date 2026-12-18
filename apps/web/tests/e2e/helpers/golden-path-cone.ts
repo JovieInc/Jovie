@@ -7,6 +7,7 @@ import {
   recordCertCapabilities,
 } from '../utils/prod-cert-steps';
 import { getBillingStatus } from './billing-status';
+import { captureBranch } from './flow-storyboard';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 
 export const CLAIM_CONE_CHECKS = [
@@ -270,6 +271,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       .poll(readOffer, { timeout: 15_000 })
       .toEqual([{ name: 'onboarding_upgrade_offer_seen' }]);
     await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
+    await captureBranch(page, 'first-offer');
     await expect(
       page.getByText(artistName, { exact: true }).first()
     ).toBeVisible();
@@ -356,6 +358,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
         isPro: false,
         plan: 'free',
       });
+      await captureBranch(page, 'free-library');
       expect(await readOwnership()).toMatchObject(owned);
     }
   );
@@ -396,5 +399,6 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     // The once-only suppression must not stop an artist's explicit upgrade.
     await page.goto(`${origin}/onboarding/checkout?plan=pro&source=intent`);
     await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
+    await captureBranch(page, 'explicit-upgrade');
   });
 }

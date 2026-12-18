@@ -1,0 +1,5 @@
+{
+  "waivers": {
+    "permission-denied": "The heading, status line and cancel button have no gated action or permission input; cancelling is always allowed. The detector matched role='status' on the live status line."
+  }
+}

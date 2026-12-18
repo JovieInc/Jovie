@@ -13,6 +13,8 @@ self-hosted-runner:
     - jovie-runner-image-canary
     - ubicloud-standard-2
     - ubicloud-standard-8
+    # GitHub's hosted Xcode 27 image; the pinned actionlint predates the label.
+    - xcode-27
 
 # GitHub supports this repository's bounded production queue setting, while
 # the pinned actionlint version does not yet recognize it. Keep the exception

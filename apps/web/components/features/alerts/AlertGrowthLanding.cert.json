@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The landing shows a fixed PROOF_POINTS constant and no data-driven collection that could be empty. The detector matched .map( over that constant.",
+    "permission-denied": "The page is a public fan capture surface with no roles or entitlements. The detector matched the phrase lock it in in the confirmation copy."
+  }
+}

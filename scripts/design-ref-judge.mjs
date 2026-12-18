@@ -105,14 +105,29 @@ async function judgeImages(surface, images) {
 
 /** @param {EvalCase} entry @param {string} root @param {(surface: string, images: Buffer[]) => Promise<unknown>} judge @returns {Promise<Verdict>} */
 export async function judgeCase(entry, root, judge = judgeImages) {
+  return judgeReference(
+    entry,
+    root,
+    async () => JSON.parse((await readArtifact(entry.facts, root)).toString()),
+    () => readArtifact(entry.output, root),
+    judge
+  );
+}
+
+/** @returns {Promise<Verdict>} */
+export async function judgeReference(
+  entry,
+  root,
+  readFacts,
+  readOutput,
+  judge = judgeImages
+) {
   /** @type {string[]} */
   const violations = [];
   try {
     if (!entry.pack.references.length)
       throw new Error('No locked reference images');
-    const facts = JSON.parse(
-      (await readArtifact(entry.facts, root)).toString()
-    );
+    const facts = await readFacts();
     if (
       !isStringList(facts?.values) ||
       !isStringList(facts.componentOwners) ||
@@ -129,9 +144,10 @@ export async function judgeCase(entry, root, judge = judgeImages) {
     violations.push(...checkRules(entry.pack, facts));
 
     const images = await Promise.all(
-      [entry.output, ...entry.pack.references].map(async artifact =>
-        requirePng(await readArtifact(artifact, root))
-      )
+      [
+        readOutput(),
+        ...entry.pack.references.map(artifact => readArtifact(artifact, root)),
+      ].map(async bytes => requirePng(await bytes))
     );
     const response = await judge(entry.surface, images);
     const result = JSON.parse(typeof response === 'string' ? response : '');

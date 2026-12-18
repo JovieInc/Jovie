@@ -1,0 +1,7 @@
+{
+  "id": "web.tour-dates",
+  "platform": "web",
+  "owner": "tour-dates",
+  "sources": ["apps/web/app/app/(shell)/tour-dates/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

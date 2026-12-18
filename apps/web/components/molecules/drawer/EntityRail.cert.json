@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "The rail renders the entity its owner passes and fetches nothing; its only catch swallows a failed property copy (`// Copy failures are non-critical; useClipboard reports the error.`), so there is no error frame of its own."
+  }
+}

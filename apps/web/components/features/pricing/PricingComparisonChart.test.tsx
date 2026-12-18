@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ARTIST_VISIBILITY_OFFER_CONTRACT_ID } from '@/lib/billing/offer-truth';
 import {
   getPaidPlanAdditionNames,
@@ -16,6 +17,16 @@ const PUBLIC_NAMES = new Set(
 const PUBLIC_ROWS = COMPARISON.flatMap(category => category.features);
 
 describe('PricingComparisonChart', () => {
+  const scrollIntoView = Element.prototype.scrollIntoView;
+
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterAll(() => {
+    Element.prototype.scrollIntoView = scrollIntoView;
+  });
+
   it('renders every public registry row on desktop, by registry category', () => {
     render(<PricingComparisonChart />);
     const desktopTable = screen.getByRole('table', {
@@ -62,7 +73,8 @@ describe('PricingComparisonChart', () => {
     expect(container.textContent).not.toMatch(/artist profile/i);
   });
 
-  it('renders named comparison tables from monthly-only public offer truth', () => {
+  it('renders named comparison tables from monthly-only public offer truth', async () => {
+    const user = userEvent.setup();
     const { container } = render(<PricingComparisonChart />);
 
     const desktopTable = screen.getByRole('table', {
@@ -139,8 +151,9 @@ describe('PricingComparisonChart', () => {
     const selector = screen.getByRole('combobox', {
       name: 'Select Plan To Compare',
     });
-    fireEvent.change(selector, { target: { value: 'free' } });
-    expect(selector).toHaveValue('free');
+    selector.focus();
+    await user.keyboard('f');
+    expect(selector).toHaveTextContent('Free');
     expect(within(mobileTable).getByText('Free')).toBeInTheDocument();
     expect(within(mobileTable).getByText('$0')).toBeInTheDocument();
     expect(
@@ -148,12 +161,30 @@ describe('PricingComparisonChart', () => {
     ).toBeGreaterThan(0);
     expect(within(mobileTable).queryByText('/mo')).not.toBeInTheDocument();
 
-    fireEvent.change(selector, { target: { value: 'unknown-plan' } });
-    expect(selector).toHaveValue('free');
+    await user.keyboard('{Enter}');
+    const options = within(await screen.findByRole('listbox')).getAllByRole(
+      'option'
+    );
+    expect(options.map(option => option.textContent)).toEqual([
+      'Free - $0',
+      'Artist Presence - $12/mo',
+    ]);
+    await user.keyboard('{Escape}');
+    expect(selector).toHaveFocus();
     expect(within(mobileTable).getByText('$0')).toBeInTheDocument();
 
-    fireEvent.change(selector, { target: { value: 'pro' } });
-    expect(selector).toHaveValue('pro');
+    await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('option', { name: /Free/ })).toHaveFocus()
+    );
+    await user.keyboard('a');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('option', { name: /Artist Presence/ })
+      ).toHaveFocus()
+    );
+    await user.keyboard('{Enter}');
+    expect(selector).toHaveTextContent('Artist Presence');
     expect(
       within(mobileTable).getByText('Artist Presence')
     ).toBeInTheDocument();
@@ -172,13 +203,12 @@ describe('PricingComparisonChart', () => {
   });
 
   it('has no axe violations with Pro or Free picked for comparison', async () => {
+    const user = userEvent.setup();
     const { container } = render(<PricingComparisonChart />);
     await expectNoA11yViolations(container);
 
-    fireEvent.change(
-      screen.getByRole('combobox', { name: 'Select Plan To Compare' }),
-      { target: { value: 'free' } }
-    );
+    screen.getByRole('combobox', { name: 'Select Plan To Compare' }).focus();
+    await user.keyboard('f');
     await expectNoA11yViolations(container);
   });
 
