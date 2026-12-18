@@ -328,11 +328,12 @@ jobs:
   # ci.yml has no pull_request trigger, so a name == 'CI' wake never runs.
   # This job does not sleep and does not run for the fast producers.
   # A head with no lane-fix-red returns after one read.
+  # Supply-critical like Merge Queue Green Enroll: a green head behind a stale
+  # lane-fix-red is refused by enroll, so this clear never yields to merge_group
+  # runs (JOV-17561: #28754 sat green and labeled while the queue stayed busy).
   clear-settled-red:
     name: Clear lane-fix-red when CI succeeded
-    needs: merge-queue-yield
     if: >-
-      needs.merge-queue-yield.outputs.defer != 'true' &&
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success' &&
