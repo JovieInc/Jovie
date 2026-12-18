@@ -61,14 +61,12 @@ struct PhotoSwipeView: View {
         deck
       case .done:
         message(
-          title: model.keptThisSession == 1
-            ? "1 new photo added to your queue"
-            : "\(model.keptThisSession) new photos added to your queue",
+          title: doneTitle,
           detail: doneDetail,
           actionTitle: "Look for more",
           action: model.loadDeck
         )
-        .disabled(model.isSaving || model.canUndo)
+        .disabled(model.isSaving || model.canUndo || model.summary?.dailyLimitReached == true)
         .overlay(alignment: .bottom) {
           VStack(spacing: JovieSpacing.small) {
             saveFailedNote
@@ -96,10 +94,19 @@ struct PhotoSwipeView: View {
     .accessibilityIdentifier("photo-swipe")
   }
 
+  private var doneTitle: String {
+    if model.keptThisSession == 0, model.summary?.dailyLimitReached == true {
+      return "Today's deck is done"
+    }
+    return model.keptThisSession == 1
+      ? "1 new photo added to your queue"
+      : "\(model.keptThisSession) new photos added to your queue"
+  }
+
   private var doneDetail: String {
     var lines = ["They're saved on this iPhone and nothing is posted. \(model.keptTotal) kept so far."]
     if let summary = model.summary {
-      lines.append("\(summary.countLine) \(summary.sourceLine.lowercasedFirst).")
+      lines.append("\(summary.countLine). \(summary.sourceLine).")
     }
     return lines.joined(separator: "\n\n")
   }
@@ -381,12 +388,5 @@ struct PhotoSwipeView: View {
     if let url = URL(string: UIApplication.openSettingsURLString) {
       openURL(url)
     }
-  }
-}
-
-private extension String {
-  var lowercasedFirst: String {
-    guard let first else { return self }
-    return first.lowercased() + dropFirst()
   }
 }

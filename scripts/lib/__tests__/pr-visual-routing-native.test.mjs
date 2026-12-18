@@ -10,6 +10,7 @@ import { SCREEN_REGISTRY } from '../../invariants/screen-registry.mjs';
 test('iOS telemetry and its unit suites leave real native views subject to capture', () => {
   const files = [
     'apps/ios/Jovie/Core/Observability/Observability.swift',
+    'apps/ios/Jovie/Core/Observability/ObservabilityTypes.swift',
     'apps/ios/JovieTests/AppStateTests.swift',
     'apps/ios/JovieTests/MobileChatContentParserTests.swift',
     'apps/ios/JovieTests/ObservabilityTests.swift',

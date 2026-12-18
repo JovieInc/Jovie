@@ -82,11 +82,11 @@
 }
 
 .compact-glass-module__label {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: color-mix(in oklab, var(--color-text-primary-token) 60%, transparent);
+  font-size: var(--ds-marketing-eyebrow-size);
+  font-weight: var(--ds-marketing-eyebrow-weight);
+  letter-spacing: var(--ds-marketing-eyebrow-tracking);
+  line-height: var(--ds-marketing-eyebrow-leading);
+  color: var(--ds-marketing-eyebrow-color);
 }
 
 .compact-glass-module__demo {
