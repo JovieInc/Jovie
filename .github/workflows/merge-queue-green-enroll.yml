@@ -246,6 +246,7 @@ jobs:
             scripts/lib/native-queue-policy-evidence.mjs
             scripts/lib/manual-queue-jumps.mjs
             scripts/lib/compounding-queue-jump.mjs
+            scripts/lib/security-fast-track.mjs
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
             scripts/lib/pr-preparation-safety.mjs
@@ -353,7 +354,7 @@ jobs:
                           pageInfo{hasNextPage endCursor}
                           nodes{
                             id position state enqueuedAt
-                            pullRequest{number labels(first:30){nodes{name}}}
+                            pullRequest{number headRefName labels(first:30){nodes{name}}}
                           }
                         }
                       }
@@ -378,6 +379,7 @@ jobs:
                 compounding: node.pullRequest.labels.nodes.some(
                   label => label.name.toLowerCase() === jumpPolicy.COMPOUNDING_LABEL
                 ),
+                securityJump: jumpPolicy.isSecurityJumpPr(node.pullRequest),
               }));
             };
             // `isInMergeQueue` is a stored flag that can outlive the entry it
@@ -798,8 +800,16 @@ jobs:
               }
               // Native membership owns accepted order. Labels and repeated events
               // never dequeue or replay an entry whose combined checks may be running,
-              // except the bounded compounding_jump dispatch from main-red-eject.
-              const compoundingRejump = Boolean(
+              // except the bounded compounding_jump dispatch from main-red-eject
+              // and a high/critical security PR moving to the front once
+              // (JOV-17523; same head, no hold label, never past another one).
+              const securityRejump = Boolean(
+                pr?.isInMergeQueue && jumpPolicy.isSecurityJumpPr(pr) &&
+                pr.headRefOid === candidate.head.sha && !pr.labels.pageInfo.hasNextPage &&
+                !pr.labels.nodes.some(l => BLOCKING.has(l.name.toLowerCase())) &&
+                jumpPolicy.securityRejumpWanted(pr, await readQueueEntries())
+              );
+              const compoundingRejump = securityRejump || Boolean(
                 forceCompoundingJump && pr?.isInMergeQueue && jumpPolicy.isCompoundingPr(pr)
               );
               if (pr?.isInMergeQueue) {
