@@ -68,4 +68,15 @@ export const PRODUCT_SOURCE_GUARDS = Object.freeze([
       /^(?:\.github\/ci-harness\/golden-path-commissioning\.json|scripts\/(?:golden-path-commissioning|lib\/golden-path-commissioning|lib\/product-source-guards|ci-fast-lanes)\.mjs)$/u,
     prOnly: false,
   }),
+  Object.freeze({
+    // TLA-ts models of billing webhook ordering and signup provisioning,
+    // checked against scripts/formal/models/baseline.json: only a new violation
+    // (or stale debt or a dead probe) fails. ~1 min. The models read only their
+    // own files, so a merge group cannot change the result: PRs only.
+    id: 'formal-models',
+    command:
+      'cd scripts && node formal/run-models.mjs && node --test formal/run-models.test.mjs',
+    inputs: /^scripts\/(?:formal\/|lib\/product-source-guards\.mjs$)/u,
+    prOnly: true,
+  }),
 ]);

@@ -33,8 +33,10 @@ export const SCRIPT_TEST_PATTERN = /\.test\.(?:mjs|ts)$/;
 const SKIPPED_DIRS = new Set(['node_modules', 'fixtures', '.cache']);
 const TEST_TOKEN =
   /(?:^|[\s'"`=(])((?:\.\/)?[\w@.*+/-]+\.test\.(?:mjs|ts))(?=$|[\s'"`;)&|,\\])/gu;
+// Commands whose test paths resolve under scripts/: the scripts vitest
+// project, or a command that changes into scripts/ first.
 const SCRIPTS_VITEST_CONTEXT =
-  /--root[= ]scripts\b|scripts\/vitest\.config\.mts|--config[= ]scripts\//u;
+  /--root[= ]scripts\b|scripts\/vitest\.config\.mts|--config[= ]scripts\/|(?:^|[\s'"`&;(])cd scripts(?=\s|$)/u;
 const PNPM_SCRIPT_REF =
   /\bpnpm\s+(?:(?:-w|--workspace-root)\s+)?(?:run\s+)?([A-Za-z][\w:.-]*)/gu;
 const CONTROL_RUNNER = /run-affected-tests\.mjs\s+--control\b/u;

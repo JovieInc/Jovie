@@ -299,14 +299,13 @@ export class ChargeHandler implements WebhookHandler {
     }
 
     if (result.skipped) {
-      if (result.skipReason === 'subscription_mismatch') {
+      const retained = result.skipReason === 'retained_by_live_subscription';
+      // The reversed subscription still ends; another live one keeps access.
+      if (retained || result.skipReason === 'subscription_mismatch') {
         await this.cancelLiveSubscription(subscription);
       }
-      return {
-        success: true,
-        skipped: true,
-        reason: result.reason,
-      };
+      if (retained) await invalidateBillingCache(result.appUserId);
+      return { success: true, skipped: true, reason: result.reason };
     }
 
     await this.cancelLiveSubscription(subscription);

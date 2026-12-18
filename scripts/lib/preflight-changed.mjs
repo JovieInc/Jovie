@@ -304,6 +304,10 @@ export function companionChecklist(files, read) {
       ['scripts/ci-fast-lanes.mjs', 'package.json'].some(p => has(p)) ||
       read('scripts/lib/test-planner-contract-tests.mjs').includes(
         `'${file.filename}'`
+      ) ||
+      // Product source guards run their own tests, often from scripts/.
+      read('scripts/lib/product-source-guards.mjs').includes(
+        file.filename.slice('scripts/'.length)
       );
     push(
       file.filename,

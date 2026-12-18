@@ -18,4 +18,5 @@ export const TEST_PLANNER_CONTRACT_TESTS = Object.freeze([
   'scripts/invariants/pen-still-diff-guardrails.test.mjs',
   'scripts/invariants/e2e-matrix-topology.test.mjs',
   'scripts/lib/__tests__/auto-ready-capy-writer.test.mjs',
+  'scripts/lib/__tests__/ask-preflight.test.mjs',
 ]);
