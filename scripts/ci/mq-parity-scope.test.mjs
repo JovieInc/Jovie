@@ -14,7 +14,7 @@ import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { selectLanes } from '../ci-fast-lanes.mjs';
 import { parseSkipLaneIds } from '../lib/ci-fast-skip-lanes.mjs';
-import { selectMqParityScope } from './mq-parity-scope.mjs';
+import { EVAL_INPUTS, selectMqParityScope } from './mq-parity-scope.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 
@@ -27,14 +27,14 @@ test('CLI git diff uses --no-renames so rename-out of the graph still selects tw
 });
 
 test('docs-only changes allocate no MQ parity work', () => {
-  assert.deepEqual(selectMqParityScope(['docs/guide.md']), {
+  const none = {
     typecheck: false,
     remaining: false,
-  });
-  assert.deepEqual(selectMqParityScope([]), {
-    typecheck: false,
-    remaining: false,
-  });
+    ovie: false,
+    evals: false,
+  };
+  assert.deepEqual(selectMqParityScope(['docs/guide.md']), none);
+  assert.deepEqual(selectMqParityScope([]), none);
 });
 
 test('iOS sources skip typecheck but select remaining (ios-fast)', () => {
@@ -72,6 +72,107 @@ test('remaining lane inputs select the remaining twin', () => {
   assert.equal(
     selectMqParityScope(['scripts/pen-review/foo.test.mjs']).remaining,
     true
+  );
+});
+
+test('Ovie twin follows the apps/web, packages and Ovie graph its tsconfig reaches (JOV-17595)', () => {
+  for (const file of [
+    'apps/ovie/app/page.tsx',
+    'apps/web/lib/foo.ts',
+    'packages/ui/button.tsx',
+    'pnpm-lock.yaml',
+    'tsconfig.json',
+    '.github/workflows/source-validation.yml',
+  ])
+    assert.equal(selectMqParityScope([file]).ovie, true, file);
+  for (const file of [
+    'apps/web/README.md',
+    'docs/guide.md',
+    'apps/ios/Jovie/App.swift',
+    'scripts/lib/foo.mjs',
+  ])
+    assert.equal(selectMqParityScope([file]).ovie, false, file);
+});
+
+test('eval twin uses the exact merge_group promptfoo/golden selection (JOV-17595)', () => {
+  const root = resolve(import.meta.dirname, '../..');
+  const detector = readFileSync(
+    join(root, '.github/scripts/detect-ci-path-changes.sh'),
+    'utf8'
+  );
+  const shell = detector.match(/^PROMPTFOO_EVAL_PATTERN='([^']+)'$/m);
+  assert.ok(
+    shell,
+    'PROMPTFOO_EVAL_PATTERN missing from the queue path detector'
+  );
+  assert.equal(EVAL_INPUTS.source, new RegExp(shell[1]).source);
+  assert.equal(selectMqParityScope(['apps/web/lib/chat/x.ts']).evals, true);
+  assert.equal(
+    selectMqParityScope(['apps/web/tests/eval/golden/case.json']).evals,
+    true
+  );
+  assert.equal(selectMqParityScope(['apps/web/lib/foo.ts']).evals, false);
+});
+
+test('source-validation runs the queue Ovie and eval commands on their own parity rows', () => {
+  const root = resolve(import.meta.dirname, '../..');
+  const sv = load(
+    readFileSync(join(root, '.github/workflows/source-validation.yml'), 'utf8')
+  );
+  const ci = load(readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8'));
+  const rows = sv.jobs.unit.strategy.matrix.include.map(
+    row => row.parity_group
+  );
+  for (const group of ['ovie-typecheck', 'ovie-build', 'evals'])
+    assert.ok(rows.includes(group), group);
+  const steps = sv.jobs.unit.steps;
+  const step = prefix => steps.find(s => s.name?.startsWith(prefix));
+  const runOf = (job, prefix) =>
+    ci.jobs[job].steps.find(s => s.name?.startsWith(prefix)).run;
+  const typecheck = step('Typecheck independent Ovie app');
+  assert.equal(
+    typecheck.run,
+    runOf('ci-typecheck-ovie', 'Typecheck independent Ovie app')
+  );
+  assert.match(typecheck.if, /mq-parity\.outputs\.ovie == 'true'/);
+  assert.match(typecheck.if, /matrix\.parity_group == 'ovie-typecheck'/);
+  const build = step('Build independent Ovie app');
+  assert.match(
+    build.run,
+    /NEXT_IGNORE_TYPECHECK=1 pnpm --filter @jovie\/ovie build/
+  );
+  for (const check of runOf('ci-build-ovie', 'Build independent Ovie app')
+    .split('\n')
+    .filter(line => line.trim().startsWith('test ')))
+    assert.ok(build.run.includes(check.trim()), check);
+  assert.deepEqual(
+    build.env,
+    ci.jobs['ci-build-ovie'].steps.find(
+      s => s.name === 'Build independent Ovie app'
+    ).env
+  );
+  assert.match(build.if, /matrix\.parity_group == 'ovie-build'/);
+  const evals = step('Run deterministic evals');
+  assert.match(evals.if, /mq-parity\.outputs\.evals == 'true'/);
+  for (const [job, prefix] of [
+    ['ci-promptfoo-evals', 'Validate Promptfoo config'],
+    ['ci-promptfoo-evals', 'Run deterministic Promptfoo evals'],
+    ['ci-golden-eval-set', 'Run golden eval-set CI gate'],
+  ])
+    assert.ok(evals.run.includes(runOf(job, prefix)), `${job}: ${prefix}`);
+  for (const job of ['ci-promptfoo-evals', 'ci-golden-eval-set'])
+    for (const [key, value] of Object.entries(ci.jobs[job].env))
+      assert.equal(evals.env[key], value, `${job} env ${key}`);
+  const setup = steps.find(
+    s => s.name === 'Setup Node.js and pnpm' && /mq-parity/.test(String(s.if))
+  );
+  assert.match(
+    setup.if,
+    /startsWith\(matrix\.parity_group, 'ovie-'\) && steps\.mq-parity\.outputs\.ovie == 'true'/
+  );
+  assert.match(
+    setup.if,
+    /matrix\.parity_group == 'evals' && steps\.mq-parity\.outputs\.evals == 'true'/
   );
 });
 

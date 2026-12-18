@@ -25,6 +25,33 @@ export const POLICY_PATH = '.github/merge-queue-parity.json';
 export const RULESET_PATH = '.github/rulesets/branch-protection.yml';
 export const MAX_EXEMPTION_DAYS = 90;
 const DAY_MS = 86_400_000;
+
+/**
+ * Queue-only check families (`gap` exemptions) as of 2026-12-18 (JOV-17595).
+ * The list only shrinks: a new `gap` is a check that can fail for the first
+ * time in the merge queue, so it is rejected; a closed gap must leave this
+ * list in the same change. Close one by giving it a PR twin in "parity".
+ */
+export const GAP_BASELINE = Object.freeze([
+  'ci.yml#ci-blog-content',
+  'ci.yml#ci-build-layout',
+  'ci.yml#ci-cross-product-integration',
+  'ci.yml#ci-fast-structural-lanes',
+  'ci.yml#ci-fast-structural-lanes-shards',
+  'ci.yml#ci-fast-structural-python',
+  'ci.yml#ci-fast-structural-web',
+  'ci.yml#ci-ios',
+  'ci.yml#ci-macos',
+  'ci.yml#ci-profile-admission-browser',
+  'ci.yml#ci-profile-viewport-sweep',
+  'ci.yml#ci-storybook-surfaces',
+  'ci.yml#ci-unit-tests',
+  'ci.yml#ci-visual-marketing-dom',
+  'ci.yml#ci-visual-marketing-routes',
+  'ci.yml#ci-visual-snapshot-compare',
+  'ci.yml#ci-visual-snapshot-homepage',
+  'ci.yml#neon-db',
+]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // ---------------------------------------------------------------- `if:` eval
@@ -302,6 +329,7 @@ export function validateQueueParity({
   contexts,
   policy,
   asOf = parityClock(policy),
+  gapBaseline,
 }) {
   const errors = [];
   const queue = requiredJobs(
@@ -383,6 +411,7 @@ export function validateQueueParity({
       );
   }
   errors.push(...exemptionErrors(policy.exemptions, 'exemption', asOf));
+  if (gapBaseline) errors.push(...gapRatchetErrors(policy, gapBaseline));
 
   // Reverse rule: PR-only inputs never run on merge_group.
   const onQueue = jobsOn(workflows, 'merge_group');
@@ -425,6 +454,30 @@ export function validateQueueParity({
     queueRequired: [...queue.jobs.keys()].sort(),
     prRequired: [...pr.jobs.keys()].sort(),
   };
+}
+
+/** New queue-only families are blocked; closed ones must leave the baseline. */
+export function gapRatchetErrors(policy, baseline = GAP_BASELINE) {
+  const allowed = new Set(baseline);
+  const gaps = new Set(
+    (policy.exemptions ?? [])
+      .filter(item => item?.kind === 'gap')
+      .map(item => item.job)
+  );
+  const errors = [];
+  for (const job of gaps) {
+    if (!allowed.has(job))
+      errors.push(
+        `${job}: new queue-only "gap" exemption; give it a required pull_request twin in "parity" instead (GAP_BASELINE in scripts/lib/queue-parity.mjs only shrinks)`
+      );
+  }
+  for (const job of allowed) {
+    if (!gaps.has(job))
+      errors.push(
+        `${job}: gap is closed; remove it from GAP_BASELINE in scripts/lib/queue-parity.mjs so it cannot reopen`
+      );
+  }
+  return errors;
 }
 
 export function loadPolicy(root = process.cwd()) {
