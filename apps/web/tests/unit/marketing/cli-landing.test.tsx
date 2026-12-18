@@ -7,11 +7,13 @@ import {
   CLI_DOCUMENTED_COMMANDS,
   CLI_FAQ_ITEMS,
   CLI_HEADLINE,
+  CLI_LINK_COMMAND,
   CLI_PRIMARY_CTA_LABEL,
   CLI_SUBTITLE,
   CliLandingPage,
 } from '@/components/marketing/CliLandingPage';
 import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing';
+import { CLI_WORKFLOWS_INTRO } from '@/data/marketing/cliLandingCopy';
 import { isReservedUsername } from '@/lib/validation/username-core';
 import { VISUAL_QA_VIEWPORTS } from '@/lib/visual-qa/viewports';
 
@@ -43,8 +45,11 @@ describe('CLI landing page', () => {
     expect(screen.getByText(CLI_SUBTITLE)).toBeVisible();
     expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
       'data-marketing-variant',
-      'centered-none'
+      'split-screenshot-right'
     );
+    expect(screen.getAllByText(CLI_LINK_COMMAND).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('cli-link-demo-player')).toBeInTheDocument();
+    expect(screen.getByTestId('cli-copy-link-command')).toBeInTheDocument();
     expect(
       screen.getByTestId('marketing-section-content-prose')
     ).toHaveAttribute('data-marketing-variant', 'article-body');
@@ -57,13 +62,21 @@ describe('CLI landing page', () => {
     );
 
     const pageText = document.body.textContent ?? '';
+    expect(pageText).toContain('npx -y @jovie/cli --help');
+    expect(pageText).toContain('music resolve USRC17607839');
     expect(pageText).toContain('npm install --global @jovie/cli');
-    expect(pageText).toContain('jovie --help');
     expect(pageText).toContain('jovie --version');
+    expect(pageText).toContain('26.12.4');
     expect(pageText).toContain('No account');
     expect(pageText).toContain('No API key');
-    expect(pageText).toContain('MCP server');
+    expect(pageText).toContain('Remote MCP');
+    expect(pageText).toContain('stdio MCP');
     expect(pageText).toContain('JSON output');
+    expect(pageText).toContain('https://jov.ie/api/music/mcp');
+    expect(pageText).toContain('exits 3');
+    expect(pageText).toContain('UPSTREAM_FAILURE');
+    expect(pageText).toContain(CLI_WORKFLOWS_INTRO);
+    expect(pageText).toContain('Make a smart link');
     expect(pageText).toContain('Give a creator a profile');
     expect(pageText).toContain('Plug Jovie into an agent');
     expect(pageText).toContain('Get a profile');
@@ -71,15 +84,21 @@ describe('CLI landing page', () => {
     expect(pageText).toContain('Build against Jovie');
     expect(pageText).toContain('Give Jovie to an agent');
 
+    const reference = screen.getByRole('region', { name: 'CLI Reference' });
     for (const item of CLI_DOCUMENTED_COMMANDS) {
-      expect(screen.getAllByText(item.command)).toHaveLength(1);
-      expect(screen.getByText(item.request)).toBeVisible();
+      expect(within(reference).getAllByText(item.command)).toHaveLength(1);
+      expect(within(reference).getByText(item.request)).toBeVisible();
     }
 
     expect(
       CLI_DOCUMENTED_COMMANDS.find(item => item.command === 'jovie skill')
         ?.request
     ).toBe('Prints the Jovie SKILL.md for agents');
+    expect(
+      CLI_DOCUMENTED_COMMANDS.some(
+        item => item.command === 'jovie music resolve'
+      )
+    ).toBe(true);
 
     expect(screen.queryByText(/login/i, { selector: 'h2' })).toBeNull();
     expect(screen.queryByText(/oauth/i, { selector: 'h2' })).toBeNull();
@@ -120,7 +139,9 @@ describe('CLI landing page', () => {
     const route = readWebSource('app/(marketing)/cli/page.tsx');
 
     expect(source).toContain('MarketingHero');
-    expect(source).toContain("align='center'");
+    expect(source).toContain("align='left'");
+    expect(source).toContain('CliLinkDemoPlayer');
+    expect(source).toContain('CliCopyCommandButton');
     expect(source).toContain('logos={false}');
     expect(source).toContain("width='prose'");
     expect(source).toContain('FaqSection');
@@ -157,7 +178,7 @@ describe('CLI landing page', () => {
           : section.proposalId
       )
     ).toEqual([
-      'hero/centered-none',
+      'hero/split-screenshot-right',
       'content-prose/article-body',
       'faq/structured-data-list',
       'cta/final-single-claim',
@@ -176,6 +197,8 @@ describe('CLI landing page', () => {
       readFileSync(resolve(packageRoot, 'src', file), 'utf8');
     const cliSource = `${read('cli.ts')}\n${read('commands.ts')}\n${read('cli-usage.ts')}`;
     const clientSource = read('client.ts');
+    const linkSource = read('link.ts');
+    const musicSource = read('music.ts');
     for (const item of CLI_DOCUMENTED_COMMANDS) {
       const words = item.command
         .replace(/^jovie /, '')
@@ -187,8 +210,13 @@ describe('CLI landing page', () => {
           : `path: [${words.map(word => `'${word}'`).join(', ')}]`
       );
       const route = item.request.match(/^(?:GET|POST) (\S+)/)?.[1];
+      const apiSource = item.command.startsWith('jovie link')
+        ? linkSource
+        : item.command.startsWith('jovie music resolve')
+          ? musicSource
+          : clientSource;
       for (const part of route?.split(/\{\w+\}/) ?? []) {
-        expect(clientSource).toContain(part);
+        expect(apiSource).toContain(part);
       }
     }
     expect(cliSource).toContain('--base-url');

@@ -1,0 +1,17 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "It renders no box of its own, only its children, so content length is the composer's concern.",
+    "rtl-overflow": "It adds no layout: it only registers the composer with the O store and passes its children through, so direction is the chat input's own.",
+    "loading": "It renders no box of its own; replyPending is only a flag passed down to the O, and the composer's loading state is the chat input's.",
+    "offline": "It makes no request; it registers the composer with the O store and passes a reply-pending flag through."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The bell shows an icon only; its accessible name is one of two fixed labels and its tooltip one of four fixed strings, so no caller text can grow. The detector matched the ariaLabel prop."
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "ThemeToggleSkeleton always reserves a fixed shape (one icon button or exactly three segments) and never a collection; the detector matched the items-center class.",
+    "partial": "It holds no data: appearance picks the icon or segmented shape and size and className are styling, so nothing can be partially present.",
+    "long-content": "Its only copy is the fixed sr-only name 'Loading theme toggle' and the 'Theme' toolbar label; no caller text reaches it, so nothing can overflow.",
+    "offline": "It is a hydration placeholder that never fetches or mutates; it shows only until the client-side theme state mounts, which needs no network.",
+    "permission-denied": "It has no gated action or permission input; the detector matched role='toolbar' on the segment row."
+  }
+}

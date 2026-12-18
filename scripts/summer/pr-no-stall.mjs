@@ -209,9 +209,28 @@ export function classifyOpenPr(pr, opts = {}) {
 
   const idle = age != null && age >= idleHours;
   const red = labelSet.has('lane-fix-red');
+  const prodBlocking = labelSet.has('prod-blocking');
   const draftGreen =
     pr.isDraft === true &&
     (labelSet.has('lane-fix-green') || labelSet.has('lane-fix-stale'));
+
+  // Prod-blocking fixes must never sit behind lane-fix-red (JOV-17156): release
+  // the hold and sync with main instead of an empty-head bump.
+  if (
+    prodBlocking &&
+    !pr.isDraft &&
+    red &&
+    noConflicts &&
+    isSafeBranchName(branch)
+  ) {
+    return {
+      ...base,
+      class: 'prod-blocking-restack',
+      action: 'release-red-and-update-branch',
+      reason:
+        'prod-blocking: lane-fix-red must not block production recovery; update branch from main',
+    };
+  }
 
   // Admission deadlock: lane-fix-red holds enroll even when required checks are
   // green (mergeState often BLOCKED). Never classify failing heads as deadlock.
@@ -290,6 +309,7 @@ export function inventoryOpenPrs(prs, opts = {}) {
   }
   const actionable = rows.filter(
     row =>
+      row.class === 'prod-blocking-restack' ||
       row.class === 'admission-deadlock' ||
       row.class === 'draft-green-stale' ||
       row.class === 'ready-unenrolled'

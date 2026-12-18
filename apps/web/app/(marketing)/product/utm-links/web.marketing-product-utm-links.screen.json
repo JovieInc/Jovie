@@ -1,0 +1,7 @@
+{
+  "id": "web.marketing-product-utm-links",
+  "platform": "web",
+  "owner": "marketing-product-utm-links",
+  "sources": ["apps/web/app/(marketing)/product/utm-links/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "InlineOfflineNotice renders no collection: it always shows one message (defaulting to the offline copy) plus an optional retry, so it has no empty-data state of its own.",
+    "permission-denied": "The notice only reports lost connectivity and offers a retry; it has no permission input or gated action, and the detector matched role='status'."
+  }
+}

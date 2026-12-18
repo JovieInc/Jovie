@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The card takes no props and renders the fixed HOME_AUTO_NOTIFY_CONTENT sender and release line; there is no caller text to lengthen."
+  }
+}

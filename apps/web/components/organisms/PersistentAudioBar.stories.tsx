@@ -1,5 +1,10 @@
 import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { SidebarBottomNowPlaying } from '@/components/shell/SidebarBottomNowPlaying';
+import {
+  requestFullAudioPlayer,
+  useAudioChromeSnapshot,
+} from './audio-chrome-state';
 import { PersistentAudioBar } from './PersistentAudioBar';
 import { useTrackAudioPlayer } from './release-sidebar/useTrackAudioPlayer';
 
@@ -17,7 +22,8 @@ export const Idle: Story = {};
 // Uses the production singleton and the checked-in one-second real WAV.
 // Navigation remains Storybook's router stub; route proof is kept separate.
 function ContinuityScene() {
-  const { playbackState, toggleTrack, seek } = useTrackAudioPlayer();
+  const { playbackState, toggleTrack, seek, stop } = useTrackAudioPlayer();
+  const { fullPlayerVisible } = useAudioChromeSnapshot();
   const startTrack = (index: number) => {
     void toggleTrack({
       id: `continuity-${index}`,
@@ -54,6 +60,29 @@ function ContinuityScene() {
           <output data-testid='continuity-state'>
             {JSON.stringify(playbackState)}
           </output>
+          {playbackState.activeTrackId && (
+            <div
+              className='hidden w-(--app-shell-sidebar-width) lg:block'
+              data-shell-audio-surface='sidebar-compact'
+              inert={fullPlayerVisible}
+              aria-hidden={fullPlayerVisible}
+            >
+              <SidebarBottomNowPlaying
+                track={playbackState}
+                isPlaying={playbackState.isPlaying}
+                onDismiss={stop}
+                onExpand={requestFullAudioPlayer}
+                onPlay={() => {
+                  if (playbackState.activeTrackId && playbackState.trackTitle) {
+                    void toggleTrack({
+                      id: playbackState.activeTrackId,
+                      title: playbackState.trackTitle,
+                    });
+                  }
+                }}
+              />
+            </div>
+          )}
         </main>
         <PersistentAudioBar />
       </div>

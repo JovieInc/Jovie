@@ -1,0 +1,8 @@
+{
+  "waivers": {
+    "empty": "The skeleton draws a fixed SKELETON_ROW_COUNT.TABLE of placeholder rows and one chip per lifecycle stage; it holds no data that could be empty. An empty Library is LibrarySurface's own state once data loads.",
+    "partial": "LibraryLoadingState takes no props; the detector counted the optional width and variant fields of its column-config type. Narrow panes drop whole columns from header and rows together (LoadingNarrowPane, and the resize test in LibraryLoadingState.test.tsx).",
+    "long-content": "Every visible string is a fixed column header from LIBRARY_CATALOG_SKELETON_COLUMNS; no caller text reaches it. Width pressure is shown by LoadingNarrowPane, where low-priority columns drop instead of the headers wrapping.",
+    "offline": "The skeleton paints as the shell layout's Suspense fallback before any request runs and never fetches or submits, so connectivity cannot reach it."
+  }
+}

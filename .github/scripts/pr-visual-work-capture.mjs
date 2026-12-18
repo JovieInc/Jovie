@@ -70,6 +70,7 @@ const NOT_PAINTED_BY_WORK =
 
 // Shared Work components LibrarySurface paints in the captured state.
 const WORK_COMPONENT_FILES = new Set([
+  'apps/web/app/api/library/approval-status/route.ts',
   // The real Work toolbar renders this search, including its URL lifecycle.
   'apps/web/components/organisms/table/molecules/PageToolbarSlots.tsx',
   // The Files tab Versions section: its component and stories here, and its

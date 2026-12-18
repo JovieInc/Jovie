@@ -199,6 +199,7 @@ describe('ci-harness manifest', () => {
       'Migration Guard',
       'Fork PR Gate',
       'PR Size Guard',
+      'check-vercel-function-size',
       'Company guards',
     ]);
     // Keep individual jobs unpinned so batch failures bisect (JOV-3464).
