@@ -53,7 +53,7 @@ jobs:
           filter: blob:none
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          # sparse-closure: .nvmrc package.json scripts/lanes packages/api-client scripts/lib/github-rate-limit.mjs .github/actions/vendor/pnpm-action-setup
+          # sparse-closure: .nvmrc package.json scripts/lanes scripts/apiclient packages/api-client scripts/lib/github-rate-limit.mjs .github/actions/vendor/pnpm-action-setup
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .github/actions/vendor/pnpm-action-setup
@@ -65,6 +65,7 @@ jobs:
             packages/copy/rules.ts
             packages/copy/vocabulary.ts
             packages/copy/writing-quality.ts
+            scripts/apiclient
             scripts/backlog-orchestrator/summer-triage-assessment-client.mjs
             scripts/invariants/browser-owned-input.mjs
             scripts/invariants/jev-gateway.mjs
@@ -107,7 +108,8 @@ jobs:
       - name: Set up pinned pnpm for lockfile regeneration
         uses: ./.github/actions/vendor/pnpm-action-setup
       # Jovie Bot, not GITHUB_TOKEN: its pushes start the PR's CI, a merge that brings in
-      # main's workflow edits needs the workflows scope, and unresolved PRs get a label.
+      # main's workflow edits needs the workflows scope, and unresolved PRs get a label
+      # (pull-requests: write covers the issues label API on a PR; the installation grants no issues scope).
       - name: Generate Jovie Bot push token
         id: push-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
@@ -117,7 +119,6 @@ jobs:
           permission-contents: write
           permission-workflows: write
           permission-pull-requests: write
-          permission-issues: write
       # github-token-budget: 12 calls/run - roster pages (GraphQL), lane-claim reads and label writes for at most the cap plus unresolved PRs
       - name: Land the next rebase-needed PRs
         env:
@@ -162,7 +163,7 @@ jobs:
           ref: main
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          # sparse-closure: .nvmrc scripts/lanes packages/api-client scripts/lib/github-rate-limit.mjs
+          # sparse-closure: .nvmrc scripts/lanes scripts/apiclient packages/api-client scripts/lib/github-rate-limit.mjs
           sparse-checkout: |
             .github/actions/prime-node-toolcache
             .nvmrc
@@ -172,6 +173,7 @@ jobs:
             packages/copy/rules.ts
             packages/copy/vocabulary.ts
             packages/copy/writing-quality.ts
+            scripts/apiclient
             scripts/backlog-orchestrator/summer-triage-assessment-client.mjs
             scripts/invariants/browser-owned-input.mjs
             scripts/invariants/jev-gateway.mjs

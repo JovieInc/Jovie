@@ -40,6 +40,9 @@ export async function handleOrphanedSubscription(
       clerkUserId: user.clerkId ?? user.id,
       isPro: false,
       stripeSubscriptionId: null,
+      // Keyed to the missing subscription, so another live subscription of
+      // the customer keeps their access.
+      expectedSubscriptionId: user.stripeSubscriptionId,
       eventType: 'reconciliation_fix',
       source: 'reconciliation',
       metadata: {
