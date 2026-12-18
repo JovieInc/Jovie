@@ -284,6 +284,34 @@ red/unblock work stay ahead of the guard. An unbounded guard, or one already in
 progress, releases a single proof leaf and holds the rest
 (`orderLeverageFirst` in `scripts/backlog-orchestrator/leverage-first-ordering.mjs`).
 
+## Remediation lane, independent verification and the shipping scale gate (JOV-17524)
+
+Tim, 2026-12-18: "make sure that the verification and the remediation are independent from shipping.
+So if you only want to be shipping 8 lanes at a time, that's fine. That doesn't mean you can't be
+remediating 300 lanes at a time."
+
+- **Remediation is its own pool.** Repair seats (`effective`), the hosted PR Remediation Swarm and the
+  per-PR repair ladder below are never capped by shipping. Only intake seats (`intakeEffective`, new
+  issues) share the shipping cap. Rebases go through the serialized worker (JOV-17522), not here.
+- **Verification is independent of the fixer.** `remediation_verify.py` runs in Lane Fix Relay's
+  `verify-remediation` job when a repaired PR's Source Validation finishes. For the newest
+  `lane claim kind=fix sha=<H0>` whose head has moved to H1, the required checks that were red on H0
+  must have passed on H1 (GitHub's own run for the push), with no other required red and no conflict.
+  A cancelled proof run is re-requested. The verdict is a `🤖 remediation verdict` comment written with
+  the workflow `GITHUB_TOKEN` (author `github-actions`). No fixer writes with that identity, the gate
+  counts only that author, and a claim from the verifier's own host is refused.
+- **Gate to scale shipping back up.** `shipping_scale_gate.py` publishes three conditions: open
+  non-draft PRs at most 40; at least 80% of the last 16 completed CI merge groups green (cancelled
+  excluded) and the queue head at position 1 for no more than 45 min; at least 10 PRs verified landed
+  or repaired in 24 h with zero silent skips. A silent skip is a stuck PR (red, conflicting, dequeued or
+  stale) for 2 h on its current head with no handoff label and no claim, receipt or verdict. The gate
+  opens when all three hold and closes once any one has failed for 2 h. Until it is open, autoscale
+  caps the host's total intake at 8 seats (`intakeBlockers: shipping-scale-gate`). A missing, stale
+  or unreadable gate reads closed. The owner host's tick refreshes `shipping-scale-gate.json` every
+  15 min in a detached child; `autoscale.public_block()` carries it to the HUD and the lanes feed.
+  `python3 scripts/lanes/shipping_scale_gate.py readout` prints the live readout from anywhere, and
+  `LANES_SHIPPING_SCALE_GATE=0` stops the refresh. With no fresh file the cap stays at 8.
+
 ## Event queue (JOV-6672)
 
 Gem has no inbound webhook, so `.github/workflows/lane-fix-relay.yml` turns each GitHub signal

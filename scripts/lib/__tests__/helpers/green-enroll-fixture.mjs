@@ -167,6 +167,14 @@ export async function paginatedBlockedWake(readPage, options = {}) {
   return { result, calls, cursors };
 }
 
+export function healthyAdmissionResources() {
+  const bucket = {
+    remaining: 500,
+    reset: Math.floor(Date.now() / 1000) + 3600,
+  };
+  return JSON.stringify({ core: bucket, graphql: bucket });
+}
+
 export async function fixture(
   /** @type {any} */ {
     roster = [candidate(1)],
@@ -377,6 +385,7 @@ export async function fixture(
         FAILURE_HOLD_RECEIPT: failureReceipt,
         ADMISSION_RECOVERY_RECEIPT: admissionRecoveryReceipt,
         MERGE_STATE_RETRY_MS: '0',
+        ADMISSION_RESOURCES: healthyAdmissionResources(),
         ...env,
       },
     },

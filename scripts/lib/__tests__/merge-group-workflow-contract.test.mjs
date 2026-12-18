@@ -27,10 +27,7 @@ import {
   EXACT_HEAD_COVERAGE_STEP_TIMEOUT,
 } from '../changed-test-coverage.mjs';
 import { spawnSync } from '../child-process.mjs';
-import {
-  MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS,
-  MERGE_GROUP_ADMISSION_WAIT_MS,
-} from '../merge-group-admission.mjs';
+import { MERGE_GROUP_ADMISSION_WAIT_MS } from '../merge-group-admission.mjs';
 import {
   MERGE_GROUP_JOB_BUDGET_MS,
   MERGE_GROUP_POLICY_DEADLINE_MS,
@@ -185,6 +182,60 @@ function getStepRunScript(jobBlock, stepName) {
     .map(line => line.replace(/^ {10}/, ''))
     .join('\n');
 }
+
+describe('staging canary stabilization', () => {
+  const workflow = CANARY_HEALTH_GATE_WORKFLOW;
+  const start = 'Start deployment stabilization before setup';
+  const check = getStepRunScript(workflow, 'Canary health check');
+
+  it('starts before checkout and waits before resolving the deployment', () => {
+    expect(workflow.indexOf(start)).toBeLessThan(
+      workflow.indexOf('actions/checkout')
+    );
+    expect(workflow).toContain(
+      'STABILIZATION_START: ${{ steps.stabilization.outputs.start }}'
+    );
+    expect(check.indexOf('sleep "$remaining"')).toBeLessThan(
+      check.indexOf('resolve-deployment')
+    );
+  });
+
+  it.each([
+    ['101.00', 30, 30],
+    ['120.00', 30, 11],
+    ['131.00', 30, 0],
+    ['155.00', 30, 0],
+    ['155.00', 300, 246],
+    ['155.00', 0, 0],
+    ['90.00', 30, 30],
+  ])(
+    'credits only complete setup seconds from 100.99 to %s for a %is wait',
+    (end, wait, expected) => {
+      const begin = getStepRunScript(workflow, start)
+        .replace('< /proc/uptime', '<<< "100.99"')
+        .replace('>> "$GITHUB_OUTPUT"', '');
+      const beforeLookup = check
+        .split('if ! resolved_deployment=')[0]
+        .replace('< /proc/uptime', '<<< "$1"');
+      const script = `
+      set -eu
+      output=$(${begin})
+      STABILIZATION_START=\${output#start=}
+      sleep() { echo "wait=$1"; }
+      ${beforeLookup}
+    `;
+      const result = spawnSync('bash', ['-c', script, '_', String(end)], {
+        encoding: 'utf8',
+        env: {
+          WAIT_SECONDS: String(wait),
+          DEPLOYMENT_URL: 'https://example.invalid',
+        },
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout.trim().split('\n').at(-1)).toBe(`wait=${expected}`);
+    }
+  );
+});
 
 function _materializeWorkflowDispatchScript(script) {
   return script
@@ -555,7 +606,7 @@ describe('merge_group workflow contract', () => {
     expect(admission).toContain(
       'runs-on: ${{ vars.MERGE_GATE_POOL == \'fixed\' && fromJSON(\'["self-hosted","Linux","X64","jovie-fixed"]\') || \'ubuntu-latest\' }}'
     );
-    expect(admission).toContain('timeout-minutes: 78');
+    expect(admission).toContain('timeout-minutes: 12');
     expect(admission).not.toContain('sleep "$wait_s"');
     expect(admission).toContain('actions: read');
     expect(admission).toContain(
@@ -671,10 +722,11 @@ describe('merge_group workflow contract', () => {
     expect(
       admissionTimeoutMinutes * 60_000 - MERGE_GROUP_ADMISSION_WAIT_MS
     ).toBeGreaterThanOrEqual(90_000);
-    expect(MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS).toBe(66 * 60 * 1000);
-    expect(
-      admissionTimeoutMinutes * 60_000 - MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS
-    ).toBeGreaterThanOrEqual(MERGE_GROUP_ADMISSION_WAIT_MS + 90_000);
+    expect(admissionTimeoutMinutes).toBeLessThan(15);
+    expect(admission).toContain('scripts/lib/merge-group-budget.mjs');
+    expect(admission).toMatch(
+      /ADMISSION_STARTED_MS="\$\(date \+%s%3N\)"\s+export ADMISSION_STARTED_MS\n/
+    );
 
     for (const jobId of ['ci-fast-typecheck', 'ci-fast-remaining-shards']) {
       const job = getJobBlock(CI_WORKFLOW, jobId);
@@ -3509,6 +3561,7 @@ ${selectedGateScript}`,
           job
         ).toEqual([
           'scripts/lib/merge-group-admission.mjs',
+          'scripts/lib/merge-group-budget.mjs',
           'scripts/lib/github-rate-limit.mjs',
         ]);
         expect(block, job).toContain('ref: main');

@@ -50,6 +50,22 @@ heads run it again against the actual queue tree.
 
 ### GITHUB_TOKEN budget per group
 
+Green Enroll uses its existing repository `/rate_limit` sample before spending
+a retry, removing a breaker marker or enqueueing. Reserve one normal proof
+for each of eight parallel groups: two ref reads, two check pages and two
+GraphQL membership reads per group. The repository bucket also serves the
+external checks; the CI app that writes statuses is not a substitute for it.
+An insufficient or stale sample leaves `jovie-queue-budget/v1` pending on
+the source SHA. The next event or existing supply backstop rechecks eligibility
+and clears that status on recovery. This is not a required check or a lease.
+
+Inside the queue, admission samples the actual read token and switches to
+the repository token on app exhaustion. Both attempts share the same ten-minute
+proof deadline. The active queue timeout was 15 minutes on Dec 15, 2026;
+extending the Actions timeout cannot preserve a queue position through an
+hourly reset. Compare quota ejections and merge-group p50 over 48 hours
+after rollout; an unavailable ejection ledger is not a zero.
+
 Default-branch workflows share one GITHUB_TOKEN REST bucket (5,000 calls/h, measured 2026-10-21 by the `api-quota` notices; demand was ~4,500/h),
 and each rebuild runs a group's CI again. In a green merge group, ci.yml jobs
 other than Merge Group Admission spend no REST calls. Their token-bearing steps
@@ -596,6 +612,37 @@ Auto-Ready Drafts fleet controllers stay hosted to preserve their verified `gh` 
 
 Fork PR Gate stays hosted: it handles untrusted fork events and must not run on persistent runners.
 Flip: `gh variable set RUNNER_CONTROL_PLANE --body '["self-hosted","Linux","X64","jovie-fixed"]'`; revert: `gh variable delete RUNNER_CONTROL_PLANE`.
+
+### Security fast-track lane
+
+JOV-17523 (Tim, 2026-12-18): "these security updates, especially the ones from
+OpenAI, get fast tracked... They should always have their own lane in CI and be
+able to jump to front of the queue", and "if it's a high severity security
+patch, it shouldn't sit in the queue."
+
+- **Membership.** `Security PR Lane` (`.github/workflows/security-pr-lane.yml`)
+  labels Dependabot, Codex Security (`[Codex Security]`, `codex-security/*`),
+  `fix(security)` and GHSA-citing PRs `security-fast-track` plus
+  `security-severity:<critical|high|medium|low>`. Dependabot severity is the
+  highest open alert the PR fixes (cited GHSA, or its package bumped to at least
+  the first patched version); with no open alert it is `low`. Codex Security
+  defaults to `high`, other sources to `medium`. Severity only rises; a person
+  may raise it by hand. The bare `security` label stays a promotion hold.
+- **Queue.** High and critical sort first on roster sweeps and admit with
+  `jump: true` through the single enroll site
+  (`scripts/lib/compounding-queue-jump.mjs`, policy in
+  `scripts/lib/security-fast-track.mjs`). They ignore the hourly compounding
+  cap and the young-head anti-starvation window. An already-queued one moves to
+  the front once, never past another security jump, so two security PRs cannot
+  ping-pong. Medium and low keep tail admission. Hold labels, drafts, a moved
+  head, and every required check on the merge group still apply.
+- **CI.** Source Validation and merge-group CI concurrency are keyed per PR and
+  per head, so a security PR never waits on another PR's concurrency slot. The
+  jump puts its merge group at the head of the queue, so its checks run first.
+- **Ratchet.** The `Security fast-track SLA` job in Merge Queue Stall Guard runs
+  on the stall guard's existing tick (one GraphQL read). It fails when a high or
+  critical PR stays green and unmerged for more than 60 minutes, and opens the
+  `security-fast-track-sla` remediation issue.
 
 ### Marketing priority
 

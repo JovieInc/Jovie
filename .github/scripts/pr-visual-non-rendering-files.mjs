@@ -15,11 +15,16 @@ import { INGESTION_FLOW_FILES } from './pr-visual-non-rendering-ingestion.mjs';
 import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
 import { PUBLIC_METADATA_CACHE_FILES } from './pr-visual-non-rendering-metadata-cache.mjs';
 import { MOBILE_PHOTO_BACKEND_FILES } from './pr-visual-non-rendering-mobile-photos.mjs';
-import { OVIE_DATA_FILES } from './pr-visual-non-rendering-ovie.mjs';
+import {
+  OVIE_DATA_FILES,
+  OVIE_HOME_DATA_FILES,
+  OVIE_HOME_WIRING_FILES,
+} from './pr-visual-non-rendering-ovie.mjs';
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
 import { PER_ACCOUNT_RATE_LIMIT_FILES } from './pr-visual-non-rendering-rate-limit.mjs';
 import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
+import { SENTRY_BACKEND_FILES } from './pr-visual-non-rendering-sentry.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
 import { EXTENSION_BACKEND_FILES } from './pr-visual-non-rendering-web-extension.mjs';
 
@@ -29,6 +34,7 @@ export const NON_RENDERING_FILES = new Set([
   ...ACCOUNT_EMAIL_DATA_FILES,
   ...AI_BACKEND_FILES,
   ...AUDIENCE_DATA_FILES,
+  ...SENTRY_BACKEND_FILES,
   ...AUTH_DATA_FILES,
   ...SECURITY_REQUEST_INTEGRITY_FILES,
   ...COMMAND_PALETTE_DATA_FILES,
@@ -63,12 +69,13 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
+  // Event-name and level enums for that telemetry; nothing here draws.
+  'apps/ios/Jovie/Core/Observability/ObservabilityTypes.swift',
   // GitHub App installation permission helpers return token payloads, not UI.
   'apps/web/lib/github/hud-token.server.ts',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
-  'apps/web/lib/admin/conversion-funnel.ts',
   'apps/web/lib/admin/founder-funnel.ts',
   'apps/web/lib/admin/funnel-metrics.ts',
   'apps/web/lib/admin/overview.ts',
@@ -217,22 +224,7 @@ export const NON_RENDERING_FILES = new Set([
   // bearer POST, no markup and no rendering consumer. The boot and cron
   // suites prove both halves of the move.
   'apps/web/lib/recovery/shipped-fix-stamp-cron.server.ts',
-  // Acquisition predicate and generated preview-env list: data, no paint.
-  'apps/web/lib/acquisition/eligibility.ts',
-  'apps/web/lib/ovie/generated/preview-env-exceptions.json',
-  'apps/web/lib/ovie/home/company-tiles.ts',
-  // Ovie Home story-first adapters and the revenue-blocker JSON route return
-  // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
-  // admin/hud has no deterministic capture route (unsupported-surface), so the
-  // canvas wiring that only threads server-evaluated flags stays non-rendering;
-  // StoryFirstCanvas / stories still own painted pixels.
-  'apps/web/app/api/ovie/home/blocker/route.ts',
-  // HUD page: no deterministic capture route (see above). Removing the dev
-  // toolbar dropped its Developer Controls disclosure; the page only threads
-  // the dashboard into AdminPage, whose stories own the painted pixels.
-  'apps/web/app/hud/page.tsx',
-  // Ovie Home ready timing records an analytics sample; it emits no markup.
-  'apps/web/lib/ovie/home/home-ready-timing.ts',
+  ...OVIE_HOME_DATA_FILES,
   'apps/web/app/api/dev/clear-session/route.ts',
   // The local dev toolbar and its admin toggle are unmounted and deleted. They
   // only ever painted under `next dev`, never in a capture build, and leave no
@@ -249,12 +241,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/components/features/dev/FlagBadgeContext.states.stories.tsx',
   'apps/web/components/features/dev/FlagBadgeContext.stories.tsx',
   'apps/web/components/features/dev/FlagBadgeContext.tsx',
-  'apps/web/components/features/admin/hud/OvieHomeCanvas.tsx',
-  'apps/web/lib/ovie/home/blocker-work.ts',
-  'apps/web/lib/ovie/home/company-blocker.ts',
-  'apps/web/lib/ovie/home/home-constraint.ts',
-  'apps/web/lib/ovie/home/join-prod-cert.ts',
-  'apps/web/lib/ovie/home/story-first.ts',
+  ...OVIE_HOME_WIRING_FILES,
   // Speaker choice, Eve admission, and the chat HTTP handler return events,
   // not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998).
   'apps/web/app/api/chat/route.ts',
@@ -333,7 +320,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
   'apps/web/lib/stripe/customer-sync/queries.ts',
-  'apps/web/lib/stripe/customer-sync/types.ts',
   'apps/web/lib/stripe/customer-sync/update-status.ts',
   'apps/web/lib/stripe/webhooks/base-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',

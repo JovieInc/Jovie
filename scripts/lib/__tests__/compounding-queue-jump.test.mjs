@@ -12,6 +12,7 @@ import {
   planCompoundingReenqueue,
   REVERT_LABEL,
   readJumpBudgetFromStatus,
+  securityRejumpWanted,
 } from '../compounding-queue-jump.mjs';
 
 const compounding = labels => ({
@@ -174,6 +175,132 @@ describe('reenqueue plan', () => {
         step: 'dequeue-then-enqueue-with-jump',
         staleAt: 2,
       }
+    );
+  });
+});
+
+const security = (severity, number = 20) => ({
+  number,
+  updated_at: '2026-12-08T00:00:00Z',
+  headRefName: `dependabot/npm_and_yarn/pkg-${number}`,
+  labels: {
+    nodes: [
+      { name: 'security-fast-track' },
+      { name: `security-severity:${severity}` },
+    ],
+  },
+});
+
+describe('security fast-track tier (JOV-17523)', () => {
+  test('critical and high sort ahead of ci-pin; medium stays FIFO', () => {
+    const pin = {
+      number: 1,
+      updated_at: '2026-12-01T00:00:00Z',
+      head: { ref: 'compounding/ci-pin-819b74e3' },
+      labels: [{ name: 'compounding' }],
+    };
+    const plain = { number: 2, updated_at: '2026-12-01T00:00:00Z', labels: [] };
+    assert.ok(
+      compareIntakeCandidates(security('critical'), security('high', 21)) < 0
+    );
+    assert.ok(compareIntakeCandidates(security('high'), pin) < 0);
+    assert.ok(compareIntakeCandidates(plain, security('medium')) < 0);
+    assert.ok(compareIntakeCandidates(plain, security('low')) < 0);
+  });
+
+  test('high jumps past a full cap, a young product head and young builds', () => {
+    assert.deepEqual(
+      compoundingJumpEligible({
+        pr: security('high'),
+        queueEntries: [
+          {
+            number: 11,
+            position: 1,
+            compounding: false,
+            state: 'AWAITING_CHECKS',
+            enqueuedAt: new Date(now - 60_000).toISOString(),
+          },
+        ],
+        jumpBudget: { count: MAX_JUMPED },
+        nowMs: now,
+      }),
+      { eligible: true, reason: 'security-high-priority' }
+    );
+  });
+
+  test('a Codex Security branch is high without a severity label', () => {
+    const pr = {
+      number: 5,
+      headRefName: 'codex-security/arp_1',
+      labels: { nodes: [] },
+    };
+    assert.equal(
+      compoundingJumpEligible({ pr, queueEntries: [], nowMs: now }).reason,
+      'security-empty-queue'
+    );
+  });
+
+  test('medium and low are not jump candidates', () => {
+    for (const severity of ['medium', 'low']) {
+      assert.equal(
+        compoundingJumpEligible({
+          pr: security(severity),
+          queueEntries: [],
+          nowMs: now,
+        }).reason,
+        'not-compounding'
+      );
+    }
+  });
+
+  test('the head never re-jumps', () => {
+    assert.deepEqual(
+      compoundingJumpEligible({
+        pr: security('critical'),
+        queueEntries: [
+          {
+            number: 20,
+            position: 1,
+            state: 'QUEUED',
+            compounding: false,
+            enqueuedAt: '2026-12-08T20:00:00.000Z',
+          },
+        ],
+        nowMs: now,
+      }),
+      { eligible: false, reason: 'already-head' }
+    );
+  });
+
+  test('a queued security PR re-jumps once and never past another security PR', () => {
+    const pr = security('high');
+    assert.equal(
+      securityRejumpWanted(pr, [
+        { number: 9, position: 1, securityJump: false },
+        { number: 20, position: 2, securityJump: true },
+      ]),
+      true
+    );
+    assert.equal(
+      securityRejumpWanted(pr, [
+        { number: 9, position: 1, securityJump: true },
+        { number: 20, position: 2, securityJump: true },
+      ]),
+      false
+    );
+    assert.equal(
+      securityRejumpWanted(pr, [
+        { number: 20, position: 1, securityJump: true },
+      ]),
+      false
+    );
+    assert.equal(securityRejumpWanted(pr, []), false);
+    assert.equal(
+      securityRejumpWanted(security('medium'), [
+        { number: 9, position: 1 },
+        { number: 20, position: 2 },
+      ]),
+      false
     );
   });
 });
