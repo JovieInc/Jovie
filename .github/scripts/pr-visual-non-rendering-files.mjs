@@ -63,6 +63,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/ios/JovieTests/ChatRepositoryTests.swift',
   // JOV-16584: telemetry dispatch has no rendered output.
   'apps/ios/Jovie/Core/Observability/Observability.swift',
+  // Event-name and level enums for that telemetry; nothing here draws.
+  'apps/ios/Jovie/Core/Observability/ObservabilityTypes.swift',
   // GitHub App installation permission helpers return token payloads, not UI.
   'apps/web/lib/github/hud-token.server.ts',
   // Metric definitions, calculations, queries and wire contracts return data.
