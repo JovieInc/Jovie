@@ -305,7 +305,6 @@ const EXACT_CAPTURE_ROUTES = [
       // Storybook covers the claim list states; this route covers the shared chrome.
       'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
       'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
-      'apps/web/components/features/release/MusicServiceDial.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
       'apps/web/lib/growth/loop-links.ts',
     ]),

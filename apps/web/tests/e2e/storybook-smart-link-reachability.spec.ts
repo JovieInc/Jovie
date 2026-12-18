@@ -48,22 +48,32 @@ for (const viewport of VIEWPORTS) {
     });
     const action = dial.getByRole('link', { name: /^Stream Now with / });
     const byline = page.getByTestId('smart-link-artist-byline');
-    await expect(dial).toHaveAttribute('data-action-dial-layout', 'picker');
+    await expect(listbox).toHaveAccessibleDescription(
+      'Swipe or use the arrow keys to switch.'
+    );
     await expect(dial.getByRole('link')).toHaveCount(1);
     await expect(dial.getByTestId('action-dial-selection')).toHaveCount(0);
     await expect(listbox).toBeVisible();
 
     const actionBox = await action.boundingBox();
     const listboxBox = await listbox.boundingBox();
-    const bylineBox = await byline.boundingBox();
-    if (!actionBox || !listboxBox || !bylineBox) {
-      throw new Error('Missing smart-link picker geometry');
+    if (!actionBox || !listboxBox) {
+      throw new Error('Missing smart-link reel geometry');
     }
-    const actionGap = actionBox.y - (bylineBox.y + bylineBox.height);
-    expect(actionGap).toBeGreaterThanOrEqual(8);
-    expect(actionGap).toBeLessThanOrEqual(28);
-    expect(Math.abs(actionBox.x - listboxBox.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(actionBox.width - listboxBox.width)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(
+        actionBox.y +
+          actionBox.height / 2 -
+          (listboxBox.y + listboxBox.height / 2)
+      )
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(
+        actionBox.x +
+          actionBox.width / 2 -
+          (listboxBox.x + listboxBox.width / 2)
+      )
+    ).toBeLessThanOrEqual(1);
     expect(actionBox.height).toBeGreaterThanOrEqual(44);
 
     // Reuse the public-route admission checks, including normal pointer clicks
@@ -86,7 +96,7 @@ for (const viewport of VIEWPORTS) {
       (await selected.getAttribute('id')) ?? ''
     );
     await expect(listbox).toBeFocused();
-    await expect(listbox).toHaveCSS('outline-style', 'solid');
+    await expect(listbox).not.toHaveCSS('box-shadow', 'none');
     await expect(action).not.toHaveAttribute('href', firstHref);
     expect((await selected.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 

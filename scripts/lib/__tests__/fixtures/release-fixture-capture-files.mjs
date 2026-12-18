@@ -6,7 +6,6 @@ export const RELEASE_FIXTURE_CAPTURE_FILES = [
   'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
   'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
   'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
-  'apps/web/components/features/release/MusicServiceDial.tsx',
   'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
   'apps/web/lib/growth/loop-links.ts',
 ];

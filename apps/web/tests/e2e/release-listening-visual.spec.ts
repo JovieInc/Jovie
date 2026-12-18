@@ -3,10 +3,8 @@ import { expectNoDocumentOverflow } from './utils/mobile-overflow';
 import { waitForHydration } from './utils/smoke-test-utils';
 
 /**
- * The released smart-link page renders its listening choice through the shared
- * provider slot wheel: one primary action over a labelled listbox, never the
- * docked row with a swipe hint (TIM-191). Both widths must show the same dial
- * without horizontal overflow.
+ * Both widths show the approved release reel with a centered primary action
+ * and a labelled provider list, without horizontal overflow.
  */
 
 const RELEASE_FIXTURE_ROUTE = '/jovie-screen-fixture/screen-cert-release';
@@ -16,11 +14,11 @@ const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
 ] as const;
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ colorScheme: 'dark', storageState: { cookies: [], origins: [] } });
 
-test.describe('release listening surface uses the shared provider wheel', () => {
+test.describe('release listening surface uses the approved reel', () => {
   for (const viewport of VIEWPORTS) {
-    test(`${viewport.name}: one action over a labelled provider list`, async ({
+    test(`${viewport.name}: one centered action in a labelled provider reel`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({
@@ -47,16 +45,27 @@ test.describe('release listening surface uses the shared provider wheel', () => 
       const dial = page
         .getByTestId('action-dial')
         .filter({ has: page.getByTestId('action-dial-listbox') });
-      await expect(dial).toHaveAttribute('data-action-dial-layout', 'picker');
-      await expect(
-        page.getByRole('listbox', { name: 'Choose a streaming service' })
-      ).toBeVisible();
-      await expect(
-        page.getByRole('link', { name: /^Stream Now with / })
-      ).toHaveCount(1);
-
-      // The replaced docked row: no swipe coach, no detached preference caption.
-      await expect(page.getByText('Swipe to switch.')).toHaveCount(0);
+      const reel = dial.getByRole('listbox', {
+        name: 'Choose a streaming service',
+      });
+      const action = dial.getByRole('link', { name: /^Stream Now with / });
+      await expect(reel).toBeVisible();
+      await expect(reel).toHaveAccessibleDescription(
+        'Swipe or use the arrow keys to switch.'
+      );
+      await expect(action).toHaveCount(1);
+      await expect(dial.getByTestId('action-dial-selection')).toHaveCount(0);
+      const [reelBox, actionBox] = await Promise.all([
+        reel.boundingBox(),
+        action.boundingBox(),
+      ]);
+      if (!reelBox || !actionBox)
+        throw new Error('Missing release reel geometry');
+      expect(
+        Math.abs(
+          actionBox.y + actionBox.height / 2 - (reelBox.y + reelBox.height / 2)
+        )
+      ).toBeLessThanOrEqual(1);
 
       await expectNoDocumentOverflow(
         page,
