@@ -42,6 +42,11 @@ describe('PayLanding', () => {
       })
     ).toBeInTheDocument();
     expect(container.querySelector('svg')).toBeNull();
+    const eyebrows = container.querySelectorAll('.homepage-section-eyebrow');
+    expect(eyebrows.length).toBeGreaterThan(0);
+    for (const eyebrow of eyebrows) {
+      expect(eyebrow.className).not.toMatch(/\buppercase\b/);
+    }
     await expectNoA11yViolations(container);
   });
 
