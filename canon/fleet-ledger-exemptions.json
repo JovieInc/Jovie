@@ -35,6 +35,7 @@
     "gem:model-family-sync",
     "gem:waste-loop",
     "github:jovie:automation-liveness",
+    "github:jovie:captain-watchdog",
     "github:jovie:ci-duration-ratchet",
     "github:jovie:claim-checkout-dogfood",
     "github:jovie:cli-chaos-nightly",
