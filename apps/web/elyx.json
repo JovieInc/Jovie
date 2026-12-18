@@ -1,0 +1,36 @@
+{
+  "baseAppearance": "dark",
+  "files": {
+    "include": [
+      "elyx",
+      "elyx/.generated/app.css",
+      "elyx/.generated/marketing.css",
+      "public/fonts",
+      "components/features/pricing",
+      "components/homepage"
+    ],
+    "tokenDirectoryPatterns": ["elyx/tokens"]
+  },
+  "fonts": {
+    "include": ["public/fonts"]
+  },
+  "assets": {
+    "include": ["elyx/assets"]
+  },
+  "code": {
+    "include": ["components/features/pricing", "components/homepage"]
+  },
+  "defaults": {
+    "text": {
+      "font": {
+        "family": "Inter",
+        "style": "Regular"
+      },
+      "fontSize": 14
+    }
+  },
+  "canvasColor": {
+    "file": "elyx/tokens/jovie.elyx",
+    "token": "color.surface-canvas"
+  }
+}

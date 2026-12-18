@@ -1,0 +1,18 @@
+use "public/fonts/Inter-Latin.woff2"
+
+import "components/homepage/HomepageEditorial.tsx" as editorial
+
+heroLabel = text {
+  left: 0px,
+  top: 0px,
+  fill: rgb(53.3333%, 53.3333%, 53.3333%),
+  contents: "/ · homepage hero · 1440",
+  font-size: 13
+}
+
+heroDesktop = frame : editorial.HomepageStoryHero {
+  left: 0px,
+  top: 32px,
+  width: 1440px,
+  height: 1420px
+}

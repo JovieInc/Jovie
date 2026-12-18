@@ -1,0 +1,781 @@
+import "elyx/tokens/jovie.elyx" as jovie
+
+export pricingSection = frame {
+  meta: {code: "elyx/harness/PricingSection.tsx#PricingSection"},
+  width: 1248px,
+  height: .auto,
+  layout: {stack: {direction: .column, align-items: .stretch}},
+  children: div,
+
+  div = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    fill: rgb(1.1765%, 1.5686%, 2.3529%),
+    children: div_2
+  }
+
+  div_2 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    fill: rgb(2.3529%, 2.7451%, 3.9216%),
+    children: div_3
+  }
+
+  div_3 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: MarketingPricingPlans
+  }
+
+  MarketingPricingPlans = frame {
+    meta: {
+      code: "components/features/pricing/MarketingPricingPlans.tsx#MarketingPricingPlans"
+    },
+    width: 100%,
+    height: .auto,
+    min-width: 0px,
+    layout: {
+      grid: {
+        columns: 1fr,
+        column-gap: jovie.space.px,
+        row-gap: 1px,
+        justify-items: .stretch,
+        align-items: .stretch
+      }
+    },
+    fill: rgb(96.0784%, 96.8627%, 98.4314%, 8%),
+    border: rgb(96.0784%, 96.8627%, 98.4314%, 8%),
+    corner-radius: jovie.radius.lg,
+    overflow: .clip,
+    padding: 1px,
+    children: [
+      MarketingPricingPlanCard,
+      MarketingPricingPlanCard_2,
+      MarketingPricingPlanCard_3
+    ]
+  }
+
+  MarketingPricingPlanCard = frame {
+    width: .auto,
+    height: .auto,
+    min-width: 0px,
+    min-height: 0px,
+    layout: {
+      grid: {
+        columns: 1fr,
+        row-gap: 1px,
+        justify-items: .stretch,
+        align-items: .stretch
+      }
+    },
+    fill: rgb(2.7451%, 3.1373%, 3.9216%),
+    overflow: .clip,
+    padding: 24px,
+    children: [div_4, margin_2, margin_3, margin_4]
+  }
+
+  div_4 = frame {
+    width: .auto,
+    height: .auto,
+    min-height: 0px,
+    layout: {
+      grid: {
+        columns: 1fr,
+        column-gap: 8px,
+        row-gap: 8px,
+        justify-items: .stretch,
+        align-items: .stretch
+      }
+    },
+    children: [p, margin]
+  }
+
+  p = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: Free
+  }
+
+  Free = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%),
+    contents: "Free",
+    font-size: 16,
+    font-family: "Inter",
+    font-style: "SemiBold",
+    line-height: 1.25,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  p_2 = frame {
+    width: .auto,
+    height: .auto,
+    max-width: 320px,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: YourJovieprofilestaysfreeforeverandkeepsaudiencecapture
+  }
+
+  YourJovieprofilestaysfreeforeverandkeepsaudiencecapture = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%, 56%),
+    contents: "Your Jovie profile stays free forever and keeps audience capture.",
+    font-size: 14,
+    font-family: "Inter",
+    font-style: "Regular",
+    line-height: 1.5,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  p_3 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: layer
+  }
+
+  layer = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%),
+    contents: "$0.00",
+    font-size: 40,
+    font-family: "Inter",
+    font-style: "Bold",
+    line-height: 1,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  Button = frame {
+    meta: {code: "../../packages/ui/atoms/button.tsx#Button"},
+    width: 100%,
+    height: .auto,
+    min-height: jovie.space.n8,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: rgb(10.1961%, 10.5882%, 11.7647%),
+    corner-radius: 1000000000px,
+    padding-left: 10px,
+    padding-right: 10px,
+    children: [Claimmyfreeprofile, before]
+  }
+
+  Claimmyfreeprofile = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%),
+    contents: "Claim my free profile",
+    font-size: 12,
+    font-family: "Inter",
+    font-style: "SemiBold",
+    line-height: 1.3333,
+    letter-spacing: -1%,
+    underline: .single,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  before = frame {
+    left: 0px,
+    top: -8px,
+    width: 100%,
+    height: 100%,
+    min-width: 44px,
+    min-height: 44px,
+    ignore-stack: .true
+  }
+
+  ul = frame {
+    width: .auto,
+    height: .auto,
+    layout: {
+      grid: {
+        columns: 1fr,
+        column-gap: 12px,
+        row-gap: 12px,
+        justify-items: .stretch,
+        align-items: .stretch
+      }
+    },
+    border: {color: rgb(65.8824%, 69.0196%, 76.4706%, 10%), sides: .top},
+    padding-top: 21px,
+    children: li
+  }
+
+  li = frame {
+    width: .auto,
+    height: .auto,
+    layout: {
+      grid: {
+        columns: 1fr,
+        column-gap: 8px,
+        row-gap: 8px,
+        justify-items: .stretch
+      }
+    },
+    children: span
+  }
+
+  span = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: PublicJovieprofileandaudiencecapture
+  }
+
+  PublicJovieprofileandaudiencecapture = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%, 58%),
+    contents: "Public Jovie profile and audience capture",
+    font-size: 14,
+    font-family: "Inter",
+    font-style: "Regular",
+    line-height: 1.42,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  MarketingPricingPlanCard_2 = frame {
+    width: .auto,
+    height: .auto,
+    min-width: 0px,
+    min-height: 0px,
+    layout: {
+      grid: {
+        columns: 1fr,
+        row-gap: 1px,
+        justify-items: .stretch,
+        align-items: .stretch
+      }
+    },
+    fill: rgb(2.7451%, 3.1373%, 3.9216%),
+    overflow: .clip,
+    padding: 24px,
+    children: [div_5, margin_6, margin_8, margin_9]
+  }
+
+  div_5 = frame {
+    width: .auto,
+    height: .auto,
+    min-height: 0px,
+    layout: {
+      grid: {
+        columns: 1fr,
+        column-gap: 8px,
+        row-gap: 8px,
+        justify-items: .stretch,
+        align-items: .stretch
+      }
+    },
+    children: [p_4, margin_5]
+  }
+
+  p_4 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: ArtistPresence
+  }
+
+  ArtistPresence = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%),
+    contents: "Artist Presence",
+    font-size: 16,
+    font-family: "Inter",
+    font-style: "SemiBold",
+    line-height: 1.25,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  p_5 = frame {
+    width: .auto,
+    height: .auto,
+    max-width: 320px,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: Self-serveCancelanytimeNopartialrefunds
+  }
+
+  Self-serveCancelanytimeNopartialrefunds = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%, 56%),
+    contents: "Self-serve. Cancel anytime. No partial refunds.",
+    font-size: 14,
+    font-family: "Inter",
+    font-style: "Regular",
+    line-height: 1.5,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  p_6 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {wrap: .true}},
+    children: [layer_2, margin_7]
+  }
+
+  layer_2 = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%),
+    contents: "$12.00",
+    font-size: 40,
+    font-family: "Inter",
+    font-style: "Bold",
+    line-height: 1,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  LockedPlanPrice = frame {
+    meta: {
+      code: "components/features/pricing/LockedPlanPrice.tsx#LockedPlanPrice"
+    },
+    width: .auto,
+    height: .auto,
+    layout: {stack: {}},
+    children: mo
+  }
+
+  mo = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%, 54%),
+    contents: "/mo",
+    font-size: 16,
+    font-family: "Inter",
+    font-style: "SemiBold",
+    line-height: 1,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  Button_2 = frame {
+    meta: {code: "../../packages/ui/atoms/button.tsx#Button"},
+    width: 100%,
+    height: .auto,
+    min-height: jovie.space.n8,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: rgb(10.1961%, 10.5882%, 11.7647%),
+    corner-radius: 1000000000px,
+    padding-left: 10px,
+    padding-right: 10px,
+    children: [StartArtistPresence1200mo, before_2]
+  }
+
+  StartArtistPresence1200mo = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%),
+    contents: "Start Artist Presence, $12.00/mo",
+    font-size: 12,
+    font-family: "Inter",
+    font-style: "SemiBold",
+    line-height: 1.3333,
+    letter-spacing: -1%,
+    underline: .single,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  before_2 = frame {
+    left: 0px,
+    top: -8px,
+    width: 100%,
+    height: 100%,
+    min-width: 44px,
+    min-height: 44px,
+    ignore-stack: .true
+  }
+
+  ul_2 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {
+      grid: {
+        columns: 1fr,
+        column-gap: 12px,
+        row-gap: 12px,
+        justify-items: .stretch,
+        align-items: .stretch
+      }
+    },
+    border: {color: rgb(65.8824%, 69.0196%, 76.4706%, 10%), sides: .top},
+    padding-top: 21px,
+    children: [li_2, li_3]
+  }
+
+  li_2 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {
+      grid: {
+        columns: 1fr,
+        column-gap: 8px,
+        row-gap: 8px,
+        justify-items: .stretch
+      }
+    },
+    children: span_2
+  }
+
+  span_2 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: Pre-releasecountdownpages
+  }
+
+  Pre-releasecountdownpages = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%, 58%),
+    contents: "Pre-release & countdown pages",
+    font-size: 14,
+    font-family: "Inter",
+    font-style: "Regular",
+    line-height: 1.42,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  li_3 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {
+      grid: {
+        columns: 1fr,
+        column-gap: 8px,
+        row-gap: 8px,
+        justify-items: .stretch
+      }
+    },
+    children: span_3
+  }
+
+  span_3 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: Releaseemailstosubscriberswhooptedin
+  }
+
+  Releaseemailstosubscriberswhooptedin = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%, 58%),
+    contents: "Release emails to subscribers who opted in",
+    font-size: 14,
+    font-family: "Inter",
+    font-style: "Regular",
+    line-height: 1.42,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  MarketingPricingPlanCard_3 = frame {
+    width: .auto,
+    height: .auto,
+    min-width: 0px,
+    min-height: 0px,
+    layout: {
+      grid: {
+        columns: 1fr,
+        row-gap: 1px,
+        justify-items: .stretch,
+        align-items: .stretch
+      }
+    },
+    fill: rgb(2.7451%, 3.1373%, 3.9216%),
+    overflow: .clip,
+    padding: 24px,
+    children: [div_6, margin_11, margin_12]
+  }
+
+  div_6 = frame {
+    width: .auto,
+    height: .auto,
+    min-height: 0px,
+    layout: {
+      grid: {
+        columns: 1fr,
+        column-gap: 8px,
+        row-gap: 8px,
+        justify-items: .stretch,
+        align-items: .stretch
+      }
+    },
+    children: [p_7, margin_10]
+  }
+
+  p_7 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: Enterprise
+  }
+
+  Enterprise = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%),
+    contents: "Enterprise",
+    font-size: 16,
+    font-family: "Inter",
+    font-style: "SemiBold",
+    line-height: 1.25,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  p_8 = frame {
+    width: .auto,
+    height: .auto,
+    max-width: 320px,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: Scopebyagreement
+  }
+
+  Scopebyagreement = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%, 56%),
+    contents: "Scope by agreement.",
+    font-size: 14,
+    font-family: "Inter",
+    font-style: "Regular",
+    line-height: 1.5,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  p_9 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {direction: .column, align-items: .stretch}},
+    children: Custom
+  }
+
+  Custom = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%),
+    contents: "Custom",
+    font-size: 40,
+    font-family: "Inter",
+    font-style: "Bold",
+    line-height: 1,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  Button_3 = frame {
+    meta: {code: "../../packages/ui/atoms/button.tsx#Button"},
+    width: 100%,
+    height: .auto,
+    min-height: jovie.space.n8,
+    layout: {stack: {justify-content: .center, align-items: .center}},
+    fill: rgb(10.1961%, 10.5882%, 11.7647%),
+    corner-radius: 1000000000px,
+    padding-left: 10px,
+    padding-right: 10px,
+    children: [Contactsales, before_3]
+  }
+
+  Contactsales = text {
+    width: .auto,
+    height: .auto,
+    fill: rgb(96.0784%, 96.8627%, 98.4314%),
+    contents: "Contact sales",
+    font-size: 12,
+    font-family: "Inter",
+    font-style: "SemiBold",
+    line-height: 1.3333,
+    letter-spacing: -1%,
+    underline: .single,
+    font-features: [
+      .cv01,
+      .stylistic-set-3,
+      .required-ligatures,
+      .contextual-alternates
+    ]
+  }
+
+  before_3 = frame {
+    left: 0px,
+    top: -8px,
+    width: 100%,
+    height: 100%,
+    min-width: 44px,
+    min-height: 44px,
+    ignore-stack: .true
+  }
+
+  margin = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 8px,
+    children: p_2
+  }
+
+  margin_2 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 20px,
+    children: p_3
+  }
+
+  margin_3 = frame {
+    width: 100%,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 20px,
+    children: Button
+  }
+
+  margin_4 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 20px,
+    children: ul
+  }
+
+  margin_5 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 8px,
+    children: p_5
+  }
+
+  margin_6 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 20px,
+    children: p_6
+  }
+
+  margin_7 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {}},
+    padding-left: 2px,
+    children: LockedPlanPrice
+  }
+
+  margin_8 = frame {
+    width: 100%,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 20px,
+    children: Button_2
+  }
+
+  margin_9 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 20px,
+    children: ul_2
+  }
+
+  margin_10 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 8px,
+    children: p_8
+  }
+
+  margin_11 = frame {
+    width: .auto,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 20px,
+    children: p_9
+  }
+
+  margin_12 = frame {
+    width: 100%,
+    height: .auto,
+    layout: {stack: {align-items: .stretch}},
+    padding-top: 20px,
+    children: Button_3
+  }
+}

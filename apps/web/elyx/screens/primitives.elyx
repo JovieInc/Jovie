@@ -1,0 +1,30 @@
+// Design-system primitives from @jovie/ui, rendered from source, beside the
+// shared tokens they read. Change the component, and this board changes.
+import "elyx/tokens/jovie.elyx" as jovie
+import "elyx/primitives.ts" as ui
+
+buttonsLabel = text {
+  contents: "@jovie/ui Button · variant × state",
+  left: 0px,
+  top: 0px,
+  font-size: 13,
+  fill: jovie.color.text-tertiary
+}
+
+buttonRow = frame {
+  left: 0px,
+  top: 32px,
+  padding: jovie.space.n6,
+  corner-radius: jovie.radius.lg,
+  fill: jovie.color.surface-surface0,
+  border: {color: jovie.color.border-subtle, width: 1px},
+  layout: {stack: {direction: .row, align-items: .center, item-gap: jovie.space.n3}},
+  children: [primary, secondary, ghost, secondaryHover, secondaryFocus, disabled],
+
+  primary = frame : ui.Button { props: {variant: "primary", size: "lg", children: "Start Artist Presence"} }
+  secondary = frame : ui.Button { props: {variant: "secondary", size: "lg", children: "Claim my free profile"} }
+  ghost = frame : ui.Button { props: {variant: "ghost", size: "lg", children: "Contact sales"} }
+  secondaryHover = frame : ui.Button { props: {variant: "secondary", size: "lg", children: "Hover"}, pseudo-states: [.hover] }
+  secondaryFocus = frame : ui.Button { props: {variant: "secondary", size: "lg", children: "Focus"}, pseudo-states: [.focus] }
+  disabled = frame : ui.Button { props: {variant: "secondary", size: "lg", children: "Disabled", disabled: .true} }
+}
