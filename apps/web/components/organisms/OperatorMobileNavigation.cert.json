@@ -1,0 +1,16 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The OV bottom bar always renders four mirrored shell primaries plus More; destinations come from sidebar-ia and ADMIN_NAV_REGISTRY, not caller collections. OperatorMobileNavigation.test.tsx covers the primary row.",
+    "long-content": "Every label is fixed navigation copy from shell IA and the admin registry; no caller text grows. OperatorMobileNavigation.states.stories.tsx LongContent documents the expanded menu at mobile width.",
+    "rtl-overflow": "OperatorMobileNavigation.states.stories.tsx RtlOverflow renders the bar under dir=rtl; overflow is handled by the shared LiquidGlassMenu truncation rules."
+  }
+}

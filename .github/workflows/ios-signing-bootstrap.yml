@@ -13,7 +13,7 @@ concurrency:
 jobs:
   bootstrap:
     name: Bootstrap Match Signing
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       CI: "true"

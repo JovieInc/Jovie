@@ -1,0 +1,7 @@
+{
+  "id": "web.marketing-card",
+  "platform": "web",
+  "owner": "marketing-card",
+  "sources": ["apps/web/app/(marketing)/card/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

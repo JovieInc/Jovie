@@ -12,6 +12,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -235,8 +236,8 @@ export async function runWithRealGh({
   // own PATH (e.g. to shadow `node`): a CLI-only dir is prepended after env
   // merge, leaving caller shadows for every other executable intact. On macOS,
   // Chrome can quarantine a newly copied binary, so reuse the installed real
-  // executable when its directory contains only gh. Otherwise retain the
-  // isolated copy; never change security attributes or remove installed files.
+  // executable when its directory contains only gh. Linux stages an absolute
+  // symlink in a private directory, avoiding a binary copy per invocation.
   const installedGhDir = realGhOnlyDirectory(binary);
   const ownedGhDir = installedGhDir
     ? null
@@ -251,11 +252,14 @@ export async function runWithRealGh({
     ? `${callerPrefix}${ghDir}${delimiter}${basePath}`
     : `${ghDir}${delimiter}${callerPath}`;
   try {
-    if (ownedGhDir)
-      copyFileSync(
-        binary,
-        join(ownedGhDir, process.platform === 'win32' ? 'gh.exe' : 'gh')
+    if (ownedGhDir) {
+      const stagedGh = join(
+        ownedGhDir,
+        process.platform === 'win32' ? 'gh.exe' : 'gh'
       );
+      if (process.platform === 'linux') symlinkSync(resolve(binary), stagedGh);
+      else copyFileSync(binary, stagedGh);
+    }
     return await new Promise((done, fail) => {
       const child = spawn('bash', ['-c', script], {
         env: {

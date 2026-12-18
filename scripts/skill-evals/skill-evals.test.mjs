@@ -1,6 +1,12 @@
 // Tests for skill routing evals and the live ablation runner.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -13,8 +19,9 @@ import {
   proxyLabel,
   RECEIPT_SCHEMA,
   runRelay,
+  runUrl,
 } from './live.mjs';
-import { recordCase } from './record.mjs';
+import { recordCase, recordFromReceipt } from './record.mjs';
 import { buildRanker, loadCases, runRouting, tokens } from './route.mjs';
 import { shouldRun } from './schedule.mjs';
 
@@ -283,6 +290,104 @@ test('recordCase adds a failure case once and refuses secrets', () => {
     /needs an --expect/
   );
   rmSync(root, { recursive: true, force: true });
+});
+
+test('recordFromReceipt sources a red receipt onto the cases that caught it', () => {
+  const root = fixture({
+    'scripts/skill-evals/cases/a.json': JSON.stringify({
+      schema: 'jovie-skill-eval/v1',
+      skill: 'a',
+      routing: {},
+      tasks: [
+        {
+          id: 't',
+          prompt: 'go',
+          expect: [{ includes: 'ok' }],
+          source: 'golden',
+        },
+        {
+          id: 'u',
+          prompt: 'stop',
+          expect: [{ includes: 'ok' }],
+          source: 'golden',
+        },
+      ],
+    }),
+  });
+  const ref = 'https://github.com/JovieInc/Jovie/actions/runs/1';
+  const red = {
+    schema: RECEIPT_SCHEMA,
+    skill: 'a',
+    verdict: 'no-lift',
+    results: [
+      { id: 't', with: { pass: false }, without: { pass: true } },
+      { id: 'u', with: { pass: true }, without: { pass: true } },
+    ],
+    errors: [],
+  };
+  try {
+    const first = recordFromReceipt({ root, receipts: red, ref });
+    assert.deepEqual(first.recorded, [{ skill: 'a', id: 't', ref }]);
+    assert.equal(first.proposals[0].verdict, 'no-lift');
+    const data = JSON.parse(
+      readFileSync(join(root, 'scripts/skill-evals/cases/a.json'), 'utf8')
+    );
+    assert.equal(data.tasks[0].failureRef, ref);
+    assert.ok(data.tasks[0].failureAt);
+    assert.equal(data.tasks[1].failureRef, undefined);
+    assert.equal(
+      recordFromReceipt({ root, receipts: red, ref }).recorded.length,
+      0,
+      'the same ref never records twice'
+    );
+    const transport = recordFromReceipt({
+      root,
+      receipts: {
+        ...red,
+        verdict: 'error',
+        results: [
+          {
+            id: 't',
+            with: { pass: false, error: 'relay 403' },
+            without: { pass: false, error: 'relay 403' },
+          },
+        ],
+      },
+      ref,
+    });
+    assert.deepEqual(transport.recorded, []);
+    assert.match(transport.proposals[0].cause, /re-run/);
+    assert.equal(transport.proposals[0].verdict, 'error');
+    const earned = recordFromReceipt({
+      root,
+      receipts: { ...red, verdict: 'earns-its-place' },
+      ref,
+    });
+    assert.deepEqual(earned, { recorded: [], proposals: [] });
+    assert.throws(
+      () => recordFromReceipt(/** @type {any} */ ({ root, receipts: red })),
+      /--ref is required/
+    );
+    assert.throws(
+      () => recordFromReceipt({ root, receipts: { schema: 'other' }, ref }),
+      /not a skill eval receipt/
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('runUrl composes the GitHub run URL only in CI', () => {
+  const base = {
+    GITHUB_SERVER_URL: 'https://github.com',
+    GITHUB_REPOSITORY: 'JovieInc/Jovie',
+  };
+  assert.equal(
+    runUrl({ ...base, GITHUB_RUN_ID: '42' }),
+    'https://github.com/JovieInc/Jovie/actions/runs/42'
+  );
+  assert.equal(runUrl(base), null);
+  assert.equal(runUrl({ GITHUB_RUN_ID: '42' }), null);
 });
 
 test('Tuesday delivery runs when the last executed eval is at least six days old', () => {

@@ -9,6 +9,10 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  evaluateRetiredMcpGuard,
+  formatRetiredMcpErrors,
+} from './agent-context/retired-mcp-guard.mjs';
 /**
  * `pnpm preflight:changed` (JOV-9727): run, locally and in one pass, every
  * repo rule CI would enforce on the paths this branch changes, so a PR needs
@@ -72,6 +76,7 @@ import {
 
 export { baseRefCandidates, changedFiles, resolveBaseRef };
 
+import { brandScrubCheck } from './lib/preflight-brand-scrub.mjs';
 import { dateChecks } from './lib/preflight-date-checks.mjs';
 import { checkPrerequisites } from './lib/preflight-prerequisites.mjs';
 import {
@@ -104,18 +109,16 @@ export const NARROWED = {
   },
 };
 
-/** Generators whose output must be committed. `write` rewrites, `check` verifies. */
+/**
+ * Generators run before guards. `write` rewrites committed output, `check` verifies.
+ * Derived contracts with no committed output (the workflow DAG, the artist launch
+ * inventory) only validate: a shared committed copy made concurrent PRs conflict.
+ */
 export const GENERATORS = [
-  {
-    id: 'artist-launch-inventory',
-    when: /^apps\/web\/app\/|^scripts\/artist-launch-|^docs\/product\/generated\/artist-launch-inventory\.json$/,
-    write: 'node scripts/artist-launch-contract.mjs --write',
-    check: 'node scripts/artist-launch-contract.mjs --check',
-  },
   {
     id: 'workflow-topology',
     when: /^\.github\/workflows\/[^/]+\.ya?ml$|^scripts\/ci-workflow-topology\.mjs$/,
-    write: 'node scripts/ci-workflow-topology.mjs --write',
+    write: 'node scripts/ci-workflow-topology.mjs',
     check: 'node scripts/ci-workflow-topology.mjs',
   },
   {
@@ -123,12 +126,6 @@ export const GENERATORS = [
     when: /^\.github\/workflows\/|^scripts\/ci-harness\.mjs$|^docs\/ci-harness/,
     write: 'node scripts/ci-harness.mjs generate-docs --write',
     check: 'node scripts/ci-harness.mjs generate-docs --check',
-  },
-  {
-    id: 'scoped-rule-integrity',
-    when: /^\.claude\/rules\/|^scripts\/agent-context\/rule-scopes/,
-    write: 'node scripts/agent-context/rule-scopes.mjs --write',
-    check: 'node scripts/agent-context/rule-scopes.mjs',
   },
   {
     id: 'design-tokens-export',
@@ -621,6 +618,15 @@ export async function main({
     );
   }
 
+  // Check the whole instruction tree, just as the CI Risk Classifier does.
+  add('retired-mcp', 'retired MCP instructions and configs', async () => {
+    const result = evaluateRetiredMcpGuard(cwd);
+    return {
+      code: result.ok ? 0 : 1,
+      out: formatRetiredMcpErrors(result.hits).join('\n'),
+    };
+  });
+
   // Phase 1: source guards selected by changed path, from the repo's own list.
   const lanes = await import(
     pathToFileURL(path.join(cwd, 'scripts/ci-fast-lanes.mjs')).href
@@ -668,6 +674,8 @@ export async function main({
     cmd(g.id, g.name, g.command, g.phase ?? 1, g.timeoutMs);
   }
   for (const c of dateChecks(paths, baseRef)) cmd(c.id, c.name, c.command);
+  const brandScrub = brandScrubCheck(cwd, files);
+  if (brandScrub) cmd(brandScrub.id, brandScrub.name, brandScrub.command);
 
   const bio = biomeTargets(files);
   if (bio.length)
@@ -853,7 +861,7 @@ export async function main({
       await formatChangedFiles(cwd, baseRef, childEnv);
       const changedByGen = git(cwd, ['status', '--porcelain'])
         .split('\n')
-        .filter(l => /workflow-topology|ci-harness|design-tokens|llms/.test(l));
+        .filter(l => /ci-harness|design-tokens|llms/.test(l));
       if (changedByGen.length)
         log(
           `  note  generators wrote output; stage and commit:\n        ${changedByGen.join('\n        ')}`
@@ -897,6 +905,12 @@ export async function main({
   for (const d of deferred)
     log(
       `  deferred to CI  ${d} (heavy or full-suite; --thorough runs it locally)`
+    );
+
+  // TIM-248 unit 5: discoverable without costing anyone time or gating anyone.
+  if (env.PREFLIGHT_RUNNER_PARITY !== '1')
+    log(
+      '  runner parity  off (opt-in) — `pnpm preflight:runner-parity` runs the changed suites without a host git identity'
     );
 
   const total = red.length + body.errors.length + companion.length;

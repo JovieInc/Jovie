@@ -1053,6 +1053,7 @@ function buildChatTools(
     voicePromo: createVoicePromoTool({
       profileId: resolvedProfileId ?? '',
       artistName: artistContext.displayName,
+      clerkUserId,
     }),
     markCanvasUploaded: createMarkCanvasUploadedTool(
       resolvedProfileId,

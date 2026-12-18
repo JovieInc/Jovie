@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "The surface renders a fixed six-task demo schedule from module constants and takes no props, so there is no collection that can be empty.",
+    "long-content": "All copy and task titles are fixed demo constants with known lengths; no caller supplies content that could run long."
+  }
+}

@@ -10,7 +10,7 @@ import { RECOVERY_COPY } from './recovery-contract';
  * Generate a short reference ID for errors without a Next.js digest.
  * Uses timestamp + random hex to create a unique, human-readable reference.
  */
-function generateErrorRef(): string {
+export function generateErrorRef(): string {
   const ts = Date.now().toString(36).slice(-4);
   const rand = crypto.randomUUID().slice(0, 4);
   return `ref-${ts}-${rand}`;
@@ -39,6 +39,7 @@ export function buildErrorDetails(
 
 interface ErrorDetailsProps {
   readonly error?: Error & { digest?: string };
+  readonly errorRef?: string;
   readonly extraContext?: Record<string, string>;
   /** Keep diagnostic information out of the initial recovery view. */
   readonly collapsible?: boolean;
@@ -53,18 +54,25 @@ interface ErrorDetailsProps {
  */
 export function ErrorDetails({
   error,
+  errorRef,
   extraContext,
   collapsible = false,
   showMessage = false,
 }: ErrorDetailsProps) {
   const [timestamp] = useState(() => new Date());
-  const [errorRef] = useState(() =>
-    error?.digest ? undefined : generateErrorRef()
+  const [localErrorRef] = useState(() =>
+    error?.digest || errorRef ? undefined : generateErrorRef()
   );
-  const displayId = error?.digest || errorRef;
+  const fallbackErrorRef = errorRef || localErrorRef;
+  const displayId = error?.digest || fallbackErrorRef;
 
   const handleCopy = () => {
-    const details = buildErrorDetails(error, timestamp, extraContext, errorRef);
+    const details = buildErrorDetails(
+      error,
+      timestamp,
+      extraContext,
+      fallbackErrorRef
+    );
     if (!navigator?.clipboard) {
       toast.error('Clipboard not available');
       return;

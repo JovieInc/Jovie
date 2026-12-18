@@ -32,6 +32,7 @@ import { ChatInput } from '@/components/jovie/components/ChatInput';
 import * as largeTextPaste from '@/lib/chat/large-text-paste';
 import { serializedDeclaration } from '@/tests/utils/css-declaration';
 import { fastRender } from '@/tests/utils/fast-render';
+import { mockTextareaMirrorLines } from '@/tests/utils/textarea-mirror-lines';
 
 function withProviders(ui: ReactNode) {
   const client = new QueryClient({
@@ -548,10 +549,10 @@ describe('ChatInput', () => {
     const textarea = screen.getByRole('textbox', {
       name: /chat message input/i,
     });
-    expect(textarea.className).toContain('text-primary-token');
-    expect(textarea.className).toContain('leading-6');
-    expect(textarea.className).toContain('text-primary-token');
-    expect(textarea.className).toContain('focus-visible:shadow-none!');
+    // The bare control paints nothing; the field host carries type and colour.
+    const field = screen.getByTestId('chat-input-inline-field');
+    expect(field.className).toContain('text-primary-token');
+    expect(field.className).toContain('leading-6');
     expect(textarea).toHaveStyle({
       boxShadow: 'none',
       outline: 'none',
@@ -615,29 +616,9 @@ describe('ChatInput', () => {
     const textarea = screen.getByRole('textbox', {
       name: /chat message input/i,
     });
-    expect(textarea.className).toContain('text-primary-token');
-    expect(textarea.className).toContain('leading-6');
-  });
-
-  it('expands hero geometry while typing the first message in an empty chat', () => {
-    fastRender(
-      withProviders(
-        <ChatInput
-          {...baseProps}
-          value='draft message'
-          onFileAttach={vi.fn()}
-          variant='hero'
-        />
-      )
-    );
-
-    const surface = screen.getByTestId('chat-composer-surface');
-    expect(surface.style.borderRadius).toBe('24px');
-
-    const inputRow = screen.getByTestId('chat-composer-input-row');
-    expect(inputRow.className).toContain('grid');
-    expect(inputRow.className).toContain('content-start');
-    expect(inputRow.className).not.toContain('min-h-22');
+    expect(textarea.className).toContain('system-b-chat-composer-input');
+    expect(inlineField.className).toContain('text-primary-token');
+    expect(inlineField.className).toContain('leading-6');
   });
 
   it('keeps hero pill geometry when only external attachments are present', () => {
@@ -690,11 +671,12 @@ describe('ChatInput', () => {
         kindLabel: 'WAV · audio',
       } as const,
     ];
+    const restore = mockTextareaMirrorLines();
     fastRender(
       withProviders(
         <ChatInput
           {...baseProps}
-          value='transcribe this clip'
+          value={'transcribe this clip\nfrom the top'}
           onFileAttach={vi.fn()}
           pendingFiles={pendingFiles}
           onRemoveFile={vi.fn()}
@@ -707,7 +689,10 @@ describe('ChatInput', () => {
     const inputRow = inlineField.parentElement;
     expect(inputRow?.className).toContain('content-start');
     expect(inputRow?.className).not.toContain('min-h-22');
-    expect(inlineField.className).not.toContain('min-h-7');
+    // Host holds the constant floor; a ready chip must not inflate the row.
+    expect(inlineField.className).toContain('min-h-7');
+    expect(inlineField.className).not.toContain('min-h-22');
+    restore();
   });
 
   it('hides the dictation control when speech input has no working path (JOV-INV-046)', () => {

@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/anti-slop/dead-doc-paths.baseline.json","semantic":"combine-safe"}
 /**
  * Dead path ratchet for docs: a repo path a doc names (markdown link or
  * `backticked/path.ext`) must exist. Existing dead references are baselined

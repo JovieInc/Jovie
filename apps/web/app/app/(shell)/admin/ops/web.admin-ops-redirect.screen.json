@@ -1,0 +1,7 @@
+{
+  "id": "web.admin-ops-redirect",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": ["apps/web/app/app/(shell)/admin/ops/page.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

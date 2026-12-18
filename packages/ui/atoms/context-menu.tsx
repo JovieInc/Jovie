@@ -6,6 +6,7 @@ import * as React from 'react';
 
 import {
   CHECKBOX_RADIO_ITEM_BASE,
+  CONTEXT_MENU_PLACEMENT,
   CONTEXT_TRANSFORM_ORIGIN,
   contextMenuContentClasses,
   MENU_ITEM_BASE,
@@ -120,6 +121,7 @@ const ContextMenuContent = React.forwardRef<
     const content = (
       <ContextMenuPrimitive.Content
         ref={ref}
+        {...CONTEXT_MENU_PLACEMENT}
         collisionPadding={collisionPadding}
         className={cn(contextMenuContentClasses, className)}
         {...props}

@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "error": "Copy failures surface only as app Toaster toasts ('Failed to copy ISRC' / 'Failed to copy link'), asserted in TrackDetailPanel.certificate.test.tsx."
+  }
+}

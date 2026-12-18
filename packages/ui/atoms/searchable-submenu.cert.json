@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "SearchableSubmenu and SearchableList filter caller-supplied sections in memory and never fetch; isLoading is a caller flag, so lost connectivity can only reach them as the existing LoadingNestedMenu or Empty stories."
+  }
+}

@@ -244,9 +244,7 @@ describe('auth shell layout contract', () => {
         </AuthModalShell>
       );
 
-      expect(
-        container.querySelector('[data-auth-modal-shell]')
-      ).toHaveAttribute(
+      expect(document.querySelector('[data-auth-modal-shell]')).toHaveAttribute(
         'data-auth-shell-kind',
         AUTH_SHELL_KIND.interceptedModal
       );

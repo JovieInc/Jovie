@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/design-system/sidebar-optical-alignment.baseline.json","semantic":"combine-safe"}
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

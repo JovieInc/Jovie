@@ -79,6 +79,24 @@ export function withValidationReleaseCaches(baseline) {
       },
     });
   }
+  // The coverage build reads the same Next compiler archive through the shared
+  // composite action instead of a bare actions/cache/restore. Normalize the
+  // older shape so path, key and restore-keys stay pinned by this contract.
+  const coverageRestore = jobs.coverage.steps.find(
+    step => step.name === 'Restore Next build cache (read-only)'
+  );
+  assert.ok(coverageRestore);
+  if (coverageRestore.uses !== './.github/actions/ci-workspace-setup') {
+    coverageRestore.uses = './.github/actions/ci-workspace-setup';
+    coverageRestore.with = {
+      cache_mode: 'restore',
+      cache_path: 'apps/web/.next/cache/turbopack',
+      cache_key:
+        "${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}",
+      cache_restore_keys:
+        "${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-\n${{ runner.os }}-next-build-web-v1-\n",
+    };
+  }
   const migration = jobs.migration.steps;
   if (!migration.some(step => step.id === 'migration-scope')) {
     const reuseGate = "steps.reuse.outputs.reuse != 'true'";
@@ -130,5 +148,45 @@ export function withValidationReleaseCaches(baseline) {
     lint.run =
       'set -euo pipefail\nnode scripts/db/lint-changed-migrations.mjs --base "$BASE_SHA"\n';
   }
+
+  const unitWebIf =
+    "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'";
+  const unitSteps = jobs.unit.steps;
+  const unitWeb = unitSteps.find(
+    step => step.name === 'Run web unit tests related to the exact PR diff'
+  );
+  if (unitWeb && !unitSteps.some(step => step.id === 'node-compile-cache')) {
+    const quarantineIndex = unitSteps.findIndex(
+      step => step.name === 'Load quarantined unit tests'
+    );
+    assert.ok(quarantineIndex >= 0);
+    unitSteps.splice(quarantineIndex + 1, 0, {
+      name: 'Restore V8 node compile cache',
+      if: unitWebIf,
+      id: 'node-compile-cache',
+      uses: 'actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
+      with: {
+        path: '${{ runner.temp }}/node-compile-cache',
+        key: "jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-run-${{ github.run_id }}-job-${{ strategy.job-index }}",
+        'restore-keys':
+          "jovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'pnpm-lock.yaml') }}-\njovie-node-compile-cache-v1-${{ runner.os }}-${{ runner.arch }}-\n",
+      },
+    });
+    unitWeb.env = {
+      ...unitWeb.env,
+      NODE_COMPILE_CACHE: '${{ runner.temp }}/node-compile-cache',
+    };
+    const webIndex = unitSteps.indexOf(unitWeb);
+    unitSteps.splice(webIndex + 1, 0, {
+      name: 'Save V8 node compile cache',
+      if: `${unitWebIf} && !cancelled() && steps.node-compile-cache.outcome == 'success' && steps.node-compile-cache.outputs.cache-hit != 'true'`,
+      uses: 'actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
+      with: {
+        path: '${{ runner.temp }}/node-compile-cache',
+        key: '${{ steps.node-compile-cache.outputs.cache-primary-key }}',
+      },
+    });
+  }
+
   return expected;
 }

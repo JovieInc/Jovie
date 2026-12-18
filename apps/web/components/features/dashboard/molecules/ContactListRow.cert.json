@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "ContactListRow renders exactly one contact and owns no collection; the detector matched the items-center class. A contact with no person, email or territory is PartialRoleOnly.",
+    "permission-denied": "The row is a plain select button with no gated action; the detector matched the contact's role field, which is only its label."
+  }
+}

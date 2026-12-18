@@ -71,6 +71,8 @@ export type ResolveResult<T> =
 export interface SmartLinkResolver {
   resolveTrackUrl(url: string): Promise<ResolveResult<ResolvedRelease>>;
   resolveIsrc(isrc: string): Promise<ResolveResult<ResolvedRelease>>;
+  resolveAlbumUrl(url: string): Promise<ResolveResult<ResolvedRelease>>;
+  resolveAlbumUpc(upc: string): Promise<ResolveResult<ResolvedRelease>>;
   searchTracks(query: string): Promise<ResolveResult<readonly LinkCandidate[]>>;
   resolveArtist(query: string): Promise<
     ResolveResult<

@@ -4,6 +4,7 @@ import {
   mkdtemp,
   readFile,
   realpath,
+  rename,
   rm,
   symlink,
   utimes,
@@ -688,11 +689,10 @@ describe('pruneCompletedVisualQaRuns', () => {
     const removed = await pruneCompletedVisualQaRuns('current-run', {
       beforeCandidateRevalidation: async runId => {
         if (runId !== 'completed-old') return;
-        await rm(candidatePath, { recursive: true });
-        await writeDiffSummary(rootDirectory ?? '', 'completed-old', {
-          computedAt: '2026-06-01T00:00:00.000Z',
-          passed: true,
-        });
+        const summary = await readFile(summaryPath);
+        await rename(candidatePath, path.join(rootDirectory ?? '', 'next'));
+        await mkdir(candidatePath);
+        await writeFile(summaryPath, summary);
         await utimes(summaryPath, fixedMtime, fixedMtime);
         await utimes(candidatePath, fixedMtime, fixedMtime);
       },

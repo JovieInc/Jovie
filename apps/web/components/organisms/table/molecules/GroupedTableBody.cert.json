@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "empty": "Its only caller, UnifiedTable, renders it only when groupedData.length > 0 and shows the table's emptyState otherwise; useTableGrouping only creates a group for a row it has seen, so every group holds at least one row.",
+    "partial": "Its required props carry the data; the optional visibleGroupIndex and stickyOffset are scroll geometry with defaults, so nothing can be partially present. Partial rows are the caller's renderRow output."
+  }
+}
