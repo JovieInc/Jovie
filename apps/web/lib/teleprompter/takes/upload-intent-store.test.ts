@@ -63,24 +63,18 @@ describe('teleprompter upload intent accounting', () => {
       })
     ).resolves.toBe('reserved');
     await expect(
-      store.reserve(
-        secondIntent(),
-        {
-          maximumBytes: 10_000,
-          maximumObjects: 10,
-          maximumPending: 1,
-        }
-      )
+      store.reserve(secondIntent(), {
+        maximumBytes: 10_000,
+        maximumObjects: 10,
+        maximumPending: 1,
+      })
     ).resolves.toBe('pending-count');
     await expect(
-      store.reserve(
-        secondIntent(),
-        {
-          maximumBytes: 10_000,
-          maximumObjects: 1,
-          maximumPending: 3,
-        }
-      )
+      store.reserve(secondIntent(), {
+        maximumBytes: 10_000,
+        maximumObjects: 1,
+        maximumPending: 3,
+      })
     ).resolves.toBe('object-count');
   });
 
@@ -208,18 +202,20 @@ describe('teleprompter upload intent accounting', () => {
     });
     expect(claimed).toMatchObject({ status: 'cleaning' });
     await expect(
-      store.reserve(
-        secondIntent(),
-        { maximumBytes: 750, maximumObjects: 1, maximumPending: 1 }
-      )
+      store.reserve(secondIntent(), {
+        maximumBytes: 750,
+        maximumObjects: 1,
+        maximumPending: 1,
+      })
     ).resolves.toBe('pending-count');
     if (!claimed) throw new Error('expected an expired intent claim');
     await store.finalizeExpired(claimed);
     await expect(
-      store.reserve(
-        secondIntent(),
-        { maximumBytes: 750, maximumObjects: 1, maximumPending: 1 }
-      )
+      store.reserve(secondIntent(), {
+        maximumBytes: 750,
+        maximumObjects: 1,
+        maximumPending: 1,
+      })
     ).resolves.toBe('reserved');
   });
 });

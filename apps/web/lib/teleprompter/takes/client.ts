@@ -49,11 +49,8 @@ export async function uploadTeleprompterTake(params: {
     uploadIntentId: string;
     takeId: string;
     pathname: string;
-  }>(
-    await fetch(`${TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH}?${query}`)
-  );
-  const handleUploadUrl =
-    `${TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH}?uploadIntentId=${encodeURIComponent(uploadIntentId)}`;
+  }>(await fetch(`${TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH}?${query}`));
+  const handleUploadUrl = `${TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH}?uploadIntentId=${encodeURIComponent(uploadIntentId)}`;
   await uploadPresigned(pathname, params.blob, {
     access: 'private',
     handleUploadUrl,

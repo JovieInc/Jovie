@@ -12,11 +12,11 @@ import {
   TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS,
   TELEPROMPTER_TAKE_MAX_STORED_OBJECTS,
   TELEPROMPTER_TAKE_STORAGE_QUOTA_BYTES,
-  type TeleprompterTakeContentType,
   TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS,
+  TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS,
+  type TeleprompterTakeContentType,
   teleprompterTakeMetadataPath,
   teleprompterTakeVideoPath,
-  TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS,
 } from './contract';
 import { TeleprompterTakeError } from './errors';
 import {
