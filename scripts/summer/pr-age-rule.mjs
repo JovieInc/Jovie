@@ -9,7 +9,8 @@
  *
  * Producers come from scripts/lanes/pr-wip-policy.json, the same list the
  * per-agent caps use: Tim's own branches, dependabot and queue refs are exempt.
- * Human holds and PRs already merging are skipped. Pure planning is default;
+ * Human holds and PRs already merging (auto-merge armed or in the merge queue,
+ * which GitHub does not report as auto-merge) are skipped. Pure planning is default;
  * `--apply` acts. Any failed action exits 1, so the run reports a repair.
  *
  * api-budget: linear-requests 30/hr - one lookup and one state update per closed PR, at most maxClosesPerRun per run
@@ -56,6 +57,7 @@ export function planAgeRule(prs, { nowMs, policy }) {
     const labels = new Set((pr.labels ?? []).map(l => String(l).toLowerCase()));
     if (producer === '(none)' || exempt.has(producer)) continue;
     if ([...labels].some(l => HOLD_LABELS.has(l)) || pr.autoMerge) continue;
+    if (pr.inMergeQueue) continue;
     const created = Date.parse(pr.createdAt);
     if (!Number.isFinite(created)) continue;
     const ageDays = (nowMs - created) / DAY_MS;
@@ -124,10 +126,38 @@ export function listOpenPrs(repo, run = /** @type {RunCommand} */ (spawnSync)) {
   );
   if (!listed.ok)
     throw new Error(`open PR list failed: ${listed.stderr.trim()}`);
+  const queued = listMergeQueue(repo, run);
   return listed.stdout
     .split('\n')
     .filter(Boolean)
-    .map(line => JSON.parse(line));
+    .map(line => JSON.parse(line))
+    .map(pr => ({ ...pr, inMergeQueue: queued.has(pr.number) }));
+}
+
+/**
+ * PR numbers in the default branch's merge queue. An unreadable queue throws:
+ * closing a PR that is merging is worse than skipping one run.
+ * @param {string} repo @param {RunCommand} [run]
+ */
+export function listMergeQueue(
+  repo,
+  run = /** @type {RunCommand} */ (spawnSync)
+) {
+  const [owner, name] = repo.split('/');
+  const listed = gh(
+    [
+      'api',
+      'graphql',
+      '-f',
+      `query=query { repository(owner: "${owner}", name: "${name}") { mergeQueue { entries(first: 100) { nodes { pullRequest { number } } } } } }`,
+      '--jq',
+      '.data.repository.mergeQueue.entries.nodes[].pullRequest.number',
+    ],
+    run
+  );
+  if (!listed.ok)
+    throw new Error(`merge queue read failed: ${listed.stderr.trim()}`);
+  return new Set(listed.stdout.split('\n').filter(Boolean).map(Number));
 }
 
 /**
