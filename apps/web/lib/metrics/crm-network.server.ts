@@ -29,7 +29,7 @@ export type CrmNetworkMetricCounts = Record<CrmNetworkMetricField, number>;
 const DEDUPE_KEY = `CASE WHEN position('@' IN lower(btrim(email_normalized))) > 0 THEN 'email:' || lower(btrim(email_normalized)) WHEN nullif(regexp_replace(regexp_replace(lower(btrim(primary_handle)), '^@+', ''), '/+$', ''), '') IS NOT NULL THEN 'handle:' || regexp_replace(regexp_replace(lower(btrim(primary_handle)), '^@+', ''), '/+$', '') ELSE dedupe_key END`;
 
 const tagged = (column: string, tag: string) =>
-  `count(DISTINCT dedupe_key) FILTER (WHERE coalesce(to_jsonb(contacts) -> '${column}', '[]'::jsonb) ? '${tag}')`;
+  `count(DISTINCT dedupe_key) FILTER (WHERE coalesce(to_jsonb(contacts) -> '${column}', CAST('[]' AS jsonb)) ? '${tag}')`;
 
 export const CRM_NETWORK_METRIC_SQL = [
   'SELECT',
@@ -41,7 +41,7 @@ export const CRM_NETWORK_METRIC_SQL = [
     `${tagged('purpose_tags', 'launch')} AS launch_people`,
     `${tagged('purpose_tags', 'hiring')} AS hiring_people`,
     `${tagged('purpose_tags', 'customer')} AS customer_people`,
-    "count(*) FILTER (WHERE jsonb_array_length(coalesce(to_jsonb(contacts) -> 'purpose_tags', '[]'::jsonb)) > 0 AND jsonb_array_length(coalesce(to_jsonb(contacts) -> 'source_tags', '[]'::jsonb)) > 0) AS purpose_and_source_tagged",
+    "count(*) FILTER (WHERE jsonb_array_length(coalesce(to_jsonb(contacts) -> 'purpose_tags', CAST('[]' AS jsonb))) > 0 AND jsonb_array_length(coalesce(to_jsonb(contacts) -> 'source_tags', CAST('[]' AS jsonb))) > 0) AS purpose_and_source_tagged",
     "count(*) FILTER (WHERE to_jsonb(contacts) ->> 'segment' = 'network') AS network_segment",
   ].join(',\n  '),
   'FROM contacts',
