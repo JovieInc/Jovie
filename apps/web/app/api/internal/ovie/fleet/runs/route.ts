@@ -9,17 +9,18 @@ import {
 } from '@/lib/fleet-ledger/contract';
 import { writeFleetLedgerEvent } from '@/lib/fleet-ledger/http';
 import { recordFleetRunEvent } from '@/lib/fleet-ledger/store.server';
+import { verifySummerOidcRequest } from '@/lib/ovie/summer-oidc.server';
 import { fleetRunDeadlineWorkflow } from '@/workflows/fleet-run-deadline';
 
 export const runtime = 'nodejs';
 
-const ROUTE = '/api/internal/fleet/runs';
+const ROUTE = '/api/internal/ovie/fleet/runs';
 
 /** One fleet run ledger start, step or finish (JOV-17527, docs/FLEET_RUN_LEDGER.md). */
 export const POST = defineRoute(
   {
     route: ROUTE,
-    access: fleetLedgerAccess(),
+    access: fleetLedgerAccess({ summer: verifySummerOidcRequest }),
     rateLimit: ({ request }) => limitFleetRequest(request),
     body: {
       schema: fleetRunEventSchema,

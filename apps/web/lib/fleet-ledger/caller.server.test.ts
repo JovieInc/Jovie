@@ -4,9 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/env-server', () => ({
   env: { FLEET_LEDGER_TOKEN: 'fleet-ledger-shared-token-0123456789abcdef' },
 }));
-vi.mock('@/lib/ovie/summer-oidc.server', () => ({
-  verifySummerOidcRequest: vi.fn(async () => false),
-}));
 
 const {
   authenticateFleetLedgerCaller,
@@ -34,32 +31,35 @@ function sign(
 }
 
 const req = (token: string) =>
-  new Request('https://jov.ie/api/internal/fleet/runs', {
+  new Request('https://jov.ie/api/internal/ovie/fleet/runs', {
     headers: { authorization: `Bearer ${token}` },
   });
 
 describe('authenticateFleetLedgerCaller', () => {
   it('accepts a JovieInc GitHub Actions OIDC token for the ledger audience', async () => {
     const token = await sign({ repository_owner: 'JovieInc' });
-    expect(await authenticateFleetLedgerCaller(req(token), { github })).toEqual(
-      {
-        kind: 'github',
-        subject: 'repo:JovieInc/Jovie:ref:refs/heads/main',
-      }
-    );
+    expect(
+      await authenticateFleetLedgerCaller(req(token), {
+        github,
+        summer: async () => false,
+      })
+    ).toEqual({
+      kind: 'github',
+      subject: 'repo:JovieInc/Jovie:ref:refs/heads/main',
+    });
   });
 
   it('rejects another owner or another audience', async () => {
     expect(
       await authenticateFleetLedgerCaller(
         req(await sign({ repository_owner: 'Evil' })),
-        { github }
+        { github, summer: async () => false }
       )
     ).toBeNull();
     expect(
       await authenticateFleetLedgerCaller(
         req(await sign({ repository_owner: 'JovieInc' }, 'other')),
-        { github }
+        { github, summer: async () => false }
       )
     ).toBeNull();
   });
@@ -68,13 +68,13 @@ describe('authenticateFleetLedgerCaller', () => {
     expect(
       await authenticateFleetLedgerCaller(
         req('fleet-ledger-shared-token-0123456789abcdef'),
-        { github }
+        { github, summer: async () => false }
       )
     ).toEqual({ kind: 'token' });
     expect(
       await authenticateFleetLedgerCaller(
         req('fleet-ledger-shared-token-0123456789abcdeX'),
-        { github }
+        { github, summer: async () => false }
       )
     ).toBeNull();
     expect(
@@ -98,5 +98,18 @@ describe('authenticateFleetLedgerCaller', () => {
         req('fleet-ledger-shared-token-0123456789abcdef') as never
       )
     ).toEqual({ ok: true, auth: { kind: 'token' } });
+  });
+
+  it('accepts production Summer only through the injected verifier', async () => {
+    const summerJwt = 'aaaaaaaaaa.bbbbbbbbbb.cccccccccc';
+    expect(
+      await authenticateFleetLedgerCaller(req(summerJwt), {
+        github,
+        summer: async () => true,
+      })
+    ).toEqual({ kind: 'summer' });
+    expect(
+      await authenticateFleetLedgerCaller(req(summerJwt), { github })
+    ).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 // rendering consumer; the PGlite store suite and route tests prove behavior.
 // Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const FLEET_LEDGER_FILES = [
-  'apps/web/app/api/internal/fleet/runs/route.ts',
+  'apps/web/app/api/internal/ovie/fleet/runs/route.ts',
   'apps/web/lib/db/schema/fleet-runs.ts',
   'apps/web/lib/fleet-ledger/caller.server.ts',
   'apps/web/lib/fleet-ledger/contract.ts',

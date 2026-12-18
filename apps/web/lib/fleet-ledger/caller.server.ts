@@ -4,13 +4,13 @@ import { timingSafeEqual } from 'node:crypto';
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from 'jose';
 import type { AccessPolicy } from '@/lib/api/route-pipeline';
 import { env } from '@/lib/env-server';
-import { verifySummerOidcRequest } from '@/lib/ovie/summer-oidc.server';
 
 /**
  * Who may write the fleet run ledger (JOV-17527):
  * - GitHub Actions in a JovieInc repository, by OIDC token minted for
  *   FLEET_LEDGER_GITHUB_AUDIENCE (`id-token: write`, no stored secret);
- * - production Summer, by its pinned Vercel OIDC identity;
+ * - production Summer, by its pinned Vercel OIDC identity (verifier injected
+ *   by the operator route, so this module stays outside the operator tree);
  * - hosts without OIDC (lanes, paired Macs), by FLEET_LEDGER_TOKEN when it is
  *   configured. Unset keeps that path closed.
  */
@@ -70,28 +70,36 @@ function looksLikeJwt(token: string): boolean {
   return token.split('.').length === 3;
 }
 
+export interface FleetLedgerVerifiers {
+  readonly github?: JWTVerifyGetKey;
+  readonly summer?: (request: Request) => Promise<boolean>;
+}
+
 /** Resolves the caller or null; never trusts request-supplied identity. */
 export async function authenticateFleetLedgerCaller(
   request: Request,
-  keys?: { github?: JWTVerifyGetKey }
+  verifiers: FleetLedgerVerifiers = {}
 ): Promise<FleetLedgerCaller | null> {
   const token = bearerToken(request);
   if (!token) return null;
   const shared = env.FLEET_LEDGER_TOKEN;
   if (shared && sameSecret(token, shared)) return { kind: 'token' };
   if (!looksLikeJwt(token)) return null;
-  const subject = await verifyGithubActionsToken(token, keys?.github);
+  const subject = await verifyGithubActionsToken(token, verifiers.github);
   if (subject) return { kind: 'github', subject };
-  if (await verifySummerOidcRequest(request)) return { kind: 'summer' };
+  if (verifiers.summer && (await verifiers.summer(request)))
+    return { kind: 'summer' };
   return null;
 }
 
 /** Route-pipeline access for the ledger ingest route (401 otherwise). */
-export function fleetLedgerAccess(): AccessPolicy<FleetLedgerCaller> {
+export function fleetLedgerAccess(
+  verifiers: FleetLedgerVerifiers = {}
+): AccessPolicy<FleetLedgerCaller> {
   return {
     name: 'fleet-ledger',
     async authorize(request) {
-      const caller = await authenticateFleetLedgerCaller(request);
+      const caller = await authenticateFleetLedgerCaller(request, verifiers);
       return caller
         ? { ok: true, auth: caller }
         : { ok: false, status: 401, body: { ok: false, code: 'unauthorized' } };

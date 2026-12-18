@@ -24,6 +24,9 @@ vi.mock('@/lib/fleet-ledger/store.server', () => ({
 vi.mock('@/lib/actions/fleet/rate-limit', () => ({
   limitFleetRequest: mocks.limit,
 }));
+vi.mock('@/lib/ovie/summer-oidc.server', () => ({
+  verifySummerOidcRequest: vi.fn(async () => false),
+}));
 vi.mock('workflow/api', () => ({ start: mocks.start }));
 vi.mock('@/workflows/fleet-run-deadline', () => ({
   fleetRunDeadlineWorkflow: 'wf',
@@ -43,7 +46,7 @@ const START = {
   deadlineAt: '2026-12-18T12:30:00.000Z',
 };
 const post = (body: unknown) =>
-  new NextRequest('https://jov.ie/api/internal/fleet/runs', {
+  new NextRequest('https://jov.ie/api/internal/ovie/fleet/runs', {
     method: 'POST',
     headers: {
       authorization: 'Bearer token-token-token-token',
@@ -52,7 +55,7 @@ const post = (body: unknown) =>
     body: JSON.stringify(body),
   });
 
-describe('POST /api/internal/fleet/runs', () => {
+describe('POST /api/internal/ovie/fleet/runs', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.authenticate.mockResolvedValue({ kind: 'token' });
