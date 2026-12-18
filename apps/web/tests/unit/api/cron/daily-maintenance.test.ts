@@ -19,7 +19,6 @@ const mockSyncAiCrawlerAnalyticsCron = vi.hoisted(() => vi.fn());
 const mockReconcileReleaseWorkflowRunOutcomes = vi.hoisted(() => vi.fn());
 const mockAutostartDesignPartnerAutopilot = vi.hoisted(() => vi.fn());
 const mockCleanupFounderReviewUploadLeases = vi.hoisted(() => vi.fn());
-const mockCleanupTeleprompterUploadIntents = vi.hoisted(() => vi.fn());
 const mockGetLybDailyMrr = vi.hoisted(() => vi.fn());
 const mockRecordDailyGatewaySpend = vi.hoisted(() => vi.fn());
 const mockRunMusicResolverParityCorpus = vi.hoisted(() => vi.fn());
@@ -39,11 +38,6 @@ vi.mock('@/lib/ai/gateway-spend', () => ({
 
 vi.mock('@/lib/founder-review/server', () => ({
   cleanupFounderReviewUploadLeases: mockCleanupFounderReviewUploadLeases,
-}));
-
-vi.mock('@/lib/teleprompter/takes/upload-intents', () => ({
-  cleanupExpiredTeleprompterUploadIntents:
-    mockCleanupTeleprompterUploadIntents,
 }));
 
 vi.mock('@/lib/ovie/lyb-mrr.server', () => ({
@@ -230,11 +224,6 @@ describe('GET /api/cron/daily-maintenance', () => {
       reconciled: 0,
       failed: 0,
     });
-    mockCleanupTeleprompterUploadIntents.mockResolvedValue({
-      scanned: 1,
-      deleted: 1,
-      failed: 0,
-    });
     mockRecordDailyGatewaySpend.mockResolvedValue({
       day: '2026-03-28',
       totalUsd: 1.25,
@@ -334,8 +323,10 @@ describe('GET /api/cron/daily-maintenance', () => {
     expect(mockAutostartDesignPartnerAutopilot).toHaveBeenCalledTimes(1);
     expect(data.results.founderReviewUploadLeases.success).toBe(true);
     expect(mockCleanupFounderReviewUploadLeases).toHaveBeenCalledTimes(1);
-    expect(data.results.teleprompterUploadIntents.success).toBe(true);
-    expect(mockCleanupTeleprompterUploadIntents).toHaveBeenCalledTimes(1);
+    expect(data.results.teleprompterUploadIntents).toMatchObject({
+      success: true,
+      data: { scanned: 0, deleted: 0, failed: 0 },
+    });
     expect(data.results.aiGatewaySpend).toEqual({
       success: true,
       data: {
