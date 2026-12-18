@@ -1,0 +1,104 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# necessary-trust-boundary: pull_request_target runs trusted base policy that reads Dependabot alert severity with an App token (vulnerability-alerts read) a PR-controlled job must never hold, then labels the PR; no PR code is checked out.
+# removal-trigger: Remove when GitHub merge queue orders entries natively by Dependabot or code-scanning severity and the jump-policy pin drops the security tier.
+name: Security PR Lane
+# github-token-budget: 6 calls/run - label add/remove on a security PR plus one Green Enroll dispatch
+
+# JOV-17523 (Tim 2026-12-18): Dependabot, Codex Security, security-advisory
+# and fix(security) PRs get their own lane. This classifier labels them
+# security-fast-track + security-severity:<level>. Merge Queue Green Enroll
+# (scripts/lib/compounding-queue-jump.mjs) admits high and critical with
+# jump: true; medium and low keep tail admission. Every required check still
+# gates the merge. Merge Queue Stall Guard's security-fast-track SLA job fails
+# when a high/critical PR stays green and unmerged for more than an hour.
+
+# opened/reopened/ready_for_review only: severity comes from alerts and the
+# PR's source, which a push or body edit does not change, and every trigger
+# starts a run for every PR (about 1.1 runs per merged PR).
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: security-pr-lane-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    name: Classify security PR
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.user.login == 'dependabot[bot]' ||
+       startsWith(github.event.pull_request.head.ref, 'codex-security/') ||
+       startsWith(github.event.pull_request.title, '[Codex Security]') ||
+       startsWith(github.event.pull_request.title, 'fix(security)') ||
+       contains(github.event.pull_request.title, 'GHSA-') ||
+       contains(github.event.pull_request.body, 'GHSA-'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout trusted lane policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          # sparse-closure: .nvmrc
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+            packages/api-client/cache.ts
+            packages/api-client/cli.ts
+            packages/api-client/client.ts
+            packages/api-client/contract.ts
+            packages/api-client/gh.ts
+            packages/api-client/github.ts
+            packages/api-client/headers.ts
+            packages/api-client/policy.ts
+            packages/api-client/providers.json
+            packages/api-client/store.ts
+            packages/api-client/types.ts
+            scripts/lib/security-fast-track.mjs
+            scripts/security-pr-lane.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # Same App and permission as Security Advisory Loop. Keep a mint failure
+      # blocking (a red run names it); this job is not a required check, so it
+      # never holds the PR itself.
+      - name: Generate alerts-read App token
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
+          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+          permission-vulnerability-alerts: read
+
+      - name: Label lane and severity
+        id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERTS_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: node scripts/security-pr-lane.mjs classify
+
+      # Labels written with GITHUB_TOKEN emit no labeled event, so wake Green
+      # Enroll's per-PR path directly. It still admits only a green, unheld head.
+      - name: Wake Green Enroll for a high/critical PR
+        if: steps.classify.outputs.jump == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node packages/api-client/cli.ts gh --priority merge -- workflow run merge-queue-green-enroll.yml -R "$GITHUB_REPOSITORY" -f pr_number="$PR_NUMBER"
