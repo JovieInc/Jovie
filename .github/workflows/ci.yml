@@ -766,10 +766,18 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache/action.yml
+            .github/actions/prime-node-toolcache/prime.sh
             scripts/lib/merge-group-admission.mjs
             scripts/lib/merge-group-budget.mjs
             scripts/lib/github-rate-limit.mjs
           sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
       # JOV-8754: admission is the queue's highest-priority REST caller. The
       # repo GITHUB_TOKEN bucket (5,000/h, shared by every workflow) ran dry
       # hourly on 2026-10-21 (07:41-07:52Z, 08:23-08:52Z) and every merge
@@ -803,7 +811,7 @@ jobs:
             # Each attempt writes its own outputs; only the deciding attempt's
             # are published, so a failed app-token attempt leaves no trace.
             attempt_output="$RUNNER_TEMP/admission-output"
-            ADMISSION_STARTED_MS="$(date +%s%3N)"
+            ADMISSION_STARTED_MS="$(node -p 'Date.now()')"
             export ADMISSION_STARTED_MS
             : > "$attempt_output"
             if [[ -n "${ADMISSION_APP_TOKEN:-}" ]] &&

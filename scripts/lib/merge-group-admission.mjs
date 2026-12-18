@@ -1214,10 +1214,13 @@ export async function runAdmissionFromEnv(
   });
   const options = { ...evidence, env, fetchImpl, now, token };
   const fallbackAvailable = token === env.ADMISSION_APP_TOKEN;
-  const startedMs = Number(env.ADMISSION_STARTED_MS || now());
-  if (!Number.isSafeInteger(startedMs) || startedMs > now())
-    fail('invalid admission start');
-  if (env.ADMISSION_STARTED_MS) {
+  const configuredStart = env.ADMISSION_STARTED_MS;
+  const nowMs = now();
+  const startedMs = Number(configuredStart ?? nowMs);
+  if (!Number.isSafeInteger(startedMs) || startedMs < 1)
+    fail('malformed admission start');
+  if (startedMs > nowMs) fail('future admission start');
+  if (configuredStart !== undefined) {
     const { hasProofBudget } = await import('./merge-group-budget.mjs');
     const latestStart = startedMs + MAX_WAIT_MS - MAX_API_REQUEST_MS;
     if (!(await hasProofBudget(githubRequest, options, latestStart, sleep))) {
