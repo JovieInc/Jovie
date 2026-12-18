@@ -254,7 +254,7 @@ describe('source PR path-output reachability contract', () => {
     // cannot take the docs-only exit. ci-fast additionally keys only
     // off the authoritative Path Changes conclusion, including docs-only PRs.
     expect(detectStep).toContain(
-      'if ! echo "$CHANGED_FILES" | grep -q -E \'^(\\.github/|CHANGELOG\\.md$|docs/playbooks/[^/]+\\.playbook\\.md$)\''
+      'if ! grep -q -E \'^(\\.github/|CHANGELOG\\.md$|docs/playbooks/[^/]+\\.playbook\\.md$)\' <<<"$CHANGED_FILES"'
     );
     expect(
       detectStep.lastIndexOf('echo "has_code_changes=true"')
