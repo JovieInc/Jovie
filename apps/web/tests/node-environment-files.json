@@ -425,6 +425,7 @@
   "lib/events/confirmation-status.test.ts",
   "lib/finance/royalty-repository.test.ts",
   "lib/flags/",
+  "lib/fleet-ledger/",
   "lib/format-drop-date.test.ts",
   "lib/format-relative-date.test.ts",
   "lib/format-streams.test.ts",
@@ -2058,5 +2059,6 @@
   "tests/unit/youtube-library/isrc.test.ts",
   "tests/unit/youtube-library/link-inspect.test.ts",
   "tests/unit/youtube-revival/queue.test.ts",
-  "tests/unit/youtube/"
+  "tests/unit/youtube/",
+  "workflows/fleet-run-deadline.test.ts"
 ]
