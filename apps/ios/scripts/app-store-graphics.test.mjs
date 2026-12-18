@@ -24,6 +24,7 @@ import {
   validateStorefront,
   verifyOutput,
 } from './app-store-graphics.mjs';
+import { pickSimulator } from './app-store-simulator.mjs';
 
 const colorSot = JSON.parse(
   readFileSync(join(REPO_ROOT, 'apps/web/design/ziawi-color-sot.json'), 'utf8')
@@ -446,5 +447,42 @@ test('verifyOutput passes a fresh set and fails stale or malformed ones', () => 
       ...current,
     }),
     ['receipt.json is missing or unreadable']
+  );
+});
+
+test('pickSimulator prefers the named device, then the newest Pro Max', () => {
+  const runtime = 'com.apple.CoreSimulator.SimRuntime.iOS-27-0';
+  const device = (name, udid, isAvailable = true) => ({
+    name,
+    udid,
+    isAvailable,
+  });
+  const devices = {
+    [runtime]: [
+      device('iPhone 18', 'a'),
+      device('iPhone 17 Pro Max', 'b', false),
+      device('iPhone 18 Pro Max', 'c'),
+      device('iPhone 16 Pro Max', 'd'),
+    ],
+    'com.apple.CoreSimulator.SimRuntime.watchOS-27-0': [
+      device('iPhone 19 Pro Max', 'w'),
+    ],
+  };
+  assert.deepEqual(pickSimulator(devices, 'iPhone 18 Pro Max'), {
+    udid: 'c',
+    name: 'iPhone 18 Pro Max',
+  });
+  // Xcode 27 drops the storefront's named device: fall to the newest Pro Max.
+  assert.deepEqual(pickSimulator(devices, 'iPhone 17 Pro Max'), {
+    udid: 'c',
+    name: 'iPhone 18 Pro Max',
+  });
+  assert.throws(
+    () =>
+      pickSimulator(
+        { [runtime]: [device('iPhone 18', 'a')] },
+        'iPhone 17 Pro Max'
+      ),
+    /6\.9-inch class/
   );
 });
