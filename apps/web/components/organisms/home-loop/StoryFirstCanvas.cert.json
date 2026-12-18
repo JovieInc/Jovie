@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "The canvas renders the company loop for the operator route, which the server layout gates before it renders; it takes no role or permission input. The detector matched the role or status wiring on its regions."
+  }
+}

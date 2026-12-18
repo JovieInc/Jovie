@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { affected, requireReceipts } from './changed.mjs';
 import { coveredSkills } from './coverage.mjs';
+import { runRelay } from './live.mjs';
 import { green, proxyPass } from './proxy.mjs';
 import {
   changedModels,
@@ -30,6 +31,17 @@ const plan = {
   save: () => assert.fail('unexpected save'),
   now: () => '2026-01-01T00:00:00Z',
 };
+
+test('scheduled and ranked skill evals refuse the metered relay before inference', async () => {
+  await assert.rejects(
+    runRelay({ prompt: 'test', model }),
+    /covered inference required/
+  );
+  await assert.rejects(
+    proxyPass({ rows, head: 'test', limit: 6, file: 'unused' }),
+    /covered inference required/
+  );
+});
 
 test('skill and local references trip the gate without global debt blocking unrelated work', () => {
   const path = 'skills/example/SKILL.md';

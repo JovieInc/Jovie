@@ -10,9 +10,21 @@ export const WEB_TEST_CI_VITEST_FLAGS = Object.freeze([
   '--pool=forks',
   '--maxWorkers=2',
 ]);
-// The web test program peaks near 9 GB on main (Dec 2026); 12 GB fits the
-// 16 GB GitHub-hosted runner with headroom.
-export const WEB_TEST_TYPECHECK_HEAP_MB = 12288;
+// 8192 MB matches the apps/web typecheck script ceiling and keeps one lane
+// inside a 16 GiB runner. Serialize typecheck lanes (ci-typecheck-overlap) —
+// do not raise this to fit overlap.
+export const WEB_TEST_TYPECHECK_HEAP_MB = 8192;
+// One cold web-tests program needs ~9.4 GB (19.6k files, Dec 2026), so the
+// graph runs as serialized shards of ~6.7 GB each (JOV-16698).
+export const WEB_TEST_TYPECHECK_SHARDS = 2;
+
+/** @param {NodeJS.ProcessEnv} [env] */
+export function webTestTypecheckShardCount(env = process.env) {
+  const declared = Number(env.WEB_TEST_TYPECHECK_SHARDS);
+  return Number.isSafeInteger(declared) && declared >= 1
+    ? declared
+    : WEB_TEST_TYPECHECK_SHARDS;
+}
 export const WEB_TEST_SURFACE_RECEIPT_SCHEMA = 'web-test-surface-receipt/v1';
 
 /** Excludes mirrored from vitest.config.fast.mts. */

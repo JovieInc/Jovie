@@ -1,0 +1,8 @@
+{
+  "waivers": {
+    "error": "The wrapper only defers loading JovieChat; a chunk that fails to load throws to the chat route's error.tsx boundary, and every chat error is JovieChat's own state.",
+    "long-content": "The wrapper renders no text of its own: the skeleton has no copy and the mounted chat is JovieChat, which owns message length.",
+    "offline": "The wrapper never fetches or mutates; the only network it causes is the chunk request, whose failure is the error boundary's, and offline sends are JovieChat's.",
+    "rtl-overflow": "The wrapper renders no text or input of its own; the composer and messages are JovieChat's. The detector matched words in its doc comment."
+  }
+}

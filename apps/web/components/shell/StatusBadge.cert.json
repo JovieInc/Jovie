@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "status is the only data prop and every status renders its full dot, label and tooltip from STATUS_CHIP, so no field can be missing; className is styling only.",
+    "long-content": "Labels come from the fixed STATUS_CHIP map (longest is 'Announced') and no prop carries caller text, so a long label cannot be rendered."
+  }
+}

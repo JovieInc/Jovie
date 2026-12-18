@@ -22,6 +22,9 @@ vi.mock('lucide-react', () => ({
   CheckCircle2: (p: Record<string, unknown>) => (
     <span data-testid='icon-checkcircle2' {...p} />
   ),
+  ChevronsUpDown: (p: Record<string, unknown>) => (
+    <span data-testid='icon-chevronsupdown' {...p} />
+  ),
   Info: (p: Record<string, unknown>) => <span data-testid='icon-info' {...p} />,
   Share2: (p: Record<string, unknown>) => (
     <span data-testid='icon-share2' {...p} />

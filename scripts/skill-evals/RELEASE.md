@@ -39,8 +39,10 @@ or install model-generated changes automatically.
 ## Metered proxy gate
 
 [Workers AI is excluded from Startup credits](https://www.cloudflare.com/forstartups/)
-since December 1, 2026. A configured relay is not spending permission. The
-new paths refuse inference without a separate `SKILL_EVAL_FUNDING` approval.
+since December 1, 2026. A configured relay is not spending permission.
+Weekly, manual, PR, paydown and release proxy runs refuse metered inference,
+including when the legacy funding override is set. Keep release planning dry
+until an included route can reserve the complete batch without overage.
 Do not take funding, transport, or runner code from a PR.
 
 - Run the trusted `changed.mjs` from the proposed checkout's working directory

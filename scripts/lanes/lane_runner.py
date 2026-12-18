@@ -85,7 +85,7 @@ import ownership  # noqa: E402  (started-state live-owner invariant)
 from process_ownership import process_group_alive, process_snapshot, process_stop_signal_grace  # noqa: E402
 import fleet_ledger  # noqa: E402  (external agent claims, stranded-claim view)
 import cloud_lane_dispatch, cloud_lane  # noqa: E402  (JOV-10357 dormant adapter; every effect gated by LANES_CLOUD_ENABLED)
-import empty_review, pr_events  # noqa: E402
+import empty_review, pr_events, repair_budget  # noqa: E402
 import repair_order  # noqa: E402  (one fair claim order for event and polling repair)
 import remediation  # noqa: E402  (classifier, router, escalation ladder)
 import model_pools  # noqa: E402  (Anthropic models: subscription or Hyperagent only; refusal before spawn)
@@ -4518,7 +4518,9 @@ def claimed_elsewhere(number: int, sha: str, kind: str, now: float | None = None
     return active
 
 
-def post_claim(number: int, sha: str, kind: str) -> None:
+def post_claim(number: int, sha: str, kind: str) -> bool | None:
+    if kind == "fix" and repair_budget.refuse_claim(number, sha, sh, lane_state_dir(), lambda n: pr_events.add_label(n, pr_events.EXHAUSTED, sh)):
+        return False  # JOV-INV-052: the head holds its claim budget; it escalated instead
     claim_at = now_iso()
     body = f"🤖 lane claim kind={kind} sha={sha} host={HOST} at={claim_at}"
     # JOV-8931: a claim for a relayed red check carries the dispatch stamps so
@@ -6228,9 +6230,9 @@ def claim_escalation_pr(host: Host, name: str, prs: list[dict], *,
             if charged:
                 raise  # Durable charge plus failed summary: stop this scan; never refund/reset.
             continue
-        post_claim(live["number"], live["headRefOid"], "fix")
-        return {**live, "dossier": pending["dossier"],
-                "liftHold": pending.get("subtype") == "human-hold"}
+        if post_claim(live["number"], live["headRefOid"], "fix") is not False:
+            return {**live, "dossier": pending["dossier"],
+                    "liftHold": pending.get("subtype") == "human-hold"}
     return None
 
 
@@ -6276,8 +6278,9 @@ def render_fix_prompt(pr: dict, excerpt: str) -> str:
                    "number, renumber yours after main's and regenerate its snapshot/journal entry.",
                    "For a pnpm-lock.yaml conflict take main's lockfile and run `pnpm install --lockfile-only`.",
                    "Never hand-merge generated files: take main's generated copy, then run its canonical",
-                   "generator (`pnpm ci:topology:write` for workflow topology or",
-                   "`pnpm --filter @jovie/web drizzle:generate` for migration metadata).",
+                   "generator (`pnpm --filter @jovie/web drizzle:generate` for migration metadata).",
+                   "Main no longer commits .github/workflow-topology.gen.yml or the artist launch",
+                   "inventory JSON: when one conflicts, take main's deletion (`git rm`).",
                    "When the only conflict is scripts/preflight-changed.mjs in the NARROWED",
                    "merge-group-unit-guards command, union && prefixes and vitest paths with",
                    "fix_red_classes.merge_narrowed_guard_command. Unknown hunks stay unresolved.",
@@ -6379,7 +6382,7 @@ def resolve_generated_conflict(worktree: Path, branch: str, log, *, guard=lambda
     """JOV-6837/JOV-7594: a PR that conflicts with main only in machine-derived files needs
     no model. Merge main, take its copy of each conflicted generated file, run each file's
     canonical regenerator (remediation.GENERATED_RESOLVERS: `pnpm install --lockfile-only`
-    for pnpm-lock.yaml, `pnpm ci:topology:write` for workflow-topology.gen.yml), push (no
+    for pnpm-lock.yaml; main's deletion for a retired generated file), push (no
     force). Any other conflict, or a failed regeneration, aborts and leaves the PR to the
     agent."""
     guard()
@@ -9163,7 +9166,8 @@ def claim_red_pr(host: Host, name: str, prs: list[dict] | None = None) -> dict |
             return None
         if pr_events.PREFIX + pr_events.EXHAUSTED in {label.lower() for label in pr_events.label_names(pr)}:
             pr_events.consume(THIS, pr, [pr_events.EXHAUSTED])
-        post_claim(pr["number"], pr["headRefOid"], "fix")
+        if post_claim(pr["number"], pr["headRefOid"], "fix") is False:
+            return None
     return pr
 
 

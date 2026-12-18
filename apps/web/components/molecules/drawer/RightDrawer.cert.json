@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "permission-denied": "RightDrawer is the shell's rail container: it has no account, role or gated action of its own, and a read-only or locked inspector is drawn by the content passed in as children. The detector matched role='dialog' on the mobile sheet."
+  }
+}

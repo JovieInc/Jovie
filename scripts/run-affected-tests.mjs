@@ -1192,14 +1192,12 @@ const LINEAR_SYNC_ON_MERGE_PRIMARY = new Set([
 ]);
 const LINEAR_SYNC_ON_MERGE_LANE = new Set([
   ...LINEAR_SYNC_ON_MERGE_PRIMARY,
-  '.github/workflow-topology.gen.yml',
   '.claude/rules/linear.md',
   '.github/MERGE_QUEUE.md',
   '.github/workflows/README.md',
   'docs/AUTOMATION_AUDIT.md',
   'docs/PR_WORKFLOW_GUIDE.md',
   'docs/REPOSITORY_SOURCES.md',
-  'scripts/agent-context/rule-scopes.json',
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/run-affected-tests.mjs',
 ]);
@@ -1447,6 +1445,7 @@ function planAffectedTests(
     '.github/actions/sentry-error-gate/action.yml',
     '.github/scripts/sentry-read-json.sh',
     'scripts/lib/__tests__/sentry-error-gate-request.test.mjs',
+    'scripts/lib/__tests__/helpers/sentry-fixture-timeout.mjs',
   ]);
   const sentryDeploymentContract =
     'apps/web/tests/unit/ci/deploy-workflow.test.ts';

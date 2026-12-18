@@ -43,6 +43,20 @@ describe('provider slot wheel visual route', () => {
   });
 });
 
+describe('public release dial visual route', () => {
+  it.each(['.tsx', '.stories.tsx'])(
+    'captures the release reel for %s',
+    extension => {
+      const file = `apps/web/components/features/release/MusicServiceDial${extension}`;
+      const result = routeChangedFiles([file]);
+      expect(result.routes).toEqual([
+        '/iframe.html?id=release-musicservicedial--three-services&viewMode=story',
+      ]);
+      expect(result).not.toHaveProperty('missingCoverage');
+    }
+  );
+});
+
 describe('dashboard nav surface route', () => {
   it.each([
     'apps/web/components/features/dashboard/dashboard-nav/config.ts',

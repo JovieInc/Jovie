@@ -27,10 +27,7 @@ import {
   EXACT_HEAD_COVERAGE_STEP_TIMEOUT,
 } from '../changed-test-coverage.mjs';
 import { spawnSync } from '../child-process.mjs';
-import {
-  MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS,
-  MERGE_GROUP_ADMISSION_WAIT_MS,
-} from '../merge-group-admission.mjs';
+import { MERGE_GROUP_ADMISSION_WAIT_MS } from '../merge-group-admission.mjs';
 import {
   MERGE_GROUP_JOB_BUDGET_MS,
   MERGE_GROUP_POLICY_DEADLINE_MS,
@@ -535,29 +532,16 @@ describe('merge_group workflow contract', () => {
     ).toBe(false);
   });
 
-  it('quarantines fixed unit capacity until all named warm receipts exist', () => {
+  it('routes merge-group unit shards through heartbeat and warm-canary gate', () => {
     const route = getJobBlock(CI_WORKFLOW, 'ci-unit-runner-route');
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
-
-    expect(route).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(route).toContain("if: github.event_name == 'workflow_dispatch'");
-    expect(route).not.toContain("github.event_name == 'merge_group'");
-    expect(route).toContain('ref: main');
-    expect(route).toContain('continue-on-error: true');
-    expect(route).toContain('GH_TOKEN: ${{ github.token }}');
-    expect(route).not.toContain('secrets.');
-    expect(route).toContain('.github/scripts/query-runner-heartbeat.sh');
-    expect(route).toContain('[ "$HEARTBEAT_HEALTH" = \'up\' ]');
-    expect(route).toContain("runner_class='hosted'");
-    expect(route).toContain('fixed|hosted');
-    expect(route).not.toContain('runner: ${{ steps.route.outputs.runner }}');
-    expect(units).not.toContain('ci-unit-runner-route');
-    expect(units).toContain('ci-merge-group-admission');
-    expect(units).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(units).not.toContain('runs-on: jovie-runner');
-    expect(units).not.toContain('vars.CI_UNIT_RUNNER');
-    expect(units).toContain('max-parallel: 120');
-    expect(units).toContain('all five named');
+    expect(route).toContain("github.event_name == 'merge_group'");
+    expect(route).toContain('unit-runner-warm-canary-gate.mjs');
+    expect(route).toContain('[ "$WARM_GATE" = \'open\' ]');
+    expect(units).toContain('ci-unit-runner-route');
+    expect(units).toContain("runner_class == 'fixed' && 'jovie-runner'");
+    expect(units).toContain('unit_max_parallel');
+    expect(units).toContain('unit-runner-route-policy.json');
   });
 
   it('admits expensive queue lanes only while exact external gates are green', () => {
@@ -568,7 +552,7 @@ describe('merge_group workflow contract', () => {
     expect(admission).toContain(
       'runs-on: ${{ vars.MERGE_GATE_POOL == \'fixed\' && fromJSON(\'["self-hosted","Linux","X64","jovie-fixed"]\') || \'ubuntu-latest\' }}'
     );
-    expect(admission).toContain('timeout-minutes: 78');
+    expect(admission).toContain('timeout-minutes: 12');
     expect(admission).not.toContain('sleep "$wait_s"');
     expect(admission).toContain('actions: read');
     expect(admission).toContain(
@@ -684,10 +668,11 @@ describe('merge_group workflow contract', () => {
     expect(
       admissionTimeoutMinutes * 60_000 - MERGE_GROUP_ADMISSION_WAIT_MS
     ).toBeGreaterThanOrEqual(90_000);
-    expect(MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS).toBe(66 * 60 * 1000);
-    expect(
-      admissionTimeoutMinutes * 60_000 - MERGE_GROUP_ADMISSION_QUOTA_RECOVERY_MS
-    ).toBeGreaterThanOrEqual(MERGE_GROUP_ADMISSION_WAIT_MS + 90_000);
+    expect(admissionTimeoutMinutes).toBeLessThan(15);
+    expect(admission).toContain('scripts/lib/merge-group-budget.mjs');
+    expect(admission).toMatch(
+      /ADMISSION_STARTED_MS="\$\(date \+%s%3N\)"\s+export ADMISSION_STARTED_MS\n/
+    );
 
     for (const jobId of ['ci-fast-typecheck', 'ci-fast-remaining-shards']) {
       const job = getJobBlock(CI_WORKFLOW, jobId);
@@ -792,7 +777,7 @@ describe('merge_group workflow contract', () => {
     expect(parseExactCiFastFailureOperands(ciFast)).toHaveLength(7);
     expect(ciFast).toContain('exit 1');
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
-    expect(units).not.toContain('ci-unit-runner-route');
+    expect(units).toContain('ci-unit-runner-route');
     expect(units).toMatch(
       /github\.event_name == 'push' &&\s+github\.ref == 'refs\/heads\/main'/
     );
@@ -861,11 +846,7 @@ describe('merge_group workflow contract', () => {
     };
     // The web Vitest and its web-only setup never run on the ui entry, so
     // `--shard=packages/ui` is never handed to Vitest.
-    for (const name of [
-      'Setup Playwright warm path',
-      'Load quarantined unit tests',
-      'Run unit tests',
-    ]) {
+    for (const name of ['Load quarantined unit tests', 'Run unit tests']) {
       expect(stepIf(name), name).toContain("matrix.shard != 'packages/ui'");
     }
     expect(stepIf('Run packages/ui unit tests')).toBe(
@@ -1308,7 +1289,9 @@ describe('merge_group workflow contract', () => {
       unitTests.match(/pnpm turbo test --filter=@jovie\/ui/g)
     ).toHaveLength(1);
     expect(unitTests).not.toContain("matrix.shard == '1/5'");
-    expect(unitTests).toContain('max-parallel: 120');
+    expect(unitTests).toContain(
+      'needs.ci-unit-runner-route.outputs.unit_max_parallel'
+    );
     expect(getJobBlock(CI_WORKFLOW, 'ci-a11y')).not.toContain(
       "github.event_name == 'merge_group'"
     );
@@ -3524,6 +3507,7 @@ ${selectedGateScript}`,
           job
         ).toEqual([
           'scripts/lib/merge-group-admission.mjs',
+          'scripts/lib/merge-group-budget.mjs',
           'scripts/lib/github-rate-limit.mjs',
         ]);
         expect(block, job).toContain('ref: main');
@@ -3566,6 +3550,7 @@ ${selectedGateScript}`,
       )
       .sort();
     expect(mergeGroupWorkflows).toEqual([
+      'check-vercel-function-size.yml',
       'ci.yml',
       'company-guards.yml',
       'merge-group-proof-shadow.yml',
@@ -3603,7 +3588,7 @@ ${selectedGateScript}`,
     expect(Object.keys(privateGuard.jobs)).toEqual(['guard']);
     expect(privateGuard.jobs.guard.permissions).toEqual({ contents: 'read' });
     expect(privateGuard.jobs.guard.uses).toBe(
-      'JovieInc/ci/.github/workflows/private-data-guard.yml@f9164dbcfe75b42536ff34b00ab9c8506285e71e'
+      'JovieInc/ci/.github/workflows/private-data-guard.yml@ca42e4bb091856eaa9076d66308a9e26e08cdccd'
     );
     expect(privateGuardSource).not.toMatch(
       /secrets\.[A-Z0-9_]+|secrets:\s*inherit/

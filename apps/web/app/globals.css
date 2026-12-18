@@ -315,6 +315,85 @@ body:has(.home-viewport) {
   overscroll-behavior: auto;
 }
 
+/* Provider glyphs also render on public releases, outside the app shell. */
+.system-b-dsp-service-icon {
+  color: var(--color-text-primary-token);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="spotify"] {
+  color: var(--color-brand-spotify);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="apple_music"] {
+  color: var(--color-brand-apple);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="youtube"],
+.system-b-dsp-service-icon[data-dsp-icon="youtube_music"] {
+  color: var(--color-brand-youtube);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="soundcloud"] {
+  color: var(--color-brand-soundcloud);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="deezer"] {
+  color: var(--color-brand-deezer);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="amazon_music"] {
+  color: var(--color-brand-amazon);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="bandcamp"] {
+  color: var(--color-brand-bandcamp);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="qq_music"] {
+  color: var(--color-brand-qq-music);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="netease"] {
+  color: var(--color-brand-netease);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="beatport"] {
+  color: var(--color-brand-beatport);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="pandora"] {
+  color: var(--color-brand-pandora);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="napster"] {
+  color: var(--color-brand-napster);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="audiomack"] {
+  color: var(--color-brand-audiomack);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="qobuz"] {
+  color: var(--color-brand-qobuz);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="anghami"] {
+  color: var(--color-brand-anghami);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="boomplay"] {
+  color: var(--color-brand-boomplay);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="iheartradio"] {
+  color: var(--color-brand-iheartradio);
+}
+
+.system-b-dsp-service-icon[data-dsp-icon="tidal"],
+.system-b-dsp-service-icon[data-dsp-icon="tiktok"] {
+  color: var(--color-text-primary-token);
+}
+
 /* Public profile pages — lock viewport on mobile, allow scroll on desktop.
    Only the outer profile document may lock: nested previews (marketing phone
    mockups, dashboard previews) mark their viewport with
@@ -846,26 +925,13 @@ body {
     text-wrap: pretty;
   }
   .marketing-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+    display: block;
+    width: fit-content;
+    margin: 0 0 0.75rem;
     font-size: 0.75rem;
     font-weight: var(--linear-font-weight-medium);
-    letter-spacing: 0.02em;
+    letter-spacing: -0.01em;
     color: var(--linear-text-tertiary);
-  }
-  .marketing-kicker::before {
-    content: "";
-    display: inline-block;
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 9999px;
-    background: color-mix(
-      in oklab,
-      var(--linear-text-secondary) 70%,
-      var(--linear-accent)
-    );
-    box-shadow: 0 0 0 4px rgba(113, 112, 255, 0.08);
   }
   .marketing-divider {
     height: 1px;
@@ -1579,24 +1645,16 @@ body {
   }
 
   .homepage-section-eyebrow {
-    display: inline-flex;
+    display: block;
     width: fit-content;
-    align-items: center;
-    gap: 0.375rem;
-    border-radius: 9999px;
-    border: 1px solid var(--linear-border-subtle);
-    background: color-mix(
-      in oklab,
-      var(--linear-bg-surface-1) 72%,
-      transparent
-    );
-    padding: 0.4rem 0.8rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
     font-size: 0.75rem;
     font-weight: var(--linear-font-weight-medium);
     letter-spacing: -0.01em;
     color: var(--linear-text-tertiary);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
   }
 
   .homepage-surface-card {

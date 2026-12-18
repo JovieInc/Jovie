@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "The rail is built from the static settings navigation config, so its groups and items arrive together; only the Profile label waits on the artist name, which falls back to Profile and is covered by LongContentArtistName.",
+    "permission-denied": "Every signed-in account sees the same settings destinations; the one optional item (Payments) is a release flag, not a permission, and the rail never shows a denied destination."
+  }
+}

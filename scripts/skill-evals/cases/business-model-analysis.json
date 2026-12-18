@@ -1,0 +1,31 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "business-model-analysis",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Should Jovie get into micro drama? Incumbents barely make money.",
+        "source": "golden"
+      },
+      {
+        "prompt": "Is this new offer a business worth testing or should we kill it?",
+        "source": "golden"
+      },
+      {
+        "prompt": "Model whether this category can make money if we ran it",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Fix the flaky merge queue test",
+        "source": "golden"
+      },
+      {
+        "prompt": "Make the pricing page cards look more polished",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}
