@@ -168,7 +168,7 @@ test('source-validation runs the queue Ovie and eval commands on their own parit
   );
   assert.match(
     setup.if,
-    /startsWith\(matrix\.parity_group, 'ovie-'\) && steps\.mq-parity\.outputs\.ovie == 'true'/
+    /\(matrix\.parity_group == 'ovie-typecheck' \|\| matrix\.parity_group == 'ovie-build'\) && steps\.mq-parity\.outputs\.ovie == 'true'/
   );
   assert.match(
     setup.if,

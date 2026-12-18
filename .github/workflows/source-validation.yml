@@ -1488,7 +1488,7 @@ jobs:
       # CI-108: typecheck restores early (above). Late setup covers remaining +
       # contracts only (still gated on scope/mq-parity so skip paths stay lean).
       - name: Setup Node.js and pnpm
-        if: steps.reuse.outputs.reuse != 'true' && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true') || (startsWith(matrix.parity_group, 'ovie-') && steps.mq-parity.outputs.ovie == 'true') || (matrix.parity_group == 'evals' && steps.mq-parity.outputs.evals == 'true'))
+        if: steps.reuse.outputs.reuse != 'true' && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true') || ((matrix.parity_group == 'ovie-typecheck' || matrix.parity_group == 'ovie-build') && steps.mq-parity.outputs.ovie == 'true') || (matrix.parity_group == 'evals' && steps.mq-parity.outputs.evals == 'true'))
         uses: ./.github/actions/setup-node-pnpm
         with:
           # The other measured Ready pole uses the same validated full tree.
