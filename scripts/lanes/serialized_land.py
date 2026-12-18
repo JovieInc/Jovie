@@ -29,6 +29,10 @@ over 24h (target close to 1) and exits 1 above 2, beside the fleet-wide ratio.
 Usage:
   serialized_land.py land --repo DIR [--cap N] [--push] [--receipt F]
   serialized_land.py metric --bot LOGIN [--receipt F]
+
+api-budget: github-app-graphql 60/hr - roster pages (<=3) plus one worker-merge read per run, ~10 coalesced landings/hr
+api-budget: github-app-core 80/hr - lane-claim reads and label writes (<=6) plus two metric reads per run, ~10 runs/hr
+api-budget: github-search 10/hr - one fleet merged-PR count per metric run, ~10 runs/hr
 """
 from __future__ import annotations
 
