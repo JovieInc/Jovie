@@ -23,6 +23,10 @@
       "required": [],
       "optional": "On Vercel, OIDC authenticates the AI Gateway when the static key is unset (lib/ai/gateway-availability.ts)."
     },
+    "AI_GATEWAY_DAILY_HARD_CAP_USD": {
+      "required": [],
+      "optional": "Spend-cap override; UTC-day hard cap in USD for Gateway inference reservations, defaults to providers.json."
+    },
     "ALBUM_ART_GENERATION_BURST_LIMIT": {
       "required": [],
       "optional": "Rate-limit override; defaults to 2 (lib/rate-limit/config.ts)."
@@ -301,6 +305,10 @@
     "ELEVENLABS_API_KEY": {
       "required": [],
       "optional": "Voice clone and voice promo tools fail closed with a not-configured result when unset."
+    },
+    "ELEVENLABS_DAILY_HARD_CAP_USD": {
+      "required": [],
+      "optional": "Spend-cap override; UTC-day hard cap in USD for ElevenLabs tool spend, defaults to providers.json."
     },
     "ELEVENLABS_WEBHOOK_SECRET": {
       "required": [],
