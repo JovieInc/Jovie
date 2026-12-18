@@ -29,7 +29,7 @@
 #   OLD_BASE_REF   its former base branch when GitHub already retargeted it to
 #                  main after deleting the merged parent branch (optional)
 #   DRY_RUN=1      plan and print only; no push, edit, comment or arming
-#   ADMIT_AFTER_UNSTACK=1  dispatch green enroll for the child once it targets main (default 0)
+#   ADMIT_AFTER_UNSTACK=1  wait for PR Ready, then dispatch green enroll (default 0)
 #   GIT_REMOTE     remote name (default origin)
 set -euo pipefail
 
@@ -167,12 +167,26 @@ rebase_branch() {
 # Enroll's per-PR path (workflow_dispatch pr_number). That controller owns every
 # admission rule (green head, hold labels, draft, queue freeze); this script
 # never writes the queue. Never fatal: the green wake is the backstop.
+pr_ready_green() {
+  local number="$1"
+  local checks
+  if ! checks="$(node "$POLICY_DIR/packages/api-client/cli.ts" gh --priority poll -- \
+    pr checks "$number" -R "$REPO" --required --json name,state \
+    --jq '[.[]|select(.name=="PR Ready")]|.[0].state' 2>/dev/null)"; then
+    return 1
+  fi
+  [[ "$checks" == "SUCCESS" ]] || return 1
+  pr_state "$number" | jq -e --arg expected "$2" \
+    '.state == "OPEN" and .base == "main" and .sha == $expected and (.held or .cross | not)' >/dev/null
+}
+
 admit_child() {
   [[ "$ADMIT_AFTER_UNSTACK" == "1" ]] || return 0
   if [[ "$DRY_RUN" == "1" ]]; then
-    echo "    [dry-run] would dispatch green enroll for #$1"
+    echo "    [dry-run] would wait for PR Ready then dispatch green enroll for #$1"
     return 0
   fi
+  pr_ready_green "$1" "$2" || return 0
   node "$POLICY_DIR/packages/api-client/cli.ts" gh --priority merge -- \
     workflow run merge-queue-green-enroll.yml -R "$REPO" --ref main -f pr_number="$1" >/dev/null \
     && echo "    admit #$1: green enroll dispatched" \
@@ -214,7 +228,7 @@ onto="${GIT_REMOTE}/main"
 # conflict (or replay commits) on a branch that is already correct.
 if ! git merge-base --is-ancestor "$parent_sha" "$child_sha" 2>/dev/null; then
   echo "  ~ #$CHILD_PR no longer carries parent #$parent_pr; already unstacked"
-  [[ "$child_base" != "main" ]] || admit_child "$CHILD_PR"
+  [[ "$child_base" != "main" ]] || admit_child "$CHILD_PR" "$child_sha"
   exit 0
 fi
 if new_child="$(rebase_branch "$CHILD_PR" "$child_branch" "$parent_sha" "$onto" "$child_sha" "$child_base")"; then
@@ -230,7 +244,7 @@ if [[ "$child_base" != "main" && "$DRY_RUN" != "1" ]]; then
   gh_retry pr edit "$CHILD_PR" -R "$REPO" --base main >/dev/null
 fi
 echo "  ✓ #$CHILD_PR targets main"
-admit_child "$CHILD_PR"
+admit_child "$CHILD_PR" "$new_child"
 comment "$CHILD_PR" "🤖 Unstack: parent #${parent_pr} merged, so this PR was rebased onto \`main\` with only its own commits (\`${child_sha:0:12}\` → \`${new_child:0:12}\`) and now targets \`main\`. _(at $(date -u +%Y-%m-%dT%H:%M:%SZ))_"
 
 # Restack the chain: each open PR based on a rewritten branch moves its own

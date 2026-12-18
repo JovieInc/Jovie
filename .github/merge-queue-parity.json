@@ -41,6 +41,10 @@
     "ci.yml#ci-fast-remaining-shards": {
       "pr": "source-validation.yml#unit",
       "command": "node scripts/ci-fast-lanes.mjs"
+    },
+    "check-vercel-function-size.yml#merge-group-size": {
+      "pr": "check-vercel-function-size.yml#source-size",
+      "command": "node ../../.github/scripts/check-vercel-function-size.mjs --require"
     }
   },
   "exemptions": [
@@ -57,6 +61,13 @@
       "reason": "Decides whether this exact merge_group entry is still current in the queue; queue membership does not exist before admission.",
       "createdOn": "2026-11-11",
       "expiresOn": "2027-02-09"
+    },
+    {
+      "job": "ci.yml#ci-unit-runner-route",
+      "kind": "combined-head",
+      "reason": "Selects hosted versus fixed unit capacity for this exact combined-head CI run from heartbeat and warm-canary evidence; PR paths route unit work inside Source Validation instead.",
+      "createdOn": "2026-12-08",
+      "expiresOn": "2027-03-08"
     },
     {
       "job": "ci.yml#ci-path-changes",

@@ -2,6 +2,7 @@
 export const TEST_PLANNER_CONTRACT_TESTS = Object.freeze([
   'scripts/preflight-route-metadata.test.mjs',
   'scripts/lib/__tests__/preflight-date-checks.test.mjs',
+  'scripts/lib/__tests__/preflight-brand-scrub.test.mjs',
   'scripts/lib/__tests__/script-contract-affected.test.mjs',
   'scripts/lib/ci-source-guard-shard.test.mjs',
   'scripts/lib/ci-fast-lane-shard.test.mjs',
@@ -16,4 +17,5 @@ export const TEST_PLANNER_CONTRACT_TESTS = Object.freeze([
   'scripts/invariants/pen-still-diff.test.mjs',
   'scripts/invariants/pen-still-diff-guardrails.test.mjs',
   'scripts/invariants/e2e-matrix-topology.test.mjs',
+  'scripts/lib/__tests__/auto-ready-capy-writer.test.mjs',
 ]);

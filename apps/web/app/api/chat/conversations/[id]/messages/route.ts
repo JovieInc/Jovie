@@ -17,6 +17,7 @@ import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
 import { captureError } from '@/lib/error-tracking';
 import { NO_CACHE_HEADERS } from '@/lib/http/headers';
 import { scheduleAfter } from '@/lib/next/schedule-after';
+import { userAiGenerationLimiter } from '@/lib/rate-limit/user-cost-limiters';
 import { logger } from '@/lib/utils/logger';
 import { getSessionErrorResponse } from '../../../session-error-response';
 
@@ -63,6 +64,9 @@ async function maybeGenerateTitle(
   }
 
   try {
+    // Per-account AI budget (JOV-17313): over budget degrades to the fallback.
+    const budget = await userAiGenerationLimiter.limit(identity.userId);
+    if (!budget.success) throw new Error('AI title rate limit reached');
     const context = messages
       .map(m => {
         const content = conversationTitleSource(m.content).text;

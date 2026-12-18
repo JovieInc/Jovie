@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "long-content": "The module is a context provider and hook that render no UI of their own; children pass through untouched, and the detector matched the children prop. The panels and controls that consume it certify their own long-content states.",
+    "rtl-overflow": "The providers draw nothing: they only hold which audience panel is open, so there is no layout to mirror. The detector matched the children prop."
+  }
+}

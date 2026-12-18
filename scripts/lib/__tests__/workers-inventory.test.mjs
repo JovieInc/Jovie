@@ -14,6 +14,10 @@ const canon = loadDeployedCanon(root);
 const repoNames = repoWorkerNames(root);
 
 describe('workers inventory', () => {
+  it('discovers the deployed Pen Worker in hostops', () => {
+    expect(repoNames.has('jovie-pen-files')).toBe(true);
+  });
+
   it('committed canon is consistent with the repo (offline)', () => {
     expect(compareWorkers({ deployed: null, repoNames, canon })).toEqual([]);
     expect(repoNames.has('jovie-prod-liveness')).toBe(true);

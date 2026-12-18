@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "The table is fed by props and makes no network call; isLoading comes from the parent, and offline save errors belong to useContactsManager, not this table.",
+    "permission-denied": "The table has no permission gate. The detector matched role, which here is the contact role column (ContactRole), not an access role."
+  }
+}

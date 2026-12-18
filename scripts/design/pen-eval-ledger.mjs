@@ -1,5 +1,15 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+export function recordDirections(path, receipt) {
+  const row = {
+    schema: 'jovie.pen-directions/v1',
+    penNodeId: receipt.frame.id,
+    digest: receipt.digestBefore,
+    ...receipt.directions,
+  };
+  appendFileSync(path, `${JSON.stringify(row)}\n`, { mode: 0o600 });
+}
 
 export function productionEvalRows(receipt, certification, expectedSha) {
   const servedSha = certification?.servedSha;

@@ -7,6 +7,7 @@
  *   --check (default)  exit 1 when the digest is out of date
  *   --write            rewrite the digest file
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,6 +74,11 @@ function main(): number {
   }
   if (write) {
     writeFileSync(DIGEST_PATH, formatTruthDigest(next));
+    // JSON.stringify output is not Biome's style (short arrays stay inline),
+    // so format the written file or the biome lane fails on every regenerate.
+    execFileSync('biome', ['format', '--write', DIGEST_PATH], {
+      stdio: 'inherit',
+    });
     console.log(
       `[truth-sync] wrote ${path.relative(process.cwd(), DIGEST_PATH)}`
     );

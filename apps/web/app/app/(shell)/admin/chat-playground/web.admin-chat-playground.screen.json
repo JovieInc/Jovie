@@ -1,0 +1,10 @@
+{
+  "id": "web.admin-chat-playground",
+  "platform": "web",
+  "owner": "ovie-ops-shell",
+  "sources": [
+    "apps/web/app/app/(shell)/admin/chat-playground/page.tsx",
+    "apps/web/app/app/(shell)/admin/chat-playground/layout.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

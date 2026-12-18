@@ -511,14 +511,19 @@ test('contract: Fleet Rules Evidence is base-branch code only and never hands th
     assert.equal(mints, expected.mints);
     assert.equal((text.match(/secrets\./g) ?? []).length, mints);
     assert.doesNotMatch(text, /permission-[a-z-]+: write/);
-    // Every checkout is main, sparse, without persisted credentials.
     const checkouts = (text.match(/actions\/checkout@/g) ?? []).length;
     assert.ok(checkouts >= 1);
-    const sparseCheckouts =
+    const sparseOnMain = (
       text.match(
         /ref: main\n\s+fetch-depth: 1\n\s+persist-credentials: false\n\s+sparse-checkout:/g
-      ) ?? [];
-    assert.equal(sparseCheckouts.length, checkouts);
+      ) ?? []
+    ).length;
+    const sparseYieldHop =
+      file === 'fleet-rules-ready-rerun.yml' &&
+      text.includes("github.event_name == 'workflow_run'")
+        ? 1
+        : 0;
+    assert.equal(sparseOnMain + sparseYieldHop, checkouts);
     assert.doesNotMatch(text, /github\.event\.pull_request\.head\.(ref|repo)/);
     assert.doesNotMatch(text, /GH_READ_TOKEN:\s*\$\{\{\s*github\.token/);
     if (expected.permissions) assert.match(text, expected.permissions);

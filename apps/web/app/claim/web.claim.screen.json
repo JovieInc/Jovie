@@ -1,0 +1,12 @@
+{
+  "id": "web.claim",
+  "platform": "web",
+  "owner": "artist-claim-checkout",
+  "sources": [
+    "apps/web/app/claim/page.tsx",
+    "apps/web/app/claim/ClaimArtistSearch.tsx",
+    "apps/web/app/claim/agent/[draftId]/page.tsx",
+    "apps/web/app/claim/agent/[draftId]/AgentClaimScreen.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

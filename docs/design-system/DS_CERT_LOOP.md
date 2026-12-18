@@ -22,10 +22,9 @@ node scripts/ds-cert-loop.mjs gate --shard <branch> --order <order>
 3. **Fix.** A worker takes one order on its own branch and fixes the source
    or adds the missing evidence. Fixes follow the certifier's own spec
    (`node scripts/component-certificate.mjs --component <path> --spec`).
-4. **Lock.** `gate --shard <branch> --order <order>` adds a gate entry for
-   every component in the order that now passes. New keys go to the
-   branch's own shard in `component-certification.d/`, so batch PRs never
-   conflict. A key another file already names is widened in place.
+4. **Lock.** `gate --order <order>` writes the gates of every component in
+   the order that now passes to that component's own `<Component>.cert.json`,
+   so batch PRs that lock different components never touch the same file.
 5. **Verify.** `verify --order <order>` exits 0 only when every component in
    the order is done. Anything else is listed, and the worker iterates on
    that list. A component that needs a product decision goes in the order's
@@ -102,8 +101,7 @@ for a real product decision, such as deleting a feature, and says which one.
   shrinks it again. The structural lane's design-authority guard is exact
   match, so a branch must shrink that baseline whenever it removes raw
   controls.
-- Waiver identities must be unique across all `component-certification.d`
-  files. Run `node scripts/component-certificate.mjs --gate` before every
+- A component's gates and waivers live only in its own `.cert.json`. Run `node scripts/component-certificate.mjs --gate` before every
   push, not only the PR checks.
 - PR Size Guard measures the PR head's tree. When main has freed space,
   merge main into the branch; rerunning the check is not enough.

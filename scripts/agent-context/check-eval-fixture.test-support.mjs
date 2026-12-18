@@ -21,6 +21,7 @@ export function checkEvalFixture(t) {
     'DESIGN.md',
     'docs/agent-context/README.md',
     '.claude/rules/gstack.md',
+    '.claude/rules/pr-stacking.md',
     ...references,
   ]) {
     mkdirSync(dirname(resolve(dir, file)), { recursive: true });
