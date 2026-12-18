@@ -1,4 +1,6 @@
 [
+  "biome-",
+  "blog-",
   "bot-",
   "brand-",
   "ci-structural-",
@@ -6,6 +8,7 @@
   "component-rendered-",
   "dependabot-",
   "fleet-",
+  "lighthouse-",
   "main-red-eject",
   "mesh-",
   "postdeploy-probe-",
@@ -15,6 +18,8 @@
   "self-hosted-",
   "shipping-custody-",
   "source-guard-",
+  "taste-",
+  "visual-",
   "web-",
   "workflow-"
 ]
