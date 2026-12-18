@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { LibrarySharePassphraseGate } from './LibrarySharePassphraseGate';
 
 const meta = {
-  title: 'Library/LibrarySharePassphraseGate',
+  title: 'Features/LibraryShare/LibrarySharePassphraseGate States',
   component: LibrarySharePassphraseGate,
   parameters: { layout: 'centered' },
 } satisfies Meta<typeof LibrarySharePassphraseGate>;
@@ -16,4 +16,8 @@ export const Default: Story = {
     artistName: 'Tim White',
     onUnlock: async () => true,
   },
+};
+
+export const EmptyPassphrase: Story = {
+  args: Default.args,
 };
