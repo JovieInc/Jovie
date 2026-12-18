@@ -3626,6 +3626,7 @@ ${selectedGateScript}`,
           job
         ).toEqual([
           '.nvmrc',
+          'package.json',
           '.github/actions/prime-node-toolcache/action.yml',
           '.github/actions/prime-node-toolcache/prime.sh',
           'scripts/lib/merge-group-admission.mjs',
