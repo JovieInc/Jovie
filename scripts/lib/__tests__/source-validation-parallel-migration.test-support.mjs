@@ -99,7 +99,7 @@ const PINNED_ACTION = /^([\w.-]+\/[\w./-]+)@[0-9a-f]{40}$/;
 /** Dependabot moves third-party action SHAs, so a head and its merge base
  * carry different pins until the bump lands. Full-SHA pins compare by action;
  * a tag, branch or short ref stays verbatim and still fails the comparison.
- * @template T
+ * @template {{ steps?: Array<{ uses?: unknown }> }} T
  * @param {T} job
  * @returns {T}
  */

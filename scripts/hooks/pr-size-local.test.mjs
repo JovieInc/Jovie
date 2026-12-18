@@ -245,7 +245,9 @@ test('an opt-out label in the event payload passes an over-cap diff', () => {
 });
 
 test('gh app authors map to the REST login CI skips (dependabot)', () => {
-  const run = () => ({
+  /** @param {unknown} value @returns {typeof spawnSync} */
+  const asSpawn = value => /** @type {typeof spawnSync} */ (value);
+  const run = asSpawn(() => ({
     status: 0,
     stdout: JSON.stringify({
       number: 29160,
@@ -254,11 +256,11 @@ test('gh app authors map to the REST login CI skips (dependabot)', () => {
       body: '',
       author: { is_bot: true, login: 'app/dependabot' },
     }),
-  });
+  }));
   assert.equal(readOpenPr('.', run).author, 'dependabot[bot]');
-  const human = () => ({
+  const human = asSpawn(() => ({
     status: 0,
     stdout: JSON.stringify({ number: 1, author: { login: 'app/not-a-bot' } }),
-  });
+  }));
   assert.equal(readOpenPr('.', human).author, 'app/not-a-bot');
 });
