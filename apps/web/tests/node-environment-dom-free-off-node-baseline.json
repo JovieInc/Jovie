@@ -250,7 +250,6 @@
   "tests/unit/ci/staging-canary-custody-hydration.test.ts",
   "tests/unit/ci/staging-canary-custody.test.ts",
   "tests/unit/ci/turbo-feature-flag-env.test.ts",
-  "tests/unit/ci/visual-capture-gate.test.ts",
   "tests/unit/ci/visual-screenshot-tolerance.test.ts",
   "tests/unit/ci/vitest-isolate-config.test.ts",
   "tests/unit/ci/worktree-identity.test.ts",
