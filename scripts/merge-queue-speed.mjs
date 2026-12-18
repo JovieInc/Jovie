@@ -47,16 +47,37 @@ export function collect({
   const since = new Date(now - collectionHours * 3_600_000).toISOString();
 
   function listRuns(workflow, event) {
-    const runs = [];
+    const runs = new Map();
+    let rawCount = 0;
+    let totalCount;
+    let consistent = true;
     for (let page = 1; page <= 10; page++) {
       const body = gh([
         `repos/${repo}/actions/workflows/${workflow}/runs?event=${event}&created=>=${since}&per_page=100&page=${page}`,
       ]);
-      runs.push(...body.workflow_runs);
+      if (page === 1) totalCount = body.total_count;
+      else if (body.total_count !== totalCount) consistent = false;
+      rawCount += body.workflow_runs.length;
+      for (const run of body.workflow_runs) {
+        const previous = runs.get(run.id);
+        if (previous) consistent = false;
+        const attempt = run.run_attempt ?? 1;
+        const priorAttempt = previous?.run_attempt ?? 1;
+        if (
+          !previous ||
+          attempt > priorAttempt ||
+          (attempt === priorAttempt &&
+            Date.parse(run.updated_at) > Date.parse(previous.updated_at))
+        )
+          runs.set(run.id, run);
+      }
       if (body.workflow_runs.length < 100) break;
     }
-    completeness[event] = runs.length < 1000;
-    return runs;
+    completeness[event] =
+      consistent &&
+      rawCount < 1000 &&
+      (totalCount === undefined || totalCount === runs.size);
+    return [...runs.values()];
   }
 
   const groupRuns = listRuns('ci.yml', 'merge_group');
@@ -65,28 +86,41 @@ export function collect({
   // Uniform sample of completed merge-group runs for job-level timing.
   const completed = groupRuns.filter(r => r.status === 'completed');
   const step = Math.max(1, Math.ceil(completed.length / maxJobs));
-  const sampledGroupJobs = completed
-    .filter((_, i) => i % step === 0)
-    .map(run => ({
+  const sampledGroupJobs = [];
+  let jobSampleError;
+  for (let i = 0; i < completed.length; i += step) {
+    const run = completed[i];
+    let page;
+    try {
+      const attempt =
+        Number.isSafeInteger(run.run_attempt) && run.run_attempt > 0
+          ? `/attempts/${run.run_attempt}`
+          : '';
+      page = gh([
+        `repos/${repo}/actions/runs/${run.id}${attempt}/jobs?per_page=100`,
+      ]);
+    } catch {
+      jobSampleError = 'request-failed';
+      break;
+    }
+    if (!Array.isArray(page?.jobs)) {
+      jobSampleError = 'incomplete-response';
+      break;
+    }
+    sampledGroupJobs.push({
       run,
-      ...(() => {
-        const page = gh([
-          `repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`,
-        ]);
-        return {
-          jobs: page.jobs,
-          complete:
-            Number.isInteger(page.total_count) &&
-            page.total_count <= page.jobs.length,
-        };
-      })(),
-    }));
+      jobs: page.jobs,
+      complete:
+        Number.isInteger(page.total_count) &&
+        page.total_count === page.jobs.length,
+    });
+  }
 
   // The earliest ADD is independent of the bounded suffix, even for a PR
   // that entered the queue more than ten times or before the report window.
   const query = `query($q:String!,$after:String) {
     search(query:$q,type:ISSUE,first:100,after:$after) {
-      pageInfo { hasNextPage endCursor }
+      issueCount pageInfo { hasNextPage endCursor }
       nodes { ... on PullRequest {
         number baseRefName mergedAt
         firstAdmission: timelineItems(itemTypes:[ADDED_TO_MERGE_QUEUE_EVENT],first:1) {
@@ -101,13 +135,14 @@ export function collect({
   const mergedPrs = [];
   let after = null;
   let mergedComplete = false;
+  let distinctMergedPrCount;
   for (let page = 0; page < 5; page++) {
     const args = [
       'graphql',
       '-f',
       `query=${query}`,
       '-f',
-      `q=repo:${repo} is:pr is:merged merged:>=${since.slice(0, 19)}Z`,
+      `q=repo:${repo} is:pr is:merged merged:${since}..${new Date(now).toISOString()}`,
     ];
     if (after) args.push('-f', `after=${after}`);
     // A partial GraphQL response (including a gh non-zero exit) cannot
@@ -136,6 +171,11 @@ export function collect({
       completeness.mergedPrSearchError = 'incomplete-response';
       break;
     }
+    const total = body.issueCount;
+    if (page === 0)
+      distinctMergedPrCount =
+        Number.isSafeInteger(total) && total >= 0 ? total : null;
+    else if (total !== distinctMergedPrCount) distinctMergedPrCount = null;
     for (const pr of body.nodes) {
       mergedPrs.push({
         number: pr.number,
@@ -161,6 +201,7 @@ export function collect({
     groupRuns,
     sampledGroupJobs,
     mergedPrs,
+    distinctMergedPrCount,
     now,
     windowHours: hours,
     collection: {
@@ -172,7 +213,8 @@ export function collect({
       ...(completeness.mergedPrSearchError && {
         mergedPrSearchError: completeness.mergedPrSearchError,
       }),
-      jobsComplete: sampledGroupJobs.every(s => s.complete),
+      jobsComplete: !jobSampleError && sampledGroupJobs.every(s => s.complete),
+      ...(jobSampleError && { jobSampleError }),
       queueEventsComplete: mergedPrs.every(p => p.queueEventsComplete),
     },
   });
@@ -194,12 +236,26 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = arg('--out', 'docs/metrics/merge-queue-speed-latest.json');
   writeFileSync(out, `${JSON.stringify(summary, null, 2)}\n`);
   const m = s => (s === null ? 'n/a' : `${(s / 60).toFixed(1)}m`);
+  const through = summary.mainMergeThroughput;
+  if (through.signal === 'missing-data')
+    console.warn(
+      '::warning title=Main merge throughput unavailable::Merged PR inventory did not reconcile; no throughput verdict.'
+    );
+  else if (through.signal === 'below-floor')
+    console.warn(
+      `::warning title=Main merge throughput below floor::${through.merged1h} merges in the trailing hour; target ${through.floorPerHour}.`
+    );
+  if (summary.collection.jobSampleError)
+    console.warn(
+      '::warning title=Merge-group job sample unavailable::Published independent receipts; critical path and runner minutes unavailable.'
+    );
   process.stdout.write(
     [
       `## Merge-queue speed (${hours}h)`,
       `- merges/h ${summary.mergesPerHour} (${summary.merges})`,
+      `- main merges: ${through.merged1h ?? 'unknown'} in 1h, ${through.merged24h ?? 'unknown'} in 24h; ${through.signal}`,
       `- group success ${summary.groupSuccessRate} (2h ${summary.batchSizeGate.success2h})`,
-      `- merge-group CI p50 ${m(summary.mergeGroupCiSeconds.p50)} p95 ${m(summary.mergeGroupCiSeconds.p95)}`,
+      `- merge-group CI p50 ${m(summary.mergeGroupCiSeconds.p50)} p90 ${m(summary.mergeGroupCiSeconds.p90)} p95 ${m(summary.mergeGroupCiSeconds.p95)}`,
       `- PR CI p50 ${m(summary.prCiSeconds.p50)} p95 ${m(summary.prCiSeconds.p95)}`,
       `- queue wait p50 ${m(summary.queueWaitSeconds.p50)} p95 ${m(summary.queueWaitSeconds.p95)}`,
       `- first native entry to main merge p50 ${m(summary.mainFirstAdmission.firstEntryToMergeSeconds.p50)} p95 ${m(summary.mainFirstAdmission.firstEntryToMergeSeconds.p95)} (n=${summary.mainFirstAdmission.firstEntryToMergeSeconds.n}, merged PRs only)`,
