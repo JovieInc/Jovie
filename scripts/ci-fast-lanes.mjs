@@ -1347,9 +1347,8 @@ export const RELEASE_LINEAGE_CONTRACT_COMMAND =
   'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/recheck-main-lineage-auth.test.mjs lib/__tests__/recheck-main-lineage-advancing.test.mjs lib/__tests__/production-release-supersession.test.mjs lib/__tests__/staging-controller-supersession.test.mjs lib/__tests__/staging-receipt-fetch-real-gh.test.mjs lib/__tests__/staging-generation-lineage.test.mjs lib/__tests__/release-lineage-gate.test.mjs lib/__tests__/release-lineage-yield-outputs.test.mjs lib/__tests__/release-risk-policy.test.mjs lib/__tests__/release-range-risk.test.mjs lib/__tests__/vitest-retry-reporter.test.mjs';
 export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/preflight-parity.test.mjs', // TIM-248 unit 5 selection + reporting.
-  'scripts/lib/__tests__/inbox-coverage.test.mjs', // JOV-17585 inbox coverage metric.
   'scripts/lib/__tests__/merge-group-failure-hold.test.mjs scripts/lib/__tests__/instruction-contract-errors.test.mjs scripts/lib/__tests__/rendering-reachability.test.mjs',
-  'scripts/lib/__tests__/merge-queue-ejection-reenrollment.test.mjs scripts/lib/__tests__/doctrine-loop-emit.test.mjs',
+  'scripts/lib/__tests__/merge-queue-ejection-reenrollment.test.mjs scripts/lib/__tests__/doctrine-loop-emit.test.mjs scripts/lib/__tests__/inbox-coverage.test.mjs',
   'scripts/lib/__tests__/mesh-host-ack.test.mjs',
   'scripts/lib/__tests__/changed-test-coverage-diagnostics.test.mjs scripts/lib/__tests__/product-lane-classifier-x402.test.mjs',
   'scripts/lib/__tests__/automation-liveness-lost-state-recovery.test.mjs scripts/lib/__tests__/summer-pr-age-rule.test.mjs',
