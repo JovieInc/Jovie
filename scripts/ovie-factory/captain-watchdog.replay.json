@@ -1,5 +1,5 @@
 {
-  "_comment": "Captain watchdog replay (JOV-17542): every run of the LLM-run hourly automation (thread JOVI-397), 2026-12-18 03:28Z to 17:02Z, as decided by captain-watchdog.mts and carried out by the model. recheck is the status the model saw when it re-read the thread before a send; llm is what the model did. The runner's act() must do the same.",
+  "_comment": "Captain watchdog replay (JOV-17542): every run of the LLM-run hourly automation (thread JOVI-397), 2026-12-18 03:28Z to 17:02Z, as decided by captain-watchdog.mts and carried out by the model. Only non-ok decisions are kept (ok decisions carry action none); captains counts every captain checked. recheck is the status the model saw when it re-read the thread before a send; llm is what the model did. The runner's act() must do the same.",
   "runs": [
     {
       "at": "2026-12-18T03:28:37.389Z",
@@ -9,7 +9,7 @@
           "thread": "JOVI-305",
           "outcome": "steered",
           "action": "steer",
-          "reason": "idle with 7 open item(s); steered to JOV-16674 Library: copy any work's live link from the row, and a smart Share menu with platform → placement tracked links.",
+          "reason": "idle with 7 open item(s); steered to JOV-16674 Library: copy any work's live link from the row, and a smart Share menu with platform \u2192 placement tracked links.",
           "recheck": "working",
           "llm": "skipped"
         },
@@ -36,7 +36,7 @@
           "thread": "JOVI-311",
           "outcome": "steered",
           "action": "steer",
-          "reason": "idle with 6 open item(s); steered to JOV-7140 Presence proof-account mission: exhaustive real-account resync → reconcile the public web → remediate → certify before selling.",
+          "reason": "idle with 6 open item(s); steered to JOV-7140 Presence proof-account mission: exhaustive real-account resync \u2192 reconcile the public web \u2192 remediate \u2192 certify before selling.",
           "recheck": "idle",
           "llm": "sent"
         },
@@ -48,541 +48,38 @@
           "reason": "idle with 5 open item(s); steered to JOV-17293 Ovie factory slice 3: move GitHub and Linear event intake from Summer to Ovie factory.",
           "recheck": "idle",
           "llm": "sent"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s)); no action.",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked; no action.",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked; no action.",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s)); no action.",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked; no action.",
-          "recheck": null,
-          "llm": "none"
         }
-      ]
+      ],
+      "captains": 10
     },
     {
       "at": "2026-12-18T04:02:13.134Z",
-      "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:37:21.586Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Profiles",
-          "thread": "JOVI-307",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:30:48.016Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:31:51.556Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        }
-      ]
+      "decisions": [],
+      "captains": 10
     },
     {
       "at": "2026-12-18T05:02:22.302Z",
-      "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T04:13:09.574Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Profiles",
-          "thread": "JOVI-307",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:30:48.016Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:31:51.556Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        }
-      ]
+      "decisions": [],
+      "captains": 10
     },
     {
       "at": "2026-12-18T06:02:28.635Z",
-      "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T04:13:09.574Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Profiles",
-          "thread": "JOVI-307",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:30:48.016Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:31:51.556Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        }
-      ]
+      "decisions": [],
+      "captains": 10
     },
     {
       "at": "2026-12-18T07:02:05.926Z",
-      "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T04:13:09.574Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Profiles",
-          "thread": "JOVI-307",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:30:48.016Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T06:11:28.735Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        }
-      ]
+      "decisions": [],
+      "captains": 10
     },
     {
       "at": "2026-12-18T08:02:15.718Z",
-      "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T07:11:30.821Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Profiles",
-          "thread": "JOVI-307",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:30:48.016Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T06:11:28.735Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        }
-      ]
+      "decisions": [],
+      "captains": 10
     },
     {
       "at": "2026-12-18T09:02:20.596Z",
       "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T07:11:30.821Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
         {
           "captain": "Profiles",
           "thread": "JOVI-307",
@@ -591,93 +88,13 @@
           "reason": "working with no commit, PR or Linear movement since 2026-12-18T03:30:48.016Z; never interrupted",
           "recheck": null,
           "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T06:11:28.735Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
         }
-      ]
+      ],
+      "captains": 10
     },
     {
       "at": "2026-12-18T10:01:53.306Z",
       "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T07:11:30.821Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
         {
           "captain": "Profiles",
           "thread": "JOVI-307",
@@ -686,93 +103,13 @@
           "reason": "idle with 6 open item(s); steered to JOV-17188 Serve public profile and release unfurl images on the public origin.",
           "recheck": "idle",
           "llm": "sent"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T09:06:43.369Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
         }
-      ]
+      ],
+      "captains": 10
     },
     {
       "at": "2026-12-18T11:02:04.107Z",
       "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T07:11:30.821Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
         {
           "captain": "Profiles",
           "thread": "JOVI-307",
@@ -781,93 +118,13 @@
           "reason": "steered at 2026-12-18T10:01:30.125Z; waiting for movement",
           "recheck": null,
           "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T09:06:43.369Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
         }
-      ]
+      ],
+      "captains": 10
     },
     {
       "at": "2026-12-18T12:02:48.276Z",
       "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T11:47:12.608Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
         {
           "captain": "Profiles",
           "thread": "JOVI-307",
@@ -876,93 +133,13 @@
           "reason": "steer at 2026-12-18T10:01:30.125Z did not restart work",
           "recheck": null,
           "llm": "filed"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T09:06:43.369Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
         }
-      ]
+      ],
+      "captains": 10
     },
     {
       "at": "2026-12-18T13:02:03.406Z",
       "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T11:47:12.608Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
         {
           "captain": "Profiles",
           "thread": "JOVI-307",
@@ -971,460 +148,29 @@
           "reason": "steer at 2026-12-18T10:01:30.125Z did not restart work; alert already filed",
           "recheck": null,
           "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T09:06:43.369Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:33:03.429Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
         }
-      ]
+      ],
+      "captains": 10
     },
     {
       "at": "2026-12-18T14:02:25.192Z",
-      "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T11:47:12.608Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Profiles",
-          "thread": "JOVI-307",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:29:41.837Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:29:59.918Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:30:30.029Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        }
-      ]
+      "decisions": [],
+      "captains": 10
     },
     {
       "at": "2026-12-18T15:02:13.260Z",
-      "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T11:47:12.608Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Profiles",
-          "thread": "JOVI-307",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:29:41.837Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:29:59.918Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:30:30.029Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        }
-      ]
+      "decisions": [],
+      "captains": 10
     },
     {
       "at": "2026-12-18T16:02:23.196Z",
-      "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T11:47:12.608Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Profiles",
-          "thread": "JOVI-307",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:29:41.837Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:29:59.918Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:30:30.029Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        }
-      ]
+      "decisions": [],
+      "captains": 10
     },
     {
       "at": "2026-12-18T17:02:36.093Z",
-      "decisions": [
-        {
-          "captain": "Links",
-          "thread": "JOVI-305",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T11:47:12.608Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Profiles",
-          "thread": "JOVI-307",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:29:41.837Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Library",
-          "thread": "JOVI-310",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:29:59.918Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Presence",
-          "thread": "JOVI-311",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T13:30:30.029Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Factory",
-          "thread": "JOVI-313",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "answered the steer at 2026-12-18T03:28:51.481Z; next steer after 24h",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 1",
-          "thread": "JOVI-17",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "working, last movement 2026-12-18T16:59:03.684Z",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 2",
-          "thread": "JOVI-248",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 3",
-          "thread": "JOVI-45",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 4",
-          "thread": "JOVI-6",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "waiting on Tim (0 open ask(s))",
-          "recheck": null,
-          "llm": "none"
-        },
-        {
-          "captain": "Stream 5",
-          "thread": "JOVI-13",
-          "outcome": "ok",
-          "action": "none",
-          "reason": "idle, no charter work tracked",
-          "recheck": null,
-          "llm": "none"
-        }
-      ]
+      "decisions": [],
+      "captains": 10
     }
   ]
 }

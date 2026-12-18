@@ -22,6 +22,7 @@ const replay = JSON.parse(
 ) as {
   runs: {
     at: string;
+    captains: number;
     decisions: {
       captain: string;
       thread: string;
@@ -105,6 +106,7 @@ test('replay: every LLM-run watchdog action from Dec 18 is reproduced by code, a
     }
   }
   assert.equal(replay.runs.length, 15);
+  assert.ok(replay.runs.every(r => r.captains === 10));
   assert.deepEqual({ sends, skips, alerts }, { sends: 5, skips: 1, alerts: 1 });
 });
 
