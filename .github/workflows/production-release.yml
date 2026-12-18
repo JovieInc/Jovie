@@ -1540,7 +1540,7 @@ jobs:
           # and is tracked on one Linear perf ticket. An unreadable ledger
           # certifies nothing.
           local routes ledger split certification blocking warning
-          routes='public-profile-listen public-profile-music public-profile-subscribe public-profile-tip public-profile-tour public-profile-releases'
+          routes='public-profile-listen public-profile-music public-profile-releases public-profile-tip public-profile-tour public-profile-subscribe'
           ledger=''
           ledger_detail='DOPPLER_TOKEN unset'
           ledger_source=''
@@ -2002,7 +2002,16 @@ jobs:
         with:
           ref: ${{ inputs.expected_sha }}
           persist-credentials: false
-      - uses: ./.github/actions/setup-node-pnpm
+          sparse-checkout-cone-mode: false
+          # sparse-closure: .nvmrc .github/actions/prime-node-toolcache
+          sparse-checkout: |
+            .github/actions/prime-node-toolcache
+            .nvmrc
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Check out trusted staging admission policy
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

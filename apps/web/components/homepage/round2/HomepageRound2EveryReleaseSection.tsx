@@ -1,0 +1,41 @@
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.test.tsx
+// @coverage-via apps/web/components/homepage/round2/HomepageRound2Sections.certificate.test.tsx
+import { HOMEPAGE_ROUND2_COPY } from '@/data/homepageRound2Copy';
+import { HOMEPAGE_ROUND2_RELEASE_PHONES } from '@/data/homepageRound2Media';
+import { HomepageRound2CroppedShot } from './HomepageRound2CroppedShot';
+import { HomepageRound2Headline } from './HomepageRound2Headline';
+import { HomepageRound2SectionFrame } from './HomepageRound2SectionFrame';
+
+const copy = HOMEPAGE_ROUND2_COPY.everyRelease;
+
+export function HomepageRound2EveryReleaseSection() {
+  const headingId = `homepage-round2-${copy.id}-heading`;
+  return (
+    <HomepageRound2SectionFrame anchorId={copy.id}>
+      <div className='homepage-r2-section__copy'>
+        <HomepageRound2Headline id={headingId} text={copy.headline} />
+        <p className='homepage-r2-section__body'>{copy.body}</p>
+      </div>
+      <div
+        className='homepage-r2-release-rail'
+        data-testid='homepage-round2-every-release-visual'
+      >
+        {HOMEPAGE_ROUND2_RELEASE_PHONES.map((phone, index) => (
+          <div
+            className='homepage-r2-release-rail__item'
+            data-index={index}
+            key={phone.scenarioId}
+          >
+            <HomepageRound2CroppedShot
+              alt={phone.alt}
+              device='phone'
+              fadeBottom
+              scenarioId={phone.scenarioId}
+              sizes='(max-width: 767px) 44vw, (min-width: 900px) 11rem, 18vw'
+            />
+          </div>
+        ))}
+      </div>
+    </HomepageRound2SectionFrame>
+  );
+}
