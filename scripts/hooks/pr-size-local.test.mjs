@@ -7,7 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { parseNumstatZ } from '../lib/pr-size-count.mjs';
-import { decide, readEventPr } from './pr-size-local.mjs';
+import { decide, readEventPr, readOpenPr } from './pr-size-local.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..', '..');
@@ -242,4 +242,23 @@ test('an opt-out label in the event payload passes an over-cap diff', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('gh app authors map to the REST login CI skips (dependabot)', () => {
+  const run = () => ({
+    status: 0,
+    stdout: JSON.stringify({
+      number: 29160,
+      baseRefName: 'main',
+      labels: [],
+      body: '',
+      author: { is_bot: true, login: 'app/dependabot' },
+    }),
+  });
+  assert.equal(readOpenPr('.', run).author, 'dependabot[bot]');
+  const human = () => ({
+    status: 0,
+    stdout: JSON.stringify({ number: 1, author: { login: 'app/not-a-bot' } }),
+  });
+  assert.equal(readOpenPr('.', human).author, 'app/not-a-bot');
 });
