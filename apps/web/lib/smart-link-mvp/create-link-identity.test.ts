@@ -265,6 +265,34 @@ describe('createSmartLink: any listed provider id returns its link', () => {
     expect(db.rows).toHaveLength(1);
   });
 
+  it('returns the earliest link even when a later duplicate owns the key', async () => {
+    const db = memory();
+    db.rows.push(
+      listed(),
+      storedLink({
+        code: 'djchmxcb',
+        query: 'https://www.deezer.com/track/3750996072',
+        title: 'Never Gonna Give You Up (Remastered 2022)',
+        isrc: 'GB5KW2103369',
+        providerKey: 'deezer:3750996072',
+        createdAt: new Date('2026-12-17T18:25:43Z'),
+        providers: [
+          {
+            key: 'deezer',
+            label: 'Deezer',
+            url: 'https://www.deezer.com/track/3750996072',
+          },
+        ],
+      })
+    );
+    const { calls, resolver: linkResolver } = spy();
+    const result = await createSmartLink(
+      input('https://www.deezer.com/track/3750996072', db, linkResolver)
+    );
+    expect(result).toMatchObject({ status: 'existing', code: 'u3ks5x9p' });
+    expect(calls.n).toBe(0);
+  });
+
   it('returns the stored link when a resolved provider is already listed', async () => {
     const db = memory();
     db.rows.push(listed());

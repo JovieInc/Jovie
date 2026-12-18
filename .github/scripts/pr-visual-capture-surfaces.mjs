@@ -1,3 +1,4 @@
+import { renderingReviewPlan } from '../../scripts/lib/rendering-reachability.mjs';
 import {
   ACCOUNT_CAPTURE_FILES,
   ACCOUNT_CAPTURE_ROUTE,
@@ -335,7 +336,11 @@ const EXACT_CAPTURE_ROUTES = [
   [FACE_APPROVALS_CAPTURE_FILES, FACE_APPROVALS_CAPTURE_ROUTE],
 ];
 
-export function routeChangedFiles(files, { fallback = true } = {}) {
+// `root` exempts files no rendering root can reach; without it, nothing is.
+export function routeChangedFiles(
+  files,
+  { fallback = true, root = null } = {}
+) {
   const changed = files.filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
@@ -481,14 +486,7 @@ export function routeChangedFiles(files, { fallback = true } = {}) {
     else if (fallback) routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
     else missingCoverage.push({ file, reason: 'unsupported-surface' });
   }
-  return {
-    shouldReview: true,
-    routes: [...routes].sort((a, b) => a.localeCompare(b)),
-    ...(nativeScreens.size ? { nativeScreens: [...nativeScreens].sort() } : {}),
-    reason: 'ui-change',
-    review_status: missingCoverage.length ? 'unavailable' : 'advisory',
-    ...(missingCoverage.length ? { missingCoverage } : {}),
-  };
+  return renderingReviewPlan(root, missingCoverage, routes, nativeScreens);
 }
 
 export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';

@@ -125,4 +125,25 @@ describe('ChargeHandler subscription_mismatch skip', () => {
     expect(mockExpireReferralOnChurn).not.toHaveBeenCalled();
     expect(mockInvalidateBillingCache).not.toHaveBeenCalled();
   });
+
+  it('cancels the reversed subscription and refreshes access kept by another live one', async () => {
+    mockUpdateUserBillingStatus.mockResolvedValue({
+      success: true,
+      skipped: true,
+      skipReason: 'retained_by_live_subscription',
+      reason: 'Subscription sub_new still grants pro',
+      appUserId: 'app_user_123',
+    });
+    const handler = new ChargeHandler();
+    const result = await handler.handle(refundContext());
+
+    expect(result).toEqual({
+      success: true,
+      skipped: true,
+      reason: 'Subscription sub_new still grants pro',
+    });
+    expect(mockStripeSubscriptionsCancel).toHaveBeenCalledWith('sub_old');
+    expect(mockExpireReferralOnChurn).not.toHaveBeenCalled();
+    expect(mockInvalidateBillingCache).toHaveBeenCalledWith('app_user_123');
+  });
 });

@@ -41,4 +41,7 @@ Read in this order:
 16. [`ENTITLEMENTS.md`](./ENTITLEMENTS.md) — who gets each feature, free and paid limits, where and how it is
    gated: the decision tree every feature runs, one verdict (`lib/entitlements/verdict.ts`) and per-surface paywall rules.
 
+17. [`BUSINESS_MODELS.md`](./BUSINESS_MODELS.md) — how we judge a business model, ICP, offer or capability: structure vs
+   operator choices, the seven-step decision tree and the default-alive projection method (`scripts/competitor-registry/projection.mjs`).
+
 Operational files (`CLAUDE.md`, `.claude/rules/*`, `docs/*`, skills, scripts, workflows) implement this canon. If they conflict, update the lower-level file or escalate to Tim.

@@ -327,6 +327,21 @@
       "notes": "Gap: spend and rate unknown; the research router enforces per-source daily caps."
     },
     {
+      "id": "capy-api",
+      "provider": "capy",
+      "label": "Capy public API",
+      "limit": null,
+      "unit": "requests",
+      "window": "unknown",
+      "scope": "per API key",
+      "basis": "unmeasured",
+      "source": "429 capy/RateLimited responses; no budget headers documented",
+      "live": null,
+      "ledger": { "provider": "capy", "resource": "requests" },
+      "consumers": ["scripts/ovie-factory/captain-watchdog-run.mts"],
+      "notes": "Gap: limit unpublished. The captain watchdog job makes about 30 requests an hour (10 thread reads, 10 message-page reads, up to 10 sends)."
+    },
+    {
       "id": "model-providers",
       "provider": "anthropic/openai/xai",
       "label": "Direct model providers (Anthropic, OpenAI, xAI)",

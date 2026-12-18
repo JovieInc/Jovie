@@ -40,7 +40,7 @@ export interface SmartLinkStore {
   findByUpc(upc: string): Promise<StoredLink | null>;
   /**
    * The link whose own key, or any catalog URL it lists, matches one of these
-   * keys. An exact provider_key match wins over a listed provider.
+   * keys. The earliest such link wins, so a later duplicate never splits it.
    */
   findByProviderKeys(keys: readonly string[]): Promise<StoredLink | null>;
   /** A claimed public release or recording page for any of these ids. */
