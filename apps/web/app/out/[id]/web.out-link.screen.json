@@ -1,0 +1,10 @@
+{
+  "id": "web.out-link",
+  "platform": "web",
+  "owner": "wrapped-link-interstitial",
+  "sources": [
+    "apps/web/app/out/[id]/page.tsx",
+    "apps/web/app/out/[id]/loading.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

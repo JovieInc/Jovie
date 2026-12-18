@@ -2,6 +2,7 @@
 name = "jovie-prod-liveness"
 main = "src/index.ts"
 compatibility_date = "2026-10-15"
+compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 preview_urls = false
 # Preserve dashboard-set variables and secrets when explicitly deployed.
@@ -14,6 +15,10 @@ EMAIL_TO = "tim@jov.ie"
 SUMMER_PAGE_URL = "https://summer.jov.ie/summer/v1/events/liveness"
 
 [triggers]
+# watcher: trigger=Vercel pauses cannot self-report; external P0 dead-man
+# calls/day=7200 (2 probes + Summer + email + GitHub per minute) + 1440 per optional PAGE_URL
+# cost=0 incremental within existing quotas; no model stop=permanent until replaced
+# breaker=page after two failures; dedupe for 30m after delivery, recover once
 # Keep the minute probe until the hub task is enabled in the same deployment.
 crons = ["* * * * *"]
 

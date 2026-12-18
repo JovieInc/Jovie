@@ -73,13 +73,13 @@ describe('MusicServiceDial', () => {
     expect(
       screen.getByRole('link', { name: 'Stream Now with Spotify' })
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Swipe to switch/)).not.toBeInTheDocument();
-    expect(screen.getByTestId('action-dial-selection')).toHaveTextContent(
-      'Spotify'
-    );
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('action-dial-selection')
+    ).not.toBeInTheDocument();
   });
 
-  it('coaches swipe quietly without competing with Remembered', () => {
+  it('keeps one centered action and retains the first-visit glyph without a duplicate caption', () => {
     document.cookie = `${LISTEN_COOKIE}=spotify; path=/`;
     render(
       <MusicServiceDial
@@ -88,11 +88,23 @@ describe('MusicServiceDial', () => {
         onStream={vi.fn()}
       />
     );
-    expect(screen.getByText('Swipe to switch.')).toBeInTheDocument();
-    expect(screen.queryByText(/Always remembered/)).not.toBeInTheDocument();
-    expect(screen.getByTestId('action-dial-selection')).toHaveTextContent(
-      'Remembered'
+    expect(screen.getByRole('listbox')).toHaveAccessibleDescription(
+      'Swipe or use the arrow keys to switch.'
     );
+    expect(
+      screen.queryByTestId('action-dial-selection')
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('action-dial-hint')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Spotify selected, remembered'
+    );
+    expect(
+      screen.getByRole('option', { name: 'Spotify', selected: true })
+    ).toHaveAttribute('data-dial-offset', '0');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(
+      screen.getByRole('link', { name: 'Stream Now with Spotify' })
+    ).toHaveClass('min-h-11');
   });
 
   it('persists a newly settled choice before the next visit', () => {

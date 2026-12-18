@@ -493,6 +493,8 @@ describe('merge_group workflow contract', () => {
     const offenders = readdirSync(workflowDir)
       .filter(file => file.endsWith('.yml') || file.endsWith('.yaml'))
       .filter(file => file !== 'merge-queue-green-enroll.yml')
+      // Lightweight JOV-INV-020 policy only; must catch ready on draft stack children.
+      .filter(file => file !== 'draft-stack-policy.yml')
       .filter(file => {
         const source = readFileSync(resolve(workflowDir, file), 'utf8');
         return workflowDeclaresReadyForReviewType(source);
@@ -533,29 +535,16 @@ describe('merge_group workflow contract', () => {
     ).toBe(false);
   });
 
-  it('quarantines fixed unit capacity until all named warm receipts exist', () => {
+  it('routes merge-group unit shards through heartbeat and warm-canary gate', () => {
     const route = getJobBlock(CI_WORKFLOW, 'ci-unit-runner-route');
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
-
-    expect(route).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(route).toContain("if: github.event_name == 'workflow_dispatch'");
-    expect(route).not.toContain("github.event_name == 'merge_group'");
-    expect(route).toContain('ref: main');
-    expect(route).toContain('continue-on-error: true');
-    expect(route).toContain('GH_TOKEN: ${{ github.token }}');
-    expect(route).not.toContain('secrets.');
-    expect(route).toContain('.github/scripts/query-runner-heartbeat.sh');
-    expect(route).toContain('[ "$HEARTBEAT_HEALTH" = \'up\' ]');
-    expect(route).toContain("runner_class='hosted'");
-    expect(route).toContain('fixed|hosted');
-    expect(route).not.toContain('runner: ${{ steps.route.outputs.runner }}');
-    expect(units).not.toContain('ci-unit-runner-route');
-    expect(units).toContain('ci-merge-group-admission');
-    expect(units).toMatch(/runs-on: ubuntu-(?:latest|24\.04)/);
-    expect(units).not.toContain('runs-on: jovie-runner');
-    expect(units).not.toContain('vars.CI_UNIT_RUNNER');
-    expect(units).toContain('max-parallel: 120');
-    expect(units).toContain('all five named');
+    expect(route).toContain("github.event_name == 'merge_group'");
+    expect(route).toContain('unit-runner-warm-canary-gate.mjs');
+    expect(route).toContain('[ "$WARM_GATE" = \'open\' ]');
+    expect(units).toContain('ci-unit-runner-route');
+    expect(units).toContain("runner_class == 'fixed' && 'jovie-runner'");
+    expect(units).toContain('unit_max_parallel');
+    expect(units).toContain('unit-runner-route-policy.json');
   });
 
   it('admits expensive queue lanes only while exact external gates are green', () => {
@@ -790,7 +779,7 @@ describe('merge_group workflow contract', () => {
     expect(parseExactCiFastFailureOperands(ciFast)).toHaveLength(7);
     expect(ciFast).toContain('exit 1');
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
-    expect(units).not.toContain('ci-unit-runner-route');
+    expect(units).toContain('ci-unit-runner-route');
     expect(units).toMatch(
       /github\.event_name == 'push' &&\s+github\.ref == 'refs\/heads\/main'/
     );
@@ -859,11 +848,7 @@ describe('merge_group workflow contract', () => {
     };
     // The web Vitest and its web-only setup never run on the ui entry, so
     // `--shard=packages/ui` is never handed to Vitest.
-    for (const name of [
-      'Setup Playwright warm path',
-      'Load quarantined unit tests',
-      'Run unit tests',
-    ]) {
+    for (const name of ['Load quarantined unit tests', 'Run unit tests']) {
       expect(stepIf(name), name).toContain("matrix.shard != 'packages/ui'");
     }
     expect(stepIf('Run packages/ui unit tests')).toBe(
@@ -1050,7 +1035,7 @@ describe('merge_group workflow contract', () => {
     expect(aggregate).toContain('ci-build-layout');
     expect(aggregate).toContain('ci-build-ovie');
     expect(aggregate).toContain('ci-typecheck-ovie');
-    // Wave 1: Storybook + MG Lighthouse off MG PR Ready fan-in.
+    // Wave 1: Storybook off MG PR Ready fan-in; dashboard Lighthouse is main-only (JOV-17045).
     expect(aggregate).not.toContain('ci-storybook-surfaces');
     expect(aggregate).not.toContain('ci-lighthouse-dashboard-pr');
     expect(aggregate).not.toContain('ci-lighthouse-onboarding-pr');
@@ -1190,11 +1175,11 @@ describe('merge_group workflow contract', () => {
     const migrationGuard = getJobBlock(CI_WORKFLOW, 'drizzle-migration-guard');
     expect(migrationGuard).toContain('name: Migration Guard');
     expect(migrationGuard).toMatch(
-      /- uses: actions\/checkout@[^\n]+\n\s+if: needs\.ci-path-changes\.outputs\.run_drizzle == 'true'\n\s+with:\n\s+fetch-depth: 0/
+      /- uses: actions\/checkout@[^\n]+\n\s+if: steps\.check_changes\.outputs\.run_full_ci == 'true'\n\s+with:\n\s+ref: [^\n]+\n\s+fetch-depth: 0/
     );
     expect(migrationGuard).toContain('timeout-minutes: 6');
     expect(migrationGuard).toContain(
-      'run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle }}'
+      "run_full_ci=${{ needs.ci-path-changes.outputs.run_drizzle == 'true' || needs.ci-path-changes.outputs.migration_guard_paths_changed == 'true' }}"
     );
     expect(migrationGuard).toMatch(
       /name: Skip notification\n\s+if: steps\.check_changes\.outputs\.run_full_ci != 'true'/
@@ -1306,7 +1291,9 @@ describe('merge_group workflow contract', () => {
       unitTests.match(/pnpm turbo test --filter=@jovie\/ui/g)
     ).toHaveLength(1);
     expect(unitTests).not.toContain("matrix.shard == '1/5'");
-    expect(unitTests).toContain('max-parallel: 120');
+    expect(unitTests).toContain(
+      'needs.ci-unit-runner-route.outputs.unit_max_parallel'
+    );
     expect(getJobBlock(CI_WORKFLOW, 'ci-a11y')).not.toContain(
       "github.event_name == 'merge_group'"
     );
@@ -2011,12 +1998,7 @@ describe('merge_group workflow contract', () => {
       expect(finalJob).toContain(
         'path: ${{ runner.temp }}/product-lane-receipt/final.*'
       );
-      assertNoopFinalReceipt(
-        REPO_ROOT,
-        root,
-        receipt,
-        getStepRunScript(finalJob, 'Join exact lane results')
-      );
+      assertNoopFinalReceipt(REPO_ROOT, root, receipt, RAW_CI_WORKFLOW);
       const ready = getJobBlock(CI_WORKFLOW, 'ci-pr-ready');
       expect(ready).not.toContain('No-op receipt must skip');
     } finally {
@@ -3376,7 +3358,7 @@ ${selectedGateScript}`,
     expect(sizeGuard).toContain("MAX_LINES: ${{ vars.PR_MAX_LINES || '800' }}");
     expect(sizeGuard).not.toContain('members were size-checked as source PRs');
     const sourceSizeGuard = getJobBlock(SIZE_GUARD_WORKFLOW, 'size');
-    expect(sourceSizeGuard).toContain("github.event_name == 'pull_request'");
+    expect(sourceSizeGuard).toContain('name: skill-pack-review-gate');
     expect(sourceSizeGuard).toContain('name: Check out exact PR head');
     expect(sourceSizeGuard).toContain(
       'ref: ${{ github.event.pull_request.head.sha }}'
@@ -3569,6 +3551,7 @@ ${selectedGateScript}`,
       )
       .sort();
     expect(mergeGroupWorkflows).toEqual([
+      'check-vercel-function-size.yml',
       'ci.yml',
       'company-guards.yml',
       'merge-group-proof-shadow.yml',
@@ -3606,7 +3589,7 @@ ${selectedGateScript}`,
     expect(Object.keys(privateGuard.jobs)).toEqual(['guard']);
     expect(privateGuard.jobs.guard.permissions).toEqual({ contents: 'read' });
     expect(privateGuard.jobs.guard.uses).toBe(
-      'JovieInc/ci/.github/workflows/private-data-guard.yml@f9164dbcfe75b42536ff34b00ab9c8506285e71e'
+      'JovieInc/ci/.github/workflows/private-data-guard.yml@ca42e4bb091856eaa9076d66308a9e26e08cdccd'
     );
     expect(privateGuardSource).not.toMatch(
       /secrets\.[A-Z0-9_]+|secrets:\s*inherit/
@@ -4024,268 +4007,6 @@ describe('PR Size Guard merge-base comparison', () => {
       expect(rejected.status).not.toBe(0);
       expect(readFileSync(mergeBaseOutput, 'utf8')).toBe('');
     }
-  });
-});
-
-describe('PR targets main (no stacked bases)', () => {
-  const workflow = readFileSync(
-    resolve(REPO_ROOT, '.github/workflows/pr-targets-main.yml'),
-    'utf8'
-  );
-
-  it('fails closed on any pull_request base other than main and passes merge_group', () => {
-    expect(workflow).toContain('name: PR targets main');
-    expect(workflow).toMatch(/^on:\n  pull_request:\n    types:/m);
-    expect(workflow).not.toMatch(/branches:\s*\[main/);
-    expect(workflow).toContain('merge_group:');
-    expect(workflow).toContain("live.base.ref !== 'main'");
-    expect(workflow).toContain('PRs must target main');
-    expect(workflow).toContain('Retarget the pull request base to main');
-  });
-
-  const parsed =
-    /** @type {{ jobs: Record<string, { steps: { uses: string, with: { script: string } }[] }>, permissions: Record<string, string> }} */ (
-      load(workflow)
-    );
-  const guard = parsed.jobs['pr-targets-main'].steps[0];
-  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
-  const execute = new AsyncFunction(
-    'context',
-    'github',
-    'core',
-    guard.with.script
-  );
-  const head = '396a3116a3d237f8d433e0803c2001debf371637';
-  const repository = { full_name: 'JovieInc/Jovie' };
-
-  function fixture({
-    eventBase = 'main',
-    liveBase = 'main',
-    headRepo = repository,
-  } = {}) {
-    const context = {
-      eventName: 'pull_request',
-      repo: { owner: 'JovieInc', repo: 'Jovie' },
-      payload: {
-        pull_request: {
-          number: 20317,
-          head: { sha: head, repo: headRepo },
-          base: { ref: eventBase, repo: repository },
-        },
-      },
-    };
-    const live = {
-      number: 20317,
-      state: 'open',
-      head: { sha: head, repo: headRepo },
-      base: { ref: liveBase, repo: repository },
-    };
-    const requests = [];
-    const messages = [];
-    const github = {
-      rest: {
-        pulls: {
-          get: async request => {
-            requests.push(request);
-            return { data: live };
-          },
-        },
-      },
-    };
-    const core = { info: message => messages.push(message) };
-    return { context, live, github, core, requests, messages };
-  }
-
-  it('accepts the current main base when the queued event still names the landed parent', async () => {
-    const f = fixture({
-      eventBase: 'codex/pr-drain-native-scanner-runtime-recovered',
-    });
-    await execute(f.context, f.github, f.core);
-    expect(f.requests).toEqual([
-      {
-        owner: 'JovieInc',
-        repo: 'Jovie',
-        pull_number: 20317,
-        headers: { 'Cache-Control': 'no-cache' },
-      },
-    ]);
-    expect(f.messages).toEqual([`PR #20317 targets main at ${head}`]);
-  });
-
-  it('rejects a current stacked base even when the old event names main', async () => {
-    const f = fixture({ liveBase: 'codex/other-parent' });
-    await expect(execute(f.context, f.github, f.core)).rejects.toThrow(
-      'PRs must target main'
-    );
-    expect(f.messages).toEqual([]);
-  });
-
-  it.each([
-    [
-      'changed head',
-      live => {
-        live.head.sha = 'a'.repeat(40);
-      },
-    ],
-    [
-      'closed PR',
-      live => {
-        live.state = 'closed';
-      },
-    ],
-    [
-      'wrong PR',
-      live => {
-        live.number = 20318;
-      },
-    ],
-    [
-      'foreign base repository',
-      live => {
-        live.base.repo = { full_name: 'other/Jovie' };
-      },
-    ],
-    [
-      'changed head repository',
-      live => {
-        live.head.repo = { full_name: 'other/Jovie' };
-      },
-    ],
-    [
-      'missing base',
-      live => {
-        delete live.base;
-      },
-    ],
-    [
-      'missing head',
-      live => {
-        delete live.head;
-      },
-    ],
-  ])('rejects %s before issuing a passing receipt', async (_name, change) => {
-    const f = fixture();
-    change(f.live);
-    await expect(execute(f.context, f.github, f.core)).rejects.toThrow(
-      'PR source identity changed'
-    );
-    expect(f.messages).toEqual([]);
-  });
-
-  it('preserves fork-policy ownership with a read-only guard and no source checkout', async () => {
-    const f = fixture({ headRepo: { full_name: 'contributor/Jovie' } });
-    await execute(f.context, f.github, f.core);
-    expect(f.messages).toHaveLength(1);
-    expect(parsed.permissions).toEqual({
-      contents: 'read',
-      'pull-requests': 'read',
-    });
-    expect(parsed.jobs['pr-targets-main'].steps).toHaveLength(1);
-    expect(guard.uses).toMatch(/^actions\/github-script@[0-9a-f]{40}$/);
-    expect(guard.with.script).not.toContain('${{');
-  });
-
-  it.each([
-    [
-      'malformed head',
-      context => {
-        context.payload.pull_request.head.sha = 'short';
-      },
-    ],
-    [
-      'missing PR',
-      context => {
-        delete context.payload.pull_request;
-      },
-    ],
-    [
-      'invalid number',
-      context => {
-        context.payload.pull_request.number = 0;
-      },
-    ],
-    [
-      'unsupported event',
-      context => {
-        context.eventName = 'workflow_dispatch';
-      },
-    ],
-    [
-      'foreign repository',
-      context => {
-        context.repo.owner = 'other';
-      },
-    ],
-  ])('rejects %s without requesting PR metadata', async (_name, change) => {
-    const f = fixture();
-    change(f.context);
-    await expect(execute(f.context, f.github, f.core)).rejects.toThrow();
-    expect(f.requests).toEqual([]);
-    expect(f.messages).toEqual([]);
-  });
-
-  it('fails closed when GitHub cannot return current metadata', async () => {
-    const f = fixture();
-    f.github.rest.pulls.get = async () => {
-      throw new Error('GitHub unavailable');
-    };
-    await expect(execute(f.context, f.github, f.core)).rejects.toThrow(
-      'GitHub unavailable'
-    );
-    expect(f.messages).toEqual([]);
-  });
-
-  it('accepts an authenticated main merge group without a PR lookup', async () => {
-    const f = fixture();
-    await execute(
-      {
-        ...f.context,
-        eventName: 'merge_group',
-        payload: {
-          merge_group: {
-            base_ref: 'refs/heads/main',
-            base_sha: 'b'.repeat(40),
-            head_sha: head,
-          },
-        },
-      },
-      f.github,
-      f.core
-    );
-    expect(f.requests).toEqual([]);
-    expect(f.messages).toEqual(['Merge group targets main']);
-  });
-
-  it.each([
-    [
-      'feature base',
-      {
-        base_ref: 'refs/heads/feature',
-        base_sha: 'b'.repeat(40),
-        head_sha: head,
-      },
-    ],
-    ['missing group', undefined],
-    ['missing base SHA', { base_ref: 'refs/heads/main', head_sha: head }],
-    [
-      'missing head SHA',
-      { base_ref: 'refs/heads/main', base_sha: 'b'.repeat(40) },
-    ],
-  ])('rejects a merge group with %s', async (_name, group) => {
-    const f = fixture();
-    await expect(
-      execute(
-        {
-          ...f.context,
-          eventName: 'merge_group',
-          payload: { merge_group: group },
-        },
-        f.github,
-        f.core
-      )
-    ).rejects.toThrow('Merge group must target main');
-    expect(f.requests).toEqual([]);
-    expect(f.messages).toEqual([]);
   });
 });
 
@@ -4918,11 +4639,16 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     // and admission never runs from a cron (JOV-INV-042).
     expect(ENROLL).toContain("failureBeforeReenroll === 'allow'");
     expect(ENROLL).toContain("reason: 'ejection-reenroll'");
-    expect(ENROLL).toContain('removalsOnHead < REENROLL_MAX_REMOVALS');
+    expect(ENROLL).toContain('automaticRemovalsOnHead < REENROLL_MAX_REMOVALS');
+    expect(ENROLL).toContain('actor { __typename login }');
+    expect(ENROLL).toContain('failurePolicy.countAutomaticQueueRemovals(');
+    expect(ENROLL).toContain('failurePolicy.isAutomaticQueueRemoval(');
+    expect(ENROLL).toContain('failurePolicy.automaticEjectionReenrollment(');
     expect(ENROLL).toContain('!humanDequeued');
     expect(ENROLL).not.toMatch(/^\s{2}schedule:/m);
     for (const runtimePath of [
       'scripts/merge-group-failure-hold.mjs',
+      'scripts/lib/merge-queue-ejection-reenrollment.mjs',
       'scripts/lib/merge-queue-guard.mjs',
       'scripts/lib/pre-land-changelog.mjs',
       'scripts/version-fanout-guard.mjs',
@@ -4944,6 +4670,7 @@ describe('merge-queue green enroll scan window and failure hold', () => {
     expect(hold).toContain('permission-pull-requests: write');
     expect(hold).toContain('permission-statuses: write');
     expect(hold).not.toContain('permission-merge-queues:');
+    expect(ENROLL).not.toMatch(/permission-merge-queues:/);
     expect(hold).not.toContain('permission-administration:');
     expect(hold).toContain('Resource not accessible by integration');
     expect(hold).toContain('not in queue');

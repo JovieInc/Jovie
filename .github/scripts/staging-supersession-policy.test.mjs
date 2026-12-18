@@ -280,7 +280,7 @@ describe('supersession starvation contract', () => {
 });
 
 describe('CLI transport', () => {
-  it('reads evidence through gh (or the hold wrapper) and curl', async () => {
+  it('finds a sealed green successor when raw GitHub run metadata exceeds the subprocess limit', async () => {
     const { mkdtempSync, writeFileSync, chmodSync, rmSync } = await import(
       'node:fs'
     );
@@ -289,13 +289,28 @@ describe('CLI transport', () => {
     const { runCli } = await import('./staging-supersession-policy.mjs');
     const bin = mkdtempSync(join(tmpdir(), 'supersession-cli-'));
     const compare = JSON.stringify(liveCompare(12, 75));
+    const receipt = `product-lane-release-${NEWER}-1`;
+    const list = join(bin, 'runs.json');
+    writeFileSync(
+      list,
+      JSON.stringify({
+        workflow_runs: [
+          greenRun,
+          ...Array.from({ length: 99 }, (_, index) => ({
+            ...greenRun,
+            id: index + 1,
+            name: 'GitHub run metadata'.repeat(700),
+          })),
+        ],
+      })
+    );
     writeFileSync(
       join(bin, 'curl'),
       `#!/bin/sh\ncase "$*" in *staging.jov.ie*) echo '{"commitSha":"${STAGED}"}';; *) echo '{"commitSha":"${LIVE}"}';; esac\n`
     );
     writeFileSync(
       join(bin, 'gh'),
-      `#!/bin/sh\ncase "$2" in *compare/${EXPECTED}...${STAGED}*) echo '{"status":"behind"}';; *compare/${LIVE}...*) echo '${compare}';; *ci.yml/runs*) echo '{"workflow_runs":[]}';; *) exit 1;; esac\n`
+      `#!/bin/sh\ncase "$2" in *compare/${EXPECTED}...${STAGED}*) echo '{"status":"behind"}';; *compare/${LIVE}...*) echo '${compare}';; *compare/${EXPECTED}...${NEWER}*|*compare/${NEWER}...${MAIN}*) echo '{"status":"ahead"}';; *ci.yml/runs*) if [ "$3" = "--jq" ]; then jq -c "$4" '${list}'; else cat '${list}'; fi;; *artifacts?name=*) echo '{"artifacts":[{"name":"${receipt}","expired":false}]}';; *) exit 1;; esac\n`
     );
     chmodSync(join(bin, 'curl'), 0o755);
     chmodSync(join(bin, 'gh'), 0o755);
@@ -308,10 +323,11 @@ describe('CLI transport', () => {
         CURRENT_MAIN_SHA: MAIN,
         SOURCE_CI_RUN_ID: '100',
       };
-      like(runCli(env), { outcome: 'carryover' });
+      like(runCli(env), { outcome: 'superseded', replacementSha: NEWER });
       writeFileSync(join(bin, 'hold.sh'), 'shift; exec gh api "$@"\n');
       like(runCli({ ...env, GH_API_HOLD_SCRIPT: join(bin, 'hold.sh') }), {
-        outcome: 'carryover',
+        outcome: 'superseded',
+        replacementSha: NEWER,
       });
     } finally {
       process.env.PATH = path;

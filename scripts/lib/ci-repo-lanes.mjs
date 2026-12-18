@@ -24,6 +24,7 @@ export const JOVIE_REQUIRED_CHECK_CONTEXTS = Object.freeze([
   'Migration Guard',
   'Fork PR Gate',
   'PR Size Guard',
+  'check-vercel-function-size',
   'Company guards',
 ]);
 
@@ -209,6 +210,7 @@ export const GUARDRAIL_INPUT_FILES = Object.freeze([
   'docs/llms-design-manifest.txt',
   'docs/pen-stills/PEN_VARIABLES.md',
   'docs/marketing/AGENT_GUIDE.md',
+  'docs/agents/workflow.md',
   '.claude/figma-design-rules.md',
   '.claude/rules/gstack.md',
   '.claude/rules/ios.md',

@@ -60,7 +60,7 @@ describe('ProfileDesktopSurface layout contract', () => {
     // Cards are grid items in every stack (home overview and listen DSP
     // column): min-w-0 stops their content from setting a track's floor.
     expect(source).toContain(
-      "'min-w-0 rounded-2xl border border-white/6 bg-white/[0.025] p-5'"
+      "'min-w-0 rounded-2xl border border-subtle bg-on-media/3 p-5'"
     );
   });
 
@@ -70,8 +70,10 @@ describe('ProfileDesktopSurface layout contract', () => {
 
     expect(source).toContain('visibleReleases.slice(0, 3)');
     expect(source).not.toContain('visibleReleases.slice(0, 4)');
-    expect(source).toContain('upcomingTourDates.slice(0, 2)');
-    expect(source).not.toContain('upcomingTourDates.slice(0, 5)');
+    // JOV-17262: the identity caption now shares the center column, so the
+    // Home Events preview shows the next date and View Events opens the rest.
+    expect(source).toContain('upcomingTourDates.slice(0, 1)');
+    expect(source).not.toContain('upcomingTourDates.slice(0, 2)');
     expect(source).toContain('flex min-h-14 items-center rounded-2xl');
     expect(source).not.toContain('flex min-h-30 items-center rounded-2xl');
 

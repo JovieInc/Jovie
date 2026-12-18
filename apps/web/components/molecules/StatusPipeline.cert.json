@@ -1,0 +1,14 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "offline": "StatusPipeline only draws the stages its owner passes and never fetches; the detector matched the 'pending' stage state, shown in PendingAllStages."
+  }
+}

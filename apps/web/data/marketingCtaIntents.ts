@@ -56,6 +56,15 @@ export function buildSmartLinkCreateStartHref(source = 'smart-links'): string {
   return `${APP_ROUTES.START}?${params.toString()}`;
 }
 
+/** Spotify-verified ownership claim — release pages, public profile banners. */
+export function buildVerifiedProfileClaimHref(handle: string): string {
+  const trimmedHandle = handle.trim().replace(/^@/, '');
+  return `/${encodeURIComponent(trimmedHandle)}/claim?next=auth`;
+}
+
+export const VERIFIED_PROFILE_CLAIM_SUPPORT =
+  'Claim this profile to turn on release emails.' as const;
+
 // Every claim enters the /start qualify chat (Tim 2026-09-28, JOV-3379): the
 // chat admits or reserves, so no front door routes to /signup or /waitlist.
 // Always carry starter_prompt so landing on /start from / initiates the opener

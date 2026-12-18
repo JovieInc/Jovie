@@ -81,10 +81,10 @@ describe('JOV-INV-038 progressive-depth evaluator (ShareableLinkRow)', () => {
       ).not.toBeNull();
     }
 
-    // The accessible label text exists in the DOM for screen readers, but it
-    // is visually hidden — the icon, not a text label, is what's on screen.
-    expect(within(copyButton).getByText('Copy').className).toContain('sr-only');
-    expect(within(openButton).getByText('Open').className).toContain('sr-only');
+    expect(copyButton).toHaveAccessibleName('Copy smart link');
+    expect(openButton).toHaveAccessibleName('Open smart link');
+    expect(within(copyButton).queryByText('Copy')).toBeNull();
+    expect(within(openButton).queryByText('Open')).toBeNull();
   });
 
   it('wires the dashboard releases smart-link cell — a real app-ui surface — to the progressive-reveal default', () => {

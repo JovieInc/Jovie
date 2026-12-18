@@ -444,7 +444,7 @@ function buildProfileCompletion(
       id: 'music-links',
       label: 'Add Your Music Platforms',
       description: 'Help listeners stream your music on major platforms',
-      href: APP_ROUTES.CHAT_PROFILE_PANEL,
+      href: APP_ROUTES.SETTINGS_PROFILE_MUSIC,
     });
   }
 

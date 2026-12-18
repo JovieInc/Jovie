@@ -130,7 +130,7 @@ jobs:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
         run: |
           chmod 600 "$CLAIM_CONNECTION_FILE"
           node scripts/claim-test-environment.mjs
@@ -167,7 +167,7 @@ jobs:
           # account, or a price that is not the $12 test fixture.
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           FLAGS_SECRET: ${{ secrets.FLAGS_SECRET }}
@@ -209,9 +209,9 @@ jobs:
           echo "JOURNEY_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
           set +e
-          E2E_SKIP_WEB_SERVER=1 BASE_URL=http://localhost:3260 \
+          CLAIM_DOGFOOD=1 E2E_SKIP_WEB_SERVER=1 BASE_URL=http://localhost:3260 \
             node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
-            pnpm exec playwright test tests/e2e/claim-checkout.spec.ts \
+            pnpm exec playwright test tests/e2e/claim-checkout.spec.ts tests/e2e/checkout-price-ids.spec.ts \
               --project=chromium --reporter=line,json --output=test-results \
             > "$RECEIPT_DIR/playwright.log" 2>&1
           status=$?

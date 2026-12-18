@@ -244,7 +244,7 @@ struct AppShellTabBarTests {
     )
   }
 
-  @Test func subviewExclusionOnlyAppliesToClosedChatHome() {
+  @Test func subviewExclusionOnlyAppliesToClosedChatAndWork() {
     #expect(
       AppShellGesturePolicy.appliesSubviewExclusion(
         selectedTab: .chat,
@@ -252,10 +252,25 @@ struct AppShellTabBarTests {
         isShowingRightRail: false
       )
     )
+    // Work hosts the photo swipe deck, which owns its horizontal swipes.
     #expect(
       AppShellGesturePolicy.appliesSubviewExclusion(
         selectedTab: .library,
         isShowingDrawer: false,
+        isShowingRightRail: false
+      )
+    )
+    #expect(
+      AppShellGesturePolicy.appliesSubviewExclusion(
+        selectedTab: .calendar,
+        isShowingDrawer: false,
+        isShowingRightRail: false
+      ) == false
+    )
+    #expect(
+      AppShellGesturePolicy.appliesSubviewExclusion(
+        selectedTab: .library,
+        isShowingDrawer: true,
         isShowingRightRail: false
       ) == false
     )
@@ -385,121 +400,6 @@ struct SharedPressFeedbackStyleTests {
     #expect(JovieIconButtonStyle.pressedOpacity == 0.72)
     #expect(JovieIconButtonStyle.targetSize == 44)
     #expect(JoviePressFeedbackButtonStyle.defaultPressedOpacity == 0.72)
-  }
-}
-
-struct LibraryFeedTests {
-  @Test func savingAVlogLandsOnCollectionsNotCatalog() {
-    #expect(LibraryLandingPolicy.defaultHome() == .catalog)
-    #expect(LibraryLandingPolicy.homeAfterSavingVlog() == .collections)
-  }
-
-  @Test func homesAreCatalogCollectionsIdeasWithStableA11y() {
-    #expect(LibraryHome.allCases.map(\.id) == ["catalog", "collections", "ideas", "photos"])
-    #expect(LibraryHome.allCases.map(\.title) == ["Catalog", "Collections", "Ideas", "Photos"])
-    #expect(LibraryHome.catalog.accessibilityIdentifier == "library-home-catalog")
-    #expect(LibraryHome.collections.accessibilityIdentifier == "library-home-collections")
-    #expect(LibraryHome.ideas.accessibilityIdentifier == "library-home-ideas")
-  }
-
-  @Test func controlHitFramesStayCanonicalWithoutEnlargingSearchVisual() {
-    #expect(LibraryControlMetrics.minimumTouchTarget == JovieIconButtonStyle.targetSize)
-    #expect(LibraryControlMetrics.minimumTouchTarget == 44)
-    #expect(LibraryControlMetrics.searchVisualHeight == 36)
-    #expect(LibraryControlMetrics.searchVisualHeight < LibraryControlMetrics.minimumTouchTarget)
-  }
-
-  @Test func surfaceIdentifierDoesNotClobberChildIdentifiers() {
-    // The surface container must stay a passthrough container or its
-    // identifier overwrites `library-home-*` / `library-search` and XCUITest
-    // can no longer find the Catalog switcher (ci:2fa8414a).
-    #expect(LibraryControlMetrics.accessibilityIdentifier == "library-surface")
-    #expect(LibraryControlMetrics.requiresPassthroughAccessibilityContainer)
-  }
-
-  @Test func searchMatchesCatalogNameAndIgnoresTakes() {
-    let hits = LibraryFeed.matching(LibraryFeed.previewAssets, query: "midnight")
-    #expect(hits.map(\.id) == ["lib-release-midnight"])
-    #expect(LibraryFeed.matching(LibraryFeed.previewAssets, query: "   ").count == LibraryFeed.previewAssets.count)
-  }
-
-  @Test func filterAllReturnsEveryAsset() {
-    let assets = LibraryFeed.previewAssets
-    #expect(LibraryFeed.filtered(assets: assets, filter: .all).count == assets.count)
-  }
-
-  @Test func filterByTypeNarrowsFeed() {
-    let assets = LibraryFeed.previewAssets
-    let releases = LibraryFeed.filtered(assets: assets, filter: .type(.release))
-    #expect(releases.allSatisfy { $0.type == .release })
-    #expect(releases.isEmpty == false)
-  }
-
-  @Test func filterChipsLeadWithAll() {
-    #expect(LibraryFilter.catalogChips.first == .all)
-    #expect(LibraryFilter.catalogChips.map(\.id) == ["all", "release", "merch", "press"])
-    #expect(LibraryFilter.catalogChips.contains { $0.id == "smartLink" } == false)
-  }
-
-  @Test func catalogHidesVideosAndSmartLinkRows() {
-    let mixed = LibraryFeed.previewAssets + [
-      LibraryAsset(
-        id: "vlog-ferry",
-        name: "Ferry vlog",
-        type: .video,
-        isPublic: false,
-        coverURL: nil,
-        liveStatLabel: "Recorded just now",
-        publicURL: nil
-      ),
-    ]
-    let catalog = LibraryFeed.catalog(assets: mixed, filter: .all)
-    #expect(catalog.allSatisfy { LibraryFeed.catalogTypes.contains($0.type) })
-    #expect(catalog.contains { $0.id == "lib-release-midnight" })
-    #expect(catalog.contains { $0.id == "vlog-ferry" } == false)
-  }
-
-  @Test func collectionsGroupTakesByScriptTitle() {
-    let takes = [
-      LibraryAsset(
-        id: "a",
-        name: "Ferry vlog",
-        type: .video,
-        isPublic: false,
-        coverURL: nil,
-        liveStatLabel: "now",
-        publicURL: nil
-      ),
-      LibraryAsset(
-        id: "b",
-        name: "Ferry vlog",
-        type: .video,
-        isPublic: false,
-        coverURL: nil,
-        liveStatLabel: "now",
-        publicURL: nil
-      ),
-      LibraryAsset(
-        id: "c",
-        name: "Studio dump",
-        type: .video,
-        isPublic: false,
-        coverURL: nil,
-        liveStatLabel: "now",
-        publicURL: nil
-      ),
-    ]
-    let grouped = LibraryFeed.collections(from: takes)
-    #expect(grouped.count == 2)
-    #expect(grouped[0].name == "Ferry vlog")
-    #expect(grouped[0].count == 2)
-    #expect(grouped[1].name == "Studio dump")
-  }
-
-  @Test func emptyAssetsStayEmptyForEveryChip() {
-    for chip in LibraryFilter.chips {
-      #expect(LibraryFeed.filtered(assets: [], filter: chip).isEmpty)
-    }
   }
 }
 

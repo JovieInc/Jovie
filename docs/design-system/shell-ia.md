@@ -64,6 +64,21 @@ Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
 └──────────────────┘└─────────────────────────────────────────────┘
 ```
 
+## Flat sidebar rail (Jovie + Ovie)
+
+The shell sidebar is one component. Jovie and Ovie render the same slots in the
+same order (`SHELL_SIDEBAR_SLOTS` in `lib/app-shell/sidebar-ia.ts`):
+titlebar → primary rows → follow-up row → groups → spacer → footer. Workspaces
+differ only by data from `resolveShellSidebarShipRailItems(workspace)`.
+
+- Rows are 244×28 at x=8 with icon x=20 and text x=44.
+- Section labels and footer glyphs share the icon edge at x=20 (`data-seam`).
+- The user menu and workspace switcher live only in the footer account row.
+- Free space sits in the spacer slot above the footer, never inside `<nav>`.
+
+**Generation checklist:** before writing a sidebar change, name the slot you are
+editing and its target x/y from this section.
+
 - **Rail.** Rows use `SidebarNavItem` only. Root destinations are the four in
   `primaryNavigation`; everything else is a contextual view, the command palette
   or a pinned view. Never add a root item without a product decision.
@@ -76,6 +91,17 @@ Deep operator tools stay in `ADMIN_NAV_REGISTRY` / the command palette.
   duplicates in the sidebar pen header. Owner: `DashboardHeader` +
   `AuthShell` `searchSurface`; guard:
   `apps/web/tests/unit/design-system/search-centered-top-guard.test.ts`.
+- **Inline / toolbar search (`AppSearchField`).** Work, tasks, threads and other
+  toolbars use `components/molecules/AppSearchField.tsx`: `CompositeField` +
+  `HostDrawnInput` only (never the standalone `Input` inside the frame). The
+  container owns the single radius-following focus ring; the inner control paints
+  no border or ring (`min-w-0 flex-1` so query text is not clipped in tight
+  toolbars). Guard:
+  `apps/web/tests/unit/design-system/app-search-field-composite-contract.test.ts`.
+- **Filter dropdown search (`FilterSearchInput`).** Submenu filter search uses
+  `CompositeField` + `HostDrawnInput` (`surface='field'`, `shape='md'`) — not a
+  raw `<input>` with both `focus-visible:border-*` and `focus-visible:ring-*`.
+  Guard: `apps/web/tests/unit/design-system/filter-search-input-composite-contract.test.ts`.
 - **Toolbar.** `PageToolbar`. Sub-navigation goes in `start`; at most one primary
   pill in `end`. The left seam is `px-3` for header, toolbar, first column and
   footer.
@@ -88,6 +114,9 @@ Every app launches into the main canvas. The sidebar holds destinations and
 the right rail holds context for the current work. On touch surfaces, swipe
 toward the sidebar or right rail to reveal it, then swipe back toward the
 center to dismiss it. The shell owns these gestures across root surfaces.
+The right rail floats over the main canvas on its own elevation, pinned or
+previewed; it never narrows or pushes the route (Tim, 2026-12-05, confirmed
+2026-12-14). Keep the route's last column reachable under it.
 Desktop surfaces expose pane controls and use the shell's keyboard bindings
 where available.
 
@@ -103,6 +132,14 @@ touch-handler wiring. A new app directory requires a registry entry. Existing
 gaps are indexed by app and rule in the `threeScreen` baseline. When a fix
 passes, run `pnpm design:shell-ia:update` to remove its entry. The command
 rejects growth.
+
+Mobile web gives vertical scrolling and horizontally scrollable regions
+priority over shell navigation. Controls that own a horizontal drag declare
+`data-shell-swipe-exclude` on their gesture region. The narrow canvas does not
+resize when a pane opens. The authenticated shell fixture shows the
+[main canvas](../screenshots/jov-16664/mobile-main.png),
+[open sidebar](../screenshots/jov-16664/mobile-sidebar.png), and
+[open right rail](../screenshots/jov-16664/mobile-right-rail.png).
 
 ## Media deck and playback
 
@@ -144,7 +181,7 @@ tab, two stacked tab rows for one decision, oversized text tabs.
 
 ## Section, card, list and table
 
-- **Section.** One heading per section, Title Case, `text-balance`. No eyebrow
+- **Section.** One heading per section, sentence case, `text-balance`. No eyebrow
   or all-caps labels.
 - **Card.** Only when the content needs a boundary the canvas cannot give.
   `bg-surface-1 border-subtle`, radius steps down as the element gets smaller.
@@ -204,8 +241,9 @@ semantic id remains `home`. `/app` still hosts the opportunity / attention
 stack; chrome, breadcrumbs, tab titles, and the header bell all say Home —
 never Inbox, Presence, Profiles, or Library.
 
-- Visible labels: **Home · Identity · Work · Audience**
-  (`primaryNavigation` / `CREATOR_ROOT_LABELS`).
+- Visible labels: **Home · Profile · Work · Audience**
+  (`primaryNavigation` / `CREATOR_ROOT_LABELS`; identity job facet, not the retired
+  **Identity** chrome noun).
 - Stable semantic ids may lag routes only with an explicit compatibility map;
   UI copy never uses `previousLabels`.
 - Capacity: ≤4 roots; More overflow only for `experimental` tier.

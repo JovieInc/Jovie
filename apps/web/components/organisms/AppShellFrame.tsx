@@ -28,7 +28,7 @@ export interface AppShellFrameProps {
   /** Local composer-focus signal. Must not dim shell chrome or collapse the reserved rail. */
   readonly composerFocusActive?: boolean;
   /**
-   * Chat routes render the ambient blue wash at the shell level so it spans
+   * Chat routes render the ambient wash at the shell level so it spans
    * the full content panel — including the header band — instead of starting
    * below the shell header (#13386). Pairs with a transparent DashboardHeader
    * fill and JovieChat deferring its own gradient layer.
@@ -52,7 +52,7 @@ export interface AppShellFrameProps {
  * shell content panel so the header band sits inside the wash (full bleed).
  */
 export const CHAT_AMBIENT_GRADIENT_IMAGE =
-  'radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--color-accent-blue) 6%, transparent), transparent 60%)';
+  'radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--app-shell-frame-seam) 25%, transparent), transparent 60%)';
 
 /**
  * AppShellFrame is a presentational shell primitive shared by authenticated,
@@ -89,7 +89,7 @@ export const AppShellFrame = memo(function AppShellFrame({
         // scrollable, so a route journey's scrollIntoView can leave the whole
         // frame shifted under the clip (JOV-7973: the /start preview badge
         // measured a stable viewport ratio 0.8125 in CI from a 34.5px drift).
-        'relative flex h-full w-full flex-col overflow-clip bg-(--linear-bg-page)',
+        'relative flex h-full w-full flex-col overflow-clip bg-(--app-shell-sidebar-background)',
         /* PWA safe area: pad top for notch/Dynamic Island in standalone mode (mobile only) */
         'max-lg:pt-[env(safe-area-inset-top)]',
         containerClassName
@@ -115,7 +115,7 @@ export const AppShellFrame = memo(function AppShellFrame({
           data-app-shell-sidebar-mount='true'
           data-testid='app-shell-sidebar-mount'
           className={cn(
-            'flex h-full min-h-0 shrink-0 flex-col',
+            'flex h-full min-h-0 min-w-0 shrink-0 flex-col overflow-x-clip',
             SHELL_RAIL_ALLOCATION
           )}
         >
@@ -157,8 +157,7 @@ export const AppShellFrame = memo(function AppShellFrame({
                   // The header and route column live on this one raised plane.
                   // Do not use a translucent recessed well here: it makes the
                   // frame, header, and content read as unrelated backgrounds.
-                  // Founder lock 2026-09-25: one rounded, borderless, clipped
-                  // panel — no border, soft elevation only.
+                  styles.canvas,
                   'relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-clip bg-(--app-shell-content-surface)',
                   'lg:rounded-(--app-shell-radius) lg:bg-(--app-shell-content-surface) lg:shadow-(--app-shell-shadow)'
                 )}

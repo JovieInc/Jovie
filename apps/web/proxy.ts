@@ -21,6 +21,7 @@ import {
   getProfileModeQueryRewrite,
 } from '@/lib/routing/profile-publication-edge';
 import { analyzeHost } from '@/lib/routing/proxy-routing';
+import { isCrossSiteUnsafeRequest } from '@/lib/security/csrf';
 import {
   createFastNotFoundResponse,
   createProbeDropResponse,
@@ -50,6 +51,23 @@ function detectBetterAuthSession(req: NextRequest): string | null {
     // getSessionCookie can throw on malformed cookies; treat as signed-out.
     return null;
   }
+}
+
+/**
+ * Cross-site request rejection (CSRF).
+ *
+ * The ordering rule is in `isCrossSiteUnsafeRequest`: only unsafe methods that
+ * already carry a session cookie are inspected, so webhooks, cron and
+ * server-to-server callers are skipped without an entry in the exempt list.
+ * A rejection is 403 with no body copy a browser would render.
+ */
+function createCrossSiteBlockedResponse(): NextResponse {
+  const response = NextResponse.json(
+    { error: 'cross_site_request_blocked' },
+    { status: 403 }
+  );
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 }
 
 function isElectronAppShellNavigation(
@@ -241,6 +259,28 @@ export default async function middleware(
     return NextResponse.next();
   }
 
+  // ========================================================================
+  // Cross-site request gate. Better Auth owns /api/auth/* (including the
+  // Apple form_post callback, which is a legitimate cookie-bearing cross-site
+  // POST), so this runs after that pass-through and before every other
+  // handler. A cookie-less webhook never reaches the session check inside the
+  // predicate and passes untouched.
+  // ========================================================================
+  const sessionCookie = detectBetterAuthSession(req);
+  if (
+    isCrossSiteUnsafeRequest({
+      method: req.method,
+      pathname,
+      hasSessionCookie: Boolean(sessionCookie),
+      origin: req.headers.get('origin'),
+      secFetchSite: req.headers.get('sec-fetch-site'),
+      requestOrigin: req.nextUrl.origin,
+      allowedOrigins: [BASE_URL],
+    })
+  ) {
+    return createCrossSiteBlockedResponse();
+  }
+
   if (hostInfo.isMainHost) {
     const markdownResponse = negotiateAgentMarkdown(req);
     if (markdownResponse) return markdownResponse;
@@ -262,7 +302,6 @@ export default async function middleware(
   }
 
   const isNavigationMethod = req.method === 'GET' || req.method === 'HEAD';
-  const sessionCookie = detectBetterAuthSession(req);
 
   // Electron app-shell navigations need a signed-in session cookie to render
   // the dashboard; without one, bounce to /signin?redirect_url=… before the

@@ -162,6 +162,10 @@ export {
 } from './outage-policy';
 // Plan-Aware Rate Limiter Factory
 export { createPlanAwareRateLimiter } from './plan-aware-limiter';
+export {
+  appleMusicLookupLimiter,
+  deezerLookupLimiter,
+} from './provider-egress-limiters';
 export type { RateLimiterBackend, RateLimiterOptions } from './rate-limiter';
 // Rate Limiter Classes
 export {
@@ -187,6 +191,20 @@ export type {
   RateLimitStatus,
   TrackingEndpointType,
 } from './types';
+// Per-account cost limiters (JOV-17313)
+export {
+  adminCostRateLimit,
+  adminCostRoutesLimiter,
+  aiChatRetouchBurstLimiter,
+  aiChatRetouchLimiter,
+  aiChatVoicePromoBurstLimiter,
+  aiChatVoicePromoLimiter,
+  limitChatToolUse,
+  limitUserOr429,
+  userAiGenerationLimiter,
+  userPaidEnrichmentLimiter,
+  userUploadsLimiter,
+} from './user-cost-limiters';
 export type { StandardRateLimitHeaderOptions } from './utils';
 // Utilities
 export {

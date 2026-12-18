@@ -31,6 +31,7 @@ test('route budgets build only when the diff can change build output', () => {
   const coverageStep = job.steps.find(
     step => step.name === 'Run changed-behavior coverage ratchet'
   );
+  assert.equal(coverageStep.env.JOVIE_SOURCE_COVERAGE_CAP, 'true');
   assert.ok(job.steps.indexOf(scopeStep) < job.steps.indexOf(setupStep));
   for (const proof of ['coverage', 'build']) {
     for (const reuse of ['true', 'false']) {

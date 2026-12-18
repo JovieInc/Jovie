@@ -33,6 +33,14 @@ Adversarial and product QA belong in Vitest, Playwright, and gated CI — not in
 
 ## New Test File Convention
 
+Script tests must not read ambient `GITHUB_*` state or launch `gh`. Pass an
+explicit fixture to `readCiContext` (`scripts/lib/ci-context.mjs`) and inject
+recorded GitHub responses at the command boundary. Use a temporary repository
+for git history and pass a fixed time instead of reading the runner clock in
+policy fixtures. Source Validation rejects new direct GitHub reads and launches
+in script tests; it does not grandfather new incidents just because those tests
+also run in merge groups.
+
 Co-locate with source: `{name}.test.ts` or `{name}.test.tsx` (not `__tests__/` directories unless shared fixtures are needed).
 
 ```typescript

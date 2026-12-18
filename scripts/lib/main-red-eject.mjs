@@ -301,6 +301,22 @@ export const readMarker = body => {
   }
 };
 
+export function unmergeableObservation(comments, head, now) {
+  const enqueuedAt = Date.parse(head.enqueuedAt);
+  const observation = comments
+    .map(c => readMarker(c.body))
+    .find(m => {
+      const since = Date.parse(m?.unmergeableSince);
+      return (
+        m?.queueEntryId === head.queueEntryId &&
+        m.headRefOid === head.headRefOid &&
+        since >= enqueuedAt &&
+        since <= now
+      );
+    });
+  return observation?.unmergeableSince;
+}
+
 /** Key families where a newer alert replaces the older open ones. */
 export const SUPERSEDING_FAMILIES = ['queue-head-stuck:'];
 

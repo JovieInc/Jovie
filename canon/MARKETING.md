@@ -35,7 +35,7 @@ Unknown means measure first.
 ## Required Marketing Proposal Shape
 
 - Current funnel bottleneck:
-- Evidence:
+- Evidence (cite matching ids from the [growth tactic registry](../docs/growth/TACTICS.md)):
 - Audience:
 - Channel:
 - Message hypothesis:
@@ -83,8 +83,9 @@ UI, the app shell, auth, and settings stay on that rule. Tokens, contrast,
 art-cropping, truth, motion, and accessibility gates still apply.
 
 The homepage is inbound for founders and investors, and it sells the artist
-profile (EVENT 2026-10-20). The headline stays **Be found. Be understood.**
-(`COMPANY_IDENTITY.homepageHeadline` in
+profile (EVENT 2026-10-20). The homepage H1 is **Make your work easy to
+find.** (Tim, 2026-12-05; MKT-D02 decision log). "Be found. Be understood."
+is the company line (`COMPANY_IDENTITY` in
 `apps/web/data/companyIdentity.ts`). The typed homepage recipe still owns
 section order. Those sections carry the arc below.
 
@@ -96,8 +97,9 @@ Apple meets Rekordbox. Cinematic, quiet confidence. One idea per viewport.
 
 Dark is the design and review mode. Use the Noir Ion dark tokens: canvas
 `#030406`, card `#131417`, hairline `--noir-ion-border-subtle`
-(`rgba(168, 176, 195, 0.1)`), and Ion `#11AFFF` as the only hero accent. Pulse
-and aqua (aqua aliases mint) stay tiny status accents. Light is a derived
+(`rgba(168, 176, 195, 0.1)`), and one hero accent per page from Ion `#11AFFF`, Ultra or Pulse (Tim,
+2026-12-05: heroes may rotate one accent per page). Mint and red stay
+semantic status accents. Light is a derived
 variant, reviewed second.
 
 ### Expensive polish
@@ -113,8 +115,8 @@ No heavy frosting. ZiaWI stays at five elevations. Locked mixes stay in
 ### Subtlety
 
 Technical, cyberpunk, and night cues are felt, not seen, with no explanatory
-text or UI: grid lines, edge-light lines like an iPhone focus-roll edge, and
-grain. Take the literal version, abstract it, then light and focus it so only
+text or UI: edge-light lines like an iPhone focus-roll edge, and grain. Never
+grid lines (Tim, 2026-11-28: "no grid lines ever"). Take the literal version, abstract it, then light and focus it so only
 what matters is noticed. Cue color is that section's single accent in
 Imagery and color.
 
@@ -189,7 +191,7 @@ Design intent. This does not claim the current build is finished.
 The opening hero is full-bleed and 100vh, header included: no inset card and
 no rounded corners. The header is minimal: a 28px Jovie O on the left, Sign
 in on the right. The central name/handle input is the focus. The headline
-stays **Be found. Be understood.**
+is the homepage H1 above.
 
 Natural scroll zooms the hero out into a wide cinematic editorial card.
 Gutters grow, corners round, and the proportions become more cinematic.
@@ -215,7 +217,7 @@ Product UI rules are unchanged.
 - Full-width sparse sections.
 - Repeating identical cards.
 - Gradient soup.
-- More than two accents per fold.
+- More than one accent per fold.
 - Document-like or flat screenshots.
 - A tall mockup in a wide section.
 - Oversized consumer scale, including Raycast's, and enlarged hero-sized UI.
@@ -267,6 +269,7 @@ The executable landing-page copy workflow is in
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-12-05 | Marketing proposals cite evidence from the growth tactic registry (`canon/growth-tactics.jsonl`). | Tim growth tactic registry ask |
 | 2026-10-23 | Each section has one focal point. Plates reserve a named quiet zone for the headline and UI, and text over that zone must meet WCAG 2.2 AA. | Tim focal-point rule |
 | 2026-10-23 | Imagery color rules are also in the UI contract and MKT-D19. Blocking checks are the companion PRs from agent bc-385e97f8. | Tim color rule |
 | 2026-10-23 | Imagery never mixes colors in one image. Gradient falloff is neutral black. Fades and light reveals are a lit wedge, with the rest to black. | Tim color rule |

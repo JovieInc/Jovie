@@ -22,7 +22,10 @@ import {
 } from '@/components/shell/SidebarThreadsSection';
 import { useChatThreadContextMenu } from '@/components/shell/useChatThreadContextMenu';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
-import { resolveShellSidebarShipRailItems } from '@/lib/app-shell/sidebar-ia';
+import {
+  resolveShellSidebarShipRailItems,
+  shellSidebarChatNavItem,
+} from '@/lib/app-shell/sidebar-ia';
 import { isChatThreadSurfacePath } from '@/lib/chat/sync-chat-thread-url';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
@@ -46,6 +49,7 @@ import {
   isNavigationItemHighlighted,
   isShellSidebarNavItemActive,
 } from './navigation-state';
+import { SidebarChatAction } from './SidebarChatAction';
 import {
   buildDashboardNavSections,
   homeAttentionLabel,
@@ -325,6 +329,8 @@ export function DashboardNav({
     );
   };
 
+  const chatNavItem = shellSidebarChatNavItem(workspace);
+
   const commandSlot = (
     <div
       data-sidebar-search-slot='true'
@@ -414,7 +420,7 @@ export function DashboardNav({
     <>
       <div className='flex min-h-0 flex-1 flex-col overflow-anchor-none'>
         <nav
-          className='flex min-h-0 flex-1 flex-col overflow-anchor-none overflow-clip'
+          className='flex flex-none flex-col overflow-anchor-none overflow-clip'
           aria-label={
             workspace === 'ov' ? 'OV Navigation' : 'Dashboard Navigation'
           }
@@ -441,9 +447,19 @@ export function DashboardNav({
             <SidebarGroup
               className={penRail ? 'sidebar-pen-nav p-0' : 'p-0 lg:pt-1'}
             >
-              {!penRail && (!headerOwnsInbox || (isDemo && searchSurface))
-                ? commandSlot
-                : null}
+              {penRail && workspace === 'customer' ? (
+                <SidebarChatAction
+                  current={
+                    normalizeTrailingSlash(pathname) === chatNavItem.href &&
+                    searchParams.get('panel') !== 'profile'
+                  }
+                  recentChats={threadsVisible ? recentChats : null}
+                  pending={pendingNavigation?.itemId === chatNavItem.id}
+                  onActivate={event => handleCommandClick(event, chatNavItem)}
+                />
+              ) : !headerOwnsInbox || (isDemo && searchSurface) ? (
+                commandSlot
+              ) : null}
               <SidebarGroupContent
                 className={penRail ? 'pt-2' : 'pb-2 pt-5 lg:pt-px'}
               >
@@ -471,7 +487,16 @@ export function DashboardNav({
             </SidebarCollapsibleGroup>
           ) : null}
         </nav>
-        {operatorLists}
+        {operatorLists ? (
+          <div className='mt-4 shrink-0' data-shell-sidebar-slot='groups'>
+            {operatorLists}
+          </div>
+        ) : null}
+        <div
+          className='min-h-0 flex-1'
+          data-shell-sidebar-slot='spacer'
+          aria-hidden='true'
+        />
       </div>
       {contextMenuOverlay}
     </>

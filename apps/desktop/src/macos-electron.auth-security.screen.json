@@ -1,0 +1,9 @@
+{
+  "id": "macos-electron.auth-security",
+  "platform": "macos-electron",
+  "owner": "auth-security",
+  "sources": ["apps/desktop/src/desktop-auth-security.ts"],
+  "viewports": ["desktop"],
+  "excluded": true,
+  "reason": "Auth/security lane is out of scope"
+}

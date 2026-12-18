@@ -7,6 +7,7 @@ import {
   CLI_DOCUMENTED_COMMANDS,
   CLI_FAQ_ITEMS,
   CLI_HEADLINE,
+  CLI_LINK_COMMAND,
   CLI_PRIMARY_CTA_LABEL,
   CliLandingPage,
 } from './CliLandingPage';
@@ -27,13 +28,16 @@ describe('CliLandingPage certificate', () => {
     expect(
       screen.getAllByRole('link', { name: CLI_PRIMARY_CTA_LABEL })[0]
     ).toHaveAttribute('href', '#install');
-    for (const { command } of CLI_DOCUMENTED_COMMANDS) {
-      expect(screen.getAllByText(command).length).toBeGreaterThan(0);
-    }
+    expect(screen.getAllByText(CLI_LINK_COMMAND).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('cli-link-demo-player')).toBeInTheDocument();
+    expect(screen.getByTestId('cli-copy-link-command')).toBeInTheDocument();
     expect(
-      screen.getByRole('region', { name: 'Give a creator a profile command' })
-    ).toHaveAttribute('tabindex', '0');
+      screen.getByRole('region', { name: 'Make A Smart Link Command' })
+    ).toBeInTheDocument();
     const reference = screen.getByRole('region', { name: 'CLI Reference' });
+    for (const { command } of CLI_DOCUMENTED_COMMANDS) {
+      expect(within(reference).getAllByText(command)).toHaveLength(1);
+    }
     expect(
       within(reference).getByRole('heading', {
         level: 3,
@@ -67,5 +71,16 @@ describe('CliLandingPage certificate', () => {
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(track).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the minimum supported Node release in the runtime FAQ', async () => {
+    const user = userEvent.setup();
+    render(<CliLandingPage />);
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Which Node.js version does it need?',
+      })
+    );
+    expect(screen.getByText(/Node\.js 24\.24\.0 or later/)).toBeVisible();
   });
 });

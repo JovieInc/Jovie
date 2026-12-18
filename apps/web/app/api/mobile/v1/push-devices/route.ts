@@ -1,3 +1,4 @@
+import { ECDH } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
@@ -13,8 +14,25 @@ const deviceTokenSchema = z
   .trim()
   .regex(/^[0-9a-f]{32,256}$/, 'Invalid APNs device token');
 
+// The wire format is a canonical base64url-encoded uncompressed P-256
+// point. Registration stores a candidate key; it confers no approval authority.
+const approvalPublicKeySchema = z
+  .string()
+  .regex(/^B[A-Za-z0-9_-]{86}$/u)
+  .refine(value => {
+    const point = Buffer.from(value, 'base64url');
+    if (point[0] !== 4 || point.toString('base64url') !== value) return false;
+    try {
+      ECDH.convertKey(point, 'prime256v1');
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
 const registrationSchema = z.object({
   token: deviceTokenSchema,
+  approvalPublicKey: approvalPublicKeySchema.optional(),
   environment: z.enum(['sandbox', 'production']),
   timezone: z.string().trim().refine(isIanaTimeZone, 'Invalid IANA timezone'),
 });

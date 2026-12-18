@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"apps/web/tests/unit/design-system/canonical-nav-metric.baseline.json","semantic":"combine-safe"}
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';

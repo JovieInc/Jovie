@@ -10,10 +10,13 @@ describe('AiPage', () => {
 
     const heading = screen.getByRole('heading', {
       level: 1,
-      name: 'The AI operating system behind every Jovie profile',
+      name: 'Put your latest work first with Jovie',
     });
     expect(heading).toHaveClass('ai-hero-title', 'marketing-h1-max-two-lines');
     expect(heading).not.toHaveAttribute('data-wrap');
+    expect(
+      screen.getByText(/Jovie uses AI to decide what to feature/)
+    ).toBeInTheDocument();
   });
 
   it('pins twitter share attribution to the canonical X handle', () => {

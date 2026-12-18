@@ -119,12 +119,13 @@ runs:
         STATS_RESPONSE=$(sentry_read_json --get \
           -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
           --data-urlencode "project=$SENTRY_PROJECT_ID" \
-          --data-urlencode "field=count()" \
+          --data-urlencode "dataset=errors" \
+          --data-urlencode "yAxis=count()" \
           --data-urlencode "query=event.type:error environment:vercel-production" \
           --data-urlencode "start=$START_ISO" \
           --data-urlencode "end=$END_ISO" \
           --data-urlencode "interval=1m" \
-          "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-stats/")
+          "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-timeseries/")
 
         ERROR_COUNT=$(sentry_error_count "$STATS_RESPONSE" "$START_EPOCH" "$END_EPOCH")
         [[ "$ERROR_COUNT" =~ ^[0-9]+$ ]] || {
@@ -166,12 +167,13 @@ runs:
         STATS_RESPONSE=$(sentry_read_json --get \
           -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
           --data-urlencode "project=$SENTRY_PROJECT_ID" \
-          --data-urlencode "field=count()" \
+          --data-urlencode "dataset=errors" \
+          --data-urlencode "yAxis=count()" \
           --data-urlencode "query=event.type:error environment:vercel-production" \
           --data-urlencode "start=$START_ISO" \
           --data-urlencode "end=$END_ISO" \
           --data-urlencode "interval=1m" \
-          "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-stats/")
+          "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-timeseries/")
 
         ERROR_COUNT=$(sentry_error_count "$STATS_RESPONSE" "$START_EPOCH" "$END_EPOCH")
         [[ "$ERROR_COUNT" =~ ^[0-9]+$ ]] || {
@@ -203,12 +205,13 @@ runs:
         STATS_RESPONSE=$(sentry_read_json --get \
           -H "Authorization: Bearer $SENTRY_AUTH_TOKEN" \
           --data-urlencode "project=$SENTRY_PROJECT_ID" \
-          --data-urlencode "field=count()" \
+          --data-urlencode "dataset=errors" \
+          --data-urlencode "yAxis=count()" \
           --data-urlencode "query=event.type:error environment:vercel-production release:$CANDIDATE_RELEASE" \
           --data-urlencode "start=$START_ISO" \
           --data-urlencode "end=$END_ISO" \
           --data-urlencode "interval=1m" \
-          "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-stats/")
+          "https://sentry.io/api/0/organizations/$SENTRY_ORG/events-timeseries/")
 
         ERROR_COUNT=$(sentry_error_count "$STATS_RESPONSE" "$START_EPOCH" "$END_EPOCH")
         [[ "$ERROR_COUNT" =~ ^[0-9]+$ ]] || {

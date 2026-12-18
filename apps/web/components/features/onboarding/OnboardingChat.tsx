@@ -47,6 +47,7 @@ import {
 import { parseEnrichmentStepCtaIntent } from '@/lib/chat/onboarding-script/enrichment-cta-intent';
 import {
   ONBOARDING_WIDGET_EVENTS,
+  type SpotifySkipActionLabel,
   WIDGET_COMPLETION_ACTIONS,
   widgetEventDisplayText,
 } from '@/lib/chat/onboarding-script/widget-events';
@@ -230,13 +231,11 @@ type OnboardingToolRendererArgs = {
   readonly onHandleCandidateChange: (handle: string | null) => void;
   readonly onConfirmHandle: (handle: string) => void;
   readonly onAttachAccount: (url: string) => void;
-  readonly onNoneOfTheseArtists: () => void;
+  readonly onNoneOfTheseArtists: (actionLabel: SpotifySkipActionLabel) => void;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
   readonly selectedArtistId: string | null;
   readonly handleStepDone: boolean;
   readonly socialStepDone: boolean;
-  /** Handle the conversation settled on; the sign-up card claims this one. */
-  readonly claimHandle: string | null;
 };
 
 type OnboardingToolRenderer = (
@@ -345,11 +344,7 @@ const renderProposeSocialLink: OnboardingToolRenderer = ({
   );
 };
 
-const renderProposeNextStep: OnboardingToolRenderer = ({
-  part,
-  key,
-  claimHandle,
-}) => {
+const renderProposeNextStep: OnboardingToolRenderer = ({ part, key }) => {
   if (!isNextStepPayload(part.output)) {
     return null;
   }
@@ -358,7 +353,7 @@ const renderProposeNextStep: OnboardingToolRenderer = ({
     <div key={key} className='w-full max-w-110'>
       <ChatProposeNextStepCard
         payload={part.output}
-        claimHandle={claimHandle}
+        claimHandle={part.output.claimHandle}
       />
     </div>
   );
@@ -400,7 +395,6 @@ function renderOnboardingTools({
   selectedArtistId,
   handleStepDone,
   socialStepDone,
-  claimHandle,
 }: {
   readonly messageId: string;
   readonly toolParts: readonly ToolPart[];
@@ -409,12 +403,11 @@ function renderOnboardingTools({
   readonly onHandleCandidateChange: (handle: string | null) => void;
   readonly onConfirmHandle: (handle: string) => void;
   readonly onAttachAccount: (url: string) => void;
-  readonly onNoneOfTheseArtists: () => void;
+  readonly onNoneOfTheseArtists: (actionLabel: SpotifySkipActionLabel) => void;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
   readonly selectedArtistId: string | null;
   readonly handleStepDone: boolean;
   readonly socialStepDone: boolean;
-  readonly claimHandle: string | null;
 }) {
   const genericParts: ToolPart[] = [];
   const cards: ReactNode[] = [];
@@ -445,7 +438,6 @@ function renderOnboardingTools({
         selectedArtistId,
         handleStepDone,
         socialStepDone,
-        claimHandle,
       });
       if (card) {
         cards.push(card);
@@ -504,7 +496,7 @@ function OnboardingMessageList({
   readonly onHandleCandidateChange: (handle: string | null) => void;
   readonly onConfirmHandle: (handle: string) => void;
   readonly onAttachAccount: (url: string) => void;
-  readonly onNoneOfTheseArtists: () => void;
+  readonly onNoneOfTheseArtists: (actionLabel: SpotifySkipActionLabel) => void;
   readonly isBusy: boolean;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
   readonly selectedArtistId: string | null;
@@ -522,15 +514,6 @@ function OnboardingMessageList({
       WIDGET_COMPLETION_ACTIONS.SOCIAL_ATTACHED
     ) ||
     hasWidgetEvent(displayMessages, ONBOARDING_WIDGET_EVENTS.SOCIAL_ATTACHED);
-  // The sign-up card must claim the handle the chat settled on, not the
-  // homepage `?handle=` the visitor later changed (golden-path cert
-  // 2026-10-31 pm: card said "Claim @gpwo879d" after @unmarkedpave locked).
-  const claimHandle = deriveProfileBuilderState({
-    handleDraft: null,
-    messages: displayMessages,
-    selectedArtist: null,
-  }).handle;
-
   // A generic per-message placeholder cannot match both a wrapped user
   // bubble and the thinking dots. Reveal the first transcript as one unit,
   // including its speaker rows, while the surrounding composer stays mounted.
@@ -583,7 +566,6 @@ function OnboardingMessageList({
                     selectedArtistId,
                     handleStepDone,
                     socialStepDone,
-                    claimHandle,
                   })
                 : null}
             </div>
@@ -676,7 +658,7 @@ interface OnboardingMessageRegionProps {
   readonly onHandleCandidateChange: (handle: string | null) => void;
   readonly onConfirmHandle: (handle: string) => void;
   readonly onAttachAccount: (url: string) => void;
-  readonly onNoneOfTheseArtists: () => void;
+  readonly onNoneOfTheseArtists: (actionLabel: SpotifySkipActionLabel) => void;
   readonly onSelectArtist: (artist: OnboardingArtistSelection) => void;
   readonly selectedArtistId: string | null;
   readonly shouldDockComposer: boolean;
@@ -685,8 +667,6 @@ interface OnboardingMessageRegionProps {
   readonly entryMode: OnboardingEntryMode;
   readonly entryProfile: StartEntryProfile | null;
   readonly onTryAnotherName: () => void;
-  /** Sends the selected default-walkthrough prompt through the real submit path. */
-  readonly onSuggestionSelect: (prompt: string) => void;
   readonly composerPickerOpen: boolean;
 }
 
@@ -709,7 +689,6 @@ function OnboardingMessageRegion({
   selectedArtistId,
   shouldDockComposer,
   pinThreadToTop,
-  onSuggestionSelect,
 }: OnboardingMessageRegionProps) {
   if (shouldDockComposer) {
     return (
@@ -745,7 +724,6 @@ function OnboardingMessageRegion({
               mode={entryMode}
               entryProfile={entryProfile}
               onTryAnotherName={onTryAnotherName}
-              onSuggestionSelect={onSuggestionSelect}
             />
           </div>
         }
@@ -756,7 +734,6 @@ function OnboardingMessageRegion({
           className='relative isolate w-full'
           data-testid='onboarding-centered-composer'
         >
-          {entryMode === 'blank' ? <OnboardingComposerAmbientMark /> : null}
           <div className='relative z-10'>{onboardingComposerSurface}</div>
         </div>
       </ChatEmptyStateComposerRegion>
@@ -1124,13 +1101,16 @@ export function OnboardingChat({
     [submitText]
   );
 
-  const handleNoneOfTheseArtists = useCallback(() => {
-    const payload = {
-      onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
-    } as const;
-    setSelectedArtist(null);
-    submitText(widgetEventDisplayText(payload), payload);
-  }, [submitText]);
+  const handleNoneOfTheseArtists = useCallback(
+    (actionLabel: SpotifySkipActionLabel) => {
+      const payload = {
+        onboardingEvent: ONBOARDING_WIDGET_EVENTS.ARTIST_NONE_OF_THESE,
+      } as const;
+      setSelectedArtist(null);
+      submitText(widgetEventDisplayText(payload, actionLabel), payload);
+    },
+    [submitText]
+  );
 
   const profileBuilderState = useMemo(
     () => deriveProfileBuilderState({ handleDraft, messages, selectedArtist }),
@@ -1315,6 +1295,8 @@ export function OnboardingChat({
   const hasConversationStarted = messages.length > 0 || hasSentFirst;
   const shouldDockComposer =
     chatError !== null || userTurnCount > 1 || selectedArtist !== null;
+  const showBlankEntry =
+    entryMode === 'blank' && !hasConversationStarted && !shouldDockComposer;
   const isSecurityCheckRecovery = chatError?.errorCode === 'TURNSTILE_REQUIRED';
   // Withdrawing the starter banner (token usable, automation bypass, first
   // send) used to collapse the bottom-anchored composer box ~24px after first
@@ -1451,30 +1433,47 @@ export function OnboardingChat({
             // column by 64px with no input, which Chromium 1280×720 scores
             // as 0.1503125. The docked composer is the later width change.
             shouldDockComposer ? 'max-w-[44rem]' : 'max-w-[52rem]',
-            !shouldDockComposer && 'h-full justify-center'
+            !showBlankEntry && !shouldDockComposer && 'h-full justify-center'
           )}
         >
-          <OnboardingMessageRegion
-            composerPickerOpen={composerPickerOpen}
-            displayMessages={displayMessages}
-            entryMode={entryMode}
-            entryProfile={entryProfile}
-            onTryAnotherName={focusComposer}
-            hasConversationStarted={hasConversationStarted}
-            isBusy={isBusy}
-            isStreaming={isStreaming}
-            lastAssistantMessageId={lastAssistantMessageId}
-            onboardingComposerSurface={onboardingComposerSurface}
-            onHandleCandidateChange={setHandleDraft}
-            onConfirmHandle={handleConfirmHandle}
-            onAttachAccount={handleAttachAccount}
-            onNoneOfTheseArtists={handleNoneOfTheseArtists}
-            onSelectArtist={handleArtistSelect}
-            selectedArtistId={profileBuilderState.artist?.id ?? null}
-            shouldDockComposer={shouldDockComposer}
-            pinThreadToTop={hasInitialStarterPrompt}
-            onSuggestionSelect={handleSuggestionSelect}
-          />
+          {showBlankEntry ? (
+            <OnboardingChatEmptyIntro
+              mode='blank'
+              composer={
+                <div
+                  className='relative isolate w-full'
+                  data-testid='onboarding-centered-composer'
+                >
+                  <OnboardingComposerAmbientMark />
+                  <div className='relative z-10'>
+                    {onboardingComposerSurface}
+                  </div>
+                </div>
+              }
+              onSuggestionSelect={handleSuggestionSelect}
+            />
+          ) : (
+            <OnboardingMessageRegion
+              composerPickerOpen={composerPickerOpen}
+              displayMessages={displayMessages}
+              entryMode={entryMode}
+              entryProfile={entryProfile}
+              onTryAnotherName={focusComposer}
+              hasConversationStarted={hasConversationStarted}
+              isBusy={isBusy}
+              isStreaming={isStreaming}
+              lastAssistantMessageId={lastAssistantMessageId}
+              onboardingComposerSurface={onboardingComposerSurface}
+              onHandleCandidateChange={setHandleDraft}
+              onConfirmHandle={handleConfirmHandle}
+              onAttachAccount={handleAttachAccount}
+              onNoneOfTheseArtists={handleNoneOfTheseArtists}
+              onSelectArtist={handleArtistSelect}
+              selectedArtistId={profileBuilderState.artist?.id ?? null}
+              shouldDockComposer={shouldDockComposer}
+              pinThreadToTop={hasInitialStarterPrompt}
+            />
+          )}
         </div>
       </section>
 

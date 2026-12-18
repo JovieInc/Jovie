@@ -1,4 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
+import {
+  configureShellNavigation,
+  shellContext,
+  waitForShellLayout,
+} from './utils/shell-navigation';
+
+configureShellNavigation();
 
 async function useRealMotion(page: Page) {
   // Storybook freezes animation and forces reduced motion for snapshots.
@@ -81,15 +88,15 @@ for (const width of [320, 390, 768, 820, 1126]) {
           await collapse.click();
           const rail = page.locator('[data-rail-preview-region="left"]');
           await expect(rail).toHaveAttribute('data-rail-pinned', 'false');
-          const account = rail
-            .locator('[data-sidebar="footer"] button[aria-haspopup="menu"]')
-            .first();
+          await waitForShellLayout(page);
+          const account = rail.getByRole('button', { name: /Open user menu/ });
           await account.click();
           const menu = page.getByRole('menu');
           await expect(menu).toBeVisible();
           const railBefore = await rail.boundingBox();
-          await menu.hover({ position: { x: 250, y: 80 } });
-          await page.waitForTimeout(500);
+          await menu.hover();
+          await expect(menu).toBeVisible();
+          await waitForShellLayout(page);
           expect(await rail.boundingBox()).toEqual(railBefore);
           await page.keyboard.press('Escape');
           await expect(menu).toBeHidden();
@@ -115,13 +122,13 @@ test('a real Radix owned submenu retains the preview then releases on dismissal'
     name: 'Keyboard shortcuts',
   });
   await submenuItem.hover();
-  await page.waitForTimeout(500);
+  await waitForShellLayout(page);
   await expect(rail).toHaveAttribute('data-preview', 'true');
   await expect(rail).toHaveAttribute('data-pinned', 'false');
   await page.keyboard.press('Escape');
   await expect(submenuItem).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(rail).toHaveAttribute('data-preview', 'true');
-  await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await page.getByRole('button', { name: 'Outside rail' }).focus();
   await page.mouse.move(1, 1);
@@ -164,6 +171,7 @@ test('hybrid touch activates chat actions first and keyboard hints return', asyn
   baseURL,
 }) => {
   const context = await browser.newContext({
+    ...shellContext,
     baseURL,
     hasTouch: true,
     viewport: { width: 820, height: 798 },

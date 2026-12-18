@@ -3,10 +3,9 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 describe('demo Work list surface route', () => {
   it.each([
+    'apps/web/components/features/demo/DemoAuthShell.tsx',
     'apps/web/components/features/demo/DemoReleasesExperience.tsx',
     'apps/web/components/features/demo/mock-release-data.ts',
-    'apps/web/components/features/release/ActionDial.tsx',
-    'apps/web/lib/dial/dial-layout.ts',
     'apps/web/components/features/demo/DemoShowcaseSurface.tsx',
     'apps/web/lib/db/queries/analytics.ts',
     'apps/web/lib/discography/types.ts',
@@ -15,6 +14,47 @@ describe('demo Work list surface route', () => {
     expect(result.routes).toContain('/demo/showcase/releases');
     expect(result).not.toHaveProperty('missingCoverage');
   });
+});
+
+it.each([
+  'apps/web/components/features/demo/demo-surface-fixtures.ts',
+  'apps/web/components/features/demo/SettingsDemoHarness.tsx',
+  'apps/web/components/features/dashboard/organisms/shopify/ShopifyStoreCard.tsx',
+])('reviews the earnings showcase for %s', file => {
+  const result = routeChangedFiles([file]);
+  expect(result.shouldReview).toBe(true);
+  expect(result.routes).toEqual(['/demo/showcase/earnings']);
+  expect(result).not.toHaveProperty('missingCoverage');
+});
+
+describe('provider slot wheel visual route', () => {
+  it.each([
+    'components/features/release/ActionDial.tsx',
+    'components/features/release/ActionDial.stories.tsx',
+    'lib/dial/action-dial-chrome.tsx',
+    'lib/dial/dial-engine.ts',
+    'lib/dial/dial-layout.ts',
+  ])('captures the actual picker for %s', file => {
+    const result = routeChangedFiles([`apps/web/${file}`]);
+    expect(result.routes).toEqual([
+      '/iframe.html?id=release-actiondial--provider-picker&viewMode=story',
+    ]);
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
+});
+
+describe('public release dial visual route', () => {
+  it.each(['.tsx', '.stories.tsx'])(
+    'captures the release reel for %s',
+    extension => {
+      const file = `apps/web/components/features/release/MusicServiceDial${extension}`;
+      const result = routeChangedFiles([file]);
+      expect(result.routes).toEqual([
+        '/iframe.html?id=release-musicservicedial--three-services&viewMode=story',
+      ]);
+      expect(result).not.toHaveProperty('missingCoverage');
+    }
+  );
 });
 
 describe('dashboard nav surface route', () => {
@@ -84,5 +124,30 @@ describe('discography visual routing', () => {
     expect(
       routeChangedFiles([...catalogFiles, 'apps/web/app/(home)/page.tsx'])
     ).toMatchObject({ shouldReview: true, routes: ['/'] });
+  });
+});
+
+describe('release rights visual routing', () => {
+  const files = [
+    'apps/web/lib/release-rights/plan.ts',
+    'apps/web/lib/release-rights/plan.test.ts',
+  ];
+
+  it('recognizes the release rights planner as non-rendering', () => {
+    expect(routeChangedFiles(files)).toEqual({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    });
+  });
+
+  it('fails closed for unregistered UI beside the planner', () => {
+    const file = 'apps/web/lib/release-rights/Preview.tsx';
+    expect(routeChangedFiles([...files, file])).toMatchObject({
+      shouldReview: true,
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
   });
 });

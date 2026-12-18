@@ -138,10 +138,15 @@ describe('scripts test inventory guard', () => {
         'scripts/lib/__tests__/mesh-host-ack.test.mjs'
       );
       expect(
-        commands.some(command =>
-          command.includes(
-            'run lib/__tests__/merge-group-failure-hold.test.mjs lib/__tests__/mesh-host-ack.test.mjs'
-          )
+        commands.some(
+          command =>
+            command.includes(
+              'lib/__tests__/merge-group-failure-hold.test.mjs'
+            ) &&
+            command.includes(
+              'lib/__tests__/instruction-contract-errors.test.mjs'
+            ) &&
+            command.includes('lib/__tests__/mesh-host-ack.test.mjs')
         )
       ).toBe(true);
       for (const flag of [
@@ -313,6 +318,57 @@ describe('command resolution', () => {
     expect(refs.get('scripts/lib/__tests__/rel.test.mjs')?.size).toBe(1);
     expect(refs.get('scripts/gate-ladder/typed.test.ts')?.size).toBe(1);
     expect(refs.get('scripts/never.test.mjs')?.size).toBe(0);
+  });
+
+  it('preserves ordered references for fixed, directory, and recursive globs', () => {
+    const files = [
+      'scripts/lib/__tests__/fixture-b.test.mjs',
+      'scripts/nested/fixture-a.test.mjs',
+      'scripts/lib/__tests__/fixture-a.test.mjs',
+      'scripts/nested/deeper/fixture-a.test.mjs',
+      'scripts/lib/__tests__/fixture-outside.spec.mjs',
+      'root-fixture-a.test.mjs',
+    ];
+    const refs = mapTestReferences(
+      [
+        {
+          source: 'fixed-directory',
+          text: 'node --test scripts/lib/__tests__/fixture-*.test.mjs',
+        },
+        {
+          source: 'recursive',
+          text: 'node --test scripts/**/fixture-a.test.mjs',
+        },
+        {
+          source: 'wild-directory',
+          text: 'node --test scripts/*/fixture-a.test.mjs',
+        },
+        {
+          source: 'root-directory',
+          text: 'node --test root-fixture-*.test.mjs',
+        },
+      ],
+      files
+    );
+
+    expect([...refs.keys()]).toEqual(files);
+    expect([...refs.get('scripts/lib/__tests__/fixture-a.test.mjs')]).toEqual([
+      'fixed-directory',
+      'recursive',
+    ]);
+    expect([...refs.get('scripts/nested/fixture-a.test.mjs')]).toEqual([
+      'recursive',
+      'wild-directory',
+    ]);
+    expect([...refs.get('scripts/nested/deeper/fixture-a.test.mjs')]).toEqual([
+      'recursive',
+    ]);
+    expect([...refs.get('scripts/lib/__tests__/fixture-b.test.mjs')]).toEqual([
+      'fixed-directory',
+    ]);
+    expect([...refs.get('root-fixture-a.test.mjs')]).toEqual([
+      'root-directory',
+    ]);
   });
 
   it('does not treat relative paths outside a scripts-root Vitest run as scripts tests', () => {

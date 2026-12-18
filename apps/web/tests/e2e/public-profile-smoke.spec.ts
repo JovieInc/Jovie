@@ -385,9 +385,10 @@ test.describe('public 404 document semantics @regression', () => {
         () => document.documentElement.scrollWidth > window.innerWidth + 1
       );
       expect(hasHorizontalOverflow).toBe(false);
-      await expect(
-        page.locator('meta[name="robots"][content*="noindex"]')
-      ).toHaveCount(1);
+      const robots = page.locator('meta[name="robots"]');
+      await expect(robots).toHaveCount(1);
+      await expect(robots).toHaveAttribute('content', 'noindex');
+      await expect(page.locator('meta[name="googlebot"]')).toHaveCount(0);
     });
   }
 });

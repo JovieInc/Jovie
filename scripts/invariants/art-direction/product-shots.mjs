@@ -1,3 +1,4 @@
+// @queue-drift-baseline {"baseline":"scripts/invariants/art-direction/product-shots.baseline.json","semantic":"exact-match","reason":"Not migrated: id-set ratchet (art-direction/ratchet.mjs); resolved ids must be deleted in the same tree. Can fail a combined head."}
 /**
  * Product-shot media checks (docs/marketing/IMAGERY.md, media standard C1,
  * C2, C3, C4, C5). Reads `product-shots.manifest.json`, the rendered webp

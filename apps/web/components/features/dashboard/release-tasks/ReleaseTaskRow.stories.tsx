@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
+import { DEFAULT_RELEASE_TASK_TEMPLATE } from '@/lib/release-tasks/default-template';
 import type { ReleaseTaskView } from '@/lib/release-tasks/types';
 import { ReleaseTaskCompactRow } from './ReleaseTaskCompactRow';
 import { ReleaseTaskRow } from './ReleaseTaskRow';
@@ -50,6 +51,41 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Todo: Story = {};
+
+const faceApprovalItem = DEFAULT_RELEASE_TASK_TEMPLATE.find(
+  item => item.title === 'Review face approvals for release visuals'
+);
+
+if (!faceApprovalItem?.explainerText) {
+  throw new Error('The release checklist is missing face approval guidance');
+}
+
+export const FaceApprovalReview: Story = {
+  args: {
+    task: {
+      ...task,
+      title: faceApprovalItem.title,
+      description: faceApprovalItem.description ?? null,
+      category: faceApprovalItem.category,
+      assigneeType: faceApprovalItem.assigneeType,
+      priority: faceApprovalItem.priority,
+      dueDaysOffset: faceApprovalItem.dueDaysOffset,
+      dueDate: null,
+      explainerText: faceApprovalItem.explainerText,
+      learnMoreUrl: faceApprovalItem.learnMoreUrl ?? null,
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(args.task.title)).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: 'Task Info' }));
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByText(
+        args.task.explainerText ?? ''
+      )
+    ).toBeVisible();
+  },
+};
 
 export const Done: Story = {
   args: {

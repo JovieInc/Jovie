@@ -1,0 +1,7 @@
+{
+  "id": "web.app-shell",
+  "platform": "web",
+  "owner": "app-shell",
+  "sources": ["apps/web/app/app/(shell)/layout.tsx"],
+  "viewports": ["desktop", "mobile"]
+}

@@ -10,7 +10,7 @@ describe('OpportunityInboxEmptyState certificate', () => {
     const { container } = render(<OpportunityInboxEmptyState />);
 
     expect(screen.getByText('Your Inbox Is Clear')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveAttribute(
       'href',
       APP_ROUTES.CHAT
     );
@@ -31,11 +31,15 @@ describe('OpportunityInboxEmptyState certificate', () => {
     expect(screen.getByText('2 of 3 complete')).toBeInTheDocument();
     const steps = within(screen.getByRole('list')).getAllByRole('link');
     expect(steps).toHaveLength(3);
-    expect(steps[0]).toHaveTextContent('Complete Your Profile — Complete');
-    expect(steps[1]).not.toHaveTextContent('— Complete');
-    for (const step of steps) {
-      expect(step).toHaveAttribute('href', APP_ROUTES.SETTINGS_PROFILE);
-    }
+    expect(steps[0]).toHaveTextContent('Add Your Music Platforms');
+    expect(steps[0]).not.toHaveTextContent('— Complete');
+    expect(steps[1]).toHaveTextContent('Complete Your Profile — Complete');
+    expect(steps[2]).toHaveTextContent('Add Your Links — Complete');
+    expect(steps.map(step => step.getAttribute('href'))).toEqual([
+      APP_ROUTES.SETTINGS_PROFILE_MUSIC,
+      APP_ROUTES.SETTINGS_PROFILE,
+      APP_ROUTES.SETTINGS_PROFILE,
+    ]);
     await expectNoA11yViolations(container);
   });
 
@@ -58,7 +62,7 @@ describe('OpportunityInboxEmptyState certificate', () => {
     await user.tab();
     await user.tab();
     await user.tab();
-    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Start Chat' })).toHaveFocus();
     await user.tab();
     expect(
       screen.getByRole('link', { name: 'View Completed Work' })

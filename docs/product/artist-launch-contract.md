@@ -7,10 +7,12 @@ claims reconciliation and browser evidence are required in
 in [JOV-8370](https://linear.app/jovie/issue/JOV-8370) and launch commissioning
 in [JOV-8368](https://linear.app/jovie/issue/JOV-8368).
 
-The machine-readable [inventory](generated/artist-launch-inventory.json) is
-generated from [the policy](../../scripts/artist-launch-policy.mjs) and current
-App Router source. Its `status: unverified` is deliberate: a B classification
-names a feature to certify, not a claim that it already works.
+The machine-readable inventory is derived from
+[the policy](../../scripts/artist-launch-policy.mjs) and current App Router
+source wherever it is read (`node scripts/artist-launch-contract.mjs --print`);
+no copy is committed, so it cannot go stale or make route PRs conflict. Its
+`status: unverified` is deliberate: a B classification names a feature to
+certify, not a claim that it already works.
 
 | Class | Launch contract | Required controls / entry |
 | --- | --- | --- |
@@ -62,15 +64,14 @@ Reconciliation against source and Linear on 2026-10-15:
 ## Regeneration and CI
 
 ```sh
-node scripts/artist-launch-contract.mjs --write
-pnpm exec biome format --write docs/product/generated/artist-launch-inventory.json
 node scripts/artist-launch-contract.mjs --check
+node scripts/artist-launch-contract.mjs --print
 node --test --test-isolation=none scripts/artist-launch-contract.test.mjs
 ```
 
-Review each new entry before regenerating. Unassigned routes/actions receive C;
-there is no permissive wildcard. The existing Source Guards lane checks parity
-on PR and combined-head changes. It rejects added/removed/renamed entry points,
+Classify new entry points in the policy. Unassigned routes/actions receive C;
+there is no permissive wildcard. The existing Source Guards lane validates the
+contract on PR and combined-head changes. It rejects removed/renamed entry points,
 missing controls/actions, duplicate assignments, broken or cyclic prerequisites,
 declared hidden required settings/actions and declared deferred channel leaks.
 These are source-contract checks, not rendered UI or authorization tests.

@@ -25,7 +25,7 @@ describe('preflight:changed local guards', () => {
       'apps/web/components/shell/SidebarNavItem.tsx',
       'apps/web/components/shell/SidebarNavItem.certificate.test.tsx',
       'apps/web/components/shell/SidebarNavItem.states.stories.tsx',
-      'docs/design-system/component-certification.d/ds-cert-s17.json',
+      'apps/web/components/shell/SidebarNavItem.cert.json',
       'README.md',
     ]) {
       expect(ids([path]), path).toContain('projected-tree-budget');
@@ -158,6 +158,7 @@ describe('preflight:changed local guards', () => {
       'node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next'
     );
     for (const env of [
+      'CI=true',
       'NEXT_PUBLIC_AUTH_MOCK=1',
       'NEXT_PUBLIC_E2E_MODE=1',
       'NEXT_PRIVATE_SKIP_SIZE_CHECK=true',

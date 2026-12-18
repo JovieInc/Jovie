@@ -1,0 +1,15 @@
+{
+  "gates": [
+    "ds-owner",
+    "tokens",
+    "states",
+    "tests",
+    "a11y",
+    "frontend-rules",
+    "forced-caps"
+  ],
+  "waivers": {
+    "partial": "status is the only data; size and className are presentation options with defaults, so the badge is drawn whole or not at all. Small and AllStatuses already render with optional props left out.",
+    "long-content": "The badge text is one of four fixed labels from MATCH_STATUS_BADGE_STYLES (longest Auto-confirmed, shown in AllStatuses); no caller text reaches it. The detector matched the label field."
+  }
+}

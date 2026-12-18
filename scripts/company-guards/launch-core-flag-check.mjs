@@ -18,19 +18,25 @@
 //     (PUBLIC_SIGNUP_CLOSED).
 //   - CI/tooling envs that are not launch/core (PR_BODY_LINT_MODE,
 //     LANES_RELAY_LINEAR).
+//   - Flags canon/release-flags.json sanctions (JOV-17470, Tim 2026-12-17): an
+//     unexpired release flag for a surface's first launch, or a kill switch.
+//     Only isCodeFlagEnabled('<NAME>') and FEATURE_<NAME> reads are rescued; an
+//     expired release flag is a finding again until the sweep removes it.
 //
-// Non-required by design (JOV-13132): this script reports and exits; the
-// workflow hook belongs to Eve Mac/gh. Never weaken or skip an existing
-// check to wire it in, and never promote it to required from this file.
+// The full JOV-13132 inventory reports existing findings. The JOV-16753
+// ratchet blocks added lines only so existing gates can be removed separately.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveBaseRef } from '../lib/git-base-ref.mjs';
+import { LEDGER_PATH, sanctionedFlagNames } from '../lib/release-flags.mjs';
 
 /** §1.16 launch/core surfaces (repo-rooted prefixes). */
 export const LAUNCH_CORE_PREFIXES = Object.freeze([
   'apps/web/app/(home)/',
   'apps/web/app/(auth)/',
+  'apps/web/app/@auth/',
+  'apps/web/app/app/(shell)/settings/billing/',
   'apps/web/app/(marketing)/',
   'apps/web/app/(dynamic)/start/',
   'apps/web/app/[username]/',
@@ -41,6 +47,9 @@ export const LAUNCH_CORE_PREFIXES = Object.freeze([
   'apps/web/app/api/billing/',
   'apps/web/app/api/onboarding/',
   'apps/web/app/api/waitlist/',
+  'apps/web/lib/billing/',
+  'apps/web/lib/onboarding/',
+  'apps/web/lib/profile/',
   'apps/web/components/homepage/',
   'apps/web/components/marketing/',
   'apps/web/components/site/',
@@ -62,6 +71,8 @@ export const EXEMPT_NAMES = Object.freeze([
 ]);
 
 const EXEMPT = new Set(EXEMPT_NAMES);
+const NONE = new Set();
+const CODE_FLAG_CALL = /isCodeFlagEnabled\(\s*(?:'|")([A-Z0-9_]+)(?:'|")\s*\)/g;
 
 /** Shipped code only: no docs, styles, or test/story fixtures. */
 const SCANNABLE = /\.(?:[cm]?[jt]sx?)$/;
@@ -70,7 +81,7 @@ const NOT_SHIPPED =
 
 /** Flag-store and experiment APIs (Statsig/PostHog/LD/GrowthBook-style). */
 const FLAG_LIB =
-  /\b(?:checkGate|useGateValue|useGate|getExperiment|getFeatureGate|getFeatureFlag|useFeatureGate|useFeatureFlag|isFeatureEnabled|featureEnabled|flagEnabled|isFlagOn|featureFlags?|featureGates?|launchdarkly|growthbook|flagsmith|statsig|openfeature)\b/i;
+  /\b(?:checkGate|useGateValue|useGate|getExperiment|getFeatureGate|getFeatureFlag|useFeatureGate|useFeatureFlag|getAppFlagValue|useAppFlag(?:WithLoading)?|isCodeFlagEnabled|checkGates?ForUser|APP_FLAG_DEFAULTS|CODE_FLAGS|FEATURE_FLAGS|isFeatureEnabled|featureEnabled|flagEnabled|isFlagOn|featureFlags?|featureGates?|launchdarkly|growthbook|flagsmith|statsig|openfeature)\b/i;
 
 /** Percentage / bucketed rollout arithmetic. */
 const ROLLOUT =
@@ -81,6 +92,8 @@ const ALLOWLIST =
   /\b\w*[Aa]llow(?:[-_]?[Ll]ist|list)\b|\b\w*[Ww]hite(?:[-_]?[Ll]ist|list)\b/;
 
 /** A runtime environment read. */
+const FEATURE_ENV = /\b(?:NEXT_PUBLIC_)?FEATURE_[A-Z0-9_]+\b/;
+
 const ENV_READ =
   /process\.env(?:\.[A-Z0-9_]+|\[\s*(?:'|")[A-Z0-9_]+(?:'|")\s*\])/;
 
@@ -115,14 +128,18 @@ function gateNamesOnLine(text) {
 }
 
 /** One line of shipped launch/core code, or null when it hides nothing. */
-export function scanLine(line) {
-  const text = line.trim();
-  if (!text || /^(?:\/\/|\/\*|\*)/.test(text)) return null;
+export function scanLine(line, sanctioned = NONE) {
+  const raw = line.trim();
+  if (!raw || /^(?:\/\/|\/\*|\*)/.test(raw)) return null;
+  const text = raw.replace(CODE_FLAG_CALL, (call, name) =>
+    sanctioned.has(name) ? 'true' : call
+  );
   const hits = [];
   if (FLAG_LIB.test(text)) hits.push('flag-store-api');
   if (ROLLOUT.test(text)) hits.push('rollout-percentage');
   if (ALLOWLIST.test(text)) hits.push('allowlist-gate');
-  if (ENV_READ.test(text) && CONDITIONAL.test(text)) hits.push('env-toggle');
+  if (ENV_READ.test(text) && (CONDITIONAL.test(text) || FEATURE_ENV.test(text)))
+    hits.push('env-toggle');
   if (GATE_NAME.test(text)) hits.push('flag-identifier');
   if (!hits.length) return null;
   // Name exemptions only rescue lines whose every signal is a name (env read
@@ -130,7 +147,10 @@ export function scanLine(line) {
   // allowlists) are never exempt.
   if (hits.every(h => h === 'env-toggle' || h === 'flag-identifier')) {
     const names = [...envNamesOnLine(text), ...gateNamesOnLine(text)];
-    if (names.length && names.every(n => EXEMPT.has(n))) return null;
+    const exempt = n =>
+      EXEMPT.has(n) ||
+      sanctioned.has(n.replace(/^(?:NEXT_PUBLIC_)?FEATURE_/, ''));
+    if (names.length && names.every(exempt)) return null;
   }
   return { patterns: hits, matched: PATTERN_LABELS[hits[0]] };
 }
@@ -151,7 +171,7 @@ export function isScannableFile(file) {
  * per launch/core file touched, the set of added line numbers so a caller
  * with tree access can report lines kept dark (class "kept").
  */
-export function scanDiff(diffText) {
+export function scanDiff(diffText, sanctioned = NONE) {
   const findings = [];
   /** @type {Map<string, Set<number>>} */
   const addedLines = new Map();
@@ -176,7 +196,7 @@ export function scanDiff(diffText) {
     }
     if (raw.startsWith('+')) {
       const line = raw.slice(1);
-      const hit = isScannableFile(file) ? scanLine(line) : null;
+      const hit = isScannableFile(file) ? scanLine(line, sanctioned) : null;
       if (hit)
         findings.push({
           file,
@@ -203,12 +223,12 @@ export function scanDiff(diffText) {
  * touches. Findings on lines this diff did not add are pre-existing hides
  * the PR keeps (JOV-13132 inventory leftovers).
  */
-export function scanKept(file, content, addedLines) {
+export function scanKept(file, content, addedLines, sanctioned = NONE) {
   if (!isScannableFile(file)) return [];
   const kept = [];
   const lines = content.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const hit = scanLine(lines[i]);
+    const hit = scanLine(lines[i], sanctioned);
     if (!hit) continue;
     if (addedLines?.has(i + 1)) continue;
     kept.push({
@@ -238,12 +258,14 @@ function annotate(finding) {
 /**
  * --diff-file <path>  evaluate a unified diff (simulation / offline runs)
  * [--json]            machine-readable findings
+ * [--ratchet]         block additions and grandfather existing lines
  * [<base-ref>]        diff HEAD against <base-ref> (defaults to main)
  *
  * Exit 0 clean, 1 findings, 2 usage or git failure (fails closed).
  */
 export function main(argv = process.argv.slice(2)) {
   const json = argv.includes('--json');
+  const ratchet = argv.includes('--ratchet');
   const diffFlag = argv.indexOf('--diff-file');
   let diffText;
   const root = '.';
@@ -259,12 +281,15 @@ export function main(argv = process.argv.slice(2)) {
   } else {
     let positional;
     for (let i = 0; i < argv.length; i++) {
-      if (i === diffFlag || i === diffFlag + 1 || argv[i] === '--json')
+      if (
+        (diffFlag >= 0 && (i === diffFlag || i === diffFlag + 1)) ||
+        argv[i].startsWith('--')
+      )
         continue;
       positional = argv[i];
       break;
     }
-    const base = positional ?? 'main';
+    const base = positional ?? (process.env.GITHUB_BASE_REF || 'main');
     const ref = resolveBaseRef(root, base);
     if (!ref) {
       console.error(
@@ -272,21 +297,37 @@ export function main(argv = process.argv.slice(2)) {
       );
       return 2;
     }
+    const mergeBase = execFileSync('git', ['merge-base', ref, 'HEAD'], {
+      encoding: 'utf8',
+    }).trim();
     diffText = execFileSync(
       'git',
-      ['diff', '--no-color', '--unified=0', ref, 'HEAD'],
+      [
+        'diff',
+        '--no-color',
+        '--no-renames',
+        '--unified=0',
+        mergeBase,
+        'HEAD',
+        '--',
+        'apps/web',
+      ],
       { maxBuffer: 256 * 1024 * 1024 }
     ).toString();
   }
-  const { findings: added, addedLines } = scanDiff(diffText);
+  const ledger = loadHeadFile(root, LEDGER_PATH);
+  const sanctioned = ledger
+    ? sanctionedFlagNames(JSON.parse(ledger), Date.now())
+    : NONE;
+  const { findings: added, addedLines } = scanDiff(diffText, sanctioned);
   const findings = added.map(f => ({ ...f }));
   // "Keeps" half: full head-tree scan of touched launch/core files. In
   // diff-file mode there is no tree to read, so only added lines report.
-  if (!diffFileMode) {
+  if (!diffFileMode && !ratchet) {
     for (const [file, lines] of addedLines) {
       const content = loadHeadFile(root, file);
       if (content === null) continue;
-      findings.push(...scanKept(file, content, lines));
+      findings.push(...scanKept(file, content, lines, sanctioned));
     }
   }
   if (json) console.log(JSON.stringify({ findings }, null, 2));
