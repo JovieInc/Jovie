@@ -8,13 +8,18 @@ name: Runner Benchmark (Blacksmith, free tier only)
 #   2-vCPU minutes a month (a 4-vCPU minute counts 2, an 8-vCPU minute counts 4).
 #   The guard caps this workflow at MAX_RUNS dispatches (~80 free-tier minutes
 #   each, ~960 total) and refuses after EXPIRES_AT. No card is ever added.
-# trust: workflow_dispatch only, no secrets, contents:read. Never runs on
-#   pull_request, merge_group or push, and no required check depends on it.
+# trust: workflow_dispatch or a push to its own benchmark branch only, no
+#   secrets, contents:read. Never runs on pull_request, merge_group or main,
+#   and no required check depends on it.
 # removal-trigger: Delete this file once the benchmark report lands on
 #   JOV-17605, or at EXPIRES_AT, whichever comes first.
 
 on:
   workflow_dispatch:
+  # The benchmark runs from its own branch so it never needs to merge; a push
+  # to main or any other branch never triggers it.
+  push:
+    branches: [claude/project-thread-6tkjq6]
 
 permissions:
   contents: read
