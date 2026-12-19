@@ -1214,7 +1214,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   '.github/scripts/mutation-next-target-workflow.test.mjs',
   'scripts/inbound-loop/inbound-loop.test.mjs',
   'scripts/lanes/ops-report.test.mjs',
-  'scripts/merge-queue-green-enroll.test.mjs scripts/merge-queue-green-enroll-security.test.mjs',
+  'scripts/merge-queue-green-enroll.test.mjs scripts/merge-queue-green-enroll-security.test.mjs scripts/merge-queue-green-enroll-lanes.test.mjs',
   'scripts/preflight-runner-parity.test.mjs', // TIM-248 unit 5 sandbox A self-test.
   'scripts/merge-queue-guard-hold.test.mjs',
   'scripts/lib/__tests__/merge-group-victim-rearm.test.mjs',

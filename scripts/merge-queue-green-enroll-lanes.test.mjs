@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fixture, sha } from './lib/__tests__/helpers/green-enroll-fixture.mjs';
+
+// JOV-17672 queue isolation: lane nodes are timed against the real clock
+// because the enroll script reads lane health at Date.now().
+const laneNode = (number, path, extra = {}) => {
+  const ago = hours => new Date(Date.now() - hours * 3_600_000).toISOString();
+  const types = {
+    added: 'AddedToMergeQueueEvent',
+    removed: 'RemovedFromMergeQueueEvent',
+  };
+  return {
+    number,
+    state: 'OPEN',
+    isDraft: false,
+    isInMergeQueue: false,
+    createdAt: ago(30),
+    closedAt: null,
+    mergedAt: null,
+    changedFiles: 1,
+    labels: { nodes: [] },
+    files: { nodes: [{ path }] },
+    commits: { nodes: [{ commit: { committedDate: ago(29) } }] },
+    timelineItems: {
+      nodes: (extra.events ?? []).map(([type, hours, reason]) => ({
+        __typename: types[type],
+        createdAt: ago(hours),
+        ...(reason ? { reason } : {}),
+      })),
+    },
+    ...extra.fields,
+  };
+};
+const laneEjected = (number, path, hours) =>
+  laneNode(number, path, {
+    events: [
+      ['added', hours + 0.5],
+      ['removed', hours, 'FAILED_CHECKS'],
+    ],
+  });
+const churningIos = [
+  laneEjected(501, 'apps/ios/A.swift', 3),
+  laneEjected(502, 'apps/ios/B.swift', 2),
+  laneNode(503, 'apps/ios/C.swift', { fields: { isInMergeQueue: true } }),
+];
+
+test('a churning lane keeps one probe queued: its next green PR is held, not enqueued', async () => {
+  const result = await fixture({
+    laneSnapshot: {
+      open: [...churningIos, laneNode(1, 'apps/ios/D.swift')],
+      closed: [],
+    },
+  });
+  assert.deepEqual(result.mutations, []);
+  assert.deepEqual(result.laneReads, ['open', 'closed']);
+  assert.ok(
+    result.notices.some(n => /lane-churning: the ios lane/.test(n)),
+    result.notices.join('\n')
+  );
+});
+
+test('another lane is enqueued while ios churns', async () => {
+  const result = await fixture({
+    laneSnapshot: {
+      open: [...churningIos, laneNode(1, 'apps/web/page.tsx')],
+      closed: [],
+    },
+  });
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+});
+
+test('an unreadable lane snapshot admits on the existing policy with one warning', async () => {
+  const result = await fixture({
+    laneSnapshot: { open: [laneNode(1, 'apps/ios/D.swift')], closed: null },
+  });
+  assert.deepEqual(result.mutations, [{ id: 'PR_1', oid: sha }]);
+});
