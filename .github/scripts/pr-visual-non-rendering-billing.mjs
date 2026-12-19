@@ -39,6 +39,13 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/lib/billing/reconciliation/status-mismatch-fixer.ts',
   'apps/web/lib/stripe/live-subscription.ts',
   'apps/web/lib/stripe/webhooks/handlers/charge-handler.ts',
+  // Subscription cancel, duplicate-checkout guard and plan-change schedule:
+  // Stripe and DB calls, no markup. Their unit suites cover them.
+  'apps/web/lib/stripe/duplicate-subscription.ts',
+  'apps/web/lib/stripe/plan-change-schedule.ts',
+  'apps/web/lib/stripe/plan-change.ts',
+  'apps/web/lib/stripe/subscription-cancel.ts',
+  'apps/web/lib/stripe/webhooks/handlers/checkout-handler.ts',
   // Daily billing receipts and payment follow-through affect the ledger.
   'apps/web/app/api/cron/daily-maintenance/route.ts',
   'apps/web/lib/billing/subscription-conversion.server.ts',

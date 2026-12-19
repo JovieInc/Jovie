@@ -20,8 +20,15 @@ const mocks = vi.hoisted(() => ({
   captureCriticalError: vi.fn(),
 }));
 
+// The duplicate-subscription guard has its own suite
+// (checkout-handler.duplicate-subscription.test.ts).
 vi.mock('@/lib/stripe/client', () => ({
-  stripe: { subscriptions: { retrieve: mocks.retrieveSubscription } },
+  stripe: {
+    subscriptions: {
+      retrieve: mocks.retrieveSubscription,
+      list: vi.fn().mockResolvedValue({ data: [] }),
+    },
+  },
 }));
 vi.mock('@/lib/stripe/customer-sync', () => ({
   updateUserBillingStatus: mocks.updateUserBillingStatus,

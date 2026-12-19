@@ -1502,12 +1502,14 @@ apps/web/lib/stripe/customer-sync/queries.ts
 apps/web/lib/stripe/customer-sync/types.ts
 apps/web/lib/stripe/customer-sync/update-status.ts
 apps/web/lib/stripe/dunning.ts
+apps/web/lib/stripe/duplicate-subscription.ts
 apps/web/lib/stripe/legacy-prices.ts
 apps/web/lib/stripe/live-subscription.ts
 apps/web/lib/stripe/price-contract.ts
 apps/web/lib/stripe/price-id-mapping.ts
 apps/web/lib/stripe/price-ids.ts
 apps/web/lib/stripe/startup-validation.ts
+apps/web/lib/stripe/subscription-cancel.ts
 apps/web/lib/stripe/subscription-plan.ts
 apps/web/lib/stripe/webhooks/base-handler.ts
 apps/web/lib/stripe/webhooks/handlers/charge-handler.ts
