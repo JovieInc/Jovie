@@ -1,9 +1,8 @@
-import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { describe, it } from 'node:test';
+import { describe, expect, it } from 'vitest';
 import {
   compilerCommand,
   isComposite,
@@ -11,9 +10,9 @@ import {
   nativeEnvironment,
   selectedCompiler,
   stripJsonc,
-} from './typecheck-compiler.mjs';
+} from '../../typecheck-compiler.mjs';
 
-const ROOT = resolve(import.meta.dirname, '..');
+const ROOT = resolve(import.meta.dirname, '../../..');
 const DISPATCHER = resolve(ROOT, 'scripts/typecheck-compiler.mjs');
 const FIXTURE = resolve(ROOT, 'scripts/__fixtures__/typecheck-compiler');
 
@@ -42,20 +41,20 @@ function diagnostics(env) {
 
 describe('typecheck compiler dispatcher', () => {
   it('defaults to the native checker and accepts the TypeScript 6 override', () => {
-    assert.equal(selectedCompiler({}), 'native');
-    assert.equal(
-      selectedCompiler({ JOVIE_TYPECHECK_COMPILER: 'native' }),
+    expect(selectedCompiler({})).toBe('native');
+    expect(selectedCompiler({ JOVIE_TYPECHECK_COMPILER: 'native' })).toBe(
       'native'
     );
-    assert.equal(
-      selectedCompiler({ JOVIE_TYPECHECK_COMPILER: 'typescript' }),
+    expect(selectedCompiler({ JOVIE_TYPECHECK_COMPILER: 'typescript' })).toBe(
       'typescript'
     );
-    assert.throws(() => selectedCompiler({ JOVIE_TYPECHECK_COMPILER: 'tsgo' }));
+    expect(() =>
+      selectedCompiler({ JOVIE_TYPECHECK_COMPILER: 'tsgo' })
+    ).toThrow();
   });
 
   it('forces a cold native check and drops incremental state flags', () => {
-    assert.deepEqual(
+    expect(
       nativeArgs([
         '-p',
         'tsconfig.typecheck.json',
@@ -63,12 +62,15 @@ describe('typecheck compiler dispatcher', () => {
         '--incremental',
         '--tsBuildInfoFile',
         '.cache/tsbuildinfo',
-      ]),
-      ['-p', 'tsconfig.typecheck.json', '--noEmit', '--incremental', 'false']
-    );
-    assert.deepEqual(nativeArgs(['--noEmit'], { composite: true }), [
+      ])
+    ).toEqual([
+      '-p',
+      'tsconfig.typecheck.json',
       '--noEmit',
+      '--incremental',
+      'false',
     ]);
+    expect(nativeArgs(['--noEmit'], { composite: true })).toEqual(['--noEmit']);
   });
 
   it('never passes CI tokens to the native binary', () => {
@@ -79,7 +81,7 @@ describe('typecheck compiler dispatcher', () => {
       GITHUB_TOKEN: 'secret',
       NODE_OPTIONS: '--max-old-space-size=8192',
     });
-    assert.deepEqual(env, { PATH: '/usr/bin', HOME: '/home/runner' });
+    expect(env).toEqual({ PATH: '/usr/bin', HOME: '/home/runner' });
   });
 
   it('reads composite through comments and path globs', () => {
@@ -88,37 +90,34 @@ describe('typecheck compiler dispatcher', () => {
       join(dir, 'tsconfig.json'),
       '{\n  // comment\n  "compilerOptions": {\n    "paths": { "@x/*": ["./*"] },\n    "composite": true,\n  },\n}\n'
     );
-    assert.equal(isComposite(join(dir, 'tsconfig.json')), true);
-    assert.equal(
-      stripJsonc('{"a": "./*", /* b */ "c": 1}'),
+    expect(isComposite(join(dir, 'tsconfig.json'))).toBe(true);
+    expect(stripJsonc('{"a": "./*", /* b */ "c": 1}')).toBe(
       '{"a": "./*",  "c": 1}'
     );
   });
 
   it('fails closed when the configured native binary is missing', async () => {
-    await assert.rejects(
+    await expect(
       compilerCommand(['--noEmit'], {
         env: { JOVIE_NATIVE_TSC: '/nonexistent/tsrs' },
-      }),
-      /not an executable file/
-    );
-    await assert.rejects(
+      })
+    ).rejects.toThrow(/not an executable file/);
+    await expect(
       compilerCommand(['--noEmit'], {
         env: { JOVIE_NATIVE_TSC: 'relative/tsrs' },
-      }),
-      /absolute path/
-    );
+      })
+    ).rejects.toThrow(/absolute path/);
   });
 
   it('native checker reports every deliberate error (no silent green)', () => {
     const native = diagnostics({ JOVIE_TYPECHECK_COMPILER: 'native' });
-    assert.equal(native.status, 2);
-    assert.deepEqual(native.lines, EXPECTED);
+    expect(native.status).toBe(2);
+    expect(native.lines).toEqual(EXPECTED);
   });
 
   it('TypeScript 6 reports the same deliberate errors', () => {
     const typescript = diagnostics({ JOVIE_TYPECHECK_COMPILER: 'typescript' });
-    assert.equal(typescript.status, 2);
-    assert.deepEqual(typescript.lines, EXPECTED);
+    expect(typescript.status).toBe(2);
+    expect(typescript.lines).toEqual(EXPECTED);
   });
 });

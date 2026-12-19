@@ -27,6 +27,8 @@ import url, { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const COMPILER_ENV = 'JOVIE_TYPECHECK_COMPILER';
+/** Entrypoint for runTscProject callers that should use the dispatcher. */
+export const TYPECHECK_COMPILER_ENTRYPOINT = fileURLToPath(import.meta.url);
 export const NATIVE_BINARY_ENV = 'JOVIE_NATIVE_TSC';
 const PASSTHROUGH_ENV = [
   'PATH',

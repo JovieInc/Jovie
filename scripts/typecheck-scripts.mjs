@@ -321,16 +321,14 @@ export function runTscProject({
   extraArgs = [],
   env = process.env,
   prefix = 'scripts-typecheck',
-  // JOV-8258: the dispatcher picks the checker (native tsrs by default,
-  // TypeScript 6 with JOVIE_TYPECHECK_COMPILER=typescript) and fails closed.
-  tscEntrypoint = resolve(REPO_ROOT, 'scripts/typecheck-compiler.mjs'),
+  tscEntrypoint = resolve(REPO_ROOT, 'node_modules/typescript/bin/tsc'),
 }) {
   if (!existsSync(tscEntrypoint)) {
     return {
       status: 1,
       output:
         `[${prefix}] Cannot find ${tscEntrypoint}.\n` +
-        'Remediation: run `pnpm install` at the repo root (typescript and tsrs are root devDependencies).\n',
+        'Remediation: run `pnpm install` at the repo root (typescript is a root devDependency).\n',
     };
   }
   const result = spawnSync(
