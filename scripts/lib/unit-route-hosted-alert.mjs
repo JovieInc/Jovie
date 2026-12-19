@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// api-budget: github-actions-token 40/hr - one REST run list plus one GraphQL route query per completed merge-group CI run (~20/hr peak).
+// api-budget: linear-requests 60/hr - only while the hosted streak holds: issue lookup, comment list and at most one comment per merge-group run.
 /**
  * Hosted-route alert for merge-group unit routing (JOV-17653).
  * Runs after each merge-group CI run completes (unit-route-hosted-alert.yml).

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// api-budget: github-user-core 310/hr - manual one-off proof run: at most 5 run-list pages plus one jobs read per sampled run, capped at 300 runs; stops below 1,500 remaining.
 /**
  * Gem-vs-hosted proof for merge-group unit routing (JOV-17653).
  * Classifies recent successful merge-group CI runs by where their
