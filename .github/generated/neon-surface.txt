@@ -446,6 +446,7 @@ apps/web/lib/app-shell/mode.ts
 apps/web/lib/app-shell/sidebar-ia.ts
 apps/web/lib/app-shell/workspaces.ts
 apps/web/lib/approvals/contract.ts
+apps/web/lib/approvals/item-types.ts
 apps/web/lib/approvals/profile-approval-producer.server.ts
 apps/web/lib/approvals/profile-approval.ts
 apps/web/lib/approvals/queue-store.server.ts
