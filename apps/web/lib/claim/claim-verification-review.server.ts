@@ -14,8 +14,8 @@ import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import { summerCardId } from '@/lib/ovie/summer-card-digest';
 import {
   decideSummerCard,
-  fileSummerCard,
-} from '@/lib/ovie/summer-card-filing.server';
+  submitSummerCard,
+} from '@/lib/ovie/summer-cards.server';
 import { isReservedPublicProfileIdentity } from '@/lib/profile/public-profile-identity-policy';
 import {
   lockSpotifyProfileIdentity,
@@ -73,7 +73,7 @@ export async function fileClaimVerificationCard(input: {
     httpsOnly(`${BASE_URL}/${input.handle}`),
   ].filter((url): url is string => url !== null);
 
-  const result = await fileSummerCard({
+  const result = await submitSummerCard({
     idempotencyKey: claimVerificationCardKey(
       input.profileId,
       record.reopenCount ?? 0
