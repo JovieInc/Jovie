@@ -8,6 +8,7 @@ import { profileActionApprovals } from '@/lib/db/schema/profile-approvals';
 import { decideProfileApproval } from '@/lib/team/approvals';
 import type { ApprovalDecision } from './contract';
 import { profileApprovalRevision } from './profile-approval';
+import type { ApprovalDecisionAudit } from './queue';
 import { closeProfileQueueItem } from './queue-store.server';
 
 export async function decideQueuedProfileApproval(
@@ -18,6 +19,7 @@ export async function decideQueuedProfileApproval(
     decision: ApprovalDecision;
     reason?: string;
     origin: { via: 'app'; revision: string } | { via: 'web' };
+    audit?: ApprovalDecisionAudit;
   }
 ) {
   if (!z.uuid().safeParse(input.approvalId).success) {
@@ -61,6 +63,8 @@ export function decideNativeProfileApproval(input: {
   actorUserId: string;
   decision: ApprovalDecision;
   revision: string;
+  reason?: string;
+  audit?: ApprovalDecisionAudit;
 }) {
   return withDbSessionTx(
     tx =>

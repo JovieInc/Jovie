@@ -587,13 +587,13 @@ jobs:
       - name: Check out exact merge-group classification inputs
         id: queue-checkout
         if: github.event_name == 'merge_group'
-        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+        uses: JovieInc/ci/actions/merge-group-checkout@3fc0da55c75a099dd8c423d53633579718d61d95
         with:
           ref: ${{ github.event.merge_group.head_sha }}
           base: ${{ github.event.merge_group.base_sha }}
           fetch-main: 'true'
           depth: '0'
-          budget-seconds: '85'
+          budget-seconds: '180'
           hydrate-merge-base: 'true'
           hydrate-diff: 'true'
           hydrate: |-
@@ -829,7 +829,7 @@ jobs:
             # Each attempt writes its own outputs; only the deciding attempt's
             # are published, so a failed app-token attempt leaves no trace.
             attempt_output="$RUNNER_TEMP/admission-output"
-            ADMISSION_STARTED_MS="$(date +%s%3N)"
+            ADMISSION_STARTED_MS="$(node -p 'Date.now()')"
             export ADMISSION_STARTED_MS
             : > "$attempt_output"
             if [[ -n "${ADMISSION_APP_TOKEN:-}" ]] &&

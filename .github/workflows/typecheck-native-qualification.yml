@@ -31,10 +31,10 @@ jobs:
           cp .github/ci-harness/typecheck-native-tools/package.json "$tools_dir/"
           cp .github/ci-harness/typecheck-native-tools/pnpm-lock.yaml "$tools_dir/"
           printf 'NATIVE_TYPECHECK_TOOLS=%s\n' "$tools_dir" >> "$GITHUB_ENV"
-          date -u +%Y-%m-%dT%H:%M:%S.%3NZ > "$NATIVE_TYPECHECK_OUTPUT/tools-install-started-at.txt"
+          node -p 'new Date().toISOString()' > "$NATIVE_TYPECHECK_OUTPUT/tools-install-started-at.txt"
           pnpm --dir "$tools_dir" install --frozen-lockfile --ignore-scripts \
             --registry=https://registry.npmjs.org --store-dir "$tools_dir/.store"
-          date -u +%Y-%m-%dT%H:%M:%S.%3NZ > "$NATIVE_TYPECHECK_OUTPUT/tools-install-finished-at.txt"
+          node -p 'new Date().toISOString()' > "$NATIVE_TYPECHECK_OUTPUT/tools-install-finished-at.txt"
       - name: Run bounded web and UI qualification
         env:
           NATIVE_TYPECHECK_EXPECTED_SHA: ${{ github.sha }}

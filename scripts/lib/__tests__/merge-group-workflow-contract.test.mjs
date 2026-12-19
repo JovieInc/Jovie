@@ -725,8 +725,11 @@ describe('merge_group workflow contract', () => {
     expect(admissionTimeoutMinutes).toBeLessThan(15);
     expect(admission).toContain('scripts/lib/merge-group-budget.mjs');
     expect(admission).toMatch(
-      /ADMISSION_STARTED_MS="\$\(date \+%s%3N\)"\s+export ADMISSION_STARTED_MS\n/
+      /ADMISSION_STARTED_MS="\$\(node -p 'Date\.now\(\)'\)"\s+export ADMISSION_STARTED_MS\n/
     );
+    // The policy compares this stamp with Node's Date.now(); a coreutils
+    // `date` format differs by image (uutils drops %3N's zero padding).
+    expect(admission).not.toMatch(/ADMISSION_STARTED_MS="\$\(date\b/);
 
     for (const jobId of ['ci-fast-typecheck', 'ci-fast-remaining-shards']) {
       const job = getJobBlock(CI_WORKFLOW, jobId);

@@ -1,5 +1,5 @@
 {
-  "id": "8446559c-3c90-4764-9199-493d6acfe196",
+  "id": "56d721a7-dd56-4d36-95da-b21abc0b6c29",
   "prevId": "16265106-a35e-4bd0-a106-160f8d90c109",
   "version": "7",
   "dialect": "postgresql",
@@ -790,11 +790,29 @@
           "primaryKey": false,
           "notNull": true
         },
+        "item_type": {
+          "name": "item_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "source": {
           "name": "source",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "actor": {
+          "name": "actor",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origin": {
+          "name": "origin",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "source_ref": {
           "name": "source_ref",
@@ -854,6 +872,37 @@
         "decision_default": {
           "name": "decision_default",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "requested_schema": {
+          "name": "requested_schema",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "evidence": {
+          "name": "evidence",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "spend": {
+          "name": "spend",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "traceparent": {
+          "name": "traceparent",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -10332,27 +10381,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "purpose_tags": {
-          "name": "purpose_tags",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'"
-        },
-        "source_tags": {
-          "name": "source_tags",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'"
-        },
-        "segment": {
-          "name": "segment",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'customer'"
         },
         "provenance": {
           "name": "provenance",

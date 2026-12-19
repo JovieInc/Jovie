@@ -24,11 +24,15 @@ import {
   type ApprovalDecision,
   type ApprovalSource,
   approvalDedupeKey,
+  isDecisionDefaultAllowed,
+  isTraceparent,
 } from './contract';
+import { approvalItemType, defaultApprovalItemType } from './item-types';
 import {
   APPROVAL_LEASE_MS,
   type ApprovalActionOutcome,
   type ApprovalClose,
+  type ApprovalDecisionAudit,
   type ApprovalProducer,
   type ApprovalQueueEvent,
   type ApprovalQueueIdentity,
@@ -49,6 +53,12 @@ const IDLE: ApprovalRefillResult = {
   issues: [],
   failedSources: [],
 };
+
+/** Longest opaque MRTR `requestState` the queue stores and echoes back. */
+export const APPROVAL_REQUEST_STATE_MAX = 4096;
+
+/** Time-based closes are recorded as system work. */
+export const APPROVAL_EXPIRY_ACTOR = 'system:approval-expiry';
 
 function identityOf(item: QueuedApproval): ApprovalQueueIdentity {
   return { workspace: item.workspace, recipientUserId: item.recipientUserId };
@@ -84,44 +94,89 @@ export function createApprovalQueue(options: {
   const newId = options.newId ?? (() => crypto.randomUUID());
   const running = new Map<string, RefillRun>();
 
+  /**
+   * The queue item for an ask, or an issue when the ask can't be held as
+   * sent: an unregistered item type is refused, and a guarded approve
+   * default is dropped (the item still opens, with no silent yes).
+   */
   function queued(
     identity: ApprovalQueueIdentity,
     producer: ApprovalProducer,
     ask: ProducedApproval
-  ): QueuedApproval {
+  ): { readonly item: QueuedApproval | null; readonly issue: string | null } {
+    const type = ask.itemType
+      ? approvalItemType(ask.itemType, identity.workspace, producer.source)
+      : defaultApprovalItemType(identity.workspace, producer.source);
+    if (!type) {
+      return {
+        item: null,
+        issue: `${producer.source} sent an item type the ${identity.workspace} inbox does not register.`,
+      };
+    }
+    const origin = ask.origin ?? null;
+    if (
+      origin?.requestState &&
+      origin.requestState.length > APPROVAL_REQUEST_STATE_MAX
+    ) {
+      return {
+        item: null,
+        issue: `${producer.source} sent a request state longer than the inbox stores.`,
+      };
+    }
+    const defaultAllowed = isDecisionDefaultAllowed(
+      ask.risk,
+      ask.decisionDefault
+    );
+    const traceparent =
+      ask.traceparent && isTraceparent(ask.traceparent)
+        ? ask.traceparent
+        : null;
     const id = newId();
     return {
-      contract: APPROVAL_CONTRACT,
-      id,
-      recipientUserId: identity.recipientUserId,
-      workspace: identity.workspace,
-      source: producer.source,
-      sourceRef: ask.sourceRef,
-      revision: ask.revision,
-      dedupeKey: approvalDedupeKey(
-        producer.source,
-        ask.sourceRef,
-        ask.revision
-      ),
-      title: ask.title,
-      recommendation: ask.recommendation,
-      facts: ask.facts,
-      risk: ask.risk,
-      screenshotUrl: ask.screenshotUrl,
-      deepLink:
-        identity.workspace === 'customer'
-          ? `/app/inbox/${id}`
-          : `/app/ov/inbox/${id}`,
-      decisionDefault: ask.decisionDefault,
-      state: 'open',
-      createdAt: ask.createdAt,
-      decidedAt: null,
-      decision: null,
-      decidedVia: null,
-      rank: ask.rank,
-      payload: ask.payload,
-      claimedBy: null,
-      leaseExpiresAt: null,
+      issue: defaultAllowed
+        ? null
+        : `${producer.source} asked to approve a guarded item by default; it waits for an explicit answer.`,
+      item: {
+        contract: APPROVAL_CONTRACT,
+        id,
+        recipientUserId: identity.recipientUserId,
+        workspace: identity.workspace,
+        itemType: type.id,
+        source: producer.source,
+        actor: ask.actor ?? null,
+        origin,
+        sourceRef: ask.sourceRef,
+        revision: ask.revision,
+        dedupeKey: approvalDedupeKey(
+          producer.source,
+          ask.sourceRef,
+          ask.revision
+        ),
+        title: ask.title,
+        recommendation: ask.recommendation,
+        facts: ask.facts,
+        risk: ask.risk,
+        screenshotUrl: ask.screenshotUrl,
+        deepLink:
+          identity.workspace === 'customer'
+            ? `/app/inbox/${id}`
+            : `/app/ov/inbox/${id}`,
+        decisionDefault: defaultAllowed ? ask.decisionDefault : null,
+        requestedSchema: ask.requestedSchema ?? null,
+        evidence: ask.evidence ?? [],
+        spend: ask.spend ?? null,
+        expiresAt: ask.expiresAt ?? null,
+        traceparent,
+        state: 'open',
+        createdAt: ask.createdAt,
+        decidedAt: null,
+        decision: null,
+        decidedVia: null,
+        rank: ask.rank,
+        payload: ask.payload,
+        claimedBy: null,
+        leaseExpiresAt: null,
+      },
     };
   }
 
@@ -135,7 +190,33 @@ export function createApprovalQueue(options: {
     const failedSources: ApprovalSource[] = [];
     let opened = 0;
     let closed = 0;
-    const before = await store.listOpen(identity);
+    const listed = await store.listOpen(identity);
+    // An ask past its expiry closes as `expired` (answer `cancel`) with an
+    // audit line, so nothing waits silently (charter guard: lost items 0).
+    const before: QueuedApproval[] = [];
+    for (const item of listed) {
+      if (!item.expiresAt || Date.parse(item.expiresAt) > now.getTime()) {
+        before.push(item);
+        continue;
+      }
+      const expired = await store.close(
+        item.id,
+        {
+          state: 'expired',
+          decision: null,
+          decidedVia: null,
+          decidedAt: at,
+          audit: {
+            decidedBy: APPROVAL_EXPIRY_ACTOR,
+            content: null,
+            note: null,
+            traceparent: null,
+          },
+        },
+        []
+      );
+      if (expired) closed += 1;
+    }
     for (const producer of producers) {
       if (producer.workspace !== identity.workspace) continue;
       let asks: readonly ProducedApproval[];
@@ -147,7 +228,13 @@ export function createApprovalQueue(options: {
         failedSources.push(producer.source);
         continue;
       }
-      const candidates = asks.map(ask => queued(identity, producer, ask));
+      const candidates: QueuedApproval[] = [];
+      for (const ask of asks) {
+        if (Date.parse(ask.expiresAt ?? '') <= now.getTime()) continue;
+        const { item, issue } = queued(identity, producer, ask);
+        if (issue) issues.push(issue);
+        if (item) candidates.push(item);
+      }
       const existing = await store.existingDedupeKeys(
         candidates.map(item => item.dedupeKey)
       );
@@ -279,6 +366,7 @@ export function createApprovalQueue(options: {
     readonly decision: ApprovalDecision;
     readonly via: ApprovalDecidedVia;
     readonly holder?: string;
+    readonly audit?: ApprovalDecisionAudit;
   }): Promise<ApprovalActionOutcome> {
     const now = clock();
     const item = await store.get(input.itemId);
@@ -293,6 +381,7 @@ export function createApprovalQueue(options: {
         decision: input.decision,
         decidedVia: input.via,
         decidedAt: now.toISOString(),
+        audit: input.audit,
       };
       const key = approvalQueueKey(identity);
       const decided = await store.close(item.id, close, [
