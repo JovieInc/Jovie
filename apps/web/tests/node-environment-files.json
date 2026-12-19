@@ -1004,6 +1004,7 @@
   "tests/unit/admin/customer-population-network.test.ts",
   "tests/unit/admin/founder-funnel.test.ts",
   "tests/unit/admin/hud-reliability-mercury.test.ts",
+  "tests/unit/admin/tagged-people.test.ts",
   "tests/unit/aeo/",
   "tests/unit/agent-os/",
   "tests/unit/analytics-business-kpis.test.ts",
