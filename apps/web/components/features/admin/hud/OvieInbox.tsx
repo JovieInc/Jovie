@@ -1,6 +1,8 @@
 'use client';
+// @coverage-via apps/web/components/features/admin/hud/OvieInbox.markdown.test.tsx
 
 import { Button, LoadingSkeleton, Textarea } from '@jovie/ui';
+import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
 import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/FounderReviewRecorder';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
@@ -13,12 +15,14 @@ import {
   summarizeSourceIssues,
 } from '@/lib/ovie/home/operator-copy';
 import type { OvieInboxCase } from '@/lib/ovie/inbox';
+import { isOperatorInboxInlineImageRef } from '@/lib/ovie/linear-inbox-body';
 import { operatorInboxCount } from '@/lib/ovie/operator-inbox-preview';
 import { CertificationReviewCard } from '../certifications/CertificationReviewCard';
 import {
   DecisionCard,
   type DecisionCardStatus,
 } from '../decision-card/DecisionCard';
+import { OvieInboxMarkdownImage } from './OvieInboxMarkdownImage';
 import { useNowMinute } from './useNowMinute';
 import {
   isOvieInboxAccessDenied,
@@ -26,6 +30,20 @@ import {
   type OvieInboxFailure,
   useOvieInboxDecisions,
 } from './useOvieInboxDecisions';
+
+const OvieInboxBody = dynamic(
+  () =>
+    import('./OvieInboxBody').then(module => ({
+      default: module.OvieInboxBody,
+    })),
+  {
+    loading: () => (
+      <div className='mt-2' data-testid='ovie-inbox-body-loading'>
+        <LoadingSkeleton />
+      </div>
+    ),
+  }
+);
 
 const FOUNDER_NOTE_TARGET = {
   type: 'founder-note',
@@ -210,9 +228,7 @@ export function OvieInbox({
                     <h3 className='text-balance text-app font-medium text-primary-token'>
                       {item.title}
                     </h3>
-                    <p className='mt-2 whitespace-pre-wrap text-app text-secondary-token'>
-                      {item.body}
-                    </p>
+                    <OvieInboxBody body={item.body} />
                     <p className='mt-3 text-app text-secondary-token'>
                       {item.recommendation}
                     </p>
@@ -228,14 +244,21 @@ export function OvieInbox({
                       )
                       .map(ref => (
                         <li key={ref}>
-                          <a
-                            className='break-all text-xs underline'
-                            href={ref}
-                            target='_blank'
-                            rel='noopener noreferrer'
-                          >
-                            View evidence: {ref}
-                          </a>
+                          {isOperatorInboxInlineImageRef(ref) ? (
+                            <OvieInboxMarkdownImage
+                              src={ref}
+                              alt='Evidence attachment'
+                            />
+                          ) : (
+                            <a
+                              className='break-all text-xs underline'
+                              href={ref}
+                              target='_blank'
+                              rel='noopener noreferrer'
+                            >
+                              View evidence: {ref}
+                            </a>
+                          )}
                         </li>
                       ))}
                   </ul>

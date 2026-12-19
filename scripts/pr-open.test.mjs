@@ -545,6 +545,7 @@ test('open fills its new self URL after ordinary publication', async () => {
       await main(['open', '--repo', repo, '--body-file', filename], () => {}, {
         github,
         execute,
+        cap: () => ({ allowed: true, count: 0, cap: 20 }),
       }),
       0
     );
@@ -753,6 +754,9 @@ const fs = require('node:fs');
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.FIXTURE_GH_CALLS, JSON.stringify(args) + '\\n');
 if (args[0] === 'pr' && ['ready', 'merge'].includes(args[1])) process.exit(0);
+if (args[0] === 'api' && args.includes('graphql')) {
+  console.log(JSON.stringify({ data: { repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes: [] } } } })); process.exit(0);
+}
 if (args[0] !== 'pr' || args[1] !== 'create') process.exit(2);
 if (!args.includes('--head')) {
   console.error('aborted: you must first push the current branch to a remote, or use the --head flag'); process.exit(1);
@@ -863,8 +867,8 @@ function assertPublishedHead(mode) {
     assert.match(f.guards, /coverage/);
     assert.equal(f.result.status, 0, f.result.stdout + f.result.stderr);
     assert.deepEqual(
-      f.calls.map(args => args[1]),
-      ['create', 'ready', 'merge']
+      f.calls.map(args => (args[0] === 'api' ? 'open-pr-cap' : args[1])),
+      ['open-pr-cap', 'create', 'ready', 'merge']
     );
   } finally {
     f.cleanup();

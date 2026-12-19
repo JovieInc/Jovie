@@ -1193,6 +1193,7 @@ apps/web/lib/ovie/isolation.ts
 apps/web/lib/ovie/linear-ask.ts
 apps/web/lib/ovie/linear-coordination-live.ts
 apps/web/lib/ovie/linear-coordination.ts
+apps/web/lib/ovie/linear-inbox-body.ts
 apps/web/lib/ovie/linear-needs-tim.ts
 apps/web/lib/ovie/mcp/founder-work.ts
 apps/web/lib/ovie/mcp/oauth-contract.ts
