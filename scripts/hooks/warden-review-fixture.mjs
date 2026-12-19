@@ -1,7 +1,38 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, symlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { localHookChildEnv } from './local-hook-child-env.mjs';
+
+const repoRoot = resolve(import.meta.dirname, '..', '..');
+
+// The hook hashes the whole worktree before and after the review. Running it
+// in the live checkout let parallel gate tests that write there change that
+// identity mid-review, so each hook run gets its own throwaway repository.
+export function isolatedHookRepo(temporaryDirectories) {
+  const repo = mkdtempSync(join(tmpdir(), 'jovie-warden-hook-repo-'));
+  temporaryDirectories.push(repo);
+  const git = args => {
+    const result = spawnSync('git', ['-C', repo, ...args], {
+      encoding: 'utf8',
+    });
+    if (result.status !== 0) throw new Error(result.stderr);
+  };
+  git(['init', '-q']);
+  writeFileSync(
+    join(repo, 'warden.toml'),
+    readFileSync(join(repoRoot, 'warden.toml'), 'utf8')
+  );
+  writeFileSync(join(repo, 'app.ts'), 'export const value = 1;\n');
+  git(['add', 'warden.toml', 'app.ts']);
+  return repo;
+}
 
 // npm-lane fixtures must never resolve a developer's real Warden installation.
 export function reviewFixtureEnv(extra, bin) {

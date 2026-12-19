@@ -376,12 +376,19 @@ export async function main(mode = process.argv[2], env = process.env) {
     }
   }
   delete result.output;
+  // Superseded marks a result that went stale while it ran. A failed review
+  // has no result to go stale, and its cause (timeout, provider auth) is what
+  // the developer needs, so input drift never replaces a failure outcome.
+  const resultCompleted = result.outcome === 'completed';
   if (!identityError) {
     try {
-      if (inputIdentity(mode, env).inputDigest !== identity.inputDigest)
+      if (
+        inputIdentity(mode, env).inputDigest !== identity.inputDigest &&
+        resultCompleted
+      )
         result.outcome = 'superseded';
     } catch {
-      result.outcome = 'superseded';
+      if (resultCompleted) result.outcome = 'superseded';
     }
   }
   const finalPolicy = reusePolicy(skills, env);
@@ -389,7 +396,7 @@ export async function main(mode = process.argv[2], env = process.env) {
     observation.identityComplete = false;
     observation.reuseEligible = false;
     observation.reuseReason = finalPolicy.reason;
-    if (policy.allowed) result.outcome = 'superseded';
+    if (policy.allowed && resultCompleted) result.outcome = 'superseded';
   }
   if (result.outcome !== 'completed' || identityError) {
     observation.reuseEligible = false;

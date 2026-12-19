@@ -17,7 +17,10 @@ import {
   localHookChildEnv,
   localHookTestsMissingCiIsolation,
 } from './local-hook-child-env.mjs';
-import { structuredResult } from './warden-review-fixture.mjs';
+import {
+  isolatedHookRepo,
+  structuredResult,
+} from './warden-review-fixture.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '..', '..');
 const script = resolve(repoRoot, 'scripts/hooks/warden-local-review.sh');
@@ -75,8 +78,11 @@ function configuredEnv(extraEnv = {}) {
   };
 }
 
-function runHook(mode, extraPath = '', extraEnv = {}) {
+const isolatedRepo = () => isolatedHookRepo(temporaryDirectories);
+
+function runHook(mode, extraPath = '', extraEnv = {}, cwd = isolatedRepo()) {
   return spawnSync('bash', [script, mode], {
+    cwd,
     encoding: 'utf8',
     env: localHookChildEnv(configuredEnv(extraEnv), extraPath),
   });
@@ -309,6 +315,20 @@ describe('warden-local-review.sh', () => {
     assert.match(result.stderr, /auth_failed/);
     assert.match(result.stderr, /AI Gateway may have rejected the gateway key/);
     assert.match(result.stderr, /NOT blocked/);
+  });
+
+  it('names the auth failure even when the worktree changes during the review', () => {
+    const bin = makeStub(
+      'warden',
+      'echo drift > drift.txt\necho "security-review - FAILED (auth_failed)" >&2\nexit 1'
+    );
+    const repo = isolatedRepo();
+    const result = runHook('staged', bin, {}, repo);
+    assert.equal(existsSync(join(repo, 'drift.txt')), true);
+    assert.equal(result.status, 0);
+    assert.match(result.stderr, /AI Gateway may have rejected the gateway key/);
+    assert.match(result.stderr, /\[warden\] provider-error \(exit 1\)/);
+    assert.doesNotMatch(result.stderr, /superseded/);
   });
 
   it('reports a portable Node timeout without blocking even in strict mode', () => {
