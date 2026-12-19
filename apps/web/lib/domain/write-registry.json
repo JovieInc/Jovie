@@ -292,6 +292,13 @@
       "tables": ["users"]
     },
     {
+      "id": "billing.deleted-account-unlink",
+      "entity": "subscription/payment",
+      "module": "apps/web/lib/billing/deleted-account-billing.server.ts",
+      "exports": ["unlinkDeletedAccountBilling"],
+      "tables": ["users"]
+    },
+    {
       "id": "billing.subscription-conversion",
       "entity": "subscription conversion",
       "module": "apps/web/lib/billing/subscription-conversion.server.ts",

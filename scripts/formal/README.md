@@ -9,6 +9,7 @@ interleaving up to the bounds set in the model.
 | Model | What it checks |
 | --- | --- |
 | `models/billing-webhook-ordering.tla.ts` | Stripe webhooks arrive late, out of order and twice; nobody with a live subscription ends up on Free, and reconciliation converges (JOV-17550). |
+| `models/billing-lifecycle.tla.ts` | Refund and dispute retries always cancel; account deletion stops billing and is never re-granted Pro; racing checkouts leave one live subscription; cancel stops all billing; an upgrade drops a pending downgrade. |
 | `models/signup-provisioning.tla.ts` | The auth hook races the gate's lazy create while outside reads fail; every user gets exactly one row, and only a verified email adopts an unlinked row (JOV-17551). |
 | `models/profile-claim.tla.ts` | One profile per Spotify artist (debt: JOV-17616), claim flows give a user one claimed profile, owner rows agree, onboarding never demotes active or banned users. |
 | `models/entitlement-cache.tla.ts` | A cached billing snapshot is never served after a newer billing write (generation fencing). |

@@ -35,6 +35,8 @@ export interface UserBillingFields {
   billingVersion: number;
   /** Timestamp of the last processed billing event for event ordering */
   lastBillingEventAt: Date | null;
+  /** Soft-deletion fence set by account deletion; no plan is granted after it */
+  deletedAt: Date | null;
 }
 
 /**
@@ -99,6 +101,7 @@ export const BILLING_FIELDS_STATUS = [
   'stripePriceId',
   'billingVersion',
   'lastBillingEventAt',
+  'deletedAt',
 ] as const satisfies readonly UserBillingFieldKey[];
 
 /**
@@ -227,7 +230,9 @@ export type BillingSkipReason =
   | 'stale_event'
   | 'subscription_mismatch'
   /** Downgrade not applied: another live subscription still grants a plan. */
-  | 'retained_by_live_subscription';
+  | 'retained_by_live_subscription'
+  /** Grant not applied: the account is soft-deleted. */
+  | 'user_deleted';
 
 /**
  * Result of a billing status update
@@ -274,6 +279,7 @@ export function buildSelectObject<T extends readonly UserBillingFieldKey[]>(
     trialEndsAt: users.trialEndsAt,
     billingVersion: users.billingVersion,
     lastBillingEventAt: users.lastBillingEventAt,
+    deletedAt: users.deletedAt,
   } as const;
 
   const selectObj: Partial<typeof fieldMap> = {};

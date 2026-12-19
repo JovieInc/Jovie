@@ -46,6 +46,11 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/lib/stripe/plan-change.ts',
   'apps/web/lib/stripe/subscription-cancel.ts',
   'apps/web/lib/stripe/webhooks/handlers/checkout-handler.ts',
+  // Deleted-account unlink and the deleted-account plan guard: DB writes, no
+  // markup. The billing-lifecycle model and unit suites cover them.
+  'apps/web/lib/billing/deleted-account-billing.server.ts',
+  'apps/web/lib/db/billing-status.ts',
+  'apps/web/lib/stripe/customer-sync/billing-update-guards.ts',
   // Daily billing receipts and payment follow-through affect the ledger.
   'apps/web/app/api/cron/daily-maintenance/route.ts',
   'apps/web/lib/billing/subscription-conversion.server.ts',

@@ -6,7 +6,8 @@
       "sources": [
         "apps/web/lib/stripe/customer-sync/update-status.ts",
         "apps/web/lib/stripe/webhooks/handlers/",
-        "apps/web/lib/billing/reconciliation/"
+        "apps/web/lib/billing/reconciliation/",
+        "apps/web/lib/stripe/customer-sync/billing-update-guards.ts"
       ]
     },
     "signup-provisioning.tla.ts": {
@@ -14,6 +15,23 @@
         "apps/web/lib/auth/provision.ts",
         "apps/web/lib/auth/gate.ts",
         "apps/web/lib/auth/adopt-existing-user.ts"
+      ]
+    },
+    "billing-lifecycle.tla.ts": {
+      "sources": [
+        "apps/web/lib/stripe/webhooks/handlers/charge-handler.ts",
+        "apps/web/lib/stripe/webhooks/handlers/checkout-handler.ts",
+        "apps/web/lib/stripe/duplicate-subscription.ts",
+        "apps/web/lib/stripe/subscription-cancel.ts",
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/db/billing-status.ts",
+        "apps/web/lib/stripe/plan-change.ts",
+        "apps/web/app/api/stripe/cancel/route.ts",
+        "apps/web/app/api/account/delete/route.ts",
+        "apps/web/lib/billing/reconciliation/stale-customers.ts",
+        "apps/web/lib/billing/reconciliation/live-subscription-sweep.ts",
+        "apps/web/lib/stripe/plan-change-schedule.ts",
+        "apps/web/lib/stripe/customer-sync/billing-update-guards.ts"
       ]
     },
     "entitlement-cache.tla.ts": {
@@ -135,6 +153,110 @@
       "invariant": "noAccountTakeover",
       "kind": "probe",
       "note": "Pre-JOV-17551 gate: adopts by email alone."
+    },
+    {
+      "id": "lifecycle-refund-dispute",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "refund"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lifecycle-account-delete",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "delete"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lifecycle-duplicate-checkout",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "duplicate"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lifecycle-upgrade-over-downgrade",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "plan"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "lifecycle-probe-reversal-retry-skips-cancel",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "refund",
+        "REVERSAL_CANCEL_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "reversedSubscriptionEnds",
+      "kind": "probe",
+      "note": "Before the fix a Stripe redelivery after a failed cancel (duplicate_event), or a stale reversal, returned without cancelling the refunded or disputed subscription."
+    },
+    {
+      "id": "lifecycle-probe-delete-without-cancel",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "delete",
+        "DELETE_CANCEL_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "deletedUserBillingRecoverable",
+      "kind": "probe",
+      "note": "Before the fix account deletion nulled the Stripe ids without cancelling, so nothing could find the live subscription again."
+    },
+    {
+      "id": "lifecycle-probe-regrant-deleted-user",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "delete",
+        "DELETED_GUARD_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "deletedUserNeverRegranted",
+      "kind": "probe",
+      "note": "Before the fix a renewal webhook for a subscription that outlived deletion wrote Pro back onto the deleted row."
+    },
+    {
+      "id": "lifecycle-probe-duplicate-subscription",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "duplicate",
+        "DUPLICATE_GUARD_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "atMostOneLiveSubscription",
+      "kind": "probe",
+      "note": "Before the fix two checkout sessions opened before either completed both stayed live and billing."
+    },
+    {
+      "id": "lifecycle-probe-cancel-one-of-two",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "duplicate",
+        "CANCEL_ALL_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "cancelStopsAllBilling",
+      "kind": "probe",
+      "note": "Before the fix the user's cancel ended only users.stripeSubscriptionId and left a second live subscription renewing."
+    },
+    {
+      "id": "lifecycle-probe-upgrade-keeps-downgrade-schedule",
+      "model": "billing-lifecycle.tla.ts",
+      "constants": {
+        "SCENARIO": "plan",
+        "RELEASE_SCHEDULE_FIX": false
+      },
+      "expect": "violation",
+      "invariant": "planMatchesLastChoice",
+      "kind": "probe",
+      "note": "Before the fix an immediate upgrade left a pending downgrade schedule attached, which moved the customer back down at period end."
     },
     {
       "id": "entitlement-cache-fenced",
