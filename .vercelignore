@@ -118,6 +118,8 @@ apps/docs/scripts/*.test.mjs
 !/scripts/lib/github-release-asset.sh
 !/scripts/funnel-judge/
 !/scripts/funnel-judge/trend.jsonl
+# Package typecheck scripts call the compiler dispatcher (JOV-8258).
+!/scripts/typecheck-compiler.mjs
 !apps/eve-pilot/identities/jovie/instructions.md
 !apps/eve-pilot/identities/summer/instructions.md
 
