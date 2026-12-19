@@ -27,13 +27,12 @@ export const CAP_EXEMPT_ISSUES = Object.freeze([
   'JOV-17597',
   'JOV-17594',
 ]);
-const MAX_PAGES = 5;
 
 /** @typedef {{ allowed: boolean, count: number | null, cap: number, exemption?: string | null, reason?: string, message?: string }} CapVerdict */
 /** @typedef {{ status: number | null, stdout: string, stderr: string }} GhResult */
 /** @typedef {(args: string[]) => GhResult} RunGh */
 
-const QUERY = `query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:100,after:$cursor){pageInfo{hasNextPage endCursor}nodes{number isDraft}}}}`;
+const QUERY = `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:100){pageInfo{hasNextPage}nodes{number isDraft}}}}`;
 
 const labelNames = labels =>
   (labels ?? []).map(l => (typeof l === 'string' ? l : (l?.name ?? '')));
@@ -69,23 +68,19 @@ export function capExemption({
   return null;
 }
 
-/** Open non-draft PR numbers, or throws when GitHub cannot say. */
+/**
+ * Open non-draft PR numbers from one 100-PR page, or throws when GitHub cannot say.
+ * Past 100 open PRs the page is a lower bound: enough only when it already exceeds the cap.
+ */
 export function nonDraftOpenPrs(graphql, repository = CAP_REPOSITORY) {
   const [owner, name] = repository.split('/');
-  const numbers = [];
-  let cursor = null;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const data = graphql(QUERY, { owner, name, cursor });
-    const prs = data?.data?.repository?.pullRequests;
-    if (!prs || !Array.isArray(prs.nodes))
-      throw new Error('open-pr-cap: open PR list unreadable');
-    for (const pr of prs.nodes) if (!pr.isDraft) numbers.push(pr.number);
-    if (!prs.pageInfo?.hasNextPage) return numbers;
-    cursor = prs.pageInfo.endCursor;
-  }
-  throw new Error(
-    `open-pr-cap: more than ${MAX_PAGES * 100} open PRs; count incomplete`
-  );
+  const prs = graphql(QUERY, { owner, name })?.data?.repository?.pullRequests;
+  if (!prs || !Array.isArray(prs.nodes))
+    throw new Error('open-pr-cap: open PR list unreadable');
+  const numbers = prs.nodes.filter(pr => !pr.isDraft).map(pr => pr.number);
+  if (prs.pageInfo?.hasNextPage && numbers.length <= OPEN_PR_CAP)
+    throw new Error('open-pr-cap: more than 100 open PRs; count incomplete');
+  return numbers;
 }
 
 /**

@@ -73,10 +73,15 @@ test('exempts Dependabot, security, remediation-lane and the CI teardown P0s onl
   assert.equal(capExemption({ title: 'fix(ci): repair red check' }), null);
 });
 
-test('counts non-draft PRs across pages', () => {
-  const graphql = graphqlOf(page(12, 30, 'c1'), page(9, 5));
-  assert.equal(nonDraftOpenPrs(graphql).length, 21);
-  assert.deepEqual(graphql.seen, [null, 'c1']);
+test('reads one page; past 100 open PRs only an over-cap lower bound counts', () => {
+  const graphql = graphqlOf(page(12, 30));
+  assert.equal(nonDraftOpenPrs(graphql).length, 12);
+  assert.equal(graphql.seen.length, 1);
+  assert.equal(nonDraftOpenPrs(graphqlOf(page(21, 79, 'c1'))).length, 21);
+  assert.throws(
+    () => nonDraftOpenPrs(graphqlOf(page(20, 80, 'c1'))),
+    /count incomplete/
+  );
 });
 
 test('refuses at 20 non-draft PRs and admits at 19', () => {

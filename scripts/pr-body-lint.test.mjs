@@ -238,6 +238,7 @@ test('open --ready --auto-merge arms ready and squash only after the gates pass'
             : okText('');
         },
         diagnose: () => {},
+        cap: () => ({ allowed: true, count: 0, cap: 20 }),
       }
     );
     assert.equal(code, 0);
@@ -274,6 +275,7 @@ test('a failed ready step fails the run after publication', async () => {
             ? okText('https://github.com/JovieInc/Jovie/pull/42\n')
             : { status: 1, stdout: '', stderr: 'not a draft' },
         diagnose: () => {},
+        cap: () => ({ allowed: true, count: 0, cap: 20 }),
       }
     );
     assert.equal(code, 1);
