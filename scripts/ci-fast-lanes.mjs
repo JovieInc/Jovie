@@ -1074,7 +1074,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/design/bind-golden-path-nodes.test.mjs',
   'scripts/design-write-swarm/design-write-swarm.test.mjs',
   'scripts/hostops/pen-files-worker/src/index.test.mjs',
-  'scripts/runner-pool-routing.test.mjs scripts/lib/__tests__/unit-runner-warm-canary-gate.test.mjs',
+  'scripts/runner-pool-routing.test.mjs scripts/lib/__tests__/unit-runner-warm-canary-gate.test.mjs scripts/lib/__tests__/unit-route-hosted-alert.test.mjs scripts/unit-route-gem-vs-hosted.test.mjs',
   'scripts/sentry-build-config.test.mjs',
   'scripts/next-telemetry.test.mjs',
   'scripts/lib/__tests__/orphan-screenshot-guard.test.mjs',
