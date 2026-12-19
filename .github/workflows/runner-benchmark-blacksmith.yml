@@ -30,8 +30,8 @@ concurrency:
 
 env:
   MAX_RUNS: '12'
-  # Dec 19 2026 6:00 PM PT.
-  EXPIRES_AT: '2026-12-20T02:00:00Z'
+  # Dec 19 2026 9:00 PM PT.
+  EXPIRES_AT: '2026-12-20T05:00:00Z'
 
 jobs:
   guard:
