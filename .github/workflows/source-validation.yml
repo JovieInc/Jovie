@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
-# github-token-budget: 253 calls/run - mutually exclusive cleanup <=211 or 37 metadata workers <=222, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
+# github-token-budget: 271 calls/run - mutually exclusive cleanup <=211 or 40 metadata workers <=240, plus PR Ready/rerun PR/labels <=27 (PR Ready's deferral wait re-reads the evidence run list up to 12 more times); retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -1342,6 +1342,11 @@ jobs:
           - {shard: 'remaining-2/3', role: parity, parity_group: remaining, parity_shard: '2/3'}
           - {shard: 'remaining-3/3', role: parity, parity_group: remaining, parity_shard: '3/3'}
           - {shard: contracts, role: parity}
+          # JOV-17595: PR twins of ci-typecheck-ovie, ci-build-ovie,
+          # ci-promptfoo-evals and ci-golden-eval-set, selected by mq-parity-scope.
+          - {shard: ovie-typecheck, role: parity, parity_group: ovie-typecheck}
+          - {shard: ovie-build, role: parity, parity_group: ovie-build}
+          - {shard: evals, role: parity, parity_group: evals}
     steps:
       - *quota-client
       - *quota-prime
@@ -1433,6 +1438,8 @@ jobs:
               printf '%s\n' \
                 "console.log('typecheck=false')" \
                 "console.log('remaining=false')" \
+                "console.log('ovie=false')" \
+                "console.log('evals=false')" \
                 >"$tool_root/scripts/ci/mq-parity-scope.mjs"
             fi
           fi
@@ -1546,6 +1553,45 @@ jobs:
           CI_FAST_LANE_BASE: ${{ needs.source-base.outputs.sha }}
           TURBO_SCM_BASE: ${{ steps.scope.outputs.base }}
         run: node scripts/ci-fast-lanes.mjs
+      # JOV-17595: the queue's Ovie typecheck/build and deterministic eval
+      # jobs (ci.yml) run the same commands here first, so these families can
+      # no longer fail for the first time in the merge queue.
+      - name: Setup Node.js and pnpm for Ovie and eval parity
+        if: steps.reuse.outputs.reuse != 'true' && (((matrix.parity_group == 'ovie-typecheck' || matrix.parity_group == 'ovie-build') && steps.mq-parity.outputs.ovie == 'true') || (matrix.parity_group == 'evals' && steps.mq-parity.outputs.evals == 'true'))
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          save_package_cache: 'false'
+          skip_browser_download: 'true'
+      - name: Typecheck independent Ovie app (ci-typecheck-ovie twin)
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.ovie == 'true' && matrix.parity_group == 'ovie-typecheck' && hashFiles('apps/ovie/package.json') != ''
+        run: pnpm --filter @jovie/ovie typecheck
+      - name: Build independent Ovie app (ci-build-ovie twin)
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.ovie == 'true' && matrix.parity_group == 'ovie-build' && hashFiles('apps/ovie/package.json') != ''
+        run: |
+          set -euo pipefail
+          export TURBO_ENGINE_READ_ONLY=1
+          NEXT_IGNORE_TYPECHECK=1 pnpm --filter @jovie/ovie build
+          test -f apps/ovie/.next/BUILD_ID
+          test -f apps/ovie/.next/standalone/apps/ovie/server.js
+          test ! -d apps/ovie/.next/standalone/apps/docs/app
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3105
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3105
+      - name: Run deterministic evals (ci-promptfoo-evals and ci-golden-eval-set twin)
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.evals == 'true' && matrix.parity_group == 'evals'
+        env:
+          JOVIE_RUN_LIVE_EVALS: '0'
+          JOVIE_RUN_LIVE_HTTP_EVALS: '0'
+          JOVIE_RUN_LIVE_HTTP_RATE_LIMIT_EVALS: '0'
+          JOVIE_RUN_LIVE_HTTP_MODEL_ERROR_EVALS: '0'
+          PROMPTFOO_DISABLE_TELEMETRY: '1'
+          PROMPTFOO_DISABLE_UPDATE: '1'
+          PROMPTFOO_NO_TESTCASE_ASSERT_WARNING: '1'
+        run: |
+          set -euo pipefail
+          pnpm --filter @jovie/web run evals:validate
+          pnpm run evals
+          pnpm run evals:golden
       - name: Load quarantined unit tests
         id: quarantine
         if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'

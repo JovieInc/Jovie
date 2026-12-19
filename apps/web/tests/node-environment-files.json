@@ -176,8 +176,10 @@
   "lib/api/route-rate-limit.test.ts",
   "lib/app-shell/",
   "lib/approvals/contract.test.ts",
+  "lib/approvals/item-types.test.ts",
   "lib/approvals/profile-approval-queue.test.ts",
   "lib/approvals/profile-approval.test.ts",
+  "lib/approvals/queue-standards.test.ts",
   "lib/approvals/queue.test.ts",
   "lib/artboards/homepage-hero.test.ts",
   "lib/artist-memory/contract.test.ts",
@@ -425,6 +427,7 @@
   "lib/events/confirmation-status.test.ts",
   "lib/finance/royalty-repository.test.ts",
   "lib/flags/",
+  "lib/fleet-ledger/",
   "lib/format-drop-date.test.ts",
   "lib/format-relative-date.test.ts",
   "lib/format-streams.test.ts",
@@ -1987,6 +1990,11 @@
   "tests/unit/profile/view-models.test.ts",
   "tests/unit/profile/view-registry.test.ts",
   "tests/unit/queries/prefetch-dashboard.test.ts",
+  "tests/unit/reasoning-jobs/activity-route.test.ts",
+  "tests/unit/reasoning-jobs/contract.test.ts",
+  "tests/unit/reasoning-jobs/start.test.ts",
+  "tests/unit/reasoning-jobs/workflow-run.test.ts",
+  "tests/unit/reasoning-jobs/workflow.test.ts",
   "tests/unit/release-tasks/",
   "tests/unit/release/determine-release-phase.test.ts",
   "tests/unit/release/release-type-styles.test.ts",
@@ -2054,5 +2062,6 @@
   "tests/unit/youtube-library/isrc.test.ts",
   "tests/unit/youtube-library/link-inspect.test.ts",
   "tests/unit/youtube-revival/queue.test.ts",
-  "tests/unit/youtube/"
+  "tests/unit/youtube/",
+  "workflows/fleet-run-deadline.test.ts"
 ]

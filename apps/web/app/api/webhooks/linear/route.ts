@@ -43,6 +43,7 @@ import {
   isLinearIssueSnapshotRefreshCandidate,
   scheduleLinearIssueSnapshotRefresh,
 } from '@/lib/ovie/linear-issue-snapshot.server';
+import { startReasoningJobFromWebhook } from '@/lib/reasoning-jobs/start.server';
 import { logger } from '@/lib/utils/logger';
 import { verifyLinearSignature } from '@/lib/webhooks/linear-signature';
 import {
@@ -478,6 +479,11 @@ export async function POST(request: NextRequest) {
     const snapshotRefreshCandidate =
       isLinearIssueSnapshotRefreshCandidate(payload);
     let eventKind = classifyLinearEvent(payload);
+    // A hook token keys the run, so duplicate deliveries start one run.
+    const reasoningJob = await startReasoningJobFromWebhook(payload);
+    const unrouted = reasoningJob
+      ? { received: true, reasoningJob }
+      : { received: true, ignored: true };
 
     if (
       !eventKind &&
@@ -485,10 +491,7 @@ export async function POST(request: NextRequest) {
       !fleetRoomCandidate &&
       !snapshotRefreshCandidate
     ) {
-      return NextResponse.json(
-        { received: true, ignored: true },
-        { headers: NO_STORE_HEADERS }
-      );
+      return NextResponse.json(unrouted, { headers: NO_STORE_HEADERS });
     }
 
     const observedAt = providerTimestamp(payload);
@@ -581,10 +584,7 @@ export async function POST(request: NextRequest) {
     if (!eventKind) {
       if (fleetRoomCandidate) scheduleFleetRoomWebhook(payload);
       if (snapshotRefreshCandidate) scheduleLinearIssueSnapshotRefresh(payload);
-      return NextResponse.json(
-        { received: true, ignored: true },
-        { headers: NO_STORE_HEADERS }
-      );
+      return NextResponse.json(unrouted, { headers: NO_STORE_HEADERS });
     }
 
     const issueData = getIssueData(payload);

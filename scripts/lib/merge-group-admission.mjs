@@ -1216,7 +1216,9 @@ export async function runAdmissionFromEnv(
   const fallbackAvailable = token === env.ADMISSION_APP_TOKEN;
   const startedMs = Number(env.ADMISSION_STARTED_MS || now());
   if (!Number.isSafeInteger(startedMs) || startedMs > now())
-    fail('invalid admission start');
+    fail(
+      `invalid admission start: ADMISSION_STARTED_MS=${env.ADMISSION_STARTED_MS} is not a past epoch-ms value (now ${now()})`
+    );
   if (env.ADMISSION_STARTED_MS) {
     const { hasProofBudget } = await import('./merge-group-budget.mjs');
     const latestStart = startedMs + MAX_WAIT_MS - MAX_API_REQUEST_MS;

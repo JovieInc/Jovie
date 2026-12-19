@@ -21,6 +21,7 @@ import {
   NOT_REUSED,
   PREPARE_MERGED,
   PRESERVE_MERGED,
+  QUEUE_TWIN_ROWS,
   REMAINING_TWIN,
   SETUP_MERGED_BROWSERS,
   SETUP_MERGED_DEPS,
@@ -242,6 +243,11 @@ export function normalizeParallelMigration(workflow, options = {}) {
           }))
         ),
         { shard: 'contracts', role: 'parity' },
+        ...(unit.strategy?.matrix?.include?.some(
+          row => row.parity_group === 'evals'
+        )
+          ? QUEUE_TWIN_ROWS
+          : []),
       ],
     },
   });

@@ -10,6 +10,7 @@ import { CREATOR_DOCUMENT_FILES } from './pr-visual-non-rendering-creator-docume
 import { DISCOGRAPHY_DATA_FILES } from './pr-visual-non-rendering-discography.mjs';
 import { ROUTE_ERROR_RECOVERY_FILES } from './pr-visual-non-rendering-error-recovery.mjs';
 import { FLAG_RETIREMENT_FILES } from './pr-visual-non-rendering-flag-retirement.mjs';
+import { FLEET_LEDGER_FILES } from './pr-visual-non-rendering-fleet-ledger.mjs';
 import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 import { INGESTION_FLOW_FILES } from './pr-visual-non-rendering-ingestion.mjs';
 import { MARKETING_ASSEMBLER_FILES } from './pr-visual-non-rendering-marketing-assembler.mjs';
@@ -23,6 +24,7 @@ import {
 import { PIPELINE_BACKEND_FILES } from './pr-visual-non-rendering-pipeline.mjs';
 import { PRIVACY_DATA_FILES } from './pr-visual-non-rendering-privacy.mjs';
 import { PER_ACCOUNT_RATE_LIMIT_FILES } from './pr-visual-non-rendering-rate-limit.mjs';
+import { REASONING_JOB_FILES } from './pr-visual-non-rendering-reasoning-jobs.mjs';
 import { SECURITY_REQUEST_INTEGRITY_FILES } from './pr-visual-non-rendering-security.mjs';
 import { SENTRY_BACKEND_FILES } from './pr-visual-non-rendering-sentry.mjs';
 import { SMART_LINK_FILES } from './pr-visual-non-rendering-smart-links.mjs';
@@ -44,6 +46,7 @@ export const NON_RENDERING_FILES = new Set([
   ...PER_ACCOUNT_RATE_LIMIT_FILES,
   ...ROUTE_ERROR_RECOVERY_FILES,
   ...FLAG_RETIREMENT_FILES,
+  ...FLEET_LEDGER_FILES,
   ...CREATOR_DOCUMENT_FILES,
   // JOV-16900: image URL versioning returns a string and renders nothing; unit suites cover it.
   'apps/web/lib/images/versioning.ts',
@@ -474,6 +477,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/parse-input.ts',
   'apps/web/lib/youtube-library/isrc.ts',
   ...SMART_LINK_FILES,
+  ...REASONING_JOB_FILES,
   ...PIPELINE_BACKEND_FILES,
   ...PRIVACY_DATA_FILES,
   ...EXTENSION_BACKEND_FILES,

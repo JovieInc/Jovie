@@ -587,13 +587,13 @@ jobs:
       - name: Check out exact merge-group classification inputs
         id: queue-checkout
         if: github.event_name == 'merge_group'
-        uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+        uses: JovieInc/ci/actions/merge-group-checkout@3fc0da55c75a099dd8c423d53633579718d61d95
         with:
           ref: ${{ github.event.merge_group.head_sha }}
           base: ${{ github.event.merge_group.base_sha }}
           fetch-main: 'true'
           depth: '0'
-          budget-seconds: '85'
+          budget-seconds: '180'
           hydrate-merge-base: 'true'
           hydrate-diff: 'true'
           hydrate: |-
@@ -829,7 +829,7 @@ jobs:
             # Each attempt writes its own outputs; only the deciding attempt's
             # are published, so a failed app-token attempt leaves no trace.
             attempt_output="$RUNNER_TEMP/admission-output"
-            ADMISSION_STARTED_MS="$(date +%s%3N)"
+            ADMISSION_STARTED_MS="$(node -p 'Date.now()')"
             export ADMISSION_STARTED_MS
             : > "$attempt_output"
             if [[ -n "${ADMISSION_APP_TOKEN:-}" ]] &&
@@ -5981,6 +5981,7 @@ jobs:
           echo "::notice title=V8 compile cache::cache-hit=${{ steps.node-compile-cache.outputs.cache-hit }}"
 
       - name: Run unit tests
+        id: unit_run
         if: steps.check_changes.outputs.run_full_ci == 'true' && matrix.shard != 'packages/ui'
         env:
           # Isolated forks start a fresh process per test file, so each jsdom
@@ -6016,6 +6017,10 @@ jobs:
             # Keep affected tasks; explicitly run web if it was not selected.
             pnpm turbo test:fast --affected --dry=json > "$RUNNER_TEMP/unit-selection-$SHARD_SLUG.json"
             UNIT_SELECTION_MODE="$(node scripts/ci-unit-selection.mjs < "$RUNNER_TEMP/unit-selection-$SHARD_SLUG.json")"
+            # Trace the root files this shard reads so the next group can key
+            # reuse on them (JOV-17598, scripts/lib/verified-result-reuse.mjs).
+            echo "selection_mode=$UNIT_SELECTION_MODE" >> "$GITHUB_OUTPUT"
+            echo "web_args=${VITEST_CI_FLAGS[*]} $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} $OUTPUT_FLAG" >> "$GITHUB_OUTPUT"
             # Preserve sibling packages' existing empty-shard policy.
             pnpm turbo test:fast --affected --filter='!@jovie/web' -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
             WEB_CACHE_FLAG=""
@@ -6026,6 +6031,11 @@ jobs:
               # Unknown dependency edges are also absent from cache inputs.
               WEB_CACHE_FLAG="--force"
             fi
+            # Trace only the web lane; sibling packages would blur attribution.
+            export JOVIE_ROOT_READ_TRACE_DIR="$RUNNER_TEMP/root-read-trace"
+            export JOVIE_ROOT_READ_TRACE_ROOT="$GITHUB_WORKSPACE"
+            export JOVIE_ROOT_READ_TRACE_PACKAGE=apps/web
+            export NODE_OPTIONS="--import=file://$GITHUB_WORKSPACE/scripts/lib/root-read-trace.mjs $NODE_OPTIONS"
             # Override the wrapper's empty-suite success only for web shards.
             pnpm turbo test:fast --filter=@jovie/web $WEB_CACHE_FLAG -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
           else
@@ -6035,6 +6045,46 @@ jobs:
             # --passWithNoTests: some shards may have no files matching the filter
             pnpm turbo test:fast --affected -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} critical interaction "$OUTPUT_FLAG"
           fi
+      # Shadow verified-result reuse (JOV-17598): publish this shard's traced
+      # inputs for the next group, and report whether the result of the base
+      # (already-verified main) would have been reusable. Nothing is skipped,
+      # so a failure here warns instead of failing the shard.
+      - name: Publish verified unit result manifest
+        if: >-
+          github.event_name == 'merge_group' &&
+          matrix.shard != 'packages/ui' &&
+          steps.unit_run.outcome == 'success'
+        env:
+          UNIT_SHARD: ${{ matrix.shard }}
+          WEB_ARGS: ${{ steps.unit_run.outputs.web_args }}
+          HEAD_SHA: ${{ github.sha }}
+        run: >-
+          node scripts/verified-result-reuse.mjs record
+          --shard "$UNIT_SHARD" --sha "$HEAD_SHA" --args "$WEB_ARGS"
+          --runner-facts "${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}"
+          --trace-dir "$RUNNER_TEMP/root-read-trace"
+          || echo "::warning title=Verified-result reuse::record exited $?; shadow evidence for this shard is missing"
+
+      - name: Shadow verified unit result reuse
+        if: >-
+          always() && !cancelled() &&
+          github.event_name == 'merge_group' &&
+          matrix.shard != 'packages/ui' &&
+          steps.unit_run.outputs.selection_mode != ''
+        env:
+          UNIT_SHARD: ${{ matrix.shard }}
+          WEB_ARGS: ${{ steps.unit_run.outputs.web_args }}
+          SELECTION_MODE: ${{ steps.unit_run.outputs.selection_mode }}
+          UNIT_OUTCOME: ${{ steps.unit_run.outcome }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: >-
+          node scripts/verified-result-reuse.mjs shadow
+          --shard "$UNIT_SHARD" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA"
+          --args "$WEB_ARGS" --selection-mode "$SELECTION_MODE" --outcome "$UNIT_OUTCOME"
+          --runner-facts "${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}"
+          || echo "::warning title=Verified-result reuse::shadow exited $?; no reuse receipt for this shard"
+
       - name: Run quarantined unit tests (retries)
         # Unsharded: one shard runs it, not every shard (~12s each). Its cost is
         # preloaded on 7/14 by CI_RESERVED_MS in the duration sequencer.

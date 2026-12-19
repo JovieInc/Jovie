@@ -3,6 +3,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -101,7 +102,7 @@ describe('selected web unit lane', () => {
         'apps/ovie',
         'packages/jovie-cli',
         'packages/shared',
-        'scripts',
+        'scripts/lib',
       ])
         mkdirSync(join(dir, path), { recursive: true });
       write(
@@ -114,10 +115,18 @@ describe('selected web unit lane', () => {
       );
       write('pnpm-workspace.yaml', 'packages:\n  - apps/*\n  - packages/*\n');
       // Cache is enabled: the fallback must not replay a stale passing web task.
-      write('turbo.json', JSON.stringify({ tasks: { 'test:fast': {} } }));
+      // Mirrors turbo.json: the root-read trace must reach the web task.
+      write(
+        'turbo.json',
+        JSON.stringify({
+          tasks: {
+            'test:fast': { passThroughEnv: ['JOVIE_ROOT_READ_TRACE_*'] },
+          },
+        })
+      );
       write(
         '.gitignore',
-        '.turbo\nruntime-input.txt\nunit-selection-*.json\nfixture-bin/\n'
+        '.turbo\nruntime-input.txt\nunit-selection-*.json\nfixture-bin/\nroot-read-trace/\ngithub-output\n'
       );
       for (const [path, name, token] of [
         ['apps/web', '@jovie/web', 'WEB_EXECUTED'],
@@ -149,6 +158,10 @@ describe('selected web unit lane', () => {
         );
       }
       copyFileSync(guard, join(dir, 'scripts/ci-unit-selection.mjs'));
+      copyFileSync(
+        join(root, 'scripts/lib/root-read-trace.mjs'),
+        join(dir, 'scripts/lib/root-read-trace.mjs')
+      );
       write('runtime-input.txt', 'valid');
       const git = (...args) =>
         execFileSync('git', args, {
@@ -179,6 +192,8 @@ describe('selected web unit lane', () => {
         TURBO_TELEMETRY_DISABLED: '1',
         TURBO_CACHE: 'local:rw',
         RUNNER_TEMP: dir,
+        GITHUB_WORKSPACE: dir,
+        GITHUB_OUTPUT: join(dir, 'github-output'),
         SHARD_SLUG: '1-1',
         VITEST_CI_FLAGS: '',
         RETRY_FLAG: '',
@@ -319,6 +334,14 @@ describe('selected web unit lane', () => {
       );
       write('runtime-input.txt', 'valid');
       assertGreen(selected()); // Conservatively selected no-op lane is valid.
+      // The web lane records the hidden root input it read (JOV-17598).
+      expect(readFileSync(join(dir, 'github-output'), 'utf8')).toContain(
+        'selection_mode=affected-and-web'
+      );
+      const traced = readdirSync(join(dir, 'root-read-trace'))
+        .map(name => readFileSync(join(dir, 'root-read-trace', name), 'utf8'))
+        .join('');
+      expect(traced).toContain('"p":"runtime-input.txt"');
       /** @type {Array<[path: string, token: string, expectsWeb: boolean]>} */
       const changes = [
         ['apps/ovie/source.js', 'WEB_EXECUTED', false],
