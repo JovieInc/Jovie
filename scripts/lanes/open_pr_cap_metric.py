@@ -3,10 +3,14 @@
 While JovieInc/Jovie has CAP or more open non-draft PRs, pr:open refuses new shipping PRs (exit 75)
 and the Open PR Cap workflow returns over-cap PRs to draft (scripts/lib/open-pr-cap.mjs). This
 module turns that into a live readout: the non-draft count, whether the cap binds and since when,
-and cap blocks per day, counted from both sides:
+and cap blocks per day. Only enforced blocks count as blocks; a PR the backstop could not return to
+draft is detection only and is reported apart, so a green fallback run never reads as enforcement:
 
-  backstopBlocks24h  PRs carrying the open-pr-cap label updated in the last 24 h (one GraphQL count)
-  prOpenBlocks24h    refused open-pr-cap rows in this host's pr-open.jsonl in the last 24 h
+  backstopRedrafted24h  open-pr-cap-labelled PRs updated in 24 h that are drafts now (enforced)
+  backstopFlagged24h    open-pr-cap-labelled PRs updated in 24 h that are still non-draft: flagged, not
+                        redrafted (detection only; also a redrafted PR its author re-readied)
+  prOpenBlocks24h       refused open-pr-cap rows in this host's pr-open.jsonl in the last 24 h (enforced)
+  blocks24h             enforced blocks only: backstopRedrafted24h + prOpenBlocks24h
 
 shipping_scale_gate.py refreshes it with the gate (same GraphQL read, no new loop), publishes it in
 the gate readout and autoscale's public status, and the throughput sentinel alerts through the
@@ -51,26 +55,31 @@ def pr_open_blocks(now: float, path: Path = PUBLICATION_LOG) -> int | None:
     return count
 
 
-def metric(previous: dict | None, non_draft, backstop_blocks, pr_open, now: float) -> dict:
+def _count(value) -> int | None:
+    return value if isinstance(value, int) else None
+
+
+def metric(previous: dict | None, non_draft, redrafted, flagged, pr_open, now: float) -> dict:
     """Pure: the readout row, carrying bindingSince across refreshes."""
     previous = previous if isinstance(previous, dict) else {}
     known = isinstance(non_draft, int)
     binding = known and non_draft >= CAP
     since = previous.get("bindingSince") if previous.get("binding") is True else None
-    blocks = [n for n in (backstop_blocks, pr_open) if isinstance(n, int)]
+    enforced = [n for n in (redrafted, pr_open) if isinstance(n, int)]
     return {"nonDraft": non_draft if known else None, "cap": CAP, "binding": binding,
             "bindingSince": (since if isinstance(since, (int, float)) else now) if binding else None,
-            "backstopBlocks24h": backstop_blocks if isinstance(backstop_blocks, int) else None,
-            "prOpenBlocks24h": pr_open if isinstance(pr_open, int) else None,
-            "blocks24h": sum(blocks) if blocks else None, "observedAt": now}
+            "backstopRedrafted24h": _count(redrafted), "backstopFlagged24h": _count(flagged),
+            "prOpenBlocks24h": _count(pr_open), "blocks24h": sum(enforced) if enforced else None, "observedAt": now}
 
 
 def readout_line(row: dict | None) -> str:
     if not isinstance(row, dict) or row.get("nonDraft") is None:
         return "Open-PR cap: non-draft count unreadable."
     state = "BINDING" if row.get("binding") else "open"
-    return (f"Open-PR cap: {state}, {row['nonDraft']} non-draft open PRs (cap {row['cap']}); cap blocks 24 h: "
-            f"{row.get('blocks24h')} (backstop {row.get('backstopBlocks24h')}, pr:open {row.get('prOpenBlocks24h')}).")
+    return (f"Open-PR cap: {state}, {row['nonDraft']} non-draft open PRs (cap {row['cap']}); enforced blocks 24 h: "
+            f"{row.get('blocks24h')} (backstop redrafted {row.get('backstopRedrafted24h')}, pr:open "
+            f"{row.get('prOpenBlocks24h')}); flagged but NOT redrafted 24 h: {row.get('backstopFlagged24h')} "
+            "(detection only, not enforcement).")
 
 
 def read_row(state_dir) -> dict | None:
@@ -94,6 +103,10 @@ def alerts(row: dict | None, now: float, stale_s: float = 3600) -> dict[str, str
             f"({row.get('nonDraft')} non-draft open PRs, cap {row.get('cap')}); land or close existing PRs")
     if isinstance(row.get("blocks24h"), int) and row["blocks24h"] >= BLOCKS_ALERT:
         out["open-pr-cap-blocks"] = (
-            f"stage open: {row['blocks24h']} open-PR cap blocks in 24 h (backstop {row.get('backstopBlocks24h')}, "
-            f"pr:open {row.get('prOpenBlocks24h')}); agents keep opening into a full backlog")
+            f"stage open: {row['blocks24h']} enforced open-PR cap blocks in 24 h (backstop redrafted "
+            f"{row.get('backstopRedrafted24h')}, pr:open {row.get('prOpenBlocks24h')}); agents keep opening into a full backlog")
+    if isinstance(row.get("backstopFlagged24h"), int) and row["backstopFlagged24h"] > 0:
+        out["open-pr-cap-not-enforced"] = (
+            f"stage open: {row['backstopFlagged24h']} PR(s) over the open-PR cap in 24 h stayed non-draft; the backstop "
+            "flagged them (label + comment) but could not redraft (convertPullRequestToDraft not accessible to its token)")
     return out
