@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { CHANGELOG_COPY } from '@/data/marketing/changelogCopy';
 import type { ChangelogRelease } from '@/lib/changelog-parser';
 import { resolveCustomerChangelogHero } from '@/lib/customer-changelog';
 import { applyRootTitleTemplate } from '@/lib/seo/document-title';
@@ -220,6 +221,33 @@ describe('ChangelogReleasePage', () => {
         ...prevReleases
       );
     }
+  });
+
+  it('renders release chrome copy from the data layer', async () => {
+    expect(CHANGELOG_COPY.release).toEqual({
+      breadcrumbLabel: 'Breadcrumb',
+      currentBadge: 'Current',
+      noBreakingChangesBadge: 'No breaking changes',
+      unpublished: 'This update is no longer published.',
+      navigationLabel: 'Release navigation',
+      earliestRelease: 'This is the earliest public release.',
+    });
+    await renderVersion('26.9.0');
+
+    expect(
+      screen.getByRole('navigation', {
+        name: CHANGELOG_COPY.release.breadcrumbLabel,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', {
+        name: CHANGELOG_COPY.release.navigationLabel,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText(CHANGELOG_COPY.release.currentBadge)).toBeVisible();
+    expect(
+      screen.getByText(CHANGELOG_COPY.release.noBreakingChangesBadge)
+    ).toBeVisible();
   });
 
   it('calls notFound for unknown versions', async () => {

@@ -20,6 +20,7 @@ import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { ChangelogTimeline } from '@/components/marketing/changelog/ChangelogTimeline';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
+import { CHANGELOG_COPY } from '@/data/marketing/changelogCopy';
 import {
   changelogInlineText,
   changelogVersionLabel,
@@ -239,7 +240,7 @@ export default async function ChangelogReleasePage({
           className='hero-glow pointer-events-none absolute inset-0'
         />
         <MarketingHero variant='left' className='relative z-10'>
-          <nav aria-label='Breadcrumb'>
+          <nav aria-label={CHANGELOG_COPY.release.breadcrumbLabel}>
             <ol className='flex flex-wrap items-center gap-2 font-mono text-app'>
               <li>
                 <Link
@@ -267,12 +268,12 @@ export default async function ChangelogReleasePage({
             <div className='flex flex-col items-start gap-2'>
               {isLatest && (
                 <span className='rounded-full bg-success-subtle px-3 py-1 font-mono text-app font-semibold tracking-wide text-success'>
-                  Current
+                  {CHANGELOG_COPY.release.currentBadge}
                 </span>
               )}
               {!isDailyPost && !hasRemovals && (
                 <span className='rounded-full border border-strong px-3 py-1 font-mono text-app font-medium tracking-wide text-secondary-token'>
-                  No breaking changes
+                  {CHANGELOG_COPY.release.noBreakingChangesBadge}
                 </span>
               )}
             </div>
@@ -303,7 +304,7 @@ export default async function ChangelogReleasePage({
         <div className='border-t border-subtle pt-14'>
           {updateCount === 0 && release !== source ? (
             <p role='status' className='text-secondary-token'>
-              This update is no longer published.
+              {CHANGELOG_COPY.release.unpublished}
             </p>
           ) : (
             <ChangelogTimeline releases={[release]} showEntryHeader={false} />
@@ -348,8 +349,7 @@ export default async function ChangelogReleasePage({
         </section>
 
         <nav
-          // ui-casing-allow: aria label, not visible UI copy
-          aria-label='Release navigation'
+          aria-label={CHANGELOG_COPY.release.navigationLabel}
           className='mt-18 grid gap-5 sm:grid-cols-2'
         >
           <div className='border-t border-subtle pt-6'>
@@ -375,7 +375,7 @@ export default async function ChangelogReleasePage({
               </>
             ) : (
               <p className='mt-2 text-xs text-quaternary-token'>
-                This is the earliest public release.
+                {CHANGELOG_COPY.release.earliestRelease}
               </p>
             )}
           </div>
