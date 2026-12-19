@@ -14,6 +14,7 @@ interleaving up to the bounds set in the model.
 | `models/profile-claim.tla.ts` | One profile per Spotify artist (debt: JOV-17616), claim flows give a user one claimed profile, owner rows agree, onboarding never demotes active or banned users. |
 | `models/entitlement-cache.tla.ts` | A cached billing snapshot is never served after a newer billing write (generation fencing). |
 | `models/merch-order.tla.ts` | A refunded merch order is never sent to Printful, a refund is never lost to event order, stuck jobs are reclaimed and fenced. |
+| `models/refund-ordering.tla.ts` | Tips and referral commissions stay refunded whichever event lands first; churned referrals stay churned. |
 
 Each model lists the app code it mirrors under `"models"` in
 `models/baseline.json`. The `formal-models` guard wakes when a model or any of

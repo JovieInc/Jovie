@@ -10,16 +10,18 @@
  * - probe case that now passes: the model lost its ability to find the bug.
  * Any other outcome, such as a checker crash, also fails. Nothing is skipped.
  *
- * The checker is pinned in the baseline ("tool") and fetched with npm exec,
- * so it is not a workspace dependency. Set TLA_CLI to a local cli.js to reuse
- * an installed copy.
+ * The checker is pinned in the baseline ("tool") and installed once per run
+ * into a private temp prefix before any case starts, so it is not a workspace
+ * dependency and parallel cases never race on a shared npx cache (a half-built
+ * npx cache crashed cases with "Cannot find module .../tla/dist/cli.js"). Set
+ * TLA_CLI to a local cli.js to reuse an installed copy.
  *
  * `--changed` (the formal-models source guard on PRs) runs only the models
  * whose model file or mirrored app sources ("models".<file>.sources) changed,
  * so a billing PR checks the billing models and nothing else. A change to the
  * runner or the baseline runs every model. Cases run in parallel.
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdtempSync,
@@ -84,24 +86,75 @@ export function compare(testCase, result) {
   return `probe no longer finds the ${testCase.invariant} violation`;
 }
 
-function checkerCommand(tool) {
-  if (process.env.TLA_CLI) {
-    return { command: process.execPath, args: [process.env.TLA_CLI] };
+/** The npm package name in a pinned spec such as `tla@0.0.22` or `@scope/x@1`. */
+export function checkerPackageName(tool) {
+  const at = tool.lastIndexOf('@');
+  return at > 0 ? tool.slice(0, at) : tool;
+}
+
+/**
+ * Resolve the checker once, before cases run in parallel. Installs the pinned
+ * spec into `installDir` with one npm call; an install failure throws so the
+ * run fails loudly instead of every case crashing.
+ *
+ * @param {string} tool
+ * @param {string} installDir
+ * @param {{
+ *   env?: Record<string, string | undefined>,
+ *   run?: (command: string, args: string[], options?: object) => {
+ *     status: number | null,
+ *     error?: Error,
+ *     stderr?: string | Buffer,
+ *   },
+ * }} [options]
+ */
+export function resolveChecker(
+  tool,
+  installDir,
+  { env = process.env, run = spawnSync } = {}
+) {
+  if (env.TLA_CLI) {
+    return { command: process.execPath, args: [env.TLA_CLI] };
+  }
+  const installed = run(
+    'npm',
+    [
+      'install',
+      '--no-save',
+      '--no-package-lock',
+      '--no-audit',
+      '--no-fund',
+      '--prefix',
+      installDir,
+      tool,
+    ],
+    { encoding: 'utf8' }
+  );
+  if (installed.error || installed.status !== 0) {
+    throw new Error(
+      `could not install the formal checker ${tool}: ${
+        installed.error?.message ??
+        installed.stderr ??
+        `exit ${installed.status}`
+      }`
+    );
   }
   return {
-    command: 'npm',
-    args: ['exec', '--yes', `--package=${tool}`, '--', 'tla'],
+    command: process.execPath,
+    args: [
+      join(installDir, 'node_modules', checkerPackageName(tool), 'dist/cli.js'),
+    ],
   };
 }
 
-function runCase(testCase, tool, workDir) {
+function runCase(testCase, checker, workDir) {
   const source = readFileSync(join(FORMAL_DIR, testCase.model), 'utf8');
   const file = `${testCase.id}.tla.ts`;
   writeFileSync(
     join(workDir, file),
     applyConstants(source, testCase.constants ?? {})
   );
-  const { command, args } = checkerCommand(tool);
+  const { command, args } = checker;
   const started = Date.now();
   return new Promise(done => {
     const child = spawn(command, [...args, file], { cwd: workDir });
@@ -232,8 +285,15 @@ export async function main(argv = process.argv.slice(2)) {
   const limit =
     Number(process.env.FORMAL_JOBS) || Math.max(1, availableParallelism() - 1);
   try {
+    let checker;
+    try {
+      checker = resolveChecker(baseline.tool, join(workDir, 'checker'));
+    } catch (error) {
+      console.error(`Formal-model ratchet: ${error.message}`);
+      return 1;
+    }
     const results = await runPool(cases, limit, testCase =>
-      runCase(testCase, baseline.tool, workDir)
+      runCase(testCase, checker, workDir)
     );
     cases.forEach((testCase, index) => {
       const result = results[index];

@@ -64,6 +64,13 @@
         "apps/web/lib/merch/order-state.ts",
         "apps/web/lib/merch/order-refunds.ts"
       ]
+    },
+    "refund-ordering.tla.ts": {
+      "sources": [
+        "apps/web/app/api/webhooks/stripe-tips/route.ts",
+        "apps/web/lib/referrals/service.ts",
+        "apps/web/lib/referrals/commission-reversals.ts"
+      ]
     }
   },
   "cases": [
@@ -463,6 +470,70 @@
       "invariant": "paidOrderHasLedgerAndPayment",
       "kind": "probe",
       "note": "Pre-fix: the job row was inserted before the order was paid; a worker could hold the order and the completion retry then skipped it."
+    },
+    {
+      "id": "refund-tips",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "tips"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "refund-referral",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "referral"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "refund-tips-probe-refund-dropped",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "tips",
+        "DURABLE_REFUND": false
+      },
+      "expect": "violation",
+      "invariant": "refundedTipNeverShownCompleted",
+      "kind": "probe",
+      "note": "Pre-fix: charge.refunded before checkout.session.completed updated no row; the tip stayed completed."
+    },
+    {
+      "id": "refund-tips-probe-partial-as-full",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "tips",
+        "PARTIAL_AWARE": false
+      },
+      "expect": "violation",
+      "invariant": "partialRefundNotRecordedAsFull",
+      "kind": "probe",
+      "note": "Pre-fix: any charge.refunded, partial included, marked the tip refunded."
+    },
+    {
+      "id": "refund-referral-probe-reversal-dropped",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "referral",
+        "DURABLE_REFUND": false
+      },
+      "expect": "violation",
+      "invariant": "noPayableCommissionForRefundedInvoice",
+      "kind": "probe",
+      "note": "Pre-fix: a refund before invoice.paid cancelled nothing; the later commission stayed payable."
+    },
+    {
+      "id": "refund-referral-probe-unguarded-activation",
+      "model": "refund-ordering.tla.ts",
+      "constants": {
+        "FLOW": "referral",
+        "GUARDED_ACTIVATION": false
+      },
+      "expect": "violation",
+      "invariant": "churnedReferralStaysChurned",
+      "kind": "probe",
+      "note": "Pre-fix: activateReferral selected the pending referral, then updated by id only, resurrecting a referral churned in between."
     }
   ]
 }

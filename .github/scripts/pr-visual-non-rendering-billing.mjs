@@ -51,6 +51,13 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/lib/merch/order-refunds.ts',
   'apps/web/lib/merch/order-state.ts',
   'apps/web/lib/merch/orders.ts',
+  // Tip webhooks and referral commissions: payment state and DB writes, no
+  // markup. The refund-ordering formal model and unit suites cover them.
+  'apps/web/app/api/webhooks/stripe-tips/route.ts',
+  'apps/web/lib/db/schema/referrals.ts',
+  'apps/web/lib/referrals/code-format.ts',
+  'apps/web/lib/referrals/commission-reversals.ts',
+  'apps/web/lib/referrals/service.ts',
   // Deleted-account unlink and the deleted-account plan guard: DB writes, no
   // markup. The billing-lifecycle model and unit suites cover them.
   'apps/web/lib/billing/deleted-account-billing.server.ts',
