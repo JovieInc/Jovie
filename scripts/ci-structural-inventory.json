@@ -238,7 +238,7 @@
       "kind": "suite"
     },
     {
-      "key": "python3 scripts/fleet-gate/tests/test_receipt_writer.py",
+      "key": "python3 scripts/fleet-gate/tests/test_receipt_writer.py && python3 scripts/fleet-gate/tests/main-health-contexts.test.py",
       "part": "operationsParts",
       "seconds": 0.1,
       "kind": "suite"
