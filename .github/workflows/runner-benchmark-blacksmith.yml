@@ -125,6 +125,12 @@ jobs:
           SKIP_SKILLS_CATALOG_SYNC: '1'
         run: |
           start=$(date +%s)
-          pnpm --filter @jovie/web run build
+          # The build script without its postbuild (sitemap, LFS asset sync):
+          # the timed part is the same Next build the Vercel size check runs.
+          cd apps/web
+          node scripts/stage-chat-ffmpeg.mjs --runtime
+          node scripts/stage-runtime-data.mjs
+          node scripts/write-profile-mode-prerender-set.mjs
+          NODE_OPTIONS=--max-old-space-size=8192 NEXT_IGNORE_TYPECHECK=1 pnpm exec next build --turbopack
           secs=$(( $(date +%s) - start ))
           echo "| ${{ matrix.runner }} | web build | ${INSTALL_SECONDS}s install | ${secs}s command | $(nproc) CPUs |" >> "$GITHUB_STEP_SUMMARY"
