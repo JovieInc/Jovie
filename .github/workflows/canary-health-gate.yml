@@ -47,9 +47,9 @@ jobs:
     name: Canary health gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # id-token: write lets the canary step exchange the job's GitHub OIDC token
-    # for a short-lived Vercel CLI token (JOV-17683,
-    # .github/vercel-oidc-policies.json policy jovie-gha-canary-health-gate).
+    # id-token: write exchanges the job's GitHub OIDC token for a short-lived
+    # Vercel CLI token (JOV-17683, .github/vercel-oidc-policies.json policy
+    # jovie-gha-canary-health-gate).
     permissions:
       contents: read
       id-token: write
@@ -73,6 +73,14 @@ jobs:
       # invocation instead of relying on the mutable hosted-runner default.
       - uses: ./.github/actions/setup-node-pnpm
 
+      # Exports a short-lived VERCEL_TOKEN (ls/inspect on this project) and
+      # VERCEL_ORG_ID. The step after the canary check clears the token so the
+      # later Playwright probes never see it.
+      - name: Exchange GitHub OIDC for a Vercel CLI token
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: ${{ secrets.VERCEL_ORG_ID }}
+
       - name: Canary health check
         id: canary-check
         env:
@@ -85,27 +93,8 @@ jobs:
           STABILIZATION_START: ${{ steps.stabilization.outputs.start }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          # Vercel CLI built-in app client id for the OIDC token exchange.
-          VERCEL_CLI_CLIENT_ID: cl_HYyOPBNtFMfHhaUn9L4QPfTZz6TP47bp
         run: |
           set -euo pipefail
-          # Exchange GitHub OIDC for a Vercel CLI token inside this step only, so
-          # the token never reaches $GITHUB_ENV or the later Playwright steps.
-          github_oidc="$(curl -sSf -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://github.com/${GITHUB_REPOSITORY_OWNER}" | jq -r '.value // empty')"
-          [ -n "$github_oidc" ] || { echo "::error::GitHub OIDC token unavailable"; exit 1; }
-          echo "::add-mask::$github_oidc"
-          VERCEL_TOKEN="$(curl -sSf -X POST https://api.vercel.com/login/oauth/token \
-            --data "grant_type=urn:ietf:params:oauth:grant-type:token-exchange" \
-            --data "client_id=${VERCEL_CLI_CLIENT_ID}" \
-            --data "subject_token_type=urn:ietf:params:oauth:token-type:id_token" \
-            --data "requested_token_type=urn:ietf:params:oauth:token-type:access_token" \
-            --data-urlencode "team_id_or_slug=${VERCEL_ORG_ID}" \
-            --data-urlencode "subject_token=${github_oidc}" | jq -r '.access_token // empty')"
-          unset github_oidc
-          [ -n "$VERCEL_TOKEN" ] || { echo "::error::Vercel OIDC exchange returned no token"; exit 1; }
-          echo "::add-mask::$VERCEL_TOKEN"
-          export VERCEL_TOKEN
           echo "Running canary health check..."
           deployment_url="${DEPLOYMENT_URL}"
           if [ -z "$deployment_url" ] && [ -n "${DEPLOYMENT_URL_B64:-}" ]; then
@@ -287,6 +276,10 @@ jobs:
           done
 
           echo "✅ HTTP canary passed: shared semantic surfaces and route-specific controls are healthy"
+
+      - name: Drop the Vercel CLI token before browser probes
+        if: ${{ always() }}
+        run: echo "VERCEL_TOKEN=" >> "$GITHUB_ENV"
 
       - name: Setup Playwright (Chromium)
         uses: ./.github/actions/setup-playwright
