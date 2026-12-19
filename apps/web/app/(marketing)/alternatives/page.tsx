@@ -4,34 +4,18 @@ import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
-import { marketingOgImage } from '@/data/marketingOgCards';
+import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
+import { alternativesIndexSeo } from '@/data/marketing/routeSeo';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
-import { documentTitle } from '@/lib/seo/document-title';
-import { NOINDEX_FOLLOW_ROBOTS } from '@/lib/seo/noindex-metadata';
 
 export const revalidate = false;
 
-export const metadata: Metadata = {
-  robots: NOINDEX_FOLLOW_ROBOTS,
-  title: documentTitle('Alternatives'),
-  description:
-    'Find a musician-first alternative to generic link-in-bio tools, with smart links and release workflows instead of a list of links.',
-  alternates: {
-    canonical: `${BASE_URL}${APP_ROUTES.ALTERNATIVES}`,
-  },
-  openGraph: {
-    title: `Alternatives | ${APP_NAME}`,
-    description:
-      'Find a musician-first alternative to generic link-in-bio tools, with smart links and release workflows instead of a list of links.',
-    url: `${BASE_URL}${APP_ROUTES.ALTERNATIVES}`,
-    type: 'website',
-    images: [marketingOgImage('alternatives')],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    images: [marketingOgImage('alternatives').url],
-  },
-};
+const DESCRIPTION =
+  'Find a musician-first alternative to generic link-in-bio tools, with smart links and release workflows instead of a list of links.';
+
+export const metadata: Metadata = buildMarketingMetadata(
+  alternativesIndexSeo(DESCRIPTION)
+);
 
 const BREADCRUMB_SCHEMA = buildBreadcrumbSchema([
   { name: APP_NAME, url: BASE_URL },

@@ -10,7 +10,8 @@ import {
 } from '@/components/marketing';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
-import { alternativeOgImage } from '@/data/marketingOgCards';
+import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
+import { alternativeSeo } from '@/data/marketing/routeSeo';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
@@ -32,24 +33,7 @@ export async function generateMetadata({
   const data = getAlternative(slug);
   if (!data) return NOT_FOUND_METADATA;
 
-  return {
-    title: data.title,
-    description: data.metaDescription,
-    alternates: {
-      canonical: `${BASE_URL}/alternatives/${data.slug}`,
-    },
-    openGraph: {
-      title: data.title,
-      description: data.metaDescription,
-      url: `${BASE_URL}/alternatives/${data.slug}`,
-      type: 'website',
-      images: [alternativeOgImage(data.slug)],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      images: [alternativeOgImage(data.slug).url],
-    },
-  };
+  return buildMarketingMetadata(alternativeSeo(data));
 }
 
 export default async function AlternativesPage({

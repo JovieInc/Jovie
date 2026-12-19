@@ -4,7 +4,8 @@ import Link from 'next/link';
 import '@/components/marketing/MarketingRouteHero.css';
 import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { APP_NAME, BASE_URL } from '@/constants/app';
-import { marketingOgImage } from '@/data/marketingOgCards';
+import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
+import { apiVersioningSeo } from '@/data/marketing/routeSeo';
 import {
   PUBLIC_ARTIST_API_OPENAPI_URL,
   PUBLIC_ARTIST_API_POLICY_URL,
@@ -12,34 +13,18 @@ import {
   PUBLIC_ARTIST_API_VERSION,
 } from '@/lib/api/v1/contract';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
-import { documentTitle } from '@/lib/seo/document-title';
 
 export const revalidate = false;
 
 const PAGE_URL = PUBLIC_ARTIST_API_POLICY_URL;
 
-export const metadata: Metadata = {
-  title: documentTitle('API versioning and deprecation policy'),
-  description:
-    // ui-casing-allow: metadata sentence with API lifecycle terms
-    'The canonical lifecycle policy for Jovie’s public artist API: URL versioning, active v1 status, and future Deprecation or Sunset signals.',
-  alternates: {
-    canonical: PAGE_URL,
-  },
-  openGraph: {
-    title: `API versioning and deprecation policy | ${APP_NAME}`,
-    description:
-      // ui-casing-allow: metadata sentence with API lifecycle terms
-      'The canonical lifecycle policy for Jovie’s public artist API: URL versioning, active v1 status, and future Deprecation or Sunset signals.',
-    url: PAGE_URL,
-    type: 'article',
-    images: [marketingOgImage('api-versioning')],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    images: [marketingOgImage('api-versioning').url],
-  },
-};
+const DESCRIPTION =
+  // ui-casing-allow: metadata sentence with API lifecycle terms
+  'The canonical lifecycle policy for Jovie’s public artist API: URL versioning, active v1 status, and future Deprecation or Sunset signals.';
+
+export const metadata: Metadata = buildMarketingMetadata(
+  apiVersioningSeo(DESCRIPTION)
+);
 
 const BREADCRUMB_SCHEMA = buildBreadcrumbSchema([
   { name: APP_NAME, url: BASE_URL },
