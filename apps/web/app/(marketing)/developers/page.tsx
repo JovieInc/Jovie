@@ -178,9 +178,12 @@ export default async function DevelopersPage() {
             </p>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               For agent context, read{' '}
-              <MarketingInlineLink href='/llms.txt'>
+              <Link
+                href='/llms.txt'
+                className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+              >
                 /llms.txt
-              </MarketingInlineLink>{' '}
+              </Link>{' '}
               or a specific profile&apos;s <code>{'{username}/llms.txt'}</code>,
               and run the same jobs from a terminal with the{' '}
               <MarketingInlineLink href={APP_ROUTES.CLI}>
