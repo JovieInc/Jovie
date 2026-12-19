@@ -73,6 +73,18 @@ describe('vercel OIDC policy spec (JOV-17683)', () => {
     expect(consumers.filter(f => !covered.has(f))).toEqual([]);
   });
 
+  it('keeps migrated consumers off the stored Vercel token', () => {
+    for (const policy of spec.policies) {
+      const source = readFileSync(`${root}${policy.workflow}`, 'utf8');
+      expect(source, policy.workflow).not.toMatch(/secrets\.VERCEL_TOKEN\b/);
+      const secrets = readYaml(`${root}${policy.workflow}`).on?.workflow_call
+        ?.secrets;
+      expect(Object.keys(secrets ?? {}), policy.workflow).not.toContain(
+        'VERCEL_TOKEN'
+      );
+    }
+  });
+
   it('rejects untrusted refs, events and ambiguous policies', () => {
     const base = structuredClone(spec);
     const bad = {
