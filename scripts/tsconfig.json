@@ -57,7 +57,7 @@
     // app's `@/` modules; this nodenext config cannot resolve them (TS2307).
     // The web typecheck covers the spec it consumes.
     "ops/canary-seed",
-    // Deliberate type errors the typecheck-compiler test asserts (JOV-8258).
+    // Deliberate type errors the typecheck-compiler contract test asserts (JOV-8258).
     "__fixtures__/typecheck-compiler"
   ]
 }

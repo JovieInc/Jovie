@@ -1,4 +1,4 @@
-// Deliberate type errors (JOV-8258). The typecheck-compiler test asserts the
+// Deliberate type errors (JOV-8258). The typecheck-compiler contract test asserts the
 // pinned native checker reports exactly these, so a checker that silently
 // exits 0 can never pass as green. Do not fix them.
 interface Artist {
