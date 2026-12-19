@@ -58,7 +58,7 @@
     // The web typecheck covers the spec it consumes.
     "ops/canary-seed",
     // Deliberate type errors that both compilers must report identically
-    // (native-tsc-parity.test.mjs).
+    // (native-tsc-parity.contract.test.mjs).
     "fixtures/native-tsc-parity"
   ]
 }

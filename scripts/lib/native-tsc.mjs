@@ -8,7 +8,7 @@
  *
  * Only the per-platform binary package is installed, as a root optional
  * dependency, so no second `tsc` bin competes with TypeScript 6 in
- * node_modules/.bin. scripts/native-tsc-parity.test.mjs proves
+ * node_modules/.bin. scripts/native-tsc-parity.contract.test.mjs proves
  * both compilers report identical diagnostics on deliberate type errors.
  */
 import { spawnSync } from 'node:child_process';
