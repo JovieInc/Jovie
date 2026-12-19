@@ -38,6 +38,8 @@ describe('vercel-production-error-streak', () => {
       { fetchImpl, vercelToken: 't', projectId: 'prj_1', teamId: 'team_1' }
     );
     const url = new URL(urls[0] ?? 'https://invalid.example');
+    expect(url.host).toBe('api.vercel.com');
+    expect(url.pathname).toBe('/v6/deployments');
     expect(url.searchParams.get('teamId')).toBe('team_1');
     expect(url.searchParams.get('projectId')).toBe('prj_1');
   });
