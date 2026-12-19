@@ -24,6 +24,10 @@ import {
   validateControllerJob,
   validateControllerRun,
 } from './production-controller-attempt-identity.mjs';
+import {
+  admitMarkerAliasEvidence,
+  validateEquivalenceMarker,
+} from './production-marker-alias-lease.mjs';
 
 const MARKER_FILE = 'production-generation-verified.json';
 const RECOVERY_FILE = 'production-generation-recovery.json';
@@ -402,14 +406,7 @@ export function validateMarkerPayload(payload, context, artifact) {
   )
     return false;
   if (/^dpl_[A-Za-z0-9]+$/.test(payload.deploymentId)) return true;
-  return (
-    payload.deploymentId === 'not-applicable' &&
-    SHA_PATTERN.test(payload.deploymentBaseSha ?? '') &&
-    payload.webEvidenceSha === 'none' &&
-    Array.isArray(payload.selectedLanes) &&
-    !payload.selectedLanes.includes('web') &&
-    payload.authSmoke === 'not-applicable'
-  );
+  return validateEquivalenceMarker(payload);
 }
 
 function validateRecoveryPayload(payload, context, artifact) {
@@ -1417,12 +1414,12 @@ export function inspectOnline(args) {
     sha,
     repo,
     controllerWorkflowId,
+    markers: [],
     actor:
       args['actor-run-id'] && args['actor-attempt']
         ? { runId: args['actor-run-id'], attempt: args['actor-attempt'] }
         : undefined,
   };
-  evidence.markers = [];
   for (const markerName of [
     `production-generation-verified-${sha}`,
     `production-generation-verified-recovery-${sha}`,
@@ -1572,17 +1569,8 @@ export function inspectOnline(args) {
         return manual('artifact_snapshot_changed');
     }
   }
-  if (result.state === 'verified') {
-    const selected = evidence.markers.find(
-      marker =>
-        sameInteger(marker.payload.controllerRun, result.controllerRun) &&
-        sameInteger(marker.payload.controllerAttempt, result.controllerAttempt)
-    );
-    if (!selected) return manual('missing_selected_marker');
-    result.markerArtifactId = selected.artifact.id;
-    result.sha = sha;
-    result.entryRatchet = selected.payload.entryRatchet ?? null;
-  }
+  const hold = admitMarkerAliasEvidence(result, evidence);
+  if (hold) return manual(hold);
   return withProducerActivationEvidence(args, result);
 }
 

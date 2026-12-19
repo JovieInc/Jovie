@@ -13,11 +13,30 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: ./.github/actions/prime-node-toolcache
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
-      with: { node-version: 24.22.3 }
+    - id: pinned-node
+      shell: bash
+      run: |
+        set -euo pipefail
+        root="${PRODUCTION_ALIAS_LEASE_POLICY_ROOT:-$GITHUB_ACTION_PATH/../../..}"
+        NODE_VERSION_FILE="$root/.nvmrc" bash "$root/.github/actions/prime-node-toolcache/prime.sh"
+        version="$(tr -d '[:space:]' < "$root/.nvmrc")"
+        version="${version#v}"
+        [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        case "$(uname -m)" in
+          x86_64|x64) arch=x64 ;;
+          aarch64|arm64) arch=arm64 ;;
+          *) exit 1 ;;
+        esac
+        node_home="${RUNNER_TOOL_CACHE:?}/node/$version/$arch"
+        if [[ ! -f "$node_home.complete" ]] ||
+          [[ "$("$node_home/bin/node" --version)" != "v$version" ]]; then
+          echo "::error::Pinned alias verification runtime is unavailable."
+          exit 1
+        fi
+        printf '%s\n' "$node_home/bin" >> "$GITHUB_PATH"
       continue-on-error: ${{ env.PRODUCTION_ALIAS_LEASE_ENFORCE != 'true' }}
     - id: check
+      if: ${{ steps.pinned-node.outcome == 'success' }}
       shell: bash
       continue-on-error: ${{ env.PRODUCTION_ALIAS_LEASE_ENFORCE != 'true' }}
       run: bash "$GITHUB_ACTION_PATH/check.sh"

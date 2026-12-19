@@ -34,6 +34,10 @@ jobs:
     needs: prod-pause
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE == 'true' && 'production-mutation' || format('production-controller-health-observe-{0}', github.run_id) }}
+      queue: max
+      cancel-in-progress: false
     env:
       GH_API_HOLD_BUDGET_SECONDS: '480'
       PROD_DEPLOY_PAUSED_SKIP: ${{ needs.prod-pause.outputs.skip_prod_http }}
@@ -42,13 +46,69 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Resolve the live generation lease subject
+        id: lease-subject
+        if: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE == 'true' && env.PROD_DEPLOY_PAUSED_SKIP != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          deployed_sha=""
+          if deployed_build_info="$(curl --fail --silent --show-error \
+            --connect-timeout 5 --max-time 15 \
+            "https://jov.ie/api/health/build-info" 2>/dev/null)"; then
+            deployed_sha="$(jq -r '.commitSha // empty' <<<"$deployed_build_info" 2>/dev/null || true)"
+          fi
+          if [[ "$deployed_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "sha=$deployed_sha" >> "$GITHUB_OUTPUT"
+          fi
+          workflow_id="$(bash .github/scripts/gh-api-hold.sh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/production-controller.yml" --jq '.id')"
+          current_sha="$(bash .github/scripts/resolve-main-sha.sh "$GITHUB_REPOSITORY")"
+          for sha in "$current_sha" "$deployed_sha"; do
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || continue
+            marker="$(node .github/scripts/production-marker-state.mjs \
+              --repo "$GITHUB_REPOSITORY" --sha "$sha" \
+              --controller-workflow-id "$workflow_id")"
+            if jq -e '(.state | IN("verified", "recovery_available")) and (.deploymentId | test("^dpl_[A-Za-z0-9]+$"))' >/dev/null <<<"$marker"; then
+              echo "lease_sha=$sha" >> "$GITHUB_OUTPUT"
+              jq -r '"deployment_id=\(.deploymentId)\nrun_id=\(.aliasLeaseSourceRun // .controllerRun)\nattempt=\(.aliasLeaseSourceAttempt // .controllerAttempt)"' \
+                <<<"$marker" >> "$GITHUB_OUTPUT"
+              break
+            fi
+            [ "$current_sha" != "$deployed_sha" ] || break
+          done
+
+      - name: Prove exact lease before accepting production health evidence
+        id: prove-live-lease
+        if: ${{ steps.lease-subject.outputs.deployment_id != '' }}
+        uses: ./.github/actions/check-production-alias-lease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          EXPECTED_COMMIT_SHA: ${{ steps.lease-subject.outputs.lease_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ steps.lease-subject.outputs.deployment_id }}
+          PRODUCTION_ALIAS_LEASE_SOURCE_RUN_ID: ${{ steps.lease-subject.outputs.run_id }}
+          PRODUCTION_ALIAS_LEASE_SOURCE_RUN_ATTEMPT: ${{ steps.lease-subject.outputs.attempt }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+
       - name: Evaluate exact current production controller
         id: evaluate
-        if: ${{ always() }}
+        if: ${{ !cancelled() && steps.prove-live-lease.outcome != 'failure' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           REPOSITORY: ${{ github.repository }}
+          DEPLOYED_SHA: ${{ steps.lease-subject.outputs.sha }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          LEASE_OUTCOME: ${{ steps.prove-live-lease.outcome }}
+          LEASE_SHA: ${{ steps.lease-subject.outputs.lease_sha }}
+          LEASE_DEPLOYMENT_ID: ${{ steps.lease-subject.outputs.deployment_id }}
+          LEASE_SOURCE_RUN_ID: ${{ steps.lease-subject.outputs.run_id }}
+          LEASE_SOURCE_ATTEMPT: ${{ steps.lease-subject.outputs.attempt }}
         run: |
           set -euo pipefail
           {
@@ -58,13 +118,43 @@ jobs:
             echo "short_sha=unknown"
           } >> "$GITHUB_OUTPUT"
 
+          if [ "$PRODUCTION_ALIAS_LEASE_ENFORCE" = true ] && [ "${PROD_DEPLOY_PAUSED_SKIP:-}" = true ]; then
+            echo "recovery_reason=production_alias_lease_observation_paused" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           incident() {
             local reason="$1"
+            if [[ "$reason" == *production_alias_lease_invalidation_unproven ]]; then
+              echo "recovery_reason=$reason" >> "$GITHUB_OUTPUT"
+              echo "::error::Production alias invalidation could not be cleared; health evidence is held."
+              trap - EXIT
+              return 1
+            fi
             echo "needs_manual=true" >> "$GITHUB_OUTPUT"
             echo "recovery_reason=$reason" >> "$GITHUB_OUTPUT"
             echo "::warning::Production controller requires manual recovery: $reason"
             trap - EXIT
             exit 0
+          }
+          require_checked_lease() {
+            local marker="$1" sha="$2"
+            [ "$PRODUCTION_ALIAS_LEASE_ENFORCE" = true ] || return 0
+            [ "$LEASE_OUTCOME" = success ] || incident production_alias_lease_unproven
+            jq -e --arg sha "$sha" --arg live "$DEPLOYED_SHA" \
+              --arg leaseSha "$LEASE_SHA" --arg id "$LEASE_DEPLOYMENT_ID" --arg run "$LEASE_SOURCE_RUN_ID" \
+              --arg attempt "$LEASE_SOURCE_ATTEMPT" '
+              if .deploymentId == "not-applicable" then
+                .deploymentBaseSha == $live and .deploymentBaseSha == $leaseSha and
+                .aliasLeaseSource.deploymentId == $id and
+                (.aliasLeaseSource.runId | tostring) == $run and
+                (.aliasLeaseSource.attempt | tostring) == $attempt
+              else
+                $sha == $live and $sha == $leaseSha and .deploymentId == $id and
+                ((.aliasLeaseSourceRun // .controllerRun) | tostring) == $run and
+                ((.aliasLeaseSourceAttempt // .controllerAttempt) | tostring) == $attempt
+              end
+            ' >/dev/null <<<"$marker" || incident production_alias_lease_subject_changed
           }
           policy_generation_state() {
             local checked_out_sha="$1"
@@ -113,6 +203,12 @@ jobs:
               incident invalid_checked_out_policy
               ;;
             superseded)
+              if [ "$PRODUCTION_ALIAS_LEASE_ENFORCE" = true ]; then
+                echo "recovery_reason=policy_generation_superseded" >> "$GITHUB_OUTPUT"
+                echo "::notice::Superseded health policy makes no certification claim."
+                trap - EXIT
+                exit 0
+              fi
               echo "recovery_reason=policy_generation_superseded" >> "$GITHUB_OUTPUT"
               echo "::warning::Health policy $checked_out_sha does not match current main $current_sha; proving live jov.ie bind before skip-success."
               trap - EXIT
@@ -153,12 +249,13 @@ jobs:
           # moved on (coalescing yields the lease to the newer generation),
           # so the bounded marker-recovery workflow is the only remaining
           # proof path for a still-deployed but superseded generation.
-          deployed_sha=""
+          deployed_sha="$DEPLOYED_SHA"
           if [ "${PROD_DEPLOY_PAUSED_SKIP:-}" = "true" ]; then
             echo "::warning::Prod deploy pause skip; canonical build-info HTTP omitted."
-          elif deployed_build_info="$(curl --fail --silent --show-error \
-            --connect-timeout 5 --max-time 15 \
-            "https://jov.ie/api/health/build-info" 2>/dev/null)"; then
+          elif [ "$PRODUCTION_ALIAS_LEASE_ENFORCE" != true ] &&
+            deployed_build_info="$(curl --fail --silent --show-error \
+              --connect-timeout 5 --max-time 15 \
+              "https://jov.ie/api/health/build-info" 2>/dev/null)"; then
             deployed_sha="$(jq -r '.commitSha // empty' <<<"$deployed_build_info" 2>/dev/null || true)"
           fi
           if [[ ! "$deployed_sha" =~ ^[0-9a-f]{40}$ ]]; then
@@ -179,7 +276,10 @@ jobs:
             deployed_marker_state="$(jq -r '.state' <<<"$deployed_marker_json")"
             deployed_marker_reason="$(jq -r '.reason' <<<"$deployed_marker_json")"
             case "$deployed_marker_state" in
-              verified|none)
+              verified)
+                require_checked_lease "$deployed_marker_json" "$deployed_sha"
+                ;;
+              none)
                 ;;
               pending)
                 echo "Deployed generation $deployed_sha has an in-flight marker attempt; nothing to heal."
@@ -189,6 +289,7 @@ jobs:
                 incident "deployed_$deployed_marker_reason"
                 ;;
               recovery_available)
+                require_checked_lease "$deployed_marker_json" "$deployed_sha"
                 [ "$deployed_marker_reason" = "one_interrupted_marker_safe_to_rerun" ] ||
                   incident contradictory_deployed_recovery_authority
                 deployed_run="$(jq -r '.controllerRun // 0' <<<"$deployed_marker_json")"
@@ -259,6 +360,7 @@ jobs:
           marker_reason="$(jq -r '.reason' <<<"$marker_state_json")"
           case "$marker_state" in
             verified)
+              require_checked_lease "$marker_state_json" "$current_sha"
               echo "Current main $current_sha already has exact verified production evidence."
               exit 0
               ;;
@@ -270,6 +372,7 @@ jobs:
               incident "$marker_reason"
               ;;
             recovery_available)
+              require_checked_lease "$marker_state_json" "$current_sha"
               [ "$marker_reason" = "one_interrupted_marker_safe_to_rerun" ] || \
                 incident contradictory_recovery_authority
               run_id="$(jq -r '.controllerRun // 0' <<<"$marker_state_json")"
@@ -522,6 +625,7 @@ jobs:
               marker_reason="$(jq -r '.reason' <<<"$marker_state_json")"
               case "$marker_state" in
                 verified)
+                  require_checked_lease "$marker_state_json" "$current_sha"
                   echo "Current main $current_sha has exact verified production evidence after recheck."
                   exit 0
                   ;;
@@ -560,6 +664,7 @@ jobs:
               # Self-verify prod before paging: if live build matches current
               # main, deploy path worked and a missing marker is bookkeeping —
               # not a live outage. A non-success conclusion never reaches here.
+              [ "$PRODUCTION_ALIAS_LEASE_ENFORCE" != true ] || incident production_alias_lease_unproven
               prod_build_id=""
               if prod_json="$(curl --fail --silent --show-error \
                 --connect-timeout 10 --max-time 20 \
@@ -695,7 +800,7 @@ jobs:
             "Automatic recovery failed closed (${RECOVERY_REASON:-unknown}). Inspect exact controller evidence before any manual rerun or production mutation: ${RUN_URL:-https://github.com/${GH_REPO}/actions}"
 
       - name: File controller-health remediation
-        if: always()
+        if: ${{ always() && steps.prove-live-lease.outcome != 'failure' && !endsWith(steps.evaluate.outputs.recovery_reason, 'production_alias_lease_invalidation_unproven') }}
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
