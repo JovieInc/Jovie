@@ -3535,13 +3535,13 @@ ${selectedGateScript}`,
   it('keeps source and combined-head lanes deterministic and free of privileged secrets', () => {
     const workflowHeader = CI_WORKFLOW.slice(0, CI_WORKFLOW.indexOf('\njobs:'));
     expect(workflowHeader).toContain(
-      "TURBO_TOKEN: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.TURBO_TOKEN || '' }}"
+      "TURBO_TOKEN: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.TURBO_TOKEN || '' }}"
     );
     expect(workflowHeader).toContain(
-      "TURBO_TEAM: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && secrets.TURBO_TEAM || '' }}"
+      "TURBO_TEAM: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && secrets.TURBO_TEAM || '' }}"
     );
     expect(workflowHeader).toContain(
-      "TURBO_CACHE: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'local:rw,remote:rw' || 'local:rw' }}"
+      "TURBO_CACHE: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) && 'local:rw,remote:rw' || 'local:rw' }}"
     );
     expect(workflowHeader).not.toContain("github.event_name != 'merge_group'");
 

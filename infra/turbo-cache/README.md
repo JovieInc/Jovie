@@ -6,24 +6,26 @@ Cloudflare startup credits (Workers and R2 are covered). Live at
 
 ## Who may write
 
-| Caller | Token | Mode |
-|---|---|---|
-| `push` to main, `workflow_dispatch`, `merge_group` | `CF_TURBO_CACHE_RW_TOKEN` | read + write |
-| `pull_request` (Source Validation, CI) | `CF_TURBO_CACHE_RO_TOKEN` | read only |
-| Local agents and Gem (`scripts/turbo-local.mjs`) | `CF_TURBO_CACHE_RO_TOKEN` | read only |
-| Fork PRs | none (GitHub withholds secrets) | local only |
+| Caller | Token | Signing key | Mode |
+|---|---|---|---|
+| `push` to main, `workflow_dispatch` of main | `CF_TURBO_CACHE_RW_TOKEN` | yes | read + write, signed |
+| `merge_group`, `pull_request`, dispatches of other refs | `CF_TURBO_CACHE_RO_TOKEN` | no | read only, unverified |
+| Local agents and Gem (`scripts/turbo-local.mjs`) | `CF_TURBO_CACHE_RO_TOKEN` | yes (Doppler) | read only |
+| Fork PRs | none (GitHub withholds secrets) | no | local only |
 
 The Worker enforces the roles. A PUT with the RO token returns 403, whatever
 `TURBO_CACHE` the client asks for, so PR code that reads the token still cannot
-write. Every artifact is HMAC-signed with `CF_TURBO_SIGNATURE_KEY`, and turbo
-rejects unsigned or wrongly signed artifacts.
+write. Trusted writers HMAC-sign every artifact with `CF_TURBO_SIGNATURE_KEY`.
 
-Residual risk: merge-group code is PR-authored code that already passed source
-CI, and it holds the RW token. A malicious PR that reached the queue could write
-a poisoned artifact. The controls are the Fork PR Gate (no fork code in the
-queue), required source checks, and the 14-day R2 lifecycle. Removing merge-group
-writes would also remove the main benefit, which is cache hits on queue
-rebuilds and infra retries.
+Trust boundary (JOV-17604): merge-group heads, pull requests and non-main
+dispatches run candidate code, so they never receive the write token or the
+signing key. The signature is HMAC, so any job that can verify can also forge;
+candidates therefore read without verifying, and read integrity rests on the
+Worker refusing writes from the RO token. Only post-merge `main` runs write and
+sign, and `setup-node-pnpm` fails any untrusted run that is handed the rw role
+or the key. `scripts/lib/__tests__/candidate-credential-isolation.contract.test.mjs`
+holds this boundary. Queue rebuilds still hit artifacts main published, but no
+longer hit artifacts an earlier queue attempt produced.
 
 ## Why our own Worker and not an upstream server
 
