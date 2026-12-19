@@ -1544,7 +1544,7 @@ jobs:
           # and is tracked on one Linear perf ticket. An unreadable ledger
           # certifies nothing.
           local routes ledger split certification blocking warning
-          routes='public-profile-listen public-profile-music public-profile-releases public-profile-tip public-profile-tour public-profile-subscribe'
+          routes='public-profile-listen public-profile-music public-profile-subscribe public-profile-tip public-profile-tour public-profile-releases'
           ledger=''
           ledger_detail='DOPPLER_TOKEN unset'
           ledger_source=''
