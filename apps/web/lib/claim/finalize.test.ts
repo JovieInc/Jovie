@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DbOrTransaction } from '@/lib/db';
 
 // Capture the values passed to `eq`/`and`/`ne` so WHERE-targeting can be
 // asserted without depending on drizzle-orm's internal SQL tree shape, while
@@ -28,6 +27,7 @@ vi.mock('drizzle-orm', async importActual => {
   };
 });
 
+import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import {
   creatorProfiles,
@@ -39,8 +39,18 @@ import {
   ensureOnboardingUserRow,
   reservePrebuiltProfileForUser,
 } from './finalize';
+import { createRawTxMock } from './finalize.test-utils';
+
+function createTxMock(selectResultsQueue: unknown[][]) {
+  const mocks = createRawTxMock(selectResultsQueue);
+  return { ...mocks, tx: mocks.tx as unknown as DbOrTransaction };
+}
 
 const FIXED_NOW = new Date('2026-03-01T12:00:00.000Z');
+
+// userStatus is a non-regressing CASE expression (drizzle SQL), not a literal;
+// finalize.concurrency.test.ts pins the rendered SQL.
+const STATUS_SQL = expect.objectContaining({ queryChunks: expect.any(Array) });
 
 interface ProfileRowOverrides {
   id?: string;
@@ -68,79 +78,6 @@ function profileRow(overrides: ProfileRowOverrides = {}) {
     claimToken: 'current-token',
     claimTokenExpiresAt: new Date('2026-04-01T00:00:00.000Z'),
     ...overrides,
-  };
-}
-
-/**
- * Builds a fully-chainable `tx` mock covering every call shape `finalize.ts`
- * makes: select().from().where().for('update').limit(1), update().set().where(),
- * and insert().values() — the last of which must behave both as a directly
- * awaitable promise (profileOwnershipLog insert) and as a chain root for
- * .onConflictDoNothing()/.onConflictDoUpdate() (userProfileClaims, users).
- */
-function createTxMock(selectResultsQueue: unknown[][]) {
-  const selectQueue = [...selectResultsQueue];
-  const limitMock = vi.fn((_n: number) =>
-    Promise.resolve(selectQueue.shift() ?? [])
-  );
-  const forMock = vi.fn((_mode: unknown) => ({ limit: limitMock }));
-  const selectWhereMock = vi.fn((_condition: unknown) => ({ for: forMock }));
-  const fromMock = vi.fn((_table: unknown) => ({ where: selectWhereMock }));
-  const selectMock = vi.fn((_columns: unknown) => ({ from: fromMock }));
-
-  const updateReturningMock = vi.fn((_columns: unknown) =>
-    Promise.resolve([{ id: 'profile-1' }])
-  );
-  const updateWhereMock = vi.fn((_condition: unknown) =>
-    Object.assign(Promise.resolve(undefined), {
-      returning: updateReturningMock,
-    })
-  );
-  const updateSetMock = vi.fn((_payload: Record<string, unknown>) => ({
-    where: updateWhereMock,
-  }));
-  const updateMock = vi.fn((_table: unknown) => ({ set: updateSetMock }));
-
-  const insertReturningMock = vi.fn((_columns: unknown) =>
-    Promise.resolve([{ id: 'provisioned-user-id' }])
-  );
-  const onConflictDoUpdateMock = vi.fn((_payload: Record<string, unknown>) => ({
-    returning: insertReturningMock,
-  }));
-  const onConflictDoNothingMock = vi.fn(() => Promise.resolve(undefined));
-  const insertValuesMock = vi.fn((_payload: Record<string, unknown>) => {
-    const thenable = Promise.resolve(undefined) as Promise<undefined> & {
-      onConflictDoUpdate: typeof onConflictDoUpdateMock;
-      onConflictDoNothing: typeof onConflictDoNothingMock;
-    };
-    thenable.onConflictDoUpdate = onConflictDoUpdateMock;
-    thenable.onConflictDoNothing = onConflictDoNothingMock;
-    return thenable;
-  });
-  const insertMock = vi.fn((_table: unknown) => ({ values: insertValuesMock }));
-
-  const tx = {
-    select: selectMock,
-    update: updateMock,
-    insert: insertMock,
-  } as unknown as DbOrTransaction;
-
-  return {
-    tx,
-    selectMock,
-    fromMock,
-    selectWhereMock,
-    forMock,
-    limitMock,
-    updateMock,
-    updateSetMock,
-    updateWhereMock,
-    updateReturningMock,
-    insertMock,
-    insertValuesMock,
-    onConflictDoUpdateMock,
-    insertReturningMock,
-    onConflictDoNothingMock,
   };
 }
 
@@ -513,7 +450,7 @@ describe('claimPrebuiltProfileForUser', () => {
     expect(mocks.updateMock.mock.calls[2]?.[0]).toBe(users);
     expect(mocks.updateSetMock.mock.calls[2]?.[0]).toEqual({
       activeProfileId: 'profile-1',
-      userStatus: 'active',
+      userStatus: STATUS_SQL,
       updatedAt: FIXED_NOW,
     });
     expect(mocks.updateMock).toHaveBeenCalledTimes(3);
@@ -526,7 +463,12 @@ describe('claimPrebuiltProfileForUser', () => {
       role: 'owner',
       claimedAt: FIXED_NOW,
     });
-    expect(mocks.onConflictDoNothingMock).toHaveBeenCalledOnce();
+    // A stale owner row of an earlier owner moves to the new owner.
+    expect(mocks.onConflictDoUpdateMock).toHaveBeenCalledWith({
+      target: [userProfileClaims.creatorProfileId, userProfileClaims.role],
+      set: { userId: 'user-1', claimedAt: FIXED_NOW },
+    });
+    expect(mocks.onConflictDoNothingMock).not.toHaveBeenCalled();
 
     // profileOwnershipLog insert (ownership audit trail row 2)
     expect(mocks.insertMock.mock.calls[1]?.[0]).toBe(profileOwnershipLog);
@@ -577,7 +519,7 @@ describe('claimPrebuiltProfileForUser', () => {
       onboardingCompletedAt: existingOnboardingCompletedAt,
     });
     expect(mocks.updateSetMock.mock.calls[2]?.[0]).toMatchObject({
-      userStatus: 'onboarding_incomplete',
+      userStatus: STATUS_SQL,
     });
   });
 
@@ -805,12 +747,12 @@ describe('reservePrebuiltProfileForUser', () => {
     expect(reserveSetPayload).not.toHaveProperty('isClaimed');
     expect(reserveSetPayload).not.toHaveProperty('claimedAt');
 
-    // Call 2: user active-profile pointer, always onboarding_incomplete —
-    // reserve has no finalizeOnboarding concept at all.
+    // Call 2: user active-profile pointer; onboarding_incomplete unless the
+    // user is already active, suspended or banned (never regresses).
     expect(mocks.updateMock.mock.calls[2]?.[0]).toBe(users);
     expect(mocks.updateSetMock.mock.calls[2]?.[0]).toEqual({
       activeProfileId: 'profile-1',
-      userStatus: 'onboarding_incomplete',
+      userStatus: STATUS_SQL,
       updatedAt: FIXED_NOW,
     });
     expect(mocks.updateMock).toHaveBeenCalledTimes(3);
@@ -864,7 +806,7 @@ describe('ensureOnboardingUserRow', () => {
       target: users.clerkId,
       set: {
         email: 'artist@example.com',
-        userStatus: 'onboarding_incomplete',
+        userStatus: STATUS_SQL,
         updatedAt: FIXED_NOW,
       },
     });
@@ -884,7 +826,7 @@ describe('ensureOnboardingUserRow', () => {
     };
     expect(setPayload.set).not.toHaveProperty('email');
     expect(setPayload.set).toEqual({
-      userStatus: 'onboarding_incomplete',
+      userStatus: STATUS_SQL,
       updatedAt: FIXED_NOW,
     });
     // The initial insert values still carry the (null) email column.

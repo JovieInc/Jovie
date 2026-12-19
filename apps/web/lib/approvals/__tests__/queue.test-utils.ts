@@ -105,9 +105,18 @@ export function createMemoryApprovalQueueStore() {
       ]);
       return { inserted: !taken, superseded };
     },
-    async close(id, close, extra) {
+    async close(id, close, extra, guard) {
       const current = items.get(id);
       if (!current || current.state !== 'open') return null;
+      if (
+        guard &&
+        current.claimedBy !== null &&
+        current.claimedBy !== guard.holder &&
+        current.leaseExpiresAt !== null &&
+        Date.parse(current.leaseExpiresAt) > Date.parse(guard.now)
+      ) {
+        return null;
+      }
       const { audit, ...fields } = close;
       const closed: QueuedApproval = {
         ...current,

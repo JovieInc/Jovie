@@ -1,7 +1,7 @@
 import 'server-only';
 
 import crypto from 'node:crypto';
-import { and, asc, sql as drizzleSql, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, sql as drizzleSql, eq, inArray } from 'drizzle-orm';
 import type Stripe from 'stripe';
 import { kickQueue } from '@/lib/cron/kick-queue';
 import { db } from '@/lib/db';
@@ -36,6 +36,17 @@ import {
   notifyFirstMerchSaleBestEffort,
 } from './first-sale-text';
 import {
+  DRAFTABLE_ORDER_STATUS_LIST,
+  flagRefundedPrintfulOrder,
+  holdPreSubmitOrder,
+  MERCH_FULFILLMENT_LEASE_MS,
+  MerchOrderNotFulfillableError,
+  PAYABLE_ORDER_STATUS_LIST,
+  PRE_SUBMIT_ORDER_STATUS_LIST,
+  reverseMerchOrderLedger,
+  SUBMITTED_ORDER_STATUSES,
+} from './order-state';
+import {
   estimateStripeFeeCents,
   MERCH_DEFAULT_REFUND_RESERVE_CENTS,
 } from './pricing';
@@ -53,13 +64,9 @@ import {
 } from './shipping-address';
 import type { MerchCheckoutInput, MerchCheckoutSessionResult } from './types';
 
+export { handleMerchChargeRefunded } from './order-refunds';
+
 const MAX_FULFILLMENT_ATTEMPTS = 5;
-const PRE_SUBMIT_ORDER_STATUSES: ReadonlySet<MerchOrder['status']> = new Set([
-  'checkout_created',
-  'paid',
-  'paid_fulfillment_hold',
-  'paid_fulfillment_failed',
-]);
 
 // Async payment methods (e.g. ACH) reach checkout.session.completed while the
 // session is still unpaid. Only settled sessions may be fulfilled (JOV-12769).
@@ -318,6 +325,12 @@ export async function handleMerchCheckoutCompleted(
     existing.order.status !== 'checkout_created' &&
     existing.order.status !== 'paid'
   ) {
+    if (existing.order.status === 'refunded') {
+      // A redelivery after a crash may find the ledger row it wrote before the
+      // refund landed; the refund already reversed whatever existed then.
+      await reverseMerchOrderLedger(existing.order);
+      return;
+    }
     if (isPriorMerchSaleStatus(existing.order.status)) {
       await notifyFirstMerchSaleBestEffort({
         creatorProfileId: existing.order.creatorProfileId,
@@ -358,7 +371,12 @@ export async function handleMerchCheckoutCompleted(
         error: `Merch order safety hold: ${safetyReasons.join(' ')}`,
         updatedAt: paidAt,
       })
-      .where(eq(merchOrders.id, orderId));
+      .where(
+        and(
+          eq(merchOrders.id, orderId),
+          inArray(merchOrders.status, PAYABLE_ORDER_STATUS_LIST)
+        )
+      );
     logger.error('[merch] Paid order held by merch safety guard', {
       orderId,
       merchCardId: existing.card.id,
@@ -370,11 +388,6 @@ export async function handleMerchCheckoutCompleted(
     });
     return;
   }
-
-  await db
-    .insert(merchFulfillmentJobs)
-    .values({ merchOrderId: orderId, status: 'queued' })
-    .onConflictDoNothing({ target: merchFulfillmentJobs.merchOrderId });
 
   const [ledgerEntry] = await db
     .insert(merchPayoutLedgerEntries)
@@ -415,7 +428,8 @@ export async function handleMerchCheckoutCompleted(
     await refreshMerchRank(existing.order.merchCardId);
   }
 
-  await db
+  // Guarded: a refund handled concurrently (leases are per event) must win.
+  const [paidOrder] = await db
     .update(merchOrders)
     .set({
       status: 'paid',
@@ -427,10 +441,34 @@ export async function handleMerchCheckoutCompleted(
       paidAt,
       updatedAt: paidAt,
     })
-    .where(eq(merchOrders.id, orderId));
+    .where(
+      and(
+        eq(merchOrders.id, orderId),
+        inArray(merchOrders.status, PAYABLE_ORDER_STATUS_LIST)
+      )
+    )
+    .returning({ id: merchOrders.id });
 
-  // Kick only once the order is `paid` with its shipping address, so the
-  // worker never sees a half-written order if an earlier step threw.
+  if (!paidOrder) {
+    const current = await getOrderWithCard(orderId);
+    if (current?.order.status === 'refunded') {
+      // The refund may have found no ledger row to reverse before ours landed.
+      await reverseMerchOrderLedger(current.order);
+    }
+    logger.warn('[merch] Order changed before it was marked paid', {
+      orderId,
+      status: current?.order.status ?? null,
+    });
+    return;
+  }
+
+  // Queue fulfillment only once the order is `paid` with its shipping address,
+  // so a worker never sees a half-written order if an earlier step threw.
+  await db
+    .insert(merchFulfillmentJobs)
+    .values({ merchOrderId: orderId, status: 'queued' })
+    .onConflictDoNothing({ target: merchFulfillmentJobs.merchOrderId });
+
   kickQueue('merch');
 
   await notifyFirstMerchSaleBestEffort({
@@ -456,109 +494,16 @@ export async function handleMerchCheckoutPaymentFailed(
       error: `Async payment failed for checkout session ${session.id}`,
       updatedAt: new Date(),
     })
-    .where(eq(merchOrders.id, orderId));
+    .where(
+      and(
+        eq(merchOrders.id, orderId),
+        eq(merchOrders.status, 'checkout_created')
+      )
+    );
   logger.warn('[merch] Async payment failed for merch checkout', {
     orderId,
     sessionId: session.id,
   });
-}
-
-export async function handleMerchChargeRefunded(
-  charge: Stripe.Charge
-): Promise<void> {
-  const paymentIntentId =
-    typeof charge.payment_intent === 'string'
-      ? charge.payment_intent
-      : charge.payment_intent?.id;
-  if (!paymentIntentId) return;
-
-  const [existingOrder] = await db
-    .select()
-    .from(merchOrders)
-    .where(eq(merchOrders.stripePaymentIntentId, paymentIntentId))
-    .limit(1);
-  if (!existingOrder) return;
-
-  const amountRefundedCents = charge.amount_refunded ?? 0;
-  const amountCents = charge.amount ?? 0;
-  const isFullRefund = amountCents > 0 && amountRefundedCents >= amountCents;
-  if (!isFullRefund) {
-    const now = new Date();
-    const error = `Partial refund detected (${amountRefundedCents}/${amountCents}); manual merch payout review required`;
-    await db
-      .update(merchOrders)
-      .set({
-        status: PRE_SUBMIT_ORDER_STATUSES.has(existingOrder.status)
-          ? 'paid_fulfillment_hold'
-          : existingOrder.status,
-        error,
-        updatedAt: now,
-      })
-      .where(eq(merchOrders.id, existingOrder.id));
-    await db
-      .update(merchPayoutLedgerEntries)
-      .set({
-        payoutStatus: 'held_for_refund_window',
-        metadata: drizzleSql`${merchPayoutLedgerEntries.metadata} || ${JSON.stringify(
-          {
-            partialRefund: {
-              chargeId: charge.id,
-              amountRefundedCents,
-              amountCents,
-            },
-          }
-        )}::jsonb`,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(merchPayoutLedgerEntries.merchOrderId, existingOrder.id),
-          ne(merchPayoutLedgerEntries.payoutStatus, 'paid_manually'),
-          ne(merchPayoutLedgerEntries.payoutStatus, 'reversed')
-        )
-      );
-    return;
-  }
-
-  const [order] = await db
-    .update(merchOrders)
-    .set({ status: 'refunded', refundedAt: new Date(), updatedAt: new Date() })
-    .where(eq(merchOrders.id, existingOrder.id))
-    .returning();
-
-  if (!order) return;
-
-  const [reversedLedger] = await db
-    .update(merchPayoutLedgerEntries)
-    .set({
-      payoutStatus: 'reversed',
-      reversedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(merchPayoutLedgerEntries.merchOrderId, order.id),
-        ne(merchPayoutLedgerEntries.payoutStatus, 'reversed')
-      )
-    )
-    .returning({
-      artistShareCents: merchPayoutLedgerEntries.artistShareCents,
-      jovieShareCents: merchPayoutLedgerEntries.jovieShareCents,
-    });
-
-  if (reversedLedger) {
-    await db
-      .update(merchCards)
-      .set({
-        purchases: drizzleSql`GREATEST(${merchCards.purchases} - ${order.quantity}, 0)`,
-        grossRevenueCents: drizzleSql`GREATEST(${merchCards.grossRevenueCents} - ${order.subtotalCents}, 0)`,
-        grossMarginCents: drizzleSql`GREATEST(${merchCards.grossMarginCents} - ${reversedLedger.jovieShareCents}, 0)`,
-        artistPayoutAccruedCents: drizzleSql`GREATEST(${merchCards.artistPayoutAccruedCents} - ${reversedLedger.artistShareCents}, 0)`,
-        updatedAt: new Date(),
-      })
-      .where(eq(merchCards.id, order.merchCardId));
-    await refreshMerchRank(order.merchCardId);
-  }
 }
 
 export async function fulfillMerchOrder(orderId: string): Promise<void> {
@@ -572,6 +517,8 @@ export async function fulfillMerchOrder(orderId: string): Promise<void> {
     'printful_draft_created',
   ]);
   if (!retryableStatuses.has(row.order.status)) {
+    // A repeat run (e.g. a reclaimed job) after submission has nothing to do.
+    if (SUBMITTED_ORDER_STATUSES.has(row.order.status)) return;
     if (row.order.status === 'checkout_created') {
       await db
         .update(merchOrders)
@@ -580,9 +527,18 @@ export async function fulfillMerchOrder(orderId: string): Promise<void> {
           error: `Order status ${row.order.status} is not fulfillment-ready`,
           updatedAt: new Date(),
         })
-        .where(eq(merchOrders.id, orderId));
+        .where(
+          and(
+            eq(merchOrders.id, orderId),
+            eq(merchOrders.status, 'checkout_created')
+          )
+        );
+      throw new Error(`Merch order ${orderId} is not fulfillment-ready`);
     }
-    throw new Error(`Merch order ${orderId} is not fulfillment-ready`);
+    if (row.order.status === 'refunded' && row.order.printfulOrderId) {
+      await flagRefundedPrintfulOrder(orderId, row.order.printfulOrderId);
+    }
+    throw new MerchOrderNotFulfillableError(orderId, row.order.status);
   }
 
   try {
@@ -590,38 +546,20 @@ export async function fulfillMerchOrder(orderId: string): Promise<void> {
     assertMerchOrderSellable(row.order);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
-    await db
-      .update(merchOrders)
-      .set({
-        status: 'paid_fulfillment_hold',
-        error: message,
-        updatedAt: new Date(),
-      })
-      .where(eq(merchOrders.id, orderId));
+    await holdPreSubmitOrder(orderId, message);
     throw error;
   }
 
   if (!isPrintfulConfigured()) {
-    await db
-      .update(merchOrders)
-      .set({
-        status: 'paid_fulfillment_hold',
-        error: 'Printful is not configured',
-        updatedAt: new Date(),
-      })
-      .where(eq(merchOrders.id, orderId));
+    await holdPreSubmitOrder(orderId, 'Printful is not configured');
     throw new Error('Printful is not configured');
   }
 
   if (!validateShippingAddress(row.order.shippingAddress)) {
-    await db
-      .update(merchOrders)
-      .set({
-        status: 'paid_fulfillment_hold',
-        error: 'Order is missing a complete shipping address',
-        updatedAt: new Date(),
-      })
-      .where(eq(merchOrders.id, orderId));
+    await holdPreSubmitOrder(
+      orderId,
+      'Order is missing a complete shipping address'
+    );
     throw new Error('Order is missing a complete shipping address');
   }
 
@@ -656,7 +594,9 @@ export async function fulfillMerchOrder(orderId: string): Promise<void> {
       );
 
   if (!resumableDraftId) {
-    await db
+    // Guarded: a refund (or another worker) may have moved the order while the
+    // draft was created. An unconfirmed Printful draft never ships.
+    const [recorded] = await db
       .update(merchOrders)
       .set({
         status: 'printful_draft_created',
@@ -664,11 +604,40 @@ export async function fulfillMerchOrder(orderId: string): Promise<void> {
         printfulStatus: draft.status ?? null,
         updatedAt: new Date(),
       })
-      .where(eq(merchOrders.id, orderId));
+      .where(
+        and(
+          eq(merchOrders.id, orderId),
+          inArray(merchOrders.status, DRAFTABLE_ORDER_STATUS_LIST)
+        )
+      )
+      .returning({ id: merchOrders.id });
+    if (!recorded) {
+      throw new Error(
+        `Merch order ${orderId} changed while Printful draft ${draft.id} was created; draft left unconfirmed`
+      );
+    }
+  } else {
+    // Re-check right before confirming: a refund recorded since the read wins.
+    const [stillDraft] = await db
+      .update(merchOrders)
+      .set({ updatedAt: new Date() })
+      .where(
+        and(
+          eq(merchOrders.id, orderId),
+          eq(merchOrders.status, 'printful_draft_created'),
+          eq(merchOrders.printfulOrderId, String(draft.id))
+        )
+      )
+      .returning({ id: merchOrders.id });
+    if (!stillDraft) {
+      throw new Error(
+        `Merch order ${orderId} changed before Printful draft ${draft.id} was confirmed`
+      );
+    }
   }
 
   const confirmed = await confirmOrder(draft.id);
-  await db
+  const [submitted] = await db
     .update(merchOrders)
     .set({
       status: 'submitted_to_printful',
@@ -677,7 +646,21 @@ export async function fulfillMerchOrder(orderId: string): Promise<void> {
       updatedAt: new Date(),
       fulfilledAt: new Date(),
     })
-    .where(eq(merchOrders.id, orderId));
+    .where(
+      and(
+        eq(merchOrders.id, orderId),
+        eq(merchOrders.status, 'printful_draft_created')
+      )
+    )
+    .returning({ id: merchOrders.id });
+
+  if (!submitted) {
+    // The refund landed during the confirm call: keep it, and alert.
+    const current = await getOrderWithCard(orderId);
+    if (current?.order.status === 'refunded') {
+      await flagRefundedPrintfulOrder(orderId, String(confirmed.id));
+    }
+  }
 }
 
 export async function processMerchFulfillmentJobs(limit = 5): Promise<{
@@ -686,15 +669,15 @@ export async function processMerchFulfillmentJobs(limit = 5): Promise<{
   readonly failed: number;
 }> {
   const now = new Date();
+  const leaseExpiredBefore = new Date(
+    now.getTime() - MERCH_FULFILLMENT_LEASE_MS
+  );
+  const lockToken = `process-merch-fulfillment:${crypto.randomUUID()}`;
+  const claimable = drizzleSql`((${merchFulfillmentJobs.status} IN ('queued', 'failed') AND ${merchFulfillmentJobs.nextRunAt} <= ${now}) OR (${merchFulfillmentJobs.status} = 'running' AND ${merchFulfillmentJobs.lockedAt} < ${leaseExpiredBefore}))`;
   const claimableJobs = db
     .select({ id: merchFulfillmentJobs.id })
     .from(merchFulfillmentJobs)
-    .where(
-      and(
-        drizzleSql`${merchFulfillmentJobs.status} IN ('queued', 'failed')`,
-        drizzleSql`${merchFulfillmentJobs.nextRunAt} <= ${now}`
-      )
-    )
+    .where(claimable)
     .orderBy(asc(merchFulfillmentJobs.nextRunAt))
     .limit(limit);
 
@@ -704,16 +687,10 @@ export async function processMerchFulfillmentJobs(limit = 5): Promise<{
       status: 'running',
       attempts: drizzleSql`${merchFulfillmentJobs.attempts} + 1`,
       lockedAt: now,
-      lockedBy: 'process-merch-fulfillment',
+      lockedBy: lockToken,
       updatedAt: now,
     })
-    .where(
-      and(
-        inArray(merchFulfillmentJobs.id, claimableJobs),
-        drizzleSql`${merchFulfillmentJobs.status} IN ('queued', 'failed')`,
-        drizzleSql`${merchFulfillmentJobs.nextRunAt} <= ${now}`
-      )
-    )
+    .where(and(inArray(merchFulfillmentJobs.id, claimableJobs), claimable))
     .returning();
 
   let succeeded = 0;
@@ -721,6 +698,12 @@ export async function processMerchFulfillmentJobs(limit = 5): Promise<{
 
   for (const job of jobs) {
     const attempts = job.attempts;
+    // Fencing: a run whose lease was reclaimed no longer owns the job.
+    const ownsJob = and(
+      eq(merchFulfillmentJobs.id, job.id),
+      eq(merchFulfillmentJobs.status, 'running'),
+      eq(merchFulfillmentJobs.lockedBy, lockToken)
+    );
 
     try {
       await fulfillMerchOrder(job.merchOrderId);
@@ -732,13 +715,23 @@ export async function processMerchFulfillmentJobs(limit = 5): Promise<{
           updatedAt: new Date(),
           lastError: null,
         })
-        .where(eq(merchFulfillmentJobs.id, job.id));
+        .where(ownsJob);
       succeeded++;
     } catch (error) {
       const lastError =
         error instanceof Error ? error.message : 'Unknown error';
+      if (error instanceof MerchOrderNotFulfillableError) {
+        // Terminal order (refunded, cancelled, failed): close the job, never
+        // touch the order.
+        await db
+          .update(merchFulfillmentJobs)
+          .set({ status: 'blocked', lastError, updatedAt: new Date() })
+          .where(ownsJob);
+        failed++;
+        continue;
+      }
       const blocked = attempts >= MAX_FULFILLMENT_ATTEMPTS;
-      await db
+      const [owned] = await db
         .update(merchFulfillmentJobs)
         .set({
           status: blocked ? 'blocked' : 'failed',
@@ -747,22 +740,27 @@ export async function processMerchFulfillmentJobs(limit = 5): Promise<{
           lastError,
           updatedAt: new Date(),
         })
-        .where(eq(merchFulfillmentJobs.id, job.id));
-      await db
-        .update(merchOrders)
-        .set({
-          status: blocked ? 'paid_fulfillment_failed' : 'paid_fulfillment_hold',
-          error: lastError,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(merchOrders.id, job.merchOrderId),
-            // A failed confirm leaves a live supplier draft behind; keep the
-            // order resumable instead of resetting it (JOV-12770).
-            ne(merchOrders.status, 'printful_draft_created')
-          )
-        );
+        .where(ownsJob)
+        .returning({ id: merchFulfillmentJobs.id });
+      if (owned) {
+        await db
+          .update(merchOrders)
+          .set({
+            status: blocked
+              ? 'paid_fulfillment_failed'
+              : 'paid_fulfillment_hold',
+            error: lastError,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(merchOrders.id, job.merchOrderId),
+              // Only orders not yet at Printful: a draft stays resumable
+              // (JOV-12770) and a refund or submission is never overwritten.
+              inArray(merchOrders.status, PRE_SUBMIT_ORDER_STATUS_LIST)
+            )
+          );
+      }
       failed++;
     }
   }

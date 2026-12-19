@@ -342,3 +342,79 @@ describe('approval queue: claims and leases', () => {
     expect(await queue.claim(item!.id, 'session-2')).not.toBeNull();
   });
 });
+
+describe('approval queue: a decision and a lease (formal model approval-inbox)', () => {
+  it('a source decision closes the item even while another session holds its lease', async () => {
+    const { queue, source } = setup([ask('a'), ask('b')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    expect(
+      await queue.claim(item!.id, 'mobile-session', 60_000)
+    ).not.toBeNull();
+    // Summer's own route already decided the card: the queue only mirrors it.
+    source.set([ask('b')]);
+    const outcome = await queue.recordSourceAction({
+      identity: OVIE_FOUNDER_QUEUE,
+      source: 'summer',
+      sourceRef: 'a',
+      decision: 'approve',
+      via: 'web',
+    });
+    expect(outcome).toMatchObject({
+      outcome: 'recorded',
+      item: { sourceRef: 'a', state: 'decided', decision: 'approve' },
+    });
+    if (outcome.outcome !== 'recorded') return;
+    // No ghost card: the returned Inbox no longer shows the decided card.
+    expect(outcome.open.map(entry => entry.sourceRef)).toEqual(['b']);
+    // The lease holder then settles on the recorded decision, never a second one.
+    const late = await queue.recordAction({
+      itemId: item!.id,
+      decision: 'reject',
+      via: 'app',
+      holder: 'mobile-session',
+      sourceDecided: true,
+    });
+    expect(late).toMatchObject({ outcome: 'conflict' });
+  });
+
+  it('a queue decision never lands under a lease taken after its lease check', async () => {
+    const memory = createMemoryApprovalQueueStore();
+    const source = fakeProducer([ask('a')]);
+    let raced = false;
+    const store = {
+      ...memory.store,
+      // Another session claims between the read and the close.
+      async get(id: string) {
+        const item = await memory.store.get(id);
+        if (item && item.state === 'open' && !raced) {
+          raced = true;
+          await memory.store.claim(
+            id,
+            'session-2',
+            new Date(T0).toISOString(),
+            new Date(T0 + 60_000).toISOString()
+          );
+        }
+        return item;
+      },
+    };
+    const queue = createApprovalQueue({
+      store,
+      producers: [source.producer],
+      clock: () => new Date(T0),
+      newId: () => '00000000-0000-4000-8000-000000000001',
+    });
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const outcome = await queue.recordAction({
+      itemId: '00000000-0000-4000-8000-000000000001',
+      decision: 'approve',
+      via: 'app',
+      holder: 'session-1',
+    });
+    expect(outcome).toMatchObject({ outcome: 'claimed' });
+    expect(
+      memory.items.get('00000000-0000-4000-8000-000000000001')
+    ).toMatchObject({ state: 'open', claimedBy: 'session-2' });
+  });
+});

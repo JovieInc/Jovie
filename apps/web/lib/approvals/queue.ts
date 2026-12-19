@@ -363,6 +363,12 @@ export function createApprovalQueue(options: {
    * Record a decision (contract invariant 4): the first one closes the item,
    * an identical replay returns the recorded one, a different one conflicts.
    * The response carries the queue after the refill, so no client polls.
+   *
+   * `sourceDecided`: the source (Summer's compare-and-set) already committed
+   * this decision, so the queue only mirrors it. A lease guards who may decide
+   * the source; it must not keep the queue item open after the source closed
+   * (a ghost card). Without it, the lease check is part of the close's own
+   * conditional write, so a claim landing after our read still wins.
    */
   async function recordAction(input: {
     readonly itemId: string;
@@ -370,13 +376,15 @@ export function createApprovalQueue(options: {
     readonly via: ApprovalDecidedVia;
     readonly holder?: string;
     readonly audit?: ApprovalDecisionAudit;
+    readonly sourceDecided?: boolean;
   }): Promise<ApprovalActionOutcome> {
     const now = clock();
     const item = await store.get(input.itemId);
     if (!item) return { outcome: 'not_found' };
     const identity = identityOf(item);
+    const leaseGated = input.sourceDecided !== true;
     if (item.state === 'open') {
-      if (isLeasedByOther(item, input.holder, now)) {
+      if (leaseGated && isLeasedByOther(item, input.holder, now)) {
         return { outcome: 'claimed', item, open: await listOpen(identity) };
       }
       const close: ApprovalClose = {
@@ -387,9 +395,14 @@ export function createApprovalQueue(options: {
         audit: input.audit,
       };
       const key = approvalQueueKey(identity);
-      const decided = await store.close(item.id, close, [
-        actionEvent(key, item.id, item.id, input.decision),
-      ]);
+      const decided = await store.close(
+        item.id,
+        close,
+        [actionEvent(key, item.id, item.id, input.decision)],
+        leaseGated
+          ? { holder: input.holder ?? null, now: now.toISOString() }
+          : undefined
+      );
       if (decided) {
         await refill(identity);
         return {
@@ -403,6 +416,13 @@ export function createApprovalQueue(options: {
     // Closed before us (or a concurrent writer won): settle on what is stored.
     const settled = (await store.get(input.itemId)) ?? item;
     const open = await listOpen(identity);
+    if (
+      leaseGated &&
+      settled.state === 'open' &&
+      isLeasedByOther(settled, input.holder, now)
+    ) {
+      return { outcome: 'claimed', item: settled, open };
+    }
     return settled.state === 'decided' && settled.decision === input.decision
       ? { outcome: 'recorded', item: settled, duplicate: true, open }
       : { outcome: 'conflict', item: settled, open };
@@ -426,10 +446,13 @@ export function createApprovalQueue(options: {
       input.sourceRef
     );
     if (item) {
+      // The source already decided: mirror it even under another session's
+      // lease, or the Inbox keeps showing a decided card.
       return recordAction({
         itemId: item.id,
         decision: input.decision,
         via: input.via,
+        sourceDecided: true,
       });
     }
     const subject = `${input.source}:${input.sourceRef}`;

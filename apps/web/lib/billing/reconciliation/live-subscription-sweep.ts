@@ -10,7 +10,7 @@
  * is granted access on the next daily run.
  */
 
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type Stripe from 'stripe';
 import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -121,7 +121,14 @@ export async function sweepLiveSubscriptionsWithoutAccess(
       })
       .from(users)
       .where(
-        and(inArray(users.stripeCustomerId, chunk), eq(users.isPro, false))
+        // A deleted account keeps its customer id only while the
+        // stale-customer sweep still has to cancel its billing; it is never
+        // granted access again.
+        and(
+          inArray(users.stripeCustomerId, chunk),
+          eq(users.isPro, false),
+          isNull(users.deletedAt)
+        )
       );
 
     for (const user of lockedOut) {

@@ -39,6 +39,30 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/lib/billing/reconciliation/status-mismatch-fixer.ts',
   'apps/web/lib/stripe/live-subscription.ts',
   'apps/web/lib/stripe/webhooks/handlers/charge-handler.ts',
+  // Subscription cancel, duplicate-checkout guard and plan-change schedule:
+  // Stripe and DB calls, no markup. Their unit suites cover them.
+  'apps/web/lib/stripe/duplicate-subscription.ts',
+  'apps/web/lib/stripe/plan-change-schedule.ts',
+  'apps/web/lib/stripe/plan-change.ts',
+  'apps/web/lib/stripe/subscription-cancel.ts',
+  'apps/web/lib/stripe/webhooks/handlers/checkout-handler.ts',
+  // Merch order payment state and refunds: DB writes, no markup. The
+  // merch-order formal model and unit suites cover them.
+  'apps/web/lib/merch/order-refunds.ts',
+  'apps/web/lib/merch/order-state.ts',
+  'apps/web/lib/merch/orders.ts',
+  // Tip webhooks and referral commissions: payment state and DB writes, no
+  // markup. The refund-ordering formal model and unit suites cover them.
+  'apps/web/app/api/webhooks/stripe-tips/route.ts',
+  'apps/web/lib/db/schema/referrals.ts',
+  'apps/web/lib/referrals/code-format.ts',
+  'apps/web/lib/referrals/commission-reversals.ts',
+  'apps/web/lib/referrals/service.ts',
+  // Deleted-account unlink and the deleted-account plan guard: DB writes, no
+  // markup. The billing-lifecycle model and unit suites cover them.
+  'apps/web/lib/billing/deleted-account-billing.server.ts',
+  'apps/web/lib/db/billing-status.ts',
+  'apps/web/lib/stripe/customer-sync/billing-update-guards.ts',
   // Daily billing receipts and payment follow-through affect the ledger.
   'apps/web/app/api/cron/daily-maintenance/route.ts',
   'apps/web/lib/billing/subscription-conversion.server.ts',
@@ -66,5 +90,7 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/lib/chat/tools/retouch-image.ts',
   'apps/web/lib/entitlements/creator-plan.ts',
   'apps/web/lib/entitlements/demand-signal.ts',
+  // Billing-status cache generation counter: a Redis key bump, no markup.
+  'apps/web/lib/entitlements/billing-status-cache-generation.ts',
   'apps/web/lib/services/retouching/executor.ts',
 ];
