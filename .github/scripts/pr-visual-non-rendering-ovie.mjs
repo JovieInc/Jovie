@@ -119,6 +119,12 @@ export const OVIE_HOME_DATA_FILES = [
   'apps/web/app/hud/page.tsx',
   // Ovie Home ready timing records an analytics sample; it emits no markup.
   'apps/web/lib/ovie/home/home-ready-timing.ts',
+  // JOV-17600: filing a Summer card pushes it into the founder queue; the
+  // filing path, the internal Summer route and founder welcome return data,
+  // and the Ovie inbox owns the pixels.
+  'apps/web/app/api/internal/ovie/summer-cards/route.ts',
+  'apps/web/lib/founder-welcome/server.ts',
+  'apps/web/lib/ovie/summer-card-filing.server.ts',
 ];
 
 export const OVIE_HOME_WIRING_FILES = [
