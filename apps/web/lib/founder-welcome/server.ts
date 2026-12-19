@@ -13,9 +13,9 @@ import { PRODUCTION_PUBLIC_ORIGIN } from '@/lib/outbound/claim-url';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { summerCardId } from '@/lib/ovie/summer-card-digest';
 import {
+  fileSummerCard,
   getSummerCard,
-  submitSummerCard,
-} from '@/lib/ovie/summer-cards.server';
+} from '@/lib/ovie/summer-card-filing.server';
 import { buildUnsubscribeUrl } from '@/lib/recovery/email';
 import { createFounderWelcomeLedger } from './ledger';
 import { markFounderWelcomeSent } from './marker.server';
@@ -117,7 +117,7 @@ export function buildFounderWelcomeServerDeps(
       };
     },
     async fileCard(card) {
-      const result = await submitSummerCard(card, now);
+      const result = await fileSummerCard(card, now);
       return result.outcome === 'conflict' ? 'conflict' : 'filed';
     },
     async send(email) {
