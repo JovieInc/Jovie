@@ -32,12 +32,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8
+      - uses: JovieInc/ci/actions/merge-group-checkout@3fc0da55c75a099dd8c423d53633579718d61d95
         with:
           ref: ${{ github.event.merge_group.head_sha }}
           base: ${{ github.event.merge_group.base_sha }}
           depth: '1'
-          budget-seconds: '85'
           hydrate: scripts/env-contract/contract.json
       - name: Verify checkout
         run: test -f .github/actions/setup-node-pnpm/action.yml
