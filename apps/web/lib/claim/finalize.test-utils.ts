@@ -3,7 +3,6 @@
  * finalize.test.ts.
  */
 import { vi } from 'vitest';
-import type { DbOrTransaction } from '@/lib/db';
 
 /**
  * Builds a fully-chainable `tx` mock covering every call shape `finalize.ts`
@@ -12,7 +11,8 @@ import type { DbOrTransaction } from '@/lib/db';
  * awaitable promise (profileOwnershipLog insert) and as a chain root for
  * .onConflictDoNothing()/.onConflictDoUpdate() (userProfileClaims, users).
  */
-export function createTxMock(selectResultsQueue: unknown[][]) {
+/** Raw drizzle-shaped mocks; the test file casts `tx` to DbOrTransaction. */
+export function createRawTxMock(selectResultsQueue: unknown[][]) {
   const selectQueue = [...selectResultsQueue];
   const limitMock = vi.fn((_n: number) =>
     Promise.resolve(selectQueue.shift() ?? [])
@@ -61,7 +61,7 @@ export function createTxMock(selectResultsQueue: unknown[][]) {
     update: updateMock,
     insert: insertMock,
     execute: executeMock,
-  } as unknown as DbOrTransaction;
+  };
 
   return {
     tx,

@@ -27,6 +27,7 @@ vi.mock('drizzle-orm', async importActual => {
   };
 });
 
+import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import {
   creatorProfiles,
@@ -38,7 +39,12 @@ import {
   ensureOnboardingUserRow,
   reservePrebuiltProfileForUser,
 } from './finalize';
-import { createTxMock } from './finalize.test-utils';
+import { createRawTxMock } from './finalize.test-utils';
+
+function createTxMock(selectResultsQueue: unknown[][]) {
+  const mocks = createRawTxMock(selectResultsQueue);
+  return { ...mocks, tx: mocks.tx as unknown as DbOrTransaction };
+}
 
 const FIXED_NOW = new Date('2026-03-01T12:00:00.000Z');
 
