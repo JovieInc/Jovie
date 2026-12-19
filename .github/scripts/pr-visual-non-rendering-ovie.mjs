@@ -50,6 +50,10 @@ export const OVIE_DATA_FILES = [
   'apps/web/app/api/hud/shipping-state/route.ts',
   'apps/web/components/features/admin/hud/useHudShippingStateQuery.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
+  // JOV-17591: the one decide path and the item-type registry return JSON
+  // and data; the mobile and Ovie inbox views own the pixels.
+  'apps/web/lib/approvals/decide.server.ts',
+  'apps/web/lib/approvals/item-types.ts',
   'apps/web/lib/approvals/queue-store.server.ts',
   'apps/web/lib/approvals/queue-types.ts',
   'apps/web/lib/approvals/queue.server.ts',
