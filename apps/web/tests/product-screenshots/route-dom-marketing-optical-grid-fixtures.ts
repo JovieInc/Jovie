@@ -1,11 +1,64 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { OVERLAY_PARITY_VIEWPORTS } from './marketing-optical-grid-overlay';
 import {
   collectMarketingOpticalGrid,
   evaluateMarketingOpticalRoute,
+  type OpticalViewport,
 } from './route-dom-marketing-optical-grid';
 
 export function registerMarketingOpticalGridFixtures() {
+  test('certifies every marketing route optical-grid receipt on /smart-links at phone and desktop', async ({
+    page,
+  }) => {
+    const receipts: NonNullable<OpticalViewport>[] = [];
+    for (const viewport of OVERLAY_PARITY_VIEWPORTS) {
+      await page.setViewportSize({
+        width: viewport.width,
+        height: viewport.height,
+      });
+      await page.goto('/smart-links');
+      await expect(
+        page.locator('[data-marketing-grid] > [data-marketing-grid-overlay]')
+      ).toHaveCount(0);
+
+      const receipt = await collectMarketingOpticalGrid(page);
+      if (!receipt) throw new Error('/smart-links optical grid was not found');
+      expect(receipt.sample.overlay).toHaveLength(viewport.columns);
+      await expect(
+        page.locator('[data-marketing-grid-test-overlay="true"]')
+      ).toHaveCount(0);
+      receipts.push(receipt);
+    }
+
+    const measured = evaluateMarketingOpticalRoute(
+      '/smart-links',
+      receipts,
+      {}
+    );
+    expect(measured.status).toBe('measured');
+    expect(measured.findings).toEqual([]);
+    expect(measured.blocked).toEqual([]);
+
+    const [phone, desktop] = receipts;
+    if (!phone || !desktop)
+      throw new Error('Phone and desktop optical-grid receipts are required');
+    const missingOverlay = {
+      ...desktop,
+      sample: { ...desktop.sample, overlay: [] },
+    };
+    const incomplete = evaluateMarketingOpticalRoute(
+      '/smart-links',
+      [phone, missingOverlay],
+      {}
+    );
+    expect(incomplete.status).toBe('incomplete');
+    expect(incomplete.blocked).toContainEqual({
+      rule: 'optical-grid-receipt-incomplete',
+      detail: '/smart-links',
+    });
+  });
+
   test('deliberate-red: measures loaded ink and blocks new or transplanted route grid drift', async ({
     page,
   }) => {

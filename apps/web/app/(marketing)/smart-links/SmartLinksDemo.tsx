@@ -50,7 +50,7 @@ export function SmartLinksDemo() {
 
   return (
     <div
-      className='mx-auto w-full max-w-sm rounded-4xl border border-white/10 bg-surface-0 p-4 shadow-card-elevated sm:p-6'
+      className='mx-auto w-full max-w-sm rounded-4xl bg-surface-0 p-4 shadow-card-elevated ring-1 ring-inset ring-subtle sm:p-6'
       data-testid='smart-links-demo'
     >
       <div className='relative mx-auto aspect-square w-full max-w-62 overflow-hidden rounded-xl bg-surface-2'>
@@ -82,7 +82,7 @@ export function SmartLinksDemo() {
           hint='Pick a service. Your choice carries to the next release.'
         />
       </div>
-      <div className='mt-2 flex items-center justify-center border-t border-white/10 pt-4'>
+      <div className='marketing-optical-grid__divider mt-2 flex items-center justify-center pt-4'>
         <button
           type='button'
           onClick={() => setReleaseIndex(index => (index === 0 ? 1 : 0))}
