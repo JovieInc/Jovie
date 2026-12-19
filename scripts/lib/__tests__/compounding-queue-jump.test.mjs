@@ -10,9 +10,9 @@ import {
   MAX_JUMPED,
   nextJumpBudget,
   planCompoundingReenqueue,
+  priorityRejumpWanted,
   REVERT_LABEL,
   readJumpBudgetFromStatus,
-  priorityRejumpWanted,
   securityRejumpWanted,
 } from '../compounding-queue-jump.mjs';
 
@@ -414,7 +414,10 @@ describe('marketing fast-track tier', () => {
 });
 
 describe('marketing re-jump of a tail-queued PR', () => {
-  const marketingPr = { number: 30, labels: [{ name: 'marketing-fast-track' }] };
+  const marketingPr = {
+    number: 30,
+    labels: [{ name: 'marketing-fast-track' }],
+  };
   const plain = { number: 31, labels: [] };
 
   test('a queued marketing PR moves to the front once', () => {
@@ -427,7 +430,10 @@ describe('marketing re-jump of a tail-queued PR', () => {
   });
 
   test('never at the head, never past a security or marketing jump, never for plain PRs', () => {
-    assert.equal(priorityRejumpWanted(marketingPr, [{ number: 30, position: 1 }]), false);
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [{ number: 30, position: 1 }]),
+      false
+    );
     assert.equal(
       priorityRejumpWanted(marketingPr, [
         { number: 40, position: 1, securityJump: true },
