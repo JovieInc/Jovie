@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   chmodSync,
-  copyFileSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -306,7 +306,7 @@ function copyRepoFiles(dest, paths) {
   for (const rel of paths) {
     const target = join(dest, rel);
     mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(join(root, rel), target);
+    cpSync(join(root, rel), target, { recursive: true });
   }
 }
 

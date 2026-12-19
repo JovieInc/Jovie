@@ -73,6 +73,7 @@ jobs:
         id: admission
         env:
           GH_TOKEN: ${{ github.token }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -204,6 +205,10 @@ jobs:
               --controller-workflow-id "$controller_workflow_id")"
             existing_state="$(jq -r '.state // empty' <<<"$existing_state_json")"
             existing_reason="$(jq -r '.reason // empty' <<<"$existing_state_json")"
+            if [ "$existing_reason" = production_alias_lease_invalidation_unproven ]; then
+              echo "::error::An invalidated or unproven alias lease cannot authorize marker recovery."
+              exit 1
+            fi
             if [ "$existing_state" = "recovery_available" ] &&
               [ "$existing_reason" = "one_interrupted_marker_safe_to_rerun" ] &&
               [ "$(jq -r '.controllerRun // 0' <<<"$existing_state_json")" = "$SOURCE_CONTROLLER_RUN" ] &&
@@ -222,13 +227,34 @@ jobs:
           echo "recovery_required=true" >> "$GITHUB_OUTPUT"
           echo "fleet_refresh_required=true" >> "$GITHUB_OUTPUT"
 
+      - name: Prove the original controller lease before recovery probes
+        id: prove-recovery-lease
+        if: steps.admission.outputs.recovery_required == 'true'
+        uses: ./.github/actions/check-production-alias-lease
+        env: &recovery-alias-lease-env
+          GH_TOKEN: ${{ github.token }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          EXPECTED_COMMIT_SHA: ${{ inputs.sha || github.event.workflow_run.head_sha }}
+          EXPECTED_PRODUCTION_DEPLOYMENT_ID: ${{ env.EXPECTED_DEPLOYMENT_ID }}
+          PRODUCTION_ALIAS_LEASE_SOURCE_RUN_ID: ${{ env.SOURCE_CONTROLLER_RUN }}
+          PRODUCTION_ALIAS_LEASE_SOURCE_RUN_ATTEMPT: ${{ env.SOURCE_CONTROLLER_ATTEMPT }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READONLY_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+
       - name: Verify canonical ownership and exact runtime probes
         if: steps.admission.outputs.recovery_required == 'true'
         timeout-minutes: 10
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           EXPECTED_COMMIT_SHA: ${{ inputs.sha || github.event.workflow_run.head_sha }}
+          LEASE_DEPLOYMENT_ID: ${{ steps.prove-recovery-lease.outputs.expected_deployment_id }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
+          PRODUCTION_ALIAS_LEASE_SOURCE_RUN_ID: ${{ env.SOURCE_CONTROLLER_RUN }}
+          PRODUCTION_ALIAS_LEASE_SOURCE_RUN_ATTEMPT: ${{ env.SOURCE_CONTROLLER_ATTEMPT }}
           PRODUCTION_ALIAS_MAX_ATTEMPTS: 8
           PRODUCTION_ALIAS_REQUIRED_ROUNDS: 2
           PRODUCTION_ALIAS_RETRY_SECONDS: 5
@@ -253,7 +279,15 @@ jobs:
           canonical_state="$(jq -r '.readyState | ascii_upcase' <<<"$canonical_json")"
           canonical_target="$(jq -r '.target | ascii_downcase' <<<"$canonical_json")"
           if [ -z "$EXPECTED_DEPLOYMENT_ID" ]; then
-            EXPECTED_DEPLOYMENT_ID="$canonical_id"
+            if [ "$PRODUCTION_ALIAS_LEASE_ENFORCE" = true ]; then
+              EXPECTED_DEPLOYMENT_ID="$LEASE_DEPLOYMENT_ID"
+              [[ "$EXPECTED_DEPLOYMENT_ID" =~ ^dpl_[A-Za-z0-9]+$ ]] || {
+                echo "::error::Recovery has no candidate deployment ID from its source lease."
+                exit 1
+              }
+            else
+              EXPECTED_DEPLOYMENT_ID="$canonical_id"
+            fi
             echo "EXPECTED_DEPLOYMENT_ID=$EXPECTED_DEPLOYMENT_ID" >> "$GITHUB_ENV"
           fi
           if [ "$canonical_id" != "$EXPECTED_DEPLOYMENT_ID" ] ||
@@ -340,11 +374,17 @@ jobs:
           echo "::error::OAuth runtime re-probe did not produce exact passing evidence; refusing to preserve a marker for $EXPECTED_SHA."
           exit 1
 
+      - name: Recheck the original controller lease before recovered marker write
+        if: ${{ !cancelled() && steps.prove-recovery-lease.outcome == 'success' }}
+        uses: ./.github/actions/check-production-alias-lease
+        env: *recovery-alias-lease-env
+
       - name: Preserve recovered verified-generation marker
         if: steps.admission.outputs.recovery_required == 'true'
         id: preserve
         env:
           GH_TOKEN: ${{ github.token }}
+          PRODUCTION_ALIAS_LEASE_ENFORCE: ${{ vars.PRODUCTION_ALIAS_LEASE_ENFORCE }}
         shell: bash
         run: |
           set -euo pipefail

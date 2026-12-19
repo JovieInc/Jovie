@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -9,6 +15,61 @@ import { fileURLToPath } from 'node:url';
 const checker = fileURLToPath(
   new URL('./check-invalidation.sh', import.meta.url)
 );
+
+test('incident filing failure is not masked when enforcement is off', () => {
+  const action = readFileSync(new URL('./action.yml', import.meta.url), 'utf8');
+  const incident = action
+    .split('\n    - ')
+    .find(step => step.includes('/incident.mjs'));
+  assert.ok(incident);
+  assert.match(incident, /failure_subtype == 'external_alias_mutation'/);
+  assert.doesNotMatch(incident, /continue-on-error:/);
+});
+
+test('the trusted Node primer never falls back to the GitHub manifest or an unverified binary', t => {
+  const source = readFileSync(new URL('./action.yml', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /actions\/setup-node@/);
+  assert.match(
+    source,
+    /id: check\n\s+if: .*steps\.pinned-node\.outcome == 'success'/
+  );
+  const primer = source
+    .match(
+      /    - id: pinned-node\n      shell: bash\n      run: \|\n((?: {8}.*\n)+)/
+    )?.[1]
+    .replace(/^ {8}/gm, '');
+  assert.ok(primer);
+  const dir = mkdtempSync(join(tmpdir(), 'lease-toolcache-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const toolDir = join(dir, 'node', '24.22.3', process.arch);
+  const bin = join(toolDir, 'bin');
+  const primerDir = join(dir, '.github/actions/prime-node-toolcache');
+  const path = join(dir, 'github-path');
+  mkdirSync(primerDir, { recursive: true });
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(dir, '.nvmrc'), '24.22.3\n');
+  writeFileSync(join(primerDir, 'prime.sh'), 'exit 0\n');
+  const run = () =>
+    spawnSync('bash', ['-c', primer], {
+      env: {
+        PATH: '/usr/bin:/bin',
+        PRODUCTION_ALIAS_LEASE_POLICY_ROOT: dir,
+        RUNNER_TOOL_CACHE: dir,
+        GITHUB_PATH: path,
+      },
+    }).status;
+  assert.equal(run(), 1);
+  writeFileSync(`${toolDir}.complete`, '');
+  writeFileSync(join(bin, 'node'), '#!/bin/sh\nprintf "v22.0.0\\n"\n', {
+    mode: 0o700,
+  });
+  assert.equal(run(), 1);
+  writeFileSync(join(bin, 'node'), '#!/bin/sh\nprintf "v24.22.3\\n"\n', {
+    mode: 0o700,
+  });
+  assert.equal(run(), 0);
+  assert.equal(readFileSync(path, 'utf8'), `${bin}\n`);
+});
 
 test('a trusted revocation remains blocking after canonical ownership returns', t => {
   const dir = mkdtempSync(join(tmpdir(), 'lease-revoked-'));
