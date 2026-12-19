@@ -1,0 +1,214 @@
+{
+  "schema": "jovie.golden-path-step-conversion/v1-baseline",
+  "rule": "First reading of this row. A new reading regresses when its 95% Wilson upper bound falls below a baseline rate; the guard refuses any change that lowers a rate or drops a measured step. Never compared with the target.",
+  "measuredAt": "2026-12-19T17:16:58.446Z",
+  "source": "Production Neon project Jovie-Primary (curly-dew-35158967), branch main (br-morning-voice-adbqyd75), read 2026-12-19T17:16Z through the Neon MCP in a SET TRANSACTION READ ONLY transaction running the exact SQL printed by `sql --row conversion --end 2026-12-19`; aggregates only. INTERNAL_ACCOUNT_EMAIL_SQL_PATTERN resolved with NEXT_PUBLIC_ADMIN_EMAIL_DOMAIN unset (default jov.ie).",
+  "reproduce": "node scripts/metrics/golden-path-ratchets.mjs measure --row conversion --end 2026-12-19",
+  "raw": {
+    "journeys_customer": 0,
+    "journeys_excluded_internal": 819,
+    "journeys_excluded_deleted": 0,
+    "journeys_excluded_unlinked": 18209,
+    "journeys_excluded_synthetic": 14665,
+    "claim_landing_customer": 0,
+    "claim_landing_excluded_internal": 0,
+    "claim_landing_excluded_deleted": 0,
+    "claim_landing_excluded_unlinked": 0,
+    "claim_landing_excluded_synthetic": 0,
+    "start_customer": 0,
+    "start_excluded_internal": 809,
+    "start_excluded_deleted": 0,
+    "start_excluded_unlinked": 2412,
+    "start_excluded_synthetic": 1756,
+    "profile_reveal_customer": 0,
+    "profile_reveal_excluded_internal": 0,
+    "profile_reveal_excluded_deleted": 0,
+    "profile_reveal_excluded_unlinked": 4,
+    "profile_reveal_excluded_synthetic": 733,
+    "claim_decision_customer": 0,
+    "claim_decision_excluded_internal": 0,
+    "claim_decision_excluded_deleted": 0,
+    "claim_decision_excluded_unlinked": 0,
+    "claim_decision_excluded_synthetic": 0,
+    "upgrade_customer": 0,
+    "upgrade_excluded_internal": 795,
+    "upgrade_excluded_deleted": 0,
+    "upgrade_excluded_unlinked": 1350,
+    "upgrade_excluded_synthetic": 0,
+    "hosted_test_checkout_customer": 0,
+    "hosted_test_checkout_excluded_internal": 0,
+    "hosted_test_checkout_excluded_deleted": 0,
+    "hosted_test_checkout_excluded_unlinked": 255,
+    "hosted_test_checkout_excluded_synthetic": 0,
+    "paid_value_customer": 0,
+    "paid_value_excluded_internal": 0,
+    "paid_value_excluded_deleted": 0,
+    "paid_value_excluded_unlinked": 469,
+    "paid_value_excluded_synthetic": 0,
+    "claim_landing_to_start_customer": 0,
+    "profile_reveal_to_claim_decision_customer": 0,
+    "claim_decision_to_upgrade_customer": 0,
+    "upgrade_to_hosted_test_checkout_customer": 0,
+    "hosted_test_checkout_to_paid_value_customer": 0
+  },
+  "reading": {
+    "schema": "jovie.golden-path-step-conversion/v1",
+    "window": {
+      "days": 28,
+      "start": "2026-11-21T00:00:00.000Z",
+      "end": "2026-12-19T00:00:00.000Z"
+    },
+    "population": "Consented journeys first captured in the window that pass realJourneyJ and are linked to a signupsSql user (not deleted, externalAccountSql).",
+    "journeys": {
+      "customer": 0,
+      "excluded": {
+        "internal": 819,
+        "deleted": 0,
+        "unlinked": 18209,
+        "synthetic": 14665
+      }
+    },
+    "steps": [
+      {
+        "step": "outreach",
+        "stage": null,
+        "gap": "no producer records an outreach send on a journey"
+      },
+      {
+        "step": "claim-landing",
+        "stage": "claim-link-open",
+        "customer": 0,
+        "excluded": {
+          "internal": 0,
+          "deleted": 0,
+          "unlinked": 0,
+          "synthetic": 0
+        }
+      },
+      {
+        "step": "start",
+        "stage": "start",
+        "customer": 0,
+        "excluded": {
+          "internal": 809,
+          "deleted": 0,
+          "unlinked": 2412,
+          "synthetic": 1756
+        }
+      },
+      {
+        "step": "qualify-chat",
+        "stage": null,
+        "gap": "only anonymous artist_signup/qualified events exist, which cannot exclude synthetic traffic"
+      },
+      {
+        "step": "profile-reveal",
+        "stage": "catalog-preview",
+        "customer": 0,
+        "excluded": {
+          "internal": 0,
+          "deleted": 0,
+          "unlinked": 4,
+          "synthetic": 733
+        }
+      },
+      {
+        "step": "claim-decision",
+        "stage": "claimed",
+        "customer": 0,
+        "excluded": {
+          "internal": 0,
+          "deleted": 0,
+          "unlinked": 0,
+          "synthetic": 0
+        }
+      },
+      {
+        "step": "upgrade",
+        "stage": "upgrade-viewed",
+        "customer": 0,
+        "excluded": {
+          "internal": 795,
+          "deleted": 0,
+          "unlinked": 1350,
+          "synthetic": 0
+        }
+      },
+      {
+        "step": "hosted-test-checkout",
+        "stage": "checkout",
+        "customer": 0,
+        "excluded": {
+          "internal": 0,
+          "deleted": 0,
+          "unlinked": 255,
+          "synthetic": 0
+        }
+      },
+      {
+        "step": "paid-value",
+        "stage": "paid",
+        "customer": 0,
+        "excluded": {
+          "internal": 0,
+          "deleted": 0,
+          "unlinked": 469,
+          "synthetic": 0
+        }
+      },
+      {
+        "step": "first-use",
+        "stage": null,
+        "gap": "no journey stage producer (profile-live has no writer)"
+      }
+    ],
+    "conversions": [
+      {
+        "key": "outreach->claim-landing",
+        "unmeasured": true
+      },
+      {
+        "key": "claim-landing->start",
+        "successes": 0,
+        "trials": 0,
+        "rate": null
+      },
+      {
+        "key": "start->qualify-chat",
+        "unmeasured": true
+      },
+      {
+        "key": "qualify-chat->profile-reveal",
+        "unmeasured": true
+      },
+      {
+        "key": "profile-reveal->claim-decision",
+        "successes": 0,
+        "trials": 0,
+        "rate": null
+      },
+      {
+        "key": "claim-decision->upgrade",
+        "successes": 0,
+        "trials": 0,
+        "rate": null
+      },
+      {
+        "key": "upgrade->hosted-test-checkout",
+        "successes": 0,
+        "trials": 0,
+        "rate": null
+      },
+      {
+        "key": "hosted-test-checkout->paid-value",
+        "successes": 0,
+        "trials": 0,
+        "rate": null
+      },
+      {
+        "key": "paid-value->first-use",
+        "unmeasured": true
+      }
+    ]
+  }
+}

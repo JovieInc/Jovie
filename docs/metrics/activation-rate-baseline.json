@@ -1,0 +1,52 @@
+{
+  "schema": "jovie.activation-rate/v1-baseline",
+  "rule": "First reading of this row. A new reading regresses when its 95% Wilson upper bound falls below a baseline rate; the guard refuses any change that lowers a rate or drops a measured step. Never compared with the target.",
+  "measuredAt": "2026-12-19T17:16:58.541Z",
+  "source": "Production Neon project Jovie-Primary (curly-dew-35158967), branch main (br-morning-voice-adbqyd75), read 2026-12-19T17:16Z through the Neon MCP in a SET TRANSACTION READ ONLY transaction running the exact SQL printed by `sql --row activation --end 2026-12-19`; aggregates only. INTERNAL_ACCOUNT_EMAIL_SQL_PATTERN resolved with NEXT_PUBLIC_ADMIN_EMAIL_DOMAIN unset (default jov.ie).",
+  "reproduce": "node scripts/metrics/golden-path-ratchets.mjs measure --row activation --end 2026-12-19",
+  "raw": {
+    "signups_28d": 0,
+    "activated_28d": 0,
+    "excluded_account_class_28d": 824,
+    "excluded_address_rule_28d": 1,
+    "excluded_deleted_28d": 0,
+    "signups_all": 13,
+    "activated_all": 3,
+    "excluded_account_class_all": 2054,
+    "excluded_address_rule_all": 1,
+    "excluded_deleted_all": 3
+  },
+  "reading": {
+    "schema": "jovie.activation-rate/v1",
+    "window": {
+      "days": 28,
+      "start": "2026-11-21T00:00:00.000Z",
+      "end": "2026-12-19T00:00:00.000Z"
+    },
+    "population": "Users created before the window end in the signupsSql population (not deleted, externalAccountSql); activated = activatedUserSql. 28d = created in the window; all = created before its end.",
+    "rates": {
+      "28d": {
+        "successes": 0,
+        "trials": 0,
+        "rate": null
+      },
+      "all": {
+        "successes": 3,
+        "trials": 13,
+        "rate": 0.230769
+      }
+    },
+    "excluded": {
+      "28d": {
+        "accountClass": 824,
+        "addressRule": 1,
+        "deleted": 0
+      },
+      "all": {
+        "accountClass": 2054,
+        "addressRule": 1,
+        "deleted": 3
+      }
+    }
+  }
+}
