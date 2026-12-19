@@ -50,6 +50,10 @@ export const OVIE_DATA_FILES = [
   'apps/web/app/api/hud/shipping-state/route.ts',
   'apps/web/components/features/admin/hud/useHudShippingStateQuery.ts',
   'apps/web/lib/approvals/__tests__/queue.test-utils.ts',
+  // JOV-17591: the one decide path and the item-type registry return JSON
+  // and data; the mobile and Ovie inbox views own the pixels.
+  'apps/web/lib/approvals/decide.server.ts',
+  'apps/web/lib/approvals/item-types.ts',
   'apps/web/lib/approvals/queue-store.server.ts',
   'apps/web/lib/approvals/queue-types.ts',
   'apps/web/lib/approvals/queue.server.ts',
@@ -57,6 +61,12 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/db/schema/approval-queue.ts',
   'apps/web/lib/ovie/summer-approval-producer.ts',
   'apps/web/lib/ovie/operator-inbox-preview.ts',
+  // JOV-16947: founder-operator Linear upload proxy returns image bytes; the
+  // route suite and Operator Inbox stories carry rendered evidence.
+  'apps/web/app/api/admin/hud/linear-upload/[...path]/route.ts',
+  'apps/web/lib/ovie/linear-upload-proxy.server.ts',
+  // Storybook static-build stub under the same URL path (1×1 PNG); not an app surface.
+  'apps/web/public/api/admin/hud/linear-upload/asset/c4f0f8d0-pen-draft-chat-pitch-cards.png',
   // JOV-16981: design review inbox JSON, feedback store, and dispatch return
   // data; the workbench story owns painted pixels.
   'apps/web/app/api/ovie/design-review/route.ts',
@@ -100,4 +110,38 @@ export const OVIE_DATA_FILES = [
   'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
   // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
   'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
+];
+
+export const OVIE_HOME_DATA_FILES = [
+  // Acquisition predicate and generated preview-env list: data, no paint.
+  'apps/web/lib/acquisition/eligibility.ts',
+  'apps/web/lib/ovie/generated/preview-env-exceptions.json',
+  'apps/web/lib/ovie/home/company-tiles.ts',
+  // Ovie Home story-first adapters and the revenue-blocker JSON route return
+  // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
+  // admin/hud has no deterministic capture route (unsupported-surface), so the
+  // canvas wiring that only threads server-evaluated flags stays non-rendering;
+  // StoryFirstCanvas / stories still own painted pixels.
+  'apps/web/app/api/ovie/home/blocker/route.ts',
+  // HUD page: no deterministic capture route (see above). Removing the dev
+  // toolbar dropped its Developer Controls disclosure; the page only threads
+  // the dashboard into AdminPage, whose stories own the painted pixels.
+  'apps/web/app/hud/page.tsx',
+  // Ovie Home ready timing records an analytics sample; it emits no markup.
+  'apps/web/lib/ovie/home/home-ready-timing.ts',
+  // Linear needs-Tim asks: producer, webhook sync and issue read return data;
+  // the Ovie and native inboxes own the pixels.
+  'apps/web/lib/ovie/founder-approval-producers.server.ts',
+  'apps/web/lib/ovie/linear-needs-tim.server.ts',
+  'apps/web/lib/ovie/linear-needs-tim.ts',
+  'apps/web/lib/ovie/mcp/founder-work.ts',
+];
+
+export const OVIE_HOME_WIRING_FILES = [
+  'apps/web/components/features/admin/hud/OvieHomeCanvas.tsx',
+  'apps/web/lib/ovie/home/blocker-work.ts',
+  'apps/web/lib/ovie/home/company-blocker.ts',
+  'apps/web/lib/ovie/home/home-constraint.ts',
+  'apps/web/lib/ovie/home/join-prod-cert.ts',
+  'apps/web/lib/ovie/home/story-first.ts',
 ];

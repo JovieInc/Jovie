@@ -225,7 +225,9 @@ export type UpdateBillingStatusOptions = UpdateBillingStatusBase &
 export type BillingSkipReason =
   | 'duplicate_event'
   | 'stale_event'
-  | 'subscription_mismatch';
+  | 'subscription_mismatch'
+  /** Downgrade not applied: another live subscription still grants a plan. */
+  | 'retained_by_live_subscription';
 
 /**
  * Result of a billing status update

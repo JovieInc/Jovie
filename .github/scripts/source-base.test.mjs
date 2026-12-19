@@ -319,7 +319,7 @@ test('only unit and parity metadata reuse references the required live-base depe
     workers.filter(worker => worker.role === 'source-contracts').length,
     8
   );
-  assert.equal(workers.filter(worker => worker.role === 'parity').length, 7);
+  assert.equal(workers.filter(worker => worker.role === 'parity').length, 10);
   for (const worker of workers) {
     assert.equal(
       reuseBase('unit', 'b'.repeat(40), worker),

@@ -9,6 +9,7 @@ import {
 } from '../../packages/copy/judge.ts';
 import { routedTransport } from '../../packages/copy/transport.ts';
 import { runPreflightCli } from '../../packages/preflight/cli.ts';
+import { isAskPreflight, runAskPreflight } from '../lib/ask-preflight.mjs';
 import {
   exportContentProject,
   generateProject,
@@ -30,6 +31,7 @@ const usage = `Content OS P0 (repo-local; uses the authenticated Codex subscript
   pnpm jovie script regenerate <directory> --feedback "<revision request>"
   pnpm jovie script storyboard <directory> --approved-revision <number> --set <ref> --outfit <ref>
   pnpm jovie preflight <directory|subtitles.srt|cues.json> [--destination <name>] (run with --help)
+  pnpm jovie preflight "<ask>" [--json]   (or --ask <word>; JovieInc/ci canon/PREFLIGHT.md at the pinned ci SHA)
 Each script change appends an immutable revision to <directory>/project.jsonl.
 show renders the full cited package; --json includes inspectable lock state.`;
 
@@ -46,6 +48,14 @@ export async function runContentCli(
     (text => process.stdout.write(text.endsWith('\n') ? text : `${text}\n`));
   const err =
     dependencies.stderr ?? (text => process.stderr.write(`${text}\n`));
+  if (argv[0] === 'preflight' && isAskPreflight(argv.slice(1)))
+    return runAskPreflight(argv.slice(1), {
+      stdout: out,
+      stderr: text => err(text.replace(/\n$/, '')),
+    }).catch(error => {
+      err(error instanceof Error ? error.message : String(error));
+      return 1;
+    });
   if (argv[0] === 'preflight')
     return runPreflightCli(argv.slice(1), { stdout: out, stderr: err });
   try {

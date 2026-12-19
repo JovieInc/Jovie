@@ -249,9 +249,13 @@ export function winSectionErrors(body) {
 const WIN_SCOPES =
   /^(?:perf|ci|build|queue|throughput|preflight)\b|^\w+\((?:[^)]*[,/ ])?(?:ci|perf|build|queue|throughput|preflight)(?:[,/ ][^)]*)?\)/i;
 
-/** A PR owes a measured win when it is labeled `compounding` or is a throughput, CI or perf change. */
+const DEPENDENCY_BUMP = /^\w+\((?:deps|deps-dev)\)!?:/i;
+
+/** A PR owes a measured win when it is labeled `compounding` or is a throughput, CI or perf change. Dependency bumps (`ci(deps):`, `deps-dev(deps-dev):`) are not. */
 export function requiresWin({ title = '', labels = [] }) {
-  return labels.includes('compounding') || WIN_SCOPES.test(title.trim());
+  if (labels.includes('compounding')) return true;
+  const t = title.trim();
+  return !DEPENDENCY_BUMP.test(t) && WIN_SCOPES.test(t);
 }
 
 export const WIN_TEMPLATE = `## Win
