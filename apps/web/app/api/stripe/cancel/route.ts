@@ -14,6 +14,7 @@ import { getCachedAuth } from '@/lib/auth/cached';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { cancelSubscription } from '@/lib/stripe/client';
 import { getUserBillingInfo } from '@/lib/stripe/customer-sync';
+import { scheduleOtherSubscriptionsCancel } from '@/lib/stripe/subscription-cancel';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -47,7 +48,8 @@ export async function POST() {
       );
     }
 
-    const { stripeSubscriptionId, isPro } = billingResult.data;
+    const { stripeSubscriptionId, stripeCustomerId, isPro } =
+      billingResult.data;
     subscriptionId = stripeSubscriptionId;
 
     // Verify user has an active subscription
@@ -61,6 +63,16 @@ export async function POST() {
     // Schedule cancellation at end of current billing period
     const cancelledSubscription =
       await cancelSubscription(stripeSubscriptionId);
+
+    // A second live subscription (a checkout that raced the session guard)
+    // would keep billing after this cancel; end it the same way. A failure
+    // returns 500 so the user retries; both updates are idempotent.
+    if (stripeCustomerId) {
+      await scheduleOtherSubscriptionsCancel(
+        stripeCustomerId,
+        stripeSubscriptionId
+      );
+    }
 
     // Since Stripe API 2025-03-31 (and 2026-08-26.dahlia), billing period
     // timestamps live on subscription items rather than top-level fields.

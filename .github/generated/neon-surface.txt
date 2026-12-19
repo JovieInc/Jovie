@@ -520,6 +520,7 @@ apps/web/lib/bandsintown/client.ts
 apps/web/lib/bandsintown/env.ts
 apps/web/lib/bandsintown/index.ts
 apps/web/lib/bandsintown/types.ts
+apps/web/lib/billing/deleted-account-billing.server.ts
 apps/web/lib/billing/offer-truth.ts
 apps/web/lib/billing/offer/claims.ts
 apps/web/lib/billing/offer/offer.ts
@@ -1496,6 +1497,7 @@ apps/web/lib/stripe/connect-readiness.ts
 apps/web/lib/stripe/customer-sync.ts
 apps/web/lib/stripe/customer-sync/audit-log.ts
 apps/web/lib/stripe/customer-sync/billing-info.ts
+apps/web/lib/stripe/customer-sync/billing-update-guards.ts
 apps/web/lib/stripe/customer-sync/customer.ts
 apps/web/lib/stripe/customer-sync/index.ts
 apps/web/lib/stripe/customer-sync/queries.ts
