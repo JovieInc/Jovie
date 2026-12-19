@@ -264,7 +264,7 @@ export function findDuplication(
     .sort(
       (a, b) =>
         b.tokens - a.tokens ||
-        a.ranges[0]!.file.localeCompare(b.ranges[0]!.file)
+        (a.ranges[0]?.file ?? '').localeCompare(b.ranges[0]?.file ?? '')
     );
 
   return { files, groups };
