@@ -1,49 +1,37 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { MarketingJsonLd } from '@/components/marketing/MarketingJsonLd';
 import { ComparisonPageContent } from '@/components/organisms/ComparisonPageContent';
-import { APP_NAME, BASE_URL } from '@/constants/app';
 import { getComparison, getComparisonSlugs } from '@/content/comparisons';
-import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
 import { comparisonSeo } from '@/data/marketing/routeSeo';
+import {
+  defineSlugMarketingRoute,
+  type SlugMarketingRouteProps,
+} from '@/data/marketing/slugRoute';
 import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
-import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
-interface ComparePageProps {
-  readonly params: Promise<{ slug: string }>;
-}
+const comparisonRoute = defineSlugMarketingRoute({
+  basePath: '/compare',
+  getEntry: getComparison,
+  getSlugs: getComparisonSlugs,
+  seo: comparisonSeo,
+});
 
 export const revalidate = false;
 
-export async function generateStaticParams() {
-  return getComparisonSlugs().map(slug => ({ slug }));
-}
+export const generateStaticParams = comparisonRoute.generateStaticParams;
 
-export async function generateMetadata({
-  params,
-}: ComparePageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const data = getComparison(slug);
-  if (!data) return NOT_FOUND_METADATA;
+export const generateMetadata = comparisonRoute.generateMetadata;
 
-  return buildMarketingMetadata(comparisonSeo(data));
-}
-
-export default async function ComparePage({ params }: ComparePageProps) {
-  const { slug } = await params;
-  const data = getComparison(slug);
-  if (!data) notFound();
-
-  const faqSchema = buildFaqSchema(data.faq);
-  const breadcrumbSchema = buildBreadcrumbSchema([
-    { name: APP_NAME, url: BASE_URL },
-    { name: 'Blog', url: `${BASE_URL}/blog` },
-    { name: data.title, url: `${BASE_URL}/compare/${data.slug}` },
-  ]);
+export default async function ComparePage(props: SlugMarketingRouteProps) {
+  const data = await comparisonRoute.resolve(props);
 
   return (
     <>
-      <script type='application/ld+json'>{faqSchema}</script>
-      <script type='application/ld+json'>{breadcrumbSchema}</script>
+      <MarketingJsonLd
+        schemas={[
+          buildFaqSchema(data.faq),
+          buildBreadcrumbSchema(comparisonRoute.breadcrumbTrail(data)),
+        ]}
+      />
 
       <ComparisonPageContent data={data} />
     </>

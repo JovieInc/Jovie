@@ -9,15 +9,8 @@
     "apps/web/components/marketing"
   ],
   "tighten": "auto",
-  "totalDuplicatedTokens": 1641,
+  "totalDuplicatedTokens": 1222,
   "files": {
-    "apps/web/app/(marketing)/alternatives/[slug]/page.tsx": {
-      "duplicatedTokens": 175,
-      "partners": [
-        "apps/web/app/(marketing)/blog/[slug]/page.tsx",
-        "apps/web/app/(marketing)/compare/[slug]/page.tsx"
-      ]
-    },
     "apps/web/app/(marketing)/alternatives/page.tsx": {
       "duplicatedTokens": 68,
       "partners": ["apps/web/app/(marketing)/developers/page.tsx"]
@@ -26,13 +19,6 @@
       "duplicatedTokens": 108,
       "partners": ["apps/web/app/(marketing)/developers/page.tsx"]
     },
-    "apps/web/app/(marketing)/blog/[slug]/page.tsx": {
-      "duplicatedTokens": 74,
-      "partners": [
-        "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-        "apps/web/app/(marketing)/compare/[slug]/page.tsx"
-      ]
-    },
     "apps/web/app/(marketing)/blog/authors/[username]/page.tsx": {
       "duplicatedTokens": 62,
       "partners": ["apps/web/app/(marketing)/blog/category/[slug]/page.tsx"]
@@ -40,13 +26,6 @@
     "apps/web/app/(marketing)/blog/category/[slug]/page.tsx": {
       "duplicatedTokens": 62,
       "partners": ["apps/web/app/(marketing)/blog/authors/[username]/page.tsx"]
-    },
-    "apps/web/app/(marketing)/compare/[slug]/page.tsx": {
-      "duplicatedTokens": 170,
-      "partners": [
-        "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-        "apps/web/app/(marketing)/blog/[slug]/page.tsx"
-      ]
     },
     "apps/web/app/(marketing)/developers/page.tsx": {
       "duplicatedTokens": 176,
@@ -128,26 +107,6 @@
       ]
     },
     {
-      "tokens": 161,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-          "startLine": 23,
-          "endLine": 45
-        },
-        {
-          "file": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-          "startLine": 47,
-          "endLine": 56
-        },
-        {
-          "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
-          "startLine": 15,
-          "endLine": 45
-        }
-      ]
-    },
-    {
       "tokens": 131,
       "ranges": [
         {
@@ -208,26 +167,6 @@
       ]
     },
     {
-      "tokens": 73,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
-          "startLine": 47,
-          "endLine": 57
-        },
-        {
-          "file": "apps/web/app/(marketing)/blog/[slug]/page.tsx",
-          "startLine": 150,
-          "endLine": 162
-        },
-        {
-          "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
-          "startLine": 36,
-          "endLine": 46
-        }
-      ]
-    },
-    {
       "tokens": 70,
       "ranges": [
         {
@@ -269,21 +208,6 @@
           "file": "apps/web/app/(marketing)/blog/category/[slug]/page.tsx",
           "startLine": 21,
           "endLine": 30
-        }
-      ]
-    },
-    {
-      "tokens": 60,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/blog/[slug]/page.tsx",
-          "startLine": 154,
-          "endLine": 163
-        },
-        {
-          "file": "apps/web/app/(marketing)/compare/[slug]/page.tsx",
-          "startLine": 38,
-          "endLine": 48
         }
       ]
     }

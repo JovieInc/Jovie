@@ -1,60 +1,47 @@
 import { Button } from '@jovie/ui';
-import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import {
   FaqSection,
   MarketingContainer,
   MarketingHero,
 } from '@/components/marketing';
-import { APP_NAME, BASE_URL } from '@/constants/app';
+import { MarketingJsonLd } from '@/components/marketing/MarketingJsonLd';
+import { APP_NAME } from '@/constants/app';
 import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
-import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
 import { alternativeSeo } from '@/data/marketing/routeSeo';
+import {
+  defineSlugMarketingRoute,
+  type SlugMarketingRouteProps,
+} from '@/data/marketing/slugRoute';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
-import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
-interface AlternativesPageProps {
-  readonly params: Promise<{ slug: string }>;
-}
+const alternativeRoute = defineSlugMarketingRoute({
+  basePath: '/alternatives',
+  getEntry: getAlternative,
+  getSlugs: getAlternativeSlugs,
+  seo: alternativeSeo,
+});
 
 export const revalidate = false;
 
-export async function generateStaticParams() {
-  return getAlternativeSlugs().map(slug => ({ slug }));
-}
+export const generateStaticParams = alternativeRoute.generateStaticParams;
 
-export async function generateMetadata({
-  params,
-}: AlternativesPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const data = getAlternative(slug);
-  if (!data) return NOT_FOUND_METADATA;
+export const generateMetadata = alternativeRoute.generateMetadata;
 
-  return buildMarketingMetadata(alternativeSeo(data));
-}
-
-export default async function AlternativesPage({
-  params,
-}: AlternativesPageProps) {
-  const { slug } = await params;
-  const data = getAlternative(slug);
-  if (!data) notFound();
+export default async function AlternativesPage(props: SlugMarketingRouteProps) {
+  const data = await alternativeRoute.resolve(props);
   const freeOffer = getPublicPriceClaim('free');
-
-  const faqSchema = buildFaqSchema(data.faq);
-  const breadcrumbSchema = buildBreadcrumbSchema([
-    { name: APP_NAME, url: BASE_URL },
-    { name: 'Blog', url: `${BASE_URL}/blog` },
-    { name: data.title, url: `${BASE_URL}/alternatives/${data.slug}` },
-  ]);
 
   return (
     <>
-      <script type='application/ld+json'>{faqSchema}</script>
-      <script type='application/ld+json'>{breadcrumbSchema}</script>
+      <MarketingJsonLd
+        schemas={[
+          buildFaqSchema(data.faq),
+          buildBreadcrumbSchema(alternativeRoute.breadcrumbTrail(data)),
+        ]}
+      />
 
       <MarketingHero
         variant='left'
