@@ -5,9 +5,10 @@
 // path is appended synchronously, so a worker killed mid-run keeps its trace.
 // Children inherit the preload; anything this file cannot see into (a
 // non-node child, a worker thread, fs.glob) is written as "opaque", which
-// disables reuse for that shard.
+// forces that test file, or the whole shard outside a test file, to run.
 
 import childProcess from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { registerHooks, syncBuiltinESMExports } from 'node:module';
@@ -131,7 +132,7 @@ function install() {
   fs.mkdirSync(TRACE_DIR, { recursive: true });
   const traceFile = path.join(
     TRACE_DIR,
-    `${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jsonl`
+    `${process.pid}-${randomUUID()}.jsonl`
   );
   const append = fs.appendFileSync.bind(fs);
   const seen = new Set();
