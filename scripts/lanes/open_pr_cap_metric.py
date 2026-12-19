@@ -6,8 +6,13 @@ module turns that into a live readout: the non-draft count, whether the cap bind
 and cap blocks per day. Confirmed enforcement counts receipts only; current draft state is not proof
 (an author can draft a flagged PR by hand), so label state is reported as current-state counts:
 
-  redraftReceipts24h  labelled PRs with a ConvertToDraftEvent by the backstop's workflow identity
-                      (REDRAFT_ACTORS) created in the last 24 h: the exact conversion, timed (receipt)
+  redraftReceipts24h  backstop redraft receipts: a ConvertToDraftEvent by github-actions in the last 24 h
+                      joined to the backstop's own success comment (CAP_MARKER + REDRAFT_TEXT, also by
+                      github-actions) posted within RECEIPT_JOIN_S after it. github-actions is shared by
+                      every workflow, so the event alone is not attributed. The backstop comments once
+                      per PR, so a later second redraft has no receipt (undercounts, never overcounts).
+  actionsConversions24h  GitHub Actions draft conversions on cap-labelled PRs in the last 24 h, any
+                      workflow: unattributed, never counted as backstop enforcement
   prOpenBlocks24h     refused open-pr-cap rows in this host's pr-open.jsonl in the last 24 h (receipt)
   blocks24h           confirmed enforcement only: redraftReceipts24h + prOpenBlocks24h
   labelledDraftNow    current state: labelled PRs updated in 24 h that are drafts now (any actor)
@@ -30,7 +35,10 @@ PUBLICATION_LOG = Path.home() / ".local/state/jovie-lanes/pr-open.jsonl"  # scri
 DAY_S = 24 * 3600
 BINDING_ALERT_S = 12 * 3600
 BLOCKS_ALERT = 20
-REDRAFT_ACTORS = frozenset({"github-actions"})  # GITHUB_TOKEN in .github/workflows/open-pr-cap.yml
+ACTIONS_LOGIN = "github-actions"  # GITHUB_TOKEN identity, shared by every workflow
+CAP_MARKER = "<!-- jovie-open-pr-cap/v1 -->"  # scripts/lib/open-pr-cap.mjs
+REDRAFT_TEXT = "Moved back to draft by the open-PR cap"  # its success comment, never the fallback one
+RECEIPT_JOIN_S = 300
 
 
 def pr_open_blocks(now: float, path: Path = PUBLICATION_LOG) -> int | None:
@@ -75,12 +83,20 @@ def labelled_counts(search, now: float) -> dict:
         return {}
     prs = [node for node in search["nodes"] if isinstance(node, dict) and node.get("number")]
 
+    def by_actions(rows, who: str) -> list:
+        return [row for row in rows if isinstance(row, dict) and (row.get(who) or {}).get("login") == ACTIONS_LOGIN]
+
+    def conversions(pr: dict) -> list[float]:
+        stamps = [_epoch(e.get("createdAt")) for e in by_actions(((pr.get("timelineItems") or {}).get("nodes")) or [], "actor")]
+        return [at for at in stamps if at is not None and 0 <= now - at <= DAY_S]
+
     def receipt(pr: dict) -> bool:
-        events = ((pr.get("timelineItems") or {}).get("nodes")) or []
-        return any(isinstance(e, dict) and ((e.get("actor") or {}).get("login") in REDRAFT_ACTORS)
-                   and (at := _epoch(e.get("createdAt"))) is not None and 0 <= now - at <= DAY_S for e in events)
+        notes = [_epoch(c.get("createdAt")) for c in by_actions(((pr.get("comments") or {}).get("nodes")) or [], "author")
+                 if str(c.get("body") or "").startswith(CAP_MARKER) and REDRAFT_TEXT in str(c.get("body") or "")]
+        return any(note is not None and 0 <= note - at <= RECEIPT_JOIN_S for at in conversions(pr) for note in notes)
 
     return {"receipts": sum(receipt(pr) for pr in prs),
+            "actionsConversions": sum(bool(conversions(pr)) for pr in prs),
             "draftNow": sum(pr.get("isDraft") is True for pr in prs),
             "readyNow": sum(pr.get("isDraft") is False and pr.get("state") == "OPEN" for pr in prs),
             "complete": search.get("issueCount") == len(prs)}
@@ -97,7 +113,8 @@ def metric(previous: dict | None, non_draft, labelled: dict | None, pr_open, now
     confirmed = [n for n in (receipts, pr_open) if isinstance(n, int)]
     return {"nonDraft": non_draft if known else None, "cap": CAP, "binding": binding,
             "bindingSince": (since if isinstance(since, (int, float)) else now) if binding else None,
-            "redraftReceipts24h": receipts, "prOpenBlocks24h": _count(pr_open),
+            "redraftReceipts24h": receipts, "actionsConversions24h": _count(labelled.get("actionsConversions")),
+            "prOpenBlocks24h": _count(pr_open),
             "blocks24h": sum(confirmed) if confirmed else None,
             "labelledDraftNow": _count(labelled.get("draftNow")), "labelledReadyNow": _count(labelled.get("readyNow")),
             "labelledComplete": labelled.get("complete"), "observedAt": now}
@@ -110,7 +127,8 @@ def readout_line(row: dict | None) -> str:
     partial = "" if row.get("labelledComplete") is not False else " (first 50 labelled PRs only)"
     return (f"Open-PR cap: {state}, {row['nonDraft']} non-draft open PRs (cap {row['cap']}); confirmed enforcement "
             f"24 h (receipts): {row.get('blocks24h')} (backstop redraft receipts {row.get('redraftReceipts24h')}, "
-            f"pr:open refusals {row.get('prOpenBlocks24h')}); current state of labelled PRs{partial}: "
+            f"pr:open refusals {row.get('prOpenBlocks24h')}); GitHub Actions draft conversions on cap-labelled PRs "
+            f"(any workflow, unattributed): {row.get('actionsConversions24h')}; current state of labelled PRs{partial}: "
             f"{row.get('labelledDraftNow')} draft now, {row.get('labelledReadyNow')} still non-draft "
             "(current-state counts, not enforcement).")
 

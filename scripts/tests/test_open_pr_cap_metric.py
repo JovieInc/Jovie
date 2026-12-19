@@ -17,9 +17,20 @@ def iso(ago: float) -> str:
     return datetime.fromtimestamp(NOW - ago, timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def pr(number, draft, events=(), state="OPEN"):
+SUCCESS = f"{M.CAP_MARKER}\nMoved back to draft by the open-PR cap: 30 non-draft PRs ..."
+FALLBACK = f"{M.CAP_MARKER}\nOpened over the open-PR cap: ... could not return it to draft ..."
+
+
+def pr(number, draft, events=(), state="OPEN", comments=()):
     return {"number": number, "state": state, "isDraft": draft,
-            "timelineItems": {"nodes": [{"createdAt": iso(ago), "actor": {"login": login}} for login, ago in events]}}
+            "timelineItems": {"nodes": [{"createdAt": iso(ago), "actor": {"login": login}} for login, ago in events]},
+            "comments": {"nodes": [{"createdAt": iso(ago), "author": {"login": login}, "body": body}
+                                   for login, ago, body in comments]}}
+
+
+def redrafted(number, ago=600):
+    """A backstop redraft: the github-actions conversion plus its success comment seconds later."""
+    return pr(number, True, [("github-actions", ago)], comments=[("github-actions", ago - 5, SUCCESS)])
 
 
 def labelled(*prs, total=None):
@@ -28,7 +39,7 @@ def labelled(*prs, total=None):
 
 class OpenPrCapMetricTest(unittest.TestCase):
     def test_binding_carries_its_start_across_refreshes_and_resets_below_cap(self):
-        first = M.metric(None, 20, labelled(pr(1, True, [("github-actions", 60)])), 2, NOW)
+        first = M.metric(None, 20, labelled(redrafted(1, 60)), 2, NOW)
         self.assertEqual((first["binding"], first["bindingSince"], first["blocks24h"]), (True, NOW, 3))
         later = M.metric(first, 25, labelled(), 0, NOW + 600)
         self.assertEqual(later["bindingSince"], NOW)
@@ -37,21 +48,31 @@ class OpenPrCapMetricTest(unittest.TestCase):
         unknown = M.metric(below, None, None, None, NOW)
         self.assertEqual((unknown["nonDraft"], unknown["binding"], unknown["blocks24h"]), (None, False, None))
 
-    def test_only_a_timed_backstop_conversion_is_a_redraft_receipt(self):
+    def test_only_a_conversion_joined_to_the_backstop_success_comment_is_a_redraft_receipt(self):
         counts = labelled(
-            pr(1, True, [("github-actions", 600)]),       # backstop converted it 10 min ago: receipt
+            redrafted(1),                                 # conversion + backstop success comment: receipt
             pr(2, True, [("itstimwhite", 600)]),          # an author drafted it by hand: current state only
             pr(3, True),                                  # draft now, no conversion event: current state only
-            pr(4, True, [("github-actions", 2 * 86400)]), # backstop conversion older than 24 h: not counted
-            pr(5, False),                                 # flagged, still non-draft
+            pr(4, True, [("github-actions", 2 * 86400)],  # conversion older than 24 h: not counted
+               comments=[("github-actions", 2 * 86400 - 5, SUCCESS)]),
+            pr(5, False, comments=[("github-actions", 600, FALLBACK)]),  # flagged, still non-draft
             pr(6, False, state="MERGED"),                 # merged since: neither
+            pr(7, True, [("github-actions", 600)]),       # another workflow's conversion, no backstop comment
+            pr(8, True, [("github-actions", 600)],        # backstop only flagged it; a later conversion is
+               comments=[("github-actions", 900, FALLBACK)]),  # not attributed to it
+            pr(9, True, [("github-actions", 600)],        # success text from another author: not a receipt
+               comments=[("itstimwhite", 595, SUCCESS)]),
+            pr(10, True, [("github-actions", 3600)],      # comment far from the conversion: not joined
+               comments=[("github-actions", 600, SUCCESS)]),
         )
-        self.assertEqual(counts, {"receipts": 1, "draftNow": 4, "readyNow": 1, "complete": True})
+        self.assertEqual(counts, {"receipts": 1, "actionsConversions": 5, "draftNow": 8, "readyNow": 1,
+                                  "complete": True})
         row = M.metric(None, 30, counts, 0, NOW)
-        self.assertEqual((row["redraftReceipts24h"], row["blocks24h"], row["labelledDraftNow"]), (1, 1, 4))
+        self.assertEqual((row["redraftReceipts24h"], row["blocks24h"], row["actionsConversions24h"]), (1, 1, 5))
         line = M.readout_line(row)
         self.assertIn("confirmed enforcement 24 h (receipts): 1 (backstop redraft receipts 1, pr:open refusals 0)", line)
-        self.assertIn("4 draft now, 1 still non-draft (current-state counts, not enforcement)", line)
+        self.assertIn("GitHub Actions draft conversions on cap-labelled PRs (any workflow, unattributed): 5", line)
+        self.assertIn("8 draft now, 1 still non-draft (current-state counts, not enforcement)", line)
         partial = M.metric(None, 30, labelled(pr(1, False), total=80), 0, NOW)
         self.assertIn("(first 50 labelled PRs only)", M.readout_line(partial))
 
@@ -76,6 +97,8 @@ class OpenPrCapMetricTest(unittest.TestCase):
         self.assertEqual(set(M.alerts(busy, NOW)), {"open-pr-cap-blocks"})
         drafted_by_hand = M.metric(None, 21, labelled(*[pr(n, True) for n in range(25)]), 0, NOW)
         self.assertEqual(M.alerts(drafted_by_hand, NOW), {}, "current draft state never counts as enforcement")
+        actions_only = M.metric(None, 21, labelled(*[pr(n, True, [("github-actions", 60)]) for n in range(25)]), 0, NOW)
+        self.assertEqual(M.alerts(actions_only, NOW), {}, "unattributed Actions conversions never count as enforcement")
 
     def test_a_flagged_non_draft_pr_alerts_as_not_enforced(self):
         row = M.metric(None, 30, labelled(pr(1, False), pr(2, False)), 0, NOW)
@@ -84,7 +107,7 @@ class OpenPrCapMetricTest(unittest.TestCase):
 
     def test_gate_refresh_publishes_the_row_and_sentinel_routes_its_alert(self):
         with tempfile.TemporaryDirectory() as tmp:
-            capped = {"issueCount": 3, "nodes": [pr(1, True, [("github-actions", 60)]), pr(2, False), pr(3, True)]}
+            capped = {"issueCount": 3, "nodes": [redrafted(1, 60), pr(2, False), pr(3, True)]}
             obs = {"openNonDraft": 38, "capLabelled": M.labelled_counts(capped, NOW), "queueHead": {},
                    "mergeGroupRuns": [], "prs": []}
             state = G.refresh(tmp, NOW, observe=lambda now: obs, pr_open_blocks=lambda now: 3)
@@ -102,12 +125,13 @@ class OpenPrCapMetricTest(unittest.TestCase):
         def read(query, **variables):
             if "open" in variables:
                 seen.update(variables, query=query)
-            return {"open": {"issueCount": 30}, "capped": {"issueCount": 1, "nodes": [pr(9, True, [("github-actions", 30)])]},
+            return {"open": {"issueCount": 30}, "capped": {"issueCount": 1, "nodes": [redrafted(9, 30)]},
                     "repository": {}} if "open" in variables else None
 
         rest = lambda args: type("R", (), {"returncode": 1, "stdout": ""})()
         obs = G.collect(NOW, read=read, rest=rest)
         self.assertIn("CONVERT_TO_DRAFT_EVENT", seen["query"])
+        self.assertIn("comments(last:20)", seen["query"])
         self.assertIn("label:open-pr-cap", seen["capped"])
         self.assertEqual(obs["capLabelled"]["receipts"], 1)
 

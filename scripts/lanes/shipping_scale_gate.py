@@ -58,7 +58,8 @@ CONTEXTS = rv.CONTEXTS
 BACKLOG_QUERY = """query($owner:String!,$name:String!,$open:String!,$capped:String!){
 open:search(query:$open,type:ISSUE,first:1){issueCount}
 capped:search(query:$capped,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number state isDraft
-timelineItems(itemTypes:[CONVERT_TO_DRAFT_EVENT],last:5){nodes{... on ConvertToDraftEvent{createdAt actor{login}}}}}}}
+timelineItems(itemTypes:[CONVERT_TO_DRAFT_EVENT],last:5){nodes{... on ConvertToDraftEvent{createdAt actor{login}}}}
+comments(last:20){nodes{author{login} body createdAt}}}}}
 repository(owner:$owner,name:$name){mergeQueue(branch:"main"){entries(first:1){totalCount nodes{enqueuedAt pullRequest{number}}}}
 pullRequests(baseRefName:"main",states:MERGED,first:5,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt}}}}"""
 PRS_QUERY = """query($q:String!,$after:String){search(query:$q,type:ISSUE,first:40,after:$after){
