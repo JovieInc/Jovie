@@ -1239,13 +1239,13 @@ jobs:
       # JOV-17667: after a roster sweep, name why every green unqueued PR
       # waits. A wait with no named hold past 5 minutes warns and gets one
       # per-PR enroll dispatch (bounded). The count rides a success status on
-      # main (jovie-green-not-queued/v1); it never gates anything.
+      # main (jovie-green-not-queued/v1); it never gates anything, and an
+      # unavailable read only warns.
       - name: Measure green but not queued
         if: >-
           !cancelled() && steps.manual-jump-node.outcome == 'success' &&
           (github.event_name == 'push' ||
            (github.event_name == 'workflow_dispatch' && inputs.pr_number == ''))
-        continue-on-error: true
         timeout-minutes: 2
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -1277,6 +1277,9 @@ jobs:
             now: Date.now(),
             dryRun: process.env.DRY_RUN === 'true',
             log: line => console.log(line),
+          }).catch(error => {
+            // A measurement outage must never fail the enroll job it reports on.
+            console.log(`::warning title=Green-not-queued measurement unavailable::${String(error.message).split('\n')[0]}`);
           });
           NODE
 
