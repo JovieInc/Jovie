@@ -87,6 +87,12 @@ export default async function LibraryPage({
     );
     return <ApprovedPhotosView cursor={cursor} />;
   }
+  if (view === 'cull-preview') {
+    const { PhotoCullFixtureView } = await import(
+      './cull/PhotoCullFixtureView'
+    );
+    return <PhotoCullFixtureView />;
+  }
   const requestedId =
     typeof requestedDocument === 'string' && isCanonicalUuid(requestedDocument)
       ? requestedDocument.toLowerCase()

@@ -58,6 +58,11 @@ describe('Storybook next-themes resolution', () => {
         directory: '../app/app',
         files: '[(]shell[)]/chat/ChatEntityRightPanelHost.stories.tsx',
       },
+      {
+        directory: '../app/app',
+        files: '[(]shell[)]/library/cull/PhotoCullFixtureView.stories.tsx',
+      },
+      '../lib/media-canvas/ArtworkStage.stories.tsx',
       '../../../packages/ui/**/*.stories.@(js|jsx|ts|tsx|mdx)',
     ]);
   });

@@ -13,6 +13,9 @@ export interface MediaCanvasViewerProps {
   readonly index: number | null;
   readonly onIndexChange: (index: number) => void;
   readonly onClose: () => void;
+  readonly filmstripPlacement?: 'side' | 'bottom';
+  readonly filmstripThumbnailSize?: 'default' | 'large';
+  readonly imageZoomShortcuts?: boolean;
 }
 
 export interface VideoPlaybackState {

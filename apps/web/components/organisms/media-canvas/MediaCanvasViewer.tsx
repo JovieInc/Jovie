@@ -5,7 +5,6 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
   ChevronLeft,
   ChevronRight,
-  Download,
   Pause,
   Play,
   SkipBack,
@@ -21,6 +20,10 @@ import {
   mediaCanvasTransport,
   useMediaCanvasTransport,
 } from '@/components/organisms/audio-chrome-state';
+import {
+  ArtworkStage,
+  MediaUnavailable,
+} from '@/lib/media-canvas/ArtworkStage';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/utils/formatDuration';
 import styles from './MediaCanvasViewer.module.css';
@@ -43,6 +46,9 @@ export function MediaCanvasViewer({
   index,
   onIndexChange,
   onClose,
+  filmstripPlacement = 'side',
+  filmstripThumbnailSize = 'default',
+  imageZoomShortcuts = false,
 }: MediaCanvasViewerProps) {
   // A file the browser can't decode (an iPhone .mov in Chrome) would sit as a
   // silent black frame; remember the src so the canvas says so instead.
@@ -50,13 +56,15 @@ export function MediaCanvasViewer({
   const open = index !== null && items.length > 0;
   const current = open ? items[Math.min(index, items.length - 1)] : undefined;
   const at = open ? Math.min(index, items.length - 1) : 0;
+  const imageZoomToggleRef = useRef<(() => void) | null>(null);
+  const changeIndex = onIndexChange;
 
   const step = useCallback(
     (delta: number) => {
       const next = at + delta;
-      if (next >= 0 && next < items.length) onIndexChange(next);
+      if (next >= 0 && next < items.length) changeIndex(next);
     },
-    [at, items.length, onIndexChange]
+    [at, changeIndex, items.length]
   );
 
   const { attachVideo, toggleVideo } = useMediaCanvasTransportController({
@@ -79,7 +87,8 @@ export function MediaCanvasViewer({
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (
         event.target instanceof HTMLElement &&
-        event.target.hasAttribute('data-artwork-scroll')
+        event.target.hasAttribute('data-artwork-scroll') &&
+        event.key !== ' '
       )
         return;
       if (event.key === 'ArrowRight') {
@@ -88,6 +97,21 @@ export function MediaCanvasViewer({
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
         step(-1);
+      } else if (
+        event.key === ' ' &&
+        current?.kind === 'image' &&
+        imageZoomShortcuts
+      ) {
+        const target = event.target;
+        if (
+          target instanceof HTMLElement &&
+          target.closest(
+            'button, a, input, textarea, select, [contenteditable="true"]'
+          )
+        )
+          return;
+        event.preventDefault();
+        imageZoomToggleRef.current?.();
       } else if (event.key === ' ' && current?.kind === 'video') {
         // Claim Space so the shell's audio shortcut (which respects
         // defaultPrevented) can't resume the track: one playback owner.
@@ -95,7 +119,7 @@ export function MediaCanvasViewer({
         toggleVideo();
       }
     },
-    [current?.kind, step, toggleVideo]
+    [current?.kind, imageZoomShortcuts, imageZoomToggleRef, step, toggleVideo]
   );
 
   const title = current
@@ -169,7 +193,9 @@ export function MediaCanvasViewer({
           <div
             className={cn(
               'flex min-h-0 min-w-0 flex-1 flex-col',
-              current.kind === 'image' && 'lg:flex-row'
+              current.kind === 'image' &&
+                filmstripPlacement === 'side' &&
+                'lg:flex-row'
             )}
           >
             {current.kind === 'video' && failedSrc === current.src ? (
@@ -190,7 +216,12 @@ export function MediaCanvasViewer({
               />
             ) : (
               <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
-                <ArtworkStage key={`${at}:${current.src}`} item={current} />
+                <ArtworkStage
+                  key={`${at}:${current.src}`}
+                  item={current}
+                  zoomToggleRef={imageZoomToggleRef}
+                  enableZoomShortcut={imageZoomShortcuts}
+                />
               </div>
             )}
             {current.kind === 'video' && failedSrc !== current.src ? (
@@ -200,9 +231,12 @@ export function MediaCanvasViewer({
             {items.length > 1 ? (
               <section
                 aria-label='Media Thumbnails'
+                data-filmstrip-placement={filmstripPlacement}
                 className={cn(
                   'flex min-w-0 shrink-0 gap-2 overflow-x-auto scroll-p-3 overscroll-contain border-t border-on-media/10 p-3',
-                  current.kind === 'image' &&
+                  filmstripPlacement === 'bottom' && 'h-28 w-full items-center',
+                  filmstripPlacement === 'side' &&
+                    current.kind === 'image' &&
                     'lg:w-28 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:border-t-0 lg:border-l'
                 )}
               >
@@ -210,12 +244,19 @@ export function MediaCanvasViewer({
                   <PlainButton
                     key={item.src}
                     ref={i === at ? revealSelectedThumb : undefined}
-                    onClick={() => onIndexChange(i)}
+                    onClick={() => changeIndex(i)}
                     aria-label={`Show ${item.alt}`}
                     aria-current={i === at || undefined}
                     className={cn(
-                      'relative h-14 w-20 shrink-0 overflow-hidden rounded-md border bg-on-media/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-media',
-                      current.kind === 'image' && 'lg:h-16 lg:w-full',
+                      cn(
+                        'relative shrink-0 overflow-hidden rounded-md border bg-on-media/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-media',
+                        filmstripThumbnailSize === 'large'
+                          ? 'size-20'
+                          : 'h-14 w-20',
+                        filmstripPlacement === 'side' &&
+                          current.kind === 'image' &&
+                          'lg:h-16 lg:w-full'
+                      ),
                       i === at
                         ? 'border-on-media ring-1 ring-on-media'
                         : 'border-on-media/20 hover:border-on-media/70'
@@ -388,110 +429,5 @@ export function MediaThumb({
         </span>
       ) : null}
     </>
-  );
-}
-
-function ArtworkStage({ item }: { readonly item: MediaCanvasItem }) {
-  const [zoom, setZoom] = useState<'fit' | 'actual'>('fit');
-  const [size, setSize] = useState<{ width: number; height: number }>();
-  const [failed, setFailed] = useState(false);
-  const actualSize = zoom === 'actual' ? size : undefined;
-
-  return (
-    <>
-      <section
-        aria-label={actualSize ? 'Artwork at 100%' : 'Artwork Preview'}
-        tabIndex={actualSize ? 0 : undefined}
-        data-artwork-scroll={actualSize ? '' : undefined}
-        className={cn(
-          'relative flex min-h-0 flex-1 p-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-on-media sm:p-4',
-          actualSize ? 'overflow-auto overscroll-contain' : 'overflow-hidden'
-        )}
-      >
-        {failed ? (
-          <div className='m-auto'>
-            <MediaUnavailable item={item} />
-          </div>
-        ) : (
-          <>
-            {!size ? (
-              <p
-                role='status'
-                className='pointer-events-none absolute inset-0 grid place-items-center text-sm text-on-media/80'
-              >
-                Loading artwork…
-              </p>
-            ) : null}
-            <div
-              className={cn(
-                'relative m-auto shrink-0',
-                !actualSize && 'size-full'
-              )}
-              style={actualSize}
-            >
-              <Image
-                src={item.src}
-                alt={item.alt}
-                fill
-                unoptimized
-                loading='eager'
-                sizes='100vw'
-                onLoad={({ currentTarget }) => {
-                  setSize({
-                    width: currentTarget.naturalWidth,
-                    height: currentTarget.naturalHeight,
-                  });
-                }}
-                onError={() => setFailed(true)}
-                className='object-contain'
-              />
-            </div>
-          </>
-        )}
-      </section>
-      <fieldset
-        aria-label='Artwork Zoom'
-        className='flex shrink-0 justify-center gap-1 pb-2'
-      >
-        {(['fit', 'actual'] as const).map(mode => (
-          <PlainButton
-            key={mode}
-            aria-pressed={zoom === mode}
-            disabled={!size || failed}
-            onClick={() => setZoom(mode)}
-            className='min-h-9 min-w-12 rounded-md px-2 text-xs font-medium text-on-media/80 hover:bg-on-media/10 focus-visible:outline-2 focus-visible:outline-on-media disabled:opacity-50 aria-pressed:bg-on-media/15 aria-pressed:text-on-media'
-          >
-            {mode === 'fit' ? 'Fit' : '100%'}
-          </PlainButton>
-        ))}
-      </fieldset>
-    </>
-  );
-}
-
-/** Stands in for a file the browser couldn't decode, with the original. */
-function MediaUnavailable({ item }: { readonly item: MediaCanvasItem }) {
-  const message =
-    item.kind === 'video'
-      ? 'This video can’t play in this browser.'
-      : 'This image can’t be shown here.';
-  return (
-    <div
-      role='alert'
-      data-testid='media-canvas-unavailable'
-      className='flex max-w-sm flex-col items-center gap-3 text-center'
-    >
-      <p className='text-sm text-on-media/80'>{message}</p>
-      <a
-        href={item.src}
-        download
-        target='_blank'
-        rel='noreferrer'
-        className='inline-flex h-9 items-center gap-2 rounded-full bg-on-media/10 px-4 text-xs text-on-media hover:bg-on-media/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-media/40'
-      >
-        <Download className='size-3.5' aria-hidden='true' />
-        Download original
-      </a>
-    </div>
   );
 }
