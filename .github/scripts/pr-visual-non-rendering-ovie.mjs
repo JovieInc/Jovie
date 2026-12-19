@@ -137,6 +137,7 @@ export const OVIE_HOME_DATA_FILES = [
   'apps/web/lib/ovie/linear-needs-tim.server.ts',
   'apps/web/lib/ovie/linear-needs-tim.ts',
   'apps/web/lib/ovie/mcp/founder-work.ts',
+  'apps/web/lib/ovie/needs-tim-labels.mjs',
   // JOV-17600: filing a Summer card pushes it into the founder queue; the
   // filing path, the internal Summer route and founder welcome return data,
   // and the Ovie inbox owns the pixels.

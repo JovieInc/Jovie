@@ -53,7 +53,7 @@ async function readIssue(
 
 /**
  * Writes a founder's Inbox decision on a needs-Tim ask back to Linear: one
- * comment with the answer and note, then the `needs-tim` label comes off.
+ * comment with the answer and note, then every needs-Tim label comes off.
  * Routine Linear writes (FLEET routine writes), so no new authority. The
  * decide path records the queue item and its audit line after this returns.
  */
@@ -76,13 +76,15 @@ export async function decideLinearNeedsTim(
     );
     if (!commentCreate.success) throw new Error('Linear commentCreate failed');
   }
-  const { issueRemoveLabel } = await graphql<{
-    issueRemoveLabel: { success: boolean };
-  }>(
-    'mutation NeedsTimDecisionLabel($id: String!, $labelId: String!) { issueRemoveLabel(id: $id, labelId: $labelId) { success } }',
-    { id: input.id, labelId: plan.labelId }
-  );
-  if (!issueRemoveLabel.success)
-    throw new Error('Linear issueRemoveLabel failed');
+  for (const labelId of plan.labelIds) {
+    const { issueRemoveLabel } = await graphql<{
+      issueRemoveLabel: { success: boolean };
+    }>(
+      'mutation NeedsTimDecisionLabel($id: String!, $labelId: String!) { issueRemoveLabel(id: $id, labelId: $labelId) { success } }',
+      { id: input.id, labelId }
+    );
+    if (!issueRemoveLabel.success)
+      throw new Error('Linear issueRemoveLabel failed');
+  }
   return { outcome: 'recorded', duplicate: plan.comment === null };
 }

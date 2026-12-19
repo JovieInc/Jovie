@@ -70,6 +70,16 @@ describe('isNeedsTimIssueEvent', () => {
   it.each([
     ['a JOV issue carrying the label', labelled],
     [
+      'a JOV issue carrying another needs-Tim label',
+      {
+        type: 'Issue',
+        data: {
+          team: { key: 'JOV' },
+          labels: [{ name: 'tim-action-required' }],
+        },
+      },
+    ],
+    [
       'an issue with no team key carrying the label',
       { type: 'Issue', data: { labels: [{ name: 'needs-tim' }] } },
     ],
@@ -126,7 +136,23 @@ describe('planNeedsTimDecision', () => {
     expect(planNeedsTimDecision(labelled, accept)).toEqual({
       kind: 'write',
       comment: written,
-      labelId: 'label-tim',
+      labelIds: ['label-tim'],
+    });
+  });
+
+  it('clears every needs-Tim label the issue carries', () => {
+    const both = {
+      ...labelled,
+      labels: [
+        ...labelled.labels,
+        { id: 'label-hd', name: 'needs-human-decision' },
+        { id: 'label-qg', name: 'quality-gap:needs-tim' },
+      ],
+    };
+    expect(planNeedsTimDecision(both, accept)).toEqual({
+      kind: 'write',
+      comment: written,
+      labelIds: ['label-tim', 'label-hd', 'label-qg'],
     });
   });
 
@@ -136,7 +162,7 @@ describe('planNeedsTimDecision', () => {
         { ...labelled, comments: [...labelled.comments, written] },
         accept
       )
-    ).toEqual({ kind: 'write', comment: null, labelId: 'label-tim' });
+    ).toEqual({ kind: 'write', comment: null, labelIds: ['label-tim'] });
   });
 
   it('replays a finished decision as a duplicate with no writes', () => {

@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { ApprovalDecision } from '@/lib/approvals/contract';
 import type { ProducedApproval } from '@/lib/approvals/queue-types';
+import { isNeedsTimLabel } from './needs-tim-labels.mjs';
 
-/** The Linear label that routes a JOV issue to the founder. */
-export const NEEDS_TIM_LABEL = 'needs-tim';
+export { NEEDS_TIM_LABELS } from './needs-tim-labels.mjs';
 export const LINEAR_NEEDS_TIM_ITEM_TYPE = 'ov.linear.needs-tim';
 /** Most open asks the producer reads; the founder queue is never this deep. */
 export const NEEDS_TIM_LIMIT = 50;
@@ -33,7 +33,7 @@ export function needsTimRevision(issue: {
 }
 
 /**
- * An open JOV issue labelled `needs-tim` as a founder queue ask. The ask is
+ * An open JOV issue carrying a needs-Tim label as a founder queue ask. The ask is
  * the title, so a retitle supersedes the item and other edits keep it. The
  * answer lives on the issue: an Inbox decision writes it there (see
  * planNeedsTimDecision), and the item closes when the label comes off or the
@@ -76,7 +76,7 @@ interface LinearIssueEvent {
 
 /**
  * A JOV `Issue` event that can open or close a needs-Tim ask: the issue
- * carries the label now (created, edited, closed or deleted with it), or its
+ * carries a needs-Tim label now (created, edited, closed or deleted with it), or its
  * labels just changed (the label may have come off).
  */
 export function isNeedsTimIssueEvent(payload: LinearIssueEvent): boolean {
@@ -90,7 +90,7 @@ export function isNeedsTimIssueEvent(payload: LinearIssueEvent): boolean {
   const teamKey = data?.team?.key;
   if (teamKey && teamKey !== 'JOV') return false;
   const labelled =
-    data?.labels?.some(label => label.name === NEEDS_TIM_LABEL) === true;
+    data?.labels?.some(label => isNeedsTimLabel(label.name)) === true;
   return labelled || Array.isArray(payload.updatedFrom?.labelIds);
 }
 
@@ -119,7 +119,7 @@ export type NeedsTimDecisionPlan =
   | {
       readonly kind: 'write';
       readonly comment: string | null;
-      readonly labelId: string;
+      readonly labelIds: readonly string[];
     };
 
 /** The Linear comment that carries an Inbox decision onto the issue. */
@@ -147,14 +147,16 @@ export function planNeedsTimDecision(
     .map(body => DECISION_MARKER.exec(body))
     .find(match => match?.[1] === input.revision)?.[2];
   if (written && written !== input.decision) return { kind: 'conflict' };
-  const label = issue.labels.find(item => item.name === NEEDS_TIM_LABEL);
-  if (!label) return { kind: written ? 'duplicate' : 'closed' };
+  const labelIds = issue.labels
+    .filter(item => isNeedsTimLabel(item.name))
+    .map(item => item.id);
+  if (labelIds.length === 0) return { kind: written ? 'duplicate' : 'closed' };
   if (issue.stateType === 'completed' || issue.stateType === 'canceled') {
     return { kind: written ? 'duplicate' : 'closed' };
   }
   return {
     kind: 'write',
     comment: written ? null : needsTimDecisionComment(input),
-    labelId: label.id,
+    labelIds,
   };
 }

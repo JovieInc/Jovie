@@ -54,6 +54,17 @@ describe('decideLinearNeedsTim', () => {
     });
   });
 
+  it('removes every needs-Tim label the issue carries', async () => {
+    const graphql = fakeLinear(['needs-tim', 'bug', 'human-review-required']);
+    await expect(
+      decideLinearNeedsTim(input, graphql as never)
+    ).resolves.toEqual({ outcome: 'recorded', duplicate: false });
+    expect(graphql.mock.calls.slice(2).map(call => call[1])).toEqual([
+      { id: 'issue-1', labelId: 'id-needs-tim' },
+      { id: 'issue-1', labelId: 'id-human-review-required' },
+    ]);
+  });
+
   it('writes nothing when the same answer is already on the issue', async () => {
     const graphql = fakeLinear([], [needsTimDecisionComment(input)]);
     await expect(
