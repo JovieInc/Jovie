@@ -45,7 +45,7 @@ export async function observeVercelProductionErrorStreak(
     limit: '25',
   });
   if (teamId) query.set('teamId', String(teamId));
-  const deploymentsUrl = `https://${spec.hosts[0]}${spec.pathPrefix ?? ''}v6/deployments?${query}`;
+  const deploymentsUrl = `https://${spec.hosts[0]}/v6/deployments?${query}`;
   const client = createApiClient({
     provider: 'vercel',
     credential: hashCredential('vercel', authToken),
