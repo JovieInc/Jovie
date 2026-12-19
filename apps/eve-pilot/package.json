@@ -17,7 +17,7 @@
     "start": "eve start",
     "test": "vitest run --config vitest.config.ts",
     "test:coverage": "vitest run --config vitest.config.ts --coverage",
-    "typecheck": "node ../../scripts/typecheck-compiler.mjs --noEmit"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",
