@@ -46,6 +46,11 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/lib/stripe/plan-change.ts',
   'apps/web/lib/stripe/subscription-cancel.ts',
   'apps/web/lib/stripe/webhooks/handlers/checkout-handler.ts',
+  // Merch order payment state and refunds: DB writes, no markup. The
+  // merch-order formal model and unit suites cover them.
+  'apps/web/lib/merch/order-refunds.ts',
+  'apps/web/lib/merch/order-state.ts',
+  'apps/web/lib/merch/orders.ts',
   // Deleted-account unlink and the deleted-account plan guard: DB writes, no
   // markup. The billing-lifecycle model and unit suites cover them.
   'apps/web/lib/billing/deleted-account-billing.server.ts',
