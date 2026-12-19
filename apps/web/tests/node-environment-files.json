@@ -455,6 +455,7 @@
   "lib/investors/sourced-metrics.test.ts",
   "lib/investors/update-store.test.ts",
   "lib/investors/yc-deck.test.ts",
+  "lib/kits/",
   "lib/launch/growth-preparation.test.ts",
   "lib/launch/index.test.ts",
   "lib/launch/press-kit.test.ts",
