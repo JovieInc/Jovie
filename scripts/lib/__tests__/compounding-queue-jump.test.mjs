@@ -6,12 +6,14 @@ import {
   compareIntakeCandidates,
   compoundingJumpEligible,
   JUMP_BATCH_S,
-  jumpBudgetDescription,
+  JUMP_EVENT_CONTEXT,
+  jumpBudgetFromEvents,
+  jumpEventDescription,
+  jumpKind,
+  jumpTicketGranted,
   MAX_JUMPED,
-  nextJumpBudget,
   planCompoundingReenqueue,
   REVERT_LABEL,
-  readJumpBudgetFromStatus,
   securityRejumpWanted,
 } from '../compounding-queue-jump.mjs';
 
@@ -146,23 +148,83 @@ describe('jump eligibility', () => {
   });
 });
 
-describe('jump budget status', () => {
-  test('parses and rolls the window', () => {
-    const start = now - 30_000;
-    const parsed = readJumpBudgetFromStatus(
-      { description: jumpBudgetDescription(1, start) },
-      now
+describe('jump ledger (formal model queue-jump-budget)', () => {
+  const event = (id, pr, secondsAgo, kind = 'capped') => ({
+    id,
+    context: JUMP_EVENT_CONTEXT,
+    description: jumpEventDescription(pr, kind),
+    created_at: new Date(now - secondsAgo * 1000).toISOString(),
+  });
+
+  test('counts every jump in the rolling hour, from any commit, once', () => {
+    const statuses = [
+      event(3, 12, 60),
+      event(2, 11, 1800, 'exempt'),
+      event(2, 11, 1800, 'exempt'), // the same status read from two refs
+      event(1, 10, JUMP_BATCH_S + 1), // outside the window
+      {
+        id: 9,
+        context: 'other/v1',
+        description: 'jump #1 capped',
+        created_at: new Date(now).toISOString(),
+      },
+      {
+        id: 8,
+        context: JUMP_EVENT_CONTEXT,
+        description: 'garbage',
+        created_at: new Date(now).toISOString(),
+      },
+    ];
+    assert.equal(jumpBudgetFromEvents(statuses, now).count, 2);
+  });
+
+  test('a capped jump holds a ticket only when fewer than MAX were charged before it', () => {
+    const before = Array.from({ length: MAX_JUMPED - 1 }, (_, i) =>
+      event(i + 1, 20 + i, 600)
     );
-    assert.equal(parsed.count, 1);
-    assert.equal(parsed.windowStartMs, start);
-    const rolled = readJumpBudgetFromStatus(
-      { description: jumpBudgetDescription(2, start - JUMP_BATCH_S * 1000) },
-      now
+    const own = event(50, 1, 0);
+    assert.equal(jumpTicketGranted([...before, own], 50), true);
+    // A concurrent charge with a lower id got there first.
+    const raced = event(49, 2, 0);
+    assert.equal(jumpTicketGranted([...before, raced, own], 50), false);
+    assert.equal(jumpTicketGranted([...before, raced, own], 49), true);
+    // Charges older than an hour before ours do not count.
+    const old = Array.from({ length: MAX_JUMPED }, (_, i) =>
+      event(i + 1, 30 + i, JUMP_BATCH_S + 60)
     );
-    assert.equal(rolled.count, 0);
+    assert.equal(jumpTicketGranted([...old, own], 50), true);
+  });
+
+  test('an exempt (security, pin, revert, forced) jump always holds its ticket but is charged', () => {
+    const full = Array.from({ length: MAX_JUMPED }, (_, i) =>
+      event(i + 1, 20 + i, 60)
+    );
+    const exempt = event(60, 3, 0, 'exempt');
+    assert.equal(jumpTicketGranted([...full, exempt], 60), true);
     assert.equal(
-      nextJumpBudget({ count: 1, windowStartMs: start }, true, now).count,
-      2
+      jumpBudgetFromEvents([...full, exempt], now).count,
+      MAX_JUMPED + 1
+    );
+  });
+
+  test('a charge that cannot be read back holds no ticket (fail closed)', () => {
+    assert.equal(jumpTicketGranted([event(1, 2, 0)], 77), false);
+  });
+
+  test('jump kind: only plain compounding work is capped', () => {
+    assert.equal(jumpKind(compounding([COMPOUNDING_LABEL])), 'capped');
+    assert.equal(jumpKind(compounding([COMPOUNDING_LABEL]), true), 'exempt');
+    assert.equal(
+      jumpKind(compounding([COMPOUNDING_LABEL, REVERT_LABEL])),
+      'exempt'
+    );
+    assert.equal(
+      jumpKind({
+        number: 1,
+        head: { ref: 'compounding/ci-pin-819b74e3' },
+        labels: [],
+      }),
+      'exempt'
     );
   });
 });
