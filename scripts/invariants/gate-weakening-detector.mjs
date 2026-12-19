@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { autoApproval, writeAutoApprovalSummary } from './gate-auto-approval.mjs';
 import { inspectSourceValidationStepRemovals } from './gate-weakening-source-validation.mjs';
+
 export { autoApproval };
 
 const CONFIG_URL = new URL('./gate-weakening-detector.config.json', import.meta.url);
