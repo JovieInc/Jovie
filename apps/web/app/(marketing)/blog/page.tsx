@@ -4,6 +4,7 @@ import { resolveAuthor } from '@/lib/blog/resolveAuthor';
 import type { ProfileData } from '@/lib/services/profile';
 import { getProfilesByUsernames } from '@/lib/services/profile';
 import { BlogFeed } from './BlogFeed';
+import { distinctPostValues } from './distinct-post-values';
 
 // Fully static - blog posts are read from filesystem at build time
 export const revalidate = false;
@@ -19,11 +20,7 @@ export const metadata = {
 
 export default async function BlogIndexPage() {
   const posts = await getBlogPosts();
-  const usernames = [
-    ...new Set(
-      posts.map(p => p.authorUsername).filter((u): u is string => u != null)
-    ),
-  ];
+  const usernames = distinctPostValues(posts, p => p.authorUsername);
   let profileMap: Map<string, ProfileData> = new Map();
   try {
     profileMap = await getProfilesByUsernames(usernames);
