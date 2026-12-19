@@ -117,6 +117,8 @@
   "lib/agent-acquisition/music-mcp.test.ts",
   "lib/agent-acquisition/release-launch.test.ts",
   "lib/agent-acquisition/release-resolution.test.ts",
+  "lib/agent-distribution/capability-compatibility.test.ts",
+  "lib/agent-distribution/capability-contract.test.ts",
   "lib/agent-distribution/cert-claim-walk.test.ts",
   "lib/agent-distribution/cert-helpers.test.ts",
   "lib/agent-distribution/cert-outcomes.test.ts",
