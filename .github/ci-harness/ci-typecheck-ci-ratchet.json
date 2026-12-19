@@ -1,15 +1,33 @@
 {
   "schemaVersion": 2,
-  "_comment": "JOV-17499. Compiler work is ratcheted per turbo package against a cold, non-incremental program, so restored tsbuildinfo can only lower a package's count and the --affected task set no longer changes the sum. Instantiations: main b0f84c4a19, apps/web/.cache/tsbuildinfo* removed, pnpm turbo typecheck --force --log-prefix=task --output-logs=full -- --extendedDiagnostics (23 tasks); otherPackages is the sum of the 21 packages without their own row. @jovie/web#tests: cold WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests (19903533 local, 19896173 in CI run 50214671733). checkMs is CI time: local cold check time x 1.8, the CI/local ratio of that same cold tests program (221170 / 123220 ms). Lane wall/RSS: typecheck from the CI scenario and JOV-17105; web-tests-typecheck from CI run 50214671733.",
+  "_comment": "JOV-17499, re-based for the native checker by JOV-8258 / JOV-17652 (Dec 19 2026). Typecheck now runs on tsrs 7.1.0 (TypeScript 7.1 semantics, identical diagnostics to Microsoft's TypeScript 7.1.2), whose instantiation counter differs from TypeScript 6, so every row was re-measured cold on main 3b4105398a with apps/web/.cache removed: pnpm turbo typecheck --force --log-prefix=task --output-logs=full -- --extendedDiagnostics (23 tasks; otherPackages is the sum of the 21 packages without their own row) and WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests. checkMs and lane wall are local cold x 2.5 until real CI runs on the native checker re-measure them; the bar is 10 s per lane (JOV-17652) and these ceilings only go down. Old TypeScript 6 ceilings were 190 s / 261 s lane wall.",
   "marginFraction": 0.1,
   "lanes": {
-    "typecheck": { "wallTimeMs": 190000, "peakRssKb": 5662310 },
-    "web-tests-typecheck": { "wallTimeMs": 261212, "peakRssKb": 6889664 }
+    "typecheck": {
+      "wallTimeMs": 33000,
+      "peakRssKb": 5662310
+    },
+    "web-tests-typecheck": {
+      "wallTimeMs": 25000,
+      "peakRssKb": 6889664
+    }
   },
   "packages": {
-    "@jovie/web": { "instantiations": 9449230, "checkMs": 92000 },
-    "@jovie/ovie": { "instantiations": 6680130, "checkMs": 48500 },
-    "@jovie/web#tests": { "instantiations": 19903533, "checkMs": 221170 }
+    "@jovie/web": {
+      "instantiations": 16355786,
+      "checkMs": 9700
+    },
+    "@jovie/ovie": {
+      "instantiations": 11328012,
+      "checkMs": 4700
+    },
+    "@jovie/web#tests": {
+      "instantiations": 32164838,
+      "checkMs": 18600
+    }
   },
-  "otherPackages": { "instantiations": 636424, "checkMs": 55000 }
+  "otherPackages": {
+    "instantiations": 619056,
+    "checkMs": 2100
+  }
 }
