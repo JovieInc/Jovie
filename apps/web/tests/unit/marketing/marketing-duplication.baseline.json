@@ -9,7 +9,7 @@
     "apps/web/components/marketing"
   ],
   "tighten": "auto",
-  "totalDuplicatedTokens": 1641,
+  "totalDuplicatedTokens": 1289,
   "files": {
     "apps/web/app/(marketing)/alternatives/[slug]/page.tsx": {
       "duplicatedTokens": 175,
@@ -17,14 +17,6 @@
         "apps/web/app/(marketing)/blog/[slug]/page.tsx",
         "apps/web/app/(marketing)/compare/[slug]/page.tsx"
       ]
-    },
-    "apps/web/app/(marketing)/alternatives/page.tsx": {
-      "duplicatedTokens": 68,
-      "partners": ["apps/web/app/(marketing)/developers/page.tsx"]
-    },
-    "apps/web/app/(marketing)/api-versioning/page.tsx": {
-      "duplicatedTokens": 108,
-      "partners": ["apps/web/app/(marketing)/developers/page.tsx"]
     },
     "apps/web/app/(marketing)/blog/[slug]/page.tsx": {
       "duplicatedTokens": 74,
@@ -46,13 +38,6 @@
       "partners": [
         "apps/web/app/(marketing)/alternatives/[slug]/page.tsx",
         "apps/web/app/(marketing)/blog/[slug]/page.tsx"
-      ]
-    },
-    "apps/web/app/(marketing)/developers/page.tsx": {
-      "duplicatedTokens": 176,
-      "partners": [
-        "apps/web/app/(marketing)/alternatives/page.tsx",
-        "apps/web/app/(marketing)/api-versioning/page.tsx"
       ]
     },
     "apps/web/app/(marketing)/instant-merch/InstantMerchLanding.tsx": {
@@ -173,21 +158,6 @@
       ]
     },
     {
-      "tokens": 108,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/api-versioning/page.tsx",
-          "startLine": 35,
-          "endLine": 70
-        },
-        {
-          "file": "apps/web/app/(marketing)/developers/page.tsx",
-          "startLine": 99,
-          "endLine": 132
-        }
-      ]
-    },
-    {
       "tokens": 74,
       "ranges": [
         {
@@ -239,21 +209,6 @@
           "file": "apps/web/components/homepage/round2/HomepageRound2EveryAssetSection.tsx",
           "startLine": 15,
           "endLine": 28
-        }
-      ]
-    },
-    {
-      "tokens": 68,
-      "ranges": [
-        {
-          "file": "apps/web/app/(marketing)/alternatives/page.tsx",
-          "startLine": 60,
-          "endLine": 77
-        },
-        {
-          "file": "apps/web/app/(marketing)/developers/page.tsx",
-          "startLine": 227,
-          "endLine": 244
         }
       ]
     },
