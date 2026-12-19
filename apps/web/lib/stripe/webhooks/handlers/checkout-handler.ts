@@ -18,6 +18,7 @@ import type Stripe from 'stripe';
 import { captureCriticalError, logFallback } from '@/lib/error-tracking';
 import { extractCheckoutCorrelation } from '@/lib/stripe/checkout-correlation';
 import { stripe } from '@/lib/stripe/client';
+import { withStripeRetry } from '@/lib/stripe/retry';
 
 import { BaseSubscriptionHandler } from '../base-handler';
 import {
@@ -114,7 +115,9 @@ export class CheckoutSessionHandler extends BaseSubscriptionHandler {
         : session.subscription.id;
 
     // Retrieve full subscription from Stripe API
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    const subscription = await withStripeRetry('subscriptions.retrieve', () =>
+      stripe.subscriptions.retrieve(subscriptionId)
+    );
 
     // Process subscription and update user billing status
     const result = await this.processSubscription({

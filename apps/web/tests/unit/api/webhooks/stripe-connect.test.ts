@@ -1,62 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const mockCaptureCriticalError = vi.hoisted(() => vi.fn());
-const mockConstructEvent = vi.hoisted(() => vi.fn());
-const mockDbUpdate = vi.hoisted(() => vi.fn());
-const mockLoggerWarn = vi.hoisted(() => vi.fn());
-
-vi.mock('drizzle-orm', () => ({
-  and: vi.fn((...conditions: unknown[]) => ({ type: 'and', conditions })),
-  eq: vi.fn((...conditions: unknown[]) => ({ type: 'eq', conditions })),
-  isNull: vi.fn((column: unknown) => ({ type: 'isNull', column })),
-  lt: vi.fn((...conditions: unknown[]) => ({ type: 'lt', conditions })),
-  or: vi.fn((...conditions: unknown[]) => ({ type: 'or', conditions })),
-}));
-
-vi.mock('@/lib/env-server', () => ({
-  env: {
-    STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_connect',
-  },
-}));
-
-vi.mock('@/lib/db', () => ({
-  db: {
-    update: mockDbUpdate,
-  },
-}));
-
-vi.mock('@/lib/db/schema/profiles', () => ({
-  creatorProfiles: {
-    id: 'id',
-    stripeAccountId: 'stripe_account_id',
-    stripeChargesEnabled: 'stripe_charges_enabled',
-    stripePayoutsEnabled: 'stripe_payouts_enabled',
-    stripeDetailsSubmitted: 'stripe_details_submitted',
-    stripeOnboardingComplete: 'stripe_onboarding_complete',
-    stripePayoutEmail: 'stripe_payout_email',
-    stripeConnectLastSyncedAt: 'stripe_connect_last_synced_at',
-    stripeConnectLastEventAt: 'stripe_connect_last_event_at',
-    updatedAt: 'updated_at',
-  },
-}));
-
-vi.mock('@/lib/error-tracking', () => ({
-  captureCriticalError: mockCaptureCriticalError,
-}));
-
-vi.mock('@/lib/stripe/client', () => ({
-  stripe: {
-    webhooks: {
-      constructEvent: mockConstructEvent,
-    },
-  },
-}));
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    warn: mockLoggerWarn,
-  },
-}));
+import {
+  mockCaptureCriticalError,
+  mockConstructEvent,
+  mockDbUpdate,
+  mockLoggerWarn,
+} from './stripe-connect.test-setup.spec';
 
 function mockUpdateReturning(
   rows: Array<{ id: string }> = [{ id: 'profile_1' }]

@@ -581,7 +581,7 @@ describe('@critical ChargeHandler', () => {
 
       await expect(
         handler.handle(refundContext(refundedCharge()))
-      ).rejects.toThrow('stripe timeout');
+      ).rejects.toThrow(/subscriptions\.cancel/);
       expect(mockUpdateUserBillingStatus).toHaveBeenCalled();
     });
 

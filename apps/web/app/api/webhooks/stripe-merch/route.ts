@@ -1,213 +1,133 @@
-import { and, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
 import type { NextRequest } from 'next/server';
-import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
-import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
-import { NO_STORE_HEADERS } from '@/lib/http/headers';
-import { withSystemIngestionSession } from '@/lib/ingestion/session';
 import {
   handleMerchChargeRefunded,
   handleMerchCheckoutCompleted,
   handleMerchCheckoutPaymentFailed,
 } from '@/lib/merch/orders';
-import { stripe } from '@/lib/stripe/client';
 import {
-  MERCH_STALE_PROCESSING_CLAIM_MS,
-  resolveMerchWebhookAction,
-} from '@/lib/stripe/webhooks/merch-event-routing';
+  beginMerchStripeWebhookLedger,
+  clearStripeWebhookLease,
+  constructVerifiedStripeEvent,
+  finalizeStripeWebhookEventRecord,
+  markStripeEventReplayProcessed,
+  readBoundedStripeWebhookBody,
+  runStripeWebhookHandler,
+  StripeWebhookBodyTooLargeError,
+  shortCircuitStripeEventReplayIfSeen,
+  stripeWebhookErrorResponse,
+  stripeWebhookReceivedResponse,
+} from '@/lib/stripe/webhooks/ingress';
+import { resolveMerchWebhookAction } from '@/lib/stripe/webhooks/merch-event-routing';
 import {
   isStripeReconciliationRequiredError,
   markStripeEventNeedsReconciliation,
-  reconciledAtOnSuccess,
-  reconciledStatusOnSuccess,
 } from '@/lib/stripe/webhooks/reconciliation';
-import {
-  getStripeObjectId,
-  stripeTimestampToDate,
-} from '@/lib/stripe/webhooks/utils';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
 
-async function claimStripeWebhookEvent(params: {
-  readonly eventId: string;
-  readonly webhookRecordId: string;
-}): Promise<boolean> {
-  const now = new Date();
-  const staleBefore = new Date(now.getTime() - MERCH_STALE_PROCESSING_CLAIM_MS);
-  const [claimed] = await withSystemIngestionSession(tx =>
-    tx
-      .update(stripeWebhookEvents)
-      .set({ processingStartedAt: now })
-      .where(
-        and(
-          eq(stripeWebhookEvents.id, params.webhookRecordId),
-          eq(stripeWebhookEvents.stripeEventId, params.eventId),
-          isNull(stripeWebhookEvents.processedAt),
-          drizzleSql`(${stripeWebhookEvents.processingStartedAt} IS NULL OR ${stripeWebhookEvents.processingStartedAt} < ${staleBefore})`
-        )
-      )
-      .returning({ id: stripeWebhookEvents.id })
-  );
-
-  return Boolean(claimed);
-}
-
-async function clearStripeWebhookClaim(webhookRecordId: string): Promise<void> {
-  await withSystemIngestionSession(tx =>
-    tx
-      .update(stripeWebhookEvents)
-      .set({ processingStartedAt: null })
-      .where(
-        and(
-          eq(stripeWebhookEvents.id, webhookRecordId),
-          isNull(stripeWebhookEvents.processedAt)
-        )
-      )
-  );
-}
+const ROUTE = '/api/webhooks/stripe-merch';
 
 export async function POST(request: NextRequest) {
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET_MERCH;
   if (!webhookSecret) {
     logger.error('STRIPE_WEBHOOK_SECRET_MERCH not configured');
-    return NextResponse.json(
-      { error: 'Webhook not configured' },
-      { status: 500, headers: NO_STORE_HEADERS }
-    );
-  }
-
-  const body = await request.text();
-  const signature = request.headers.get('stripe-signature');
-  if (!signature) {
-    return NextResponse.json(
-      { error: 'No signature' },
-      { status: 400, headers: NO_STORE_HEADERS }
-    );
+    return stripeWebhookErrorResponse('Webhook not configured', 500);
   }
 
   let event: Stripe.Event;
-  try {
-    event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-  } catch (error) {
-    logger.error('Invalid Stripe signature for merch webhook', error);
-    return NextResponse.json(
-      { error: 'Invalid signature' },
-      { status: 400, headers: NO_STORE_HEADERS }
-    );
-  }
 
   try {
-    const [insertedRecord] = await withSystemIngestionSession(tx =>
-      tx
-        .insert(stripeWebhookEvents)
-        .values({
-          stripeEventId: event.id,
-          type: event.type,
-          stripeObjectId: getStripeObjectId(event),
-          stripeCreatedAt: stripeTimestampToDate(event.created),
-          payload: event as unknown as Record<string, unknown>,
-        })
-        .onConflictDoNothing()
-        .returning({ id: stripeWebhookEvents.id })
-    );
-
-    let webhookRecordId: string;
-    if (insertedRecord) {
-      webhookRecordId = insertedRecord.id;
-    } else {
-      const [existingEvent] = await withSystemIngestionSession(tx =>
-        tx
-          .select({
-            id: stripeWebhookEvents.id,
-            processedAt: stripeWebhookEvents.processedAt,
-          })
-          .from(stripeWebhookEvents)
-          .where(eq(stripeWebhookEvents.stripeEventId, event.id))
-          .limit(1)
-      );
-
-      if (!existingEvent) {
-        throw new Error(
-          'Stripe merch webhook record disappeared after conflict'
-        );
+    let body: string;
+    try {
+      body = await readBoundedStripeWebhookBody(request);
+    } catch (error) {
+      if (error instanceof StripeWebhookBodyTooLargeError) {
+        return stripeWebhookErrorResponse('Payload too large', 413);
       }
-      if (existingEvent.processedAt) {
-        return NextResponse.json(
-          { received: true },
-          { headers: NO_STORE_HEADERS }
-        );
-      }
-      webhookRecordId = existingEvent.id;
+      throw error;
     }
 
-    const claimAcquired = await claimStripeWebhookEvent({
-      eventId: event.id,
-      webhookRecordId,
-    });
-    if (!claimAcquired) {
-      // Another worker holds the lease and has not finished. A 200 here makes
-      // Stripe stop retrying, which leaves the row unprocessed if that worker
-      // dies. Stay retryable until processed_at is set.
-      return NextResponse.json(
-        { error: 'Webhook processing in progress' },
-        {
-          status: 503,
-          headers: { ...NO_STORE_HEADERS, 'Retry-After': '5' },
-        }
-      );
+    const signature = request.headers.get('stripe-signature');
+    if (!signature) {
+      return stripeWebhookErrorResponse('No signature', 400);
     }
 
     try {
-      const action = resolveMerchWebhookAction(event.type);
-      switch (action) {
-        case 'checkout_completed':
-          await handleMerchCheckoutCompleted(
-            event.data.object as Stripe.Checkout.Session
-          );
-          break;
-        case 'payment_failed':
-          await handleMerchCheckoutPaymentFailed(
-            event.data.object as Stripe.Checkout.Session
-          );
-          break;
-        case 'charge_refunded':
-          await handleMerchChargeRefunded(event.data.object as Stripe.Charge);
-          break;
-        default:
-          logger.info(`[merch] Unhandled Stripe merch event: ${event.type}`);
-      }
+      event = constructVerifiedStripeEvent(body, signature, webhookSecret);
+    } catch (error) {
+      logger.error('Invalid Stripe signature for merch webhook', error);
+      return stripeWebhookErrorResponse('Invalid signature', 400);
+    }
+  } catch (error) {
+    logger.error('[merch] Stripe merch webhook ingress failed', { error });
+    return stripeWebhookErrorResponse('Internal server error', 500);
+  }
 
-      const processedAt = new Date();
-      await withSystemIngestionSession(tx =>
-        tx
-          .update(stripeWebhookEvents)
-          .set({
-            processedAt,
-            processingStartedAt: null,
-            reconciliationStatus: reconciledStatusOnSuccess,
-            reconciledAt: reconciledAtOnSuccess(processedAt),
-          })
-          .where(eq(stripeWebhookEvents.id, webhookRecordId))
-      );
+  const replayShortCircuit = await shortCircuitStripeEventReplayIfSeen(
+    event.id
+  );
+  if (replayShortCircuit) {
+    return replayShortCircuit;
+  }
+
+  try {
+    const ledger = await beginMerchStripeWebhookLedger(event);
+    if (ledger.status === 'already_processed') {
+      await markStripeEventReplayProcessed(event.id);
+      return stripeWebhookReceivedResponse();
+    }
+    if (ledger.status === 'processing_in_flight') {
+      return stripeWebhookErrorResponse('Webhook processing in progress', 503, {
+        'Retry-After': '5',
+      });
+    }
+
+    const { webhookRecordId } = ledger;
+
+    try {
+      await runStripeWebhookHandler(ROUTE, async () => {
+        const action = resolveMerchWebhookAction(event.type);
+        switch (action) {
+          case 'checkout_completed':
+            await handleMerchCheckoutCompleted(
+              event.data.object as Stripe.Checkout.Session
+            );
+            break;
+          case 'payment_failed':
+            await handleMerchCheckoutPaymentFailed(
+              event.data.object as Stripe.Checkout.Session
+            );
+            break;
+          case 'charge_refunded':
+            await handleMerchChargeRefunded(event.data.object as Stripe.Charge);
+            break;
+          default:
+            logger.info(`[merch] Unhandled Stripe merch event: ${event.type}`);
+        }
+      });
+
+      await finalizeStripeWebhookEventRecord({
+        webhookRecordId,
+        leaseStartedAt: ledger.leaseStartedAt,
+      });
     } catch (processingError) {
-      // Paid but unattributable: acknowledge only after the durable
-      // needs_reconciliation marker is written; otherwise 5xx so Stripe retries.
       if (isStripeReconciliationRequiredError(processingError)) {
         try {
           await markStripeEventNeedsReconciliation({
             webhookRecordId,
             stripeEventId: event.id,
             eventType: event.type,
-            route: '/api/webhooks/stripe-merch',
+            route: ROUTE,
             error: processingError,
           });
-          return NextResponse.json(
-            { received: true, reconciliation: 'needs_reconciliation' },
-            { headers: NO_STORE_HEADERS }
-          );
+          await markStripeEventReplayProcessed(event.id);
+          return stripeWebhookReceivedResponse({
+            reconciliation: 'needs_reconciliation',
+          });
         } catch (captureError) {
           logger.warn('[merch] reconciliation capture failed', {
             eventId: event.id,
@@ -215,21 +135,19 @@ export async function POST(request: NextRequest) {
           });
         }
       }
-      await clearStripeWebhookClaim(webhookRecordId);
+      await clearStripeWebhookLease(webhookRecordId);
       throw processingError;
     }
 
-    return NextResponse.json({ received: true }, { headers: NO_STORE_HEADERS });
+    await markStripeEventReplayProcessed(event.id);
+    return stripeWebhookReceivedResponse();
   } catch (error) {
     logger.error('[merch] Stripe merch webhook failed', { error });
     await captureCriticalError('Stripe merch webhook failed', error, {
-      route: '/api/webhooks/stripe-merch',
+      route: ROUTE,
       eventType: event.type,
       eventId: event.id,
     });
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500, headers: NO_STORE_HEADERS }
-    );
+    return stripeWebhookErrorResponse('Internal server error', 500);
   }
 }
