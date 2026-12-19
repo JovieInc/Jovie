@@ -26,15 +26,18 @@ describe('vercel-production-error-streak', () => {
   });
 
   it('scopes the deployments list to the team the OIDC token was minted for', async () => {
-    const fetchImpl = vi.fn(async () => Response.json({ deployments: [] }));
+    /** @type {string[]} */
+    const urls = [];
+    /** @param {RequestInfo | URL} input */
+    const fetchImpl = async input => {
+      urls.push(input instanceof Request ? input.url : String(input));
+      return Response.json({ deployments: [] });
+    };
     await observeVercelProductionErrorStreak(
       {},
       { fetchImpl, vercelToken: 't', projectId: 'prj_1', teamId: 'team_1' }
     );
-    const request = fetchImpl.mock.calls[0]?.[0];
-    const url = new URL(
-      request instanceof Request ? request.url : String(request)
-    );
+    const url = new URL(urls[0] ?? 'https://invalid.example');
     expect(url.searchParams.get('teamId')).toBe('team_1');
     expect(url.searchParams.get('projectId')).toBe('prj_1');
   });
