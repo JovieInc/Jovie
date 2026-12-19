@@ -494,6 +494,7 @@
   "lib/merch/mockup-urls.test.ts",
   "lib/merch/mockups.test.ts",
   "lib/merch/orders-fulfillment.test.ts",
+  "lib/merch/orders-refund-races.test.ts",
   "lib/merch/orders.test.ts",
   "lib/merch/phrase-wearability.test.ts",
   "lib/merch/pricing.test.ts",

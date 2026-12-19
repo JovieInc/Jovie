@@ -56,6 +56,14 @@
         "apps/web/lib/dsp-enrichment/jobs/musicfetch-enrichment.ts",
         "apps/web/lib/ingestion/flows/social-platform-flow.ts"
       ]
+    },
+    "merch-order.tla.ts": {
+      "sources": [
+        "apps/web/lib/merch/orders.ts",
+        "apps/web/app/api/webhooks/stripe-merch/route.ts",
+        "apps/web/lib/merch/order-state.ts",
+        "apps/web/lib/merch/order-refunds.ts"
+      ]
     }
   },
   "cases": [
@@ -405,6 +413,56 @@
       "invariant": "statusNeverRegresses",
       "kind": "probe",
       "note": "Before onboardingStatusSql: claim, reserve and the onboarding upsert wrote user_status unconditionally, lifting a ban (and demoting active users)."
+    },
+    {
+      "id": "merch-refund-races",
+      "model": "merch-order.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "merch-probe-unguarded-order-writes",
+      "model": "merch-order.tla.ts",
+      "constants": {
+        "GUARDED_ORDER_WRITES": false
+      },
+      "expect": "violation",
+      "invariant": "refundIsFinal",
+      "kind": "probe",
+      "note": "Pre-fix: fulfillment, the paid write and the worker's failure path wrote the order by id only, so a refunded order went back to hold and shipped on retry."
+    },
+    {
+      "id": "merch-probe-refund-lookup-by-intent-only",
+      "model": "merch-order.tla.ts",
+      "constants": {
+        "REFUND_LOOKUP_BY_METADATA": false
+      },
+      "expect": "violation",
+      "invariant": "fullRefundAlwaysRecorded",
+      "kind": "probe",
+      "note": "Pre-fix: a refund handled before checkout completion found no order by payment intent and was acknowledged and lost."
+    },
+    {
+      "id": "merch-probe-no-stale-job-reclaim",
+      "model": "merch-order.tla.ts",
+      "constants": {
+        "RECLAIM_STALE_JOBS": false
+      },
+      "expect": "violation",
+      "invariant": "noStrandedPaidOrder",
+      "kind": "probe",
+      "note": "Pre-fix: a job left running by a crashed worker was never claimed again."
+    },
+    {
+      "id": "merch-probe-job-before-paid",
+      "model": "merch-order.tla.ts",
+      "constants": {
+        "JOB_AFTER_PAID": false
+      },
+      "expect": "violation",
+      "invariant": "paidOrderHasLedgerAndPayment",
+      "kind": "probe",
+      "note": "Pre-fix: the job row was inserted before the order was paid; a worker could hold the order and the completion retry then skipped it."
     }
   ]
 }
