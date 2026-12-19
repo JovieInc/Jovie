@@ -66,5 +66,7 @@ export const CONNECTOR_BILLING_FILES = [
   'apps/web/lib/chat/tools/retouch-image.ts',
   'apps/web/lib/entitlements/creator-plan.ts',
   'apps/web/lib/entitlements/demand-signal.ts',
+  // Billing-status cache generation counter: a Redis key bump, no markup.
+  'apps/web/lib/entitlements/billing-status-cache-generation.ts',
   'apps/web/lib/services/retouching/executor.ts',
 ];
