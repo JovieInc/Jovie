@@ -244,6 +244,13 @@
       ]
     },
     {
+      "id": "auth.adopt-existing-user",
+      "entity": "verified-email adoption of an unlinked users row at sign-in",
+      "module": "apps/web/lib/auth/adopt-existing-user.ts",
+      "exports": ["tryAdoptExistingUser"],
+      "tables": ["users"]
+    },
+    {
       "id": "synthetic.canary-reset",
       "entity": "claim-walk canary reset (JOV-9826)",
       "module": "apps/web/lib/synthetic/canary-reset.server.ts",

@@ -3,11 +3,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import { formalModelInputs } from '../lib/product-source-guards.mjs';
 import {
   applyConstants,
   compare,
   FORMAL_DIR,
+  mapProblems,
+  modelFilesOnDisk,
   parseResult,
+  readBaseline,
+  selectModels,
 } from './run-models.mjs';
 
 describe('formal-model ratchet', () => {
@@ -86,5 +91,62 @@ describe('formal-model ratchet', () => {
         );
       }
     }
+  });
+
+  test('every model on disk mirrors app sources that exist', () => {
+    assert.deepEqual(mapProblems(readBaseline(), modelFilesOnDisk()), []);
+  });
+
+  test('the map flags missing entries, moved sources and orphan cases', () => {
+    const baseline = {
+      models: { 'a.tla.ts': { sources: ['apps/web/gone.ts'] } },
+      cases: [{ id: 'x', model: 'b.tla.ts' }],
+    };
+    const problems = mapProblems(
+      baseline,
+      ['a.tla.ts', 'c.tla.ts'],
+      () => false
+    );
+    assert.ok(problems.some(p => /c\.tla\.ts has no "models" entry/u.test(p)));
+    assert.ok(problems.some(p => /gone\.ts, which no longer exists/u.test(p)));
+    assert.ok(problems.some(p => /a\.tla\.ts has no cases/u.test(p)));
+    assert.ok(problems.some(p => /unknown model b\.tla\.ts/u.test(p)));
+  });
+
+  test('a PR runs only the models whose file or sources it touches', () => {
+    const baseline = {
+      models: {
+        'billing.tla.ts': { sources: ['apps/web/lib/billing/'] },
+        'signup.tla.ts': { sources: ['apps/web/lib/auth/gate.ts'] },
+      },
+    };
+    assert.deepEqual(selectModels(baseline, ['apps/web/lib/billing/x.ts']), [
+      'billing.tla.ts',
+    ]);
+    assert.deepEqual(
+      selectModels(baseline, ['scripts/formal/models/signup.tla.ts']),
+      ['signup.tla.ts']
+    );
+    assert.deepEqual(
+      selectModels(baseline, ['apps/web/lib/auth/gate.tsx']),
+      []
+    );
+    assert.deepEqual(selectModels(baseline, ['docs/x.md']), []);
+    assert.equal(
+      selectModels(baseline, ['scripts/formal/run-models.mjs']).length,
+      2
+    );
+    assert.equal(selectModels(baseline, null).length, 2);
+  });
+
+  test('the source guard wakes on every mirrored source', () => {
+    const inputs = formalModelInputs();
+    for (const entry of Object.values(readBaseline().models)) {
+      for (const source of entry.sources) {
+        const probe = source.endsWith('/') ? `${source}x.ts` : source;
+        assert.ok(inputs.test(probe), `${source} wakes formal-models`);
+      }
+    }
+    assert.ok(!inputs.test('docs/README.md'));
   });
 });

@@ -7,9 +7,10 @@
 // so a provider outage degrades signup instead of blocking it.
 // DB constraints: users.email unique, users.better_auth_user_id unique.
 //
-// noAccountTakeover fails today for an unverified email on an unlinked
-// pre-cutover row, and for a stale row linked to another auth user: the gate
-// adopts by email alone. That is recorded debt in baseline.json (JOV-17551).
+// The gate adopts a row on an email conflict only when the email is verified
+// and the row has no Better Auth link, like the hook (JOV-17551). Otherwise it
+// fails closed: no row for X, and the existing row keeps its owner.
+// GATE_ADOPT_GUARD = false restores the old adopt-by-email-alone behaviour.
 //
 // Constants are rewritten per case by scripts/formal/run-models.mjs.
 type Who = 'X' | 'Y';
@@ -20,6 +21,7 @@ let gateAttempts = 0;
 const CLERK_ERA_ROW = true; // a pre-cutover row with email e and no BA link
 const VERIFIED = true; // BA user's email is verified (OTP / Google)
 const STALE_ROW_OF_Y = false; // row still holding email e but linked to another BA user Y
+const GATE_ADOPT_GUARD = true; // gate.ts tryAdoptExistingUser: verified email + IS NULL link
 
 export const init_ = () => {
   if (nextId !== 1) return;
@@ -68,15 +70,27 @@ export const gate = () => {
     nextId += 1;
     return;
   }
-  // unique violation on email -> adopt the row that owns the email (no IS NULL check)
-  rows = rows.map(r => (r[2] ? [r[0], 'X', r[2]] : r));
+  // unique violation on email -> adopt the row that owns the email
+  if (!GATE_ADOPT_GUARD) {
+    rows = rows.map(r => (r[2] ? [r[0], 'X', r[2]] : r));
+    return;
+  }
+  if (!VERIFIED) return;
+  rows = rows.map(r => (r[2] && r[1] === null ? [r[0], 'X', r[2]] : r));
 };
 
 export const atMostOneRowPerUser = () =>
   rows.filter(r => r[1] === 'X').length <= 1;
 export const emailUnique = () => rows.filter(r => r[2]).length <= 1;
-// After the hook ran and the gate had its chance, X has an app row.
-export const converges = () => !(hookDone && gateAttempts >= 1) || linked('X');
+// After the hook ran and the gate had its chance, X has an app row, unless the
+// email belongs to a row X may not adopt (unverified, or linked to Y): then
+// sign-up fails closed and X has no row.
+const mayAdoptExisting = () =>
+  VERIFIED && rows.some(r => r[2] && r[1] === null);
+export const converges = () =>
+  !(hookDone && gateAttempts >= 1) ||
+  linked('X') ||
+  (emailTaken() && !mayAdoptExisting() && !linked('X'));
 // Ownership: a pre-existing row (id 0) only goes to X if it was unlinked AND X verified the email.
 export const noAccountTakeover = () => {
   const r0 = rows.find(r => r[0] === 0);
