@@ -43,7 +43,10 @@ function diagnostics(env) {
 describe('typecheck compiler dispatcher', () => {
   it('defaults to the native checker and accepts the TypeScript 6 override', () => {
     assert.equal(selectedCompiler({}), 'native');
-    assert.equal(selectedCompiler({ JOVIE_TYPECHECK_COMPILER: 'native' }), 'native');
+    assert.equal(
+      selectedCompiler({ JOVIE_TYPECHECK_COMPILER: 'native' }),
+      'native'
+    );
     assert.equal(
       selectedCompiler({ JOVIE_TYPECHECK_COMPILER: 'typescript' }),
       'typescript'
@@ -63,7 +66,9 @@ describe('typecheck compiler dispatcher', () => {
       ]),
       ['-p', 'tsconfig.typecheck.json', '--noEmit', '--incremental', 'false']
     );
-    assert.deepEqual(nativeArgs(['--noEmit'], { composite: true }), ['--noEmit']);
+    assert.deepEqual(nativeArgs(['--noEmit'], { composite: true }), [
+      '--noEmit',
+    ]);
   });
 
   it('never passes CI tokens to the native binary', () => {
@@ -84,7 +89,10 @@ describe('typecheck compiler dispatcher', () => {
       '{\n  // comment\n  "compilerOptions": {\n    "paths": { "@x/*": ["./*"] },\n    "composite": true,\n  },\n}\n'
     );
     assert.equal(isComposite(join(dir, 'tsconfig.json')), true);
-    assert.equal(stripJsonc('{"a": "./*", /* b */ "c": 1}'), '{"a": "./*",  "c": 1}');
+    assert.equal(
+      stripJsonc('{"a": "./*", /* b */ "c": 1}'),
+      '{"a": "./*",  "c": 1}'
+    );
   });
 
   it('fails closed when the configured native binary is missing', async () => {
@@ -95,7 +103,9 @@ describe('typecheck compiler dispatcher', () => {
       /not an executable file/
     );
     await assert.rejects(
-      compilerCommand(['--noEmit'], { env: { JOVIE_NATIVE_TSC: 'relative/tsrs' } }),
+      compilerCommand(['--noEmit'], {
+        env: { JOVIE_NATIVE_TSC: 'relative/tsrs' },
+      }),
       /absolute path/
     );
   });

@@ -28,7 +28,15 @@ import url, { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const COMPILER_ENV = 'JOVIE_TYPECHECK_COMPILER';
 export const NATIVE_BINARY_ENV = 'JOVIE_NATIVE_TSC';
-const PASSTHROUGH_ENV = ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'TZ', 'CI'];
+const PASSTHROUGH_ENV = [
+  'PATH',
+  'HOME',
+  'LANG',
+  'LC_ALL',
+  'TMPDIR',
+  'TZ',
+  'CI',
+];
 
 export function selectedCompiler(env = process.env) {
   const value = (env[COMPILER_ENV] ?? '').trim();
@@ -106,7 +114,10 @@ export function nativeArgs(args, { composite = false } = {}) {
       else if (arg === '--tsBuildInfoFile') i += 1;
       continue;
     }
-    if (arg.startsWith('--tsBuildInfoFile=') || arg.startsWith('--incremental=')) {
+    if (
+      arg.startsWith('--tsBuildInfoFile=') ||
+      arg.startsWith('--incremental=')
+    ) {
       continue;
     }
     out.push(arg);
@@ -151,7 +162,9 @@ export async function resolveNativeBinary(env = process.env) {
   try {
     accessSync(binary, constants.X_OK);
   } catch {
-    throw new Error(`${NATIVE_BINARY_ENV}=${binary} is not an executable file.`);
+    throw new Error(
+      `${NATIVE_BINARY_ENV}=${binary} is not an executable file.`
+    );
   }
   return binary;
 }
@@ -175,7 +188,10 @@ export async function compilerCommand(
   };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   let plan;
   try {
     plan = await compilerCommand(process.argv.slice(2));
