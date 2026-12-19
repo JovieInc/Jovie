@@ -15,6 +15,7 @@ import { hashCredential } from '../../packages/api-client/store.ts';
  *   vercelToken?: string,
  *   nowMs?: number,
  *   projectId?: string,
+ *   teamId?: string,
  * }} context
  */
 export async function observeVercelProductionErrorStreak(
@@ -27,6 +28,7 @@ export async function observeVercelProductionErrorStreak(
     vercelToken = '',
     nowMs = Date.now(),
     projectId = '',
+    teamId = process.env.VERCEL_ORG_ID ?? '',
   } = context;
   const streakTarget = Number(receipt.streak ?? 3);
   const resolvedProjectId =
@@ -42,6 +44,7 @@ export async function observeVercelProductionErrorStreak(
     target: 'production',
     limit: '25',
   });
+  if (teamId) query.set('teamId', String(teamId));
   const deploymentsUrl = `https://${spec.hosts[0]}${spec.pathPrefix ?? ''}v6/deployments?${query}`;
   const client = createApiClient({
     provider: 'vercel',
