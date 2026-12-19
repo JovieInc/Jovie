@@ -19,6 +19,9 @@ export const AUTH_DATA_FILES = [
   'apps/web/lib/auth/routing-state.server.ts',
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
+  // JOV-17551: the gate's verified-email row adoption is a DB write only; the
+  // gate itself keeps the authenticated shell capture.
+  'apps/web/lib/auth/adopt-existing-user.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
   // JOVI-191: the final-response decorator sets CSP and consent cookies on
   // an existing response; it renders nothing. The CSP policy suites cover it.
