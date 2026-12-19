@@ -6047,22 +6047,23 @@ jobs:
           fi
       # Shadow verified-result reuse (JOV-17598): publish this shard's traced
       # inputs for the next group, and report whether the result of the base
-      # (already-verified main) would have been reusable. Nothing is skipped.
+      # (already-verified main) would have been reusable. Nothing is skipped,
+      # so a failure here warns instead of failing the shard.
       - name: Publish verified unit result manifest
         if: >-
           github.event_name == 'merge_group' &&
           matrix.shard != 'packages/ui' &&
           steps.unit_run.outcome == 'success'
-        continue-on-error: true
         env:
           UNIT_SHARD: ${{ matrix.shard }}
           WEB_ARGS: ${{ steps.unit_run.outputs.web_args }}
           HEAD_SHA: ${{ github.sha }}
         run: >-
-          node scripts/lib/verified-result-reuse.mjs record
+          node scripts/verified-result-reuse.mjs record
           --shard "$UNIT_SHARD" --sha "$HEAD_SHA" --args "$WEB_ARGS"
           --runner-facts "${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}"
           --trace-dir "$RUNNER_TEMP/root-read-trace"
+          || echo "::warning title=Verified-result reuse::record exited $?; shadow evidence for this shard is missing"
 
       - name: Shadow verified unit result reuse
         if: >-
@@ -6070,7 +6071,6 @@ jobs:
           github.event_name == 'merge_group' &&
           matrix.shard != 'packages/ui' &&
           steps.unit_run.outputs.selection_mode != ''
-        continue-on-error: true
         env:
           UNIT_SHARD: ${{ matrix.shard }}
           WEB_ARGS: ${{ steps.unit_run.outputs.web_args }}
@@ -6079,10 +6079,11 @@ jobs:
           BASE_SHA: ${{ github.event.merge_group.base_sha }}
           HEAD_SHA: ${{ github.sha }}
         run: >-
-          node scripts/lib/verified-result-reuse.mjs shadow
+          node scripts/verified-result-reuse.mjs shadow
           --shard "$UNIT_SHARD" --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA"
           --args "$WEB_ARGS" --selection-mode "$SELECTION_MODE" --outcome "$UNIT_OUTCOME"
           --runner-facts "${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}"
+          || echo "::warning title=Verified-result reuse::shadow exited $?; no reuse receipt for this shard"
 
       - name: Run quarantined unit tests (retries)
         # Unsharded: one shard runs it, not every shard (~12s each). Its cost is

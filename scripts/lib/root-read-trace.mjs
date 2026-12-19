@@ -372,9 +372,9 @@ function install() {
 
   const OriginalWorker = workerThreads.Worker;
   workerThreads.Worker = class TracedWorker extends OriginalWorker {
-    constructor(...args) {
+    constructor(filename, options) {
       opaque('worker_threads.Worker');
-      super(...args);
+      super(filename, options);
     }
   };
 

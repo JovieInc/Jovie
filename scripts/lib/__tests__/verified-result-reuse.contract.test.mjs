@@ -107,7 +107,7 @@ describe('root read trace', () => {
       classifyTracePath('/r/node_modules/a/index.js', '/r', 'apps/web')
     ).toBeNull();
     expect(classifyTracePath('/r/.git/HEAD', '/r', 'apps/web')).toBeNull();
-    expect(classifyTracePath('/tmp/x', '/r', 'apps/web')).toBeNull();
+    expect(classifyTracePath('/elsewhere/x', '/r', 'apps/web')).toBeNull();
   });
 
   it('treats only node, turbo and repo-independent commands as traceable children', () => {
