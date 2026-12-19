@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
+import { load as yamlLoad } from 'js-yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -32,14 +33,54 @@ const workflow = readFileSync(
   ),
   'utf8'
 );
-const dedent = block =>
-  block
-    .split('\n')
-    .map(line => line.replace(/^ {10}/, ''))
-    .join('\n');
-const currentFetch = dedent(
-  workflow.split('        run: |\n')[1].split('\n      - ')[0]
-);
+const receiptStepName = 'Fetch sealed product-lane release receipt';
+
+function extractReceiptFetch(source) {
+  const parsed =
+    /** @type {{jobs?: {'authorize-staging'?: {steps?: unknown}}} | null | undefined} */ (
+      yamlLoad(source)
+    );
+  const steps = parsed?.jobs?.['authorize-staging']?.steps;
+  const matches = Array.isArray(steps)
+    ? steps.filter(step => step?.name === receiptStepName)
+    : [];
+  const step = matches[0];
+  if (
+    matches.length !== 1 ||
+    typeof step.run !== 'string' ||
+    !step.run.trim() ||
+    step.uses !== undefined
+  ) {
+    throw new Error(
+      `Expected one executable authorize-staging step: ${receiptStepName}`
+    );
+  }
+  return step.run;
+}
+
+const currentFetch = extractReceiptFetch(workflow);
+
+it('rejects a missing, ambiguous or non-executable receipt-fetch step', () => {
+  for (const steps of [
+    [
+      {
+        name: 'Observe latest-green train versus staging FIFO',
+        run: 'echo wrong',
+      },
+    ],
+    [
+      { name: receiptStepName, run: 'echo one' },
+      { name: receiptStepName, run: 'echo two' },
+    ],
+    [{ name: receiptStepName, uses: 'actions/checkout@v7' }],
+  ]) {
+    const source = JSON.stringify({ jobs: { 'authorize-staging': { steps } } });
+    expect(() => extractReceiptFetch(source)).toThrow(
+      'Expected one executable'
+    );
+  }
+});
+
 // The #20164 form that reached main and broke staging (fixed by #20347).
 const brokenFetch = currentFetch.replace(
   /artifact_id="\$\(gh_api \\\n[^\n]*\n[^\n]*\)"/,

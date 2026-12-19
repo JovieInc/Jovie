@@ -51,7 +51,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          sparse-checkout: .github/scripts/staging-release-source.mjs
+          sparse-checkout: |
+            .github/scripts/staging-release-source.mjs
+            .github/scripts/release-train-selector.mjs
+            .github/scripts/release-train-evidence.mjs
+            /packages/api-client/
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
@@ -59,6 +63,13 @@ jobs:
       - id: source
         env: {GH_TOKEN: "${{ steps.read-token.outputs.token }}"}
         run: node .github/scripts/staging-release-source.mjs
+      - name: Observe latest-green train versus production FIFO
+        timeout-minutes: 1
+        env: {GH_TOKEN: "${{ steps.read-token.outputs.token }}", FIFO_SHA: "${{ fromJSON(steps.source.outputs.ci).head_sha }}"}
+        run: |
+          if ! node .github/scripts/release-train-selector.mjs production; then
+            echo "::notice::Production train observation unavailable; FIFO unchanged."
+          fi
   # Event-driven supersession, with no wait: main itself is the
   # release-lineage event log. This generation proceeds the moment its exact
   # SHA is current. A newer generation still validating in the merge queue
