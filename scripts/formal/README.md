@@ -17,6 +17,7 @@ interleaving up to the bounds set in the model.
 | `models/refund-ordering.tla.ts` | Tips and referral commissions stay refunded whichever event lands first; churned referrals stay churned. |
 | `models/fan-notification-send.tla.ts` | Each fan gets at most one release message, stale senders can't overwrite status, quota caps hold under concurrency. |
 | `models/job-lease.tla.ts` | Only the current lease holder finishes an ingestion job or workflow run. |
+| `models/approval-inbox.tla.ts` | No ghost cards after Summer decides; nobody closes an item under another session's live lease (debt: JOV-17617). |
 
 Each model lists the app code it mirrors under `"models"` in
 `models/baseline.json`. The `formal-models` guard wakes when a model or any of
