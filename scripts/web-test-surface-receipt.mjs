@@ -8,6 +8,7 @@ import {
   parseCoverageVia,
   resolveCoverageViaPath,
 } from './component-ship-policy.mjs';
+import { resolveNativeTsc } from './lib/native-tsc.mjs';
 import {
   AUTHORITATIVE_WEB_UNIT_COMMAND,
   AUTHORITATIVE_WEB_UNIT_CONFIG,
@@ -103,16 +104,11 @@ export function runBoundedWebTestTypecheck({
       ),
     })}\n`
   );
+  const native = resolveNativeTsc();
+  if (native.error) return { status: 1, output: `${native.error}\n` };
   const result = spawn(
-    process.execPath,
-    [
-      resolve(REPO_ROOT, 'node_modules/typescript/bin/tsc'),
-      '-p',
-      tsconfigPath,
-      '--pretty',
-      'false',
-      '--noEmit',
-    ],
+    native.executable,
+    ['-p', tsconfigPath, '--pretty', 'false', '--noEmit'],
     {
       cwd: REPO_ROOT,
       encoding: 'utf8',

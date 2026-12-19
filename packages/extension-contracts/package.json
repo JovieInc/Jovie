@@ -8,6 +8,6 @@
     ".": "./index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node ../../scripts/tsc-native.mjs --noEmit"
   }
 }

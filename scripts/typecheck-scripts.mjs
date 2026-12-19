@@ -42,6 +42,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveNativeTsc } from './lib/native-tsc.mjs';
 import { optionalDestructuredDependencyRepair } from './lib/optional-destructured-dependency-repair.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -321,19 +322,30 @@ export function runTscProject({
   extraArgs = [],
   env = process.env,
   prefix = 'scripts-typecheck',
-  tscEntrypoint = resolve(REPO_ROOT, 'node_modules/typescript/bin/tsc'),
+  tscEntrypoint = undefined,
 }) {
-  if (!existsSync(tscEntrypoint)) {
-    return {
-      status: 1,
-      output:
-        `[${prefix}] Cannot find ${tscEntrypoint}.\n` +
-        'Remediation: run `pnpm install` at the repo root (typescript is a root devDependency).\n',
-    };
+  /** @type {[string, string[]]} */
+  let command;
+  if (tscEntrypoint) {
+    if (!existsSync(tscEntrypoint)) {
+      return {
+        status: 1,
+        output:
+          `[${prefix}] Cannot find ${tscEntrypoint}.\n` +
+          'Remediation: run `pnpm install` at the repo root (typescript is a root devDependency).\n',
+      };
+    }
+    command = [process.execPath, [tscEntrypoint]];
+  } else {
+    const native = resolveNativeTsc();
+    if (native.error)
+      return { status: 1, output: `[${prefix}] ${native.error}\n` };
+    command = [native.executable, []];
   }
+  const [file, prefixArgs] = command;
   const result = spawnSync(
-    process.execPath,
-    [tscEntrypoint, '-p', tsconfig, '--pretty', 'false', ...extraArgs],
+    file,
+    [...prefixArgs, '-p', tsconfig, '--pretty', 'false', ...extraArgs],
     {
       cwd: REPO_ROOT,
       encoding: 'utf8',
@@ -492,6 +504,9 @@ function main() {
     pretty: true,
     updateCommand: 'pnpm run typecheck:scripts:update',
     tool: 'scripts/typecheck-scripts.mjs',
+    // The checkJs scripts tree stays on the JS compiler until its JSDoc types
+    // check the same under native TypeScript (JOV-17652).
+    tscEntrypoint: resolve(REPO_ROOT, 'node_modules/typescript/bin/tsc'),
   });
 }
 

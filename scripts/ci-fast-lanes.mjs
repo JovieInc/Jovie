@@ -1097,6 +1097,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/native-typecheck-graph.test.mjs',
   'scripts/lib/native-typecheck-redirect.test.mjs',
   'scripts/lib/native-typecheck-redirect-worker.test.mjs',
+  'scripts/native-tsc-parity.test.mjs',
   'scripts/preflight.test.mjs',
   'scripts/preflight-step-control.test.mjs',
   'scripts/preflight-offline-prepare.test.mjs',

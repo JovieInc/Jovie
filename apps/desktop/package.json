@@ -63,7 +63,7 @@
     "prepackage:local": "node scripts/sync-version.mjs && cross-env ELECTRON_ENV=local node scripts/write-env.mjs && pnpm run prepare:assets",
     "package:local": "pnpm run compile && electron-builder --config electron-builder.local.yml --publish never",
     "pretypecheck": "node scripts/write-env.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node ../../scripts/tsc-native.mjs --noEmit",
     "test:desktop-main-liveness": "vitest run --config vitest.config.mts scripts/main-liveness.test.ts scripts/desktop-launch-readiness.test.ts",
     "performance": "node scripts/capture-production-baseline.mjs",
     "performance:cert": "node scripts/performance-cert.mjs",

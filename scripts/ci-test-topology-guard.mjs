@@ -13,8 +13,8 @@ import {
   HOSTED_RUNNER_RAM_MB,
   MAX_CI_FAST_TYPECHECK_JOB_TIMEOUT_MIN,
   MAX_VITEST_FORK_HEAP_MB,
+  MAX_WEB_TEST_TYPECHECK_SHARDS,
   MAX_WEB_TYPECHECK_HEAP_MB,
-  MIN_WEB_TEST_TYPECHECK_SHARDS,
 } from './lib/ci-test-topology-budget.mjs';
 import {
   overlapFitsRunnerMemory,
@@ -69,9 +69,9 @@ export function collectTopologyViolations({
   const errors = [];
   const warnings = [];
 
-  if (webTestTypecheckShards < MIN_WEB_TEST_TYPECHECK_SHARDS) {
+  if (webTestTypecheckShards > MAX_WEB_TEST_TYPECHECK_SHARDS) {
     errors.push(
-      `WEB_TEST_TYPECHECK_SHARDS=${webTestTypecheckShards} is below ${MIN_WEB_TEST_TYPECHECK_SHARDS} — one cold web-tests program exceeds the ${MAX_WEB_TYPECHECK_HEAP_MB} MB heap (JOV-16698)`
+      `WEB_TEST_TYPECHECK_SHARDS=${webTestTypecheckShards} is above ${MAX_WEB_TEST_TYPECHECK_SHARDS} — the native checker runs the web-tests graph as one program; shards re-parse shared declarations (JOV-17652)`
     );
   }
 

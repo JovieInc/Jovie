@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "biome lint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node ../../scripts/tsc-native.mjs --noEmit"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

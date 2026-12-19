@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -12,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { WEB_TEST_TYPECHECK_OOM } from './lib/ci-fast-annotations.mjs';
+import { NATIVE_TSC_VERSION, nativeTscPackageName } from './lib/native-tsc.mjs';
 import {
   parseWebTestTypecheckMetrics,
   WEB_TEST_BUILDINFO,
@@ -49,6 +51,7 @@ function fixture(t) {
     'scripts/typecheck-web-tests.mjs',
     'scripts/typecheck-scripts.mjs',
     'scripts/lib/ci-fast-annotations.mjs',
+    'scripts/lib/native-tsc.mjs',
     'scripts/lib/optional-destructured-dependency-repair.mjs',
     'scripts/lib/web-test-selectors.mjs',
     'scripts/lib/web-test-typecheck-diagnostics.mjs',
@@ -59,11 +62,20 @@ function fixture(t) {
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(resolve(ROOT, file), target);
   }
-  const compiler = resolve(root, 'node_modules/typescript/bin/tsc');
-  mkdirSync(dirname(compiler), { recursive: true });
+  const nativePackage = resolve(root, 'node_modules', nativeTscPackageName());
+  writeFileSync(resolve(root, 'package.json'), '{}');
+  mkdirSync(resolve(nativePackage, 'lib'), { recursive: true });
+  writeFileSync(
+    resolve(nativePackage, 'package.json'),
+    JSON.stringify({
+      name: nativeTscPackageName(),
+      version: NATIVE_TSC_VERSION,
+    })
+  );
+  const compiler = resolve(nativePackage, 'lib/tsc');
   writeFileSync(
     compiler,
-    `
+    `#!${process.execPath}
 const fs = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
@@ -93,6 +105,7 @@ if (process.env.FIXTURE_TSC_ABORT === '1') {
 process.exit(status);
 `
   );
+  chmodSync(compiler, 0o755);
   const baseline = resolve(root, 'apps/web/typecheck-tests-baseline.json');
   const cache = resolve(root, WEB_TEST_BUILDINFO);
   return {

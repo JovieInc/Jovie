@@ -461,6 +461,12 @@
     "vercel": "56.3.2",
     "vitest": "5.1.0"
   },
+  "optionalDependencies": {
+    "@typescript/typescript-darwin-arm64": "7.1.2",
+    "@typescript/typescript-darwin-x64": "7.1.2",
+    "@typescript/typescript-linux-arm64": "7.1.2",
+    "@typescript/typescript-linux-x64": "7.1.2"
+  },
   "lint-staged": {
     "apps/web/drizzle/migrations/**/*.{sql,ts}": [
       "pnpm --filter=@jovie/web run migration:validate",

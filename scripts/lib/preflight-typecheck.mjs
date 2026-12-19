@@ -64,7 +64,7 @@ export function hostSlotted(command) {
 export function typecheckCommand(target) {
   const cap = `NODE_OPTIONS=--max-old-space-size=${target.startsWith('web') ? WEB_HEAP_MB : HEAP_MB}`;
   if (target === 'web')
-    return `cd apps/web && ${cap} pnpm exec node ../../scripts/typecheck-singleflight.mjs -- tsc -p tsconfig.typecheck.json --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo`;
+    return `cd apps/web && ${cap} pnpm exec node ../../scripts/typecheck-singleflight.mjs -- node ../../scripts/tsc-native.mjs -p tsconfig.typecheck.json --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo`;
   if (target === 'web-tests')
     return `cd apps/web && ${cap} node ../../scripts/typecheck-singleflight.mjs -- node ../../scripts/typecheck-web-tests.mjs`;
   if (target === 'web-stories')

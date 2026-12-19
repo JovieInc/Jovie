@@ -14,9 +14,9 @@ export const WEB_TEST_CI_VITEST_FLAGS = Object.freeze([
 // inside a 16 GiB runner. Serialize typecheck lanes (ci-typecheck-overlap) —
 // do not raise this to fit overlap.
 export const WEB_TEST_TYPECHECK_HEAP_MB = 8192;
-// One cold web-tests program needs ~9.4 GB (19.6k files, Dec 2026), so the
-// graph runs as serialized shards of ~6.7 GB each (JOV-16698).
-export const WEB_TEST_TYPECHECK_SHARDS = 2;
+// The native checker runs the whole web-tests graph as one program
+// (JOV-17652); see MAX_WEB_TEST_TYPECHECK_SHARDS.
+export const WEB_TEST_TYPECHECK_SHARDS = 1;
 
 /** @param {NodeJS.ProcessEnv} [env] */
 export function webTestTypecheckShardCount(env = process.env) {

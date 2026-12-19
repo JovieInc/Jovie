@@ -56,6 +56,9 @@
     // Operator script that runs under tsx from apps/web and imports the web
     // app's `@/` modules; this nodenext config cannot resolve them (TS2307).
     // The web typecheck covers the spec it consumes.
-    "ops/canary-seed"
+    "ops/canary-seed",
+    // Deliberate type errors that both compilers must report identically
+    // (native-tsc-parity.test.mjs).
+    "fixtures/native-tsc-parity"
   ]
 }

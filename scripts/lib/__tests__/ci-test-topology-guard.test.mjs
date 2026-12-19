@@ -14,10 +14,10 @@ test('web test typecheck heap stays within budget', () => {
   assert.deepEqual(errors, []);
 });
 
-test('web test typecheck cannot fall back to one program that exceeds the heap', () => {
-  const { errors } = collectTopologyViolations({ webTestTypecheckShards: 1 });
+test('web test typecheck stays one native program instead of re-parsing shards', () => {
+  const { errors } = collectTopologyViolations({ webTestTypecheckShards: 2 });
   assert.ok(
-    errors.some(error => error.includes('WEB_TEST_TYPECHECK_SHARDS=1'))
+    errors.some(error => error.includes('WEB_TEST_TYPECHECK_SHARDS=2'))
   );
 });
 

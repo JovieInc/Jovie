@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node --test src/index.test.mjs && pnpm run test:knowledge && pnpm run test:audit",
     "test:knowledge": "node --experimental-strip-types --experimental-test-coverage --test-coverage-include='src/knowledge/*.ts' --test src/knowledge/*.test.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node ../../scripts/tsc-native.mjs --noEmit",
     "test:audit": "node --experimental-strip-types --test src/audit/index.test.mjs"
   },
   "dependencies": {

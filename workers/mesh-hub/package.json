@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --experimental-strip-types --no-warnings --experimental-test-coverage --test-coverage-include='src/{core,mailbox-sweep,outbox,presence,scan,board,executor,mcp,mcp-oauth,mcp-oauth-service,mcp-http,request-body}.ts' --test-coverage-lines=85 --test-coverage-branches=75 --test src/*.test.mjs && node --test --experimental-test-coverage --test-coverage-include='worker/{mesh-worker,devin-executor}.mjs' --test-coverage-lines=85 --test-coverage-branches=75 worker/*.test.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node ../../scripts/tsc-native.mjs --noEmit",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
