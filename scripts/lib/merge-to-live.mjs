@@ -1,5 +1,5 @@
 // Merge-to-live lead time per production promotion (REST only).
-// A promotion's lead time is the merge (commit on main) of its generation to
+// A promotion's lead time is the GitHub merge into main of its generation to
 // the completion of the "Promote to Production" job, which is the alias move.
 // Stages: ci_staging (merge to Production Controller start), prod_queue
 // (controller start to first job), pre_promote (first job to promote start),
@@ -15,6 +15,17 @@ export const percentile = (sorted, p) =>
 
 export function shaFromTitle(title) {
   return /Controller ([0-9a-f]{40})/.exec(title ?? '')?.[1] ?? null;
+}
+
+export function mainMergeTime(sha, pulls) {
+  return (
+    pulls.find(
+      pr =>
+        pr.base?.ref === 'main' &&
+        pr.merge_commit_sha === sha &&
+        Number.isFinite(Date.parse(pr.merged_at))
+    )?.merged_at ?? null
+  );
 }
 
 // One row per generation: the earliest successful promote across reruns.

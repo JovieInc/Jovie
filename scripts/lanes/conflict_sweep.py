@@ -7,8 +7,8 @@ PR per pass. Most of those conflicts were two PRs each adding an entry to the sa
 registry (a packed test-path line in scripts/ci-fast-lanes.mjs, a file-to-route block
 in .github/scripts/pr-visual-capture-surfaces.mjs).
 
-Lane Fix Relay runs this on every push to main, for every open, ready,
-same-repository PR:
+Serialized Land (scripts/lanes/serialized_land.py, JOV-17522) runs the tree tier on
+the next rebase-needed PR on every push to main; the lane host runs the full ladder:
 1. Tree tier, no checkout: `git merge-tree` with diff3 markers and histogram
    alignment, then per hunk: two insertions over an empty base are unioned (main
    first); a hunk that only touches comments takes main; any other hunk goes to the
@@ -19,9 +19,8 @@ same-repository PR:
    files resolve whole (conflict_sweep_files); pnpm-lock.yaml regenerates last,
    from main's copy against the merged manifests (conflict_sweep_lockfiles).
 2. The lane worktree ladder (&& chains, identifier lists, node:test blocks,
-   contained-by-main edits) for what is left, inside a time budget. The hosted run
-   passes --tree-only: the ladder needs a full checkout, and the lane host runs it
-   for every PR left labeled `lane-fix-conflict`.
+   contained-by-main edits) for what is left, inside a time budget, on the lane host
+   for every PR left labeled `lane-fix-conflict` (hosted runs pass --tree-only).
 
 Safety:
 - Resolver code comes from trusted main. The lockfile resolver runs pinned pnpm
@@ -389,7 +388,8 @@ def _deliver(cwd: Path, pr: dict, commit: str, cls: str, files: list[str], *, pu
     return {**row, "result": "resolved" if pushed else "push-rejected", "pushed": pushed}
 
 
-def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, ladder: bool = True) -> dict:
+def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, ladder: bool = True,
+           message: str | None = None) -> dict:
     """Tree tier first (no checkout, about a second); the worktree ladder only when asked."""
     number, branch, sha = pr["number"], pr["headRefName"], pr["headRefOid"]
     main_sha = git_only(["git", "rev-parse", "origin/main"], cwd=repo).stdout.strip()
@@ -399,7 +399,7 @@ def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, 
     merged_tree, files = merged
     if not files:
         return {"pr": number, "result": "clean"}
-    message = f"Merge origin/main into {branch}"
+    message = message or f"Merge origin/main into {branch}"
     unresolved = {"pr": number, "result": "unresolved", "files": files}
     if GENERATED_WITHOUT_SWEEP_INPUTS.intersection(files):
         return {**unresolved, "reason": "generated-inputs-unavailable"}

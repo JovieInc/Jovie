@@ -15,6 +15,8 @@ import {
   type ReconciliationStats,
   updateStatsFromResult,
 } from '@/lib/billing/reconciliation/batch-processor';
+import { sweepLiveSubscriptionsWithoutAccess } from '@/lib/billing/reconciliation/live-subscription-sweep';
+import { checkStaleCustomers } from '@/lib/billing/reconciliation/stale-customers';
 import {
   replayUnprocessedStripeWebhooks,
   type WebhookReplaySummary,
@@ -96,6 +98,7 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
 
     await reconcileUsersWithSubscriptions(stats, errors, observedSubscriptions);
     await reconcileProUsersWithoutSubscription(stats, errors);
+    await reconcileLiveSubscriptionsWithoutAccess(stats, errors);
     await checkStaleCustomers(stats);
     await reconcilePriceLocksSafely(errors, observedSubscriptions);
 
@@ -394,6 +397,29 @@ async function reconcileProUsersWithoutSubscription(
   }
 }
 
+/**
+ * Stripe-side pass: a live, plan-granting subscription whose user is on Free
+ * is granted access. Catches lockouts the per-user pass cannot see because
+ * the user no longer stores a subscription id.
+ */
+async function reconcileLiveSubscriptionsWithoutAccess(
+  stats: ReconciliationStats,
+  errors: string[]
+): Promise<void> {
+  const sweep = await sweepLiveSubscriptionsWithoutAccess(db, stripe);
+  stats.mismatches += sweep.fixed + sweep.errors.length;
+  stats.fixed += sweep.fixed;
+  stats.errors += sweep.errors.length;
+  errors.push(...sweep.errors);
+  if (sweep.truncated) {
+    await captureWarning(
+      'Billing reconciliation live subscription sweep hit page limit',
+      undefined,
+      { subscriptionsChecked: sweep.subscriptionsChecked }
+    );
+  }
+}
+
 async function repairProUserWithoutSubscription(user: {
   id: string;
   stripeCustomerId: string | null;
@@ -460,41 +486,4 @@ async function repairProUserWithoutSubscription(user: {
   }
 
   return { mismatches: 1, fixed: 1 };
-}
-
-/**
- * Check for stale Stripe customers (customers where user might be deleted)
- * This is a lighter check - just logs issues for manual review
- */
-async function checkStaleCustomers(stats: ReconciliationStats): Promise<void> {
-  // Find users with customer IDs but marked as deleted
-  const deletedUsersWithCustomers = await db
-    .select({
-      id: users.id,
-      clerkId: users.clerkId,
-      stripeCustomerId: users.stripeCustomerId,
-      deletedAt: users.deletedAt,
-    })
-    .from(users)
-    .where(
-      drizzleSql`${users.deletedAt} IS NOT NULL AND ${users.stripeCustomerId} IS NOT NULL`
-    )
-    .limit(20);
-
-  for (const user of deletedUsersWithCustomers) {
-    stats.staleCustomers++;
-
-    // Just log for now - don't automatically delete Stripe customers
-    // This requires manual review to avoid accidental deletion
-    await captureWarning(
-      'Stale Stripe customer found for deleted user',
-      undefined,
-      {
-        userId: user.id,
-        clerkId: user.clerkId,
-        stripeCustomerId: user.stripeCustomerId,
-        deletedAt: user.deletedAt,
-      }
-    );
-  }
 }

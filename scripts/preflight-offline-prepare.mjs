@@ -10,6 +10,10 @@ import { spawnSync } from 'node:child_process';
  *   node scripts/preflight-offline-prepare.mjs \
  *     --repo /absolute/worktree --head <commit> --lock-sha256 <digest> \
  *     --store-dir /absolute/existing/pnpm/store
+ *
+ * Trust boundary: run only on a trusted runner with a caller-selected isolated
+ * scratch worktree and trusted existing pnpm/Corepack store. This does not
+ * attest to the provenance or safety of untrusted shared cache contents.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -24,6 +28,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createGitProbe, isInside } from './preflight-offline-git.mjs';
 
 const USAGE =
   'Usage: node scripts/preflight-offline-prepare.mjs --repo PATH --head SHA --lock-sha256 SHA --store-dir PATH';
@@ -66,26 +71,6 @@ function run(command, args, options) {
   return result;
 }
 
-function git(repo, args, env) {
-  const result = run('git', args, { cwd: repo, env });
-  if (result.status !== 0)
-    throw new Error(
-      `git ${args.join(' ')} failed: ${(result.stderr || '').trim()}`
-    );
-  return result.stdout.trim();
-}
-
-function gitStatus(repo, env) {
-  const result = run(
-    'git',
-    ['status', '--porcelain=v1', '-z', '--untracked-files=all'],
-    { cwd: repo, env }
-  );
-  if (result.status !== 0)
-    throw new Error(`git status failed: ${(result.stderr || '').trim()}`);
-  return result.stdout;
-}
-
 function sha256(file) {
   return createHash('sha256').update(readFileSync(file)).digest('hex');
 }
@@ -110,8 +95,8 @@ function dependencyInput(file) {
   );
 }
 
-function requireDependencyInputsUnchanged(repo, gitEnv) {
-  const status = gitStatus(repo, gitEnv);
+function requireDependencyInputsUnchanged(repo, getStatus) {
+  const status = getStatus();
   const entries = status
     .split('\0')
     .filter(Boolean)
@@ -133,28 +118,23 @@ function requireDependencyInputsUnchanged(repo, gitEnv) {
   return status;
 }
 
-function isInside(parent, child) {
-  const relative = path.relative(parent, child);
-  return (
-    relative === '' ||
-    (!relative.startsWith(`..${path.sep}`) &&
-      relative !== '..' &&
-      !path.isAbsolute(relative))
-  );
-}
-
-function requireSafeInputs(repo, head, lockSha256, storeDir, gitEnv) {
+function requireSafeInputs(
+  repo,
+  head,
+  lockSha256,
+  storeDir,
+  gitEnv,
+  runCommand = run
+) {
   const root = realpathSync(repo);
   if (root !== path.resolve(repo))
     throw new Error('--repo must be a canonical, non-symlink path.');
-  const gitFile = path.join(root, '.git');
-  if (!existsSync(gitFile) || !lstatSync(gitFile).isFile())
-    throw new Error('--repo must be an isolated linked Git worktree.');
-  if (git(root, ['rev-parse', '--show-toplevel'], gitEnv) !== root)
+  const gitProbe = createGitProbe(root, gitEnv, runCommand);
+  if (gitProbe.run(['rev-parse', '--show-toplevel']) !== root)
     throw new Error('--repo is not the worktree root.');
-  if (git(root, ['rev-parse', 'HEAD'], gitEnv) !== head)
+  if (gitProbe.run(['rev-parse', 'HEAD']) !== head)
     throw new Error('HEAD does not match the requested candidate commit.');
-  const status = requireDependencyInputsUnchanged(root, gitEnv);
+  const status = requireDependencyInputsUnchanged(root, gitProbe.status);
   const packageJson = JSON.parse(
     readFileSync(path.join(root, 'package.json'), 'utf8')
   );
@@ -212,7 +192,7 @@ function requireSafeInputs(repo, head, lockSha256, storeDir, gitEnv) {
     throw new Error('--store-dir is not an existing pnpm content store.');
   if (isInside(root, canonicalStore) || isInside(canonicalStore, root))
     throw new Error('Candidate worktree and pnpm store must be separate.');
-  return { root, lock, status };
+  return { root, lock, status, gitProbe };
 }
 
 export function prepareOffline(
@@ -220,23 +200,32 @@ export function prepareOffline(
   { env = process.env, runCommand = run, log = console.log } = {}
 ) {
   const { repo, head, lockSha256, storeDir } = parseArgs(argv);
-  const gitEnv = {
-    PATH: env.PATH ?? '',
-    HOME: env.HOME ?? os.homedir(),
-    GIT_CONFIG_GLOBAL: os.devNull,
-    GIT_CONFIG_NOSYSTEM: '1',
-  };
-  const { root, lock, status } = requireSafeInputs(
-    repo,
-    head,
-    lockSha256,
-    storeDir,
-    gitEnv
-  );
   const tempHome = mkdtempSync(path.join(os.tmpdir(), 'jovie-preflight-home-'));
   try {
-    const emptyConfig = path.join(tempHome, 'empty.npmrc');
-    writeFileSync(emptyConfig, '');
+    const gitConfig = path.join(tempHome, 'empty.gitconfig');
+    const npmConfig = path.join(tempHome, 'empty.npmrc');
+    writeFileSync(gitConfig, '');
+    writeFileSync(npmConfig, '');
+    const gitEnv = {
+      PATH: env.PATH ?? '',
+      HOME: tempHome,
+      GIT_CONFIG_GLOBAL: gitConfig,
+      GIT_CONFIG_SYSTEM: os.devNull,
+      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_ATTR_NOSYSTEM: '1',
+      GIT_OPTIONAL_LOCKS: '0',
+      GIT_TERMINAL_PROMPT: '0',
+      GIT_NO_LAZY_FETCH: '1',
+      GIT_NO_REPLACE_OBJECTS: '1',
+    };
+    const { root, lock, status, gitProbe } = requireSafeInputs(
+      repo,
+      head,
+      lockSha256,
+      storeDir,
+      gitEnv,
+      runCommand
+    );
     const safeEnv = {
       PATH: env.PATH ?? '',
       HOME: tempHome,
@@ -246,8 +235,8 @@ export function prepareOffline(
       COREPACK_HOME:
         env.COREPACK_HOME ??
         path.join(os.homedir(), '.cache', 'node', 'corepack'),
-      npm_config_globalconfig: emptyConfig,
-      npm_config_userconfig: emptyConfig,
+      npm_config_globalconfig: npmConfig,
+      npm_config_userconfig: npmConfig,
       npm_config_ignore_scripts: 'true',
       npm_config_offline: 'true',
     };
@@ -296,9 +285,9 @@ export function prepareOffline(
           `Dependency tree resolves outside the candidate worktree: ${dir}`
         );
     }
-    if (git(root, ['rev-parse', 'HEAD'], gitEnv) !== head)
+    if (gitProbe.run(['rev-parse', 'HEAD']) !== head)
       throw new Error('Candidate HEAD changed during preparation.');
-    if (requireDependencyInputsUnchanged(root, gitEnv) !== status)
+    if (requireDependencyInputsUnchanged(root, gitProbe.status) !== status)
       throw new Error('Candidate worktree changed during preparation.');
     log(
       `Prepared HEAD ${head}; dependency inputs and installed lockfile match the requested digest.`

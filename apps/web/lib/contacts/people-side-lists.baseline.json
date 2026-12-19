@@ -1,0 +1,41 @@
+{
+  "schema": "jovie-people-side-lists/v1",
+  "doc": "Known places that hold people outside contacts. Only shrinks: remove an entry when it moves to upsertSourcedPeople (apps/web/lib/contacts/sourcing.server.ts). Never add one to land a new side list; write people to contacts with purpose and source tags instead.",
+  "tablesWithEmail": [
+    "audience_blocks",
+    "audience_members",
+    "ba_users",
+    "category_subscriptions",
+    "creator_claim_invites",
+    "creator_contact_people",
+    "creator_contacts",
+    "creator_profiles",
+    "email_engagement",
+    "email_send_attribution",
+    "email_suppressions",
+    "inbound_emails",
+    "investor_links",
+    "leads",
+    "merch_orders",
+    "metadata_submission_requests",
+    "notification_contacts",
+    "notification_subscriptions",
+    "outbound_replies",
+    "pre_save_tokens",
+    "product_update_subscribers",
+    "profile_inquiries",
+    "promo_download_events",
+    "test_account_grants",
+    "test_account_leases",
+    "tip_audience",
+    "tips",
+    "unsubscribe_tokens",
+    "users",
+    "waitlist_entries",
+    "waitlist_invites"
+  ],
+  "externalPeopleLists": {
+    ".claude/skills/load-investors/SKILL.md": "Known exception: fundraising Airtable longlist; new sourcing goes to contacts.",
+    "scripts/load-airtable-investors.ts": "Known exception: loader for the load-investors skill."
+  }
+}
