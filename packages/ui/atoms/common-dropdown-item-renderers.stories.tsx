@@ -23,6 +23,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  decorators: [
+    Story => (
+      <div className='flex w-64 max-w-full'>
+        <Story />
+      </div>
+    ),
+  ],
   args: { label: 'Edit profile' },
 };
 

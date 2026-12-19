@@ -611,6 +611,7 @@ const ButtonMorph = React.forwardRef<HTMLButtonElement, ButtonMorphProps>(
             <span className='grid w-full min-w-0'>
               <span
                 className='col-start-1 row-start-1 inline-flex min-w-0 items-center justify-center gap-1.5 truncate'
+                title={typeof children === 'string' ? children : undefined}
                 style={{ opacity: state === 'error' ? 0 : 1 }}
               >
                 {children}
