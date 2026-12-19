@@ -544,6 +544,8 @@ describe('merge_group workflow contract', () => {
       .filter(file => file !== 'merge-queue-green-enroll.yml')
       // Lightweight JOV-INV-020 policy only; must catch ready on draft stack children.
       .filter(file => file !== 'draft-stack-policy.yml')
+      // JOV-17524 open-PR cap backstop: redrafts over-cap PRs, never runs CI.
+      .filter(file => file !== 'open-pr-cap.yml')
       .filter(file => {
         const source = readFileSync(resolve(workflowDir, file), 'utf8');
         return workflowDeclaresReadyForReviewType(source);
