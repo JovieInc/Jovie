@@ -184,6 +184,7 @@
   "lib/approvals/queue.test.ts",
   "lib/artboards/homepage-hero.test.ts",
   "lib/artboards/kit-board.test.ts",
+  "lib/artboards/region-request.test.ts",
   "lib/artist-memory/contract.test.ts",
   "lib/artist-snapshots/contract.test.ts",
   "lib/artist-snapshots/fetchers.test.ts",
