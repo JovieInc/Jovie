@@ -247,6 +247,7 @@ jobs:
             scripts/lib/manual-queue-jumps.mjs
             scripts/lib/compounding-queue-jump.mjs
             scripts/lib/security-fast-track.mjs
+            scripts/lib/marketing-fast-track.mjs
             scripts/lib/ci-pin-bump.mjs
             scripts/lib/merge-group-budget.mjs
             scripts/lib/pr-preparation-safety.mjs
