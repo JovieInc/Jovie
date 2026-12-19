@@ -249,6 +249,9 @@ export function createApprovalQueue(options: {
         if (item.source !== producer.source || pending.has(item.sourceRef)) {
           continue;
         }
+        // A decision in flight changes its source before it records the
+        // answer here; expiring under that lease would lose the answer.
+        if (isLeasedByOther(item, undefined, now)) continue;
         const expired = await store.close(
           item.id,
           { state: 'expired', decision: null, decidedVia: null, decidedAt: at },

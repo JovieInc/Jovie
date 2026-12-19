@@ -120,6 +120,36 @@ describe('approval queue: producers and dedupe', () => {
     expect(open.map(item => item.sourceRef)).toEqual(['b']);
   });
 
+  it('keeps a dropped item while a decision holds its lease, then records it', async () => {
+    const { queue, source, memory } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    await queue.claim(item!.id, 'decide-1', 60_000);
+    // The decision changed the source first (a Linear label came off).
+    source.set([]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(memory.items.get(item!.id)?.state).toBe('open');
+    const outcome = await queue.recordAction({
+      itemId: item!.id,
+      decision: 'approve',
+      via: 'app',
+      holder: 'decide-1',
+    });
+    expect(outcome.outcome).toBe('recorded');
+    expect(memory.items.get(item!.id)?.state).toBe('decided');
+  });
+
+  it('expires a dropped item once its decision lease lapses', async () => {
+    const { queue, source, memory, advance } = setup([ask('a')]);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    const [item] = await queue.listOpen(OVIE_FOUNDER_QUEUE);
+    await queue.claim(item!.id, 'decide-1', 60_000);
+    source.set([]);
+    advance(60_001);
+    await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });
+    expect(memory.items.get(item!.id)?.state).toBe('expired');
+  });
+
   it('keeps open items and reports the issue when a source fails', async () => {
     const { queue, source } = setup([ask('a')]);
     await queue.refill(OVIE_FOUNDER_QUEUE, { force: true });

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { ApprovalDecision } from '@/lib/approvals/contract';
 import type { ProducedApproval } from '@/lib/approvals/queue-types';
 
 /** The Linear label that routes a JOV issue to the founder. */
@@ -20,10 +21,22 @@ export interface NeedsTimIssue {
   readonly createdAt: string | null;
 }
 
+/** The ask is the title, so a retitle is a new revision. */
+export function needsTimRevision(issue: {
+  readonly identifier: string;
+  readonly title: string;
+}): string {
+  return createHash('sha256')
+    .update(`${issue.identifier}\u0000${issue.title}`)
+    .digest('hex')
+    .slice(0, 32);
+}
+
 /**
  * An open JOV issue labelled `needs-tim` as a founder queue ask. The ask is
  * the title, so a retitle supersedes the item and other edits keep it. The
- * answer lives on the issue: the item closes when the label comes off or the
+ * answer lives on the issue: an Inbox decision writes it there (see
+ * planNeedsTimDecision), and the item closes when the label comes off or the
  * issue closes.
  */
 export function linearNeedsTimApproval(
@@ -32,10 +45,7 @@ export function linearNeedsTimApproval(
 ): ProducedApproval {
   return {
     sourceRef: issue.id,
-    revision: createHash('sha256')
-      .update(`${issue.identifier}\u0000${issue.title}`)
-      .digest('hex')
-      .slice(0, 32),
+    revision: needsTimRevision(issue),
     itemType: LINEAR_NEEDS_TIM_ITEM_TYPE,
     title: issue.title,
     recommendation: `Answer on ${issue.identifier} in Linear.`,
@@ -78,4 +88,69 @@ export function isNeedsTimIssueEvent(payload: LinearIssueEvent): boolean {
   const labelled =
     data?.labels?.some(label => label.name === NEEDS_TIM_LABEL) === true;
   return labelled || Array.isArray(payload.updatedFrom?.labelIds);
+}
+
+const DECISION_MARKER =
+  /<!-- jovie-approval:([a-f0-9]{32}):(approve|reject) -->/u;
+
+export interface NeedsTimIssueState {
+  readonly identifier: string;
+  readonly title: string;
+  readonly stateType: string | null;
+  readonly labels: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+  }>;
+  readonly comments: readonly string[];
+}
+
+export interface NeedsTimDecisionInput {
+  readonly revision: string;
+  readonly decision: ApprovalDecision;
+  readonly note: string | null;
+}
+
+export type NeedsTimDecisionPlan =
+  | { readonly kind: 'closed' | 'conflict' | 'duplicate' }
+  | {
+      readonly kind: 'write';
+      readonly comment: string | null;
+      readonly labelId: string;
+    };
+
+/** The Linear comment that carries an Inbox decision onto the issue. */
+export function needsTimDecisionComment(input: NeedsTimDecisionInput): string {
+  const answer = input.decision === 'approve' ? 'Accepted' : 'Declined';
+  const note = input.note ? `\n\n> ${input.note.replace(/\n/gu, '\n> ')}` : '';
+  return `${answer} in the Jovie Inbox.${note}\n\n<!-- jovie-approval:${input.revision}:${input.decision} -->`;
+}
+
+/**
+ * What an Inbox decision does on the issue. The marker comment makes a retry
+ * idempotent: a written answer is not written twice, and the label removal
+ * that follows it is finished. An issue answered in Linear (label already
+ * off, or the issue closed) is `closed`, so the Inbox never overrides it; a
+ * different answer already on this revision, or a retitled ask, is
+ * `conflict`.
+ */
+export function planNeedsTimDecision(
+  issue: NeedsTimIssueState | null,
+  input: NeedsTimDecisionInput
+): NeedsTimDecisionPlan {
+  if (!issue) return { kind: 'closed' };
+  if (needsTimRevision(issue) !== input.revision) return { kind: 'conflict' };
+  const written = issue.comments
+    .map(body => DECISION_MARKER.exec(body))
+    .find(match => match?.[1] === input.revision)?.[2];
+  if (written && written !== input.decision) return { kind: 'conflict' };
+  const label = issue.labels.find(item => item.name === NEEDS_TIM_LABEL);
+  if (!label) return { kind: written ? 'duplicate' : 'closed' };
+  if (issue.stateType === 'completed' || issue.stateType === 'canceled') {
+    return { kind: written ? 'duplicate' : 'closed' };
+  }
+  return {
+    kind: 'write',
+    comment: written ? null : needsTimDecisionComment(input),
+    labelId: label.id,
+  };
 }
