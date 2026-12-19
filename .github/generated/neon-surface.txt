@@ -1184,6 +1184,7 @@ apps/web/lib/ovie/certifications/types.ts
 apps/web/lib/ovie/decision-card-copy.ts
 apps/web/lib/ovie/design-candidates.ts
 apps/web/lib/ovie/eve-authority.ts
+apps/web/lib/ovie/founder-approval-producers.server.ts
 apps/web/lib/ovie/inbox-decision-request.ts
 apps/web/lib/ovie/inbox.ts
 apps/web/lib/ovie/ingest.ts
@@ -1192,6 +1193,7 @@ apps/web/lib/ovie/isolation.ts
 apps/web/lib/ovie/linear-ask.ts
 apps/web/lib/ovie/linear-coordination-live.ts
 apps/web/lib/ovie/linear-coordination.ts
+apps/web/lib/ovie/linear-needs-tim.ts
 apps/web/lib/ovie/mcp/founder-work.ts
 apps/web/lib/ovie/mcp/oauth-contract.ts
 apps/web/lib/ovie/mcp/store.ts
