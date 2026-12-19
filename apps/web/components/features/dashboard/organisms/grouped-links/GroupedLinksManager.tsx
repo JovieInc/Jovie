@@ -220,7 +220,7 @@ function GroupedLinksManagerInner<T extends DetectedLink = DetectedLink>({
 
   const hasAnyLinks = links.length > 0;
 
-  // Hint state for drag-and-drop validation messages
+  // Hint state for link reorder validation messages
   const [hint, setHint] = useState<string | null>(null);
 
   // Shared input section component

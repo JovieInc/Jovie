@@ -122,6 +122,30 @@ describe('ChatInput', () => {
     }
   });
 
+  it('offers file attachments as upload, not drop, in the slash menu', async () => {
+    const user = userEvent.setup();
+    function AttachComposer() {
+      const [draft, setDraft] = useState('');
+      return (
+        <TooltipProvider>
+          <ChatInput
+            value={draft}
+            onChange={setDraft}
+            onSubmit={vi.fn()}
+            onFileAttach={vi.fn()}
+            isLoading={false}
+            isSubmitting={false}
+            placeholder={placeholder}
+            dictationEnabled={false}
+          />
+        </TooltipProvider>
+      );
+    }
+    renderWithQueryClient(<AttachComposer />);
+    await user.type(screen.getByPlaceholderText(placeholder), '/');
+    expect(await screen.findByText('Upload or browse')).toBeInTheDocument();
+  });
+
   it('has no axe violations for the empty composer', async () => {
     const { container } = renderWithQueryClient(<ControlledComposer />);
     await expectNoA11yViolations(container);

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -291,5 +293,13 @@ describe('useSmartLinkShare', () => {
     const { result } = renderHook(() => useSmartLinkShare('T', 'A'));
     await expect(result.current()).resolves.toBeUndefined();
     expect(writeText).toHaveBeenCalledWith(globalThis.location.href);
+  });
+
+  it('documents book artwork shadow without drop slang (JOV-16575)', () => {
+    const source = readFileSync(
+      resolve(__dirname, './SmartLinkShell.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('lift it off the stage with a soft shadow');
   });
 });

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -226,5 +228,13 @@ describe('CmdKMainPlaneSearchInput', () => {
     rerender(<CmdKMainPlaneSearchInput {...baseProps} value='rel' />);
     rerender(<CmdKMainPlaneSearchInput {...baseProps} value='Releases' />);
     expect(input).toHaveValue('Releases');
+  });
+
+  it('documents fast-typing regression without drop slang (JOV-16575)', () => {
+    const source = readFileSync(
+      resolve(__dirname, './CmdKMainPlaneSearchInput.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('lost keys on fast typing');
   });
 });

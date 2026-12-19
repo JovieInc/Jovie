@@ -695,7 +695,7 @@ describe('CmdKPalette', () => {
 
     fireEvent.change(
       screen.getByRole('combobox', { name: 'Command Palette Search' }),
-      { target: { value: 'Drop or browse' } }
+      { target: { value: 'Upload or browse' } }
     );
 
     fireEvent.mouseDown(screen.getByRole('option', { name: /Attach Files/ }));

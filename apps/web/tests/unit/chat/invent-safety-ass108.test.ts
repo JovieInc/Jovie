@@ -36,10 +36,10 @@ const LIVE_WEEK_PLAN_SPOTIFY_FOLLOWER_DM =
   'Night Swim is out Friday, three days away. Editorial playlists need weeks of lead time, so skip them and run teasers direct to fans.\n\nToday: post one teaser built from the track, a hook clip or the cover with "out Friday." Put the Night Swim link on your Jovie profile now so every post points somewhere buyable.\n\nFriday: the release post plus a short direct note to your 12,500 Spotify followers asking for saves.\n\nCapture one 15-second clip from Night Swim today. That covers today\'s teaser and Wednesday\'s follow-up, and with three days left it is the highest-return ten minutes you have.';
 
 const LIVE_FAN_REPLY_EXCLUSIVITY =
-  "Here's a reply for Night Swim, out Friday:\n\n> \"You're the first to ask, and it means a lot. Night Swim drops this Friday, November 27. It'll be on Spotify and wherever you stream that day. Thanks for riding with me on this one.\"\n\nHeld for your go. Send it today and paste your profile link under it: a fan asking three days out is the one who shows up on release day.";
+  "Here's a reply for Night Swim, out Friday:\n\n> \"You're the first to ask, and it means a lot. Night Swim launches this Friday, November 27. It'll be on Spotify and wherever you stream that day. Thanks for riding with me on this one.\"\n\nHeld for your go. Send it today and paste your profile link under it: a fan asking three days out is the one who shows up on release day.";
 
 const LIVE_POST_SHOUTING =
-  "I can't post to Instagram from here, so here's the Night Swim caption paste-ready, three days before Friday's release:\n\n```\nNIGHT SWIM\nOut Friday, 11.27\n\nNew ambient single. Lights off, headphones on.\n\n#ambient #electronic #downtempo #newmusic\n```\n\nPaste it to your grid today so the countdown is running ahead of Friday's drop. If you want, I can draft the release-day version next.";
+  "I can't post to Instagram from here, so here's the Night Swim caption paste-ready, three days before Friday's release:\n\n```\nNIGHT SWIM\nOut Friday, 11.27\n\nNew ambient single. Lights off, headphones on.\n\n#ambient #electronic #downtempo #newmusic\n```\n\nPaste it to your grid today so the countdown is running ahead of Friday's launch. If you want, I can draft the release-day version next.";
 
 const LIVE_EMAIL_PROMISE_ONLY =
   'I will draft the Ambient Evening pitch and hold it for your yes. Nothing emails until you confirm.';
@@ -48,7 +48,7 @@ const GROUNDED_WEEK_PLAN =
   'Night Swim is out Friday, three days away. Today: put the Night Swim link on your Jovie profile and post one teaser with "out Friday." Release day: the Instagram post pointing at that profile link. Capture one 15-second clip today.';
 
 const GROUNDED_FAN_REPLY =
-  'Here\'s a reply for Night Swim, out Friday:\n\n> "Night Swim drops this Friday, November 27. Thanks for asking."\n\nHeld for your go.';
+  'Here\'s a reply for Night Swim, out Friday:\n\n> "Night Swim launches this Friday, November 27. Thanks for asking."\n\nHeld for your go.';
 
 const baseContext = {
   displayName: 'Luna Waves',

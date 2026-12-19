@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -232,5 +234,13 @@ describe('GroupedLinksManager', () => {
     );
     expect(screen.getAllByRole('listitem')).toHaveLength(12);
     await expectNoA11yViolations(container);
+  });
+
+  it('keeps reorder hint comments off drop slang (JOV-16575)', () => {
+    const source = readFileSync(
+      resolve(__dirname, './GroupedLinksManager.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('link reorder validation');
   });
 });

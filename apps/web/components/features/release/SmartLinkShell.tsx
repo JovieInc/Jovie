@@ -176,8 +176,8 @@ export function SmartLinkShell({
     ? artworkWrapper(artworkImage)
     : artworkImage;
   const artworkFrame = isBook ? (
-    // A cover reads as an object: lift it off the stage with a soft drop
-    // shadow. ArtworkFrame strips shadows, so the shadow sits outside it.
+    // A cover reads as an object: lift it off the stage with a soft shadow.
+    // ArtworkFrame strips shadows, so the shadow sits outside it.
     <div className='w-3/5 max-w-64 rounded-lg shadow-xl shadow-black/60'>
       <ArtworkFrame
         size='default'

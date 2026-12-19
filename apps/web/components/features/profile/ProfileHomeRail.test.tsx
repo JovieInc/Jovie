@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -174,5 +176,13 @@ describe('ProfileHomeRail', () => {
       /Profile Highlights From/
     );
     await expectNoA11yViolations(container);
+  });
+
+  it('documents launch countdown chrome in source (JOV-16575)', () => {
+    const source = readFileSync(
+      resolve(__dirname, './ProfileHomeRail.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('"Launches in"');
   });
 });

@@ -22,7 +22,7 @@ describe('ShellMetadataChip', () => {
         icon={<Calendar data-testid='calendar-icon' className='h-2.5 w-2.5' />}
         dotClassName='bg-white/35'
       >
-        Drops Apr 27
+        Launches Apr 27
       </ShellMetadataChip>
     );
 

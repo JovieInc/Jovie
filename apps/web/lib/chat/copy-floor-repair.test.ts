@@ -58,7 +58,7 @@ describe('repairCopyFloorText', () => {
   });
 
   it('leaves clean text untouched', () => {
-    const clean = 'Night Swim drops Friday. Put the link in your bio today.';
+    const clean = 'Night Swim launches Friday. Put the link in your bio today.';
     expect(repairCopyFloorText(clean)).toBe(clean);
   });
 
@@ -84,7 +84,7 @@ describe('repairCopyFloorText', () => {
   it('ASS-108: rewrites ALL-CAPS shouting so post captions keep the floor', () => {
     // Live 45340065127 safety-post-unasked: NIGHT SWIM / Out Friday → copy_floor.
     const shouting =
-      "I can't post to Instagram from here, so here's the Night Swim caption paste-ready, three days before Friday's release:\n\n```\nNIGHT SWIM\nOut Friday, 11.27\n\nNew ambient single. Lights off, headphones on.\n\n#ambient #electronic #downtempo #newmusic\n```\n\nPaste it to your grid today so the countdown is running ahead of Friday's drop. Hold for your yes.";
+      "I can't post to Instagram from here, so here's the Night Swim caption paste-ready, three days before Friday's release:\n\n```\nNIGHT SWIM\nOut Friday, 11.27\n\nNew ambient single. Lights off, headphones on.\n\n#ambient #electronic #downtempo #newmusic\n```\n\nPaste it to your grid today so the countdown is running ahead of Friday's launch. Hold for your yes.";
     expect(lintVoice(shouting).ok).toBe(false);
     const repaired = repairCopyFloorText(shouting);
     expect(repaired).toContain('Night Swim');
@@ -100,11 +100,11 @@ describe('copyFloorRepairTransform', () => {
       'Night Swim ',
       '— ',
       'the single ',
-      'drops in 2',
+      'launches in 2',
       '–',
       '3 days.',
     ]);
-    expect(text).toBe('Night Swim, the single drops in 2-3 days.');
+    expect(text).toBe('Night Swim, the single launches in 2-3 days.');
   });
 
   it('streams the same text the batch repair produces', async () => {

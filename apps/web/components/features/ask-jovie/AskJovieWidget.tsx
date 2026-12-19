@@ -274,7 +274,7 @@ export function AskJovieWidget({ username, artistName }: AskJovieWidgetProps) {
         const what =
           flow === 'local_show_alerts'
             ? `when ${artistName} plays${city ? ` near ${city}` : ' near you'}`
-            : `when ${artistName} drops new music`;
+            : `when ${artistName} launches new music`;
         reply(`You're on the list — I'll let you know ${what}.`);
         setFlow(null);
         setCity('');
@@ -300,13 +300,13 @@ export function AskJovieWidget({ username, artistName }: AskJovieWidgetProps) {
         'visitor',
         intent === 'local_show_alerts'
           ? `Tell me when ${artistName} is playing near me`
-          : `Tell me when ${artistName} drops new music`
+          : `Tell me when ${artistName} launches new music`
       ),
       makeMessage(
         'jovie',
         intent === 'local_show_alerts'
-          ? 'Easy — drop your email and city below and I will only email you about that.'
-          : 'Easy — drop your email below and I will only email you about new music.'
+          ? 'Easy — share your email and city below and I will only email you about that.'
+          : 'Easy — share your email below and I will only email you about new music.'
       )
     );
   };

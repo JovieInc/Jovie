@@ -7,7 +7,7 @@ export type DropDateTone = 'past' | 'soon' | 'future';
 export interface DropDateChipProps {
   /**
    * Human-readable label rendered inside the chip
-   * (e.g. `'Released Mar 12'`, `'Drops in 4 days'`, `'TBD'`).
+   * (e.g. `'Released Mar 12'`, `'Launches in 4 days'`, `'TBD'`).
    * Callers format their own date string so the chip stays
    * timezone- and locale-agnostic.
    */
@@ -34,7 +34,7 @@ function normalizeDropDateLabel(label: string): string {
  *
  * @example
  * ```tsx
- * <DropDateChip label='Drops in 4 days' tone='soon' />
+ * <DropDateChip label='Launches in 4 days' tone='soon' />
  * ```
  */
 export function DropDateChip({ label, tone, className }: DropDateChipProps) {

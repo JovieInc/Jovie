@@ -261,7 +261,7 @@ export function ChatAvatarUploadCard() {
                   </span>
                   <div>
                     <span className='text-sm font-medium text-primary-token'>
-                      Drop your photo here or click to upload
+                      Upload your photo here or click to choose one
                     </span>
                     <p className='mt-1 text-xs text-tertiary-token'>
                       JPEG, PNG, WebP, or HEIC

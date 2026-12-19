@@ -78,10 +78,10 @@ describe('gateAssistantReply (JOV-6616)', () => {
     // Before the repair, 24 of 25 helpfulness-eval replies were persisted as
     // the fallback because the model wrote an em dash (2026-10-28).
     const result = gateAssistantReply(
-      'Night Swim drops Friday — put the pre-save in your bio today.'
+      'Night Swim launches Friday — put the pre-save in your bio today.'
     );
     expect(result.text).toBe(
-      'Night Swim drops Friday, put the pre-save in your bio today.'
+      'Night Swim launches Friday, put the pre-save in your bio today.'
     );
     expect(result.violations).toEqual([]);
   });

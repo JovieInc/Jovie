@@ -110,6 +110,17 @@ describe('AskJovieWidget', () => {
     ).toBeInTheDocument();
   });
 
+  it('uses launch vocabulary in new-music alert prompts (JOV-16575)', async () => {
+    const user = userEvent.setup();
+    mockFetch(() => Promise.resolve({}));
+    render(WIDGET);
+    openWidget();
+    await user.click(screen.getByRole('button', { name: 'New Music Alerts' }));
+    expect(
+      screen.getByText('Tell me when Test Artist launches new music')
+    ).toBeInTheDocument();
+  });
+
   it('posts a question and renders the grounded answer', async () => {
     const fetchMock = mockFetch(body =>
       Promise.resolve(

@@ -1391,5 +1391,6 @@ describe('ChatInput', () => {
     expect(source).toContain('export const ChatInput');
     // Dictation sealing contract this PR introduces (JOV-5873).
     expect(source).toContain('sealDictationForSend');
+    expect(source).toContain('Upload or browse');
   });
 });

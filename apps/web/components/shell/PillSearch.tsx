@@ -76,7 +76,7 @@ export interface PillSearchProps {
  * scope subsequent typing to a single field.
  *
  * Pill-level controls: click the operator to flip `is` ↔ `is not`, click the
- * value's `×` to drop a single OR'd value, click the trailing `×` to remove
+ * value's `×` to remove a single OR'd value, click the trailing `×` to remove
  * the whole pill. Hitting Backspace on an empty input drops the most recent
  * pill. Esc on an empty input fires `onClose`.
  *

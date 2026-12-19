@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -155,6 +157,11 @@ describe('PillSearch', () => {
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
     expect(input.value).toBe('');
+  });
+
+  it('documents pill removal comments without drop slang (JOV-16575)', () => {
+    const source = readFileSync(resolve(__dirname, './PillSearch.tsx'), 'utf8');
+    expect(source).toContain('remove a single OR');
   });
 });
 

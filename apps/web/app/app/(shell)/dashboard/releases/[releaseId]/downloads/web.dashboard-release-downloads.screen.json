@@ -1,0 +1,9 @@
+{
+  "id": "web.dashboard-release-downloads",
+  "platform": "web",
+  "owner": "dashboard-releases",
+  "sources": [
+    "apps/web/app/app/(shell)/dashboard/releases/[releaseId]/downloads/page.tsx"
+  ],
+  "viewports": ["desktop", "mobile"]
+}

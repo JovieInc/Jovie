@@ -179,7 +179,7 @@ describe('pipeline-jargon', () => {
   });
 });
 
-describe('launch vocabulary', () => {
+describe('launch-not-drop', () => {
   it.each([
     'Plan the rollout for your next single.',
     'Your release roll-out, handled.',
@@ -190,25 +190,44 @@ describe('launch vocabulary', () => {
     'The single drops on Friday.',
     'New music dropping this week.',
     'It just dropped.',
+    'Make the drop before the moment passes.',
+    'Drop Music',
+    'spring-drop',
+    'drops',
+    'the drop',
+    'dropping',
+    'roll out',
+    'rollout',
   ])('blocks: %s', text => {
     for (const register of ['jovie-product-ui', 'founder-tim'] as const)
-      expect(blocks(text, register)).toContain('launch-vocabulary');
+      expect(blocks(text, register)).toContain('launch-not-drop');
   });
 
   it.each([
     'Plan the launch for your next single.',
     'Drag and drop your cover art.',
     'Pick a release from the drop-down.',
-    'The hook hits right before the drop.',
     'Pre-saves saw a drop in the first week.',
     'Your drop in streams came after the playlist ended.',
+    'Use the dropdown menu.',
+    'A subtle backdrop behind the card.',
+    'Add a drop shadow behind the tile.',
+    'Configure drop-off tracking.',
+    'Upload through the dropzone.',
+    'We work on it rather than drop it.',
+    'Attach with drop-shadow on the card.',
+    'Drop Files To Attach To This Thread',
+    'Drop to attach to this thread',
+    'Drop audio',
+    'Drop Or Choose A Promo Download Audio File',
+    'Drop an audio file here',
   ])('allows: %s', text => {
-    expect(blocks(text, 'jovie-product-ui')).not.toContain('launch-vocabulary');
+    expect(blocks(text, 'jovie-product-ui')).not.toContain('launch-not-drop');
   });
 
   it("leaves the customer's own voice alone", () => {
     expect(blocks('New drop Friday.', 'customer-voice')).not.toContain(
-      'launch-vocabulary'
+      'launch-not-drop'
     );
   });
 });

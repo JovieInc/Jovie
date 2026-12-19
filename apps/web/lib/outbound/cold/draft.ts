@@ -176,7 +176,7 @@ function newValue(
     body: [
       greeting(facts),
       '',
-      `One more thing on "${release.title}": the page works as a smart link, so you can drop one URL in your bio and posts and it opens the right app for each person.`,
+      `One more thing on "${release.title}": the page works as a smart link, so you can put one URL in your bio and posts and it opens the right app for each person.`,
       '',
       facts.claimUrl,
       '',
