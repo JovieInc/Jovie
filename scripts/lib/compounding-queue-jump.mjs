@@ -278,6 +278,28 @@ export function planCompoundingReenqueue(entries, prNumber) {
 }
 
 /**
+ * An already-queued priority PR moves to the front once. Security keeps its
+ * rule below. A marketing-fast-track PR that native auto-merge enqueued at the
+ * tail moves to the front once too, but never past a security jump or another
+ * marketing jump ahead of it.
+ *
+ * @param {object} pr
+ * @param {Array<{ number: number; position: number; securityJump?: boolean; marketingJump?: boolean }>} entries
+ */
+export function priorityRejumpWanted(pr, entries) {
+  if (isSecurityJumpPr(pr)) return securityRejumpWanted(pr, entries);
+  if (!isMarketingJumpPr(pr)) return false;
+  const self = (entries ?? []).find(entry => entry.number === pr.number);
+  if (!self || self.position === 1) return false;
+  return !(entries ?? []).some(
+    entry =>
+      entry.number !== pr.number &&
+      entry.position < self.position &&
+      (entry.securityJump || entry.marketingJump)
+  );
+}
+
+/**
  * An already-queued high or critical security PR moves to the front once: not
  * when it is the head, and not past another security jump (no ping-pong
  * between two security PRs).

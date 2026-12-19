@@ -10,6 +10,7 @@ import {
   MAX_JUMPED,
   nextJumpBudget,
   planCompoundingReenqueue,
+  priorityRejumpWanted,
   REVERT_LABEL,
   readJumpBudgetFromStatus,
   securityRejumpWanted,
@@ -408,6 +409,63 @@ describe('marketing fast-track tier', () => {
         nowMs: now,
       }).reason,
       'not-compounding'
+    );
+  });
+});
+
+describe('marketing re-jump of a tail-queued PR', () => {
+  const marketingPr = {
+    number: 30,
+    labels: [{ name: 'marketing-fast-track' }],
+  };
+  const plain = { number: 31, labels: [] };
+
+  test('a queued marketing PR moves to the front once', () => {
+    const entries = [
+      { number: 11, position: 1 },
+      { number: 12, position: 2 },
+      { number: 30, position: 3 },
+    ];
+    assert.equal(priorityRejumpWanted(marketingPr, entries), true);
+  });
+
+  test('never at the head, never past a security or marketing jump, never for plain PRs', () => {
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [{ number: 30, position: 1 }]),
+      false
+    );
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [
+        { number: 40, position: 1, securityJump: true },
+        { number: 30, position: 2 },
+      ]),
+      false
+    );
+    assert.equal(
+      priorityRejumpWanted(marketingPr, [
+        { number: 41, position: 1, marketingJump: true },
+        { number: 30, position: 2 },
+      ]),
+      false
+    );
+    assert.equal(priorityRejumpWanted(marketingPr, []), false);
+    assert.equal(
+      priorityRejumpWanted(plain, [
+        { number: 11, position: 1 },
+        { number: 31, position: 2 },
+      ]),
+      false
+    );
+  });
+
+  test('security keeps its own rule', () => {
+    const entries = [
+      { number: 11, position: 1 },
+      { number: 20, position: 2 },
+    ];
+    assert.equal(
+      priorityRejumpWanted(security('high'), entries),
+      securityRejumpWanted(security('high'), entries)
     );
   });
 });
