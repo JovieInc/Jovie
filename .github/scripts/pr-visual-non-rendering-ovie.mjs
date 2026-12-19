@@ -123,6 +123,12 @@ export const OVIE_HOME_DATA_FILES = [
   'apps/web/app/hud/page.tsx',
   // Ovie Home ready timing records an analytics sample; it emits no markup.
   'apps/web/lib/ovie/home/home-ready-timing.ts',
+  // Linear needs-Tim asks: producer, webhook sync and issue read return data;
+  // the Ovie and native inboxes own the pixels.
+  'apps/web/lib/ovie/founder-approval-producers.server.ts',
+  'apps/web/lib/ovie/linear-needs-tim.server.ts',
+  'apps/web/lib/ovie/linear-needs-tim.ts',
+  'apps/web/lib/ovie/mcp/founder-work.ts',
 ];
 
 export const OVIE_HOME_WIRING_FILES = [
