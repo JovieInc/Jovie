@@ -1,17 +1,53 @@
 {
-  "$schema-comment": "Expected TLA-ts results per case. scripts/formal/run-models.mjs fails on any change: a new violation, a fixed debt that still says violation, or a probe that stopped finding its bug.",
+  "$schema-comment": "Expected TLA-ts results per case, and the app source each model mirrors. scripts/formal/run-models.mjs fails on any change: a new violation, a fixed debt that still says violation, or a probe that stopped finding its bug. On a PR (--changed) it runs only the models whose model file or mirrored sources changed.",
   "tool": "tla@0.0.22",
+  "models": {
+    "billing-webhook-ordering.tla.ts": {
+      "sources": [
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/stripe/webhooks/handlers/",
+        "apps/web/lib/billing/reconciliation/"
+      ]
+    },
+    "signup-provisioning.tla.ts": {
+      "sources": [
+        "apps/web/lib/auth/provision.ts",
+        "apps/web/lib/auth/gate.ts",
+        "apps/web/lib/auth/adopt-existing-user.ts"
+      ]
+    },
+    "profile-claim.tla.ts": {
+      "sources": [
+        "apps/web/lib/profile/spotify-profile-identity.ts",
+        "apps/web/lib/claim/finalize.ts",
+        "apps/web/lib/agent-acquisition/draft-claim.server.ts",
+        "apps/web/lib/agent-acquisition/draft-reservation.server.ts",
+        "apps/web/lib/onboarding/claim-profile.ts",
+        "apps/web/app/onboarding/actions/connect-spotify.ts",
+        "apps/web/app/app/(shell)/dashboard/releases/actions.ts",
+        "apps/web/app/onboarding/actions/enrich-profile.ts",
+        "apps/web/lib/dsp-enrichment/jobs/musicfetch-enrichment.ts",
+        "apps/web/lib/ingestion/flows/social-platform-flow.ts"
+      ]
+    }
+  },
   "cases": [
     {
       "id": "billing-two-subs",
       "model": "billing-webhook-ordering.tla.ts",
-      "constants": { "ALLOW_CONCURRENT": true, "STRICT_TS": true },
+      "constants": {
+        "ALLOW_CONCURRENT": true,
+        "STRICT_TS": true
+      },
       "expect": "pass"
     },
     {
       "id": "billing-one-sub-shared-seconds",
       "model": "billing-webhook-ordering.tla.ts",
-      "constants": { "ALLOW_CONCURRENT": false, "STRICT_TS": false },
+      "constants": {
+        "ALLOW_CONCURRENT": false,
+        "STRICT_TS": false
+      },
       "expect": "pass"
     },
     {
@@ -30,23 +66,42 @@
     {
       "id": "signup-verified-unlinked-row",
       "model": "signup-provisioning.tla.ts",
-      "constants": { "CLERK_ERA_ROW": true, "VERIFIED": true },
+      "constants": {
+        "CLERK_ERA_ROW": true,
+        "VERIFIED": true
+      },
       "expect": "pass"
     },
     {
       "id": "signup-no-existing-row",
       "model": "signup-provisioning.tla.ts",
-      "constants": { "CLERK_ERA_ROW": false, "VERIFIED": false },
+      "constants": {
+        "CLERK_ERA_ROW": false,
+        "VERIFIED": false
+      },
       "expect": "pass"
     },
     {
       "id": "signup-unverified-unlinked-row",
       "model": "signup-provisioning.tla.ts",
-      "constants": { "CLERK_ERA_ROW": true, "VERIFIED": false },
+      "constants": {
+        "CLERK_ERA_ROW": true,
+        "VERIFIED": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "signup-unverified-unlinked-row-probe-unguarded-adoption",
+      "model": "signup-provisioning.tla.ts",
+      "constants": {
+        "CLERK_ERA_ROW": true,
+        "VERIFIED": false,
+        "GATE_ADOPT_GUARD": false
+      },
       "expect": "violation",
       "invariant": "noAccountTakeover",
-      "kind": "debt",
-      "issue": "JOV-17551"
+      "kind": "probe",
+      "note": "Pre-JOV-17551 gate: adopts by email alone."
     },
     {
       "id": "signup-stale-row-of-other-user",
@@ -56,10 +111,138 @@
         "VERIFIED": true,
         "STALE_ROW_OF_Y": true
       },
+      "expect": "pass"
+    },
+    {
+      "id": "signup-stale-row-of-other-user-probe-unguarded-adoption",
+      "model": "signup-provisioning.tla.ts",
+      "constants": {
+        "CLERK_ERA_ROW": false,
+        "VERIFIED": true,
+        "STALE_ROW_OF_Y": true,
+        "GATE_ADOPT_GUARD": false
+      },
       "expect": "violation",
       "invariant": "noAccountTakeover",
+      "kind": "probe",
+      "note": "Pre-JOV-17551 gate: adopts by email alone."
+    },
+    {
+      "id": "profile-claim-spotify-locked-writers",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "spotify",
+        "UNLOCKED_WRITER": false
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-spotify-unlocked-writer",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "spotify",
+        "UNLOCKED_WRITER": true
+      },
+      "expect": "violation",
+      "invariant": "atMostOneProfilePerSpotifyArtist",
       "kind": "debt",
-      "issue": "JOV-17551"
+      "issue": "JOV-17616",
+      "note": "No unique index on creator_profiles.spotify_id. releases/actions.ts connectSpotifyArtist, onboarding enrich-profile.ts, musicfetch-enrichment.ts applyDspUpdates and social-platform-flow.ts insert set spotify_id without the identity lock. Fix: take assertSpotifyProfileIdentityAvailable in each, then add the unique index after a duplicate audit."
+    },
+    {
+      "id": "profile-claim-user-two-claims",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "user",
+        "USER_LOCK": true,
+        "STALE_OWNER_ROW": true,
+        "OWNER_UPSERT": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-user-probe-no-user-lock",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "user",
+        "USER_LOCK": false,
+        "STALE_OWNER_ROW": false,
+        "OWNER_UPSERT": true
+      },
+      "expect": "violation",
+      "invariant": "claimFlowsGiveAUserOneClaimedProfile",
+      "kind": "probe",
+      "note": "Before lockUserProfileClaims: ensureNoClaimedProfileConflict's FOR UPDATE locks existing rows only, so two concurrent claims by one user both committed."
+    },
+    {
+      "id": "profile-claim-user-probe-owner-row-do-nothing",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "user",
+        "USER_LOCK": true,
+        "STALE_OWNER_ROW": true,
+        "OWNER_UPSERT": false
+      },
+      "expect": "violation",
+      "invariant": "ownerClaimRowMatchesProfileOwner",
+      "kind": "probe",
+      "note": "Before the upsert: onConflictDoNothing kept an earlier owner's user_profile_claims row, which switchActiveProfile trusts."
+    },
+    {
+      "id": "profile-claim-draft-slow-claim-takeover",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "draft",
+        "SPOTIFY_LOCK": true,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-draft-probe-no-spotify-lock",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "draft",
+        "SPOTIFY_LOCK": false,
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "violation",
+      "invariant": "atMostOneProfilePerDraft",
+      "kind": "probe",
+      "note": "Not a bug today: a claim that outlives its 5-minute reservation plus a takeover is stopped by the Spotify identity lock and recheck. Keeps the model able to see it if that lock is removed."
+    },
+    {
+      "id": "profile-claim-status-banned",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "status",
+        "PRESERVE": true,
+        "INITIAL_STATUS": "banned"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-status-active",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "status",
+        "PRESERVE": true,
+        "INITIAL_STATUS": "active"
+      },
+      "expect": "pass"
+    },
+    {
+      "id": "profile-claim-status-probe-unconditional",
+      "model": "profile-claim.tla.ts",
+      "constants": {
+        "SCENARIO": "status",
+        "PRESERVE": false,
+        "INITIAL_STATUS": "banned"
+      },
+      "expect": "violation",
+      "invariant": "statusNeverRegresses",
+      "kind": "probe",
+      "note": "Before onboardingStatusSql: claim, reserve and the onboarding upsert wrote user_status unconditionally, lifting a ban (and demoting active users)."
     }
   ]
 }
