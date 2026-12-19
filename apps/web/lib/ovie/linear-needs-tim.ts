@@ -57,7 +57,11 @@ export function linearNeedsTimApproval(
 interface LinearIssueEvent {
   readonly type?: string;
   readonly data?: unknown;
-  readonly updatedFrom?: { readonly labelIds?: unknown } | null;
+  /** Linear sends the previous value of every field the update changed. */
+  readonly updatedFrom?: {
+    readonly labelIds?: unknown;
+    readonly [field: string]: unknown;
+  } | null;
 }
 
 /**
