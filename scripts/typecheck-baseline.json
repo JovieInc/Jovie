@@ -1,18 +1,34 @@
 {
   "schemaVersion": 1,
   "tool": "scripts/typecheck-scripts.mjs",
-  "generatedAt": "2026-11-10T03:40:06.918Z",
-  "totalErrors": 86,
+  "generatedAt": "2026-12-19T17:45:56.517Z",
+  "totalErrors": 808,
   "files": {
     "apps/web/scripts/generate-brand-assets.ts": {
       "TS1470": 2,
       "TS2339": 3
     },
+    "scripts/agent-context/first-attempt-invariants.mjs": {
+      "TS2749": 1
+    },
+    "scripts/agent/preflight-lib.mjs": {
+      "TS2322": 4
+    },
     "scripts/agent/preflight.mjs": {
       "TS2339": 2
     },
     "scripts/agent/preflight.test.mjs": {
-      "TS2322": 1
+      "TS2322": 1,
+      "TS2339": 4
+    },
+    "scripts/ai-gateway-report.mjs": {
+      "TS2339": 5
+    },
+    "scripts/apple-change-ingest/apple-change-ingest.mjs": {
+      "TS2339": 23
+    },
+    "scripts/apple-change-ingest/apple-change-ingest.test.mjs": {
+      "TS2339": 1
     },
     "scripts/audit-test-coverage.ts": {
       "TS1470": 1
@@ -20,14 +36,68 @@
     "scripts/auth-redirect-uris.ts": {
       "TS1470": 1
     },
+    "scripts/backlog-orchestrator/__tests__/backlog-orchestrator.test.mjs": {
+      "TS2322": 2
+    },
+    "scripts/backlog-orchestrator/__tests__/shipping-lead-gate.test.mjs": {
+      "TS2322": 1
+    },
     "scripts/browse-auth.ts": {
       "TS1470": 1
     },
-    "scripts/doc-freshness-lint.mjs": {
+    "scripts/competitor-registry/projection.mjs": {
       "TS2339": 10
+    },
+    "scripts/component-live-storybook-browser.mjs": {
+      "TS2810": 2
+    },
+    "scripts/design-audit-swarm/cli.mjs": {
+      "TS2322": 1
+    },
+    "scripts/design-audit-swarm/design-audit-swarm.test.mjs": {
+      "TS2339": 1
+    },
+    "scripts/design-audit-swarm/propose.mjs": {
+      "TS2339": 2
+    },
+    "scripts/design-drift-ledger.mjs": {
+      "TS2339": 1
+    },
+    "scripts/design-governance-audit.mjs": {
+      "TS2339": 1
+    },
+    "scripts/design/design-token-export.mjs": {
+      "TS2554": 3
+    },
+    "scripts/design/design-token-export.test.mjs": {
+      "TS2554": 4
+    },
+    "scripts/design/pen-draft-publish.mjs": {
+      "TS2345": 1
+    },
+    "scripts/design/pen-inspect.mjs": {
+      "TS2554": 1
+    },
+    "scripts/desktop-installed-apps-audit.mjs": {
+      "TS2339": 6
+    },
+    "scripts/desktop-stamp-ownership.mjs": {
+      "TS2339": 11
     },
     "scripts/ds-offscale-report.mjs": {
       "TS2362": 1
+    },
+    "scripts/emit-journey-evidence.mjs": {
+      "TS2339": 4
+    },
+    "scripts/eyes/runtime.mjs": {
+      "TS2810": 1
+    },
+    "scripts/gbrain-compounding/claims.mjs": {
+      "TS2339": 1
+    },
+    "scripts/gbrain-compounding/gbrain-compounding.test.mjs": {
+      "TS2694": 1
     },
     "scripts/generate-footer-cta-video.ts": {
       "TS1470": 1
@@ -38,6 +108,63 @@
     "scripts/generated-artifact-retention.test.mjs": {
       "TS2339": 1,
       "TS2362": 1
+    },
+    "scripts/golden-path-walk/flow-chat-media.mjs": {
+      "TS2810": 1
+    },
+    "scripts/invariants/browser-owned-input.test.mjs": {
+      "TS2339": 4
+    },
+    "scripts/invariants/jev-shadow-integration.test.mjs": {
+      "TS2339": 13
+    },
+    "scripts/invariants/jev-shadow.mjs": {
+      "TS2339": 13
+    },
+    "scripts/invariants/jev-shadow.test.mjs": {
+      "TS2339": 1
+    },
+    "scripts/invariants/jev-task-pilot.mjs": {
+      "TS2339": 5
+    },
+    "scripts/invariants/merge-group-git-transport-ratchet.test.mjs": {
+      "TS2345": 1
+    },
+    "scripts/invariants/onboarding-screen-registration.test.mjs": {
+      "TS2339": 1
+    },
+    "scripts/invariants/run-outcome.mjs": {
+      "TS2339": 6
+    },
+    "scripts/invariants/run-outcome.test.mjs": {
+      "TS2339": 80
+    },
+    "scripts/invariants/screen-audit.mjs": {
+      "TS2339": 13
+    },
+    "scripts/invariants/screen-certification.mjs": {
+      "TS2339": 25
+    },
+    "scripts/invariants/screen-certification.test.mjs": {
+      "TS2339": 91
+    },
+    "scripts/invariants/screen-decision-routing.test.mjs": {
+      "TS2339": 7
+    },
+    "scripts/invariants/screen-proof-attempt-checks.mjs": {
+      "TS2339": 14
+    },
+    "scripts/invariants/screen-proof-emit.mjs": {
+      "TS2339": 3
+    },
+    "scripts/invariants/screen-proof-final-paths.test.mjs": {
+      "TS2339": 3
+    },
+    "scripts/invariants/screen-registry.test.mjs": {
+      "TS2339": 2
+    },
+    "scripts/investor-deck/eval.test.mjs": {
+      "TS2810": 2
     },
     "scripts/knowledge/distill.ts": {
       "TS1470": 1
@@ -50,42 +177,187 @@
       "TS2345": 1
     },
     "scripts/lib/__tests__/ci-harness.test.mjs": {
-      "TS2345": 1
+      "TS2741": 1
+    },
+    "scripts/lib/__tests__/claim-test-environment.test.mjs": {
+      "TS2345": 2
+    },
+    "scripts/lib/__tests__/component-live-storybook-certification.test.mjs": {
+      "TS2810": 1
+    },
+    "scripts/lib/__tests__/main-release-readiness-pages.test.mjs": {
+      "TS2322": 1
     },
     "scripts/lib/__tests__/main-release-readiness.test.mjs": {
       "TS2322": 5
     },
+    "scripts/lib/__tests__/merge-group-failure-hold.test.mjs": {
+      "TS2339": 2
+    },
     "scripts/lib/__tests__/merge-queue-guard.test.mjs": {
       "TS2322": 18
+    },
+    "scripts/lib/__tests__/needs-human-autoclose.test.mjs": {
+      "TS2339": 1
+    },
+    "scripts/lib/__tests__/pr-liveness.test.mjs": {
+      "TS2339": 22,
+      "TS2345": 1
+    },
+    "scripts/lib/__tests__/pr-preparation-canary.test.mjs": {
+      "TS2810": 3
+    },
+    "scripts/lib/__tests__/pr-preparation-safety.test.mjs": {
+      "TS2810": 1
+    },
+    "scripts/lib/__tests__/pr-visual-routing-native.test.mjs": {
+      "TS2339": 7
+    },
+    "scripts/lib/__tests__/preflight-actions.test.mjs": {
+      "TS2554": 1
+    },
+    "scripts/lib/__tests__/promotion-gate-wiring.test.mjs": {
+      "TS2339": 3
     },
     "scripts/lib/__tests__/qa-swarm.test.mjs": {
       "TS2345": 5
     },
+    "scripts/lib/__tests__/queue-drift-guards.test.mjs": {
+      "TS2339": 2
+    },
+    "scripts/lib/__tests__/rolling-ci-handoff.test.mjs": {
+      "TS2339": 2
+    },
+    "scripts/lib/__tests__/sentry-validation-observation.test.mjs": {
+      "TS2339": 3,
+      "TS2345": 3
+    },
+    "scripts/lib/__tests__/source-qualification-receipt.test.mjs": {
+      "TS2345": 1
+    },
+    "scripts/lib/__tests__/typecheck-singleflight.test.mjs": {
+      "TS2810": 1
+    },
+    "scripts/lib/__tests__/usage-ledger.test.mjs": {
+      "TS2322": 1,
+      "TS2339": 3
+    },
+    "scripts/lib/__tests__/wins-merge-event.test.mjs": {
+      "TS2339": 2
+    },
+    "scripts/lib/__tests__/wins-store.test.mjs": {
+      "TS2339": 13
+    },
     "scripts/lib/ci-duration-ratchet.mjs": {
       "TS2353": 1
     },
+    "scripts/lib/ci-rounds.mjs": {
+      "TS2339": 6
+    },
+    "scripts/lib/compounding-queue-jump.mjs": {
+      "TS2339": 6
+    },
     "scripts/lib/github-update-branch.mjs": {
       "TS2339": 1
+    },
+    "scripts/lib/linear-sync-on-merge.mjs": {
+      "TS2300": 2
+    },
+    "scripts/lib/merge-queue-cancel-causes.mjs": {
+      "TS2339": 4
     },
     "scripts/lib/merge-queue-guard.mjs": {
       "TS2339": 2,
       "TS2362": 1,
       "TS2363": 1
     },
+    "scripts/lib/merge-queue-speed.mjs": {
+      "TS2339": 9
+    },
+    "scripts/lib/mutation-lifecycle.mjs": {
+      "TS2810": 2
+    },
     "scripts/lib/pr-check-failures.mjs": {
       "TS2339": 1
     },
     "scripts/lib/pr-comment-analysis.mjs": {
+      "TS2741": 1
+    },
+    "scripts/lib/pr-liveness.mjs": {
+      "TS2339": 13
+    },
+    "scripts/lib/pr-open-stack.mjs": {
+      "TS2339": 27
+    },
+    "scripts/lib/pr-publication.mjs": {
+      "TS2339": 2
+    },
+    "scripts/lib/preflight-timing.mjs": {
+      "TS2339": 5
+    },
+    "scripts/lib/queue-drift-guards.mjs": {
+      "TS2339": 17
+    },
+    "scripts/lib/queue-parity.mjs": {
+      "TS2339": 9
+    },
+    "scripts/lib/rolling-ci-handoff.mjs": {
+      "TS2339": 15
+    },
+    "scripts/lib/security-fast-track.mjs": {
+      "TS2339": 2
+    },
+    "scripts/lib/wins-measure/measure-due.mjs": {
+      "TS2339": 9
+    },
+    "scripts/lib/wins-measure/summer-loop.mjs": {
+      "TS2339": 10
+    },
+    "scripts/lib/wins-store.mjs": {
+      "TS2339": 5
+    },
+    "scripts/merge-group-failure-hold.mjs": {
+      "TS2339": 27
+    },
+    "scripts/merge-queue-backend.mjs": {
+      "TS2339": 56,
       "TS2345": 1
     },
+    "scripts/mutation-sweep.mjs": {
+      "TS2554": 4
+    },
     "scripts/observability-issue-github.mjs": {
-      "TS2345": 1
+      "TS2741": 1
+    },
+    "scripts/ownership-registry.mjs": {
+      "TS2345": 4
+    },
+    "scripts/pen-review/render-html.mjs": {
+      "TS2810": 1
     },
     "scripts/pr-comment-retro.mjs": {
       "TS2339": 1
     },
+    "scripts/pr-open-priority.test.mjs": {
+      "TS2345": 1
+    },
+    "scripts/product-crawl/overlay-walk.test.mjs": {
+      "TS2322": 2
+    },
+    "scripts/product/spec-check.mjs": {
+      "TS2339": 11
+    },
+    "scripts/promotion-loss-metrics.mjs": {
+      "TS2339": 27
+    },
+    "scripts/propose-flip-quarantine.mjs": {
+      "TS2339": 1
+    },
     "scripts/qa-swarm/types.mjs": {
       "TS2304": 1
+    },
+    "scripts/run-affected-tests.mjs": {
+      "TS2810": 1
     },
     "scripts/send-changelog-email.mjs": {
       "TS2307": 2,
