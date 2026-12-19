@@ -12,6 +12,12 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import {
+  fakeDiffRunner,
+  localRepo,
+  ok,
+  okText,
+} from './lib/__tests__/helpers/pr-open-fixture.mjs';
 import { execFileSync, spawnSync } from './lib/child-process.mjs';
 import { evaluateFleetRules } from './pr-fleet-rules.mjs';
 import {
@@ -374,12 +380,6 @@ test('update refuses moving heads, incomplete diffs and failed target lookups', 
   }
 });
 
-function ok(data) {
-  return okText(JSON.stringify(data));
-}
-function okText(stdout) {
-  return { status: 0, stdout, stderr: '' };
-}
 function targetPr(number, overrides = {}) {
   return {
     number,
@@ -406,40 +406,6 @@ function freshRuns(pr, id) {
     html_url: `https://github.com/JovieInc/Jovie/actions/runs/${id + i}`,
   }));
 }
-function fakeDiffRunner(command, args) {
-  if (command === 'git' && args[0] === 'rev-parse')
-    return okText(args[1] === 'HEAD' ? 'c'.repeat(40) : args[1]);
-  if (command === 'git' && args[0] === 'show') {
-    assert.equal(
-      args[1],
-      'origin/main:scripts/lib/product-lane-classifier.mjs'
-    );
-    return okText('// trusted');
-  }
-  if (command === 'git' && args[0] === 'merge-base') return okText('base');
-  if (command === 'git' && args[0] === 'log')
-    throw new Error('must never read unrelated checkout subjects');
-  return args.includes('--plan') ? ok({ applicable: false }) : okText('');
-}
-function localRepo() {
-  const repo = mkdtempSync(path.join(tmpdir(), 'pr-open-repo-'));
-  const git = args => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
-  git(['init']);
-  git(['config', 'user.email', 'test@example.com']);
-  git(['config', 'user.name', 'Test']);
-  writeFileSync(path.join(repo, 'base.txt'), 'base');
-  git(['add', '.']);
-  git(['-c', 'core.hooksPath=/dev/null', 'commit', '-m', 'base']);
-  git(['update-ref', 'refs/remotes/origin/main', 'HEAD']);
-  writeFileSync(path.join(repo, 'new.txt'), 'new');
-  git(['add', '.']);
-  git(['-c', 'core.hooksPath=/dev/null', 'commit', '-m', 'chore: change']);
-  return {
-    repo,
-    cleanup: () => rmSync(repo, { recursive: true, force: true }),
-  };
-}
-
 test('new PR checks use remote main when local main is stale', async () => {
   const { repo, cleanup } = localRepo();
   const bodyDir = mkdtempSync(path.join(tmpdir(), 'pr-open-remote-base-'));
@@ -699,6 +665,12 @@ function publicationFixture(mode = 'normal') {
     writeFileSync(
       path.join(repo, 'scripts/lib/product-lane-classifier.mjs'),
       "import fs from 'node:fs'; if (fs.readFileSync(process.argv[3], 'utf8').includes('scratch.txt')) process.exit(1); fs.appendFileSync(process.env.FIXTURE_GUARDS, 'classifier\\n');\n"
+    );
+    // Admission answers for real: a claim never fails open on a crashed gate.
+    mkdirSync(path.join(repo, 'scripts/lanes'), { recursive: true });
+    writeFileSync(
+      path.join(repo, 'scripts/lanes/pr_wip.py'),
+      'import json\nprint(json.dumps({"allowed": True, "known": True, "reason": "within-capacity"}))\n'
     );
     writeFileSync(
       path.join(repo, 'scripts/check-changed-test-coverage.mjs'),
