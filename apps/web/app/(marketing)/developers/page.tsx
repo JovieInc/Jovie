@@ -106,7 +106,9 @@ export default async function DevelopersPage() {
       <MarketingRouteImageHero
         id='developers'
         accent='purple'
-        eyebrow={<>Developers</>}
+        eyebrow={
+          <p className='text-sm font-medium text-tertiary-token'>Developers</p>
+        }
         title={DEVELOPERS_SEO.title}
         lede={
           <>

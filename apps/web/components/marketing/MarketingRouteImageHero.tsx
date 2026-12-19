@@ -9,6 +9,7 @@ export interface MarketingRouteImageHeroProps {
   /** Decorative full-bleed background image, owned by the route. */
   readonly media: ReactNode;
   readonly accent: 'purple' | 'pink';
+  /** Eyebrow element, rendered as given above the heading. */
   readonly eyebrow: ReactNode;
   readonly title: ReactNode;
   readonly lede: ReactNode;
@@ -47,7 +48,7 @@ export function MarketingRouteImageHero({
         width='page'
         className='marketing-route-hero__content'
       >
-        <p className='text-sm font-medium text-tertiary-token'>{eyebrow}</p>
+        {eyebrow}
         <h1
           id={headingId}
           className='system-b-marketing-route-title mt-6 max-w-3xl text-primary-token line-clamp-2'

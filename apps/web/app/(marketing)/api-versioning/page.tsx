@@ -41,7 +41,11 @@ export default function ApiVersioningPage() {
       <MarketingRouteImageHero
         id='api-versioning'
         accent='pink'
-        eyebrow={<>Public API policy</>}
+        eyebrow={
+          <p className='text-sm font-medium text-tertiary-token'>
+            Public API policy
+          </p>
+        }
         title={API_VERSIONING_POLICY_TITLE}
         lede={
           <>

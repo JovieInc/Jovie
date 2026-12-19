@@ -9,7 +9,9 @@ describe('MarketingRouteImageHero', () => {
         id='developers'
         media={<img src='/images/hero/developers-hero.webp' alt='' />}
         accent='purple'
-        eyebrow='Developers'
+        eyebrow={
+          <p className='text-sm font-medium text-tertiary-token'>Developers</p>
+        }
         title='Jovie API for public profiles'
         lede='Read public profiles.'
       >
@@ -36,7 +38,11 @@ describe('MarketingRouteImageHero', () => {
         id='api-versioning'
         media={<img src='/images/hero/api-versioning-hero.webp' alt='' />}
         accent='pink'
-        eyebrow='Public API policy'
+        eyebrow={
+          <p className='text-sm font-medium text-tertiary-token'>
+            Public API policy
+          </p>
+        }
         title='API versioning and deprecation policy'
         lede='Lifecycle contract.'
       />
