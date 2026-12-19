@@ -52,6 +52,45 @@ function getStepBlock(jobBlock, stepName) {
 }
 
 describe('merge-group unit shard setup', () => {
+  it('uses the pinned full-tree checkout only on hosted merge groups, without changing the test matrix', () => {
+    const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
+    const hosted = getStepBlock(units, 'Checkout hosted merge-group inputs');
+    const stock = getStepBlock(units, 'Checkout with actions/checkout');
+    const scm = getStepBlock(units, 'Fetch merge-group turbo SCM base');
+    expect(hosted).toContain(
+      "if: github.event_name == 'merge_group' && runner.environment == 'github-hosted'"
+    );
+    expect(hosted).toContain(
+      'uses: JovieInc/ci/actions/merge-group-checkout@429e9bb87e921b35c2ae91eba53343e0827bebf8'
+    );
+    expect(hosted).toContain('ref: ${{ github.sha }}');
+    expect(hosted).toContain('head: ${{ github.event.merge_group.head_sha }}');
+    expect(hosted).toContain('base: ${{ github.event.merge_group.base_sha }}');
+    expect(hosted).toContain("fetch-main: 'true'");
+    expect(hosted).toContain("depth: '0'");
+    expect(hosted).toContain("budget-seconds: '85'");
+    expect(hosted).not.toMatch(/sparse:|continue-on-error:/);
+    expect(stock).toContain(
+      "if: github.event_name != 'merge_group' || runner.environment != 'github-hosted'"
+    );
+    expect(stock).toMatch(/uses: actions\/checkout@[a-f0-9]{40}/);
+    expect(scm).toContain("if: github.event_name == 'merge_group'");
+    expect(scm).toContain(
+      "SCM_BASE_LOCAL_ONLY: ${{ runner.environment == 'github-hosted' }}"
+    );
+    expect(scm).toContain(
+      "GH_TOKEN: ${{ runner.environment != 'github-hosted' && github.token || '' }}"
+    );
+    expect(units.indexOf(hosted)).toBeLessThan(units.indexOf(scm));
+    expect(units).toContain('name: Unit Tests (${{ matrix.shard }})');
+    expect(units).toContain('timeout-minutes: 40');
+    const matrix = units.match(/^ {8}shard: \[(.+)\]$/m)?.[1] ?? '';
+    expect([...matrix.matchAll(/'([^']+)'/g)].map(match => match[1])).toEqual([
+      ...Array.from({ length: 14 }, (_, index) => `${index + 1}/14`),
+      'packages/ui',
+    ]);
+  });
+
   it('resets checkout headers before adding the single SCM fetch header', () => {
     const fetch = getStepBlock(
       getJobBlock(CI_WORKFLOW, 'ci-unit-tests'),
@@ -62,7 +101,7 @@ describe('merge-group unit shard setup', () => {
     );
   });
 
-  it('keeps shallow checkout without Playwright warm or browser download', () => {
+  it('keeps shallow stock checkout without Playwright warm or browser download', () => {
     const units = getJobBlock(CI_WORKFLOW, 'ci-unit-tests');
     expect(units).toContain(
       "fetch-depth: ${{ (github.event_name == 'merge_group' || matrix.shard == 'packages/ui') && 1 || 0 }}"
@@ -194,6 +233,39 @@ exec "$FIXTURE_GIT" "\${args[@]}"
 }
 
 describe('unit shard SCM transport', () => {
+  it('verifies the hosted checkout from local objects and never tries to repair a wrong pair or missing history', () => {
+    inScmFixture(({ work, git, base, head, unrelated, prepare, fetches }) => {
+      const localOnly = { SCM_BASE_LOCAL_ONLY: 'true', GH_TOKEN: '' };
+      const shallow = prepare('always', localOnly);
+      expect(shallow.status).not.toBe(0);
+      expect(shallow.stderr).toContain('refusing to run affected unit tests');
+      git(work, [
+        'fetch',
+        '-q',
+        '--unshallow',
+        'origin',
+        head,
+        base,
+        unrelated,
+      ]);
+      const exact = prepare('always', localOnly);
+      expect(exact.status, exact.stderr).toBe(0);
+      expect(exact.stdout).toContain(
+        `Reusing exact base ${base} for head ${head}`
+      );
+      expect(
+        prepare('always', { ...localOnly, EXPECTED_HEAD: base }).status
+      ).not.toBe(0);
+      const wrongBase = prepare('always', {
+        ...localOnly,
+        MERGE_GROUP_BASE: unrelated,
+      });
+      expect(wrongBase.status).not.toBe(0);
+      expect(wrongBase.stderr).toContain('not an ancestor');
+      expect(fetches()).toEqual([]);
+    });
+  });
+
   it('recovers an exact speculative base after a transient timeout and reuses it without a second successful fetch', () => {
     inScmFixture(({ work, git, main, base, head, prepare, fetches }) => {
       expect(git(work, ['rev-parse', '--is-shallow-repository'])).toBe('true');
