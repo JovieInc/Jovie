@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation';
 import { ComparisonPageContent } from '@/components/organisms/ComparisonPageContent';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { getComparison, getComparisonSlugs } from '@/content/comparisons';
-import { comparisonOgImage } from '@/data/marketingOgCards';
+import { buildMarketingMetadata } from '@/data/marketing/marketingMetadata';
+import { comparisonSeo } from '@/data/marketing/routeSeo';
 import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
-import { documentTitle } from '@/lib/seo/document-title';
 import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
 interface ComparePageProps {
@@ -25,24 +25,7 @@ export async function generateMetadata({
   const data = getComparison(slug);
   if (!data) return NOT_FOUND_METADATA;
 
-  return {
-    title: documentTitle(data.title),
-    description: data.metaDescription,
-    alternates: {
-      canonical: `${BASE_URL}/compare/${data.slug}`,
-    },
-    openGraph: {
-      title: data.title,
-      description: data.metaDescription,
-      url: `${BASE_URL}/compare/${data.slug}`,
-      type: 'website',
-      images: [comparisonOgImage(data.slug)],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      images: [comparisonOgImage(data.slug).url],
-    },
-  };
+  return buildMarketingMetadata(comparisonSeo(data));
 }
 
 export default async function ComparePage({ params }: ComparePageProps) {
