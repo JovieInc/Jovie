@@ -193,6 +193,12 @@ export async function fixture(
     beforeStatusResponse,
     labelRemovalError,
     afterStatusWrite,
+    // Jump ledger (formal model queue-jump-budget): statuses per commit, main's
+    // commits inside the window, and the commits just before it.
+    statusesByRef,
+    mainCommitsInWindow = [],
+    mainCommitsBeforeWindow = [],
+    ledgerTruncated = false,
     readCurrentSnapshot,
     effectSink,
     env = {},
@@ -218,6 +224,8 @@ export async function fixture(
   const warnings = [];
   const notices = [];
   const statusWrites = [];
+  /** Statuses the fixture stored, newest first per ref (append-only, like GitHub). */
+  const storedStatuses = [];
   const inventories = [];
   const gets = [];
   const mainReads = [];
@@ -278,8 +286,21 @@ export async function fixture(
         listCommitStatusesForRef: Symbol('statuses.list'),
         createCommitStatus: async receipt => {
           statusWrites.push(receipt);
-          if (afterStatusWrite) await afterStatusWrite(receipt);
-          return statusWrites.length;
+          const data = {
+            id: 10_000 + statusWrites.length,
+            created_at: new Date().toISOString(),
+            context: receipt.context,
+            description: receipt.description,
+            state: receipt.state,
+          };
+          storedStatuses.unshift({ ref: receipt.sha, data });
+          if (afterStatusWrite) {
+            await afterStatusWrite(receipt, {
+              store: (ref, status) =>
+                storedStatuses.unshift({ ref, data: status }),
+            });
+          }
+          return { data };
         },
       },
     },
@@ -291,8 +312,18 @@ export async function fixture(
       if (endpoint === github.rest.pulls.listFiles) return files;
       if (endpoint === github.rest.repos.listCommitStatusesForRef) {
         if (beforeStatusResponse) await beforeStatusResponse();
-        return statuses;
+        const base = statusesByRef
+          ? (statusesByRef[params.ref] ?? [])
+          : statuses;
+        const written = storedStatuses
+          .filter(entry => entry.ref === params.ref)
+          .map(entry => entry.data)
+          .filter(status =>
+            status.context.startsWith('jovie-compounding-jump')
+          );
+        return [...written, ...base];
       }
+
       inventories.push(endpoint);
       if (endpoint === github.rest.repos.listPullRequestsAssociatedWithCommit) {
         assert.deepEqual(params, {
@@ -320,6 +351,40 @@ export async function fixture(
           repository: {
             ref: { branchProtectionRule: null },
             object: await readSourceEvidence(params.after),
+          },
+        };
+      }
+      if (query.includes('query JumpLedgerCommits(')) {
+        // Newest first: the hour's commits, then the ones before the window.
+        const fresh = new Date().toISOString();
+        const inWindow = mainCommitsInWindow.map(c => ({
+          oid: c.sha,
+          committedDate: fresh,
+        }));
+        if (ledgerTruncated) {
+          inWindow.push(
+            ...Array.from({ length: 101 }, (_, i) => ({
+              oid: `pad${i}`,
+              committedDate: fresh,
+            }))
+          );
+        }
+        return {
+          repository: {
+            ref: {
+              target: {
+                oid: currentMainSha,
+                recent: {
+                  nodes: [
+                    ...inWindow,
+                    ...mainCommitsBeforeWindow.map(c => ({
+                      oid: c.sha,
+                      committedDate: '2000-01-01T00:00:00Z',
+                    })),
+                  ].slice(0, 111),
+                },
+              },
+            },
           },
         };
       }
