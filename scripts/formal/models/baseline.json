@@ -89,6 +89,14 @@
         "apps/web/app/api/cron/process-workflow-runs/route.ts",
         "apps/web/lib/connectors/workflows/execute-approved-action.ts"
       ]
+    },
+    "approval-inbox.tla.ts": {
+      "sources": [
+        "apps/web/lib/approvals/queue.ts",
+        "apps/web/lib/approvals/queue-store.server.ts",
+        "apps/web/lib/approvals/decide.server.ts",
+        "apps/web/lib/ovie/inbox.server.ts"
+      ]
     }
   },
   "cases": [
@@ -706,6 +714,69 @@
       "invariant": "onlyLeaseHolderFinishes",
       "kind": "probe",
       "note": "Not reachable today: maxDuration (300 s) is below the 10-minute lease, so only a crashed worker's run is re-claimed. Keeps the model able to find the stale completion if a worker could outlive its lease; the fix is a claimedAt fence in the completion CAS."
+    },
+    {
+      "id": "inbox-fixed",
+      "model": "approval-inbox.tla.ts",
+      "constants": {},
+      "expect": "pass"
+    },
+    {
+      "id": "inbox-mirror-without-close-cas",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "CAS_LEASE": false
+      },
+      "expect": "pass",
+      "note": "Once source-decided closes mirror, no current caller is lease-gated; the CAS guard protects future lease-gated callers."
+    },
+    {
+      "id": "inbox-probe-ghost-card",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "MIRROR": false
+      },
+      "expect": "violation",
+      "invariant": "noGhostCard",
+      "kind": "probe",
+      "note": "Pre-fix recordSourceAction (no holder) and decideApproval's post-source recordAction were lease-gated: under another session's lease they returned 'claimed' and left the decided card open in the Inbox."
+    },
+    {
+      "id": "inbox-probe-close-without-lease-cas",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "MIRROR": false,
+        "CAS_LEASE": false,
+        "CRASH": false
+      },
+      "expect": "violation",
+      "invariant": "noGatedCloseUnderOthersLease",
+      "kind": "probe",
+      "note": "Pre-fix close() checked only state = 'open'; the lease check was an earlier read, so a claim landing between them was overridden."
+    },
+    {
+      "id": "inbox-debt-lease-outlived",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "LIVE_BEYOND_LEASE": true
+      },
+      "expect": "violation",
+      "invariant": "noSourceDecisionUnderOthersLease",
+      "kind": "debt",
+      "issue": "JOV-17617",
+      "note": "decideApproval does not fence decideSummerCard with its 120 s lease (route maxDuration defaults to 300 s); a slow request lets a second session claim and decide concurrently. Summer's CAS still keeps one decision."
+    },
+    {
+      "id": "inbox-debt-expired-masks-decision",
+      "model": "approval-inbox.tla.ts",
+      "constants": {
+        "CHECK_RECORDED": true
+      },
+      "expect": "violation",
+      "invariant": "queueRecordsSourceDecision",
+      "kind": "debt",
+      "issue": "JOV-17617",
+      "note": "A refill (or a crash between the two stores) closes the item as expired before the mirror; the queue audit loses the decision and decideApproval answers approval_changed for a decision that landed."
     }
   ]
 }
