@@ -93,6 +93,15 @@ export function assertGatewayImageModelAllowed(modelId: string): void {
   }
 }
 
+/** Stable operator-facing name for the founder-owned Gateway model policy. */
+export const GATEWAY_ALLOWLIST_NAME = 'founder-strict-2026-09-17';
+
+/** Primary chat model used for the Jovie AI assistant (complex tasks) */
+export const CHAT_MODEL = 'zai/glm-5.3';
+
+/** Lightweight chat model for simple tool-calling tasks (profile edits, link adds) */
+export const CHAT_MODEL_LIGHT = 'zai/glm-5.3-flash';
+
 /** Output formats the kit engine generates (JOV-17676). */
 export const KIT_SHOT_FORMATS = ['retargeting-hero'] as const;
 
@@ -112,8 +121,8 @@ export interface KitShotModelPin {
 /**
  * One pinned model per kit shot format. GPT Image is banned (JOV-7119) and
  * FLUX 3.1 has no ZDR provider, so the pin is Muse Image 2.0. Nano Banana 2
- * (google/gemini-3.1-flash-image, ZDR, about $0.10 at 2K) is the A/B
- * alternate. A change here ships only with a kit-shot eval that beats the pin.
+ * (Google Flash Image, ZDR, about $0.10 at 2K) is the A/B alternate. The
+ * check runs on the light chat model, the one allowlisted model with vision. A change here ships only with a kit-shot eval that beats the pin.
  */
 export const KIT_SHOT_MODEL_PINS: Readonly<
   Record<KitShotFormat, KitShotModelPin>
@@ -122,19 +131,10 @@ export const KIT_SHOT_MODEL_PINS: Readonly<
     imageModelId: KIT_SHOT_IMAGE_MODEL,
     size: '2000x2000',
     estimatedUsdPerImage: 0.01,
-    checkModelId: 'zai/glm-5.3-flash',
+    checkModelId: CHAT_MODEL_LIGHT,
     estimatedUsdPerCheck: 0.005,
   },
 };
-
-/** Stable operator-facing name for the founder-owned Gateway model policy. */
-export const GATEWAY_ALLOWLIST_NAME = 'founder-strict-2026-09-17';
-
-/** Primary chat model used for the Jovie AI assistant (complex tasks) */
-export const CHAT_MODEL = 'zai/glm-5.3';
-
-/** Lightweight chat model for simple tool-calling tasks (profile edits, link adds) */
-export const CHAT_MODEL_LIGHT = 'zai/glm-5.3-flash';
 
 /**
  * Chat models that accept file input (images, video, PDF) natively. Every
