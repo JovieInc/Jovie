@@ -5,6 +5,20 @@ set -euo pipefail
 : "${NEON_PROJECT_ID:?NEON_PROJECT_ID is required}"
 : "${BRANCH_NAME:?BRANCH_NAME is required}"
 : "${ROLE_NAME:=neondb_owner}"
+: "${PARENT_BRANCH:=${NEON_CI_PARENT_BRANCH:-}}"
+: "${PARENT_BRANCH:?PARENT_BRANCH or the NEON_CI_PARENT_BRANCH repository variable (a synthetic-* schema-only branch) is required; refusing to inherit the production parent}"
+
+GUARD="$(dirname "${BASH_SOURCE[0]}")/../../../scripts/ci/neon-parent-guard.mjs"
+if [ -n "${GITHUB_WORKSPACE:-}" ]; then
+  GUARD="$GITHUB_WORKSPACE/scripts/ci/neon-parent-guard.mjs"
+fi
+
+PARENT_JSON="$(npx --yes neonctl branches get "$PARENT_BRANCH" \
+  --project-id "$NEON_PROJECT_ID" \
+  --api-key "$NEON_API_KEY" \
+  --output json --no-analytics --no-color)"
+node "$GUARD" check-parent <<< "$PARENT_JSON"
+PARENT_ID="$(jq -r '(.branch // .).id' <<< "$PARENT_JSON")"
 
 # Persist connection strings to the runner filesystem so callers can load them
 # without re-interpolating secrets through ${{ }} expressions (which can strip
@@ -22,9 +36,7 @@ args=(
   --no-color
 )
 
-if [ -n "${PARENT_BRANCH:-}" ]; then
-  args+=(--parent "$PARENT_BRANCH")
-fi
+args+=(--parent "$PARENT_ID")
 
 if [ -n "${EXPIRES_AT:-}" ]; then
   args+=(--expires-at "$EXPIRES_AT")
@@ -79,6 +91,17 @@ if [ -z "$BRANCH_ID" ]; then
   echo "Warning: branch_id unavailable for $RESOLVED_BRANCH_NAME; continuing with connection strings."
 fi
 
+CHILD_JSON="$(npx --yes neonctl branches get "$RESOLVED_BRANCH_NAME" \
+  --project-id "$NEON_PROJECT_ID" \
+  --api-key "$NEON_API_KEY" \
+  --output json --no-analytics --no-color)"
+node "$GUARD" verify-lineage "$PARENT_ID" <<< "$CHILD_JSON"
+ATTESTATION="$(node "$GUARD" attest "$RESOLVED_BRANCH_NAME" "$BRANCH_ID" <<< "$PARENT_JSON")"
+printf '%s\n' "$ATTESTATION"
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  printf '%s\n' "$ATTESTATION" >> "$GITHUB_STEP_SUMMARY"
+fi
+
 DB_URL="$(npx --yes neonctl connection-string "$RESOLVED_BRANCH_NAME" \
   --project-id "$NEON_PROJECT_ID" \
   --api-key "$NEON_API_KEY" \
@@ -104,6 +127,7 @@ fi
 # File-based handoff (authoritative for artifact consumers)
 printf '%s' "$BRANCH_ID" > "$CONNECTION_DIR/branch_id"
 printf '%s' "$RESOLVED_BRANCH_NAME" > "$CONNECTION_DIR/branch_name"
+printf '%s' "$ATTESTATION" > "$CONNECTION_DIR/parent-attestation.txt"
 printf '%s' "$DB_URL" > "$CONNECTION_DIR/db_url"
 printf '%s' "$DB_URL_POOLED" > "$CONNECTION_DIR/db_url_pooled"
 jq -n \
