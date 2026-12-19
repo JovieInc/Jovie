@@ -10,7 +10,7 @@ const revision = needsTimRevision({
 });
 
 function fakeLinear(labels: string[], comments: string[] = []) {
-  return vi.fn(async (query: string) => {
+  return vi.fn(async (query: string, _variables?: Record<string, unknown>) => {
     if (query.startsWith('query')) {
       return {
         issue: {
