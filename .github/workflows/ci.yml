@@ -587,7 +587,7 @@ jobs:
       - name: Check out exact merge-group classification inputs
         id: queue-checkout
         if: github.event_name == 'merge_group'
-        uses: JovieInc/ci/actions/merge-group-checkout@3fc0da55c75a099dd8c423d53633579718d61d95
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event.merge_group.head_sha }}
           base: ${{ github.event.merge_group.base_sha }}
@@ -6162,7 +6162,7 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - name: Checkout exact coverage head
-        uses: JovieInc/ci/actions/merge-group-checkout@3fc0da55c75a099dd8c423d53633579718d61d95
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           depth: '1'
@@ -6172,7 +6172,7 @@ jobs:
         # Same blobless base fetch, diff-base resolution and blob prefetch as
         # ci-exact-head-coverage (see the comment there): the coverage plan
         # reads the same exact diff.
-        uses: JovieInc/ci/actions/git-retry@3fc0da55c75a099dd8c423d53633579718d61d95
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           stage: fetch-base-history
           budget-seconds: '240'
@@ -6199,7 +6199,7 @@ jobs:
         run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/resolve-exact-coverage-base.sh"
 
       - name: Prefetch coverage diff blobs
-        uses: JovieInc/ci/actions/git-retry@3fc0da55c75a099dd8c423d53633579718d61d95
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           stage: prefetch-coverage-blobs
           budget-seconds: '240'
@@ -6340,7 +6340,7 @@ jobs:
 
       - name: Checkout exact coverage head
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
-        uses: JovieInc/ci/actions/merge-group-checkout@3fc0da55c75a099dd8c423d53633579718d61d95
+        uses: JovieInc/ci/actions/merge-group-checkout@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           depth: '1'
@@ -6366,7 +6366,7 @@ jobs:
         # tip and the exact head; merge groups keep their exact base_sha. The
         # base is resolved here so the prefetch replays the ratchet's real diff.
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
-        uses: JovieInc/ci/actions/git-retry@3fc0da55c75a099dd8c423d53633579718d61d95
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           stage: fetch-base-history
           budget-seconds: '240'
@@ -6395,7 +6395,7 @@ jobs:
 
       - name: Prefetch coverage diff blobs
         if: needs.ci-path-changes.outputs.has_web_coverage_changes == 'true'
-        uses: JovieInc/ci/actions/git-retry@3fc0da55c75a099dd8c423d53633579718d61d95
+        uses: JovieInc/ci/actions/git-retry@90c592cbc19d0d9799574afbbb4151959dabd602
         with:
           stage: prefetch-coverage-blobs
           budget-seconds: '240'
