@@ -39,9 +39,14 @@ Ask Tim first, or don't do it:
 
 - **Outbound:** anything sent to customers or anyone outside the company,
   including from Tim's mailbox.
-- **Secrets:** never print, commit, create, or rotate credentials or keys.
-  Wiring an existing secret into Vercel or Doppler config with the CLI is
-  routine, not a stop.
+- **Secrets:** never print, log, commit, decrypt, or show a credential value
+  (to Tim, a model, chat, PR text or Linear). Setting one is routine, not a
+  stop: OIDC first where the provider offers it; otherwise pipe it CLI to CLI
+  (`doppler secrets get NAME --plain | gh secret set NAME`, `vercel env add`)
+  so the value is never shown. Dependabot and fork PR runs get no credential;
+  the merge queue runs the gate. Never ask Tim to set or paste a secret an
+  agent can set; ask only for a sign-in only he can do, as one named step
+  (JovieInc/ci `canon/SECRETS.md`).
 - **Production data:** no edits or deletes. Use test accounts.
 - **Money:** no spend beyond already-purchased limits. Keep "Ask before Capy
   credits" on, and never move work to paid cloud machines when included usage
