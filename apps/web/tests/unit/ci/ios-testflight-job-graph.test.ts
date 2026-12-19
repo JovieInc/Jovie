@@ -94,6 +94,33 @@ describe('iOS TestFlight job graph', () => {
     expect(record?.if).toContain("needs.beta.result == 'success'");
   });
 
+  it('marks the exact iOS inputs of a failed regression on Linux only', () => {
+    const marker = workflow.jobs['record-regression-failure'];
+    expect(authorizeJob.outputs?.input_digest).toBe(
+      '${{ steps.select.outputs.input_digest }}'
+    );
+    expect(marker?.needs).toEqual(['authorize-release', 'full-regression']);
+    for (const condition of [
+      'always()',
+      "needs.authorize-release.outputs.should_release == 'true'",
+      "needs.authorize-release.outputs.input_digest != ''",
+      "needs.full-regression.result == 'failure'",
+    ])
+      expect(marker?.if).toContain(condition);
+    expect((marker as { 'runs-on'?: string })?.['runs-on']).toBe(
+      'ubuntu-24.04'
+    );
+    const upload = marker?.steps?.find(step =>
+      step.uses?.startsWith('actions/upload-artifact@')
+    );
+    expect(upload?.with?.name).toBe(
+      'testflight-regression-failed-${{ needs.authorize-release.outputs.input_digest }}'
+    );
+    expect(workflow.jobs.beta?.needs).not.toContain(
+      'record-regression-failure'
+    );
+  });
+
   it('records a deferred upload later and fails the workflow if that marker is skipped', () => {
     const record = workflow.jobs['record-upload'];
     const wait = workflow.jobs['wait-for-deferred-testflight-record'];

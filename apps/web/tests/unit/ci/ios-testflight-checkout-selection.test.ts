@@ -121,14 +121,29 @@ describe('iOS TestFlight release selection', () => {
     };
     return { root, commit };
   }
-  function select(cwd: string, env: Record<string, string>) {
+  // A stub node stands in for the api-client gh CLI so selection stays
+  // hermetic: STUB_KNOWN is the matching marker count, STUB_FAIL fails it.
+  function runSelect(cwd: string, env: Record<string, string>) {
     const output = join(cwd, '.select-output');
+    const calls = join(cwd, '.gh-calls');
+    const bin = join(cwd, '.stub-bin');
     writeFileSync(output, '');
-    execFileSync('bash', ['-c', String(selectStep?.run)], {
+    writeFileSync(calls, '');
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(
+      join(bin, 'node'),
+      '#!/usr/bin/env bash\nprintf "%s\\n" "$*" | head -n 1 >> "$STUB_CALLS"\n[ -z "${STUB_FAIL:-}" ] || exit 1\nprintf "%s\\n" "${STUB_KNOWN:-0}"\n',
+      { mode: 0o755 }
+    );
+    const stdout = execFileSync('bash', ['-c', String(selectStep?.run)], {
       cwd,
+      encoding: 'utf8',
       env: {
         ...fixtureEnv(),
+        PATH: `${bin}:${process.env.PATH}`,
+        STUB_CALLS: calls,
         GITHUB_OUTPUT: output,
+        REPOSITORY: 'JovieInc/Jovie',
         AUTHORIZED: 'true',
         ALREADY_RELEASED: 'false',
         MANUAL: 'false',
@@ -137,7 +152,14 @@ describe('iOS TestFlight release selection', () => {
       },
       stdio: 'pipe',
     });
-    return readOutputs(output).should_release;
+    return {
+      stdout,
+      outputs: readOutputs(output),
+      ghCalls: readFileSync(calls, 'utf8').split('\n').filter(Boolean),
+    };
+  }
+  function select(cwd: string, env: Record<string, string>) {
+    return runSelect(cwd, env).outputs.should_release;
   }
 
   it('releases only verified generations with iOS release changes', () => {
@@ -174,6 +196,63 @@ describe('iOS TestFlight release selection', () => {
     expect(
       select(root, { RELEASE_SHA: latestPending, BASELINE_SHA: intermediate })
     ).toBe('false');
+  });
+
+  it('skips automatic passes whose exact iOS inputs already failed the regression', () => {
+    const { root, commit } = gitRepo();
+    const baseline = commit('apps/ios/App.swift');
+    const failed = commit('apps/ios/Broken.swift');
+    const docsAfterFailure = commit('docs/after.md');
+    const env = { BASELINE_SHA: baseline, STUB_KNOWN: '1' };
+
+    const skipped = runSelect(root, { ...env, RELEASE_SHA: docsAfterFailure });
+    expect(skipped.outputs.should_release).toBe('false');
+    expect(skipped.stdout).toContain('already failed the full regression');
+    const digest = skipped.outputs.input_digest;
+    expect(digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(skipped.ghCalls).toHaveLength(1);
+    expect(skipped.ghCalls[0]).toContain(
+      'packages/api-client/cli.ts gh --priority deploy -- api'
+    );
+    expect(skipped.ghCalls[0]).toContain(
+      `actions/artifacts?name=testflight-regression-failed-${digest}`
+    );
+    expect(
+      runSelect(root, { ...env, RELEASE_SHA: failed }).outputs.input_digest
+    ).toBe(digest);
+
+    const fixed = commit('apps/ios/Fix.swift');
+    const retry = runSelect(root, {
+      ...env,
+      RELEASE_SHA: fixed,
+      STUB_KNOWN: '0',
+    });
+    expect(retry.outputs.input_digest).not.toBe(digest);
+    expect(retry.outputs.should_release).toBe('true');
+  });
+
+  it('builds when the marker lookup fails and never consults it on dispatch', () => {
+    const { root, commit } = gitRepo();
+    const baseline = commit('apps/ios/App.swift');
+    const release = commit('apps/ios/Next.swift');
+    expect(
+      select(root, {
+        BASELINE_SHA: baseline,
+        RELEASE_SHA: release,
+        STUB_FAIL: '1',
+      })
+    ).toBe('true');
+    const manual = runSelect(root, {
+      RELEASE_SHA: release,
+      MANUAL: 'true',
+      STUB_KNOWN: '1',
+    });
+    expect(manual.outputs.should_release).toBe('true');
+    expect(manual.outputs.input_digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(manual.ghCalls).toEqual([]);
+    expect(select(root, { RELEASE_SHA: release, STUB_KNOWN: '1' })).toBe(
+      'false'
+    );
   });
 
   it('refuses a baseline that is not an ancestor of the release', () => {

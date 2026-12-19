@@ -3,6 +3,7 @@ name: iOS TestFlight
 # accountable-writer: Tim-White
 # necessary-trust-boundary: This existing serial workflow authenticates certified source separately from Actions transports, then binds its irreversible Apple upload to an immutable source lease, intent and binary receipt.
 # revisit-trigger: Replace this artifact handoff only when the canonical release-channel contract supplies equivalent atomic source-bound upload idempotency and durable provenance, proven by the same replay and lineage regressions.
+# github-token-budget: 25 calls/run - authorize cross-proves the Production Controller run, TestFlight markers and upload jobs (about 20 reads on a typical pass, more when it walks older uploads); select adds one failed-input marker read (JOV-17655).
 run-name: iOS TestFlight ${{ github.sha }}
 
 on:
@@ -48,6 +49,7 @@ jobs:
       baseline_sha: ${{ steps.authorize.outputs.baseline_sha }}
       should_release: ${{ steps.pin.outputs.lease != '' && steps.select.outputs.should_release == 'true' }}
       lease: ${{ steps.pin.outputs.lease }}
+      input_digest: ${{ steps.select.outputs.input_digest }}
     steps:
       - name: Checkout the rate-limit hold
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -826,9 +828,21 @@ jobs:
           filter: blob:none
           persist-credentials: false
 
+      - name: Prime Node toolcache
+        if: ${{ steps.authorize.outputs.authorized == 'true' && steps.authorize.outputs.already_released != 'true' }}
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Setup Node.js
+        if: ${{ steps.authorize.outputs.authorized == 'true' && steps.authorize.outputs.already_released != 'true' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
       - name: Select iOS-relevant production generation
         id: select
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
           AUTHORIZED: ${{ steps.authorize.outputs.authorized }}
           ALREADY_RELEASED: ${{ steps.authorize.outputs.already_released }}
           MANUAL: ${{ steps.authorize.outputs.manual }}
@@ -841,15 +855,55 @@ jobs:
           if [ "$AUTHORIZED" != "true" ] || [ "$ALREADY_RELEASED" = "true" ]; then
             exit 0
           fi
-          if [ "$MANUAL" = "true" ]; then
+          release_paths=(
+            apps/ios
+            fastlane
+            Gemfile
+            Gemfile.lock
+            scripts/ios-best-practices-lint.sh
+            .github/workflows/ios-ci.yml
+            .github/workflows/ios-testflight.yml
+            .github/scripts/testflight-release-lease.mjs
+            .github/testflight-release-policy.json
+          )
+          # The digest names the exact iOS release inputs. A regression that
+          # failed on this digest fails again on it, so automatic passes skip
+          # the macOS jobs until an iOS input changes. Dispatch always builds.
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::TestFlight release SHA is malformed."
+            exit 1
+          }
+          input_digest="$(git ls-tree "$RELEASE_SHA" -- "${release_paths[@]}" | sha256sum | cut -d ' ' -f 1)"
+          [[ "$input_digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "input_digest=$input_digest" >> "$GITHUB_OUTPUT"
+          release() {
             echo "should_release=true" >> "$GITHUB_OUTPUT"
-            echo "Explicit current-main TestFlight rebuild authorized."
+            echo "$1"
             exit 0
+          }
+          release_unless_input_failed() {
+            local marker known
+            marker="testflight-regression-failed-$input_digest"
+            if ! known="$(node packages/api-client/cli.ts gh --priority deploy -- api "repos/$REPOSITORY/actions/artifacts?name=$marker&per_page=100" --jq '
+              [.artifacts[]? | select(
+                .expired == false and
+                .workflow_run.head_branch == "main" and
+                .workflow_run.repository_id == .workflow_run.head_repository_id
+              )] | length')"; then
+              echo "::warning::Could not read the failed-input marker $marker; building anyway."
+              release "$1"
+            fi
+            if [ "$known" != "0" ]; then
+              echo "::notice::iOS release inputs $input_digest already failed the full regression. Skipping macOS jobs until an iOS input changes; dispatch this workflow to force a rebuild."
+              exit 0
+            fi
+            release "$1"
+          }
+          if [ "$MANUAL" = "true" ]; then
+            release "Explicit current-main TestFlight rebuild authorized."
           fi
           if [ -z "$BASELINE_SHA" ]; then
-            echo "should_release=true" >> "$GITHUB_OUTPUT"
-            echo "No successful TestFlight baseline exists; releasing the verified current generation."
-            exit 0
+            release_unless_input_failed "No successful TestFlight baseline exists; releasing the verified current generation."
           fi
 
           [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]] &&
@@ -863,23 +917,11 @@ jobs:
             echo "::error::The last successful TestFlight SHA is not an ancestor of the authorized current main SHA."
             exit 1
           }
-          release_paths=(
-            apps/ios
-            fastlane
-            Gemfile
-            Gemfile.lock
-            scripts/ios-best-practices-lint.sh
-            .github/workflows/ios-ci.yml
-            .github/workflows/ios-testflight.yml
-            .github/scripts/testflight-release-lease.mjs
-            .github/testflight-release-policy.json
-          )
           changed_files="$(git diff --name-only "$BASELINE_SHA" "$RELEASE_SHA")"
           relevant_files="$(git diff --name-only "$BASELINE_SHA" "$RELEASE_SHA" -- "${release_paths[@]}")"
           printf '%s\n' "$changed_files"
           if [ -n "$relevant_files" ]; then
-            echo "should_release=true" >> "$GITHUB_OUTPUT"
-            echo "Verified production generation contains iOS release changes."
+            release_unless_input_failed "Verified production generation contains iOS release changes."
           else
             echo "No iOS release changes since the last successful TestFlight upload."
           fi
@@ -946,6 +988,42 @@ jobs:
       checkout-ref: ${{ needs.authorize-release.outputs.release_sha }}
       concurrency-key: release-${{ needs.authorize-release.outputs.release_sha }}
       full-regression: true
+
+  # A failed regression marks its exact iOS inputs so later automatic passes
+  # skip the macOS jobs until an iOS input changes (JOV-17655).
+  record-regression-failure:
+    name: Record failed iOS release inputs
+    needs: [authorize-release, full-regression]
+    if: >-
+      always() &&
+      needs.authorize-release.outputs.should_release == 'true' &&
+      needs.authorize-release.outputs.input_digest != '' &&
+      needs.full-regression.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Write failed input receipt
+        env:
+          INPUT_DIGEST: ${{ needs.authorize-release.outputs.input_digest }}
+          RELEASE_SHA: ${{ needs.authorize-release.outputs.release_sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_DIGEST" =~ ^[0-9a-f]{64}$ ]] && [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          jq -n --arg digest "$INPUT_DIGEST" --arg sha "$RELEASE_SHA" \
+            --arg run "$RUN_ID" --arg attempt "$RUN_ATTEMPT" \
+            '{input_digest: $digest, release_sha: $sha, run_id: $run, run_attempt: $attempt}' \
+            > "$RUNNER_TEMP/testflight-regression-failed.json"
+      - name: Preserve failed input marker
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testflight-regression-failed-${{ needs.authorize-release.outputs.input_digest }}
+          path: ${{ runner.temp }}/testflight-regression-failed.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
 
   # Store graphics for every release generation. Advisory: never gates beta.
   app-store-graphics:
