@@ -15,6 +15,8 @@ interleaving up to the bounds set in the model.
 | `models/entitlement-cache.tla.ts` | A cached billing snapshot is never served after a newer billing write (generation fencing). |
 | `models/merch-order.tla.ts` | A refunded merch order is never sent to Printful, a refund is never lost to event order, stuck jobs are reclaimed and fenced. |
 | `models/refund-ordering.tla.ts` | Tips and referral commissions stay refunded whichever event lands first; churned referrals stay churned. |
+| `models/fan-notification-send.tla.ts` | Each fan gets at most one release message, stale senders can't overwrite status, quota caps hold under concurrency. |
+| `models/job-lease.tla.ts` | Only the current lease holder finishes an ingestion job or workflow run. |
 
 Each model lists the app code it mirrors under `"models"` in
 `models/baseline.json`. The `formal-models` guard wakes when a model or any of
