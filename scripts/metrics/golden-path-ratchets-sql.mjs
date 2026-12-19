@@ -46,7 +46,7 @@ export const STEP_MARKERS = Object.freeze([
   {
     step: 'first-use',
     stage: null,
-    gap: 'no journey stage producer (profile-live has no writer)',
+    gap: 'no first-use journey stage: profile-live (written by the checkout-session route) records a paid profile going public, not first use, and has 0 production rows ever; the only first-use producer is the anonymous first_value beacon, which cannot exclude synthetic traffic',
   },
 ]);
 
@@ -87,7 +87,7 @@ function template(source, pattern, label) {
 function substitute(text, values, label) {
   let out = text;
   for (const [name, value] of Object.entries(values)) {
-    out = out.replaceAll(`\${${name}}`, value);
+    out = out.replaceAll(`\${${name}}`, () => value);
   }
   if (out.includes('${')) fail(`Unhandled interpolation in ${label}`);
   return squash(out);
@@ -147,6 +147,7 @@ export async function loadPredicates(root = ROOT, pattern) {
       'externalAccountSql'
     );
   return {
+    internalPattern,
     activated: userId =>
       substitute(activated, { userId, window: '' }, 'activatedUserSql'),
     external: external2,

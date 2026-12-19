@@ -23,6 +23,7 @@
       "start": "2026-11-21T00:00:00.000Z",
       "end": "2026-12-19T00:00:00.000Z"
     },
+    "internalAddressPattern": "@(.*\\.)?(jov\\.ie|timwhite\\.co|jov\\.ie)$|@(.*\\.)?(test\\.jovie\\.com)$|@(.*\\.)?(example\\.(com|net|org)|invalid|localhost|test)$|^[^@]*\\+clerk_test(\\+[^@]*)?@|^[^@]*\\+synthetic-([a-z0-9])[^@]*@|^[^@]*\\+jovie-prod-waitlist-canary@|^[^@]*\\+(canary|e2e|prodcert|dogfood)([-+._][^@]*)?@",
     "population": "Users created before the window end in the signupsSql population (not deleted, externalAccountSql); activated = activatedUserSql. 28d = created in the window; all = created before its end.",
     "rates": {
       "28d": {

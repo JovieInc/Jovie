@@ -58,6 +58,7 @@
       "start": "2026-11-21T00:00:00.000Z",
       "end": "2026-12-19T00:00:00.000Z"
     },
+    "internalAddressPattern": "@(.*\\.)?(jov\\.ie|timwhite\\.co|jov\\.ie)$|@(.*\\.)?(test\\.jovie\\.com)$|@(.*\\.)?(example\\.(com|net|org)|invalid|localhost|test)$|^[^@]*\\+clerk_test(\\+[^@]*)?@|^[^@]*\\+synthetic-([a-z0-9])[^@]*@|^[^@]*\\+jovie-prod-waitlist-canary@|^[^@]*\\+(canary|e2e|prodcert|dogfood)([-+._][^@]*)?@",
     "population": "Consented journeys first captured in the window that pass realJourneyJ and are linked to a signupsSql user (not deleted, externalAccountSql).",
     "journeys": {
       "customer": 0,
@@ -159,7 +160,7 @@
       {
         "step": "first-use",
         "stage": null,
-        "gap": "no journey stage producer (profile-live has no writer)"
+        "gap": "no first-use journey stage: profile-live (written by the checkout-session route) records a paid profile going public, not first use, and has 0 production rows ever; the only first-use producer is the anonymous first_value beacon, which cannot exclude synthetic traffic"
       }
     ],
     "conversions": [

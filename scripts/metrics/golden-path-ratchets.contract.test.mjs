@@ -7,9 +7,11 @@ import { fileURLToPath } from 'node:url';
 import {
   evaluate,
   guard,
+  guardBaselines,
   measure,
   parseGoldenPathSteps,
   ROWS,
+  rate,
   SOURCES,
   STEP_MARKERS,
   sqlFor,
@@ -138,17 +140,42 @@ for (const row of Object.keys(ROWS)) {
 
 test('activation: rejects a regression fixture, tolerates noise', () => {
   const floor = baseline('activation').reading;
-  assert.equal(floor.rates.all.rate, 0.230769);
+  const { successes, trials } = floor.rates.all;
+  assert.ok(floor.rates.all.rate > 0, 'all-time activation has a floor');
+  assert.equal(floor.rates.all.rate, rate(successes, trials).rate);
   const regression = clone(floor);
-  regression.rates.all = { successes: 0, trials: 40, rate: 0 };
+  regression.rates.all = rate(0, 1000);
+  assert.ok(wilsonUpper(0, 1000) < floor.rates.all.rate);
   assert.equal(statuses(evaluate(floor, regression)).all, 'regression');
   const noise = clone(floor);
-  noise.rates.all = { successes: 2, trials: 14, rate: 0.142857 };
+  noise.rates.all = rate(successes, trials + 1);
   assert.equal(statuses(evaluate(floor, noise)).all, 'pass');
-  const empty = clone(floor);
-  empty.rates.all = { successes: 0, trials: 0, rate: null };
-  assert.equal(statuses(evaluate(floor, empty)).all, 'insufficient');
   assert.equal(statuses(evaluate(floor, floor))['28d'], 'unbaselined');
+});
+
+test('activation: a vanished population fails when the baseline has a rate', () => {
+  const floor = baseline('activation').reading;
+  const empty = clone(floor);
+  empty.rates.all = rate(0, 0);
+  const result = evaluate(floor, empty).find(item => item.key === 'all');
+  assert.equal(result.status, 'regression');
+  assert.equal(result.detail, 'population vanished');
+});
+
+test('check fails when the internal address pattern differs from the baseline', async () => {
+  const committed = baseline('activation');
+  assert.equal(typeof committed.reading.internalAddressPattern, 'string');
+  const end = committed.reading.window.end.slice(0, 10);
+  const { reading } = await measure('activation', {
+    end,
+    rows: committed.raw,
+    pattern: `${committed.reading.internalAddressPattern}|@meetjovie\\.com$`,
+  });
+  assert.equal(
+    statuses(evaluate(committed.reading, reading)).internalAddressPattern,
+    'regression'
+  );
+  guard({ ...committed, reading }, committed);
 });
 
 test('conversion: rejects a regression fixture and a lost producer', () => {
@@ -193,6 +220,53 @@ test('guard: a baseline may rise but never fall or drop a step', () => {
     { stage: null }
   );
   assert.throws(() => guard(dropped, conversion), /drops start/);
+});
+
+test('guard: a stage remap needs an explicit stageChanges entry', () => {
+  const previous = baseline('conversion');
+  const remapped = clone(previous);
+  Object.assign(
+    remapped.reading.steps.find(entry => entry.step === 'paid-value'),
+    { stage: 'checkout' }
+  );
+  assert.equal(
+    statuses(evaluate(previous.reading, remapped.reading))['paid-value'],
+    'regression'
+  );
+  assert.throws(() => guard(remapped, previous), /remaps paid-value/);
+  remapped.stageChanges = {
+    'paid-value': { from: 'paid', to: 'checkout', reason: 'x' },
+  };
+  assert.throws(() => guard(remapped, previous), /remaps paid-value/);
+  remapped.stageChanges['paid-value'].reason =
+    'paid stage producer retired; checkout completion is the paid signal';
+  guard(remapped, previous);
+});
+
+test('guardBaselines: needs an explicit base and compares against it', () => {
+  assert.throws(() => guardBaselines(undefined), /needs --base/);
+  const committed = {
+    activation: baseline('activation'),
+    conversion: baseline('conversion'),
+  };
+  const files = Object.fromEntries(
+    Object.entries(ROWS).map(([row, item]) => [item.baseline, committed[row]])
+  );
+  const higher = clone(committed.activation);
+  higher.reading.rates.all = rate(5, 13);
+  const at = previousActivation => ({
+    git: (...cmd) => {
+      if (cmd[0] === 'rev-parse') return 'base-sha';
+      const file = cmd.at(-1).replace(/^base-sha:/, '');
+      if (cmd[0] === 'ls-tree') return file;
+      return JSON.stringify(
+        file === ROWS.activation.baseline ? previousActivation : files[file]
+      );
+    },
+    readFile: file => JSON.stringify(files[file]),
+  });
+  guardBaselines('merge-base', at(committed.activation));
+  assert.throws(() => guardBaselines('merge-base', at(higher)), /lowers all/);
 });
 
 test('Wilson upper bound', () => {

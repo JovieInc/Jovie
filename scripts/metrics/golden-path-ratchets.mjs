@@ -37,13 +37,19 @@
  *   node scripts/metrics/golden-path-ratchets.mjs sql     --row conversion|activation [--end YYYY-MM-DD]
  *   node scripts/metrics/golden-path-ratchets.mjs measure --row R [--end D] [--rows raw-row.json] [--write-baseline --source "..."]
  *   node scripts/metrics/golden-path-ratchets.mjs check   --row R [--end D] [--reading reading.json]
- *   node scripts/metrics/golden-path-ratchets.mjs guard   [--base <ref>]
+ *   node scripts/metrics/golden-path-ratchets.mjs guard   --base "$(git merge-base origin/main HEAD)"
  *
  * measure and check read DATABASE_URL through scripts/db/prod-read.mjs's
  * read-only transaction (production: Doppler jovie-web/prd). --rows takes the
  * raw aggregate row of the printed SQL captured through another read-only path
  * instead. --end is the exclusive UTC day boundary of the 28-day window and
- * defaults to today, so a rerun with the same --end reproduces a reading.
+ * defaults to today. The committed raw row reproduces a reading exactly; a
+ * live rerun re-evaluates linkage, account class and activation at query time.
+ * Each reading records the internal address pattern it resolved
+ * (NEXT_PUBLIC_ADMIN_EMAIL_DOMAIN feeds it), and check fails on a different one.
+ * guard requires an explicit --base and fails closed without one. A step may
+ * move to another stage only when the new baseline names the change in
+ * stageChanges: { "<step>": { "from", "to", "reason" } }.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -112,7 +118,7 @@ export async function sqlFor(row, end, options = {}) {
       ? conversionSql(predicates, window)
       : activationSql(predicates, window);
   projections(sql);
-  return { sql, window };
+  return { sql, window, internalPattern: predicates.internalPattern };
 }
 
 export function rate(successes, trials) {
@@ -123,7 +129,7 @@ export function rate(successes, trials) {
   };
 }
 
-export function conversionReading(counts, window) {
+export function conversionReading(counts, window, internalAddressPattern) {
   const excluded = prefix =>
     Object.fromEntries(
       BUCKETS.slice(1).map(name => [
@@ -134,6 +140,7 @@ export function conversionReading(counts, window) {
   return {
     schema: ROWS.conversion.schema,
     window,
+    internalAddressPattern,
     population:
       'Consented journeys first captured in the window that pass realJourneyJ and are linked to a signupsSql user (not deleted, externalAccountSql).',
     journeys: {
@@ -164,7 +171,7 @@ export function conversionReading(counts, window) {
   };
 }
 
-export function activationReading(counts, window) {
+export function activationReading(counts, window, internalAddressPattern) {
   const excluded = suffix => ({
     accountClass: counts[`excluded_account_class_${suffix}`],
     addressRule: counts[`excluded_address_rule_${suffix}`],
@@ -173,6 +180,7 @@ export function activationReading(counts, window) {
   return {
     schema: ROWS.activation.schema,
     window,
+    internalAddressPattern,
     population:
       'Users created before the window end in the signupsSql population (not deleted, externalAccountSql); activated = activatedUserSql. 28d = created in the window; all = created before its end.',
     rates: {
@@ -219,12 +227,16 @@ export function evaluate(baseline, reading) {
       return { key, status: 'regression', reason: 'no longer measured' };
     const upper = wilsonUpper(now.successes, now.trials);
     let status = 'pass';
+    let detail;
     if (floor.rate === null) status = 'unbaselined';
-    else if (now.trials === 0) status = 'insufficient';
-    else if (upper < floor.rate) status = 'regression';
+    else if (now.trials === 0) {
+      status = 'regression';
+      detail = 'population vanished';
+    } else if (upper < floor.rate) status = 'regression';
     return {
       key,
       status,
+      ...(detail ? { detail } : {}),
       baseline: floor.rate,
       rate: now.rate,
       successes: now.successes,
@@ -232,16 +244,32 @@ export function evaluate(baseline, reading) {
       upper95: upper === null ? null : Number(upper.toFixed(6)),
     };
   });
+  if (baseline.internalAddressPattern !== reading.internalAddressPattern) {
+    results.push({
+      key: 'internalAddressPattern',
+      status: 'regression',
+      reason: 'internal address pattern differs from the baseline',
+    });
+  }
   if (reading.schema === ROWS.conversion.schema) {
-    const measured = new Set(
-      reading.steps.filter(step => step.stage).map(step => step.step)
+    const measured = new Map(
+      reading.steps.filter(step => step.stage).map(s => [s.step, s.stage])
     );
     for (const step of baseline.steps.filter(item => item.stage)) {
-      if (!measured.has(step.step)) {
+      const stage = measured.get(step.step);
+      if (!stage) {
         results.push({
           key: step.step,
           status: 'regression',
           reason: 'step lost its producer',
+        });
+      } else if (stage !== step.stage) {
+        results.push({
+          key: step.step,
+          status: 'regression',
+          reason: 'stage remapped',
+          from: step.stage,
+          to: stage,
         });
       }
     }
@@ -249,7 +277,21 @@ export function evaluate(baseline, reading) {
   return results;
 }
 
-/** A baseline may only rise: no lowered rate, no dropped step or rate. */
+const explicitRemap = (next, result) => {
+  const change = next.stageChanges?.[result.key];
+  return (
+    change?.from === result.from &&
+    change?.to === result.to &&
+    typeof change.reason === 'string' &&
+    change.reason.trim().length >= 10
+  );
+};
+
+/**
+ * A baseline may only rise: no lowered rate, no dropped step or rate, and no
+ * stage remap unless stageChanges names it. A pattern change is a visible
+ * re-baseline, still bound by the no-lower rule.
+ */
 export function guard(next, previous) {
   const reading = next?.reading;
   for (const [key, item] of Object.entries(rates(reading))) {
@@ -260,6 +302,13 @@ export function guard(next, previous) {
   if (previous.reading?.schema !== reading.schema)
     fail('Baseline schema changed');
   for (const result of evaluate(previous.reading, reading)) {
+    if (result.key === 'internalAddressPattern') continue;
+    if (result.reason === 'stage remapped') {
+      if (explicitRemap(next, result)) continue;
+      fail(
+        `Baseline remaps ${result.key} from ${result.from} to ${result.to}; name it in stageChanges`
+      );
+    }
     if (result.reason) fail(`Baseline drops ${result.key}: ${result.reason}`);
   }
   const now = rates(reading);
@@ -295,15 +344,36 @@ export async function measure(
   row,
   { end, rows, root, pattern, query = queryDatabase } = {}
 ) {
-  const { sql, window } = await sqlFor(row, end, { root, pattern });
+  const { sql, window, internalPattern } = await sqlFor(row, end, {
+    root,
+    pattern,
+  });
   const counts = validateRow(sql, rows ?? query(sql));
-  return {
-    raw: counts,
-    reading:
-      row === 'conversion'
-        ? conversionReading(counts, window)
-        : activationReading(counts, window),
-  };
+  const build = row === 'conversion' ? conversionReading : activationReading;
+  return { raw: counts, reading: build(counts, window, internalPattern) };
+}
+
+const runGit = (...cmd) =>
+  execFileSync('git', cmd, { cwd: ROOT, encoding: 'utf8' }).trim();
+
+/**
+ * Guard every committed baseline against the same file at an explicit base.
+ * A default such as HEAD^1 lets a second commit hide a lowered baseline.
+ * @param {string | undefined} base
+ * @param {{ git?: (...cmd: string[]) => string, readFile?: (file: string) => string }} [io]
+ */
+export function guardBaselines(base, { git = runGit, readFile = read } = {}) {
+  if (!base)
+    fail(
+      'guard needs --base <ref>, e.g. --base "$(git merge-base origin/main HEAD)"'
+    );
+  const commit = git('rev-parse', '--verify', `${base}^{commit}`);
+  for (const { baseline } of Object.values(ROWS)) {
+    const previous = git('ls-tree', '--name-only', commit, '--', baseline)
+      ? JSON.parse(git('show', `${commit}:${baseline}`))
+      : undefined;
+    guard(JSON.parse(readFile(baseline)), previous);
+  }
 }
 
 function parseArgs(argv) {
@@ -324,15 +394,7 @@ async function main(argv) {
   const opts = parseArgs(argv);
   const [command] = opts._;
   if (command === 'guard') {
-    const git = (...cmd) =>
-      execFileSync('git', cmd, { cwd: ROOT, encoding: 'utf8' }).trim();
-    const base = opts.base ?? git('rev-parse', '--verify', 'HEAD^1^{commit}');
-    for (const { baseline } of Object.values(ROWS)) {
-      const previous = git('ls-tree', '--name-only', base, '--', baseline)
-        ? JSON.parse(git('show', `${base}:${baseline}`))
-        : undefined;
-      guard(JSON.parse(read(baseline)), previous);
-    }
+    guardBaselines(opts.base);
     process.stdout.write('golden-path ratchets: baselines only rise\n');
     return;
   }
