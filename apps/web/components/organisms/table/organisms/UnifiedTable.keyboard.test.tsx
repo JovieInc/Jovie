@@ -5,14 +5,29 @@ import { TABLE_EMPTY_STATE_MIN_HEIGHT_PX } from '../atoms/TableEmptyState';
 import { UnifiedTable } from './UnifiedTable';
 
 vi.mock('./useTableVirtualization', () => ({
-  useTableVirtualization: ({ enabled }: { readonly enabled: boolean }) => ({
+  useTableVirtualization: ({
+    enabled,
+    estimatedRowHeight,
+  }: {
+    readonly enabled: boolean;
+    readonly estimatedRowHeight: number;
+  }) => ({
     virtualizer: { measureElement: vi.fn() },
     virtualRows: enabled
-      ? [{ index: 1, start: 44, size: 44, end: 88, key: 'two', lane: 0 }]
+      ? [
+          {
+            index: 1,
+            start: estimatedRowHeight,
+            size: estimatedRowHeight,
+            end: estimatedRowHeight * 2,
+            key: 'two',
+            lane: 0,
+          },
+        ]
       : [],
-    totalSize: enabled ? 132 : 0,
-    paddingTop: enabled ? 44 : 0,
-    paddingBottom: enabled ? 44 : 0,
+    totalSize: enabled ? estimatedRowHeight * 3 : 0,
+    paddingTop: enabled ? estimatedRowHeight : 0,
+    paddingBottom: enabled ? estimatedRowHeight : 0,
   }),
 }));
 
@@ -88,9 +103,9 @@ describe('UnifiedTable keyboard interaction', () => {
     const bodyRows = [...(tbody?.children ?? [])] as HTMLTableRowElement[];
     const virtualRow = screen.getByTestId('row-two');
     expect(bodyRows).toHaveLength(3);
-    expect(bodyRows[0].querySelector('td')?.style.height).toBe('44px');
+    expect(bodyRows[0].querySelector('td')?.style.height).toBe('40px');
     expect(bodyRows[1]).toBe(virtualRow);
-    expect(bodyRows[2].querySelector('td')?.style.height).toBe('44px');
+    expect(bodyRows[2].querySelector('td')?.style.height).toBe('40px');
     expect(virtualRow.style.position).toBe('');
     expect(virtualRow.style.transform).toBe('');
   });
@@ -209,7 +224,7 @@ describe('UnifiedTable keyboard interaction', () => {
   });
 
   it('reserves at least the empty state min-height in skeleton rows while loading', () => {
-    const rowHeight = 32;
+    const rowHeight = 40;
 
     render(
       <UnifiedTable

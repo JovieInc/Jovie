@@ -111,7 +111,7 @@ test('DTCG files nest color and dimension tokens', () => {
   assert.equal(light.surface.canvas.$value, '#f3f4f6');
   assert.equal(dark.accent.ion.$value, '#11afff');
   assert.equal(dark.radius.lg.$value, '12px');
-  assert.equal(dark.size.row.dense.$value, '32px');
+  assert.equal(dark.size.row.dense.$value, '40px');
   for (const doc of [light, dark]) {
     for (const name of Object.keys(flatExport())) {
       const token = name.split('/').reduce((node, key) => node?.[key], doc);
@@ -242,21 +242,21 @@ test('--check fails for a new variable missing from Figma and passes after its r
   assert.equal(green.status, 0, green.stderr);
 });
 
-test('grid and table row tokens preserve their explicit density ladders', () => {
+test('grid keeps its density ladder and table modes share canonical geometry', () => {
   const flat = flatExport();
   const px = name => flat[name].values.dark;
   assert.equal(px('grid/row-compact'), 36);
   assert.equal(px('grid/row-default'), 40);
   assert.equal(px('grid/row-comfortable'), 44);
-  assert.equal(px('size/row/dense'), 32);
-  assert.equal(flat['size/row/dense'].values.light, 32);
+  assert.equal(px('size/row/dense'), 40);
+  assert.equal(flat['size/row/dense'].values.light, 40);
   assert.deepEqual(flat['size/row/compact'], {
     type: 'float',
     values: { light: 40, dark: 40 },
   });
   assert.deepEqual(flat['size/row/list'], {
     type: 'float',
-    values: { light: 44, dark: 44 },
+    values: { light: 40, dark: 40 },
   });
   assert.equal(px('grid/cell-padding-x'), 12);
   assert.equal(px('grid/avatar'), 24);

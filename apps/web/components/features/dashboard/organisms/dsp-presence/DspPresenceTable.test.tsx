@@ -30,7 +30,7 @@ describe('DspPresenceTable', () => {
     item({ matchId: 'm-apple', providerId: 'apple_music' }),
   ];
 
-  it('uses the canonical dense row mode', () => {
+  it('uses the canonical table row height', () => {
     render(
       <DspPresenceTable
         items={items}
@@ -39,10 +39,9 @@ describe('DspPresenceTable', () => {
       />
     );
 
-    expect(screen.getByRole('table')).toHaveAttribute(
-      'data-table-row-mode',
-      'dense'
-    );
+    const table = screen.getByRole('table');
+    expect(table).toHaveAttribute('data-table-row-mode', 'compact');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
   });
 
   it('marks the selected row through the shared selected state', () => {

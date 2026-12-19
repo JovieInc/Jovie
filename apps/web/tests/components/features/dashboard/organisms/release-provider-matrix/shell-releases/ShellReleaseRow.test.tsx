@@ -223,7 +223,7 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // The 44px row renders the title as the EntityHoverLink button;
+    // The 40px row renders the title as the EntityHoverLink button;
     // axe target-size (WCAG 2.2 AA, not allowlistable) measures its box.
     expect(screen.getByText('Lost in the Light').parentElement).toHaveClass(
       'min-h-6'

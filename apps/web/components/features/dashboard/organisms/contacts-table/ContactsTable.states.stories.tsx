@@ -88,7 +88,7 @@ export const PartialDetails: Story = {
     const rows = canvasElement.querySelectorAll('tbody tr');
     await expect(rows).toHaveLength(2);
     for (const row of rows) {
-      await expect(row.getBoundingClientRect().height).toBeCloseTo(44, 0);
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(40, 0);
     }
   },
 };

@@ -19,25 +19,22 @@ function source(relativePath: string): string {
 }
 
 describe('desktop list density', () => {
-  it('keeps the shared default dense row at 32px beside the explicit 44px people mode', () => {
-    expect(TABLE_CANONICAL_ROW_MODE).toBe('dense');
-    expect(Object.keys(TABLE_ROW_MODES)).toEqual(['dense', 'compact', 'list']);
-    expect(TABLE_ROW_MODES.dense).toEqual({
-      rowHeight: 32,
-      contentHeight: 24,
+  it('uses the same compact row for every mode', () => {
+    expect(TABLE_CANONICAL_ROW_MODE).toBe('compact');
+    expect(TABLE_ROW_MODES.compact).toEqual({
+      rowHeight: 40,
+      contentHeight: 32,
     });
-    expect(TABLE_ROW_MODES.list).toEqual({
-      rowHeight: 44,
-      contentHeight: 36,
-    });
+    expect(TABLE_ROW_MODES.dense).toBe(TABLE_ROW_MODES.compact);
+    expect(TABLE_ROW_MODES.list).toBe(TABLE_ROW_MODES.compact);
   });
 
-  it('renders Work release rows at 44px with one fixed art slot', () => {
+  it('renders Work release rows on the canonical budget with one fixed art slot', () => {
     const row = source(
       'components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx'
     );
 
-    expect(row).toContain("tableRowModeStyle('list')");
+    expect(row).toContain('tableRowModeStyle()');
     expect(row).toContain('alignment.rowHeight');
     expect(row).toContain('SHELL_RELEASE_ART_SLOT_PX');
     expect(row).toContain('data-shell-release-art-slot');
@@ -45,7 +42,7 @@ describe('desktop list density', () => {
     expect(row).not.toContain('size={40}');
   });
 
-  it('drives the release matrix and its loading shell from dense row mode', () => {
+  it('drives the release matrix and its loading shell from the same row height', () => {
     const matrix = source(
       'components/features/dashboard/organisms/release-provider-matrix/ReleaseProviderMatrix.tsx'
     );
@@ -58,7 +55,7 @@ describe('desktop list density', () => {
 
     expect(matrix).toContain("rowMode='dense'");
     expect(matrix).not.toMatch(/rowHeight=\{\d+\}/);
-    expect(pending).toContain("rowMode='dense'");
+    expect(pending).toContain("rowMode='compact'");
     expect(pending).not.toMatch(/rowHeight=\{\d+\}/);
     expect(renderers).toContain('size={20}');
     expect(renderers).toContain("artistPlacement='inline'");

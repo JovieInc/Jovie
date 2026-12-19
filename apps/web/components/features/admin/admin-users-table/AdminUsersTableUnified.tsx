@@ -651,7 +651,7 @@ export function AdminUsersTableUnified(props: Readonly<AdminUsersTableProps>) {
             </div>
           ) : (
             <AdminDataTable
-              rowMode='dense'
+              rowMode='compact'
               data={users}
               columns={columns}
               rowSelection={rowSelection}

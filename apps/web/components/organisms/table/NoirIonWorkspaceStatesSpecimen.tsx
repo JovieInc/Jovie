@@ -8,7 +8,11 @@ import {
   PageToolbarActionButton,
   PageToolbarTabButton,
 } from '@/components/organisms/table/molecules/PageToolbar';
-import { rowState, selection } from '@/components/organisms/table/table.styles';
+import {
+  rowState,
+  selection,
+  tableRowModeStyle,
+} from '@/components/organisms/table/table.styles';
 import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
 import { cn } from '@/lib/utils';
 
@@ -46,6 +50,7 @@ export function NoirIonWorkspaceStatesSpecimen() {
 
       <table
         data-testid='noir-ion-specimen-table'
+        style={tableRowModeStyle()}
         className='w-full overflow-hidden rounded-lg border border-subtle'
         aria-label='Workspace State Specimen'
       >

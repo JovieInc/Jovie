@@ -86,9 +86,9 @@ describe('AdminWaitlistTableUnified', () => {
     expect(screen.getByText('@ari')).toBeInTheDocument();
     expect(screen.getByText('Waitlisted')).toBeInTheDocument();
     expect(screen.getByText('Jan 10, 2026')).toBeInTheDocument();
-    expect(screen.getByRole('table').getAttribute('data-table-row-mode')).toBe(
-      'dense'
-    );
+    const table = screen.getByRole('table');
+    expect(table.getAttribute('data-table-row-mode')).toBe('compact');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
     await expectNoA11yViolations(container);
   });
 

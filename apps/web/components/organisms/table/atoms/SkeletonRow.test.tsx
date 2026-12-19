@@ -10,7 +10,6 @@ describe('SkeletonRow', () => {
         <tbody>
           <SkeletonRow
             columns={2}
-            height='32px'
             columnConfig={[
               { variant: 'text', className: 'schema-name-col' },
               { variant: 'text' },
@@ -22,7 +21,7 @@ describe('SkeletonRow', () => {
 
     const row = container.querySelector('tr');
     const [nameCell, otherCell] = container.querySelectorAll('td');
-    expect(row).toHaveStyle({ height: '32px' });
+    expect(row).toHaveStyle({ height: '40px' });
     expect(nameCell).toHaveClass('schema-name-col');
     expect(otherCell).not.toHaveClass('schema-name-col');
   });

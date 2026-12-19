@@ -1,4 +1,19 @@
 import type { CSSProperties } from 'react';
+import {
+  TABLE_CANONICAL_ROW_MODE,
+  TABLE_ROW_MODES,
+  type TableRowMode,
+} from '@/lib/constants/table-row-geometry';
+
+export {
+  resolveTableRowHeightPx,
+  TABLE_CANONICAL_ROW_MODE,
+  TABLE_ROW_MODES,
+  type TableRowMode,
+} from '@/lib/constants/table-row-geometry';
+
+const COMPACT_TABLE_ROW = TABLE_ROW_MODES[TABLE_CANONICAL_ROW_MODE];
+const TABLE_ROW_HEIGHT = `${COMPACT_TABLE_ROW.rowHeight}px` as const;
 
 /**
  * Unified Admin Table Design Tokens & Styles
@@ -20,7 +35,7 @@ export const alignment = {
   workspaceSeamX: 'px-3',
   checkboxCell: 'flex items-center justify-center', // Center checkbox
   numberCell: 'flex items-center justify-end tabular-nums', // Right-align numbers
-  rowHeight: 'system-b-table-row-height', // Dense 32px — sole table row height
+  rowHeight: 'system-b-table-row-height',
   cellPadding: 'px-3', // Shared page seam; vertical space comes from the row mode content height
   headerPadding: 'px-3', // Shared page seam; header row height is fixed (h-8)
   checkboxSize: 'h-3.5 w-3.5', // 14px checkbox
@@ -87,14 +102,13 @@ export const columnWidths = {
 } as const;
 
 // Layout Stability - Fixed Heights to Prevent Layout Shift
-// Row + header share the dense 32px band (DRI-21 / taste #7).
 export const layoutStability = {
-  rowHeight: '32px',
+  rowHeight: TABLE_ROW_HEIGHT,
   headerHeight: '32px',
   toolbarHeight: '56px',
   footerHeight: '52px',
   emptyStateMinHeight: '400px',
-  skeletonRowHeight: '32px', // Must match rowHeight
+  skeletonRowHeight: TABLE_ROW_HEIGHT, // Must match rowHeight
 } as const;
 
 export const tableAlignment = {
@@ -181,35 +195,9 @@ export const presets = {
   ),
 } as const;
 
-/**
- * Existing consumers retain their default geometry. Primary people tables
- * select the named list mode; operator tables keep the dense mode.
- */
-export const TABLE_CANONICAL_ROW_MODE = 'dense' as const;
-
-/** Fixed content budgets shared by real rows, loading rows, and virtualization. */
-export const TABLE_ROW_MODES = {
-  /** 32px row / 24px stable cell content; matches header `h-8`. */
-  dense: { rowHeight: 32, contentHeight: 24 },
-  compact: { rowHeight: 40, contentHeight: 32 },
-  list: { rowHeight: 44, contentHeight: 36 },
-} as const;
-
-export type TableRowMode = keyof typeof TABLE_ROW_MODES;
-
-export function tableRowModeStyle(mode?: TableRowMode): CSSProperties {
-  if (!mode) return {};
+export function tableRowModeStyle(_mode?: TableRowMode): CSSProperties {
   return {
-    '--table-row-height': `${TABLE_ROW_MODES[mode].rowHeight}px`,
-    '--table-cell-content-height': `${TABLE_ROW_MODES[mode].contentHeight}px`,
+    '--table-row-height': TABLE_ROW_HEIGHT,
+    '--table-cell-content-height': `${COMPACT_TABLE_ROW.contentHeight}px`,
   } as CSSProperties;
-}
-
-/** Resolve virtualization/layout px from mode (preferred) or legacy rowHeight. */
-export function resolveTableRowHeightPx(
-  rowMode?: TableRowMode,
-  rowHeight?: number
-): number {
-  if (rowMode) return TABLE_ROW_MODES[rowMode].rowHeight;
-  return rowHeight ?? TABLE_ROW_MODES[TABLE_CANONICAL_ROW_MODE].rowHeight;
 }

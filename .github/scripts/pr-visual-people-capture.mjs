@@ -1,5 +1,6 @@
 import {
   CONTACTS_CAPTURE_ROUTE,
+  hasPrimaryPeopleRowGeometry,
   measurePrimaryPeopleRows,
 } from './pr-visual-contacts-capture.mjs';
 import {
@@ -113,14 +114,7 @@ export function hasPeopleCaptureState(route, observed, viewport) {
       observed.rowCount > 0
     );
   }
-  return (
-    observed.rowMode === 'list' &&
-    Array.isArray(observed.rowHeights) &&
-    observed.rowHeights.length > 0 &&
-    observed.rowHeights.every(
-      height => Number.isFinite(height) && Math.abs(height - 44) <= 1
-    )
-  );
+  return hasPrimaryPeopleRowGeometry(observed.rowMode, observed.rowHeights);
 }
 
 async function measureAudienceToolbar(page, timeout) {
