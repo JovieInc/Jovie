@@ -6017,7 +6017,8 @@ jobs:
             export JOVIE_ROOT_READ_TRACE_ROOT="$GITHUB_WORKSPACE"
             export JOVIE_ROOT_READ_TRACE_PACKAGE=apps/web
             export NODE_OPTIONS="--import=file://$GITHUB_WORKSPACE/scripts/lib/root-read-trace.mjs $NODE_OPTIONS"
-            pnpm turbo test:fast --filter=@jovie/web -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
+            WEB_CACHE_FLAG=""
+            pnpm turbo test:fast --filter=@jovie/web $WEB_CACHE_FLAG -- "${VITEST_CI_FLAGS[@]}" $RETRY_FLAG --passWithNoTests=false --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }} "$OUTPUT_FLAG"
           elif [[ "${{ github.event_name }}" == "merge_group" ]]; then
             echo "🔍 Merge group: Running affected test suite"
             # run_web includes Ovie/CLI and inputs outside Turbo's graph.
