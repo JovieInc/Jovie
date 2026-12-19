@@ -97,11 +97,13 @@ describe('linearNeedsTimProducer', () => {
       identity: FOUNDER,
       now: NOW,
     });
-    expect(hoisted.listLinearIssues).toHaveBeenCalledWith(
-      50,
-      true,
-      'needs-tim'
-    );
+    expect(hoisted.listLinearIssues).toHaveBeenCalledWith(50, true, [
+      'needs-tim',
+      'needs-human-decision',
+      'tim-action-required',
+      'human-review-required',
+      'quality-gap:needs-tim',
+    ]);
     expect(asks.map(ask => ask.sourceRef)).toEqual(['issue-1']);
     expect(asks[0]).toMatchObject({
       itemType: 'ov.linear.needs-tim',
