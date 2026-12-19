@@ -11,7 +11,8 @@
     "scripts/invariants/gate-weakening-detector.mjs",
     "scripts/invariants/gate-weakening-detector.config.json",
     "scripts/invariants/gate-weakening-detector.test.mjs",
-    "scripts/invariants/gate-weakening-source-validation.mjs"
+    "scripts/invariants/gate-weakening-source-validation.mjs",
+    "scripts/invariants/gate-auto-approval.mjs"
   ],
   "requiredKinds": [
     "required-check-removed",
